@@ -1505,6 +1505,8 @@ export interface ExchangeRequest {
   provider_name: string;
   listing_id?: number;
   listing_title?: string;
+  /** 'offer' or 'request'. On a request listing, provider_id is the member asking for help. */
+  listing_type?: string | null;
   status: string;
   broker_id?: number;
   broker_notes?: string;
@@ -1685,7 +1687,6 @@ export interface ExchangeDetail {
     requester_avatar?: string;
     provider_email?: string;
     provider_avatar?: string;
-    listing_type?: string;
     hours_offered?: number;
   };
   history: ExchangeHistoryEntry[];

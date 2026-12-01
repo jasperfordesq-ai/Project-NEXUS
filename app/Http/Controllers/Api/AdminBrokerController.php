@@ -932,6 +932,7 @@ class AdminBrokerController extends BaseApiController
                     (SELECT MAX(eh.created_at) FROM exchange_history eh
                         WHERE eh.exchange_id = er.id AND eh.actor_role = 'broker' AND eh.action = 'status_changed') as broker_decided_at,
                     l.title as listing_title,
+                    l.type as listing_type,
                     t.name as tenant_name
                 FROM exchange_requests er
                 JOIN users req ON er.requester_id = req.id

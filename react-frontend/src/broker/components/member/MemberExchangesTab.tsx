@@ -18,6 +18,7 @@ import { adminBroker } from '@/admin/api/adminApi';
 import type { ExchangeRequest } from '@/admin/api/types';
 import { formatServerDate } from '@/lib/serverTime';
 import { BrokerStatusChip } from '../BrokerStatusChip';
+import { exchangeParties } from '../../exchangeParties';
 import { MemberTabSection, MemberTabRow } from './MemberTabSection';
 import { collectAllPages, hasMorePages, asArray, useMemberTabData, PAGE_SIZE } from './memberWindowData';
 
@@ -50,8 +51,11 @@ export function MemberExchangesTab({ userId }: { userId: number }) {
       truncated={data.truncated}
     >
       {data.rows.map((exchange) => {
-        const isRequester = Number(exchange.requester_id) === userId;
-        const counterpart = isRequester ? exchange.provider_name : exchange.requester_name;
+        // "Requested" = this member asked for help; on a request listing the
+        // stored columns are swapped, so read the real roles.
+        const { requester, provider } = exchangeParties(exchange);
+        const isRequester = Number(requester.id) === userId;
+        const counterpart = isRequester ? provider.name : requester.name;
         const hours = exchange.final_hours ?? exchange.proposed_hours;
         return (
           <MemberTabRow

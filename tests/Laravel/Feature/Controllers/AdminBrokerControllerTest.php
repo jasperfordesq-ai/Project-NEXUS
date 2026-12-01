@@ -864,6 +864,34 @@ class AdminBrokerControllerTest extends TestCase
         $this->assertNull($rows[$undecided]['broker_decided_at']);
     }
 
+    /**
+     * The broker panel needs the listing type to name the two members correctly.
+     * On a request listing the listing owner (stored as provider_id) is the
+     * member asking for help, and the responder (requester_id) gives the time.
+     */
+    public function test_exchanges_carry_the_listing_type(): void
+    {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        $asker = User::factory()->forTenant($this->testTenantId)->create();
+        $helper = User::factory()->forTenant($this->testTenantId)->create();
+        $offerListing = $this->makeListingId($this->testTenantId, $helper->id);
+        $requestListing = $this->makeListingId($this->testTenantId, $asker->id, 'request');
+        $onOffer = (int) DB::table('exchange_requests')->insertGetId([
+            'tenant_id' => $this->testTenantId, 'listing_id' => $offerListing, 'requester_id' => $asker->id, 'provider_id' => $helper->id,
+            'proposed_hours' => 1.0, 'status' => 'pending_provider', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $onRequest = (int) DB::table('exchange_requests')->insertGetId([
+            'tenant_id' => $this->testTenantId, 'listing_id' => $requestListing, 'requester_id' => $helper->id, 'provider_id' => $asker->id,
+            'proposed_hours' => 1.0, 'status' => 'pending_provider', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        Sanctum::actingAs($admin);
+
+        $rows = collect($this->apiGet('/v2/admin/broker/exchanges?per_page=100')->assertOk()->json('data'))->keyBy('id');
+
+        $this->assertSame('offer', $rows[$onOffer]['listing_type']);
+        $this->assertSame('request', $rows[$onRequest]['listing_type']);
+    }
+
     // RISK TAGS — GET /v2/admin/broker/risk-tags
     // ================================================================
 
@@ -1060,14 +1088,14 @@ class AdminBrokerControllerTest extends TestCase
      * an exchange without a real listing trips a foreign-key violation, so every
      * exchange fixture must reference a listing that exists.
      */
-    private function makeListingId(int $tenantId, int $ownerId): int
+    private function makeListingId(int $tenantId, int $ownerId, string $type = 'offer'): int
     {
         return (int) DB::table('listings')->insertGetId([
             'tenant_id'   => $tenantId,
             'user_id'     => $ownerId,
             'title'       => 'Exchange fixture listing',
             'description' => 'Listing backing an exchange_requests fixture row.',
-            'type'        => 'offer',
+            'type'        => $type,
             'status'      => 'active',
             'created_at'  => now(),
             'updated_at'  => now(),

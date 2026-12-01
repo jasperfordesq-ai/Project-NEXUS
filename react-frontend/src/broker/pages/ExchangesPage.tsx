@@ -45,6 +45,7 @@ import { ExchangeDateRangeFilter } from '../components/exchanges/ExchangeDateRan
 import { MemberName } from '../BrokerMemberWindow';
 import { useBrokerAutoRefresh } from '../useBrokerAutoRefresh';
 import { useCsvExport } from '../useCsvExport';
+import { exchangeParties } from '../exchangeParties';
 
 type ExchangeListParams = Parameters<typeof adminBroker.getExchanges>[0];
 
@@ -230,8 +231,8 @@ export function ExchangeManagement() {
       columns: [
         { label: t('exchanges.detail_created_label'), value: (row) => formatServerDateTime(row.created_at) },
         { label: t('exchanges.col_status'), value: (row) => t(`status.${row.status}`, { defaultValue: row.status }) },
-        { label: t('exchanges.col_requester'), value: (row) => row.requester_name },
-        { label: t('exchanges.col_provider'), value: (row) => row.provider_name },
+        { label: t('exchanges.col_requester'), value: (row) => exchangeParties(row).requester.name },
+        { label: t('exchanges.col_provider'), value: (row) => exchangeParties(row).provider.name },
         { label: t('exchanges.col_listing'), value: (row) => row.listing_title ?? '' },
         { label: t('exchanges.col_hours'), value: (row) => row.final_hours ?? '' },
         { label: t('exchanges.col_broker'), value: (row) => row.broker_name ?? '' },
@@ -256,25 +257,30 @@ export function ExchangeManagement() {
     {
       key: 'parties',
       label: t('exchanges.col_parties'),
-      render: (item) => (
-        <div className="flex min-w-0 items-center gap-2">
-          <Avatar name={item.requester_name} size="sm" className="shrink-0" />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-foreground">
-              <MemberName userId={item.requester_id} name={item.requester_name} />
-            </p>
-            <p className="truncate text-xs text-muted">{t('exchanges.col_requester')}</p>
+      // Requester = the member asking for help, Provider = the member giving
+      // time. On a request listing the stored columns are the other way round.
+      render: (item) => {
+        const { requester, provider } = exchangeParties(item);
+        return (
+          <div className="flex min-w-0 items-center gap-2">
+            <Avatar name={requester.name} size="sm" className="shrink-0" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-foreground">
+                <MemberName userId={requester.id} name={requester.name} />
+              </p>
+              <p className="truncate text-xs text-muted">{t('exchanges.col_requester')}</p>
+            </div>
+            <ArrowRight size={14} className="shrink-0 text-muted" aria-hidden="true" />
+            <Avatar name={provider.name} size="sm" className="shrink-0" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-foreground">
+                <MemberName userId={provider.id} name={provider.name} />
+              </p>
+              <p className="truncate text-xs text-muted">{t('exchanges.col_provider')}</p>
+            </div>
           </div>
-          <ArrowRight size={14} className="shrink-0 text-muted" aria-hidden="true" />
-          <Avatar name={item.provider_name} size="sm" className="shrink-0" />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-foreground">
-              <MemberName userId={item.provider_id} name={item.provider_name} />
-            </p>
-            <p className="truncate text-xs text-muted">{t('exchanges.col_provider')}</p>
-          </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       key: 'listing_title',

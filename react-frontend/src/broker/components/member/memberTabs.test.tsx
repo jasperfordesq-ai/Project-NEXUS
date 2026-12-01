@@ -80,6 +80,20 @@ describe('MemberExchangesTab', () => {
     expect(screen.getByRole('link', { name: /member_detail\.see_all/ })).toHaveAttribute('href', '/t/broker/exchanges');
   });
 
+  it('on a request listing, names the listing owner as the member who requested', async () => {
+    // Dana (5) posted a request; Pat responded and is giving the time. The
+    // database stores the listing owner as provider_id on every listing type.
+    broker.getExchanges.mockResolvedValue(page([
+      { id: 21, requester_id: 9, requester_name: 'Pat', provider_id: 5, provider_name: 'Dana', listing_title: 'Singing lesson', listing_type: 'request', status: 'pending_provider', created_at: '2026-09-01' },
+    ]));
+    render(<MemberExchangesTab userId={5} />);
+
+    expect(await screen.findByText('Singing lesson')).toBeInTheDocument();
+    expect(screen.getByText('member_detail.exchange_role_requester')).toBeInTheDocument();
+    expect(screen.queryByText('member_detail.exchange_role_provider')).not.toBeInTheDocument();
+    expect(screen.getByText('member_detail.exchange_with:Pat')).toBeInTheDocument();
+  });
+
   it('shows the empty state when the member has none', async () => {
     broker.getExchanges.mockResolvedValue(page([]));
     render(<MemberExchangesTab userId={5} />);

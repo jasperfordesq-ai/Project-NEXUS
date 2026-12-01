@@ -166,6 +166,31 @@ describe('ExchangeManagement — populated state', () => {
     expect(screen.getByText('Dave Brown')).toBeInTheDocument();
   });
 
+  // On a request listing the listing owner (stored as provider) is the member
+  // asking for help, so they belong first, under "Requester" (Dec 2026: Caz
+  // offering singing lessons was shown as the Requester of Veronique's request).
+  it('shows the owner of a request listing as the requester', async () => {
+    mockAdminBroker.getExchanges.mockResolvedValue({
+      success: true,
+      data: [{
+        id: 3,
+        requester_id: 31,
+        requester_name: 'Caz',
+        provider_id: 32,
+        provider_name: 'Veronique Denis',
+        listing_title: 'Singing lesson',
+        listing_type: 'request',
+        status: 'pending_provider',
+        created_at: '2026-11-20T10:00:00Z',
+      }],
+      meta: { total: 1 },
+    });
+    render(<ExchangeManagement />);
+    const asker = await screen.findByText('Veronique Denis');
+    const helper = screen.getByText('Caz');
+    expect(asker.compareDocumentPosition(helper) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   // The row of four number tiles repeated the tabs and pushed the list down
   // the page (Nov 2026). The tabs carry the counts now.
   it('has no row of number tiles above the list', async () => {

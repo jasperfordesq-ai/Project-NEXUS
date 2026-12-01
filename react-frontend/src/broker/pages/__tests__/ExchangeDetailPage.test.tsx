@@ -53,6 +53,8 @@ vi.mock('react-i18next', () => ({
         'exchanges.detail_no_history': 'No history available.',
         'exchanges.detail_history_actions.request_created': 'Request created',
         'exchanges.detail_history_actions.status_changed': 'Status changed',
+        'exchanges.detail_history_actions.provider_confirmed': 'Provider confirmed hours',
+        'exchanges.detail_history_actions.requester_confirmed': 'Requester confirmed hours',
         'status.pending': 'Pending',
         'status.pending_broker': 'Waiting for approval',
         'status.accepted': 'Accepted',
@@ -115,6 +117,37 @@ describe('ExchangeDetailPage', () => {
     expect(screen.queryByText('request_created')).not.toBeInTheDocument();
     expect(screen.queryByText('status_changed')).not.toBeInTheDocument();
     expect(screen.getByText('Provider accepted request')).toBeInTheDocument();
+  });
+
+  it('on a request listing, shows the listing owner under Requester and swaps the hour confirmations', async () => {
+    mockShowExchange.mockResolvedValue({
+      success: true,
+      data: {
+        exchange: {
+          ...DETAIL.exchange,
+          requester_id: 31,
+          requester_name: 'Caz',
+          provider_id: 32,
+          provider_name: 'Veronique Denis',
+          listing_title: 'Singing lesson',
+          listing_type: 'request',
+        },
+        // Caz is stored as requester, so her confirmation is logged as requester_confirmed.
+        history: [{ id: 3, exchange_id: 14, action: 'requester_confirmed', actor_name: 'Caz', created_at: '2026-03-14T07:58:55Z' }],
+        risk_tag: null,
+      },
+    });
+
+    render(<ExchangeDetailPage />);
+
+    const requesterHeading = await screen.findByRole('heading', { name: 'Requester' });
+    const providerHeading = screen.getByRole('heading', { name: 'Provider' });
+    const requesterCard = requesterHeading.closest('.rounded-2xl') as HTMLElement;
+    const providerCard = providerHeading.closest('.rounded-2xl') as HTMLElement;
+    expect(requesterCard).toHaveTextContent('Veronique Denis');
+    expect(providerCard).toHaveTextContent('Caz');
+    expect(screen.getByText('Provider confirmed hours')).toBeInTheDocument();
+    expect(screen.queryByText('Requester confirmed hours')).not.toBeInTheDocument();
   });
 
   it('highlights the in_progress stage of the lifecycle pipeline', async () => {

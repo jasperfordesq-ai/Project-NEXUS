@@ -64,12 +64,14 @@ import { BrokerQueueNav } from '../components/BrokerQueueNav';
 import { MemberName } from '../BrokerMemberWindow';
 import { useBrokerBreadcrumbLabel } from '../BrokerBreadcrumbContext';
 import { useBrokerQueue } from '../useBrokerQueue';
+import { displayHistoryAction, exchangeParties } from '../exchangeParties';
 
 /** Short breadcrumb label: "Alice → Bob · Gardening" (null while loading). */
 export function exchangeCrumbLabel(data: ExchangeDetailType | null): string | null {
   if (!data) return null;
-  const { requester_name: requester, provider_name: provider, listing_title: listing } = data.exchange;
-  const parties = `${requester} → ${provider}`;
+  const { requester, provider } = exchangeParties(data.exchange);
+  const listing = data.exchange.listing_title;
+  const parties = `${requester.name} → ${provider.name}`;
   return listing ? `${parties} · ${listing}` : parties;
 }
 
@@ -296,6 +298,9 @@ export default function ExchangeDetail() {
   }
 
   const { exchange, history, risk_tag, dispute_window: disputeWindow } = data;
+  // Requester = asking for help, Provider = giving time (swapped from the
+  // stored columns on a request listing — see exchangeParties).
+  const { requester, provider } = exchangeParties(exchange);
   const reload = () => loadExchange(exchange.id);
   const riskIsSevere = risk_tag ? risk_tag.risk_level === 'critical' || risk_tag.risk_level === 'high' : false;
 
@@ -334,7 +339,7 @@ export default function ExchangeDetail() {
               thing to "this pair's conversation" the panel offers today. */}
           <Button
             as={Link}
-            to={tenantPath(`/broker/messages?q=${encodeURIComponent(exchange.requester_name)}`)}
+            to={tenantPath(`/broker/messages?q=${encodeURIComponent(requester.name)}`)}
             variant="tertiary"
             size="sm"
             startContent={<MessageSquare size={16} aria-hidden="true" />}
@@ -402,17 +407,17 @@ export default function ExchangeDetail() {
           <CardBody>
             <div className="flex items-start gap-4">
               <Avatar
-                src={exchange.requester_avatar ? resolveAvatarUrl(exchange.requester_avatar) : undefined}
-                name={exchange.requester_name}
+                src={requester.avatar ? resolveAvatarUrl(requester.avatar) : undefined}
+                name={requester.name}
                 size="lg"
                 className="shrink-0"
               />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-lg font-semibold text-foreground">
-                  <MemberName userId={exchange.requester_id} name={exchange.requester_name} />
+                  <MemberName userId={requester.id} name={requester.name} />
                 </p>
-                {exchange.requester_email && (
-                  <p className="truncate text-sm text-muted">{exchange.requester_email}</p>
+                {requester.email && (
+                  <p className="truncate text-sm text-muted">{requester.email}</p>
                 )}
               </div>
             </div>
@@ -426,17 +431,17 @@ export default function ExchangeDetail() {
           <CardBody>
             <div className="flex items-start gap-4">
               <Avatar
-                src={exchange.provider_avatar ? resolveAvatarUrl(exchange.provider_avatar) : undefined}
-                name={exchange.provider_name}
+                src={provider.avatar ? resolveAvatarUrl(provider.avatar) : undefined}
+                name={provider.name}
                 size="lg"
                 className="shrink-0"
               />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-lg font-semibold text-foreground">
-                  <MemberName userId={exchange.provider_id} name={exchange.provider_name} />
+                  <MemberName userId={provider.id} name={provider.name} />
                 </p>
-                {exchange.provider_email && (
-                  <p className="truncate text-sm text-muted">{exchange.provider_email}</p>
+                {provider.email && (
+                  <p className="truncate text-sm text-muted">{provider.email}</p>
                 )}
               </div>
             </div>
@@ -543,7 +548,9 @@ export default function ExchangeDetail() {
                   </span>
                   <div className="min-w-0 flex-1 pb-1">
                     <p className="text-sm font-medium text-foreground">
-                      {t(`exchanges.detail_history_actions.${entry.action}`, { defaultValue: entry.action })}
+                      {t(`exchanges.detail_history_actions.${displayHistoryAction(entry.action, exchange.listing_type)}`, {
+                        defaultValue: entry.action,
+                      })}
                     </p>
                     {entry.actor_name && (
                       <p className="text-xs text-muted">{t('exchanges.detail_history_by', { name: entry.actor_name })}</p>
