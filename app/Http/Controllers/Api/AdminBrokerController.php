@@ -81,6 +81,10 @@ class AdminBrokerController extends BaseApiController
         'allow_hour_adjustment',
         'require_approval_high_risk',
         'enforce_insurance_on_exchanges',
+        // Accepted and stored, but on no screen and read by nothing.
+        'require_broker_approval_new_members',
+        'require_broker_approval_high_risk',
+        'require_broker_approval_over_hours',
     ];
 
     public function __construct(
@@ -2685,8 +2689,6 @@ class AdminBrokerController extends BaseApiController
             'broker_messaging_enabled', 'broker_copy_all_messages',
             'new_member_monitoring_days', 'require_exchange_for_listings',
             'broker_approval_required', 'require_broker_approval',
-            'require_broker_approval_new_members',
-            'require_broker_approval_high_risk', 'require_broker_approval_over_hours',
             'auto_approve_low_risk',
             'max_hours_without_approval',
             'max_hour_variance_percent',
@@ -2705,8 +2707,6 @@ class AdminBrokerController extends BaseApiController
         $adminOnlyKeys = [
             'broker_messaging_enabled', 'broker_copy_all_messages',
             'broker_approval_required', 'require_broker_approval',
-            'require_broker_approval_new_members',
-            'require_broker_approval_high_risk', 'require_broker_approval_over_hours',
             'auto_approve_low_risk', 'max_hours_without_approval',
             'insurance_enabled',
             'require_exchange_for_listings',
@@ -2778,42 +2778,11 @@ class AdminBrokerController extends BaseApiController
                 );
             }
 
-            // Workflow keys gate when an exchange needs broker sign-off. They
-            // are platform-wide policy and require admin tier — the same
-            // boundary as the JSON-stored broker_config above. Brokers may
-            // already have helped author the policy, but flipping the
-            // toggles is an admin decision.
-            $workflowKeys = [
-                'require_broker_approval', 'auto_approve_low_risk', 'max_hours_without_approval',
-                'require_broker_approval_new_members',
-                'require_broker_approval_high_risk', 'require_broker_approval_over_hours',
-            ];
-            // Boolean workflow flags — cast explicitly so string 'false' / '0' / ''
-            // values from JSON-decoded request bodies are never treated as truthy.
-            $booleanWorkflowKeys = [
-                'require_broker_approval', 'auto_approve_low_risk',
-                'require_broker_approval_new_members',
-                'require_broker_approval_high_risk', 'require_broker_approval_over_hours',
-            ];
-            $workflowConfig = [];
-            foreach ($workflowKeys as $key) {
-                if (array_key_exists($key, $body)) {
-                    $workflowConfig[$key] = in_array($key, $booleanWorkflowKeys, true)
-                        ? (bool) $body[$key]
-                        : $body[$key];
-                }
-            }
-            if (!empty($workflowConfig) && !$isAdminTier) {
-                return $this->respondWithError(
-                    'FORBIDDEN',
-                    __('api.broker_config_admin_only_keys', ['keys' => implode(', ', array_keys($workflowConfig))]),
-                    null,
-                    403
-                );
-            }
-            if (!empty($workflowConfig)) {
-                $this->brokerControlConfigService->updateConfig($workflowConfig);
-            }
+            // The runtime copy the exchange workflow and message copying read.
+            // Every key in $config already passed the admin-only gate above,
+            // so the approval settings need no second check here. (A separate
+            // "workflow keys" pass used to repeat that gate and write the same
+            // three approval settings a second time.)
             if (!empty($config)) {
                 $this->brokerControlConfigService->updateConfig($config);
             }

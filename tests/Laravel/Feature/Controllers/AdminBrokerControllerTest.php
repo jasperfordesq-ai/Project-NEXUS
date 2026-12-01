@@ -3012,6 +3012,52 @@ class AdminBrokerControllerTest extends TestCase
         $this->assertSame(61, $saved['retention_days']);
     }
 
+    public function test_retired_hidden_approval_keys_are_neither_returned_nor_stored(): void
+    {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        Sanctum::actingAs($admin);
+
+        // Three approval keys the server accepted and stored but that were on
+        // no screen and that nothing read (removed 1 Dec 2026).
+        $retired = [
+            'require_broker_approval_new_members' => true,
+            'require_broker_approval_high_risk' => true,
+            'require_broker_approval_over_hours' => true,
+        ];
+        DB::table('tenant_settings')->updateOrInsert(
+            ['tenant_id' => $this->testTenantId, 'setting_key' => 'broker_config'],
+            ['setting_value' => json_encode($retired + ['retention_days' => 60])]
+        );
+
+        $read = $this->apiGet('/v2/admin/broker/configuration')->assertStatus(200);
+        foreach (array_keys($retired) as $key) {
+            $read->assertJsonMissingPath("data.{$key}");
+        }
+
+        // The approval settings that ARE enforced still save and still reach
+        // the runtime copy the exchange workflow reads.
+        $write = $this->apiPost('/v2/admin/broker/configuration', $retired + [
+            'broker_approval_required' => true,
+            'auto_approve_low_risk' => true,
+            'max_hours_without_approval' => 3,
+        ])->assertStatus(200);
+
+        $saved = json_decode((string) DB::table('tenant_settings')
+            ->where('tenant_id', $this->testTenantId)
+            ->where('setting_key', 'broker_config')
+            ->value('setting_value'), true);
+        foreach (array_keys($retired) as $key) {
+            $write->assertJsonMissingPath("data.{$key}");
+            $this->assertArrayNotHasKey($key, $saved);
+        }
+
+        $tenantConfig = DB::table('tenants')->where('id', $this->testTenantId)->value('configuration');
+        $workflow = (json_decode((string) $tenantConfig, true) ?: [])['broker_controls']['exchange_workflow'] ?? [];
+        $this->assertTrue($workflow['require_broker_approval']);
+        $this->assertTrue($workflow['auto_approve_low_risk']);
+        $this->assertSame(3.0, (float) $workflow['max_hours_without_approval']);
+    }
+
     public function test_retired_safeguarding_switches_that_enforced_nothing_are_neither_returned_nor_stored(): void
     {
         $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
