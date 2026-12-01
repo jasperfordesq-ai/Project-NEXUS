@@ -48,6 +48,12 @@ class AdminBrokerController extends BaseApiController
      * member page, email or notification ever read them. Stripping them here
      * also drops a stored contact email address on the next save.
      *
+     * The eight below them (removed 1 Dec 2026, owner decision) were offered
+     * on the broker Configuration page and saved, but nothing on the server
+     * or in any client acted on them: risk tagging is always on, exchanges
+     * have no timeout, confirmation deadline or approval expiry, and hour
+     * adjustment is always allowed within `max_hour_variance_percent`.
+     *
      * @var list<string>
      */
     private const RETIRED_CONFIG_KEYS = [
@@ -58,6 +64,14 @@ class AdminBrokerController extends BaseApiController
         'broker_visible_to_members',
         'show_broker_name',
         'broker_contact_email',
+        'broker_copy_threshold_hours',
+        'risk_tagging_enabled',
+        'auto_flag_high_risk',
+        'notify_on_high_risk_match',
+        'exchange_timeout_days',
+        'confirmation_deadline_hours',
+        'expiry_hours',
+        'allow_hour_adjustment',
     ];
 
     public function __construct(
@@ -2573,14 +2587,13 @@ class AdminBrokerController extends BaseApiController
 
         $defaults = [
             'broker_messaging_enabled' => true, 'broker_copy_all_messages' => false,
-            'broker_copy_threshold_hours' => 5, 'new_member_monitoring_days' => 30,
-            'require_exchange_for_listings' => false, 'risk_tagging_enabled' => true,
-            'auto_flag_high_risk' => true, 'require_approval_high_risk' => false,
-            'notify_on_high_risk_match' => true, 'broker_approval_required' => true,
-            'auto_approve_low_risk' => false, 'exchange_timeout_days' => 7,
-            'max_hours_without_approval' => 5, 'confirmation_deadline_hours' => 48,
-            'allow_hour_adjustment' => false, 'max_hour_variance_percent' => 20,
-            'expiry_hours' => 168,
+            'new_member_monitoring_days' => 30,
+            'require_exchange_for_listings' => false,
+            'require_approval_high_risk' => false,
+            'broker_approval_required' => true,
+            'auto_approve_low_risk' => false,
+            'max_hours_without_approval' => 5,
+            'max_hour_variance_percent' => 20,
             'copy_first_contact' => true, 'copy_new_member_messages' => true,
             'copy_high_risk_listing_messages' => true, 'random_sample_percentage' => 0,
             'retention_days' => 90,
@@ -2661,15 +2674,15 @@ class AdminBrokerController extends BaseApiController
         $targetTenantId = $tenantId;
 
         $allowedKeys = [
-            'broker_messaging_enabled', 'broker_copy_all_messages', 'broker_copy_threshold_hours',
+            'broker_messaging_enabled', 'broker_copy_all_messages',
             'new_member_monitoring_days', 'require_exchange_for_listings',
-            'risk_tagging_enabled', 'auto_flag_high_risk', 'require_approval_high_risk',
-            'notify_on_high_risk_match', 'broker_approval_required', 'require_broker_approval',
+            'require_approval_high_risk',
+            'broker_approval_required', 'require_broker_approval',
             'require_broker_approval_new_members',
             'require_broker_approval_high_risk', 'require_broker_approval_over_hours',
             'auto_approve_low_risk',
-            'exchange_timeout_days', 'max_hours_without_approval', 'confirmation_deadline_hours',
-            'allow_hour_adjustment', 'max_hour_variance_percent', 'expiry_hours',
+            'max_hours_without_approval',
+            'max_hour_variance_percent',
             'copy_first_contact', 'copy_new_member_messages', 'copy_high_risk_listing_messages',
             'random_sample_percentage', 'retention_days',
             'insurance_enabled', 'enforce_insurance_on_exchanges',
@@ -2684,8 +2697,8 @@ class AdminBrokerController extends BaseApiController
         // could disable platform-wide vetting enforcement for their tenant.
         $adminOnlyKeys = [
             'broker_messaging_enabled', 'broker_copy_all_messages',
-            'risk_tagging_enabled', 'auto_flag_high_risk', 'require_approval_high_risk',
-            'notify_on_high_risk_match', 'broker_approval_required', 'require_broker_approval',
+            'require_approval_high_risk',
+            'broker_approval_required', 'require_broker_approval',
             'require_broker_approval_new_members',
             'require_broker_approval_high_risk', 'require_broker_approval_over_hours',
             'auto_approve_low_risk', 'max_hours_without_approval',

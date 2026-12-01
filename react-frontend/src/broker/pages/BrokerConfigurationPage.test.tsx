@@ -127,21 +127,13 @@ vi.mock('@/contexts', () =>
 const defaultConfig = {
   broker_messaging_enabled: true,
   broker_copy_all_messages: false,
-  broker_copy_threshold_hours: 5,
   new_member_monitoring_days: 30,
   require_exchange_for_listings: false,
-  risk_tagging_enabled: true,
-  auto_flag_high_risk: true,
   require_approval_high_risk: false,
-  notify_on_high_risk_match: true,
   broker_approval_required: true,
   auto_approve_low_risk: false,
-  exchange_timeout_days: 7,
   max_hours_without_approval: 5,
-  confirmation_deadline_hours: 48,
-  allow_hour_adjustment: false,
   max_hour_variance_percent: 20,
-  expiry_hours: 168,
   copy_first_contact: true,
   copy_new_member_messages: true,
   copy_high_risk_listing_messages: true,
@@ -392,6 +384,27 @@ describe('BrokerConfigurationPage', () => {
     expect(screen.queryByRole('switch', { name: 'Require exchange for listings' })).toBeNull();
   });
 
+  // Owner decision, 1 Dec 2026: settings that saved but that nothing acted on
+  // are gone — the three "Broker Visibility" ones and eight more.
+  it('offers no setting the server never acted on, and always shows the variance limit', async () => {
+    const { CONFIGURATION_SETTINGS } = await import('../components/configuration');
+    const keys = CONFIGURATION_SETTINGS.map((setting) => setting.key as string);
+    for (const retired of [
+      'broker_visible_to_members', 'show_broker_name', 'broker_contact_email',
+      'broker_copy_threshold_hours', 'risk_tagging_enabled', 'auto_flag_high_risk',
+      'notify_on_high_risk_match', 'exchange_timeout_days', 'confirmation_deadline_hours',
+      'expiry_hours', 'allow_hour_adjustment',
+    ]) {
+      expect(keys).not.toContain(retired);
+    }
+
+    await renderLoaded();
+    expect(screen.queryByRole('heading', { name: 'Broker Visibility' })).toBeNull();
+    // Hour adjustment is always allowed within this limit, so the row no
+    // longer hides behind an "allow adjustment" switch.
+    expect(screen.getByRole('textbox', { name: 'Maximum hour variance percent' })).toHaveValue('20%');
+  });
+
   it('shows an unsaved-changes chip after editing and clears it on save', async () => {
     await renderLoaded();
     expect(screen.queryByText('Unsaved changes')).toBeNull();
@@ -415,7 +428,7 @@ describe('BrokerConfigurationPage', () => {
 
     const field = screen.getByRole('textbox', { name: 'New-member monitoring window in days' });
     expect(field).toHaveValue('30 days');
-    expect(screen.getByRole('textbox', { name: 'Broker copy threshold in hours' })).toHaveValue('5 hours');
+    expect(screen.getByRole('textbox', { name: 'Maximum hours without approval' })).toHaveValue('5 hours');
     expect(screen.getByRole('textbox', { name: 'Random sample percentage' })).toHaveValue('0%');
   });
 
@@ -503,11 +516,13 @@ describe('BrokerConfigurationPage', () => {
       expect(screen.getByText('Some settings can only be changed by an admin')).toBeInTheDocument();
     });
 
-    // Every admin-only row carries the lock chip — the ten of the F-547 set
+    // Every admin-only row carries the lock chip — the seven of the F-547 set
     // still on the page plus the safeguarding jurisdiction. "Broker messaging
     // enabled" and "Require exchange for listings" were admin-only too, but are
-    // no longer offered (owner decision, 26 Oct 2026)…
-    expect(screen.getAllByText('Admin only')).toHaveLength(11);
+    // no longer offered (owner decision, 26 Oct 2026); nor are "Risk tagging
+    // enabled", "Auto-flag high-risk exchanges" and "Notify on high-risk
+    // match", which nothing enforced (1 Dec 2026)…
+    expect(screen.getAllByText('Admin only')).toHaveLength(8);
     // …and its control is disabled.
     expect(screen.getByRole('switch', { name: 'Copy all messages to broker' })).toBeDisabled();
     // Broker-editable settings stay enabled.

@@ -45,8 +45,6 @@ class ExchangesControllerTest extends TestCase
             'config_value' => json_encode([
                 'enabled' => true,
                 'require_broker_approval' => false,
-                'confirmation_deadline_hours' => 72,
-                'allow_hour_adjustment' => true,
                 'max_hour_variance_percent' => 25,
             ]),
             'created_at' => now(),
@@ -79,6 +77,20 @@ class ExchangesControllerTest extends TestCase
                 'direct_messaging_enabled',
             ],
         ]);
+    }
+
+    public function test_config_does_not_report_settings_nothing_enforces(): void
+    {
+        // "Confirmation deadline" and "allow hour adjustment" were broker
+        // settings no server code enforced and no client read (removed
+        // 1 Dec 2026). The enforced ones stay.
+        $this->authenticatedUser();
+
+        $this->apiGet('/v2/exchanges/config')
+            ->assertStatus(200)
+            ->assertJsonMissingPath('data.confirmation_deadline_hours')
+            ->assertJsonMissingPath('data.allow_hour_adjustment')
+            ->assertJsonStructure(['data' => ['require_broker_approval', 'max_hour_variance_percent']]);
     }
 
     // ================================================================

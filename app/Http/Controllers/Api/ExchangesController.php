@@ -53,8 +53,6 @@ class ExchangesController extends BaseApiController
             'exchange_workflow_enabled' => $this->brokerControlConfigService->isExchangeWorkflowEnabled(),
             'direct_messaging_enabled' => $directMessaging,
             'require_broker_approval'  => $config['require_broker_approval'] ?? false,
-            'confirmation_deadline_hours' => $config['confirmation_deadline_hours'] ?? 72,
-            'allow_hour_adjustment'    => $config['allow_hour_adjustment'] ?? true,
             'max_hour_variance_percent' => $config['max_hour_variance_percent'] ?? 25,
         ]);
     }

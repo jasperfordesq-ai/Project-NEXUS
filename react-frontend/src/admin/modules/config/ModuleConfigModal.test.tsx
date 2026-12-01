@@ -155,12 +155,12 @@ const makeBrokerModule = (): ModuleDefinition => ({
   configSource: 'broker_config',
   configOptions: [
     {
-      key: 'broker_copy_threshold_hours',
+      key: 'new_member_monitoring_days',
       type: 'number',
-      defaultValue: 5,
+      defaultValue: 30,
       category: 'messaging',
-      min: 1,
-      max: 100,
+      min: 0,
+      max: 365,
     },
     {
       key: 'broker_copy_all_messages',
@@ -264,7 +264,7 @@ const makeOnboardingModule = (): ModuleDefinition => ({
 });
 
 const makeBrokerConfig = () => ({
-  broker_copy_threshold_hours: 5,
+  new_member_monitoring_days: 30,
   broker_copy_all_messages: false,
 });
 
@@ -369,7 +369,7 @@ describe('ModuleConfigModal', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Copy Threshold (Hours)')).toBeInTheDocument();
+      expect(screen.getByText('New Member Monitoring (Days)')).toBeInTheDocument();
       expect(screen.getByText('Copy All Messages')).toBeInTheDocument();
     });
   });

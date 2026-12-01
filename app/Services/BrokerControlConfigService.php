@@ -40,20 +40,18 @@ class BrokerControlConfigService
             'new_member_monitoring_days' => 30,
             'require_exchange_for_listings' => false,
         ],
+        // Risk tagging has no on/off switch: it is always on. `enabled` and
+        // `notify_on_high_risk_match` were stored here but never read
+        // (removed 1 Dec 2026).
         'risk_tagging' => [
-            'enabled' => true,
             'high_risk_requires_approval' => true,
-            'notify_on_high_risk_match' => true,
             'default_risk_level' => 'low',
         ],
         'exchange_workflow' => [
             'require_broker_approval' => false,
             'auto_approve_low_risk' => true,
             'max_hours_without_approval' => 4,
-            'confirmation_deadline_hours' => 72,
-            'allow_hour_adjustment' => true,
             'max_hour_variance_percent' => 25,
-            'expiry_hours' => 168,
         ],
         'broker_visibility' => [
             'enabled' => true,
@@ -198,14 +196,8 @@ class BrokerControlConfigService
         }
 
         $riskTagging = $config['risk_tagging'] ?? [];
-        if (array_key_exists('enabled', $riskTagging)) {
-            $flat['risk_tagging_enabled'] = (bool) $riskTagging['enabled'];
-        }
         if (array_key_exists('high_risk_requires_approval', $riskTagging)) {
             $flat['require_approval_high_risk'] = (bool) $riskTagging['high_risk_requires_approval'];
-        }
-        if (array_key_exists('notify_on_high_risk_match', $riskTagging)) {
-            $flat['notify_on_high_risk_match'] = (bool) $riskTagging['notify_on_high_risk_match'];
         }
 
         $workflow = $config['exchange_workflow'] ?? [];
@@ -218,17 +210,8 @@ class BrokerControlConfigService
         if (array_key_exists('max_hours_without_approval', $workflow)) {
             $flat['max_hours_without_approval'] = (float) $workflow['max_hours_without_approval'];
         }
-        if (array_key_exists('confirmation_deadline_hours', $workflow)) {
-            $flat['confirmation_deadline_hours'] = (int) $workflow['confirmation_deadline_hours'];
-        }
-        if (array_key_exists('allow_hour_adjustment', $workflow)) {
-            $flat['allow_hour_adjustment'] = (bool) $workflow['allow_hour_adjustment'];
-        }
         if (array_key_exists('max_hour_variance_percent', $workflow)) {
             $flat['max_hour_variance_percent'] = (int) $workflow['max_hour_variance_percent'];
-        }
-        if (array_key_exists('expiry_hours', $workflow)) {
-            $flat['expiry_hours'] = (int) $workflow['expiry_hours'];
         }
 
         $visibility = $config['broker_visibility'] ?? [];
@@ -371,14 +354,8 @@ class BrokerControlConfigService
         }
 
         if (isset($data['risk_tagging']) && is_array($data['risk_tagging'])) {
-            if (array_key_exists('enabled', $data['risk_tagging'])) {
-                $sanitized['risk_tagging']['enabled'] = (bool) $data['risk_tagging']['enabled'];
-            }
             if (array_key_exists('high_risk_requires_approval', $data['risk_tagging'])) {
                 $sanitized['risk_tagging']['high_risk_requires_approval'] = (bool) $data['risk_tagging']['high_risk_requires_approval'];
-            }
-            if (array_key_exists('notify_on_high_risk_match', $data['risk_tagging'])) {
-                $sanitized['risk_tagging']['notify_on_high_risk_match'] = (bool) $data['risk_tagging']['notify_on_high_risk_match'];
             }
             if (array_key_exists('default_risk_level', $data['risk_tagging'])) {
                 $sanitized['risk_tagging']['default_risk_level'] = in_array($data['risk_tagging']['default_risk_level'], ['low', 'medium', 'high', 'critical'], true)
@@ -397,17 +374,8 @@ class BrokerControlConfigService
             if (array_key_exists('max_hours_without_approval', $data['exchange_workflow'])) {
                 $sanitized['exchange_workflow']['max_hours_without_approval'] = max(0, min(24, (float) $data['exchange_workflow']['max_hours_without_approval']));
             }
-            if (array_key_exists('confirmation_deadline_hours', $data['exchange_workflow'])) {
-                $sanitized['exchange_workflow']['confirmation_deadline_hours'] = max(1, min(720, (int) $data['exchange_workflow']['confirmation_deadline_hours']));
-            }
-            if (array_key_exists('allow_hour_adjustment', $data['exchange_workflow'])) {
-                $sanitized['exchange_workflow']['allow_hour_adjustment'] = (bool) $data['exchange_workflow']['allow_hour_adjustment'];
-            }
             if (array_key_exists('max_hour_variance_percent', $data['exchange_workflow'])) {
                 $sanitized['exchange_workflow']['max_hour_variance_percent'] = max(0, min(100, (int) $data['exchange_workflow']['max_hour_variance_percent']));
-            }
-            if (array_key_exists('expiry_hours', $data['exchange_workflow'])) {
-                $sanitized['exchange_workflow']['expiry_hours'] = max(1, min(720, (int) $data['exchange_workflow']['expiry_hours']));
             }
         }
 
@@ -449,14 +417,8 @@ class BrokerControlConfigService
             $nested['messaging']['require_exchange_for_listings'] = (bool) $data['require_exchange_for_listings'];
         }
 
-        if (array_key_exists('risk_tagging_enabled', $data)) {
-            $nested['risk_tagging']['enabled'] = (bool) $data['risk_tagging_enabled'];
-        }
         if (array_key_exists('require_approval_high_risk', $data)) {
             $nested['risk_tagging']['high_risk_requires_approval'] = (bool) $data['require_approval_high_risk'];
-        }
-        if (array_key_exists('notify_on_high_risk_match', $data)) {
-            $nested['risk_tagging']['notify_on_high_risk_match'] = (bool) $data['notify_on_high_risk_match'];
         }
 
         if (array_key_exists('broker_approval_required', $data)) {
@@ -471,17 +433,8 @@ class BrokerControlConfigService
         if (array_key_exists('max_hours_without_approval', $data)) {
             $nested['exchange_workflow']['max_hours_without_approval'] = max(0, min(24, (float) $data['max_hours_without_approval']));
         }
-        if (array_key_exists('confirmation_deadline_hours', $data)) {
-            $nested['exchange_workflow']['confirmation_deadline_hours'] = max(1, min(720, (int) $data['confirmation_deadline_hours']));
-        }
-        if (array_key_exists('allow_hour_adjustment', $data)) {
-            $nested['exchange_workflow']['allow_hour_adjustment'] = (bool) $data['allow_hour_adjustment'];
-        }
         if (array_key_exists('max_hour_variance_percent', $data)) {
             $nested['exchange_workflow']['max_hour_variance_percent'] = max(0, min(100, (int) $data['max_hour_variance_percent']));
-        }
-        if (array_key_exists('expiry_hours', $data)) {
-            $nested['exchange_workflow']['expiry_hours'] = max(1, min(720, (int) $data['expiry_hours']));
         }
 
         if (array_key_exists('copy_first_contact', $data)) {

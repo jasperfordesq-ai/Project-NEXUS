@@ -1841,7 +1841,6 @@ export interface ExchangeConfig {
   exchange_workflow_enabled: boolean;
   direct_messaging_enabled: boolean;
   require_broker_approval: boolean;
-  confirmation_deadline_hours: number;
 }
 
 export interface ExchangeCreateRequest {

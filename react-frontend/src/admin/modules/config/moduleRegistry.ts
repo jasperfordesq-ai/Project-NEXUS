@@ -443,22 +443,14 @@ const FEATURE_MODULES: ModuleDefinition[] = [
       // are deliberately not offered (owner decision, 26 Oct 2026): nothing
       // enforced either, and the first hid the member message box.
       { key: 'broker_copy_all_messages', type: 'boolean', defaultValue: false, category: 'messaging' },
-      { key: 'broker_copy_threshold_hours', type: 'number', defaultValue: 5, category: 'messaging', min: 1, max: 100 },
       { key: 'new_member_monitoring_days', type: 'number', defaultValue: 30, category: 'messaging', min: 0, max: 365 },
       // Risk Tagging
-      { key: 'risk_tagging_enabled', type: 'boolean', defaultValue: true, category: 'risk_tagging' },
-      { key: 'auto_flag_high_risk', type: 'boolean', defaultValue: true, category: 'risk_tagging' },
       { key: 'require_approval_high_risk', type: 'boolean', defaultValue: false, category: 'risk_tagging' },
-      { key: 'notify_on_high_risk_match', type: 'boolean', defaultValue: true, category: 'risk_tagging' },
       // Exchange Workflow
       { key: 'broker_approval_required', type: 'boolean', defaultValue: true, category: 'exchange_workflow' },
       { key: 'auto_approve_low_risk', type: 'boolean', defaultValue: false, category: 'exchange_workflow' },
-      { key: 'exchange_timeout_days', type: 'number', defaultValue: 7, category: 'exchange_workflow', min: 1, max: 90 },
       { key: 'max_hours_without_approval', type: 'number', defaultValue: 5, category: 'exchange_workflow', min: 1, max: 100 },
-      { key: 'confirmation_deadline_hours', type: 'number', defaultValue: 48, category: 'exchange_workflow', min: 1, max: 720 },
-      { key: 'allow_hour_adjustment', type: 'boolean', defaultValue: false, category: 'exchange_workflow' },
       { key: 'max_hour_variance_percent', type: 'number', defaultValue: 20, category: 'exchange_workflow', min: 0, max: 100 },
-      { key: 'expiry_hours', type: 'number', defaultValue: 168, category: 'exchange_workflow', min: 1, max: 720 },
       // Broker Visibility
       { key: 'copy_first_contact', type: 'boolean', defaultValue: true, category: 'broker_visibility' },
       { key: 'copy_new_member_messages', type: 'boolean', defaultValue: true, category: 'broker_visibility' },

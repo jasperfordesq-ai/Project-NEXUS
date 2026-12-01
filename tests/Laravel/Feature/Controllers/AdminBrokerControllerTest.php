@@ -2984,6 +2984,68 @@ class AdminBrokerControllerTest extends TestCase
         $this->assertSame(61, $saved['retention_days']);
     }
 
+    public function test_retired_settings_that_nothing_enforced_are_neither_returned_nor_stored(): void
+    {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        Sanctum::actingAs($admin);
+
+        // Eight settings the broker Configuration page offered and saved, but
+        // that no code on the server or in any client ever acted on
+        // (removed 1 Dec 2026, owner decision).
+        $retired = [
+            'broker_copy_threshold_hours' => 9,
+            'risk_tagging_enabled' => false,
+            'auto_flag_high_risk' => false,
+            'notify_on_high_risk_match' => false,
+            'exchange_timeout_days' => 21,
+            'confirmation_deadline_hours' => 99,
+            'expiry_hours' => 99,
+            'allow_hour_adjustment' => true,
+        ];
+
+        // Both stored shapes: the flat panel JSON, and the nested runtime
+        // copy that used to be mapped back into the panel's answer.
+        DB::table('tenant_settings')->updateOrInsert(
+            ['tenant_id' => $this->testTenantId, 'setting_key' => 'broker_config'],
+            ['setting_value' => json_encode($retired + ['retention_days' => 60])]
+        );
+        $configuration = json_decode(
+            (string) DB::table('tenants')->where('id', $this->testTenantId)->value('configuration'),
+            true
+        ) ?: [];
+        $configuration['broker_controls'] = [
+            'risk_tagging' => ['enabled' => false, 'notify_on_high_risk_match' => false],
+            'exchange_workflow' => [
+                'confirmation_deadline_hours' => 99,
+                'allow_hour_adjustment' => true,
+                'expiry_hours' => 99,
+                'max_hour_variance_percent' => 30,
+            ],
+        ];
+        DB::table('tenants')->where('id', $this->testTenantId)
+            ->update(['configuration' => json_encode($configuration)]);
+
+        $read = $this->apiGet('/v2/admin/broker/configuration')->assertStatus(200);
+        foreach (array_keys($retired) as $key) {
+            $read->assertJsonMissingPath("data.{$key}");
+        }
+        // A neighbouring setting that IS enforced still comes back.
+        $read->assertJsonPath('data.max_hour_variance_percent', 30);
+
+        $write = $this->apiPost('/v2/admin/broker/configuration', $retired + ['retention_days' => 61])
+            ->assertStatus(200);
+
+        $saved = json_decode((string) DB::table('tenant_settings')
+            ->where('tenant_id', $this->testTenantId)
+            ->where('setting_key', 'broker_config')
+            ->value('setting_value'), true);
+        foreach (array_keys($retired) as $key) {
+            $write->assertJsonMissingPath("data.{$key}");
+            $this->assertArrayNotHasKey($key, $saved);
+        }
+        $this->assertSame(61, $saved['retention_days']);
+    }
+
     public function test_save_configuration_returns_403_for_regular_member(): void
     {
         $member = User::factory()->forTenant($this->testTenantId)->create();

@@ -36,8 +36,6 @@ export interface ConfigSettingDef {
   step?: number;
   /** The control is disabled unless this boolean setting is on. */
   enabledWhen?: keyof BrokerConfig;
-  /** The row is shown only while this boolean setting is on. */
-  visibleWhen?: keyof BrokerConfig;
 }
 
 export interface ConfigSectionDef {
@@ -71,7 +69,6 @@ export const CONFIGURATION_SCHEMA: ConfigSectionDef[] = [
     // message box and the second was never enforced. Stored values are kept.
     settings: [
       bool('broker_copy_all_messages', true),
-      num('broker_copy_threshold_hours', 'hours', 0, 100),
       num('new_member_monitoring_days', 'days', 0, 365),
     ],
   },
@@ -80,10 +77,7 @@ export const CONFIGURATION_SCHEMA: ConfigSectionDef[] = [
     icon: ShieldAlert,
     color: 'danger',
     settings: [
-      bool('risk_tagging_enabled', true),
-      bool('auto_flag_high_risk', true),
       bool('require_approval_high_risk', true),
-      bool('notify_on_high_risk_match', true),
     ],
   },
   {
@@ -94,14 +88,16 @@ export const CONFIGURATION_SCHEMA: ConfigSectionDef[] = [
     settings: [
       bool('broker_approval_required', true),
       bool('auto_approve_low_risk', true),
-      num('exchange_timeout_days', 'days', 1, 90),
       num('max_hours_without_approval', 'hours', 0, 24, { step: 0.5, adminOnly: true }),
-      num('confirmation_deadline_hours', 'hours', 1, 720),
-      num('expiry_hours', 'hours', 1, 720),
-      bool('allow_hour_adjustment'),
-      num('max_hour_variance_percent', 'percent', 0, 100, { visibleWhen: 'allow_hour_adjustment' }),
+      num('max_hour_variance_percent', 'percent', 0, 100),
     ],
   },
+  // Eight settings were removed on 1 Dec 2026 (owner decision) because the
+  // server never acted on them: broker copy threshold, risk tagging enabled,
+  // auto-flag high risk, notify on high-risk match, exchange timeout,
+  // confirmation deadline, approval expiry and allow hour adjustment. Hour
+  // adjustment is always allowed within the variance above, so that row is
+  // now always shown.
   // The "Broker Visibility" card (show broker presence, show broker name,
   // broker contact email) was removed on 1 Dec 2026 (owner decision): the
   // three settings were saved but no member page ever read them.
@@ -155,21 +151,13 @@ export const DEFAULT_BROKER_CONFIG: BrokerConfig = {
   // keys; the save sends only what the broker changed, so they are never sent.
   broker_messaging_enabled: true,
   broker_copy_all_messages: false,
-  broker_copy_threshold_hours: 5,
   new_member_monitoring_days: 30,
   require_exchange_for_listings: false,
-  risk_tagging_enabled: true,
-  auto_flag_high_risk: true,
   require_approval_high_risk: false,
-  notify_on_high_risk_match: true,
   broker_approval_required: true,
   auto_approve_low_risk: false,
-  exchange_timeout_days: 7,
   max_hours_without_approval: 5,
-  confirmation_deadline_hours: 48,
-  allow_hour_adjustment: false,
   max_hour_variance_percent: 20,
-  expiry_hours: 168,
   copy_first_contact: true,
   copy_new_member_messages: true,
   copy_high_risk_listing_messages: true,

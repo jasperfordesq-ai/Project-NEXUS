@@ -1650,24 +1650,16 @@ export interface BrokerConfig {
    */
   broker_messaging_enabled: boolean;
   broker_copy_all_messages: boolean;
-  broker_copy_threshold_hours: number;
   new_member_monitoring_days: number;
   /** Stored for compatibility only; never enforced and not offered (26 Oct 2026). */
   require_exchange_for_listings: boolean;
   // Risk Tagging
-  risk_tagging_enabled: boolean;
-  auto_flag_high_risk: boolean;
   require_approval_high_risk: boolean;
-  notify_on_high_risk_match: boolean;
   // Exchange Workflow
   broker_approval_required: boolean;
   auto_approve_low_risk: boolean;
-  exchange_timeout_days: number;
   max_hours_without_approval: number;
-  confirmation_deadline_hours: number;
-  allow_hour_adjustment: boolean;
   max_hour_variance_percent: number;
-  expiry_hours: number;
   // Message Copy
   copy_first_contact: boolean;
   copy_new_member_messages: boolean;

@@ -180,6 +180,28 @@ describe('module registry exchange workflow module', () => {
     expect(keys).not.toContain('broker_contact_email');
   });
 
+  // Owner decision, 1 Dec 2026: the server never acted on any of these.
+  it('does not offer the eight settings the server never enforced', () => {
+    const exchange = getFeatureModules().find(module => module.id === 'exchange_workflow');
+    const keys = exchange?.configOptions.map(option => option.key) ?? [];
+
+    for (const retired of [
+      'broker_copy_threshold_hours',
+      'risk_tagging_enabled',
+      'auto_flag_high_risk',
+      'notify_on_high_risk_match',
+      'exchange_timeout_days',
+      'confirmation_deadline_hours',
+      'expiry_hours',
+      'allow_hour_adjustment',
+    ]) {
+      expect(keys).not.toContain(retired);
+    }
+    // The enforced neighbours stay.
+    expect(keys).toContain('max_hour_variance_percent');
+    expect(keys).toContain('max_hours_without_approval');
+  });
+
   // The button used to open /admin/broker/configuration, which has had no
   // page since the broker controls moved to the broker panel: it showed the
   // admin "not found" screen.

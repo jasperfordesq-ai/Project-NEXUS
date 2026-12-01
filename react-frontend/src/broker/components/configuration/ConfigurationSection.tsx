@@ -137,19 +137,16 @@ export function ConfigurationSection({ section, form, canEditKey, onChange, lead
       <Separator />
       <CardBody className="divide-y divide-divider p-0">
         {leading}
-        {section.settings.map((setting) => {
-          if (setting.visibleWhen && !form[setting.visibleWhen]) return null;
-          return (
-            <SettingRow
-              key={setting.key}
-              label={t(`configuration.field_${setting.key}_label`)}
-              help={t(`configuration.field_${setting.key}_help`)}
-              locked={!canEditKey(setting.key)}
-            >
-              {renderControl(setting)}
-            </SettingRow>
-          );
-        })}
+        {section.settings.map((setting) => (
+          <SettingRow
+            key={setting.key}
+            label={t(`configuration.field_${setting.key}_label`)}
+            help={t(`configuration.field_${setting.key}_help`)}
+            locked={!canEditKey(setting.key)}
+          >
+            {renderControl(setting)}
+          </SettingRow>
+        ))}
       </CardBody>
     </Card>
   );
