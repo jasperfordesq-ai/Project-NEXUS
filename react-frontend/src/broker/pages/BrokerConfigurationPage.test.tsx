@@ -129,7 +129,6 @@ const defaultConfig = {
   broker_copy_all_messages: false,
   new_member_monitoring_days: 30,
   require_exchange_for_listings: false,
-  require_approval_high_risk: false,
   broker_approval_required: true,
   auto_approve_low_risk: false,
   max_hours_without_approval: 5,
@@ -140,7 +139,6 @@ const defaultConfig = {
   random_sample_percentage: 0,
   retention_days: 90,
   insurance_enabled: false,
-  enforce_insurance_on_exchanges: false,
   insurance_expiry_warning_days: 30,
 };
 
@@ -237,7 +235,7 @@ describe('BrokerConfigurationPage', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 2, name: 'Messaging' })).toBeInTheDocument();
-      expect(screen.getByRole('heading', { level: 2, name: 'Risk Tagging' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: 'Message Copy Rules' })).toBeInTheDocument();
       expect(
         screen.getByRole('heading', { level: 2, name: 'Compliance & Safeguarding' })
       ).toBeInTheDocument();
@@ -394,11 +392,13 @@ describe('BrokerConfigurationPage', () => {
       'broker_copy_threshold_hours', 'risk_tagging_enabled', 'auto_flag_high_risk',
       'notify_on_high_risk_match', 'exchange_timeout_days', 'confirmation_deadline_hours',
       'expiry_hours', 'allow_hour_adjustment',
+      'require_approval_high_risk', 'enforce_insurance_on_exchanges',
     ]) {
       expect(keys).not.toContain(retired);
     }
 
     await renderLoaded();
+    expect(screen.queryByRole('heading', { name: 'Risk Tagging' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Broker Visibility' })).toBeNull();
     // Hour adjustment is always allowed within this limit, so the row no
     // longer hides behind an "allow adjustment" switch.
@@ -516,13 +516,15 @@ describe('BrokerConfigurationPage', () => {
       expect(screen.getByText('Some settings can only be changed by an admin')).toBeInTheDocument();
     });
 
-    // Every admin-only row carries the lock chip — the seven of the F-547 set
+    // Every admin-only row carries the lock chip — the five of the F-547 set
     // still on the page plus the safeguarding jurisdiction. "Broker messaging
     // enabled" and "Require exchange for listings" were admin-only too, but are
-    // no longer offered (owner decision, 26 Oct 2026); nor are "Risk tagging
-    // enabled", "Auto-flag high-risk exchanges" and "Notify on high-risk
-    // match", which nothing enforced (1 Dec 2026)…
-    expect(screen.getAllByText('Admin only')).toHaveLength(8);
+    // no longer offered (owner decision, 26 Oct 2026); nor are the five
+    // admin-only switches nothing enforced (1 Dec 2026): "Risk tagging
+    // enabled", "Auto-flag high-risk exchanges", "Notify on high-risk match",
+    // "Require approval for high-risk exchanges" and "Enforce insurance on
+    // exchanges"…
+    expect(screen.getAllByText('Admin only')).toHaveLength(6);
     // …and its control is disabled.
     expect(screen.getByRole('switch', { name: 'Copy all messages to broker' })).toBeDisabled();
     // Broker-editable settings stay enabled.

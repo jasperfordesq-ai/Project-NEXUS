@@ -54,6 +54,13 @@ class AdminBrokerController extends BaseApiController
      * have no timeout, confirmation deadline or approval expiry, and hour
      * adjustment is always allowed within `max_hour_variance_percent`.
      *
+     * `require_approval_high_risk` and `enforce_insurance_on_exchanges`
+     * (removed 1 Dec 2026, owner decision) read as protections but enforced
+     * nothing. What holds an exchange is unchanged: broker approval
+     * (`broker_approval_required`, with `auto_approve_low_risk` still sending
+     * high-risk listings to a broker), and a listing risk tag that requires
+     * insurance.
+     *
      * @var list<string>
      */
     private const RETIRED_CONFIG_KEYS = [
@@ -72,6 +79,8 @@ class AdminBrokerController extends BaseApiController
         'confirmation_deadline_hours',
         'expiry_hours',
         'allow_hour_adjustment',
+        'require_approval_high_risk',
+        'enforce_insurance_on_exchanges',
     ];
 
     public function __construct(
@@ -2589,7 +2598,6 @@ class AdminBrokerController extends BaseApiController
             'broker_messaging_enabled' => true, 'broker_copy_all_messages' => false,
             'new_member_monitoring_days' => 30,
             'require_exchange_for_listings' => false,
-            'require_approval_high_risk' => false,
             'broker_approval_required' => true,
             'auto_approve_low_risk' => false,
             'max_hours_without_approval' => 5,
@@ -2598,7 +2606,6 @@ class AdminBrokerController extends BaseApiController
             'copy_high_risk_listing_messages' => true, 'random_sample_percentage' => 0,
             'retention_days' => 90,
             'insurance_enabled' => false,
-            'enforce_insurance_on_exchanges' => false,
             'insurance_expiry_warning_days' => 30,
         ];
 
@@ -2676,7 +2683,6 @@ class AdminBrokerController extends BaseApiController
         $allowedKeys = [
             'broker_messaging_enabled', 'broker_copy_all_messages',
             'new_member_monitoring_days', 'require_exchange_for_listings',
-            'require_approval_high_risk',
             'broker_approval_required', 'require_broker_approval',
             'require_broker_approval_new_members',
             'require_broker_approval_high_risk', 'require_broker_approval_over_hours',
@@ -2685,24 +2691,23 @@ class AdminBrokerController extends BaseApiController
             'max_hour_variance_percent',
             'copy_first_contact', 'copy_new_member_messages', 'copy_high_risk_listing_messages',
             'random_sample_percentage', 'retention_days',
-            'insurance_enabled', 'enforce_insurance_on_exchanges',
+            'insurance_enabled',
             'insurance_expiry_warning_days',
         ];
 
         // Privilege boundary: brokers/coordinators tune their day-to-day
         // operating thresholds (e.g. monitoring days, retention, copy
-        // criteria), but tenant-wide enforcement toggles — insurance gating,
+        // criteria), but tenant-wide policy toggles — insurance tracking,
         // approval requirements, blanket message copying — are
-        // policy decisions reserved for admins. Without this gate a broker
-        // could disable platform-wide vetting enforcement for their tenant.
+        // decisions reserved for admins. Without this gate a broker could
+        // switch off exchange approval for their whole community.
         $adminOnlyKeys = [
             'broker_messaging_enabled', 'broker_copy_all_messages',
-            'require_approval_high_risk',
             'broker_approval_required', 'require_broker_approval',
             'require_broker_approval_new_members',
             'require_broker_approval_high_risk', 'require_broker_approval_over_hours',
             'auto_approve_low_risk', 'max_hours_without_approval',
-            'insurance_enabled', 'enforce_insurance_on_exchanges',
+            'insurance_enabled',
             'require_exchange_for_listings',
         ];
         // AdminTier is the platform's one definition of an admin: a broker or

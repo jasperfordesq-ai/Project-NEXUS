@@ -444,8 +444,6 @@ const FEATURE_MODULES: ModuleDefinition[] = [
       // enforced either, and the first hid the member message box.
       { key: 'broker_copy_all_messages', type: 'boolean', defaultValue: false, category: 'messaging' },
       { key: 'new_member_monitoring_days', type: 'number', defaultValue: 30, category: 'messaging', min: 0, max: 365 },
-      // Risk Tagging
-      { key: 'require_approval_high_risk', type: 'boolean', defaultValue: false, category: 'risk_tagging' },
       // Exchange Workflow
       { key: 'broker_approval_required', type: 'boolean', defaultValue: true, category: 'exchange_workflow' },
       { key: 'auto_approve_low_risk', type: 'boolean', defaultValue: false, category: 'exchange_workflow' },
@@ -459,7 +457,6 @@ const FEATURE_MODULES: ModuleDefinition[] = [
       { key: 'retention_days', type: 'number', defaultValue: 90, category: 'broker_visibility', min: 1, max: 3650 },
       // Compliance
       { key: 'insurance_enabled', type: 'boolean', defaultValue: false, category: 'compliance' },
-      { key: 'enforce_insurance_on_exchanges', type: 'boolean', defaultValue: false, category: 'compliance' },
       { key: 'insurance_expiry_warning_days', type: 'number', defaultValue: 30, category: 'compliance', min: 1, max: 90 },
     ],
   },

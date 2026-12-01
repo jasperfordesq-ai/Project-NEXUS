@@ -1653,8 +1653,6 @@ export interface BrokerConfig {
   new_member_monitoring_days: number;
   /** Stored for compatibility only; never enforced and not offered (26 Oct 2026). */
   require_exchange_for_listings: boolean;
-  // Risk Tagging
-  require_approval_high_risk: boolean;
   // Exchange Workflow
   broker_approval_required: boolean;
   auto_approve_low_risk: boolean;
@@ -1668,7 +1666,6 @@ export interface BrokerConfig {
   retention_days: number;
   // Compliance & Safeguarding
   insurance_enabled: boolean;
-  enforce_insurance_on_exchanges: boolean;
   insurance_expiry_warning_days: number;
 }
 

@@ -15,7 +15,6 @@
 
 import type { LucideIcon } from 'lucide-react';
 import MessageSquare from 'lucide-react/icons/message-square';
-import ShieldAlert from 'lucide-react/icons/shield-alert';
 import ArrowLeftRight from 'lucide-react/icons/arrow-left-right';
 import Copy from 'lucide-react/icons/copy';
 import ShieldCheck from 'lucide-react/icons/shield-check';
@@ -72,14 +71,9 @@ export const CONFIGURATION_SCHEMA: ConfigSectionDef[] = [
       num('new_member_monitoring_days', 'days', 0, 365),
     ],
   },
-  {
-    id: 'risk_tagging',
-    icon: ShieldAlert,
-    color: 'danger',
-    settings: [
-      bool('require_approval_high_risk', true),
-    ],
-  },
+  // There is no "Risk Tagging" card (removed 1 Dec 2026, owner decision):
+  // risk tagging is always on, and the card's four switches, "Require
+  // approval for high-risk exchanges" among them, changed nothing.
   {
     id: 'exchange_workflow',
     icon: ArrowLeftRight,
@@ -92,10 +86,11 @@ export const CONFIGURATION_SCHEMA: ConfigSectionDef[] = [
       num('max_hour_variance_percent', 'percent', 0, 100),
     ],
   },
-  // Eight settings were removed on 1 Dec 2026 (owner decision) because the
+  // Ten settings were removed on 1 Dec 2026 (owner decision) because the
   // server never acted on them: broker copy threshold, risk tagging enabled,
-  // auto-flag high risk, notify on high-risk match, exchange timeout,
-  // confirmation deadline, approval expiry and allow hour adjustment. Hour
+  // auto-flag high risk, notify on high-risk match, require approval for
+  // high-risk exchanges, exchange timeout, confirmation deadline, approval
+  // expiry, allow hour adjustment and enforce insurance on exchanges. Hour
   // adjustment is always allowed within the variance above, so that row is
   // now always shown.
   // The "Broker Visibility" card (show broker presence, show broker name,
@@ -119,7 +114,6 @@ export const CONFIGURATION_SCHEMA: ConfigSectionDef[] = [
     color: 'success',
     settings: [
       bool('insurance_enabled', true),
-      bool('enforce_insurance_on_exchanges', true, { enabledWhen: 'insurance_enabled' }),
       num('insurance_expiry_warning_days', 'days', 1, 365, { enabledWhen: 'insurance_enabled' }),
     ],
   },
@@ -153,7 +147,6 @@ export const DEFAULT_BROKER_CONFIG: BrokerConfig = {
   broker_copy_all_messages: false,
   new_member_monitoring_days: 30,
   require_exchange_for_listings: false,
-  require_approval_high_risk: false,
   broker_approval_required: true,
   auto_approve_low_risk: false,
   max_hours_without_approval: 5,
@@ -164,7 +157,6 @@ export const DEFAULT_BROKER_CONFIG: BrokerConfig = {
   random_sample_percentage: 0,
   retention_days: 90,
   insurance_enabled: false,
-  enforce_insurance_on_exchanges: false,
   insurance_expiry_warning_days: 30,
 };
 

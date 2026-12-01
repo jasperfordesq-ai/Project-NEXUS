@@ -181,11 +181,13 @@ describe('module registry exchange workflow module', () => {
   });
 
   // Owner decision, 1 Dec 2026: the server never acted on any of these.
-  it('does not offer the eight settings the server never enforced', () => {
+  it('does not offer the ten settings the server never enforced', () => {
     const exchange = getFeatureModules().find(module => module.id === 'exchange_workflow');
     const keys = exchange?.configOptions.map(option => option.key) ?? [];
 
     for (const retired of [
+      'require_approval_high_risk',
+      'enforce_insurance_on_exchanges',
       'broker_copy_threshold_hours',
       'risk_tagging_enabled',
       'auto_flag_high_risk',

@@ -18,7 +18,6 @@ use Illuminate\Support\Facades\DB;
  *
  * Features managed:
  * - Direct messaging toggle
- * - Risk tagging
  * - Exchange workflow
  * - Broker message visibility
  */
@@ -40,13 +39,11 @@ class BrokerControlConfigService
             'new_member_monitoring_days' => 30,
             'require_exchange_for_listings' => false,
         ],
-        // Risk tagging has no on/off switch: it is always on. `enabled` and
-        // `notify_on_high_risk_match` were stored here but never read
-        // (removed 1 Dec 2026).
-        'risk_tagging' => [
-            'high_risk_requires_approval' => true,
-            'default_risk_level' => 'low',
-        ],
+        // There is no `risk_tagging` section (removed 1 Dec 2026). Risk tagging
+        // has no switch: it is always on. The section's four values (`enabled`,
+        // `high_risk_requires_approval`, `notify_on_high_risk_match`,
+        // `default_risk_level`) were stored but never read. A community's
+        // stored copy is left in tenants.configuration and ignored.
         'exchange_workflow' => [
             'require_broker_approval' => false,
             'auto_approve_low_risk' => true,
@@ -193,11 +190,6 @@ class BrokerControlConfigService
         }
         if (array_key_exists('require_exchange_for_listings', $messaging)) {
             $flat['require_exchange_for_listings'] = (bool) $messaging['require_exchange_for_listings'];
-        }
-
-        $riskTagging = $config['risk_tagging'] ?? [];
-        if (array_key_exists('high_risk_requires_approval', $riskTagging)) {
-            $flat['require_approval_high_risk'] = (bool) $riskTagging['high_risk_requires_approval'];
         }
 
         $workflow = $config['exchange_workflow'] ?? [];
@@ -353,17 +345,6 @@ class BrokerControlConfigService
             }
         }
 
-        if (isset($data['risk_tagging']) && is_array($data['risk_tagging'])) {
-            if (array_key_exists('high_risk_requires_approval', $data['risk_tagging'])) {
-                $sanitized['risk_tagging']['high_risk_requires_approval'] = (bool) $data['risk_tagging']['high_risk_requires_approval'];
-            }
-            if (array_key_exists('default_risk_level', $data['risk_tagging'])) {
-                $sanitized['risk_tagging']['default_risk_level'] = in_array($data['risk_tagging']['default_risk_level'], ['low', 'medium', 'high', 'critical'], true)
-                    ? $data['risk_tagging']['default_risk_level']
-                    : 'low';
-            }
-        }
-
         if (isset($data['exchange_workflow']) && is_array($data['exchange_workflow'])) {
             if (array_key_exists('require_broker_approval', $data['exchange_workflow'])) {
                 $sanitized['exchange_workflow']['require_broker_approval'] = (bool) $data['exchange_workflow']['require_broker_approval'];
@@ -415,10 +396,6 @@ class BrokerControlConfigService
         }
         if (array_key_exists('require_exchange_for_listings', $data)) {
             $nested['messaging']['require_exchange_for_listings'] = (bool) $data['require_exchange_for_listings'];
-        }
-
-        if (array_key_exists('require_approval_high_risk', $data)) {
-            $nested['risk_tagging']['high_risk_requires_approval'] = (bool) $data['require_approval_high_risk'];
         }
 
         if (array_key_exists('broker_approval_required', $data)) {

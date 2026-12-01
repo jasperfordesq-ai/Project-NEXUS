@@ -2821,10 +2821,10 @@ class AdminBrokerControllerTest extends TestCase
         $broker = User::factory()->forTenant($this->testTenantId)->create(['role' => 'broker', 'status' => 'active']);
         Sanctum::actingAs($broker);
 
-        // Platform-wide message and high-risk approval policy keys are admin-only.
+        // Platform-wide message and exchange approval policy keys are admin-only.
         $response = $this->apiPost('/v2/admin/broker/configuration', [
             'broker_messaging_enabled' => false,
-            'require_approval_high_risk' => false,
+            'broker_approval_required' => false,
         ]);
 
         $response->assertStatus(403);
@@ -2981,6 +2981,54 @@ class AdminBrokerControllerTest extends TestCase
             $write->assertJsonMissingPath("data.{$key}");
             $this->assertArrayNotHasKey($key, $saved);
         }
+        $this->assertSame(61, $saved['retention_days']);
+    }
+
+    public function test_retired_safeguarding_switches_that_enforced_nothing_are_neither_returned_nor_stored(): void
+    {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        Sanctum::actingAs($admin);
+
+        // "Require approval for high-risk exchanges" and "Enforce insurance on
+        // exchanges" read as protections but no code enforced either
+        // (removed 1 Dec 2026, owner decision). What does hold exchanges is
+        // unchanged: broker approval, and a listing risk tag that requires
+        // insurance.
+        $retired = ['require_approval_high_risk' => true, 'enforce_insurance_on_exchanges' => true];
+
+        DB::table('tenant_settings')->updateOrInsert(
+            ['tenant_id' => $this->testTenantId, 'setting_key' => 'broker_config'],
+            ['setting_value' => json_encode($retired + ['insurance_enabled' => true])]
+        );
+        $configuration = json_decode(
+            (string) DB::table('tenants')->where('id', $this->testTenantId)->value('configuration'),
+            true
+        ) ?: [];
+        $configuration['broker_controls'] = [
+            'risk_tagging' => ['high_risk_requires_approval' => true, 'default_risk_level' => 'low'],
+        ];
+        DB::table('tenants')->where('id', $this->testTenantId)
+            ->update(['configuration' => json_encode($configuration)]);
+
+        $read = $this->apiGet('/v2/admin/broker/configuration')->assertStatus(200);
+        foreach (array_keys($retired) as $key) {
+            $read->assertJsonMissingPath("data.{$key}");
+        }
+        // The insurance switch that IS used (members can add certificates) stays.
+        $read->assertJsonPath('data.insurance_enabled', true);
+
+        $write = $this->apiPost('/v2/admin/broker/configuration', $retired + ['retention_days' => 61])
+            ->assertStatus(200);
+
+        $saved = json_decode((string) DB::table('tenant_settings')
+            ->where('tenant_id', $this->testTenantId)
+            ->where('setting_key', 'broker_config')
+            ->value('setting_value'), true);
+        foreach (array_keys($retired) as $key) {
+            $write->assertJsonMissingPath("data.{$key}");
+            $this->assertArrayNotHasKey($key, $saved);
+        }
+        $this->assertTrue($saved['insurance_enabled']);
         $this->assertSame(61, $saved['retention_days']);
     }
 

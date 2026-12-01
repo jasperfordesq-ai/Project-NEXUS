@@ -26,7 +26,9 @@ class BrokerControlConfigServiceTest extends TestCase
         $config = BrokerControlConfigService::getConfig();
 
         $this->assertArrayHasKey('messaging', $config);
-        $this->assertArrayHasKey('risk_tagging', $config);
+        // Risk tagging has no broker-config settings: it is always on, and
+        // the section that held its unread switches was removed (1 Dec 2026).
+        $this->assertArrayNotHasKey('risk_tagging', $config);
         $this->assertArrayHasKey('exchange_workflow', $config);
         $this->assertArrayHasKey('broker_visibility', $config);
         $this->assertTrue($config['messaging']['direct_messaging_enabled']);

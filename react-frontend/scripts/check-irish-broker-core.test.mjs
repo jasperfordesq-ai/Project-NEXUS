@@ -207,7 +207,7 @@ test('Irish Broker configuration preserves tenant policy, thresholds, and fail-c
   assert.match(irish.configuration.limited_access_body, /don tionónta ar fad/u);
   assert.equal(irish.configuration.field_require_exchange_for_listings_label, 'Éiligh malartú le haghaidh liostuithe');
   assert.equal(irish.configuration.field_auto_approve_low_risk_help, 'Ná héiligh faomhadh bróicéara do mhalartuithe a aicmítear mar ísealriosca.');
-  assert.equal(irish.configuration.section_compliance_safeguarding_desc, 'Rianú grinnfhiosrúcháin agus árachais, forfheidhmiú agus rabhaidh éaga.');
+  assert.equal(irish.configuration.section_compliance_safeguarding_desc, 'Rianú grinnfhiosrúcháin agus árachais, agus rabhaidh éaga.');
 });
 
 test('Irish Broker matching distinguishes proposals, approvals, listings, and review dates', () => {
