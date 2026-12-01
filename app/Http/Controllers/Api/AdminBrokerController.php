@@ -42,6 +42,12 @@ class AdminBrokerController extends BaseApiController
      * exchanges. Exchanges are now switched on and off only by the
      * `exchange_workflow` feature in Module Configuration.
      *
+     * `broker_visible_to_members`, `show_broker_name` and
+     * `broker_contact_email` (removed 1 Dec 2026, owner decision) were offered
+     * as "what members can see about broker oversight" and saved, but no
+     * member page, email or notification ever read them. Stripping them here
+     * also drops a stored contact email address on the next save.
+     *
      * @var list<string>
      */
     private const RETIRED_CONFIG_KEYS = [
@@ -49,6 +55,9 @@ class AdminBrokerController extends BaseApiController
         'enforce_vetting_on_exchanges',
         'vetting_expiry_warning_days',
         'exchange_workflow_enabled',
+        'broker_visible_to_members',
+        'show_broker_name',
+        'broker_contact_email',
     ];
 
     public function __construct(
@@ -2571,8 +2580,7 @@ class AdminBrokerController extends BaseApiController
             'auto_approve_low_risk' => false, 'exchange_timeout_days' => 7,
             'max_hours_without_approval' => 5, 'confirmation_deadline_hours' => 48,
             'allow_hour_adjustment' => false, 'max_hour_variance_percent' => 20,
-            'expiry_hours' => 168, 'broker_visible_to_members' => false,
-            'show_broker_name' => false, 'broker_contact_email' => '',
+            'expiry_hours' => 168,
             'copy_first_contact' => true, 'copy_new_member_messages' => true,
             'copy_high_risk_listing_messages' => true, 'random_sample_percentage' => 0,
             'retention_days' => 90,
@@ -2662,7 +2670,6 @@ class AdminBrokerController extends BaseApiController
             'auto_approve_low_risk',
             'exchange_timeout_days', 'max_hours_without_approval', 'confirmation_deadline_hours',
             'allow_hour_adjustment', 'max_hour_variance_percent', 'expiry_hours',
-            'broker_visible_to_members', 'show_broker_name', 'broker_contact_email',
             'copy_first_contact', 'copy_new_member_messages', 'copy_high_risk_listing_messages',
             'random_sample_percentage', 'retention_days',
             'insurance_enabled', 'enforce_insurance_on_exchanges',

@@ -169,6 +169,25 @@ describe('module registry exchange workflow module', () => {
     expect(keys).not.toContain('broker_messaging_enabled');
     expect(keys).not.toContain('require_exchange_for_listings');
   });
+
+  // Owner decision, 1 Dec 2026: these three saved but no member page read them.
+  it('does not offer the member-facing broker settings that nothing read', () => {
+    const exchange = getFeatureModules().find(module => module.id === 'exchange_workflow');
+    const keys = exchange?.configOptions.map(option => option.key) ?? [];
+
+    expect(keys).not.toContain('broker_visible_to_members');
+    expect(keys).not.toContain('show_broker_name');
+    expect(keys).not.toContain('broker_contact_email');
+  });
+
+  // The button used to open /admin/broker/configuration, which has had no
+  // page since the broker controls moved to the broker panel: it showed the
+  // admin "not found" screen.
+  it('opens the broker Configuration page, not the retired admin address', () => {
+    const exchange = getFeatureModules().find(module => module.id === 'exchange_workflow');
+
+    expect(exchange?.detailPageUrl).toBe('/broker/configuration');
+  });
 });
 
 describe('module registry authentication modules', () => {

@@ -2009,10 +2009,6 @@
       "value": "ID",
       "reason": "protocol-acronym-or-identifier"
     },
-    "broker.configuration.field_broker_contact_email_placeholder": {
-      "value": "broker@example.com",
-      "reason": "functional-address-route-or-example"
-    },
     "broker.matching.distance_km": {
       "value": "{{km}} km",
       "reason": "reviewed-locale-invariant"

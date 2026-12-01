@@ -5,14 +5,14 @@
 
 /**
  * One settings section rendered from the schema: an icon-and-title card
- * with a row per setting. Rows render a Switch, a NumberField with its unit,
- * or an email Input; admin-only rows a broker cannot change carry the shared
+ * with a row per setting. Rows render a Switch or a NumberField with its
+ * unit; admin-only rows a broker cannot change carry the shared
  * "Admin only" chip and a disabled control.
  */
 
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardBody, Input, NumberField, Separator, Switch } from '@/components/ui';
+import { Card, CardBody, NumberField, Separator, Switch } from '@/components/ui';
 import type { BrokerConfig } from '@/admin/api/types';
 import { AdminOnlyBadge } from '../AdminOnlyBadge';
 import type { BrokerStatColor } from '../BrokerStatCard';
@@ -88,21 +88,6 @@ export function ConfigurationSection({ section, form, canEditKey, onChange, lead
       );
     }
 
-    if (setting.type === 'email') {
-      return (
-        <Input
-          type="email"
-          aria-label={t(`configuration.field_${setting.key}_aria`)}
-          value={String(form[setting.key] ?? '')}
-          onValueChange={(v) => onChange(setting.key as StringKey, v)}
-          placeholder={t(`configuration.field_${setting.key}_placeholder`)}
-          className="w-48 sm:w-64"
-          size="sm"
-          isDisabled={disabled}
-        />
-      );
-    }
-
     const raw = form[setting.key];
     // NaN is React Aria's "empty" — keeping '' in our state means a cleared
     // field stays cleared instead of snapping to a default.
@@ -173,6 +158,5 @@ export function ConfigurationSection({ section, form, canEditKey, onChange, lead
 // Narrowed key families, so each control's onChange is typed to its value.
 type BooleanKey = { [K in keyof BrokerConfig]: BrokerConfig[K] extends boolean ? K : never }[keyof BrokerConfig];
 type NumberKey = { [K in keyof BrokerConfig]: BrokerConfig[K] extends number ? K : never }[keyof BrokerConfig];
-type StringKey = { [K in keyof BrokerConfig]: BrokerConfig[K] extends string ? K : never }[keyof BrokerConfig];
 
 export default ConfigurationSection;

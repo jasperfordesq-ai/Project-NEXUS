@@ -2942,6 +2942,48 @@ class AdminBrokerControllerTest extends TestCase
         $this->assertSame(61, $saved['retention_days']);
     }
 
+    public function test_retired_member_facing_broker_keys_are_neither_returned_nor_stored(): void
+    {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        Sanctum::actingAs($admin);
+
+        // Three settings that were saved but never read by any member page
+        // (removed 1 Dec 2026). A community may still hold them, including a
+        // contact email address, which must not linger in storage.
+        $retired = ['broker_visible_to_members', 'show_broker_name', 'broker_contact_email'];
+        DB::table('tenant_settings')->updateOrInsert(
+            ['tenant_id' => $this->testTenantId, 'setting_key' => 'broker_config'],
+            ['setting_value' => json_encode([
+                'broker_visible_to_members' => true,
+                'show_broker_name' => true,
+                'broker_contact_email' => 'broker@example.com',
+                'retention_days' => 60,
+            ])]
+        );
+
+        $read = $this->apiGet('/v2/admin/broker/configuration')->assertStatus(200);
+        foreach ($retired as $key) {
+            $read->assertJsonMissingPath("data.{$key}");
+        }
+
+        $write = $this->apiPost('/v2/admin/broker/configuration', [
+            'broker_visible_to_members' => true,
+            'show_broker_name' => true,
+            'broker_contact_email' => 'someone@example.com',
+            'retention_days' => 61,
+        ])->assertStatus(200);
+
+        $saved = json_decode((string) DB::table('tenant_settings')
+            ->where('tenant_id', $this->testTenantId)
+            ->where('setting_key', 'broker_config')
+            ->value('setting_value'), true);
+        foreach ($retired as $key) {
+            $write->assertJsonMissingPath("data.{$key}");
+            $this->assertArrayNotHasKey($key, $saved);
+        }
+        $this->assertSame(61, $saved['retention_days']);
+    }
+
     public function test_save_configuration_returns_403_for_regular_member(): void
     {
         $member = User::factory()->forTenant($this->testTenantId)->create();

@@ -209,7 +209,6 @@ test('Irish Broker configuration preserves tenant policy, thresholds, and fail-c
   assert.equal(irish.configuration.field_auto_approve_low_risk_help, 'Ná héiligh faomhadh bróicéara do mhalartuithe a aicmítear mar ísealriosca.');
   assert.equal(irish.configuration.field_expiry_hours_label, 'Tréimhse bailíochta an fhaofa (uaireanta)');
   assert.equal(irish.configuration.section_compliance_safeguarding_desc, 'Rianú grinnfhiosrúcháin agus árachais, forfheidhmiú agus rabhaidh éaga.');
-  assert.equal(irish.configuration.field_broker_contact_email_placeholder, 'broker@example.com');
 });
 
 test('Irish Broker matching distinguishes proposals, approvals, listings, and review dates', () => {
@@ -273,7 +272,6 @@ test('the complete Irish Broker catalogue retains only documented functional inv
     .sort();
 
   assert.deepEqual(exactMatches, [
-    'configuration.field_broker_contact_email_placeholder',
     'header.search_shortcut',
     'matching.distance_km',
     'messages.detail_none',

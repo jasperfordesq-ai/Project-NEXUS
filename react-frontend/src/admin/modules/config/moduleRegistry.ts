@@ -435,7 +435,9 @@ const FEATURE_MODULES: ModuleDefinition[] = [
     icon: ArrowLeftRight,
     type: 'feature',
     configSource: 'broker_config',
-    detailPageUrl: '/admin/broker/configuration',
+    // The broker panel's page. '/admin/broker/configuration' has had no page
+    // since the broker controls left the admin panel (it showed "not found").
+    detailPageUrl: '/broker/configuration',
     configOptions: [
       // Messaging. "broker_messaging_enabled" and "require_exchange_for_listings"
       // are deliberately not offered (owner decision, 26 Oct 2026): nothing
@@ -458,9 +460,6 @@ const FEATURE_MODULES: ModuleDefinition[] = [
       { key: 'max_hour_variance_percent', type: 'number', defaultValue: 20, category: 'exchange_workflow', min: 0, max: 100 },
       { key: 'expiry_hours', type: 'number', defaultValue: 168, category: 'exchange_workflow', min: 1, max: 720 },
       // Broker Visibility
-      { key: 'broker_visible_to_members', type: 'boolean', defaultValue: false, category: 'broker_visibility' },
-      { key: 'show_broker_name', type: 'boolean', defaultValue: false, category: 'broker_visibility' },
-      { key: 'broker_contact_email', type: 'string', defaultValue: '', category: 'broker_visibility' },
       { key: 'copy_first_contact', type: 'boolean', defaultValue: true, category: 'broker_visibility' },
       { key: 'copy_new_member_messages', type: 'boolean', defaultValue: true, category: 'broker_visibility' },
       { key: 'copy_high_risk_listing_messages', type: 'boolean', defaultValue: true, category: 'broker_visibility' },

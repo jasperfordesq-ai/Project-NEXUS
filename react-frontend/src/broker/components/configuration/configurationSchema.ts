@@ -17,7 +17,6 @@ import type { LucideIcon } from 'lucide-react';
 import MessageSquare from 'lucide-react/icons/message-square';
 import ShieldAlert from 'lucide-react/icons/shield-alert';
 import ArrowLeftRight from 'lucide-react/icons/arrow-left-right';
-import Eye from 'lucide-react/icons/eye';
 import Copy from 'lucide-react/icons/copy';
 import ShieldCheck from 'lucide-react/icons/shield-check';
 import type { BrokerConfig } from '@/admin/api/types';
@@ -28,7 +27,7 @@ export type ConfigUnit = 'hours' | 'days' | 'percent';
 
 export interface ConfigSettingDef {
   key: keyof BrokerConfig;
-  type: 'boolean' | 'number' | 'email';
+  type: 'boolean' | 'number';
   /** Shown as a suffix on number fields. */
   unit?: ConfigUnit;
   adminOnly: boolean;
@@ -103,16 +102,9 @@ export const CONFIGURATION_SCHEMA: ConfigSectionDef[] = [
       num('max_hour_variance_percent', 'percent', 0, 100, { visibleWhen: 'allow_hour_adjustment' }),
     ],
   },
-  {
-    id: 'broker_visibility',
-    icon: Eye,
-    color: 'neutral',
-    settings: [
-      bool('broker_visible_to_members'),
-      bool('show_broker_name'),
-      { key: 'broker_contact_email', type: 'email', adminOnly: false },
-    ],
-  },
+  // The "Broker Visibility" card (show broker presence, show broker name,
+  // broker contact email) was removed on 1 Dec 2026 (owner decision): the
+  // three settings were saved but no member page ever read them.
   {
     id: 'message_copy_rules',
     icon: Copy,
@@ -178,9 +170,6 @@ export const DEFAULT_BROKER_CONFIG: BrokerConfig = {
   allow_hour_adjustment: false,
   max_hour_variance_percent: 20,
   expiry_hours: 168,
-  broker_visible_to_members: false,
-  show_broker_name: false,
-  broker_contact_email: '',
   copy_first_contact: true,
   copy_new_member_messages: true,
   copy_high_risk_listing_messages: true,

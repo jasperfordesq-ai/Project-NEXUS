@@ -1668,10 +1668,7 @@ export interface BrokerConfig {
   allow_hour_adjustment: boolean;
   max_hour_variance_percent: number;
   expiry_hours: number;
-  // Broker Visibility / Message Copy
-  broker_visible_to_members: boolean;
-  show_broker_name: boolean;
-  broker_contact_email: string;
+  // Message Copy
   copy_first_contact: boolean;
   copy_new_member_messages: boolean;
   copy_high_risk_listing_messages: boolean;
