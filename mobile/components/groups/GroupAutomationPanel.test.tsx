@@ -12,6 +12,10 @@ const mockApi = {
 };
 const mockOperation = { load: jest.fn(), reserve: jest.fn(), complete: jest.fn(), discard: jest.fn() };
 const mockToast = jest.fn();
+// The panel refuses a scheduled time that is not in the future, so the picked
+// date is relative to now. It was the fixed date 2026-12-03, and these tests
+// would have started failing on that day.
+const futureDate = () => new Date(Date.now() + 7 * 86400000);
 
 jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
 jest.mock('@/components/ui/AppToast', () => ({ useAppToast: () => ({ show: mockToast }) }));
@@ -87,7 +91,7 @@ it('creates through the durable scheduled-post operation key', async () => {
   fireEvent.changeText(screen.getByLabelText('Content'), 'Content for members');
   fireEvent.press(screen.getByText('Choose date'));
   const picker = screen.UNSAFE_getByType('DateTimePicker' as never);
-  act(() => picker.props.onChange({ type: 'set' }, new Date('2026-12-03T11:00:00.000Z')));
+  act(() => picker.props.onChange({ type: 'set' }, futureDate()));
   fireEvent.press(screen.getByTestId('group-automation-create'));
   await waitFor(() => expect(mockOperation.reserve).toHaveBeenCalledWith(23, 'scheduled-post', expect.objectContaining({ title: 'Planned update' })));
   expect(mockApi.create).toHaveBeenCalledWith(23, expect.objectContaining({ title: 'Planned update' }), 'scheduled-key');
@@ -109,7 +113,7 @@ it('releases a definitively refused schedule while preserving the manager input'
   fireEvent.changeText(screen.getByLabelText('Content'), 'Keep this editable after refusal');
   fireEvent.press(screen.getByText('Choose date'));
   const picker = screen.UNSAFE_getByType('DateTimePicker' as never);
-  act(() => picker.props.onChange({ type: 'set' }, new Date('2026-12-03T11:00:00.000Z')));
+  act(() => picker.props.onChange({ type: 'set' }, futureDate()));
   fireEvent.press(screen.getByTestId('group-automation-create'));
 
   await waitFor(() => expect(mockOperation.discard).toHaveBeenCalledWith(expect.objectContaining({ key: 'scheduled-key' })));
@@ -139,7 +143,7 @@ it('requests an authoritative group refresh when manager authority is refused', 
   fireEvent.changeText(screen.getByLabelText('Content'), 'The parent screen must reload authority');
   fireEvent.press(screen.getByText('Choose date'));
   const picker = screen.UNSAFE_getByType('DateTimePicker' as never);
-  act(() => picker.props.onChange({ type: 'set' }, new Date('2026-12-03T11:00:00.000Z')));
+  act(() => picker.props.onChange({ type: 'set' }, futureDate()));
   fireEvent.press(screen.getByTestId('group-automation-create'));
 
   await waitFor(() => expect(onAuthorityLost).toHaveBeenCalledTimes(1));
@@ -157,7 +161,7 @@ it('retains an ambiguous schedule failure for explicit recovery', async () => {
   fireEvent.changeText(screen.getByLabelText('Content'), 'Retain this after response loss');
   fireEvent.press(screen.getByText('Choose date'));
   const picker = screen.UNSAFE_getByType('DateTimePicker' as never);
-  act(() => picker.props.onChange({ type: 'set' }, new Date('2026-12-03T11:00:00.000Z')));
+  act(() => picker.props.onChange({ type: 'set' }, futureDate()));
   fireEvent.press(screen.getByTestId('group-automation-create'));
 
   expect(await screen.findByTestId('group-automation-recovery')).toBeTruthy();

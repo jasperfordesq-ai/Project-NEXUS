@@ -90,7 +90,10 @@ it('creates through the durable operation key', async () => {
   const pickerButton = screen.getByText('detail.challenges.endDateLabel');
   fireEvent.press(pickerButton);
   const picker = screen.UNSAFE_getByType('DateTimePicker' as never);
-  act(() => picker.props.onChange({ type: 'set' }, new Date('2026-12-01T00:00:00.000Z')));
+  // The panel refuses an end date that is not in the future, so the date is
+  // relative to now. It was the fixed date 2026-12-01, and the test began
+  // failing on that day.
+  act(() => picker.props.onChange({ type: 'set' }, new Date(Date.now() + 7 * 86400000)));
   fireEvent.press(screen.getByTestId('group-challenge-create'));
   await waitFor(() => expect(mockOperation.reserve).toHaveBeenCalledWith(23, 'challenge', expect.objectContaining({ title: 'New group challenge', targetValue: 5 })));
   expect(mockApi.create).toHaveBeenCalledWith(23, expect.objectContaining({ target_value: 5 }), 'challenge-key');
