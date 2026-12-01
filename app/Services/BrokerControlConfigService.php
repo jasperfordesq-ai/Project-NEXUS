@@ -40,6 +40,26 @@ class BrokerControlConfigService
      */
     public const DEFAULT_RETENTION_DAYS = 90;
 
+    /**
+     * How far an exchange's final hours may move from the hours proposed, in
+     * percent, when a community has not chosen its own number. ONE definition:
+     * the exchange workflow applies it and the broker Configuration page shows
+     * it. Until 1 Dec 2026 the page's fallback values said 20 in two places
+     * (the controller's and the React page's), seen only when the settings
+     * failed to load.
+     */
+    public const DEFAULT_MAX_HOUR_VARIANCE_PERCENT = 25;
+
+    /**
+     * How many days before an insurance certificate runs out it counts as
+     * "expiring soon", when a community has not chosen its own number.
+     */
+    public const DEFAULT_INSURANCE_EXPIRY_WARNING_DAYS = 30;
+
+    /** The range the broker Configuration page allows for that setting. */
+    private const INSURANCE_EXPIRY_WARNING_DAYS_MIN = 1;
+    private const INSURANCE_EXPIRY_WARNING_DAYS_MAX = 365;
+
     /** Default configuration values */
     private const DEFAULTS = [
         'messaging' => [
@@ -57,7 +77,7 @@ class BrokerControlConfigService
             'require_broker_approval' => false,
             'auto_approve_low_risk' => true,
             'max_hours_without_approval' => 4,
-            'max_hour_variance_percent' => 25,
+            'max_hour_variance_percent' => self::DEFAULT_MAX_HOUR_VARIANCE_PERCENT,
         ],
         'broker_visibility' => [
             'enabled' => true,
@@ -78,6 +98,36 @@ class BrokerControlConfigService
     public static function getConfig(?string $section = null): array
     {
         return self::getConfigForTenant(TenantContext::getId(), $section);
+    }
+
+    /**
+     * The community's "Insurance expiry warning (days)" setting.
+     *
+     * It lives only in the flat `tenant_settings.broker_config` JSON the
+     * Configuration page saves: it has no place in the nested runtime copy.
+     * The save endpoint stores the number as sent, so it is held here to the
+     * range the page allows. A read that fails throws: "expiring soon" must
+     * not quietly fall back to a different window.
+     */
+    public static function insuranceExpiryWarningDays(?int $tenantId = null): int
+    {
+        $tenantId ??= TenantContext::getId();
+
+        $stored = DB::table('tenant_settings')
+            ->where('tenant_id', $tenantId)
+            ->where('setting_key', 'broker_config')
+            ->value('setting_value');
+
+        $config = is_string($stored) && $stored !== '' ? (json_decode($stored, true) ?: []) : [];
+        $days = $config['insurance_expiry_warning_days'] ?? null;
+        if (!is_numeric($days)) {
+            return self::DEFAULT_INSURANCE_EXPIRY_WARNING_DAYS;
+        }
+
+        return max(
+            self::INSURANCE_EXPIRY_WARNING_DAYS_MIN,
+            min(self::INSURANCE_EXPIRY_WARNING_DAYS_MAX, (int) $days)
+        );
     }
 
     /**

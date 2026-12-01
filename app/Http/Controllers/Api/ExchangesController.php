@@ -53,7 +53,7 @@ class ExchangesController extends BaseApiController
             'exchange_workflow_enabled' => $this->brokerControlConfigService->isExchangeWorkflowEnabled(),
             'direct_messaging_enabled' => $directMessaging,
             'require_broker_approval'  => $config['require_broker_approval'] ?? false,
-            'max_hour_variance_percent' => $config['max_hour_variance_percent'] ?? 25,
+            'max_hour_variance_percent' => $config['max_hour_variance_percent'] ?? BrokerControlConfigService::DEFAULT_MAX_HOUR_VARIANCE_PERCENT,
         ]);
     }
 

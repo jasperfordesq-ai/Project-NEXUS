@@ -2606,12 +2606,12 @@ class AdminBrokerController extends BaseApiController
             'broker_approval_required' => true,
             'auto_approve_low_risk' => false,
             'max_hours_without_approval' => 5,
-            'max_hour_variance_percent' => 20,
+            'max_hour_variance_percent' => BrokerControlConfigService::DEFAULT_MAX_HOUR_VARIANCE_PERCENT,
             'copy_first_contact' => true, 'copy_new_member_messages' => true,
             'copy_high_risk_listing_messages' => true, 'random_sample_percentage' => 0,
             'retention_days' => BrokerControlConfigService::DEFAULT_RETENTION_DAYS,
             'insurance_enabled' => false,
-            'insurance_expiry_warning_days' => 30,
+            'insurance_expiry_warning_days' => BrokerControlConfigService::DEFAULT_INSURANCE_EXPIRY_WARNING_DAYS,
         ];
 
         $scopeTenantId = $effectiveTenantId ?? $tenantId;

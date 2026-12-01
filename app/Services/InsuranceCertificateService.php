@@ -91,7 +91,11 @@ class InsuranceCertificateService
         }
 
         if (!empty($filters['expiring_soon'])) {
-            $query->where('insurance_certificates.expiry_date', '<=', now()->addDays(30)->toDateString())
+            // The community's own "Insurance expiry warning (days)", the same
+            // number the page uses for its days-left label. A fixed 30 until
+            // 1 Dec 2026, whatever the community had set.
+            $warningDays = BrokerControlConfigService::insuranceExpiryWarningDays($tenantId);
+            $query->where('insurance_certificates.expiry_date', '<=', now()->addDays($warningDays)->toDateString())
                   ->where('insurance_certificates.expiry_date', '>=', now()->toDateString())
                   ->where('insurance_certificates.status', '!=', 'expired');
         }
@@ -130,6 +134,9 @@ class InsuranceCertificateService
     {
         $tenantId = TenantContext::getId();
 
+        // Same window as the Expiring Soon list (see getAll()).
+        $warningDays = BrokerControlConfigService::insuranceExpiryWarningDays($tenantId);
+
         $counts = DB::table('insurance_certificates')
             ->where('tenant_id', $tenantId)
             ->selectRaw("
@@ -140,8 +147,8 @@ class InsuranceCertificateService
                 SUM(CASE WHEN status = 'expired' THEN 1 ELSE 0 END) as expired,
                 SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as rejected,
                 SUM(CASE WHEN status = 'revoked' THEN 1 ELSE 0 END) as revoked,
-                SUM(CASE WHEN expiry_date IS NOT NULL AND expiry_date <= DATE_ADD(CURDATE(), INTERVAL 30 DAY) AND expiry_date >= CURDATE() AND status NOT IN ('expired','rejected','revoked') THEN 1 ELSE 0 END) as expiring_soon
-            ")
+                SUM(CASE WHEN expiry_date IS NOT NULL AND expiry_date <= DATE_ADD(CURDATE(), INTERVAL ? DAY) AND expiry_date >= CURDATE() AND status NOT IN ('expired','rejected','revoked') THEN 1 ELSE 0 END) as expiring_soon
+            ", [$warningDays])
             ->first();
 
         return [

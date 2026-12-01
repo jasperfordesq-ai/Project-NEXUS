@@ -114,6 +114,10 @@ class InsuranceCertificateServiceTest extends TestCase
 
     public function test_getStats_returns_counts(): void
     {
+        // getStats() first reads the community's "Insurance expiry warning
+        // (days)" to size the expiring-soon window; nothing saved here.
+        DB::shouldReceive('table')->with('tenant_settings')->andReturnSelf();
+        DB::shouldReceive('value')->with('setting_value')->andReturn(null);
         DB::shouldReceive('table')->with('insurance_certificates')->andReturnSelf();
         DB::shouldReceive('where')->andReturnSelf();
         DB::shouldReceive('selectRaw')->andReturnSelf();

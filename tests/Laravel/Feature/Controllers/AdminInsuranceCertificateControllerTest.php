@@ -219,6 +219,100 @@ class AdminInsuranceCertificateControllerTest extends TestCase
         $response->assertStatus(403);
     }
 
+    // ================================================================
+    // "EXPIRING SOON" FOLLOWS THE COMMUNITY'S OWN WARNING SETTING
+    // ================================================================
+
+    /**
+     * The broker Configuration page offers "Insurance expiry warning (days)".
+     * Until 1 Dec 2026 only the days-left label on the page read it: the
+     * Expiring Soon tab and its count used a fixed 30 days.
+     */
+    public function test_expiring_soon_list_follows_the_communitys_warning_days(): void
+    {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        Sanctum::actingAs($admin);
+        $member = User::factory()->forTenant($this->testTenantId)->create();
+        $certificateId = $this->createCertificateForUser($member, [
+            'status' => 'verified',
+            'expiry_date' => now()->addDays(45)->toDateString(),
+        ]);
+
+        // Nothing saved: the default window of 30 days does not reach 45.
+        $this->setInsuranceWarningDays(null);
+        $ids = array_column($this->apiGet('/v2/admin/insurance?expiring_soon=1&per_page=100')->assertStatus(200)->json('data'), 'id');
+        $this->assertNotContains($certificateId, $ids);
+
+        // The community asks for 60 days' warning: 45 days away is now "soon".
+        $this->setInsuranceWarningDays(60);
+        $ids = array_column($this->apiGet('/v2/admin/insurance?expiring_soon=1&per_page=100')->assertStatus(200)->json('data'), 'id');
+        $this->assertContains($certificateId, $ids);
+
+        // And a shorter window drops a certificate the fixed 30 days would list.
+        $nearId = $this->createCertificateForUser($member, [
+            'status' => 'verified',
+            'expiry_date' => now()->addDays(20)->toDateString(),
+        ]);
+        $this->setInsuranceWarningDays(7);
+        $ids = array_column($this->apiGet('/v2/admin/insurance?expiring_soon=1&per_page=100')->assertStatus(200)->json('data'), 'id');
+        $this->assertNotContains($nearId, $ids);
+        $this->assertNotContains($certificateId, $ids);
+    }
+
+    public function test_expiring_soon_count_follows_the_communitys_warning_days(): void
+    {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        Sanctum::actingAs($admin);
+        $member = User::factory()->forTenant($this->testTenantId)->create();
+
+        $this->setInsuranceWarningDays(null);
+        $before = (int) $this->apiGet('/v2/admin/insurance/stats')->assertStatus(200)->json('data.expiring_soon');
+
+        $this->createCertificateForUser($member, [
+            'status' => 'verified',
+            'expiry_date' => now()->addDays(45)->toDateString(),
+        ]);
+
+        $this->assertSame($before, (int) $this->apiGet('/v2/admin/insurance/stats')->json('data.expiring_soon'));
+
+        $this->setInsuranceWarningDays(60);
+        $this->assertSame($before + 1, (int) $this->apiGet('/v2/admin/insurance/stats')->json('data.expiring_soon'));
+    }
+
+    public function test_a_warning_setting_outside_the_pages_range_is_held_to_it(): void
+    {
+        // The save endpoint stores the number as sent, so the reader clamps to
+        // the 1 to 365 the page allows rather than trust the stored value.
+        $this->setInsuranceWarningDays(0);
+        $this->assertSame(1, \App\Services\BrokerControlConfigService::insuranceExpiryWarningDays($this->testTenantId));
+        $this->setInsuranceWarningDays(5000);
+        $this->assertSame(365, \App\Services\BrokerControlConfigService::insuranceExpiryWarningDays($this->testTenantId));
+        $this->setInsuranceWarningDays(null);
+        $this->assertSame(
+            \App\Services\BrokerControlConfigService::DEFAULT_INSURANCE_EXPIRY_WARNING_DAYS,
+            \App\Services\BrokerControlConfigService::insuranceExpiryWarningDays($this->testTenantId)
+        );
+    }
+
+    /** Sets (or, with null, clears) the community's saved warning days. */
+    private function setInsuranceWarningDays(?int $days): void
+    {
+        DB::table('tenant_settings')
+            ->where('tenant_id', $this->testTenantId)
+            ->where('setting_key', 'broker_config')
+            ->delete();
+        if ($days === null) {
+            return;
+        }
+        DB::table('tenant_settings')->insert([
+            'tenant_id' => $this->testTenantId,
+            'setting_key' => 'broker_config',
+            'setting_value' => json_encode(['insurance_expiry_warning_days' => $days]),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
     private function createCertificateForUser(User $user, array $overrides = []): int
     {
         return (int) DB::table('insurance_certificates')->insertGetId(array_merge([

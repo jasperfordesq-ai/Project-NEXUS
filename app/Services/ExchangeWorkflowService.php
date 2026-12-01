@@ -493,7 +493,7 @@ class ExchangeWorkflowService
 
             // Adjust hours — read configured variance percentage from broker config
             $config = BrokerControlConfigService::getConfig('exchange_workflow');
-            $variancePercent = (int) ($config['max_hour_variance_percent'] ?? 25);
+            $variancePercent = (int) ($config['max_hour_variance_percent'] ?? BrokerControlConfigService::DEFAULT_MAX_HOUR_VARIANCE_PERCENT);
             $varianceFactor = $variancePercent / 100;
             $minHours = (float) $exchange->proposed_hours * (1 - $varianceFactor);
             $maxHours = (float) $exchange->proposed_hours * (1 + $varianceFactor);
@@ -1647,7 +1647,7 @@ class ExchangeWorkflowService
     public static function disputeHoursWindow(float $proposedHours): array
     {
         $config = BrokerControlConfigService::getConfig('exchange_workflow');
-        $varianceFactor = ((int) ($config['max_hour_variance_percent'] ?? 25)) / 100;
+        $varianceFactor = ((int) ($config['max_hour_variance_percent'] ?? BrokerControlConfigService::DEFAULT_MAX_HOUR_VARIANCE_PERCENT)) / 100;
 
         return [
             'min_hours' => round($proposedHours * (1 - $varianceFactor), 2),

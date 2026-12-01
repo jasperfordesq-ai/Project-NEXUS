@@ -3036,6 +3036,36 @@ class AdminBrokerControllerTest extends TestCase
         $this->assertSame(90, \App\Services\BrokerControlConfigService::DEFAULT_RETENTION_DAYS);
     }
 
+    public function test_a_community_that_never_saved_is_shown_the_hour_variance_the_workflow_applies(): void
+    {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        Sanctum::actingAs($admin);
+
+        DB::table('tenant_settings')
+            ->where('tenant_id', $this->testTenantId)
+            ->where('setting_key', 'broker_config')
+            ->delete();
+        $configuration = json_decode(
+            (string) DB::table('tenants')->where('id', $this->testTenantId)->value('configuration'),
+            true
+        ) ?: [];
+        unset($configuration['broker_controls']);
+        DB::table('tenants')->where('id', $this->testTenantId)
+            ->update(['configuration' => json_encode($configuration)]);
+
+        $default = \App\Services\BrokerControlConfigService::DEFAULT_MAX_HOUR_VARIANCE_PERCENT;
+
+        // What the Configuration page is given...
+        $this->apiGet('/v2/admin/broker/configuration')
+            ->assertStatus(200)
+            ->assertJsonPath('data.max_hour_variance_percent', $default);
+
+        // ...is what the exchange workflow holds confirmed hours to.
+        $window = \App\Services\ExchangeWorkflowService::disputeHoursWindow(4.0);
+        $this->assertSame(round(4.0 * (1 - $default / 100), 2), $window['min_hours']);
+        $this->assertSame(round(4.0 * (1 + $default / 100), 2), $window['max_hours']);
+    }
+
     public function test_retired_hidden_approval_keys_are_neither_returned_nor_stored(): void
     {
         $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
