@@ -353,7 +353,7 @@ Routes at `/v2/admin/broker/messages/*` expose filter (`unreviewed`, `flagged`, 
 
 ### Retention
 
-The default broker copy retention is **365 days** (`broker_visibility.retention_days`). This is tenant-configurable via `AdminBrokerController`. Expired monitoring on `user_messaging_restrictions` is auto-cleared by `BrokerMessageVisibilityService::clearExpiredMonitoring()` the next time a restriction status is evaluated.
+The default broker copy retention is **90 days** (`BrokerControlConfigService::DEFAULT_RETENTION_DAYS`, surfaced as `broker_visibility.retention_days`). It applies to copies that have been **reviewed and not flagged**; a community can choose its own number on the broker Configuration page, with a floor of 7 days. Flagged copies are kept for 365 days whatever the community chose, and a copy that has not been reviewed is never deleted by the clean-up (`safeguarding:purge-message-copies`, weekly). This paragraph said 365 until 1 Dec 2026, and so did the Configuration page for a community that had never saved a value, while the clean-up applied 90; the page and the clean-up now read the same constant. Expired monitoring on `user_messaging_restrictions` is auto-cleared by `BrokerMessageVisibilityService::clearExpiredMonitoring()` the next time a restriction status is evaluated.
 
 ### Messaging restrictions
 

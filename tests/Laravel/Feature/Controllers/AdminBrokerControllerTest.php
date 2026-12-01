@@ -3012,6 +3012,30 @@ class AdminBrokerControllerTest extends TestCase
         $this->assertSame(61, $saved['retention_days']);
     }
 
+    public function test_a_community_that_never_saved_is_shown_the_retention_the_cleanup_applies(): void
+    {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        Sanctum::actingAs($admin);
+
+        DB::table('tenant_settings')
+            ->where('tenant_id', $this->testTenantId)
+            ->where('setting_key', 'broker_config')
+            ->delete();
+        $configuration = json_decode(
+            (string) DB::table('tenants')->where('id', $this->testTenantId)->value('configuration'),
+            true
+        ) ?: [];
+        unset($configuration['broker_controls']);
+        DB::table('tenants')->where('id', $this->testTenantId)
+            ->update(['configuration' => json_encode($configuration)]);
+
+        // It showed 365 while safeguarding:purge-message-copies applied 90.
+        $this->apiGet('/v2/admin/broker/configuration')
+            ->assertStatus(200)
+            ->assertJsonPath('data.retention_days', \App\Services\BrokerControlConfigService::DEFAULT_RETENTION_DAYS);
+        $this->assertSame(90, \App\Services\BrokerControlConfigService::DEFAULT_RETENTION_DAYS);
+    }
+
     public function test_retired_hidden_approval_keys_are_neither_returned_nor_stored(): void
     {
         $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();

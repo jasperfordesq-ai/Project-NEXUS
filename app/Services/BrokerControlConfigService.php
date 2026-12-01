@@ -31,6 +31,15 @@ class BrokerControlConfigService
      */
     public const BLANKET_COPY_SAMPLE_PERCENTAGE = 100;
 
+    /**
+     * How long a reviewed, unflagged broker copy of a member's message is
+     * kept when a community has not chosen its own number. ONE definition:
+     * the broker Configuration page shows it and
+     * `safeguarding:purge-message-copies` applies it. Until 1 Dec 2026 this
+     * service said 365, so the page showed 365, while the clean-up applied 90.
+     */
+    public const DEFAULT_RETENTION_DAYS = 90;
+
     /** Default configuration values */
     private const DEFAULTS = [
         'messaging' => [
@@ -56,7 +65,7 @@ class BrokerControlConfigService
             'copy_new_member_messages' => true,
             'copy_high_risk_listing_messages' => true,
             'random_sample_percentage' => 0,
-            'retention_days' => 365,
+            'retention_days' => self::DEFAULT_RETENTION_DAYS,
         ],
     ];
 

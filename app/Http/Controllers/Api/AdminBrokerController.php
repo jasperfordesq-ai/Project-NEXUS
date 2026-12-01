@@ -2609,7 +2609,7 @@ class AdminBrokerController extends BaseApiController
             'max_hour_variance_percent' => 20,
             'copy_first_contact' => true, 'copy_new_member_messages' => true,
             'copy_high_risk_listing_messages' => true, 'random_sample_percentage' => 0,
-            'retention_days' => 90,
+            'retention_days' => BrokerControlConfigService::DEFAULT_RETENTION_DAYS,
             'insurance_enabled' => false,
             'insurance_expiry_warning_days' => 30,
         ];

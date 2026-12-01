@@ -7,6 +7,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\BrokerControlConfigService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -29,13 +30,18 @@ class PurgeBrokerMessageCopiesCommand extends Command
     private const MIN_FLAGGED_RETENTION_DAYS = 365;
 
     protected $signature = 'safeguarding:purge-message-copies
-                            {--days=90 : Default retention days when a tenant has no broker_config.retention_days set}
+                            {--days= : Retention days when a tenant has no broker_config.retention_days set (default: BrokerControlConfigService::DEFAULT_RETENTION_DAYS, the number the broker Configuration page shows)}
                             {--flagged-days=365 : Retention days for flagged copies (uniform across tenants)}';
     protected $description = 'Purge old broker message copies per retention policy (per-tenant retention from broker_config)';
 
     public function handle(): int
     {
-        $defaultDays = max(self::MIN_REVIEWED_RETENTION_DAYS, (int) $this->option('days'));
+        // No --days (the scheduled run passes none): the one shared default, so
+        // the number applied is the number the broker Configuration page shows.
+        $defaultDays = max(
+            self::MIN_REVIEWED_RETENTION_DAYS,
+            (int) ($this->option('days') ?? BrokerControlConfigService::DEFAULT_RETENTION_DAYS)
+        );
         $flaggedDays = max(self::MIN_FLAGGED_RETENTION_DAYS, (int) $this->option('flagged-days'));
         $now = now();
 

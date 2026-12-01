@@ -15,7 +15,8 @@ use Tests\Laravel\TestCase;
  * Feature tests for PurgeBrokerMessageCopiesCommand.
  *
  * Command signature: safeguarding:purge-message-copies
- *   --days=90           (default retention for tenants with no broker_config)
+ *   --days=             (retention for tenants with no broker_config; defaults
+ *                       to BrokerControlConfigService::DEFAULT_RETENTION_DAYS)
  *   --flagged-days=365  (retention for flagged copies, uniform across tenants)
  *
  * Tests verify: reviewed rows deleted after retention, safety floor of 7 days,
@@ -278,6 +279,49 @@ class PurgeBrokerMessageCopiesCommandTest extends TestCase
 
         $this->assertDatabaseMissing('broker_message_copies', ['id' => $oldId]);
         $this->assertDatabaseHas('broker_message_copies', ['id' => $recentId]);
+    }
+
+    /**
+     * The broker Configuration page showed 365 days to a community that had
+     * never saved a value while this command applied 90. One constant now
+     * feeds both, so the number on the screen is the number that is applied.
+     */
+    public function test_the_default_applied_is_the_default_the_configuration_page_shows(): void
+    {
+        DB::table('tenant_settings')
+            ->where('tenant_id', $this->testTenantId)
+            ->where('setting_key', 'broker_config')
+            ->delete();
+        $configuration = json_decode(
+            (string) DB::table('tenants')->where('id', $this->testTenantId)->value('configuration'),
+            true
+        ) ?: [];
+        unset($configuration['broker_controls']);
+        DB::table('tenants')->where('id', $this->testTenantId)
+            ->update(['configuration' => json_encode($configuration)]);
+
+        $shown = (int) \App\Services\BrokerControlConfigService::getConfigForTenant(
+            $this->testTenantId,
+            'broker_visibility'
+        )['retention_days'];
+        $this->assertSame(\App\Services\BrokerControlConfigService::DEFAULT_RETENTION_DAYS, $shown);
+
+        $older = $this->insertCopy([
+            'sent_at'     => now()->subDays($shown + 2),
+            'reviewed_at' => now()->subDays($shown + 2),
+            'created_at'  => now()->subDays($shown + 2),
+        ]);
+        $newer = $this->insertCopy([
+            'sent_at'     => now()->subDays($shown - 2),
+            'reviewed_at' => now()->subDays($shown - 2),
+            'created_at'  => now()->subDays($shown - 2),
+        ]);
+
+        // No --days: the scheduled run passes none.
+        Artisan::call(self::COMMAND);
+
+        $this->assertDatabaseMissing('broker_message_copies', ['id' => $older]);
+        $this->assertDatabaseHas('broker_message_copies', ['id' => $newer]);
     }
 
     // ----------------------------------------------------------------
