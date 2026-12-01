@@ -160,54 +160,23 @@ describe('module registry groups module', () => {
 });
 
 describe('module registry exchange workflow module', () => {
-  // Owner decision, 26 Oct 2026: hide switches nothing enforces.
-  it('does not offer the broker messaging or require-exchange switches', () => {
+  // Owner rule, 13 Nov 2026: one admin place per setting. The settings for
+  // exchanges and message copying live on the broker panel's Configuration
+  // page. Thirteen of them used to be listed here again with different limits
+  // (and, before that, ten more that nothing enforced and three that nothing
+  // read), in a settings window the Configure button never opened.
+  it('repeats none of the broker Configuration settings', () => {
     const exchange = getFeatureModules().find(module => module.id === 'exchange_workflow');
-    const keys = exchange?.configOptions.map(option => option.key) ?? [];
 
-    expect(keys.length).toBeGreaterThan(0);
-    expect(keys).not.toContain('broker_messaging_enabled');
-    expect(keys).not.toContain('require_exchange_for_listings');
+    expect(exchange).toBeDefined();
+    expect(exchange?.configOptions).toEqual([]);
+    expect(exchange?.configSource).toBe('tenant_features');
   });
 
-  // Owner decision, 1 Dec 2026: these three saved but no member page read them.
-  it('does not offer the member-facing broker settings that nothing read', () => {
-    const exchange = getFeatureModules().find(module => module.id === 'exchange_workflow');
-    const keys = exchange?.configOptions.map(option => option.key) ?? [];
-
-    expect(keys).not.toContain('broker_visible_to_members');
-    expect(keys).not.toContain('show_broker_name');
-    expect(keys).not.toContain('broker_contact_email');
-  });
-
-  // Owner decision, 1 Dec 2026: the server never acted on any of these.
-  it('does not offer the ten settings the server never enforced', () => {
-    const exchange = getFeatureModules().find(module => module.id === 'exchange_workflow');
-    const keys = exchange?.configOptions.map(option => option.key) ?? [];
-
-    for (const retired of [
-      'require_approval_high_risk',
-      'enforce_insurance_on_exchanges',
-      'broker_copy_threshold_hours',
-      'risk_tagging_enabled',
-      'auto_flag_high_risk',
-      'notify_on_high_risk_match',
-      'exchange_timeout_days',
-      'confirmation_deadline_hours',
-      'expiry_hours',
-      'allow_hour_adjustment',
-    ]) {
-      expect(keys).not.toContain(retired);
-    }
-    // The enforced neighbours stay.
-    expect(keys).toContain('max_hour_variance_percent');
-    expect(keys).toContain('max_hours_without_approval');
-  });
-
-  // The button used to open /admin/broker/configuration, which has had no
-  // page since the broker controls moved to the broker panel: it showed the
-  // admin "not found" screen.
-  it('opens the broker Configuration page, not the retired admin address', () => {
+  // The Configure button navigates to detailPageUrl. It used to be
+  // /admin/broker/configuration, which has had no page since the broker
+  // controls moved to the broker panel: it showed the admin 'not found' screen.
+  it('sends Configure to the broker Configuration page, not the retired admin address', () => {
     const exchange = getFeatureModules().find(module => module.id === 'exchange_workflow');
 
     expect(exchange?.detailPageUrl).toBe('/broker/configuration');

@@ -8,7 +8,6 @@ import { Card, CardBody, Input, Button, Chip, Spinner, Select, SelectItem, Modal
  * ModuleConfigModal
  * Modal for viewing and editing a module's granular configuration options.
  * Behavior varies by configSource:
- * - broker_config: editable exchange workflow config via adminBroker API
  * - group_config: editable group config (tabs, policies) via adminConfig group API
  * - onboarding_config: link-out to dedicated onboarding settings page
  * - none/others: "Coming Soon" placeholders
@@ -24,8 +23,7 @@ import Construction from 'lucide-react/icons/construction';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useToast, useTenant } from '@/contexts';
-import { adminBroker, adminConfig } from '../../api/adminApi';
-import type { BrokerConfig } from '../../api/types';
+import { adminConfig } from '../../api/adminApi';
 import type { ModuleDefinition, ConfigOption } from './moduleRegistry';
 import { getOptionCategories } from './moduleRegistry';
 
@@ -79,9 +77,6 @@ export default function ModuleConfigModal({ module, isOpen, onClose }: ModuleCon
   const [saving, setSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
 
-  // Broker config state
-  const [brokerConfig, setBrokerConfig] = useState<BrokerConfig | null>(null);
-
   // Group config state
   const [groupConfig, setGroupConfig] = useState<Record<string, boolean | number | string> | null>(null);
 
@@ -107,19 +102,6 @@ export default function ModuleConfigModal({ module, isOpen, onClose }: ModuleCon
 
   // ── Loaders ───────────────────────────────────────────────────────────────
 
-  const loadBrokerConfig = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await adminBroker.getConfiguration();
-      if (res.success && res.data) {
-        setBrokerConfig(res.data);
-      }
-    } catch {
-      toast.error(t('config.modal_broker_load_failed'));
-    } finally {
-      setLoading(false);
-    }
-  }, [toast, t])
 
   const loadGroupConfig = useCallback(async () => {
     setLoading(true);
@@ -236,7 +218,6 @@ export default function ModuleConfigModal({ module, isOpen, onClose }: ModuleCon
     setPrevTrigger({ isOpen, module });
     if (!isOpen || !module) {
       setHasChanges(false);
-      setBrokerConfig(null);
       setGroupConfig(null);
       setListingConfig(null);
       setVolunteeringConfig(null);
@@ -253,9 +234,7 @@ export default function ModuleConfigModal({ module, isOpen, onClose }: ModuleCon
     if (!isOpen || !module) {
       return;
     }
-    if (module.configSource === 'broker_config') {
-      loadBrokerConfig();
-    } else if (module.configSource === 'group_config') {
+    if (module.configSource === 'group_config') {
       loadGroupConfig();
     } else if (module.configSource === 'listing_config') {
       loadListingConfig();
@@ -270,28 +249,9 @@ export default function ModuleConfigModal({ module, isOpen, onClose }: ModuleCon
     } else if (module.configSource === 'authentication_config') {
       loadAuthenticationConfig();
     }
-  }, [isOpen, module, loadBrokerConfig, loadGroupConfig, loadListingConfig, loadVolunteeringConfig, loadJobConfig, loadPodcastConfig, loadIdentityConfig, loadAuthenticationConfig]);
+  }, [isOpen, module, loadGroupConfig, loadListingConfig, loadVolunteeringConfig, loadJobConfig, loadPodcastConfig, loadIdentityConfig, loadAuthenticationConfig]);
 
   // ── Save handlers ─────────────────────────────────────────────────────────
-
-  async function handleSaveBrokerConfig() {
-    if (!brokerConfig) return;
-    setSaving(true);
-    try {
-      const res = await adminBroker.saveConfiguration(brokerConfig);
-      if (res.success) {
-        toast.success(t('config.modal_broker_saved'));
-        setHasChanges(false);
-        onClose();
-      } else {
-        toast.error(t('config.modal_save_failed'));
-      }
-    } catch {
-      toast.error(t('config.modal_save_failed'));
-    } finally {
-      setSaving(false);
-    }
-  }
 
   async function handleSaveGroupConfig() {
     if (!groupConfig) return;
@@ -447,10 +407,6 @@ export default function ModuleConfigModal({ module, isOpen, onClose }: ModuleCon
 
   // ── Value updaters ────────────────────────────────────────────────────────
 
-  function updateBrokerValue<K extends keyof BrokerConfig>(key: K, value: BrokerConfig[K]) {
-    setBrokerConfig(prev => prev ? { ...prev, [key]: value } : prev);
-    setHasChanges(true);
-  }
 
   function updateGroupValue(key: string, value: boolean | number | string) {
     setGroupConfig(prev => prev ? { ...prev, [key]: value } : prev);
@@ -500,7 +456,6 @@ export default function ModuleConfigModal({ module, isOpen, onClose }: ModuleCon
   const categories = getOptionCategories(module);
   const allComingSoon = module.configOptions.every(o => o.comingSoon);
   const isLinkOut = module.configSource === 'onboarding_config';
-  const isBroker = module.configSource === 'broker_config';
   const isGroupConfig = module.configSource === 'group_config';
   const isListingConfig = module.configSource === 'listing_config';
   const isVolunteeringConfig = module.configSource === 'volunteering_config';
@@ -508,7 +463,7 @@ export default function ModuleConfigModal({ module, isOpen, onClose }: ModuleCon
   const isPodcastConfig = module.configSource === 'podcast_config';
   const isIdentityConfig = module.configSource === 'identity_config';
   const isAuthenticationConfig = module.configSource === 'authentication_config';
-  const isEditable = isBroker || isGroupConfig || isListingConfig || isVolunteeringConfig || isJobConfig || isPodcastConfig || isIdentityConfig || isAuthenticationConfig;
+  const isEditable = isGroupConfig || isListingConfig || isVolunteeringConfig || isJobConfig || isPodcastConfig || isIdentityConfig || isAuthenticationConfig;
 
   return (
     <Modal size="4xl" isOpen={isOpen} onClose={onClose} scrollBehavior="inside">
@@ -609,9 +564,7 @@ export default function ModuleConfigModal({ module, isOpen, onClose }: ModuleCon
                   {categoryOptions.map((option, idx) => {
                     // Determine the current value based on config source
                     let currentValue: boolean | number | string = option.defaultValue;
-                    if (isBroker && brokerConfig) {
-                      currentValue = brokerConfig[option.key as keyof BrokerConfig];
-                    } else if (isGroupConfig && groupConfig) {
+                    if (isGroupConfig && groupConfig) {
                       currentValue = groupConfig[option.key] ?? option.defaultValue;
                     } else if (isListingConfig && listingConfig) {
                       currentValue = listingConfig[option.key] ?? option.defaultValue;
@@ -634,9 +587,7 @@ export default function ModuleConfigModal({ module, isOpen, onClose }: ModuleCon
                           option={option}
                           value={currentValue}
                           onChange={(val) => {
-                            if (isBroker) {
-                              updateBrokerValue(option.key as keyof BrokerConfig, val as never);
-                            } else if (isGroupConfig) {
+                            if (isGroupConfig) {
                               updateGroupValue(option.key, val);
                             } else if (isListingConfig) {
                               updateListingValue(option.key, val);
@@ -652,7 +603,7 @@ export default function ModuleConfigModal({ module, isOpen, onClose }: ModuleCon
                               updateAuthenticationValue(option.key, val);
                             }
                           }}
-                          disabled={(isAuthenticationConfig && !authenticationWritableKeys.includes(option.key)) || option.comingSoon === true || (isBroker && !brokerConfig) || (isGroupConfig && !groupConfig) || (isListingConfig && !listingConfig) || (isVolunteeringConfig && !volunteeringConfig) || (isJobConfig && !jobConfig) || (isPodcastConfig && !podcastConfig) || (isIdentityConfig && !identityConfig) || (isAuthenticationConfig && !authenticationConfig)}
+                          disabled={(isAuthenticationConfig && !authenticationWritableKeys.includes(option.key)) || option.comingSoon === true || (isGroupConfig && !groupConfig) || (isListingConfig && !listingConfig) || (isVolunteeringConfig && !volunteeringConfig) || (isJobConfig && !jobConfig) || (isPodcastConfig && !podcastConfig) || (isIdentityConfig && !identityConfig) || (isAuthenticationConfig && !authenticationConfig)}
                         />
                       </div>
                     );
@@ -661,20 +612,6 @@ export default function ModuleConfigModal({ module, isOpen, onClose }: ModuleCon
               </div>
             );
           })}
-
-          {/* Detail page link for broker config */}
-          {isBroker && module.detailPageUrl && (
-            <div className="flex justify-center pt-2">
-              <Button
-                variant="tertiary"
-                size="sm"
-                startContent={<ExternalLink size={14} aria-hidden="true" />}
-                onPress={handleNavigateToDetail}
-              >
-                {t('config.modal_open_broker_page')}
-              </Button>
-            </div>
-          )}
 
           {isGroupConfig && module.detailPageUrl && (
             <Card className="bg-surface-secondary">
@@ -705,8 +642,8 @@ export default function ModuleConfigModal({ module, isOpen, onClose }: ModuleCon
             <Button
               startContent={<Save size={16} />}
               isLoading={saving}
-              isDisabled={!hasChanges || (isBroker && !brokerConfig) || (isGroupConfig && !groupConfig) || (isListingConfig && !listingConfig) || (isVolunteeringConfig && !volunteeringConfig) || (isJobConfig && !jobConfig) || (isPodcastConfig && !podcastConfig) || (isIdentityConfig && !identityConfig) || (isAuthenticationConfig && !authenticationConfig)}
-              onPress={isBroker ? handleSaveBrokerConfig : isListingConfig ? handleSaveListingConfig : isVolunteeringConfig ? handleSaveVolunteeringConfig : isJobConfig ? handleSaveJobConfig : isPodcastConfig ? handleSavePodcastConfig : isIdentityConfig ? handleSaveIdentityConfig : isAuthenticationConfig ? handleSaveAuthenticationConfig : handleSaveGroupConfig}
+              isDisabled={!hasChanges || (isGroupConfig && !groupConfig) || (isListingConfig && !listingConfig) || (isVolunteeringConfig && !volunteeringConfig) || (isJobConfig && !jobConfig) || (isPodcastConfig && !podcastConfig) || (isIdentityConfig && !identityConfig) || (isAuthenticationConfig && !authenticationConfig)}
+              onPress={isListingConfig ? handleSaveListingConfig : isVolunteeringConfig ? handleSaveVolunteeringConfig : isJobConfig ? handleSaveJobConfig : isPodcastConfig ? handleSavePodcastConfig : isIdentityConfig ? handleSaveIdentityConfig : isAuthenticationConfig ? handleSaveAuthenticationConfig : handleSaveGroupConfig}
             >
               {t('config.save_changes')}
             </Button>

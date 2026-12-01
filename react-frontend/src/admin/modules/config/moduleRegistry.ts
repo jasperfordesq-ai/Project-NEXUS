@@ -61,7 +61,6 @@ export type ModuleType = 'core' | 'feature';
 export type ConfigSource =
   | 'tenant_features'
   | 'tenant_modules'
-  | 'broker_config'
   | 'group_config'
   | 'listing_config'
   | 'volunteering_config'
@@ -434,31 +433,17 @@ const FEATURE_MODULES: ModuleDefinition[] = [
     id: 'exchange_workflow',
     icon: ArrowLeftRight,
     type: 'feature',
-    configSource: 'broker_config',
+    configSource: 'tenant_features',
     // The broker panel's page. '/admin/broker/configuration' has had no page
     // since the broker controls left the admin panel (it showed "not found").
     detailPageUrl: '/broker/configuration',
-    configOptions: [
-      // Messaging. "broker_messaging_enabled" and "require_exchange_for_listings"
-      // are deliberately not offered (owner decision, 26 Oct 2026): nothing
-      // enforced either, and the first hid the member message box.
-      { key: 'broker_copy_all_messages', type: 'boolean', defaultValue: false, category: 'messaging' },
-      { key: 'new_member_monitoring_days', type: 'number', defaultValue: 30, category: 'messaging', min: 0, max: 365 },
-      // Exchange Workflow
-      { key: 'broker_approval_required', type: 'boolean', defaultValue: true, category: 'exchange_workflow' },
-      { key: 'auto_approve_low_risk', type: 'boolean', defaultValue: false, category: 'exchange_workflow' },
-      { key: 'max_hours_without_approval', type: 'number', defaultValue: 5, category: 'exchange_workflow', min: 1, max: 100 },
-      { key: 'max_hour_variance_percent', type: 'number', defaultValue: 20, category: 'exchange_workflow', min: 0, max: 100 },
-      // Broker Visibility
-      { key: 'copy_first_contact', type: 'boolean', defaultValue: true, category: 'broker_visibility' },
-      { key: 'copy_new_member_messages', type: 'boolean', defaultValue: true, category: 'broker_visibility' },
-      { key: 'copy_high_risk_listing_messages', type: 'boolean', defaultValue: true, category: 'broker_visibility' },
-      { key: 'random_sample_percentage', type: 'number', defaultValue: 0, category: 'broker_visibility', min: 0, max: 100 },
-      { key: 'retention_days', type: 'number', defaultValue: 90, category: 'broker_visibility', min: 1, max: 3650 },
-      // Compliance
-      { key: 'insurance_enabled', type: 'boolean', defaultValue: false, category: 'compliance' },
-      { key: 'insurance_expiry_warning_days', type: 'number', defaultValue: 30, category: 'compliance', min: 1, max: 90 },
-    ],
+    // The settings for exchanges and message copying are on the broker
+    // panel's Configuration page and nowhere else (one admin place per
+    // setting, owner rule of 13 Nov 2026). This card is the on/off switch;
+    // its Configure button opens that page. Until 1 Dec 2026 thirteen of those
+    // settings were listed here again, with different limits, in a settings
+    // window the Configure button never opened.
+    configOptions: [],
   },
   {
     id: 'organisations',

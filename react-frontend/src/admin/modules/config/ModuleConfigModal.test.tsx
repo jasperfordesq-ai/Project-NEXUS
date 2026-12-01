@@ -11,11 +11,7 @@ import i18n from '@/i18n';
 import type { ModuleDefinition } from './moduleRegistry';
 
 // ─── Mock adminApi ─────────────────────────────────────────────────────────────
-const { mockAdminBroker, mockAdminConfig } = vi.hoisted(() => ({
-  mockAdminBroker: {
-    getConfiguration: vi.fn(),
-    saveConfiguration: vi.fn(),
-  },
+const { mockAdminConfig } = vi.hoisted(() => ({
   mockAdminConfig: {
     getGroupConfig: vi.fn(),
     updateGroupConfigBulk: vi.fn(),
@@ -35,7 +31,6 @@ const { mockAdminBroker, mockAdminConfig } = vi.hoisted(() => ({
 }));
 
 vi.mock('../../api/adminApi', () => ({
-  adminBroker: mockAdminBroker,
   adminConfig: mockAdminConfig,
 }));
 
@@ -148,29 +143,6 @@ import Users from 'lucide-react/icons/users';
 // translation exists for keys the registry has never contained. The modal
 // therefore rendered raw missing-key strings, and every assertion that waited on
 // a label matched nothing and read as a modal that had not loaded.
-const makeBrokerModule = (): ModuleDefinition => ({
-  id: 'exchange_workflow',
-  icon: ListChecks,
-  type: 'feature',
-  configSource: 'broker_config',
-  configOptions: [
-    {
-      key: 'new_member_monitoring_days',
-      type: 'number',
-      defaultValue: 30,
-      category: 'messaging',
-      min: 0,
-      max: 365,
-    },
-    {
-      key: 'broker_copy_all_messages',
-      type: 'boolean',
-      defaultValue: false,
-      category: 'messaging',
-    },
-  ],
-});
-
 const makeGroupModule = (): ModuleDefinition => ({
   id: 'groups',
   icon: Users,
@@ -263,20 +235,10 @@ const makeOnboardingModule = (): ModuleDefinition => ({
   detailPageUrl: '/admin/onboarding',
 });
 
-const makeBrokerConfig = () => ({
-  new_member_monitoring_days: 30,
-  broker_copy_all_messages: false,
-});
-
 // ─────────────────────────────────────────────────────────────────────────────
 describe('ModuleConfigModal', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    mockAdminBroker.getConfiguration.mockResolvedValue({
-      success: true,
-      data: makeBrokerConfig(),
-    });
-    mockAdminBroker.saveConfiguration.mockResolvedValue({ success: true });
     mockAdminConfig.getGroupConfig.mockResolvedValue({
       success: true,
       data: { config: { allow_private_groups: true } },
@@ -322,7 +284,7 @@ describe('ModuleConfigModal', () => {
     );
     // Component returns null — no dialog or modal heading should appear
     expect(document.querySelector('[role="dialog"]')).toBeNull();
-    expect(screen.queryByText('Exchange Workflow')).not.toBeInTheDocument();
+    expect(screen.queryByText('Groups')).not.toBeInTheDocument();
     expect(translationSpy.mock.calls.some(([key]) => key === '')).toBe(false);
     translationSpy.mockRestore();
   });
@@ -331,23 +293,23 @@ describe('ModuleConfigModal', () => {
     const { default: ModuleConfigModal } = await import('./ModuleConfigModal');
     render(
       <ModuleConfigModal
-        module={makeBrokerModule()}
+        module={makeGroupModule()}
         isOpen={true}
         onClose={vi.fn()}
       />
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Exchange Workflow')).toBeInTheDocument();
+      expect(screen.getByText('Groups')).toBeInTheDocument();
     });
   });
 
-  it('shows loading spinner while broker config loads', async () => {
-    mockAdminBroker.getConfiguration.mockImplementationOnce(() => new Promise(() => {}));
+  it('shows loading spinner while a module config loads', async () => {
+    mockAdminConfig.getGroupConfig.mockImplementationOnce(() => new Promise(() => {}));
     const { default: ModuleConfigModal } = await import('./ModuleConfigModal');
     render(
       <ModuleConfigModal
-        module={makeBrokerModule()}
+        module={makeGroupModule()}
         isOpen={true}
         onClose={vi.fn()}
       />
@@ -358,33 +320,17 @@ describe('ModuleConfigModal', () => {
     expect(busy).toBeDefined();
   });
 
-  it('renders broker config options after load', async () => {
-    const { default: ModuleConfigModal } = await import('./ModuleConfigModal');
-    render(
-      <ModuleConfigModal
-        module={makeBrokerModule()}
-        isOpen={true}
-        onClose={vi.fn()}
-      />
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText('New Member Monitoring (Days)')).toBeInTheDocument();
-      expect(screen.getByText('Copy All Messages')).toBeInTheDocument();
-    });
-  });
-
   it('shows Save Changes button when config is editable', async () => {
     const { default: ModuleConfigModal } = await import('./ModuleConfigModal');
     render(
       <ModuleConfigModal
-        module={makeBrokerModule()}
+        module={makeGroupModule()}
         isOpen={true}
         onClose={vi.fn()}
       />
     );
 
-    await waitFor(() => screen.getByText('Exchange Workflow'));
+    await waitFor(() => screen.getByText('Groups'));
 
     // Save button is present (but initially disabled — no changes yet)
     const saveBtn = screen.getAllByRole('button').find((b) =>
@@ -397,15 +343,15 @@ describe('ModuleConfigModal', () => {
     const { default: ModuleConfigModal } = await import('./ModuleConfigModal');
     render(
       <ModuleConfigModal
-        module={makeBrokerModule()}
+        module={makeGroupModule()}
         isOpen={true}
         onClose={vi.fn()}
       />
     );
 
-    await waitFor(() => screen.getByText('Copy All Messages'));
+    await waitFor(() => screen.getByText('Allow Private Groups'));
 
-    const switchEl = screen.getByRole('checkbox', { name: /copy all messages/i });
+    const switchEl = screen.getByRole('checkbox', { name: /allow private groups/i });
     fireEvent.click(switchEl);
 
     await waitFor(() => {
@@ -413,41 +359,6 @@ describe('ModuleConfigModal', () => {
         b.textContent?.toLowerCase().includes('save')
       );
       expect(saveBtn).not.toBeDisabled();
-    });
-  });
-
-  it('calls saveConfiguration and shows success toast', async () => {
-    const onClose = vi.fn();
-    const { default: ModuleConfigModal } = await import('./ModuleConfigModal');
-    render(
-      <ModuleConfigModal
-        module={makeBrokerModule()}
-        isOpen={true}
-        onClose={onClose}
-      />
-    );
-
-    await waitFor(() => screen.getByText('Copy All Messages'));
-
-    // Toggle to enable change
-    const switchEl = screen.getByRole('checkbox', { name: /copy all messages/i });
-    fireEvent.click(switchEl);
-
-    await waitFor(() => {
-      const saveBtn = screen.getAllByRole('button').find(
-        (b) => b.textContent?.toLowerCase().includes('save') && !b.hasAttribute('disabled') && b.getAttribute('data-disabled') !== 'true'
-      );
-      expect(saveBtn).toBeDefined();
-    });
-
-    const saveBtn = screen.getAllByRole('button').find(
-      (b) => b.textContent?.toLowerCase().includes('save')
-    );
-    if (saveBtn) fireEvent.click(saveBtn);
-
-    await waitFor(() => {
-      expect(mockAdminBroker.saveConfiguration).toHaveBeenCalled();
-      expect(mockToast.success).toHaveBeenCalled();
     });
   });
 
@@ -646,13 +557,13 @@ describe('ModuleConfigModal', () => {
     const { default: ModuleConfigModal } = await import('./ModuleConfigModal');
     render(
       <ModuleConfigModal
-        module={makeBrokerModule()}
+        module={makeGroupModule()}
         isOpen={true}
         onClose={onClose}
       />
     );
 
-    await waitFor(() => screen.getByText('Exchange Workflow'));
+    await waitFor(() => screen.getByText('Groups'));
 
     const closeBtn = screen.getAllByRole('button').find((b) =>
       b.textContent?.toLowerCase().includes('close') || b.textContent?.toLowerCase().includes('cancel')
@@ -663,12 +574,12 @@ describe('ModuleConfigModal', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('shows error toast when broker config load fails', async () => {
-    mockAdminBroker.getConfiguration.mockRejectedValue(new Error('Network error'));
+  it('shows error toast when a module config load fails', async () => {
+    mockAdminConfig.getGroupConfig.mockRejectedValue(new Error('Network error'));
     const { default: ModuleConfigModal } = await import('./ModuleConfigModal');
     render(
       <ModuleConfigModal
-        module={makeBrokerModule()}
+        module={makeGroupModule()}
         isOpen={true}
         onClose={vi.fn()}
       />
