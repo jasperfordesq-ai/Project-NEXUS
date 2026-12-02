@@ -13,7 +13,11 @@ use Illuminate\Support\Facades\DB;
 /**
  * One community row in `tenants`, placed under a parent, for the billing tests.
  *
- * The slug is random, so communities made in one test never collide.
+ * The slug is random, so communities made in one test never collide. It is
+ * letters only, never a digit: a billing email prints the community's address
+ * in its "copy this link" line, and tests check that text for figures that
+ * must not be there (a price, a member number). A slug of random hex held the
+ * digits "987" about once in 500 runs and failed such a test by chance.
  */
 trait MakesBillingCommunities
 {
@@ -21,7 +25,7 @@ trait MakesBillingCommunities
     {
         $id = (int) DB::table('tenants')->insertGetId([
             'name' => $name,
-            'slug' => 'auto-' . bin2hex(random_bytes(5)),
+            'slug' => 'auto-' . strtr(bin2hex(random_bytes(5)), '0123456789', 'ghijklmnop'),
             'is_active' => 1,
             'parent_id' => $parentId,
             'allows_subtenants' => $hub ? 1 : 0,

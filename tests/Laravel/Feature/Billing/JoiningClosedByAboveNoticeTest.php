@@ -111,6 +111,15 @@ final class JoiningClosedByAboveNoticeTest extends TestCase
 
     public function test_the_child_email_names_no_figures(): void
     {
+        // The email prints the child's address ("copy this link"), slug
+        // included. A digit in that slug would make the figure checks below
+        // fail by chance, so the fixture must never put one there.
+        $this->assertDoesNotMatchRegularExpression(
+            '/\d/',
+            (string) DB::table('tenants')->where('id', $this->child)->value('slug'),
+            'precondition: a test community\'s slug holds no digit'
+        );
+
         $recorder = new ChildNoticeRecordingDispatch();
         app()->instance(EmailDispatchService::class, $recorder);
 
