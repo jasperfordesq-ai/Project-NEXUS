@@ -107,9 +107,12 @@ async function fillFromRegistry(lockPath) {
   const incomplete = findIncompleteEntries(lock);
   if (incomplete.length === 0) return 0;
   // Refuse to rewrite a file this script cannot reproduce byte for byte: the
-  // diff must be the added fields and nothing else.
-  if (`${JSON.stringify(lock, null, 2)}\n` !== original) {
-    throw new Error(`${lockPath} is not plain 2-space JSON with LF endings and a final newline; not rewriting it`);
+  // diff must be the added fields and nothing else. A Windows checkout may
+  // hold the file with CRLF line endings; keep whichever it has.
+  const eol = original.includes('\r\n') ? '\r\n' : '\n';
+  const serialise = (value) => `${JSON.stringify(value, null, 2)}\n`.replaceAll('\n', eol);
+  if (serialise(lock) !== original) {
+    throw new Error(`${lockPath} is not plain 2-space JSON with a final newline; not rewriting it`);
   }
   const queue = [...incomplete];
   const failures = [];
@@ -133,7 +136,7 @@ async function fillFromRegistry(lockPath) {
   if (failures.length > 0) {
     throw new Error(`could not complete ${failures.length} entr${failures.length === 1 ? 'y' : 'ies'}; file left unchanged:\n  ${failures.join('\n  ')}`);
   }
-  writeFileSync(lockPath, `${JSON.stringify(lock, null, 2)}\n`);
+  writeFileSync(lockPath, serialise(lock));
   return incomplete.length;
 }
 
