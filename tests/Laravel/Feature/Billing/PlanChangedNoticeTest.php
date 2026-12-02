@@ -72,7 +72,7 @@ final class PlanChangedNoticeTest extends TestCase
     {
         $id = (int) DB::table('tenants')->insertGetId([
             'name' => $name,
-            'slug' => 'planmail-' . bin2hex(random_bytes(5)),
+            'slug' => 'planmail-' . $this->randomLetters(5),
             'is_active' => 1,
             'parent_id' => $parentId,
             'allows_subtenants' => $hub ? 1 : 0,
@@ -93,10 +93,23 @@ final class PlanChangedNoticeTest extends TestCase
         return $id;
     }
 
+    /**
+     * A random identifier with no digits in it.
+     *
+     * The slug is printed in every link of the email, and these tests assert
+     * that a price ("229") is absent from the body. With `bin2hex()` the slug
+     * could contain the same digits by chance: on 2 Dec 2026 a community named
+     * `planmail-4ee60229cf` failed "Not the default price." on CI.
+     */
+    private function randomLetters(int $bytes): string
+    {
+        return strtr(bin2hex(random_bytes($bytes)), '0123456789', 'ghijklmnop');
+    }
+
     /** @param array<string, mixed> $attributes */
     private function person(int $tenantId, array $attributes): string
     {
-        $email = 'planmail.' . bin2hex(random_bytes(6)) . '@example.com';
+        $email = 'planmail.' . $this->randomLetters(6) . '@example.com';
         User::factory()->forTenant($tenantId)->create(array_merge([
             'email' => $email,
             'status' => 'active',
