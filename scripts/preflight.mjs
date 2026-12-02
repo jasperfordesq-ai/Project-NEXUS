@@ -188,6 +188,12 @@ if (LIST_ONLY) {
   process.exit(0);
 }
 
+// --- npm lock files ---------------------------------------------------------
+// Every locked package must carry its download address and checksum, or
+// `npm ci` cannot verify the download (security register F-641). Offline and
+// under a second, so it runs whatever changed.
+sh('lock file checksums', 'node scripts/check-lockfile-integrity.mjs');
+
 // --- docs / metadata --------------------------------------------------------
 if (areas.docsMeta.length) {
   sh('docs hygiene', 'node scripts/check-docs-hygiene.mjs');

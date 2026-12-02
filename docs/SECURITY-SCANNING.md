@@ -43,6 +43,19 @@ The `security-scan.yml` workflow runs the following tools in order. The CI defin
 
 The npm step is **not** raw `npm audit`. It runs `scripts/npm-audit-gate.mjs` five times — bare, `--prefix react-frontend`, `--prefix e2e`, `--prefix mobile --package-lock-only`, and `--prefix web-uk --package-lock-only`. The wrapper blocks on `high`/`critical` advisories unless the advisory carries an unexpired, scope-matched entry in `.npm-audit-exceptions.json`, in which case it is printed as excepted and the gate still exits 0. Consequence: the local commands below can surface a HIGH that CI deliberately passes. Check the exception file for the current accepted advisories and expiry dates.
 
+### Lock file checksums
+
+A separate blocking check, outside `security-scan.yml`, covers the integrity of the npm lock files themselves. `npm ci` verifies each download against the checksum (`integrity`) recorded in the lock file; an entry with a version but no checksum is installed on trust. `scripts/check-lockfile-integrity.mjs` fails when any registry package in the root, `react-frontend`, `web-uk`, `mobile` or `e2e` lock file lacks its download address (`resolved`) or checksum. Bundled packages, links and workspace folders are exempt, because npm never records the fields for them.
+
+It runs in the `Documentation, Version, and Changelog Hygiene` job of `ci.yml` (step "BLOCKING: Every locked npm package carries its checksum") and in `scripts/preflight.mjs`. It is offline: it reads the lock files and nothing else.
+
+```bash
+npm run check:lockfiles                               # check all five lock files
+node scripts/check-lockfile-integrity.mjs --write     # fill missing fields from the npm registry
+```
+
+`--write` adds only the two missing fields. It never changes a version and refuses to rewrite a file it cannot reproduce byte for byte. npm does not repair an incomplete entry by itself: `npm install --package-lock-only` and `npm update <package>` leave it incomplete. After `--write`, confirm the tree still installs with `npx -y npm@10.9.3 ci --dry-run` in that folder.
+
 Full scan results land in the GitHub Security tab (SARIF uploads) and as workflow artifacts for the OWASP HTML report.
 
 A green overall Security Scan workflow does not mean Semgrep found nothing. Its step may exit

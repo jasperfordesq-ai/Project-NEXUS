@@ -1463,6 +1463,16 @@ jobs:
       - name: "BLOCKING: Prove the deploy verifier cannot count a half-run matrix"
         run: npm run test:predeploy-verify
 
+      # `npm ci` checks each download against the checksum in the lock file. On
+      # 2026-12-02, 970 of 1,425 entries in react-frontend/package-lock.json and
+      # 430 of 618 in web-uk/package-lock.json had no checksum at all, so those
+      # downloads were pinned by version only (security register F-641). npm
+      # does not put a missing checksum back by itself. This fails when any
+      # registry package in any of the five lock files lacks `resolved` or
+      # `integrity`; fix with `node scripts/check-lockfile-integrity.mjs --write`.
+      - name: "BLOCKING: Every locked npm package carries its checksum"
+        run: npm run test:lockfile-integrity && npm run check:lockfiles
+
       - name: "BLOCKING: Require changelog for release-relevant changes"
         shell: bash
         run: |

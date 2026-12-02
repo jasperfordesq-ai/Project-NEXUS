@@ -34,6 +34,8 @@
     "test:semver-gate": "node scripts/test/test-semver-policy-gate.mjs",
     "test:release-manifest": "node scripts/test/test-release-manifest-rewrite.mjs",
     "test:predeploy-verify": "node --test scripts/test/predeploy-ci-verify.test.mjs",
+    "check:lockfiles": "node scripts/check-lockfile-integrity.mjs",
+    "test:lockfile-integrity": "node --test scripts/test/check-lockfile-integrity.test.mjs",
     "release": "node scripts/release.mjs",
     "check:doc-scores": "node scripts/check-doc-scores.mjs",
     "check:e2e-assertions": "node scripts/check-e2e-assertion-quality.mjs",
