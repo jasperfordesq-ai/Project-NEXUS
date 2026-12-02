@@ -323,7 +323,7 @@ Both listeners (`CopyMessageForBrokerReview`, `NotifyMessageReceived`) use a Red
 
 ## Broker safeguarding visibility
 
-The broker safeguarding feature allows an admin team to review a copy of qualifying messages. It is tenant-controlled but **on by default**: with no tenant configuration, `broker_visibility.enabled` resolves to `true` (`BrokerControlConfigService::DEFAULTS`, and `isBrokerVisibilityEnabled()` falls back to `true`), and first-contact, new-member and high-risk-listing copying all fire. A tenant must explicitly write `enabled = false` to switch it off. Contrast `exchange_workflow.enabled`, which genuinely defaults to `false`.
+The broker safeguarding feature allows an admin team to review a copy of qualifying messages. It is tenant-controlled but **on by default**: with no tenant configuration, `broker_visibility.enabled` resolves to `true` (`BrokerControlConfigService::DEFAULTS`, and `isBrokerVisibilityEnabled()` falls back to `true`), and first-contact, new-member and high-risk-listing copying all fire. No screen and no endpoint writes `broker_visibility.enabled`: it is off only where an older stored copy in `tenants.configuration` says so. (`messaging.first_contact_monitoring` was a stored default that nothing read; it was removed on 2 Dec 2026. `exchange_workflow.enabled` is no longer read either: exchanges follow the `exchange_workflow` feature alone.)
 
 ### How copies are triggered
 
@@ -332,7 +332,7 @@ The broker safeguarding feature allows an admin team to review a copy of qualify
 | Criterion | Config key | Default |
 | --- | --- | --- |
 | Either participant is under active safeguarding monitoring | `user_messaging_restrictions.under_monitoring` | Off (per-user flag) |
-| First contact between two members | `messaging.first_contact_monitoring` | `true` |
+| First contact between two members | `broker_visibility.copy_first_contact` | `true` |
 | Sender is a new member within the monitoring window | `messaging.new_member_monitoring_days` | 30 days |
 | Message relates to a high-risk listing | `broker_visibility.copy_high_risk_listing_messages` | `true` |
 | Random compliance sampling | `broker_visibility.random_sample_percentage` | 0 |

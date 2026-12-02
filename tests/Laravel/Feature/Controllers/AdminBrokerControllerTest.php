@@ -3012,11 +3012,12 @@ class AdminBrokerControllerTest extends TestCase
         $this->assertSame(61, $saved['retention_days']);
     }
 
-    public function test_a_community_that_never_saved_is_shown_the_retention_the_cleanup_applies(): void
+    /**
+     * Leaves the test community as one that has never saved broker settings:
+     * no flat copy in tenant_settings and no nested copy in tenants.configuration.
+     */
+    private function forgetSavedBrokerSettings(): void
     {
-        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
-        Sanctum::actingAs($admin);
-
         DB::table('tenant_settings')
             ->where('tenant_id', $this->testTenantId)
             ->where('setting_key', 'broker_config')
@@ -3028,6 +3029,14 @@ class AdminBrokerControllerTest extends TestCase
         unset($configuration['broker_controls']);
         DB::table('tenants')->where('id', $this->testTenantId)
             ->update(['configuration' => json_encode($configuration)]);
+    }
+
+    public function test_a_community_that_never_saved_is_shown_the_retention_the_cleanup_applies(): void
+    {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        Sanctum::actingAs($admin);
+
+        $this->forgetSavedBrokerSettings();
 
         // It showed 365 while safeguarding:purge-message-copies applied 90.
         $this->apiGet('/v2/admin/broker/configuration')
@@ -3041,17 +3050,7 @@ class AdminBrokerControllerTest extends TestCase
         $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
         Sanctum::actingAs($admin);
 
-        DB::table('tenant_settings')
-            ->where('tenant_id', $this->testTenantId)
-            ->where('setting_key', 'broker_config')
-            ->delete();
-        $configuration = json_decode(
-            (string) DB::table('tenants')->where('id', $this->testTenantId)->value('configuration'),
-            true
-        ) ?: [];
-        unset($configuration['broker_controls']);
-        DB::table('tenants')->where('id', $this->testTenantId)
-            ->update(['configuration' => json_encode($configuration)]);
+        $this->forgetSavedBrokerSettings();
 
         $default = \App\Services\BrokerControlConfigService::DEFAULT_MAX_HOUR_VARIANCE_PERCENT;
 
@@ -3077,17 +3076,7 @@ class AdminBrokerControllerTest extends TestCase
         $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
         Sanctum::actingAs($admin);
 
-        DB::table('tenant_settings')
-            ->where('tenant_id', $this->testTenantId)
-            ->where('setting_key', 'broker_config')
-            ->delete();
-        $configuration = json_decode(
-            (string) DB::table('tenants')->where('id', $this->testTenantId)->value('configuration'),
-            true
-        ) ?: [];
-        unset($configuration['broker_controls']);
-        DB::table('tenants')->where('id', $this->testTenantId)
-            ->update(['configuration' => json_encode($configuration)]);
+        $this->forgetSavedBrokerSettings();
 
         $fallback = \App\Services\BrokerControlConfigService::defaultFlatConfig();
         $workflow = \App\Services\BrokerControlConfigService::getConfigForTenant($this->testTenantId, 'exchange_workflow');

@@ -2685,7 +2685,9 @@ class AdminBrokerController extends BaseApiController
         $allowedKeys = [
             'broker_messaging_enabled', 'broker_copy_all_messages',
             'new_member_monitoring_days', 'require_exchange_for_listings',
-            'broker_approval_required', 'require_broker_approval',
+            // `require_broker_approval` was accepted here as a second name for
+            // `broker_approval_required` until 2 Dec 2026. No screen sent it.
+            'broker_approval_required',
             'auto_approve_low_risk',
             'max_hours_without_approval',
             'max_hour_variance_percent',
@@ -2703,7 +2705,7 @@ class AdminBrokerController extends BaseApiController
         // switch off exchange approval for their whole community.
         $adminOnlyKeys = [
             'broker_messaging_enabled', 'broker_copy_all_messages',
-            'broker_approval_required', 'require_broker_approval',
+            'broker_approval_required',
             'auto_approve_low_risk', 'max_hours_without_approval',
             'insurance_enabled',
             'require_exchange_for_listings',

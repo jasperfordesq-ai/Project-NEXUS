@@ -4,9 +4,9 @@
 // See NOTICE file for attribution and acknowledgements.
 
 /**
- * Broker Configuration
- * Configure broker controls, messaging oversight, and risk settings.
- * Parity: PHP BrokerControlsController::configuration()
+ * Broker Configuration ("Broker settings" on screen)
+ * Message copying to brokers, exchange approval, insurance tracking and the
+ * safeguarding jurisdiction for one community.
  *
  * The page renders its rows from `components/configuration/configurationSchema.ts`:
  * grouped section cards with jump links, admin-only settings surfaced with

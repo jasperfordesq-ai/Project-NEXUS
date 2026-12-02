@@ -64,7 +64,6 @@ class BrokerControlConfigService
     private const DEFAULTS = [
         'messaging' => [
             'direct_messaging_enabled' => true,
-            'first_contact_monitoring' => true,
             'new_member_monitoring_days' => 30,
             'require_exchange_for_listings' => false,
         ],
@@ -199,7 +198,11 @@ class BrokerControlConfigService
     /**
      * Update broker control configuration.
      *
-     * @param array $data Configuration data to update
+     * @param array $data Settings in the broker Configuration page's flat key
+     *                    names (`broker_approval_required`, `retention_days`,
+     *                    ...). Keys it does not know are ignored. Until
+     *                    2 Dec 2026 it also accepted the nested layout, which
+     *                    no caller sent.
      * @return bool
      */
     public static function updateConfig(array $data): bool
@@ -216,8 +219,7 @@ class BrokerControlConfigService
         // Deep-merge into the existing broker_controls section so that sections
         // not present in $data are preserved rather than silently reset to defaults.
         $existing = $fullConfig['broker_controls'] ?? [];
-        $sanitized = self::sanitizeConfig($data);
-        $fullConfig['broker_controls'] = array_replace_recursive($existing, $sanitized);
+        $fullConfig['broker_controls'] = array_replace_recursive($existing, self::mapFlatConfigToNested($data));
 
         $result = DB::table('tenants')
             ->where('id', $tenantId)
@@ -226,29 +228,6 @@ class BrokerControlConfigService
         self::clearCache();
 
         return $result !== false;
-    }
-
-    /**
-     * Update a specific section of the configuration.
-     *
-     * @param string $section Section name
-     * @param array $data Section data
-     * @return bool
-     */
-    public static function updateSection(string $section, array $data): bool
-    {
-        $config = self::getConfig();
-        $config[$section] = array_merge($config[$section] ?? [], $data);
-        return self::updateConfig($config);
-    }
-
-    /**
-     * Convert broker-panel flat configuration keys into the nested runtime
-     * shape used by BrokerControlConfigService and ExchangeWorkflowService.
-     */
-    public static function flatToNested(array $data): array
-    {
-        return self::mapFlatConfigToNested($data);
     }
 
     /**
@@ -404,64 +383,6 @@ class BrokerControlConfigService
         return $merged;
     }
 
-    private static function sanitizeConfig(array $data): array
-    {
-        $sanitized = self::mapFlatConfigToNested($data);
-
-        if (isset($data['messaging']) && is_array($data['messaging'])) {
-            if (array_key_exists('direct_messaging_enabled', $data['messaging'])) {
-                $sanitized['messaging']['direct_messaging_enabled'] = (bool) $data['messaging']['direct_messaging_enabled'];
-            }
-            if (array_key_exists('first_contact_monitoring', $data['messaging'])) {
-                $sanitized['messaging']['first_contact_monitoring'] = (bool) $data['messaging']['first_contact_monitoring'];
-            }
-            if (array_key_exists('new_member_monitoring_days', $data['messaging'])) {
-                $sanitized['messaging']['new_member_monitoring_days'] = max(0, (int) $data['messaging']['new_member_monitoring_days']);
-            }
-            if (array_key_exists('require_exchange_for_listings', $data['messaging'])) {
-                $sanitized['messaging']['require_exchange_for_listings'] = (bool) $data['messaging']['require_exchange_for_listings'];
-            }
-        }
-
-        if (isset($data['exchange_workflow']) && is_array($data['exchange_workflow'])) {
-            if (array_key_exists('require_broker_approval', $data['exchange_workflow'])) {
-                $sanitized['exchange_workflow']['require_broker_approval'] = (bool) $data['exchange_workflow']['require_broker_approval'];
-            }
-            if (array_key_exists('auto_approve_low_risk', $data['exchange_workflow'])) {
-                $sanitized['exchange_workflow']['auto_approve_low_risk'] = (bool) $data['exchange_workflow']['auto_approve_low_risk'];
-            }
-            if (array_key_exists('max_hours_without_approval', $data['exchange_workflow'])) {
-                $sanitized['exchange_workflow']['max_hours_without_approval'] = max(0, min(24, (float) $data['exchange_workflow']['max_hours_without_approval']));
-            }
-            if (array_key_exists('max_hour_variance_percent', $data['exchange_workflow'])) {
-                $sanitized['exchange_workflow']['max_hour_variance_percent'] = max(0, min(100, (int) $data['exchange_workflow']['max_hour_variance_percent']));
-            }
-        }
-
-        if (isset($data['broker_visibility']) && is_array($data['broker_visibility'])) {
-            if (array_key_exists('enabled', $data['broker_visibility'])) {
-                $sanitized['broker_visibility']['enabled'] = (bool) $data['broker_visibility']['enabled'];
-            }
-            if (array_key_exists('copy_first_contact', $data['broker_visibility'])) {
-                $sanitized['broker_visibility']['copy_first_contact'] = (bool) $data['broker_visibility']['copy_first_contact'];
-            }
-            if (array_key_exists('copy_new_member_messages', $data['broker_visibility'])) {
-                $sanitized['broker_visibility']['copy_new_member_messages'] = (bool) $data['broker_visibility']['copy_new_member_messages'];
-            }
-            if (array_key_exists('copy_high_risk_listing_messages', $data['broker_visibility'])) {
-                $sanitized['broker_visibility']['copy_high_risk_listing_messages'] = (bool) $data['broker_visibility']['copy_high_risk_listing_messages'];
-            }
-            if (array_key_exists('random_sample_percentage', $data['broker_visibility'])) {
-                $sanitized['broker_visibility']['random_sample_percentage'] = max(0, min(100, (int) $data['broker_visibility']['random_sample_percentage']));
-            }
-            if (array_key_exists('retention_days', $data['broker_visibility'])) {
-                $sanitized['broker_visibility']['retention_days'] = max(1, min(3650, (int) $data['broker_visibility']['retention_days']));
-            }
-        }
-
-        return $sanitized;
-    }
-
     private static function mapFlatConfigToNested(array $data): array
     {
         $nested = [];
@@ -518,7 +439,6 @@ class BrokerControlConfigService
     {
         $tenantId = TenantContext::getId();
         try {
-            Cache::forget("broker_config_{$tenantId}");
             Cache::store('redis')->forget("t{$tenantId}:tenant_bootstrap");
         } catch (\Throwable $e) {
             // Cache unavailable

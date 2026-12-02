@@ -90,16 +90,29 @@ class BrokerControlConfigServiceTest extends TestCase
         DB::shouldReceive('table')->with('tenants')->andReturnSelf();
         DB::shouldReceive('where')->andReturnSelf();
         DB::shouldReceive('first')->andReturn((object) ['configuration' => '{}']);
-        DB::shouldReceive('update')->once()->andReturn(1);
+        // The page's flat key names go in; the nested runtime copy is stored.
+        DB::shouldReceive('update')->once()->withArgs(function (array $values): bool {
+            $stored = json_decode($values['configuration'], true);
 
-        // clearCache() forgets the broker_config key on the default store, then
-        // forgets the tenant_bootstrap key on the explicit 'redis' store.
-        Cache::shouldReceive('forget')->once();
+            return $stored === ['broker_controls' => [
+                'messaging' => ['new_member_monitoring_days' => 14],
+                'exchange_workflow' => ['require_broker_approval' => true],
+            ]];
+        })->andReturn(1);
+
+        // clearCache() forgets the tenant_bootstrap key on the 'redis' store.
+        // (It also forgot a `broker_config_<id>` key that nothing ever wrote,
+        // until 2 Dec 2026.)
         $redisStore = Mockery::mock();
         $redisStore->shouldReceive('forget')->once();
         Cache::shouldReceive('store')->with('redis')->once()->andReturn($redisStore);
 
-        $result = BrokerControlConfigService::updateConfig(['messaging' => ['direct_messaging_enabled' => false]]);
+        $result = BrokerControlConfigService::updateConfig([
+            'new_member_monitoring_days' => 14,
+            'broker_approval_required' => true,
+            // The nested layout is no longer accepted: this is ignored.
+            'broker_visibility' => ['enabled' => false],
+        ]);
         $this->assertTrue($result);
     }
 
