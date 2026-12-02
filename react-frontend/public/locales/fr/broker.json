@@ -1422,7 +1422,7 @@
     "field_auto_approve_low_risk_label": "Approuver automatiquement les échanges à faible risque",
     "field_auto_approve_low_risk_help": "Ignorer l'approbation du courtier pour les échanges classés à faible risque.",
     "field_max_hour_variance_percent_label": "Variation max. des heures (%)",
-    "field_max_hour_variance_percent_help": "Pourcentage maximal d'ajustement des heures d'un échange par un courtier.",
+    "field_max_hour_variance_percent_help": "Jusqu'où les heures finales d'un échange peuvent s'écarter des heures convenues lors de la demande. Cela limite les heures que chaque membre confirme et les heures qu'un courtier accorde lorsqu'il règle un litige.",
     "field_max_hour_variance_percent_aria": "Pourcentage maximal de variation des heures",
     "field_max_hours_without_approval_label": "Heures max. sans approbation",
     "field_max_hours_without_approval_help": "Les échanges au-dessus de ce nombre d'heures nécessitent toujours l'approbation du courtier.",

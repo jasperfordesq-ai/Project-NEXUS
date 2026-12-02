@@ -18,6 +18,12 @@ use Illuminate\Support\Facades\DB;
 class InsuranceCertificateService
 {
     /**
+     * Statuses that are never "expiring soon", whatever the expiry date. ONE
+     * list for the Expiring Soon tab (getAll) and its count (getStats).
+     */
+    private const NOT_EXPIRING_SOON_STATUSES = ['expired', 'rejected', 'revoked'];
+
+    /**
      * Get all certificates for a specific user (tenant-scoped).
      */
     public function getUserCertificates(int $userId): array
@@ -94,10 +100,14 @@ class InsuranceCertificateService
             // The community's own "Insurance expiry warning (days)", the same
             // number the page uses for its days-left label. A fixed 30 until
             // 1 Dec 2026, whatever the community had set.
+            // Same statuses as the count in getStats(): a rejected or revoked
+            // certificate is not one a broker needs to chase for renewal.
+            // Until 2 Dec 2026 the list left out only 'expired', so it could
+            // show more rows than the number on the tab's card.
             $warningDays = BrokerControlConfigService::insuranceExpiryWarningDays($tenantId);
             $query->where('insurance_certificates.expiry_date', '<=', now()->addDays($warningDays)->toDateString())
                   ->where('insurance_certificates.expiry_date', '>=', now()->toDateString())
-                  ->where('insurance_certificates.status', '!=', 'expired');
+                  ->whereNotIn('insurance_certificates.status', self::NOT_EXPIRING_SOON_STATUSES);
         }
 
         if (!empty($filters['expired'])) {
@@ -137,6 +147,8 @@ class InsuranceCertificateService
         // Same window as the Expiring Soon list (see getAll()).
         $warningDays = BrokerControlConfigService::insuranceExpiryWarningDays($tenantId);
 
+        $notSoon = "'" . implode("','", self::NOT_EXPIRING_SOON_STATUSES) . "'";
+
         $counts = DB::table('insurance_certificates')
             ->where('tenant_id', $tenantId)
             ->selectRaw("
@@ -147,7 +159,7 @@ class InsuranceCertificateService
                 SUM(CASE WHEN status = 'expired' THEN 1 ELSE 0 END) as expired,
                 SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as rejected,
                 SUM(CASE WHEN status = 'revoked' THEN 1 ELSE 0 END) as revoked,
-                SUM(CASE WHEN expiry_date IS NOT NULL AND expiry_date <= DATE_ADD(CURDATE(), INTERVAL ? DAY) AND expiry_date >= CURDATE() AND status NOT IN ('expired','rejected','revoked') THEN 1 ELSE 0 END) as expiring_soon
+                SUM(CASE WHEN expiry_date IS NOT NULL AND expiry_date <= DATE_ADD(CURDATE(), INTERVAL ? DAY) AND expiry_date >= CURDATE() AND status NOT IN ({$notSoon}) THEN 1 ELSE 0 END) as expiring_soon
             ", [$warningDays])
             ->first();
 

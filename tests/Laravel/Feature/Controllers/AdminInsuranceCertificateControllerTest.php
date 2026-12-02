@@ -279,6 +279,39 @@ class AdminInsuranceCertificateControllerTest extends TestCase
         $this->assertSame($before + 1, (int) $this->apiGet('/v2/admin/insurance/stats')->json('data.expiring_soon'));
     }
 
+    /**
+     * The number on the Expiring Soon card never counted rejected or revoked
+     * certificates. Until 2 Dec 2026 the list behind the card did show them,
+     * so a broker could open the tab and find more rows than the card said.
+     */
+    public function test_expiring_soon_list_and_count_leave_out_the_same_certificates(): void
+    {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        Sanctum::actingAs($admin);
+        $member = User::factory()->forTenant($this->testTenantId)->create();
+        $this->setInsuranceWarningDays(null);
+
+        $soon = now()->addDays(5)->toDateString();
+        $verifiedId = $this->createCertificateForUser($member, ['status' => 'verified', 'expiry_date' => $soon]);
+        $rejectedId = $this->createCertificateForUser($member, ['status' => 'rejected', 'expiry_date' => $soon]);
+        $revokedId = $this->createCertificateForUser($member, ['status' => 'revoked', 'expiry_date' => $soon]);
+        $expiredId = $this->createCertificateForUser($member, ['status' => 'expired', 'expiry_date' => $soon]);
+
+        $ids = array_column(
+            $this->apiGet('/v2/admin/insurance?expiring_soon=1&per_page=100')->assertStatus(200)->json('data'),
+            'id'
+        );
+
+        $this->assertContains($verifiedId, $ids);
+        $this->assertNotContains($rejectedId, $ids);
+        $this->assertNotContains($revokedId, $ids);
+        $this->assertNotContains($expiredId, $ids);
+
+        // The card and the list behind it agree.
+        $count = (int) $this->apiGet('/v2/admin/insurance/stats')->assertStatus(200)->json('data.expiring_soon');
+        $this->assertCount($count, $ids);
+    }
+
     public function test_a_warning_setting_outside_the_pages_range_is_held_to_it(): void
     {
         // The save endpoint stores the number as sent, so the reader clamps to

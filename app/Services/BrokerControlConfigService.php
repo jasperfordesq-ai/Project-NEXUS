@@ -101,6 +101,25 @@ class BrokerControlConfigService
     }
 
     /**
+     * DEFAULTS in the flat key names the broker Configuration page uses: what
+     * a community that has saved nothing is shown, and what the exchange
+     * workflow applies to it.
+     *
+     * The page's last-resort values (used only when the settings cannot be
+     * read) come from here. Until 2 Dec 2026 the controller kept its own list,
+     * which said approval required, no auto-approve and 5 hours where DEFAULTS
+     * says approval not required, auto-approve and 4 hours.
+     * `DEFAULT_BROKER_CONFIG` in the React page's configurationSchema.ts
+     * repeats these numbers by hand: change both together.
+     *
+     * @return array<string, bool|int|float>
+     */
+    public static function defaultFlatConfig(): array
+    {
+        return self::nestedToFlat(self::DEFAULTS);
+    }
+
+    /**
      * The community's "Insurance expiry warning (days)" setting.
      *
      * It lives only in the flat `tenant_settings.broker_config` JSON the

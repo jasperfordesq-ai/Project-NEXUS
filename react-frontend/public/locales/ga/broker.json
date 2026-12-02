@@ -1467,7 +1467,7 @@
     "field_auto_approve_low_risk_label": "Faomh malartuithe ísealriosca go huathoibríoch",
     "field_auto_approve_low_risk_help": "Ná héiligh faomhadh bróicéara do mhalartuithe a aicmítear mar ísealriosca.",
     "field_max_hour_variance_percent_label": "Uasathraitheas uaireanta (%)",
-    "field_max_hour_variance_percent_help": "An céatadán uasta faoina bhféadfaidh bróicéir uaireanta malartaithe a choigeartú.",
+    "field_max_hour_variance_percent_help": "Cé chomh fada is féidir le huaireanta deiridh malartaithe imeacht ó na huaireanta a aontaíodh nuair a iarradh é. Cuireann sé seo teorainn leis na huaireanta a dheimhníonn gach ball agus leis na huaireanta a íocann bróicéir agus díospóid á réiteach.",
     "field_max_hour_variance_percent_aria": "Uasathraitheas uaireanta mar chéatadán",
     "field_max_hours_without_approval_label": "Uasmhéid uaireanta gan faomhadh",
     "field_max_hours_without_approval_help": "Ní mór do mhalartuithe os cionn na huimhreach uaireanta seo faomhadh bróicéara i gcónaí.",

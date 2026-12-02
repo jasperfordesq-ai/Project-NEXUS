@@ -1407,7 +1407,7 @@
     "field_auto_approve_low_risk_label": "Uitwisselingen met laag risico automatisch goedkeuren",
     "field_auto_approve_low_risk_help": "Makelaargoedkeuring overslaan voor uitwisselingen met laag risico.",
     "field_max_hour_variance_percent_label": "Max. urenvariantie (%)",
-    "field_max_hour_variance_percent_help": "Maximaal percentage waarmee een makelaar de uren van een uitwisseling kan aanpassen.",
+    "field_max_hour_variance_percent_help": "Hoe ver de uiteindelijke uren van een uitwisseling mogen afwijken van de uren die bij de aanvraag zijn afgesproken. Dit begrenst de uren die elk lid bevestigt en de uren die een makelaar uitbetaalt bij het oplossen van een geschil.",
     "field_max_hour_variance_percent_aria": "Maximale urenvariantie in procent",
     "field_max_hours_without_approval_label": "Max. uren zonder goedkeuring",
     "field_max_hours_without_approval_help": "Uitwisselingen boven dit aantal uren vereisen altijd makelaargoedkeuring.",

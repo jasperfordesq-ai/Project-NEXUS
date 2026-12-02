@@ -1422,7 +1422,7 @@
     "field_auto_approve_low_risk_label": "Aprovar automaticamente trocas de baixo risco",
     "field_auto_approve_low_risk_help": "Ignorar a aprovação do mediador para trocas classificadas como de baixo risco.",
     "field_max_hour_variance_percent_label": "Variação máxima de horas (%)",
-    "field_max_hour_variance_percent_help": "Percentagem máxima pela qual um mediador pode ajustar as horas de uma troca.",
+    "field_max_hour_variance_percent_help": "Até que ponto as horas finais de uma troca podem afastar-se das horas combinadas quando ela foi pedida. Isto limita as horas que cada membro confirma e as horas que um mediador paga ao resolver uma contestação.",
     "field_max_hour_variance_percent_aria": "Percentagem máxima de variação de horas",
     "field_max_hours_without_approval_label": "Horas máximas sem aprovação",
     "field_max_hours_without_approval_help": "Trocas acima deste número de horas exigem sempre a aprovação do mediador.",

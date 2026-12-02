@@ -2599,20 +2599,17 @@ class AdminBrokerController extends BaseApiController
         $tenantId = TenantContext::getId();
         $effectiveTenantId = $this->resolveEffectiveTenantId($isSuperAdmin, $tenantId);
 
-        $defaults = [
-            'broker_messaging_enabled' => true, 'broker_copy_all_messages' => false,
-            'new_member_monitoring_days' => 30,
-            'require_exchange_for_listings' => false,
-            'broker_approval_required' => true,
-            'auto_approve_low_risk' => false,
-            'max_hours_without_approval' => 5,
-            'max_hour_variance_percent' => BrokerControlConfigService::DEFAULT_MAX_HOUR_VARIANCE_PERCENT,
-            'copy_first_contact' => true, 'copy_new_member_messages' => true,
-            'copy_high_risk_listing_messages' => true, 'random_sample_percentage' => 0,
-            'retention_days' => BrokerControlConfigService::DEFAULT_RETENTION_DAYS,
-            'insurance_enabled' => false,
-            'insurance_expiry_warning_days' => BrokerControlConfigService::DEFAULT_INSURANCE_EXPIRY_WARNING_DAYS,
-        ];
+        // The service's own defaults, so this list cannot disagree with what
+        // the exchange workflow applies. The two insurance settings live only
+        // in the flat tenant_settings JSON and have no place in the service's
+        // nested defaults.
+        $defaults = array_merge(
+            BrokerControlConfigService::defaultFlatConfig(),
+            [
+                'insurance_enabled' => false,
+                'insurance_expiry_warning_days' => BrokerControlConfigService::DEFAULT_INSURANCE_EXPIRY_WARNING_DAYS,
+            ],
+        );
 
         $scopeTenantId = $effectiveTenantId ?? $tenantId;
 

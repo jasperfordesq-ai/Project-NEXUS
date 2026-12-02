@@ -1447,7 +1447,7 @@
     "field_auto_approve_low_risk_label": "Automatycznie zatwierdzaj wymiany niskiego ryzyka",
     "field_auto_approve_low_risk_help": "Pomiń zatwierdzenie brokera dla wymian sklasyfikowanych jako niskie ryzyko.",
     "field_max_hour_variance_percent_label": "Maks. odchylenie godzin (%)",
-    "field_max_hour_variance_percent_help": "Maksymalny procent, o jaki broker może dostosować godziny wymiany.",
+    "field_max_hour_variance_percent_help": "Jak bardzo ostateczna liczba godzin wymiany może różnić się od godzin uzgodnionych przy jej zgłoszeniu. Ogranicza to godziny, które potwierdza każdy z członków, oraz godziny, które broker przyznaje przy rozstrzyganiu sporu.",
     "field_max_hour_variance_percent_aria": "Maksymalny procent odchylenia godzin",
     "field_max_hours_without_approval_label": "Maks. godziny bez zatwierdzenia",
     "field_max_hours_without_approval_help": "Wymiany powyżej tej liczby godzin zawsze wymagają zatwierdzenia brokera.",

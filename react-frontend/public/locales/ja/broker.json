@@ -1402,7 +1402,7 @@
     "field_auto_approve_low_risk_label": "低リスクの交換を自動承認",
     "field_auto_approve_low_risk_help": "低リスクと分類された交換のブローカー承認を省略します。",
     "field_max_hour_variance_percent_label": "時間の最大変動率(%)",
-    "field_max_hour_variance_percent_help": "ブローカーが交換の時間を調整できる最大の割合。",
+    "field_max_hour_variance_percent_help": "交換の最終的な時間が、依頼時に合意した時間からどこまで変わってよいかを決めます。この範囲は、各メンバーが確認する時間と、ブローカーが異議を解決するときに支払う時間の両方に適用されます。",
     "field_max_hour_variance_percent_aria": "時間の最大変動率",
     "field_max_hours_without_approval_label": "承認なしの最大時間",
     "field_max_hours_without_approval_help": "この時間数を超える交換は常にブローカーの承認が必要です。",

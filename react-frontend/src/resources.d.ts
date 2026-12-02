@@ -35505,7 +35505,7 @@ export default interface Resources {
       "field_insurance_expiry_warning_days_help": "Days before an insurance certificate expires that expiry warnings begin.",
       "field_insurance_expiry_warning_days_label": "Insurance expiry warning (days)",
       "field_max_hour_variance_percent_aria": "Maximum hour variance percent",
-      "field_max_hour_variance_percent_help": "Maximum percentage by which a broker can adjust the hours on an exchange.",
+      "field_max_hour_variance_percent_help": "How far the final hours of an exchange can move from the hours agreed when it was requested. This limits the hours each member confirms and the hours a broker pays when settling a dispute.",
       "field_max_hour_variance_percent_label": "Max hour variance (%)",
       "field_max_hours_without_approval_aria": "Maximum hours without approval",
       "field_max_hours_without_approval_help": "Exchanges above this number of hours always require broker approval.",

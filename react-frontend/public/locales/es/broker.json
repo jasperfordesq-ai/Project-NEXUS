@@ -1422,7 +1422,7 @@
     "field_auto_approve_low_risk_label": "Aprobar automáticamente intercambios de bajo riesgo",
     "field_auto_approve_low_risk_help": "Omitir la aprobación del intermediario para intercambios clasificados como de bajo riesgo.",
     "field_max_hour_variance_percent_label": "Variación máxima de horas (%)",
-    "field_max_hour_variance_percent_help": "Porcentaje máximo en el que un intermediario puede ajustar las horas de un intercambio.",
+    "field_max_hour_variance_percent_help": "Cuánto pueden alejarse las horas finales de un intercambio de las horas acordadas cuando se solicitó. Esto limita las horas que confirma cada miembro y las horas que paga un intermediario al resolver una disputa.",
     "field_max_hour_variance_percent_aria": "Porcentaje máximo de variación de horas",
     "field_max_hours_without_approval_label": "Horas máximas sin aprobación",
     "field_max_hours_without_approval_help": "Los intercambios por encima de este número de horas siempre requieren la aprobación del intermediario.",

@@ -1422,7 +1422,7 @@
     "field_auto_approve_low_risk_label": "Approva automaticamente gli scambi a basso rischio",
     "field_auto_approve_low_risk_help": "Salta l'approvazione del broker per gli scambi classificati a basso rischio.",
     "field_max_hour_variance_percent_label": "Variazione massima delle ore (%)",
-    "field_max_hour_variance_percent_help": "Percentuale massima di cui un broker può modificare le ore di uno scambio.",
+    "field_max_hour_variance_percent_help": "Di quanto le ore finali di uno scambio possono discostarsi dalle ore concordate al momento della richiesta. Questo limita le ore che ciascun membro conferma e le ore che un broker paga quando risolve una contestazione.",
     "field_max_hour_variance_percent_aria": "Percentuale massima di variazione delle ore",
     "field_max_hours_without_approval_label": "Ore massime senza approvazione",
     "field_max_hours_without_approval_help": "Gli scambi superiori a questo numero di ore richiedono sempre l'approvazione del broker.",

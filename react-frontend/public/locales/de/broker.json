@@ -1407,7 +1407,7 @@
     "field_auto_approve_low_risk_label": "Austausche mit geringem Risiko automatisch genehmigen",
     "field_auto_approve_low_risk_help": "Broker-Genehmigung für Austausche mit geringem Risiko überspringen.",
     "field_max_hour_variance_percent_label": "Max. Stundenvarianz (%)",
-    "field_max_hour_variance_percent_help": "Maximaler Prozentsatz, um den ein Broker die Stunden eines Austauschs anpassen kann.",
+    "field_max_hour_variance_percent_help": "Wie weit die endgültigen Stunden eines Austauschs von den Stunden abweichen dürfen, die bei der Anfrage vereinbart wurden. Das begrenzt die Stunden, die jedes Mitglied bestätigt, und die Stunden, die ein Broker bei der Klärung eines Streitfalls auszahlt.",
     "field_max_hour_variance_percent_aria": "Maximale Stundenvarianz in Prozent",
     "field_max_hours_without_approval_label": "Max. Stunden ohne Genehmigung",
     "field_max_hours_without_approval_help": "Austausche oberhalb dieser Stundenzahl erfordern immer eine Broker-Genehmigung.",

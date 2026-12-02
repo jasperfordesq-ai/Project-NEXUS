@@ -147,10 +147,13 @@ export const DEFAULT_BROKER_CONFIG: BrokerConfig = {
   broker_copy_all_messages: false,
   new_member_monitoring_days: 30,
   require_exchange_for_listings: false,
-  broker_approval_required: true,
-  auto_approve_low_risk: false,
-  max_hours_without_approval: 5,
-  // Same number as BrokerControlConfigService::DEFAULT_MAX_HOUR_VARIANCE_PERCENT.
+  // The next four repeat BrokerControlConfigService::DEFAULTS (PHP), which is
+  // what the exchange workflow applies to a community that has saved nothing.
+  // Change both together. Until 2 Dec 2026 the first three said true, false
+  // and 5 here.
+  broker_approval_required: false,
+  auto_approve_low_risk: true,
+  max_hours_without_approval: 4,
   max_hour_variance_percent: 25,
   copy_first_contact: true,
   copy_new_member_messages: true,

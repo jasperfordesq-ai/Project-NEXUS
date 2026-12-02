@@ -1407,7 +1407,7 @@
     "field_auto_approve_low_risk_label": "Auto-approve low-risk exchanges",
     "field_auto_approve_low_risk_help": "Skip broker approval for exchanges classified as low risk.",
     "field_max_hour_variance_percent_label": "Max hour variance (%)",
-    "field_max_hour_variance_percent_help": "Maximum percentage by which a broker can adjust the hours on an exchange.",
+    "field_max_hour_variance_percent_help": "How far the final hours of an exchange can move from the hours agreed when it was requested. This limits the hours each member confirms and the hours a broker pays when settling a dispute.",
     "field_max_hour_variance_percent_aria": "Maximum hour variance percent",
     "field_max_hours_without_approval_label": "Max hours without approval",
     "field_max_hours_without_approval_help": "Exchanges above this number of hours always require broker approval.",

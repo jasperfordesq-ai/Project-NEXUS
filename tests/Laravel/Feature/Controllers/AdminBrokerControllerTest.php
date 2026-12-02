@@ -3066,6 +3066,48 @@ class AdminBrokerControllerTest extends TestCase
         $this->assertSame(round(4.0 * (1 + $default / 100), 2), $window['max_hours']);
     }
 
+    /**
+     * The Configuration page's last-resort values (used only when the settings
+     * cannot be read) had their own list in the controller, which disagreed
+     * with the workflow on three settings until 2 Dec 2026. They now come from
+     * the service, and a community that has saved nothing is shown the same.
+     */
+    public function test_the_pages_last_resort_values_are_the_ones_the_workflow_applies(): void
+    {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        Sanctum::actingAs($admin);
+
+        DB::table('tenant_settings')
+            ->where('tenant_id', $this->testTenantId)
+            ->where('setting_key', 'broker_config')
+            ->delete();
+        $configuration = json_decode(
+            (string) DB::table('tenants')->where('id', $this->testTenantId)->value('configuration'),
+            true
+        ) ?: [];
+        unset($configuration['broker_controls']);
+        DB::table('tenants')->where('id', $this->testTenantId)
+            ->update(['configuration' => json_encode($configuration)]);
+
+        $fallback = \App\Services\BrokerControlConfigService::defaultFlatConfig();
+        $workflow = \App\Services\BrokerControlConfigService::getConfigForTenant($this->testTenantId, 'exchange_workflow');
+
+        $this->assertSame((bool) $workflow['require_broker_approval'], $fallback['broker_approval_required']);
+        $this->assertSame((bool) $workflow['auto_approve_low_risk'], $fallback['auto_approve_low_risk']);
+        $this->assertSame((float) $workflow['max_hours_without_approval'], $fallback['max_hours_without_approval']);
+
+        // DEFAULT_BROKER_CONFIG in the React page's configurationSchema.ts
+        // repeats these by hand: a change here means a change there.
+        $this->assertFalse($fallback['broker_approval_required']);
+        $this->assertTrue($fallback['auto_approve_low_risk']);
+        $this->assertSame(4.0, $fallback['max_hours_without_approval']);
+
+        $shown = $this->apiGet('/v2/admin/broker/configuration')->assertStatus(200)->json('data');
+        foreach ($fallback as $key => $value) {
+            $this->assertEquals($value, $shown[$key] ?? null, "The page is shown a different {$key}");
+        }
+    }
+
     public function test_retired_hidden_approval_keys_are_neither_returned_nor_stored(): void
     {
         $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();

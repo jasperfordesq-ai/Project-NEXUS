@@ -1487,7 +1487,7 @@
     "field_auto_approve_low_risk_label": "الموافقة التلقائية على التبادلات منخفضة الخطورة",
     "field_auto_approve_low_risk_help": "تخطي موافقة الوسيط للتبادلات المصنفة على أنها منخفضة الخطورة.",
     "field_max_hour_variance_percent_label": "الحد الأقصى لاختلاف الساعات (%)",
-    "field_max_hour_variance_percent_help": "النسبة المئوية القصوى التي يمكن للوسيط بها تعديل ساعات التبادل.",
+    "field_max_hour_variance_percent_help": "يحدد مدى ابتعاد الساعات النهائية للتبادل عن الساعات المتفق عليها عند طلبه. ويقيّد هذا الساعات التي يؤكدها كل عضو والساعات التي يدفعها الوسيط عند حسم نزاع.",
     "field_max_hour_variance_percent_aria": "النسبة المئوية القصوى لاختلاف الساعات",
     "field_max_hours_without_approval_label": "الحد الأقصى للساعات بدون موافقة",
     "field_max_hours_without_approval_help": "تتطلب التبادلات التي تتجاوز هذا العدد من الساعات موافقة الوسيط دائمًا.",
