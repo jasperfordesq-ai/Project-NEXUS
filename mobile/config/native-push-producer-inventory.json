@@ -30,9 +30,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Console/Commands/SafeguardingPolicyHealthCheck.php:175:NotificationDispatcher::notifyModerationAdmins",
+            "id": "app/Console/Commands/SafeguardingPolicyHealthCheck.php:159:NotificationDispatcher::notifyModerationAdmins",
             "file": "app/Console/Commands/SafeguardingPolicyHealthCheck.php",
-            "line": 175,
+            "line": 159,
             "transport": "NotificationDispatcher::notifyModerationAdmins",
             "role": "producer",
             "recipient_expression": null,

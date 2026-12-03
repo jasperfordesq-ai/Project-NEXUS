@@ -134,13 +134,14 @@ final class SafeguardingChoicesEmailTest extends TestCase
         $this->assertCount(2, array_filter($this->mailer->sent, fn ($m) => $m['to'] === $holder->email));
     }
 
-    public function test_the_health_check_alerts_when_members_need_vetting_nobody_has(): void
+    public function test_the_health_check_stays_quiet_when_only_vetting_is_missing(): void
     {
+        // Owner, 3 Dec 2026: coordinators can still reach these members, so
+        // "nobody has vetting recorded" is no longer an alarm.
         $this->memberHolding(['requires_vetted_partners']);
 
         $this->artisan('safeguarding:check-policy-health')
-            ->expectsOutputToContain("Tenant {$this->testTenantId}: members require vetted contact but no vetting is recorded")
-            ->assertFailed();
+            ->doesntExpectOutputToContain('no vetting is recorded');
     }
 
     /** @param list<string> $keys @param array<string, mixed> $attributes */

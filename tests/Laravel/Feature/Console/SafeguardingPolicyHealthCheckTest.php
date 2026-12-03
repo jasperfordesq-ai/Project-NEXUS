@@ -13,6 +13,7 @@ use App\Services\MemberVettingAttestationService;
 use App\Services\SafeguardingJurisdictionService;
 use App\Services\SafeguardingTriggerService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Tests\Laravel\TestCase;
@@ -88,22 +89,30 @@ class SafeguardingPolicyHealthCheckTest extends TestCase
     }
 
     /**
-     * 25 Oct 2026: a usable policy is not enough. Tenant 2 had a working
-     * Ireland policy and five members requiring vetted contact — and no
-     * vetting recorded for anyone, so nobody could reach them. That passed
-     * this check until now.
+     * A usable policy with nobody vetted yet is NOT an alarm (owner, 3 Dec
+     * 2026). Coordinators can still reach these members, so a weekly email
+     * to every coordinator was noise, and one vetted member anywhere
+     * silenced it, which said nothing useful about the protected member.
      */
-    public function test_alerts_when_the_policy_is_usable_but_nobody_has_vetting_recorded(): void
+    public function test_stays_quiet_when_the_policy_is_usable_but_nobody_has_vetting_recorded(): void
     {
+        Cache::flush();
         $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
         app(SafeguardingJurisdictionService::class)->configure($this->testTenantId, 'ireland', $admin->id);
+        $broker = User::factory()->forTenant($this->testTenantId)->create(['role' => 'broker', 'status' => 'active']);
 
         $member = User::factory()->forTenant($this->testTenantId)->create(['status' => 'active']);
         $this->protectMember($member);
 
         $this->artisan('safeguarding:check-policy-health')
-            ->expectsOutputToContain("Tenant {$this->testTenantId}: members require vetted contact but no vetting is recorded")
-            ->assertExitCode(1);
+            ->doesntExpectOutputToContain('no vetting is recorded')
+            ->assertExitCode(0);
+
+        $this->assertSame(0, DB::table('notifications')
+            ->where('tenant_id', $this->testTenantId)
+            ->whereIn('user_id', [$admin->id, $broker->id])
+            ->where('type', 'safeguarding_policy_health')
+            ->count(), 'coordinators are not emailed when only vetting is missing');
     }
 
     public function test_passes_when_no_live_selections_exist_anywhere(): void
@@ -116,14 +125,15 @@ class SafeguardingPolicyHealthCheckTest extends TestCase
     }
 
     /**
-     * The community's own staff are told, not only the platform's error
-     * tracker (gap found 26 Oct 2026), and not every day: once a week at most.
+     * The community's own staff are still told when the vetting rules are not
+     * set at all (then nobody, coordinators included, can reach these
+     * members), and not every day: once a week at most.
      */
-    public function test_community_staff_are_told_when_nobody_has_vetting_recorded_once_a_week(): void
+    public function test_community_staff_are_told_when_the_vetting_rules_are_not_set_once_a_week(): void
     {
-        \Illuminate\Support\Facades\Cache::flush();
-        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
-        app(SafeguardingJurisdictionService::class)->configure($this->testTenantId, 'ireland', $admin->id);
+        Cache::flush();
+        DB::table('tenant_safeguarding_settings')->where('tenant_id', $this->testTenantId)->delete();
+        app(SafeguardingJurisdictionService::class)->forget($this->testTenantId);
         $broker = User::factory()->forTenant($this->testTenantId)->create(['role' => 'broker', 'status' => 'active']);
         $member = User::factory()->forTenant($this->testTenantId)->create(['status' => 'active']);
         $this->protectMember($member);
