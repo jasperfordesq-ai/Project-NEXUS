@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-04
+
 ### Added
 
 - **Help on every billing page, and a "How billing works" guide (23 Nov 2026)**: the seven billing pages (Billing control, Automatic checks, Revenue and Plans in the Platform team panel; Branch payments and Branch plans in the super admin panel; a community's own Billing page) each gain the page-help button beside the title, with a short article: what the page is for, three things to do on it, a tip, and links to the related pages. The Help Centre gains a "How billing works" section for community admins in three parts, one per reader: a community's own plan and payments, a parent community billing the communities below it, and the platform team. All of it is in the eleven languages, and the three guides are also on the accessible site (`npm --prefix web-uk run build:help`; `/admin/billing` is recorded in `help-guide-links.js` as a page the accessible site does not have).
@@ -11621,7 +11623,8 @@ For the people behind the project, see [CONTRIBUTORS.md](CONTRIBUTORS.md) — th
 
 ---
 
-[Unreleased]: https://github.com/jasperfordesq-ai/Project-NEXUS/compare/v3.3.0...HEAD
+[Unreleased]: https://github.com/jasperfordesq-ai/Project-NEXUS/compare/v3.4.0...HEAD
+[3.4.0]: https://github.com/jasperfordesq-ai/Project-NEXUS/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/jasperfordesq-ai/Project-NEXUS/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/jasperfordesq-ai/Project-NEXUS/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/jasperfordesq-ai/Project-NEXUS/compare/v3.0.0...v3.1.0
