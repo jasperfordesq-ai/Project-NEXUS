@@ -9,6 +9,7 @@ namespace App\Models;
 use App\Models\Concerns\HasTenantScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class JobPipelineRule extends Model
 {
@@ -26,4 +27,9 @@ class JobPipelineRule extends Model
         'condition_days' => 'integer',
         'last_run_at'    => 'datetime',
     ];
+
+    public function vacancy(): BelongsTo
+    {
+        return $this->belongsTo(JobVacancy::class, 'vacancy_id');
+    }
 }

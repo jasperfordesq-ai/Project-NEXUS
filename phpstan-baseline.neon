@@ -49,12 +49,6 @@ parameters:
 			path: app/Http/Controllers/Api/OptionalIdentityVerificationController.php
 
 		-
-			message: '#^Call to static method isPrivateUrl\(\) on an unknown class App\\Http\\Controllers\\Api\\PartnerApi\\WebhookDispatchService\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Http/Controllers/Api/PartnerApi/PartnerV1Controller.php
-
-		-
 			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
 			identifier: larastan.noEnvCallsOutsideOfConfig
 			count: 1
@@ -197,12 +191,6 @@ parameters:
 			identifier: larastan.noEnvCallsOutsideOfConfig
 			count: 1
 			path: app/Services/Identity/IdentityProviderRegistry.php
-
-		-
-			message: '#^Relation ''vacancy'' is not found in App\\Models\\JobPipelineRule model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Services/JobPipelineRuleService.php
 
 		-
 			message: '#^Relation ''user'' is not found in App\\Models\\JobVacancyTeam model\.$#'

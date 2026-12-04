@@ -836,9 +836,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/PartnerApi/PartnerV1Controller.php:322:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/PartnerApi/PartnerV1Controller.php:323:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/PartnerApi/PartnerV1Controller.php",
-            "line": 322,
+            "line": 323,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",
