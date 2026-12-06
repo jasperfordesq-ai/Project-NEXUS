@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Laravel 12.71.0 → 12.75.0 and `web-token/jwt-library` 4.1.11 → 4.2.10.** Clears the 20 advisories published 3–4 December 2026 that turned the Security Scan red: 18 in Laravel (2 high: denial of service through extreme numeric exponents and through a crafted JSON body; the rest medium or low, including validation bypasses, signed-URL expiry bypasses, a Sanctum guard edge case and Blade attribute escaping) and 2 denial-of-service issues in the token library behind web push. Only these two packages moved. The token library is held at 4.2.10 rather than 4.3.x, because 4.3 also installs the unsigned `none` and RSA1_5 algorithm packages, which nothing here uses.
+
 ### Fixed
 
 - **Listing owners: the Analytics button now visibly works.** Pressing it opened the analytics box at the very foot of the listing page, many screens below the button, so nothing seemed to happen. The page now scrolls down to the box when it opens, and the button tells screen readers whether the box is open. If the server refuses the request, the box now says it could not load, with a Try again button, instead of staying blank.
