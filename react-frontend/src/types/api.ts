@@ -432,6 +432,9 @@ export interface ListingAnalytics {
     contact_rate: number;
     save_rate: number;
     views_trend_percent: number;
+    /** Views in the last 7 days and the 7 before; optional for older servers. */
+    views_last_7_days?: number;
+    views_previous_7_days?: number;
   };
   views_over_time: Array<{ date: string; count: number }>;
   contacts_over_time: Array<{ date: string; count: number }>;

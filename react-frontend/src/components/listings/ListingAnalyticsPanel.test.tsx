@@ -62,6 +62,13 @@ vi.mock('@/components/ui', async (importOriginal) => {
 });
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
+/** A date N days before today, as the server writes it (YYYY-MM-DD, local). */
+const daysAgo = (n: number): string => {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 const makeAnalytics = (overrides: Partial<ListingAnalytics> = {}): ListingAnalytics => ({
   listing_id: 42,
   title: 'Handmade Pottery',
@@ -76,9 +83,9 @@ const makeAnalytics = (overrides: Partial<ListingAnalytics> = {}): ListingAnalyt
     views_trend_percent: 15,
   },
   views_over_time: [
-    { date: '2026-05-01', count: 5 },
-    { date: '2026-05-02', count: 10 },
-    { date: '2026-05-03', count: 8 },
+    { date: daysAgo(20), count: 5 },
+    { date: daysAgo(10), count: 10 },
+    { date: daysAgo(2), count: 8 },
   ],
   contacts_over_time: [
     { date: '2026-05-01', count: 1 },
@@ -170,15 +177,44 @@ describe('ListingAnalyticsPanel', () => {
     });
   });
 
-  it('renders sparkline bar for each day in views_over_time', async () => {
+  it('draws one bar for every day of the period, so quiet days show as gaps (6 Dec 2026)', async () => {
     const { ListingAnalyticsPanel } = await import('./ListingAnalyticsPanel');
     render(<ListingAnalyticsPanel listingId={42} />);
 
     await waitFor(() => {
-      // Each day bar has role="img" and aria-label
-      const bars = screen.getAllByRole('img');
-      expect(bars.length).toBe(3); // 3 days in fixture
+      // Each day bar has role="img" and aria-label: 30 days, 3 of them with views.
+      expect(screen.getAllByRole('img')).toHaveLength(30);
     });
+    expect(screen.getByRole('img', { name: `${daysAgo(10)}: 10 views` })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: `${daysAgo(5)}: 0 views` })).toBeInTheDocument();
+  });
+
+  it('never says "No views yet" when the listing has views, only none recently (6 Dec 2026)', async () => {
+    mockApi.get.mockResolvedValue(makeResponse(makeAnalytics({ views_over_time: [] })));
+    const { ListingAnalyticsPanel } = await import('./ListingAnalyticsPanel');
+    render(<ListingAnalyticsPanel listingId={42} />);
+
+    expect(await screen.findByText('No views in the last 30 days.')).toBeInTheDocument();
+    expect(screen.queryByText(/No views yet/)).not.toBeInTheDocument();
+  });
+
+  it("shows this week's views, not a made-up percentage, when the week before had none (6 Dec 2026)", async () => {
+    mockApi.get.mockResolvedValue(makeResponse(makeAnalytics({
+      summary: { ...makeAnalytics().summary, views_trend_percent: 100, views_last_7_days: 3, views_previous_7_days: 0 },
+    })));
+    const { ListingAnalyticsPanel } = await import('./ListingAnalyticsPanel');
+    render(<ListingAnalyticsPanel listingId={42} />);
+
+    expect(await screen.findByText('views this week, none the week before')).toBeInTheDocument();
+    expect(screen.queryByText('+100%')).not.toBeInTheDocument();
+  });
+
+  it('labels the contact and save rates as a share of viewers', async () => {
+    const { ListingAnalyticsPanel } = await import('./ListingAnalyticsPanel');
+    render(<ListingAnalyticsPanel listingId={42} />);
+
+    expect(await screen.findByText('8% of viewers')).toBeInTheDocument();
+    expect(screen.getByText('16.7% of viewers')).toBeInTheDocument();
   });
 
   it('renders no_data message when views_over_time is empty', async () => {
@@ -236,9 +272,9 @@ describe('ListingAnalyticsPanel', () => {
     render(<ListingAnalyticsPanel listingId={42} />);
 
     await waitFor(() => {
-      // First and last date of views_over_time appear
-      expect(screen.getByText('2026-05-01')).toBeInTheDocument();
-      expect(screen.getByText('2026-05-03')).toBeInTheDocument();
+      // The axis spans the whole period: 29 days ago through today.
+      expect(screen.getByText(daysAgo(29))).toBeInTheDocument();
+      expect(screen.getByText(daysAgo(0))).toBeInTheDocument();
     });
   });
 

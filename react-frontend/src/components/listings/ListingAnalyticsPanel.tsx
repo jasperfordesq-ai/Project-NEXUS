@@ -68,9 +68,16 @@ export function ListingAnalyticsPanel({ listingId }: ListingAnalyticsPanelProps)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listingId]); // depend on listingId directly, not loadAnalytics
 
+  // The server lists only days that had views. Fill in every day of the
+  // period, so three views spread over a month read as three bars a month
+  // apart, not three bars side by side.
+  const dailyViews = useMemo(
+    () => fillDays(analytics?.views_over_time ?? [], analytics?.period_days ?? 30),
+    [analytics?.views_over_time, analytics?.period_days]
+  );
   const maxViewCount = useMemo(
-    () => Math.max(...(analytics?.views_over_time ?? []).map((day) => Number(day.count)), 1),
-    [analytics?.views_over_time]
+    () => Math.max(...dailyViews.map((day) => day.count), 1),
+    [dailyViews]
   );
 
   if (isLoading) {
@@ -108,8 +115,13 @@ export function ListingAnalyticsPanel({ listingId }: ListingAnalyticsPanelProps)
     return null;
   }
 
-  const viewsOverTime = analytics.views_over_time;
   const { summary } = analytics;
+  const viewsInPeriod = dailyViews.reduce((sum, day) => sum + day.count, 0);
+  const lastWeek = summary.views_last_7_days;
+  const weekBefore = summary.views_previous_7_days;
+  // With no views the week before there is nothing to compare against, and a
+  // percentage ("+100%", "+0%") would mislead. Show this week's views instead.
+  const noBaseline = typeof lastWeek === 'number' && weekBefore === 0;
   const trendPositive = summary.views_trend_percent >= 0;
 
   return (
@@ -136,50 +148,86 @@ export function ListingAnalyticsPanel({ listingId }: ListingAnalyticsPanelProps)
           value={summary.total_saves}
           subtext={t('analytics.save_rate', { rate: summary.save_rate })}
         />
-        <StatCard
-          icon={trendPositive
-            ? <TrendingUp className="w-5 h-5 text-emerald-500" />
-            : <TrendingDown className="w-5 h-5 text-[var(--color-warning)]" />
-          }
-          label={t('analytics.trend_7day')}
-          value={`${trendPositive ? '+' : ''}${summary.views_trend_percent}%`}
-          subtext={t('analytics.vs_previous_week')}
-        />
+        {noBaseline ? (
+          <StatCard
+            icon={<Eye className="w-5 h-5 text-emerald-500" />}
+            label={t('analytics.trend_7day')}
+            value={lastWeek}
+            subtext={t('analytics.trend_no_baseline', { count: lastWeek })}
+          />
+        ) : (
+          <StatCard
+            icon={trendPositive
+              ? <TrendingUp className="w-5 h-5 text-emerald-500" />
+              : <TrendingDown className="w-5 h-5 text-[var(--color-warning)]" />
+            }
+            label={t('analytics.trend_7day')}
+            value={`${trendPositive ? '+' : ''}${summary.views_trend_percent}%`}
+            subtext={t('analytics.vs_previous_week')}
+          />
+        )}
       </div>
 
       {/* Simple sparkline-style visualization using bars */}
       <div>
         <h4 className="text-sm font-medium text-theme-muted mb-2">{t('analytics.views_last_days', { days: analytics.period_days })}</h4>
-        {viewsOverTime.length === 0 ? (
+        {viewsInPeriod === 0 ? (
           <p className="text-sm text-theme-muted text-center py-4">
-            {t('analytics.no_data')}
+            {summary.total_views > 0
+              ? t('analytics.no_views_in_period', { days: analytics.period_days })
+              : t('analytics.no_data')}
           </p>
         ) : (
           <>
-            <div className="flex items-end gap-1 h-16">
-              {viewsOverTime.map((day) => {
-                const height = (Number(day.count) / maxViewCount) * 100;
+            <div className="flex items-end gap-px h-16">
+              {dailyViews.map((day) => {
+                const label = t('analytics.bar_label', { date: day.date, count: day.count });
                 return (
                   <div
                     key={day.date}
-                    className="flex-1 bg-blue-500/70 rounded-t min-w-[4px] transition-all hover:bg-blue-600"
-                    style={{ height: `${Math.max(height, 4)}%` }}
-                    title={`${day.date}: ${day.count} views`}
+                    className={day.count > 0
+                      ? 'flex-1 bg-blue-500/70 rounded-t transition-all hover:bg-blue-600'
+                      : 'flex-1 bg-theme-hover rounded-t'}
+                    style={{ height: `${day.count > 0 ? Math.max((day.count / maxViewCount) * 100, 8) : 3}%` }}
+                    title={label}
                     role="img"
-                    aria-label={t('analytics.bar_label', { date: day.date, count: day.count })}
+                    aria-label={label}
                   />
                 );
               })}
             </div>
             <div className="flex justify-between text-[10px] text-theme-subtle mt-1">
-              <span>{viewsOverTime[0]?.date}</span>
-              <span>{viewsOverTime[viewsOverTime.length - 1]?.date}</span>
+              <span>{dailyViews[0]?.date}</span>
+              <span>{dailyViews[dailyViews.length - 1]?.date}</span>
             </div>
           </>
         )}
       </div>
     </GlassCard>
   );
+}
+
+/** Every day of the period, oldest first, ending today; missing days are 0. */
+export function fillDays(
+  rows: Array<{ date: string; count: number | string }>,
+  periodDays: number,
+  today: Date = new Date()
+): Array<{ date: string; count: number }> {
+  const byDate = new Map(rows.map((row) => [String(row.date).slice(0, 10), Number(row.count) || 0]));
+  const days = Math.max(1, Math.min(periodDays, 366));
+  const out: Array<{ date: string; count: number }> = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    out.push({ date: key, count: byDate.get(key) ?? 0 });
+  }
+  // A view the server dated "tomorrow" (its clock or timezone is ahead of the
+  // browser's) still happened; count it on the last day rather than drop it.
+  const lastDay = out[out.length - 1];
+  for (const [date, count] of byDate) {
+    if (lastDay && date > lastDay.date) lastDay.count += count;
+  }
+  return out;
 }
 
 interface StatCardProps {
