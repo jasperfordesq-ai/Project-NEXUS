@@ -186,6 +186,15 @@ export function ListingDetailPage() {
   const [showComments, setShowComments] = useState(false);
   const [isRenewing, setIsRenewing] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
+  // The analytics box renders at the foot of the page, many screens below the
+  // button that opens it. Without a scroll the owner saw no change and reported
+  // the button as doing nothing (6 Dec 2026), so opening it brings it into view.
+  const analyticsRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (showAnalytics) {
+      analyticsRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    }
+  }, [showAnalytics]);
   const [showFullDesc, setShowFullDesc] = useState(false);
   const [translatedDesc, setTranslatedDesc] = useState<string | null>(null);
   // The title is translated with the description (31 Oct 2026: only the description was).
@@ -644,6 +653,8 @@ export function ListingDetailPage() {
                 className="bg-theme-elevated text-theme-primary"
                 startContent={<BarChart3 className="w-4 h-4" aria-hidden="true" />}
                 onPress={() => setShowAnalytics(!showAnalytics)}
+                aria-expanded={showAnalytics}
+                aria-controls="listing-analytics"
               >
                 {t('detail_analytics')}
               </Button>
@@ -1267,7 +1278,9 @@ export function ListingDetailPage() {
 
       {/* Listing Analytics (owner only) */}
       {isOwner && showAnalytics && (
-        <ListingAnalyticsPanel listingId={listing.id} />
+        <div id="listing-analytics" ref={analyticsRef} className="scroll-mt-24">
+          <ListingAnalyticsPanel listingId={listing.id} />
+        </div>
       )}
 
       {/* Expiry / Renewal Info */}

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Listing owners: the Analytics button now visibly works.** Pressing it opened the analytics box at the very foot of the listing page, many screens below the button, so nothing seemed to happen. The page now scrolls down to the box when it opens, and the button tells screen readers whether the box is open. If the server refuses the request, the box now says it could not load, with a Try again button, instead of staying blank.
+
 ## [3.4.0] - 2026-12-04
 
 ### Added

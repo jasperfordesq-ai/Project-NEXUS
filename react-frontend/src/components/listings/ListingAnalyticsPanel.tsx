@@ -46,6 +46,10 @@ export function ListingAnalyticsPanel({ listingId }: ListingAnalyticsPanelProps)
       if (controller.signal.aborted) return;
       if (response.success && response.data) {
         setAnalytics(response.data);
+      } else {
+        // A refused request (403/429/…) resolves without throwing. Rendering
+        // nothing here made the Analytics button look dead; say it failed.
+        setError(true);
       }
     } catch (err) {
       if (controller.signal.aborted) return;

@@ -489,6 +489,25 @@ describe('ListingDetailPage', () => {
       return await screen.findByRole('button', { name: "Yes, delete it" });
     }
 
+    it('opens the analytics box AND scrolls it into view when Analytics is pressed (6 Dec 2026 regression)', async () => {
+      // The box renders at the foot of the page; without the scroll the owner
+      // saw nothing change and the button looked dead.
+      const scrollSpy = vi.fn();
+      const original = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = scrollSpy;
+      try {
+        render(<ListingDetailPage />);
+        const button = await screen.findByRole('button', { name: 'Analytics' });
+        expect(button).toHaveAttribute('aria-expanded', 'false');
+        fireEvent.click(button);
+        expect(await screen.findByTestId('analytics-panel')).toBeInTheDocument();
+        await waitFor(() => expect(scrollSpy).toHaveBeenCalled());
+        expect(button).toHaveAttribute('aria-expanded', 'true');
+      } finally {
+        Element.prototype.scrollIntoView = original;
+      }
+    });
+
     it('shows the delete error toast and does NOT navigate when the delete fails', async () => {
       api.delete.mockResolvedValue({ success: false, error: 'You do not have permission to delete this listing', code: 'HTTP_403' });
 

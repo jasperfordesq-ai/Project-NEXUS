@@ -242,14 +242,13 @@ describe('ListingAnalyticsPanel', () => {
     });
   });
 
-  it('returns null when response has no data', async () => {
+  it('shows the error state, not a blank box, when the server refuses the request (6 Dec 2026 regression)', async () => {
+    // A 403/429 resolves { success: false } without throwing. Rendering nothing
+    // made the owner's Analytics button look dead.
     mockApi.get.mockResolvedValue({ success: false, data: null });
     const { ListingAnalyticsPanel } = await import('./ListingAnalyticsPanel');
-    const { container } = render(<ListingAnalyticsPanel listingId={42} />);
+    render(<ListingAnalyticsPanel listingId={42} />);
 
-    await waitFor(() => {
-      // null render — glass card should not be present
-      expect(container.querySelector('[data-testid="glass-card"]')).toBeNull();
-    });
+    expect(await screen.findByRole('button')).toBeInTheDocument();
   });
 });
