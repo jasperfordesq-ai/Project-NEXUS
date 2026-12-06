@@ -379,7 +379,8 @@ export function sanitizeCustomPageHtml(html: string | null | undefined): string 
     RETURN_DOM_FRAGMENT: true,
   });
   const container = document.createElement('div');
-  container.append(fragment);
+  // DOMPurify 3.5 types this as possibly null; nothing back means no content.
+  if (fragment) container.append(fragment);
 
   return `${scopedCss ? `<style>${scopedCss}</style>` : ''}${container.innerHTML}`;
 }

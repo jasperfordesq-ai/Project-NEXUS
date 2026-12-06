@@ -148,6 +148,14 @@ CVE-2026-25645
 # file pins urllib3==2.2.1.
 CVE-2026-44431
 
+# ── certifi CVE-2026-144304 (CRITICAL) — vendor/mockery/mockery/docs/requirements.txt ──
+# GHSA-6q48-6c7w-9gw2: certifi >= 2019.03.09, < 2026.10.18 bundles emSign root
+# CAs. The same Mockery docs requirements.txt as the two blocks above pins
+# certifi==2024.2.2 (verified in vendor/ on 2026-12-06). No Python in our stack,
+# never installed, vendor/ not deployed. Same false-positive class.
+# (added 2026-12-06, register E-139)
+CVE-2026-144304
+
 # ── certifi GHSA-6q48-6c7w-9gw2 (CRITICAL) — same mockery docs file ──────────
 # certifi bundles emSign root CAs whose intermediate keys were compromised;
 # fixed in certifi 2026.10.19. The file pins certifi==2024.2.2 in

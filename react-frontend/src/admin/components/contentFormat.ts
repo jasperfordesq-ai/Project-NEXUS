@@ -63,6 +63,8 @@ export function stripToPlainText(html: string): string {
     KEEP_CONTENT: true,
     RETURN_DOM_FRAGMENT: true,
   });
+  // DOMPurify 3.5 types this as possibly null; nothing back means no text.
+  if (!fragment) return '';
   const output: string[] = [];
   appendPlainText(fragment, output);
   return output.join('').replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim();

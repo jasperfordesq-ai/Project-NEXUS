@@ -20,6 +20,8 @@ function purifyUrlText(value: string): string | null {
     KEEP_CONTENT: true,
     RETURN_DOM_FRAGMENT: true,
   });
+  // DOMPurify 3.5 types this as possibly null; nothing back means reject.
+  if (!fragment) return null;
   const purified = fragment.textContent;
   return purified === value ? purified : null;
 }

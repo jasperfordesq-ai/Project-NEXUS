@@ -552,7 +552,7 @@ function isSafePageBuilderUrl(value: string, attribute: string): boolean {
 }
 
 function sanitizePageBuilderFragment(html: string): DocumentFragment {
-  const fragment = DOMPurify.sanitize(html, {
+  const sanitized = DOMPurify.sanitize(html, {
     ALLOWED_TAGS: PAGE_BUILDER_ALLOWED_TAGS,
     ALLOWED_ATTR: PAGE_BUILDER_ALLOWED_ATTR,
     ALLOW_DATA_ATTR: false,
@@ -561,6 +561,8 @@ function sanitizePageBuilderFragment(html: string): DocumentFragment {
     KEEP_CONTENT: true,
     RETURN_DOM_FRAGMENT: true,
   });
+  // DOMPurify 3.5 types this as possibly null; nothing back means no content.
+  const fragment = sanitized ?? document.createDocumentFragment();
 
   fragment.querySelectorAll<HTMLElement>('[style]').forEach((element) => {
     const safeStyle = sanitizePageBuilderInlineStyle(element.getAttribute('style'));
