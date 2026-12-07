@@ -134,6 +134,32 @@ describe('BookmarksPage', () => {
     });
   });
 
+  it('shows a saved post stored as HTML as plain words, never as tags', async () => {
+    // A feed post's title is its content, and some posts were saved with markup in it.
+    mockApi.get.mockImplementation((url: string) => {
+      if (url.startsWith('/v2/bookmark-collections')) {
+        return Promise.resolve(makeCollectionsResponse());
+      }
+      return Promise.resolve(
+        makeBookmarkResponse([
+          makeBookmark({
+            bookmarkable_type: 'post',
+            title:
+              '<p class="mb-1 leading-relaxed"><span style="white-space: pre-wrap;">Fish &amp; chips</span></p><p>Second line</p>',
+          }),
+        ])
+      );
+    });
+
+    const { default: BookmarksPage } = await import('./BookmarksPage');
+    render(<BookmarksPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Fish & chips Second line')).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/<p|<span|class=/)).not.toBeInTheDocument();
+  });
+
   it('renders a bookmark with fallback title when title is null', async () => {
     mockApi.get.mockImplementation((url: string) => {
       if (url.startsWith('/v2/bookmark-collections')) {

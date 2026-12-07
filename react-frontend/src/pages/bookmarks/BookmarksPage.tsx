@@ -43,6 +43,15 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
 import { formatRelativeTime } from '@/lib/helpers';
+import { htmlToPlainText } from '@/lib/sanitize';
+
+/**
+ * A saved feed post's title is the post's content, which can be stored as HTML.
+ * Show it as one line of plain words so the markup never appears on screen.
+ */
+function bookmarkTitleText(title: string | null): string {
+  return htmlToPlainText(title).replace(/\s+/g, ' ').trim();
+}
 
 interface BookmarkItem {
   id: number;
@@ -406,7 +415,7 @@ export default function BookmarksPage() {
                       to={tenantPath(getDetailPath(bookmark))}
                       className="text-sm font-medium text-[var(--text-primary)] hover:text-[var(--color-primary)] transition-colors truncate"
                     >
-                      {bookmark.title ?? `${getTypeLabel(bookmark.bookmarkable_type)} #${bookmark.bookmarkable_id}`}
+                      {bookmarkTitleText(bookmark.title) || `${getTypeLabel(bookmark.bookmarkable_type)} #${bookmark.bookmarkable_id}`}
                     </Link>
                     <span className="text-xs text-[var(--text-subtle)] shrink-0">
                       {formatRelativeTime(bookmark.created_at)}
