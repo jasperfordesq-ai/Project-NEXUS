@@ -55,8 +55,8 @@ final class F433OptionTypeCannotStripLiveProtectionTest extends TestCase
         Sanctum::actingAs($admin);
         $this->apiPut("/v2/admin/safeguarding/options/{$option->id}", [
             'option_type' => 'info',
-        ])->assertStatus(503)
-            ->assertJsonPath('errors.0.code', 'SAFEGUARDING_POLICY_UNAVAILABLE');
+        ])->assertStatus(409)
+            ->assertJsonPath('errors.0.code', 'SAFEGUARDING_OPTION_IN_USE');
 
         $option->refresh();
         $this->assertSame('checkbox', $option->option_type, 'The option type must be unchanged');
@@ -82,8 +82,8 @@ final class F433OptionTypeCannotStripLiveProtectionTest extends TestCase
         Sanctum::actingAs($broker);
         $this->apiPut("/v2/admin/safeguarding/options/{$option->id}", [
             'option_type' => 'info',
-        ])->assertStatus(503)
-            ->assertJsonPath('errors.0.code', 'SAFEGUARDING_POLICY_UNAVAILABLE');
+        ])->assertStatus(409)
+            ->assertJsonPath('errors.0.code', 'SAFEGUARDING_OPTION_IN_USE');
 
         $option->refresh();
         $this->assertSame('checkbox', $option->option_type, 'The option type must be unchanged');
