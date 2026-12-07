@@ -484,4 +484,27 @@ describe('SafeguardingOptionsAdmin — delete modal', () => {
       expect(screen.getByText('Delete Me')).toBeInTheDocument();
     }
   });
+  it('shows the server reason when members rely on the question', async () => {
+    mockApi.get.mockResolvedValue({ success: true, data: [makeOption({ id: 7, label: 'Vetted only' })] });
+    mockApi.delete.mockResolvedValue({
+      success: false,
+      code: 'SAFEGUARDING_OPTION_IN_USE',
+      error: '5 members rely on this question for protection.',
+    });
+
+    const { SafeguardingOptionsAdmin } = await import('./SafeguardingOptionsAdmin');
+    render(<SafeguardingOptionsAdmin />);
+
+    await waitFor(() => expect(screen.getByText('Vetted only')).toBeInTheDocument());
+    fireEvent.click(screen.getAllByLabelText(/deactivate/i)[0]!);
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument());
+    const confirmBtn = screen.getAllByRole('button').find(b => b.textContent?.trim().toLowerCase() === 'deactivate');
+    expect(confirmBtn).toBeTruthy();
+    fireEvent.click(confirmBtn!);
+
+    await waitFor(() => {
+      expect(mockToast.error).toHaveBeenCalledWith('5 members rely on this question for protection.');
+    });
+  });
 });
+

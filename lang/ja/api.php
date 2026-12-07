@@ -2813,6 +2813,7 @@ XP: :xp |レベル: :level |完了した交換: :completed_exchanges
     'safeguarding_policy_rotated' => '保護ポリシーのバージョンがローテーションされました。以前の確認では、保護された連絡先は承認されなくなりました。',
     'invalid_reason_code' => '有効な理由コードを選択してください。',
     'safeguarding_policy_unavailable' => '保護ポリシーはこのアクションでは使用できません。',
+    'safeguarding_option_in_use' => '{1} 1人のメンバーが保護のためにこの質問を利用しているため、削除や弱めることはできません。代わりに新しいメンバーへの提示を停止してください。そのメンバーが選択を変更すると削除できます。|[2,*] :count人のメンバーが保護のためにこの質問を利用しているため、削除や弱めることはできません。代わりに新しいメンバーへの提示を停止してください。それらのメンバーが選択を変更すると削除できます。',
     'invalid_safeguarding_jurisdiction' => '有効な保護管轄区域を選択してください。',
     'vetting_confirmation_acknowledgement_required' => 'この決定を保存する前に、コミュニティの承認を確認する必要があります。',
     'vetting_evidence_prohibited' => 'Project NEXUS では、証明書、参照番号、開示結果、身分証明書、犯罪歴情報、またはサポートされていない審査フィールドをアップロードしたり入力したりしないでください。',

@@ -150,8 +150,8 @@ class AdminSafeguardingOptionsControllerTest extends TestCase
                 'notify_admin_on_selection' => true,
                 'vetting_type_required' => 'dbs_enhanced',
             ],
-        ])->assertStatus(503)
-            ->assertJsonPath('errors.0.code', 'SAFEGUARDING_POLICY_UNAVAILABLE');
+        ])->assertStatus(409)
+            ->assertJsonPath('errors.0.code', 'SAFEGUARDING_OPTION_IN_USE');
 
         $option->refresh();
         $this->assertTrue($option->getTrigger('requires_vetted_interaction'));
@@ -168,8 +168,8 @@ class AdminSafeguardingOptionsControllerTest extends TestCase
         Sanctum::actingAs($admin);
         $this->apiPut("/v2/admin/safeguarding/options/{$option->id}", [
             'is_active' => false,
-        ])->assertStatus(503)
-            ->assertJsonPath('errors.0.code', 'SAFEGUARDING_POLICY_UNAVAILABLE');
+        ])->assertStatus(409)
+            ->assertJsonPath('errors.0.code', 'SAFEGUARDING_OPTION_IN_USE');
 
         $option->refresh();
         $this->assertTrue($option->is_active);
@@ -209,8 +209,8 @@ class AdminSafeguardingOptionsControllerTest extends TestCase
 
         Sanctum::actingAs($admin);
         $this->apiDelete("/v2/admin/safeguarding/options/{$option->id}")
-            ->assertStatus(503)
-            ->assertJsonPath('errors.0.code', 'SAFEGUARDING_POLICY_UNAVAILABLE');
+            ->assertStatus(409)
+            ->assertJsonPath('errors.0.code', 'SAFEGUARDING_OPTION_IN_USE');
 
         $option->refresh();
         $this->assertTrue($option->is_active);
@@ -218,6 +218,26 @@ class AdminSafeguardingOptionsControllerTest extends TestCase
             ->where('id', $preferenceId)
             ->value('revoked_at'));
         $this->assertContactRemainsBlocked($sender, $recipient, 'Delete must not open contact');
+    }
+
+    public function test_reapplying_the_same_question_set_keeps_a_removed_question_removed(): void
+    {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        Sanctum::actingAs($admin);
+        $this->apiPut('/v2/admin/vetting/policy', ['jurisdiction' => 'england_wales'])->assertStatus(200);
+
+        $option = TenantSafeguardingOption::withoutGlobalScopes()
+            ->where('tenant_id', $this->testTenantId)
+            ->where('option_key', 'requires_vetted_partners')
+            ->where('preset_source', 'england_wales')
+            ->firstOrFail();
+        $this->apiDelete("/v2/admin/safeguarding/options/{$option->id}")->assertStatus(200);
+
+        // Saving the vetting page again re-applies the same question set.
+        $this->apiPut('/v2/admin/vetting/policy', ['jurisdiction' => 'england_wales'])->assertStatus(200);
+
+        $option->refresh();
+        $this->assertFalse((bool) $option->is_active, 'A question the admin removed must not come back');
     }
 
     /** @return array{User, User, User, TenantSafeguardingOption, int} */

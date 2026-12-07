@@ -56,6 +56,9 @@ abstract class BaseApiController extends Controller
         $status = match ($exception->reasonCode) {
             'SAFEGUARDING_POLICY_UNAVAILABLE' => 503,
             'SAFEGUARDING_JURISDICTION_REQUIRED' => 409,
+            // An admin trying to remove a question members rely on: a refusal
+            // the admin can act on, not an outage to retry.
+            'SAFEGUARDING_OPTION_IN_USE' => 409,
             default => 403,
         };
 

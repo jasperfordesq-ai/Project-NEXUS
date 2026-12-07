@@ -12,7 +12,7 @@ import Users from 'lucide-react/icons/users';
 import ShieldCheck from 'lucide-react/icons/shield-check';
 import { usePageTitle } from '@/hooks';
 import { useToast } from '@/contexts';
-import { api } from '@/lib/api';
+import { api, type ApiResponse } from '@/lib/api';
 import { logError } from '@/lib/logger';
 import { PageHeader } from '../../components/PageHeader';
 import { AdminEmbedAutoRefresh, useAdminEmbed } from '../../components/AdminEmbedContext';
@@ -122,6 +122,15 @@ const PRESET_I18N_KEYS: Record<string, string> = {
 
 // ── Component ────────────────────────────────────────────────────────────────
 
+/**
+ * When the server refuses because members rely on the question for protection,
+ * its message already says how many and what to do (in the admin's language).
+ * Show that instead of a bare "failed" so the admin can act on it.
+ */
+function inUseReason(res: ApiResponse<unknown>): string | null {
+  return res.code === 'SAFEGUARDING_OPTION_IN_USE' && res.error ? res.error : null;
+}
+
 export function SafeguardingOptionsAdmin() {
   const { t } = useTranslation('admin_safeguarding');
   usePageTitle(t('safeguarding.options_page_title'));
@@ -193,7 +202,7 @@ export function SafeguardingOptionsAdmin() {
           createModal.onClose();
           fetchOptions();
         } else {
-          toast.error(t('safeguarding.update_failed'));
+          toast.error(inUseReason(res) ?? t('safeguarding.update_failed'));
         }
       } else {
         // Create
@@ -226,7 +235,7 @@ export function SafeguardingOptionsAdmin() {
         deleteModal.onClose();
         fetchOptions();
       } else {
-        toast.error(t('safeguarding.deactivation_failed'));
+        toast.error(inUseReason(res) ?? t('safeguarding.deactivation_failed'));
       }
     } catch (error) {
       logError('Failed to deactivate safeguarding option', error);

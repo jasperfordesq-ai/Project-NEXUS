@@ -3292,6 +3292,7 @@ return [
     'safeguarding_policy_rotated' => 'The safeguarding policy version has been rotated. Previous confirmations no longer authorise protected contact.',
     'invalid_reason_code' => 'Choose a valid reason code.',
     'safeguarding_policy_unavailable' => 'The safeguarding policy is not available for this action.',
+    'safeguarding_option_in_use' => '{1} 1 member relies on this question for protection, so it cannot be removed or weakened. Stop offering it to new members instead. It can be removed once that member has changed their choice.|[2,*] :count members rely on this question for protection, so it cannot be removed or weakened. Stop offering it to new members instead. It can be removed once those members have changed their choice.',
     'invalid_safeguarding_jurisdiction' => 'Choose a valid safeguarding jurisdiction.',
     'vetting_confirmation_acknowledgement_required' => 'You must confirm the community acknowledgement before saving this decision.',
     'vetting_evidence_prohibited' => 'Do not upload or enter certificates, reference numbers, disclosure results, identity documents, criminal-record information, or unsupported vetting fields in Project NEXUS.',

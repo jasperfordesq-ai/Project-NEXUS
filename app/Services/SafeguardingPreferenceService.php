@@ -182,10 +182,7 @@ class SafeguardingPreferenceService
                 true,
             );
             if ($activeSelectionUserIds !== [] && self::mutationWeakensProtection($option, $updates)) {
-                throw new SafeguardingPolicyException(
-                    'SAFEGUARDING_POLICY_UNAVAILABLE',
-                    __('api.safeguarding_policy_unavailable'),
-                );
+                throw self::optionInUse(count($activeSelectionUserIds));
             }
 
             $option->update($updates);
@@ -242,10 +239,7 @@ class SafeguardingPreferenceService
                 true,
             );
             if ($affectedUserIds !== [] && self::hasProtectiveTriggers($option->triggers ?? [])) {
-                throw new SafeguardingPolicyException(
-                    'SAFEGUARDING_POLICY_UNAVAILABLE',
-                    __('api.safeguarding_policy_unavailable'),
-                );
+                throw self::optionInUse(count($affectedUserIds));
             }
 
             $option->update(['is_active' => false]);
@@ -320,6 +314,25 @@ class SafeguardingPreferenceService
             ->unique()
             ->values()
             ->all();
+    }
+
+    /**
+     * The refusal given when an admin tries to remove or weaken a question
+     * that members are relying on for protection.
+     *
+     * This is a deliberate "not allowed", not an outage, so it carries its own
+     * code (answered as 409) and tells the admin how many members depend on
+     * the question. It used SAFEGUARDING_POLICY_UNAVAILABLE until Dec 2026,
+     * which the API answers as a retryable 503 — the browser then replaced the
+     * message with "service unavailable" and the admin saw only "Deactivation
+     * Failed", with no way to learn why.
+     */
+    private static function optionInUse(int $memberCount): SafeguardingPolicyException
+    {
+        return new SafeguardingPolicyException(
+            'SAFEGUARDING_OPTION_IN_USE',
+            trans_choice('api.safeguarding_option_in_use', $memberCount, ['count' => $memberCount]),
+        );
     }
 
     /** @param array<string, mixed> $updates */
@@ -473,6 +486,7 @@ class SafeguardingPreferenceService
         $updated = [];
         $deactivated = [];
         $preserved = [];
+        $keptRemoved = [];
         $affectedUserIds = DB::table('user_safeguarding_preferences')
             ->where('tenant_id', $tenantId)
             ->whereNull('revoked_at')
@@ -514,6 +528,7 @@ class SafeguardingPreferenceService
             &$updated,
             &$deactivated,
             &$preserved,
+            &$keptRemoved,
         ): void {
             $newKeys = array_values(array_map(
                 static fn (array $option): string => (string) $option['option_key'],
@@ -558,6 +573,20 @@ class SafeguardingPreferenceService
                     ->where('option_key', $optionKey)
                     ->lockForUpdate()
                     ->first();
+
+                // A question an admin removed while this same set was in force
+                // stays removed. Saving the vetting page re-applies the set even
+                // when the country has not changed, and until Dec 2026 that
+                // silently switched every removed question back on (tenant 2,
+                // 2 Oct 2026). A row switched off under a DIFFERENT set was
+                // retired by a country change, not by an admin, so a set that
+                // includes it again may bring it back as before.
+                if ($existing !== null
+                    && ! $existing->is_active
+                    && $existing->preset_source === $presetKey) {
+                    $keptRemoved[] = $optionKey;
+                    continue;
+                }
 
                 $values = [
                     'option_type' => $optionData['option_type'] ?? 'checkbox',
@@ -608,6 +637,7 @@ class SafeguardingPreferenceService
             'options_updated' => $updated,
             'options_deactivated' => $deactivated,
             'options_preserved' => $preserved,
+            'options_kept_removed' => $keptRemoved,
             'review_required_count' => count($reviewUserIds),
         ]);
 
