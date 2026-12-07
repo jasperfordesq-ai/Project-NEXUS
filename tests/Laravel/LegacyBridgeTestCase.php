@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Tests\Laravel;
 
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use App\Core\TenantContext;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,10 @@ use Laravel\Sanctum\Sanctum;
  */
 abstract class LegacyBridgeTestCase extends TestCase
 {
+    // Every test creates a fresh member in setUp(); without this they were
+    // never removed (110 'bridge_test_' members had built up locally by 7 Dec 2026).
+    use DatabaseTransactions;
+
     // ---------------------------------------------------------------
     // Static properties kept for source-level compatibility with
     // legacy tests that reference self::$testUserId, etc.

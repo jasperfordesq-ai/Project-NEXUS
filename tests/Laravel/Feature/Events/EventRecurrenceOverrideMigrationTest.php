@@ -92,11 +92,23 @@ final class EventRecurrenceOverrideMigrationTest extends TestCase
             'recurrence_engine_version' => EventRecurrenceService::ENGINE_VERSION,
         ]);
 
-        $this->migration()->up();
-        $this->migration()->up();
+        // up() always recreates its triggers, which commits implicitly: the
+        // rows above are saved for good from that point. Delete them inside
+        // the helper, before it reopens the test transaction, or the delete
+        // itself would be rolled back.
+        $this->runImplicitCommit(function () use ($safeRecurrenceId, $safeId, $movedId, $templateId, $organizer): void {
+            try {
+                $this->migration()->up();
+                $this->migration()->up();
 
-        self::assertSame($safeRecurrenceId, DB::table('events')->where('id', $safeId)->value('recurrence_id'));
-        self::assertNull(DB::table('events')->where('id', $movedId)->value('recurrence_id'));
+                self::assertSame($safeRecurrenceId, DB::table('events')->where('id', $safeId)->value('recurrence_id'));
+                self::assertNull(DB::table('events')->where('id', $movedId)->value('recurrence_id'));
+            } finally {
+                DB::table('events')->whereIn('id', [$safeId, $movedId])->delete();
+                DB::table('events')->where('id', $templateId)->delete();
+                DB::table('users')->where('id', $organizer->id)->delete();
+            }
+        });
     }
 
     public function test_database_rejects_noncanonical_or_mutated_recurrence_identity(): void
@@ -136,22 +148,26 @@ final class EventRecurrenceOverrideMigrationTest extends TestCase
 
     public function test_preflight_rejects_partial_artifacts_before_attempting_ddl(): void
     {
-        if (DB::connection()->getDriverName() !== 'mysql') {
-            self::markTestSkipped('Artifact preflight covers the MariaDB production contract.');
-        }
+        // Schema changes commit implicitly; this test writes no rows, and the
+        // helper reopens the test transaction afterwards.
+        $this->runImplicitCommit(function (): void {
+            if (DB::connection()->getDriverName() !== 'mysql') {
+                self::markTestSkipped('Artifact preflight covers the MariaDB production contract.');
+            }
 
-        DB::statement('ALTER TABLE `events` DROP INDEX `idx_events_recurrence_exception`');
-        try {
-            $this->migration()->up();
-            self::fail('A partial recurrence override migration was silently completed.');
-        } catch (LogicException $exception) {
-            self::assertSame('event_recurrence_override_preflight_partial_artifacts', $exception->getMessage());
-        } finally {
-            DB::statement(
-                'ALTER TABLE `events` ADD INDEX `idx_events_recurrence_exception` '
-                . '(`tenant_id`, `parent_event_id`, `is_recurrence_exception`)',
-            );
-        }
+            DB::statement('ALTER TABLE `events` DROP INDEX `idx_events_recurrence_exception`');
+            try {
+                $this->migration()->up();
+                self::fail('A partial recurrence override migration was silently completed.');
+            } catch (LogicException $exception) {
+                self::assertSame('event_recurrence_override_preflight_partial_artifacts', $exception->getMessage());
+            } finally {
+                DB::statement(
+                    'ALTER TABLE `events` ADD INDEX `idx_events_recurrence_exception` '
+                    . '(`tenant_id`, `parent_event_id`, `is_recurrence_exception`)',
+                );
+            }
+        });
     }
 
     public function test_database_rejects_inconsistent_override_evidence(): void

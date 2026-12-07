@@ -288,9 +288,23 @@ Listed honestly as unmeasured proposals, not recommendations already validated:
    **explicit and optional** — it analyses a copy, so a stale copy would produce a
    clean result that proves nothing, which is exactly the failure class this repo
    has been bitten by before.
-2. **Parallel PHPUnit via `paratest`.** Not installed. With 16 cores this could
-   cut the backend suite substantially, but parallel PHP tests need per-worker
-   database isolation, and this suite shares `nexus_test`. Non-trivial.
+2. **Parallel PHPUnit via `paratest`.** Installed (`brianium/paratest` in
+   `composer.json`), but **do not point it at the shared `nexus_test`.** With 16
+   cores it could cut the backend suite substantially, but parallel PHP tests
+   need per-worker database isolation, and this suite shares one database. Not
+   built yet. Non-trivial.
+
+   🔴 This is not hypothetical. A 16-worker run on 6 Dec 2026 hit 241
+   deadlocks in two hours. A deadlock makes the server roll back a test's whole
+   transaction while Laravel still thinks it is open, so every later write in
+   that test was committed for good and the end-of-test rollback undid nothing:
+   551 members and 343 communities were left in `nexus_test`. Since 7 Dec 2026
+   `Tests\Laravel\TestCase` fails any test whose transaction ended early, so such
+   a run now fails loudly instead of quietly filling the database. If the local
+   database is already cluttered, rebuild it the way CI does: load
+   `database/schema/mysql-schema.sql` into a fresh `nexus_test`, insert tenants
+   1 and 2 and category 1 (see `ci.yml`, "Setup Test Database Schema"), then run
+   `php artisan migrate --force` against it.
 3. **A `.wslconfig`.** There is none, so WSL2 uses its defaults: 50% of RAM and
    all CPUs — already generous. The gain would be from `autoMemoryReclaim`,
    letting the VM return idle memory. Applying it requires `wsl --shutdown`,

@@ -22,6 +22,41 @@ class NotificationQueueTenantIntegrityTest extends TestCase
 {
     use DatabaseTransactions;
 
+    private const QUEUE_FAILURE_TRIGGER = 'notification_queue_force_failure';
+    private const QUEUE_FAILURE_LINK = '/messages/queue-failure';
+
+    /**
+     * Creating a trigger commits implicitly, so doing it inside a test ended
+     * that test's transaction and saved its rows for good. It is created once
+     * here, outside any test transaction, and fires only for the one test's
+     * marked link.
+     */
+    public static function setUpBeforeClass(): void
+    {
+        parent::setUpBeforeClass();
+        self::bootApplicationForClass();
+        DB::unprepared('DROP TRIGGER IF EXISTS ' . self::QUEUE_FAILURE_TRIGGER);
+        DB::unprepared(sprintf(
+            "CREATE TRIGGER %s
+             BEFORE INSERT ON notification_queue
+             FOR EACH ROW
+             BEGIN
+                IF NEW.link = %s THEN
+                    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'forced queue failure';
+                END IF;
+             END",
+            self::QUEUE_FAILURE_TRIGGER,
+            DB::getPdo()->quote(self::QUEUE_FAILURE_LINK),
+        ));
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        self::bootApplicationForClass();
+        DB::unprepared('DROP TRIGGER IF EXISTS ' . self::QUEUE_FAILURE_TRIGGER);
+        parent::tearDownAfterClass();
+    }
+
     public function test_duplicate_dispatch_suppresses_bell_but_still_queues_email(): void
     {
         $user = User::factory()->forTenant($this->testTenantId)->create([
@@ -72,29 +107,16 @@ class NotificationQueueTenantIntegrityTest extends TestCase
         Cache::flush();
         TenantContext::setById($this->testTenantId);
 
-        DB::unprepared('DROP TRIGGER IF EXISTS notification_queue_force_failure');
-        DB::unprepared(
-            "CREATE TRIGGER notification_queue_force_failure
-             BEFORE INSERT ON notification_queue
-             FOR EACH ROW
-             BEGIN
-                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'forced queue failure';
-             END"
+        // The class-level trigger refuses queue rows for this link only.
+        $result = NotificationDispatcher::dispatch(
+            $user->id,
+            'global',
+            0,
+            'new_message',
+            'Queue failure message',
+            self::QUEUE_FAILURE_LINK,
+            '<p>Queue failure message</p>'
         );
-
-        try {
-            $result = NotificationDispatcher::dispatch(
-                $user->id,
-                'global',
-                0,
-                'new_message',
-                'Queue failure message',
-                '/messages/queue-failure',
-                '<p>Queue failure message</p>'
-            );
-        } finally {
-            DB::unprepared('DROP TRIGGER IF EXISTS notification_queue_force_failure');
-        }
 
         $this->assertFalse($result);
         $this->assertSame(0, DB::table('notifications')

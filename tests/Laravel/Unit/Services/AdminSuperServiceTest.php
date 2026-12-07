@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Tests\Laravel\Unit\Services;
 
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Laravel\TestCase;
 use App\Core\Database;
 use App\Core\TenantContext;
@@ -28,6 +29,10 @@ use App\Services\SuperAdminAuditService;
  */
 class AdminSuperServiceTest extends \Tests\Laravel\TestCase
 {
+    // Communities created by the tests are removed by the rollback. The old
+    // tearDown only deactivated them, so ~110 piled up locally by 7 Dec 2026.
+    use DatabaseTransactions;
+
     protected static ?int $staticTenantId = null;
     protected static ?int $testUserId = null;
 
@@ -66,6 +71,10 @@ class AdminSuperServiceTest extends \Tests\Laravel\TestCase
 
     public static function tearDownAfterClass(): void
     {
+        // The last test's teardown has shut the framework down, so these
+        // deletes used to fail silently and the class member was never removed.
+        self::bootApplicationForClass();
+
         if (self::$testUserId) {
             try {
                 Database::query("DELETE FROM super_admin_audit_log WHERE actor_user_id = ?", [self::$testUserId]);
@@ -637,32 +646,12 @@ class AdminSuperServiceTest extends \Tests\Laravel\TestCase
 
         $result = TenantHierarchyService::createTenant($data, $parentId);
 
-        if ($result['success']) {
-            $this->tenantsToCleanUp[] = $result['tenant_id'];
-        }
-
         return $result;
     }
 
-    private array $tenantsToCleanUp = [];
-
     protected function tearDown(): void
     {
-        // Clean up tenants created during tests. The suite is non-transactional,
-        // so delete the rows the default seeders insert (menus cascade to
-        // menu_items via FK) to stop them accumulating across runs, then
-        // deactivate the tenant row itself.
-        foreach ($this->tenantsToCleanUp as $id) {
-            try {
-                Database::query("DELETE FROM menus WHERE tenant_id = ?", [$id]);
-                Database::query("DELETE FROM attributes WHERE tenant_id = ?", [$id]);
-                Database::query("DELETE FROM categories WHERE tenant_id = ?", [$id]);
-                Database::query("UPDATE tenants SET is_active = 0 WHERE id = ?", [$id]);
-            } catch (\Exception $e) {
-                // ignore cleanup errors
-            }
-        }
-        $this->tenantsToCleanUp = [];
+        // Communities created during a test are removed by the rollback.
 
         // Clean up session and cached access
         unset($_SESSION['user_id'], $_SESSION['is_super_admin']);

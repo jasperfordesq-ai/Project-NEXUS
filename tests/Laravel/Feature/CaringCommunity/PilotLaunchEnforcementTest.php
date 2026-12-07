@@ -34,12 +34,23 @@ class PilotLaunchEnforcementTest extends TestCase
 {
     use DatabaseTransactions;
 
+    /**
+     * ALTER TABLE commits implicitly. Run inside a test it ended the test's
+     * transaction, so the test's rows were saved for good. It runs here,
+     * outside any test transaction, instead.
+     */
+    public static function setUpBeforeClass(): void
+    {
+        parent::setUpBeforeClass();
+        self::bootApplicationForClass();
+        self::ensureScoreboardColumnsExist();
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->setCaringCommunityFeature($this->testTenantId, true);
-        $this->ensureScoreboardColumnsExist();
     }
 
     /**
@@ -48,7 +59,7 @@ class PilotLaunchEnforcementTest extends TestCase
      * test schema dump but exist in production. Adding them here keeps the
      * test deterministic without polluting the rest of the suite.
      */
-    private function ensureScoreboardColumnsExist(): void
+    private static function ensureScoreboardColumnsExist(): void
     {
         if (Schema::hasTable('messages')) {
             if (!Schema::hasColumn('messages', 'from_user_id')) {

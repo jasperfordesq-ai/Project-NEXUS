@@ -9,6 +9,7 @@ namespace Tests\Laravel;
 use App\Core\TenantContext;
 use App\Services\FederationFeatureService;
 use App\Services\PartnerApi\PartnerApiKillSwitch;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;
 
@@ -339,7 +340,72 @@ abstract class TestCase extends BaseTestCase
      */
     protected function tearDown(): void
     {
+        // Read before parent::tearDown(), which runs the rollback.
+        $lostUndo = $this->describeLostTestTransaction();
+
         parent::tearDown();
         \Mockery::close();
+
+        if ($lostUndo !== null) {
+            self::fail($lostUndo);
+        }
+    }
+
+    /**
+     * Run statements that commit implicitly (ALTER, CREATE or DROP TABLE,
+     * CREATE TRIGGER) inside a DatabaseTransactions test, then reopen the
+     * test's transaction so later writes are still undone at the end.
+     *
+     * The commit is real. Anything the test wrote BEFORE this call is saved
+     * for good, and the test must delete it itself. Prefer schema changes in
+     * setUpBeforeClass(), which runs outside any test transaction.
+     */
+    protected function runImplicitCommit(callable $statements): mixed
+    {
+        try {
+            return $statements();
+        } finally {
+            $connection = DB::connection();
+            if ($connection->transactionLevel() > 0
+                && (int) ($connection->selectOne('SELECT @@in_transaction AS open_tx')->open_tx ?? 1) === 0) {
+                $connection->unprepared('START TRANSACTION');
+            }
+        }
+    }
+
+    /**
+     * A test using DatabaseTransactions is undone by one rollback at the end.
+     * If the server ends that transaction early, every later write in the test
+     * is committed for good and the rollback undoes nothing. Two ways this
+     * happens: a deadlock or serialisation failure (the server rolls the whole
+     * transaction back while Laravel's level counter still says it is open),
+     * and a statement that commits implicitly (DDL, LOCK TABLES). Until
+     * 7 Dec 2026 that was silent; it is how the local test database filled
+     * with ~2,000 leftover members. Fail the test instead.
+     */
+    private function describeLostTestTransaction(): ?string
+    {
+        if (! isset($this->app) || ! in_array(DatabaseTransactions::class, class_uses_recursive($this), true)) {
+            return null;
+        }
+
+        try {
+            $connection = $this->app['db']->connection();
+            if ($connection->transactionLevel() < 1) {
+                return null;
+            }
+            $open = (int) ($connection->selectOne('SELECT @@in_transaction AS open_tx')->open_tx ?? 1);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        if ($open !== 0) {
+            return null;
+        }
+
+        return 'The database ended the transaction of this test before the test finished '
+            . '(a deadlock, or a statement such as ALTER, CREATE, TRUNCATE or LOCK TABLES that '
+            . 'commits implicitly). Writes made after that point were committed and the '
+            . 'end-of-test rollback could not undo them.';
     }
 }

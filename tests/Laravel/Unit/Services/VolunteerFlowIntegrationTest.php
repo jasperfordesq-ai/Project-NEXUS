@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Tests\Laravel\Unit\Services;
 
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use App\Events\VolunteerOpportunityCreated;
 use Tests\Laravel\TestCase;
 use App\Core\Database;
@@ -29,6 +30,10 @@ use Mockery;
  */
 class VolunteerFlowIntegrationTest extends \Tests\Laravel\TestCase
 {
+    // Without this every member, organisation and shift these flows create was
+    // kept for good (about 100 members had built up locally by 7 Dec 2026).
+    use DatabaseTransactions;
+
     private const TENANT_ID = 2;
 
     protected function setUp(): void

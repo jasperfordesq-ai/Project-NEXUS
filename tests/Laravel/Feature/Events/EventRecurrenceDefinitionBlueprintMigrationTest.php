@@ -74,59 +74,63 @@ final class EventRecurrenceDefinitionBlueprintMigrationTest extends TestCase
 
     public function test_partial_runtime_artifact_fails_closed_and_migration_refuses_to_guess(): void
     {
-        // This source-identity check was intentionally outside the original
-        // minimal probe; removing it proves the complete artifact contract is
-        // now enforced rather than accepting a superficially complete table.
-        DB::statement(
-            'ALTER TABLE `event_recurrence_definition_blueprints` '
-            . 'DROP CONSTRAINT `chk_ev_rec_def_bp_source_id`',
-        );
-        try {
-            self::assertFalse(app(EventRecurrenceDefinitionBlueprintService::class)->schemaAvailable());
-            $this->migration()->up();
-            self::fail('A partial blueprint schema was silently completed.');
-        } catch (LogicException $exception) {
-            self::assertSame(
-                'event_recurrence_definition_preflight_partial_artifacts',
-                $exception->getMessage(),
-            );
-        } finally {
+        // Schema changes commit implicitly; this test writes no rows, and the
+        // helper reopens the test transaction afterwards.
+        $this->runImplicitCommit(function (): void {
+            // This source-identity check was intentionally outside the original
+            // minimal probe; removing it proves the complete artifact contract is
+            // now enforced rather than accepting a superficially complete table.
             DB::statement(
                 'ALTER TABLE `event_recurrence_definition_blueprints` '
-                . 'ADD CONSTRAINT `chk_ev_rec_def_bp_source_id` '
-                . 'CHECK (`source_recurrence_id` REGEXP "^[0-9]{8}T[0-9]{6}Z$")',
+                . 'DROP CONSTRAINT `chk_ev_rec_def_bp_source_id`',
             );
-        }
-        self::assertTrue(app(EventRecurrenceDefinitionBlueprintService::class)->schemaAvailable());
+            try {
+                self::assertFalse(app(EventRecurrenceDefinitionBlueprintService::class)->schemaAvailable());
+                $this->migration()->up();
+                self::fail('A partial blueprint schema was silently completed.');
+            } catch (LogicException $exception) {
+                self::assertSame(
+                    'event_recurrence_definition_preflight_partial_artifacts',
+                    $exception->getMessage(),
+                );
+            } finally {
+                DB::statement(
+                    'ALTER TABLE `event_recurrence_definition_blueprints` '
+                    . 'ADD CONSTRAINT `chk_ev_rec_def_bp_source_id` '
+                    . 'CHECK (`source_recurrence_id` REGEXP "^[0-9]{8}T[0-9]{6}Z$")',
+                );
+            }
+            self::assertTrue(app(EventRecurrenceDefinitionBlueprintService::class)->schemaAvailable());
 
-        $decoy = 'event_recurrence_definition_probe_decoy';
-        Schema::create($decoy, static function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedInteger('blueprint_version');
-            $table->index('blueprint_version', 'idx_ev_rec_def_bp_effective');
-        });
-        DB::statement(
-            'ALTER TABLE `event_recurrence_definition_blueprints` '
-            . 'DROP INDEX `idx_ev_rec_def_bp_effective`',
-        );
-        try {
-            self::assertFalse(app(EventRecurrenceDefinitionBlueprintService::class)->schemaAvailable());
-            $this->migration()->up();
-            self::fail('An index on the wrong table satisfied the blueprint schema probe.');
-        } catch (LogicException $exception) {
-            self::assertSame(
-                'event_recurrence_definition_preflight_partial_artifacts',
-                $exception->getMessage(),
-            );
-        } finally {
+            $decoy = 'event_recurrence_definition_probe_decoy';
+            Schema::create($decoy, static function (Blueprint $table): void {
+                $table->id();
+                $table->unsignedInteger('blueprint_version');
+                $table->index('blueprint_version', 'idx_ev_rec_def_bp_effective');
+            });
             DB::statement(
                 'ALTER TABLE `event_recurrence_definition_blueprints` '
-                . 'ADD INDEX `idx_ev_rec_def_bp_effective` '
-                . '(`tenant_id`, `root_event_id`, `effective_from_recurrence_id`, `blueprint_version`)',
+                . 'DROP INDEX `idx_ev_rec_def_bp_effective`',
             );
-            Schema::dropIfExists($decoy);
-        }
-        self::assertTrue(app(EventRecurrenceDefinitionBlueprintService::class)->schemaAvailable());
+            try {
+                self::assertFalse(app(EventRecurrenceDefinitionBlueprintService::class)->schemaAvailable());
+                $this->migration()->up();
+                self::fail('An index on the wrong table satisfied the blueprint schema probe.');
+            } catch (LogicException $exception) {
+                self::assertSame(
+                    'event_recurrence_definition_preflight_partial_artifacts',
+                    $exception->getMessage(),
+                );
+            } finally {
+                DB::statement(
+                    'ALTER TABLE `event_recurrence_definition_blueprints` '
+                    . 'ADD INDEX `idx_ev_rec_def_bp_effective` '
+                    . '(`tenant_id`, `root_event_id`, `effective_from_recurrence_id`, `blueprint_version`)',
+                );
+                Schema::dropIfExists($decoy);
+            }
+            self::assertTrue(app(EventRecurrenceDefinitionBlueprintService::class)->schemaAvailable());
+        });
     }
 
     private function migration(): Migration

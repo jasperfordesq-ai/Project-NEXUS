@@ -42,88 +42,92 @@ final class EventRegistrationFormsMigrationTest extends TestCase
 
     public function test_schema_is_idempotent_and_exposes_all_privacy_and_evidence_boundaries(): void
     {
-        /** @var Migration $migration */
-        $migration = require database_path('migrations/' . self::MIGRATION);
-        $migration->up();
+        // Re-running up() changes the schema, which commits implicitly; this test
+        // writes no rows, and the helper reopens the test transaction afterwards.
+        $this->runImplicitCommit(function (): void {
+            /** @var Migration $migration */
+            $migration = require database_path('migrations/' . self::MIGRATION);
+            $migration->up();
 
-        self::assertTrue(Schema::hasColumn('event_registrations', 'party_size'));
-        foreach ([
-            'event_registration_settings',
-            'event_registration_settings_history',
-            'event_registration_form_versions',
-            'event_registration_form_questions',
-            'event_registration_form_submissions',
-            'event_registration_form_answers',
-            'event_registration_submission_history',
-            'event_registration_answer_access_audits',
-            'event_invitation_campaigns',
-            'event_invitations',
-            'event_invitation_history',
-            'event_registration_guests',
-            'event_registration_retention_runs',
-            'event_registration_retention_items',
-        ] as $table) {
-            self::assertTrue(Schema::hasTable($table), $table);
-        }
-        foreach ([
-            'answer_ciphertext',
-            'data_classification',
-            'retention_due_at',
-            'displayed_text_hash',
-            'purged_at',
-        ] as $column) {
-            self::assertTrue(Schema::hasColumn('event_registration_form_answers', $column), $column);
-        }
-        foreach ([
-            'email_ciphertext',
-            'email_blind_hash',
-            'token_hash',
-            'token_used_at',
-        ] as $column) {
-            self::assertTrue(Schema::hasColumn('event_invitations', $column), $column);
-        }
-        self::assertSame(
-            ['tenant_id', 'event_id', 'id'],
-            $this->indexColumns('event_registration_form_submissions', 'uq_ev_reg_submission_event_id'),
-        );
-        self::assertSame(
-            ['tenant_id', 'event_id', 'id'],
-            $this->indexColumns('event_registration_form_answers', 'uq_ev_reg_answer_event_id'),
-        );
-        self::assertSame(
-            ['tenant_id', 'event_id', 'id'],
-            $this->indexColumns('event_registration_guests', 'uq_ev_reg_guest_event_id'),
-        );
+            self::assertTrue(Schema::hasColumn('event_registrations', 'party_size'));
+            foreach ([
+                'event_registration_settings',
+                'event_registration_settings_history',
+                'event_registration_form_versions',
+                'event_registration_form_questions',
+                'event_registration_form_submissions',
+                'event_registration_form_answers',
+                'event_registration_submission_history',
+                'event_registration_answer_access_audits',
+                'event_invitation_campaigns',
+                'event_invitations',
+                'event_invitation_history',
+                'event_registration_guests',
+                'event_registration_retention_runs',
+                'event_registration_retention_items',
+            ] as $table) {
+                self::assertTrue(Schema::hasTable($table), $table);
+            }
+            foreach ([
+                'answer_ciphertext',
+                'data_classification',
+                'retention_due_at',
+                'displayed_text_hash',
+                'purged_at',
+            ] as $column) {
+                self::assertTrue(Schema::hasColumn('event_registration_form_answers', $column), $column);
+            }
+            foreach ([
+                'email_ciphertext',
+                'email_blind_hash',
+                'token_hash',
+                'token_used_at',
+            ] as $column) {
+                self::assertTrue(Schema::hasColumn('event_invitations', $column), $column);
+            }
+            self::assertSame(
+                ['tenant_id', 'event_id', 'id'],
+                $this->indexColumns('event_registration_form_submissions', 'uq_ev_reg_submission_event_id'),
+            );
+            self::assertSame(
+                ['tenant_id', 'event_id', 'id'],
+                $this->indexColumns('event_registration_form_answers', 'uq_ev_reg_answer_event_id'),
+            );
+            self::assertSame(
+                ['tenant_id', 'event_id', 'id'],
+                $this->indexColumns('event_registration_guests', 'uq_ev_reg_guest_event_id'),
+            );
 
-        if (DB::getDriverName() === 'mysql') {
-            foreach ([
-                'chk_event_reg_party_size',
-                'chk_ev_reg_settings_guests',
-                'chk_ev_reg_question_type',
-                'chk_ev_reg_answer_purge',
-                'chk_event_invitation_target',
-                'chk_ev_reg_retention_subject',
-            ] as $constraint) {
-                self::assertTrue($this->constraintExists($constraint, 'CHECK'), $constraint);
+            if (DB::getDriverName() === 'mysql') {
+                foreach ([
+                    'chk_event_reg_party_size',
+                    'chk_ev_reg_settings_guests',
+                    'chk_ev_reg_question_type',
+                    'chk_ev_reg_answer_purge',
+                    'chk_event_invitation_target',
+                    'chk_ev_reg_retention_subject',
+                ] as $constraint) {
+                    self::assertTrue($this->constraintExists($constraint, 'CHECK'), $constraint);
+                }
+                foreach ([
+                    'fk_ev_reg_submission_hist_submission',
+                    'fk_ev_reg_retention_item_answer',
+                    'fk_ev_reg_retention_item_guest',
+                    'fk_ev_reg_answer_audit_answer',
+                ] as $constraint) {
+                    self::assertTrue($this->constraintExists($constraint, 'FOREIGN KEY'), $constraint);
+                }
+                foreach ([
+                    'trg_ev_reg_settings_history_no_update',
+                    'trg_ev_reg_submission_history_no_delete',
+                    'trg_ev_reg_answer_access_audit_no_update',
+                    'trg_event_invitation_history_no_delete',
+                    'trg_ev_reg_retention_run_no_update',
+                ] as $trigger) {
+                    self::assertTrue($this->triggerExists($trigger), $trigger);
+                }
             }
-            foreach ([
-                'fk_ev_reg_submission_hist_submission',
-                'fk_ev_reg_retention_item_answer',
-                'fk_ev_reg_retention_item_guest',
-                'fk_ev_reg_answer_audit_answer',
-            ] as $constraint) {
-                self::assertTrue($this->constraintExists($constraint, 'FOREIGN KEY'), $constraint);
-            }
-            foreach ([
-                'trg_ev_reg_settings_history_no_update',
-                'trg_ev_reg_submission_history_no_delete',
-                'trg_ev_reg_answer_access_audit_no_update',
-                'trg_event_invitation_history_no_delete',
-                'trg_ev_reg_retention_run_no_update',
-            ] as $trigger) {
-                self::assertTrue($this->triggerExists($trigger), $trigger);
-            }
-        }
+        });
     }
 
     public function test_direct_sql_cannot_bypass_party_size_and_concrete_occurrence_guards(): void
