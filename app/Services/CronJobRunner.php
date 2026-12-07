@@ -97,6 +97,12 @@ class CronJobRunner
     private function ensureLogsTable(): void
     {
         try {
+            // CREATE TABLE commits implicitly even with IF NOT EXISTS, ending
+            // any transaction the caller has open. The table is in the schema,
+            // so ask first and only create it when it is genuinely missing.
+            if (\Illuminate\Support\Facades\Schema::hasTable('cron_logs')) {
+                return;
+            }
             DB::statement("
                 CREATE TABLE IF NOT EXISTS cron_logs (
                     id INT AUTO_INCREMENT PRIMARY KEY,

@@ -684,9 +684,11 @@ class AdminConfigController extends BaseApiController
             // Table may not exist
         }
 
-        // Ensure cron_logs table exists
+        // Ensure cron_logs table exists. CREATE TABLE commits implicitly even
+        // with IF NOT EXISTS, so ask first and only create it when missing.
         try {
-            DB::statement("
+            if (! Schema::hasTable('cron_logs')) {
+                DB::statement("
                 CREATE TABLE IF NOT EXISTS cron_logs (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     job_id VARCHAR(100) NOT NULL,
@@ -699,7 +701,8 @@ class AdminConfigController extends BaseApiController
                     INDEX idx_job_id (job_id),
                     INDEX idx_executed_at (executed_at)
                 )
-            ");
+                ");
+            }
         } catch (\Throwable $e) {
             // Already exists
         }
