@@ -77,6 +77,39 @@ class SeoProbeTest extends TestCase
             ->assertExitCode(1);
     }
 
+    /**
+     * A community paused for billing deliberately answers a crawler 503 with its
+     * "paused" page, so a search engine comes back later. The probe reported that
+     * as a fault every morning (Sentry NEXUS-PHP-7E, pairc-goodman, Dec 2026).
+     * Excused only when BOTH hold: the community is paused, and the 503 is the
+     * paused page itself. Same rule as scripts/check-prerender-delivery.mjs.
+     */
+    public function test_a_paused_community_answering_its_paused_page_with_503_is_not_a_problem(): void
+    {
+        $h = $this->host;
+        $paused = '<html><head><title>Probe is paused</title>'
+            . '<meta name="prerender-status-code" content="503"></head><body>paused</body></html>';
+
+        \App\Services\BillingStandingService::suspend($this->testTenantId, null, 'manual');
+        \App\Support\Billing\BillingLock::flush();
+        try {
+            $this->fakeSite(["https://{$h}/" => Http::response($paused, 503, ['Retry-After' => '300'])]);
+            $this->artisan('seo:probe')->assertExitCode(0);
+        } finally {
+            \App\Support\Billing\BillingLock::flush();
+        }
+    }
+
+    public function test_a_503_is_still_a_problem_when_the_community_is_not_paused(): void
+    {
+        $h = $this->host;
+        $paused = '<html><head><title>Probe is paused</title>'
+            . '<meta name="prerender-status-code" content="503"></head><body>paused</body></html>';
+        \App\Support\Billing\BillingLock::flush();
+        $this->fakeSite(["https://{$h}/" => Http::response($paused, 503)]);
+        $this->artisan('seo:probe')->expectsOutputToContain('HTTP 503, expected 200')->assertExitCode(1);
+    }
+
     public function test_a_hidden_community_must_say_noindex_and_publish_nothing(): void
     {
         DB::table('tenants')->where('id', $this->testTenantId)->update(['robots_directive' => 'noindex, nofollow']);

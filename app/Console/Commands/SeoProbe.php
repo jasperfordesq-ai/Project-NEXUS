@@ -8,6 +8,7 @@ namespace App\Console\Commands;
 
 use App\Services\PrerenderService;
 use App\Services\SitemapService;
+use App\Support\Billing\BillingLock;
 use App\Support\Sentry\OperatorLog;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
@@ -71,7 +72,7 @@ class SeoProbe extends Command
                 : null;
 
             foreach (['/', '/about'] as $path) {
-                $this->checkPage($label, $base, $path, $hidden, $accessible !== null ? $accessible . $path : null);
+                $this->checkPage($label, $base, $path, $hidden, $accessible !== null ? $accessible . $path : null, $tenantId);
             }
             $this->checkSitemap($label, $origin, $target, $tenantId, $notListed);
             if ($accessible !== null) {
@@ -115,7 +116,14 @@ class SeoProbe extends Command
         }
     }
 
-    private function checkPage(string $label, string $base, string $path, bool $hidden, ?string $expectedCanonical = null): void
+    /** The paused page marks itself with <meta name="prerender-status-code" content="503"> (CommunityPausedPage.tsx). */
+    private static function isPausedPage(string $body): bool
+    {
+        return preg_match('#<meta[^>]+name=["\']prerender-status-code["\'][^>]+content=["\']503["\']#i', $body) === 1
+            || preg_match('#<meta[^>]+content=["\']503["\'][^>]+name=["\']prerender-status-code["\']#i', $body) === 1;
+    }
+
+    private function checkPage(string $label, string $base, string $path, bool $hidden, ?string $expectedCanonical = null, int $tenantId = 0): void
     {
         $url = $base . $path;
         $response = $this->fetch($url);
@@ -123,6 +131,17 @@ class SeoProbe extends Command
             return;
         }
         if ($response->status() !== 200) {
+            // A community paused for billing deliberately answers a crawler 503
+            // with its "paused" page, so a search engine comes back later rather
+            // than dropping it. Excused only when BOTH hold — the community is
+            // paused and the 503 is that page — the same rule as
+            // scripts/check-prerender-delivery.mjs. Reported every morning as a
+            // fault until December 2026 (Sentry NEXUS-PHP-7E).
+            if ($response->status() === 503
+                && BillingLock::isLockedFailOpen($tenantId, 'seo:probe')
+                && self::isPausedPage($response->body())) {
+                return;
+            }
             $this->problems[] = "{$label} {$url}: HTTP {$response->status()}, expected 200";
             return;
         }
