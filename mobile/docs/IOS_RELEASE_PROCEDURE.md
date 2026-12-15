@@ -100,6 +100,20 @@ reviewer account. Its password is typed into App Store Connect by the owner.
   Messages, iPhone 6.1"), and the reviewer account was proven to sign in on production without
   a code. Submitted to App Review through the API (review submission
   `35e5373e-8533-41fb-83c3-2e8771b5da71`) at 18:11 UTC; state `WAITING_FOR_REVIEW`.
+- **1.14.0 (11)** — 15 Dec 2026, the build carrying the "new version available" prompt. EAS build
+  `bb3dcf90-2f01-4f38-838a-ee31d9ee2c40` from `93d72b000b`, finished 21:06 UTC. 🔴 **Every App
+  Store Connect API call first returned 403 `FORBIDDEN.REQUIRED_AGREEMENTS_MISSING_OR_EXPIRED`**:
+  Apple had updated the Apple Developer Program License Agreement. Only the Account Holder can
+  accept it, and it is accepted on **developer.apple.com/account** ("View and agree"), not in App
+  Store Connect. Accepting the updated Free Apps Agreement in App Store Connect → Business alone did
+  not clear the block. After both were accepted the app endpoint answered within a minute and the
+  builds endpoint a few minutes later. Uploaded to TestFlight with `eas-submit-ios.js` (EAS
+  submission `42e2475f-1680-46ba-8aeb-7c59ef951910`); Apple marked it `VALID` at 21:43 UTC
+  (`usesNonExemptEncryption` false). Version created through the API, release type
+  `AFTER_APPROVAL`; "What's New" set; the first paragraph of the copied reviewer notes replaced to
+  describe 1.14.0. No TestFlight phone check: the owner asked for TestFlight and live together.
+  Submitted to App Review (review submission `61921ea0-a211-4d91-9c51-0bbc9dbf5fd2`) at 21:44 UTC;
+  state `WAITING_FOR_REVIEW`.
 
 🔴 **`store-listing/apple/en-GB.json` carries the App Store version, and
 `npm run verify:ios-release` refuses when it differs from `app.json`.** It still said 1.10.0
