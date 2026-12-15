@@ -72,6 +72,13 @@ reviewer account. Its password is typed into App Store Connect by the owner.
 9. **After approval**, the version waits for a manual **Release**. Then record the build
    in `live-store-build.json` (add an `ios` entry — it currently records Android only, and
    the over-the-air publish script must check both platforms).
+10. **Once the App Store shows it live**, raise `MOBILE_EXPO_LATEST_IOS` on the server
+    so the app's "new version available" prompt offers it to iPhone members. It is
+    blank by default, which means no iPhone prompt at all. Same steps as the Play
+    procedure's "Tell the app it is live", with `platform=ios`. 🔴 Never copy the
+    Android number across: the two stores go live on different dates, and an iPhone
+    member sent to a store page without the update is then not offered it again for
+    7 days.
 
 ## Release record
 

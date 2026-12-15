@@ -218,6 +218,19 @@ It is not fine for anything else:
    copies them itself, because a native project generated before a pin change would ship the
    old ones. Verified in the artefact: both current pins present, the retired leaf absent.
 
+## The three ways a member is told about an update
+
+| What happened | What the member sees | Where |
+| --- | --- | --- |
+| An over-the-air fix has downloaded | "Update ready" toast with **Restart now**; skippable | `components/ui/UpdateReadyHost.tsx` |
+| A newer store build is live | "New version available" toast with **Update**, opening the store; skippable, at most once a week per version | `components/ui/StoreUpdateHost.tsx`, fed by `GET /api/app/version` |
+| The server refuses this build (below `expo.minimum_version`) | A blocking screen with no way past it | `components/UpdateRequiredScreen.tsx` |
+
+The middle one only works if `MOBILE_EXPO_LATEST_ANDROID` / `MOBILE_EXPO_LATEST_IOS`
+are raised on the server after each store release goes live — see the Play and iOS
+release procedures. The prompt itself is plain JavaScript, so it reaches installed
+copies by over-the-air update as well as by the next store build.
+
 ## Sending an update, and taking one back
 
 🔴 **Over-the-air updates are ON again, unsigned (owner decision, 2026-10-17, permanent).**

@@ -27,6 +27,9 @@ which looks perfect and is broken.
 2. Publish it to **internal testing** — instant, no review.
 3. Install on a real phone and walk the changes.
 4. **Promote** internal → production.
+5. **Once Play shows it live**, raise `MOBILE_EXPO_LATEST_ANDROID` on the server so
+   the app's "new version available" prompt offers it — see
+   [Tell the app it is live](#6-tell-the-app-it-is-live).
 
 On 2026-09-09 this was done backwards — straight to production, with internal
 testing added afterwards — because the agent doing it had no record of the
@@ -680,6 +683,28 @@ one, because it puts the build on a phone before it reaches the public queue.
 - **Check "Changes to your supported devices" on the review page.** Zero in the
   "no longer supported" column is what proves the architecture trap did not
   happen. For version 8: 12,405 phones and 6,408 tablets, none lost.
+
+## 6. Tell the app it is live
+
+The app's gentle "new version available" prompt
+(`components/ui/StoreUpdateHost.tsx`) asks `GET /api/app/version?platform=android`
+once a day and offers an update when the store build is newer than the phone's copy.
+The server answers from `MOBILE_EXPO_LATEST_ANDROID` (`config/mobile.php` →
+`expo.latest.android`). **Nobody is prompted until that value is raised.**
+
+1. Wait until Play Console shows the release as **live on Production** — not
+   submitted, not in review. Raising it earlier sends members to a store page that
+   does not have the update yet, and the prompt then holds off that version for 7 days.
+2. Raise the default of `expo.latest.android` in `config/mobile.php` to the new
+   `versionName`, commit it, and deploy as normal (with the owner's go-ahead).
+   An override in `/opt/nexus-php/.env` (`MOBILE_EXPO_LATEST_ANDROID`) also works,
+   but only reaches the app when its containers are next rebuilt, so it saves nothing
+   over a deploy and is easy to forget. Do not use both: the `.env` value wins.
+3. Check it: `curl -s 'https://api.project-nexus.ie/api/app/version?platform=android'`
+   must show the new `latest_version`.
+
+🔴 This is NOT the same setting as `expo.current_version` (bumped with the build in
+step 1) or `expo.minimum_version` (the blocking lever, which locks older copies out).
 
 ## Related
 
