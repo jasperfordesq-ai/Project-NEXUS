@@ -3849,7 +3849,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- **BREAKING:** Removed the abandoned mobile web wrapper, its native bridge, push/update hooks, update modal, dependencies and `/api/app/store-version` and `/api/app/check-version` endpoints. The Expo / React Native app in `mobile/` is the sole native Android/iOS client; its version enforcement and native push remain supported. Project documentation and admin descriptions now reflect this scope.
+- **BREAKING:** Removed the abandoned mobile web wrapper, its native bridge, push/update hooks, update modal, dependencies and `/api/app/version` and `/api/app/check-version` endpoints. The Expo / React Native app in `mobile/` is the sole native Android/iOS client; its version enforcement and native push remain supported. Project documentation and admin descriptions now reflect this scope.
 
 ### Added
 
