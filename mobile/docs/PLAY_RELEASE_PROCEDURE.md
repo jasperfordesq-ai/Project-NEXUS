@@ -588,6 +588,21 @@ uploaded it; the agent did everything else in the owner's Chrome.
   still "In review" at 21 and 36 minutes. `mobile/live-store-build.json` records build 26 and
   commit `c7070884cc`.
 
+**Version code 27 / 1.14.0 (2026-12-15)** — the store build carrying the "new version
+available" prompt. Built from `93d72b000b` in **3m 3s** (96,931,309 bytes, SHA-256
+`4E0B57A7541DF64BEA4590C42B928F17872A7E8F912A1BCBAB344C6863B52095`, runtime 1.14.0,
+channel production, R8 on, four ABIs). The owner dropped it into the saved internal-testing
+draft; review table Phone 12,642 / Tablet 6,674 / TV 4 / Desktop 10 / Android XR 2, **0 lost on
+every row**; new install 33.6 MB (+20.8 KB), update 3.42 MB. Published to internal testing at
+**9:03 PM** Console time. The owner chose to promote without a phone check ("Promote now").
+- 🔴 **The stale all-clear again.** Arriving on Publishing overview it read "Your changes can now
+  be sent for review"; opening the Submit dialog at once revealed, behind it, "Running quick
+  checks … Up to 14 minutes remaining". Cancelling the dialog sends nothing; the bar then ran for
+  **about 7 minutes** and cleared with no issues. The 30-second rule above is not optional.
+- **Submission 21**, sent **9:13 PM** Console time ("Production · 27 (1.14.0) · Start full
+  rollout"). This time a post-submit bar did appear ("up to 7 minutes") and ended within about a
+  minute with **"Your changes are now in review"**.
+
 Two Console behaviours worth knowing before you click:
 
 - On the production review step the button is **"Save"**, and it does *not*
