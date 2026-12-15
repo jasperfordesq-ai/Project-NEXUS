@@ -159,6 +159,11 @@
     "description": "Eine neue Version wurde heruntergeladen. Starte neu, um sie zu nutzen.",
     "action": "Jetzt neu starten"
   },
+  "storeUpdate": {
+    "title": "Neue Version verfügbar",
+    "description": "Version {{version}} der App ist jetzt im Store verfügbar.",
+    "action": "Aktualisieren"
+  },
   "unreadBadge_one": "{{count}} ungelesene Nachricht",
   "unreadBadge_other": "{{count}} ungelesene Nachrichten",
   "featureUnavailable": {

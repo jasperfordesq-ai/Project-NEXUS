@@ -159,6 +159,11 @@
     "description": "Une nouvelle version a été téléchargée. Redémarrez pour l'utiliser.",
     "action": "Redémarrer"
   },
+  "storeUpdate": {
+    "title": "Nouvelle version disponible",
+    "description": "La version {{version}} de l'application est disponible dans la boutique.",
+    "action": "Mettre à jour"
+  },
   "unreadBadge_one": "{{count}} message non lu",
   "unreadBadge_other": "{{count}} messages non lus",
   "featureUnavailable": {

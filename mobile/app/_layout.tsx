@@ -36,6 +36,7 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import SessionNoticeHost from '@/components/ui/SessionNoticeHost';
 import SessionRestoreGate from '@/components/SessionRestoreGate';
 import UpdateReadyHost from '@/components/ui/UpdateReadyHost';
+import StoreUpdateHost from '@/components/ui/StoreUpdateHost';
 import UpdateRequiredGate from '@/components/UpdateRequiredGate';
 import { navigateToLink } from '@/lib/utils/navigateToLink';
 import { isSignedOutOnlyLink } from '@/lib/navigation/authRedirect';
@@ -220,6 +221,12 @@ function RootLayout() {
             UpdateRequiredGate below, which refuses to let a too-old build continue.
           */}
           <UpdateReadyHost />
+          {/*
+            The gentle "new version available" prompt: a newer STORE build is live.
+            Skippable, at most once a day per check and once a week per version, and it
+            stays silent while UpdateRequiredGate is blocking or a restart is waiting.
+          */}
+          <StoreUpdateHost />
           <UpdateRequiredGate>
             <ErrorBoundary>
               <TenantProvider>

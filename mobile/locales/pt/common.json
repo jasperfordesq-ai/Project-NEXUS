@@ -159,6 +159,11 @@
     "description": "Foi descarregada uma nova versão. Reinicie para a usar.",
     "action": "Reiniciar agora"
   },
+  "storeUpdate": {
+    "title": "Nova versão disponível",
+    "description": "A versão {{version}} da aplicação já está disponível na loja.",
+    "action": "Atualizar"
+  },
   "unreadBadge_one": "{{count}} mensagem por ler",
   "unreadBadge_other": "{{count}} mensagens por ler",
   "featureUnavailable": {

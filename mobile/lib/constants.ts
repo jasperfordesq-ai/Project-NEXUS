@@ -93,6 +93,14 @@ export const STORAGE_KEYS = {
   PUSH_PROMPT_DECISION: 'nexus_push_prompt_decision',
   /** Whether the app vibrates. Default on; see lib/haptics.ts. */
   HAPTICS_ENABLED: 'nexus_haptics_enabled',
+  /**
+   * When the gentle store-update prompt last asked the server (ms since epoch). Written
+   * BEFORE the request, so a failing server is asked at most once a day, not on every
+   * return to the foreground. See components/ui/StoreUpdateHost.tsx.
+   */
+  STORE_UPDATE_LAST_CHECK: 'nexus_store_update_last_check',
+  /** Which store version the member was last offered, and when (JSON). Holds for 7 days. */
+  STORE_UPDATE_DISMISSAL: 'nexus_store_update_dismissal',
 } as const;
 
 /** App-wide timing constants */

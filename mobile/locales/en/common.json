@@ -159,6 +159,11 @@
     "description": "A new version has been downloaded. Restart to use it.",
     "action": "Restart now"
   },
+  "storeUpdate": {
+    "title": "New version available",
+    "description": "Version {{version}} of the app is ready in the store.",
+    "action": "Update"
+  },
   "unreadBadge_one": "{{count}} unread message",
   "unreadBadge_other": "{{count}} unread messages",
   "featureUnavailable": {
