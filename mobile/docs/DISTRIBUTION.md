@@ -223,7 +223,7 @@ It is not fine for anything else:
 | What happened | What the member sees | Where |
 | --- | --- | --- |
 | An over-the-air fix has downloaded | "Update ready" toast with **Restart now**; skippable | `components/ui/UpdateReadyHost.tsx` |
-| A newer store build is live | "New version available" toast with **Update**, opening the store; skippable, at most once a week per version | `components/ui/StoreUpdateHost.tsx`, fed by `GET /api/app/version` |
+| A newer store build is live | "New version available" toast with **Update**, opening the store; skippable, at most once a week per version | `components/ui/StoreUpdateHost.tsx`, fed by `GET /api/app/store-version` |
 | The server refuses this build (below `expo.minimum_version`) | A blocking screen with no way past it | `components/UpdateRequiredScreen.tsx` |
 
 The middle one only works if `MOBILE_EXPO_LATEST_ANDROID` / `MOBILE_EXPO_LATEST_IOS`

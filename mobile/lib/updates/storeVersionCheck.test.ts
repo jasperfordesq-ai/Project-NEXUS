@@ -56,7 +56,7 @@ describe('fetchStoreVersion', () => {
 
     await fetchStoreVersion('ios');
 
-    expect(mockedGet).toHaveBeenCalledWith('/api/app/version', { platform: 'ios' });
+    expect(mockedGet).toHaveBeenCalledWith('/api/app/store-version', { platform: 'ios' });
   });
 
   it('returns the latest version and link from the server', async () => {

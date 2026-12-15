@@ -21,7 +21,7 @@
 // prompt gets ignored for good.
 //
 // 🔴 The latest version comes from the server PER PLATFORM
-// (`GET /api/app/version?platform=…`), because iPhone and Android builds go live
+// (`GET /api/app/store-version?platform=…`), because iPhone and Android builds go live
 // on different dates. The store link comes from the server too, so it can change
 // without shipping a new binary.
 // ---------------------------------------------------------------------------
@@ -73,7 +73,7 @@ interface VersionResponse {
 /** Asks the server what is live in this platform's store. Never throws. */
 export async function fetchStoreVersion(platform: StorePlatform): Promise<StoreVersionInfo | null> {
   try {
-    const response = await api.get<VersionResponse>('/api/app/version', { platform });
+    const response = await api.get<VersionResponse>('/api/app/store-version', { platform });
     const data = response?.data;
     if (!data || typeof data !== 'object') return null;
 

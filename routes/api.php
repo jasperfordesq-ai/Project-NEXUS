@@ -3804,7 +3804,7 @@ Route::post('/v2/auth/2fa/recovery-codes', [\App\Http\Controllers\Api\TwoFactorC
 Route::post('/v2/auth/2fa/trusted-devices/revoke', [\App\Http\Controllers\Api\TwoFactorController::class, 'revokeTrustedDevices'])->middleware('throttle:nexus-route-5-per-1m');
 Route::post('/app/log', [\App\Http\Controllers\Api\AppController::class, 'log'])->withoutMiddleware('auth:sanctum')->middleware('throttle:nexus-route-10-per-1m');
 // Latest store version per platform, for the phone app's gentle update prompt (Dec 2026).
-Route::get('/app/version', [\App\Http\Controllers\Api\AppController::class, 'version'])->withoutMiddleware('auth:sanctum')->middleware('throttle:nexus-route-30-per-1m');
+Route::get('/app/store-version', [\App\Http\Controllers\Api\AppController::class, 'storeVersion'])->withoutMiddleware('auth:sanctum')->middleware('throttle:nexus-route-30-per-1m');
 // Store links emailed to the signed-in member's own address (AWID report, Oct 2026).
 Route::post('/v2/app-links/email', [\App\Http\Controllers\Api\AppLinksController::class, 'email'])->middleware('throttle:nexus-route-5-per-1m');
 Route::post('/pusher/auth', [\App\Http\Controllers\Api\PusherController::class, 'auth']);

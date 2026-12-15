@@ -687,7 +687,7 @@ one, because it puts the build on a phone before it reaches the public queue.
 ## 6. Tell the app it is live
 
 The app's gentle "new version available" prompt
-(`components/ui/StoreUpdateHost.tsx`) asks `GET /api/app/version?platform=android`
+(`components/ui/StoreUpdateHost.tsx`) asks `GET /api/app/store-version?platform=android`
 once a day and offers an update when the store build is newer than the phone's copy.
 The server answers from `MOBILE_EXPO_LATEST_ANDROID` (`config/mobile.php` →
 `expo.latest.android`). **Nobody is prompted until that value is raised.**
@@ -700,7 +700,7 @@ The server answers from `MOBILE_EXPO_LATEST_ANDROID` (`config/mobile.php` →
    An override in `/opt/nexus-php/.env` (`MOBILE_EXPO_LATEST_ANDROID`) also works,
    but only reaches the app when its containers are next rebuilt, so it saves nothing
    over a deploy and is easy to forget. Do not use both: the `.env` value wins.
-3. Check it: `curl -s 'https://api.project-nexus.ie/api/app/version?platform=android'`
+3. Check it: `curl -s 'https://api.project-nexus.ie/api/app/store-version?platform=android'`
    must show the new `latest_version`.
 
 🔴 This is NOT the same setting as `expo.current_version` (bumped with the build in

@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Phone app: a gentle "new version available" prompt.** When a newer build is live in the member's own store, the app shows a skippable message with an Update button that opens the Play Store or App Store page. It checks at most once a day, on start-up and when the app comes back to the foreground. A member who ignores it is reminded at most once every 7 days for that version. It never shows while the blocking "you must update" screen is up, or while a downloaded fix is waiting for a restart. The server serves the newest version and store link per platform from a new public endpoint, `GET /api/app/version?platform=android|ios`, configured by `MOBILE_EXPO_LATEST_ANDROID` (default `1.13.0`) and `MOBILE_EXPO_LATEST_IOS` (default blank, which means no prompt on iPhone). The two are separate because iPhone and Android builds go live on different dates. Raise each one only after that store shows the build as live: the release procedures now say so. The message is translated into the app's seven languages. Regression tests: `tests/Laravel/Feature/Controllers/AppVersionEndpointTest.php`, `mobile/lib/updates/storeVersionCheck.test.ts`, `mobile/components/ui/StoreUpdateHost.test.tsx`.
+- **Phone app: a gentle "new version available" prompt.** When a newer build is live in the member's own store, the app shows a skippable message with an Update button that opens the Play Store or App Store page. It checks at most once a day, on start-up and when the app comes back to the foreground. A member who ignores it is reminded at most once every 7 days for that version. It never shows while the blocking "you must update" screen is up, or while a downloaded fix is waiting for a restart. The server serves the newest version and store link per platform from a new public endpoint, `GET /api/app/store-version?platform=android|ios`, configured by `MOBILE_EXPO_LATEST_ANDROID` (default `1.13.0`) and `MOBILE_EXPO_LATEST_IOS` (default blank, which means no prompt on iPhone). The two are separate because iPhone and Android builds go live on different dates. Raise each one only after that store shows the build as live: the release procedures now say so. The message is translated into the app's seven languages. Regression tests: `tests/Laravel/Feature/Controllers/StoreVersionEndpointTest.php`, `mobile/lib/updates/storeVersionCheck.test.ts`, `mobile/components/ui/StoreUpdateHost.test.tsx`.
 
 ### Security
 
@@ -3849,7 +3849,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- **BREAKING:** Removed the abandoned mobile web wrapper, its native bridge, push/update hooks, update modal, dependencies and `/api/app/version` and `/api/app/check-version` endpoints. The Expo / React Native app in `mobile/` is the sole native Android/iOS client; its version enforcement and native push remain supported. Project documentation and admin descriptions now reflect this scope.
+- **BREAKING:** Removed the abandoned mobile web wrapper, its native bridge, push/update hooks, update modal, dependencies and `/api/app/store-version` and `/api/app/check-version` endpoints. The Expo / React Native app in `mobile/` is the sole native Android/iOS client; its version enforcement and native push remain supported. Project documentation and admin descriptions now reflect this scope.
 
 ### Added
 

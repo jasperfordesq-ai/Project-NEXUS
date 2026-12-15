@@ -18,7 +18,7 @@ class AppController extends BaseApiController
     protected bool $isV2Api = true;
 
     /**
-     * GET /api/app/version?platform=android|ios
+     * GET /api/app/store-version?platform=android|ios
      *
      * The newest store build for the phone's own platform, and where to get it.
      * Read by the app's gentle "new version available" prompt.
@@ -26,8 +26,12 @@ class AppController extends BaseApiController
      * 🔴 Per platform on purpose: see config/mobile.php `expo.latest`.
      * A blank or malformed configured version is returned as '' — which the app
      * treats as "do not prompt", never as "always prompt".
+     *
+     * 🔴 Deliberately NOT `/api/app/version`: that address belonged to the abandoned
+     * web-wrapper app, and old wrapper copies may still call it. It stays unregistered
+     * (pinned by MobileAppControllerTest::test_retired_wrapper_version_routes_are_not_registered).
      */
-    public function version(): JsonResponse
+    public function storeVersion(): JsonResponse
     {
         $platform = (string) $this->query('platform', '');
 

@@ -36,7 +36,7 @@ return [
 
         /*
          * The newest build members can actually DOWNLOAD, per store. Served by
-         * GET /api/app/version to the app's gentle "new version available"
+         * GET /api/app/store-version to the app's gentle "new version available"
          * prompt (mobile/components/ui/StoreUpdateHost.tsx).
          *
          * 🔴 Per platform, never one shared number: iPhone and Android builds go
@@ -83,7 +83,7 @@ return [
     'version_gate_exempt_paths' => [
         'api/app/log',
         // Read-only version information. Harmless to answer even for a refused build.
-        'api/app/version',
+        'api/app/store-version',
     ],
 
 ];
