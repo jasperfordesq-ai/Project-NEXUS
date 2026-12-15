@@ -32,7 +32,7 @@ return [
          * mobile/app.json → expo.version. `npm run check:version` does not cover
          * this yet; the contract test pins the pair instead.
          */
-        'current_version' => env('MOBILE_EXPO_CURRENT_VERSION', '1.13.0'),
+        'current_version' => env('MOBILE_EXPO_CURRENT_VERSION', '1.14.0'),
 
         /*
          * The newest build members can actually DOWNLOAD, per store. Served by
