@@ -35,6 +35,34 @@ return [
         'current_version' => env('MOBILE_EXPO_CURRENT_VERSION', '1.13.0'),
 
         /*
+         * The newest build members can actually DOWNLOAD, per store. Served by
+         * GET /api/app/version to the app's gentle "new version available"
+         * prompt (mobile/components/ui/StoreUpdateHost.tsx).
+         *
+         * 🔴 Per platform, never one shared number: iPhone and Android builds go
+         * live on different dates, so a shared value would send iPhone members
+         * to an App Store page that does not have the update yet.
+         *
+         * 🔴 Raise each one only AFTER that store shows the build as live —
+         * see mobile/docs/PLAY_RELEASE_PROCEDURE.md and IOS_RELEASE_PROCEDURE.md.
+         * Blank means "do not prompt on this platform". iPhone starts blank
+         * until whoever releases an iPhone build sets MOBILE_EXPO_LATEST_IOS.
+         */
+        'latest' => [
+            'android' => env('MOBILE_EXPO_LATEST_ANDROID', '1.13.0'),
+            'ios' => env('MOBILE_EXPO_LATEST_IOS', ''),
+        ],
+
+        /*
+         * Where the gentle prompt sends a member. Defaults are the same links
+         * the "email me the app links" feature uses, so there is one source.
+         */
+        'store_urls' => [
+            'android' => env('MOBILE_EXPO_STORE_URL_ANDROID', \App\Http\Controllers\Api\AppLinksController::ANDROID_PLAY_STORE_URL),
+            'ios' => env('MOBILE_EXPO_STORE_URL_IOS', \App\Http\Controllers\Api\AppLinksController::IOS_APP_STORE_URL),
+        ],
+
+        /*
          * Copies BELOW this are refused with 426 Upgrade Required.
          *
          * Deliberately equal to the first release: nothing has ever been
@@ -54,6 +82,8 @@ return [
 
     'version_gate_exempt_paths' => [
         'api/app/log',
+        // Read-only version information. Harmless to answer even for a refused build.
+        'api/app/version',
     ],
 
 ];

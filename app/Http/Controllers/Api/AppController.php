@@ -18,6 +18,42 @@ class AppController extends BaseApiController
     protected bool $isV2Api = true;
 
     /**
+     * GET /api/app/version?platform=android|ios
+     *
+     * The newest store build for the phone's own platform, and where to get it.
+     * Read by the app's gentle "new version available" prompt.
+     *
+     * 🔴 Per platform on purpose: see config/mobile.php `expo.latest`.
+     * A blank or malformed configured version is returned as '' — which the app
+     * treats as "do not prompt", never as "always prompt".
+     */
+    public function version(): JsonResponse
+    {
+        $platform = (string) $this->query('platform', '');
+
+        if (! in_array($platform, ['android', 'ios'], true)) {
+            return $this->respondWithError(
+                'invalid_platform',
+                'platform must be android or ios',
+                'platform',
+                422
+            );
+        }
+
+        $latest = trim((string) config("mobile.expo.latest.{$platform}", ''));
+        if (preg_match('/^\d+(\.\d+){0,3}$/', $latest) !== 1) {
+            $latest = '';
+        }
+
+        return $this->respondWithData([
+            'platform' => $platform,
+            'latest_version' => $latest,
+            'minimum_version' => (string) config('mobile.expo.minimum_version', ''),
+            'store_url' => trim((string) config("mobile.expo.store_urls.{$platform}", '')),
+        ]);
+    }
+
+    /**
      * POST /api/app/log
      *
      * Log app events (crashes, errors, analytics).
