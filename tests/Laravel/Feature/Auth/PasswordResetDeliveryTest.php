@@ -19,7 +19,7 @@ use Tests\Laravel\TestCase;
  *
  * 1. A temporary delivery refusal ('block') or a newsletter unsubscribe put an
  *    address on the suppression list for EVERY category, so the member could
- *    never receive a password-reset link again. On production that was 70
+ *    never receive a password-reset link again. On production that was 44
  *    active members. Account-access mail must only stop for a permanent fault.
  * 2. A reset for a demo account (@…example.test) was refused by design, then
  *    retried three times and reported as an error each time.

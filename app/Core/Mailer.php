@@ -517,7 +517,7 @@ class Mailer
                 // marketing choice — neither may lock a member out of a
                 // password reset or verification email. Only a permanent
                 // failure (hard bounce, invalid address, spam report) still
-                // stops these sends. Production, 16 Dec 2026: 70 active
+                // stops these sends. Production, 16 Dec 2026: 44 active
                 // members could not receive a reset link for these reasons.
                 ->when(in_array($category, self::ACCOUNT_ACCESS_CATEGORIES, true), fn ($query) => $query->whereNotIn('reason', ['block', 'unsubscribe']))
                 ->exists();
