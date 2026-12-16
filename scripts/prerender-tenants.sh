@@ -1206,7 +1206,15 @@ inject_rendered_pages() {
         }
 
         reload_nginx_or_fail() {
-            if [ "${PRERENDER_PUBLISH_TEST_MODE:-0}" = "1" ]; then return 0; fi
+            if [ "${PRERENDER_PUBLISH_TEST_MODE:-0}" = "1" ]; then
+                # Stand-in for `nginx -t` on the one thing it rejects in the
+                # status map: a key listed twice ("conflicting parameter").
+                # Returning success unconditionally here hid exactly that
+                # rejection, which froze every paused community (Dec 2026).
+                [ ! -f "$PRERENDER_STATUS_OVERRIDE_LIST" ] && return 0
+                [ -z "$(grep -v "^#" "$PRERENDER_STATUS_OVERRIDE_LIST" | awk "{print \$1}" | sort | uniq -d)" ]
+                return
+            fi
             nginx -t >/dev/null 2>&1 && nginx -s reload >/dev/null 2>&1
         }
 
@@ -1626,6 +1634,13 @@ inject_rendered_pages() {
             if [ -n "$smap_extra" ] && [ -s "$smap_extra" ]; then
                 cat "$smap_extra" >> "$smap_tmp"
             fi
+            # A route already in maintenance is in the live sidecars AND in the
+            # incoming additions, so it is written twice. nginx refuses a map
+            # that names a key twice, which rolled back every refresh of a
+            # community paused for billing and froze its pages. Keep the first
+            # line per key; every value here is 503, so nothing is lost.
+            awk "/^#/ || !seen[\$1]++" "$smap_tmp" > "$smap_tmp.dedup"
+            mv "$smap_tmp.dedup" "$smap_tmp"
             if [ -f "$PRERENDER_STATUS_OVERRIDE_LIST" ]; then
                 cp "$PRERENDER_STATUS_OVERRIDE_LIST" "$smap_prev"
             else

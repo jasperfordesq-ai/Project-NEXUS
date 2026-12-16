@@ -194,4 +194,27 @@ publish 1 2>/dev/null
 grep -Fqx 'alpha-back' "$PRERENDER_DIR/alpha.example.test/index.html" || fail "refused route changed"
 cmp -s "$TEST_ROOT/map-before" "$PRERENDER_STATUS_OVERRIDE_LIST" || fail "refused publish changed the status map"
 
+# 5. A community that is ALREADY in maintenance is refreshed again: the
+# routine case for a community paused for billing, re-rendered by the
+# freshness sweeps every 20 minutes. The rebuilt map starts from the live
+# sidecars, which already carry these routes, and then adds the incoming
+# ones. nginx refuses a map that names a key twice ("conflicting parameter"),
+# so a duplicate made every refresh of a paused community fail and roll back,
+# and its pages froze (pairc-goodman.com, 7-16 Dec 2026). This harness does
+# not run nginx, so the test asserts the property nginx enforces: no key
+# appears twice.
+rm -rf "$PRERENDER_DIR"/.incoming-*
+reset_output
+write_route "$OUTPUT_DIR" "alpha.example.test" "alpha-maintenance-again" 503
+write_route "$OUTPUT_DIR" "alpha.example.test/about" "alpha-maintenance-about-again" 503
+stage "alpha.example.test" "alpha.example.test/about"
+publish 2
+[ "$PUBLISH_STATUS" -eq 0 ] || fail "refreshing a community already in maintenance was refused"
+grep -Fqx 'alpha-maintenance-about-again' "$PRERENDER_DIR/alpha.example.test/about/index.html" \
+    || fail "refreshed maintenance page not published"
+duplicates="$(grep -v '^#' "$PRERENDER_STATUS_OVERRIDE_LIST" | awk '{print $1}' | sort | uniq -d)"
+[ -z "$duplicates" ] || fail "status map names a key twice, which nginx refuses: $duplicates"
+grep -Fq '"alpha.example.test/about" "503";' "$PRERENDER_STATUS_OVERRIDE_LIST" || fail "alpha /about lost its 503 entry"
+grep -Fq '"bravo.example.test/" "503";' "$PRERENDER_STATUS_OVERRIDE_LIST" || fail "other community's 503 entry lost"
+
 echo "PASS: targeted publication installs and removes maintenance snapshots without a platform-wide reset"
