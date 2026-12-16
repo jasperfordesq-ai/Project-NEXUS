@@ -595,6 +595,7 @@ channel production, R8 on, four ABIs). The owner dropped it into the saved inter
 draft; review table Phone 12,642 / Tablet 6,674 / TV 4 / Desktop 10 / Android XR 2, **0 lost on
 every row**; new install 33.6 MB (+20.8 KB), update 3.42 MB. Published to internal testing at
 **9:03 PM** Console time. The owner chose to promote without a phone check ("Promote now").
+
 - 🔴 **The stale all-clear again.** Arriving on Publishing overview it read "Your changes can now
   be sent for review"; opening the Submit dialog at once revealed, behind it, "Running quick
   checks … Up to 14 minutes remaining". Cancelling the dialog sends nothing; the bar then ran for

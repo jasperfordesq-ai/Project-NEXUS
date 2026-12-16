@@ -1,11 +1,20 @@
 {
   "_comment": "The store build members actually have installed. Updated by hand when a new build goes live on Google Play (Production track, 'Released on' time). scripts/publish-update.mjs refuses a public over-the-air update when the native surface (package.json dependencies, app.json plugins/permissions) differs between android.commit and the code being published — see scripts/native-surface-lib.cjs. verify:release checks the version code being built is not below this one.",
   "android": {
-    "versionCode": 26,
-    "versionName": "1.13.0",
-    "runtimeVersion": "1.13.0",
-    "commit": "c7070884ccfa9ab0317ec76da2c6e7cc54668300",
-    "releasedOn": "2026-11-07T19:19:00+00:00",
+    "versionCode": 27,
+    "versionName": "1.14.0",
+    "runtimeVersion": "1.14.0",
+    "commit": "93d72b000bff9f88f73a2a47045e399f4bb54c76",
+    "releasedOn": "2026-12-15T21:52:00+00:00",
+    "expoSdk": "55"
+  },
+  "ios": {
+    "buildNumber": "11",
+    "versionName": "1.14.0",
+    "runtimeVersion": "1.14.0",
+    "commit": "93d72b000bff9f88f73a2a47045e399f4bb54c76",
+    "easBuildId": "bb3dcf90-2f01-4f38-838a-ee31d9ee2c40",
+    "releasedOn": "2026-12-16T05:20:34+00:00",
     "expoSdk": "55"
   }
 }

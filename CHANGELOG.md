@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Phone app version 1.14.0.** The app version moves from 1.13.0 to 1.14.0 (Android version code 27, iPhone build 11), so the store builds carry the new-version prompt. The server's `MOBILE_EXPO_CURRENT_VERSION` default follows it. `MOBILE_EXPO_LATEST_ANDROID` and `MOBILE_EXPO_LATEST_IOS` are deliberately unchanged until each store shows 1.14.0 as live.
+- **The update prompt now announces 1.14.0 on both platforms.** `MOBILE_EXPO_LATEST_ANDROID` and `MOBILE_EXPO_LATEST_IOS` default to `1.14.0`, raised after Google Play (15 December, 21:52 UTC) and the App Store (16 December, 05:20 UTC) showed 1.14.0 live. iPhone members are offered store updates for the first time. Phones on 1.13.0 see no prompt, because that build does not contain it; 1.14.0 and later do. `mobile/live-store-build.json` now records Android build 27 and, for the first time, the iPhone build (11).
 
 ### Security
 

@@ -45,12 +45,13 @@ return [
          *
          * 🔴 Raise each one only AFTER that store shows the build as live —
          * see mobile/docs/PLAY_RELEASE_PROCEDURE.md and IOS_RELEASE_PROCEDURE.md.
-         * Blank means "do not prompt on this platform". iPhone starts blank
-         * until whoever releases an iPhone build sets MOBILE_EXPO_LATEST_IOS.
+         * Blank means "do not prompt on this platform". Both were raised to
+         * 1.14.0 on 16 Dec 2026, once Play (15 Dec 21:52 UTC) and the App
+         * Store (16 Dec 05:20 UTC) showed it live.
          */
         'latest' => [
-            'android' => env('MOBILE_EXPO_LATEST_ANDROID', '1.13.0'),
-            'ios' => env('MOBILE_EXPO_LATEST_IOS', ''),
+            'android' => env('MOBILE_EXPO_LATEST_ANDROID', '1.14.0'),
+            'ios' => env('MOBILE_EXPO_LATEST_IOS', '1.14.0'),
         ],
 
         /*
