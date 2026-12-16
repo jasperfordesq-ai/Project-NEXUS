@@ -68,6 +68,25 @@ if ! docker info >/dev/null 2>&1; then
     exit 2
 fi
 
+# Fetch the image first, with retries. Docker Hub intermittently refuses
+# anonymous pulls from CI runners (429 Too Many Requests, or a spurious
+# "authentication required - incorrect username or password"); on 16 Dec 2026
+# that failed this gate twice in a row on a commit that changed no nginx file.
+# A pull that still fails after the retries is reported as such and fails the
+# gate: nothing here passes without the configs actually being checked.
+if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+    pulled=0
+    for delay in 0 15 45 90; do
+        [ "$delay" -gt 0 ] && { echo "  retrying the $IMAGE pull in ${delay}s..." >&2; sleep "$delay"; }
+        if docker pull --quiet "$IMAGE" >/dev/null 2>&1; then pulled=1; break; fi
+    done
+    if [ "$pulled" -ne 1 ]; then
+        echo "FAIL: could not fetch $IMAGE from Docker Hub after 4 attempts — the React nginx configs were NOT validated." >&2
+        docker pull "$IMAGE" >&2 || true
+        exit 1
+    fi
+fi
+
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 # Same reason as ROOT above: the include-target mounts need a Windows path too.
