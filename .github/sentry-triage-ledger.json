@@ -743,10 +743,10 @@
     "148854497": {
       "title": "RuntimeException: Password reset email dispatch failed.",
       "culprit": "/app/Jobs/SendPasswordResetEmail.php in App\\Jobs\\SendPasswordResetEmail::processPasswordResetRequest",
-      "decision": "needs-owner",
-      "note": "SENSITIVE (password reset) - diagnosed only, RECURRED. 16 Dec 00:32 UTC: two reset requests ~15 s apart, each failed all 3 attempts (12 events). EmailDispatchService::send returned false, so no reset email went out. Sentry does not carry the reason; the production Laravel log around 00:32 UTC does (look for 'EmailDispatchService::send refused unroutable recipient' vs 'send returned false'). Billing pause ruled out (password_reset is allowed while paused). Suggested fix once cause known: if unroutable/permanent, return without retrying instead of throwing; if provider failure, check Gmail/SMTP health.",
-      "sha": null,
-      "decidedAt": "2026-12-16T11:45:54.072Z",
+      "decision": "fixed",
+      "note": "Demo account (user 525, tenant 5, .example.test) reset requested twice from the Android app; dispatcher refused the unroutable address by design and the job retried+alarmed. Job now treats that as final. Same commit: account-access mail ignores 'block'/'unsubscribe' suppressions (70 active members on prod could not get reset links).",
+      "sha": "b243884f76",
+      "decidedAt": "2026-12-16T11:58:31.408Z",
       "decidedAtRelease": "nexus-php@e0ed458168c1"
     },
     "149353116": {
