@@ -60,7 +60,10 @@ class PasswordResetControllerTest extends TestCase
 
     public function test_forgot_password_preserves_existing_token_when_email_send_fails(): void
     {
-        $email = 'reset-preserve-' . uniqid('', true) . '@example.test';
+        // A routable address: this pins a provider refusal for a real member.
+        // A .test address is now a permanent refusal that stops quietly (see
+        // Tests\Laravel\Feature\Auth\PasswordResetDeliveryTest).
+        $email = 'reset-preserve-' . uniqid('', true) . '@member.example.org';
         User::factory()->forTenant($this->testTenantId)->create([
             'email' => $email,
             'status' => 'active',

@@ -85,6 +85,13 @@ class Mailer
     // as ordinary platform billing mail, and one was missed because of it.
     public const CATEGORY_ENQUIRIES     = 'enquiries';
 
+    /**
+     * Emails a member needs to get into, or keep control of, their account.
+     * A temporary delivery refusal or a newsletter unsubscribe never stops
+     * these — see isSuppressed().
+     */
+    public const ACCOUNT_ACCESS_CATEGORIES = ['password_reset', 'email_verification', 'security_alert'];
+
     /** Optional platform Reply-To (Postmark). */
     private ?string $platformReplyTo = null;
 
@@ -504,6 +511,15 @@ class Mailer
                 ->when($category === 'legal_document', fn ($query) => $query->where(
                     fn ($reasons) => $reasons->whereNull('reason')->orWhere('reason', '!=', 'unsubscribe')
                 ))
+                // A member must always be able to get back into their account.
+                // 'block' is written for TEMPORARY provider refusals (soft
+                // bounce, full mailbox, DNS hiccup) and 'unsubscribe' is a
+                // marketing choice — neither may lock a member out of a
+                // password reset or verification email. Only a permanent
+                // failure (hard bounce, invalid address, spam report) still
+                // stops these sends. Production, 16 Dec 2026: 70 active
+                // members could not receive a reset link for these reasons.
+                ->when(in_array($category, self::ACCOUNT_ACCESS_CATEGORIES, true), fn ($query) => $query->whereNotIn('reason', ['block', 'unsubscribe']))
                 ->exists();
         } catch (\Throwable $e) {
             return false;

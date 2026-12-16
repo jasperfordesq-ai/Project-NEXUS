@@ -156,6 +156,21 @@ final class SendPasswordResetEmail implements ShouldQueue
                 return EmailDispatchService::sendRaw($email, $subject, $html, null, null, null, 'password_reset', ['tenant_id' => $userTenantId]);
             });
             if (!$resetEmailSent) {
+                // A demo or erased account (e.g. @partner-demo.example.test)
+                // has an address that can never receive mail, and the
+                // dispatcher refuses it by design. That refusal is permanent:
+                // retrying three times and raising an error only buried real
+                // failures under noise (Sentry NEXUS-PHP-6J, 16 Dec 2026).
+                // Record it and stop; no token is stored.
+                if (EmailDispatchService::isUnroutableRecipient($email)) {
+                    Log::warning('[PasswordReset] reset requested for an account whose address cannot receive mail', [
+                        'email_masked' => $masked,
+                        'user_id' => $user['id'] ?? null,
+                        'tenant_id' => $userTenantId,
+                    ]);
+                    return;
+                }
+
                 // A normal return marks a queued job successful. Throw so
                 // Horizon applies this job's three-attempt policy instead of
                 // silently discarding a transient provider refusal.
