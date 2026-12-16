@@ -1136,6 +1136,9 @@ export default function ExplorePage() {
                       <div className="-mx-4 -mt-4 h-12">
                         <ThemedCover data-testid="explore-group-band" colour={colourForSeed(group.id, palette)} seed={`group-${group.id}`} />
                       </div>
+                      {/* The name sits BELOW the band, never on it: the band is a
+                          positioned element, so text overlapping it is painted
+                          underneath and disappears (16 Dec 2026). */}
                       <div className="-mt-9 flex items-end gap-3">
                         <Avatar
                           src={group.image_url ? resolveAvatarUrl(group.image_url) : undefined}
@@ -1144,16 +1147,14 @@ export default function ExplorePage() {
                           size="md"
                           className="shrink-0 ring-4 ring-[var(--surface-solid)]"
                         />
-                        <div className="min-w-0 flex-1">
-                          <h3 className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                            {group.name}
-                          </h3>
-                          <p className="text-xs text-[var(--text-muted)] flex items-center gap-1">
-                            <Users className="w-3 h-3" aria-hidden="true" />
-                            {t('active_groups.members', { count: group.member_count })}
-                          </p>
-                        </div>
+                        <p className="min-w-0 flex-1 text-xs text-[var(--text-muted)] flex items-center gap-1">
+                          <Users className="w-3 h-3" aria-hidden="true" />
+                          {t('active_groups.members', { count: group.member_count })}
+                        </p>
                       </div>
+                      <h3 className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                        {group.name}
+                      </h3>
                       {group.description && (
                         <p className="text-xs text-[var(--text-secondary)] line-clamp-2">
                           {group.description}
