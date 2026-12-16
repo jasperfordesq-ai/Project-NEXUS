@@ -103,8 +103,11 @@ if [ "$ACTUAL_VARS" != "$EXPECTED_VARS" ]; then
 fi
 
 
-for conf in "${CONFIGS[@]}"; do
-    printf '  %-24s ' "$conf"
+# check_conf CONF LABEL — render CONF and run `nginx -t` against it with the
+# include targets as they currently stand in $WORK.
+check_conf() {
+    local conf="$1" label="$2" output
+    printf '  %-44s ' "$label"
 
     # 🔴 The template is rendered EXPLICITLY rather than by letting the image's
     # entrypoint do it. `20-envsubst-on-templates.sh` only renders when the
@@ -141,7 +144,44 @@ for conf in "${CONFIGS[@]}"; do
         echo "$output" | sed 's/^/      /' >&2
         failed=1
     fi
+}
+
+for conf in "${CONFIGS[@]}"; do
+    check_conf "$conf" "$conf"
 done
+
+# 🔴 A POPULATED status map. Every pass above runs with the map empty, which is
+# how production starts but not how it runs: a community paused for billing has
+# a 503 entry for every page it publishes. With nginx's default
+# map_hash_bucket_size (64 on this platform) the map holding pairc-goodman.com's
+# 36 static pages would not build ("could not build map_hash, you should
+# increase map_hash_bucket_size"), so every refresh of that community was
+# refused and rolled back from 7 Dec 2026 until the setting was raised. This
+# pass fills the map the way prerender-tenants.sh writes it — both key forms per
+# route — for the longest live custom-domain host and a path-hosted community,
+# using the script's own static route list, plus one 200-character key as
+# headroom for deep sitemap routes.
+PUBLIC_ROUTES_LIST="$(sed -n '/^PUBLIC_ROUTES=(/,/^)/p' "$ROOT_POSIX/scripts/prerender-tenants.sh" \
+    | grep -oE '"/[^"]*"' | tr -d '"')"
+[ "$(printf '%s\n' "$PUBLIC_ROUTES_LIST" | grep -c .)" -ge 20 ] || {
+    echo "FAIL: could not read PUBLIC_ROUTES from scripts/prerender-tenants.sh" >&2
+    exit 1
+}
+{
+    echo "# Populated status map fixture (test-react-nginx-config-syntax.sh)"
+    for base in accessible-minehead-and-coast.timebank.global uk.timebank.global/west-somerset; do
+        printf '%s\n' "$PUBLIC_ROUTES_LIST" | while IFS= read -r route; do
+            if [ "$route" = "/" ]; then
+                case "$base" in */*) printf '    "%s" "503";\n    "%s/" "503";\n' "$base" "$base" ;;
+                    *) printf '    "%s/" "503";\n' "$base" ;; esac
+            else
+                printf '    "%s%s" "503";\n    "%s%s/" "503";\n' "$base" "$route" "$base" "$route"
+            fi
+        done
+    done
+    printf '    "uk.timebank.global/west-somerset/help/%s" "503";\n' "$(printf 'a%.0s' $(seq 1 162))"
+} > "$WORK/html/prerendered/.status-overrides.list"
+check_conf nginx.bluegreen.conf "nginx.bluegreen.conf + paused-community map"
 
 echo
 
