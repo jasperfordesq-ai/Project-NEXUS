@@ -577,7 +577,10 @@ class StoryControllerTest extends TestCase
         // Second vote
         $response = $this->apiPost("/v2/stories/{$storyId}/poll/vote", ['option_index' => 1]);
 
-        $response->assertStatus(400);
+        // 409 ALREADY_VOTED with the current results (stories audit, 17 Dec 2026).
+        $response->assertStatus(409);
+        $response->assertJsonPath('code', 'ALREADY_VOTED');
+        $response->assertJsonPath('data.my_poll_vote', 0);
     }
 
     // ------------------------------------------------------------------

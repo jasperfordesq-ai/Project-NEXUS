@@ -218,6 +218,16 @@ class StoryServiceTest extends TestCase
     //  viewStory
     // ------------------------------------------------------------------
 
+    public function test_viewStory_refuses_an_expired_story_in_no_highlight(): void
+    {
+        DB::shouldReceive('selectOne')
+            ->once()
+            ->andReturn((object) ['id' => 1, 'user_id' => 10, 'is_live' => 0, 'is_highlighted' => 0]);
+        DB::shouldReceive('affectingStatement')->never();
+
+        $this->assertFalse($this->service->viewStory(1, 5));
+    }
+
     public function test_viewStory_ignores_nonexistent_story(): void
     {
         DB::shouldReceive('selectOne')
@@ -233,7 +243,7 @@ class StoryServiceTest extends TestCase
     {
         DB::shouldReceive('selectOne')
             ->once()
-            ->andReturn((object) ['id' => 1, 'user_id' => 5]);
+            ->andReturn((object) ['id' => 1, 'user_id' => 5, 'is_live' => 1, 'is_highlighted' => 0]);
 
         // No view INSERT or count increment should happen on a self-view.
         DB::shouldNotReceive('affectingStatement');
@@ -245,9 +255,14 @@ class StoryServiceTest extends TestCase
 
     public function test_viewStory_inserts_view_and_increments_count(): void
     {
+        // A live story by an active member, open to everyone, no block.
+        $this->stubNoBlocks();
         DB::shouldReceive('selectOne')
             ->once()
-            ->andReturn((object) ['id' => 1, 'user_id' => 10]);
+            ->andReturn((object) [
+                'id' => 1, 'user_id' => 10, 'audience' => 'everyone',
+                'author_status' => 'active', 'is_live' => 1, 'is_highlighted' => 0,
+            ]);
 
         // INSERT IGNORE now goes through affectingStatement so the service can
         // tell whether a NEW view row was written (affected > 0) and only then
@@ -347,7 +362,9 @@ class StoryServiceTest extends TestCase
     {
         // Reactor (5) is the story owner → the reaction-broadcast block is skipped
         // (it only fires for non-owner reactors), keeping the DB sequence minimal.
-        // 1) story lookup, 2) existing-reaction check (none).
+        // 1) story lookup, 2) row lock inside the transaction, 3) existing
+        // reactions (none).
+        DB::shouldReceive('transaction')->once()->andReturnUsing(fn (callable $cb) => $cb());
         DB::shouldReceive('selectOne')
             ->once()
             ->ordered()
@@ -355,7 +372,8 @@ class StoryServiceTest extends TestCase
         DB::shouldReceive('selectOne')
             ->once()
             ->ordered()
-            ->andReturn(null);
+            ->andReturn((object) ['id' => 1]);
+        DB::shouldReceive('select')->once()->andReturn([]);
 
         DB::shouldReceive('insert')
             ->once()
@@ -370,7 +388,8 @@ class StoryServiceTest extends TestCase
         $validTypes = ['heart', 'laugh', 'wow', 'fire', 'clap', 'sad'];
 
         foreach ($validTypes as $type) {
-            // story lookup (owner == reactor), then existing-reaction check (none)
+            // story lookup (owner == reactor), row lock, existing reactions (none)
+            DB::shouldReceive('transaction')->once()->andReturnUsing(fn (callable $cb) => $cb());
             DB::shouldReceive('selectOne')
                 ->once()
                 ->ordered()
@@ -378,7 +397,8 @@ class StoryServiceTest extends TestCase
             DB::shouldReceive('selectOne')
                 ->once()
                 ->ordered()
-                ->andReturn(null);
+                ->andReturn((object) ['id' => 1]);
+            DB::shouldReceive('select')->once()->andReturn([]);
 
             DB::shouldReceive('insert')
                 ->once()
@@ -396,9 +416,12 @@ class StoryServiceTest extends TestCase
 
     public function test_deleteStory_throws_for_non_owner(): void
     {
-        DB::shouldReceive('update')
+        // Ownership is checked first, so an expired (already inactive) story
+        // can still be deleted by its owner.
+        DB::shouldReceive('selectOne')
             ->once()
-            ->andReturn(0);
+            ->andReturn(null);
+        DB::shouldReceive('update')->never();
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Story not found or you are not the owner');
@@ -408,9 +431,17 @@ class StoryServiceTest extends TestCase
 
     public function test_deleteStory_soft_deletes_for_owner(): void
     {
+        DB::shouldReceive('selectOne')
+            ->once()
+            ->andReturn((object) ['id' => 1]);
+        DB::shouldReceive('transaction')->once()->andReturnUsing(fn (callable $cb) => $cb());
         DB::shouldReceive('update')
             ->once()
             ->andReturn(1);
+        // Removed from every highlight, and from the archive.
+        DB::shouldReceive('delete')
+            ->twice()
+            ->andReturn(0);
 
         $this->service->deleteStory(1, 5);
         $this->assertTrue(true);
@@ -483,10 +514,23 @@ class StoryServiceTest extends TestCase
             ->once()
             ->andReturn((object) ['id' => 100]);
 
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('You have already voted on this poll');
+        // The refusal carries the current results and the member's own vote.
+        DB::shouldReceive('select')
+            ->once()
+            ->andReturn([(object) ['option_index' => 1, 'vote_count' => 2]]);
+        DB::shouldReceive('selectOne')
+            ->once()
+            ->andReturn((object) ['option_index' => 1]);
 
-        $this->service->votePoll(1, 1, 0);
+        try {
+            $this->service->votePoll(1, 1, 0);
+            $this->fail('A second vote must be refused');
+        } catch (\App\Exceptions\StoryRuleException $e) {
+            $this->assertSame('ALREADY_VOTED', $e->errorCode);
+            $this->assertSame(409, $e->status);
+            $this->assertSame('You have already voted on this poll', $e->getMessage());
+            $this->assertSame(['votes' => [1 => 2], 'total_votes' => 2, 'my_poll_vote' => 1], $e->data);
+        }
     }
 
     public function test_votePoll_inserts_vote_and_returns_results(): void
@@ -526,8 +570,13 @@ class StoryServiceTest extends TestCase
                 (object) ['option_index' => 0, 'vote_count' => 3],
                 (object) ['option_index' => 1, 'vote_count' => 5],
             ]);
+        // ...and the voter's own choice
+        DB::shouldReceive('selectOne')
+            ->once()
+            ->andReturn((object) ['option_index' => 0]);
 
         $result = $this->service->votePoll(1, 1, 0);
+        $this->assertSame(0, $result['my_poll_vote']);
 
         $this->assertArrayHasKey('votes', $result);
         $this->assertArrayHasKey('total_votes', $result);
@@ -572,40 +621,12 @@ class StoryServiceTest extends TestCase
     //  createHighlight
     // ------------------------------------------------------------------
 
-    public function test_createHighlight_inserts_and_returns_result(): void
-    {
-        // Get max display_order
-        DB::shouldReceive('selectOne')
-            ->once()
-            ->andReturn((object) ['max_order' => 2]);
-
-        // Insert highlight
-        DB::shouldReceive('insert')
-            ->once()
-            ->andReturn(true);
-
-        $mockPdo = \Mockery::mock(\PDO::class);
-        $mockPdo->shouldReceive('lastInsertId')->andReturn('10');
-        DB::shouldReceive('getPdo')->once()->andReturn($mockPdo);
-
-        // getHighlightById
-        DB::shouldReceive('selectOne')
-            ->once()
-            ->andReturn((object) [
-                'id' => 10,
-                'title' => 'My Highlight',
-                'cover_url' => null,
-                'story_count' => 0,
-                'display_order' => 3,
-                'created_at' => '2026-03-23',
-            ]);
-
-        $result = $this->service->createHighlight(1, 'My Highlight');
-
-        $this->assertEquals(10, $result['id']);
-        $this->assertEquals('My Highlight', $result['title']);
-        $this->assertEquals(3, $result['display_order']);
-    }
+    // createHighlight, addToHighlight (insert / foreign story refused) and
+    // getHighlights now work out order limits, visible counts and covers from
+    // several queries per call. They are covered against the real database by
+    // tests/Laravel/Feature/Controllers/StoryAuditFixesTest.php,
+    // StoryHighlightOwnershipTest and StoryControllerTest instead of mocks
+    // that would only restate the query sequence (stories audit, 17 Dec 2026).
 
     // ------------------------------------------------------------------
     //  deleteHighlight
@@ -649,69 +670,9 @@ class StoryServiceTest extends TestCase
         $this->service->addToHighlight(1, 10, 999);
     }
 
-    public function test_addToHighlight_inserts_item(): void
-    {
-        DB::shouldReceive('selectOne')
-            ->once()
-            ->andReturn((object) ['id' => 1]);
-
-        // F-067: the story must belong to the highlight owner.
-        $this->expectStoryOwnership(true);
-
-        DB::shouldReceive('selectOne')
-            ->once()
-            ->andReturn((object) ['max_order' => 3]);
-
-        DB::shouldReceive('insert')
-            ->once()
-            ->andReturn(true);
-
-        $this->service->addToHighlight(1, 10, 5);
-        $this->assertTrue(true);
-    }
-
-    public function test_addToHighlight_refuses_a_story_the_owner_did_not_post(): void
-    {
-        DB::shouldReceive('selectOne')
-            ->once()
-            ->andReturn((object) ['id' => 1]);
-
-        $this->expectStoryOwnership(false);
-
-        DB::shouldReceive('insert')->never();
-
-        $this->expectException(\RuntimeException::class);
-        $this->service->addToHighlight(1, 10, 5);
-    }
-
-    private function expectStoryOwnership(bool $owns): void
-    {
-        $builder = \Mockery::mock(\Illuminate\Database\Query\Builder::class);
-        $builder->shouldReceive('where')->andReturnSelf();
-        $builder->shouldReceive('exists')->once()->andReturn($owns);
-        DB::shouldReceive('table')->with('stories')->once()->andReturn($builder);
-    }
-
     // ------------------------------------------------------------------
     //  getHighlights
     // ------------------------------------------------------------------
-
-    public function test_getHighlights_returns_formatted_list(): void
-    {
-        DB::shouldReceive('select')
-            ->once()
-            ->andReturn([
-                (object) ['id' => 1, 'title' => 'Travel', 'cover_url' => '/img/1.jpg', 'story_count' => 5, 'display_order' => 1, 'created_at' => '2026-03-20'],
-                (object) ['id' => 2, 'title' => 'Food', 'cover_url' => null, 'story_count' => 2, 'display_order' => 2, 'created_at' => '2026-03-21'],
-            ]);
-
-        $result = $this->service->getHighlights(1);
-
-        $this->assertCount(2, $result);
-        $this->assertEquals('Travel', $result[0]['title']);
-        $this->assertEquals(5, $result[0]['story_count']);
-        $this->assertEquals('Food', $result[1]['title']);
-    }
 
     // ------------------------------------------------------------------
     //  cleanupExpired

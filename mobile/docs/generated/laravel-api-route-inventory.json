@@ -6,7 +6,7 @@
   "api_route_rows": 2886,
   "distinct_api_paths": 2412,
   "route_source_fingerprint": {
-    "digest": "942c4f2ed778b758a810a28d0f6b4294ff52a51f77e8b49b6a4e4c373d908f2e",
+    "digest": "deb6246618a26ef58e67dc1c6bd7e65df0562863e4488ed40593c56002974c48",
     "files": [
       {
         "file": "routes/api-marketplace-admin.php",
@@ -18,7 +18,7 @@
       },
       {
         "file": "routes/api.php",
-        "sha256": "4e0afbe877dbd12390103a74195591eeb7ed4daca8d7190c7631ba44535f44bd"
+        "sha256": "085e9a2644862811218787d73a4fbb6fb74a911e676fbdcc23152e6c5d8ca890"
       },
       {
         "file": "routes/channels.php",

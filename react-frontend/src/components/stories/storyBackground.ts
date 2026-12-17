@@ -24,5 +24,7 @@ const DEFAULT_GRADIENT = 'linear-gradient(135deg, #374151, #111827)';
 
 export function resolveStoryGradient(gradient: string | null | undefined): string {
   if (!gradient) return DEFAULT_GRADIENT;
-  return GRADIENT_MAP[gradient] || `linear-gradient(135deg, ${gradient})`;
+  // Only the known names: never paste a stored value into CSS, where it could
+  // load an outside address in every viewer's browser.
+  return GRADIENT_MAP[gradient] ?? DEFAULT_GRADIENT;
 }

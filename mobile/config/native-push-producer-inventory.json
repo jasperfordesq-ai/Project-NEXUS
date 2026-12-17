@@ -901,9 +901,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/StoryController.php:312:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/StoryController.php:341:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/StoryController.php",
-            "line": 312,
+            "line": 341,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $story->user_id",
@@ -914,9 +914,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/StoryController.php:549:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/StoryController.php:584:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/StoryController.php",
-            "line": 549,
+            "line": 584,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $story->user_id",
@@ -2695,9 +2695,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/StoryService.php:1440:NotificationDispatcher::dispatch",
+            "id": "app/Services/StoryService.php:2066:NotificationDispatcher::dispatch",
             "file": "app/Services/StoryService.php",
-            "line": 1440,
+            "line": 2066,
             "transport": "NotificationDispatcher::dispatch",
             "role": "producer",
             "recipient_expression": "$friendId",

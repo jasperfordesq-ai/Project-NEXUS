@@ -502,6 +502,31 @@ describe('StoryViewer', () => {
     expect(await screen.findByRole('button', { name: 'Turn sound off' })).toBeInTheDocument();
   });
 
+  it('plays the next video when one video story follows another', async () => {
+    // Dec 2026: a second video never started, so the viewer stopped after the first.
+    const played: HTMLMediaElement[] = [];
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
+      played.push(this);
+      return Promise.resolve();
+    });
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+    vi.mocked(api.get).mockResolvedValue({
+      success: true,
+      data: [
+        { ...mockImageStory, id: 106, media_type: 'video', media_url: '/one.mp4' },
+        { ...mockImageStory, id: 107, media_type: 'video', media_url: '/two.mp4' },
+      ],
+    });
+    const { container } = render(<StoryViewer {...defaultProps} />);
+    await waitFor(() => expect(container.querySelector('video[src$="/one.mp4"]')).not.toBeNull());
+    fireEvent.ended(container.querySelector('video') as HTMLVideoElement);
+    await waitFor(() => {
+      const second = container.querySelector('video[src$="/two.mp4"]');
+      expect(second).not.toBeNull();
+      expect(played).toContain(second);
+    });
+  });
+
   it('lists everyone with a story in the All stories panel', async () => {
     const onCreateStory = vi.fn();
     render(
@@ -592,6 +617,63 @@ describe('StoryViewer', () => {
 
       expect(await screen.findByRole('img', { name: 'Reacted with Love' })).toBeInTheDocument();
       expect(screen.getAllByRole('img', { name: /Reacted with/ })).toHaveLength(1);
+    });
+  });
+
+  describe('polls', () => {
+    const poll = {
+      ...mockTextStory,
+      id: 301,
+      media_type: 'poll' as const,
+      poll_question: 'Tea or coffee?',
+      poll_options: ['Tea', 'Coffee'],
+      poll_results: { votes: { 0: 3, 1: 1 }, total_votes: 4 },
+    };
+
+    it('labels each option in the reader\'s language and records the vote', async () => {
+      vi.mocked(api.get).mockResolvedValue({ success: true, data: [{ ...poll, my_poll_vote: null }] });
+      vi.mocked(api.post).mockResolvedValue({ success: true, data: { votes: { 0: 4, 1: 1 }, total_votes: 5 } });
+      render(<StoryViewer {...defaultProps} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Vote for Tea' }));
+      await waitFor(() => expect(api.post).toHaveBeenCalledWith('/v2/stories/301/poll/vote', { option_index: 0 }));
+      expect(await screen.findByText('80%')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Vote for Coffee' })).not.toBeInTheDocument();
+    });
+
+    it('shows the results straight away when the poll was voted on before', async () => {
+      // It used to look open again, refuse the vote and never move on.
+      vi.mocked(api.get).mockResolvedValue({ success: true, data: [{ ...poll, my_poll_vote: 1 }] });
+      render(<StoryViewer {...defaultProps} />);
+      expect(await screen.findByText('75%')).toBeInTheDocument();
+      expect(screen.getByText('(your vote)')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Vote for Tea' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('highlights', () => {
+    it('plays the given saved stories and does not count them as new views', async () => {
+      const saved = [{ ...mockTextStory, id: 401, text_content: 'Saved one' }];
+      render(<StoryViewer {...defaultProps} presetStories={saved} />);
+      expect(await screen.findByText('Saved one')).toBeInTheDocument();
+      expect(api.get).not.toHaveBeenCalledWith(expect.stringContaining('/v2/stories/user/'));
+      expect(api.post).not.toHaveBeenCalledWith('/v2/stories/401/view');
+    });
+
+    it('lets the owner add the story to a highlight from the menu', async () => {
+      const ownerUser = makeStoryUser({ user_id: 1 });
+      vi.mocked(api.get).mockImplementation((url: string) =>
+        Promise.resolve(
+          url === '/v2/stories/highlights/1'
+            ? { success: true, data: [{ id: 9, title: 'Garden' }] }
+            : { success: true, data: [{ ...mockTextStory, id: 501, user_id: 1 }] }
+        )
+      );
+      vi.mocked(api.post).mockResolvedValue({ success: true, data: { added: true } });
+      render(<StoryViewer storyUsers={[ownerUser]} initialUserIndex={0} onClose={vi.fn()} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Story options' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Add to highlight' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Garden' }));
+      await waitFor(() => expect(api.post).toHaveBeenCalledWith('/v2/stories/highlights/9/items', { story_id: 501 }));
     });
   });
 

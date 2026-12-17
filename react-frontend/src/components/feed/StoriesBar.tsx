@@ -171,17 +171,24 @@ export function StoriesBar({ friends: _friends }: StoriesBarProps) {
     setShowRightArrow(el.scrollLeft + el.clientWidth < el.scrollWidth - 10);
   }, []);
 
+  // The row only exists once loading ends (a skeleton shows first), so this
+  // must re-run then. Running once on mount left the arrows off for good
+  // (Dec 2026 audit: twelve stories, no way to reach the later ones by mouse).
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     updateArrows();
     el.addEventListener('scroll', updateArrows, { passive: true });
     window.addEventListener('resize', updateArrows);
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateArrows) : null;
+    observer?.observe(el);
+    if (el.firstElementChild) observer?.observe(el.firstElementChild);
     return () => {
       el.removeEventListener('scroll', updateArrows);
       window.removeEventListener('resize', updateArrows);
+      observer?.disconnect();
     };
-  }, [updateArrows]);
+  }, [updateArrows, isLoading, storyUsers.length]);
 
   const scroll = useCallback((direction: 'left' | 'right') => {
     const el = scrollRef.current;

@@ -7,6 +7,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Exceptions\SafeguardingPolicyException;
+use App\Exceptions\StoryRuleException;
 use Illuminate\Http\JsonResponse;
 use App\I18n\LocaleContext;
 use App\Services\MessageService;
@@ -122,12 +123,24 @@ class StoryController extends BaseApiController
             }
         }
 
+        if ($mediaType === 'video') {
+            $data['video_duration'] = $request->input('video_duration');
+        }
+
+        // Refuse bad input before any file is stored.
+        try {
+            $this->storyService->validateInput($data);
+        } catch (StoryRuleException $e) {
+            return $this->respondWithStoryRule($e);
+        }
+
         // Handle image upload
         if ($mediaType === 'image' && $request->hasFile('media')) {
             $file = $request->file('media');
 
-            // Validate file
-            $maxSize = 10 * 1024 * 1024; // 10MB
+            // Validate file. 8MB is the limit of the shared image uploader,
+            // which removes the photo's metadata (location included).
+            $maxSize = 8 * 1024 * 1024; // 8MB
             if ($file->getSize() > $maxSize) {
                 return $this->respondWithError('FILE_TOO_LARGE', __('api.story_image_too_large'), 'media');
             }
@@ -160,10 +173,24 @@ class StoryController extends BaseApiController
                 return $this->respondWithError('INVALID_FILE_TYPE', __('api.story_invalid_video_type'), 'media');
             }
 
+            // Optional poster frame for the video, shown before it plays and
+            // as a highlight cover. Checked before anything is stored.
+            $thumbnail = $request->hasFile('thumbnail') ? $request->file('thumbnail') : null;
+            if ($thumbnail !== null) {
+                if ($thumbnail->getSize() > 8 * 1024 * 1024) {
+                    return $this->respondWithError('FILE_TOO_LARGE', __('api.story_image_too_large'), 'thumbnail', 422);
+                }
+                if (!in_array($thumbnail->getMimeType(), ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)) {
+                    return $this->respondWithError('INVALID_FILE_TYPE', __('api.story_invalid_image_type'), 'thumbnail', 422);
+                }
+            }
+
             try {
                 $tenantId = $this->getTenantId();
                 $data['media_url'] = $this->storyService->uploadMedia($file, $tenantId, $userId);
-                $data['video_duration'] = $request->input('video_duration');
+                if ($thumbnail !== null) {
+                    $data['thumbnail_url'] = $this->storyService->uploadMedia($thumbnail, $tenantId, $userId);
+                }
             } catch (\Throwable $e) {
                 Log::error('Story video upload failed', ['error' => $e->getMessage()]);
                 return $this->respondWithError('UPLOAD_FAILED', __('api.story_video_upload_failed'), 'media', 500);
@@ -181,6 +208,8 @@ class StoryController extends BaseApiController
         try {
             $story = $this->storyService->create($userId, $data);
             return $this->respondWithData($story, null, 201);
+        } catch (StoryRuleException $e) {
+            return $this->respondWithStoryRule($e);
         } catch (\RuntimeException $e) {
             return $this->respondWithError('STORY_CREATE_FAILED', $e->getMessage());
         } catch (\Throwable $e) {
@@ -373,6 +402,8 @@ class StoryController extends BaseApiController
             return $this->respondWithData($results);
         } catch (SafeguardingPolicyException $e) {
             return $this->safeguardingPolicyError($e);
+        } catch (StoryRuleException $e) {
+            return $this->respondWithStoryRule($e);
         } catch (\RuntimeException $e) {
             return $this->respondWithError('VOTE_FAILED', $e->getMessage());
         } catch (\Throwable $e) {
@@ -434,6 +465,8 @@ class StoryController extends BaseApiController
         try {
             $highlight = $this->storyService->createHighlight($userId, $title, $storyIds);
             return $this->respondWithData($highlight, null, 201);
+        } catch (StoryRuleException $e) {
+            return $this->respondWithStoryRule($e);
         } catch (\Throwable $e) {
             Log::error('StoryController::createHighlight failed', ['error' => $e->getMessage()]);
             return $this->respondWithError('HIGHLIGHT_CREATE_FAILED', __('api.story_highlight_create_failed'), null, 500);
@@ -455,6 +488,8 @@ class StoryController extends BaseApiController
         try {
             $this->storyService->addToHighlight($id, (int) $storyId, $userId);
             return $this->respondWithData(['added' => true]);
+        } catch (StoryRuleException $e) {
+            return $this->respondWithStoryRule($e);
         } catch (\RuntimeException $e) {
             return $this->respondWithError('ADD_ITEM_FAILED', $e->getMessage(), null, 403);
         } catch (\Throwable $e) {
@@ -644,6 +679,8 @@ class StoryController extends BaseApiController
         try {
             $this->storyService->addCloseFriend($userId, (int) $friendId);
             return $this->respondWithData(['added' => true]);
+        } catch (StoryRuleException $e) {
+            return $this->respondWithStoryRule($e);
         } catch (\Throwable $e) {
             Log::error('StoryController::addCloseFriend failed', ['error' => $e->getMessage()]);
             return $this->respondWithError('ADD_FRIEND_FAILED', __('api.story_add_friend_failed'), null, 500);
@@ -702,7 +739,11 @@ class StoryController extends BaseApiController
         }
 
         try {
-            $this->storyService->trackAnalytics($id, $userId, $eventType, $watchDuration ? (int) $watchDuration : null);
+            // Refused like a missing story when the member may not see it
+            // (audience, block, expired and in no highlight).
+            if (! $this->storyService->trackAnalytics($id, $userId, (string) $eventType, is_numeric($watchDuration) ? (int) $watchDuration : null)) {
+                return $this->respondWithError('NOT_FOUND', __('api.story_not_found'), null, 404);
+            }
             return $this->respondWithData(['tracked' => true]);
         } catch (\Throwable $e) {
             // Silently fail analytics — don't break UX
@@ -817,5 +858,28 @@ class StoryController extends BaseApiController
             Log::error('StoryController::reorderHighlights failed', ['error' => $e->getMessage()]);
             return $this->respondWithError('REORDER_FAILED', __('api.story_reorder_failed'), null, 500);
         }
+    }
+
+    /**
+     * Answer a refusal from the story rules with its own code and status.
+     *
+     * Shape: {"errors":[{"code","message","field"?}]}. For ALREADY_VOTED (409)
+     * the body also carries "success": false, a top-level "code", and "data"
+     * with the current poll results {votes, total_votes, my_poll_vote}, so the
+     * app can show them instead of an error.
+     */
+    private function respondWithStoryRule(StoryRuleException $e): JsonResponse
+    {
+        $response = $this->respondWithError($e->errorCode, $e->getMessage(), $e->field, $e->status);
+
+        if ($e->data !== null) {
+            $body = (array) $response->getData(true);
+            $body['success'] = false;
+            $body['code'] = $e->errorCode;
+            $body['data'] = $e->data;
+            $response->setData($body);
+        }
+
+        return $response;
     }
 }

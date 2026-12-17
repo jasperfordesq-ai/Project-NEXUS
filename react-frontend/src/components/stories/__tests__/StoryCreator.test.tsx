@@ -90,12 +90,10 @@ describe('StoryCreator', () => {
 
   it('has an accessible dialog label', () => {
     render(<StoryCreator {...defaultProps} />);
-    // React Aria's Modal puts the accessible label on the ModalBody (aria-label)
-    // rather than the dialog element itself; assert that labelled region exists
-    // within the dialog so the creator is announced as "Create Story".
-    const dialog = screen.getByRole('dialog');
-    const labelled = dialog.querySelector('[aria-label="Create Story"]');
-    expect(labelled).not.toBeNull();
+    // The label sits on the dialog itself (once — it used to be set twice,
+    // on ModalContent and ModalBody), so the creator is announced as "Create Story".
+    expect(screen.getByRole('dialog', { name: 'Create Story' })).toBeInTheDocument();
+    expect(document.querySelectorAll('[aria-label="Create Story"]')).toHaveLength(1);
   });
 
   it('renders the "Create Story" heading', () => {

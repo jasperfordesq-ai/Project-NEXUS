@@ -6,10 +6,14 @@
 /**
  * StoryCreator — Fullscreen modal for creating stories.
  *
- * Supports three modes:
- * - Photo: upload/take a photo with optional text overlay
+ * Supports four modes:
+ * - Photo: upload/take a photo with optional text overlay, filter and drawing
+ * - Video: upload/record a video (up to 30 seconds are shown)
  * - Text: text on a gradient background
  * - Poll: question with 2-4 answer options
+ *
+ * What the member sees in the preview is what gets posted: a chosen filter and
+ * any drawing are baked into the uploaded photo (they used to be preview-only).
  */
 
 import { useState, useRef, useCallback, useEffect } from 'react';
@@ -31,46 +35,214 @@ import Circle from 'lucide-react/icons/circle';
 import Square from 'lucide-react/icons/square';
 import Pencil from 'lucide-react/icons/pencil';
 import Eraser from 'lucide-react/icons/eraser';
+import TriangleAlert from 'lucide-react/icons/triangle-alert';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/contexts';
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
 import { compressImage } from '@/lib/compress-image';
 import { Button, Input, Modal, ModalBody, ModalContent, Textarea } from '@/components/ui';
+import { CloseFriendsModal, type CloseFriend } from './CloseFriendsModal';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
 // ─────────────────────────────────────────────────────────────────────────────
 
 type StoryMode = 'photo' | 'video' | 'text' | 'poll';
+type Audience = 'everyone' | 'connections' | 'close_friends';
 
-const GRADIENT_PRESETS = [
-  { labelKey: 'creator.gradient_purple_blue', class: 'from-accent to-blue-500', css: 'linear-gradient(135deg, #9333ea, #3b82f6)' },
-  { labelKey: 'creator.gradient_orange_pink', class: 'from-orange-500 to-pink-500', css: 'linear-gradient(135deg, #f97316, #ec4899)' },
-  { labelKey: 'creator.gradient_green_teal', class: 'from-green-500 to-teal-500', css: 'linear-gradient(135deg, #22c55e, #14b8a6)' },
-  { labelKey: 'creator.gradient_blue_indigo', class: 'from-blue-600 to-accent-gradient-end', css: 'linear-gradient(135deg, #2563eb, #6366f1)' },
-  { labelKey: 'creator.gradient_red_yellow', class: 'from-red-500 to-yellow-500', css: 'linear-gradient(135deg, #ef4444, #eab308)' },
-  { labelKey: 'creator.gradient_dark', class: 'from-gray-700 to-gray-900', css: 'linear-gradient(135deg, #374151, #111827)' },
-  { labelKey: 'creator.gradient_pink_rose', class: 'from-pink-500 to-rose-400', css: 'linear-gradient(135deg, #ec4899, #fb7185)' },
-  { labelKey: 'creator.gradient_cyan_blue', class: 'from-cyan-500 to-blue-500', css: 'linear-gradient(135deg, #06b6d4, #3b82f6)' },
-];
+/** Stories show at most this many seconds of a video (server-enforced). */
+export const MAX_VIDEO_SECONDS = 30;
+/** Upload ceiling for a story video. */
+export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+const POLL_QUESTION_MAX = 200;
+const POLL_OPTION_MAX = 80;
+
+/**
+ * `class` is what the API stores and MUST be one of the eight names in
+ * storyBackground.ts GRADIENT_MAP (the server rejects anything else).
+ * `previewClass` renders the same gradient here without an inline style.
+ */
+export const GRADIENT_PRESETS = [
+  { labelKey: 'creator.gradient_purple_blue', class: 'from-accent to-blue-500', previewClass: 'bg-linear-135 from-[#9333ea] to-[#3b82f6]' },
+  { labelKey: 'creator.gradient_orange_pink', class: 'from-orange-500 to-pink-500', previewClass: 'bg-linear-135 from-[#f97316] to-[#ec4899]' },
+  { labelKey: 'creator.gradient_green_teal', class: 'from-green-500 to-teal-500', previewClass: 'bg-linear-135 from-[#22c55e] to-[#14b8a6]' },
+  { labelKey: 'creator.gradient_blue_indigo', class: 'from-blue-600 to-accent-gradient-end', previewClass: 'bg-linear-135 from-[#2563eb] to-[#6366f1]' },
+  { labelKey: 'creator.gradient_red_yellow', class: 'from-red-500 to-yellow-500', previewClass: 'bg-linear-135 from-[#ef4444] to-[#eab308]' },
+  { labelKey: 'creator.gradient_dark', class: 'from-gray-700 to-gray-900', previewClass: 'bg-linear-135 from-[#374151] to-[#111827]' },
+  { labelKey: 'creator.gradient_pink_rose', class: 'from-pink-500 to-rose-400', previewClass: 'bg-linear-135 from-[#ec4899] to-[#fb7185]' },
+  { labelKey: 'creator.gradient_cyan_blue', class: 'from-cyan-500 to-blue-500', previewClass: 'bg-linear-135 from-[#06b6d4] to-[#3b82f6]' },
+] as const;
 
 const FONT_STYLES = [
-  { labelKey: 'creator.font_sans', family: 'sans-serif' },
-  { labelKey: 'creator.font_serif', family: 'serif' },
-  { labelKey: 'creator.font_mono', family: 'monospace' },
-];
+  { labelKey: 'creator.font_sans', family: 'sans-serif', className: 'font-sans' },
+  { labelKey: 'creator.font_serif', family: 'serif', className: 'font-serif' },
+  { labelKey: 'creator.font_mono', family: 'monospace', className: 'font-mono' },
+] as const;
 
-const STORY_TEMPLATES = [
-  { labelKey: 'creator.template_ama', text: 'Ask me anything!', gradient: 0, font: 0 },
-  { labelKey: 'creator.template_morning', text: 'Good morning! \u2600\uFE0F', gradient: 1, font: 1 },
-  { labelKey: 'creator.template_grateful', text: "I'm grateful for...", gradient: 2, font: 0 },
-  { labelKey: 'creator.template_hot_take', text: 'Hot take: ', gradient: 4, font: 2 },
-  { labelKey: 'creator.template_reading', text: 'Currently reading: ', gradient: 5, font: 1 },
-  { labelKey: 'creator.template_this_that', text: 'This or That?', gradient: 6, font: 0 },
-  { labelKey: 'creator.template_unpopular', text: 'Unpopular opinion: ', gradient: 3, font: 2 },
-  { labelKey: 'creator.template_weekend', text: 'Weekend plans: ', gradient: 7, font: 0 },
-];
+/** `textKey` is the starter text inserted into the story, in the member's language. */
+export const STORY_TEMPLATES = [
+  { labelKey: 'creator.template_ama', textKey: 'creator.template_ama_text', gradient: 0, font: 0 },
+  { labelKey: 'creator.template_morning', textKey: 'creator.template_morning_text', gradient: 1, font: 1 },
+  { labelKey: 'creator.template_grateful', textKey: 'creator.template_grateful_text', gradient: 2, font: 0 },
+  { labelKey: 'creator.template_hot_take', textKey: 'creator.template_hot_take_text', gradient: 4, font: 2 },
+  { labelKey: 'creator.template_reading', textKey: 'creator.template_reading_text', gradient: 5, font: 1 },
+  { labelKey: 'creator.template_this_that', textKey: 'creator.template_this_that_text', gradient: 6, font: 0 },
+  { labelKey: 'creator.template_unpopular', textKey: 'creator.template_unpopular_text', gradient: 3, font: 2 },
+  { labelKey: 'creator.template_weekend', textKey: 'creator.template_weekend_text', gradient: 7, font: 0 },
+] as const;
+
+const IMAGE_FILTERS = [
+  { labelKey: 'creator.filter_none', value: 'none', css: 'none' },
+  { labelKey: 'creator.filter_warm', value: 'warm', css: 'sepia(0.3) saturate(1.4) brightness(1.1)' },
+  { labelKey: 'creator.filter_cool', value: 'cool', css: 'saturate(0.8) hue-rotate(15deg) brightness(1.05)' },
+  { labelKey: 'creator.filter_bw', value: 'bw', css: 'grayscale(1)' },
+  { labelKey: 'creator.filter_vivid', value: 'vivid', css: 'saturate(1.8) contrast(1.1)' },
+  { labelKey: 'creator.filter_fade', value: 'fade', css: 'contrast(0.85) brightness(1.15) saturate(0.7)' },
+  { labelKey: 'creator.filter_drama', value: 'drama', css: 'contrast(1.3) brightness(0.9) saturate(1.2)' },
+] as const;
+
+const DRAW_COLORS = [
+  { hex: '#ffffff', dotClass: 'bg-white', nameKey: 'creator.color_white' },
+  { hex: '#000000', dotClass: 'bg-black', nameKey: 'creator.color_black' },
+  { hex: '#ef4444', dotClass: 'bg-[#ef4444]', nameKey: 'creator.color_red' },
+  { hex: '#3b82f6', dotClass: 'bg-[#3b82f6]', nameKey: 'creator.color_blue' },
+  { hex: '#22c55e', dotClass: 'bg-[#22c55e]', nameKey: 'creator.color_green' },
+  { hex: '#eab308', dotClass: 'bg-[#eab308]', nameKey: 'creator.color_yellow' },
+  { hex: '#ec4899', dotClass: 'bg-[#ec4899]', nameKey: 'creator.color_pink' },
+  { hex: '#8b5cf6', dotClass: 'bg-[#8b5cf6]', nameKey: 'creator.color_purple' },
+] as const;
+
+const BRUSH_SIZES = [
+  { size: 3, dotClass: 'size-1.5', labelKey: 'creator.brush_small' },
+  { size: 6, dotClass: 'size-2.5', labelKey: 'creator.brush_medium' },
+  { size: 12, dotClass: 'size-4', labelKey: 'creator.brush_large' },
+] as const;
+
+/** Longest side of the drawing canvas. It always has the photo's own shape. */
+const DRAW_CANVAS_MAX = 1440;
+
+// Readable, solid controls on the black creator surface (no grey tertiary blobs).
+const ROUND_ICON_BUTTON =
+  'size-11 min-h-11 min-w-11 rounded-full bg-black/50 p-0 text-white backdrop-blur transition-colors hover:bg-black/70';
+const PILL_OFF = 'bg-white/15 text-white hover:bg-white/25';
+const PILL_ON = 'bg-white text-black';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Media helpers (exported for tests)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Size of the drawing canvas for a photo: the photo's own shape, longest side
+ * at most DRAW_CANVAS_MAX. The preview shows the whole photo (as the viewer
+ * does), and the canvas lies exactly over it, so a line lands where it was drawn.
+ */
+export function drawCanvasSize(imageWidth: number, imageHeight: number) {
+  if (!imageWidth || !imageHeight) return { width: 1080, height: 1920 };
+  const scale = Math.min(1, DRAW_CANVAS_MAX / Math.max(imageWidth, imageHeight));
+  return { width: Math.round(imageWidth * scale), height: Math.round(imageHeight * scale) };
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Image failed to load'));
+    img.src = src;
+  });
+}
+
+/**
+ * Bake the chosen filter and the drawing into the photo, at the photo's own
+ * size, and return it as a JPEG ready to upload.
+ */
+export async function renderEditedPhoto(
+  src: string,
+  filterCss: string,
+  drawing: HTMLCanvasElement | null,
+): Promise<File> {
+  const img = await loadImage(src);
+  const width = img.naturalWidth || img.width;
+  const height = img.naturalHeight || img.height;
+  if (!width || !height) throw new Error('Image has no size');
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas unavailable');
+
+  if (filterCss && filterCss !== 'none') ctx.filter = filterCss;
+  ctx.drawImage(img, 0, 0, width, height);
+  ctx.filter = 'none';
+
+  if (drawing) {
+    // The canvas has the photo's shape and covers all of it.
+    ctx.drawImage(drawing, 0, 0, drawing.width, drawing.height, 0, 0, width, height);
+  }
+
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not export photo'))), 'image/jpeg', 0.92);
+  });
+  return new File([blob], `story_${Date.now()}.jpg`, { type: 'image/jpeg' });
+}
+
+/**
+ * Grab a poster frame (about half a second in) from a video, as a JPEG.
+ * Resolves null rather than failing — a story without a poster still posts.
+ */
+export function captureVideoPoster(url: string, timeoutMs = 8000): Promise<File | null> {
+  return new Promise((resolve) => {
+    const video = document.createElement('video');
+    let done = false;
+    const finish = (file: File | null) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      video.onloadeddata = null;
+      video.onseeked = null;
+      video.onerror = null;
+      resolve(file);
+    };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    video.onloadeddata = () => {
+      const half = Number.isFinite(video.duration) && video.duration > 0 ? video.duration / 2 : 0.5;
+      video.currentTime = Math.min(0.5, half);
+    };
+    video.onseeked = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx || !canvas.width || !canvas.height) {
+          finish(null);
+          return;
+        }
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(
+          (b) => finish(b ? new File([b], 'thumbnail.jpg', { type: 'image/jpeg' }) : null),
+          'image/jpeg',
+          0.85,
+        );
+      } catch {
+        finish(null);
+      }
+    };
+    video.onerror = () => finish(null);
+    video.src = url;
+  });
+}
+
+function isTypingTarget(target: EventTarget | null): target is HTMLElement {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Component
@@ -86,10 +258,15 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
   const toast = useToast();
   const [mode, setMode] = useState<StoryMode>('text');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Inline confirmation panels. Never the app-wide useConfirm(): it renders
+  // underneath full-screen modals and froze the page in the story viewer.
+  const [confirmPanel, setConfirmPanel] = useState<null | 'discard' | 'empty_close_friends'>(null);
 
   // Photo mode state
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  /** The previewed photo's own pixel size, for the preview box and drawing canvas. */
+  const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null);
   const [photoText, setPhotoText] = useState('');
   // The photo's description for screen-reader users (AWID report, point 6).
   const [photoAlt, setPhotoAlt] = useState('');
@@ -99,18 +276,24 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
   const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
   const [videoDuration, setVideoDuration] = useState<number>(0);
+  const [videoThumbnail, setVideoThumbnail] = useState<File | null>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
-  const videoPreviewRef = useRef<HTMLVideoElement>(null);
+  const videoUrlRef = useRef<string | null>(null);
 
   // Camera capture state
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   const [cameraFacing, setCameraFacing] = useState<'user' | 'environment'>('user');
   const [isRecording, setIsRecording] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
   const cameraVideoRef = useRef<HTMLVideoElement>(null);
   const cameraCanvasRef = useRef<HTMLCanvasElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
+  const recordedBytesRef = useRef(0);
+  const recordStartRef = useRef(0);
+  const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
 
   // Image filter state
   const [imageFilter, setImageFilter] = useState('none');
@@ -118,13 +301,16 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
   // Drawing state
   const [isDrawing, setIsDrawing] = useState(false);
   const [drawingActive, setDrawingActive] = useState(false);
-  const [drawColor, setDrawColor] = useState('#ffffff');
-  const [drawSize, setDrawSize] = useState(3);
+  const [hasDrawing, setHasDrawing] = useState(false);
+  const [drawColor, setDrawColor] = useState<string>(DRAW_COLORS[0].hex);
+  const [drawSize, setDrawSize] = useState<number>(BRUSH_SIZES[1].size);
   const drawCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawCtxRef = useRef<CanvasRenderingContext2D | null>(null);
 
   // Audience selection
-  const [audience, setAudience] = useState<'everyone' | 'connections' | 'close_friends'>('everyone');
+  const [audience, setAudience] = useState<Audience>('everyone');
+  const [closeFriendsCount, setCloseFriendsCount] = useState<number | null>(null);
+  const [closeFriendsOpen, setCloseFriendsOpen] = useState(false);
 
   // Text mode state
   const [textContent, setTextContent] = useState('');
@@ -136,9 +322,63 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
   const [pollOptions, setPollOptions] = useState(['', '']);
   const [pollGradient, setPollGradient] = useState(3);
 
+  const hasContent = Boolean(
+    textContent.trim()
+      || selectedImage
+      || selectedVideo
+      || isRecording
+      || photoText.trim()
+      || hasDrawing
+      || pollQuestion.trim()
+      || pollOptions.some((o) => o.trim()),
+  );
+
+  // ── Video URL bookkeeping ─────────────────────────────────────────────────
+
+  const replaceVideoUrl = useCallback((url: string | null) => {
+    if (videoUrlRef.current && videoUrlRef.current !== url) {
+      URL.revokeObjectURL(videoUrlRef.current);
+    }
+    videoUrlRef.current = url;
+    setVideoPreview(url);
+  }, []);
+
+  const resetVideo = useCallback(() => {
+    replaceVideoUrl(null);
+    setSelectedVideo(null);
+    setVideoDuration(0);
+    setVideoThumbnail(null);
+  }, [replaceVideoUrl]);
+
+  /** Show a video and prepare its poster frame for upload. */
+  const loadVideo = useCallback((file: File, knownDuration?: number) => {
+    const url = URL.createObjectURL(file);
+    replaceVideoUrl(url);
+    setSelectedVideo(file);
+    setVideoThumbnail(null);
+    setVideoDuration(knownDuration ?? 0);
+
+    if (knownDuration === undefined) {
+      const probe = document.createElement('video');
+      probe.preload = 'metadata';
+      probe.onloadedmetadata = () => {
+        if (videoUrlRef.current === url && Number.isFinite(probe.duration)) {
+          setVideoDuration(probe.duration);
+        }
+      };
+      probe.src = url;
+    }
+
+    void captureVideoPoster(url).then((poster) => {
+      if (videoUrlRef.current === url) setVideoThumbnail(poster);
+    });
+  }, [replaceVideoUrl]);
+
   // Handle image selection
   const handleImageSelect = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
@@ -162,11 +402,13 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
       logError('Failed to process image', err);
       toast.error(t('creator.error_process'));
     }
-  }, [toast, t])
+  }, [toast, t]);
 
   // Handle video selection
   const handleVideoSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
 
     if (!file.type.startsWith('video/')) {
@@ -174,32 +416,30 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
       return;
     }
 
-    if (file.size > 50 * 1024 * 1024) {
+    if (file.size > MAX_VIDEO_BYTES) {
       toast.error(t('creator.error_video_size'));
       return;
     }
 
-    setSelectedVideo(file);
-    const url = URL.createObjectURL(file);
-    setVideoPreview(url);
+    loadVideo(file);
+  }, [toast, t, loadVideo]);
 
-    // Get video duration
-    const video = document.createElement('video');
-    video.preload = 'metadata';
-    video.onloadedmetadata = () => {
-      setVideoDuration(video.duration);
-      URL.revokeObjectURL(video.src);
-    };
-    video.src = url;
-  }, [toast, t])
+  // ── Camera ────────────────────────────────────────────────────────────────
 
-  // Camera functions
+  const clearRecordTimer = useCallback(() => {
+    if (recordTimerRef.current) {
+      clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+  }, []);
+
   const startCamera = useCallback(async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: cameraFacing, width: { ideal: 1080 }, height: { ideal: 1920 } },
         audio: mode === 'video',
       });
+      streamRef.current = stream;
       setCameraStream(stream);
       setCameraActive(true);
       if (cameraVideoRef.current) {
@@ -216,16 +456,24 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
         toast.error(t('creator.error_camera'));
       }
     }
-  }, [cameraFacing, mode, toast, t])
+  }, [cameraFacing, mode, toast, t]);
 
+  /** Turn the camera off. A recording in progress is abandoned. */
   const stopCamera = useCallback(() => {
-    if (cameraStream) {
-      cameraStream.getTracks().forEach((t) => t.stop());
-      setCameraStream(null);
+    clearRecordTimer();
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state === 'recording') {
+      recorder.onstop = null;
+      recorder.stop();
     }
+    mediaRecorderRef.current = null;
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    setCameraStream(null);
     setCameraActive(false);
     setIsRecording(false);
-  }, [cameraStream]);
+    setRecordSeconds(0);
+  }, [clearRecordTimer]);
 
   // The <video> only mounts after cameraActive flips true, so startCamera's
   // synchronous ref assignment misses it — attach the stream once it exists.
@@ -242,12 +490,11 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
 
   const flipCamera = useCallback(() => {
     // Keep cameraActive true so the facing-change effect restarts the stream.
-    if (cameraStream) {
-      cameraStream.getTracks().forEach((t) => t.stop());
-      setCameraStream(null);
-    }
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    setCameraStream(null);
     setCameraFacing((prev) => (prev === 'user' ? 'environment' : 'user'));
-  }, [cameraStream]);
+  }, []);
 
   // Restart camera when facing changes
   useEffect(() => {
@@ -256,26 +503,19 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
     }
   }, [cameraFacing]); // eslint-disable-line react-hooks/exhaustive-deps -- restart camera on facing change; startCamera excluded to avoid loop
 
-  // Close on Escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown, true);
-    return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, [onClose]);
-
-  // Cleanup camera on unmount
+  // Release the camera and any video preview URL when the creator goes away.
   useEffect(() => {
     return () => {
-      if (cameraStream) {
-        cameraStream.getTracks().forEach((t) => t.stop());
+      if (recordTimerRef.current) clearInterval(recordTimerRef.current);
+      const recorder = mediaRecorderRef.current;
+      if (recorder && recorder.state === 'recording') {
+        recorder.onstop = null;
+        recorder.stop();
       }
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
     };
-  }, [cameraStream]);
+  }, []);
 
   const capturePhoto = useCallback(() => {
     if (!cameraVideoRef.current || !cameraCanvasRef.current) return;
@@ -308,10 +548,19 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
     );
   }, [cameraFacing, stopCamera]);
 
+  const stopRecording = useCallback(() => {
+    clearRecordTimer();
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+      mediaRecorderRef.current.stop();
+    }
+    setIsRecording(false);
+  }, [clearRecordTimer]);
+
   const startRecording = useCallback(() => {
     if (!cameraStream) return;
 
     recordedChunksRef.current = [];
+    recordedBytesRef.current = 0;
     // iOS Safari records mp4 and throws on webm mime types — probe for the
     // first container the browser actually supports.
     const supportedMimeType = [
@@ -328,53 +577,51 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
     const containerExt = isMp4 ? 'mp4' : 'webm';
 
     recorder.ondataavailable = (e) => {
-      if (e.data.size > 0) recordedChunksRef.current.push(e.data);
+      if (e.data.size <= 0) return;
+      recordedChunksRef.current.push(e.data);
+      recordedBytesRef.current += e.data.size;
+      // Stop before the file outgrows what the server accepts.
+      if (recordedBytesRef.current >= MAX_VIDEO_BYTES * 0.95 && recorder.state === 'recording') {
+        toast.info(t('creator.recording_size_limit'));
+        stopRecording();
+      }
     };
 
     recorder.onstop = () => {
+      const elapsed = (Date.now() - recordStartRef.current) / 1000;
       const blob = new Blob(recordedChunksRef.current, { type: containerType });
-      const file = new File([blob], `recording_${Date.now()}.${containerExt}`, { type: containerType });
-      setSelectedVideo(file);
-      setVideoPreview(URL.createObjectURL(blob));
-
-      // Get duration
-      const tempVideo = document.createElement('video');
-      tempVideo.preload = 'metadata';
-      tempVideo.onloadedmetadata = () => {
-        setVideoDuration(tempVideo.duration);
-        URL.revokeObjectURL(tempVideo.src);
-      };
-      tempVideo.src = URL.createObjectURL(blob);
-
+      recordedChunksRef.current = [];
       stopCamera();
+      if (blob.size > MAX_VIDEO_BYTES) {
+        toast.error(t('creator.error_video_size'));
+        return;
+      }
+      const file = new File([blob], `recording_${Date.now()}.${containerExt}`, { type: containerType });
+      // MediaRecorder webm files often report an infinite duration, so use the
+      // time we actually recorded.
+      loadVideo(file, Math.min(elapsed, MAX_VIDEO_SECONDS));
     };
 
     mediaRecorderRef.current = recorder;
-    recorder.start();
+    recordStartRef.current = Date.now();
+    // A timeslice delivers data every second, so the size check runs as we go.
+    recorder.start(1000);
     setIsRecording(true);
-  }, [cameraStream, stopCamera]);
+    setRecordSeconds(0);
+    clearRecordTimer();
+    recordTimerRef.current = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - recordStartRef.current) / 1000);
+      setRecordSeconds(elapsed);
+      if (elapsed >= MAX_VIDEO_SECONDS) {
+        toast.info(t('creator.recording_limit_reached', { seconds: MAX_VIDEO_SECONDS }));
+        stopRecording();
+      }
+    }, 250);
+  }, [cameraStream, clearRecordTimer, stopCamera, stopRecording, toast, t, loadVideo]);
 
-  const stopRecording = useCallback(() => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
-      mediaRecorderRef.current.stop();
-    }
-    setIsRecording(false);
-  }, []);
+  // ── Drawing ───────────────────────────────────────────────────────────────
 
-  // Image filter definitions
-  const IMAGE_FILTERS = [
-    { labelKey: 'creator.filter_none', value: 'none', css: 'none' },
-    { labelKey: 'creator.filter_warm', value: 'warm', css: 'sepia(0.3) saturate(1.4) brightness(1.1)' },
-    { labelKey: 'creator.filter_cool', value: 'cool', css: 'saturate(0.8) hue-rotate(15deg) brightness(1.05)' },
-    { labelKey: 'creator.filter_bw', value: 'bw', css: 'grayscale(1)' },
-    { labelKey: 'creator.filter_vivid', value: 'vivid', css: 'saturate(1.8) contrast(1.1)' },
-    { labelKey: 'creator.filter_fade', value: 'fade', css: 'contrast(0.85) brightness(1.15) saturate(0.7)' },
-    { labelKey: 'creator.filter_drama', value: 'drama', css: 'contrast(1.3) brightness(0.9) saturate(1.2)' },
-  ];
-
-  const activeFilterCss = IMAGE_FILTERS.find((f) => f.value === imageFilter)?.css || 'none';
-
-  const DRAW_COLORS = ['#ffffff', '#000000', '#ef4444', '#3b82f6', '#22c55e', '#eab308', '#ec4899', '#8b5cf6'];
+  const activeFilterCss = IMAGE_FILTERS.find((f) => f.value === imageFilter)?.css ?? 'none';
 
   const initDrawCanvas = useCallback((canvas: HTMLCanvasElement | null) => {
     if (!canvas) return;
@@ -387,25 +634,35 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
     }
   }, []);
 
+  /** Pointer position in the canvas's own pixels (it is drawn scaled down). */
+  const canvasPoint = (e: React.PointerEvent) => {
+    const canvas = drawCanvasRef.current;
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const scaleX = canvas && rect.width ? canvas.width / rect.width : 1;
+    const scaleY = canvas && rect.height ? canvas.height / rect.height : scaleX;
+    return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY, scale: scaleX };
+  };
+
   const handleDrawStart = useCallback((e: React.PointerEvent) => {
     if (!drawingActive || !drawCtxRef.current) return;
     setIsDrawing(true);
-    const rect = (e.target as HTMLElement).getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    drawCtxRef.current.beginPath();
-    drawCtxRef.current.moveTo(x, y);
-    drawCtxRef.current.strokeStyle = drawColor;
-    drawCtxRef.current.lineWidth = drawSize;
+    const { x, y, scale } = canvasPoint(e);
+    const ctx = drawCtxRef.current;
+    // Resizing the canvas to the photo resets its pen settings, so set them each stroke.
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.strokeStyle = drawColor;
+    ctx.lineWidth = drawSize * scale;
   }, [drawingActive, drawColor, drawSize]);
 
   const handleDrawMove = useCallback((e: React.PointerEvent) => {
     if (!isDrawing || !drawCtxRef.current) return;
-    const rect = (e.target as HTMLElement).getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const { x, y } = canvasPoint(e);
     drawCtxRef.current.lineTo(x, y);
     drawCtxRef.current.stroke();
+    setHasDrawing(true);
   }, [isDrawing]);
 
   const handleDrawEnd = useCallback(() => {
@@ -413,11 +670,14 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
   }, []);
 
   const clearDrawing = useCallback(() => {
-    if (!drawCanvasRef.current || !drawCtxRef.current) return;
-    drawCtxRef.current.clearRect(0, 0, drawCanvasRef.current.width, drawCanvasRef.current.height);
+    if (drawCanvasRef.current && drawCtxRef.current) {
+      drawCtxRef.current.clearRect(0, 0, drawCanvasRef.current.width, drawCanvasRef.current.height);
+    }
+    setHasDrawing(false);
   }, []);
 
-  // Add/remove poll options
+  // ── Poll options ──────────────────────────────────────────────────────────
+
   const addPollOption = () => {
     if (pollOptions.length < 4) {
       setPollOptions([...pollOptions, '']);
@@ -436,8 +696,74 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
     setPollOptions(newOptions);
   };
 
-  // Submit story
-  const handleSubmit = async () => {
+  // ── Audience ──────────────────────────────────────────────────────────────
+
+  const refreshCloseFriendsCount = useCallback(async () => {
+    try {
+      const res = await api.get<CloseFriend[]>('/v2/stories/close-friends');
+      if (res?.success) {
+        setCloseFriendsCount(Array.isArray(res.data) ? res.data.length : 0);
+      }
+    } catch (err) {
+      logError('Failed to load close friends count', err);
+    }
+  }, []);
+
+  const chooseAudience = (key: Audience) => {
+    setAudience(key);
+    if (key === 'close_friends' && closeFriendsCount === null) {
+      void refreshCloseFriendsCount();
+    }
+  };
+
+  // ── Closing ───────────────────────────────────────────────────────────────
+
+  const closeNow = useCallback(() => {
+    stopCamera();
+    resetVideo();
+    onClose();
+  }, [stopCamera, resetVideo, onClose]);
+
+  /** Close, but ask first if the member would lose work. */
+  const requestClose = useCallback(() => {
+    if (isSubmitting) return;
+    if (hasContent) {
+      setConfirmPanel('discard');
+      return;
+    }
+    closeNow();
+  }, [isSubmitting, hasContent, closeNow]);
+
+  const requestCloseRef = useRef(requestClose);
+  useEffect(() => {
+    requestCloseRef.current = requestClose;
+  }, [requestClose]);
+
+  // Escape: dismiss an open confirmation first; never close mid-typing.
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (closeFriendsOpen) return; // the close-friends dialog handles its own Escape
+      e.preventDefault();
+      if (confirmPanel) {
+        e.stopPropagation();
+        setConfirmPanel(null);
+        return;
+      }
+      if (isTypingTarget(e.target)) {
+        // Leave the field instead; a second Escape then offers to close.
+        e.target.blur();
+        return;
+      }
+      requestCloseRef.current();
+    };
+    document.addEventListener('keydown', handleKeyDown, true);
+    return () => document.removeEventListener('keydown', handleKeyDown, true);
+  }, [closeFriendsOpen, confirmPanel]);
+
+  // ── Submit ────────────────────────────────────────────────────────────────
+
+  const handleSubmit = async (options: { allowEmptyCloseFriends?: boolean } = {}) => {
     if (isSubmitting) return;
 
     // Validation
@@ -465,14 +791,27 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
       }
     }
 
+    // A close-friends story with nobody on the list is seen by nobody else.
+    if (audience === 'close_friends' && closeFriendsCount === 0 && !options.allowEmptyCloseFriends) {
+      setConfirmPanel('empty_close_friends');
+      return;
+    }
+    setConfirmPanel(null);
+
     setIsSubmitting(true);
 
     try {
+      let response: { success: boolean; error?: string } | undefined;
+
       if (mode === 'photo') {
-        // Use FormData for image upload
+        // Bake the filter and drawing into the upload; a plain photo goes as-is.
+        let media: File = selectedImage!;
+        if ((imageFilter !== 'none' || hasDrawing) && imagePreview) {
+          media = await renderEditedPhoto(imagePreview, activeFilterCss, hasDrawing ? drawCanvasRef.current : null);
+        }
         const formData = new FormData();
         formData.append('media_type', 'image');
-        formData.append('media', selectedImage!);
+        formData.append('media', media);
         if (photoText.trim()) {
           formData.append('text_content', photoText.trim());
         }
@@ -482,30 +821,26 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
         formData.append('duration', '5');
         formData.append('audience', audience);
 
-        const response = await api.upload('/v2/stories', formData);
-        if (!response.success) {
-          throw new Error(response.error || 'Failed to create story');
-        }
+        response = await api.upload('/v2/stories', formData);
       } else if (mode === 'video') {
         const formData = new FormData();
         formData.append('media_type', 'video');
         formData.append('media', selectedVideo!);
-        if (videoDuration > 0) {
+        if (videoThumbnail) {
+          formData.append('thumbnail', videoThumbnail);
+        }
+        if (videoDuration > 0 && Number.isFinite(videoDuration)) {
           formData.append('video_duration', String(videoDuration));
         }
-        formData.append('duration', String(Math.min(Math.ceil(videoDuration || 10), 30)));
+        formData.append('duration', String(Math.min(Math.ceil(videoDuration || 10), MAX_VIDEO_SECONDS)));
         formData.append('audience', audience);
 
-        const response = await api.upload('/v2/stories', formData);
-        if (!response.success) {
-          throw new Error(response.error || 'Failed to create story');
-        }
+        response = await api.upload('/v2/stories', formData);
       } else if (mode === 'text') {
         const gradient = GRADIENT_PRESETS[selectedGradient] ?? GRADIENT_PRESETS[0];
         const font = FONT_STYLES[selectedFont] ?? FONT_STYLES[0];
-        if (!gradient || !font) return;
 
-        const response = await api.post('/v2/stories', {
+        response = await api.post('/v2/stories', {
           media_type: 'text',
           text_content: textContent.trim(),
           background_gradient: gradient.class,
@@ -513,14 +848,11 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
           duration: 5,
           audience,
         });
-        if (!response.success) {
-          throw new Error(response.error || 'Failed to create story');
-        }
-      } else if (mode === 'poll') {
-        const gradient = GRADIENT_PRESETS[pollGradient] ?? GRADIENT_PRESETS[0] ?? { label: '', class: '', css: '' };
+      } else {
+        const gradient = GRADIENT_PRESETS[pollGradient] ?? GRADIENT_PRESETS[0];
         const filledOptions = pollOptions.filter((o) => o.trim());
 
-        const response = await api.post('/v2/stories', {
+        response = await api.post('/v2/stories', {
           media_type: 'poll',
           poll_question: pollQuestion.trim(),
           poll_options: filledOptions,
@@ -528,44 +860,157 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
           duration: 10,
           audience,
         });
-        if (!response.success) {
-          throw new Error(response.error || 'Failed to create story');
-        }
+      }
+
+      if (!response?.success) {
+        throw new Error(response?.error || t('creator.error_create'));
       }
 
       toast.success(t('creator.success'));
+      stopCamera();
+      resetVideo();
       onCreated();
     } catch (err) {
       logError('Failed to create story', err);
-      toast.error(err instanceof Error ? err.message : t('creator.error_create'));
+      toast.error(err instanceof Error && err.message ? err.message : t('creator.error_create'));
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Discard
+  // ── Discard / mode switching ──────────────────────────────────────────────
+
+  const resetPhoto = () => {
+    setSelectedImage(null);
+    setImagePreview(null);
+    setImageSize(null);
+    setPhotoText('');
+    setPhotoAlt('');
+    setImageFilter('none');
+    setDrawingActive(false);
+    clearDrawing();
+  };
+
   const handleDiscard = () => {
     if (mode === 'photo' && selectedImage) {
-      setSelectedImage(null);
-      setImagePreview(null);
-      setPhotoText('');
-      setPhotoAlt('');
+      resetPhoto();
       return;
     }
     if (mode === 'video' && selectedVideo) {
-      if (videoPreview) URL.revokeObjectURL(videoPreview);
-      setSelectedVideo(null);
-      setVideoPreview(null);
-      setVideoDuration(0);
+      resetVideo();
       return;
     }
-    onClose();
+    requestClose();
   };
+
+  const changeMode = (next: StoryMode) => {
+    if (next === mode) return;
+    // The camera was opened for the old mode (a photo stream has no sound), so
+    // turn it off; the member reopens it in the new mode.
+    if (cameraActive || cameraStream) stopCamera();
+    setDrawingActive(false);
+    setMode(next);
+  };
+
+  const textPreviewGradient = GRADIENT_PRESETS[selectedGradient] ?? GRADIENT_PRESETS[0];
+  const pollPreviewGradient = GRADIENT_PRESETS[pollGradient] ?? GRADIENT_PRESETS[0];
+  const textPreviewFont = FONT_STYLES[selectedFont] ?? FONT_STYLES[0];
+  const secondsLeft = Math.max(0, MAX_VIDEO_SECONDS - recordSeconds);
+
+  const renderCameraButtons = (shutter: React.ReactNode) => (
+    <div className="absolute bottom-6 left-0 right-0 flex items-center justify-center gap-8">
+      <Button
+        isIconOnly
+        variant="ghost"
+        className={ROUND_ICON_BUTTON}
+        onPress={flipCamera}
+        aria-label={t('creator.flip_camera')}
+      >
+        <SwitchCamera className="h-5 w-5" aria-hidden="true" />
+      </Button>
+      {shutter}
+      <Button
+        isIconOnly
+        variant="ghost"
+        className={ROUND_ICON_BUTTON}
+        onPress={stopCamera}
+        aria-label={t('creator.close_camera')}
+      >
+        <X className="h-5 w-5" aria-hidden="true" />
+      </Button>
+    </div>
+  );
+
+  const renderPickChoices = (
+    cameraLabel: string,
+    cameraTitle: string,
+    CameraIcon: typeof Camera,
+    galleryLabel: string,
+    onGallery: () => void,
+  ) => (
+    <div className="flex w-full max-w-sm flex-col items-center gap-4">
+      <Button
+        variant="ghost"
+        onPress={startCamera}
+        className="flex min-h-[180px] w-full cursor-pointer flex-col items-center gap-4 rounded-2xl border-2 border-dashed border-white/40 p-10 text-white transition-colors hover:border-white/70 hover:bg-white/5"
+        aria-label={cameraLabel}
+      >
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white/15">
+          <CameraIcon className="h-8 w-8 text-white" aria-hidden="true" />
+        </div>
+        <div className="text-center">
+          <p className="font-medium text-white">{cameraTitle}</p>
+          <p className="mt-1 text-sm text-white/80">{t('creator.use_your_camera')}</p>
+        </div>
+      </Button>
+      <div className="text-xs uppercase tracking-wider text-white/80">{t('creator.or_divider')}</div>
+      <Button
+        variant="ghost"
+        onPress={onGallery}
+        className="flex min-h-[148px] w-full cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-white/40 p-8 text-white transition-colors hover:border-white/70 hover:bg-white/5"
+        aria-label={galleryLabel}
+      >
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15">
+          <ImagePlus className="h-6 w-6 text-white" aria-hidden="true" />
+        </div>
+        <p className="text-sm text-white/90">{t('creator.choose_from_gallery')}</p>
+      </Button>
+    </div>
+  );
+
+  const renderGradientPicker = (selected: number, onSelect: (idx: number) => void) => (
+    <div>
+      <p className="mb-2 text-xs uppercase tracking-wider text-white/80">{t('creator.background_label')}</p>
+      <div className="flex flex-wrap gap-1">
+        {GRADIENT_PRESETS.map((g, idx) => (
+          <Button
+            key={g.labelKey}
+            isIconOnly
+            variant="ghost"
+            onPress={() => onSelect(idx)}
+            className="size-11 min-h-11 min-w-11 rounded-full p-0 hover:bg-white/10"
+            aria-label={t(g.labelKey)}
+            aria-pressed={selected === idx}
+          >
+            <span
+              aria-hidden="true"
+              className={`block size-8 rounded-full ${g.previewClass} ${
+                selected === idx ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : ''
+              }`}
+            />
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
 
   return (
     <Modal
       isOpen
-      onClose={onClose}
+      aria-label={t('creator.title')}
+      onClose={requestClose}
+      isDismissable={false}
+      isKeyboardDismissDisabled
       size="full"
       backdrop="opaque"
       hideCloseButton
@@ -576,27 +1021,27 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
         wrapper: 'p-0',
       }}
     >
-      <ModalContent aria-label={t('creator.title')}>
-        <ModalBody className="flex h-dvh flex-col overflow-hidden" aria-label={t('creator.title')}>
+      <ModalContent>
+        <ModalBody className="relative flex h-dvh flex-col overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 z-10">
+      <div className="z-10 flex items-center justify-between px-4 py-3">
         <Button
           isIconOnly
-          variant="tertiary"
-          className="size-9 min-h-9 rounded-full p-2 transition-colors hover:bg-white/10"
-          onPress={onClose}
+          variant="ghost"
+          className={ROUND_ICON_BUTTON}
+          onPress={requestClose}
           aria-label={t('creator.close')}
         >
-          <X className="w-5 h-5 text-white" />
+          <X className="h-5 w-5" aria-hidden="true" />
         </Button>
 
-        <h2 className="text-white font-semibold text-lg">{t('creator.title')}</h2>
+        <h2 className="text-lg font-semibold text-white">{t('creator.title')}</h2>
 
-        <div className="w-9" /> {/* Spacer for centering */}
+        <div className="w-11" aria-hidden="true" /> {/* Spacer for centering */}
       </div>
 
       {/* Mode tabs */}
-      <div className="flex items-center gap-1 px-4 pb-3">
+      <div className="flex items-center gap-1 overflow-x-auto px-4 pb-3">
         {([
           { key: 'photo' as StoryMode, icon: Camera, label: t('creator.mode_photo') },
           { key: 'video' as StoryMode, icon: Video, label: t('creator.mode_video') },
@@ -605,17 +1050,15 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
         ]).map(({ key, icon: Icon, label }) => (
           <Button
             key={key}
-            variant="secondary"
-            onPress={() => setMode(key)}
-            className={`flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-all ${
-              mode === key
-                ? 'bg-white text-black'
-                : 'bg-white/10 text-white/70 hover:bg-white/20'
+            variant="ghost"
+            onPress={() => changeMode(key)}
+            className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-all ${
+              mode === key ? PILL_ON : PILL_OFF
             }`}
-            aria-label={`${label} mode`}
+            aria-label={t('creator.mode_aria', { mode: label })}
             aria-pressed={mode === key}
           >
-            <Icon className="w-4 h-4" />
+            <Icon className="h-4 w-4" aria-hidden="true" />
             {label}
           </Button>
         ))}
@@ -625,88 +1068,72 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
       <div className="flex-1 overflow-y-auto">
         {/* Photo Mode */}
         {mode === 'photo' && (
-          <div className="flex flex-col items-center justify-center h-full px-4 gap-4">
+          <div className="flex h-full flex-col items-center justify-center gap-4 px-4">
             {imagePreview ? (
               <>
-                <div className="relative w-full max-w-sm aspect-[9/16] rounded-2xl overflow-hidden">
+                <div
+                  className="relative max-w-full overflow-hidden rounded-2xl bg-black"
+                  // Dynamic: the box takes the photo's own shape, so the whole
+                  // photo shows (as in the viewer) and the drawing lines up.
+                  style={{
+                    aspectRatio: imageSize ? `${imageSize.width} / ${imageSize.height}` : '9 / 16',
+                    width: `min(24rem, calc(60vh * ${imageSize ? imageSize.width / imageSize.height : 9 / 16}))`,
+                  }}
+                >
                   <img
                     src={imagePreview}
                     alt={t('creator.preview_alt')}
-                    className="w-full h-full object-cover"
+                    onLoad={(e) => {
+                      const el = e.currentTarget;
+                      if (el.naturalWidth && el.naturalHeight) setImageSize({ width: el.naturalWidth, height: el.naturalHeight });
+                    }}
+                    className="h-full w-full object-contain"
+                    // Dynamic: the same CSS filter string is baked into the upload.
                     style={{ filter: activeFilterCss }}
                   />
                   {/* Drawing canvas overlay */}
                   <canvas
                     ref={initDrawCanvas}
-                    width={1080}
-                    height={1920}
-                    className={`absolute inset-0 w-full h-full ${drawingActive ? 'cursor-crosshair z-20' : 'pointer-events-none z-10'}`}
+                    width={drawCanvasSize(imageSize?.width ?? 0, imageSize?.height ?? 0).width}
+                    height={drawCanvasSize(imageSize?.width ?? 0, imageSize?.height ?? 0).height}
+                    data-testid="story-draw-canvas"
+                    className={`absolute inset-0 h-full w-full touch-none ${drawingActive ? 'z-20 cursor-crosshair' : 'pointer-events-none z-10'}`}
                     onPointerDown={handleDrawStart}
                     onPointerMove={handleDrawMove}
                     onPointerUp={handleDrawEnd}
                     onPointerLeave={handleDrawEnd}
                   />
                   {/* Drawing toolbar */}
-                  <div className="absolute top-3 right-3 flex flex-col gap-2 z-30">
+                  <div className="absolute right-3 top-3 z-30 flex flex-col gap-2">
                     <Button
                       isIconOnly
-                      variant="tertiary"
-                      className={`size-9 min-h-9 rounded-full p-2 backdrop-blur transition-colors ${
-                        drawingActive ? 'bg-white text-black' : 'bg-black/40 text-white hover:bg-black/60'
-                      }`}
+                      variant="ghost"
+                      className={drawingActive
+                        ? 'size-11 min-h-11 min-w-11 rounded-full bg-white p-0 text-black hover:bg-white/90'
+                        : ROUND_ICON_BUTTON}
                       onPress={() => setDrawingActive(!drawingActive)}
                       aria-label={t('creator.draw_toggle')}
+                      aria-pressed={drawingActive}
                     >
-                      <Pencil className="w-4 h-4" />
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
                     </Button>
                     {drawingActive && (
-                      <>
-                        <Button
-                          isIconOnly
-                          variant="tertiary"
-                          className="size-9 min-h-9 rounded-full bg-black/40 p-2 text-white backdrop-blur transition-colors hover:bg-black/60"
-                          onPress={clearDrawing}
-                          aria-label={t('creator.draw_clear')}
-                        >
-                          <Eraser className="w-4 h-4" />
-                        </Button>
-                        <div className="flex flex-col gap-1 bg-black/40 backdrop-blur rounded-full p-1.5">
-                          {DRAW_COLORS.map((c) => (
-                            <Button
-                              key={c}
-                              isIconOnly
-                              variant="secondary"
-                              onPress={() => setDrawColor(c)}
-                              className={`w-5 h-5 rounded-full transition-all min-w-0 p-0 ${
-                                drawColor === c ? 'ring-2 ring-white scale-110' : ''
-                              }`}
-                              style={{ backgroundColor: c }}
-                              aria-label={`Draw color ${c}`}
-                            />
-                          ))}
-                        </div>
-                        <div className="flex flex-col gap-1 bg-black/40 backdrop-blur rounded-full p-1.5">
-                          {[2, 4, 8].map((s) => (
-                            <Button
-                              key={s}
-                              isIconOnly
-                              variant="secondary"
-                              onPress={() => setDrawSize(s)}
-                              className={`w-5 h-5 rounded-full transition-all min-w-0 p-0 ${
-                                drawSize === s ? 'bg-white/30' : ''
-                              }`}
-                              aria-label={`Brush size ${s}`}
-                            >
-                              <div className="rounded-full bg-white" style={{ width: s + 2, height: s + 2 }} />
-                            </Button>
-                          ))}
-                        </div>
-                      </>
+                      <Button
+                        isIconOnly
+                        variant="ghost"
+                        className={ROUND_ICON_BUTTON}
+                        onPress={clearDrawing}
+                        aria-label={t('creator.draw_clear')}
+                      >
+                        <Eraser className="h-4 w-4" aria-hidden="true" />
+                      </Button>
                     )}
                   </div>
                   {/* Text overlay input */}
-                  <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/60 to-transparent z-30">
+                  {/* Lets the pen through: only the text box takes clicks, and not while drawing. */}
+                  <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-30 bg-gradient-to-t from-black/70 to-transparent p-4">
                     <Input
+                      className={drawingActive ? 'pointer-events-none opacity-60' : 'pointer-events-auto'}
                       value={photoText}
                       onValueChange={setPhotoText}
                       placeholder={t('creator.text_overlay')}
@@ -714,13 +1141,55 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
                       variant="secondary"
                       size="sm"
                       classNames={{
-                        input: 'text-white placeholder:text-white/50',
-                        inputWrapper: 'border-white/30 bg-white/10 backdrop-blur',
+                        input: 'text-white placeholder:text-white/75',
+                        inputWrapper: 'border-white/40 bg-black/40 backdrop-blur',
                       }}
                       maxLength={200}
                     />
                   </div>
                 </div>
+                {/* Pen colours and sizes — under the photo so every target is 44px */}
+                {drawingActive && (
+                  <div className="flex w-full max-w-sm flex-col items-center gap-1 rounded-2xl bg-white/10 p-1">
+                    <div className="flex flex-wrap justify-center">
+                      {DRAW_COLORS.map((c) => (
+                        <Button
+                          key={c.hex}
+                          isIconOnly
+                          variant="ghost"
+                          onPress={() => setDrawColor(c.hex)}
+                          className="size-11 min-h-11 min-w-11 rounded-full p-0 hover:bg-white/10"
+                          aria-label={t('creator.draw_color', { color: t(c.nameKey) })}
+                          aria-pressed={drawColor === c.hex}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`block size-6 rounded-full border border-white/60 ${c.dotClass} ${
+                              drawColor === c.hex ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : ''
+                            }`}
+                          />
+                        </Button>
+                      ))}
+                    </div>
+                    <div className="flex justify-center gap-1">
+                      {BRUSH_SIZES.map((b) => (
+                        <Button
+                          key={b.size}
+                          isIconOnly
+                          variant="ghost"
+                          onPress={() => setDrawSize(b.size)}
+                          className={`size-11 min-h-11 min-w-11 rounded-full p-0 ${
+                            drawSize === b.size ? 'bg-white/30' : 'hover:bg-white/10'
+                          }`}
+                          aria-label={t(b.labelKey)}
+                          aria-pressed={drawSize === b.size}
+                        >
+                          <span aria-hidden="true" className={`block rounded-full bg-white ${b.dotClass}`} />
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {/* What the photo shows, for screen-reader users (AWID report, point 6) */}
                 <div className="w-full max-w-sm">
                   <Input
@@ -731,116 +1200,72 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
                     variant="secondary"
                     size="sm"
                     classNames={{
-                      label: 'text-white/70',
-                      input: 'text-white placeholder:text-white/50',
-                      inputWrapper: 'border-white/30 bg-white/10',
+                      label: 'text-white/90',
+                      input: 'text-white placeholder:text-white/75',
+                      inputWrapper: 'border-white/40 bg-white/10',
                     }}
                     maxLength={255}
                   />
                 </div>
                 {/* Image filters */}
                 <div className="w-full max-w-sm">
-                  <p className="text-white/50 text-xs mb-2 uppercase tracking-wider">{t('creator.filter_label')}</p>
+                  <p className="mb-2 text-xs uppercase tracking-wider text-white/80">{t('creator.filter_label')}</p>
                   <div className="flex gap-2 overflow-x-auto pb-1">
                     {IMAGE_FILTERS.map((f) => (
                       <Button
                         key={f.value}
                         variant="ghost"
                         onPress={() => setImageFilter(f.value)}
-                        className={`flex min-h-[76px] flex-shrink-0 flex-col items-center gap-1 p-0 ${
-                          imageFilter === f.value ? 'opacity-100' : 'opacity-60 hover:opacity-80'
-                        }`}
-                        aria-label={`${t(f.labelKey)} filter`}
+                        className="flex min-h-[76px] flex-shrink-0 flex-col items-center gap-1 p-0 text-white hover:bg-white/10"
+                        aria-label={t('creator.filter_aria', { filter: t(f.labelKey) })}
                         aria-pressed={imageFilter === f.value}
                       >
                         <div
-                          className={`w-14 h-14 rounded-lg overflow-hidden border-2 transition-all ${
-                            imageFilter === f.value ? 'border-white' : 'border-transparent'
+                          className={`h-14 w-14 overflow-hidden rounded-lg border-2 transition-all ${
+                            imageFilter === f.value ? 'border-white' : 'border-transparent opacity-75'
                           }`}
                         >
                           <img
                             src={imagePreview ?? ''}
-                            alt={`${t(f.labelKey)} filter preview`}
-                            className="w-full h-full object-cover"
+                            alt=""
+                            className="h-full w-full object-cover"
                             style={{ filter: f.css }}
                           />
                         </div>
-                        <span className="text-white text-[10px]">{t(f.labelKey)}</span>
+                        <span className="text-[11px] text-white">{t(f.labelKey)}</span>
                       </Button>
                     ))}
                   </div>
                 </div>
               </>
             ) : cameraActive ? (
-              <div className="relative w-full max-w-sm aspect-[9/16] rounded-2xl overflow-hidden bg-black">
+              <div className="relative aspect-[9/16] w-full max-w-sm overflow-hidden rounded-2xl bg-black">
                 <video
                   ref={cameraVideoRef}
                   autoPlay
                   playsInline
                   muted
-                  className="w-full h-full object-cover"
-                  style={{ transform: cameraFacing === 'user' ? 'scaleX(-1)' : 'none' }}
+                  className={`h-full w-full object-cover ${cameraFacing === 'user' ? '-scale-x-100' : ''}`}
                 />
                 <canvas ref={cameraCanvasRef} className="hidden" />
-
-                {/* Camera controls */}
-                <div className="absolute bottom-6 left-0 right-0 flex items-center justify-center gap-8">
+                {renderCameraButtons(
                   <Button
                     isIconOnly
-                    variant="tertiary"
-                    className="size-11 min-h-11 rounded-full bg-white/20 p-3 backdrop-blur transition-colors hover:bg-white/30"
-                    onPress={flipCamera}
-                    aria-label={t('creator.flip_camera')}
-                  >
-                    <SwitchCamera className="w-5 h-5 text-white" />
-                  </Button>
-                  <Button
-                    isIconOnly
-                    variant="secondary"
-                    className="w-16 h-16 rounded-full border-4 border-white bg-white/20 hover:bg-white/40 transition-colors active:scale-90 min-w-0"
+                    variant="ghost"
+                    className="h-16 w-16 min-w-0 rounded-full border-4 border-white bg-white/25 transition-colors hover:bg-white/40 active:scale-90"
                     onPress={capturePhoto}
                     aria-label={t('creator.capture')}
-                  />
-                  <Button
-                    isIconOnly
-                    variant="tertiary"
-                    className="size-11 min-h-11 rounded-full bg-white/20 p-3 backdrop-blur transition-colors hover:bg-white/30"
-                    onPress={stopCamera}
-                    aria-label={t('creator.close_camera')}
-                  >
-                    <X className="w-5 h-5 text-white" />
-                  </Button>
-                </div>
+                  />,
+                )}
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-4 w-full max-w-sm">
-                <Button
-                  variant="secondary"
-                  onPress={startCamera}
-                  className="flex min-h-[180px] w-full cursor-pointer flex-col items-center gap-4 rounded-2xl border-2 border-dashed border-white/20 p-10 transition-colors hover:border-white/40"
-                  aria-label={t('creator.open_camera')}
-                >
-                  <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center">
-                    <Camera className="w-8 h-8 text-white/70" />
-                  </div>
-                  <div className="text-center">
-                    <p className="text-white font-medium">{t('creator.take_photo_title')}</p>
-                    <p className="text-white/50 text-sm mt-1">{t('creator.use_your_camera')}</p>
-                  </div>
-                </Button>
-                <div className="text-white/30 text-xs uppercase tracking-wider">{t('creator.or_divider')}</div>
-                <Button
-                  variant="secondary"
-                  onPress={() => fileInputRef.current?.click()}
-                  className="flex min-h-[148px] w-full cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-white/20 p-8 transition-colors hover:border-white/40"
-                  aria-label={t('creator.select_image')}
-                >
-                  <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center">
-                    <ImagePlus className="w-6 h-6 text-white/70" />
-                  </div>
-                  <p className="text-white/70 text-sm">{t('creator.choose_from_gallery')}</p>
-                </Button>
-              </div>
+              renderPickChoices(
+                t('creator.open_camera'),
+                t('creator.take_photo_title'),
+                Camera,
+                t('creator.select_image'),
+                () => fileInputRef.current?.click(),
+              )
             )}
             <input
               ref={fileInputRef}
@@ -855,115 +1280,85 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
 
         {/* Video Mode */}
         {mode === 'video' && (
-          <div className="flex flex-col items-center justify-center h-full px-4 gap-4">
+          <div className="flex h-full flex-col items-center justify-center gap-4 px-4">
             {videoPreview ? (
-              <div className="relative w-full max-w-sm aspect-[9/16] rounded-2xl overflow-hidden bg-black">
+              <div className="relative aspect-[9/16] w-full max-w-sm overflow-hidden rounded-2xl bg-black">
                 <video
-                  ref={videoPreviewRef}
                   src={videoPreview}
-                  className="w-full h-full object-cover"
+                  className="h-full w-full object-cover"
                   controls
                   muted
                   playsInline
                 />
                 {videoDuration > 0 && (
-                  <div className="absolute top-3 right-3 bg-black/60 backdrop-blur rounded-full px-2.5 py-1 text-white text-xs font-medium">
+                  <div className="absolute right-3 top-3 rounded-full bg-black/70 px-2.5 py-1 text-xs font-medium text-white backdrop-blur">
                     {t('creator.video_duration_seconds', { count: Math.round(videoDuration) })}
                   </div>
                 )}
-                {videoDuration > 60 && (
-                  <div className="absolute bottom-3 left-3 right-3 bg-red-600/80 backdrop-blur rounded-lg px-3 py-2 text-white text-xs text-center">
-                    {t('creator.videos_trimmed_notice')}
+                {videoDuration > MAX_VIDEO_SECONDS && (
+                  <div
+                    className="absolute bottom-16 left-3 right-3 flex items-start gap-2 rounded-lg bg-red-700 px-3 py-2 text-xs text-white"
+                    role="status"
+                  >
+                    <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t('creator.videos_trimmed_notice', { seconds: MAX_VIDEO_SECONDS })}</span>
                   </div>
                 )}
               </div>
             ) : cameraActive ? (
-              <div className="relative w-full max-w-sm aspect-[9/16] rounded-2xl overflow-hidden bg-black">
+              <div className="relative aspect-[9/16] w-full max-w-sm overflow-hidden rounded-2xl bg-black">
                 <video
                   ref={cameraVideoRef}
                   autoPlay
                   playsInline
                   muted
-                  className="w-full h-full object-cover"
-                  style={{ transform: cameraFacing === 'user' ? 'scaleX(-1)' : 'none' }}
+                  className={`h-full w-full object-cover ${cameraFacing === 'user' ? '-scale-x-100' : ''}`}
                 />
-                {isRecording && (
-                  <div className="absolute top-4 left-4 flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full bg-red-500 animate-pulse" />
-                    <span className="text-white text-sm font-medium">{t('creator.recording_indicator')}</span>
+                {isRecording ? (
+                  <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5">
+                    <div className="h-3 w-3 animate-pulse rounded-full bg-red-500" aria-hidden="true" />
+                    <span className="text-sm font-medium text-white">{t('creator.recording_indicator')}</span>
+                    <span className="text-sm font-semibold tabular-nums text-white" data-testid="recording-countdown">
+                      {t('creator.recording_time_left', { seconds: secondsLeft })}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="absolute left-4 top-4 rounded-full bg-black/60 px-3 py-1.5 text-sm text-white">
+                    {t('creator.recording_max_hint', { seconds: MAX_VIDEO_SECONDS })}
                   </div>
                 )}
-                <div className="absolute bottom-6 left-0 right-0 flex items-center justify-center gap-8">
-                  <Button
-                    isIconOnly
-                    variant="tertiary"
-                    className="size-11 min-h-11 rounded-full bg-white/20 p-3 backdrop-blur transition-colors hover:bg-white/30"
-                    onPress={flipCamera}
-                    aria-label={t('creator.flip_camera')}
-                  >
-                    <SwitchCamera className="w-5 h-5 text-white" />
-                  </Button>
-                  {isRecording ? (
+                {renderCameraButtons(
+                  isRecording ? (
                     <Button
                       isIconOnly
-                      variant="secondary"
-                      className="w-16 h-16 rounded-full border-4 border-red-500 bg-red-500/30 hover:bg-red-500/50 transition-colors min-w-0"
+                      variant="ghost"
+                      className="h-16 w-16 min-w-0 rounded-full border-4 border-red-500 bg-red-500/30 transition-colors hover:bg-red-500/50"
                       onPress={stopRecording}
                       aria-label={t('creator.stop_recording')}
                     >
-                      <Square className="w-6 h-6 text-white fill-white" />
+                      <Square className="h-6 w-6 fill-white text-white" aria-hidden="true" />
                     </Button>
                   ) : (
                     <Button
                       isIconOnly
-                      variant="secondary"
-                      className="w-16 h-16 rounded-full border-4 border-red-500 bg-red-500/20 hover:bg-red-500/40 transition-colors min-w-0"
+                      variant="ghost"
+                      className="h-16 w-16 min-w-0 rounded-full border-4 border-red-500 bg-red-500/20 transition-colors hover:bg-red-500/40"
                       onPress={startRecording}
                       aria-label={t('creator.start_recording')}
                     >
-                      <Circle className="w-6 h-6 text-[var(--color-error)] fill-red-500" />
+                      <Circle className="h-6 w-6 fill-red-500 text-[var(--color-error)]" aria-hidden="true" />
                     </Button>
-                  )}
-                  <Button
-                    isIconOnly
-                    variant="tertiary"
-                    className="size-11 min-h-11 rounded-full bg-white/20 p-3 backdrop-blur transition-colors hover:bg-white/30"
-                    onPress={stopCamera}
-                    aria-label={t('creator.close_camera')}
-                  >
-                    <X className="w-5 h-5 text-white" />
-                  </Button>
-                </div>
+                  ),
+                )}
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-4 w-full max-w-sm">
-                <Button
-                  variant="secondary"
-                  onPress={startCamera}
-                  className="flex min-h-[180px] w-full cursor-pointer flex-col items-center gap-4 rounded-2xl border-2 border-dashed border-white/20 p-10 transition-colors hover:border-white/40"
-                  aria-label={t('creator.record_video')}
-                >
-                  <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center">
-                    <Video className="w-8 h-8 text-white/70" />
-                  </div>
-                  <div className="text-center">
-                    <p className="text-white font-medium">{t('creator.record_video_title')}</p>
-                    <p className="text-white/50 text-sm mt-1">{t('creator.use_your_camera')}</p>
-                  </div>
-                </Button>
-                <div className="text-white/30 text-xs uppercase tracking-wider">{t('creator.or_divider')}</div>
-                <Button
-                  variant="secondary"
-                  onPress={() => videoInputRef.current?.click()}
-                  className="flex min-h-[148px] w-full cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-white/20 p-8 transition-colors hover:border-white/40"
-                  aria-label={t('creator.select_video')}
-                >
-                  <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center">
-                    <ImagePlus className="w-6 h-6 text-white/70" />
-                  </div>
-                  <p className="text-white/70 text-sm">{t('creator.choose_from_gallery')}</p>
-                </Button>
-              </div>
+              renderPickChoices(
+                t('creator.record_video'),
+                t('creator.record_video_title'),
+                Video,
+                t('creator.select_video'),
+                () => videoInputRef.current?.click(),
+              )
             )}
             <input
               ref={videoInputRef}
@@ -978,43 +1373,37 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
 
         {/* Text Mode */}
         {mode === 'text' && (
-          <div className="flex flex-col h-full">
+          <div className="flex h-full flex-col">
             {/* Preview */}
             <div
-              className="flex-1 flex items-center justify-center px-8 py-12 mx-4 rounded-2xl min-h-[300px]"
-              style={{ background: (GRADIENT_PRESETS[selectedGradient] ?? GRADIENT_PRESETS[0])?.css }}
+              className={`mx-4 flex min-h-[300px] flex-1 items-center justify-center rounded-2xl px-8 py-12 ${textPreviewGradient.previewClass}`}
             >
               {textContent ? (
-                <p
-                  className="max-w-sm text-center text-2xl leading-[1.4] text-white drop-shadow-lg"
-                  style={{
-                    fontFamily: (FONT_STYLES[selectedFont] ?? FONT_STYLES[0])?.family,
-                  }}
-                >
+                <p className={`max-w-sm text-center text-2xl leading-[1.4] text-white drop-shadow-lg ${textPreviewFont.className}`}>
                   {textContent}
                 </p>
               ) : (
-                <p className="text-white/40 text-lg">{t('creator.text_placeholder')}</p>
+                <p className="text-lg text-white drop-shadow">{t('creator.text_placeholder')}</p>
               )}
             </div>
 
             {/* Controls */}
-            <div className="px-4 py-4 space-y-4">
+            <div className="space-y-4 px-4 py-4">
               {/* Templates */}
               {!textContent && (
                 <div>
-                  <p className="text-white/50 text-xs mb-2 uppercase tracking-wider">{t('creator.templates_label')}</p>
+                  <p className="mb-2 text-xs uppercase tracking-wider text-white/80">{t('creator.templates_label')}</p>
                   <div className="flex gap-2 overflow-x-auto pb-1">
                     {STORY_TEMPLATES.map((tpl) => (
                       <Button
                         key={tpl.labelKey}
-                        variant="secondary"
+                        variant="ghost"
                         onPress={() => {
-                          setTextContent(tpl.text);
+                          setTextContent(t(tpl.textKey));
                           setSelectedGradient(tpl.gradient);
                           setSelectedFont(tpl.font);
                         }}
-                        className="min-h-[32px] flex-shrink-0 whitespace-nowrap rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/70 transition-colors hover:bg-white/20"
+                        className={`min-h-11 flex-shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-xs transition-colors ${PILL_OFF}`}
                       >
                         {t(tpl.labelKey)}
                       </Button>
@@ -1027,55 +1416,35 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
                 value={textContent}
                 onValueChange={setTextContent}
                 placeholder={t('creator.compose_placeholder')}
+                aria-label={t('creator.compose_placeholder')}
                 variant="secondary"
                 maxLength={500}
                 minRows={2}
                 maxRows={4}
                 description={`${textContent.length}/500`}
                 classNames={{
-                  input: 'text-white',
-                  inputWrapper: 'border-white/20 bg-white/5',
-                  description: 'text-white/40 text-right',
+                  input: 'text-white placeholder:text-white/75',
+                  inputWrapper: 'border-white/40 bg-white/5',
+                  description: 'text-white/80 text-right',
                 }}
               />
 
               {/* Gradient picker */}
-              <div>
-                <p className="text-white/50 text-xs mb-2 uppercase tracking-wider">{t('creator.background_label')}</p>
-                <div className="flex gap-2 flex-wrap">
-                  {GRADIENT_PRESETS.map((g, idx) => (
-                    <Button
-                      key={g.labelKey}
-                      isIconOnly
-                      variant="secondary"
-                      onPress={() => setSelectedGradient(idx)}
-                      className={`w-8 h-8 rounded-full transition-all min-w-0 p-0 ${
-                        selectedGradient === idx ? 'ring-2 ring-white ring-offset-2 ring-offset-black scale-110' : 'hover:scale-105'
-                      }`}
-                      style={{ background: g.css }}
-                      aria-label={t(g.labelKey)}
-                      aria-pressed={selectedGradient === idx}
-                    />
-                  ))}
-                </div>
-              </div>
+              {renderGradientPicker(selectedGradient, setSelectedGradient)}
 
               {/* Font picker */}
               <div>
-                <p className="text-white/50 text-xs mb-2 uppercase tracking-wider">{t('creator.font_label')}</p>
+                <p className="mb-2 text-xs uppercase tracking-wider text-white/80">{t('creator.font_label')}</p>
                 <div className="flex gap-2">
                   {FONT_STYLES.map((f, idx) => (
                     <Button
                       key={f.labelKey}
-                      variant="secondary"
+                      variant="ghost"
                       onPress={() => setSelectedFont(idx)}
-                      className={`min-h-[34px] rounded-full px-4 py-1.5 text-sm transition-all ${
-                        selectedFont === idx
-                          ? 'bg-white text-black font-medium'
-                          : 'bg-white/10 text-white/70 hover:bg-white/20'
+                      className={`min-h-11 rounded-full px-4 py-2 text-sm transition-all ${f.className} ${
+                        selectedFont === idx ? `${PILL_ON} font-medium` : PILL_OFF
                       }`}
-                      style={{ fontFamily: f.family }}
-                      aria-label={`${t(f.labelKey)} font`}
+                      aria-label={t('creator.font_aria', { font: t(f.labelKey) })}
                       aria-pressed={selectedFont === idx}
                     >
                       {t(f.labelKey)}
@@ -1089,22 +1458,21 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
 
         {/* Poll Mode */}
         {mode === 'poll' && (
-          <div className="flex flex-col h-full">
+          <div className="flex h-full flex-col">
             {/* Preview */}
             <div
-              className="flex flex-col items-center justify-center px-8 py-12 mx-4 rounded-2xl min-h-[250px] gap-4"
-              style={{ background: (GRADIENT_PRESETS[pollGradient] ?? GRADIENT_PRESETS[0])?.css }}
+              className={`mx-4 flex min-h-[250px] flex-col items-center justify-center gap-4 rounded-2xl px-8 py-12 ${pollPreviewGradient.previewClass}`}
             >
               {pollQuestion ? (
-                <h3 className="text-white text-xl font-bold text-center">{pollQuestion}</h3>
+                <h3 className="text-center text-xl font-bold text-white">{pollQuestion}</h3>
               ) : (
-                <p className="text-white/40 text-lg">{t('creator.poll_question_placeholder')}</p>
+                <p className="text-lg text-white drop-shadow">{t('creator.poll_question_placeholder')}</p>
               )}
-              <div className="w-full max-w-sm flex flex-col gap-2">
+              <div className="flex w-full max-w-sm flex-col gap-2">
                 {pollOptions.filter((o) => o.trim()).map((option, idx) => (
                   <div
                     key={idx}
-                    className="w-full px-4 py-3 rounded-xl bg-white/30 text-white text-sm font-medium"
+                    className="w-full rounded-xl bg-black/30 px-4 py-3 text-sm font-medium text-white"
                   >
                     {option}
                   </div>
@@ -1113,56 +1481,54 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
             </div>
 
             {/* Poll Controls */}
-            <div className="px-4 py-4 space-y-4">
+            <div className="space-y-4 px-4 py-4">
               <Input
                 value={pollQuestion}
                 onValueChange={setPollQuestion}
                 placeholder={t('creator.poll_question_placeholder')}
                 variant="secondary"
-                maxLength={255}
+                maxLength={POLL_QUESTION_MAX}
                 classNames={{
-                  input: 'text-white',
-                  inputWrapper: 'border-white/20 bg-white/5',
+                  input: 'text-white placeholder:text-white/75',
+                  inputWrapper: 'border-white/40 bg-white/5',
                 }}
                 aria-label={t('creator.aria_poll_question')}
               />
 
               <div className="space-y-2">
-                <p className="text-white/50 text-xs uppercase tracking-wider">{t('creator.options_label')}</p>
+                <p className="text-xs uppercase tracking-wider text-white/80">{t('creator.options_label')}</p>
                 {pollOptions.map((option, idx) => (
-                  <div key={idx} className="flex gap-2">
+                  <div key={idx} className="flex items-center gap-2">
                     <Input
                       value={option}
                       onValueChange={(v) => updatePollOption(idx, v)}
-                      placeholder={`Option ${idx + 1}`}
+                      placeholder={t('creator.poll_option_placeholder', { number: idx + 1 })}
                       variant="secondary"
-                      maxLength={100}
+                      maxLength={POLL_OPTION_MAX}
                       classNames={{
-                        input: 'text-white',
-                        inputWrapper: 'border-white/20 bg-white/5',
+                        input: 'text-white placeholder:text-white/75',
+                        inputWrapper: 'border-white/40 bg-white/5',
                       }}
-                      aria-label={`Poll option ${idx + 1}`}
+                      aria-label={t('creator.poll_option_aria', { number: idx + 1 })}
                     />
                     {pollOptions.length > 2 && (
                       <Button
                         isIconOnly
-                        size="sm"
-                        variant="tertiary"
-                        className="bg-white/10 text-white/70"
+                        variant="ghost"
+                        className="size-11 min-h-11 min-w-11 shrink-0 rounded-full bg-white/15 p-0 text-white hover:bg-white/25"
                         onPress={() => removePollOption(idx)}
-                        aria-label={`Remove option ${idx + 1}`}
+                        aria-label={t('creator.poll_remove_option_aria', { number: idx + 1 })}
                       >
-                        <Minus className="w-4 h-4" />
+                        <Minus className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     )}
                   </div>
                 ))}
                 {pollOptions.length < 4 && (
                   <Button
-                    size="sm"
-                    variant="secondary"
-                    className="bg-white/10 text-white/70"
-                    startContent={<Plus className="w-4 h-4" />}
+                    variant="ghost"
+                    className={`min-h-11 rounded-full px-4 ${PILL_OFF}`}
+                    startContent={<Plus className="h-4 w-4" aria-hidden="true" />}
                     onPress={addPollOption}
                   >
                     {t('creator.poll_add_option_button')}
@@ -1171,34 +1537,16 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
               </div>
 
               {/* Background picker for poll */}
-              <div>
-                <p className="text-white/50 text-xs mb-2 uppercase tracking-wider">{t('creator.background_label')}</p>
-                <div className="flex gap-2 flex-wrap">
-                  {GRADIENT_PRESETS.map((g, idx) => (
-                    <Button
-                      key={g.labelKey}
-                      isIconOnly
-                      variant="secondary"
-                      onPress={() => setPollGradient(idx)}
-                      className={`w-8 h-8 rounded-full transition-all min-w-0 p-0 ${
-                        pollGradient === idx ? 'ring-2 ring-white ring-offset-2 ring-offset-black scale-110' : 'hover:scale-105'
-                      }`}
-                      style={{ background: g.css }}
-                      aria-label={t(g.labelKey)}
-                      aria-pressed={pollGradient === idx}
-                    />
-                  ))}
-                </div>
-              </div>
+              {renderGradientPicker(pollGradient, setPollGradient)}
             </div>
           </div>
         )}
       </div>
 
       {/* Bottom bar */}
-      <div className="px-4 py-4 border-t border-white/10 space-y-3">
+      <div className="space-y-3 border-t border-white/15 px-4 py-4">
         {/* Audience selector */}
-        <div className="flex items-center gap-2 justify-center">
+        <div className="flex flex-wrap items-center justify-center gap-2">
           {([
             { key: 'everyone' as const, icon: Globe, labelKey: 'creator.audience_everyone' },
             { key: 'connections' as const, icon: Users, labelKey: 'creator.audience_connections' },
@@ -1206,42 +1554,136 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
           ]).map(({ key, icon: Icon, labelKey }) => (
             <Button
               key={key}
-              variant="secondary"
-              onPress={() => setAudience(key)}
-              className={`flex min-h-[32px] items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
-                audience === key
-                  ? 'bg-white text-black'
-                  : 'bg-white/10 text-white/60 hover:bg-white/20'
+              variant="ghost"
+              onPress={() => chooseAudience(key)}
+              className={`flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition-all ${
+                audience === key ? PILL_ON : PILL_OFF
               }`}
               aria-label={t(labelKey)}
               aria-pressed={audience === key}
             >
-              <Icon className="w-3.5 h-3.5" />
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
               {t(labelKey)}
             </Button>
           ))}
         </div>
 
+        {audience === 'close_friends' && (
+          <div className="flex items-center justify-center gap-3 text-sm text-white/90">
+            {closeFriendsCount !== null && (
+              <span data-testid="close-friends-count">
+                {t('creator.close_friends_count', { number: closeFriendsCount })}
+              </span>
+            )}
+            <Button
+              variant="ghost"
+              className="min-h-11 rounded-full px-4 text-sm font-medium text-white underline underline-offset-4 hover:bg-white/10"
+              onPress={() => setCloseFriendsOpen(true)}
+            >
+              {t('creator.close_friends_edit')}
+            </Button>
+          </div>
+        )}
+
         <div className="flex items-center justify-between">
           <Button
-            variant="tertiary"
-            className="bg-white/10 text-white/70"
+            variant="ghost"
+            className={`min-h-11 rounded-full px-4 ${PILL_OFF}`}
             onPress={handleDiscard}
-            startContent={<Trash2 className="w-4 h-4" />}
+            startContent={<Trash2 className="h-4 w-4" aria-hidden="true" />}
           >
             {t('creator.discard')}
           </Button>
 
           <Button
-            className="bg-gradient-to-r from-accent-strong to-accent-strong-end text-white font-medium"
-            onPress={handleSubmit}
+            className="min-h-11 bg-gradient-to-r from-accent-strong to-accent-strong-end font-medium text-white"
+            onPress={() => void handleSubmit()}
             isLoading={isSubmitting}
-            startContent={!isSubmitting ? <Send className="w-4 h-4" /> : undefined}
+            startContent={!isSubmitting ? <Send className="h-4 w-4" aria-hidden="true" /> : undefined}
           >
             {t('creator.share_story')}
           </Button>
         </div>
       </div>
+
+      {/* Inline confirmations, drawn over the creator itself */}
+      {confirmPanel && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-6">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="story-creator-confirm-title"
+            aria-describedby="story-creator-confirm-body"
+            className="w-full max-w-sm rounded-2xl bg-zinc-900 p-5 text-white shadow-xl ring-1 ring-white/15"
+          >
+            {confirmPanel === 'discard' ? (
+              <>
+                <h3 id="story-creator-confirm-title" className="text-lg font-semibold">
+                  {t('creator.discard_confirm_title')}
+                </h3>
+                <p id="story-creator-confirm-body" className="mt-2 text-sm text-white/90">
+                  {t('creator.discard_confirm_body')}
+                </p>
+                <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                  <Button
+                    variant="ghost"
+                    className={`min-h-11 rounded-full px-4 ${PILL_OFF}`}
+                    onPress={() => setConfirmPanel(null)}
+                    autoFocus
+                  >
+                    {t('creator.discard_confirm_keep')}
+                  </Button>
+                  <Button
+                    color="danger"
+                    className="min-h-11 rounded-full px-4"
+                    onPress={() => {
+                      setConfirmPanel(null);
+                      closeNow();
+                    }}
+                  >
+                    {t('creator.discard_confirm_yes')}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <h3 id="story-creator-confirm-title" className="text-lg font-semibold">
+                  {t('creator.close_friends_empty_title')}
+                </h3>
+                <p id="story-creator-confirm-body" className="mt-2 text-sm text-white/90">
+                  {t('creator.close_friends_empty_warning')}
+                </p>
+                <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                  <Button
+                    variant="ghost"
+                    className={`min-h-11 rounded-full px-4 ${PILL_OFF}`}
+                    onPress={() => void handleSubmit({ allowEmptyCloseFriends: true })}
+                  >
+                    {t('creator.close_friends_post_anyway')}
+                  </Button>
+                  <Button
+                    color="primary"
+                    className="min-h-11 rounded-full px-4"
+                    onPress={() => {
+                      setConfirmPanel(null);
+                      setCloseFriendsOpen(true);
+                    }}
+                    autoFocus
+                  >
+                    {t('creator.close_friends_edit')}
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      <CloseFriendsModal
+        isOpen={closeFriendsOpen}
+        onClose={() => setCloseFriendsOpen(false)}
+        onCountChange={setCloseFriendsCount}
+      />
         </ModalBody>
       </ModalContent>
     </Modal>

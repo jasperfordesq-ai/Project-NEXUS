@@ -35,6 +35,8 @@ import Plus from 'lucide-react/icons/plus';
 import ChevronLeft from 'lucide-react/icons/chevron-left';
 import ChevronRight from 'lucide-react/icons/chevron-right';
 import Send from 'lucide-react/icons/send';
+import Check from 'lucide-react/icons/check';
+import Bookmark from 'lucide-react/icons/bookmark';
 import { useTranslation } from 'react-i18next';
 import { useAuth, useToast } from '@/contexts';
 import { api } from '@/lib/api';
@@ -48,7 +50,7 @@ import { resolveStoryGradient as resolveGradient } from './storyBackground';
 // Types
 // ─────────────────────────────────────────────────────────────────────────────
 
-interface Story {
+export interface Story {
   id: number;
   user_id: number;
   media_type: 'image' | 'text' | 'poll' | 'video';
@@ -66,6 +68,8 @@ interface Story {
   is_viewed: boolean;
   /** The signed-in member's own reaction to this story, if any. */
   my_reaction?: ReactionType | null;
+  /** The option the signed-in member voted for on a poll story, if any. */
+  my_poll_vote?: number | null;
   expires_at: string;
   created_at: string;
   user?: {
@@ -95,7 +99,25 @@ interface StoryViewerProps {
   onClose: () => void;
   /** When given, the "All stories" panel offers a "Create a story" button. */
   onCreateStory?: () => void;
+  /**
+   * A highlight's saved stories. When given, the viewer plays exactly these
+   * instead of fetching the person's live 24-hour stories, and hides the
+   * live-story controls (All stories list, delete, add to highlight).
+   */
+  presetStories?: Story[];
 }
+
+interface OwnHighlight {
+  id: number;
+  title: string;
+}
+
+type PollResults = { votes: Record<number, number>; total_votes: number };
+
+/** Round icon buttons over a story: white icon on a soft dark disc that reads on any photo. */
+const OVERLAY_ICON_BUTTON =
+  'size-11 min-h-11 min-w-0 rounded-full bg-black/35 p-0 text-white backdrop-blur-sm transition-colors hover:bg-black/60 data-[hovered=true]:bg-black/60';
+const OVERLAY_ICON = 'h-5 w-5 text-white drop-shadow';
 
 interface StoryViewerListItem {
   id: number;
@@ -215,7 +237,7 @@ function TextOverlay({ text }: { text?: string | null }) {
 // Component
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateStory }: StoryViewerProps) {
+export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateStory, presetStories }: StoryViewerProps) {
   const { t } = useTranslation(['stories', 'common']);
   const { user: currentUser } = useAuth();
   const toast = useToast();
@@ -231,8 +253,14 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
   /** The owner menu's own "Delete this story?" step (see handleDeleteStory). */
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [hasVoted, setHasVoted] = useState(false);
-  const [pollResults, setPollResults] = useState<{ votes: Record<number, number>; total_votes: number } | null>(null);
+  /** The option voted for in this visit; the server's my_poll_vote covers earlier visits. */
+  const [myVoteLocal, setMyVoteLocal] = useState<number | null>(null);
+  const [pollResults, setPollResults] = useState<PollResults | null>(null);
+  /** The owner menu's "Add to highlight" step. */
+  const [pickingHighlight, setPickingHighlight] = useState(false);
+  const [ownHighlights, setOwnHighlights] = useState<OwnHighlight[] | null>(null);
+  const [newHighlightTitle, setNewHighlightTitle] = useState('');
+  const [isSavingHighlight, setIsSavingHighlight] = useState(false);
   /** A short "Sent" burst after reacting, and what a screen reader hears. */
   const [reactionBurst, setReactionBurst] = useState<{ emoji: string; key: number } | null>(null);
   const [reactionAnnouncement, setReactionAnnouncement] = useState('');
@@ -250,6 +278,18 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
   const activeBarRef = useRef<HTMLDivElement | null>(null);
   const activeTrackRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  /**
+   * The mounted <video>, as state. The new story's video mounts a moment after
+   * the story changes (the old one fades out first), so playback must start
+   * when the element arrives, not when the story id changes. Keying playback
+   * on the id alone left every second video in a row paused at 0:00
+   * (Dec 2026: "it stops at the end of the first one").
+   */
+  const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null);
+  const attachVideo = useCallback((el: HTMLVideoElement | null) => {
+    videoRef.current = el;
+    setVideoEl(el);
+  }, []);
   const pausedRef = useRef(isPaused);
   const waitingForVoteRef = useRef(false);
   const advancedRef = useRef(false);
@@ -265,6 +305,9 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
   const currentStory = stories[currentStoryIdx];
   const isOwner = !!(currentUserStory && currentUser && currentUserStory.user_id === currentUser.id);
   const isVideo = currentStory?.media_type === 'video';
+  const isHighlightMode = presetStories !== undefined;
+  const myPollVote = myVoteLocal ?? currentStory?.my_poll_vote ?? null;
+  const hasVoted = myPollVote !== null;
 
   const isWaitingForVote = currentStory?.media_type === 'poll' && !hasVoted;
   useEffect(() => {
@@ -298,7 +341,7 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
   const resetForNewStory = useCallback(() => {
     elapsedMsRef.current = 0;
     advancedRef.current = false;
-    setHasVoted(false);
+    setMyVoteLocal(null);
     setPollResults(null);
     setReactionBurst(null);
     setReactionAnnouncement('');
@@ -318,6 +361,12 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
     setCurrentStoryIdx(0);
     resetForNewStory();
 
+    if (presetStories) {
+      setStories(presetStories);
+      setIsLoadingStories(false);
+      return;
+    }
+
     try {
       const response = await api.get<Story[]>(`/v2/stories/user/${userId}`);
       if (response.success && response.data) {
@@ -334,7 +383,7 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
     } finally {
       setIsLoadingStories(false);
     }
-  }, [resetForNewStory]);
+  }, [resetForNewStory, presetStories]);
 
   const currentStoryUserId = currentUserStory?.user_id;
   useEffect(() => {
@@ -346,9 +395,11 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
   useEffect(() => {
     if (currentStoryId == null) return;
     storyViewStartRef.current = Date.now();
+    // A highlight replays old stories: it does not count as a new view.
+    if (isHighlightMode) return;
     if (!isOwner) api.post(`/v2/stories/${currentStoryId}/view`).catch(() => {});
     api.post(`/v2/stories/${currentStoryId}/analytics`, { event_type: 'view_start' }).catch(() => {});
-  }, [currentStoryId, isOwner]);
+  }, [currentStoryId, isOwner, isHighlightMode]);
 
   // Preload the next person's avatar and the next story's image
   useEffect(() => {
@@ -371,13 +422,13 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
   // ── Navigation ─────────────────────────────────────────────────────────────
 
   const trackEvent = useCallback((eventType: string) => {
-    if (currentStoryId == null) return;
+    if (currentStoryId == null || isHighlightMode) return;
     const watchMs = storyViewStartRef.current ? Date.now() - storyViewStartRef.current : undefined;
     api.post(`/v2/stories/${currentStoryId}/analytics`, {
       event_type: eventType,
       watch_duration_ms: watchMs,
     }).catch(() => {});
-  }, [currentStoryId]);
+  }, [currentStoryId, isHighlightMode]);
 
   const goToUser = useCallback((idx: number) => {
     if (idx < 0 || idx >= storyUsers.length) return;
@@ -434,13 +485,15 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
       const dt = now - last;
       last = now;
 
-      if (currentStory.media_type === 'video') {
+      const video = videoRef.current;
+      const videoPlayable = currentStory.media_type === 'video' && !!video && !video.error;
+      if (videoPlayable) {
         // A video's own clock drives the bar, so the bar matches its real length.
-        const video = videoRef.current;
         if (video && Number.isFinite(video.duration) && video.duration > 0) {
           paint(video.currentTime / video.duration);
         }
       } else {
+        // Everything else, including a video that failed to load, runs on a timer.
         if (!pausedRef.current && !waitingForVoteRef.current) {
           elapsedMsRef.current += dt;
         }
@@ -463,8 +516,9 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
   // ── Video playback follows the pause state ────────────────────────────────
 
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !isVideo) return;
+    const video = videoEl;
+    // Only ever drive the current story's video, never one still fading out.
+    if (!video || !isVideo || video.dataset.storyId !== String(currentStoryId)) return;
     if (isPaused) {
       video.pause();
       return;
@@ -482,11 +536,11 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
         }
       });
     }
-  }, [isPaused, isVideo, currentStoryId]);
+  }, [isPaused, isVideo, currentStoryId, videoEl]);
 
   useEffect(() => {
-    if (videoRef.current) videoRef.current.muted = isMuted;
-  }, [isMuted, currentStoryId]);
+    if (videoEl) videoEl.muted = isMuted;
+  }, [isMuted, videoEl]);
 
   // ── Keyboard ───────────────────────────────────────────────────────────────
 
@@ -694,15 +748,30 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
 
   const handlePollVote = async (optionIndex: number) => {
     if (!currentStory || hasVoted) return;
-    setHasVoted(true);
+    const storyId = currentStory.id;
+    setMyVoteLocal(optionIndex);
     try {
-      const response = await api.post<{ votes: Record<number, number>; total_votes: number }>(
-        `/v2/stories/${currentStory.id}/poll/vote`,
+      const response = await api.post<PollResults & { my_poll_vote?: number | null }>(
+        `/v2/stories/${storyId}/poll/vote`,
         { option_index: optionIndex }
       );
-      if (response.success && response.data) setPollResults(response.data);
+      if (response.success && response.data) {
+        setPollResults({ votes: response.data.votes, total_votes: response.data.total_votes });
+        return;
+      }
+      if (response.code === 'ALREADY_VOTED') {
+        // Voted before on another device: show the results rather than an error.
+        const data = response.data as (PollResults & { my_poll_vote?: number | null }) | undefined;
+        if (data?.votes) setPollResults({ votes: data.votes, total_votes: data.total_votes });
+        if (typeof data?.my_poll_vote === 'number') setMyVoteLocal(data.my_poll_vote);
+        return;
+      }
+      setMyVoteLocal(null);
+      toast.error(t('viewer.poll_vote_error'));
     } catch (err) {
       logError('Failed to vote on poll', err);
+      setMyVoteLocal(null);
+      toast.error(t('viewer.poll_vote_error'));
     }
   };
 
@@ -728,7 +797,61 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
   const closeMenu = () => {
     setShowMenu(false);
     setConfirmingDelete(false);
+    setPickingHighlight(false);
+    setNewHighlightTitle('');
     removePause('menu');
+  };
+
+  const openHighlightPicker = async () => {
+    setPickingHighlight(true);
+    if (!currentUser) return;
+    try {
+      const res = await api.get<OwnHighlight[]>(`/v2/stories/highlights/${currentUser.id}`);
+      setOwnHighlights(res.success && Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      logError('Failed to load highlights', err);
+      setOwnHighlights([]);
+    }
+  };
+
+  const addToHighlight = async (highlight: OwnHighlight) => {
+    if (!currentStory || isSavingHighlight) return;
+    setIsSavingHighlight(true);
+    try {
+      const res = await api.post(`/v2/stories/highlights/${highlight.id}/items`, { story_id: currentStory.id });
+      if (res.success) {
+        toast.success(t('viewer.added_to_highlight', { title: highlight.title }));
+        closeMenu();
+      } else {
+        toast.error(res.error || t('viewer.highlight_add_error'));
+      }
+    } catch (err) {
+      logError('Failed to add story to highlight', err);
+      toast.error(t('viewer.highlight_add_error'));
+    } finally {
+      setIsSavingHighlight(false);
+    }
+  };
+
+  const createHighlightWithStory = async () => {
+    const title = newHighlightTitle.trim();
+    if (!currentStory || !title || isSavingHighlight) return;
+    setIsSavingHighlight(true);
+    try {
+      const res = await api.post('/v2/stories/highlights', { title, story_ids: [currentStory.id] });
+      if (res.success) {
+        toast.success(t('viewer.added_to_highlight', { title }));
+        setOwnHighlights(null);
+        closeMenu();
+      } else {
+        toast.error(res.error || t('viewer.highlight_add_error'));
+      }
+    } catch (err) {
+      logError('Failed to create highlight', err);
+      toast.error(t('viewer.highlight_add_error'));
+    } finally {
+      setIsSavingHighlight(false);
+    }
   };
 
   /**
@@ -884,7 +1007,7 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
           aria-label={t('viewer.story_from', { name: currentUserStory.name })}
         >
           {/* All stories — large screens only */}
-          <aside
+          {!isHighlightMode && <aside
             className="hidden lg:flex w-80 shrink-0 flex-col border-r border-white/10 bg-neutral-900"
             aria-label={t('viewer.all_stories')}
           >
@@ -905,7 +1028,7 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
               {ownStoryUsers.length > 0 && <ul className="mb-2">{ownStoryUsers.map(renderPanelItem)}</ul>}
               <ul>{otherStoryUsers.map(renderPanelItem)}</ul>
             </div>
-          </aside>
+          </aside>}
 
           {/* Stage: previous card, arrow, story, arrow, next card */}
           <div className="relative flex flex-1 items-center justify-center gap-4 md:gap-6">
@@ -913,11 +1036,11 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
 
             <Button
               isIconOnly
-              variant="tertiary"
+              variant="ghost"
               onPress={goPrev}
               isDisabled={!canGoBack}
               aria-label={t('viewer.previous_story')}
-              className="max-md:sr-only z-40 h-11 w-11 min-w-0 shrink-0 rounded-full bg-white/15 backdrop-blur transition-colors hover:bg-white/25 disabled:opacity-30"
+              className="max-md:sr-only z-40 h-11 w-11 min-w-0 shrink-0 rounded-full bg-white/20 text-white transition-colors hover:bg-white/30 data-[hovered=true]:bg-white/30 disabled:opacity-30"
             >
               <ChevronLeft className="h-6 w-6 text-white" aria-hidden="true" />
             </Button>
@@ -946,12 +1069,20 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
                   ) : currentStory ? (
                     <>
                       {currentStory.media_type === 'image' && currentStory.media_url && (
-                        <div className="w-full h-full bg-black">
+                        <div className="relative w-full h-full overflow-hidden bg-black">
+                          {/* A blurred copy fills the frame, so a wide photo shows whole, as on Facebook. */}
+                          <img
+                            src={resolveThumbnailUrl(currentStory.media_url, { width: 1080, height: 1920 })}
+                            alt=""
+                            aria-hidden="true"
+                            className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl"
+                            draggable={false}
+                          />
                           <img
                             src={resolveThumbnailUrl(currentStory.media_url, { width: 1080, height: 1920 })}
                             // The author's own description, else "Story from {name}" (AWID report, point 6).
                             alt={currentStory.media_alt?.trim() || t('viewer.story_from', { name: currentUserStory.name })}
-                            className="w-full h-full object-cover"
+                            className="relative w-full h-full object-contain"
                             loading="eager"
                             decoding="async"
                             draggable={false}
@@ -964,11 +1095,12 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
                       {currentStory.media_type === 'video' && currentStory.media_url && (
                         <div className="w-full h-full bg-black">
                           <video
-                            ref={videoRef}
+                            ref={attachVideo}
                             key={currentStory.id}
+                            data-story-id={currentStory.id}
                             src={resolveAssetUrl(currentStory.media_url)}
                             poster={currentStory.thumbnail_url ? resolveAssetUrl(currentStory.thumbnail_url) : undefined}
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-contain"
                             playsInline
                             preload="auto"
                             muted={isMuted}
@@ -1018,39 +1150,47 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
                               const totalVotes = results?.total_votes || 0;
                               const thisVotes = results?.votes?.[idx] || 0;
                               const pct = totalVotes > 0 ? Math.round((thisVotes / totalVotes) * 100) : 0;
+                              const isMyVote = myPollVote === idx;
 
-                              return (
-                                <Button
-                                  key={idx}
-                                  variant="secondary"
-                                  onPress={() => !hasVoted && handlePollVote(idx)}
-                                  isDisabled={hasVoted}
-                                  className={`relative min-h-[48px] w-full justify-start overflow-hidden rounded-xl px-4 py-3 text-left transition-all ${
-                                    hasVoted
-                                      ? 'bg-white/20 cursor-default'
-                                      : 'bg-white/30 hover:bg-white/40 cursor-pointer active:scale-[0.98]'
-                                  }`}
-                                  aria-label={`Vote for ${option}`}
-                                >
-                                  {hasVoted && (
+                              if (hasVoted) {
+                                // Results: plain, fully readable rows (no faded disabled buttons).
+                                return (
+                                  <div
+                                    key={idx}
+                                    className={`relative min-h-[48px] w-full overflow-hidden rounded-xl bg-black/25 px-4 py-3 ${isMyVote ? 'ring-2 ring-white' : ''}`}
+                                  >
                                     <motion.div
                                       initial={{ width: 0 }}
                                       animate={{ width: `${pct}%` }}
                                       transition={{ duration: 0.5, ease: 'easeOut' }}
-                                      className="absolute inset-y-0 left-0 bg-white/20 rounded-xl"
+                                      className={`absolute inset-y-0 left-0 rounded-xl ${isMyVote ? 'bg-white/40' : 'bg-white/25'}`}
                                     />
-                                  )}
-                                  <span className="relative z-10 text-white font-medium text-sm">{option}</span>
-                                  {hasVoted && (
-                                    <span className="relative z-10 float-right text-white/80 text-sm font-medium">
-                                      {pct}%
+                                    <span className="relative z-10 flex items-center justify-between gap-3 text-sm font-semibold text-white">
+                                      <span className="flex min-w-0 items-center gap-2">
+                                        {isMyVote && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                                        <span className="truncate">{option}</span>
+                                        {isMyVote && <span className="sr-only">{t('viewer.poll_your_vote')}</span>}
+                                      </span>
+                                      <span>{pct}%</span>
                                     </span>
-                                  )}
+                                  </div>
+                                );
+                              }
+
+                              return (
+                                <Button
+                                  key={idx}
+                                  variant="ghost"
+                                  onPress={() => handlePollVote(idx)}
+                                  className="relative min-h-[48px] w-full justify-start overflow-hidden rounded-xl bg-white/30 px-4 py-3 text-left text-sm font-semibold text-white transition-all hover:bg-white/40 data-[hovered=true]:bg-white/40 active:scale-[0.98]"
+                                  aria-label={t('viewer.vote_for', { option })}
+                                >
+                                  {option}
                                 </Button>
                               );
                             })}
                             {hasVoted && (
-                              <p className="text-white/60 text-xs text-center mt-1">
+                              <p className="text-white/85 text-xs text-center mt-1 drop-shadow">
                                 {t('viewer.poll_votes', { count: (pollResults || currentStory.poll_results)?.total_votes || 0 })}
                               </p>
                             )}
@@ -1060,7 +1200,7 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
                     </>
                   ) : (
                     <div className="w-full h-full bg-gray-900 flex items-center justify-center">
-                      <p className="text-white/50 text-sm">{t('empty.no_stories')}</p>
+                      <p className="text-white/75 text-sm">{t('empty.no_stories')}</p>
                     </div>
                   )}
                 </motion.div>
@@ -1143,38 +1283,38 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
                   <div className="pointer-events-auto flex items-center gap-1">
                     <Button
                       isIconOnly
-                      variant="tertiary"
-                      className="size-9 min-h-9 min-w-0 rounded-full p-2 transition-colors hover:bg-white/15"
+                      variant="ghost"
+                      className={OVERLAY_ICON_BUTTON}
                       onPress={toggleManualPause}
                       aria-label={t(isManuallyPaused ? 'viewer.resume_story' : 'viewer.pause_story')}
                       aria-pressed={isManuallyPaused}
                     >
                       {isManuallyPaused
-                        ? <Play className="w-5 h-5 text-white" aria-hidden="true" />
-                        : <Pause className="w-5 h-5 text-white" aria-hidden="true" />}
+                        ? <Play className={OVERLAY_ICON} aria-hidden="true" />
+                        : <Pause className={OVERLAY_ICON} aria-hidden="true" />}
                     </Button>
 
                     {isVideo && (
                       <Button
                         isIconOnly
-                        variant="tertiary"
-                        className="size-9 min-h-9 min-w-0 rounded-full p-2 transition-colors hover:bg-white/15"
+                        variant="ghost"
+                        className={OVERLAY_ICON_BUTTON}
                         onPress={() => setIsMuted((m) => !m)}
                         aria-label={t(isMuted ? 'viewer.unmute_story' : 'viewer.mute_story')}
                         aria-pressed={isMuted}
                       >
                         {isMuted
-                          ? <VolumeX className="w-5 h-5 text-white" aria-hidden="true" />
-                          : <Volume2 className="w-5 h-5 text-white" aria-hidden="true" />}
+                          ? <VolumeX className={OVERLAY_ICON} aria-hidden="true" />
+                          : <Volume2 className={OVERLAY_ICON} aria-hidden="true" />}
                       </Button>
                     )}
 
-                    {isOwner && (
+                    {isOwner && !isHighlightMode && (
                       <div className="relative">
                         <Button
                           isIconOnly
-                          variant="tertiary"
-                          className="size-9 min-h-9 min-w-0 rounded-full p-2 transition-colors hover:bg-white/15"
+                          variant="ghost"
+                          className={OVERLAY_ICON_BUTTON}
                           onPress={() => {
                             if (showMenu) closeMenu();
                             else { setShowMenu(true); addPause('menu'); }
@@ -1182,28 +1322,27 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
                           aria-label={t('viewer.story_options')}
                           aria-expanded={showMenu}
                         >
-                          <MoreHorizontal className="w-5 h-5 text-white" aria-hidden="true" />
+                          <MoreHorizontal className={OVERLAY_ICON} aria-hidden="true" />
                         </Button>
                         {showMenu && (
-                          <div className="absolute right-0 top-10 z-50 min-w-[160px] overflow-hidden rounded-lg border border-white/10 bg-gray-800 shadow-xl">
+                          <div className="absolute right-0 top-12 z-50 min-w-[220px] overflow-hidden rounded-xl border border-white/10 bg-neutral-900 shadow-2xl">
                             {confirmingDelete ? (
-                              <div role="group" aria-labelledby="story-delete-question" className="flex w-60 flex-col gap-3 p-3">
+                              <div role="group" aria-labelledby="story-delete-question" className="flex w-64 flex-col gap-3 p-3">
                                 <p id="story-delete-question" className="text-sm text-white">
                                   {t('viewer.delete_story_confirm')}
                                 </p>
                                 <div className="flex justify-end gap-2">
                                   <Button
-                                    size="sm"
-                                    variant="tertiary"
-                                    className="text-white"
+                                    variant="ghost"
+                                    className="min-h-11 rounded-full bg-white/10 px-4 text-white hover:bg-white/20 data-[hovered=true]:bg-white/20"
                                     onPress={() => setConfirmingDelete(false)}
                                     isDisabled={isDeleting}
                                   >
                                     {t('common:cancel')}
                                   </Button>
                                   <Button
-                                    size="sm"
                                     variant="danger"
+                                    className="min-h-11 rounded-full px-4"
                                     onPress={handleDeleteStory}
                                     isPending={isDeleting}
                                   >
@@ -1211,15 +1350,84 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
                                   </Button>
                                 </div>
                               </div>
+                            ) : pickingHighlight ? (
+                              <div role="group" aria-labelledby="story-highlight-question" className="flex w-72 flex-col gap-2 p-3">
+                                <p id="story-highlight-question" className="text-sm font-semibold text-white">
+                                  {t('viewer.add_to_highlight')}
+                                </p>
+                                {ownHighlights === null ? (
+                                  <p className="text-sm text-white/75">{t('viewer.loading')}</p>
+                                ) : (
+                                  ownHighlights.length > 0 && (
+                                    <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto">
+                                      {ownHighlights.map((h) => (
+                                        <li key={h.id}>
+                                          <Button
+                                            variant="ghost"
+                                            className="min-h-11 w-full justify-start rounded-lg px-3 text-sm text-white hover:bg-white/10 data-[hovered=true]:bg-white/10"
+                                            onPress={() => addToHighlight(h)}
+                                            isDisabled={isSavingHighlight}
+                                          >
+                                            {h.title}
+                                          </Button>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  )
+                                )}
+                                <label htmlFor="story-new-highlight" className="pt-1 text-xs text-white/75">
+                                  {t('viewer.new_highlight_label')}
+                                </label>
+                                <div className="flex gap-2">
+                                  <input
+                                    id="story-new-highlight"
+                                    type="text"
+                                    value={newHighlightTitle}
+                                    onChange={(e) => setNewHighlightTitle(e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') createHighlightWithStory();
+                                    }}
+                                    maxLength={50}
+                                    placeholder={t('viewer.new_highlight_placeholder')}
+                                    className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/30 bg-black/30 px-3 text-sm text-white outline-none placeholder:text-white/60 focus-visible:ring-2 focus-visible:ring-white/60"
+                                  />
+                                  <Button
+                                    variant="primary"
+                                    className="min-h-11 rounded-lg px-3"
+                                    onPress={createHighlightWithStory}
+                                    isDisabled={!newHighlightTitle.trim()}
+                                    isPending={isSavingHighlight}
+                                  >
+                                    {t('viewer.create_highlight')}
+                                  </Button>
+                                </div>
+                                <Button
+                                  variant="ghost"
+                                  className="min-h-11 self-end rounded-full px-4 text-sm text-white hover:bg-white/10 data-[hovered=true]:bg-white/10"
+                                  onPress={() => setPickingHighlight(false)}
+                                >
+                                  {t('common:cancel')}
+                                </Button>
+                              </div>
                             ) : (
-                              <Button
-                                variant="danger-soft"
-                                className="flex min-h-[40px] w-full items-center justify-start gap-2 px-4 py-2.5 text-sm text-red-400 transition-colors hover:bg-white/5"
-                                onPress={() => setConfirmingDelete(true)}
-                              >
-                                <Trash2 className="w-4 h-4" aria-hidden="true" />
-                                {t('viewer.delete_story')}
-                              </Button>
+                              <div className="flex flex-col py-1">
+                                <Button
+                                  variant="ghost"
+                                  className="flex min-h-11 w-full items-center justify-start gap-3 rounded-none px-4 text-sm text-white hover:bg-white/10 data-[hovered=true]:bg-white/10"
+                                  onPress={openHighlightPicker}
+                                >
+                                  <Bookmark className="h-4 w-4" aria-hidden="true" />
+                                  {t('viewer.add_to_highlight')}
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  className="flex min-h-11 w-full items-center justify-start gap-3 rounded-none px-4 text-sm text-red-400 hover:bg-white/10 data-[hovered=true]:bg-white/10"
+                                  onPress={() => setConfirmingDelete(true)}
+                                >
+                                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                  {t('viewer.delete_story')}
+                                </Button>
+                              </div>
                             )}
                           </div>
                         )}
@@ -1228,12 +1436,12 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
 
                     <Button
                       isIconOnly
-                      variant="tertiary"
-                      className="size-9 min-h-9 min-w-0 rounded-full p-2 transition-colors hover:bg-white/15"
+                      variant="ghost"
+                      className={OVERLAY_ICON_BUTTON}
                       onPress={onClose}
                       aria-label={t('viewer.close')}
                     >
-                      <X className="w-5 h-5 text-white" aria-hidden="true" />
+                      <X className={OVERLAY_ICON} aria-hidden="true" />
                     </Button>
                   </div>
                 </div>
@@ -1274,8 +1482,8 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
                       {replyText.trim() ? (
                         <Button
                           isIconOnly
-                          variant="tertiary"
-                          className="size-10 min-h-10 min-w-0 rounded-full bg-white/15 p-2 transition-colors hover:bg-white/25"
+                          variant="ghost"
+                          className="size-11 min-h-11 min-w-0 rounded-full bg-white/20 p-0 text-white transition-colors hover:bg-white/30 data-[hovered=true]:bg-white/30"
                           onPress={handleReply}
                           isDisabled={isSendingReply}
                           aria-label={t('viewer.send_reply')}
@@ -1295,7 +1503,7 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
                           <Button
                             key={type}
                             isIconOnly
-                            variant="secondary"
+                            variant="ghost"
                             onPress={() => handleReaction(type)}
                             className={`h-10 w-10 min-w-0 rounded-full transition-all ${
                               isMine
@@ -1324,10 +1532,10 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
 
             <Button
               isIconOnly
-              variant="tertiary"
+              variant="ghost"
               onPress={() => goNext()}
               aria-label={t('viewer.next_story')}
-              className="max-md:sr-only z-40 h-11 w-11 min-w-0 shrink-0 rounded-full bg-white/15 backdrop-blur transition-colors hover:bg-white/25"
+              className="max-md:sr-only z-40 h-11 w-11 min-w-0 shrink-0 rounded-full bg-white/20 text-white transition-colors hover:bg-white/30 data-[hovered=true]:bg-white/30"
             >
               <ChevronRight className="h-6 w-6 text-white" aria-hidden="true" />
             </Button>
@@ -1358,8 +1566,8 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
                       <h3 className="text-white font-semibold">{t('viewer.viewers_title_count', { count: viewers.length })}</h3>
                       <Button
                         isIconOnly
-                        variant="tertiary"
-                        className="size-8 min-h-8 min-w-0 rounded-full p-1 transition-colors hover:bg-white/10"
+                        variant="ghost"
+                        className="size-11 min-h-11 min-w-0 rounded-full p-0 text-white transition-colors hover:bg-white/10 data-[hovered=true]:bg-white/10"
                         onPress={closeViewers}
                         aria-label={t('viewer.viewers_close')}
                       >
@@ -1368,14 +1576,14 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
                     </div>
                     <div className="overflow-y-auto max-h-[calc(60vh-50px)]">
                       {viewers.length === 0 ? (
-                        <p className="text-white/50 text-sm text-center py-6">{t('viewer.viewers_empty')}</p>
+                        <p className="text-white/75 text-sm text-center py-6">{t('viewer.viewers_empty')}</p>
                       ) : (
                         viewers.map((v) => (
                           <div key={v.id} className="flex items-center gap-3 px-4 py-3 hover:bg-white/5">
                             <Avatar src={resolveAvatarUrl(v.avatar_url ?? null)} name={v.name} size="sm" className="w-8 h-8" />
                             <div className="flex-1 min-w-0">
                               <p className="text-white text-sm font-medium truncate">{v.name}</p>
-                              <p className="text-white/50 text-xs">{timeAgo(v.viewed_at, (key, opts) => t(key, opts))}</p>
+                              <p className="text-white/70 text-xs">{timeAgo(v.viewed_at, (key, opts) => t(key, opts))}</p>
                             </div>
                             {reactionEmoji(v.reaction) && (
                               <span

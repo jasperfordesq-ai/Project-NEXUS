@@ -1441,7 +1441,8 @@ Route::delete('/v2/kb/{id}/attachments/{attachmentId}', [\App\Http\Controllers\A
 Route::get('/v2/stories', [\App\Http\Controllers\Api\StoryController::class, 'index']);
 Route::get('/v2/stories/user/{userId}', [\App\Http\Controllers\Api\StoryController::class, 'userStories']);
 Route::post('/v2/stories', [\App\Http\Controllers\Api\StoryController::class, 'store']);
-Route::post('/v2/stories/{id}/view', [\App\Http\Controllers\Api\StoryController::class, 'view']);
+Route::post('/v2/stories/{id}/view', [\App\Http\Controllers\Api\StoryController::class, 'view'])
+    ->middleware('throttle:nexus-route-120-per-1m');
 Route::get('/v2/stories/{id}/viewers', [\App\Http\Controllers\Api\StoryController::class, 'viewers']);
 Route::post('/v2/stories/{id}/react', [\App\Http\Controllers\Api\StoryController::class, 'react']);
 Route::delete('/v2/stories/{id}', [\App\Http\Controllers\Api\StoryController::class, 'destroy']);
@@ -1459,7 +1460,8 @@ Route::get('/v2/stories/archive', [\App\Http\Controllers\Api\StoryController::cl
 Route::get('/v2/stories/close-friends', [\App\Http\Controllers\Api\StoryController::class, 'closeFriends']);
 Route::post('/v2/stories/close-friends', [\App\Http\Controllers\Api\StoryController::class, 'addCloseFriend']);
 Route::delete('/v2/stories/close-friends/{friendId}', [\App\Http\Controllers\Api\StoryController::class, 'removeCloseFriend']);
-Route::post('/v2/stories/{id}/analytics', [\App\Http\Controllers\Api\StoryController::class, 'trackAnalytics']);
+Route::post('/v2/stories/{id}/analytics', [\App\Http\Controllers\Api\StoryController::class, 'trackAnalytics'])
+    ->middleware('throttle:nexus-route-300-per-1m');
 Route::get('/v2/stories/{id}/analytics', [\App\Http\Controllers\Api\StoryController::class, 'getAnalytics']);
 Route::post('/v2/stories/{id}/stickers', [\App\Http\Controllers\Api\StoryController::class, 'saveStickers']);
 

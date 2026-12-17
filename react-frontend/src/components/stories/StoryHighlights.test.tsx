@@ -80,8 +80,8 @@ vi.mock('@/components/ui', async (importOriginal) => {
 
 // Stub StoryViewer — full implementation uses canvas/video APIs
 vi.mock('@/components/stories/StoryViewer', () => ({
-  StoryViewer: ({ onClose }: { onClose: () => void }) => (
-    <div data-testid="story-viewer">
+  StoryViewer: ({ onClose, presetStories }: { onClose: () => void; presetStories?: Array<{ id: number }> }) => (
+    <div data-testid="story-viewer" data-preset-ids={(presetStories ?? []).map((s) => s.id).join(',')}>
       <button onClick={onClose} aria-label="Close viewer">Close</button>
     </div>
   ),
@@ -244,44 +244,49 @@ describe('StoryHighlights', () => {
     });
   });
 
-  it('calls POST API to create a highlight', async () => {
+  it('creates a highlight from stories picked from the archive', async () => {
+    mockApi.get.mockImplementation((url: string) => {
+      if (url.startsWith('/v2/stories/archive')) {
+        return Promise.resolve({ success: true, data: [makeHighlightStory({ id: 77, text_content: 'Beach day', media_url: null, media_type: 'text' })] });
+      }
+      return Promise.resolve({ success: true, data: [makeHighlight()] });
+    });
     mockApi.post.mockResolvedValue({ success: true });
     const { StoryHighlights } = await import('./StoryHighlights');
     render(<StoryHighlights {...defaultProps} />);
 
     await waitFor(() => screen.getByText('Summer Memories'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create new highlight' }));
 
-    // Open create modal
-    const createBtn = screen.getAllByRole('button').find(
-      (b) =>
-        b.getAttribute('aria-label')?.toLowerCase().includes('creat') ||
-        b.getAttribute('aria-label')?.toLowerCase().includes('highlights.aria_create')
-    );
-    fireEvent.click(createBtn!);
+    const titleInput = await waitFor(() => {
+      const input = document.querySelector('[role="dialog"] input');
+      expect(input).not.toBeNull();
+      return input as HTMLInputElement;
+    });
+    fireEvent.change(titleInput, { target: { value: 'New Highlight' } });
 
-    await waitFor(() => document.querySelector('[role="dialog"]'));
+    // Nothing is created until at least one story is picked.
+    const pick = await screen.findByRole('button', { name: 'Add to highlight: Beach day' });
+    fireEvent.click(pick);
+    fireEvent.click(screen.getByRole('button', { name: /^Create$/ }));
 
-    // Type in the title input
-    const titleInput = document.querySelector('input');
-    if (titleInput) {
-      fireEvent.change(titleInput, { target: { value: 'New Highlight' } });
-    }
+    await waitFor(() => {
+      expect(mockApi.post).toHaveBeenCalledWith('/v2/stories/highlights', { title: 'New Highlight', story_ids: [77] });
+    });
+  });
 
-    // Click the create button in the modal
-    const confirmBtn = screen.getAllByRole('button').find(
-      (b) =>
-        b.textContent?.toLowerCase().includes('creat') &&
-        !b.getAttribute('aria-label')
-    );
-    if (confirmBtn) {
-      fireEvent.click(confirmBtn);
-      await waitFor(() => {
-        expect(mockApi.post).toHaveBeenCalledWith(
-          '/v2/stories/highlights',
-          expect.objectContaining({ title: 'New Highlight' }),
-        );
-      });
-    }
+  it('plays the highlight\'s own saved stories', async () => {
+    mockApi.get.mockImplementation((url: string) => {
+      if (url === '/v2/stories/highlights/1/stories') {
+        return Promise.resolve({ success: true, data: [makeHighlightStory({ id: 50 }), makeHighlightStory({ id: 51 })] });
+      }
+      return Promise.resolve({ success: true, data: [makeHighlight()] });
+    });
+    const { StoryHighlights } = await import('./StoryHighlights');
+    render(<StoryHighlights {...defaultProps} />);
+    await waitFor(() => screen.getByText('Summer Memories'));
+    fireEvent.click(screen.getByRole('button', { name: 'View highlight: Summer Memories' }));
+    expect(await screen.findByTestId('story-viewer')).toHaveAttribute('data-preset-ids', '50,51');
   });
 
   it('opens story viewer when highlight clicked', async () => {

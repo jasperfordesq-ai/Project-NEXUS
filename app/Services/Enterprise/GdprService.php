@@ -2112,9 +2112,62 @@ class GdprService
                     [$this->tenantId, $userId, $userId, $this->tenantId]
                 );
             } catch (\Throwable $e) { $this->logger->warning('GDPR story-reactions deletion step skipped', ['user_id' => $userId, 'error' => $e->getMessage()]); }
+            // Everything else stories keep about the member: their archive,
+            // highlights, close-friends lists (both directions), views, poll
+            // votes and viewing analytics, as viewer and on their own stories.
+            // The uploaded photo/video files are collected first and removed
+            // after the rows (best effort, logged).
+            $storyFiles = [];
+            try {
+                $ownStories = "SELECT id FROM stories WHERE user_id = ? AND tenant_id = ?";
+                foreach ([
+                    "SELECT media_url AS url FROM stories WHERE user_id = ? AND tenant_id = ?",
+                    "SELECT thumbnail_url AS url FROM stories WHERE user_id = ? AND tenant_id = ?",
+                    "SELECT media_url AS url FROM story_archive WHERE user_id = ? AND tenant_id = ?",
+                    "SELECT thumbnail_url AS url FROM story_archive WHERE user_id = ? AND tenant_id = ?",
+                    "SELECT cover_url AS url FROM story_highlights WHERE user_id = ? AND tenant_id = ?",
+                ] as $sql) {
+                    foreach (DB::select($sql, [$userId, $this->tenantId]) as $row) {
+                        if (is_string($row->url ?? null) && $row->url !== '') {
+                            $storyFiles[$row->url] = true;
+                        }
+                    }
+                }
+
+                $this->query(
+                    "DELETE shi FROM story_highlight_items shi
+                       JOIN story_highlights h ON h.id = shi.highlight_id
+                      WHERE h.user_id = ? AND h.tenant_id = ?",
+                    [$userId, $this->tenantId]
+                );
+                $this->query("DELETE FROM story_highlights WHERE user_id = ? AND tenant_id = ?", [$userId, $this->tenantId]);
+                $this->query("DELETE FROM story_archive WHERE user_id = ? AND tenant_id = ?", [$userId, $this->tenantId]);
+                $this->query(
+                    "DELETE FROM close_friends WHERE tenant_id = ? AND (user_id = ? OR friend_id = ?)",
+                    [$this->tenantId, $userId, $userId]
+                );
+                $this->query(
+                    "DELETE FROM story_views WHERE tenant_id = ? AND (viewer_id = ? OR story_id IN ({$ownStories}))",
+                    [$this->tenantId, $userId, $userId, $this->tenantId]
+                );
+                $this->query(
+                    "DELETE FROM story_poll_votes WHERE tenant_id = ? AND (user_id = ? OR story_id IN ({$ownStories}))",
+                    [$this->tenantId, $userId, $userId, $this->tenantId]
+                );
+                // story_analytics has no tenant_id: scope through the story.
+                $this->query(
+                    "DELETE FROM story_analytics
+                      WHERE story_id IN (SELECT id FROM stories WHERE tenant_id = ?)
+                        AND (viewer_id = ? OR story_id IN (SELECT id FROM stories WHERE user_id = ? AND tenant_id = ?))",
+                    [$this->tenantId, $userId, $userId, $this->tenantId]
+                );
+            } catch (\Throwable $e) { $this->logger->warning('GDPR story-records deletion step skipped', ['user_id' => $userId, 'error' => $e->getMessage()]); }
             try {
                 $this->query("DELETE FROM stories WHERE user_id = ? AND tenant_id = ?", [$userId, $this->tenantId]);
             } catch (\Throwable $e) { $this->logger->warning('GDPR stories deletion step skipped', ['user_id' => $userId, 'error' => $e->getMessage()]); }
+            foreach (array_keys($storyFiles) as $url) {
+                $this->deleteStoryUpload((string) $url, $userId);
+            }
 
             // 3s. Marketplace — the seller profile holds business identity
             // (name, address JSON, VAT number, Stripe account id): delete it.
@@ -3679,5 +3732,27 @@ class GdprService
         }
 
         rmdir($dir);
+    }
+
+    /**
+     * Remove one uploaded story file (photo, video or poster) during erasure.
+     * Only paths under httpdocs/uploads/ are touched. Best effort: a failure is
+     * logged and the erasure carries on.
+     */
+    private function deleteStoryUpload(string $url, int $userId): void
+    {
+        $relative = ltrim((string) parse_url($url, PHP_URL_PATH), '/');
+        if (!str_starts_with($relative, 'uploads/') || str_contains($relative, '..')) {
+            return;
+        }
+
+        $path = base_path('httpdocs/' . $relative);
+        try {
+            if (is_file($path) && !unlink($path)) {
+                $this->logger->warning('GDPR story file not removed', ['user_id' => $userId, 'path' => $relative]);
+            }
+        } catch (\Throwable $e) {
+            $this->logger->warning('GDPR story file not removed', ['user_id' => $userId, 'path' => $relative, 'error' => $e->getMessage()]);
+        }
     }
 }
