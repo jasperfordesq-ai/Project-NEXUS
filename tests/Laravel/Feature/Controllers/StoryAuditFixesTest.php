@@ -524,6 +524,34 @@ class StoryAuditFixesTest extends TestCase
         return $ids;
     }
 
+    // ── regression: a story posted outside the author's home community ─
+
+    /**
+     * A platform-team account (home community 1) that posts a story while in
+     * another community must still see it in that community's feed. The E-142
+     * fix briefly required the author's home community to equal the story's,
+     * which hid every such story, including from its own author.
+     */
+    public function test_a_story_posted_outside_the_authors_home_community_still_shows(): void
+    {
+        $platform = User::factory()->forTenant(1)->create([
+            'status' => 'active', 'is_approved' => true, 'is_super_admin' => true,
+        ]);
+        $member = $this->member();
+        $storyId = $this->story((int) $platform->id);
+        TenantContext::setById($this->testTenantId);
+        $service = app(StoryService::class);
+
+        $own = array_column($service->getFeedStories((int) $platform->id), 'user_id');
+        $this->assertContains((int) $platform->id, $own, 'author does not see their own story');
+
+        $seen = array_column($service->getFeedStories((int) $member->id), 'user_id');
+        $this->assertContains((int) $platform->id, $seen, 'member does not see the story');
+
+        $ids = array_column($service->getUserStories((int) $platform->id, (int) $member->id), 'id');
+        $this->assertContains($storyId, $ids, 'story list for the author is empty');
+    }
+
     private function member(array $overrides = []): User
     {
         $user = User::factory()->forTenant($this->testTenantId)->create(array_merge([

@@ -277,7 +277,7 @@ class StoryService
                 SUBSTRING_INDEX(GROUP_CONCAT(s.id ORDER BY s.created_at DESC, s.id DESC), \',\', 1) as latest_story_id,
                 SUM(CASE WHEN sv.id IS NULL THEN 1 ELSE 0 END) as unseen_count
              FROM stories s
-             JOIN users u ON u.id = s.user_id AND u.tenant_id = s.tenant_id
+             JOIN users u ON u.id = s.user_id
              LEFT JOIN story_views sv ON sv.story_id = s.id AND sv.viewer_id = ?
              WHERE s.tenant_id = ?
                AND s.is_active = 1
@@ -437,7 +437,7 @@ class StoryService
         $stories = DB::select(
             'SELECT s.*, u.first_name, u.last_name, u.avatar_url, ' . $this->viewerColumnsSql($viewerInt) . '
              FROM stories s
-             JOIN users u ON u.id = s.user_id AND u.tenant_id = s.tenant_id
+             JOIN users u ON u.id = s.user_id
              ' . $this->viewerJoinsSql($viewerInt, $tenantId) . '
              WHERE s.tenant_id = ?
                AND s.user_id = ?
@@ -570,7 +570,7 @@ class StoryService
                         WHERE shi.story_id = s.id AND h.tenant_id = s.tenant_id AND h.user_id = s.user_id
                     ) THEN 1 ELSE 0 END AS is_highlighted
              FROM stories s
-             JOIN users u ON u.id = s.user_id AND u.tenant_id = s.tenant_id
+             JOIN users u ON u.id = s.user_id
              WHERE s.id = ? AND s.tenant_id = ?',
             [$storyId, $tenantId]
         );
@@ -1397,7 +1397,7 @@ class StoryService
              FROM story_highlight_items shi
              JOIN story_highlights h ON h.id = shi.highlight_id AND h.tenant_id = ?
              JOIN stories s ON s.id = shi.story_id AND s.user_id = h.user_id AND s.tenant_id = h.tenant_id
-             JOIN users u ON u.id = s.user_id AND u.tenant_id = s.tenant_id
+             JOIN users u ON u.id = s.user_id
              ' . $this->viewerJoinsSql((int) $viewerId, $tenantId) . '
              WHERE shi.highlight_id = ?
                AND ' . self::NOT_DELETED_SQL . '
@@ -2139,7 +2139,7 @@ class StoryService
         $story = DB::selectOne(
             'SELECT s.*, u.first_name, u.last_name, u.avatar_url
              FROM stories s
-             JOIN users u ON u.id = s.user_id AND u.tenant_id = s.tenant_id
+             JOIN users u ON u.id = s.user_id
              WHERE s.id = ? AND s.tenant_id = ?',
             [$storyId, TenantContext::getId()]
         );
