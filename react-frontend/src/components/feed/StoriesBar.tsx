@@ -338,6 +338,8 @@ export function StoriesBar({ friends: _friends }: StoriesBarProps) {
                   src={ownAvatar}
                   name={user?.first_name || t('you')}
                   radius="none"
+                  // Crop, never stretch: the photo box is taller than it is wide.
+                  classNames={{ img: 'h-full w-full object-cover' }}
                   className="h-full w-full text-2xl transition-transform duration-300 group-hover/card:scale-105"
                 />
               </span>
