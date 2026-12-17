@@ -155,7 +155,21 @@
     "all_stories": "Gach scéal",
     "create_story": "Cruthaigh scéal",
     "your_story": "Do scéal",
-    "progress_label": "Scéal {{current}} as {{total}}"
+    "progress_label": "Scéal {{current}} as {{total}}",
+    "reaction_sent": "Seolta",
+    "reaction_removed": "Imoibriú bainte",
+    "remove_reaction": "Bain d’imoibriú {{reaction}}",
+    "viewer_reacted": "D’imoibrigh le {{reaction}}",
+    "view_count": "Amhairc: {{count}}",
+    "reaction_names": {
+      "heart": "Grá",
+      "laugh": "Haha",
+      "wow": "Anam",
+      "fire": "Tine",
+      "clap": "Bualadh bos",
+      "sad": "Brón"
+    },
+    "delete_error": "Níorbh fhéidir linn do scéal a scriosadh. Bain triail eile as."
   },
   "highlights": {
     "no_stories": "Níl aon scéal sa bhuaicphointe seo",

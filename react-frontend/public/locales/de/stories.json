@@ -146,7 +146,21 @@
     "all_stories": "Alle Storys",
     "create_story": "Story erstellen",
     "your_story": "Deine Story",
-    "progress_label": "Story {{current}} von {{total}}"
+    "progress_label": "Story {{current}} von {{total}}",
+    "reaction_sent": "Gesendet",
+    "reaction_removed": "Reaktion entfernt",
+    "remove_reaction": "Deine Reaktion {{reaction}} entfernen",
+    "viewer_reacted": "Reagiert mit {{reaction}}",
+    "view_count": "Aufrufe: {{count}}",
+    "reaction_names": {
+      "heart": "Liebe",
+      "laugh": "Haha",
+      "wow": "Wow",
+      "fire": "Feuer",
+      "clap": "Applaus",
+      "sad": "Traurig"
+    },
+    "delete_error": "Deine Story konnte nicht gelöscht werden. Bitte versuche es erneut."
   },
   "highlights": {
     "no_stories": "Diese Highlight hat keine Geschichten",

@@ -339,10 +339,11 @@ class StoryService
         $stories = DB::select(
             'SELECT s.*,
                     u.first_name, u.last_name, u.avatar_url,
-                    ' . ($viewerInt ? 'CASE WHEN sv.id IS NOT NULL THEN 1 ELSE 0 END as is_viewed' : '0 as is_viewed') . '
+                    ' . ($viewerInt ? 'CASE WHEN sv.id IS NOT NULL THEN 1 ELSE 0 END as is_viewed, sr.reaction_type as my_reaction' : '0 as is_viewed, NULL as my_reaction') . '
              FROM stories s
              JOIN users u ON u.id = s.user_id
              ' . ($viewerInt ? 'LEFT JOIN story_views sv ON sv.story_id = s.id AND sv.viewer_id = ' . $viewerInt : '') . '
+             ' . ($viewerInt ? 'LEFT JOIN story_reactions sr ON sr.story_id = s.id AND sr.user_id = ' . $viewerInt . ' AND sr.tenant_id = ' . (int) $tenantId : '') . '
              WHERE s.tenant_id = ?
                AND s.user_id = ?
                AND s.is_active = 1
@@ -384,9 +385,12 @@ class StoryService
         }
 
         // Insert view (ignore duplicate) — only increment view_count if a new row was actually inserted
+        // tenant_id is required (NOT NULL, foreign key to tenants). Without it
+        // IGNORE turned the refusal into a warning, so no view was ever saved:
+        // the viewers list stayed empty and view_count stayed at 0.
         $affected = DB::affectingStatement(
-            'INSERT IGNORE INTO story_views (story_id, viewer_id, viewed_at) VALUES (?, ?, NOW())',
-            [$storyId, $viewerId]
+            'INSERT IGNORE INTO story_views (tenant_id, story_id, viewer_id, viewed_at) VALUES (?, ?, ?, NOW())',
+            [$tenantId, $storyId, $viewerId]
         );
 
         if ($affected > 0) {
@@ -427,12 +431,14 @@ class StoryService
 
         // Fix 12: scope the users JOIN to the current tenant to prevent cross-tenant user leakage
         $viewers = DB::select(
-            'SELECT u.id, u.first_name, u.last_name, u.profile_type, u.organization_name, u.avatar_url, sv.viewed_at
+            'SELECT u.id, u.first_name, u.last_name, u.profile_type, u.organization_name, u.avatar_url, sv.viewed_at,
+                    sr.reaction_type
              FROM story_views sv
              JOIN users u ON u.id = sv.viewer_id AND u.tenant_id = ?
+             LEFT JOIN story_reactions sr ON sr.story_id = sv.story_id AND sr.user_id = sv.viewer_id AND sr.tenant_id = ?
              WHERE sv.story_id = ?
              ORDER BY sv.viewed_at DESC',
-            [$tenantId, $storyId]
+            [$tenantId, $tenantId, $storyId]
         );
 
         // F-084 (E-027): viewers by first name (an organisation by its trading
@@ -446,6 +452,8 @@ class StoryService
                 : (string) MemberProfileVisibility::withoutSurname((array) $v)['name'],
             'avatar_url' => $v->avatar_url,
             'viewed_at' => $v->viewed_at,
+            // The viewer's reaction to this story, if any ('heart', 'laugh', ...).
+            'reaction' => isset($v->reaction_type) ? (string) $v->reaction_type : null,
         ], $viewers);
     }
 
@@ -897,12 +905,13 @@ class StoryService
         $stories = DB::select(
             'SELECT s.*,
                     u.first_name, u.last_name, u.avatar_url,
-                    ' . ($viewerId ? 'CASE WHEN sv.id IS NOT NULL THEN 1 ELSE 0 END as is_viewed' : '0 as is_viewed') . '
+                    ' . ($viewerId ? 'CASE WHEN sv.id IS NOT NULL THEN 1 ELSE 0 END as is_viewed, sr.reaction_type as my_reaction' : '0 as is_viewed, NULL as my_reaction') . '
              FROM story_highlight_items shi
              JOIN story_highlights h ON h.id = shi.highlight_id AND h.tenant_id = ?
              JOIN stories s ON s.id = shi.story_id AND s.user_id = h.user_id
              JOIN users u ON u.id = s.user_id
              ' . ($viewerId ? 'LEFT JOIN story_views sv ON sv.story_id = s.id AND sv.viewer_id = ' . (int) $viewerId : '') . '
+             ' . ($viewerId ? 'LEFT JOIN story_reactions sr ON sr.story_id = s.id AND sr.user_id = ' . (int) $viewerId . ' AND sr.tenant_id = ' . (int) $tenantId : '') . '
              WHERE shi.highlight_id = ?
                AND s.tenant_id = ?
                AND s.is_active = 1
@@ -1516,6 +1525,8 @@ class StoryService
             'video_duration' => isset($story->video_duration) ? (float) $story->video_duration : null,
             'view_count' => (int) $story->view_count,
             'is_viewed' => (bool) ($story->is_viewed ?? false),
+            // The viewer's own reaction, so reopening a story shows it.
+            'my_reaction' => isset($story->my_reaction) ? (string) $story->my_reaction : null,
             'expires_at' => $story->expires_at,
             'created_at' => $story->created_at,
         ];

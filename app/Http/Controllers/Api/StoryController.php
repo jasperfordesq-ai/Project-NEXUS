@@ -320,7 +320,13 @@ class StoryController extends BaseApiController
                 ]);
             }
 
-            return $this->respondWithData(['reacted' => true]);
+            // `outcome` tells the app what the tap did: a second tap on the
+            // same reaction takes it back, which `reacted: true` used to hide.
+            return $this->respondWithData([
+                'reacted' => $outcome !== 'removed',
+                'outcome' => $outcome,
+                'reaction_type' => $outcome === 'removed' ? null : $reactionType,
+            ]);
         } catch (SafeguardingPolicyException $e) {
             return $this->safeguardingPolicyError($e);
         } catch (\RuntimeException $e) {

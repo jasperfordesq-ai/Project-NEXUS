@@ -149,7 +149,21 @@
     "all_stories": "Toutes les stories",
     "create_story": "Créer une story",
     "your_story": "Votre story",
-    "progress_label": "Story {{current}} sur {{total}}"
+    "progress_label": "Story {{current}} sur {{total}}",
+    "reaction_sent": "Envoyé",
+    "reaction_removed": "Réaction retirée",
+    "remove_reaction": "Retirer votre réaction {{reaction}}",
+    "viewer_reacted": "A réagi avec {{reaction}}",
+    "view_count": "Vues : {{count}}",
+    "reaction_names": {
+      "heart": "J'adore",
+      "laugh": "Haha",
+      "wow": "Waouh",
+      "fire": "Feu",
+      "clap": "Applaudissements",
+      "sad": "Triste"
+    },
+    "delete_error": "Nous n'avons pas pu supprimer votre story. Veuillez réessayer."
   },
   "highlights": {
     "no_stories": "Ce highlight n'a pas de stories",

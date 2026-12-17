@@ -41,7 +41,7 @@ import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
 import { resolveAvatarUrl, resolveAssetUrl, resolveThumbnailUrl } from '@/lib/helpers';
 import type { StoryUser } from '@/components/feed/StoriesBar';
-import { Button, Avatar, Modal, ModalBody, ModalContent, useConfirm } from '@/components/ui';
+import { Button, Avatar, Modal, ModalBody, ModalContent } from '@/components/ui';
 import { resolveStoryGradient as resolveGradient } from './storyBackground';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -64,6 +64,8 @@ interface Story {
   video_duration?: number | null;
   view_count: number;
   is_viewed: boolean;
+  /** The signed-in member's own reaction to this story, if any. */
+  my_reaction?: ReactionType | null;
   expires_at: string;
   created_at: string;
   user?: {
@@ -100,6 +102,8 @@ interface StoryViewerListItem {
   name: string;
   avatar_url?: string | null;
   viewed_at: string;
+  /** This viewer's reaction to the story, if they reacted. */
+  reaction?: ReactionType | null;
 }
 
 /**
@@ -122,6 +126,11 @@ const REACTIONS = [
   { emoji: '👏', type: 'clap' },
   { emoji: '😢', type: 'sad' },
 ] as const;
+
+type ReactionType = (typeof REACTIONS)[number]['type'];
+
+const reactionEmoji = (type: string | null | undefined): string | null =>
+  REACTIONS.find((r) => r.type === type)?.emoji ?? null;
 
 /** Holding a finger or mouse button down this long pauses instead of tapping. */
 const HOLD_MS = 200;
@@ -208,7 +217,6 @@ function TextOverlay({ text }: { text?: string | null }) {
 
 export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateStory }: StoryViewerProps) {
   const { t } = useTranslation(['stories', 'common']);
-  const confirm = useConfirm();
   const { user: currentUser } = useAuth();
   const toast = useToast();
   const [currentUserIdx, setCurrentUserIdx] = useState(initialUserIndex);
@@ -220,12 +228,18 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
   const [showViewers, setShowViewers] = useState(false);
   const [viewers, setViewers] = useState<StoryViewerListItem[]>([]);
   const [showMenu, setShowMenu] = useState(false);
+  /** The owner menu's own "Delete this story?" step (see handleDeleteStory). */
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [hasVoted, setHasVoted] = useState(false);
   const [pollResults, setPollResults] = useState<{ votes: Record<number, number>; total_votes: number } | null>(null);
-  const [reactedWith, setReactedWith] = useState<string | null>(null);
+  /** A short "Sent" burst after reacting, and what a screen reader hears. */
+  const [reactionBurst, setReactionBurst] = useState<{ emoji: string; key: number } | null>(null);
+  const [reactionAnnouncement, setReactionAnnouncement] = useState('');
+  const reactionInFlightRef = useRef(false);
+  const burstTimerRef = useRef<number | null>(null);
   const [replyText, setReplyText] = useState('');
   const [isSendingReply, setIsSendingReply] = useState(false);
-  const [showDoubleTapHeart, setShowDoubleTapHeart] = useState(false);
 
   const isPaused = pauseReasons.size > 0;
   const isManuallyPaused = pauseReasons.has('manual');
@@ -286,7 +300,8 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
     advancedRef.current = false;
     setHasVoted(false);
     setPollResults(null);
-    setReactedWith(null);
+    setReactionBurst(null);
+    setReactionAnnouncement('');
     setPauseReasons((prev) => {
       if (!prev.has('manual') && !prev.has('hold')) return prev;
       const next = new Set(prev);
@@ -528,26 +543,72 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
 
   // ── Reactions ──────────────────────────────────────────────────────────────
 
-  const handleReaction = useCallback(async (reactionType: string) => {
-    if (!currentStory || reactedWith) return;
-    setReactedWith(reactionType);
+  // The member's reaction lives on the story itself, loaded from the server
+  // (`my_reaction`), so reopening a story shows the reaction already given.
+  const myReaction: ReactionType | null = currentStory?.my_reaction ?? null;
+
+  const setStoryReaction = useCallback((storyId: number, reaction: ReactionType | null) => {
+    setStories((prev) => prev.map((s) => (s.id === storyId ? { ...s, my_reaction: reaction } : s)));
+  }, []);
+
+  const showBurst = useCallback((type: ReactionType) => {
+    const emoji = reactionEmoji(type);
+    if (!emoji) return;
+    if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
+    setReactionBurst({ emoji, key: Date.now() });
+    burstTimerRef.current = window.setTimeout(() => setReactionBurst(null), 1100);
+  }, []);
+
+  useEffect(() => () => {
+    if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
+  }, []);
+
+  /**
+   * Tap an emoji to react, a different one to change your reaction, and your
+   * highlighted one to take it back: the server toggles the same way. A
+   * double-tap only ever adds a heart; it never takes one back.
+   */
+  const handleReaction = useCallback(async (type: ReactionType, opts: { fromDoubleTap?: boolean } = {}) => {
+    if (!currentStory || reactionInFlightRef.current) return;
+    const storyId = currentStory.id;
+    const previous: ReactionType | null = currentStory.my_reaction ?? null;
+
+    if (opts.fromDoubleTap && previous === type) {
+      showBurst(type);
+      return;
+    }
+
+    const next: ReactionType | null = previous === type ? null : type;
+    reactionInFlightRef.current = true;
+    setStoryReaction(storyId, next);
+    if (next) showBurst(next);
     try {
-      const res = await api.post(`/v2/stories/${currentStory.id}/react`, { reaction_type: reactionType });
-      // api.post resolves { success:false } on a 4xx WITHOUT throwing — revert
-      // the optimistic reaction when the server rejects it.
-      if (!res.success) setReactedWith(null);
+      const res = await api.post<{ outcome?: string; reaction_type?: ReactionType | null }>(
+        `/v2/stories/${storyId}/react`,
+        { reaction_type: type },
+      );
+      // api.post resolves { success:false } on a 4xx WITHOUT throwing.
+      if (!res.success) {
+        setStoryReaction(storyId, previous);
+        setReactionBurst(null);
+        return;
+      }
+      const saved = res.data && 'reaction_type' in res.data ? (res.data.reaction_type ?? null) : next;
+      setStoryReaction(storyId, saved);
+      setReactionAnnouncement(saved ? t('viewer.reaction_sent') : t('viewer.reaction_removed'));
     } catch (err) {
       logError('Failed to react to story', err);
-      setReactedWith(null);
+      setStoryReaction(storyId, previous);
+      setReactionBurst(null);
+    } finally {
+      reactionInFlightRef.current = false;
     }
-  }, [currentStory, reactedWith]);
+  }, [currentStory, setStoryReaction, showBurst, t]);
 
   const handleDoubleTap = useCallback(() => {
-    if (!currentStory || isOwner || reactedWith) return;
-    setShowDoubleTapHeart(true);
-    handleReaction('heart');
-    window.setTimeout(() => setShowDoubleTapHeart(false), 1000);
-  }, [currentStory, isOwner, reactedWith, handleReaction]);
+    if (!currentStory || isOwner) return;
+    void handleReaction('heart', { fromDoubleTap: true });
+  }, [currentStory, isOwner, handleReaction]);
 
   // ── Pointer: tap, hold, swipe ─────────────────────────────────────────────
 
@@ -666,24 +727,28 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
 
   const closeMenu = () => {
     setShowMenu(false);
+    setConfirmingDelete(false);
     removePause('menu');
   };
 
+  /**
+   * Deleting asks first, inside the owner menu. It used the app-wide confirm
+   * box until Dec 2026, but that box opens underneath this full-screen viewer:
+   * the member saw nothing, and the hidden box blocked every click, so the
+   * page looked frozen and the story could not be deleted.
+   */
   const handleDeleteStory = async () => {
-    if (!currentStory || !isOwner) return;
-    const ok = await confirm({
-      title: t('viewer.delete_story_confirm'),
-      status: 'danger',
-      confirmLabel: t('common:delete'),
-    });
-    if (!ok) return;
+    if (!currentStory || !isOwner || isDeleting) return;
+    setIsDeleting(true);
     try {
       const deletedId = currentStory.id;
       const res = await api.delete(`/v2/stories/${deletedId}`);
       // Only treat the story as gone once the server confirms: api.delete
-      // resolves { success:false } on a 4xx WITHOUT throwing. On failure the
-      // menu stays open.
-      if (!res.success) return;
+      // resolves { success:false } on a 4xx WITHOUT throwing.
+      if (!res.success) {
+        toast.error(t('viewer.delete_error'));
+        return;
+      }
       closeMenu();
       const remaining = stories.filter((s) => s.id !== deletedId);
       if (remaining.length === 0) {
@@ -696,6 +761,9 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
       setCurrentStoryIdx((prev) => Math.min(prev, remaining.length - 1));
     } catch (err) {
       logError('Failed to delete story', err);
+      toast.error(t('viewer.delete_error'));
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -998,20 +1066,26 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
                 </motion.div>
               </AnimatePresence>
 
-              {/* Double-tap heart */}
+              {/* Reaction burst: the emoji, then "Sent", like Facebook. */}
               <AnimatePresence>
-                {showDoubleTapHeart && (
+                {reactionBurst && (
                   <motion.div
+                    key={reactionBurst.key}
+                    data-testid="reaction-burst"
                     initial={{ opacity: 0, scale: 0.3 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 1.5 }}
                     transition={{ duration: 0.4 }}
-                    className="absolute inset-0 flex items-center justify-center z-40 pointer-events-none"
+                    className="absolute inset-0 flex flex-col items-center justify-center gap-3 z-40 pointer-events-none"
                   >
-                    <span className="text-7xl drop-shadow-lg">{HEART_EMOJI}</span>
+                    <span className="text-7xl drop-shadow-lg" aria-hidden="true">{reactionBurst.emoji}</span>
+                    <span className="rounded-full bg-black/60 px-3 py-1 text-sm font-semibold text-white" aria-hidden="true">
+                      {t('viewer.reaction_sent')}
+                    </span>
                   </motion.div>
                 )}
               </AnimatePresence>
+              <span className="sr-only" role="status" aria-live="polite">{reactionAnnouncement}</span>
 
               {/* Tap, hold and swipe layer. Pointer-only: keyboard and screen
                   reader users have the arrow buttons and the pause button. */}
@@ -1112,14 +1186,41 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
                         </Button>
                         {showMenu && (
                           <div className="absolute right-0 top-10 z-50 min-w-[160px] overflow-hidden rounded-lg border border-white/10 bg-gray-800 shadow-xl">
-                            <Button
-                              variant="danger-soft"
-                              className="flex min-h-[40px] w-full items-center justify-start gap-2 px-4 py-2.5 text-sm text-red-400 transition-colors hover:bg-white/5"
-                              onPress={handleDeleteStory}
-                            >
-                              <Trash2 className="w-4 h-4" aria-hidden="true" />
-                              {t('viewer.delete_story')}
-                            </Button>
+                            {confirmingDelete ? (
+                              <div role="group" aria-labelledby="story-delete-question" className="flex w-60 flex-col gap-3 p-3">
+                                <p id="story-delete-question" className="text-sm text-white">
+                                  {t('viewer.delete_story_confirm')}
+                                </p>
+                                <div className="flex justify-end gap-2">
+                                  <Button
+                                    size="sm"
+                                    variant="tertiary"
+                                    className="text-white"
+                                    onPress={() => setConfirmingDelete(false)}
+                                    isDisabled={isDeleting}
+                                  >
+                                    {t('common:cancel')}
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="danger"
+                                    onPress={handleDeleteStory}
+                                    isPending={isDeleting}
+                                  >
+                                    {t('common:delete')}
+                                  </Button>
+                                </div>
+                              </div>
+                            ) : (
+                              <Button
+                                variant="danger-soft"
+                                className="flex min-h-[40px] w-full items-center justify-start gap-2 px-4 py-2.5 text-sm text-red-400 transition-colors hover:bg-white/5"
+                                onPress={() => setConfirmingDelete(true)}
+                              >
+                                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                                {t('viewer.delete_story')}
+                              </Button>
+                            )}
                           </div>
                         )}
                       </div>
@@ -1146,7 +1247,7 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
                     variant="ghost"
                     className="flex min-h-[32px] items-center gap-1.5 px-0 py-0 text-white/80 transition-colors hover:text-white"
                     onPress={handleViewViewers}
-                    aria-label={`${currentStory.view_count} views`}
+                    aria-label={t('viewer.view_count', { count: currentStory.view_count })}
                   >
                     <Eye className="w-4 h-4" aria-hidden="true" />
                     <span className="text-sm">{currentStory.view_count}</span>
@@ -1184,23 +1285,31 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
                       ) : null}
                     </div>
                     <div className="flex items-center justify-between gap-1">
-                      {REACTIONS.map(({ emoji, type }) => (
-                        <Button
-                          key={type}
-                          isIconOnly
-                          variant="secondary"
-                          onPress={() => handleReaction(type)}
-                          className={`h-10 w-10 min-w-0 rounded-full transition-all ${
-                            reactedWith === type
-                              ? 'bg-white/30 scale-125'
-                              : 'bg-transparent hover:bg-white/15 hover:scale-110 active:scale-95'
-                          }`}
-                          isDisabled={!!reactedWith}
-                          aria-label={t('viewer.react_with', { type })}
-                        >
-                          <span className="text-2xl">{emoji}</span>
-                        </Button>
-                      ))}
+                      {REACTIONS.map(({ emoji, type }) => {
+                        const isMine = myReaction === type;
+                        const name = t(`viewer.reaction_names.${type}`);
+                        const label = isMine
+                          ? t('viewer.remove_reaction', { reaction: name })
+                          : t('viewer.react_with', { type: name });
+                        return (
+                          <Button
+                            key={type}
+                            isIconOnly
+                            variant="secondary"
+                            onPress={() => handleReaction(type)}
+                            className={`h-10 w-10 min-w-0 rounded-full transition-all ${
+                              isMine
+                                ? 'bg-white/30 ring-2 ring-white scale-110'
+                                : 'bg-transparent hover:bg-white/15 hover:scale-110 active:scale-95'
+                            }`}
+                            aria-pressed={isMine}
+                            aria-label={label}
+                            title={label}
+                          >
+                            <span className="text-2xl" aria-hidden="true">{emoji}</span>
+                          </Button>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -1268,6 +1377,15 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
                               <p className="text-white text-sm font-medium truncate">{v.name}</p>
                               <p className="text-white/50 text-xs">{timeAgo(v.viewed_at, (key, opts) => t(key, opts))}</p>
                             </div>
+                            {reactionEmoji(v.reaction) && (
+                              <span
+                                className="text-xl"
+                                role="img"
+                                aria-label={t('viewer.viewer_reacted', { reaction: t(`viewer.reaction_names.${v.reaction}`) })}
+                              >
+                                {reactionEmoji(v.reaction)}
+                              </span>
+                            )}
                           </div>
                         ))
                       )}

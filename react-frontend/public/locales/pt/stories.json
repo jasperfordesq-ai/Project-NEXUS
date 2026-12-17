@@ -149,7 +149,21 @@
     "all_stories": "Todas as histórias",
     "create_story": "Criar uma história",
     "your_story": "A sua história",
-    "progress_label": "História {{current}} de {{total}}"
+    "progress_label": "História {{current}} de {{total}}",
+    "reaction_sent": "Enviado",
+    "reaction_removed": "Reação removida",
+    "remove_reaction": "Remover a sua reação {{reaction}}",
+    "viewer_reacted": "Reagiu com {{reaction}}",
+    "view_count": "Visualizações: {{count}}",
+    "reaction_names": {
+      "heart": "Adoro",
+      "laugh": "Haha",
+      "wow": "Uau",
+      "fire": "Fogo",
+      "clap": "Aplausos",
+      "sad": "Triste"
+    },
+    "delete_error": "Não foi possível eliminar a sua história. Tente novamente."
   },
   "highlights": {
     "no_stories": "Este destaque não tem histórias",

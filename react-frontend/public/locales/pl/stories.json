@@ -152,7 +152,21 @@
     "all_stories": "Wszystkie relacje",
     "create_story": "Utwórz relację",
     "your_story": "Twoja relacja",
-    "progress_label": "Relacja {{current}} z {{total}}"
+    "progress_label": "Relacja {{current}} z {{total}}",
+    "reaction_sent": "Wysłano",
+    "reaction_removed": "Reakcja usunięta",
+    "remove_reaction": "Usuń swoją reakcję {{reaction}}",
+    "viewer_reacted": "Zareagował(a): {{reaction}}",
+    "view_count": "Wyświetlenia: {{count}}",
+    "reaction_names": {
+      "heart": "Super",
+      "laugh": "Haha",
+      "wow": "Wow",
+      "fire": "Ogień",
+      "clap": "Brawa",
+      "sad": "Smutne"
+    },
+    "delete_error": "Nie udało się usunąć Twojej relacji. Spróbuj ponownie."
   },
   "highlights": {
     "no_stories": "Ten wyróżnienie nie ma historii",

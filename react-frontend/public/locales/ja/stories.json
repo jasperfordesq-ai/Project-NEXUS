@@ -146,7 +146,21 @@
     "all_stories": "すべてのストーリー",
     "create_story": "ストーリーを作成",
     "your_story": "あなたのストーリー",
-    "progress_label": "ストーリー {{current}}/{{total}}"
+    "progress_label": "ストーリー {{current}}/{{total}}",
+    "reaction_sent": "送信しました",
+    "reaction_removed": "リアクションを取り消しました",
+    "remove_reaction": "{{reaction}}のリアクションを取り消す",
+    "viewer_reacted": "{{reaction}}でリアクション",
+    "view_count": "閲覧数: {{count}}",
+    "reaction_names": {
+      "heart": "超いいね！",
+      "laugh": "うけるね",
+      "wow": "すごいね",
+      "fire": "ファイヤー",
+      "clap": "拍手",
+      "sad": "悲しいね"
+    },
+    "delete_error": "ストーリーを削除できませんでした。もう一度お試しください。"
   },
   "highlights": {
     "no_stories": "このハイライトにはストーリーがありません",

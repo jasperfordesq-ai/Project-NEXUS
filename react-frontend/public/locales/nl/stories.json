@@ -146,7 +146,21 @@
     "all_stories": "Alle verhalen",
     "create_story": "Verhaal maken",
     "your_story": "Jouw verhaal",
-    "progress_label": "Verhaal {{current}} van {{total}}"
+    "progress_label": "Verhaal {{current}} van {{total}}",
+    "reaction_sent": "Verzonden",
+    "reaction_removed": "Reactie verwijderd",
+    "remove_reaction": "Je reactie {{reaction}} verwijderen",
+    "viewer_reacted": "Reageerde met {{reaction}}",
+    "view_count": "Weergaven: {{count}}",
+    "reaction_names": {
+      "heart": "Geweldig",
+      "laugh": "Haha",
+      "wow": "Wauw",
+      "fire": "Vuur",
+      "clap": "Applaus",
+      "sad": "Verdrietig"
+    },
+    "delete_error": "We konden je verhaal niet verwijderen. Probeer het opnieuw."
   },
   "highlights": {
     "no_stories": "Dit highlight heeft geen verhalen",

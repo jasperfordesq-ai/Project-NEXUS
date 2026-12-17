@@ -246,6 +246,22 @@ class StoryControllerTest extends TestCase
         $response->assertJsonPath('data.viewed', true);
     }
 
+    public function test_view_is_recorded_so_the_owner_sees_it(): void
+    {
+        $viewer = $this->authenticatedUser();
+        $storyOwner = User::factory()->forTenant($this->testTenantId)->create(['status' => 'active']);
+        $storyId = $this->createStoryRecord($storyOwner->id);
+
+        $this->apiPost("/v2/stories/{$storyId}/view")->assertStatus(200);
+
+        $this->assertSame(1, DB::table('story_views')
+            ->where('story_id', $storyId)
+            ->where('viewer_id', $viewer->id)
+            ->where('tenant_id', $this->testTenantId)
+            ->count());
+        $this->assertSame(1, (int) DB::table('stories')->where('id', $storyId)->value('view_count'));
+    }
+
     public function test_view_of_nonexistent_story_is_not_found(): void
     {
         $this->authenticatedUser();
@@ -318,6 +334,79 @@ class StoryControllerTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertJsonPath('data.reacted', true);
+    }
+
+    public function test_react_reports_add_change_and_take_back(): void
+    {
+        $user = $this->authenticatedUser();
+        $storyOwner = User::factory()->forTenant($this->testTenantId)->create(['status' => 'active']);
+        $storyId = $this->createStoryRecord($storyOwner->id);
+
+        $this->apiPost("/v2/stories/{$storyId}/react", ['reaction_type' => 'heart'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.outcome', 'added')
+            ->assertJsonPath('data.reaction_type', 'heart');
+
+        $this->apiPost("/v2/stories/{$storyId}/react", ['reaction_type' => 'fire'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.outcome', 'changed')
+            ->assertJsonPath('data.reaction_type', 'fire');
+
+        // A second tap on the same reaction takes it back. The answer used to
+        // say "reacted: true" here, so the app showed a reaction that was gone.
+        $this->apiPost("/v2/stories/{$storyId}/react", ['reaction_type' => 'fire'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.outcome', 'removed')
+            ->assertJsonPath('data.reacted', false)
+            ->assertJsonPath('data.reaction_type', null);
+
+        $this->assertSame(0, DB::table('story_reactions')
+            ->where('story_id', $storyId)->where('user_id', $user->id)->count());
+    }
+
+    public function test_user_stories_include_the_viewers_own_reaction_only(): void
+    {
+        $viewer = $this->authenticatedUser();
+        $storyOwner = User::factory()->forTenant($this->testTenantId)->create(['status' => 'active']);
+        $someoneElse = User::factory()->forTenant($this->testTenantId)->create(['status' => 'active']);
+        $reacted = $this->createStoryRecord($storyOwner->id, ['created_at' => now()->subMinutes(5)]);
+        $untouched = $this->createStoryRecord($storyOwner->id);
+
+        DB::table('story_reactions')->insert([
+            ['tenant_id' => $this->testTenantId, 'story_id' => $reacted, 'user_id' => $viewer->id, 'reaction_type' => 'clap', 'created_at' => now()],
+            ['tenant_id' => $this->testTenantId, 'story_id' => $untouched, 'user_id' => $someoneElse->id, 'reaction_type' => 'sad', 'created_at' => now()],
+        ]);
+
+        $stories = collect($this->apiGet("/v2/stories/user/{$storyOwner->id}")->assertStatus(200)->json('data'))
+            ->keyBy('id');
+
+        $this->assertSame('clap', $stories[$reacted]['my_reaction']);
+        // Another member's reaction is never reported as the viewer's.
+        $this->assertNull($stories[$untouched]['my_reaction']);
+    }
+
+    public function test_viewers_list_shows_each_viewers_reaction(): void
+    {
+        $owner = $this->authenticatedUser();
+        $storyId = $this->createStoryRecord($owner->id);
+        $fan = User::factory()->forTenant($this->testTenantId)->create(['status' => 'active']);
+        $quiet = User::factory()->forTenant($this->testTenantId)->create(['status' => 'active']);
+
+        DB::table('story_views')->insert([
+            ['tenant_id' => $this->testTenantId, 'story_id' => $storyId, 'viewer_id' => $fan->id, 'viewed_at' => now()],
+            ['tenant_id' => $this->testTenantId, 'story_id' => $storyId, 'viewer_id' => $quiet->id, 'viewed_at' => now()->subMinute()],
+        ]);
+        DB::table('story_reactions')->insert([
+            'tenant_id' => $this->testTenantId, 'story_id' => $storyId, 'user_id' => $fan->id,
+            'reaction_type' => 'heart', 'created_at' => now(),
+        ]);
+
+        $viewers = collect($this->apiGet("/v2/stories/{$storyId}/viewers")->assertStatus(200)->json('data'))
+            ->keyBy('id');
+
+        $this->assertCount(2, $viewers);
+        $this->assertSame('heart', $viewers[$fan->id]['reaction']);
+        $this->assertNull($viewers[$quiet->id]['reaction']);
     }
 
     public function test_react_fails_without_reaction_type(): void

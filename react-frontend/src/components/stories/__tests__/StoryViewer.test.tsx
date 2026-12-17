@@ -283,9 +283,9 @@ describe('StoryViewer', () => {
   it('shows reaction buttons for non-owner text stories', async () => {
     render(<StoryViewer {...defaultProps} />);
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'React with heart' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'React with laugh' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'React with fire' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'React with Love' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'React with Haha' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'React with Fire' })).toBeInTheDocument();
     });
   });
 
@@ -295,10 +295,10 @@ describe('StoryViewer', () => {
     render(<StoryViewer {...defaultProps} />);
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'React with heart' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'React with Love' })).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'React with heart' }));
+    fireEvent.click(screen.getByRole('button', { name: 'React with Love' }));
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith('/v2/stories/101/react', { reaction_type: 'heart' });
@@ -335,7 +335,7 @@ describe('StoryViewer', () => {
 
     await waitFor(() => {
       // View count label
-      expect(screen.getByRole('button', { name: '42 views' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Views: 42' })).toBeInTheDocument();
       // More options menu
       expect(screen.getByRole('button', { name: 'Story options' })).toBeInTheDocument();
     });
@@ -360,7 +360,7 @@ describe('StoryViewer', () => {
       expect(screen.getByText('Hello from my story!')).toBeInTheDocument();
     });
 
-    expect(screen.queryByRole('button', { name: 'React with heart' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'React with Love' })).not.toBeInTheDocument();
   });
 
   it('renders previous/next user arrows when multiple users exist', async () => {
@@ -516,5 +516,136 @@ describe('StoryViewer', () => {
     expect(panel).toHaveTextContent('Bea');
     fireEvent.click(screen.getByRole('button', { name: 'Create a story' }));
     expect(onCreateStory).toHaveBeenCalled();
+  });
+
+  describe('reactions', () => {
+    it('shows the reaction already given when a story is opened again', async () => {
+      vi.mocked(api.get).mockResolvedValue({ success: true, data: [{ ...mockTextStory, my_reaction: 'fire' }] });
+      render(<StoryViewer {...defaultProps} />);
+      // The highlighted emoji is labelled as the one to tap to take it back.
+      expect(await screen.findByRole('button', { name: 'Remove your Fire reaction' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'React with Fire' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'React with Love' })).toBeInTheDocument();
+    });
+
+    it('confirms a reaction with a Sent burst and keeps the other emojis usable', async () => {
+      vi.mocked(api.post).mockResolvedValue({ success: true, data: { outcome: 'added', reaction_type: 'wow' } });
+      render(<StoryViewer {...defaultProps} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'React with Wow' }));
+
+      expect(await screen.findByTestId('reaction-burst')).toHaveTextContent('Sent');
+      expect(await screen.findByRole('button', { name: 'Remove your Wow reaction' })).toBeInTheDocument();
+      // Nothing is locked after one tap: the member can still change their mind.
+      expect(screen.getByRole('button', { name: 'React with Love' })).not.toBeDisabled();
+    });
+
+    it('changes to a different reaction', async () => {
+      vi.mocked(api.get).mockResolvedValue({ success: true, data: [{ ...mockTextStory, my_reaction: 'heart' }] });
+      vi.mocked(api.post).mockResolvedValue({ success: true, data: { outcome: 'changed', reaction_type: 'clap' } });
+      render(<StoryViewer {...defaultProps} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'React with Applause' }));
+
+      expect(await screen.findByRole('button', { name: 'Remove your Applause reaction' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Remove your Love reaction' })).not.toBeInTheDocument();
+    });
+
+    it('takes a reaction back when the highlighted emoji is tapped again', async () => {
+      vi.mocked(api.get).mockResolvedValue({ success: true, data: [{ ...mockTextStory, my_reaction: 'heart' }] });
+      vi.mocked(api.post).mockResolvedValue({ success: true, data: { outcome: 'removed', reaction_type: null } });
+      render(<StoryViewer {...defaultProps} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Remove your Love reaction' }));
+
+      expect(await screen.findByRole('button', { name: 'React with Love' })).toBeInTheDocument();
+      expect(api.post).toHaveBeenCalledWith('/v2/stories/101/react', { reaction_type: 'heart' });
+      expect(screen.queryByTestId('reaction-burst')).not.toBeInTheDocument();
+      expect(await screen.findByText('Reaction removed')).toBeInTheDocument();
+    });
+
+    it('puts the reaction back as it was when the server refuses', async () => {
+      vi.mocked(api.post).mockImplementation(async (url: string) =>
+        (url.endsWith('/react') ? { success: false } : { success: true }) as never);
+      render(<StoryViewer {...defaultProps} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'React with Sad' }));
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'React with Sad' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Remove your Sad reaction' })).not.toBeInTheDocument();
+      });
+    });
+
+    it('shows each viewer\'s reaction in the owner\'s viewers list', async () => {
+      const ownerUser = makeStoryUser({ user_id: 1 });
+      vi.mocked(api.get).mockImplementation(async (url: string) => {
+        if (url.includes('/viewers')) {
+          return {
+            success: true,
+            data: [
+              { id: 7, name: 'Aoife', avatar_url: null, viewed_at: '2026-03-23T12:30:00Z', reaction: 'heart' },
+              { id: 8, name: 'Brendan', avatar_url: null, viewed_at: '2026-03-23T12:20:00Z', reaction: null },
+            ],
+          } as never;
+        }
+        return { success: true, data: [{ ...mockTextStory, user_id: 1, view_count: 2 }] } as never;
+      });
+      render(<StoryViewer storyUsers={[ownerUser]} initialUserIndex={0} onClose={vi.fn()} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Views: 2' }));
+
+      expect(await screen.findByRole('img', { name: 'Reacted with Love' })).toBeInTheDocument();
+      expect(screen.getAllByRole('img', { name: /Reacted with/ })).toHaveLength(1);
+    });
+  });
+
+  describe('deleting your own story', () => {
+    const ownerUser = makeStoryUser({ user_id: 1 });
+    const twoOwnStories = [
+      { ...mockTextStory, id: 201, user_id: 1, text_content: 'First of mine' },
+      { ...mockTextStory, id: 202, user_id: 1, text_content: 'Second of mine' },
+    ];
+
+    it('asks inside the viewer, then deletes and moves on', async () => {
+      vi.mocked(api.get).mockResolvedValue({ success: true, data: twoOwnStories });
+      vi.mocked(api.delete).mockResolvedValue({ success: true, data: { deleted: true } });
+      render(<StoryViewer storyUsers={[ownerUser]} initialUserIndex={0} onClose={vi.fn()} />);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Story options' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete story' }));
+
+      // The question is part of the viewer itself (the app-wide confirm box
+      // opened underneath the viewer and froze the page).
+      expect(screen.getByText('Delete this story? This cannot be undone.')).toBeInTheDocument();
+      expect(api.delete).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/v2/stories/201'));
+      expect(await screen.findByText('Second of mine')).toBeInTheDocument();
+      expect(screen.queryByText('Delete this story? This cannot be undone.')).not.toBeInTheDocument();
+    });
+
+    it('Cancel keeps the story', async () => {
+      vi.mocked(api.get).mockResolvedValue({ success: true, data: twoOwnStories });
+      render(<StoryViewer storyUsers={[ownerUser]} initialUserIndex={0} onClose={vi.fn()} />);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Story options' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete story' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      expect(screen.queryByText('Delete this story? This cannot be undone.')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Delete story' })).toBeInTheDocument();
+      expect(api.delete).not.toHaveBeenCalled();
+      expect(screen.getByText('First of mine')).toBeInTheDocument();
+    });
+
+    it('keeps the story when the server refuses', async () => {
+      vi.mocked(api.get).mockResolvedValue({ success: true, data: twoOwnStories });
+      vi.mocked(api.delete).mockResolvedValue({ success: false });
+      render(<StoryViewer storyUsers={[ownerUser]} initialUserIndex={0} onClose={vi.fn()} />);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Story options' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete story' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+      await waitFor(() => expect(api.delete).toHaveBeenCalled());
+      expect(screen.getByText('First of mine')).toBeInTheDocument();
+    });
   });
 });

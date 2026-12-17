@@ -158,7 +158,21 @@
     "all_stories": "كل القصص",
     "create_story": "إنشاء قصة",
     "your_story": "قصتك",
-    "progress_label": "القصة {{current}} من {{total}}"
+    "progress_label": "القصة {{current}} من {{total}}",
+    "reaction_sent": "تم الإرسال",
+    "reaction_removed": "تمت إزالة التفاعل",
+    "remove_reaction": "إزالة تفاعلك {{reaction}}",
+    "viewer_reacted": "تفاعل بـ {{reaction}}",
+    "view_count": "المشاهدات: {{count}}",
+    "reaction_names": {
+      "heart": "أحببته",
+      "laugh": "هاها",
+      "wow": "واو",
+      "fire": "نار",
+      "clap": "تصفيق",
+      "sad": "حزين"
+    },
+    "delete_error": "تعذّر حذف قصتك. يُرجى المحاولة مرة أخرى."
   },
   "highlights": {
     "no_stories": "لا توجد قصص في هذا التسليط",
