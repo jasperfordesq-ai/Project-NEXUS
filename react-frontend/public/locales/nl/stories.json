@@ -139,7 +139,14 @@
     "poll_votes_one": "{{count}} stemmen",
     "poll_votes_other": "{{count}} stemmen",
     "viewers_title_count_one": "Kijkers ({{count}})",
-    "viewers_title_count_other": "Kijkers ({{count}})"
+    "viewers_title_count_other": "Kijkers ({{count}})",
+    "pause_story": "Verhaal pauzeren",
+    "mute_story": "Geluid uit",
+    "unmute_story": "Geluid aan",
+    "all_stories": "Alle verhalen",
+    "create_story": "Verhaal maken",
+    "your_story": "Jouw verhaal",
+    "progress_label": "Verhaal {{current}} van {{total}}"
   },
   "highlights": {
     "no_stories": "Dit highlight heeft geen verhalen",

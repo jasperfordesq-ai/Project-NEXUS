@@ -142,7 +142,14 @@
     "poll_votes_other": "{{count}} votos",
     "viewers_title_count_many": "Espectadores ({{count}})",
     "viewers_title_count_one": "Espectadores ({{count}})",
-    "viewers_title_count_other": "Espectadores ({{count}})"
+    "viewers_title_count_other": "Espectadores ({{count}})",
+    "pause_story": "Pausar história",
+    "mute_story": "Desativar som",
+    "unmute_story": "Ativar som",
+    "all_stories": "Todas as histórias",
+    "create_story": "Criar uma história",
+    "your_story": "A sua história",
+    "progress_label": "História {{current}} de {{total}}"
   },
   "highlights": {
     "no_stories": "Este destaque não tem histórias",

@@ -152,12 +152,38 @@ describe('StoriesBar', () => {
     });
   });
 
-  it('renders "Your story" label text', async () => {
+  it('starts with a "Create story" card', async () => {
     mockApiGet.mockResolvedValue({ success: true, data: [] });
     render(<StoriesBar />);
     await waitFor(() => {
-      expect(screen.getByText("Your story")).toBeInTheDocument();
+      expect(screen.getByText('Create story')).toBeInTheDocument();
     });
+  });
+
+  it('shows your own story as its own card, which opens the viewer', async () => {
+    mockApiGet.mockResolvedValue({
+      success: true,
+      data: [{ ...mockStoryUsers[0], user_id: 1, first_name: 'TestUser', is_own: true }, mockStoryUsers[1]],
+    });
+    render(<StoriesBar />);
+    const ownCard = await screen.findByRole('button', { name: 'View your story' });
+    expect(ownCard).toHaveTextContent('Your story');
+    ownCard.click();
+    expect(await screen.findByTestId('story-viewer')).toBeInTheDocument();
+  });
+
+  it('shows a preview of the newest story on each card', async () => {
+    mockApiGet.mockResolvedValue({
+      success: true,
+      data: [
+        { ...mockStoryUsers[0], preview: { media_type: 'image', image_url: '/stories/garden.jpg' } },
+        { ...mockStoryUsers[1], preview: { media_type: 'text', text_content: 'Soup on Friday', background_gradient: 'from-green-500 to-teal-500' } },
+      ],
+    });
+    const { container } = render(<StoriesBar />);
+    expect(await screen.findByText('Soup on Friday')).toBeInTheDocument();
+    const images = Array.from(container.querySelectorAll('img')).map((img) => img.getAttribute('src') ?? '');
+    expect(images.some((src) => src.includes('/stories/garden.jpg'))).toBe(true);
   });
 
   it('truncates long first names (max 12 chars)', async () => {

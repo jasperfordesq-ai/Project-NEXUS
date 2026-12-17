@@ -145,7 +145,14 @@
     "viewers_title_count_few": "Widzowie ({{count}})",
     "viewers_title_count_many": "Widzowie ({{count}})",
     "viewers_title_count_one": "Widzowie ({{count}})",
-    "viewers_title_count_other": "Widzowie ({{count}})"
+    "viewers_title_count_other": "Widzowie ({{count}})",
+    "pause_story": "Wstrzymaj relację",
+    "mute_story": "Wyłącz dźwięk",
+    "unmute_story": "Włącz dźwięk",
+    "all_stories": "Wszystkie relacje",
+    "create_story": "Utwórz relację",
+    "your_story": "Twoja relacja",
+    "progress_label": "Relacja {{current}} z {{total}}"
   },
   "highlights": {
     "no_stories": "Ten wyróżnienie nie ma historii",

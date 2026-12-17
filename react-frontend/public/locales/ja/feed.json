@@ -580,7 +580,9 @@
     "create_your_story": "あなたのストーリーを作成",
     "view_story_from": "{{name}} からのストーリーを見る",
     "load_failed": "ストーリーを読み込めませんでした",
-    "retry": "再試行"
+    "retry": "再試行",
+    "create_story": "ストーリーを作成",
+    "view_your_story": "自分のストーリーを見る"
   },
   "fab": {
     "create": "投稿を作成"

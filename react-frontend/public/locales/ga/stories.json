@@ -148,7 +148,14 @@
     "viewers_title_count_many": "Breathnóirí ({{count}})",
     "viewers_title_count_one": "Breathnóirí ({{count}})",
     "viewers_title_count_other": "Breathnóirí ({{count}})",
-    "viewers_title_count_two": "Breathnóirí ({{count}})"
+    "viewers_title_count_two": "Breathnóirí ({{count}})",
+    "pause_story": "Cuir an scéal ar sos",
+    "mute_story": "Múch an fhuaim",
+    "unmute_story": "Cas air an fhuaim",
+    "all_stories": "Gach scéal",
+    "create_story": "Cruthaigh scéal",
+    "your_story": "Do scéal",
+    "progress_label": "Scéal {{current}} as {{total}}"
   },
   "highlights": {
     "no_stories": "Níl aon scéal sa bhuaicphointe seo",

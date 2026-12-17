@@ -74,6 +74,58 @@ class StoryControllerTest extends TestCase
         $response->assertJsonStructure(['data']);
     }
 
+    public function test_index_includes_a_preview_of_the_newest_story(): void
+    {
+        $user = $this->authenticatedUser();
+
+        $this->createStoryRecord($user->id, [
+            'text_content' => 'Older story',
+            'created_at' => now()->subHours(2),
+        ]);
+        $this->createStoryRecord($user->id, [
+            'media_type' => 'image',
+            'media_url' => '/uploads/stories/newest.jpg',
+            'thumbnail_url' => '/uploads/stories/newest-thumb.jpg',
+            'text_content' => null,
+            'background_gradient' => 'from-accent to-blue-500',
+            'created_at' => now()->subMinutes(5),
+        ]);
+
+        $response = $this->apiGet('/v2/stories');
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('data.0.preview.media_type', 'image');
+        $response->assertJsonPath('data.0.preview.image_url', '/uploads/stories/newest-thumb.jpg');
+        $response->assertJsonPath('data.0.preview.text_content', null);
+    }
+
+    public function test_index_preview_never_shows_a_story_the_viewer_cannot_see(): void
+    {
+        $owner = User::factory()->forTenant($this->testTenantId)->create([
+            'status' => 'active',
+            'is_approved' => true,
+        ]);
+        $this->createStoryRecord($owner->id, [
+            'text_content' => 'For everyone',
+            'created_at' => now()->subHours(1),
+        ]);
+        // Newer, but only for the owner's close friends — the viewer is not one.
+        $this->createStoryRecord($owner->id, [
+            'text_content' => 'Close friends only',
+            'audience' => 'close_friends',
+            'created_at' => now()->subMinutes(1),
+        ]);
+
+        $this->authenticatedUser();
+
+        $response = $this->apiGet('/v2/stories');
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('data.0.user_id', $owner->id);
+        $response->assertJsonPath('data.0.preview.text_content', 'For everyone');
+        $this->assertStringNotContainsString('Close friends only', $response->getContent());
+    }
+
     public function test_index_returns_empty_when_no_stories(): void
     {
         $this->authenticatedUser();

@@ -139,7 +139,14 @@
     "poll_votes_one": "{{count}} votes",
     "poll_votes_other": "{{count}} votes",
     "viewers_title_count_one": "Viewers ({{count}})",
-    "viewers_title_count_other": "Viewers ({{count}})"
+    "viewers_title_count_other": "Viewers ({{count}})",
+    "pause_story": "Pause story",
+    "mute_story": "Turn sound off",
+    "unmute_story": "Turn sound on",
+    "all_stories": "All stories",
+    "create_story": "Create a story",
+    "your_story": "Your story",
+    "progress_label": "Story {{current}} of {{total}}"
   },
   "highlights": {
     "no_stories": "This highlight has no stories",

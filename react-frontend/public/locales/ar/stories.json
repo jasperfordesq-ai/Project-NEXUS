@@ -151,7 +151,14 @@
     "viewers_title_count_one": "المشاهدون ({{count}})",
     "viewers_title_count_other": "المشاهدون ({{count}})",
     "viewers_title_count_two": "المشاهدون ({{count}})",
-    "viewers_title_count_zero": "المشاهدون ({{count}})"
+    "viewers_title_count_zero": "المشاهدون ({{count}})",
+    "pause_story": "إيقاف القصة مؤقتًا",
+    "mute_story": "إيقاف الصوت",
+    "unmute_story": "تشغيل الصوت",
+    "all_stories": "كل القصص",
+    "create_story": "إنشاء قصة",
+    "your_story": "قصتك",
+    "progress_label": "القصة {{current}} من {{total}}"
   },
   "highlights": {
     "no_stories": "لا توجد قصص في هذا التسليط",

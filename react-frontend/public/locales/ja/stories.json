@@ -139,7 +139,14 @@
     "poll_votes_other": "{{count}}票",
     "viewers_title_count_other": "視聴者 ({{count}})",
     "poll_votes_one": "{{count}} 投票",
-    "viewers_title_count_one": "視聴者（{{count}}）"
+    "viewers_title_count_one": "視聴者（{{count}}）",
+    "pause_story": "ストーリーを一時停止",
+    "mute_story": "音声をオフ",
+    "unmute_story": "音声をオン",
+    "all_stories": "すべてのストーリー",
+    "create_story": "ストーリーを作成",
+    "your_story": "あなたのストーリー",
+    "progress_label": "ストーリー {{current}}/{{total}}"
   },
   "highlights": {
     "no_stories": "このハイライトにはストーリーがありません",

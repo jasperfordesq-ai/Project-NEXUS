@@ -580,7 +580,9 @@
     "create_your_story": "Erstellen Sie Ihre Story",
     "view_story_from": "Story von {{name}} ansehen",
     "load_failed": "Wir konnten die Storys nicht laden",
-    "retry": "Retry"
+    "retry": "Retry",
+    "create_story": "Story erstellen",
+    "view_your_story": "Deine Story ansehen"
   },
   "fab": {
     "create": "Beitrag erstellen"

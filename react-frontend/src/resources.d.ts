@@ -48657,12 +48657,14 @@ export default interface Resources {
     },
     "stories": {
       "add": "Add story",
+      "create_story": "Create story",
       "create_your_story": "Create your story",
       "load_failed": "We couldn't load stories",
       "retry": "Try again",
       "scroll_left": "Scroll stories left",
       "scroll_right": "Scroll stories right",
       "view_story_from": "View story from {{name}}",
+      "view_your_story": "View your story",
       "your_story": "Your story"
     },
     "subfilter": {
@@ -62384,13 +62386,17 @@ export default interface Resources {
       "title_updated": "Highlight title updated"
     },
     "viewer": {
+      "all_stories": "All stories",
       "close": "Close story viewer",
+      "create_story": "Create a story",
       "delete_story": "Delete story",
       "delete_story_confirm": "Delete this story? This cannot be undone.",
       "double_tap_react": "Double-tap to react",
       "more_options": "More options",
+      "mute_story": "Turn sound off",
       "next_story": "Next story",
       "next_user": "Next user",
+      "pause_story": "Pause story",
       "paused": "Paused",
       "poll_vote": "Vote",
       "poll_votes": "{{count}} votes",
@@ -62398,6 +62404,7 @@ export default interface Resources {
       "poll_votes_other": "{{count}} votes",
       "previous_story": "Previous story",
       "previous_user": "Previous user",
+      "progress_label": "Story {{current}} of {{total}}",
       "react_with": "React with {{type}}",
       "reply_error": "We couldn't send your reply. Please try again.",
       "reply_placeholder": "Reply to {{name}}...",
@@ -62411,6 +62418,7 @@ export default interface Resources {
       "time_hours_ago": "{{count}}h ago",
       "time_just_now": "Just now",
       "time_minutes_ago": "{{count}}m ago",
+      "unmute_story": "Turn sound on",
       "viewed_at": "Viewed {{time}}",
       "viewers_close": "Close viewers list",
       "viewers_empty": "No viewers yet",
@@ -62419,7 +62427,8 @@ export default interface Resources {
       "viewers_title_count_one": "Viewers ({{count}})",
       "viewers_title_count_other": "Viewers ({{count}})",
       "views": "{{count}} views",
-      "views_one": "1 view"
+      "views_one": "1 view",
+      "your_story": "Your story"
     }
   },
   "success_stories": {

@@ -616,7 +616,9 @@
     "create_your_story": "Cruthaigh do scéal",
     "view_story_from": "Féach ar scéal ó {{name}}",
     "load_failed": "Níor éirigh linn na scéalta a lódáil",
-    "retry": "Bain triail eile as"
+    "retry": "Bain triail eile as",
+    "create_story": "Cruthaigh scéal",
+    "view_your_story": "Féach ar do scéal"
   },
   "fab": {
     "create": "Cruthaigh postáil"

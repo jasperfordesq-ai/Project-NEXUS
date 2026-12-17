@@ -604,7 +604,9 @@
     "create_your_story": "Utwórz swoją historię",
     "view_story_from": "Zobacz historię od {{name}}",
     "load_failed": "Nie udało się nam wczytać historii",
-    "retry": "Spróbuj ponownie"
+    "retry": "Spróbuj ponownie",
+    "create_story": "Utwórz relację",
+    "view_your_story": "Zobacz swoją relację"
   },
   "fab": {
     "create": "Utwórz post"

@@ -592,7 +592,9 @@
     "create_your_story": "Crea la tua storia",
     "view_story_from": "Vedi storia di {{name}}",
     "load_failed": "Non siamo riusciti a caricare le storie",
-    "retry": "Retry"
+    "retry": "Retry",
+    "create_story": "Crea storia",
+    "view_your_story": "Guarda la tua storia"
   },
   "fab": {
     "create": "Crea post"

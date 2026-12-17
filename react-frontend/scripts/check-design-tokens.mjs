@@ -74,9 +74,10 @@ const inlineStyleExceptionGroups = [
   {
     reason: 'User-authored story media needs persisted transforms, filters, fonts, gradients, and sticker coordinates.',
     files: {
+      'src/components/feed/StoriesBar.tsx': 1,
       'src/components/stories/StoryCreator.tsx': 12,
       'src/components/stories/StoryHighlights.tsx': 1,
-      'src/components/stories/StoryViewer.tsx': 7,
+      'src/components/stories/StoryViewer.tsx': 5,
     },
   },
   {

@@ -628,7 +628,9 @@
     "create_your_story": "أنشئ قصتك",
     "view_story_from": "عرض القصة من {{name}}",
     "load_failed": "تعذّر علينا تحميل القصص",
-    "retry": "Retry"
+    "retry": "Retry",
+    "create_story": "إنشاء قصة",
+    "view_your_story": "عرض قصتك"
   },
   "fab": {
     "create": "إنشاء منشور"

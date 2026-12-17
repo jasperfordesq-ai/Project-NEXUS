@@ -580,7 +580,9 @@
     "create_your_story": "Maak jouw verhaal",
     "view_story_from": "Bekijk verhaal van {{name}}",
     "load_failed": "We konden de verhalen niet laden",
-    "retry": "Retry"
+    "retry": "Retry",
+    "create_story": "Verhaal maken",
+    "view_your_story": "Bekijk je verhaal"
   },
   "fab": {
     "create": "Plaats aanmaken"

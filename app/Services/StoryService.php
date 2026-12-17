@@ -163,6 +163,7 @@ class StoryService
                 u.avatar_url,
                 COUNT(s.id) as story_count,
                 MAX(s.created_at) as latest_story_at,
+                SUBSTRING_INDEX(GROUP_CONCAT(s.id ORDER BY s.created_at DESC, s.id DESC), \',\', 1) as latest_story_id,
                 SUM(CASE WHEN sv.id IS NULL THEN 1 ELSE 0 END) as unseen_count
              FROM stories s
              JOIN users u ON u.id = s.user_id
@@ -204,6 +205,8 @@ class StoryService
         // F-158: members on either side of a block do not see each other's stories.
         $blockedIds = array_flip(array_map('intval', BlockUserService::getBlockedPairIds($userId)));
 
+        $previews = $this->previewsForStoryBar($rows, $blockedIds, $tenantId);
+
         $result = [];
         foreach ($rows as $row) {
             if (isset($blockedIds[(int) $row->user_id])) {
@@ -222,6 +225,7 @@ class StoryService
                 'is_own' => $isOwn,
                 'is_connected' => $isConnected,
                 'latest_at' => $row->latest_story_at,
+                'preview' => $previews[(int) ($row->latest_story_id ?? 0)] ?? null,
             ];
         }
 
@@ -234,6 +238,64 @@ class StoryService
         });
 
         return $result;
+    }
+
+    /**
+     * What the story bar's card shows for each member: their newest story.
+     *
+     * The ids come from the story-bar query itself, so they are already
+     * limited to stories this viewer may see (audience, community, expiry);
+     * this only reads the display fields for them. Keyed by story id.
+     *
+     * @param array<int, object> $rows
+     * @param array<int, int> $blockedIds member ids (as keys) hidden by a block
+     * @return array<int, array<string, mixed>>
+     */
+    private function previewsForStoryBar(array $rows, array $blockedIds, int $tenantId): array
+    {
+        $storyIds = [];
+        foreach ($rows as $row) {
+            $storyId = (int) ($row->latest_story_id ?? 0);
+            if ($storyId > 0 && !isset($blockedIds[(int) $row->user_id])) {
+                $storyIds[] = $storyId;
+            }
+        }
+        if ($storyIds === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($storyIds), '?'));
+        $stories = DB::select(
+            "SELECT id, media_type, media_url, thumbnail_url, text_content, poll_question, background_color, background_gradient
+             FROM stories
+             WHERE tenant_id = ? AND id IN ({$placeholders})",
+            array_merge([$tenantId], $storyIds)
+        );
+
+        $previews = [];
+        foreach ($stories as $story) {
+            $mediaType = (string) $story->media_type;
+            $imageUrl = match ($mediaType) {
+                'image' => $story->thumbnail_url ?: $story->media_url,
+                // A video's own file is not an image; only its poster frame is.
+                'video' => $story->thumbnail_url ?: null,
+                default => null,
+            };
+
+            $previews[(int) $story->id] = [
+                'media_type' => $mediaType,
+                'image_url' => $imageUrl,
+                'text_content' => match ($mediaType) {
+                    'text' => $story->text_content,
+                    'poll' => $story->poll_question,
+                    default => null,
+                },
+                'background_color' => $story->background_color,
+                'background_gradient' => $story->background_gradient,
+            ];
+        }
+
+        return $previews;
     }
 
     /**

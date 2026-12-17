@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@/test/test-utils';
+import { render, screen, fireEvent, waitFor, createEvent, act } from '@/test/test-utils';
 import { api } from '@/lib/api';
 
 vi.mock('@/lib/api', () => ({
@@ -390,5 +390,131 @@ describe('StoryViewer', () => {
     );
     // Component returns null when currentUserStory is undefined, so no dialog is rendered
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  // ── Pausing (Dec 2026: hovering did not pause; pauses undid each other) ──
+
+  /** jsdom has no PointerEvent, so give the event its pointer type by hand. */
+  const firePointer = (el: Element, type: 'pointerOver' | 'pointerOut', pointerType: string) => {
+    const ev = createEvent[type](el);
+    Object.defineProperty(ev, 'pointerType', { value: pointerType });
+    fireEvent(el, ev);
+  };
+
+  it('pauses while the mouse is over the story and resumes when it leaves', async () => {
+    render(<StoryViewer {...defaultProps} />);
+    const card = await screen.findByTestId('story-card');
+    await screen.findByText('Hello from my story!');
+    expect(card).toHaveAttribute('data-paused', 'false');
+
+    firePointer(card, 'pointerOver', 'mouse');
+    expect(card).toHaveAttribute('data-paused', 'true');
+
+    firePointer(card, 'pointerOut', 'mouse');
+    expect(card).toHaveAttribute('data-paused', 'false');
+  });
+
+  it('does not treat a touch as a hover', async () => {
+    render(<StoryViewer {...defaultProps} />);
+    const card = await screen.findByTestId('story-card');
+    await screen.findByText('Hello from my story!');
+
+    firePointer(card, 'pointerOver', 'touch');
+    expect(card).toHaveAttribute('data-paused', 'false');
+  });
+
+  it('has a pause button that becomes a play button', async () => {
+    render(<StoryViewer {...defaultProps} />);
+    const pause = await screen.findByRole('button', { name: 'Pause story' });
+    fireEvent.click(pause);
+    expect(screen.getByRole('button', { name: 'Resume story' })).toBeInTheDocument();
+    expect(screen.getByTestId('story-card')).toHaveAttribute('data-paused', 'true');
+  });
+
+  it('stays paused when the person switches tabs and comes back', async () => {
+    render(<StoryViewer {...defaultProps} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Pause story' }));
+
+    const setHidden = (hidden: boolean) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+      act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    };
+    setHidden(true);
+    setHidden(false);
+
+    expect(screen.getByTestId('story-card')).toHaveAttribute('data-paused', 'true');
+    expect(screen.getByRole('button', { name: 'Resume story' })).toBeInTheDocument();
+  });
+
+  it('lets the person type spaces and use the arrow keys in the reply box', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      success: true,
+      data: [mockTextStory, { ...mockTextStory, id: 104, text_content: 'Second story' }],
+    });
+    render(<StoryViewer {...defaultProps} />);
+    await screen.findByText('Hello from my story!');
+    const input = screen.getByRole('textbox', { name: 'Reply to story...' });
+    input.focus();
+
+    const space = createEvent.keyDown(input, { key: ' ' });
+    fireEvent(input, space);
+    expect(space.defaultPrevented).toBe(false);
+
+    fireEvent.keyDown(input, { key: 'ArrowRight' });
+    expect(screen.getByText('Hello from my story!')).toBeInTheDocument();
+    expect(screen.queryByText('Second story')).not.toBeInTheDocument();
+  });
+
+  it('moves to the next story with the next-story button', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      success: true,
+      data: [mockTextStory, { ...mockTextStory, id: 104, text_content: 'Second story' }],
+    });
+    render(<StoryViewer {...defaultProps} />);
+    await screen.findByText('Hello from my story!');
+    fireEvent.click(screen.getByRole('button', { name: 'Next story' }));
+    expect(await screen.findByText('Second story')).toBeInTheDocument();
+  });
+
+  it('keeps the reply text when moving to the next story', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      success: true,
+      data: [mockTextStory, { ...mockTextStory, id: 104, text_content: 'Second story' }],
+    });
+    render(<StoryViewer {...defaultProps} />);
+    await screen.findByText('Hello from my story!');
+    const input = screen.getByRole('textbox', { name: 'Reply to story...' });
+    fireEvent.change(input, { target: { value: 'Lovely' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next story' }));
+    await screen.findByText('Second story');
+    expect(screen.getByRole('textbox', { name: 'Reply to story...' })).toHaveValue('Lovely');
+  });
+
+  it('shows a sound button only on video stories', async () => {
+    // jsdom cannot play media.
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+    vi.mocked(api.get).mockResolvedValue({
+      success: true,
+      data: [{ ...mockImageStory, id: 105, media_type: 'video', media_url: '/clip.mp4' }],
+    });
+    render(<StoryViewer {...defaultProps} />);
+    expect(await screen.findByRole('button', { name: 'Turn sound off' })).toBeInTheDocument();
+  });
+
+  it('lists everyone with a story in the All stories panel', async () => {
+    const onCreateStory = vi.fn();
+    render(
+      <StoryViewer
+        storyUsers={[makeStoryUser(), makeStoryUser({ user_id: 11, name: 'Bea Neighbour', first_name: 'Bea' })]}
+        initialUserIndex={0}
+        onClose={vi.fn()}
+        onCreateStory={onCreateStory}
+      />
+    );
+    const panel = await screen.findByRole('complementary', { name: 'All stories' });
+    expect(panel).toHaveTextContent('Bea');
+    fireEvent.click(screen.getByRole('button', { name: 'Create a story' }));
+    expect(onCreateStory).toHaveBeenCalled();
   });
 });

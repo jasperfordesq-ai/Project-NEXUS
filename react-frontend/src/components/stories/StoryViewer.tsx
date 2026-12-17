@@ -4,14 +4,19 @@
 // See NOTICE file for attribution and acknowledgements.
 
 /**
- * StoryViewer — Fullscreen overlay story viewer (Instagram-style).
+ * StoryViewer — Fullscreen story viewer, laid out like Facebook's.
  *
- * Features:
- * - Progress bars at top (one per story, auto-advance)
- * - Tap left/right to navigate, hold to pause
- * - Swipe between users, keyboard nav (left/right/Escape)
- * - Quick reactions, view count (owner only), poll voting
- * - Preloads next user's story images
+ * - Large screens: an "All stories" list on the left, the story in the middle,
+ *   with the previous and next person's cards and arrow buttons either side.
+ * - Progress bars at the top, one per story. Pause/play button, and a sound
+ *   button on videos.
+ * - Pauses while the mouse is over the story, while a finger is held on it,
+ *   while the reply box or a menu is open, and while the tab is hidden. Each
+ *   of those is tracked separately, so one ending never resumes a story that
+ *   another is still holding.
+ * - Tap left/right to move between stories, swipe sideways between people,
+ *   swipe down to close, double-tap the middle to send a heart.
+ * - Keyboard: arrows move, Space pauses, Escape closes. Ignored while typing.
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -23,6 +28,10 @@ import Eye from 'lucide-react/icons/eye';
 import MoreHorizontal from 'lucide-react/icons/ellipsis';
 import Trash2 from 'lucide-react/icons/trash-2';
 import Play from 'lucide-react/icons/play';
+import Pause from 'lucide-react/icons/pause';
+import Volume2 from 'lucide-react/icons/volume-2';
+import VolumeX from 'lucide-react/icons/volume-x';
+import Plus from 'lucide-react/icons/plus';
 import ChevronLeft from 'lucide-react/icons/chevron-left';
 import ChevronRight from 'lucide-react/icons/chevron-right';
 import Send from 'lucide-react/icons/send';
@@ -33,6 +42,7 @@ import { logError } from '@/lib/logger';
 import { resolveAvatarUrl, resolveAssetUrl, resolveThumbnailUrl } from '@/lib/helpers';
 import type { StoryUser } from '@/components/feed/StoriesBar';
 import { Button, Avatar, Modal, ModalBody, ModalContent, useConfirm } from '@/components/ui';
+import { resolveStoryGradient as resolveGradient } from './storyBackground';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -81,6 +91,8 @@ interface StoryViewerProps {
   storyUsers: StoryUser[];
   initialUserIndex: number;
   onClose: () => void;
+  /** When given, the "All stories" panel offers a "Create a story" button. */
+  onCreateStory?: () => void;
 }
 
 interface StoryViewerListItem {
@@ -90,44 +102,34 @@ interface StoryViewerListItem {
   viewed_at: string;
 }
 
+/**
+ * Why a story is paused. Kept as a set so that, for example, moving the mouse
+ * off the story does not restart it while the reply box still has focus.
+ */
+type PauseReason = 'manual' | 'hover' | 'hold' | 'hidden' | 'reply' | 'menu' | 'viewers' | 'sending';
+
 // ─────────────────────────────────────────────────────────────────────────────
-// Reaction emojis
+// Constants
 // ─────────────────────────────────────────────────────────────────────────────
 
 const HEART_EMOJI = String.fromCodePoint(0x2764, 0xfe0f);
 
 const REACTIONS = [
   { emoji: HEART_EMOJI, type: 'heart' },
-  { emoji: '\uD83D\uDE02', type: 'laugh' },
-  { emoji: '\uD83D\uDE2E', type: 'wow' },
-  { emoji: '\uD83D\uDD25', type: 'fire' },
-  { emoji: '\uD83D\uDC4F', type: 'clap' },
-  { emoji: '\uD83D\uDE22', type: 'sad' },
+  { emoji: '😂', type: 'laugh' },
+  { emoji: '😮', type: 'wow' },
+  { emoji: '🔥', type: 'fire' },
+  { emoji: '👏', type: 'clap' },
+  { emoji: '😢', type: 'sad' },
 ] as const;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Gradient presets for text stories
-// ─────────────────────────────────────────────────────────────────────────────
-
-const GRADIENT_MAP: Record<string, string> = {
-  'from-accent to-blue-500': 'linear-gradient(135deg, #9333ea, #3b82f6)',
-  'from-orange-500 to-pink-500': 'linear-gradient(135deg, #f97316, #ec4899)',
-  'from-green-500 to-teal-500': 'linear-gradient(135deg, #22c55e, #14b8a6)',
-  'from-blue-600 to-accent-gradient-end': 'linear-gradient(135deg, #2563eb, #6366f1)',
-  'from-red-500 to-yellow-500': 'linear-gradient(135deg, #ef4444, #eab308)',
-  'from-gray-700 to-gray-900': 'linear-gradient(135deg, #374151, #111827)',
-  'from-pink-500 to-rose-400': 'linear-gradient(135deg, #ec4899, #fb7185)',
-  'from-cyan-500 to-blue-500': 'linear-gradient(135deg, #06b6d4, #3b82f6)',
-};
-
-function resolveGradient(gradient: string | null | undefined): string {
-  if (!gradient) return 'linear-gradient(135deg, #374151, #111827)';
-  return GRADIENT_MAP[gradient] || `linear-gradient(135deg, ${gradient})`;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Time formatting
-// ─────────────────────────────────────────────────────────────────────────────
+/** Holding a finger or mouse button down this long pauses instead of tapping. */
+const HOLD_MS = 200;
+/** Movement beyond this many pixels makes a press a swipe, not a tap. */
+const MOVE_THRESHOLD_PX = 10;
+const SWIPE_MIN_PX = 80;
+const SWIPE_MAX_MS = 500;
+const DOUBLE_TAP_MS = 300;
 
 function timeAgo(dateStr: string, t: (key: string, opts?: Record<string, unknown>) => string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -139,11 +141,72 @@ function timeAgo(dateStr: string, t: (key: string, opts?: Record<string, unknown
   return t('viewer.time_days_ago', { count: Math.floor(hours / 24) });
 }
 
+/** True when a key press is going into a text field and must be left alone. */
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Stickers (shared by image, video and text stories)
+// ─────────────────────────────────────────────────────────────────────────────
+
+function StoryStickers({ stickers }: { stickers: Story['stickers'] }) {
+  if (!stickers?.length) return null;
+  return (
+    <>
+      {stickers.map((sticker) => (
+        <div
+          key={sticker.id}
+          className="absolute pointer-events-none z-10"
+          style={{
+            left: `${sticker.position_x}%`,
+            top: `${sticker.position_y}%`,
+            transform: `translate(-50%, -50%) rotate(${sticker.rotation}deg) scale(${sticker.scale})`,
+          }}
+        >
+          {sticker.sticker_type === 'mention' && (
+            <span className="bg-white/20 backdrop-blur rounded-full px-3 py-1 text-white text-sm font-semibold">
+              @{sticker.content}
+            </span>
+          )}
+          {sticker.sticker_type === 'location' && (
+            <span className="bg-white/20 backdrop-blur rounded-lg px-3 py-1.5 text-white text-sm flex items-center gap-1">
+              {sticker.content}
+            </span>
+          )}
+          {sticker.sticker_type === 'link' && (
+            <span className="bg-white/20 backdrop-blur rounded-lg px-3 py-1.5 text-white text-sm underline">
+              {sticker.content}
+            </span>
+          )}
+          {sticker.sticker_type === 'emoji' && <span className="text-4xl">{sticker.content}</span>}
+          {sticker.sticker_type === 'text_tag' && (
+            <span className="bg-black/40 backdrop-blur rounded-lg px-3 py-1.5 text-white text-sm font-bold">
+              {sticker.content}
+            </span>
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+
+function TextOverlay({ text }: { text?: string | null }) {
+  if (!text) return null;
+  return (
+    <div className="absolute inset-0 flex items-center justify-center p-8">
+      <p className="text-white text-xl font-semibold text-center drop-shadow-lg max-w-sm">{text}</p>
+    </div>
+  );
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Component
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function StoryViewer({ storyUsers, initialUserIndex, onClose }: StoryViewerProps) {
+export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateStory }: StoryViewerProps) {
   const { t } = useTranslation(['stories', 'common']);
   const confirm = useConfirm();
   const { user: currentUser } = useAuth();
@@ -152,8 +215,8 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose }: StoryView
   const [currentStoryIdx, setCurrentStoryIdx] = useState(0);
   const [stories, setStories] = useState<Story[]>([]);
   const [isLoadingStories, setIsLoadingStories] = useState(true);
-  const [isPaused, setIsPaused] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [pauseReasons, setPauseReasons] = useState<ReadonlySet<PauseReason>>(() => new Set());
+  const [isMuted, setIsMuted] = useState(false);
   const [showViewers, setShowViewers] = useState(false);
   const [viewers, setViewers] = useState<StoryViewerListItem[]>([]);
   const [showMenu, setShowMenu] = useState(false);
@@ -162,40 +225,91 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose }: StoryView
   const [reactedWith, setReactedWith] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
   const [isSendingReply, setIsSendingReply] = useState(false);
-
   const [showDoubleTapHeart, setShowDoubleTapHeart] = useState(false);
 
-  const progressTimerRef = useRef<number | null>(null);
-  const progressStartRef = useRef(0);
-  const holdTimerRef = useRef<number | null>(null);
+  const isPaused = pauseReasons.size > 0;
+  const isManuallyPaused = pauseReasons.has('manual');
+
+  // Progress lives in refs and is painted straight onto the bar, so the whole
+  // viewer is not redrawn sixty times a second while a story plays.
+  const elapsedMsRef = useRef(0);
+  const activeBarRef = useRef<HTMLDivElement | null>(null);
+  const activeTrackRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const pausedRef = useRef(isPaused);
+  const waitingForVoteRef = useRef(false);
+  const advancedRef = useRef(false);
+
   const preloadedImages = useRef<Set<string>>(new Set());
-  const lastTapRef = useRef<number>(0);
-  const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
+  const lastTapRef = useRef(0);
+  const holdTimerRef = useRef<number | null>(null);
+  const holdActiveRef = useRef(false);
+  const pressRef = useRef<{ x: number; y: number; time: number; moved: boolean } | null>(null);
+  const storyViewStartRef = useRef(0);
 
   const currentUserStory = storyUsers[currentUserIdx];
   const currentStory = stories[currentStoryIdx];
-  const isOwner = currentUserStory && currentUser && currentUserStory.user_id === currentUser.id;
+  const isOwner = !!(currentUserStory && currentUser && currentUserStory.user_id === currentUser.id);
+  const isVideo = currentStory?.media_type === 'video';
 
-  // Load stories for the current user
-  const loadUserStories = useCallback(async (userId: number) => {
-    setIsLoadingStories(true);
-    setCurrentStoryIdx(0);
-    setProgress(0);
+  const isWaitingForVote = currentStory?.media_type === 'poll' && !hasVoted;
+  useEffect(() => {
+    pausedRef.current = isPaused;
+    waitingForVoteRef.current = isWaitingForVote;
+  }, [isPaused, isWaitingForVote]);
+
+  const addPause = useCallback((reason: PauseReason) => {
+    setPauseReasons((prev) => (prev.has(reason) ? prev : new Set(prev).add(reason)));
+  }, []);
+
+  const removePause = useCallback((reason: PauseReason) => {
+    setPauseReasons((prev) => {
+      if (!prev.has(reason)) return prev;
+      const next = new Set(prev);
+      next.delete(reason);
+      return next;
+    });
+  }, []);
+
+  const toggleManualPause = useCallback(() => {
+    setPauseReasons((prev) => {
+      const next = new Set(prev);
+      if (next.has('manual')) next.delete('manual');
+      else next.add('manual');
+      return next;
+    });
+  }, []);
+
+  /** Moving to another story drops the pauses that belonged to the old one. */
+  const resetForNewStory = useCallback(() => {
+    elapsedMsRef.current = 0;
+    advancedRef.current = false;
     setHasVoted(false);
     setPollResults(null);
     setReactedWith(null);
+    setPauseReasons((prev) => {
+      if (!prev.has('manual') && !prev.has('hold')) return prev;
+      const next = new Set(prev);
+      next.delete('manual');
+      next.delete('hold');
+      return next;
+    });
+  }, []);
+
+  // ── Loading ────────────────────────────────────────────────────────────────
+
+  const loadUserStories = useCallback(async (userId: number) => {
+    setIsLoadingStories(true);
+    setCurrentStoryIdx(0);
+    resetForNewStory();
 
     try {
       const response = await api.get<Story[]>(`/v2/stories/user/${userId}`);
       if (response.success && response.data) {
         const storyList = Array.isArray(response.data) ? response.data : [];
         setStories(storyList);
-
-        // Find first unseen story
         const firstUnseenIdx = storyList.findIndex((s) => !s.is_viewed);
-        if (firstUnseenIdx > 0) {
-          setCurrentStoryIdx(firstUnseenIdx);
-        }
+        if (firstUnseenIdx > 0) setCurrentStoryIdx(firstUnseenIdx);
       } else {
         setStories([]);
       }
@@ -205,140 +319,182 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose }: StoryView
     } finally {
       setIsLoadingStories(false);
     }
-  }, []);
+  }, [resetForNewStory]);
 
-  // Load stories when user changes
+  const currentStoryUserId = currentUserStory?.user_id;
   useEffect(() => {
-    if (currentUserStory && currentUserStory.user_id != null) {
-      loadUserStories(currentUserStory.user_id);
-    }
-  }, [currentUserIdx, currentUserStory, loadUserStories]);
+    if (currentStoryUserId != null) loadUserStories(currentStoryUserId);
+  }, [currentStoryUserId, loadUserStories]);
 
-  // Mark story as viewed + track analytics
-  const storyViewStartRef = useRef<number>(0);
+  // Mark as viewed + analytics
+  const currentStoryId = currentStory?.id;
   useEffect(() => {
-    if (currentStory) {
-      storyViewStartRef.current = Date.now();
-      if (!isOwner) {
-        api.post(`/v2/stories/${currentStory.id}/view`).catch(() => {});
-      }
-      // Track view_start
-      api.post(`/v2/stories/${currentStory.id}/analytics`, { event_type: 'view_start' }).catch(() => {});
-    }
-  }, [currentStory, isOwner]);
+    if (currentStoryId == null) return;
+    storyViewStartRef.current = Date.now();
+    if (!isOwner) api.post(`/v2/stories/${currentStoryId}/view`).catch(() => {});
+    api.post(`/v2/stories/${currentStoryId}/analytics`, { event_type: 'view_start' }).catch(() => {});
+  }, [currentStoryId, isOwner]);
 
-  // Preload next user's stories
+  // Preload the next person's avatar and the next story's image
   useEffect(() => {
-    if (currentUserIdx < storyUsers.length - 1) {
-      const nextUser = storyUsers[currentUserIdx + 1];
-      // Preload avatar
-      if (nextUser?.avatar_url) {
-        const img = new Image();
-        img.src = resolveAvatarUrl(nextUser.avatar_url);
-      }
+    const nextUser = storyUsers[currentUserIdx + 1];
+    if (nextUser?.avatar_url) {
+      const img = new Image();
+      img.src = resolveAvatarUrl(nextUser.avatar_url);
     }
   }, [currentUserIdx, storyUsers]);
 
-  // Preload next story image
   useEffect(() => {
-    if (currentStoryIdx < stories.length - 1) {
-      const nextStory = stories[currentStoryIdx + 1];
-      if (nextStory?.media_type === 'image' && nextStory.media_url && !preloadedImages.current.has(nextStory.media_url)) {
-        const img = new Image();
-        img.src = resolveThumbnailUrl(nextStory.media_url, { width: 1080, height: 1920 });
-        preloadedImages.current.add(nextStory.media_url);
-      }
+    const nextStory = stories[currentStoryIdx + 1];
+    if (nextStory?.media_type === 'image' && nextStory.media_url && !preloadedImages.current.has(nextStory.media_url)) {
+      const img = new Image();
+      img.src = resolveThumbnailUrl(nextStory.media_url, { width: 1080, height: 1920 });
+      preloadedImages.current.add(nextStory.media_url);
     }
   }, [currentStoryIdx, stories]);
 
-  // Progress timer
-  useEffect(() => {
-    if (!currentStory || isPaused || isLoadingStories) return;
+  // ── Navigation ─────────────────────────────────────────────────────────────
 
-    // For poll stories, pause until voted
-    if (currentStory.media_type === 'poll' && !hasVoted) return;
-
-    const duration = currentStory.duration * 1000;
-    const startTime = Date.now() - (progress * duration);
-    progressStartRef.current = startTime;
-
-    const animate = () => {
-      const elapsed = Date.now() - progressStartRef.current;
-      const pct = Math.min(elapsed / duration, 1);
-      setProgress(pct);
-
-      if (pct < 1) {
-        progressTimerRef.current = requestAnimationFrame(animate);
-      } else {
-        // Auto-advance
-        goNext();
-      }
-    };
-
-    progressTimerRef.current = requestAnimationFrame(animate);
-
-    return () => {
-      if (progressTimerRef.current) {
-        cancelAnimationFrame(progressTimerRef.current);
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- timer depends on story state; callback refs excluded
-  }, [currentStory, isPaused, isLoadingStories, hasVoted]);
-
-  // Track analytics helper (fire-and-forget)
   const trackEvent = useCallback((eventType: string) => {
-    if (!currentStory) return;
+    if (currentStoryId == null) return;
     const watchMs = storyViewStartRef.current ? Date.now() - storyViewStartRef.current : undefined;
-    api.post(`/v2/stories/${currentStory.id}/analytics`, {
+    api.post(`/v2/stories/${currentStoryId}/analytics`, {
       event_type: eventType,
       watch_duration_ms: watchMs,
     }).catch(() => {});
-  }, [currentStory]);
+  }, [currentStoryId]);
 
-  // Navigation
-  const goNext = useCallback(() => {
-    setIsPaused(false);
-    // Track: view_complete if at end of story, tap_forward if manual advance
-    if (progress >= 0.99) {
-      trackEvent('view_complete');
-    } else {
-      trackEvent('tap_forward');
-    }
+  const goToUser = useCallback((idx: number) => {
+    if (idx < 0 || idx >= storyUsers.length) return;
+    setCurrentUserIdx(idx);
+  }, [storyUsers.length]);
 
+  const goNext = useCallback((how: 'complete' | 'tap' = 'tap') => {
+    trackEvent(how === 'complete' ? 'view_complete' : 'tap_forward');
     if (currentStoryIdx < stories.length - 1) {
+      resetForNewStory();
       setCurrentStoryIdx((prev) => prev + 1);
-      setProgress(0);
-      setHasVoted(false);
-      setPollResults(null);
-      setReactedWith(null);
     } else if (currentUserIdx < storyUsers.length - 1) {
       setCurrentUserIdx((prev) => prev + 1);
     } else {
       onClose();
     }
-  }, [currentStoryIdx, stories.length, currentUserIdx, storyUsers.length, onClose, trackEvent, progress]);
+  }, [currentStoryIdx, stories.length, currentUserIdx, storyUsers.length, onClose, trackEvent, resetForNewStory]);
 
   const goPrev = useCallback(() => {
-    setIsPaused(false);
     trackEvent('tap_back');
     if (currentStoryIdx > 0) {
+      resetForNewStory();
       setCurrentStoryIdx((prev) => prev - 1);
-      setProgress(0);
-      setHasVoted(false);
-      setPollResults(null);
-      setReactedWith(null);
     } else if (currentUserIdx > 0) {
       setCurrentUserIdx((prev) => prev - 1);
+    } else {
+      // First story of the first person: start it again, as Facebook does.
+      elapsedMsRef.current = 0;
+      if (videoRef.current) videoRef.current.currentTime = 0;
     }
-  }, [currentStoryIdx, currentUserIdx, trackEvent]);
+  }, [currentStoryIdx, currentUserIdx, trackEvent, resetForNewStory]);
 
-  // Keyboard navigation
+  // The animation loop must always call the newest version, never one captured
+  // when the story started (that is how "watched to the end" was being lost).
+  const goNextRef = useRef(goNext);
+  useEffect(() => { goNextRef.current = goNext; }, [goNext]);
+
+  // ── Progress loop ──────────────────────────────────────────────────────────
+
+  useEffect(() => {
+    if (!currentStory || isLoadingStories) return;
+
+    const durationMs = Math.max(1, currentStory.duration || 5) * 1000;
+    let frame = 0;
+    let last = performance.now();
+
+    const paint = (pct: number) => {
+      const clamped = Math.min(Math.max(pct, 0), 1);
+      if (activeBarRef.current) activeBarRef.current.style.width = `${clamped * 100}%`;
+      activeTrackRef.current?.setAttribute('aria-valuenow', String(Math.round(clamped * 100)));
+    };
+
+    const tick = (now: number) => {
+      const dt = now - last;
+      last = now;
+
+      if (currentStory.media_type === 'video') {
+        // A video's own clock drives the bar, so the bar matches its real length.
+        const video = videoRef.current;
+        if (video && Number.isFinite(video.duration) && video.duration > 0) {
+          paint(video.currentTime / video.duration);
+        }
+      } else {
+        if (!pausedRef.current && !waitingForVoteRef.current) {
+          elapsedMsRef.current += dt;
+        }
+        const pct = elapsedMsRef.current / durationMs;
+        paint(pct);
+        if (pct >= 1 && !advancedRef.current) {
+          advancedRef.current = true;
+          goNextRef.current('complete');
+          return;
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    };
+
+    paint(elapsedMsRef.current / durationMs);
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [currentStory, isLoadingStories]);
+
+  // ── Video playback follows the pause state ────────────────────────────────
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !isVideo) return;
+    if (isPaused) {
+      video.pause();
+      return;
+    }
+    const attempt = video.play();
+    if (attempt && typeof attempt.catch === 'function') {
+      attempt.catch(() => {
+        // Browsers refuse to start a video with sound unless the person has
+        // just interacted. Fall back to silent playback; the sound button
+        // lets them turn it back on.
+        if (!video.muted) {
+          video.muted = true;
+          setIsMuted(true);
+          video.play().catch(() => {});
+        }
+      });
+    }
+  }, [isPaused, isVideo, currentStoryId]);
+
+  useEffect(() => {
+    if (videoRef.current) videoRef.current.muted = isMuted;
+  }, [isMuted, currentStoryId]);
+
+  // ── Keyboard ───────────────────────────────────────────────────────────────
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (showViewers) {
+          setShowViewers(false);
+          removePause('viewers');
+          return;
+        }
+        if (showMenu) {
+          setShowMenu(false);
+          removePause('menu');
+          return;
+        }
+        onClose();
+        return;
+      }
+      // Leave typing alone: Space and the arrows belong to the reply box.
+      if (isTypingTarget(e.target) || showViewers) return;
+
       switch (e.key) {
-        case 'Escape':
-          onClose();
-          break;
         case 'ArrowRight':
           goNext();
           break;
@@ -347,78 +503,38 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose }: StoryView
           break;
         case ' ':
           e.preventDefault();
-          setIsPaused((prev) => !prev);
+          toggleManualPause();
           break;
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, goNext, goPrev]);
+  }, [onClose, goNext, goPrev, toggleManualPause, removePause, showViewers, showMenu]);
 
-  // Pause progress timer when tab/window loses visibility
+  // Pause while the tab is hidden, without undoing any other pause.
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.hidden) {
-        setIsPaused(true);
-      } else {
-        setIsPaused(false);
-      }
+      if (document.hidden) addPause('hidden');
+      else removePause('hidden');
     };
-
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [addPause, removePause]);
+
+  useEffect(() => () => {
+    if (holdTimerRef.current) window.clearTimeout(holdTimerRef.current);
   }, []);
 
-  // Touch hold to pause (500ms threshold for mobile-friendly hold detection)
-  const pointerMovedRef = useRef(false);
+  // ── Reactions ──────────────────────────────────────────────────────────────
 
-  const handlePointerDown = () => {
-    pointerMovedRef.current = false;
-    holdTimerRef.current = window.setTimeout(() => {
-      if (!pointerMovedRef.current) {
-        setIsPaused(true);
-      }
-    }, 500);
-  };
-
-  const handlePointerMove = () => {
-    pointerMovedRef.current = true;
-    if (holdTimerRef.current) {
-      clearTimeout(holdTimerRef.current);
-      holdTimerRef.current = null;
-    }
-  };
-
-  const handlePointerUp = (side: 'left' | 'right') => {
-    if (holdTimerRef.current) {
-      clearTimeout(holdTimerRef.current);
-      holdTimerRef.current = null;
-    }
-
-    if (isPaused) {
-      setIsPaused(false);
-      return;
-    }
-
-    // If pointer moved (drag), don't navigate
-    if (pointerMovedRef.current) return;
-
-    if (side === 'left') {
-      goPrev();
-    } else {
-      goNext();
-    }
-  };
-
-  // Reactions
   const handleReaction = useCallback(async (reactionType: string) => {
     if (!currentStory || reactedWith) return;
     setReactedWith(reactionType);
     try {
       const res = await api.post(`/v2/stories/${currentStory.id}/react`, { reaction_type: reactionType });
-      // api.post resolves { success:false } on a 4xx WITHOUT throwing — the catch only
-      // fires on a throw, so revert the optimistic reaction when the server rejects it.
+      // api.post resolves { success:false } on a 4xx WITHOUT throwing — revert
+      // the optimistic reaction when the server rejects it.
       if (!res.success) setReactedWith(null);
     } catch (err) {
       logError('Failed to react to story', err);
@@ -426,50 +542,95 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose }: StoryView
     }
   }, [currentStory, reactedWith]);
 
-  // Double-tap to react with heart
   const handleDoubleTap = useCallback(() => {
     if (!currentStory || isOwner || reactedWith) return;
     setShowDoubleTapHeart(true);
     handleReaction('heart');
-    setTimeout(() => setShowDoubleTapHeart(false), 1000);
+    window.setTimeout(() => setShowDoubleTapHeart(false), 1000);
   }, [currentStory, isOwner, reactedWith, handleReaction]);
 
-  // Swipe down to close
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    const touch = e.touches[0];
-    if (!touch) return;
-    touchStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
-  }, []);
+  // ── Pointer: tap, hold, swipe ─────────────────────────────────────────────
 
-  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
-    if (!touchStartRef.current) return;
-    const touch = e.changedTouches[0];
-    if (!touch) return;
-    const dx = touch.clientX - touchStartRef.current.x;
-    const dy = touch.clientY - touchStartRef.current.y;
-    const dt = Date.now() - touchStartRef.current.time;
-    touchStartRef.current = null;
+  const clearHoldTimer = () => {
+    if (holdTimerRef.current) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+  };
 
-    // Only count fast swipes (< 300ms, > 80px)
-    if (dt > 300) return;
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    pressRef.current = { x: e.clientX, y: e.clientY, time: Date.now(), moved: false };
+    holdActiveRef.current = false;
+    clearHoldTimer();
+    holdTimerRef.current = window.setTimeout(() => {
+      holdActiveRef.current = true;
+      addPause('hold');
+    }, HOLD_MS);
+  };
 
-    // Swipe down to close
-    if (dy > 80 && Math.abs(dx) < 50) {
-      onClose();
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const press = pressRef.current;
+    if (!press || press.moved) return;
+    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > MOVE_THRESHOLD_PX) {
+      press.moved = true;
+      if (!holdActiveRef.current) clearHoldTimer();
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const press = pressRef.current;
+    pressRef.current = null;
+    clearHoldTimer();
+    if (!press) return;
+
+    if (holdActiveRef.current) {
+      holdActiveRef.current = false;
+      removePause('hold');
       return;
     }
 
-    // Swipe left → next user, swipe right → prev user
-    if (Math.abs(dx) > 80 && Math.abs(dy) < 50) {
-      if (dx < 0 && currentUserIdx < storyUsers.length - 1) {
-        setCurrentUserIdx((prev) => prev + 1);
-      } else if (dx > 0 && currentUserIdx > 0) {
-        setCurrentUserIdx((prev) => prev - 1);
+    const dx = e.clientX - press.x;
+    const dy = e.clientY - press.y;
+
+    if (press.moved) {
+      if (Date.now() - press.time > SWIPE_MAX_MS) return;
+      if (dy > SWIPE_MIN_PX && Math.abs(dx) < Math.abs(dy)) {
+        onClose();
+      } else if (Math.abs(dx) > SWIPE_MIN_PX && Math.abs(dy) < Math.abs(dx)) {
+        goToUser(dx < 0 ? currentUserIdx + 1 : currentUserIdx - 1);
+      }
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0.5;
+    if (ratio < 1 / 3) {
+      goPrev();
+    } else if (ratio > 2 / 3) {
+      goNext();
+    } else {
+      const now = Date.now();
+      if (now - lastTapRef.current < DOUBLE_TAP_MS) {
+        lastTapRef.current = 0;
+        handleDoubleTap();
+      } else {
+        lastTapRef.current = now;
       }
     }
-  }, [onClose, currentUserIdx, storyUsers.length]);
+  };
 
-  // Poll voting
+  const handlePointerCancel = () => {
+    pressRef.current = null;
+    clearHoldTimer();
+    if (holdActiveRef.current) {
+      holdActiveRef.current = false;
+      removePause('hold');
+    }
+  };
+
+  // ── Poll, viewers, delete, reply ──────────────────────────────────────────
+
   const handlePollVote = async (optionIndex: number) => {
     if (!currentStory || hasVoted) return;
     setHasVoted(true);
@@ -478,16 +639,17 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose }: StoryView
         `/v2/stories/${currentStory.id}/poll/vote`,
         { option_index: optionIndex }
       );
-      if (response.success && response.data) {
-        setPollResults(response.data);
-      }
+      if (response.success && response.data) setPollResults(response.data);
     } catch (err) {
       logError('Failed to vote on poll', err);
-      // Still show as voted if we got an "already voted" error
     }
   };
 
-  // View viewers list
+  const closeViewers = () => {
+    setShowViewers(false);
+    removePause('viewers');
+  };
+
   const handleViewViewers = async () => {
     if (!currentStory || !isOwner) return;
     try {
@@ -495,14 +657,18 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose }: StoryView
       if (response.success && response.data) {
         setViewers(Array.isArray(response.data) ? response.data : []);
         setShowViewers(true);
-        setIsPaused(true);
+        addPause('viewers');
       }
     } catch (err) {
       logError('Failed to load viewers', err);
     }
   };
 
-  // Delete story
+  const closeMenu = () => {
+    setShowMenu(false);
+    removePause('menu');
+  };
+
   const handleDeleteStory = async () => {
     if (!currentStory || !isOwner) return;
     const ok = await confirm({
@@ -512,30 +678,35 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose }: StoryView
     });
     if (!ok) return;
     try {
-      const res = await api.delete(`/v2/stories/${currentStory.id}`);
-      // Only treat the story as gone (close the menu + advance) once the server
-      // confirms. api.delete resolves { success:false } on a 4xx WITHOUT throwing, so
-      // the unchecked call used to advance past the story as if deleted while the
-      // backend kept it (it reappeared on reload). On failure the menu stays open.
-      if (res.success) {
-        setShowMenu(false);
-        goNext();
+      const deletedId = currentStory.id;
+      const res = await api.delete(`/v2/stories/${deletedId}`);
+      // Only treat the story as gone once the server confirms: api.delete
+      // resolves { success:false } on a 4xx WITHOUT throwing. On failure the
+      // menu stays open.
+      if (!res.success) return;
+      closeMenu();
+      const remaining = stories.filter((s) => s.id !== deletedId);
+      if (remaining.length === 0) {
+        if (currentUserIdx < storyUsers.length - 1) setCurrentUserIdx((prev) => prev + 1);
+        else onClose();
+        return;
       }
+      resetForNewStory();
+      setStories(remaining);
+      setCurrentStoryIdx((prev) => Math.min(prev, remaining.length - 1));
     } catch (err) {
       logError('Failed to delete story', err);
     }
   };
 
-  // Reply to story via DM
   const handleReply = async () => {
     if (!currentStory || !replyText.trim() || isSendingReply) return;
     setIsSendingReply(true);
-    setIsPaused(true);
+    addPause('sending');
     try {
       const res = await api.post(`/v2/stories/${currentStory.id}/reply`, { body: replyText.trim() });
-      // api.post resolves { success:false } on a 4xx WITHOUT throwing — without gating on
-      // it the user got a fake "reply sent" toast AND their typed text was cleared while
-      // the DM was never delivered. Keep the text on failure so they can retry.
+      // api.post resolves { success:false } on a 4xx WITHOUT throwing: keep the
+      // text on failure so they can retry, and never show a fake success.
       if (res.success) {
         toast.success(t('viewer.reply_sent'));
         setReplyText('');
@@ -547,11 +718,79 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose }: StoryView
       toast.error(t('viewer.reply_error'));
     } finally {
       setIsSendingReply(false);
-      setIsPaused(false);
+      removePause('sending');
     }
   };
 
   if (!currentUserStory) return null;
+
+  const prevUser = storyUsers[currentUserIdx - 1];
+  const nextUser = storyUsers[currentUserIdx + 1];
+  const ownStoryUsers = storyUsers.filter((su) => su.is_own);
+  const otherStoryUsers = storyUsers.filter((su) => !su.is_own);
+  const canGoBack = currentStoryIdx > 0 || currentUserIdx > 0;
+
+  const renderPanelItem = (su: StoryUser) => {
+    const idx = storyUsers.indexOf(su);
+    const isActive = idx === currentUserIdx;
+    return (
+      <li key={su.user_id}>
+        <Button
+          variant="ghost"
+          onPress={() => goToUser(idx)}
+          aria-current={isActive ? 'true' : undefined}
+          aria-label={t('viewer.story_from', { name: su.first_name || su.name })}
+          className={`flex h-auto min-h-[64px] w-full items-center justify-start gap-3 rounded-xl px-2 py-2 text-left ${
+            isActive ? 'bg-white/10' : 'hover:bg-white/5'
+          }`}
+        >
+          <span
+            className={`shrink-0 rounded-full p-[2px] ${
+              su.has_unseen ? 'bg-linear-to-tr from-companion via-accent to-accent-strong' : 'bg-white/20'
+            }`}
+          >
+            <span className="block rounded-full bg-neutral-900 p-[2px]">
+              <Avatar
+                src={resolveAvatarUrl(su.avatar_url ?? null)}
+                name={su.first_name || su.name}
+                size="md"
+                className="h-12 w-12"
+              />
+            </span>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold text-white">
+              {su.is_own ? t('viewer.your_story') : su.first_name || su.name}
+            </span>
+            <span className="block text-xs text-white/60">{timeAgo(su.latest_at, (key, opts) => t(key, opts))}</span>
+          </span>
+        </Button>
+      </li>
+    );
+  };
+
+  const renderPeekCard = (su: StoryUser | undefined, direction: 'previous' | 'next') => {
+    if (!su) return <div className="hidden lg:block w-40 shrink-0" aria-hidden="true" />;
+    const idx = direction === 'previous' ? currentUserIdx - 1 : currentUserIdx + 1;
+    return (
+      <Button
+        variant="ghost"
+        onPress={() => goToUser(idx)}
+        aria-label={t(direction === 'previous' ? 'viewer.previous_user' : 'viewer.next_user')}
+        className="hidden lg:flex h-[min(280px,40vh)] w-40 shrink-0 flex-col items-center justify-center gap-3 rounded-2xl bg-white/5 p-3 opacity-70 transition-opacity hover:opacity-100"
+      >
+        <Avatar
+          src={resolveAvatarUrl(su.avatar_url ?? null)}
+          name={su.first_name || su.name}
+          size="lg"
+          className="h-16 w-16 ring-2 ring-white/40"
+        />
+        <span className="w-full truncate text-center text-sm font-semibold text-white">
+          {su.is_own ? t('viewer.your_story') : su.first_name || su.name}
+        </span>
+      </Button>
+    );
+  };
 
   return (
     <Modal
@@ -560,6 +799,10 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose }: StoryView
       size="full"
       backdrop="opaque"
       hideCloseButton
+      // The viewer fills the screen, so there is no "outside" to click.
+      isDismissable={false}
+      // Escape is handled below, so it closes the viewers list or menu first.
+      isKeyboardDismissDisabled
       classNames={{
         base: 'h-dvh max-h-dvh border-0 bg-black p-0 text-white shadow-none',
         backdrop: 'bg-black',
@@ -569,600 +812,471 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose }: StoryView
     >
       <ModalContent aria-label={t('viewer.story_from', { name: currentUserStory.name })}>
         <ModalBody
-      className="relative flex h-dvh items-center justify-center overflow-hidden"
-      aria-label={t('viewer.story_from', { name: currentUserStory.name })}
-    >
-      {/* Desktop: previous user arrow */}
-      {currentUserIdx > 0 && (
-        <Button
-          isIconOnly
-          variant="tertiary"
-          className="absolute left-4 top-1/2 -translate-y-1/2 z-50 w-10 h-10 rounded-full bg-white/10 backdrop-blur hover:bg-white/20 transition-colors hidden md:flex min-w-0"
-          onPress={() => setCurrentUserIdx((prev) => prev - 1)}
-          aria-label={t('viewer.previous_user')}
+          className="relative flex h-dvh flex-row overflow-hidden p-0"
+          aria-label={t('viewer.story_from', { name: currentUserStory.name })}
         >
-          <ChevronLeft className="w-5 h-5 text-white" />
-        </Button>
-      )}
-
-      {/* Desktop: next user arrow */}
-      {currentUserIdx < storyUsers.length - 1 && (
-        <Button
-          isIconOnly
-          variant="tertiary"
-          className="absolute right-4 top-1/2 -translate-y-1/2 z-50 w-10 h-10 rounded-full bg-white/10 backdrop-blur hover:bg-white/20 transition-colors hidden md:flex min-w-0"
-          onPress={() => setCurrentUserIdx((prev) => prev + 1)}
-          aria-label={t('viewer.next_user')}
-        >
-          <ChevronRight className="w-5 h-5 text-white" />
-        </Button>
-      )}
-
-      {/* Story container — 9:16 aspect on desktop, full on mobile */}
-      <div className="relative w-full h-full md:w-[min(420px,90vw)] md:h-[min(750px,90vh)] md:rounded-2xl overflow-hidden">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={`${currentUserIdx}-${currentStoryIdx}`}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.2 }}
-            className="absolute inset-0"
+          {/* All stories — large screens only */}
+          <aside
+            className="hidden lg:flex w-80 shrink-0 flex-col border-r border-white/10 bg-neutral-900"
+            aria-label={t('viewer.all_stories')}
           >
-            {/* Story background/content */}
-            {isLoadingStories ? (
-              <div className="w-full h-full bg-gray-900 flex items-center justify-center">
-                <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              </div>
-            ) : currentStory ? (
-              <>
-                {/* Image story */}
-                {currentStory.media_type === 'image' && currentStory.media_url && (
-                  <div className="w-full h-full bg-black">
-                    <img
-                      src={resolveThumbnailUrl(currentStory.media_url, { width: 1080, height: 1920 })}
-                      // The author's own description, else "Story from {name}" (AWID report, point 6).
-                      alt={currentStory.media_alt?.trim() || t('viewer.story_from', { name: currentUserStory.name })}
-                      className="w-full h-full object-cover"
-                      loading="eager"
-                      decoding="async"
-                    />
-                    {/* Text overlay */}
-                    {currentStory.text_content && (
-                      <div className="absolute inset-0 flex items-center justify-center p-8">
-                        <p className="text-white text-xl font-semibold text-center drop-shadow-lg max-w-sm">
-                          {currentStory.text_content}
-                        </p>
-                      </div>
-                    )}
-                    {/* Stickers */}
-                    {currentStory.stickers?.map((sticker) => (
-                      <div
-                        key={sticker.id}
-                        className="absolute pointer-events-none z-10"
-                        style={{
-                          left: `${sticker.position_x}%`,
-                          top: `${sticker.position_y}%`,
-                          transform: `translate(-50%, -50%) rotate(${sticker.rotation}deg) scale(${sticker.scale})`,
-                        }}
-                      >
-                        {sticker.sticker_type === 'mention' && (
-                          <span className="bg-white/20 backdrop-blur rounded-full px-3 py-1 text-white text-sm font-semibold">
-                            @{sticker.content}
-                          </span>
-                        )}
-                        {sticker.sticker_type === 'location' && (
-                          <span className="bg-white/20 backdrop-blur rounded-lg px-3 py-1.5 text-white text-sm flex items-center gap-1">
-                            {sticker.content}
-                          </span>
-                        )}
-                        {sticker.sticker_type === 'link' && (
-                          <span className="bg-white/20 backdrop-blur rounded-lg px-3 py-1.5 text-white text-sm underline">
-                            {sticker.content}
-                          </span>
-                        )}
-                        {sticker.sticker_type === 'emoji' && (
-                          <span className="text-4xl">{sticker.content}</span>
-                        )}
-                        {sticker.sticker_type === 'text_tag' && (
-                          <span className="bg-black/40 backdrop-blur rounded-lg px-3 py-1.5 text-white text-sm font-bold">
-                            {sticker.content}
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Video story */}
-                {currentStory.media_type === 'video' && currentStory.media_url && (
-                  <div className="w-full h-full bg-black">
-                    <video
-                      key={currentStory.id}
-                      src={resolveAssetUrl(currentStory.media_url)}
-                      className="w-full h-full object-cover"
-                      autoPlay
-                      playsInline
-                      muted={false}
-                      onPlay={() => setIsPaused(false)}
-                      onPause={() => setIsPaused(true)}
-                      onEnded={goNext}
-                    />
-                    {/* Text overlay */}
-                    {currentStory.text_content && (
-                      <div className="absolute inset-0 flex items-center justify-center p-8">
-                        <p className="text-white text-xl font-semibold text-center drop-shadow-lg max-w-sm">
-                          {currentStory.text_content}
-                        </p>
-                      </div>
-                    )}
-                    {/* Stickers */}
-                    {currentStory.stickers?.map((sticker) => (
-                      <div
-                        key={sticker.id}
-                        className="absolute pointer-events-none z-10"
-                        style={{
-                          left: `${sticker.position_x}%`,
-                          top: `${sticker.position_y}%`,
-                          transform: `translate(-50%, -50%) rotate(${sticker.rotation}deg) scale(${sticker.scale})`,
-                        }}
-                      >
-                        {sticker.sticker_type === 'mention' && (
-                          <span className="bg-white/20 backdrop-blur rounded-full px-3 py-1 text-white text-sm font-semibold">
-                            @{sticker.content}
-                          </span>
-                        )}
-                        {sticker.sticker_type === 'location' && (
-                          <span className="bg-white/20 backdrop-blur rounded-lg px-3 py-1.5 text-white text-sm flex items-center gap-1">
-                            {sticker.content}
-                          </span>
-                        )}
-                        {sticker.sticker_type === 'link' && (
-                          <span className="bg-white/20 backdrop-blur rounded-lg px-3 py-1.5 text-white text-sm underline">
-                            {sticker.content}
-                          </span>
-                        )}
-                        {sticker.sticker_type === 'emoji' && (
-                          <span className="text-4xl">{sticker.content}</span>
-                        )}
-                        {sticker.sticker_type === 'text_tag' && (
-                          <span className="bg-black/40 backdrop-blur rounded-lg px-3 py-1.5 text-white text-sm font-bold">
-                            {sticker.content}
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Text story */}
-                {currentStory.media_type === 'text' && (
-                  <div
-                    className="w-full h-full flex items-center justify-center p-8"
-                    style={{
-                      background: resolveGradient(currentStory.background_gradient),
-                      backgroundColor: currentStory.background_color || 'var(--surface-solid)',
-                    }}
-                  >
-                    <p
-                      className="max-w-sm text-center text-2xl leading-[1.4] text-white drop-shadow-lg"
-                      style={{
-                        fontSize: currentStory.text_style?.fontSize,
-                        fontFamily: currentStory.text_style?.fontFamily || 'sans-serif',
-                      }}
-                    >
-                      {currentStory.text_content}
-                    </p>
-                    {/* Stickers */}
-                    {currentStory.stickers?.map((sticker) => (
-                      <div
-                        key={sticker.id}
-                        className="absolute pointer-events-none z-10"
-                        style={{
-                          left: `${sticker.position_x}%`,
-                          top: `${sticker.position_y}%`,
-                          transform: `translate(-50%, -50%) rotate(${sticker.rotation}deg) scale(${sticker.scale})`,
-                        }}
-                      >
-                        {sticker.sticker_type === 'mention' && (
-                          <span className="bg-white/20 backdrop-blur rounded-full px-3 py-1 text-white text-sm font-semibold">
-                            @{sticker.content}
-                          </span>
-                        )}
-                        {sticker.sticker_type === 'location' && (
-                          <span className="bg-white/20 backdrop-blur rounded-lg px-3 py-1.5 text-white text-sm flex items-center gap-1">
-                            {sticker.content}
-                          </span>
-                        )}
-                        {sticker.sticker_type === 'link' && (
-                          <span className="bg-white/20 backdrop-blur rounded-lg px-3 py-1.5 text-white text-sm underline">
-                            {sticker.content}
-                          </span>
-                        )}
-                        {sticker.sticker_type === 'emoji' && (
-                          <span className="text-4xl">{sticker.content}</span>
-                        )}
-                        {sticker.sticker_type === 'text_tag' && (
-                          <span className="bg-black/40 backdrop-blur rounded-lg px-3 py-1.5 text-white text-sm font-bold">
-                            {sticker.content}
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Poll story */}
-                {currentStory.media_type === 'poll' && (
-                  <div
-                    className="w-full h-full flex flex-col items-center justify-center p-8 gap-6"
-                    style={{
-                      background: resolveGradient(currentStory.background_gradient),
-                      backgroundColor: currentStory.background_color || 'var(--surface-solid)',
-                    }}
-                  >
-                    <h3 className="text-white text-xl font-bold text-center drop-shadow-lg max-w-sm">
-                      {currentStory.poll_question}
-                    </h3>
-                    <div className="w-full max-w-sm flex flex-col gap-3">
-                      {(currentStory.poll_options || []).map((option, idx) => {
-                        const results = pollResults || currentStory.poll_results;
-                        const totalVotes = results?.total_votes || 0;
-                        const thisVotes = results?.votes?.[idx] || 0;
-                        const pct = totalVotes > 0 ? Math.round((thisVotes / totalVotes) * 100) : 0;
-
-                        return (
-                          <Button
-                            key={idx}
-                            variant="secondary"
-                            onPress={() => !hasVoted && handlePollVote(idx)}
-                            isDisabled={hasVoted}
-                            className={`relative min-h-[48px] w-full justify-start overflow-hidden rounded-xl px-4 py-3 text-left transition-all ${
-                              hasVoted
-                                ? 'bg-white/20 cursor-default'
-                                : 'bg-white/30 hover:bg-white/40 cursor-pointer active:scale-[0.98]'
-                            }`}
-                            aria-label={`Vote for ${option}`}
-                          >
-                            {/* Results bar */}
-                            {hasVoted && (
-                              <motion.div
-                                initial={{ width: 0 }}
-                                animate={{ width: `${pct}%` }}
-                                transition={{ duration: 0.5, ease: 'easeOut' }}
-                                className="absolute inset-y-0 left-0 bg-white/20 rounded-xl"
-                              />
-                            )}
-                            <span className="relative z-10 text-white font-medium text-sm">
-                              {option}
-                            </span>
-                            {hasVoted && (
-                              <span className="relative z-10 float-right text-white/80 text-sm font-medium">
-                                {pct}%
-                              </span>
-                            )}
-                          </Button>
-                        );
-                      })}
-                      {hasVoted && (
-                        <p className="text-white/60 text-xs text-center mt-1">
-                          {t('viewer.poll_votes', { count: (pollResults || currentStory.poll_results)?.total_votes || 0 })}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="w-full h-full bg-gray-900 flex items-center justify-center">
-                <p className="text-white/50 text-sm">{t('empty.no_stories')}</p>
-              </div>
-            )}
-
-            {/* Double-tap heart animation */}
-            <AnimatePresence>
-              {showDoubleTapHeart && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.3 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 1.5 }}
-                  transition={{ duration: 0.4 }}
-                  className="absolute inset-0 flex items-center justify-center z-40 pointer-events-none"
-                >
-                  <span className="text-7xl drop-shadow-lg">{HEART_EMOJI}</span>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Tap zones */}
-            <div
-              className="absolute inset-0 flex z-10"
-              onTouchStart={handleTouchStart}
-              onTouchEnd={handleTouchEnd}
-            >
-              <Button
-                variant="ghost"
-                className="w-1/3 h-full cursor-pointer rounded-none min-w-0 p-0"
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={() => handlePointerUp('left')}
-                onPointerCancel={() => {
-                  if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
-                  setIsPaused(false);
-                }}
-                aria-label={t('viewer.previous_story')}
-              />
-              <Button
-                variant="ghost"
-                className="w-1/3 h-full cursor-pointer rounded-none min-w-0 p-0"
-                onPress={() => {
-                  const now = Date.now();
-                  if (now - lastTapRef.current < 300) {
-                    handleDoubleTap();
-                    lastTapRef.current = 0;
-                  } else {
-                    lastTapRef.current = now;
-                  }
-                }}
-                aria-label={t('viewer.double_tap_react')}
-              />
-              <Button
-                variant="ghost"
-                className="w-1/3 h-full cursor-pointer rounded-none min-w-0 p-0"
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={() => handlePointerUp('right')}
-                onPointerCancel={() => {
-                  if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
-                  setIsPaused(false);
-                }}
-                aria-label={t('viewer.next_story')}
-              />
-            </div>
-
-            {/* Progress bars */}
-            {stories.length > 0 && (
-              <div className="absolute top-0 left-0 right-0 z-20 flex gap-1 px-2 pt-2">
-                {stories.map((_, idx) => (
-                  <div
-                    key={idx}
-                    className="flex-1 h-0.5 rounded-full bg-white/30 overflow-hidden"
-                    role="progressbar"
-                    aria-label={`Story ${idx + 1} of ${stories.length}`}
-                    aria-valuenow={idx === currentStoryIdx ? Math.round(progress * 100) : idx < currentStoryIdx ? 100 : 0}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                  >
-                    <div
-                      className="h-full bg-white rounded-full transition-none"
-                      style={{
-                        width:
-                          idx < currentStoryIdx
-                            ? '100%'
-                            : idx === currentStoryIdx
-                              ? `${progress * 100}%`
-                              : '0%',
-                      }}
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Header: user info + close */}
-            <div className="absolute top-4 left-0 right-0 z-30 flex items-center gap-3 px-4 pt-2">
-              <Avatar
-                src={resolveAvatarUrl(currentUserStory.avatar_url ?? null)}
-                name={currentUserStory.name}
-                size="sm"
-                className="w-8 h-8 flex-shrink-0 ring-1 ring-white/30"
-              />
-              <div className="flex-1 min-w-0">
-                <p className="text-white text-sm font-semibold truncate">
-                  {currentUserStory.name}
-                </p>
-                {currentStory && (
-                  <p className="text-white/60 text-xs">
-                    {timeAgo(currentStory.created_at, (key, opts) => t(key, opts))}
-                  </p>
-                )}
-              </div>
-
-              {/* Pause indicator */}
-              {isPaused && (
-                <Button
-                  isIconOnly
-                  variant="tertiary"
-                  className="size-8 min-h-8 rounded-full p-1.5 transition-colors hover:bg-white/10"
-                  onPress={() => setIsPaused(false)}
-                  aria-label={t('viewer.resume_story')}
-                >
-                  <Play className="w-4 h-4 text-white" />
-                </Button>
-              )}
-
-              {/* More menu */}
-              {isOwner && (
-                <div className="relative">
-                  <Button
-                    isIconOnly
-                    variant="tertiary"
-                    className="size-8 min-h-8 rounded-full p-1.5 transition-colors hover:bg-white/10"
-                    onPress={() => { setShowMenu(!showMenu); setIsPaused(true); }}
-                    aria-label={t('viewer.story_options')}
-                  >
-                    <MoreHorizontal className="w-4 h-4 text-white" />
-                  </Button>
-                  {showMenu && (
-                    <div className="absolute right-0 top-8 bg-gray-800 rounded-lg shadow-xl border border-white/10 overflow-hidden min-w-[140px]">
-                      <Button
-                        variant="danger-soft"
-                        className="flex min-h-[40px] w-full items-center justify-start gap-2 px-4 py-2.5 text-sm text-red-400 transition-colors hover:bg-white/5"
-                        onPress={handleDeleteStory}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                        {t('viewer.delete_story')}
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Close button */}
-              <Button
-                isIconOnly
-                variant="tertiary"
-                className="size-8 min-h-8 rounded-full p-1.5 transition-colors hover:bg-white/10"
-                onPress={onClose}
-                aria-label={t('viewer.close')}
-              >
-                <X className="w-5 h-5 text-white" />
-              </Button>
-            </div>
-
-            {/* Bottom bar: reactions + view count */}
-            <div className="absolute bottom-0 left-0 right-0 z-30 px-4 pb-6 pt-16 bg-gradient-to-t from-black/60 to-transparent">
-              {/* View count (owner only) */}
-              {isOwner && currentStory && (
+            <h2 className="px-4 pb-2 pt-5 text-xl font-bold text-white">{t('viewer.all_stories')}</h2>
+            <div className="flex-1 overflow-y-auto px-2 pb-4">
+              {onCreateStory && (
                 <Button
                   variant="ghost"
-                  className="mb-3 flex min-h-[28px] items-center gap-1.5 px-0 py-0 text-white/70 transition-colors hover:text-white"
-                  onPress={handleViewViewers}
-                  aria-label={`${currentStory.view_count} views`}
+                  onPress={onCreateStory}
+                  className="mb-2 flex h-auto min-h-[64px] w-full items-center justify-start gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/5"
                 >
-                  <Eye className="w-4 h-4" />
-                  <span className="text-sm">{currentStory.view_count}</span>
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/10">
+                    <Plus className="h-6 w-6 text-accent" aria-hidden="true" />
+                  </span>
+                  <span className="text-sm font-semibold text-white">{t('viewer.create_story')}</span>
                 </Button>
               )}
+              {ownStoryUsers.length > 0 && <ul className="mb-2">{ownStoryUsers.map(renderPanelItem)}</ul>}
+              <ul>{otherStoryUsers.map(renderPanelItem)}</ul>
+            </div>
+          </aside>
 
-              {/* Reply input */}
-              {!isOwner && currentStory && currentStory.media_type !== 'poll' && (
-                <div className="flex items-center gap-2 mb-3">
-                  <input
-                    type="text"
-                    value={replyText}
-                    onChange={(e) => setReplyText(e.target.value)}
-                    placeholder={t('viewer.reply_placeholder_generic')}
-                    aria-label={t('viewer.reply_placeholder_generic')}
-                    className="flex-1 bg-white/10 border border-white/20 rounded-full px-4 py-2 text-white text-sm placeholder:text-white/40 outline-none focus:border-white/40 focus-visible:ring-2 focus-visible:ring-white/60"
-                    onKeyDown={(e) => { if (e.key === 'Enter' && replyText.trim()) handleReply(); }}
-                    onFocus={() => setIsPaused(true)}
-                    onBlur={() => { if (!replyText.trim()) setIsPaused(false); }}
-                    maxLength={500}
+          {/* Stage: previous card, arrow, story, arrow, next card */}
+          <div className="relative flex flex-1 items-center justify-center gap-4 md:gap-6">
+            {renderPeekCard(prevUser, 'previous')}
+
+            <Button
+              isIconOnly
+              variant="tertiary"
+              onPress={goPrev}
+              isDisabled={!canGoBack}
+              aria-label={t('viewer.previous_story')}
+              className="max-md:sr-only z-40 h-11 w-11 min-w-0 shrink-0 rounded-full bg-white/15 backdrop-blur transition-colors hover:bg-white/25 disabled:opacity-30"
+            >
+              <ChevronLeft className="h-6 w-6 text-white" aria-hidden="true" />
+            </Button>
+
+            {/* Story card — 9:16 on larger screens, full screen on phones */}
+            <div
+              className="relative h-full w-full overflow-hidden bg-black md:h-[min(780px,92vh)] md:w-auto md:aspect-[9/16] md:rounded-2xl"
+              onPointerEnter={(e) => { if (e.pointerType === 'mouse') addPause('hover'); }}
+              onPointerLeave={(e) => { if (e.pointerType === 'mouse') removePause('hover'); }}
+              data-testid="story-card"
+              data-paused={isPaused ? 'true' : 'false'}
+            >
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`${currentUserIdx}-${currentStoryIdx}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.15 }}
+                  className="absolute inset-0"
+                >
+                  {isLoadingStories ? (
+                    <div className="w-full h-full bg-gray-900 flex items-center justify-center">
+                      <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    </div>
+                  ) : currentStory ? (
+                    <>
+                      {currentStory.media_type === 'image' && currentStory.media_url && (
+                        <div className="w-full h-full bg-black">
+                          <img
+                            src={resolveThumbnailUrl(currentStory.media_url, { width: 1080, height: 1920 })}
+                            // The author's own description, else "Story from {name}" (AWID report, point 6).
+                            alt={currentStory.media_alt?.trim() || t('viewer.story_from', { name: currentUserStory.name })}
+                            className="w-full h-full object-cover"
+                            loading="eager"
+                            decoding="async"
+                            draggable={false}
+                          />
+                          <TextOverlay text={currentStory.text_content} />
+                          <StoryStickers stickers={currentStory.stickers} />
+                        </div>
+                      )}
+
+                      {currentStory.media_type === 'video' && currentStory.media_url && (
+                        <div className="w-full h-full bg-black">
+                          <video
+                            ref={videoRef}
+                            key={currentStory.id}
+                            src={resolveAssetUrl(currentStory.media_url)}
+                            poster={currentStory.thumbnail_url ? resolveAssetUrl(currentStory.thumbnail_url) : undefined}
+                            className="w-full h-full object-cover"
+                            playsInline
+                            preload="auto"
+                            muted={isMuted}
+                            onEnded={() => goNextRef.current('complete')}
+                          />
+                          <TextOverlay text={currentStory.text_content} />
+                          <StoryStickers stickers={currentStory.stickers} />
+                        </div>
+                      )}
+
+                      {currentStory.media_type === 'text' && (
+                        <div
+                          className="w-full h-full flex items-center justify-center p-8"
+                          style={{
+                            background: resolveGradient(currentStory.background_gradient),
+                            backgroundColor: currentStory.background_color || 'var(--surface-solid)',
+                          }}
+                        >
+                          <p
+                            className="max-w-sm text-center text-2xl leading-[1.4] text-white drop-shadow-lg"
+                            style={{
+                              fontSize: currentStory.text_style?.fontSize,
+                              fontFamily: currentStory.text_style?.fontFamily || 'sans-serif',
+                            }}
+                          >
+                            {currentStory.text_content}
+                          </p>
+                          <StoryStickers stickers={currentStory.stickers} />
+                        </div>
+                      )}
+
+                      {currentStory.media_type === 'poll' && (
+                        <div
+                          className="w-full h-full flex flex-col items-center justify-center p-8 gap-6"
+                          style={{
+                            background: resolveGradient(currentStory.background_gradient),
+                            backgroundColor: currentStory.background_color || 'var(--surface-solid)',
+                          }}
+                        >
+                          <h3 className="text-white text-xl font-bold text-center drop-shadow-lg max-w-sm">
+                            {currentStory.poll_question}
+                          </h3>
+                          {/* Above the tap layer, so votes are not taken as taps */}
+                          <div className="relative z-20 w-full max-w-sm flex flex-col gap-3">
+                            {(currentStory.poll_options || []).map((option, idx) => {
+                              const results = pollResults || currentStory.poll_results;
+                              const totalVotes = results?.total_votes || 0;
+                              const thisVotes = results?.votes?.[idx] || 0;
+                              const pct = totalVotes > 0 ? Math.round((thisVotes / totalVotes) * 100) : 0;
+
+                              return (
+                                <Button
+                                  key={idx}
+                                  variant="secondary"
+                                  onPress={() => !hasVoted && handlePollVote(idx)}
+                                  isDisabled={hasVoted}
+                                  className={`relative min-h-[48px] w-full justify-start overflow-hidden rounded-xl px-4 py-3 text-left transition-all ${
+                                    hasVoted
+                                      ? 'bg-white/20 cursor-default'
+                                      : 'bg-white/30 hover:bg-white/40 cursor-pointer active:scale-[0.98]'
+                                  }`}
+                                  aria-label={`Vote for ${option}`}
+                                >
+                                  {hasVoted && (
+                                    <motion.div
+                                      initial={{ width: 0 }}
+                                      animate={{ width: `${pct}%` }}
+                                      transition={{ duration: 0.5, ease: 'easeOut' }}
+                                      className="absolute inset-y-0 left-0 bg-white/20 rounded-xl"
+                                    />
+                                  )}
+                                  <span className="relative z-10 text-white font-medium text-sm">{option}</span>
+                                  {hasVoted && (
+                                    <span className="relative z-10 float-right text-white/80 text-sm font-medium">
+                                      {pct}%
+                                    </span>
+                                  )}
+                                </Button>
+                              );
+                            })}
+                            {hasVoted && (
+                              <p className="text-white/60 text-xs text-center mt-1">
+                                {t('viewer.poll_votes', { count: (pollResults || currentStory.poll_results)?.total_votes || 0 })}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="w-full h-full bg-gray-900 flex items-center justify-center">
+                      <p className="text-white/50 text-sm">{t('empty.no_stories')}</p>
+                    </div>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+
+              {/* Double-tap heart */}
+              <AnimatePresence>
+                {showDoubleTapHeart && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.3 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 1.5 }}
+                    transition={{ duration: 0.4 }}
+                    className="absolute inset-0 flex items-center justify-center z-40 pointer-events-none"
+                  >
+                    <span className="text-7xl drop-shadow-lg">{HEART_EMOJI}</span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Tap, hold and swipe layer. Pointer-only: keyboard and screen
+                  reader users have the arrow buttons and the pause button. */}
+              <div
+                aria-hidden="true"
+                data-testid="story-tap-layer"
+                className={`absolute inset-0 z-10 touch-none select-none ${currentStory?.media_type === 'poll' ? 'pointer-events-none' : ''}`}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerCancel}
+              />
+
+              {/* Top: progress bars and header */}
+              <div className="pointer-events-none absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/60 to-transparent px-3 pb-8 pt-2">
+                {stories.length > 0 && (
+                  <div className="flex gap-1">
+                    {stories.map((s, idx) => (
+                      <div
+                        key={s.id}
+                        ref={idx === currentStoryIdx ? activeTrackRef : undefined}
+                        className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/35"
+                        role="progressbar"
+                        aria-label={t('viewer.progress_label', { current: idx + 1, total: stories.length })}
+                        aria-valuenow={idx < currentStoryIdx ? 100 : 0}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                      >
+                        <div
+                          ref={idx === currentStoryIdx ? activeBarRef : undefined}
+                          className="h-full rounded-full bg-white"
+                          style={{ width: idx < currentStoryIdx ? '100%' : '0%' }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="mt-3 flex items-center gap-2">
+                  <Avatar
+                    src={resolveAvatarUrl(currentUserStory.avatar_url ?? null)}
+                    name={currentUserStory.name}
+                    size="sm"
+                    className="w-9 h-9 flex-shrink-0 ring-1 ring-white/30"
                   />
-                  {replyText.trim() && (
+                  <div className="flex-1 min-w-0">
+                    <p className="text-white text-sm font-semibold truncate">{currentUserStory.name}</p>
+                    {currentStory && (
+                      <p className="text-white/70 text-xs">
+                        {timeAgo(currentStory.created_at, (key, opts) => t(key, opts))}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="pointer-events-auto flex items-center gap-1">
                     <Button
                       isIconOnly
                       variant="tertiary"
-                      className="size-9 min-h-9 rounded-full bg-white/10 p-2 transition-colors hover:bg-white/20"
-                      onPress={handleReply}
-                      isDisabled={isSendingReply}
-                      aria-label={t('viewer.send_reply')}
+                      className="size-9 min-h-9 min-w-0 rounded-full p-2 transition-colors hover:bg-white/15"
+                      onPress={toggleManualPause}
+                      aria-label={t(isManuallyPaused ? 'viewer.resume_story' : 'viewer.pause_story')}
+                      aria-pressed={isManuallyPaused}
                     >
-                      <Send className="w-4 h-4 text-white" />
+                      {isManuallyPaused
+                        ? <Play className="w-5 h-5 text-white" aria-hidden="true" />
+                        : <Pause className="w-5 h-5 text-white" aria-hidden="true" />}
                     </Button>
-                  )}
-                </div>
-              )}
 
-              {/* Reactions */}
-              {!isOwner && currentStory && currentStory.media_type !== 'poll' && (
-                <div className="flex items-center gap-2">
-                  {REACTIONS.map(({ emoji, type }) => (
+                    {isVideo && (
+                      <Button
+                        isIconOnly
+                        variant="tertiary"
+                        className="size-9 min-h-9 min-w-0 rounded-full p-2 transition-colors hover:bg-white/15"
+                        onPress={() => setIsMuted((m) => !m)}
+                        aria-label={t(isMuted ? 'viewer.unmute_story' : 'viewer.mute_story')}
+                        aria-pressed={isMuted}
+                      >
+                        {isMuted
+                          ? <VolumeX className="w-5 h-5 text-white" aria-hidden="true" />
+                          : <Volume2 className="w-5 h-5 text-white" aria-hidden="true" />}
+                      </Button>
+                    )}
+
+                    {isOwner && (
+                      <div className="relative">
+                        <Button
+                          isIconOnly
+                          variant="tertiary"
+                          className="size-9 min-h-9 min-w-0 rounded-full p-2 transition-colors hover:bg-white/15"
+                          onPress={() => {
+                            if (showMenu) closeMenu();
+                            else { setShowMenu(true); addPause('menu'); }
+                          }}
+                          aria-label={t('viewer.story_options')}
+                          aria-expanded={showMenu}
+                        >
+                          <MoreHorizontal className="w-5 h-5 text-white" aria-hidden="true" />
+                        </Button>
+                        {showMenu && (
+                          <div className="absolute right-0 top-10 z-50 min-w-[160px] overflow-hidden rounded-lg border border-white/10 bg-gray-800 shadow-xl">
+                            <Button
+                              variant="danger-soft"
+                              className="flex min-h-[40px] w-full items-center justify-start gap-2 px-4 py-2.5 text-sm text-red-400 transition-colors hover:bg-white/5"
+                              onPress={handleDeleteStory}
+                            >
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
+                              {t('viewer.delete_story')}
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     <Button
-                      key={type}
                       isIconOnly
-                      variant="secondary"
-                      onPress={() => handleReaction(type)}
-                      className={`w-10 h-10 rounded-full transition-all min-w-0 ${
-                        reactedWith === type
-                          ? 'bg-white/30 scale-125'
-                          : 'bg-white/10 hover:bg-white/20 hover:scale-110 active:scale-95'
-                      }`}
-                      isDisabled={!!reactedWith}
-                      aria-label={t('viewer.react_with', { type })}
+                      variant="tertiary"
+                      className="size-9 min-h-9 min-w-0 rounded-full p-2 transition-colors hover:bg-white/15"
+                      onPress={onClose}
+                      aria-label={t('viewer.close')}
                     >
-                      <span className="text-lg">{emoji}</span>
+                      <X className="w-5 h-5 text-white" aria-hidden="true" />
                     </Button>
-                  ))}
+                  </div>
                 </div>
-              )}
-            </div>
-          </motion.div>
-        </AnimatePresence>
-      </div>
+              </div>
 
-      {/* Viewers Modal */}
-      {showViewers && (
-        <FocusScope contain restoreFocus autoFocus>
-        <div className="absolute inset-0 z-50 flex items-end md:items-center justify-center">
-          {/* Accessible backdrop */}
-          <button
-            type="button"
-            className="absolute inset-0 w-full h-full cursor-default bg-transparent"
-            onClick={() => { setShowViewers(false); setIsPaused(false); }}
-            aria-label={t('viewer.viewers_close')}
-          />
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('viewer.viewers_title_count', { count: viewers.length })}
-            initial={{ y: 100, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 100, opacity: 0 }}
-            className="relative w-full md:w-[400px] max-h-[60vh] bg-gray-900 rounded-t-2xl md:rounded-2xl overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
-              <h3 className="text-white font-semibold">{t('viewer.viewers_title_count', { count: viewers.length })}</h3>
-              <Button
-                isIconOnly
-                variant="tertiary"
-                className="size-7 min-h-7 rounded-full p-1 transition-colors hover:bg-white/10"
-                onPress={() => { setShowViewers(false); setIsPaused(false); }}
-                aria-label={t('viewer.viewers_close')}
-              >
-                <X className="w-4 h-4 text-white" />
-              </Button>
-            </div>
-            <div className="overflow-y-auto max-h-[calc(60vh-50px)]">
-              {viewers.length === 0 ? (
-                <p className="text-white/50 text-sm text-center py-6">{t('viewer.viewers_empty')}</p>
-              ) : (
-                viewers.map((v) => (
-                  <div key={v.id} className="flex items-center gap-3 px-4 py-3 hover:bg-white/5">
-                    <Avatar
-                      src={resolveAvatarUrl(v.avatar_url ?? null)}
-                      name={v.name}
-                      size="sm"
-                      className="w-8 h-8"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-white text-sm font-medium truncate">{v.name}</p>
-                      <p className="text-white/40 text-xs">{timeAgo(v.viewed_at, (key, opts) => t(key, opts))}</p>
+              {/* Bottom: viewers (owner) or reply + reactions. Outside the
+                  per-story animation, so the reply box keeps its focus and text. */}
+              <div className="absolute bottom-0 left-0 right-0 z-30 bg-gradient-to-t from-black/85 via-black/50 to-transparent px-4 pb-5 pt-20">
+                {isOwner && currentStory && (
+                  <Button
+                    variant="ghost"
+                    className="flex min-h-[32px] items-center gap-1.5 px-0 py-0 text-white/80 transition-colors hover:text-white"
+                    onPress={handleViewViewers}
+                    aria-label={`${currentStory.view_count} views`}
+                  >
+                    <Eye className="w-4 h-4" aria-hidden="true" />
+                    <span className="text-sm">{currentStory.view_count}</span>
+                  </Button>
+                )}
+
+                {!isOwner && currentStory && currentStory.media_type !== 'poll' && (
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={replyText}
+                        onChange={(e) => setReplyText(e.target.value)}
+                        placeholder={t('viewer.reply_placeholder_generic')}
+                        aria-label={t('viewer.reply_placeholder_generic')}
+                        className="flex-1 rounded-full border border-white/40 bg-black/20 px-4 py-2.5 text-sm text-white outline-none placeholder:text-white/70 focus:border-white focus-visible:ring-2 focus-visible:ring-white/60"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && replyText.trim()) handleReply();
+                        }}
+                        onFocus={() => addPause('reply')}
+                        onBlur={() => { if (!replyText.trim()) removePause('reply'); }}
+                        maxLength={500}
+                      />
+                      {replyText.trim() ? (
+                        <Button
+                          isIconOnly
+                          variant="tertiary"
+                          className="size-10 min-h-10 min-w-0 rounded-full bg-white/15 p-2 transition-colors hover:bg-white/25"
+                          onPress={handleReply}
+                          isDisabled={isSendingReply}
+                          aria-label={t('viewer.send_reply')}
+                        >
+                          <Send className="w-4 h-4 text-white" aria-hidden="true" />
+                        </Button>
+                      ) : null}
+                    </div>
+                    <div className="flex items-center justify-between gap-1">
+                      {REACTIONS.map(({ emoji, type }) => (
+                        <Button
+                          key={type}
+                          isIconOnly
+                          variant="secondary"
+                          onPress={() => handleReaction(type)}
+                          className={`h-10 w-10 min-w-0 rounded-full transition-all ${
+                            reactedWith === type
+                              ? 'bg-white/30 scale-125'
+                              : 'bg-transparent hover:bg-white/15 hover:scale-110 active:scale-95'
+                          }`}
+                          isDisabled={!!reactedWith}
+                          aria-label={t('viewer.react_with', { type })}
+                        >
+                          <span className="text-2xl">{emoji}</span>
+                        </Button>
+                      ))}
                     </div>
                   </div>
-                ))
+                )}
+              </div>
+
+              {/* Close the owner menu on an outside click. A click-catching
+                  scrim, not a control: Escape is the keyboard path. */}
+              {showMenu && (
+                <div aria-hidden="true" className="absolute inset-0 z-20" onClick={closeMenu} />
               )}
             </div>
-          </motion.div>
-        </div>
-        </FocusScope>
-      )}
 
-      {/* Close menu on outside click */}
-      {showMenu && (
-        // A transparent click-catching scrim, not a control. It carries no
-        // content and offers nothing a keyboard user could want to activate —
-        // the keyboard path for dismissing this menu is Escape, handled in the
-        // viewer's keydown switch. Marked aria-hidden so assistive tech does
-        // not announce an empty full-screen element. Added 2026-08-28.
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 z-20"
-          onClick={() => { setShowMenu(false); setIsPaused(false); }}
-        />
-      )}
+            <Button
+              isIconOnly
+              variant="tertiary"
+              onPress={() => goNext()}
+              aria-label={t('viewer.next_story')}
+              className="max-md:sr-only z-40 h-11 w-11 min-w-0 shrink-0 rounded-full bg-white/15 backdrop-blur transition-colors hover:bg-white/25"
+            >
+              <ChevronRight className="h-6 w-6 text-white" aria-hidden="true" />
+            </Button>
+
+            {renderPeekCard(nextUser, 'next')}
+
+            {/* Viewers list (owner) */}
+            {showViewers && (
+              <FocusScope contain restoreFocus autoFocus>
+                <div className="absolute inset-0 z-50 flex items-end md:items-center justify-center">
+                  <button
+                    type="button"
+                    className="absolute inset-0 w-full h-full cursor-default bg-black/40"
+                    onClick={closeViewers}
+                    aria-label={t('viewer.viewers_close')}
+                  />
+                  <motion.div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={t('viewer.viewers_title_count', { count: viewers.length })}
+                    initial={{ y: 100, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: 100, opacity: 0 }}
+                    className="relative w-full md:w-[400px] max-h-[60vh] bg-gray-900 rounded-t-2xl md:rounded-2xl overflow-hidden"
+                    onClick={(e: React.MouseEvent) => e.stopPropagation()}
+                  >
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+                      <h3 className="text-white font-semibold">{t('viewer.viewers_title_count', { count: viewers.length })}</h3>
+                      <Button
+                        isIconOnly
+                        variant="tertiary"
+                        className="size-8 min-h-8 min-w-0 rounded-full p-1 transition-colors hover:bg-white/10"
+                        onPress={closeViewers}
+                        aria-label={t('viewer.viewers_close')}
+                      >
+                        <X className="w-4 h-4 text-white" aria-hidden="true" />
+                      </Button>
+                    </div>
+                    <div className="overflow-y-auto max-h-[calc(60vh-50px)]">
+                      {viewers.length === 0 ? (
+                        <p className="text-white/50 text-sm text-center py-6">{t('viewer.viewers_empty')}</p>
+                      ) : (
+                        viewers.map((v) => (
+                          <div key={v.id} className="flex items-center gap-3 px-4 py-3 hover:bg-white/5">
+                            <Avatar src={resolveAvatarUrl(v.avatar_url ?? null)} name={v.name} size="sm" className="w-8 h-8" />
+                            <div className="flex-1 min-w-0">
+                              <p className="text-white text-sm font-medium truncate">{v.name}</p>
+                              <p className="text-white/50 text-xs">{timeAgo(v.viewed_at, (key, opts) => t(key, opts))}</p>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </motion.div>
+                </div>
+              </FocusScope>
+            )}
+          </div>
         </ModalBody>
       </ModalContent>
     </Modal>

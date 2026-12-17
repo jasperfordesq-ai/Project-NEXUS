@@ -580,7 +580,9 @@
     "create_your_story": "Create your story",
     "view_story_from": "View story from {{name}}",
     "load_failed": "We couldn't load stories",
-    "retry": "Try again"
+    "retry": "Try again",
+    "create_story": "Create story",
+    "view_your_story": "View your story"
   },
   "fab": {
     "create": "Create post"

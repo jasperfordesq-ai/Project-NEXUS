@@ -4,11 +4,14 @@
 // See NOTICE file for attribution and acknowledgements.
 
 /**
- * StoriesBar — Horizontal scrollable story circles at top of feed.
+ * StoriesBar — the row of story cards at the top of the feed, like Facebook's.
  *
- * Shows users with active 24-hour stories. First item is "Your Story" (create).
- * Unseen stories have a gradient ring; seen stories have a gray ring.
- * Clicking opens the StoryViewer overlay.
+ * - First card: "Create story", with your own photo and a "+" button.
+ * - Then your own story (if you have one), then everyone else's: a tall card
+ *   showing their newest story (photo, or the text on its colour), their photo
+ *   in a ring (coloured while there is something you have not seen) and their
+ *   first name.
+ * - Clicking a card opens the StoryViewer at that person.
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -20,13 +23,23 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts';
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
-import { resolveAvatarUrl } from '@/lib/helpers';
+import { resolveAvatarUrl, resolveThumbnailUrl } from '@/lib/helpers';
 import { StoryViewer } from '@/components/stories/StoryViewer';
 import { StoryCreator } from '@/components/stories/StoryCreator';
+import { resolveStoryGradient } from '@/components/stories/storyBackground';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { OverlayActionButton } from '@/components/ui/OverlayActionButton';
 import { Skeleton } from '@/components/ui/Skeleton';
+
+/** What a person's card shows: their newest story the viewer may see. */
+export interface StoryPreview {
+  media_type: 'image' | 'text' | 'poll' | 'video';
+  image_url?: string | null;
+  text_content?: string | null;
+  background_color?: string | null;
+  background_gradient?: string | null;
+}
 
 export interface StoryUser {
   user_id: number;
@@ -38,6 +51,7 @@ export interface StoryUser {
   is_own: boolean;
   is_connected: boolean;
   latest_at: string;
+  preview?: StoryPreview | null;
 }
 
 interface StoriesBarProps {
@@ -45,14 +59,73 @@ interface StoriesBarProps {
   friends?: Array<{ id: number; name: string; avatar_url?: string; is_online?: boolean }>;
 }
 
-const SCROLL_DISTANCE = 200;
+const SCROLL_DISTANCE = 360;
 const MAX_STORY_NAME_LENGTH = 12;
+const CARD_CLASSES =
+  'group/card relative h-44 w-[104px] shrink-0 overflow-hidden rounded-xl p-0 sm:h-48 sm:w-[112px] ' +
+  'border border-[var(--border-default)] bg-[var(--surface-elevated)] shadow-sm';
 
 const truncateName = (name: string, max = MAX_STORY_NAME_LENGTH): string =>
   name.length > max ? `${name.slice(0, max)}...` : name;
 
+/** The card's picture: the story's photo, else the colour and words of a text story. */
+function StoryCardBackground({ storyUser }: { storyUser: StoryUser }) {
+  const preview = storyUser.preview;
+  if (preview?.image_url) {
+    return (
+      <img
+        src={resolveThumbnailUrl(preview.image_url, { width: 240, height: 420 })}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        onError={(e) => { e.currentTarget.hidden = true; }}
+        className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover/card:scale-105"
+      />
+    );
+  }
+  if (preview && (preview.media_type === 'text' || preview.media_type === 'poll')) {
+    return (
+      <div
+        className="absolute inset-0 flex items-center justify-center p-3 transition-transform duration-300 group-hover/card:scale-105"
+        style={{
+          background: resolveStoryGradient(preview.background_gradient),
+          backgroundColor: preview.background_color || undefined,
+        }}
+      >
+        {preview.text_content && (
+          <span className="line-clamp-4 whitespace-normal break-words text-center text-xs font-semibold leading-snug text-white drop-shadow">
+            {preview.text_content}
+          </span>
+        )}
+      </div>
+    );
+  }
+  // No picture to show (an older server, or a video without a poster): the
+  // person's own photo, softened, so the card is never empty.
+  return (
+    <div className="absolute inset-0 bg-linear-to-b from-[var(--surface-hover)] to-[var(--surface-elevated)]">
+      {storyUser.avatar_url && (
+        <img
+          src={resolveAvatarUrl(storyUser.avatar_url)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          onError={(e) => { e.currentTarget.hidden = true; }}
+          className="h-full w-full object-cover opacity-60 blur-[2px] transition-transform duration-300 group-hover/card:scale-105"
+        />
+      )}
+    </div>
+  );
+}
+
 export function StoriesBar({ friends: _friends }: StoriesBarProps) {
-  const { t } = useTranslation('feed');
+  // 'stories' is the viewer's wording. Loading it with the row matters: if it
+  // is first fetched when a card is clicked, the page suspends while it loads,
+  // the row reloads, and the just-opened viewer is lost (Dec 2026: the first
+  // story clicked in a visit never opened).
+  const { t } = useTranslation(['feed', 'stories']);
   const { user, isAuthenticated } = useAuth();
   const [storyUsers, setStoryUsers] = useState<StoryUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -140,15 +213,14 @@ export function StoriesBar({ friends: _friends }: StoriesBarProps) {
   if (!isAuthenticated) return null;
 
   // Show skeleton while loading
-  if (isLoading) {
+  // Placeholders only for the very first load. A later reload (after closing
+  // the viewer, or a remount) keeps the cards, and with them any open viewer.
+  if (isLoading && storyUsers.length === 0) {
     return (
       <div className="w-full overflow-hidden">
-        <div className="flex items-start gap-3 px-1 py-2">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="flex flex-col items-center gap-1.5 flex-shrink-0 w-16">
-              <Skeleton className="w-14 h-14 rounded-full" />
-              <Skeleton className="h-3 w-10 rounded" />
-            </div>
+        <div className="flex items-start gap-2 px-1 py-2">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-44 w-[104px] shrink-0 rounded-xl sm:h-48 sm:w-[112px]" />
           ))}
         </div>
       </div>
@@ -156,7 +228,7 @@ export function StoriesBar({ friends: _friends }: StoriesBarProps) {
   }
 
   // Quiet inline error state with retry
-  if (loadError) {
+  if (loadError && storyUsers.length === 0) {
     return (
       <div className="flex items-center gap-2 px-1 py-2">
         <span className="text-xs text-[var(--text-muted)]">{t('stories.load_failed')}</span>
@@ -172,8 +244,50 @@ export function StoriesBar({ friends: _friends }: StoriesBarProps) {
     );
   }
 
-  // Determine if current user has their own story in the list
-  const hasOwnStory = storyUsers.some((su) => su.is_own);
+  const ownStoryIndex = storyUsers.findIndex((su) => su.is_own);
+  const ownAvatar = resolveAvatarUrl(user?.avatar ?? null);
+
+  const renderStoryCard = (storyUser: StoryUser, index: number) => {
+    const label = storyUser.is_own
+      ? t('stories.your_story')
+      : truncateName((storyUser.first_name || storyUser.name || '').split(' ')[0] ?? '');
+    return (
+      <Button
+        key={storyUser.user_id}
+        variant="ghost"
+        onPress={() => handleStoryClick(index)}
+        className={CARD_CLASSES}
+        aria-label={storyUser.is_own
+          ? t('stories.view_your_story')
+          : t('stories.view_story_from', { name: storyUser.first_name || storyUser.name })}
+      >
+        <StoryCardBackground storyUser={storyUser} />
+        {/* Shade top and bottom so the photo ring and name always read */}
+        <span className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/45 via-transparent to-black/70" />
+        <span className="pointer-events-none absolute inset-0 bg-black/0 transition-colors group-hover/card:bg-black/10" />
+        {/* Ring: coloured while there is something unseen, grey once seen */}
+        <span
+          className={`absolute left-2 top-2 rounded-full p-[2px] ${
+            storyUser.has_unseen
+              ? 'bg-linear-to-tr from-companion via-accent to-accent-strong'
+              : 'bg-white/60'
+          }`}
+        >
+          <span className="block rounded-full bg-[var(--surface-elevated)] p-[1.5px]">
+            <Avatar
+              src={resolveAvatarUrl(storyUser.avatar_url ?? null)}
+              name={storyUser.first_name || storyUser.name}
+              className="h-9 w-9"
+              size="sm"
+            />
+          </span>
+        </span>
+        <span className="absolute inset-x-2 bottom-2 truncate text-left text-xs font-semibold text-white drop-shadow">
+          {label}
+        </span>
+      </Button>
+    );
+  };
 
   return (
     <>
@@ -183,7 +297,7 @@ export function StoriesBar({ friends: _friends }: StoriesBarProps) {
           <OverlayActionButton
             variant="tertiary"
             onPress={() => scroll('left')}
-            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 rounded-full bg-[var(--surface-elevated)] shadow-md transition-opacity duration-200 border border-[var(--border-default)]"
+            className="absolute left-1 top-1/2 -translate-y-1/2 z-10 rounded-full bg-[var(--surface-elevated)] shadow-md transition-opacity duration-200 border border-[var(--border-default)]"
             aria-label={t('stories.scroll_left')}
           >
             <ChevronLeft className="size-4 text-[var(--text-primary)]" aria-hidden="true" />
@@ -195,89 +309,42 @@ export function StoriesBar({ friends: _friends }: StoriesBarProps) {
           <OverlayActionButton
             variant="tertiary"
             onPress={() => scroll('right')}
-            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 rounded-full bg-[var(--surface-elevated)] shadow-md transition-opacity duration-200 border border-[var(--border-default)]"
+            className="absolute right-1 top-1/2 -translate-y-1/2 z-10 rounded-full bg-[var(--surface-elevated)] shadow-md transition-opacity duration-200 border border-[var(--border-default)]"
             aria-label={t('stories.scroll_right')}
           >
             <ChevronRight className="size-4 text-[var(--text-primary)]" aria-hidden="true" />
           </OverlayActionButton>
         )}
 
-        <div
-          ref={scrollRef}
-          className="w-full overflow-x-auto scrollbar-hide"
-        >
-          <div className="flex items-start gap-3 px-1 py-2 min-w-min">
-            {/* Your Story — create button */}
+        <div ref={scrollRef} className="w-full overflow-x-auto scrollbar-hide">
+          <div className="flex items-stretch gap-2 px-1 py-2 min-w-min">
+            {/* Create story: your photo on top, a "+" on the seam, the label below */}
             <Button
               variant="ghost"
               onPress={handleCreateClick}
-              className="flex min-h-[82px] w-16 flex-shrink-0 flex-col items-center gap-1.5 p-0 group/create"
+              className={`${CARD_CLASSES} flex flex-col items-stretch justify-start`}
               aria-label={t('stories.create_your_story')}
             >
-              <div className="relative">
-                <div className={`w-14 h-14 rounded-full p-[2px] ${
-                  hasOwnStory
-                    ? 'bg-linear-to-tr from-companion via-accent to-accent-strong'
-                    : 'bg-[var(--border-default)]'
-                }`}>
-                  <div className="w-full h-full rounded-full bg-[var(--surface-elevated)] p-[2px]">
-                    <Avatar
-                      src={resolveAvatarUrl(user?.avatar ?? null)}
-                      name={user?.first_name || t('you')}
-                      className="w-full h-full"
-                      size="md"
-                    />
-                  </div>
-                </div>
-                {/* Plus badge */}
-                <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-blue-500 border-2 border-[var(--surface-elevated)] flex items-center justify-center">
-                  <Plus className="w-3 h-3 text-white" />
-                </span>
-              </div>
-              <span className="text-xs truncate w-full text-center text-[var(--text-primary)]">
-                {t('stories.your_story')}
+              <span className="relative block h-[72%] w-full overflow-hidden bg-[var(--surface-hover)]">
+                {/* Avatar falls back to initials when there is no photo or it fails to load */}
+                <Avatar
+                  src={ownAvatar}
+                  name={user?.first_name || t('you')}
+                  radius="none"
+                  className="h-full w-full text-2xl transition-transform duration-300 group-hover/card:scale-105"
+                />
+              </span>
+              <span className="absolute left-1/2 top-[72%] flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-[var(--surface-elevated)] bg-accent">
+                <Plus className="h-4 w-4 text-white" aria-hidden="true" />
+              </span>
+              <span className="flex flex-1 items-end justify-center px-1 pb-2 text-center text-xs font-semibold text-[var(--text-primary)]">
+                {t('stories.create_story')}
               </span>
             </Button>
 
-            {/* Other users' stories */}
-            {storyUsers.filter((su) => !su.is_own).map((storyUser) => {
-              // idx+1 to account for "your story" being index 0 in the viewer
-              // but actually we want the index into storyUsers array
-              const actualIndex = storyUsers.findIndex(
-                (su) => su.user_id === storyUser.user_id
-              );
+            {ownStoryIndex >= 0 && renderStoryCard(storyUsers[ownStoryIndex]!, ownStoryIndex)}
 
-              return (
-                <Button
-                  key={`${storyUser.user_id}-${actualIndex}`}
-                  variant="ghost"
-                  onPress={() => handleStoryClick(actualIndex)}
-                  className="flex min-h-[82px] w-16 flex-shrink-0 flex-col items-center gap-1.5 p-0"
-                  aria-label={t('stories.view_story_from', { name: storyUser.name })}
-                >
-                  <div className="relative">
-                    {/* Ring: gradient for unseen, gray for seen */}
-                    <div className={`w-14 h-14 rounded-full p-[2px] ${
-                      storyUser.has_unseen
-                        ? 'bg-linear-to-tr from-companion via-accent to-accent-strong'
-                        : 'bg-[var(--border-default)]'
-                    }`}>
-                      <div className="w-full h-full rounded-full bg-[var(--surface-elevated)] p-[2px]">
-                        <Avatar
-                          src={resolveAvatarUrl(storyUser.avatar_url ?? null)}
-                          name={storyUser.name}
-                          className="w-full h-full"
-                          size="md"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <span className="text-xs truncate w-full text-center text-[var(--text-primary)]">
-                    {truncateName((storyUser.first_name || storyUser.name || '').split(' ')[0] ?? '')}
-                  </span>
-                </Button>
-              );
-            })}
+            {storyUsers.map((storyUser, index) => (storyUser.is_own ? null : renderStoryCard(storyUser, index)))}
           </div>
         </div>
       </div>
@@ -288,6 +355,10 @@ export function StoriesBar({ friends: _friends }: StoriesBarProps) {
           storyUsers={storyUsers}
           initialUserIndex={viewerStartIndex}
           onClose={handleViewerClose}
+          onCreateStory={() => {
+            handleViewerClose();
+            handleCreateClick();
+          }}
         />
       )}
 
