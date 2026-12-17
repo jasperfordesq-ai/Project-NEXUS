@@ -267,7 +267,7 @@ export function CloseFriendsModal({ isOpen, onClose, onCountChange }: CloseFrien
                 <p className="text-sm text-[var(--color-error)]" role="alert">{t('close_friends.save_error')}</p>
               )}
 
-              <section aria-labelledby="close-friends-on-list">
+              <section aria-labelledby="close-friends-on-list" className="pt-3">
                 <h3 id="close-friends-on-list" className="mb-1 text-sm font-semibold text-theme-primary">
                   {t('close_friends.on_list_heading', { number: friends.length })}
                 </h3>
@@ -282,7 +282,7 @@ export function CloseFriendsModal({ isOpen, onClose, onCountChange }: CloseFrien
                 )}
               </section>
 
-              <section aria-labelledby="close-friends-connections">
+              <section aria-labelledby="close-friends-connections" className="pt-3">
                 <h3 id="close-friends-connections" className="mb-1 text-sm font-semibold text-theme-primary">
                   {t('close_friends.connections_heading')}
                 </h3>

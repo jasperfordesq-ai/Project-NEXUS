@@ -786,6 +786,7 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
       const response = await api.get<StoryViewerListItem[]>(`/v2/stories/${currentStory.id}/viewers`);
       if (response.success && response.data) {
         setViewers(Array.isArray(response.data) ? response.data : []);
+        closeMenu(); // never leave the story menu open behind the list
         setShowViewers(true);
         addPause('viewers');
       }
@@ -1404,7 +1405,7 @@ export function StoryViewer({ storyUsers, initialUserIndex, onClose, onCreateSto
                                 <Button
                                   variant="ghost"
                                   className="min-h-11 self-end rounded-full px-4 text-sm text-white hover:bg-white/10 data-[hovered=true]:bg-white/10"
-                                  onPress={() => setPickingHighlight(false)}
+                                  onPress={closeMenu}
                                 >
                                   {t('common:cancel')}
                                 </Button>

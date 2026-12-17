@@ -545,12 +545,12 @@ export function StoryHighlights({ userId, userName, userAvatar }: StoryHighlight
               maxLength={100}
               autoFocus
             />
-            <div>
+            <div className="pt-2">
               <p id="highlight-pick-label" className="mb-2 text-sm font-medium text-[var(--text-primary)]">
                 {t('highlights.pick_stories')}
               </p>
               {archive === null ? (
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
                   {Array.from({ length: 4 }).map((_, i) => (
                     <Skeleton key={i} className="aspect-[9/16] w-full rounded-lg" />
                   ))}
@@ -558,7 +558,7 @@ export function StoryHighlights({ userId, userName, userAvatar }: StoryHighlight
               ) : archive.length === 0 ? (
                 <p className="py-4 text-center text-sm text-[var(--text-muted)]">{t('highlights.archive_empty')}</p>
               ) : (
-                <ul aria-labelledby="highlight-pick-label" className="grid max-h-80 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
+                <ul aria-labelledby="highlight-pick-label" className="grid max-h-80 grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-5">
                   {archive.map((story) => {
                     const picked = selectedIds.includes(story.id);
                     const summary = archiveSummary(story);
@@ -627,7 +627,7 @@ export function StoryHighlights({ userId, userName, userAvatar }: StoryHighlight
             </div>
 
             {/* Stories list */}
-            <div>
+            <div className="pt-2">
               <p className="text-sm font-medium text-[var(--text-primary)] mb-2">
                 {t('highlights.stories_in_highlight')}
               </p>
@@ -683,7 +683,7 @@ export function StoryHighlights({ userId, userName, userAvatar }: StoryHighlight
 
             {/* Add more stories from the archive */}
             {archive && archive.some((a) => !editStories.some((e) => e.id === a.id)) && (
-              <div>
+              <div className="pt-2">
                 <p id="highlight-add-label" className="mb-2 text-sm font-medium text-[var(--text-primary)]">
                   {t('highlights.add_stories')}
                 </p>

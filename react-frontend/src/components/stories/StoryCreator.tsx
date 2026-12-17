@@ -1067,11 +1067,11 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
       <div className="flex-1 overflow-y-auto">
         {/* Photo Mode */}
         {mode === 'photo' && (
-          <div className="flex h-full flex-col items-center justify-center gap-4 px-4">
+          <div className="flex min-h-full flex-col items-center justify-center gap-4 px-4 py-2">
             {imagePreview ? (
               <>
                 <div
-                  className="relative max-w-full overflow-hidden rounded-2xl bg-black"
+                  className="relative max-w-full shrink-0 overflow-hidden rounded-2xl bg-black"
                   // Dynamic: the box takes the photo's own shape, so the whole
                   // photo shows (as in the viewer) and the drawing lines up.
                   style={{
@@ -1132,7 +1132,8 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
                   {/* Lets the pen through: only the text box takes clicks, and not while drawing. */}
                   <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-30 bg-gradient-to-t from-black/70 to-transparent p-4">
                     <Input
-                      className={drawingActive ? 'pointer-events-none opacity-60' : 'pointer-events-auto'}
+                      fullWidth
+className={drawingActive ? 'pointer-events-none opacity-60' : 'pointer-events-auto'}
                       value={photoText}
                       onValueChange={setPhotoText}
                       placeholder={t('creator.text_overlay')}
@@ -1192,7 +1193,8 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
                 {/* What the photo shows, for screen-reader users (AWID report, point 6) */}
                 <div className="w-full max-w-sm">
                   <Input
-                    value={photoAlt}
+                    fullWidth
+value={photoAlt}
                     onValueChange={setPhotoAlt}
                     label={t('creator.photo_alt_label')}
                     aria-label={t('creator.photo_alt_label')}
@@ -1279,7 +1281,7 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
 
         {/* Video Mode */}
         {mode === 'video' && (
-          <div className="flex h-full flex-col items-center justify-center gap-4 px-4">
+          <div className="flex min-h-full flex-col items-center justify-center gap-4 px-4 py-2">
             {videoPreview ? (
               <div className="relative aspect-[9/16] w-full max-w-sm overflow-hidden rounded-2xl bg-black">
                 <video
@@ -1482,7 +1484,8 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
             {/* Poll Controls */}
             <div className="space-y-4 px-4 py-4">
               <Input
-                value={pollQuestion}
+                fullWidth
+value={pollQuestion}
                 onValueChange={setPollQuestion}
                 placeholder={t('creator.poll_question_placeholder')}
                 variant="secondary"
@@ -1499,7 +1502,8 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
                 {pollOptions.map((option, idx) => (
                   <div key={idx} className="flex items-center gap-2">
                     <Input
-                      value={option}
+                      fullWidth
+value={option}
                       onValueChange={(v) => updatePollOption(idx, v)}
                       placeholder={t('creator.poll_option_placeholder', { number: idx + 1 })}
                       variant="secondary"
