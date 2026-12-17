@@ -289,6 +289,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+
+      - name: Use the Docker Hub mirror (mirror.gcr.io, falls back to Docker Hub)
+        uses: ./.github/actions/docker-hub-mirror
       - name: Build Docker Image
         run: docker build -t nexus-app:scan -f Dockerfile .
 

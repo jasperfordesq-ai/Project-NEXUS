@@ -302,6 +302,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Use the Docker Hub mirror (mirror.gcr.io, falls back to Docker Hub)
+        uses: ./.github/actions/docker-hub-mirror
       # --target production: the stage compose.prod.yml selects. The default
       # final stage would not exercise it.
       - name: Build web-uk production image
@@ -444,7 +447,7 @@ jobs:
     timeout-minutes: 30
     services:
       mariadb:
-        image: mariadb:10.11
+        image: mirror.gcr.io/library/mariadb:10.11
         env:
           MARIADB_ROOT_PASSWORD: testing
           MARIADB_DATABASE: nexus_a11y

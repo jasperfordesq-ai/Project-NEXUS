@@ -84,6 +84,8 @@ frontend:
   # stale pass for it.
   - 'e2e/**'
   - 'playwright.config.ts'
+  # The Docker Hub mirror step (17 Dec 2026) runs in react-build and e2e-smoke (frontend) and in webuk-docker-build (webuk); editing it must re-run them.
+  - '.github/actions/docker-hub-mirror/**'
   - '.github/workflows/ci.yml'
   - '.github/ci-paths.yml'
 
@@ -193,6 +195,7 @@ webuk:
   # the note above this block. These two define and schedule the deploy-gating
   # `Web UK …` jobs, so a change to either must re-run them rather than let a
   # deploy inherit a pass earned under the old job definition.
+  - '.github/actions/docker-hub-mirror/**'
   - '.github/workflows/platform-contracts.yml'
   - '.github/ci-paths.yml'
   # 🔴 The Laravel Blade accessible frontend is Web UK's SOURCE OF TRUTH — Web UK

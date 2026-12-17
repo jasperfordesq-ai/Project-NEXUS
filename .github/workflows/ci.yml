@@ -129,7 +129,7 @@ jobs:
 
     services:
       mariadb:
-        image: mariadb:10.11
+        image: mirror.gcr.io/library/mariadb:10.11
         env:
           MYSQL_ROOT_PASSWORD: testing
           MYSQL_DATABASE: nexus_test
@@ -144,7 +144,7 @@ jobs:
           --health-retries=5
 
       redis:
-        image: redis:7-alpine
+        image: mirror.gcr.io/library/redis:7-alpine
         ports:
           - 6379:6379
         options: >-
@@ -309,7 +309,7 @@ jobs:
 
     services:
       mariadb:
-        image: mariadb:10.11
+        image: mirror.gcr.io/library/mariadb:10.11
         env:
           MYSQL_ROOT_PASSWORD: testing
           MYSQL_DATABASE: nexus_test
@@ -324,7 +324,7 @@ jobs:
           --health-retries=5
 
       redis:
-        image: redis:7-alpine
+        image: mirror.gcr.io/library/redis:7-alpine
         ports:
           - 6379:6379
         options: >-
@@ -508,6 +508,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Use the Docker Hub mirror (mirror.gcr.io, falls back to Docker Hub)
+        uses: ./.github/actions/docker-hub-mirror
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -861,6 +864,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      - name: Use the Docker Hub mirror (mirror.gcr.io, falls back to Docker Hub)
+        uses: ./.github/actions/docker-hub-mirror
+
       - name: Build PHP Container
         run: docker build --no-cache -f Dockerfile -t nexus-php-test:ci .
 
@@ -1015,6 +1021,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+
+      - name: Use the Docker Hub mirror (mirror.gcr.io, falls back to Docker Hub)
+        uses: ./.github/actions/docker-hub-mirror
 
       - name: "BLOCKING: Check schema changes have migrations"
         run: bash scripts/check-migration-ci.sh origin/${{ github.base_ref || 'main' }}
@@ -1634,6 +1643,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Use the Docker Hub mirror (mirror.gcr.io, falls back to Docker Hub)
+        uses: ./.github/actions/docker-hub-mirror
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4

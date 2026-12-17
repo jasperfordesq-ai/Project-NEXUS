@@ -1,0 +1,60 @@
+# Copyright © 2024–2026 Jasper Ford
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Author: Jasper Ford
+# See NOTICE file for attribution and acknowledgements.
+#
+# Make the runner's Docker daemon fetch Docker Hub images through Google's
+# public Docker Hub mirror (mirror.gcr.io) first.
+#
+# Why: CI downloads every Docker Hub image anonymously, and anonymous pulls
+# share one allowance with everyone else on GitHub's runners. On 16 Dec 2026
+# Docker Hub refused GitHub runners (429 Too Many Requests / "too many failed
+# login attempts", GitHub incident "Disruption with some GitHub services due to
+# Docker outage") and every Docker-using check failed on a commit that changed
+# nothing Docker-related.
+#
+# How: adds `registry-mirrors` to /etc/docker/daemon.json and sends dockerd
+# SIGHUP, which reloads that setting live (it is on Docker's list of options
+# that reload without a restart), so service containers already running for
+# the job are not disturbed. It covers `docker pull`, `docker run`,
+# `docker build` and `docker compose`. When the mirror does not have an image,
+# or is unreachable, Docker falls back to Docker Hub itself, so this only ever
+# adds a source; it never removes one.
+#
+# Not covered: job `services:` (they start before any step runs; those name
+# mirror.gcr.io in their `image:` directly) and Docker container actions such
+# as Dependency-Check_Action, which the runner builds during job set-up.
+#
+# A failure here is a warning, not a failed job: without the mirror the job is
+# exactly as it was before this action existed.
+name: Use the Docker Hub mirror
+description: Point the runner's Docker daemon at mirror.gcr.io for Docker Hub images (falls back to Docker Hub).
+runs:
+  using: composite
+  steps:
+    - name: Configure Docker Hub mirror (mirror.gcr.io)
+      shell: bash
+      run: |
+        set -uo pipefail
+        MIRROR="https://mirror.gcr.io"
+        CONF=/etc/docker/daemon.json
+        current="{}"
+        if [ -s "$CONF" ]; then current="$(sudo cat "$CONF")"; fi
+        if ! updated="$(printf '%s' "$current" | jq --arg m "$MIRROR" '."registry-mirrors" = ((."registry-mirrors" // []) + [$m] | unique)')"; then
+          echo "::warning title=Docker Hub mirror::could not read $CONF; continuing without the mirror"
+          exit 0
+        fi
+        printf '%s\n' "$updated" | sudo tee "$CONF" >/dev/null
+        if ! sudo pkill -HUP -x dockerd; then
+          echo "::warning title=Docker Hub mirror::could not signal dockerd; continuing without the mirror"
+          exit 0
+        fi
+        for _ in 1 2 3 4 5 6 7 8 9 10; do
+          if docker info --format '{{json .RegistryConfig.Mirrors}}' 2>/dev/null | grep -q 'mirror.gcr.io'; then
+            echo "Docker Hub images will be fetched through $MIRROR first (Docker Hub is the fallback)."
+            exit 0
+          fi
+          sleep 1
+        done
+        echo "::warning title=Docker Hub mirror::dockerd did not pick up the mirror; continuing with Docker Hub directly"
+        exit 0

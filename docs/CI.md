@@ -1,6 +1,6 @@
 # Continuous Integration & Quality Gates
 
-Last reviewed: 2026-08-17
+Last reviewed: 2026-12-17
 
 > **Diátaxis:** explanation. What runs on every push and pull request, which checks are blocking, and how to run the same checks locally before you push.
 
@@ -32,6 +32,17 @@ Steps labelled **BLOCKING** fail their job. Steps labelled **WARNING**, and step
 > aggregates `needs.*.result`, so a job that is not in its `needs:` list cannot
 > fail the pipeline no matter what it concludes — adding a gate without adding it
 > there produces something that reads as enforced and enforces nothing.
+
+### Where CI's Docker images come from
+
+CI downloads its Docker Hub images (the database, Redis, PHP, Node and the React image's web server, among others) anonymously. Anonymous downloads share one allowance with everyone else on GitHub's runners. On 16 December 2026 Docker Hub refused GitHub's runners for an evening, and every check that needed an image failed on a commit that changed nothing Docker-related.
+
+CI now goes through Google's public Docker Hub mirror, `mirror.gcr.io`, in two ways:
+
+- **Job `services:`** (the throwaway database and Redis) name `mirror.gcr.io/library/…` directly, because they start before any step can run.
+- **Every other Docker download** (`docker pull`, `docker run`, `docker build`, `docker compose`, and scripts that call them) goes through the local action `.github/actions/docker-hub-mirror`, which jobs that use Docker run right after checkout. It adds the mirror to the runner's Docker daemon and reloads it live, so running service containers are not disturbed. If the mirror lacks an image or is unreachable, Docker falls back to Docker Hub, so the step only ever adds a source. If the step itself fails, it logs a warning and the job carries on as before.
+
+Not covered: Docker container actions built during job set-up, such as `Dependency-Check_Action` in `security-scan.yml`, which still fetch their base image from Docker Hub. Production builds are unchanged and still pull from Docker Hub on the server.
 
 ## Other workflows
 
