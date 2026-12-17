@@ -1007,7 +1007,6 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
   return (
     <Modal
       isOpen
-      aria-label={t('creator.title')}
       onClose={requestClose}
       isDismissable={false}
       isKeyboardDismissDisabled
@@ -1021,7 +1020,7 @@ export function StoryCreator({ onClose, onCreated }: StoryCreatorProps) {
         wrapper: 'p-0',
       }}
     >
-      <ModalContent>
+      <ModalContent aria-label={t('creator.title')}>
         <ModalBody className="relative flex h-dvh flex-col overflow-hidden">
       {/* Header */}
       <div className="z-10 flex items-center justify-between px-4 py-3">
