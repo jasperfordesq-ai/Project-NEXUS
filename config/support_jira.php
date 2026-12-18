@@ -73,6 +73,20 @@ return [
         explode(',', (string) env('SUPPORT_JIRA_WATCHER_ACCOUNT_IDS', ''))
     ), fn (string $id): bool => $id !== ''))),
 
+    // A hub's own support agent. Comma-separated "<hub tenant id>:<Atlassian
+    // account id>" pairs, e.g. "41:712020:abcd-ef01". A report from the hub,
+    // or from any community BELOW it (TenantAdminScope::isDescendant — never
+    // a parent or a sibling), is assigned to that account instead of
+    // assignee_account_id. When several hubs match, the deepest wins. If Jira
+    // refuses the hub agent, the ticket falls back to assignee_account_id.
+    // Empty = every ticket goes to assignee_account_id, as before.
+    'hub_routes' => trim((string) env('SUPPORT_JIRA_HUB_ROUTES', '')),
+
+    // On a ticket routed to a hub agent, also add assignee_account_id as a
+    // watcher, so the default assignee is emailed at the same moment as the
+    // hub agent. false = only the hub agent (and watcher_account_ids) hear.
+    'hub_routes_copy_default' => (bool) env('SUPPORT_JIRA_HUB_ROUTES_COPY_DEFAULT', true),
+
     // Address Jira's customer notifications are sent from (named in the
     // platform receipt so members know where to look). Empty = jira@<site
     // host>, Jira Cloud's default. Set it once a custom sender domain is

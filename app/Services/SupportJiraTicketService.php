@@ -9,6 +9,7 @@ namespace App\Services;
 use App\Models\SupportReport;
 use App\Models\SupportReportAttachment;
 use App\Models\User;
+use App\Support\Authorization\TenantAdminScope;
 use App\Support\Names\NameReason;
 use App\Support\UserDisplayName;
 use Illuminate\Http\Client\PendingRequest;
@@ -110,13 +111,14 @@ class SupportJiraTicketService
             ->where('tenant_id', $report->tenant_id)
             ->find($report->user_id) : null;
         $tenant = DB::table('tenants')->where('id', $report->tenant_id)->first(['id', 'name', 'slug']);
+        $route = $this->hubRoute($report);
 
         $payload = [
             'serviceDeskId' => $serviceDeskId,
             'requestTypeId' => (string) config('support_jira.request_types.' . $requestType),
             'requestFieldValues' => [
                 'summary' => Str::limit((string) $report->summary, 250, ''),
-                'description' => $this->description($report, $requestType, $tenant, $this->sendMemberEmail() ? $member : null),
+                'description' => $this->description($report, $requestType, $tenant, $this->sendMemberEmail() ? $member : null, $route),
             ],
         ];
 
@@ -167,9 +169,9 @@ class SupportJiraTicketService
         $screenshotWarning = $this->attachScreenshots($serviceDeskId, $issueKey, $report);
         $warnings = array_filter([
             $fallbackNote,
-            $this->setPriorityAndLabels($issueKey, $report, $requestType, $tenant),
-            $this->assignIssue($issueKey, $report),
-            $this->addWatchers($issueKey, $report),
+            $this->setPriorityAndLabels($issueKey, $report, $requestType, $tenant, $route),
+            $this->assignIssue($issueKey, $report, $route),
+            $this->addWatchers($issueKey, $report, $route),
             $this->attachDiagnostics($serviceDeskId, $issueKey, $report),
             $screenshotWarning,
         ]);
@@ -481,8 +483,9 @@ class SupportJiraTicketService
     /**
      * @param User|null $member set ONLY when send_member_email is on; the
      *                          member's name and email are never sent otherwise
+     * @param array{account: string, hub: object}|null $route
      */
-    private function description(SupportReport $report, string $requestType, ?object $tenant, ?User $member = null): string
+    private function description(SupportReport $report, string $requestType, ?object $tenant, ?User $member = null, ?array $route = null): string
     {
         $lines = [
             trim((string) $report->description),
@@ -493,6 +496,10 @@ class SupportJiraTicketService
             'Community: ' . ($tenant->name ?? 'unknown') . ' (tenant id ' . $report->tenant_id . ')',
             'Platform user id: ' . ($report->user_id ?? 'unknown'),
         ];
+
+        if ($route !== null) {
+            $lines[] = 'Routed to: ' . ($route['hub']->name ?? ('tenant ' . $route['hub']->id)) . ' support';
+        }
 
         if ($member !== null) {
             // The ticket is read by support-desk staff, and only when the
@@ -537,14 +544,17 @@ class SupportJiraTicketService
 
     /**
      * Returns a warning string on failure, null on success.
+     *
+     * @param array{account: string, hub: object}|null $route
      */
-    private function setPriorityAndLabels(string $issueKey, SupportReport $report, string $requestType, ?object $tenant): ?string
+    private function setPriorityAndLabels(string $issueKey, SupportReport $report, string $requestType, ?object $tenant, ?array $route = null): ?string
     {
         $fields = [
             'labels' => array_values(array_filter([
                 'nexus-in-app',
                 'nexus-' . str_replace('_', '-', $requestType),
                 $this->tenantLabel($tenant, (int) $report->tenant_id),
+                $route !== null ? $this->hubLabel($route['hub']) : null,
             ])),
         ];
 
@@ -561,37 +571,141 @@ class SupportJiraTicketService
     }
 
     /**
-     * Assigns the new ticket to support_jira.assignee_account_id (the person
-     * who answers the help desk), so Jira emails them "assigned to you".
+     * Assigns the new ticket to its hub's support agent when the report comes
+     * from a routed hub (see hubRoute()), otherwise to
+     * support_jira.assignee_account_id (the person who answers the help desk),
+     * so Jira emails them "assigned to you". If Jira refuses the hub agent
+     * (for example, an invitation not yet accepted), the ticket falls back to
+     * the default assignee rather than being left with nobody.
      * Returns a warning string on failure, null on success or when unset.
+     *
+     * @param array{account: string, hub: object}|null $route
      */
-    private function assignIssue(string $issueKey, SupportReport $report): ?string
+    private function assignIssue(string $issueKey, SupportReport $report, ?array $route = null): ?string
     {
-        $accountId = trim((string) config('support_jira.assignee_account_id', ''));
-        if ($accountId === '') {
+        $default = trim((string) config('support_jira.assignee_account_id', ''));
+
+        if ($route !== null) {
+            $error = $this->putAssignee($issueKey, $route['account']);
+            if ($error === null) {
+                return null;
+            }
+            $hubName = (string) ($route['hub']->name ?? ('tenant ' . $route['hub']->id));
+            $hubWarning = $this->warn($report, 'assign the ticket to the ' . $hubName . ' support agent', $error);
+            if ($default === '') {
+                return $hubWarning;
+            }
+            $fallbackError = $this->putAssignee($issueKey, $default);
+
+            return $fallbackError === null
+                ? $hubWarning . ' (assigned to the default assignee instead)'
+                : $hubWarning . ' | ' . $this->warn($report, 'assign the ticket to the default assignee either', $fallbackError);
+        }
+
+        if ($default === '') {
             return null;
         }
 
+        $error = $this->putAssignee($issueKey, $default);
+
+        return $error === null ? null : $this->warn($report, 'assign the ticket', $error);
+    }
+
+    /**
+     * Returns an error detail on failure, null on success.
+     */
+    private function putAssignee(string $issueKey, string $accountId): ?string
+    {
         try {
             $response = $this->client()->put('/rest/api/3/issue/' . rawurlencode($issueKey) . '/assignee', [
                 'accountId' => $accountId,
             ]);
         } catch (\Throwable $e) {
-            return $this->warn($report, 'assign the ticket', $e->getMessage());
+            return $e->getMessage();
         }
 
-        return $response->successful() ? null : $this->warn($report, 'assign the ticket', 'HTTP ' . $response->status());
+        return $response->successful() ? null : 'HTTP ' . $response->status();
+    }
+
+    /**
+     * The hub support agent a report goes to, from support_jira.hub_routes
+     * ("<hub tenant id>:<Atlassian account id>", comma-separated). A hub
+     * matches its own reports and those of every community below it — the
+     * same TenantAdminScope rule that bounds a tenant super admin's reach, so
+     * a route never reaches up to a parent or across to a sibling. When
+     * several hubs match (nested hubs), the deepest wins. Malformed entries
+     * are ignored; no match means today's behaviour (null).
+     *
+     * @return array{account: string, hub: object}|null
+     */
+    private function hubRoute(SupportReport $report): ?array
+    {
+        $routes = [];
+        foreach (explode(',', (string) config('support_jira.hub_routes', '')) as $pair) {
+            // Atlassian account ids contain ':' themselves, so split once.
+            $parts = explode(':', trim($pair), 2);
+            if (count($parts) !== 2 || !ctype_digit($parts[0]) || trim($parts[1]) === '') {
+                continue;
+            }
+            $routes[(int) $parts[0]] = trim($parts[1]);
+        }
+        if ($routes === []) {
+            return null;
+        }
+
+        $tenantId = (int) $report->tenant_id;
+
+        try {
+            $hubs = DB::table('tenants')->whereIn('id', array_keys($routes))->get(['id', 'name', 'slug', 'path']);
+        } catch (\Throwable $e) {
+            // Routing is a convenience: if it cannot be worked out, the ticket
+            // still goes to the default assignee. Logged, never hidden.
+            Log::error('[SupportJiraTicketService] Could not look up hub routes; using the default assignee', [
+                'report_id' => $report->id,
+                'tenant_id' => $tenantId,
+                'error' => $this->scrub($e->getMessage()),
+            ]);
+
+            return null;
+        }
+
+        $best = null;
+        $bestDepth = -1;
+        foreach ($hubs as $hub) {
+            $hubId = (int) $hub->id;
+            if ($hubId !== $tenantId && !TenantAdminScope::isDescendant($hubId, $tenantId)) {
+                continue;
+            }
+            $depth = substr_count(trim((string) $hub->path, '/'), '/');
+            if ($depth > $bestDepth) {
+                $best = $hub;
+                $bestDepth = $depth;
+            }
+        }
+
+        return $best === null ? null : ['account' => $routes[(int) $best->id], 'hub' => $best];
     }
 
     /**
      * Adds every support_jira.watcher_account_ids account as a watcher on the
      * new ticket, so other support staff get Jira's emails about it as well.
      * Returns a warning string naming each failure, null on success or when unset.
+     *
+     * @param array{account: string, hub: object}|null $route
      */
-    private function addWatchers(string $issueKey, SupportReport $report): ?string
+    private function addWatchers(string $issueKey, SupportReport $report, ?array $route = null): ?string
     {
+        $watchers = (array) config('support_jira.watcher_account_ids', []);
+        // A ticket routed to a hub agent can copy the default assignee in, so
+        // both hear about it at the same moment (hub_routes_copy_default).
+        $default = trim((string) config('support_jira.assignee_account_id', ''));
+        if ($route !== null && $default !== '' && $default !== $route['account']
+            && (bool) config('support_jira.hub_routes_copy_default', true)) {
+            array_unshift($watchers, $default);
+        }
+
         $failures = [];
-        foreach ((array) config('support_jira.watcher_account_ids', []) as $accountId) {
+        foreach (array_unique(array_map('strval', $watchers)) as $accountId) {
             $accountId = trim((string) $accountId);
             if ($accountId === '') {
                 continue;
@@ -773,6 +887,13 @@ class SupportJiraTicketService
 
         // Jira labels cannot contain spaces; keep them short and predictable.
         return 'tenant-' . ($slug !== '' ? Str::limit($slug, 60, '') : (string) $tenantId);
+    }
+
+    private function hubLabel(object $hub): string
+    {
+        $slug = Str::slug((string) ($hub->slug ?? ''));
+
+        return 'hub-' . ($slug !== '' ? Str::limit($slug, 60, '') : (string) $hub->id);
     }
 
     private function diagnosticsFilename(SupportReport $report): string
