@@ -3883,16 +3883,16 @@
         },
         {
             "name": "paragonie/sodium_compat",
-            "version": "v2.5.1",
+            "version": "v2.6.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/paragonie/sodium_compat.git",
-                "reference": "e4d4933af9463a96a1a3cbaeb94327b90e3350ca"
+                "reference": "06c7a9a2c9e7e00ddbb62163b295b63902e23cc9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/paragonie/sodium_compat/zipball/e4d4933af9463a96a1a3cbaeb94327b90e3350ca",
-                "reference": "e4d4933af9463a96a1a3cbaeb94327b90e3350ca",
+                "url": "https://api.github.com/repos/paragonie/sodium_compat/zipball/06c7a9a2c9e7e00ddbb62163b295b63902e23cc9",
+                "reference": "06c7a9a2c9e7e00ddbb62163b295b63902e23cc9",
                 "shasum": ""
             },
             "require": {
@@ -3900,6 +3900,7 @@
                 "php-64bit": "*"
             },
             "require-dev": {
+                "c2sp/wycheproof": "dev-main",
                 "infection/infection": "^0",
                 "nikic/php-fuzzer": "^0",
                 "phpunit/phpunit": "^7|^8|^9|^10|^11",
@@ -3973,9 +3974,9 @@
             ],
             "support": {
                 "issues": "https://github.com/paragonie/sodium_compat/issues",
-                "source": "https://github.com/paragonie/sodium_compat/tree/v2.5.1"
+                "source": "https://github.com/paragonie/sodium_compat/tree/v2.6.5"
             },
-            "time": "2026-08-18T15:39:41+00:00"
+            "time": "2026-12-18T14:49:34+00:00"
         },
         {
             "name": "pelago/emogrifier",
