@@ -313,8 +313,10 @@ decision) it also applies updates **when the member comes back to the app**
   they return, unless something is in the way (`lib/updates/updateHolds.ts`): any screen
   using `useUnsavedChangesGuard` that is dirty or saving, any request that sends data still
   in flight, or a text field that had the keyboard when they left;
-- on any return, if nothing is waiting and the last check was 30 minutes or more ago, it
-  asks for a new update and downloads it quietly.
+- while the app is open, and on any return, it asks for a new update once the last check
+  is 15 minutes or more old and downloads it quietly; the "Update ready — Restart now"
+  prompt then appears without the member leaving the app (owner, 18 Dec 2026). It never
+  restarts by itself while the app is in use.
 
 Otherwise an update still waits for the next cold start or the "Update ready" prompt, so do
 not assume a published fix is in use the moment it is published. This behaviour is itself

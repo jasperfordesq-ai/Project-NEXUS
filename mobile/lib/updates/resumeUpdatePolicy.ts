@@ -26,7 +26,12 @@
  */
 
 export const APPLY_AFTER_AWAY_MS = 10 * 60 * 1000;
-export const CHECK_INTERVAL_MS = 30 * 60 * 1000;
+/**
+ * How often the app asks for a new update: while it is open (a timer) and when the member
+ * comes back to it. 15 minutes (owner, 18 Dec 2026): a member who keeps the app open still
+ * gets the "Update ready" prompt for a published fix within about a quarter of an hour.
+ */
+export const CHECK_INTERVAL_MS = 15 * 60 * 1000;
 
 export type ResumeUpdateAction = 'apply' | 'check' | 'nothing';
 

@@ -47,7 +47,7 @@ describe('decideOnResume', () => {
     expect(decideOnResume(input({ updatePending: false, lastCheckAt: NOW - CHECK_INTERVAL_MS }))).toBe('check');
   });
 
-  it('does not check again within thirty minutes', () => {
+  it('does not check again within fifteen minutes', () => {
     expect(decideOnResume(input({ updatePending: false, lastCheckAt: NOW - CHECK_INTERVAL_MS + 1 }))).toBe('nothing');
   });
 

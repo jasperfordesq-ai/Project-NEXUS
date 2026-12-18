@@ -116,11 +116,11 @@ describe('ResumeUpdateHost', () => {
     expect(mockReloadAsync).not.toHaveBeenCalled();
   });
 
-  it('looks for and downloads a new update on return, at most every thirty minutes, without restarting', async () => {
+  it('looks for and downloads a new update on return, at most every fifteen minutes, without restarting', async () => {
     mockCheckForUpdateAsync.mockResolvedValue({ isAvailable: true });
     render(<ResumeUpdateHost />);
 
-    leaveFor(31 * MINUTE);
+    leaveFor(16 * MINUTE);
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     expect(mockCheckForUpdateAsync).toHaveBeenCalledTimes(1);
     expect(mockFetchUpdateAsync).toHaveBeenCalledTimes(1);
@@ -128,5 +128,37 @@ describe('ResumeUpdateHost', () => {
 
     leaveFor(5 * MINUTE);
     expect(mockCheckForUpdateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('looks for an update every fifteen minutes while the app stays open, without restarting', async () => {
+    mockCheckForUpdateAsync.mockResolvedValue({ isAvailable: true });
+    render(<ResumeUpdateHost />);
+
+    await act(async () => { jest.advanceTimersByTime(14 * MINUTE); });
+    expect(mockCheckForUpdateAsync).not.toHaveBeenCalled();
+
+    await act(async () => { jest.advanceTimersByTime(1 * MINUTE); await Promise.resolve(); await Promise.resolve(); });
+    expect(mockCheckForUpdateAsync).toHaveBeenCalledTimes(1);
+    expect(mockFetchUpdateAsync).toHaveBeenCalledTimes(1);
+    expect(mockReloadAsync).not.toHaveBeenCalled();
+  });
+
+  it('stops looking while the app stays open once an update is waiting', async () => {
+    mockUpdatesState = { isUpdatePending: true };
+    render(<ResumeUpdateHost />);
+
+    await act(async () => { jest.advanceTimersByTime(60 * MINUTE); });
+
+    expect(mockCheckForUpdateAsync).not.toHaveBeenCalled();
+    expect(mockReloadAsync).not.toHaveBeenCalled();
+  });
+
+  it('does not look while the app is in the background', async () => {
+    render(<ResumeUpdateHost />);
+    act(() => listener?.('background'));
+
+    await act(async () => { jest.advanceTimersByTime(60 * MINUTE); });
+
+    expect(mockCheckForUpdateAsync).not.toHaveBeenCalled();
   });
 });

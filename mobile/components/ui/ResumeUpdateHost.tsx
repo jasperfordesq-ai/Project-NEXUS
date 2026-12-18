@@ -4,8 +4,9 @@
 // See NOTICE file for attribution and acknowledgements.
 
 /**
- * Applies a downloaded over-the-air update when the member comes back to the app, so a
- * published fix reaches them without their having to restart it (owner, 18 Dec 2026).
+ * Brings over-the-air updates to members without their having to restart the app
+ * themselves (owner, 18 Dec 2026): every published fix reaches a member either through
+ * the "Update ready — Restart now" prompt or by the app restarting itself on return.
  *
  * Until now a downloaded update took effect only when the member fully closed and
  * reopened the app, or tapped "Restart now" on the "Update ready" prompt
@@ -16,9 +17,11 @@
  *   the keyboard;
  * - when it comes back, `decideOnResume` says whether to restart onto a waiting update
  *   (away 10 minutes or more, and nothing in the way, see `lib/updates/updateHolds`), to
- *   look for a new one (at most every 30 minutes), or to do nothing.
+ *   look for a new one (at most every 15 minutes), or to do nothing;
+ * - while the app is open it looks for a new update every 15 minutes and downloads it
+ *   quietly, so `UpdateReadyHost` can offer "Restart now" without the member leaving.
  *
- * It never restarts while the app is in use: only at the moment of return, and only when
+ * It never restarts by itself while the app is in use: only at the moment of return, and only when
  * the member has been gone long enough to have finished what they were doing. Renders
  * nothing. Like `UpdateReadyHost`, it does nothing in development or Expo Go.
  */
@@ -28,8 +31,11 @@ import { AppState, type AppStateStatus, TextInput } from 'react-native';
 import * as Updates from 'expo-updates';
 
 import { reportBreadcrumb, reportException } from '@/lib/observability/report';
-import { decideOnResume } from '@/lib/updates/resumeUpdatePolicy';
+import { CHECK_INTERVAL_MS, decideOnResume } from '@/lib/updates/resumeUpdatePolicy';
 import { updateBlockers } from '@/lib/updates/updateHolds';
+
+/** How often the open app looks at its clock to see whether a check is due. */
+const FOREGROUND_TICK_MS = 60 * 1000;
 
 function textFieldHasFocus(): boolean {
   try {
@@ -50,12 +56,36 @@ export default function ResumeUpdateHost(): null {
   const leftAt = useRef<number | null>(null);
   const typingWhenLeft = useRef(false);
   const busy = useRef(false);
+  // Mounted as the app opens, so it starts in the foreground; the change events keep it true.
+  const inForeground = useRef(true);
 
   useEffect(() => {
     if (!Updates.isEnabled) return undefined;
 
+    const checkAndDownload = (now: number) => {
+      busy.current = true;
+      lastCheckAt.current = now;
+      void (async () => {
+        try {
+          const result = await Updates.checkForUpdateAsync();
+          if (result.isAvailable) {
+            // Downloads only. `isUpdatePending` then turns true, the "Update ready"
+            // prompt offers a restart, and the next return applies it.
+            await Updates.fetchUpdateAsync();
+          }
+        } catch {
+          // No connection, or the update service unreachable: an ordinary event on a
+          // phone, retried at the next check. Not worth an error report.
+          reportBreadcrumb('updates', 'Update check did not complete');
+        } finally {
+          busy.current = false;
+        }
+      })();
+    };
+
     const onChange = (next: AppStateStatus) => {
       if (next === 'background') {
+        inForeground.current = false;
         if (leftAt.current === null) {
           leftAt.current = Date.now();
           typingWhenLeft.current = textFieldHasFocus();
@@ -63,6 +93,7 @@ export default function ResumeUpdateHost(): null {
         return;
       }
       if (next !== 'active') return;
+      inForeground.current = true;
 
       const now = Date.now();
       const awayMs = leftAt.current === null ? 0 : now - leftAt.current;
@@ -101,29 +132,26 @@ export default function ResumeUpdateHost(): null {
       }
 
       if (action === 'check') {
-        busy.current = true;
-        lastCheckAt.current = now;
-        void (async () => {
-          try {
-            const result = await Updates.checkForUpdateAsync();
-            if (result.isAvailable) {
-              // Downloads only. `isUpdatePending` then turns true, the "Update ready"
-              // prompt offers a restart, and the next return applies it.
-              await Updates.fetchUpdateAsync();
-            }
-          } catch {
-            // No connection, or the update service unreachable: an ordinary event on a
-            // phone, retried on a later return. Not worth an error report.
-            reportBreadcrumb('updates', 'Update check on return did not complete');
-          } finally {
-            busy.current = false;
-          }
-        })();
+        checkAndDownload(now);
       }
     };
 
+    // While the app is open: look for a new update once the last look is 15 minutes old.
+    // A one-minute tick rather than a 15-minute timer, because timers stop while the app
+    // is in the background and the clock, not the timer, decides when a check is due.
+    const tick = setInterval(() => {
+      if (!inForeground.current) return;
+      if (busy.current || pendingRef.current) return;
+      const now = Date.now();
+      if (now - lastCheckAt.current < CHECK_INTERVAL_MS) return;
+      checkAndDownload(now);
+    }, FOREGROUND_TICK_MS);
+
     const subscription = AppState.addEventListener('change', onChange);
-    return () => subscription.remove();
+    return () => {
+      subscription.remove();
+      clearInterval(tick);
+    };
   }, []);
 
   return null;
