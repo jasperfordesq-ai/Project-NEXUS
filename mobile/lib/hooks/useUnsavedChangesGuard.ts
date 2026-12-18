@@ -9,6 +9,7 @@ import { useNavigation } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import type { ConfirmOptions } from '@/components/ui/useConfirm';
+import { useUpdateHold } from '@/lib/updates/updateHolds';
 
 interface UnsavedChangesGuardOptions {
   /** True while the form holds input the member has not saved. */
@@ -117,4 +118,8 @@ export function useUnsavedChangesGuard({
   );
 
   usePreventRemove(isDirty && !hasSaved, onPrevented);
+
+  // The same unsaved input must also survive an over-the-air update: while it exists, or
+  // a save is running, the app does not restart onto a waiting update (ResumeUpdateHost).
+  useUpdateHold((isDirty || isSaving) && !hasSaved, 'unsaved-changes');
 }

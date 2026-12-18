@@ -36,6 +36,8 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import SessionNoticeHost from '@/components/ui/SessionNoticeHost';
 import SessionRestoreGate from '@/components/SessionRestoreGate';
 import UpdateReadyHost from '@/components/ui/UpdateReadyHost';
+import ResumeUpdateHost from '@/components/ui/ResumeUpdateHost';
+import { installNetworkWriteTracking } from '@/lib/updates/updateHolds';
 import StoreUpdateHost from '@/components/ui/StoreUpdateHost';
 import UpdateRequiredGate from '@/components/UpdateRequiredGate';
 import { navigateToLink } from '@/lib/utils/navigateToLink';
@@ -200,6 +202,9 @@ function StartupTimingProbe() {
   return null;
 }
 
+// Counts requests that send data, so an update is never applied mid-send. Once, at load.
+installNetworkWriteTracking();
+
 function RootLayout() {
   useEffect(observeAuditedExportCleanup, []);
   return (
@@ -221,6 +226,11 @@ function RootLayout() {
             UpdateRequiredGate below, which refuses to let a too-old build continue.
           */}
           <UpdateReadyHost />
+          {/*
+            Restarts onto a downloaded update when the member comes back after 10 minutes
+            or more away, unless something unsaved or unsent is in the way. Renders nothing.
+          */}
+          <ResumeUpdateHost />
           {/*
             The gentle "new version available" prompt: a newer STORE build is live.
             Skippable, at most once a day per check and once a week per version, and it

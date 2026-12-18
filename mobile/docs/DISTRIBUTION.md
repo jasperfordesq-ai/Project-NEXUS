@@ -305,9 +305,21 @@ damage is already live.
 ## What an over-the-air update cannot do
 
 `updates.checkAutomatically` is `ON_LOAD` with `fallbackToCacheTimeout: 0`, so the app
-fetches a published update in the background and applies it on the **next cold start**. It
-is silent unless the member accepts the "Update ready" prompt, so do not assume a published
-fix is in use the moment it is published.
+fetches a published update in the background as it opens. Since 18 December 2026 (owner
+decision) it also applies updates **when the member comes back to the app**
+(`components/ui/ResumeUpdateHost.tsx`, rules in `lib/updates/resumeUpdatePolicy.ts`):
+
+- after **10 minutes or more** away, a downloaded update is applied by restarting the app as
+  they return, unless something is in the way (`lib/updates/updateHolds.ts`): any screen
+  using `useUnsavedChangesGuard` that is dirty or saving, any request that sends data still
+  in flight, or a text field that had the keyboard when they left;
+- on any return, if nothing is waiting and the last check was 30 minutes or more ago, it
+  asks for a new update and downloads it quietly.
+
+Otherwise an update still waits for the next cold start or the "Update ready" prompt, so do
+not assume a published fix is in use the moment it is published. This behaviour is itself
+plain JavaScript, so it reaches update-capable builds by over-the-air update; it only takes
+effect from the first restart after that update arrives.
 
 Anything native — permissions, push, camera, location, the certificate pins in
 `android-network-security-config.xml` — needs a new binary. An OTA update cannot replace
