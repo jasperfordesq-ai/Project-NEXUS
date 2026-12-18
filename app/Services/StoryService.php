@@ -32,9 +32,6 @@ class StoryService
     /** Story lifetime in hours */
     private const STORY_LIFETIME_HOURS = 24;
 
-    /** Days after expiry before media files are purged */
-    private const MEDIA_RETENTION_DAYS = 30;
-
     /** What a story can be. */
     private const MEDIA_TYPES = ['image', 'video', 'text', 'poll'];
 
@@ -67,10 +64,21 @@ class StoryService
      * SQL: story `s` was not deleted by its owner.
      *
      * Deleting a story sets is_active = 0 and removes its archive row; the
-     * nightly expiry also sets is_active = 0 but ARCHIVES the story first. So a
+     * hourly cleanup also sets is_active = 0 but ARCHIVES a story that is in a
+     * highlight first (any other ended story is deleted outright). So a
      * story still counts when it is active, or when the archive holds it. Used
      * wherever an expired story stays visible (highlights, the archive).
      */
+    /** SQL: story `s` is in at least one of its owner's highlights. */
+    private const IN_A_HIGHLIGHT_SQL = 'EXISTS (
+        SELECT 1 FROM story_highlight_items shi_k
+        JOIN story_highlights h_k ON h_k.id = shi_k.highlight_id
+        WHERE shi_k.story_id = s.id AND h_k.tenant_id = s.tenant_id
+    )';
+
+    /** Most stories one hourly cleanup removes; the rest go next hour. */
+    private const CLEANUP_BATCH = 500;
+
     private const NOT_DELETED_SQL = '(s.is_active = 1 OR EXISTS (
         SELECT 1 FROM story_archive sa_nd WHERE sa_nd.original_story_id = s.id AND sa_nd.tenant_id = s.tenant_id
     ))';
@@ -1417,75 +1425,130 @@ class StoryService
     }
 
     /**
-     * Cron job: archive expired stories, deactivate them, and clean up old media.
+     * Cron job (hourly): a story that has ended is deleted, files and all,
+     * unless its owner keeps it in a highlight.
+     *
+     * Owner decision, 18 December 2026: "Images, videos, and data should be
+     * deleted after a story has expired", keeping only stories in a highlight.
+     * Until then every expired story was copied to `story_archive` and kept for
+     * ever, with its views and reactions, and its photo or video was kept for
+     * 30 days.
+     *
+     * 1. An expired story that is in a highlight is archived (the archive row
+     *    is what NOT_DELETED_SQL uses to tell "kept" from "deleted") and stays.
+     * 2. Every expired story is marked inactive.
+     * 3. Every story that has ended or that its owner deleted, and that no
+     *    highlight holds, is removed: its files, its archive copy and their
+     *    files, its views, reactions, poll votes, stickers and analytics, and
+     *    the story row itself. A story taken out of a highlight later goes at
+     *    the next run.
+     *
+     * @return int The number of stories removed.
      */
-    public function cleanupExpired(): void
+    public function cleanupExpired(): int
     {
-        // Archive expired stories before deactivating (auto-save for highlight
-        // curation). story_archive has no unique key on original_story_id, so a
-        // story already archived is skipped here rather than copied again.
         $archived = DB::affectingStatement(
             'INSERT INTO story_archive (tenant_id, user_id, original_story_id, media_type, media_url, thumbnail_url, text_content, text_style, background_color, background_gradient, duration, video_duration, poll_question, poll_options, view_count, original_created_at)
              SELECT s.tenant_id, s.user_id, s.id, s.media_type, s.media_url, s.thumbnail_url, s.text_content, s.text_style, s.background_color, s.background_gradient, s.duration, s.video_duration, s.poll_question, s.poll_options, s.view_count, s.created_at
              FROM stories s
              WHERE s.is_active = 1 AND s.expires_at <= NOW()
+               AND ' . self::IN_A_HIGHLIGHT_SQL . '
                AND NOT EXISTS (
                    SELECT 1 FROM story_archive a WHERE a.original_story_id = s.id AND a.tenant_id = s.tenant_id
                )'
         );
-
         if ($archived > 0) {
-            Log::info("StoryService: Archived {$archived} expired stories");
+            Log::info("StoryService: Kept {$archived} expired stories that are in a highlight");
         }
 
-        // Deactivate expired stories
         $deactivated = DB::update(
             'UPDATE stories SET is_active = 0 WHERE is_active = 1 AND expires_at <= NOW()'
         );
-
         if ($deactivated > 0) {
             Log::info("StoryService: Deactivated {$deactivated} expired stories");
         }
 
-        // Find stories older than retention period for media cleanup. A story
-        // kept in a highlight keeps its files, and so does any file a highlight
-        // uses as its cover.
-        $oldStories = DB::select(
+        // Ended (or deleted by the owner, which is is_active = 0 with no
+        // archive row) and held by no highlight. A highlight's cover is always
+        // one of its own stories' files, so it is covered by the same test.
+        $gone = DB::select(
             'SELECT s.id, s.tenant_id, s.media_url, s.thumbnail_url FROM stories s
-             WHERE s.is_active = 0
-               AND s.expires_at <= DATE_SUB(NOW(), INTERVAL ? DAY)
-               AND (s.media_url IS NOT NULL OR s.thumbnail_url IS NOT NULL)
-               AND NOT EXISTS (
-                   SELECT 1 FROM story_highlight_items shi
-                   JOIN story_highlights h ON h.id = shi.highlight_id
-                   WHERE shi.story_id = s.id AND h.tenant_id = s.tenant_id
-               )
+             WHERE (s.expires_at <= NOW()
+                    OR (s.is_active = 0 AND NOT EXISTS (
+                        SELECT 1 FROM story_archive sa WHERE sa.original_story_id = s.id AND sa.tenant_id = s.tenant_id
+                    )))
+               AND NOT ' . self::IN_A_HIGHLIGHT_SQL . '
                AND NOT EXISTS (
                    SELECT 1 FROM story_highlights hc
                    WHERE hc.tenant_id = s.tenant_id
                      AND hc.cover_url IS NOT NULL
                      AND (hc.cover_url = s.media_url OR hc.cover_url = s.thumbnail_url)
-               )',
-            [self::MEDIA_RETENTION_DAYS]
+               )
+             ORDER BY s.id
+             LIMIT ' . self::CLEANUP_BATCH
         );
 
-        foreach ($oldStories as $story) {
-            $this->deleteMediaFile($story->media_url);
-            $this->deleteMediaFile($story->thumbnail_url);
-
-            DB::update(
-                'UPDATE stories SET media_url = NULL, thumbnail_url = NULL WHERE id = ? AND tenant_id = ?',
-                [$story->id, $story->tenant_id]
-            );
-            // The archive copy points at the same files, which are gone now.
-            DB::update(
-                'UPDATE story_archive SET media_url = NULL, thumbnail_url = NULL WHERE original_story_id = ? AND tenant_id = ?',
-                [$story->id, $story->tenant_id]
-            );
+        $removed = 0;
+        foreach ($gone as $story) {
+            try {
+                $this->removeStoryEverywhere((int) $story->id, (int) $story->tenant_id, [$story->media_url, $story->thumbnail_url]);
+                $removed++;
+            } catch (\Throwable $e) {
+                // One story that cannot be removed must not stop the rest; it
+                // is picked up again next hour. Logged at error, not swallowed.
+                Log::error('StoryService: could not remove an ended story', [
+                    'story_id' => (int) $story->id,
+                    'tenant_id' => (int) $story->tenant_id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
         }
 
-        if (count($oldStories) > 0) {
-            Log::info('StoryService: Cleaned up media for ' . count($oldStories) . ' old stories');
+        if ($removed > 0) {
+            Log::info("StoryService: Removed {$removed} ended stories and their files");
+        }
+
+        return $removed;
+    }
+
+    /**
+     * Delete one story, every record about it and every file it used.
+     *
+     * @param array<int, string|null> $files the story's own media and poster
+     */
+    private function removeStoryEverywhere(int $storyId, int $tenantId, array $files): void
+    {
+        // The archive copy may point at files the story row no longer names.
+        foreach (DB::select(
+            'SELECT media_url, thumbnail_url FROM story_archive WHERE original_story_id = ? AND tenant_id = ?',
+            [$storyId, $tenantId]
+        ) as $copy) {
+            $files[] = $copy->media_url;
+            $files[] = $copy->thumbnail_url;
+        }
+
+        DB::transaction(function () use ($storyId, $tenantId) {
+            DB::delete('DELETE FROM story_views WHERE story_id = ? AND tenant_id = ?', [$storyId, $tenantId]);
+            DB::delete('DELETE FROM story_reactions WHERE story_id = ? AND tenant_id = ?', [$storyId, $tenantId]);
+            DB::delete('DELETE FROM story_poll_votes WHERE story_id = ? AND tenant_id = ?', [$storyId, $tenantId]);
+            DB::delete('DELETE FROM story_archive WHERE original_story_id = ? AND tenant_id = ?', [$storyId, $tenantId]);
+            // story_stickers and story_analytics have no tenant_id; the story
+            // id is checked against the tenant before either is touched.
+            DB::delete(
+                'DELETE st FROM story_stickers st JOIN stories s ON s.id = st.story_id WHERE st.story_id = ? AND s.tenant_id = ?',
+                [$storyId, $tenantId]
+            );
+            DB::delete(
+                'DELETE sa FROM story_analytics sa JOIN stories s ON s.id = sa.story_id WHERE sa.story_id = ? AND s.tenant_id = ?',
+                [$storyId, $tenantId]
+            );
+            DB::delete('DELETE FROM stories WHERE id = ? AND tenant_id = ?', [$storyId, $tenantId]);
+        });
+
+        // Files go after the rows, so a failed transaction never leaves a
+        // story pointing at a file that is gone.
+        foreach (array_unique(array_filter($files)) as $url) {
+            $this->deleteMediaFile($url);
         }
     }
 
@@ -1634,12 +1697,11 @@ class StoryService
         $limit = min(max($limit, 1), 100);
         $offset = max($offset, 0);
 
-        // The member's own past stories: expired and not deleted, read from
-        // `stories` so `id` is the story id that POST
-        // /v2/stories/highlights/{id}/items accepts. A story expired since the
-        // last nightly run is included before its archive row exists. A photo
-        // or video whose files were purged after 30 days is left out: there is
-        // nothing left to show.
+        // The stories a member can still put in a highlight: their own live
+        // stories, and ended ones that a highlight keeps (or that ended since
+        // the last hourly cleanup). Read from `stories`, so `id` is the story id
+        // that POST /v2/stories/highlights/{id}/items accepts. Since 18 Dec 2026
+        // an ended story outside every highlight is deleted, so it is not here.
         $stories = DB::select(
             'SELECT s.id, s.media_type, s.media_url, s.media_alt, s.thumbnail_url, s.text_content,
                     s.background_color, s.background_gradient, s.poll_question, s.duration,
@@ -1648,7 +1710,6 @@ class StoryService
                       WHERE sa.original_story_id = s.id AND sa.tenant_id = s.tenant_id) AS archived_at
              FROM stories s
              WHERE s.tenant_id = ? AND s.user_id = ?
-               AND s.expires_at <= NOW()
                AND ' . self::NOT_DELETED_SQL . '
                AND NOT (s.media_type IN (\'image\', \'video\') AND s.media_url IS NULL)
              ORDER BY s.created_at DESC, s.id DESC
@@ -2234,19 +2295,43 @@ class StoryService
 
     private function deleteMediaFile(?string $url): void
     {
-        if (!$url) {
-            return;
-        }
-
-        // Convert URL path to filesystem path (httpdocs is the doc root, not public/)
-        $path = base_path('httpdocs/' . ltrim($url, '/'));
-
-        if (file_exists($path)) {
+        foreach (self::storyFilePaths($url) as $path) {
+            if (!is_file($path)) {
+                continue;
+            }
             try {
-                unlink($path);
+                if (!unlink($path)) {
+                    Log::warning('StoryService: could not delete a story file', ['path' => $path]);
+                }
             } catch (\Throwable $e) {
-                Log::warning("StoryService: Failed to delete media file: {$path}", ['error' => $e->getMessage()]);
+                Log::warning('StoryService: could not delete a story file', ['path' => $path, 'error' => $e->getMessage()]);
             }
         }
+    }
+
+    /**
+     * The files on disk behind one story address: the file itself and, for a
+     * JPEG or PNG photo, the WebP copy the image uploader saves beside it.
+     * Only paths under httpdocs/uploads/ are ever returned.
+     *
+     * @return list<string>
+     */
+    public static function storyFilePaths(?string $url): array
+    {
+        if ($url === null || $url === '') {
+            return [];
+        }
+        $relative = ltrim((string) parse_url($url, PHP_URL_PATH), '/');
+        if (!str_starts_with($relative, 'uploads/') || str_contains($relative, '..')) {
+            return [];
+        }
+
+        $path = base_path('httpdocs/' . $relative);
+        $paths = [$path];
+        if (preg_match('/\.(jpe?g|png)$/i', $relative)) {
+            $paths[] = (string) preg_replace('/\.(jpe?g|png)$/i', '.webp', $path);
+        }
+
+        return $paths;
     }
 }

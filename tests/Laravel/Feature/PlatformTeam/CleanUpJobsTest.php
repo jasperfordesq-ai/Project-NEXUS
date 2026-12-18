@@ -48,7 +48,7 @@ class CleanUpJobsTest extends TestCase
         'groups_prune_exports' => 'daily',
         'cleanup' => 'daily',
         'cleanup_sessions' => 'hourly',
-        'story_cleanup' => 'daily',
+        'story_cleanup' => 'hourly',
         'gdpr_export_cleanup' => 'daily',
         'abuse_cleanup' => 'weekly',
         'gamification_cleanup' => 'weekly',

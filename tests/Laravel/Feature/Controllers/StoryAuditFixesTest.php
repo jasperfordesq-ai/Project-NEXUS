@@ -131,6 +131,7 @@ class StoryAuditFixesTest extends TestCase
     {
         $owner = $this->member();
         $storyId = $this->story($owner->id);
+        $this->highlight($owner->id, [$storyId]);
         $this->expire($storyId);
         app(StoryService::class)->cleanupExpired();
         $this->actAs($owner);
@@ -166,21 +167,26 @@ class StoryAuditFixesTest extends TestCase
         $this->assertCount(2, $this->apiGet("/v2/stories/highlights/{$owner->id}")->json('data'));
     }
 
-    public function test_an_owners_expired_story_can_be_added_to_a_highlight(): void
+    public function test_an_owners_story_can_be_added_to_a_highlight_until_the_cleanup_deletes_it(): void
     {
         $owner = $this->member();
-        $notYetArchived = $this->story($owner->id);
-        $archived = $this->story($owner->id);
-        $this->expire($archived);
-        app(StoryService::class)->cleanupExpired();
-        $this->expire($notYetArchived);
+        $live = $this->story($owner->id);
+        $endedThisHour = $this->story($owner->id);
+        $this->expire($endedThisHour);
         $highlightId = $this->highlight($owner->id, []);
         $this->actAs($owner);
 
-        $this->apiPost("/v2/stories/highlights/{$highlightId}/items", ['story_id' => $archived])->assertStatus(200);
-        $this->apiPost("/v2/stories/highlights/{$highlightId}/items", ['story_id' => $notYetArchived])->assertStatus(200);
-
+        $this->apiPost("/v2/stories/highlights/{$highlightId}/items", ['story_id' => $live])->assertStatus(200);
+        $this->apiPost("/v2/stories/highlights/{$highlightId}/items", ['story_id' => $endedThisHour])->assertStatus(200);
         $this->assertCount(2, $this->apiGet("/v2/stories/highlights/{$highlightId}/stories")->json('data'));
+
+        // Ended and in no highlight: the cleanup deletes it, so it can no
+        // longer be added.
+        $lost = $this->story($owner->id);
+        $this->expire($lost);
+        app(StoryService::class)->cleanupExpired();
+        $this->assertSame(0, DB::table('stories')->where('id', $lost)->count());
+        $this->apiPost("/v2/stories/highlights/{$highlightId}/items", ['story_id' => $lost])->assertStatus(403);
     }
 
     public function test_media_cleanup_keeps_files_used_by_a_highlight(): void
@@ -191,17 +197,74 @@ class StoryAuditFixesTest extends TestCase
         $keptId = $this->story($owner->id, ['media_type' => 'image', 'media_url' => $kept, 'text_content' => null]);
         $purgedId = $this->story($owner->id, ['media_type' => 'image', 'media_url' => $purged, 'text_content' => null]);
         $this->highlight($owner->id, [$keptId]);
-        DB::table('stories')->whereIn('id', [$keptId, $purgedId])->update([
-            'is_active' => 0,
-            'expires_at' => now()->subDays(40),
-        ]);
+        $this->expire($keptId);
+        $this->expire($purgedId);
 
         app(StoryService::class)->cleanupExpired();
 
         $this->assertFileExists(base_path('httpdocs' . $kept));
         $this->assertSame($kept, DB::table('stories')->where('id', $keptId)->value('media_url'));
         $this->assertFileDoesNotExist(base_path('httpdocs' . $purged));
-        $this->assertNull(DB::table('stories')->where('id', $purgedId)->value('media_url'));
+        $this->assertSame(0, DB::table('stories')->where('id', $purgedId)->count());
+    }
+
+    public function test_an_ended_story_outside_every_highlight_is_deleted_with_all_its_data_and_files(): void
+    {
+        [$owner, $viewer] = [$this->member(), $this->member()];
+        $photo = $this->mediaFile('ended');
+        $webp = base_path('httpdocs' . preg_replace('/\.jpg$/', '.webp', $photo));
+        file_put_contents($webp, 'webp copy');
+        $this->createdFiles[] = $webp;
+        $storyId = $this->story($owner->id, ['media_type' => 'image', 'media_url' => $photo, 'text_content' => 'Words']);
+        DB::table('story_views')->insert(['tenant_id' => $this->testTenantId, 'story_id' => $storyId, 'viewer_id' => $viewer->id, 'viewed_at' => now()]);
+        DB::table('story_reactions')->insert(['tenant_id' => $this->testTenantId, 'story_id' => $storyId, 'user_id' => $viewer->id, 'reaction_type' => 'heart', 'created_at' => now()]);
+        DB::table('story_archive')->insert([
+            'tenant_id' => $this->testTenantId, 'user_id' => $owner->id, 'original_story_id' => $storyId,
+            'media_type' => 'image', 'media_url' => $photo, 'original_created_at' => now()->subDay(),
+        ]);
+        $liveId = $this->story($owner->id);
+        $this->expire($storyId);
+
+        $removed = app(StoryService::class)->cleanupExpired();
+
+        $this->assertGreaterThanOrEqual(1, $removed);
+        $this->assertSame(0, DB::table('stories')->where('id', $storyId)->count());
+        $this->assertSame(0, DB::table('story_views')->where('story_id', $storyId)->count());
+        $this->assertSame(0, DB::table('story_reactions')->where('story_id', $storyId)->count());
+        $this->assertSame(0, DB::table('story_archive')->where('original_story_id', $storyId)->count());
+        $this->assertFileDoesNotExist(base_path('httpdocs' . $photo));
+        $this->assertFileDoesNotExist($webp);
+        // A live story is untouched.
+        $this->assertSame(1, DB::table('stories')->where('id', $liveId)->count());
+    }
+
+    public function test_a_story_taken_out_of_its_highlight_after_ending_is_deleted_at_the_next_cleanup(): void
+    {
+        $owner = $this->member();
+        $storyId = $this->story($owner->id);
+        $highlightId = $this->highlight($owner->id, [$storyId]);
+        $this->expire($storyId);
+        $service = app(StoryService::class);
+
+        $service->cleanupExpired();
+        $this->assertSame(1, DB::table('stories')->where('id', $storyId)->count());
+
+        DB::table('story_highlight_items')->where('highlight_id', $highlightId)->delete();
+        $service->cleanupExpired();
+        $this->assertSame(0, DB::table('stories')->where('id', $storyId)->count());
+        $this->assertSame(0, DB::table('story_archive')->where('original_story_id', $storyId)->count());
+    }
+
+    public function test_a_story_the_owner_deleted_is_removed_by_the_cleanup_without_waiting_for_its_end(): void
+    {
+        $owner = $this->member();
+        $storyId = $this->story($owner->id);
+        $this->actAs($owner);
+        $this->apiDelete("/v2/stories/{$storyId}")->assertStatus(200);
+
+        app(StoryService::class)->cleanupExpired();
+
+        $this->assertSame(0, DB::table('stories')->where('id', $storyId)->count());
     }
 
     // ── 5. uploaded photos lose their metadata ──────────────────────────
@@ -393,6 +456,7 @@ class StoryAuditFixesTest extends TestCase
     {
         $owner = $this->member();
         $storyId = $this->story($owner->id);
+        $this->highlight($owner->id, [$storyId]);
         $this->expire($storyId);
         $service = app(StoryService::class);
 
@@ -403,11 +467,14 @@ class StoryAuditFixesTest extends TestCase
         $this->assertSame(1, DB::table('story_archive')->where('original_story_id', $storyId)->count());
     }
 
-    public function test_the_archive_lists_the_owners_expired_stories_by_story_id(): void
+    public function test_the_archive_lists_the_stories_the_owner_can_still_put_in_a_highlight(): void
     {
         [$owner, $other] = [$this->member(), $this->member()];
         $archived = $this->story($owner->id, ['background_color' => '#123456', 'background_gradient' => 'from-red-500 to-yellow-500']);
+        $this->highlight($owner->id, [$archived]);
         $this->expire($archived);
+        $deletedByCleanup = $this->story($owner->id);
+        $this->expire($deletedByCleanup);
         app(StoryService::class)->cleanupExpired();
         $expiredNotYetArchived = $this->story($owner->id);
         $this->expire($expiredNotYetArchived);
@@ -421,7 +488,8 @@ class StoryAuditFixesTest extends TestCase
 
         $this->assertContains($archived, $ids);
         $this->assertContains($expiredNotYetArchived, $ids);
-        $this->assertNotContains($live, $ids);
+        $this->assertContains($live, $ids);
+        $this->assertNotContains($deletedByCleanup, $ids);
         $this->assertNotContains($othersExpired, $ids);
         $row = $rows[array_search($archived, $ids, true)];
         foreach (['media_type', 'media_url', 'thumbnail_url', 'text_content', 'background_gradient', 'background_color', 'created_at'] as $key) {

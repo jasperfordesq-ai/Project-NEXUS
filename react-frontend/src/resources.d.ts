@@ -62415,7 +62415,7 @@ export default interface Resources {
     },
     "highlights": {
       "add_stories": "Add more stories",
-      "archive_empty": "You have no past stories yet. Post a story first, then add it here or from its menu while viewing it.",
+      "archive_empty": "You have no stories to add. Post a story, then add it here while it is live. A story is deleted when it ends, unless it is in a highlight.",
       "aria_add_story": "Add story: {{summary}}",
       "aria_create": "Create new highlight",
       "aria_delete": "Delete highlight: {{title}}",

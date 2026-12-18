@@ -1771,6 +1771,15 @@ class CronJobRunner
                 $taskNum++;
                 echo "\n[{$taskNum}] Expiring monitoring restrictions...\n";
                 echo $this->runSubTask('expire-monitoring', fn() => $this->expireMonitoringRestrictionsInternal());
+
+                // Hourly since 18 Dec 2026: an ended story is deleted, files
+                // and all, unless it is in a highlight (owner decision).
+                $taskNum++;
+                echo "\n[{$taskNum}] Story cleanup (delete ended stories)...\n";
+                echo $this->runSubTask('story-cleanup', function () {
+                    $removed = (new StoryService())->cleanupExpired();
+                    echo "   Story cleanup complete: {$removed} ended stories removed.\n";
+                });
             }
 
             // ── HOURLY (at :30) ──
@@ -1785,13 +1794,6 @@ class CronJobRunner
                 $taskNum++;
                 echo "\n[{$taskNum}] Running daily cleanup...\n";
                 echo $this->runSubTask('cleanup', fn() => $this->cleanupInternal());
-
-                $taskNum++;
-                echo "\n[{$taskNum}] Story cleanup (expire + media purge)...\n";
-                echo $this->runSubTask('story-cleanup', function () {
-                    (new StoryService())->cleanupExpired();
-                    echo "   Story cleanup complete.\n";
-                });
 
                 $taskNum++;
                 echo "\n[{$taskNum}] GDPR export cleanup (expired files)...\n";

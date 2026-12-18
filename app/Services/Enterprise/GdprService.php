@@ -3741,18 +3741,15 @@ class GdprService
      */
     private function deleteStoryUpload(string $url, int $userId): void
     {
-        $relative = ltrim((string) parse_url($url, PHP_URL_PATH), '/');
-        if (!str_starts_with($relative, 'uploads/') || str_contains($relative, '..')) {
-            return;
-        }
-
-        $path = base_path('httpdocs/' . $relative);
-        try {
-            if (is_file($path) && !unlink($path)) {
-                $this->logger->warning('GDPR story file not removed', ['user_id' => $userId, 'path' => $relative]);
+        // The file and, for a JPEG or PNG photo, its WebP copy.
+        foreach (\App\Services\StoryService::storyFilePaths($url) as $path) {
+            try {
+                if (is_file($path) && !unlink($path)) {
+                    $this->logger->warning('GDPR story file not removed', ['user_id' => $userId, 'path' => $path]);
+                }
+            } catch (\Throwable $e) {
+                $this->logger->warning('GDPR story file not removed', ['user_id' => $userId, 'path' => $path, 'error' => $e->getMessage()]);
             }
-        } catch (\Throwable $e) {
-            $this->logger->warning('GDPR story file not removed', ['user_id' => $userId, 'path' => $relative, 'error' => $e->getMessage()]);
         }
     }
 }

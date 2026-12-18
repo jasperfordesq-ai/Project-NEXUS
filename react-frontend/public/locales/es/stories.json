@@ -262,7 +262,7 @@
     "delete_confirm": "¿Eliminar este punto destacado? Esto no se puede deshacer.",
     "delete_error": "No se pudo eliminar la destacada. Inténtalo de nuevo.",
     "pick_stories": "Elige las historias que quieres incluir",
-    "archive_empty": "Aún no tienes historias anteriores. Publica primero una historia y luego añádela aquí o desde su menú mientras la ves.",
+    "archive_empty": "No tienes historias para añadir. Publica una historia y añádela aquí mientras esté activa. Una historia se elimina cuando termina, salvo que esté en un destacado.",
     "aria_pick": "Añadir a la destacada: {{summary}}",
     "aria_unpick": "Quitar de la destacada: {{summary}}",
     "story_added": "Historia añadida",

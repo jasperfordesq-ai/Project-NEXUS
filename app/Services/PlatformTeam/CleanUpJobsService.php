@@ -79,7 +79,7 @@ final class CleanUpJobsService
         'groups_prune_exports' => ['source' => 'schedule', 'name' => 'groups:prune-exports', 'how_often' => 'daily'],
         'cleanup' => ['source' => 'runner', 'name' => 'cleanup', 'how_often' => 'daily'],
         'cleanup_sessions' => ['source' => 'runner', 'name' => 'cleanup-sessions', 'how_often' => 'hourly'],
-        'story_cleanup' => ['source' => 'runner', 'name' => 'story-cleanup', 'how_often' => 'daily'],
+        'story_cleanup' => ['source' => 'runner', 'name' => 'story-cleanup', 'how_often' => 'hourly'],
         'gdpr_export_cleanup' => ['source' => 'runner', 'name' => 'gdpr-export-cleanup', 'how_often' => 'daily'],
         'abuse_cleanup' => ['source' => 'runner', 'name' => 'abuse-cleanup', 'how_often' => 'weekly'],
         'gamification_cleanup' => ['source' => 'runner', 'name' => 'gamification-cleanup', 'how_often' => 'weekly'],

@@ -262,7 +262,7 @@
     "delete_confirm": "Excluir este destaque? Isto não pode ser desfeito.",
     "delete_error": "Não foi possível eliminar o destaque. Tente novamente.",
     "pick_stories": "Escolha as histórias a incluir",
-    "archive_empty": "Ainda não tem histórias anteriores. Publique primeiro uma história e depois adicione-a aqui ou a partir do respetivo menu enquanto a vê.",
+    "archive_empty": "Não tem histórias para adicionar. Publique uma história e adicione-a aqui enquanto estiver ativa. Uma história é eliminada quando termina, a não ser que esteja num destaque.",
     "aria_pick": "Adicionar ao destaque: {{summary}}",
     "aria_unpick": "Retirar do destaque: {{summary}}",
     "story_added": "História adicionada",

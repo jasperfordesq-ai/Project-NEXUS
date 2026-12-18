@@ -262,7 +262,7 @@
     "delete_confirm": "Supprimer ce surlignage ? Cela ne peut pas être annulé.",
     "delete_error": "Impossible de supprimer le moment fort. Veuillez réessayer.",
     "pick_stories": "Choisissez les stories à inclure",
-    "archive_empty": "Vous n'avez pas encore de stories passées. Publiez d'abord une story, puis ajoutez-la ici ou depuis son menu pendant que vous la regardez.",
+    "archive_empty": "Vous n'avez aucune story à ajouter. Publiez une story, puis ajoutez-la ici tant qu'elle est en ligne. Une story est supprimée à sa fin, sauf si elle fait partie d'un highlight.",
     "aria_pick": "Ajouter au moment fort : {{summary}}",
     "aria_unpick": "Retirer du moment fort : {{summary}}",
     "story_added": "Story ajoutée",

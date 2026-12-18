@@ -259,7 +259,7 @@
     "delete_confirm": "Delete this highlight? This cannot be undone.",
     "delete_error": "Couldn't delete the highlight. Please try again.",
     "pick_stories": "Choose stories to include",
-    "archive_empty": "You have no past stories yet. Post a story first, then add it here or from its menu while viewing it.",
+    "archive_empty": "You have no stories to add. Post a story, then add it here while it is live. A story is deleted when it ends, unless it is in a highlight.",
     "aria_pick": "Add to highlight: {{summary}}",
     "aria_unpick": "Leave out of highlight: {{summary}}",
     "story_added": "Story added",

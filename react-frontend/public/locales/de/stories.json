@@ -259,7 +259,7 @@
     "delete_confirm": "Dieses Highlight löschen? Dies kann nicht rückgängig gemacht werden.",
     "delete_error": "Das Highlight konnte nicht gelöscht werden. Bitte versuche es erneut.",
     "pick_stories": "Wähle die Storys aus, die enthalten sein sollen",
-    "archive_empty": "Du hast noch keine früheren Storys. Veröffentliche zuerst eine Story und füge sie dann hier oder beim Ansehen über ihr Menü hinzu.",
+    "archive_empty": "Du hast keine Storys zum Hinzufügen. Veröffentliche eine Story und füge sie hier hinzu, solange sie läuft. Eine Story wird gelöscht, wenn sie endet, außer sie ist in einem Highlight.",
     "aria_pick": "Zum Highlight hinzufügen: {{summary}}",
     "aria_unpick": "Nicht ins Highlight aufnehmen: {{summary}}",
     "story_added": "Story hinzugefügt",

@@ -265,7 +265,7 @@
     "delete_confirm": "Usunąć to wyróżnienie? Tego nie można cofnąć.",
     "delete_error": "Nie udało się usunąć wyróżnienia. Spróbuj ponownie.",
     "pick_stories": "Wybierz relacje do dodania",
-    "archive_empty": "Nie masz jeszcze wcześniejszych relacji. Najpierw opublikuj relację, a potem dodaj ją tutaj lub z jej menu podczas oglądania.",
+    "archive_empty": "Nie masz relacji do dodania. Opublikuj relację i dodaj ją tutaj, póki jest aktywna. Relacja jest usuwana po wygaśnięciu, chyba że jest w wyróżnieniu.",
     "aria_pick": "Dodaj do wyróżnienia: {{summary}}",
     "aria_unpick": "Pomiń w wyróżnieniu: {{summary}}",
     "story_added": "Dodano relację",

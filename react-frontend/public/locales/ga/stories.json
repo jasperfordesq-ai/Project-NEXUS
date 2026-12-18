@@ -268,7 +268,7 @@
     "delete_confirm": "An bhfuil fonn ort an buaicphointe seo a scriosadh? Ní féidir é seo a chealú.",
     "delete_error": "Níorbh fhéidir an buaicphointe a scriosadh. Bain triail eile as.",
     "pick_stories": "Roghnaigh na scéalta le cur san áireamh",
-    "archive_empty": "Níl aon scéalta roimhe seo agat fós. Foilsigh scéal ar dtús, ansin cuir anseo é nó óna roghchlár agus tú ag féachaint air.",
+    "archive_empty": "Níl aon scéalta agat le cur leis. Foilsigh scéal, ansin cuir anseo é fad atá sé beo. Scriostar scéal nuair a chríochnaíonn sé, mura bhfuil sé i mbuaicphointe.",
     "aria_pick": "Cuir leis an mbuaicphointe: {{summary}}",
     "aria_unpick": "Fág as an mbuaicphointe: {{summary}}",
     "story_added": "Scéal curtha leis",

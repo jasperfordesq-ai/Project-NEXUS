@@ -262,7 +262,7 @@
     "delete_confirm": "Eliminare questa evidenziazione? Questa operazione non può essere annullata.",
     "delete_error": "Impossibile eliminare il momento in evidenza. Riprova.",
     "pick_stories": "Scegli le storie da includere",
-    "archive_empty": "Non hai ancora storie passate. Pubblica prima una storia, poi aggiungila qui o dal suo menu mentre la guardi.",
+    "archive_empty": "Non hai storie da aggiungere. Pubblica una storia, poi aggiungila qui finché è attiva. Una storia viene eliminata quando termina, a meno che non sia in un highlight.",
     "aria_pick": "Aggiungi al momento in evidenza: {{summary}}",
     "aria_unpick": "Escludi dal momento in evidenza: {{summary}}",
     "story_added": "Storia aggiunta",

@@ -678,52 +678,25 @@ class StoryServiceTest extends TestCase
     //  cleanupExpired
     // ------------------------------------------------------------------
 
-    public function test_cleanupExpired_deactivates_and_cleans_media(): void
+    public function test_cleanupExpired_deactivates_and_reports_nothing_removed(): void
     {
-        // Archive step (INSERT IGNORE ... SELECT) runs first via affectingStatement.
-        DB::shouldReceive('affectingStatement')
-            ->once()
-            ->andReturn(0);
+        DB::shouldReceive('affectingStatement')->once()->andReturn(0);
+        DB::shouldReceive('update')->once()->andReturn(3);
+        Log::shouldReceive('info')->once()->with('StoryService: Deactivated 3 expired stories');
+        DB::shouldReceive('select')->once()->andReturn([]);
 
-        // Deactivate expired
-        DB::shouldReceive('update')
-            ->once()
-            ->andReturn(3);
-
-        Log::shouldReceive('info')
-            ->once()
-            ->with('StoryService: Deactivated 3 expired stories');
-
-        // Old stories query
-        DB::shouldReceive('select')
-            ->once()
-            ->andReturn([]);
-
-        $this->service->cleanupExpired();
-        $this->assertTrue(true);
+        $this->assertSame(0, $this->service->cleanupExpired());
     }
 
     public function test_cleanupExpired_skips_logging_when_nothing_to_deactivate(): void
     {
-        // Nothing archived and nothing deactivated.
-        DB::shouldReceive('affectingStatement')
-            ->once()
-            ->andReturn(0);
-
-        DB::shouldReceive('update')
-            ->once()
-            ->andReturn(0);
-
-        // Swap Log facade with a spy so we can assert calls afterward
+        DB::shouldReceive('affectingStatement')->once()->andReturn(0);
+        DB::shouldReceive('update')->once()->andReturn(0);
         Log::spy();
-
-        DB::shouldReceive('select')
-            ->once()
-            ->andReturn([]);
+        DB::shouldReceive('select')->once()->andReturn([]);
 
         $this->service->cleanupExpired();
 
-        // info should NOT have been called for deactivation since count is 0
         Log::shouldNotHaveReceived('info', fn ($msg) => str_contains($msg, 'Deactivated'));
     }
 

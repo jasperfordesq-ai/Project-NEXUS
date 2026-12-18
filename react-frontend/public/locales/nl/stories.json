@@ -259,7 +259,7 @@
     "delete_confirm": "Dit hoogtepunt verwijderen? Dit kan niet ongedaan worden gemaakt.",
     "delete_error": "Het hoogtepunt kon niet worden verwijderd. Probeer het opnieuw.",
     "pick_stories": "Kies de verhalen die je wilt opnemen",
-    "archive_empty": "Je hebt nog geen eerdere verhalen. Plaats eerst een verhaal en voeg het dan hier toe, of via het menu terwijl je het bekijkt.",
+    "archive_empty": "Je hebt geen verhalen om toe te voegen. Plaats een verhaal en voeg het hier toe zolang het zichtbaar is. Een verhaal wordt verwijderd zodra het afloopt, tenzij het in een highlight staat.",
     "aria_pick": "Toevoegen aan hoogtepunt: {{summary}}",
     "aria_unpick": "Niet opnemen in hoogtepunt: {{summary}}",
     "story_added": "Verhaal toegevoegd",
