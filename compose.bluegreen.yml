@@ -229,6 +229,11 @@ services:
       # service). Without this, backup:verify would false-alarm "no backup"
       # because the container's base_path('backups') is not the host dir.
       - ${DEPLOY_DIR:-/opt/nexus-php}/backups:/var/www/html/storage/backups:ro
+      # Scheduled jobs that delete members' files need the uploads volume. The hourly
+      # story cleanup (StoryService::cleanupExpired) ran here without it until
+      # 18 Dec 2026: it deleted the story records but could not see the photos and
+      # videos, so they stayed on disk. Same volume and path as the app service.
+      - nexus-php-uploads:/var/www/html/httpdocs/uploads
     env_file:
       - ${NEXUS_ENV_FILE:-.env}
     environment:

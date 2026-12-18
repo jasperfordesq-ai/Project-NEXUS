@@ -2695,9 +2695,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/StoryService.php:2127:NotificationDispatcher::dispatch",
+            "id": "app/Services/StoryService.php:2237:NotificationDispatcher::dispatch",
             "file": "app/Services/StoryService.php",
-            "line": 2127,
+            "line": 2237,
             "transport": "NotificationDispatcher::dispatch",
             "role": "producer",
             "recipient_expression": "$friendId",

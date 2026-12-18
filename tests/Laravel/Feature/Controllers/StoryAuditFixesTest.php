@@ -267,6 +267,58 @@ class StoryAuditFixesTest extends TestCase
         $this->assertSame(0, DB::table('stories')->where('id', $storyId)->count());
     }
 
+    public function test_story_files_no_record_refers_to_are_deleted_once_two_days_old(): void
+    {
+        $owner = $this->member();
+        $root = sys_get_temp_dir() . '/story-sweep-' . bin2hex(random_bytes(6));
+        $dir = $root . '/tenants/sweep/stories';
+        mkdir($dir, 0777, true);
+        $write = function (string $name, int $ageSeconds) use ($dir): string {
+            file_put_contents($dir . '/' . $name, 'x');
+            touch($dir . '/' . $name, time() - $ageSeconds);
+            return $dir . '/' . $name;
+        };
+        $orphanOld = $write('orphan-old.jpg', 3 * 24 * 3600);
+        $orphanNew = $write('orphan-new.jpg', 3600);
+        $inUse = $write('in-use.jpg', 3 * 24 * 3600);
+        $this->story($owner->id, [
+            'media_type' => 'image',
+            'media_url' => '/uploads/tenants/sweep/stories/in-use.jpg',
+            'text_content' => null,
+        ]);
+
+        StoryService::useOrphanSweepRootForTests($root);
+        try {
+            app(StoryService::class)->cleanupExpired();
+        } finally {
+            StoryService::useOrphanSweepRootForTests(null);
+        }
+
+        $this->assertFileDoesNotExist($orphanOld);
+        // Too new: its story may still be being created.
+        $this->assertFileExists($orphanNew);
+        // A live story still uses it.
+        $this->assertFileExists($inUse);
+
+        foreach ([$orphanNew, $inUse] as $file) {
+            @unlink($file);
+        }
+        @rmdir($dir);
+        @rmdir(dirname($dir));
+        @rmdir(dirname($dir, 2));
+        @rmdir($root);
+    }
+
+    public function test_the_orphan_sweep_never_touches_real_files_while_testing(): void
+    {
+        $file = $this->mediaFile('must-survive');
+        touch(base_path('httpdocs' . $file), time() - 30 * 24 * 3600);
+
+        app(StoryService::class)->cleanupExpired();
+
+        $this->assertFileExists(base_path('httpdocs' . $file));
+    }
+
     // ── 5. uploaded photos lose their metadata ──────────────────────────
 
     public function test_story_photo_upload_strips_embedded_metadata(): void

@@ -79,6 +79,9 @@ class StoryService
     /** Most stories one hourly cleanup removes; the rest go next hour. */
     private const CLEANUP_BATCH = 500;
 
+    /** A story file with no record is deleted only once it is this old. */
+    private const ORPHAN_FILE_MIN_AGE_SECONDS = 2 * 24 * 3600;
+
     private const NOT_DELETED_SQL = '(s.is_active = 1 OR EXISTS (
         SELECT 1 FROM story_archive sa_nd WHERE sa_nd.original_story_id = s.id AND sa_nd.tenant_id = s.tenant_id
     ))';
@@ -1508,7 +1511,114 @@ class StoryService
             Log::info("StoryService: Removed {$removed} ended stories and their files");
         }
 
+        $orphans = $this->removeOrphanedStoryFiles();
+        if ($orphans > 0) {
+            Log::info("StoryService: Removed {$orphans} story files no story refers to");
+        }
+
         return $removed;
+    }
+
+    /**
+     * Delete story photo and video files that no story, archive copy or highlight cover
+     * refers to any more, once they are two days old (so an upload whose story is still
+     * being created is never touched).
+     *
+     * Files can be left behind when their records are deleted somewhere the files cannot
+     * be seen: until 18 Dec 2026 the scheduler container that runs this cleanup had no
+     * access to the uploads volume, so it deleted story records and silently kept every
+     * file. A file with no record can never be found through the records again, so this
+     * looks at the folders themselves. Only the story folders are read, never anything
+     * else under uploads.
+     *
+     * @return int The number of files deleted.
+     */
+    /** Tests point the orphan sweep at a throwaway folder; null = the real uploads folder. */
+    private static ?string $orphanSweepRoot = null;
+
+    public static function useOrphanSweepRootForTests(?string $root): void
+    {
+        self::$orphanSweepRoot = $root;
+    }
+
+    private function removeOrphanedStoryFiles(): int
+    {
+        // 🔴 The test database is not the database the files on disk belong to, so in
+        // tests every real file looks unreferenced. Only a folder a test chose is swept.
+        if (self::$orphanSweepRoot === null && app()->environment('testing')) {
+            return 0;
+        }
+        $realUploads = base_path('httpdocs/uploads');
+        $uploads = self::$orphanSweepRoot ?? $realUploads;
+        if (!is_dir($uploads)) {
+            // This process cannot see members' files at all: say so loudly rather than
+            // reporting a clean run while files pile up (the fault described above).
+            Log::error('StoryService: the uploads folder is not visible to this process; story files cannot be deleted', [
+                'path' => $uploads,
+            ]);
+            return 0;
+        }
+
+        $roots = array_merge(
+            [$uploads . '/stories'],
+            glob($uploads . '/tenants/*/stories', GLOB_ONLYDIR) ?: []
+        );
+
+        $referenced = [];
+        $remember = function (?string $url) use (&$referenced, $realUploads): void {
+            foreach (self::storyFilePaths($url) as $path) {
+                $path = str_replace('\\', '/', $path);
+                $prefix = str_replace('\\', '/', $realUploads) . '/';
+                if (str_starts_with($path, $prefix)) {
+                    $referenced[substr($path, strlen($prefix))] = true;
+                }
+            }
+        };
+        foreach (DB::select('SELECT media_url, thumbnail_url FROM stories') as $row) {
+            $remember($row->media_url);
+            $remember($row->thumbnail_url);
+        }
+        foreach (DB::select('SELECT media_url, thumbnail_url FROM story_archive') as $row) {
+            $remember($row->media_url);
+            $remember($row->thumbnail_url);
+        }
+        foreach (DB::select('SELECT cover_url FROM story_highlights WHERE cover_url IS NOT NULL') as $row) {
+            $remember($row->cover_url);
+        }
+
+        $cutoff = time() - self::ORPHAN_FILE_MIN_AGE_SECONDS;
+        $deleted = 0;
+        foreach ($roots as $root) {
+            if (!is_dir($root)) {
+                continue;
+            }
+            $files = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)
+            );
+            foreach ($files as $file) {
+                if ($deleted >= self::CLEANUP_BATCH) {
+                    return $deleted;
+                }
+                /** @var \SplFileInfo $file */
+                if (!$file->isFile() || $file->getMTime() > $cutoff) {
+                    continue;
+                }
+                $path = str_replace('\\', '/', $file->getPathname());
+                $relative = substr($path, strlen(str_replace('\\', '/', $uploads)) + 1);
+                if (isset($referenced[$relative])) {
+                    continue;
+                }
+                try {
+                    if (unlink($file->getPathname())) {
+                        $deleted++;
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('StoryService: could not delete an orphaned story file', ['path' => $path, 'error' => $e->getMessage()]);
+                }
+            }
+        }
+
+        return $deleted;
     }
 
     /**
