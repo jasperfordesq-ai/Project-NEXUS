@@ -256,17 +256,19 @@ class SmartGroupRankingService
     {
         $thirtyDaysAgo = now()->subDays(30)->toDateTimeString();
 
-        // Recent posts count
-        $recentPosts = 0;
-        try {
-            $row = DB::selectOne(
-                "SELECT COUNT(*) as cnt FROM group_posts WHERE group_id = ? AND created_at >= ?",
-                [$groupId, $thirtyDaysAgo]
-            );
-            $recentPosts = (int) ($row->cnt ?? 0);
-        } catch (\Throwable $e) {
-            // Table may not exist
-        }
+        // Recent posts count. A post belongs to a discussion, which belongs to
+        // the group — group_posts has no group_id (E-145 data-05: the old query
+        // named one, the error was swallowed here, and every group scored zero
+        // recent posts). No catch: a broken query must reach the caller's
+        // error log instead of quietly scoring zero.
+        $row = DB::selectOne(
+            "SELECT COUNT(*) as cnt
+             FROM group_posts gp
+             INNER JOIN group_discussions gd ON gd.id = gp.discussion_id AND gd.tenant_id = gp.tenant_id
+             WHERE gd.group_id = ? AND gp.tenant_id = ? AND gp.created_at >= ?",
+            [$groupId, $tenantId, $thirtyDaysAgo]
+        );
+        $recentPosts = (int) ($row->cnt ?? 0);
 
         // Recent events count
         $recentEvents = 0;
