@@ -73,13 +73,18 @@ function confirmationHours(value) {
 
 function normalizeRating(rating = {}, t = (key) => key) {
   const rater = rating.rater && typeof rating.rater === 'object' ? rating.rater : {};
+  // F-615: Laravel sends `rater_name` already shaped for the person looking
+  // (first name unless they are staff; an organisation's trading name). Print
+  // that, and never join a surname back on. The first + last join is only a
+  // fallback for a response that carries no `rater_name`.
+  const serverName = String(rating.rater_name || '').trim();
   const fullName = [rating.rater_first_name, rating.rater_last_name]
     .map(value => String(value || '').trim())
     .filter(Boolean)
     .join(' ');
   return {
     ...rating,
-    raterName: firstPresent(fullName, rater.name, rating.rater_username, t('members.unknown_member'))
+    raterName: firstPresent(serverName, fullName, rater.name, rating.rater_username, t('members.unknown_member'))
   };
 }
 

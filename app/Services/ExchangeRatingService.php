@@ -10,6 +10,8 @@ use App\Core\EmailTemplateBuilder;
 use App\Core\Mailer;
 use App\Core\TenantContext;
 use App\I18n\LocaleContext;
+use App\Support\Names\NameAudience;
+use App\Support\UserDisplayName;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -165,11 +167,21 @@ class ExchangeRatingService
     {
         $tenantId = TenantContext::getId();
 
+        // F-615 (E-122 L40; E-145 journeys-02): the parties to an exchange are
+        // ordinary members, so the rater's surname is withheld unless the
+        // viewer is staff of the community (owner rule, 10 Nov 2026).
+        // `rater_name` is the viewer-aware display name — clients print it
+        // rather than joining first and last name themselves.
+        $raterLastName = NameAudience::enforced() && ! NameAudience::allowsSurnames()
+            ? 'NULL'
+            : 'u.last_name';
+
         $rows = DB::select(
             "SELECT er.id, er.exchange_id, er.rater_id, er.rated_id, er.rating, er.comment, er.role, er.created_at,
-                    u.first_name AS rater_first_name, u.last_name AS rater_last_name,
+                    u.first_name AS rater_first_name, {$raterLastName} AS rater_last_name,
  u.profile_type AS rater_profile_type,
- u.organization_name AS rater_organization_name, u.username AS rater_username
+ u.organization_name AS rater_organization_name, u.username AS rater_username,
+                    " . UserDisplayName::sql('u', 'rater_name') . "
              FROM exchange_ratings er
              LEFT JOIN users u ON u.id = er.rater_id
              WHERE er.exchange_id = ? AND er.tenant_id = ?
