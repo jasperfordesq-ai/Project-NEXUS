@@ -1119,6 +1119,49 @@ jobs:
       - name: "BLOCKING: Pre-commit hook runs PHP as www-data"
         run: bash scripts/test/test-precommit-runs-php-as-www-data.sh
 
+      # Added 2026-12-21 (E-145 ci-gates-09). These deploy-script harnesses
+      # existed but nothing ran them, so a broken edit to the script they pin
+      # would reach a real deploy unnoticed. Each was run in a Linux container
+      # first and passed; all use stubs or a temp dir, none needs Docker,
+      # network or a database. The three that start real containers
+      # (test-maintenance-prerender-contract, test-prerender-acl-runtime,
+      # test-prerender-nginx-runtime) are NOT wired: they could not be shown to
+      # pass without Docker, and the ACL one fails its own static check.
+      #
+      # The deploy-time migration safety gate (check-migration-safety.sh)
+      # blocks a locking ALTER and exempts ALGORITHM=INSTANT; this pins both
+      # directions. Stubbed docker.
+      - name: "BLOCKING: Migration safety gate exemption and its edges"
+        run: bash scripts/test/test-migration-safety-gate.sh
+
+      # E-035 F-202: the deploy builds the exact commit its CI check approved.
+      # Temp git repos only.
+      - name: "BLOCKING: Deploy builds the pinned, checked commit"
+        run: bash scripts/test/test-deploy-pinned-sha.sh
+
+      # E-035 F-203: the production database password never appears on a
+      # command line. Fake ssh/scp/sudo/docker on PATH; refuses to run otherwise.
+      - name: "BLOCKING: Remote DB scripts never put the password on a command line"
+        run: bash scripts/test/test-remote-db-password-handling.sh
+
+      # Active blue/green container resolution fails closed. Stubbed docker.
+      - name: "BLOCKING: Active container resolution fails closed"
+        run: bash scripts/test/test-resolve-active-container.sh
+
+      # Static contract: both HTML locations in the React nginx config apply
+      # the prerender maintenance status.
+      - name: "BLOCKING: Prerender nginx maintenance-status contract"
+        run: bash scripts/test/test-prerender-nginx-contract.sh
+
+      # Losing the render lease kills the whole process group, orphans included.
+      - name: "BLOCKING: Prerender lease loss removes the whole process group"
+        run: bash scripts/test/test-prerender-process-group.sh
+
+      # 2026-09-19 regression: a whole-tenant job (empty routes) was claimed,
+      # rejected as "unsafe routes" and orphaned. Stubbed docker and renderer.
+      - name: "BLOCKING: Prerender processor accepts a whole-tenant job"
+        run: bash scripts/test/test-prerender-processor-empty-routes.sh
+
       # Added 2026-10-02 (F-123). The nightly backup encrypts everything it
       # sends offsite with age, the monthly restore drill decrypts the newest
       # offsite copy and alerts, and deploy installs the drill's cron. Stubbed
@@ -1191,6 +1234,12 @@ jobs:
 
       - name: "BLOCKING: DB column references resolve against the schema dump"
         run: node scripts/check-db-column-references.mjs
+
+      # The migration parser the gate above relies on (scripts/lib/
+      # laravel-migration-tables.mjs). Existed, ran nowhere until 2026-12-21
+      # (E-145 ci-gates-09). Node built-ins only.
+      - name: "BLOCKING: The DB column gate parses Laravel migrations correctly"
+        run: node --test scripts/test/laravel-migration-tables.test.mjs
 
       - name: "BLOCKING: No credential literals in runnable seeders (F-398)"
         run: node scripts/check-seed-credentials.mjs
@@ -1471,6 +1520,18 @@ jobs:
       # check when every shard in it finished, and a failed shard still refuses.
       - name: "BLOCKING: Prove the deploy verifier cannot count a half-run matrix"
         run: npm run test:predeploy-verify
+
+      # Added 2026-12-21 (E-145 ci-gates-09): tests that existed and ran
+      # nowhere. sentry-nightly-gate: the nightly Sentry job's PUBLIC log
+      # carries counts only, never an issue title. sentry-triage-config: the
+      # triage script reads its token from the CI environment, not only from a
+      # local secrets file. prerender-worker: the render worker's manifest,
+      # tenant and address guards (imports playwright, hence after npm ci).
+      - name: "BLOCKING: Sentry nightly log stays counts-only; triage runs in CI"
+        run: node --test scripts/test/sentry-nightly-gate.test.mjs scripts/test/sentry-triage-config.test.mjs
+
+      - name: "BLOCKING: Prerender worker guards"
+        run: node --test scripts/test/prerender-worker.test.mjs
 
       # `npm ci` checks each download against the checksum in the lock file. On
       # 2026-12-02, 970 of 1,425 entries in react-frontend/package-lock.json and
