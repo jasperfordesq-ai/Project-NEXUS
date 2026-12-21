@@ -862,7 +862,7 @@ class AdminSafeguardingController extends BaseApiController
             return $this->respondWithError('NOT_FOUND', __('api.member_not_found'), null, 404);
         }
 
-        $events = $this->collectMemberAuditEvents($tenantId, $userId);
+        $events = $this->collectMemberAuditEvents($tenantId, $userId, $adminId);
 
         // Audit-log this access (spec requirement: every admin view of a
         // member's safeguarding data is itself recorded).
@@ -914,7 +914,7 @@ class AdminSafeguardingController extends BaseApiController
             return $this->respondWithError('NOT_FOUND', __('api.member_not_found'), null, 404);
         }
 
-        $events = $this->collectMemberAuditEvents($tenantId, $userId);
+        $events = $this->collectMemberAuditEvents($tenantId, $userId, $adminId);
 
         DB::table('activity_log')->insert([
             'tenant_id' => $tenantId,
@@ -963,9 +963,11 @@ class AdminSafeguardingController extends BaseApiController
      * broker_message_copies, and safeguarding_assignments. Returns a flat array
      * ordered newest-first.
      *
+     * @param int $callerId the staff member reading the trail; copies of
+     *                      messages they sent or received are left out (F-674)
      * @return array<int, array{occurred_at: ?string, event: string, actor_name: ?string, details: mixed}>
      */
-    private function collectMemberAuditEvents(int $tenantId, int $userId): array
+    private function collectMemberAuditEvents(int $tenantId, int $userId, int $callerId): array
     {
         $events = [];
 
@@ -1012,7 +1014,11 @@ class AdminSafeguardingController extends BaseApiController
             }
         }
 
-        // 2) broker_message_copies where member is sender or receiver
+        // 2) broker_message_copies where member is sender or receiver.
+        // F-674: never a copy of a message the CALLER sent or received. F-455
+        // and F-456 closed the queue and the caller's own trail; the trail of
+        // the person they wrote to was a third door onto the same rows (copy
+        // reason, concern mark). Same rule as flaggedMessages().
         try {
             $copies = DB::table('broker_message_copies as bmc')
                 ->leftJoin('users as sender', 'sender.id', '=', 'bmc.sender_id')
@@ -1021,6 +1027,8 @@ class AdminSafeguardingController extends BaseApiController
                 ->where(function ($q) use ($userId) {
                     $q->where('bmc.sender_id', $userId)->orWhere('bmc.receiver_id', $userId);
                 })
+                ->where('bmc.sender_id', '!=', $callerId)
+                ->where('bmc.receiver_id', '!=', $callerId)
                 ->select([
                     'bmc.id',
                     'bmc.sender_id',
