@@ -47,7 +47,7 @@ Not covered: Docker container actions built during job set-up, such as `Dependen
 
 ## The accessible frontend — `.github/workflows/platform-contracts.yml`
 
-`web-uk` serves every accessible address, and its checks live here, not in `ci.yml`. They run on every push that touches `web-uk/**`, on manual dispatch, and on a weekly schedule (Mondays 04:10 UTC). The pre-deploy verifier (`scripts/predeploy-ci-verify.mjs`) requires all three; every other job in this workflow belongs to the paused ASP.NET edition and is switched off (`if: false`).
+`web-uk` serves every accessible address, and its checks live here, not in `ci.yml`. They run on every push that touches `web-uk/**`, on manual dispatch, and on a weekly schedule (Mondays 04:10 UTC). The pre-deploy verifier (`scripts/predeploy-ci-verify.mjs`) requires all three and ignores every other job in this workflow: `Detect changed siblings`, `Static contract inventory` and `React backend guardrails` still run but are not deploy preconditions, and the four ASP.NET jobs belong to the paused edition and are switched off (`if: false`).
 
 | Job | Blocking steps | What it proves |
 |-----|----------------|----------------|
