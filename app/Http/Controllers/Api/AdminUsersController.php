@@ -258,25 +258,7 @@ class AdminUsersController extends BaseApiController
 
         $badges = [];
         try {
-            $badgeRows = DB::select(
-                "SELECT ub.id, ub.badge_key, ub.awarded_at,
-                        COALESCE(b.name, ub.name, NULLIF(ub.title, ''), ub.badge_key) AS badge_name,
-                        COALESCE(b.description, '') AS badge_description,
-                        COALESCE(b.icon, ub.icon) AS badge_icon
-                 FROM user_badges ub
-                 LEFT JOIN badges b ON b.badge_key = ub.badge_key AND b.tenant_id = ub.tenant_id
-                 WHERE ub.user_id = ? AND ub.tenant_id = ?
-                 ORDER BY ub.awarded_at DESC",
-                [$id, $tenantId]
-            );
-            $badges = array_map(fn($b) => [
-                'id' => (int) $b->id,
-                'name' => $b->badge_name ?? $b->badge_key ?? '',
-                'slug' => $b->badge_key ?? '',
-                'description' => $b->badge_description ?? '',
-                'icon' => $b->badge_icon ?? null,
-                'awarded_at' => $b->awarded_at ?? '',
-            ], $badgeRows);
+            $badges = $this->adminBadgeList((int) $id, (int) $tenantId);
         } catch (\Throwable $e) { Log::warning('Stats query failed in ' . __METHOD__, ['error' => $e->getMessage()]); }
 
         $roles = [];
@@ -1670,6 +1652,36 @@ class AdminUsersController extends BaseApiController
         return $this->respondWithData(['removed' => true, 'user_id' => $id, 'badge_id' => $badgeId]);
     }
 
+    /**
+     * A member's badges in this community, as the admin user-edit page shows
+     * them. Used by show() and recheckBadges() so the two can never disagree.
+     *
+     * @return list<array{id: int, name: string, slug: string, description: string, icon: ?string, awarded_at: string}>
+     */
+    private function adminBadgeList(int $userId, int $tenantId): array
+    {
+        $badgeRows = DB::select(
+            "SELECT ub.id, ub.badge_key, ub.awarded_at,
+                    COALESCE(b.name, ub.name, NULLIF(ub.title, ''), ub.badge_key) AS badge_name,
+                    COALESCE(b.description, '') AS badge_description,
+                    COALESCE(b.icon, ub.icon) AS badge_icon
+             FROM user_badges ub
+             LEFT JOIN badges b ON b.badge_key = ub.badge_key AND b.tenant_id = ub.tenant_id
+             WHERE ub.user_id = ? AND ub.tenant_id = ?
+             ORDER BY ub.awarded_at DESC",
+            [$userId, $tenantId]
+        );
+
+        return array_values(array_map(fn($b) => [
+            'id' => (int) $b->id,
+            'name' => (string) ($b->badge_name ?? $b->badge_key ?? ''),
+            'slug' => (string) ($b->badge_key ?? ''),
+            'description' => (string) ($b->badge_description ?? ''),
+            'icon' => $b->badge_icon ?? null,
+            'awarded_at' => (string) ($b->awarded_at ?? ''),
+        ], $badgeRows));
+    }
+
     /** POST /api/v2/admin/users/{id}/badges/recheck */
     public function recheckBadges($id): JsonResponse
     {
@@ -1686,20 +1698,10 @@ class AdminUsersController extends BaseApiController
             $this->gamificationService->runAllBadgeChecks($id);
             ActivityLog::log($adminId, 'admin_recheck_badges', "Rechecked badges for user #{$id}");
 
-            $badgeRows = DB::select(
-                "SELECT ub.id, ub.badge_key, ub.awarded_at, ub.badge_name, ub.badge_description, ub.badge_icon
-                 FROM user_badges ub WHERE ub.user_id = ? ORDER BY ub.awarded_at DESC",
-                [$id]
-            );
-
-            $badges = array_map(fn($b) => [
-                'id' => (int) $b->id,
-                'name' => $b->badge_name ?? $b->badge_key ?? '',
-                'slug' => $b->badge_key ?? '',
-                'description' => $b->badge_description ?? '',
-                'icon' => $b->badge_icon ?? null,
-                'awarded_at' => $b->awarded_at ?? '',
-            ], $badgeRows);
+            // Same list, same shape as GET /v2/admin/users/{id}: the edit page
+            // replaces its badge list with this one (E-145 data-02 — this used
+            // to select user_badges columns that do not exist and always 500'd).
+            $badges = $this->adminBadgeList($id, (int) $tenantId);
 
             return $this->respondWithData(['rechecked' => true, 'user_id' => $id, 'badges' => $badges]);
         } catch (\Throwable $e) {

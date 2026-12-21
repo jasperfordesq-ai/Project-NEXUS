@@ -18,6 +18,7 @@ const { mockAdminUsers, mockAdminTimebanking, mockAdminVetting, mockAdminInsuran
       getConsents: vi.fn(),
       sendVerificationEmail: vi.fn(),
       confirmEmail: vi.fn(),
+      recheckUserBadges: vi.fn(),
     },
     mockAdminTimebanking: { adjustBalance: vi.fn() },
     mockAdminVetting: { getUserRecords: vi.fn() },
@@ -151,6 +152,45 @@ describe('UserEdit', () => {
     mockAdminUsers.sendVerificationEmail.mockResolvedValue({ success: true, data: { sent: true } });
     mockAdminVetting.getUserRecords.mockResolvedValue({ success: true, data: [] });
     mockAdminInsurance.getUserCertificates.mockResolvedValue({ success: true, data: [] });
+  });
+
+  // E-145 data-02: POST /v2/admin/users/{id}/badges/recheck answers
+  // { rechecked, user_id, badges } with badges in the same shape as the user
+  // record (AdminUserBadgeRecheckTest pins the server side). The page must
+  // report success and replace its badge list with the refreshed one.
+  it('reports a successful badge recheck and refreshes the badge list', async () => {
+    mockAdminUsers.recheckUserBadges.mockResolvedValue({
+      success: true,
+      data: {
+        rechecked: true,
+        user_id: 42,
+        badges: [
+          { id: 7, name: 'Early Bird', slug: 'early_bird', description: '', icon: null, awarded_at: '2026-12-21 10:00:00' },
+        ],
+      },
+    });
+    const { UserEdit } = await import('./UserEdit');
+    render(<UserEdit />);
+
+    const recheckBtn = await screen.findByRole('button', { name: /recheck badges/i });
+    expect(screen.queryByText('Early Bird')).not.toBeInTheDocument();
+    await userEvent.click(recheckBtn);
+
+    expect(await screen.findByText('Early Bird')).toBeInTheDocument();
+    expect(mockAdminUsers.recheckUserBadges).toHaveBeenCalledWith(42);
+    expect(mockToast.success).toHaveBeenCalledWith('Recheck Complete');
+    expect(mockToast.error).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed badge recheck', async () => {
+    mockAdminUsers.recheckUserBadges.mockResolvedValue({ success: false, error: 'Server error' });
+    const { UserEdit } = await import('./UserEdit');
+    render(<UserEdit />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /recheck badges/i }));
+
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Recheck Failed'));
+    expect(mockToast.success).not.toHaveBeenCalled();
   });
 
   it('shows loading spinner while user data is fetching', async () => {
