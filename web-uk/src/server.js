@@ -450,6 +450,15 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false
 }));
 
+// F-658: Helmet has no Permissions-Policy option. Send the platform's own policy,
+// the value the React and API hosts send (app/Http/Middleware/SecurityHeaders.php
+// and httpdocs/.htaccess): powerful features for this origin only, the rest off.
+const PERMISSIONS_POLICY = 'camera=(self), microphone=(self), geolocation=(self), fullscreen=(self), payment=(), usb=(), browsing-topics=()';
+app.use((req, res, next) => {
+  res.setHeader('Permissions-Policy', PERMISSIONS_POLICY);
+  next();
+});
+
 // Request logging. Broad local smoke runs can opt out so their terminal output
 // remains a concise certification report instead of hundreds of access lines.
 //

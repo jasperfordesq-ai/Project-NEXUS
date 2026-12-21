@@ -1360,4 +1360,25 @@ describe('Security Headers', () => {
     expect(response.headers['x-content-type-options']).toBe('nosniff');
     expect(response.headers['x-frame-options']).toBe('SAMEORIGIN');
   });
+
+  // F-658: the React and API hosts tell the browser which powerful features a
+  // page may use; the accessible site sent no Permissions-Policy at all. It must
+  // send the same policy, so read the platform's value from the Laravel
+  // middleware that sets it rather than copying it here.
+  it('sends the same Permissions-Policy as the React and API hosts (F-658)', async () => {
+    const fs = require('fs');
+    const path = require('path');
+    const middleware = fs.readFileSync(
+      path.join(__dirname, '..', '..', 'app', 'Http', 'Middleware', 'SecurityHeaders.php'),
+      'utf8'
+    );
+    const platformPolicy = middleware.match(/'Permissions-Policy',\s*'([^']+)'/)?.[1];
+    expect(platformPolicy).toContain('camera=');
+
+    const home = await request(app).get('/');
+    const signIn = await request(app).get('/acme/accessible/login');
+
+    expect(home.headers['permissions-policy']).toBe(platformPolicy);
+    expect(signIn.headers['permissions-policy']).toBe(platformPolicy);
+  });
 });
