@@ -203,6 +203,18 @@ class ExchangesController extends BaseApiController
         }
 
         if (!$exchangeId) {
+            // E-145 journeys-04: a request on your own listing is refused for a
+            // reason the member can act on, so say it rather than "please try
+            // again" (which only invites the same refusal). Other refusals,
+            // including the contact policy, keep the deliberately vague message.
+            $ownerId = DB::table('listings')
+                ->where('id', (int) $data['listing_id'])
+                ->where('tenant_id', TenantContext::getId())
+                ->value('user_id');
+            if ($ownerId !== null && (int) $ownerId === $userId) {
+                return $this->respondWithError('EXCHANGE_OWN_LISTING', __('govuk_alpha.listings.own_listing'), 'listing_id', 400);
+            }
+
             return $this->respondWithError('EXCHANGE_ERROR', __('api.exchange_create_failed'), null, 400);
         }
 
