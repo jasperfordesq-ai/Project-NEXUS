@@ -29,9 +29,17 @@ parameters:
     # Illuminate\Routing\Controller defines __call and PHPStan therefore assumes an
     # unknown method might be handled at runtime.
     #
-    # Proven both ways against a controller written to test it: with this true,
-    # "Call to an undefined method"; with it false, "No errors". Measured cost of
-    # enabling it across app/: ZERO new findings.
+    # 🔴 Corrected 2026-12-21 (E-145 data-06). This comment used to say the
+    # setting was "proven both ways" — but the ignoreErrors list below then
+    # silenced '#Call to an undefined method#', '#Access to an undefined
+    # property#' and every undefined static call on App\Services\*, so the
+    # findings this switch produces were hidden again and a controller calling
+    # $this->getJsonInput() passed with "No errors". Those three patterns are
+    # gone; a full run of app/ without them found nothing hidden, so no baseline
+    # entry was needed. Do NOT add a broad "undefined method/property" ignore
+    # back: tests/Laravel/Unit/Infrastructure/PhpstanUndefinedCallVisibilityTest
+    # fails if any pattern here would hide one. Ignore a genuine __callStatic
+    # facade by its exact class instead.
     reportMagicMethods: true
     paths:
         - app
@@ -47,8 +55,6 @@ parameters:
         jobSize: 20
     reportUnmatchedIgnoredErrors: false
     ignoreErrors:
-        - '#Call to an undefined method#'
-        - '#Access to an undefined property#'
         - identifier: missingType.iterableValue
 
         # User::$appends deliberately lists `name`, which IS a real column.
@@ -130,11 +136,6 @@ parameters:
         # method is rollBack() (camelB). Tracked for fix; not a runtime crash
         # because these paths are exception handlers that rarely fire. TODO: rename.
         - message: '#Call to an undefined static method Illuminate\\Support\\Facades\\DB::rollback\(\)#'
-
-        # App\\Services\\* called statically — multiple legacy services use static-style
-        # calls that resolve via __callStatic on a base class or facade. Real at runtime.
-        - message: '#Call to an undefined static method App\\Services\\[A-Za-z_]+::[a-zA-Z_]+\(\)#'
-        - message: '#Call to an undefined static method App\\Services\\[A-Za-z_]+\\[A-Za-z_]+::[a-zA-Z_]+\(\)#'
 
         # Illuminate\\Support\\Facades\\Redis: PhpRedis/Predis methods reach the client
         # via __call. PHPStan stub doesn't include all methods (setex, sadd, expire,
