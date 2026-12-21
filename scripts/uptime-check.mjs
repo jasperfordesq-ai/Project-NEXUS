@@ -100,11 +100,20 @@ async function probeOnce(target) {
     // assert WHICH service answered. Only the first 2 KB is inspected — these
     // assertions identify a service from a small JSON body, and downloading whole
     // pages every 15 minutes would be waste.
+    //
+    // `expectBodyNotContains` is the reverse: text whose presence makes the target
+    // down although the status is fine. /api/v2/health answers 200 with
+    // `"scheduler":"stale"` when the scheduler has stopped stamping its heartbeat
+    // (E-145 prod-health-03) — the API is up, the background work is not.
     let bodyReason = null;
-    if (statusOk && typeof target.expectBodyContains === 'string' && target.expectBodyContains !== '') {
+    const wantsIn = typeof target.expectBodyContains === 'string' && target.expectBodyContains !== '';
+    const wantsOut = typeof target.expectBodyNotContains === 'string' && target.expectBodyNotContains !== '';
+    if (statusOk && (wantsIn || wantsOut)) {
       const body = (await response.text()).slice(0, 2048);
-      if (!body.includes(target.expectBodyContains)) {
+      if (wantsIn && !body.includes(target.expectBodyContains)) {
         bodyReason = `HTTP ${response.status} but the response did not identify itself as "${target.expectBodyContains}"`;
+      } else if (wantsOut && body.includes(target.expectBodyNotContains)) {
+        bodyReason = `HTTP ${response.status} but the response reported ${target.expectBodyNotContains}`;
       }
     }
 

@@ -50,7 +50,18 @@
     "uk.timebank.global/west-somerset. The host stopped resolving (NXDOMAIN), so",
     "every run from then on reported '2 of 18 endpoints DOWN' and the monitor",
     "never showed all clear. When a community's domain is retired, remove its",
-    "entries here in the same change, exactly as they are added with the vhost."
+    "entries here in the same change, exactly as they are added with the vhost.",
+    "",
+    "🔴 21 Dec 2026: 'Laravel scheduler is running' added (E-145 prod-health-03).",
+    "The backup, queue and weekly alarm self-test checks all run INSIDE the",
+    "scheduler, so a scheduler that hangs while its container stays up silenced",
+    "all of them and nothing outside noticed. /api/v2/health now reports",
+    "scheduler ok|stale (stale = no five-minute heartbeat for 15 minutes) and",
+    "still answers 200, so this target is down when the body says stale. An",
+    "answer with no scheduler field (an API deployed before the change) is not",
+    "called down here; tests/Laravel/Feature/Scheduling/ApiHealthReportsSchedulerTest",
+    "pins the field so it cannot quietly disappear. This check runs only as often",
+    "as GitHub starts the workflow (see docs/DEPLOYMENT.md), not every 15 minutes."
   ],
   "timeoutMs": 15000,
   "attempts": 3,
@@ -87,6 +98,15 @@
       "expectStatus": [
         200
       ]
+    },
+    {
+      "name": "Laravel scheduler is running",
+      "url": "https://api.project-nexus.ie/api/v2/health",
+      "track": "production",
+      "expectStatus": [
+        200
+      ],
+      "expectBodyNotContains": "\"scheduler\":\"stale\""
     },
     {
       "name": "Accessible frontend",

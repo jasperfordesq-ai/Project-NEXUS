@@ -31,7 +31,14 @@ Route::get('/laravel/health', function () {
         'status' => 'ok',
     ]);
 });
-Route::get('/v2/health', fn () => response()->json(['status' => 'ok']));
+// `scheduler` is ok|stale: whether the scheduler stamped its five-minute
+// heartbeat within SchedulerLiveness::STALE_AFTER_SECONDS. The uptime check
+// (scripts/uptime-targets.json) treats stale as down (E-145 prod-health-03).
+// Still always HTTP 200, and nothing else is exposed.
+Route::get('/v2/health', fn () => response()->json([
+    'status' => 'ok',
+    'scheduler' => \App\Support\Scheduling\SchedulerLiveness::state(),
+]));
 // External prerender invalidation webhook. Authentication is performed by the
 // controller using the configured bearer/HMAC secret, so this route must stay
 // outside the Sanctum admin group.

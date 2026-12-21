@@ -238,6 +238,7 @@ colours. `compose.bluegreen.yml` points the app, queue and scheduler at it as
 | What | Where it runs | Schedule | Alerts via |
 | --- | --- | --- | --- |
 | Uptime check (addresses in `scripts/uptime-targets.json`) | GitHub Actions (`uptime-check.yml`) | set to every 15 min; **really about every 6½ hours** (see below) | Telegram, plus Slack when the `SLACK_UPTIME_WEBHOOK` secret is set; on state **change** only |
+| Scheduler still running (`/api/v2/health` reports `scheduler: ok` or `stale`; stale = no five-minute heartbeat for 15 minutes) | The uptime check above, target "Laravel scheduler is running" | as the uptime check | as the uptime check |
 | Deploy drift watchdog | GitHub Actions (`deploy-drift-watchdog.yml`) | set to every 10 min; **really about every 6½ hours** (see below) | Telegram |
 | ASP.NET database backup | Production host cron | ⛔ disabled 2026-08-10 with the retirement | — |
 | ASP.NET backup freshness | Production host cron | ⛔ disabled 2026-08-10 with the retirement | — |
