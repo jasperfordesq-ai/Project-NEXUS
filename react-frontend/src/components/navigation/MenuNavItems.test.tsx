@@ -354,4 +354,16 @@ describe('custom menus mark the current page on a slug address', () => {
     expect(current.className).toContain('bg-theme-active');
     expect(screen.getByRole('link', { name: /People/ }).className).not.toContain('bg-theme-active');
   });
+
+  // These were NavLinks, which match on the path alone. A menu item whose
+  // address carries a query or fragment must still mark its page.
+  it('when the menu address carries a query or fragment', async () => {
+    const { DesktopMenuItems } = await import('./MenuNavItems');
+    const team = makeItem({ id: 35, label: 'Our team', url: '/about?tab=team' });
+    const history = makeItem({ id: 36, label: 'Our history', url: '/about#history' });
+    render(<DesktopMenuItems menus={[makeMenu([team, history, people()])]} />);
+    expect(screen.getByRole('link', { name: /Our team/ })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: /Our history/ })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: /People/ })).not.toHaveAttribute('aria-current');
+  });
 });

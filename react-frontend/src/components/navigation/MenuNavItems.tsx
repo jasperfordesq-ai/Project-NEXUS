@@ -84,11 +84,15 @@ function resolveItemUrl(item: ApiMenuItem, tenantPath: (p: string) => string): s
  * resolveItemUrl() adds it through tenantPath(). Comparing the two never
  * matched there, so these menus marked nothing (E-145 react-02).
  * isOnPanelPath accepts both forms. External links are never "here".
+ *
+ * Only the path decides, as it did when these were NavLinks: a query or
+ * fragment ("/listings?type=offer") is not part of the page's address, and
+ * useLocation().pathname never carries one.
  */
 function isCurrentItem(item: ApiMenuItem, pathname: string, tenantPath: (p: string) => string): boolean {
   const url = item.url || '/';
   if (item.type === 'external' || url.startsWith('http://') || url.startsWith('https://')) return false;
-  return isOnPanelPath(pathname, url, tenantPath);
+  return isOnPanelPath(pathname, url.split(/[?#]/, 1)[0] || '/', tenantPath);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
