@@ -111,7 +111,7 @@
     "lexical": "^0.44.0",
     "lucide-react": "^0.453.0",
     "marked": "^17.0.5",
-    "papaparse": "^5.5.3",
+    "papaparse": "^5.7.1",
     "pusher-js": "^8.5.0",
     "qrcode": "^1.5.4",
     "react": "^19.2.6",
