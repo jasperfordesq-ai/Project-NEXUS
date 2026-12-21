@@ -394,6 +394,7 @@
     "modules_note": "すべてのコミュニティが最初から持っている部分です。コミュニティが無効にすることもできます。",
     "switch_column": "スイッチ",
     "count_column": "件数",
+    "communities_column": "コミュニティ",
     "on_in": "{{total}}件中{{count, number}}件で有効",
     "on_everywhere": "すべてのコミュニティで有効です。",
     "off_everywhere": "すべてのコミュニティで無効です。",

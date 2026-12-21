@@ -394,6 +394,7 @@
     "modules_note": "Les parties avec lesquelles chaque communauté démarre. Une communauté peut tout de même en désactiver une.",
     "switch_column": "Interrupteur",
     "count_column": "Combien",
+    "communities_column": "Communautés",
     "on_in": "Activé dans {{count, number}} sur {{total}}",
     "on_everywhere": "Activé dans toutes les communautés.",
     "off_everywhere": "Désactivé dans toutes les communautés.",

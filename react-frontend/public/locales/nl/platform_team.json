@@ -394,6 +394,7 @@
     "modules_note": "De onderdelen waarmee elke gemeenschap begint. Een gemeenschap kan er toch een uitzetten.",
     "switch_column": "Schakelaar",
     "count_column": "Hoeveel",
+    "communities_column": "Gemeenschappen",
     "on_in": "Aan in {{count, number}} van {{total}}",
     "on_everywhere": "Aan in elke gemeenschap.",
     "off_everywhere": "Uit in elke gemeenschap.",

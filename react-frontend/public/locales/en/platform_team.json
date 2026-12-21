@@ -394,6 +394,7 @@
     "modules_note": "The parts every community starts with. A community can still switch one off.",
     "switch_column": "Switch",
     "count_column": "How many",
+    "communities_column": "Communities",
     "on_in": "On in {{count, number}} of {{total}}",
     "on_everywhere": "On in every community.",
     "off_everywhere": "Off in every community.",

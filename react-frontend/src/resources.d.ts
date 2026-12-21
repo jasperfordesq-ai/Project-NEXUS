@@ -58323,6 +58323,7 @@ export default interface Resources {
       "unknown_job": "Name not recorded"
     },
     "glance": {
+      "communities_column": "Communities",
       "community_count": "Communities: {{count, number}}",
       "count_column": "How many",
       "empty": "There are no communities yet.",

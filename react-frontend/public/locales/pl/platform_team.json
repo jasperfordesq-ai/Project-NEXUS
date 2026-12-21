@@ -398,6 +398,7 @@
     "modules_note": "Części, z którymi zaczyna każda społeczność. Społeczność może mimo to którąś wyłączyć.",
     "switch_column": "Przełącznik",
     "count_column": "Ile",
+    "communities_column": "Społeczności",
     "on_in": "Włączone w {{count, number}} z {{total}}",
     "on_everywhere": "Włączone w każdej społeczności.",
     "off_everywhere": "Wyłączone w każdej społeczności.",

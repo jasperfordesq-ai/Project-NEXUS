@@ -394,6 +394,7 @@
     "modules_note": "Die Bereiche, mit denen jede Gemeinschaft startet. Eine Gemeinschaft kann trotzdem einen ausschalten.",
     "switch_column": "Schalter",
     "count_column": "Wie viele",
+    "communities_column": "Gemeinschaften",
     "on_in": "An in {{count, number}} von {{total}}",
     "on_everywhere": "In jeder Gemeinschaft an.",
     "off_everywhere": "In jeder Gemeinschaft aus.",

@@ -400,6 +400,7 @@
     "modules_note": "Na codanna a dtosaíonn gach pobal leo. Is féidir le pobal ceann a mhúchadh mar sin féin.",
     "switch_column": "Lasc",
     "count_column": "Cé mhéad",
+    "communities_column": "Pobail",
     "on_in": "Ar siúl i {{count, number}} as {{total}}",
     "on_everywhere": "Ar siúl i ngach pobal.",
     "off_everywhere": "Múchta i ngach pobal.",

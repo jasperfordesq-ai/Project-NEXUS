@@ -394,6 +394,7 @@
     "modules_note": "Las partes con las que empieza toda comunidad. Aun así, una comunidad puede desactivar alguna.",
     "switch_column": "Interruptor",
     "count_column": "Cuántas",
+    "communities_column": "Comunidades",
     "on_in": "Activado en {{count, number}} de {{total}}",
     "on_everywhere": "Activado en todas las comunidades.",
     "off_everywhere": "Desactivado en todas las comunidades.",

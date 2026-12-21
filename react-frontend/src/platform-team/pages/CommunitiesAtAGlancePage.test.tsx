@@ -40,10 +40,15 @@ const grid = (over: Partial<CommunitiesGrid> = {}): CommunitiesGrid => ({
   ...over,
 });
 
-const cell = (table: HTMLElement, rowName: string, column: number): HTMLElement => {
-  const row = within(table).getByRole('row', { name: new RegExp(`^${rowName}`) });
-  return within(row).getAllByRole('cell')[column] as HTMLElement;
-};
+const rowOf = (table: HTMLElement, rowName: string): HTMLElement =>
+  within(table).getByRole('row', { name: new RegExp(`^${rowName}`) });
+
+const cell = (table: HTMLElement, rowName: string, column: number): HTMLElement =>
+  within(rowOf(table, rowName)).getAllByRole('cell')[column] as HTMLElement;
+
+/** The entry for one community in one switch's row. */
+const stateOf = (table: HTMLElement, rowName: string, community: string): HTMLElement =>
+  within(rowOf(table, rowName)).getAllByRole('listitem').find((item) => item.textContent?.includes(community)) as HTMLElement;
 
 describe('CommunitiesAtAGlancePage', () => {
   beforeEach(() => {
@@ -51,26 +56,51 @@ describe('CommunitiesAtAGlancePage', () => {
     apiGet.mockResolvedValue({ success: true, data: grid() });
   });
 
-  it('asks the platform team request and draws a row per feature and a column per community', async () => {
+  it('asks the platform team request and draws a row per feature naming every community', async () => {
     render(<CommunitiesAtAGlancePage />);
 
     const table = await screen.findByTestId('glance-features');
     expect(apiGet).toHaveBeenCalledWith('/v2/platform-team/communities');
-    for (const name of ['Alpha Timebank', 'Beta Exchange', 'Gamma Circle']) {
-      expect(within(table).getByRole('columnheader', { name: new RegExp(name) })).toBeInTheDocument();
-    }
     expect(within(table).getByRole('rowheader', { name: /config\.module_name_events/ })).toBeInTheDocument();
     expect(within(table).getByRole('rowheader', { name: /config\.module_name_event_attendance_credits/ })).toBeInTheDocument();
+    for (const name of ['Alpha Timebank', 'Beta Exchange', 'Gamma Circle']) {
+      expect(stateOf(table, 'config.module_name_events', name)).toBeInTheDocument();
+    }
   });
 
-  it('says on or off in words in every cell, not by colour alone', async () => {
+  // E-145 react-04: one column per community made the grid wider than the
+  // page once there were nine or more, and the communities on the right sat
+  // behind a sideways scroll bar most readers never notice (owner, 23 Nov
+  // 2026: tables must fit the screen). The columns are now fixed; the
+  // communities wrap inside a row instead.
+  it('fits the screen: the same three columns however many communities there are', async () => {
+    const many = Array.from({ length: 30 }, (_, index) => ({
+      id: 100 + index,
+      name: `Community ${index + 1}`,
+      slug: `c${index + 1}`,
+      active: true,
+      features: { events: index % 2 === 0, maps: false, event_attendance_credits: false },
+      modules: { wallet: true },
+    }));
+    apiGet.mockResolvedValue({ success: true, data: grid({ communities: many }) });
+    render(<CommunitiesAtAGlancePage />);
+
+    for (const id of ['glance-features', 'glance-modules']) {
+      const table = await screen.findByTestId(id);
+      expect(within(table).getAllByRole('columnheader')).toHaveLength(3);
+      expect(table.closest('.overflow-x-auto')).toBeNull();
+    }
+    const features = screen.getByTestId('glance-features');
+    expect(stateOf(features, 'config.module_name_events', 'Community 30')).toBeInTheDocument();
+  });
+
+  it('says on or off in words for every community, not by colour alone', async () => {
     render(<CommunitiesAtAGlancePage />);
     const table = await screen.findByTestId('glance-features');
 
-    // Cells after the row header: [count, Alpha, Beta, Gamma].
-    expect(cell(table, 'config.module_name_events', 1)).toHaveTextContent('glance.on');
-    expect(cell(table, 'config.module_name_events', 2)).toHaveTextContent('glance.on');
-    expect(cell(table, 'config.module_name_events', 3)).toHaveTextContent('glance.off');
+    expect(stateOf(table, 'config.module_name_events', 'Alpha Timebank')).toHaveTextContent('glance.on');
+    expect(stateOf(table, 'config.module_name_events', 'Beta Exchange')).toHaveTextContent('glance.on');
+    expect(stateOf(table, 'config.module_name_events', 'Gamma Circle')).toHaveTextContent('glance.off');
   });
 
   it('counts the communities a feature is on in', async () => {
@@ -91,16 +121,16 @@ describe('CommunitiesAtAGlancePage', () => {
     render(<CommunitiesAtAGlancePage />);
     const table = await screen.findByTestId('glance-modules');
 
-    expect(cell(table, 'config.module_name_wallet', 1)).toHaveTextContent('glance.on');
-    expect(cell(table, 'config.module_name_wallet', 2)).toHaveTextContent('glance.off');
+    expect(stateOf(table, 'config.module_name_wallet', 'Alpha Timebank')).toHaveTextContent('glance.on');
+    expect(stateOf(table, 'config.module_name_wallet', 'Beta Exchange')).toHaveTextContent('glance.off');
   });
 
   it('marks a community that is not active', async () => {
     render(<CommunitiesAtAGlancePage />);
     const table = await screen.findByTestId('glance-features');
 
-    expect(within(table).getByRole('columnheader', { name: /Gamma Circle/ })).toHaveTextContent('glance.not_active');
-    expect(within(table).getByRole('columnheader', { name: /Alpha Timebank/ })).not.toHaveTextContent('glance.not_active');
+    expect(stateOf(table, 'config.module_name_events', 'Gamma Circle')).toHaveTextContent('glance.not_active');
+    expect(stateOf(table, 'config.module_name_events', 'Alpha Timebank')).not.toHaveTextContent('glance.not_active');
   });
 
   // "On" in a community's column must not be read as "working" when the
@@ -110,9 +140,9 @@ describe('CommunitiesAtAGlancePage', () => {
     render(<CommunitiesAtAGlancePage />);
     const table = await screen.findByTestId('glance-features');
 
-    expect(cell(table, 'config.module_name_event_attendance_credits', 1)).toHaveTextContent('glance.held');
+    expect(stateOf(table, 'config.module_name_event_attendance_credits', 'Alpha Timebank')).toHaveTextContent('glance.held');
     // Off stays off: there is nothing held about it.
-    expect(cell(table, 'config.module_name_event_attendance_credits', 2)).toHaveTextContent('glance.off');
+    expect(stateOf(table, 'config.module_name_event_attendance_credits', 'Beta Exchange')).toHaveTextContent('glance.off');
     expect(screen.getByText('glance.held_note')).toBeInTheDocument();
   });
 

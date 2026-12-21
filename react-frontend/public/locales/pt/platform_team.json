@@ -394,6 +394,7 @@
     "modules_note": "As partes com que toda comunidade começa. Mesmo assim, uma comunidade pode desativar alguma.",
     "switch_column": "Chave",
     "count_column": "Quantas",
+    "communities_column": "Comunidades",
     "on_in": "Ativado em {{count, number}} de {{total}}",
     "on_everywhere": "Ativado em todas as comunidades.",
     "off_everywhere": "Desativado em todas as comunidades.",

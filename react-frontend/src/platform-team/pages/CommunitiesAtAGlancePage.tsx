@@ -7,8 +7,15 @@
  * Platform team panel — Communities at a glance.
  *
  * Every community against every optional feature and every core part: on or
- * off. A wide screen gets a grid (features down, communities across); a
- * narrow one gets a list that names the communities each feature is off in.
+ * off. A wide screen gets a table with one row per switch, naming every
+ * community in that row with its state; a narrow one gets a list that names
+ * the communities each switch is off in.
+ *
+ * 🔴 The table must fit the screen (owner, 23 Nov 2026: no sideways-scrolling
+ * admin tables). It used to have a column per community, which overflowed
+ * the page from about nine communities and hid the rest behind a scroll bar
+ * (E-145 react-04). The columns are now fixed and the communities wrap inside
+ * each row, so a new community makes a row taller, never the table wider.
  *
  * 🔴 Read-only, and it must stay so. A switch is changed in that community's
  * own admin panel: one place per setting.
@@ -104,66 +111,69 @@ export function CommunitiesAtAGlancePage() {
   const countOn = (kind: Kind, key: string): number =>
     grid ? grid.communities.filter((c) => isOn(c, kind, key)).length : 0;
 
-  const state = (on: boolean, isHeld: boolean) => {
-    if (on && isHeld) {
-      return (
-        <span className="inline-flex items-center justify-center text-warning" title={t('glance.held')}>
-          <Lock size={16} aria-hidden="true" />
-          <span className="sr-only">{t('glance.held')}</span>
+  /** One community's state in one switch's row: icon, name and the state in words. */
+  const state = (community: GridCommunity, on: boolean, isHeld: boolean) => {
+    const status = on && isHeld ? 'held' : on ? 'on' : 'off';
+    const label = t(status === 'held' ? 'glance.held' : status === 'on' ? 'glance.on' : 'glance.off');
+    const Icon = status === 'held' ? Lock : status === 'on' ? Check : Minus;
+    return (
+      <Chip
+        size="sm"
+        variant="soft"
+        color={status === 'held' ? 'warning' : status === 'on' ? 'success' : 'default'}
+        className="h-auto max-w-full py-0.5"
+        title={label}
+      >
+        {/* The shared Chip never wraps; a long community name must, inside its row. */}
+        <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1 whitespace-normal">
+          <Icon size={14} className="shrink-0" aria-hidden="true" />
+          <span className="min-w-0 break-words">{community.name}</span>
+          {!community.active ? (
+            <span className="text-[11px] font-normal text-warning-soft-foreground">{t('glance.not_active')}</span>
+          ) : null}
+          <span className="sr-only">{label}</span>
         </span>
-      );
-    }
-    return on ? (
-      <span className="inline-flex items-center justify-center text-success" title={t('glance.on')}>
-        <Check size={16} aria-hidden="true" />
-        <span className="sr-only">{t('glance.on')}</span>
-      </span>
-    ) : (
-      <span className="inline-flex items-center justify-center text-muted" title={t('glance.off')}>
-        <Minus size={16} aria-hidden="true" />
-        <span className="sr-only">{t('glance.off')}</span>
-      </span>
+      </Chip>
     );
   };
 
   const table = (kind: Kind, keys: string[], caption: string, all: GridCommunity[]) => (
-    <div className="overflow-x-auto rounded-xl border border-divider">
-      <table className="w-full border-collapse text-sm" data-testid={`glance-${kind}`}>
+    <div className="rounded-xl border border-divider">
+      <table className="w-full table-fixed border-collapse text-sm" data-testid={`glance-${kind}`}>
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="bg-surface-secondary text-start text-xs text-muted">
-            <th scope="col" className="sticky start-0 z-10 min-w-48 bg-surface-secondary px-3 py-2 text-start align-bottom font-medium">
+            <th scope="col" className="w-44 px-3 py-2 text-start align-bottom font-medium lg:w-56">
               {t('glance.switch_column')}
             </th>
-            <th scope="col" className="min-w-28 px-3 py-2 text-start align-bottom font-medium">
+            <th scope="col" className="w-28 px-3 py-2 text-start align-bottom font-medium">
               {t('glance.count_column')}
             </th>
-            {all.map((community) => (
-              <th key={community.id} scope="col" className="min-w-24 max-w-32 px-2 py-2 text-center align-bottom font-medium">
-                <span className="block break-words text-foreground">{community.name}</span>
-                {!community.active ? (
-                  <span className="mt-1 block text-[11px] font-normal text-warning-soft-foreground">{t('glance.not_active')}</span>
-                ) : null}
-              </th>
-            ))}
+            <th scope="col" className="px-3 py-2 text-start align-bottom font-medium">
+              {t('glance.communities_column')}
+            </th>
           </tr>
         </thead>
         <tbody>
           {keys.map((key) => {
             const isHeld = kind === 'features' && held.has(key);
             return (
-              <tr key={key} className="border-t border-divider">
-                <th scope="row" className="sticky start-0 z-10 bg-background px-3 py-2 text-start font-medium text-foreground">
+              <tr key={key} className="border-t border-divider align-top">
+                <th scope="row" className="break-words px-3 py-2 text-start font-medium text-foreground">
                   {nameOf(key)}
                 </th>
                 <td className="px-3 py-2 text-muted">
                   {t('glance.on_in', { count: countOn(kind, key), total: all.length })}
                 </td>
-                {all.map((community) => (
-                  <td key={community.id} className="px-2 py-2 text-center">
-                    {state(isOn(community, kind, key), isHeld)}
-                  </td>
-                ))}
+                <td className="px-3 py-2">
+                  <ul className="flex flex-wrap gap-1.5">
+                    {all.map((community) => (
+                      <li key={community.id} className="min-w-0 max-w-full">
+                        {state(community, isOn(community, kind, key), isHeld)}
+                      </li>
+                    ))}
+                  </ul>
+                </td>
               </tr>
             );
           })}

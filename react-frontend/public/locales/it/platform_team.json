@@ -394,6 +394,7 @@
     "modules_note": "Le parti con cui ogni comunità inizia. Una comunità può comunque disattivarne una.",
     "switch_column": "Interruttore",
     "count_column": "Quante",
+    "communities_column": "Comunità",
     "on_in": "Attivo in {{count, number}} su {{total}}",
     "on_everywhere": "Attivo in tutte le comunità.",
     "off_everywhere": "Disattivato in tutte le comunità.",

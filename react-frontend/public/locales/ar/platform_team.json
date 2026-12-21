@@ -402,6 +402,7 @@
     "modules_note": "الأجزاء التي يبدأ بها كل مجتمع. ويستطيع المجتمع إيقاف أيٍّ منها.",
     "switch_column": "المفتاح",
     "count_column": "العدد",
+    "communities_column": "المجتمعات",
     "on_in": "مفعّل في {{count, number}} من {{total}}",
     "on_everywhere": "مفعّل في كل المجتمعات.",
     "off_everywhere": "متوقف في كل المجتمعات.",
