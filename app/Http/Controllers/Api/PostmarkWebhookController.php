@@ -7,6 +7,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Services\EmailMonitorService;
+use App\Core\Mailer;
 use App\Core\TenantContext;
 use App\Models\NewsletterBounce;
 use Illuminate\Http\JsonResponse;
@@ -177,6 +178,7 @@ class PostmarkWebhookController extends BaseApiController
             $reason    = null;
             $suppress  = false;
             $logUpdate = true;
+            $broadcastOnly = false;
 
             switch ($type) {
                 case 'Delivery':
@@ -191,12 +193,17 @@ class PostmarkWebhookController extends BaseApiController
                     $update['status']     = 'bounced';
                     $update['error']      = mb_substr((string) ($event['Description'] ?? $event['Details'] ?? 'bounce'), 0, 500);
                     $reason   = (string) ($event['Description'] ?? $event['Details'] ?? '');
-                    // Permanent failures suppress the address; transient ones don't.
+                    // Permanent failures suppress the address; transient ones
+                    // don't. A soft bounce, full mailbox or DNS hiccup used to
+                    // write a 'block' row that nothing ever lifted, so one bad
+                    // day stopped almost all mail to the address for good
+                    // (E-145 r2-email-02). The bounce is still recorded on
+                    // email_log and in newsletter_bounces (handleBounce()).
                     $permanent = in_array((string) ($event['Type'] ?? ''), [
                         'HardBounce', 'BadEmailAddress', 'ManuallyDeactivated',
                         'Unsubscribe', 'BlockedRecipient', 'AddressChange',
                     ], true);
-                    $suppress = $permanent ? 'bounce' : 'block';
+                    $suppress = $permanent ? 'bounce' : false;
                     break;
                 case 'SpamComplaint':
                     $update['status'] = 'failed';
@@ -207,6 +214,14 @@ class PostmarkWebhookController extends BaseApiController
                     $logUpdate = false;
                     if (!empty($event['SuppressSending'])) {
                         $suppress = 'unsubscribe';
+                        // The broadcast stream carries newsletters and digests
+                        // only, and its unsubscribe is the button Gmail and
+                        // Outlook show on them. It must stop bulk mail, not
+                        // message alerts and other notifications
+                        // (E-145 r2-email-02; read by Mailer::isSuppressed()).
+                        $broadcastStream = (string) (config('mail.postmark.stream_broadcast') ?? 'broadcast');
+                        $broadcastOnly = $broadcastStream !== ''
+                            && (string) ($event['MessageStream'] ?? '') === $broadcastStream;
                     } else {
                         return; // re-subscribe — nothing to suppress
                     }
@@ -242,6 +257,20 @@ class PostmarkWebhookController extends BaseApiController
             }
 
             if ($suppress !== false && Schema::hasTable('email_suppression')) {
+                if ($broadcastOnly) {
+                    // One row per (email, reason). Never narrow an unsubscribe
+                    // that already covers all mail (another stream, or recorded
+                    // before the broadcast scope existed).
+                    $existingDetail = DB::table('email_suppression')
+                        ->where('email', $email)
+                        ->where('reason', 'unsubscribe')
+                        ->first(['detail']);
+                    if ($existingDetail !== null && $existingDetail->detail !== Mailer::BROADCAST_UNSUBSCRIBE_DETAIL) {
+                        return;
+                    }
+                    $reason = Mailer::BROADCAST_UNSUBSCRIBE_DETAIL;
+                }
+
                 DB::table('email_suppression')->updateOrInsert(
                     ['email' => $email, 'reason' => $suppress],
                     [

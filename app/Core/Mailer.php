@@ -92,6 +92,21 @@ class Mailer
      */
     public const ACCOUNT_ACCESS_CATEGORIES = ['password_reset', 'email_verification', 'security_alert'];
 
+    /**
+     * Bulk mail: newsletters and digests. These go out on Postmark's broadcast
+     * stream (see resolveFromPrefix()/resolvePostmarkStream()), whose
+     * unsubscribe is the one Gmail and Outlook show at the top of the email.
+     */
+    public const BROADCAST_CATEGORIES = ['newsletter', 'newsletter_test', 'federation_digest', 'group_digest', 'notification_digest', 'gamification_digest', 'listings_digest'];
+
+    /**
+     * email_suppression.detail of an 'unsubscribe' row written for an
+     * unsubscribe on the broadcast stream. Such a row stops bulk mail only; an
+     * 'unsubscribe' row without it (another stream, or written before
+     * E-145 r2-email-02) still stops everything it always did.
+     */
+    public const BROADCAST_UNSUBSCRIBE_DETAIL = 'broadcast-stream-unsubscribe';
+
     /** Optional platform Reply-To (Postmark). */
     private ?string $platformReplyTo = null;
 
@@ -256,7 +271,7 @@ class Mailer
         }
 
         // Newsletter-type bulk mail
-        if (in_array($category, ['newsletter', 'newsletter_test', 'federation_digest', 'group_digest', 'notification_digest', 'gamification_digest', 'listings_digest'], true)) {
+        if (in_array($category, self::BROADCAST_CATEGORIES, true)) {
             return self::CATEGORY_NEWSLETTERS;
         }
 
@@ -519,7 +534,23 @@ class Mailer
                 // failure (hard bounce, invalid address, spam report) still
                 // stops these sends. Production, 16 Dec 2026: 44 active
                 // members could not receive a reset link for these reasons.
-                ->when(in_array($category, self::ACCOUNT_ACCESS_CATEGORIES, true), fn ($query) => $query->whereNotIn('reason', ['block', 'unsubscribe']))
+                // Safeguarding mail is safety mail to staff (and to the people
+                // a safeguarding assignment concerns) and is treated the same
+                // way (E-145 r2-email-02).
+                ->when(
+                    in_array($category, self::ACCOUNT_ACCESS_CATEGORIES, true) || $category === self::CATEGORY_SAFEGUARDING,
+                    fn ($query) => $query->whereNotIn('reason', ['block', 'unsubscribe'])
+                )
+                // An unsubscribe from the newsletter (broadcast) stream stops
+                // newsletters and digests only, not message alerts, exchange
+                // requests or other notification mail (E-145 r2-email-02).
+                ->when(
+                    !in_array($category, self::BROADCAST_CATEGORIES, true),
+                    fn ($query) => $query->where(fn ($rows) => $rows
+                        ->where('reason', '!=', 'unsubscribe')
+                        ->orWhereNull('detail')
+                        ->orWhere('detail', '!=', self::BROADCAST_UNSUBSCRIBE_DETAIL))
+                )
                 ->exists();
         } catch (\Throwable $e) {
             return false;
