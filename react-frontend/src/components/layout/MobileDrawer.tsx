@@ -40,6 +40,7 @@ import { useCookieConsent } from '@/contexts/CookieConsentContext';
 import { resolveAvatarUrl, resolveUserDisplayName } from '@/lib/helpers';
 import { hasAdminPanelAccess, hasBrokerPanelAccess } from '@/lib/access';
 import { accessibleFrontendPathFor, buildAccessibleFrontendUrl } from '@/lib/accessible-frontend';
+import { isOnPanelPath } from '@/lib/panelPath';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemePicker } from '@/components/layout/ThemePicker';
 import { useMenuContext } from '@/contexts/MenuContextCore';
@@ -214,8 +215,9 @@ export function MobileDrawer({ isOpen, onClose, onSearchOpen }: MobileDrawerProp
 
   const renderNavLink = (item: Pick<ResolvedMobileNavigationItem, 'label' | 'href' | 'icon'>) => {
     const Icon = item.icon;
-    const resolvedHref = tenantPath(item.href);
-    const isActive = pathname === resolvedHref || pathname.startsWith(resolvedHref + '/');
+    // useLocation() has the community slug stripped on a shared host while
+    // tenantPath() adds it; isOnPanelPath accepts both forms (E-145 react-02).
+    const isActive = isOnPanelPath(pathname, item.href, tenantPath);
 
     return (
       <Button

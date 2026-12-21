@@ -303,3 +303,55 @@ describe('sign-in padlock on a community-built menu', () => {
     expect(document.querySelector('[data-sign-in-lock]')).toBeNull();
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// E-145 react-02: on app.project-nexus.net/<community>, TenantShell strips the
+// slug before the app's routes see it, so useLocation() says "/about" while
+// every href here is built with tenantPath() ("/test/about"). Comparing the
+// two never matched, so a community's own menus never marked the current page.
+// The plain BrowserRouter in test-utils strips nothing, so the stripped form is
+// set directly on the history while the tenantPath mock still adds "/test".
+describe('custom menus mark the current page on a slug address', () => {
+  beforeEach(() => {
+    authState.user = { id: 1, name: 'Tester', role: 'user' };
+    authState.isAuthenticated = true;
+    window.history.pushState({}, '', '/about');
+  });
+
+  afterEach(() => {
+    window.history.pushState({}, '', '/');
+  });
+
+  const story = () => makeItem({ id: 31, label: 'Our story', url: '/about' });
+  const people = () => makeItem({ id: 32, label: 'People', url: '/members' });
+
+  it('in the desktop menu', async () => {
+    const { DesktopMenuItems } = await import('./MenuNavItems');
+    render(<DesktopMenuItems menus={[makeMenu([story(), people()])]} />);
+    const current = screen.getByRole('link', { name: /Our story/ });
+    expect(current).toHaveAttribute('href', '/test/about');
+    expect(current).toHaveAttribute('aria-current', 'page');
+    expect(current.className).toContain('bg-theme-active');
+    const other = screen.getByRole('link', { name: /People/ });
+    expect(other).not.toHaveAttribute('aria-current');
+    expect(other.className).not.toContain('bg-theme-active');
+  });
+
+  it('on a desktop dropdown that holds the current page', async () => {
+    const { DesktopMenuItems } = await import('./MenuNavItems');
+    const group = makeItem({ id: 33, label: 'About us', url: null, type: 'dropdown', children: [story(), people()] });
+    const elsewhere = makeItem({ id: 34, label: 'Elsewhere', url: null, type: 'dropdown', children: [people()] });
+    render(<DesktopMenuItems menus={[makeMenu([group, elsewhere])]} />);
+    expect(screen.getByRole('button', { name: /About us/ }).className).toContain('bg-theme-active');
+    expect(screen.getByRole('button', { name: /Elsewhere/ }).className).not.toContain('bg-theme-active');
+  });
+
+  it('in the phone menu', async () => {
+    const { MobileMenuItems } = await import('./MenuNavItems');
+    render(<MobileMenuItems menus={[makeMenu([story(), people()])]} />);
+    const current = screen.getByRole('link', { name: /Our story/ });
+    expect(current).toHaveAttribute('aria-current', 'page');
+    expect(current.className).toContain('bg-theme-active');
+    expect(screen.getByRole('link', { name: /People/ }).className).not.toContain('bg-theme-active');
+  });
+});

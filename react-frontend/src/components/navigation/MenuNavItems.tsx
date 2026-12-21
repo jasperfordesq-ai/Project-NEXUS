@@ -9,7 +9,7 @@
  * Used by Navbar and MobileDrawer when hasCustomMenus is true.
  */
 
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import ChevronDown from 'lucide-react/icons/chevron-down';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
@@ -22,6 +22,7 @@ import { SignInLock } from './SignInLock';
 import { showsSignInLock } from './signInRequired';
 import type { ApiMenu, ApiMenuItem } from '@/types/menu';
 import { openSafeUrl, safeHref } from '@/lib/safeHref';
+import { isOnPanelPath } from '@/lib/panelPath';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -75,6 +76,21 @@ function resolveItemUrl(item: ApiMenuItem, tenantPath: (p: string) => string): s
   return tenantPath(url);
 }
 
+/**
+ * Is this menu item the page the visitor is on (or a page under it)?
+ *
+ * useLocation() inside the app's routes has the community slug STRIPPED on a
+ * shared host ("/about" for app.project-nexus.net/<community>/about), while
+ * resolveItemUrl() adds it through tenantPath(). Comparing the two never
+ * matched there, so these menus marked nothing (E-145 react-02).
+ * isOnPanelPath accepts both forms. External links are never "here".
+ */
+function isCurrentItem(item: ApiMenuItem, pathname: string, tenantPath: (p: string) => string): boolean {
+  const url = item.url || '/';
+  if (item.type === 'external' || url.startsWith('http://') || url.startsWith('https://')) return false;
+  return isOnPanelPath(pathname, url, tenantPath);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Desktop Navigation Items
 // ─────────────────────────────────────────────────────────────────────────────
@@ -85,7 +101,7 @@ interface DesktopMenuItemsProps {
 
 /**
  * Renders API menus as desktop navigation.
- * Top-level items are rendered as direct NavLinks.
+ * Top-level items are rendered as direct links.
  * Items with children (type=dropdown) are rendered as HeroUI Dropdowns.
  */
 export function DesktopMenuItems({ menus }: DesktopMenuItemsProps) {
@@ -128,8 +144,7 @@ export function DesktopMenuItems({ menus }: DesktopMenuItemsProps) {
 
           if (visibleChildren.length === 0) return null;
 
-          const childPaths = visibleChildren.map((c) => resolveItemUrl(c, tenantPath));
-          const isActive = childPaths.some((p) => location.pathname.startsWith(p));
+          const isActive = visibleChildren.some((c) => isCurrentItem(c, location.pathname, tenantPath));
 
           return (
             <Dropdown key={item.id} placement="bottom-start" shouldBlockScroll={false}>
@@ -163,7 +178,7 @@ export function DesktopMenuItems({ menus }: DesktopMenuItemsProps) {
                       key={childHref} id={childHref}
                       startContent={<DynamicIcon name={child.icon} className="w-4 h-4" />}
                       endContent={child.type !== 'external' && isLocked(childHref) ? <SignInLock className="ms-auto" /> : undefined}
-                      className={location.pathname.startsWith(childHref) ? 'bg-theme-active' : ''}
+                      className={isCurrentItem(child, location.pathname, tenantPath) ? 'bg-theme-active' : ''}
                     >
                       {child.label}
                     </DropdownItem>
@@ -193,23 +208,24 @@ export function DesktopMenuItems({ menus }: DesktopMenuItemsProps) {
           );
         }
 
-        // Default: direct NavLink
+        // Default: direct link. A plain Link with its own "current page" test,
+        // because NavLink compares the stripped router path with the slugged href.
+        const isCurrent = isCurrentItem(item, location.pathname, tenantPath);
         return (
-          <NavLink
+          <Link
             key={item.id}
             to={href}
-            className={({ isActive }) =>
-              `flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-                isActive
-                  ? 'bg-theme-active text-theme-primary'
-                  : 'text-theme-muted hover:text-theme-primary hover:bg-theme-hover'
-              }`
-            }
+            aria-current={isCurrent ? 'page' : undefined}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+              isCurrent
+                ? 'bg-theme-active text-theme-primary'
+                : 'text-theme-muted hover:text-theme-primary hover:bg-theme-hover'
+            }`}
           >
             <DynamicIcon name={item.icon} className="w-4 h-4" />
             <span>{item.label}</span>
             {isLocked(href) ? <SignInLock /> : null}
-          </NavLink>
+          </Link>
         );
       })}
     </>
@@ -231,6 +247,7 @@ interface MobileMenuItemsProps {
  */
 export function MobileMenuItems({ menus }: MobileMenuItemsProps) {
   const { tenantPath, hasFeature, hasModule } = useTenant();
+  const location = useLocation();
   const pathEnabled = (url: string) => isNavigationPathEnabled(url, { hasFeature, hasModule }, tenantPath('/'));
   const { isAuthenticated, isLoading: isAuthLoading, user } = useAuth();
   const isLocked = (href: string) => showsSignInLock(href, { isAuthenticated, isLoading: isAuthLoading }, tenantPath('/'));
@@ -284,22 +301,22 @@ export function MobileMenuItems({ menus }: MobileMenuItemsProps) {
       );
     }
 
+    const isCurrent = isCurrentItem(item, location.pathname, tenantPath);
     return (
-      <NavLink
+      <Link
         key={item.id}
         to={href}
-        className={({ isActive }) =>
-          `flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-all min-w-0 ${
-            isActive
-              ? 'bg-theme-active text-theme-primary'
-              : 'text-theme-muted hover:text-theme-primary hover:bg-theme-hover'
-          }`
-        }
+        aria-current={isCurrent ? 'page' : undefined}
+        className={`flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-all min-w-0 ${
+          isCurrent
+            ? 'bg-theme-active text-theme-primary'
+            : 'text-theme-muted hover:text-theme-primary hover:bg-theme-hover'
+        }`}
       >
         <DynamicIcon name={item.icon} className="w-5 h-5 shrink-0" />
         <span className="min-w-0 truncate">{item.label}</span>
         {isLocked(href) ? <SignInLock className="ms-auto" /> : null}
-      </NavLink>
+      </Link>
     );
   };
 

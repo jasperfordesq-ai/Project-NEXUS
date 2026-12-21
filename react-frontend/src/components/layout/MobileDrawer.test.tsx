@@ -383,6 +383,32 @@ describe('MobileDrawer', () => {
       }
     });
 
+    // E-145 react-02: on app.project-nexus.net/<community>, TenantShell strips
+    // the slug before the app's routes see it, so useLocation() says
+    // "/dashboard" while tenantPath() says "/test-tenant/dashboard". Comparing
+    // the two never matched, and the drawer never marked the current page.
+    it('marks the current page on a slug address, where the router path has no slug', () => {
+      setupDefaultMocks({
+        auth: {
+          user: { id: 1, first_name: 'Jane', last_name: 'Smith', email: 'jane@example.com', role: 'member', balance: 0 },
+          isAuthenticated: true,
+        },
+        tenant: { tenantPath: (p: string) => `/test-tenant${p === '/' ? '' : p}` },
+      });
+      const previous = mockLocation.pathname;
+      try {
+        mockLocation.pathname = '/dashboard';
+        render(<MobileDrawer {...defaultProps} />);
+        const dashboard = screen.getByRole('button', { name: 'Dashboard' });
+        expect(dashboard.className).toContain('bg-theme-active');
+        // Controls: pages you are not on stay unmarked, the home page included.
+        expect(screen.getByRole('button', { name: 'Feed' }).className).not.toContain('bg-theme-active');
+        expect(screen.getByRole('button', { name: 'Home' }).className).not.toContain('bg-theme-active');
+      } finally {
+        mockLocation.pathname = previous;
+      }
+    });
+
     it('renders Legal section', () => {
       render(<MobileDrawer {...defaultProps} />);
       // Legal section is collapsed by default — expand the trigger first.
