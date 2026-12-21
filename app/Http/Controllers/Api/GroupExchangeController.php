@@ -7,9 +7,12 @@
 namespace App\Http\Controllers\Api;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use App\Core\TenantContext;
 use App\Services\GroupExchangeService;
 use App\Services\GroupExchangeSplitCalculator;
 use App\Services\MessageService;
+use App\Support\UserDisplayName;
 
 /**
  * GroupExchangeController -- Group time exchanges.
@@ -415,6 +418,25 @@ class GroupExchangeController extends BaseApiController
                 // balance moved and no credits were destroyed; the exchange is
                 // still completable once the account is active again.
                 return $this->respondWithError('GROUP_EXCHANGE_PARTY_CANNOT_RECEIVE', __('api.wallet_transfer_recipient_inactive'), null, 409);
+            }
+            if ($e->getMessage() === 'GROUP_EXCHANGE_PARTY_INSUFFICIENT_BALANCE') {
+                // E-145 money-03: a paying participant no longer has enough
+                // credits. The settlement rolled back, so nothing moved; tell
+                // the organiser who is short (first name only) instead of a 500.
+                $short = DB::table('users')
+                    ->where('id', $e->getCode())
+                    ->where('tenant_id', TenantContext::getId())
+                    ->first(['id', 'first_name', 'profile_type', 'organization_name']);
+                $name = $short !== null ? UserDisplayName::publicName($short) : '';
+
+                return $this->respondWithError(
+                    'GROUP_EXCHANGE_PARTY_INSUFFICIENT_BALANCE',
+                    $name !== ''
+                        ? __('api.group_exchange_party_insufficient_balance', ['name' => $name])
+                        : __('api.insufficient_balance'),
+                    null,
+                    409
+                );
             }
             throw $e;
         }

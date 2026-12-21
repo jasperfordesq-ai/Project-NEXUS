@@ -1862,6 +1862,7 @@ return [
     'group_exchange_not_ready_to_complete' => 'Only exchanges awaiting participant confirmation can be completed.',
     'group_exchange_unconfirmed_remaining' => ':count participant(s) still need to confirm',
     'group_exchange_no_participants'    => 'Exchange has no participants',
+    'group_exchange_party_insufficient_balance' => ':name does not have enough time credits to pay their share of this exchange. No credits have moved.',
     'group_exchange_transaction_description' => 'Group exchange: :title',
 
     // ============================================

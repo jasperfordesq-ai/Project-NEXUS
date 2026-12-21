@@ -1915,6 +1915,7 @@ return [
     'group_exchange_already_completed' => 'El intercambio ya está completo.',
     'group_exchange_unconfirmed_remaining' => ':count los participantes aún deben confirmar',
     'group_exchange_no_participants' => 'El intercambio no tiene participantes.',
+    'group_exchange_party_insufficient_balance' => ':name no tiene suficientes créditos de tiempo para pagar su parte de este intercambio. No se ha movido ningún crédito.',
     'group_exchange_terms_changed' => 'Las condiciones del intercambio han cambiado. Revisa los últimos detalles antes de volver a confirmar.',
     'group_exchange_not_ready_to_complete' => 'Solo se pueden completar los intercambios que esperan la confirmación de los participantes.',
     'group_exchange_transaction_description' => 'Intercambio grupal: :title',

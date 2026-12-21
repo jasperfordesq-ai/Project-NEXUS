@@ -1246,7 +1246,10 @@ class GroupExchangeService
                         ->decrement('balance', $hours);
 
                     if ($debited === 0) {
-                        throw new \RuntimeException(__('api.insufficient_balance'));
+                        // E-145 money-03: a typed code carrying WHO is short, so
+                        // the controller can answer 409 naming them instead of a
+                        // 500. The whole settlement still rolls back.
+                        throw new \RuntimeException('GROUP_EXCHANGE_PARTY_INSUFFICIENT_BALANCE', (int) $entry['user_id']);
                     }
 
                     $debitCents[] = ['user_id' => (int) $entry['user_id'], 'cents' => (int) round($hours * 100)];
