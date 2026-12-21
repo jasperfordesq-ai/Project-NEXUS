@@ -934,8 +934,14 @@ class VolunteerController extends BaseApiController
         // Hours come from a correlated subquery: joining vol_logs onto the
         // applications join fans out (N applications x M logs) and inflated
         // SUM(hours) by the application count.
+        //
+        // F-616 (E-145 privacy-03; owner O-269 "Yes, hide them"): the name is
+        // viewer-aware, as in the organisation's applications list — a manager
+        // who is not staff of the community gets first names only; admins
+        // (and brokers) keep the full name. It used to select users.name, the
+        // stored full name, for every manager.
         $rows = DB::select("
-            SELECT u.id, u.name, u.avatar_url, u.email,
+            SELECT u.id, " . \App\Support\UserDisplayName::sql('u', 'name') . ", u.avatar_url, u.email,
                    MAX(va.created_at) as applied_at,
                    COALESCE((SELECT SUM(vl.hours) FROM vol_logs vl
                              WHERE vl.user_id = u.id AND vl.organization_id = ?
@@ -949,7 +955,7 @@ class VolunteerController extends BaseApiController
             WHERE u.tenant_id = ?
             {$retiredClause}
             {$cursorClause}
-            GROUP BY u.id, u.name, u.avatar_url, u.email, r.retired_at
+            GROUP BY u.id, u.profile_type, u.organization_name, u.first_name, u.last_name, u.avatar_url, u.email, r.retired_at
             ORDER BY u.id DESC
             LIMIT ?
         ", $params);
