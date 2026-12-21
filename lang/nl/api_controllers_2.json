@@ -127,6 +127,7 @@
   "users.context_id_required": "Context-ID vereist",
   "users.invalid_group_id": "Ongeldig groeps-ID",
   "users.invalid_thread_id": "Ongeldig thread-ID",
+  "users.thread_notification_settings_unavailable": "Meldingsinstellingen voor één gesprek zijn niet beschikbaar. Gebruik in plaats daarvan je algemene meldingsinstelling.",
   "volunteer_checkin.checked_out": "Succesvol uitgecheckt",
   "volunteer_community.joined_waitlist": "Succesvol op de wachtlijst geplaatst",
   "volunteer_community.claimed_spot": "Dienst succesvol geclaimd",

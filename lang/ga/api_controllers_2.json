@@ -127,6 +127,7 @@
   "users.context_id_required": "Tá ID comhthéacs riachtanach",
   "users.invalid_group_id": "ID grúpa neamhbhailí",
   "users.invalid_thread_id": "ID snáithe neamhbhailí",
+  "users.thread_notification_settings_unavailable": "Níl socruithe fógraí do chomhrá aonair ar fáil. Úsáid do ghnáthshocrú fógraí ina ionad.",
   "volunteer_checkin.checked_out": "Seiceáil amach go rathúil",
   "volunteer_community.joined_waitlist": "Chuaigh ar an liosta feithimh go rathúil",
   "volunteer_community.claimed_spot": "Áit sa seal éilithe go rathúil",

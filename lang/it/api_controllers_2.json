@@ -127,6 +127,7 @@
   "users.context_id_required": "ID contesto obbligatorio",
   "users.invalid_group_id": "ID gruppo non valido",
   "users.invalid_thread_id": "ID thread non valido",
+  "users.thread_notification_settings_unavailable": "Le impostazioni di notifica per una singola conversazione non sono disponibili. Usa invece l'impostazione generale delle notifiche.",
   "volunteer_checkin.checked_out": "Check-out effettuato con successo",
   "volunteer_community.joined_waitlist": "Iscritto alla lista d'attesa con successo",
   "volunteer_community.claimed_spot": "Posto nel turno reclamato con successo",

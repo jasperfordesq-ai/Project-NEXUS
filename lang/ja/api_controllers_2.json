@@ -127,6 +127,7 @@
   "users.context_id_required": "コンテキストIDが必要です",
   "users.invalid_group_id": "無効なグループID",
   "users.invalid_thread_id": "無効なスレッドID",
+  "users.thread_notification_settings_unavailable": "個別の会話ごとの通知設定はご利用いただけません。代わりに全体の通知設定をご利用ください。",
   "volunteer_checkin.checked_out": "チェックアウトしました",
   "volunteer_community.joined_waitlist": "キャンセル待ちリストに正常に参加しました",
   "volunteer_community.claimed_spot": "シフトの枠を正常に取得しました",

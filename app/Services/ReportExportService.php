@@ -527,6 +527,12 @@ class ReportExportService
         return $range;
     }
 
+    /**
+     * Attendees = RSVPs still going plus those checked in (check-in moves an
+     * RSVP from 'going' to 'attended'; EventAttendanceService treats the two as
+     * the registered set). E-145 data-04: this counted a non-existent
+     * event_attendees table, so the Events export failed in every format.
+     */
     private function getEventData(int $tenantId, array $filters): array
     {
         $dateConditions = $this->buildDateConditions($filters, 'e.start_time');
@@ -536,7 +542,9 @@ class ReportExportService
                 e.id, e.title, e.location, e.start_time, e.end_time,
                 e.max_attendees, e.status,
                 " . \App\Support\UserDisplayName::sql('u', 'organizer_name') . ",
-                (SELECT COUNT(*) FROM event_attendees ea WHERE ea.event_id = e.id) AS attendee_count
+                (SELECT COUNT(*) FROM event_rsvps er
+                    WHERE er.event_id = e.id AND er.tenant_id = e.tenant_id
+                      AND er.status IN ('going', 'attended')) AS attendee_count
             FROM events e
             LEFT JOIN users u ON u.id = e.user_id AND u.tenant_id = e.tenant_id
             WHERE e.tenant_id = ?

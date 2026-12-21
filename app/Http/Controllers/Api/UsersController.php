@@ -1360,20 +1360,23 @@ class UsersController extends BaseApiController
             $contextId = (int) $contextId;
 
             // Validate context_id belongs to the user's tenant
-            $tenantId = TenantContext::getId();
             if ($contextType === 'group') {
                 if (! GroupAccessService::canViewMemberContent($contextId, $userId)) {
                     return $this->error(__('api_controllers_2.users.invalid_group_id'), 400);
                 }
             } elseif ($contextType === 'thread') {
-                // Verify user is a participant in this thread
-                $exists = DB::table('message_threads')
-                    ->where('id', $contextId)
-                    ->where('tenant_id', $tenantId)
-                    ->exists();
-                if (!$exists) {
-                    return $this->error(__('api_controllers_2.users.invalid_thread_id'), 400);
-                }
+                // E-145 data-04: this looked the thread up in a message_threads
+                // table that has never existed, so it always answered 500. No
+                // table matches what the setting would mean: conversations live
+                // in `conversations`, while the only reader of 'thread' settings
+                // (NotificationDispatcher::getFrequencySetting) treats the id as
+                // a group discussion, and nothing dispatches with a 'thread'
+                // context. A saved setting could never take effect, so say so.
+                return $this->error(
+                    __('api_controllers_2.users.thread_notification_settings_unavailable'),
+                    422,
+                    'THREAD_SETTINGS_UNAVAILABLE'
+                );
             }
         }
 

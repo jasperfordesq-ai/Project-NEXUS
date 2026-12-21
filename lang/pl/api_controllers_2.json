@@ -127,6 +127,7 @@
   "users.context_id_required": "Wymagany jest ID kontekstu",
   "users.invalid_group_id": "Nieprawidłowy ID grupy",
   "users.invalid_thread_id": "Nieprawidłowy ID wątku",
+  "users.thread_notification_settings_unavailable": "Ustawienia powiadomień dla pojedynczej rozmowy nie są dostępne. Zamiast tego użyj ogólnych ustawień powiadomień.",
   "volunteer_checkin.checked_out": "Wymeldowano pomyślnie",
   "volunteer_community.joined_waitlist": "Pomyślnie dołączono do listy oczekujących",
   "volunteer_community.claimed_spot": "Miejsce na zmianie zarezerwowane pomyślnie",

@@ -182,6 +182,7 @@
   "users.context_id_required": "Context ID required",
   "users.invalid_group_id": "Invalid group ID",
   "users.invalid_thread_id": "Invalid thread ID",
+  "users.thread_notification_settings_unavailable": "Notification settings for a single conversation are not available. Use your general notification setting instead.",
   "volunteer_checkin.checked_out": "Successfully checked out",
   "volunteer_community.joined_waitlist": "Successfully joined the waitlist",
   "volunteer_community.claimed_spot": "Successfully claimed the shift spot",

@@ -127,6 +127,7 @@
   "users.context_id_required": "معرّف السياق مطلوب",
   "users.invalid_group_id": "معرّف المجموعة غير صالح",
   "users.invalid_thread_id": "معرّف المحادثة غير صالح",
+  "users.thread_notification_settings_unavailable": "إعدادات الإشعارات لمحادثة واحدة غير متاحة. استخدم إعداد الإشعارات العام بدلاً من ذلك.",
   "volunteer_checkin.checked_out": "تم تسجيل المغادرة بنجاح",
   "volunteer_community.joined_waitlist": "تم الانضمام إلى قائمة الانتظار بنجاح",
   "volunteer_community.claimed_spot": "تم المطالبة بمكان في الوردية بنجاح",

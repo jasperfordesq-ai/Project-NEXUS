@@ -127,6 +127,7 @@
   "users.context_id_required": "Kontext-ID erforderlich",
   "users.invalid_group_id": "Ungültige Gruppen-ID",
   "users.invalid_thread_id": "Ungültige Thread-ID",
+  "users.thread_notification_settings_unavailable": "Benachrichtigungseinstellungen für einzelne Unterhaltungen sind nicht verfügbar. Verwenden Sie stattdessen Ihre allgemeine Benachrichtigungseinstellung.",
   "volunteer_checkin.checked_out": "Erfolgreich ausgecheckt",
   "volunteer_community.joined_waitlist": "Erfolgreich zur Warteliste hinzugefügt",
   "volunteer_community.claimed_spot": "Schichtplatz erfolgreich beansprucht",

@@ -127,6 +127,7 @@
   "users.context_id_required": "L'ID de contexte est requis",
   "users.invalid_group_id": "ID de groupe invalide",
   "users.invalid_thread_id": "ID de fil invalide",
+  "users.thread_notification_settings_unavailable": "Les paramètres de notification pour une seule conversation ne sont pas disponibles. Utilisez plutôt votre paramètre de notification général.",
   "volunteer_checkin.checked_out": "Départ enregistré avec succès",
   "volunteer_community.joined_waitlist": "Inscrit(e) sur la liste d'attente avec succès",
   "volunteer_community.claimed_spot": "Place de quart revendiquée avec succès",
