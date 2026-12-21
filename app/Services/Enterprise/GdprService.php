@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace App\Services\Enterprise;
 
 use App\Core\AudioUploader;
+use App\I18n\LocaleContext;
 use App\Services\LegacyVettingEvidenceManager;
 use App\Services\SafeguardingService;
 use Illuminate\Support\Facades\DB;
@@ -245,13 +246,25 @@ class GdprService
         $jsonPath = "{$exportDir}/data.json";
         file_put_contents($jsonPath, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
 
+        // The HTML and README labels are for the MEMBER, whoever generates the
+        // export — usually staff handling a request, or the final export during
+        // a DPO-managed erasure (E-145 privacy-09). Render them in the member's
+        // preferred_language; null (profile unreadable) keeps the current one.
+        $memberLocale = is_array($data['profile'] ?? null) && !empty($data['profile']['preferred_language'])
+            ? (string) $data['profile']['preferred_language']
+            : null;
+        [$html, $readme] = LocaleContext::withLocale(
+            $memberLocale,
+            static fn (): array => [self::generateHtmlExport($data), self::generateExportReadme($data)]
+        );
+
         // Create HTML export
         $htmlPath = "{$exportDir}/data.html";
-        file_put_contents($htmlPath, self::generateHtmlExport($data));
+        file_put_contents($htmlPath, $html);
 
         // Create README
         $readmePath = "{$exportDir}/README.txt";
-        file_put_contents($readmePath, self::generateExportReadme($data));
+        file_put_contents($readmePath, $readme);
 
         // Copy user uploads
         self::copyUserUploads($userId, $exportDir);
