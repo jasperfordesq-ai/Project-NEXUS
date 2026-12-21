@@ -1422,8 +1422,16 @@ jobs:
       - name: "BLOCKING: Prevent stub placeholder translation values"
         run: node scripts/check-i18n-stubs.mjs
 
-      # check-admin-breadcrumbs REMOVED 2026-04-22 — admin is English-only by design.
-      # See memory/feedback_admin_english_only.md.
+      # Re-added 2026-12-21 (E-145 ci-gates-09). It was removed on 2026-04-22
+      # when the admin panel was English-only; that policy was reversed on
+      # 2026-05-22 (see "Admin translation key coverage" above), and with no
+      # step running it, 20 admin address segments drifted to an untranslated
+      # breadcrumb until E-145 react-03 mapped them. Every segment in
+      # src/admin/routes.tsx must have a SEGMENT_LABEL_KEYS entry in
+      # AdminBreadcrumbs.tsx and a breadcrumbs.* key in en/admin_nav.json.
+      # Node built-ins only.
+      - name: "BLOCKING: Every admin address segment has a translated breadcrumb"
+        run: node scripts/check-admin-breadcrumbs.mjs
 
       # Floating-baseline gate — surfaces missing t() keys but does not block.
       # Ratchets down on every commit; unrelated PRs frequently trip the
