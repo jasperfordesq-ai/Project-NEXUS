@@ -72,10 +72,16 @@ async function translateFields(req, res, token, spec, manual = false) {
   return { fields, companion, locale: preference.locale, signature, partial: Object.keys(fields).length !== entries.length };
 }
 
-/** Reuse a detail page's authorised loader for its no-JavaScript translation action. */
+/**
+ * Reuse a detail page's authorised loader for its no-JavaScript translation action.
+ *
+ * `config.middleware` runs before the handler. A router mounted behind the CSRF
+ * check needs none; a caller registering straight on `app` must pass
+ * `doubleCsrfProtection` there (F-656: two such routes once skipped it).
+ */
 function registerDetailTranslation(router, config) {
   const { asyncRoute } = require('./routeHelpers');
-  router.post(config.path || '/:id(\\d+)/translate', asyncRoute(async (req, res) => {
+  router.post(config.path || '/:id(\\d+)/translate', ...(config.middleware || []), asyncRoute(async (req, res) => {
     const token = req.token || req.signedCookies?.token;
     if (!token) return res.redirect(res.locals.urlFor('/login?status=auth-required'));
     const item = await config.load(req, res, token);

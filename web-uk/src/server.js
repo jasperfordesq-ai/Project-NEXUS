@@ -1500,8 +1500,10 @@ const organisationTranslation = {
   spec: item => ({ type: 'organisation', id: item.id, fields: { name: item.name || '', body: translationPlainText(item.description || '') } }),
   href: item => `/organisations/${item.id}`,
 };
-registerDetailTranslation(app, opportunityTranslation);
-registerDetailTranslation(app, organisationTranslation);
+// F-656: these two are registered straight on `app`, outside every router that
+// carries the CSRF check, so they must bring it with them.
+registerDetailTranslation(app, { ...opportunityTranslation, middleware: [doubleCsrfProtection] });
+registerDetailTranslation(app, { ...organisationTranslation, middleware: [doubleCsrfProtection] });
 
 app.get('/volunteering/opportunities/:id(\\d+)', requireAuth, (req, res) => {
   const token = req.signedCookies.token || '';
