@@ -92,6 +92,7 @@
   "identity.complete_payment_first": "Bitte schließen Sie zuerst die Zahlung ab.",
   "identity.not_available": "Identitätsprüfung ist derzeit nicht verfügbar.",
   "identity.start_failed": "Verifizierung konnte nicht gestartet werden.",
+  "identity.fee_cents_too_high": "Die Gebühr für die Identitätsprüfung darf höchstens :max Cent betragen.",
   "password_reset.link_sent": "Falls ein Konto mit dieser E-Mail-Adresse existiert, wurde ein Link zum Zurücksetzen des Passworts gesendet.",
   "password_reset.updated": "Passwort erfolgreich aktualisiert. Bitte melden Sie sich mit Ihrem neuen Passwort an.",
   "password_reset.changed_bell": "Ihr Passwort wurde geändert. Falls Sie dies nicht getan haben, kontaktieren Sie sofort den Support.",

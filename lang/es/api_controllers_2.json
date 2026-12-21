@@ -92,6 +92,7 @@
   "identity.complete_payment_first": "Por favor, complete primero el pago.",
   "identity.not_available": "La verificación de identidad no está disponible actualmente.",
   "identity.start_failed": "No se pudo iniciar la verificación.",
+  "identity.fee_cents_too_high": "La tarifa de verificación de identidad puede ser como máximo de :max céntimos.",
   "password_reset.link_sent": "Si existe una cuenta con esa dirección de correo electrónico, se ha enviado un enlace para restablecer la contraseña.",
   "password_reset.updated": "Contraseña actualizada exitosamente. Por favor, inicie sesión con su nueva contraseña.",
   "password_reset.changed_bell": "Su contraseña ha sido cambiada. Si no fue usted, contacte al soporte inmediatamente.",

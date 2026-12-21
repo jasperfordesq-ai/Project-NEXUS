@@ -92,6 +92,7 @@
   "identity.complete_payment_first": "Veuillez d'abord effectuer le paiement.",
   "identity.not_available": "La vérification d'identité n'est pas disponible pour le moment.",
   "identity.start_failed": "Impossible de démarrer la vérification.",
+  "identity.fee_cents_too_high": "Les frais de vérification d’identité ne peuvent pas dépasser :max centimes.",
   "password_reset.link_sent": "Si un compte existe avec cette adresse e-mail, un lien de réinitialisation du mot de passe a été envoyé.",
   "password_reset.updated": "Mot de passe mis à jour avec succès. Veuillez vous connecter avec votre nouveau mot de passe.",
   "password_reset.changed_bell": "Votre mot de passe a été modifié. Si vous n'avez pas effectué cette action, contactez immédiatement le support.",

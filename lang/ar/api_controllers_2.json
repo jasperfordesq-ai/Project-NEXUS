@@ -92,6 +92,7 @@
   "identity.complete_payment_first": "يرجى إتمام الدفع أولاً.",
   "identity.not_available": "التحقق من الهوية غير متاح حالياً.",
   "identity.start_failed": "تعذّر بدء التحقق.",
+  "identity.fee_cents_too_high": "لا يمكن أن تتجاوز رسوم التحقق من الهوية :max سنتًا.",
   "password_reset.link_sent": "إذا كان هناك حساب بهذا البريد الإلكتروني، فقد تم إرسال رابط إعادة تعيين كلمة المرور.",
   "password_reset.updated": "تم تحديث كلمة المرور بنجاح. يرجى تسجيل الدخول بكلمة مرورك الجديدة.",
   "password_reset.changed_bell": "تم تغيير كلمة مرورك. إذا لم تفعل ذلك، تواصل مع الدعم فوراً.",

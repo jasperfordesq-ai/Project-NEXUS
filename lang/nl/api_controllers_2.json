@@ -92,6 +92,7 @@
   "identity.complete_payment_first": "Voltooi eerst de betaling.",
   "identity.not_available": "Identiteitsverificatie is momenteel niet beschikbaar.",
   "identity.start_failed": "Verificatie kon niet worden gestart.",
+  "identity.fee_cents_too_high": "De vergoeding voor de identiteitscontrole mag maximaal :max cent zijn.",
   "password_reset.link_sent": "Als er een account bestaat met dat e-mailadres, is een wachtwoordherstelkoppeling verzonden.",
   "password_reset.updated": "Wachtwoord succesvol bijgewerkt. Meld u aan met uw nieuwe wachtwoord.",
   "password_reset.changed_bell": "Uw wachtwoord is gewijzigd. Als u dit niet heeft gedaan, neem dan onmiddellijk contact op met de ondersteuning.",

@@ -92,6 +92,7 @@
   "identity.complete_payment_first": "Najpierw zakończ płatność.",
   "identity.not_available": "Weryfikacja tożsamości nie jest obecnie dostępna.",
   "identity.start_failed": "Nie można uruchomić weryfikacji.",
+  "identity.fee_cents_too_high": "Opłata za weryfikację tożsamości może wynosić najwyżej :max centów.",
   "password_reset.link_sent": "Jeśli konto istnieje z tym adresem e-mail, wysłano link do resetowania hasła.",
   "password_reset.updated": "Hasło zaktualizowane pomyślnie. Zaloguj się za pomocą nowego hasła.",
   "password_reset.changed_bell": "Twoje hasło zostało zmienione. Jeśli nie zrobiłeś/aś tego, skontaktuj się natychmiast z pomocą techniczną.",

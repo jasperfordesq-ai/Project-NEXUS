@@ -145,6 +145,7 @@
   "identity.complete_payment_first": "Please complete payment first.",
   "identity.not_available": "Identity verification is not currently available.",
   "identity.start_failed": "Unable to start verification.",
+  "identity.fee_cents_too_high": "The identity check fee can be at most :max cents.",
   "password_reset.link_sent": "If an account exists with that email address, a password reset link has been sent.",
   "password_reset.updated": "Password updated successfully. Please log in with your new password.",
   "password_reset.changed_bell": "Your password was changed. If you did not do this, contact support immediately.",

@@ -4245,6 +4245,16 @@ class AdminConfigController extends BaseApiController
         'identity_verification_fee_cents' => 500,
     ];
 
+    /**
+     * The highest identity-check fee, in cents, either admin route will store:
+     * the limit the admin screen already enforces (react-frontend
+     * moduleRegistry.ts, identity_verification_fee_cents max 10000). Members
+     * pay this amount into the platform's Stripe account, so a larger value is
+     * refused rather than stored (E-145 r2-safeguarding-06). The zero end is
+     * an open owner question (O-077) and is deliberately not changed here.
+     */
+    public const IDENTITY_FEE_MAX_CENTS = 10000;
+
     /** GET /api/v2/admin/config/identity */
     public function getIdentityConfig(): JsonResponse
     {
@@ -4278,9 +4288,22 @@ class AdminConfigController extends BaseApiController
             if (!array_key_exists($key, self::IDENTITY_DEFAULTS)) {
                 continue;
             }
-            $value = max(0, (int) $value);
+            // Checked on the value as sent, before the integer cast, so an
+            // out-of-range number cannot wrap into an accepted one.
+            if ($key === 'identity_verification_fee_cents'
+                && is_numeric($value) && (float) $value > self::IDENTITY_FEE_MAX_CENTS) {
+                return $this->respondWithError(
+                    'VALIDATION_ERROR',
+                    __('api_controllers_2.identity.fee_cents_too_high', ['max' => self::IDENTITY_FEE_MAX_CENTS]),
+                    $key,
+                    422
+                );
+            }
+            $updated[$key] = max(0, (int) $value);
+        }
+        // Validate every value first, then store: a refusal stores nothing.
+        foreach ($updated as $key => $value) {
             $this->tenantSettingsService->set($tenantId, $key, (string) $value, 'integer');
-            $updated[$key] = $value;
         }
 
         $this->redisCache->delete('tenant_bootstrap', $tenantId);

@@ -92,6 +92,7 @@
   "identity.complete_payment_first": "まずお支払いを完了してください。",
   "identity.not_available": "現在、本人確認は利用できません。",
   "identity.start_failed": "確認を開始できませんでした。",
+  "identity.fee_cents_too_high": "本人確認の手数料は最大 :max セントまでです。",
   "password_reset.link_sent": "そのメールアドレスのアカウントが存在する場合、パスワードリセットリンクが送信されました。",
   "password_reset.updated": "パスワードが正常に更新されました。新しいパスワードでログインしてください。",
   "password_reset.changed_bell": "パスワードが変更されました。心当たりがない場合は、すぐにサポートにお問い合わせください。",

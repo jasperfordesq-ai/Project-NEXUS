@@ -92,6 +92,7 @@
   "identity.complete_payment_first": "Por favor, conclua primeiro o pagamento.",
   "identity.not_available": "A verificação de identidade não está disponível de momento.",
   "identity.start_failed": "Não foi possível iniciar a verificação.",
+  "identity.fee_cents_too_high": "A taxa de verificação de identidade pode ser no máximo :max cêntimos.",
   "password_reset.link_sent": "Se existir uma conta com esse endereço de e-mail, foi enviado um link de redefinição de palavra-passe.",
   "password_reset.updated": "Palavra-passe atualizada com sucesso. Por favor, inicie sessão com a sua nova palavra-passe.",
   "password_reset.changed_bell": "A sua palavra-passe foi alterada. Se não foi você, contacte o suporte imediatamente.",

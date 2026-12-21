@@ -92,6 +92,7 @@
   "identity.complete_payment_first": "Completa prima il pagamento.",
   "identity.not_available": "La verifica dell'identità non è attualmente disponibile.",
   "identity.start_failed": "Impossibile avviare la verifica.",
+  "identity.fee_cents_too_high": "La tariffa per la verifica dell’identità può essere al massimo di :max centesimi.",
   "password_reset.link_sent": "Se esiste un account con quell'indirizzo e-mail, è stato inviato un link per reimpostare la password.",
   "password_reset.updated": "Password aggiornata con successo. Effettua l'accesso con la nuova password.",
   "password_reset.changed_bell": "La tua password è stata modificata. Se non l'hai fatto tu, contatta immediatamente il supporto.",

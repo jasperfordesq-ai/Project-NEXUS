@@ -2859,6 +2859,18 @@ class AdminSuperController extends BaseApiController
         if ($feeCents < 0) {
             return $this->respondWithError('VALIDATION_INVALID_FORMAT', __('api.fee_cents_non_negative'), 'fee_cents', 422);
         }
+        // E-145 r2-safeguarding-06: the same ceiling as the community admin
+        // route, checked on the value as sent so it cannot wrap.
+        $rawFee = $input['fee_cents'] ?? null;
+        if ($feeCents > AdminConfigController::IDENTITY_FEE_MAX_CENTS
+            || (is_numeric($rawFee) && (float) $rawFee > AdminConfigController::IDENTITY_FEE_MAX_CENTS)) {
+            return $this->respondWithError(
+                'VALIDATION_ERROR',
+                __('api_controllers_2.identity.fee_cents_too_high', ['max' => AdminConfigController::IDENTITY_FEE_MAX_CENTS]),
+                'fee_cents',
+                422
+            );
+        }
 
         $this->tenantSettingsService->set($tenantId, 'identity_verification_fee_cents', (string) $feeCents, 'integer');
 

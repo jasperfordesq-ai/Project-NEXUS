@@ -92,6 +92,7 @@
   "identity.complete_payment_first": "Críochnaigh an íocaíocht ar dtús le do thoil.",
   "identity.not_available": "Níl fíorú céannachta ar fáil faoi láthair.",
   "identity.start_failed": "Ní féidir fíorú a thosú.",
+  "identity.fee_cents_too_high": "Ní féidir leis an táille seiceála aitheantais a bheith níos mó ná :max cent.",
   "password_reset.link_sent": "Má tá cuntas ann leis an seoladh ríomhphoist sin, seoladh nasc athshocraithe pasfhocail.",
   "password_reset.updated": "Pasfhocal nuashonraithe go rathúil. Logáil isteach le do phasfhocal nua le do thoil.",
   "password_reset.changed_bell": "Athraíodh do phasfhocal. Mura ndearna tú é seo, déan teagmháil le tacaíocht láithreach.",
