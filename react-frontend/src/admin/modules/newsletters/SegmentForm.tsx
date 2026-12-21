@@ -62,8 +62,9 @@ interface RuleFieldConfig {
 // the server refuses (422) any rule it cannot apply rather than dropping it and
 // widening the audience. 'community_rank' was removed (E-145 data-01): it has no
 // single meaning in the data (rank position or score, both a short-lived cache).
+// 'activity_score' was removed (E-145 data-03): it read a table that never existed,
+// and the platform's two activity scores are different measures on different scales.
 const RULE_FIELDS: RuleFieldConfig[] = [
-  { key: 'activity_score', type: 'number', operators: ['equals', 'greater_than', 'less_than'] },
   { key: 'login_recency', type: 'number', operators: ['less_than', 'greater_than'] },
   { key: 'transaction_count', type: 'number', operators: ['equals', 'greater_than', 'less_than'] },
   { key: 'email_open_rate', type: 'number', operators: ['greater_than', 'less_than'] },

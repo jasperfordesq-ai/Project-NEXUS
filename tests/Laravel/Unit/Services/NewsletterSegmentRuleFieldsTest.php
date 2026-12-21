@@ -286,6 +286,9 @@ class NewsletterSegmentRuleFieldsTest extends TestCase
     {
         return [
             'field nobody implements' => [['field' => 'community_rank', 'operator' => 'greater_than', 'value' => '1']],
+            // E-145 data-03: read a user_metrics table that does not exist, so it
+            // threw a QueryException (500) instead of a clear refusal.
+            'activity score (no single source in the data)' => [['field' => 'activity_score', 'operator' => 'greater_than', 'value' => '1']],
             'invented field' => [['field' => 'shoe_size', 'operator' => 'equals', 'value' => '9']],
             'empty field' => [['field' => '', 'operator' => 'equals', 'value' => '1']],
             'known field, unknown operator' => [['field' => 'listing_count', 'operator' => 'around', 'value' => '3']],

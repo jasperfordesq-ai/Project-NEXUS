@@ -1744,6 +1744,11 @@ HTML;
      *
      * Every field offered by react-frontend/src/admin/modules/newsletters/SegmentForm.tsx
      * must have a case here; NewsletterSegmentRuleFieldsTest pins each one.
+     *
+     * 'activity_score' is deliberately absent (E-145 data-03): it read a
+     * user_metrics table that has never existed, and the two activity scores
+     * the platform does keep (community_ranks, nexus_score_cache) are different
+     * measures on different scales, so a saved rule is refused, not guessed.
      */
     private static function buildSupportedConditionClause(string $field, string $operator, mixed $value, array &$params): ?string
     {
@@ -1785,12 +1790,6 @@ HTML;
 
             case 'group_membership':
                 return self::buildGroupMembershipCondition($operator, $value, $params);
-
-            case 'activity_score':
-                return self::buildNumericSubqueryCondition(
-                    "(SELECT COALESCE(activity_score, 0) FROM user_metrics WHERE user_metrics.user_id = users.id LIMIT 1)",
-                    $operator, $value, $params
-                );
 
             case 'login_recency':
                 return self::buildLoginRecencyCondition($operator, $value);

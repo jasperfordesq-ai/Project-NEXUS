@@ -62,6 +62,18 @@ class AdminNewsletterSegmentRuleRefusalTest extends TestCase
         ]));
     }
 
+    public function test_preview_refuses_the_retired_activity_score_rule_cleanly(): void
+    {
+        // E-145 data-03: this rule queried a missing user_metrics table and the
+        // preview answered a 500. It is now a clear, translated 422.
+        $this->actAsAdmin();
+
+        $this->assertRefused($this->apiPost('/v2/admin/newsletters/segments/preview', [
+            'match_type' => 'all',
+            'rules' => [['field' => 'activity_score', 'operator' => 'greater_than', 'value' => '1']],
+        ]));
+    }
+
     public function test_preview_accepts_the_rules_the_form_offers(): void
     {
         $this->actAsAdmin();

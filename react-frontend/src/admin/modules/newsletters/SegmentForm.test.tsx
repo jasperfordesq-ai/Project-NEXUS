@@ -114,7 +114,7 @@ describe('SegmentForm (create mode)', () => {
       description: '',
       is_active: true,
       match_type: 'all',
-      rules: [{ field: 'activity_score', operator: 'greater_than', value: '10' }],
+      rules: [{ field: 'listing_count', operator: 'greater_than', value: '10' }],
     });
 
     expect(mockAdminNewsletters.createSegment).toHaveBeenCalledWith(
@@ -201,6 +201,8 @@ describe('SegmentForm (create mode)', () => {
     await waitFor(() => expect(mockAdminNewsletters.getSegmentSuggestions).toHaveBeenCalled());
 
     expect(screen.queryByText('Community rank')).not.toBeInTheDocument();
+    // E-145 data-03: no table holds an activity score the rule could use.
+    expect(screen.queryByText('Activity Score')).not.toBeInTheDocument();
     expect(screen.getByText('Transaction count')).toBeInTheDocument();
     expect(screen.getByText('Email open rate (%)')).toBeInTheDocument();
     expect(screen.getByText('Email click rate (%)')).toBeInTheDocument();
@@ -276,13 +278,13 @@ describe('SegmentForm (edit mode — direct API shape)', () => {
         description: 'A segment',
         is_active: true,
         match_type: 'all',
-        rules: [{ field: 'activity_score', operator: 'greater_than', value: '10' }],
+        rules: [{ field: 'listing_count', operator: 'greater_than', value: '10' }],
       },
     });
     const res = await mockAdminNewsletters.getSegment(5);
     expect(res.success).toBe(true);
     expect(res.data.name).toBe('Existing Segment');
-    expect(res.data.rules[0].field).toBe('activity_score');
+    expect(res.data.rules[0].field).toBe('listing_count');
   });
 
   it('updateSegment is called with correct payload for edit', async () => {
@@ -292,7 +294,7 @@ describe('SegmentForm (edit mode — direct API shape)', () => {
       description: '',
       is_active: true,
       match_type: 'all',
-      rules: [{ field: 'activity_score', operator: 'greater_than', value: '10' }],
+      rules: [{ field: 'listing_count', operator: 'greater_than', value: '10' }],
     });
     expect(mockAdminNewsletters.updateSegment).toHaveBeenCalledWith(
       5,
