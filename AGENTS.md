@@ -900,7 +900,8 @@ node scripts/check-php-lang-untranslated.mjs
 value into the other ten locales makes it pass while leaving the string
 untranslated. `check-php-lang-untranslated.mjs` is the gate that catches that: a
 shrink-only ratchet (ceiling in `.github/php-lang-untranslated-baseline.json`,
-currently **249**) counting values byte-identical to English. It is BLOCKING.
+**112** on 21 Dec 2026; the gate prints the current ceiling) counting values
+byte-identical to English. It is BLOCKING.
 
 1. Add the key to `lang/en/<ns>.php`.
 2. Insert the same key with the **English** value into each of the ten locale
@@ -945,7 +946,7 @@ these instead — all from the repository root:
 ```bash
 npm --prefix web-uk run brand:check   # BLOCKING: no crown, no GDS Transport, no gov branding
 npm --prefix web-uk run lint
-npm --prefix web-uk test              # 80 suites / 2,206 tests
+npm --prefix web-uk test              # 363 suites / 5,871 tests (measured 21 Dec 2026)
 npm --prefix web-uk run build:css
 npm --prefix web-uk run route:matrix && npm --prefix web-uk run api:ledger
 node scripts/check-doc-scores.mjs
@@ -979,8 +980,10 @@ runs the whole Vitest suite across eight shards via
 2026-07-28 and is in the release gate's `needs:` list.
 
 It skips the suites listed in `react-frontend/src/test/failing-suites.baseline.json`
-— currently **55 of 1,283**, so a green pipeline proves **1,228** suites, not all
-of them. That list is a fix-and-remove queue, not a set of exemptions:
+— **0 of 1,640** test files on 21 Dec 2026 (the list was emptied on 2026-08-28;
+it said 55 of 1,283 before), so a green pipeline proves the whole suite.
+`totals.count` in that file is the current figure. The list is a fix-and-remove
+queue, not a set of exemptions:
 
 - It may only **shrink**. `react-frontend/scripts/check-quarantine-budget.mjs`
   holds a `BASELINE` constant that must be lowered in the **same commit** as any
@@ -1051,8 +1054,8 @@ bash scripts/predeploy-ci-check.sh --trigger  # force a full run only if evidenc
 - `.github/ci-paths.yml` is the **single source of truth** for which paths wake which areas — both `dorny/paths-filter` steps in ci.yml and the verifier read it. Change watch-lists there and only there.
 - `workflow_dispatch` **and** `schedule` must genuinely force **every** job (each job's `if:` carries the escape), or the verifier can never reach full coverage and deploys block forever. `docker-verify` and `i18n-drift` needed explicit escapes for this reason.
 - A new ci.yml job ⇒ add it to `REQUIRED_JOBS` in `scripts/predeploy-ci-verify.mjs` (an unrecognised job name on the deploy SHA's runs makes it refuse, by design).
-- 🔴 **The verifier watches TWO workflows (since 2026-08-17).** `ci.yml` in full, and `platform-contracts.yml` **only for its `Web UK …` jobs** — because `web-uk` is the production accessible frontend serving three live hostnames, yet its suite/lint/brand/accessibility jobs live there, not in ci.yml. The ci.yml job that used to cover the accessible frontend (`Accessible Frontend Release Gate`) was deleted with Blade on 2026-08-14 and never replaced, so for three days a deploy could ship the accessible frontend unverified. Consequences to preserve: a new `Web UK …` job must be added to `REQUIRED_JOBS` too; every **non**-`Web UK` job in that workflow is deliberately ignored so the ASP.NET track can never gate a Laravel release (the reason is release isolation between two editions, **not** that ASP.NET is paused or optional — it is neither; the exclusion itself stays); and both `Web UK` jobs must keep their `workflow_dispatch`/`schedule` escapes, or `--trigger` can never clear a refusal and deploys block forever. `scripts/predeploy-ci-check.sh` dispatches both workflows for the same reason.
-- The nightly `schedule` run (03:30 UTC) has its **own concurrency group** so it and push runs never cancel each other — keep that when editing `concurrency:`. 🔴 `platform-contracts.yml` sweeps **weekly** (Mondays 04:10 UTC), not nightly. That is fine for the `Web UK` jobs because they also run on every push that touches `web-uk/**`, and path-based inheritance covers the rest — but after a long stretch with no web-uk change, the first deploy may have to force a run.
+- 🔴 **The verifier watches TWO workflows (since 2026-08-17).** `ci.yml` in full, and `platform-contracts.yml` **only for its `Web UK …` jobs** — because `web-uk` is the production accessible frontend serving every accessible hostname (listed in `scripts/uptime-targets.json`), yet its suite/lint/brand/accessibility jobs live there, not in ci.yml. The ci.yml job that used to cover the accessible frontend (`Accessible Frontend Release Gate`) was deleted with Blade on 2026-08-14 and never replaced, so for three days a deploy could ship the accessible frontend unverified. Consequences to preserve: a new `Web UK …` job must be added to `REQUIRED_JOBS` too; every **non**-`Web UK` job in that workflow is deliberately ignored so the ASP.NET track can never gate a Laravel release (the reason is release isolation between two editions, **not** that ASP.NET is paused or optional — it is neither; the exclusion itself stays); and all three `Web UK` jobs in `REQUIRED_JOBS` (`Web UK checks`, `Web UK image builds`, `Web UK authenticated accessibility`) must keep their `workflow_dispatch`/`schedule` escapes, or `--trigger` can never clear a refusal and deploys block forever. `scripts/predeploy-ci-check.sh` dispatches both workflows for the same reason.
+- The nightly `schedule` run (cron 03:30 UTC; GitHub queues scheduled runs, so the last ten, 12–21 Dec 2026, actually started between 09:27 and 23:29 UTC) has its **own concurrency group** so it and push runs never cancel each other — keep that when editing `concurrency:`. 🔴 `platform-contracts.yml` sweeps **weekly** (Mondays 04:10 UTC), not nightly. That is fine for the `Web UK` jobs because they also run on every push that touches `web-uk/**`, and path-based inheritance covers the rest — but after a long stretch with no web-uk change, the first deploy may have to force a run.
 
 Emergency override: `ALLOW_UNVERIFIED_DEPLOY=1 bash scripts/deploy.sh` — deliberate, loud, and not for routine use.
 
