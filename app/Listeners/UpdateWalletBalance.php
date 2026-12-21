@@ -57,11 +57,17 @@ class UpdateWalletBalance implements ShouldQueue
             $senderId = $event->sender->id;
             $receiverId = $event->receiver->id;
 
-            // Per-transaction idempotency key for the XP awards below. Backs up the
-            // 1h Cache claim above with a permanent DB-level guard (uniq index on
-            // user_xp_log(tenant_id, user_id, action, source_reference)).
-            $transactionRef = (string) ($event->transaction->id ?? '');
-            $sendRef = $transactionRef !== '' ? $transactionRef : null;
+            // F-652: transfer XP is paid at most once per member, per
+            // counterparty, per calendar day. Keyed only to the transaction id,
+            // two members sending 0.01 back and forth earned unlimited points
+            // while both balances ended where they started. The reference is
+            // derived from the transaction's own date (not "now"), so a retried
+            // delivery of the same transaction maps to the same key, and the
+            // permanent DB guard (uniq index on user_xp_log(tenant_id, user_id,
+            // action, source_reference)) backs up the 1h Cache claim above.
+            $day = self::transactionDay($event);
+            $sendRef = 'counterparty:' . $receiverId . ':' . $day;
+            $receiveRef = 'counterparty:' . $senderId . ':' . $day;
 
             // Award XP to sender for sending credits
             $gamification->awardXP(
@@ -78,7 +84,7 @@ class UpdateWalletBalance implements ShouldQueue
                 GamificationService::XP_VALUES['receive_credits'],
                 'receive_credits',
                 'Received time credits in transaction #' . $event->transaction->id,
-                $sendRef
+                $receiveRef
             );
 
             // Run badge checks for both users
@@ -92,6 +98,23 @@ class UpdateWalletBalance implements ShouldQueue
             ]);
         } finally {
             TenantContext::restoreAfterScopedListener($previousTenantId);
+        }
+    }
+
+    /**
+     * The calendar day (Y-m-d) the transaction happened on, falling back to
+     * today when the transaction carries no timestamp.
+     */
+    private static function transactionDay(TransactionCompleted $event): string
+    {
+        $createdAt = $event->transaction->created_at ?? null;
+
+        try {
+            return $createdAt !== null
+                ? \Illuminate\Support\Carbon::parse($createdAt)->format('Y-m-d')
+                : now()->format('Y-m-d');
+        } catch (\Throwable $e) {
+            return now()->format('Y-m-d');
         }
     }
 }

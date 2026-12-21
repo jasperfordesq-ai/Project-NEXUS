@@ -40,15 +40,19 @@ class UpdateWalletBalanceTest extends TestCase
 
         $gamificationMock = Mockery::mock(GamificationService::class);
 
+        // F-652: transfer XP is keyed per counterparty per calendar day (the
+        // transaction has no timestamp here, so today is used).
+        $today = now()->format('Y-m-d');
+
         // Expect XP award for sender
         $gamificationMock->shouldReceive('awardXP')
             ->once()
-            ->with(10, GamificationService::XP_VALUES['send_credits'], 'send_credits', Mockery::type('string'), '500');
+            ->with(10, GamificationService::XP_VALUES['send_credits'], 'send_credits', Mockery::type('string'), 'counterparty:20:' . $today);
 
         // Expect XP award for receiver
         $gamificationMock->shouldReceive('awardXP')
             ->once()
-            ->with(20, GamificationService::XP_VALUES['receive_credits'], 'receive_credits', Mockery::type('string'), '500');
+            ->with(20, GamificationService::XP_VALUES['receive_credits'], 'receive_credits', Mockery::type('string'), 'counterparty:10:' . $today);
 
         // Expect badge checks for both users
         $gamificationMock->shouldReceive('runAllBadgeChecks')
