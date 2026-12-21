@@ -854,8 +854,17 @@ class MarketplaceListingService
      */
     public static function remove(MarketplaceListing $listing): void
     {
+        // A removed listing cannot be brought back by its seller, so its video
+        // file goes too rather than staying reachable at its address (F-679).
+        $videoUrl = $listing->video_url;
         $listing->status = 'removed';
+        if (is_string($videoUrl) && $videoUrl !== '') {
+            $listing->video_url = null;
+        }
         $listing->save();
+        if (is_string($videoUrl) && $videoUrl !== '') {
+            self::deleteStoredVideo($videoUrl, (int) $listing->tenant_id);
+        }
 
         // Remove from Meilisearch index (non-blocking, best-effort)
         SearchService::removeMarketplaceListing($listing->id);

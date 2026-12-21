@@ -764,12 +764,19 @@ class MarketplaceListingController extends BaseApiController
 
         $tenantId = TenantContext::getId();
         $dir = "uploads/marketplace/videos/{$tenantId}";
-        $filename = time() . '_' . uniqid() . '.' . $safeExt;
+        // An unguessable random name, the same strength as every other upload
+        // (F-679: the name was time() . '_' . uniqid(), i.e. the clock).
+        $filename = bin2hex(random_bytes(16)) . '.' . $safeExt;
 
         $path = $file->storeAs($dir, $filename, 'public');
         $url = '/storage/' . $path;
 
+        $previousUrl = $listing->video_url;
         $listing->update(['video_url' => $url]);
+        // The replaced video must not stay reachable at its old address.
+        if (is_string($previousUrl) && $previousUrl !== '' && $previousUrl !== $url) {
+            MarketplaceListingService::deleteStoredVideo($previousUrl, (int) $listing->tenant_id);
+        }
         MarketplaceListingService::markPendingForModeration($listing);
 
         return $this->respondWithData(['video_url' => $url], null, 201);
@@ -788,9 +795,9 @@ class MarketplaceListingController extends BaseApiController
         $this->ensureOwner($listing, $userId);
 
         if ($listing->video_url) {
-            // Delete the file from storage if it's a local path
-            $storagePath = str_replace('/storage/', '', $listing->video_url);
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($storagePath);
+            // Delete the stored file (only a video this community's upload
+            // stored — never an arbitrary path on the public disk).
+            MarketplaceListingService::deleteStoredVideo($listing->video_url, (int) $listing->tenant_id);
         }
 
         $listing->update(['video_url' => null]);
