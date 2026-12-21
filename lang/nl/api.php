@@ -279,6 +279,7 @@ return [
     'newsletter_currently_sending' => 'De nieuwsbrief wordt momenteel verzonden',
     'newsletter_send_failed' => 'Kan de nieuwsbrief niet verzenden. Probeer het opnieuw of controleer de logboeken.',
     'newsletter_segment_required' => 'Deze nieuwsbrief richt zich op een segment, maar er is geen segment geselecteerd. Kies een segment voordat je verzendt.',
+    'newsletter_segment_rule_unsupported' => 'Deze doelgroep gebruikt een regel die niet kan worden toegepast. Verwijder of wijzig die regel en probeer het opnieuw.',
     'invalid_content_format' => 'Ongeldig inhoudsformaat',
     'design_json_too_large' => 'De ontwerpgegevens van de paginabuilder zijn te groot',
     'invalid_design_json' => 'Ongeldige ontwerpgegevens voor de paginabuilder',

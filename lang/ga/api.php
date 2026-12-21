@@ -1379,6 +1379,7 @@ return [
     'geocoding_provider_invalid' => 'caithfidh geocoding_provider a bheith mar cheann de: google, nominatim, os_places',
     'newsletter_send_failed' => 'Theip ar an nuachtlitir a sheoladh. Bain triail eile as nó seiceáil na logaí.',
     'newsletter_segment_required' => 'Díríonn an nuachtlitir seo ar dheighleog, ach níl aon deighleog roghnaithe. Roghnaigh deighleog sula seolann tú í.',
+    'newsletter_segment_rule_unsupported' => 'Úsáideann an spriocghrúpa seo riail nach féidir a chur i bhfeidhm. Bain an riail sin nó athraigh í, agus bain triail eile as.',
     'invalid_content_format' => 'Formáid ábhair neamhbhailí',
     'design_json_too_large' => 'Tá sonraí dearaidh tógálaí leathanach ró-mhór',
     'invalid_design_json' => 'Sonraí dearadh tógálaí leathanaigh neamhbhailí',

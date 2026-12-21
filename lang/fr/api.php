@@ -1382,6 +1382,7 @@ return [
     'google_maps_api_key_invalid' => 'google_maps_api_key doit ressembler à une clé d\'API navigateur Google (AIza suivi de 35 caractères). Laissez vide pour utiliser la valeur par défaut de la plateforme.',
     'newsletter_send_failed' => 'Échec de l\'envoi de la newsletter. Veuillez réessayer ou vérifier les journaux.',
     'newsletter_segment_required' => 'Cette newsletter cible un segment, mais aucun segment n\'est sélectionné. Choisissez un segment avant l\'envoi.',
+    'newsletter_segment_rule_unsupported' => 'Cette audience utilise une règle qui ne peut pas être appliquée. Supprimez ou modifiez cette règle, puis réessayez.',
     'invalid_content_format' => 'Format de contenu non valide',
     'design_json_too_large' => 'Les données de conception du générateur de pages sont trop volumineuses',
     'invalid_design_json' => 'Données de conception du générateur de pages non valides',

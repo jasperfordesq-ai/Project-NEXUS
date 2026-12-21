@@ -1382,6 +1382,7 @@ return [
     'google_maps_api_key_invalid' => 'google_maps_api_key muss wie ein Google-Browser-API-Schlüssel aussehen (AIza gefolgt von 35 Zeichen). Leer lassen, um den Plattform-Standard zu verwenden.',
     'newsletter_send_failed' => 'Der Versand des Newsletters ist fehlgeschlagen. Bitte versuchen Sie es erneut oder überprüfen Sie die Protokolle.',
     'newsletter_segment_required' => 'Dieser Newsletter richtet sich an ein Segment, aber es ist kein Segment ausgewählt. Wählen Sie vor dem Versand ein Segment aus.',
+    'newsletter_segment_rule_unsupported' => 'Diese Zielgruppe verwendet eine Regel, die nicht angewendet werden kann. Entfernen oder ändern Sie diese Regel und versuchen Sie es erneut.',
     'invalid_content_format' => 'Ungültiges Inhaltsformat',
     'design_json_too_large' => 'Die Designdaten des Seitenerstellers sind zu groß',
     'invalid_design_json' => 'Ungültige Designdaten für den Seitenersteller',

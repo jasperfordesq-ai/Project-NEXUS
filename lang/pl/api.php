@@ -279,6 +279,7 @@ return [
     'newsletter_currently_sending' => 'Newsletter jest aktualnie wysyłany',
     'newsletter_send_failed' => 'Nie udało się wysłać newslettera. Spróbuj ponownie lub sprawdź logi.',
     'newsletter_segment_required' => 'Ten biuletyn jest kierowany do segmentu, ale nie wybrano żadnego segmentu. Wybierz segment przed wysyłką.',
+    'newsletter_segment_rule_unsupported' => 'Ta grupa odbiorców używa reguły, której nie można zastosować. Usuń lub zmień tę regułę, a następnie spróbuj ponownie.',
     'invalid_content_format' => 'Nieprawidłowy format treści',
     'design_json_too_large' => 'Dane projektowe narzędzia do tworzenia stron są za duże',
     'invalid_design_json' => 'Nieprawidłowe dane projektowe narzędzia do tworzenia stron',

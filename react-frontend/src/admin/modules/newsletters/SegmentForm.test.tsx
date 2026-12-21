@@ -191,6 +191,57 @@ describe('SegmentForm (create mode)', () => {
     });
   });
 
+  // E-145 data-01: the form must only offer rules the server can apply. The
+  // server refuses anything else (422) instead of dropping it and widening
+  // the audience, and the form must show that refusal.
+  it('offers only audience rules the server implements', async () => {
+    const { SegmentForm } = await import('./SegmentForm');
+    render(<SegmentForm />);
+
+    await waitFor(() => expect(mockAdminNewsletters.getSegmentSuggestions).toHaveBeenCalled());
+
+    expect(screen.queryByText('Community rank')).not.toBeInTheDocument();
+    expect(screen.getByText('Transaction count')).toBeInTheDocument();
+    expect(screen.getByText('Email open rate (%)')).toBeInTheDocument();
+    expect(screen.getByText('Email click rate (%)')).toBeInTheDocument();
+  });
+
+  it('shows the server refusal when the preview is refused', async () => {
+    mockAdminNewsletters.previewSegment.mockResolvedValue({
+      success: false,
+      error: 'This audience uses a rule that cannot be applied.',
+    });
+    const { SegmentForm } = await import('./SegmentForm');
+    render(<SegmentForm />);
+
+    await waitFor(() => expect(mockAdminNewsletters.getSegmentSuggestions).toHaveBeenCalled());
+
+    const previewBtn = screen.getAllByRole('button').find(
+      (b) => b.textContent?.toLowerCase().includes('preview')
+    );
+    fireEvent.click(previewBtn!);
+
+    expect(await screen.findByText('This audience uses a rule that cannot be applied.')).toBeInTheDocument();
+  });
+
+  it('shows the server refusal when saving is refused', async () => {
+    mockAdminNewsletters.createSegment.mockResolvedValue({
+      success: false,
+      error: 'This audience uses a rule that cannot be applied.',
+    });
+    const { SegmentForm } = await import('./SegmentForm');
+    render(<SegmentForm />);
+
+    await waitFor(() => expect(mockAdminNewsletters.getSegmentSuggestions).toHaveBeenCalled());
+
+    fireEvent.change(screen.getByLabelText('Segment Name'), { target: { value: 'Top ten' } });
+    const saveBtn = screen.getAllByRole('button').find((b) => b.textContent === 'Create Segment');
+    fireEvent.click(saveBtn!);
+
+    expect(await screen.findByText('This audience uses a rule that cannot be applied.')).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
   it('renders the Add Rule button', async () => {
     const { SegmentForm } = await import('./SegmentForm');
     render(<SegmentForm />);

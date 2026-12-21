@@ -8,6 +8,7 @@ namespace App\Services;
 
 use App\Core\EmailPalette;
 use App\Core\TenantContext;
+use App\Exceptions\NewsletterSegmentRuleException;
 use App\I18n\LocaleContext;
 use App\Support\ColourContrast;
 use App\Models\Newsletter;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use App\Support\UserDisplayName;
+use App\Support\Wallet\OpeningBalance;
 
 // Define rate limit constant globally for cron/test access
 if (!defined('NEWSLETTER_EMAIL_DELAY_MICROSECONDS')) {
@@ -1660,10 +1662,7 @@ HTML;
         $matchType = $rules['match'] ?? 'all';
 
         foreach ($rules['conditions'] ?? [] as $condition) {
-            $clause = self::buildConditionClause($condition, $params);
-            if ($clause) {
-                $conditions[] = $clause;
-            }
+            $conditions[] = self::buildConditionClause(is_array($condition) ? $condition : [], $params);
         }
 
         $baseWhere = "tenant_id = ? AND is_approved = 1 AND status = 'active'";
@@ -1692,10 +1691,7 @@ HTML;
         $matchType = $rules['match'] ?? 'all';
 
         foreach ($rules['conditions'] ?? [] as $condition) {
-            $clause = self::buildConditionClause($condition, $params);
-            if ($clause) {
-                $conditions[] = $clause;
-            }
+            $conditions[] = self::buildConditionClause(is_array($condition) ? $condition : [], $params);
         }
 
         $baseWhere = "tenant_id = ? AND is_approved = 1 AND status = 'active'";
@@ -1717,17 +1713,40 @@ HTML;
     /**
      * Build a single SQL condition clause from a segment rule condition.
      *
+     * Fails closed (E-145 data-01): a rule this method cannot turn into a real
+     * condition — unknown field, unsupported operator, unusable value — throws
+     * instead of being skipped. Skipping a rule WIDENS the audience; a segment
+     * whose only rule was skipped went to every opted-in member.
      *
      * @param array $condition ['field' => string, 'operator' => string, 'value' => mixed]
      * @param array &$params Bind parameters (appended to)
-     * @return string|null SQL clause or null if unsupported
+     * @throws NewsletterSegmentRuleException when the rule cannot be applied
      */
-    private static function buildConditionClause(array $condition, array &$params): ?string
+    private static function buildConditionClause(array $condition, array &$params): string
     {
-        $field = $condition['field'] ?? '';
-        $operator = $condition['operator'] ?? '';
-        $value = $condition['value'] ?? '';
+        $field = is_string($condition['field'] ?? null) ? $condition['field'] : '';
+        $operator = is_string($condition['operator'] ?? null) ? $condition['operator'] : '';
 
+        $ruleParams = [];
+        $clause = self::buildSupportedConditionClause($field, $operator, $condition['value'] ?? '', $ruleParams);
+        if ($clause === null || $clause === '') {
+            throw new NewsletterSegmentRuleException($field, $operator);
+        }
+
+        array_push($params, ...$ruleParams);
+
+        return $clause;
+    }
+
+    /**
+     * The rules the server implements. Returns null for anything else, which
+     * buildConditionClause() turns into a refusal.
+     *
+     * Every field offered by react-frontend/src/admin/modules/newsletters/SegmentForm.tsx
+     * must have a case here; NewsletterSegmentRuleFieldsTest pins each one.
+     */
+    private static function buildSupportedConditionClause(string $field, string $operator, mixed $value, array &$params): ?string
+    {
         switch ($field) {
             case 'role':
             case 'user_role':
@@ -1775,6 +1794,29 @@ HTML;
 
             case 'login_recency':
                 return self::buildLoginRecencyCondition($operator, $value);
+
+            case 'transaction_count':
+                // Completed exchanges the member took part in (either side), in
+                // their own community. The opening balance is a starting grant,
+                // not an exchange — the same exclusion the member's own stats use.
+                return self::buildNumericSubqueryCondition(
+                    "(SELECT COUNT(*) FROM transactions t WHERE t.tenant_id = users.tenant_id"
+                        . " AND (t.sender_id = users.id OR t.receiver_id = users.id)"
+                        . " AND t.status = 'completed' AND t.transaction_type <> '" . OpeningBalance::TYPE . "')",
+                    $operator, $value, $params
+                );
+
+            case 'email_open_rate':
+                return self::buildNumericSubqueryCondition(
+                    self::newsletterEngagementRateSql('newsletter_opens'),
+                    $operator, $value, $params
+                );
+
+            case 'email_click_rate':
+                return self::buildNumericSubqueryCondition(
+                    self::newsletterEngagementRateSql('newsletter_clicks'),
+                    $operator, $value, $params
+                );
 
             case 'bio':
                 return self::buildStringCondition('bio', $operator, $value, $params);
@@ -1882,6 +1924,25 @@ HTML;
     }
 
     /**
+     * Percentage (0-100) of the newsletters delivered to the member that they
+     * opened (newsletter_opens) or clicked in (newsletter_clicks), within their
+     * community. "Delivered" = a newsletter_queue row with status 'sent' for the
+     * member's address — the same denominator getStats() uses per newsletter.
+     *
+     * A member who has never been sent a newsletter has no rate (NULL), so they
+     * match neither "greater than" nor "less than": there is nothing to measure.
+     *
+     * @param 'newsletter_opens'|'newsletter_clicks' $eventTable
+     */
+    private static function newsletterEngagementRateSql(string $eventTable): string
+    {
+        return "(SELECT 100 * COUNT(DISTINCT e.newsletter_id) / NULLIF(COUNT(DISTINCT q.newsletter_id), 0)"
+            . " FROM newsletter_queue q"
+            . " LEFT JOIN {$eventTable} e ON e.tenant_id = q.tenant_id AND e.newsletter_id = q.newsletter_id AND e.email = q.email"
+            . " WHERE q.tenant_id = users.tenant_id AND q.email = users.email AND q.status = 'sent')";
+    }
+
+    /**
      * Build a geographic radius condition using Haversine formula.
      */
     private static function buildGeoRadiusCondition(mixed $value, array &$params): ?string
@@ -1910,7 +1971,7 @@ HTML;
         $locations = is_array($value) ? $value : array_map('trim', explode(',', (string) $value));
         $locations = array_filter($locations);
 
-        if (empty($locations)) {
+        if (empty($locations) || !in_array($operator, ['equals', 'contains', 'in', 'not_in'], true)) {
             return null;
         }
 
@@ -1935,7 +1996,11 @@ HTML;
         $groupIds = is_array($value) ? $value : [$value];
         $groupIds = array_filter(array_map('intval', $groupIds));
 
-        if (empty($groupIds)) {
+        // The admin form sends 'in' / 'not_in'; older callers used
+        // 'member_of' / 'not_member_of'. Anything else is refused — 'not_in'
+        // used to fall through to "member of", inverting the audience.
+        $negate = in_array($operator, ['not_in', 'not_member_of'], true);
+        if (empty($groupIds) || (!$negate && !in_array($operator, ['in', 'member_of'], true))) {
             return null;
         }
 
@@ -1946,7 +2011,7 @@ HTML;
 
         $subquery = "id IN (SELECT user_id FROM group_members WHERE tenant_id = users.tenant_id AND group_id IN ({$placeholders}) AND status = 'active')";
 
-        if ($operator === 'not_member_of') {
+        if ($negate) {
             return "NOT ({$subquery})";
         }
 
@@ -1962,11 +2027,14 @@ HTML;
             return "(last_login_at IS NULL)";
         }
 
-        if ($operator === 'older_than_days') {
+        // The admin form labels this field "Login recency (days)" and offers
+        // less_than / greater_than: "less than 30" = signed in within the last
+        // 30 days, "greater than 30" = last sign-in more than 30 days ago.
+        if ($operator === 'older_than_days' || $operator === 'greater_than') {
             return "(last_login_at IS NOT NULL AND last_login_at < DATE_SUB(NOW(), INTERVAL " . (int) $value . " DAY))";
         }
 
-        if ($operator === 'newer_than_days') {
+        if ($operator === 'newer_than_days' || $operator === 'less_than') {
             return "(last_login_at IS NOT NULL AND last_login_at > DATE_SUB(NOW(), INTERVAL " . (int) $value . " DAY))";
         }
 

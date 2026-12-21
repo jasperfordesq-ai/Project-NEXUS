@@ -279,6 +279,7 @@ return [
     'newsletter_currently_sending' => 'ニュースレターは現在送信中です',
     'newsletter_send_failed' => 'ニュースレターの送信に失敗しました。もう一度試すか、ログを確認してください。',
     'newsletter_segment_required' => 'このニュースレターはセグメント向けですが、セグメントが選択されていません。送信する前にセグメントを選択してください。',
+    'newsletter_segment_rule_unsupported' => 'このオーディエンスには適用できないルールが含まれています。そのルールを削除または変更してから、もう一度お試しください。',
     'invalid_content_format' => 'コンテンツ形式が無効です',
     'design_json_too_large' => 'ページビルダーのデザインデータが大きすぎます',
     'invalid_design_json' => 'ページビルダーのデザインデータが無効です',

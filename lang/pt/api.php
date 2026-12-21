@@ -1382,6 +1382,7 @@ return [
     'google_maps_api_key_invalid' => 'google_maps_api_key tem de parecer uma chave de API de navegador da Google (AIza seguido de 35 caracteres). Deixe em branco para usar a predefinição da plataforma.',
     'newsletter_send_failed' => 'Falha ao enviar boletim informativo. Tente novamente ou verifique os registros.',
     'newsletter_segment_required' => 'Esta newsletter destina-se a um segmento, mas nenhum segmento está selecionado. Escolha um segmento antes de enviar.',
+    'newsletter_segment_rule_unsupported' => 'Este público usa uma regra que não pode ser aplicada. Remova ou altere essa regra e tente novamente.',
     'invalid_content_format' => 'Formato de conteúdo inválido',
     'design_json_too_large' => 'Os dados de design do construtor de páginas são muito grandes',
     'invalid_design_json' => 'Dados de design do construtor de páginas inválidos',

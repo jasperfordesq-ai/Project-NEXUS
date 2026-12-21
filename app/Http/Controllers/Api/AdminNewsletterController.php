@@ -6,6 +6,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\NewsletterSegmentRuleException;
 use App\Services\NewsletterService;
 use App\Services\EmailDispatchService;
 use Illuminate\Http\JsonResponse;
@@ -991,6 +992,8 @@ class AdminNewsletterController extends BaseApiController
                 'is_active' => $isActive,
                 'subscriber_count' => $subscriberCount,
             ], null, 201);
+        } catch (NewsletterSegmentRuleException $e) {
+            return $this->segmentRuleRefused($e);
         } catch (\Exception $e) {
             return $this->respondWithError('CREATE_FAILED', __('api.create_failed', ['resource' => 'segment']));
         }
@@ -1076,6 +1079,8 @@ class AdminNewsletterController extends BaseApiController
             );
 
             return $this->respondWithData(['id' => $id, 'updated' => true]);
+        } catch (NewsletterSegmentRuleException $e) {
+            return $this->segmentRuleRefused($e);
         } catch (\Exception $e) {
             return $this->respondWithError('UPDATE_FAILED', __('api.update_failed', ['resource' => 'segment']));
         }
@@ -1123,7 +1128,11 @@ class AdminNewsletterController extends BaseApiController
         }
 
         $rulesArray = is_array($rules) ? $rules : (json_decode($rules ?? '[]', true) ?: []);
-        $count = $this->countMatchingSubscribers($tenantId, $matchType, $rulesArray);
+        try {
+            $count = $this->countMatchingSubscribers($tenantId, $matchType, $rulesArray);
+        } catch (NewsletterSegmentRuleException $e) {
+            return $this->segmentRuleRefused($e);
+        }
 
         return $this->respondWithData([
             'matching_count' => $count,
@@ -1213,11 +1222,24 @@ class AdminNewsletterController extends BaseApiController
 
     /**
      * Count subscribers matching the given segment rules.
+     *
+     * @throws NewsletterSegmentRuleException when a rule cannot be applied
      */
     private function countMatchingSubscribers(int $tenantId, string $matchType, array $rules): int
     {
         unset($tenantId);
         return NewsletterService::countRecipientsByRules($matchType, $rules);
+    }
+
+    /**
+     * 422 for an audience rule the server cannot apply (E-145 data-01). The
+     * audience is refused rather than widened by dropping the rule.
+     */
+    private function segmentRuleRefused(NewsletterSegmentRuleException $e): JsonResponse
+    {
+        Log::info('Newsletter segment rule refused', ['field' => $e->field, 'operator' => $e->operator]);
+
+        return $this->respondWithError('VALIDATION_ERROR', __('api.newsletter_segment_rule_unsupported'), 'rules', 422);
     }
 
     // ─────────────────────────────────────────────────────────────────────────────
@@ -2480,6 +2502,8 @@ class AdminNewsletterController extends BaseApiController
                 'status' => $after->status ?? 'sending',
                 'message' => __('api_controllers_1.admin_newsletter.newsletter_queued', ['count' => $queued]),
             ]);
+        } catch (NewsletterSegmentRuleException $e) {
+            return $this->segmentRuleRefused($e);
         } catch (\Exception $e) {
             Log::error('Newsletter send failed', ['id' => $id, 'error' => $e->getMessage()]);
             return $this->respondWithError('SEND_FAILED', __('api.newsletter_send_failed'));
@@ -2585,6 +2609,8 @@ class AdminNewsletterController extends BaseApiController
             }
 
             return $this->respondWithData(['count' => $count]);
+        } catch (NewsletterSegmentRuleException $e) {
+            return $this->segmentRuleRefused($e);
         } catch (\Exception $e) {
             return $this->respondWithData(['count' => 0]);
         }

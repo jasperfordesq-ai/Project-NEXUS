@@ -58,9 +58,12 @@ interface RuleFieldConfig {
   options?: string[];
 }
 
+// Every field here must be implemented by NewsletterService::buildSupportedConditionClause();
+// the server refuses (422) any rule it cannot apply rather than dropping it and
+// widening the audience. 'community_rank' was removed (E-145 data-01): it has no
+// single meaning in the data (rank position or score, both a short-lived cache).
 const RULE_FIELDS: RuleFieldConfig[] = [
   { key: 'activity_score', type: 'number', operators: ['equals', 'greater_than', 'less_than'] },
-  { key: 'community_rank', type: 'number', operators: ['equals', 'greater_than', 'less_than'] },
   { key: 'login_recency', type: 'number', operators: ['less_than', 'greater_than'] },
   { key: 'transaction_count', type: 'number', operators: ['equals', 'greater_than', 'less_than'] },
   { key: 'email_open_rate', type: 'number', operators: ['greater_than', 'less_than'] },
@@ -201,12 +204,17 @@ export function SegmentForm() {
       if (res.success && res.data) {
         const data = res.data as { matching_count: number };
         setPreviewCount(data.matching_count ?? 0);
+        setErrors(prev => ({ ...prev, form: '' }));
+      } else {
+        // admin-i18n-ignore: localized server message — a rule the server cannot
+        // apply is refused with api.newsletter_segment_rule_unsupported (422).
+        setErrors(prev => ({ ...prev, form: res.error || t('listings_digest.preview_failed') }));
       }
     } catch {
       setPreviewCount(0);
     }
     setPreviewing(false);
-  }, [rules, matchType]);
+  }, [rules, matchType, t]);
 
   // â”€â”€ Save â”€â”€
 
@@ -241,7 +249,9 @@ export function SegmentForm() {
       if (res.success) {
         navigate(tenantPath('/admin/newsletters/segments'));
       } else {
-        setErrors({ form: t('newsletters.failed_to_save_segment') });
+        // admin-i18n-ignore: localized server message — AdminNewsletterController
+        // refusals (e.g. api.newsletter_segment_rule_unsupported) are __() keys.
+        setErrors({ form: res.error || t('newsletters.failed_to_save_segment') });
       }
     } catch {
       setErrors({ form: t('newsletters.failed_to_save_segment') });

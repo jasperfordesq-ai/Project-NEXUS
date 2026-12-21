@@ -443,6 +443,7 @@ return [
     'newsletter_currently_sending'         => 'Newsletter is currently being sent',
     'newsletter_send_failed'               => 'Failed to send newsletter. Please try again or check logs.',
     'newsletter_segment_required'          => 'This newsletter targets a segment, but no segment is selected. Choose a segment before sending.',
+    'newsletter_segment_rule_unsupported' => 'This audience uses a rule that cannot be applied. Remove or change that rule, then try again.',
     'invalid_content_format'               => 'Invalid content format',
     'design_json_too_large' => 'Page builder design data is too large',
     'invalid_design_json' => 'Invalid page builder design data',
