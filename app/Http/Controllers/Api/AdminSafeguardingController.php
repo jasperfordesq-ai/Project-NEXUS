@@ -45,7 +45,7 @@ class AdminSafeguardingController extends BaseApiController
      */
     public function dashboard(): JsonResponse
     {
-        $this->requireSafeguardingStaff('view');
+        $callerId = $this->requireSafeguardingStaff('view');
         $tenantId = $this->getTenantId();
 
         $activeAssignments = 0;
@@ -64,10 +64,16 @@ class AdminSafeguardingController extends BaseApiController
             }
         }
 
+        // F-677: the three message-copy counts leave out copies of messages
+        // the CALLER sent or received, as the queue (F-455),
+        // AdminBadgeCountService and AdminBrokerController already do, so a
+        // number here cannot reveal that copies of the caller's messages exist.
         // Unreviewed broker message copies (pending review)
         try {
             $unreviewedFlags = (int) DB::table('broker_message_copies')
                 ->where('tenant_id', $tenantId)
+                ->where('sender_id', '!=', $callerId)
+                ->where('receiver_id', '!=', $callerId)
                 ->whereNull('reviewed_at')
                 ->count();
         } catch (\Illuminate\Database\QueryException $e) {
@@ -89,6 +95,8 @@ class AdminSafeguardingController extends BaseApiController
         try {
             $totalFlagsThisMonth = (int) DB::table('broker_message_copies')
                 ->where('tenant_id', $tenantId)
+                ->where('sender_id', '!=', $callerId)
+                ->where('receiver_id', '!=', $callerId)
                 ->where('created_at', '>=', now()->startOfMonth())
                 ->count();
         } catch (\Illuminate\Database\QueryException $e) {
@@ -101,6 +109,8 @@ class AdminSafeguardingController extends BaseApiController
         try {
             $criticalFlags = (int) DB::table('broker_message_copies')
                 ->where('tenant_id', $tenantId)
+                ->where('sender_id', '!=', $callerId)
+                ->where('receiver_id', '!=', $callerId)
                 ->where('flagged', true)
                 ->whereNull('reviewed_at')
                 ->count();
@@ -118,9 +128,13 @@ class AdminSafeguardingController extends BaseApiController
         // from the dashboard's "needs attention" perspective. The previous
         // `status = 'open'` filter silently dropped both, under-counting
         // the most consequential category of safeguarding work.
+        // F-677: never an incident about the caller (the F-507 rule the
+        // incident list and SafeguardingService::getIncidentStats() apply).
         try {
             $criticalFlags += (int) DB::table('vol_safeguarding_incidents')
                 ->where('tenant_id', $tenantId)
+                ->where(fn ($w) => $w->whereNull('subject_user_id')->orWhere('subject_user_id', '!=', $callerId))
+                ->where(fn ($w) => $w->whereNull('involved_user_id')->orWhere('involved_user_id', '!=', $callerId))
                 ->whereIn('severity', ['high', 'critical'])
                 ->whereIn('status', ['open', 'investigating', 'escalated'])
                 ->count();
