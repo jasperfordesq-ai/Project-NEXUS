@@ -618,6 +618,28 @@ class WalletService
     }
 
     /**
+     * F-655: a transfer amount is an int, a finite float, or a plain decimal
+     * string ("2", "1.50", "-1", "0.001"). Anything else — "1abc", "1,5",
+     * "1e-1", "+1", "0x1A", arrays, booleans — is not an amount. Missing or
+     * empty counts as zero, so the existing "greater than 0" error answers it.
+     */
+    private static function isPlainAmount(mixed $value): bool
+    {
+        if (is_int($value)) {
+            return true;
+        }
+        if (is_float($value)) {
+            return is_finite($value);
+        }
+        if (is_string($value)) {
+            $trimmed = trim($value);
+            return $trimmed === '' || preg_match('/^-?\d+(\.\d+)?$/', $trimmed) === 1;
+        }
+
+        return $value === null;
+    }
+
+    /**
      * Transfer time credits from one user to another.
      *
      * Accepts a flexible input array with recipient specified as
@@ -643,12 +665,21 @@ class WalletService
     public function transfer(int $senderId, array $data, ?int $actingUserId = null, string $requiredProxyTier = SupportTiers::REPRESENT): array
     {
         $recipient = $data['recipient'] ?? $data['user_id'] ?? $data['username'] ?? $data['email'] ?? null;
-        $amount = (float) ($data['amount'] ?? 0);
+        $rawAmount = $data['amount'] ?? 0;
         $description = trim($data['description'] ?? '');
 
         if (empty($recipient)) {
             throw new \InvalidArgumentException(__('api.wallet_transfer_recipient_required'));
         }
+
+        // F-655: refuse a garbled amount instead of letting (float) guess at it.
+        // "1abc" became 1.00, "1,5" became 1.00 (not 1.50) and "1e-1" became
+        // 0.10. Accept a JSON number or a plain decimal string; the sign and
+        // decimal-place rules below still give their own, existing errors.
+        if (! self::isPlainAmount($rawAmount)) {
+            throw new \InvalidArgumentException(__('api.amount_invalid'));
+        }
+        $amount = (float) $rawAmount;
 
         if ($amount <= 0) {
             throw new \InvalidArgumentException(__('api.wallet_transfer_amount_positive'));
