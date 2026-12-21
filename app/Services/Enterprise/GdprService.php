@@ -1331,6 +1331,18 @@ class GdprService
                 $originalEmail = null;
             }
 
+            // 1c. The profile photo address, captured before step 2 clears it,
+            // so step 6 can delete the file itself (F-678).
+            try {
+                $originalAvatarRow = $this->query(
+                    "SELECT avatar_url FROM users WHERE id = ? AND tenant_id = ?",
+                    [$userId, $this->tenantId]
+                )->fetchColumn();
+                $originalAvatarUrl = is_string($originalAvatarRow) && $originalAvatarRow !== '' ? $originalAvatarRow : null;
+            } catch (\Throwable $e) {
+                $originalAvatarUrl = null;
+            }
+
             // 2. Anonymize user record.
             // `name` must be overwritten too: UserDisplayName::fromParts()
             // prefers the stored name over first/last, so leaving it would keep
@@ -2702,6 +2714,11 @@ class GdprService
 
             // 6. Delete uploaded files
             self::deleteUserUploads($userId);
+            // The profile photo (and its .webp copy) lives in the community's
+            // profiles folder, not under uploads/users/{id} (F-678). Only a
+            // photo this platform stored, and only when no other account
+            // still points at it.
+            \App\Services\UserService::deleteStoredAvatarFile($originalAvatarUrl, $userId);
 
             // 7. Invalidate all sessions
             $this->query("DELETE FROM sessions WHERE user_id = ?", [$userId]);

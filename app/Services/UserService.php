@@ -884,6 +884,71 @@ class UserService
     }
 
     /**
+     * Delete a member's stored profile photo file, and the .webp copy
+     * ImageUploader makes of a JPEG or PNG (F-678). Used when the photo is
+     * replaced and when the account is erased.
+     *
+     * Only a photo this platform stored is touched: a root-relative address
+     * in a profiles folder of the uploads tree with ImageUploader's random
+     * 32-hex name (/uploads/tenants/{slug}/profiles/{hex}.{ext}). A default
+     * picture, a photo hosted elsewhere (social sign-in) or any other upload
+     * is left alone. A file another account still points at is not this
+     * member's to delete, so it is kept. Best effort: a failure is logged,
+     * never thrown.
+     */
+    public static function deleteStoredAvatarFile(?string $avatarUrl, int $userId): void
+    {
+        if ($avatarUrl === null || $avatarUrl === '' || parse_url($avatarUrl, PHP_URL_HOST) !== null) {
+            return;
+        }
+        $path = (string) parse_url($avatarUrl, PHP_URL_PATH);
+        if (preg_match('#^/uploads/(?:tenants/[A-Za-z0-9_-]+/)?profiles/[0-9a-f]{32}\.(jpe?g|png|gif|webp)$#i', $path, $m) !== 1) {
+            return;
+        }
+
+        $paths = [$path];
+        if (preg_match('/^(?:jpe?g|png)$/i', $m[1]) === 1) {
+            $paths[] = (string) preg_replace('/\.(?:jpe?g|png)$/i', '.webp', $path);
+        }
+
+        try {
+            // Deliberately across every community: the question is whether ANY
+            // account still shows this file, and a yes keeps it. Nothing about
+            // that other account is read or returned.
+            $stillUsed = DB::table('users')
+                ->where('id', '<>', $userId)
+                ->whereIn('avatar_url', array_values(array_unique(array_merge([$avatarUrl], $paths))))
+                ->exists();
+            if ($stillUsed) {
+                return;
+            }
+
+            // ImageUploader writes under httpdocs/uploads (public_path() is
+            // not the web root in this app).
+            $uploadsRoot = realpath(base_path('httpdocs/uploads'));
+            if ($uploadsRoot === false) {
+                return;
+            }
+            $uploadsPrefix = rtrim($uploadsRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+            foreach ($paths as $candidate) {
+                $full = base_path('httpdocs/' . ltrim($candidate, '/'));
+                if (!is_file($full) || is_link($full)) {
+                    continue;
+                }
+                $real = realpath($full);
+                if ($real === false || !str_starts_with($real, $uploadsPrefix)) {
+                    continue;
+                }
+                if (!@unlink($real)) {
+                    Log::warning('Profile photo file not removed', ['user_id' => $userId, 'path' => $candidate]);
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Profile photo file not removed', ['user_id' => $userId, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
      * Upload and update user avatar.
      *
      * @param array $fileArray $_FILES-compatible array
@@ -916,18 +981,11 @@ class UserService
             $user->save();
             ProfileEditRecorder::record($userId, (int) $user->tenant_id, ['avatar_url']);
 
-            // Best-effort cleanup of the previous avatar so a user who
-            // changes their picture frequently doesn't leak orphaned files
-            // into storage forever. Only touch files we know we produced
-            // (under /uploads/profiles/) — never follow external URLs.
-            if ($oldAvatarUrl && $oldAvatarUrl !== $avatarUrl && is_string($oldAvatarUrl)) {
-                $path = parse_url($oldAvatarUrl, PHP_URL_PATH) ?: $oldAvatarUrl;
-                if (preg_match('#^/uploads/profiles/#', $path)) {
-                    $full = public_path(ltrim($path, '/'));
-                    if (is_file($full) && !is_link($full)) {
-                        @unlink($full);
-                    }
-                }
+            // Best-effort cleanup of the previous photo, so a replaced photo is
+            // not left reachable by its address (F-678: this matched only
+            // /uploads/profiles/, a folder nothing writes to, and never fired).
+            if (is_string($oldAvatarUrl) && $oldAvatarUrl !== '' && $oldAvatarUrl !== $avatarUrl) {
+                self::deleteStoredAvatarFile($oldAvatarUrl, $userId);
             }
 
             return $avatarUrl;
