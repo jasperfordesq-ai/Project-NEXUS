@@ -501,6 +501,14 @@ class NewsletterService
             $totalSent   = (int) ($stats->sent ?? 0);
             $totalFailed = (int) ($stats->failed ?? 0);
             $finalStatus = ($totalSent === 0 && $totalFailed > 0) ? 'failed' : 'sent';
+            // A recurring newsletter stays 'sending' until its WHOLE audience
+            // has been reached (the drainer only drains 'sending' newsletters),
+            // and only then goes back to 'scheduled' for the next recurrence
+            // (E-145 r2-email-01). processRecurring() has already moved
+            // recurring_next_send on, so it is not picked up again early.
+            if (!empty($newsletter->is_recurring)) {
+                $finalStatus = 'scheduled';
+            }
             $newsletter->update([
                 'status'  => $finalStatus,
                 'sent_at' => now(),
@@ -2055,9 +2063,16 @@ HTML;
 
         try {
             // Query ALL tenants — this runs from cron where tenant context is unreliable.
+            // Recurring newsletters belong to processRecurring() alone. Their
+            // status returns to 'scheduled' between recurrences, so this job
+            // used to send each issue a second time once a start date had
+            // passed (E-145 r2-email-01).
             $newsletters = DB::table('newsletters')
                 ->where('status', 'scheduled')
                 ->where('scheduled_at', '<=', now())
+                ->where(function ($query) {
+                    $query->whereNull('is_recurring')->orWhere('is_recurring', 0);
+                })
                 ->get();
 
             foreach ($newsletters as $newsletter) {
@@ -2153,12 +2168,15 @@ HTML;
                         $newsletter->target_audience ?? 'all_members',
                         $newsletter->segment_id ? (int) $newsletter->segment_id : null
                     );
-                    // Restore to 'scheduled' for the next recurring cycle and
-                    // record the recurring sent markers after successful send.
+                    // Record the recurring sent markers after a successful send.
+                    // The status is deliberately NOT touched: sendNow() sends
+                    // only what fits in its inline budget, and the drainer
+                    // finishes the rest only while the newsletter is 'sending'.
+                    // processQueue() returns it to 'scheduled' once the whole
+                    // audience is reached (E-145 r2-email-01).
                     DB::table('newsletters')
                         ->where('id', $newsletter->id)
                         ->update([
-                            'status' => 'scheduled',
                             'recurring_next_send' => self::nextRecurringSend($newsletter),
                             'recurring_last_sent' => now(),
                             'last_recurring_sent' => now(),

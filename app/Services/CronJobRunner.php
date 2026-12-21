@@ -1364,18 +1364,26 @@ class CronJobRunner
             echo "Processing newsletter queue...\n";
 
             // Find newsletters with queue work that can be claimed by NewsletterService::processQueue().
-            $sql = "SELECT DISTINCT newsletter_id FROM newsletter_queue
-                    WHERE status = 'pending'
-                       OR (
-                           status = 'failed'
-                           AND attempts < 5
-                           AND (last_attempted_at IS NULL
-                                OR NOW() >= last_attempted_at + INTERVAL (POW(attempts, 2) * 60) SECOND)
-                       )
-                       OR (
-                           status = 'processing'
-                           AND last_attempted_at < DATE_SUB(NOW(), INTERVAL 10 MINUTE)
-                       )
+            // Only newsletters being sent, oldest first, so leftover rows of a
+            // newsletter that is not being sent cannot fill the slots
+            // (E-145 r2-email-01; same rule as processNewsletterQueueInternal()).
+            $sql = "SELECT DISTINCT nq.newsletter_id FROM newsletter_queue nq
+                    INNER JOIN newsletters n ON n.id = nq.newsletter_id AND n.tenant_id = nq.tenant_id
+                    WHERE n.status = 'sending'
+                      AND (
+                           nq.status = 'pending'
+                           OR (
+                               nq.status = 'failed'
+                               AND nq.attempts < 5
+                               AND (nq.last_attempted_at IS NULL
+                                    OR NOW() >= nq.last_attempted_at + INTERVAL (POW(nq.attempts, 2) * 60) SECOND)
+                           )
+                           OR (
+                               nq.status = 'processing'
+                               AND nq.last_attempted_at < DATE_SUB(NOW(), INTERVAL 10 MINUTE)
+                           )
+                      )
+                    ORDER BY nq.newsletter_id ASC
                     LIMIT 10";
             $pending = array_map(fn($r) => (array) $r, DB::select($sql));
 
@@ -2155,18 +2163,28 @@ class CronJobRunner
      */
     private function processNewsletterQueueInternal()
     {
-        $sql = "SELECT DISTINCT newsletter_id FROM newsletter_queue
-                WHERE status = 'pending'
-                   OR (
-                       status = 'failed'
-                       AND attempts < 5
-                       AND (last_attempted_at IS NULL
-                            OR NOW() >= last_attempted_at + INTERVAL (POW(attempts, 2) * 60) SECOND)
-                   )
-                   OR (
-                       status = 'processing'
-                       AND last_attempted_at < DATE_SUB(NOW(), INTERVAL 10 MINUTE)
-                   )
+        // Only newsletters that are being sent are candidates, oldest first.
+        // Without the status filter, rows left behind by a newsletter that is
+        // not being sent (which the loop below skips) filled all five slots
+        // and stopped every other newsletter on the platform from finishing
+        // (E-145 r2-email-01).
+        $sql = "SELECT DISTINCT nq.newsletter_id FROM newsletter_queue nq
+                INNER JOIN newsletters n ON n.id = nq.newsletter_id AND n.tenant_id = nq.tenant_id
+                WHERE n.status = 'sending'
+                  AND (
+                       nq.status = 'pending'
+                       OR (
+                           nq.status = 'failed'
+                           AND nq.attempts < 5
+                           AND (nq.last_attempted_at IS NULL
+                                OR NOW() >= nq.last_attempted_at + INTERVAL (POW(nq.attempts, 2) * 60) SECOND)
+                       )
+                       OR (
+                           nq.status = 'processing'
+                           AND nq.last_attempted_at < DATE_SUB(NOW(), INTERVAL 10 MINUTE)
+                       )
+                  )
+                ORDER BY nq.newsletter_id ASC
                 LIMIT 5";
         $pending = array_map(fn($r) => (array) $r, DB::select($sql));
 
