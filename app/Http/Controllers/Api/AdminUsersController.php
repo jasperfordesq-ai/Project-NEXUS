@@ -724,10 +724,14 @@ class AdminUsersController extends BaseApiController
             return $this->respondWithErrors($errors, 422);
         }
 
-        // Check duplicate email
+        // Check duplicate email. E-145 authz-01 / F-659: findByEmail() only sees
+        // accounts this community can reach; an address used anywhere else is
+        // caught by createWithTenant() below and gets this SAME answer, so the
+        // response never says whether, or what kind of, account exists in a
+        // community this administrator cannot see.
         $existing = User::findByEmail($email);
         if ($existing) {
-            return $this->respondWithError('VALIDATION_ERROR', __('api.email_already_exists'), 'email', 422);
+            return $this->emailUnavailableForNewMember();
         }
 
         // E-062 F-278: approved immediately, but held for the community's
@@ -757,7 +761,9 @@ class AdminUsersController extends BaseApiController
         ], $tenantId);
 
         if (!$newUserId) {
-            return $this->respondWithError('SERVER_ERROR', __('api.user_created_failed'), null, 500);
+            // createWithTenant() refuses only an address already used by an
+            // account in any community; answer exactly as for one used here.
+            return $this->emailUnavailableForNewMember();
         }
 
         ActivityLog::log($adminId, 'admin_create_user', "Created user: {$email}");
@@ -1650,6 +1656,16 @@ class AdminUsersController extends BaseApiController
         }
 
         return $this->respondWithData(['removed' => true, 'user_id' => $id, 'badge_id' => $badgeId]);
+    }
+
+    /**
+     * The one answer for "this address cannot be used for a new member", whether
+     * it belongs to someone here or to an account in any other community
+     * (E-145 authz-01 / F-659).
+     */
+    private function emailUnavailableForNewMember(): JsonResponse
+    {
+        return $this->respondWithError('VALIDATION_ERROR', __('api.email_already_exists'), 'email', 422);
     }
 
     /**

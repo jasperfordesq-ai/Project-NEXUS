@@ -337,22 +337,38 @@ class User extends Authenticatable
     }
 
     /**
-     * Find user by email (tenant-scoped, allows super admins).
+     * Find a user by email among the accounts this community can reach: its own
+     * members first, then senior accounts that hold authority over it — a
+     * platform super admin, or a tenant super admin whose home community is
+     * ABOVE this one (TenantAdminScope, owner rule 12 Oct 2026).
+     *
+     * E-145 authz-01 / F-659: this used to match ANY super admin or tenant super
+     * admin in EVERY community, so an administrator adding a member learned that
+     * an address belonged to a senior account in a community they cannot reach.
      */
     public static function findByEmail(string $email): ?array
     {
-        $tenantId = TenantContext::getId();
+        $tenantId = (int) TenantContext::getId();
 
-        $row = DB::table('users')
+        $rows = DB::table('users')
             ->where('email', $email)
             ->where(function ($q) use ($tenantId) {
                 $q->where('tenant_id', $tenantId)
                   ->orWhere('is_super_admin', 1)
                   ->orWhere('is_tenant_super_admin', 1);
             })
-            ->first();
+            ->orderByRaw('tenant_id = ? DESC', [$tenantId])
+            ->orderBy('id')
+            ->get();
 
-        return $row ? (array) $row : null;
+        foreach ($rows as $row) {
+            if ((int) $row->tenant_id === $tenantId
+                || \App\Support\Authorization\TenantAdminScope::allows($row, $tenantId)) {
+                return (array) $row;
+            }
+        }
+
+        return null;
     }
 
     /**
