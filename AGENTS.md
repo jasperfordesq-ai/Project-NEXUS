@@ -385,8 +385,12 @@ The accessible frontend is an explicitly approved UI track that complements, but
 
 `web-uk/` is an Express/Nunjucks application consuming the Laravel API. It serves
 **every** accessible surface: `accessible.project-nexus.ie`,
-`accessible-uk.timebank.global`, `accessible-minehead-and-coast.timebank.global`,
-and `/{tenantSlug}/accessible/...` for all eleven communities.
+`accessible-uk.timebank.global`, the other community accessible domains listed in
+`scripts/uptime-targets.json`, and `/{tenantSlug}/accessible/...` for all eleven
+communities. (`accessible-minehead-and-coast.timebank.global` was listed here until
+21 Dec 2026. That community's own domain was retired by 22 Oct 2026; it is now West
+Somerset Time Bank at `uk.timebank.global/west-somerset`, and the host no longer
+resolves.)
 
 **This section said the opposite until 2026-08-14** — that there were TWO accessible
 frontends, that the Blade one was "frozen but still deployed and still serving

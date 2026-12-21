@@ -13,8 +13,13 @@ Measured on the live server that day, not inferred from any document:
 |---|---|---|
 | `accessible.project-nexus.ie` | `web-uk` | URL slug — `/{tenantSlug}/accessible/...` |
 | `accessible-uk.timebank.global` | `web-uk` | hostname (slug-less) |
-| `accessible-minehead-and-coast.timebank.global` | `web-uk` | hostname (slug-less) |
+| `accessible-minehead-and-coast.timebank.global` | `web-uk` then; ⛔ **retired by 22 Oct 2026** (see note below) | hostname (slug-less) |
 | all 11 communities via the platform host | `web-uk` | URL slug |
+
+🔴 **21 Dec 2026:** `accessible-minehead-and-coast.timebank.global` no longer exists. That
+community's own domain was retired by 22 Oct 2026 (CHANGELOG, commit `698970d29f`); it is now
+West Somerset Time Bank at `uk.timebank.global/west-somerset`, and the host returns NXDOMAIN. The
+rows that name it record what was measured on their dates; they are not current addresses.
 
 `/version` is the discriminator: `web-uk` answers it with `"service":"nexus-webuk"`.
 Nothing else serves these addresses, so **a host that does not answer `/version` is
@@ -243,7 +248,7 @@ exactly this point.
 |---|---|---|
 | `accessible.project-nexus.ie` (+ `/{slug}/accessible/...` on it) | **web-uk** | `/version` returns `{"service":"nexus-webuk","release":"5afb43ff73da","color":"blue"}` |
 | `accessible-uk.timebank.global` (root, slug-less) | **web-uk** | same `/version` response. Community `timebanking-org`. |
-| `accessible-minehead-and-coast.timebank.global` (root, slug-less) | **web-uk** | same `/version` response. Community `minehead-and-coast-timebank`. |
+| `accessible-minehead-and-coast.timebank.global` (root, slug-less) | **web-uk** on 2026-08-17; ⛔ **retired by 22 Oct 2026** | same `/version` response then. Community `minehead-and-coast-timebank`, now West Somerset Time Bank at `uk.timebank.global/west-somerset`; the host no longer resolves. |
 | `api.project-nexus.ie/{slug}/accessible` | **nothing — Blade is gone** | the Blade routes that answered here were deleted on 2026-08-14. Not a member-facing path; the React utility bar never linked to it. |
 | `/{slug}/accessible` on the MAIN app domains (`app.project-nexus.ie`, `timebanks.us`, `pairc-goodman.com`) | **the React SPA answers** | returns React's shell (`id="root"`), title "NEXUS — Community Timebanking Platform". There is no React route for `accessible`, so it lands on a client-side 404. |
 
@@ -254,6 +259,7 @@ blue. The PHP app ports (8090 blue, 8190 green) must never be used for accessibl
 🔴 **What this table said before, and why it changed — do not restore the old rows.**
 Until 2026-08-17 this table was headed "measured 2026-08-14" and recorded **Blade** as
 serving `accessible-uk.timebank.global`, `accessible-minehead-and-coast.timebank.global`
+(itself retired by 22 Oct 2026 — see the note under the first table)
 and `api.project-nexus.ie/{slug}/accessible`. Those rows described the state **before**
 the 2026-08-14 cutover, when Blade still held the two community domains and the API-host
 paths. They are kept in this note as history because half-remembering them is how an

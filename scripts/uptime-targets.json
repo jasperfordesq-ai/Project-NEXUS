@@ -41,7 +41,16 @@
     "🔴 11 Nov 2026: the app moved to app.project-nexus.net and the accessible",
     "site to accessible-app.project-nexus.net. The .ie addresses now redirect",
     "(same path). The checker follows redirects, so the kept app.project-nexus.ie",
-    "entry proves an old link still reaches the app; the .net entries are primary."
+    "entry proves an old link still reaches the app; the .net entries are primary.",
+    "",
+    "🔴 21 Dec 2026: the two Minehead and Coast entries",
+    "(accessible-minehead-and-coast.timebank.global and its /version) were",
+    "REMOVED. That community's own domain was retired by 22 Oct 2026 (CHANGELOG,",
+    "commit 698970d29f): it is now West Somerset Time Bank at",
+    "uk.timebank.global/west-somerset. The host stopped resolving (NXDOMAIN), so",
+    "every run from then on reported '2 of 18 endpoints DOWN' and the monitor",
+    "never showed all clear. When a community's domain is retired, remove its",
+    "entries here in the same change, exactly as they are added with the vhost."
   ],
   "timeoutMs": 15000,
   "attempts": 3,
@@ -107,23 +116,6 @@
     {
       "name": "UK community accessible domain is web-uk",
       "url": "https://accessible-uk.timebank.global/version",
-      "track": "production",
-      "expectStatus": [
-        200
-      ],
-      "expectBodyContains": "nexus-webuk"
-    },
-    {
-      "name": "Accessible frontend (Minehead and Coast community domain)",
-      "url": "https://accessible-minehead-and-coast.timebank.global",
-      "track": "production",
-      "expectStatus": [
-        200
-      ]
-    },
-    {
-      "name": "Minehead and Coast accessible domain is web-uk",
-      "url": "https://accessible-minehead-and-coast.timebank.global/version",
       "track": "production",
       "expectStatus": [
         200

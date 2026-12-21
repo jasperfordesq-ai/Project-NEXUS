@@ -28,7 +28,7 @@ Use `--detach` for production deploys so long Docker builds do not depend on an 
 | `api.project-nexus.ie` | Laravel API and server-rendered PHP surfaces | PHP blue/green app container |
 | `accessible.project-nexus.ie` | Accessibility-first frontend (`web-uk`) | `web-uk` blue/green container — `nexus-blue-webuk` port **3500** / `nexus-green-webuk` port **3600** |
 | `accessible-uk.timebank.global` | Community accessibility-first frontend (`web-uk`) | Same `web-uk` container and ports as above |
-| `accessible-minehead-and-coast.timebank.global` | Community accessibility-first frontend (`web-uk`) | Same `web-uk` container and ports as above |
+| `accessible-minehead-and-coast.timebank.global` | Former community accessibility-first frontend | ⛔ **RETIRED by 22 Oct 2026** — the community is now West Somerset Time Bank at `uk.timebank.global/west-somerset`. The host no longer resolves; removed from the uptime check on 21 Dec 2026. |
 | `project-nexus.ie` | Commercial sales site | Separate sales-site deployment |
 | `api.project-nexus.net` | Experimental ASP.NET backend | ⛔ **RETIRED 2026-08-10** — container stopped, returns 503. Domain retained. |
 | `uk.project-nexus.net` | Experimental Web UK accessible client | ⛔ **RETIRED 2026-08-10** — container stopped, returns 503. Domain retained. |
