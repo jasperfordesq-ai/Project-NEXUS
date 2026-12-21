@@ -22,6 +22,13 @@ use App\Support\UserDisplayName;
 class CommunityFundService
 {
     /**
+     * F-653: the largest single admin deposit, matching the ceiling
+     * AdminTimebankingController::adjustBalance() puts on an admin balance
+     * adjustment, so the fund is not a way round that limit.
+     */
+    public const MAX_ADMIN_DEPOSIT = 100000;
+
+    /**
      * Get or create the community fund for the current tenant.
      */
     public static function getOrCreateFund(): array
@@ -98,6 +105,9 @@ class CommunityFundService
         }
         if (self::hasSubCentPrecision($amount)) {
             return ['success' => false, 'error' => __('api.wallet_transfer_amount_precision')];
+        }
+        if ($amount > self::MAX_ADMIN_DEPOSIT) {
+            return ['success' => false, 'error' => __('api.amount_out_of_range')];
         }
 
         $tenantId = TenantContext::getId();

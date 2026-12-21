@@ -2897,7 +2897,7 @@ Route::withoutMiddleware('admin')->middleware('broker-or-admin')->group(function
 Route::get('/v2/admin/volunteering/wellbeing/settings', [\App\Http\Controllers\Api\VolunteerWellbeingController::class, 'wellbeingSettings']);
 Route::put('/v2/admin/volunteering/wellbeing/settings', [\App\Http\Controllers\Api\VolunteerWellbeingController::class, 'updateWellbeingSettings']);
 Route::put('/v2/admin/volunteering/organizations/{id}/dlp', [\App\Http\Controllers\Api\VolunteerWellbeingController::class, 'assignDlp']);
-Route::put('/v2/admin/volunteering/organizations/{id}/wallet/adjust', [\App\Http\Controllers\Api\AdminVolunteerController::class, 'adjustOrgWallet']);
+Route::put('/v2/admin/volunteering/organizations/{id}/wallet/adjust', [\App\Http\Controllers\Api\AdminVolunteerController::class, 'adjustOrgWallet'])->middleware('step-up'); // F-653
 Route::get('/v2/admin/volunteering/organizations/{id}/wallet/transactions', [\App\Http\Controllers\Api\AdminVolunteerController::class, 'orgWalletTransactions']);
 Route::put('/v2/admin/volunteering/organizations/{id}/status', [\App\Http\Controllers\Api\AdminVolunteerController::class, 'updateOrgStatus']);
 Route::get('/v2/admin/volunteering/hours', [\App\Http\Controllers\Api\AdminVolunteerController::class, 'listHours']);
@@ -3969,8 +3969,9 @@ Route::put('/v2/wallet/categories/{id}', [\App\Http\Controllers\Api\WalletFeatur
 Route::delete('/v2/wallet/categories/{id}', [\App\Http\Controllers\Api\WalletFeaturesController::class, 'deleteCategory']);
 Route::get('/v2/wallet/community-fund', [\App\Http\Controllers\Api\WalletFeaturesController::class, 'communityFundBalance']);
 Route::get('/v2/wallet/community-fund/transactions', [\App\Http\Controllers\Api\WalletFeaturesController::class, 'communityFundTransactions']);
-Route::post('/v2/wallet/community-fund/deposit', [\App\Http\Controllers\Api\WalletFeaturesController::class, 'communityFundDeposit']);
-Route::post('/v2/wallet/community-fund/withdraw', [\App\Http\Controllers\Api\WalletFeaturesController::class, 'communityFundWithdraw']);
+// F-653: admin-only credit creation, so a fresh second factor like adjust-balance and wallet/grant.
+Route::post('/v2/wallet/community-fund/deposit', [\App\Http\Controllers\Api\WalletFeaturesController::class, 'communityFundDeposit'])->middleware('step-up');
+Route::post('/v2/wallet/community-fund/withdraw', [\App\Http\Controllers\Api\WalletFeaturesController::class, 'communityFundWithdraw'])->middleware('step-up');
 // Donations move credits exactly like /v2/wallet/transfer, so they carry the same
 // onboarding and legal-acceptance gates (F-105).
 Route::post('/v2/wallet/community-fund/donate', [\App\Http\Controllers\Api\WalletFeaturesController::class, 'communityFundDonate'])->middleware('onboarding-required')->middleware('legal-acceptance');
