@@ -1109,8 +1109,14 @@ function FeedItemInner({
         </View>
 
         {reactionTotal > 0 || commentsCount > 0 || (item.views_count ?? 0) > 0 || (item.share_count ?? 0) > 0 ? (
-          <View className="flex-row items-center justify-between px-4 pt-3">
-            <View className="flex-row flex-wrap items-center gap-3">
+          <View className="flex-row items-center justify-between gap-3 px-4 pt-3">
+            {/*
+              `min-w-0 shrink`: when "Name and N others" plus the comment count is wider
+              than the card, THIS group gives way (the names end in "…") rather than the
+              comment count going off the edge. Never `flex-1` here or in
+              ReactionSummaryRow: a zero starting width is what cut names to "Jy…".
+            */}
+            <View testID="feed-item-stats-summary" className="min-w-0 shrink flex-row flex-wrap items-center gap-3">
               {isReactable && reactions && reactions.total > 0 ? (
                 <ReactionSummaryRow
                   reactions={reactions}

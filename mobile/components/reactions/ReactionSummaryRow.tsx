@@ -53,12 +53,20 @@ export default function ReactionSummaryRow({
     label = t('reaction.summaryMany', { name: names[0], count: total - 1 });
   }
 
+  // 🔴 Layout: the label must start from its NATURAL width and only shrink (with an
+  // ellipsis) when the card is full. It was `flex-1` — a zero starting width — and
+  // nothing above this row gives it a width, so the only space it ever got was what
+  // NativePressable's 48dp minimum tap width left after the emoji: 48 − 20 − 6 = 22dp,
+  // which cut every name to two letters ("Jy…"), on every phone. The row itself must
+  // be allowed to shrink too, or a long name pushes the comment count off the card.
+  // Guarded by ReactionSummaryRow.test.tsx; jsdom cannot see layout, so re-check on
+  // a device after changing any class here.
   return (
     <NativePressable
       onPress={onPress}
       accessibilityLabel={t('reaction.viewReactors')}
       feedback="none"
-      className="min-h-11 flex-row items-center gap-1.5 py-1"
+      className="min-h-11 min-w-0 shrink flex-row items-center gap-1.5 py-1"
     >
       <View className="flex-row items-center">
         {topEmojis.map((type, index) => (
@@ -81,7 +89,7 @@ export default function ReactionSummaryRow({
           </View>
         ))}
       </View>
-      <Text className="min-w-0 flex-1 text-xs" style={{ color: theme.textSecondary }} numberOfLines={1}>
+      <Text className="min-w-0 shrink text-xs" style={{ color: theme.textSecondary }} numberOfLines={1}>
         {label}
       </Text>
     </NativePressable>

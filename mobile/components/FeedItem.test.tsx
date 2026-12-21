@@ -548,6 +548,48 @@ describe('FeedItem', () => {
     expect(await findByText('3')).toBeTruthy();
   });
 
+  it('lets the "who reacted" names keep their width in the stats row (owner report, 21 Dec 2026)', () => {
+    // 🔴 Names on every card were cut to two letters ("Jy…"): the names line started from
+    // zero width inside a content-sized group. This group must size to its content and
+    // only shrink when the card is full. jsdom has no layout engine, so this pins the
+    // classes; ReactionSummaryRow.test.tsx carries the measurement.
+    const item = {
+      id: 610,
+      type: 'post',
+      title: 'Reactable post',
+      content: 'React to me.',
+      image_url: null,
+      user_id: 1,
+      author_name: 'Alice Smith',
+      author_avatar: null,
+      is_liked: false,
+      likes_count: 4,
+      reactions: {
+        counts: { like: 4 },
+        total: 4,
+        user_reaction: null,
+        top_reactors: [{ id: 2, name: 'Bob' }, { id: 3, name: 'Cara' }],
+      },
+      comments_count: 2,
+      created_at: '2026-05-30T10:00:00Z',
+      location: null,
+      rating: null,
+      start_date: null,
+      job_type: null,
+      commitment: null,
+      submission_deadline: null,
+      receiver: null,
+    } as unknown as FeedItemType;
+
+    const { getByTestId, getByLabelText } = render(<FeedItem item={item} />);
+
+    const classes = String(getByTestId('feed-item-stats-summary').props.className ?? '').split(/\s+/);
+    expect(classes).not.toContain('flex-1');
+    expect(classes).toContain('shrink');
+    // The names line itself is inside that group.
+    expect(getByLabelText('reaction.viewReactors')).toBeTruthy();
+  });
+
   it('long-pressing like opens the reaction bar and selecting an emoji sends that reaction', async () => {
     const { toggleReaction } = require('@/lib/api/feed');
     (toggleReaction as jest.Mock).mockResolvedValue({
