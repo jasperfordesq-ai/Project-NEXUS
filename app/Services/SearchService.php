@@ -967,6 +967,76 @@ class SearchService
     }
 
     /**
+     * Re-read Meilisearch listing hits from the database (F-666).
+     *
+     * The index can hold a listing the site no longer shows: a removal that
+     * never reached the engine (unreachable at that moment, or a worker that
+     * remembered it as unavailable) leaves the document in place, and nothing
+     * reconciles it later. So, as the user, event and group branches do, every
+     * hit is checked against its row: a hit whose row is missing, deleted, not
+     * active, not approved or in another community is dropped (the same
+     * visibility rule as the SQL path, plus deleted_at), and a surviving hit
+     * carries the row's current text in place of the stored copy. Only fields
+     * the hit already has are refreshed, so each surface keeps its shape. The
+     * engine's relevance order is kept.
+     *
+     * @param  array<int, array<string, mixed>> $hits
+     * @return list<array<string, mixed>>
+     */
+    private function visibleListingHits(array $hits, int $tenantId): array
+    {
+        $ids = array_values(array_unique(array_filter(
+            array_map(static fn (array $hit): int => (int) ($hit['id'] ?? 0), $hits),
+            static fn (int $id): bool => $id > 0,
+        )));
+        if ($ids === [] || $tenantId <= 0) {
+            return [];
+        }
+
+        $rows = $this->listing->newQuery()
+            ->with(['category:id,name'])
+            ->where('listings.tenant_id', $tenantId)
+            ->whereIn('listings.id', $ids)
+            ->whereNull('listings.deleted_at')
+            ->where(function (Builder $q) {
+                $q->whereNull('status')->orWhere('status', 'active');
+            })
+            ->where(fn (Builder $q) => self::applyListingModeration($q))
+            ->get(['id', 'tenant_id', 'user_id', 'title', 'description', 'location', 'type', 'category_id', 'status', 'moderation_status'])
+            ->keyBy('id');
+
+        $visible = [];
+        foreach ($hits as $hit) {
+            $row = $rows->get((int) ($hit['id'] ?? 0));
+            if ($row === null) {
+                continue;
+            }
+            $current = [
+                'tenant_id'         => (int) $row->tenant_id,
+                'user_id'           => (int) $row->user_id,
+                'title'             => $row->title ?? '',
+                'description'       => $row->description ?? '',
+                'location'          => $row->location ?? '',
+                'type'              => $row->type,
+                'category_id'       => $row->category_id,
+                // listings has a junk legacy `category` COLUMN that shadows the
+                // relation, so read the eager-loaded relation explicitly.
+                'category_name'     => ($row->relationLoaded('category') ? $row->getRelation('category')?->name : null) ?? '',
+                'status'            => $row->status ?? 'active',
+                'moderation_status' => $row->moderation_status ?? 'approved',
+            ];
+            foreach ($current as $field => $value) {
+                if (array_key_exists($field, $hit)) {
+                    $hit[$field] = $value;
+                }
+            }
+            $visible[] = $hit;
+        }
+
+        return $visible;
+    }
+
+    /**
      * E-122: a hit from the members index is the document AS INDEXED, and the
      * index holds every member's `last_name`. The display name beside it is
      * already built for whoever is looking; this removes the raw field for
@@ -1067,6 +1137,9 @@ class SearchService
                 'filter' => "tenant_id = {$tenantId} AND status = 'active' AND moderation_status = 'approved'",
                 'limit'  => $limit,
             ])->getHits();
+            // A stored document can outlive its listing (F-666): re-read every
+            // hit from the database, as the other branches do.
+            $hits = $this->visibleListingHits($hits, (int) $tenantId);
 
             $results['listings'] = array_map(fn(array $h) => [...$h, 'result_type' => 'listing'], self::publicListingHits($hits, (int) $tenantId));
         }
@@ -1279,6 +1352,7 @@ class SearchService
                 'filter' => implode(' AND ', $filterParts),
                 'limit'  => $limit,
             ])->getHits();
+            $hits = $this->visibleListingHits($hits, (int) $tenantId);
             foreach (self::publicListingHits($hits, (int) $tenantId) as $h) {
                 $allItems[] = [...$h, 'type' => 'listing', 'listing_type' => $h['type'] ?? null];
             }
@@ -1640,6 +1714,7 @@ class SearchService
             'limit'                => $limit,
             'attributesToRetrieve' => ['id', 'title', 'type'],
         ])->getHits();
+        $listings = $this->visibleListingHits($listings, (int) $tenantId);
 
         $userHits = $client->index('users')->search($term, [
             'filter'               => "tenant_id = {$tenantId} AND status != 'banned' AND status != 'suspended'",
