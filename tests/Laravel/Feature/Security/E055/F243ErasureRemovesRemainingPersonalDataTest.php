@@ -173,7 +173,11 @@ class F243ErasureRemovesRemainingPersonalDataTest extends TestCase
         $this->assertStringNotContainsString('ERASED-AUTHOR', $legacyBody);
         $this->assertStringNotContainsString('Uniquesurname', $legacyBody);
         $this->assertStringContainsString('CONTROL-AUTHOR words', $legacyBody);
-        $this->assertStringContainsString('Cora Control', $legacyBody);
+        // F-614 (E-145 privacy-04): the legacy route follows the same rule as
+        // V2 — an ordinary member sees the other author's first name only.
+        // This line used to assert the full name, pinning the leak.
+        $this->assertStringContainsString('"author_name":"Cora"', $legacyBody);
+        $this->assertStringNotContainsString('Cora Control', $legacyBody);
     }
 
     public function test_erasure_leaves_other_tenants_comments_alone(): void

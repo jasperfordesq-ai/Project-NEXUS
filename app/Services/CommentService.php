@@ -390,8 +390,12 @@ class CommentService
                 'c.id', 'c.user_id', 'c.content', 'c.parent_id', 'c.created_at', 'c.updated_at',
                 DB::raw("COALESCE(u.avatar_url, '/assets/img/defaults/default_avatar.png') as author_avatar"),
             ])
+            // F-614 (E-145 privacy-04): viewer-aware, like the V2 comment
+            // screens — first name (or organisation name) unless the person
+            // looking is staff of the community. It used to read the stored
+            // full name, so any member calling this legacy route got surnames.
             ->selectRaw(
-                "COALESCE(NULLIF(u.name, ''), NULLIF(TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))), ''), ?) as author_name",
+                'COALESCE(NULLIF(' . UserDisplayName::sql('u', '') . ", ''), ?) as author_name",
                 [__('api.unknown_user')]
             )
             ->orderBy('c.created_at')
@@ -541,8 +545,9 @@ class CommentService
                     'c.*',
                     DB::raw("COALESCE(u.avatar_url, '/assets/img/defaults/default_avatar.png') as author_avatar"),
                 ])
+                // F-614: same viewer-aware name as fetchComments().
                 ->selectRaw(
-                    "COALESCE(NULLIF(u.name, ''), NULLIF(TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))), ''), ?) as author_name",
+                    'COALESCE(NULLIF(' . UserDisplayName::sql('u', '') . ", ''), ?) as author_name",
                     [__('api.unknown_user')]
                 )
                 ->first();
