@@ -1678,6 +1678,37 @@ class GdprService
                 $newsletterEmail = (!empty($originalEmail) && strpos($originalEmail, '@anonymized.local') === false)
                     ? $originalEmail
                     : null;
+                // F-660 (E-145 privacy-05): open and click tracking rows carry
+                // the member's address, internet address and device. They are
+                // kept so totals stay right, with the address replaced by the
+                // same per-member placeholder the sent queue rows get below —
+                // so unique counts and the A/B join on email still line up —
+                // and ip_address / user_agent blanked. Matched on the original
+                // address and on the member's queue rows, BEFORE the queue rows
+                // are deleted or rewritten.
+                // Literal table names (not a loop) so check:db-columns can
+                // verify every column written here.
+                $trackingParams = ["deleted_{$userId}@anonymized.local", $this->tenantId, $newsletterEmail, $newsletterEmail, $this->tenantId, $userId];
+                if (\Illuminate\Support\Facades\Schema::hasTable('newsletter_opens')) {
+                    $this->query(
+                        "UPDATE newsletter_opens
+                            SET email = ?, ip_address = NULL, user_agent = NULL
+                          WHERE tenant_id = ?
+                            AND ((? IS NOT NULL AND email = ?)
+                                 OR queue_id IN (SELECT q.id FROM newsletter_queue q WHERE q.tenant_id = ? AND q.user_id = ?))",
+                        $trackingParams
+                    );
+                }
+                if (\Illuminate\Support\Facades\Schema::hasTable('newsletter_clicks')) {
+                    $this->query(
+                        "UPDATE newsletter_clicks
+                            SET email = ?, ip_address = NULL, user_agent = NULL
+                          WHERE tenant_id = ?
+                            AND ((? IS NOT NULL AND email = ?)
+                                 OR queue_id IN (SELECT q.id FROM newsletter_queue q WHERE q.tenant_id = ? AND q.user_id = ?))",
+                        $trackingParams
+                    );
+                }
                 if (\Illuminate\Support\Facades\Schema::hasTable('newsletter_subscribers')) {
                     $this->query(
                         "DELETE FROM newsletter_subscribers
