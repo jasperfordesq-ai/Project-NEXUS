@@ -946,7 +946,7 @@ these instead — all from the repository root:
 ```bash
 npm --prefix web-uk run brand:check   # BLOCKING: no crown, no GDS Transport, no gov branding
 npm --prefix web-uk run lint
-npm --prefix web-uk test              # 363 suites / 5,871 tests (measured 21 Dec 2026)
+npm --prefix web-uk test              # 363 suites / 5,873 tests (measured 21 Dec 2026)
 npm --prefix web-uk run build:css
 npm --prefix web-uk run route:matrix && npm --prefix web-uk run api:ledger
 node scripts/check-doc-scores.mjs
