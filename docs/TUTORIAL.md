@@ -200,7 +200,7 @@ The lint command runs ESLint plus `tsc --noEmit`; the next commands exercise the
 
 Locally, a single `npm test -- --run` across the whole suite can still hit the documented worker-pool hang, so it is not a reliable local success criterion — run the suites your change touches instead, in the foreground.
 
-That is a *local* limitation only. **In CI the whole suite does run and does block**, split across eight shards by `scripts/run-vitest-shard.mjs` (blocking since 2026-07-28, covering 1,228 of 1,283 suites). To reproduce a shard locally:
+That is a *local* limitation only. **In CI the whole suite does run and does block**, split across eight shards by `scripts/run-vitest-shard.mjs` (blocking since 2026-07-28, covering the whole suite: 1,640 test files, none quarantined, on 21 Dec 2026). To reproduce a shard locally:
 
 ```bash
 cd react-frontend

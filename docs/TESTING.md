@@ -23,8 +23,10 @@ This page explains what each test layer proves and where the remaining test-docu
 ## Frontend quarantine — what a green pipeline proves
 
 The eight-shard `React Full Suite` job has been **blocking since 2026-07-28**. It
-skips the suites listed in `react-frontend/src/test/failing-suites.baseline.json`,
-so a green pipeline currently proves **1,228 of 1,283 suites**. Before that job
+skips the suites listed in `react-frontend/src/test/failing-suites.baseline.json`.
+That list has been empty since 2026-08-28, so a green pipeline proves the whole
+suite: **1,640 test files, 0 quarantined** (measured 21 Dec 2026; `totals.count` in
+that file is the current figure). Before that job
 existed the blocking Vitest steps covered roughly 150 files — about 88% of the
 suite could break with a green build, which is why frontend breakage was only ever
 discovered in large batches.
