@@ -2073,6 +2073,7 @@ HTML;
                 ->where(function ($query) {
                     $query->whereNull('is_recurring')->orWhere('is_recurring', 0);
                 })
+                ->where(fn ($query) => self::whereCommunityIsSwitchedOn($query))
                 ->get();
 
             foreach ($newsletters as $newsletter) {
@@ -2137,6 +2138,7 @@ HTML;
                     $query->whereNull('recurring_next_send')
                         ->orWhere('recurring_next_send', '<=', now());
                 })
+                ->where(fn ($query) => self::whereCommunityIsSwitchedOn($query))
                 ->get();
 
             foreach ($newsletters as $newsletter) {
@@ -2199,6 +2201,25 @@ HTML;
         }
 
         return $processed;
+    }
+
+    /**
+     * Limit a cron query on `newsletters` to communities that are switched on.
+     *
+     * A community the platform team switches off (tenants.is_active = 0) locks
+     * everyone out, its own admins included, so nobody there could stop a
+     * scheduled or recurring send (E-145 r2-email-03). Such newsletters are
+     * passed by with their status untouched, so they carry on if the community
+     * is switched back on.
+     */
+    private static function whereCommunityIsSwitchedOn(\Illuminate\Database\Query\Builder $query): \Illuminate\Database\Query\Builder
+    {
+        return $query->whereExists(function ($tenants) {
+            $tenants->select(DB::raw(1))
+                ->from('tenants')
+                ->whereColumn('tenants.id', 'newsletters.tenant_id')
+                ->where('tenants.is_active', 1);
+        });
     }
 
     private static function nextRecurringSend(object $newsletter): string

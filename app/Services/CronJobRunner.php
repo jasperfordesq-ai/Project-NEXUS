@@ -1369,6 +1369,7 @@ class CronJobRunner
             // (E-145 r2-email-01; same rule as processNewsletterQueueInternal()).
             $sql = "SELECT DISTINCT nq.newsletter_id FROM newsletter_queue nq
                     INNER JOIN newsletters n ON n.id = nq.newsletter_id AND n.tenant_id = nq.tenant_id
+                    INNER JOIN tenants t ON t.id = nq.tenant_id AND t.is_active = 1
                     WHERE n.status = 'sending'
                       AND (
                            nq.status = 'pending'
@@ -2167,9 +2168,12 @@ class CronJobRunner
         // Without the status filter, rows left behind by a newsletter that is
         // not being sent (which the loop below skips) filled all five slots
         // and stopped every other newsletter on the platform from finishing
-        // (E-145 r2-email-01).
+        // (E-145 r2-email-01). A community the platform team has switched off
+        // sends nothing; its send resumes if it is switched back on
+        // (E-145 r2-email-03).
         $sql = "SELECT DISTINCT nq.newsletter_id FROM newsletter_queue nq
                 INNER JOIN newsletters n ON n.id = nq.newsletter_id AND n.tenant_id = nq.tenant_id
+                INNER JOIN tenants t ON t.id = nq.tenant_id AND t.is_active = 1
                 WHERE n.status = 'sending'
                   AND (
                        nq.status = 'pending'
