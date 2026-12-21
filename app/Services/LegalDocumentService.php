@@ -410,6 +410,15 @@ class LegalDocumentService
 
     /**
      * Record acceptance of all current legal documents for a user.
+     *
+     * 🔴 F-651. At sign-up ($method 'registration') the member has ticked a box
+     * that names the Terms of Service and the Privacy Policy, so those two are
+     * recorded whichever stage they are required at. The standard terms every
+     * new community is seeded with are required at 'login' (TenantDefaultsSeeder,
+     * so that existing members are asked too); filtering on 'registration' alone
+     * threw the new member's tick away, stopped their first action with
+     * LEGAL_ACCEPTANCE_REQUIRED and later recorded the acceptance as
+     * 'login_prompt'. A document the box does not name keeps its own stage.
      */
     public static function acceptAll(int $userId, string $method = 'registration'): int
     {
@@ -417,7 +426,15 @@ class LegalDocumentService
             ->where('tenant_id', TenantContext::getId())
             ->where('is_active', true)
             ->where('requires_acceptance', true)
-            ->where('acceptance_required_for', 'registration')
+            ->where(function ($q) use ($method) {
+                $q->where('acceptance_required_for', 'registration');
+                if ($method === 'registration') {
+                    $q->orWhere(function ($named) {
+                        $named->whereIn('document_type', [self::TYPE_TERMS, self::TYPE_PRIVACY])
+                            ->whereIn('acceptance_required_for', ['login', 'first_use']);
+                    });
+                }
+            })
             ->whereNotNull('current_version_id')
             ->get();
 
