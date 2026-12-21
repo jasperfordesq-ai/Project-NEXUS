@@ -60,6 +60,7 @@ class MemberDataExportService
             'caring_hour_transfers'      => $this->caringHourTransfers($userId, $tenantId),
             'tandem_suggestions'         => $this->tandemSuggestions($userId, $tenantId),
             'listings'                   => $this->listings($userId, $tenantId),
+            'marketplace_listings'       => $this->marketplaceListings($userId, $tenantId),
             'events_attended'            => $this->eventsAttended($userId, $tenantId),
             'partner_venue_visits'       => $this->partnerVenueVisits($userId, $tenantId),
             'groups_membership'          => $this->groupsMembership($userId, $tenantId),
@@ -783,6 +784,85 @@ class MemberDataExportService
             ->all();
     }
 
+    /**
+     * The member's own marketplace adverts (F-663), each with its photos and
+     * the photo descriptions they wrote. Staff moderation fields (who moderated
+     * it, their notes) are not the member's data and are left out.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    private function marketplaceListings(int $userId, int $tenantId): array
+    {
+        if (!Schema::hasTable('marketplace_listings')) {
+            return [];
+        }
+
+        $listings = DB::table('marketplace_listings')
+            ->where('tenant_id', $tenantId)
+            ->where('user_id', $userId)
+            ->orderBy('id')
+            ->get();
+        if ($listings->isEmpty()) {
+            return [];
+        }
+
+        $images = [];
+        if (Schema::hasTable('marketplace_images')) {
+            $imageRows = DB::table('marketplace_images')
+                ->where('tenant_id', $tenantId)
+                ->whereIn('marketplace_listing_id', $listings->pluck('id')->all())
+                ->orderBy('marketplace_listing_id')
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get();
+            foreach ($imageRows as $image) {
+                $images[(int) $image->marketplace_listing_id][] = [
+                    'url'           => $image->image_url ?? null,
+                    'thumbnail_url' => $image->thumbnail_url ?? null,
+                    'alt_text'      => $image->alt_text ?? null,
+                    'is_primary'    => (bool) ($image->is_primary ?? false),
+                    'sort_order'    => (int) ($image->sort_order ?? 0),
+                ];
+            }
+        }
+
+        return $listings->map(function ($r) use ($images) {
+            $templateData = $r->template_data ?? null;
+            if (is_string($templateData)) {
+                $decoded = json_decode($templateData, true);
+                $templateData = is_array($decoded) ? $decoded : $templateData;
+            }
+
+            return [
+                'id'                => (int) $r->id,
+                'title'             => $r->title ?? null,
+                'tagline'           => $r->tagline ?? null,
+                'description'       => $r->description ?? null,
+                'price'             => isset($r->price) ? (float) $r->price : null,
+                'price_currency'    => $r->price_currency ?? null,
+                'price_type'        => $r->price_type ?? null,
+                'time_credit_price' => isset($r->time_credit_price) ? (float) $r->time_credit_price : null,
+                'loan_terms'        => $r->loan_terms ?? null,
+                'category_id'       => isset($r->category_id) ? (int) $r->category_id : null,
+                'condition'         => $r->condition ?? null,
+                'quantity'          => isset($r->quantity) ? (int) $r->quantity : null,
+                'location'          => $r->location ?? null,
+                'latitude'          => isset($r->latitude) ? (float) $r->latitude : null,
+                'longitude'         => isset($r->longitude) ? (float) $r->longitude : null,
+                'delivery_method'   => $r->delivery_method ?? null,
+                'seller_type'       => $r->seller_type ?? null,
+                'details'           => $templateData,
+                'video_url'         => $r->video_url ?? null,
+                'status'            => $r->status ?? null,
+                'moderation_status' => $r->moderation_status ?? null,
+                'images'            => $images[(int) $r->id] ?? [],
+                'created_at'        => $this->iso($r->created_at ?? null),
+                'updated_at'        => $this->iso($r->updated_at ?? null),
+                'expires_at'        => $this->iso($r->expires_at ?? null),
+            ];
+        })->all();
+    }
+
     /** @return array<int,array<string,mixed>> */
     private function eventsAttended(int $userId, int $tenantId): array
     {
@@ -1171,6 +1251,8 @@ class MemberDataExportService
         $generated = now()->toDayDateTimeString();
         $podcastsTitle = __('govuk_alpha.podcasts.title');
         $podcastsDescription = __('govuk_alpha.podcasts.description');
+        $marketplaceTitle = __('govuk_alpha.marketplace.title');
+        $marketplaceDescription = __('govuk_alpha.marketplace.description');
         return <<<MD
 # Personal Data Archive
 
@@ -1234,6 +1316,9 @@ relationship or was dismissed.
 ### listings
 Every listing you've created (offers, requests, etc.) — title, description,
 category, type, status, location, price, and dates.
+
+### marketplace_listings — {$marketplaceTitle}
+{$marketplaceDescription}
 
 ### events_attended
 Your RSVPs to community events — the event ID, your attendance status,

@@ -1071,6 +1071,126 @@ class MarketplaceListingService
         return $deleted;
     }
 
+    // -----------------------------------------------------------------
+    //  Stored media files
+    // -----------------------------------------------------------------
+
+    /**
+     * The public-disk files behind one listing photo that this platform stored:
+     * the photo itself, its thumbnail and its sized copies (ImageUploadService
+     * writes all three from one random base name). Anything else — a photo
+     * hosted elsewhere, a path outside this community's marketplace folder, an
+     * unexpected name — yields nothing, so a caller can never be steered into
+     * deleting a file that is not the advert's own.
+     *
+     * @return list<string> paths relative to the public disk root
+     */
+    public static function storedImageFiles(?string $imageUrl, int $tenantId): array
+    {
+        $relative = self::publicDiskPath($imageUrl);
+        $dir = 'tenant_' . $tenantId . '/marketplace/';
+        if ($relative === null || $tenantId <= 0 || !str_starts_with($relative, $dir)) {
+            return [];
+        }
+        $name = substr($relative, strlen($dir));
+        if (preg_match('/^([A-Za-z0-9][A-Za-z0-9_-]*)\.(?:jpe?g|png|gif|webp)$/i', $name, $m) !== 1) {
+            return [];
+        }
+
+        $files = [$relative];
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        foreach (['thumbnails', 'variants'] as $derived) {
+            $found = glob($disk->path($dir . $derived) . '/' . $m[1] . '-*') ?: [];
+            foreach ($found as $absolute) {
+                $files[] = $dir . $derived . '/' . basename($absolute);
+            }
+        }
+
+        return $files;
+    }
+
+    /**
+     * Delete the stored files behind one listing photo. Best effort: a file
+     * that cannot be removed is logged, never thrown.
+     */
+    public static function deleteStoredImageFiles(?string $imageUrl, int $tenantId): void
+    {
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        foreach (self::storedImageFiles($imageUrl, $tenantId) as $path) {
+            try {
+                if ($disk->exists($path) && !$disk->delete($path)) {
+                    \Illuminate\Support\Facades\Log::warning('Marketplace photo file not removed', ['path' => $path]);
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Marketplace photo file not removed', ['path' => $path, 'error' => $e->getMessage()]);
+            }
+        }
+    }
+
+    /**
+     * The public-disk path of a listing video this platform stored (by
+     * MarketplaceListingController::uploadVideo, in this community's video
+     * folder), or null for anything else.
+     */
+    public static function storedVideoPath(?string $videoUrl, int $tenantId): ?string
+    {
+        $relative = self::publicDiskPath($videoUrl);
+        $dir = 'uploads/marketplace/videos/' . $tenantId . '/';
+        if ($relative === null || $tenantId <= 0 || !str_starts_with($relative, $dir)) {
+            return null;
+        }
+
+        return preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]*\.(?:mp4|webm|mov)$/i', substr($relative, strlen($dir))) === 1
+            ? $relative
+            : null;
+    }
+
+    /**
+     * Delete a stored listing video. Best effort: returns false (and logs) when
+     * the file could not be removed; a URL that is not a stored video is left
+     * alone and reported as nothing to do (true).
+     */
+    public static function deleteStoredVideo(?string $videoUrl, int $tenantId): bool
+    {
+        $path = self::storedVideoPath($videoUrl, $tenantId);
+        if ($path === null) {
+            return true;
+        }
+
+        try {
+            $disk = \Illuminate\Support\Facades\Storage::disk('public');
+
+            return !$disk->exists($path) || $disk->delete($path);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Marketplace video file not removed', ['path' => $path, 'error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /**
+     * Turn a stored /storage/... address (absolute or root-relative) into a
+     * path relative to the public disk, refusing anything with a traversal or
+     * an odd byte in it.
+     */
+    private static function publicDiskPath(?string $url): ?string
+    {
+        if ($url === null || $url === '') {
+            return null;
+        }
+        $path = parse_url($url, PHP_URL_PATH);
+        if (!is_string($path) || !str_starts_with($path, '/storage/')) {
+            return null;
+        }
+        $relative = substr($path, strlen('/storage/'));
+        if ($relative === '' || str_contains($relative, '..') || str_contains($relative, '\\')
+            || str_contains($relative, "\0") || str_contains($relative, '//')) {
+            return null;
+        }
+
+        return $relative;
+    }
+
     /**
      * Return an approved listing to moderation after its public media changes.
      */

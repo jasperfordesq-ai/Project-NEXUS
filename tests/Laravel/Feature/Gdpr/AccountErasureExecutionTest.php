@@ -8,10 +8,13 @@ declare(strict_types=1);
 
 namespace Tests\Laravel\Feature\Gdpr;
 
+use App\Core\TenantContext;
 use App\Models\User;
 use App\Services\Enterprise\GdprService;
+use App\Services\MemberDataExportService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\Laravel\TestCase;
 
 /**
@@ -44,6 +47,9 @@ class AccountErasureExecutionTest extends TestCase
     private ?string $originalStoragePath = null;
     private ?string $exportRoot = null;
 
+    /** @var list<string> Public-disk files a test created, removed in tearDown. */
+    private array $publicFiles = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -58,6 +64,10 @@ class AccountErasureExecutionTest extends TestCase
 
     protected function tearDown(): void
     {
+        foreach ($this->publicFiles as $path) {
+            Storage::disk('public')->delete($path);
+        }
+        $this->publicFiles = [];
         if ($this->exportRoot !== null && is_dir($this->exportRoot)) {
             $this->removeDirectory($this->exportRoot);
         }
@@ -358,6 +368,180 @@ class AccountErasureExecutionTest extends TestCase
         $this->assertSame('completed', $request->status);
         $this->assertNotNull($request->processed_at);
         $this->assertSame((int) $admin->id, (int) $request->processed_by);
+    }
+
+    // ── Marketplace adverts (F-663) ──────────────────────────────────────────
+
+    /**
+     * F-663 (E-145 r2-xtenant-01): the member's marketplace adverts survived
+     * erasure — title, description, place and the photos stayed stored, hidden
+     * only because the seller had become inactive. Erasure now treats them
+     * like timebank listings in step 4: the row stays (other members' orders
+     * and offers point at it), marked 'removed' with every free-text field
+     * scrubbed; the photo rows go, and the photo and video files go with them.
+     * Another member's advert, photo and file are untouched.
+     */
+    public function test_erasure_removes_the_members_marketplace_adverts_photos_and_video(): void
+    {
+        $member    = $this->member();
+        $bystander = $this->member();
+
+        $photo     = $this->marketplacePhoto();
+        $video     = $this->marketplaceVideo();
+        $ownId     = $this->marketplaceAdvert((int) $member->id, [
+            'title'         => 'F663 cargo bike',
+            'description'   => 'Collect from 12 Example Road, ring 086 000 0000.',
+            'tagline'       => 'F663 tagline',
+            'loan_terms'    => 'F663 loan terms',
+            'location'      => 'F663 Town',
+            'latitude'      => 53.1,
+            'longitude'     => -6.1,
+            'template_data' => json_encode(['frame' => 'F663 frame note']),
+            'video_url'     => $video['url'],
+        ]);
+        $this->marketplaceImage($ownId, $photo['url'], $photo['thumbnail_url'], 'F663 photo of my front door');
+
+        $otherPhoto = $this->marketplacePhoto();
+        $otherId    = $this->marketplaceAdvert((int) $bystander->id, ['title' => 'F663 bystander advert']);
+        $this->marketplaceImage($otherId, $otherPhoto['url'], $otherPhoto['thumbnail_url'], 'F663 bystander photo');
+
+        (new GdprService($this->testTenantId))->executeAccountDeletion((int) $member->id);
+
+        $own = DB::table('marketplace_listings')->where('id', $ownId)->first();
+        $this->assertNotNull($own, 'the advert row stays: orders and offers by other members point at it');
+        $this->assertSame('removed', $own->status);
+        $this->assertSame('[DELETED]', $own->title);
+        $this->assertSame('[DELETED]', $own->description);
+        $this->assertNull($own->tagline);
+        $this->assertNull($own->loan_terms);
+        $this->assertNull($own->location);
+        $this->assertNull($own->latitude);
+        $this->assertNull($own->longitude);
+        $this->assertNull($own->template_data);
+        $this->assertNull($own->video_url);
+        $this->assertSame(0, DB::table('marketplace_images')->where('marketplace_listing_id', $ownId)->count());
+
+        $disk = Storage::disk('public');
+        foreach ($photo['paths'] as $path) {
+            $this->assertFalse($disk->exists($path), "erasure must delete the advert photo file {$path}");
+        }
+        $this->assertFalse($disk->exists($video['path']), 'erasure must delete the advert video file');
+
+        // Another member's advert is not the erased member's data.
+        $other = DB::table('marketplace_listings')->where('id', $otherId)->first();
+        $this->assertSame('active', $other->status);
+        $this->assertSame('F663 bystander advert', $other->title);
+        $this->assertSame(1, DB::table('marketplace_images')->where('marketplace_listing_id', $otherId)->count());
+        foreach ($otherPhoto['paths'] as $path) {
+            $this->assertTrue($disk->exists($path), "another member's photo file must survive: {$path}");
+        }
+    }
+
+    /**
+     * F-663: both data downloads left the member's marketplace adverts out. The
+     * staff export (collectUserData) and the member's own download now carry
+     * them, with their photos and photo descriptions — and only the member's.
+     */
+    public function test_both_data_exports_include_the_members_marketplace_adverts_only(): void
+    {
+        TenantContext::setById($this->testTenantId);
+        $member    = $this->member();
+        $bystander = $this->member();
+
+        $ownId = $this->marketplaceAdvert((int) $member->id, [
+            'title'       => 'F663 export advert',
+            'description' => 'F663 export description',
+            'location'    => 'F663 export town',
+        ]);
+        $this->marketplaceImage($ownId, '/storage/tenant_' . $this->testTenantId . '/marketplace/f663-export.png', null, 'F663 export alt');
+        $this->marketplaceAdvert((int) $bystander->id, ['title' => 'F663 bystander export advert']);
+
+        $gdpr = new GdprService($this->testTenantId);
+        $collect = new \ReflectionMethod($gdpr, 'collectUserData');
+        $data = $collect->invoke($gdpr, (int) $member->id);
+
+        $this->assertArrayHasKey('marketplace_listings', $data, 'staff export must include marketplace adverts');
+        $this->assertSame(['F663 export advert'], array_column($data['marketplace_listings'], 'title'));
+        $this->assertSame('F663 export description', $data['marketplace_listings'][0]['description']);
+        $this->assertSame('F663 export town', $data['marketplace_listings'][0]['location']);
+        $this->assertSame(['F663 export alt'], array_column($data['marketplace_listings'][0]['images'], 'alt_text'));
+        $this->assertArrayNotHasKey('moderated_by', $data['marketplace_listings'][0], 'staff identity is not disclosed');
+
+        $archive = app(MemberDataExportService::class)->buildArchive((int) $member->id);
+        $this->assertArrayHasKey('marketplace_listings', $archive, 'member download must include marketplace adverts');
+        $this->assertSame(['F663 export advert'], array_column($archive['marketplace_listings'], 'title'));
+        $this->assertSame('F663 export description', $archive['marketplace_listings'][0]['description']);
+        $this->assertSame(['F663 export alt'], array_column($archive['marketplace_listings'][0]['images'], 'alt_text'));
+        $this->assertStringNotContainsString('F663 bystander export advert', (string) json_encode($archive));
+        $this->assertArrayNotHasKey('moderated_by', $archive['marketplace_listings'][0], 'staff identity is not disclosed');
+    }
+
+    /**
+     * A photo stored the way ImageUploadService stores marketplace photos: the
+     * file, its thumbnail and a sized copy on the public disk.
+     *
+     * @return array{url: string, thumbnail_url: string, paths: list<string>}
+     */
+    private function marketplacePhoto(): array
+    {
+        $disk = Storage::disk('public');
+        $base = (string) \Illuminate\Support\Str::uuid();
+        $dir = 'tenant_' . $this->testTenantId . '/marketplace';
+        $paths = [
+            "{$dir}/{$base}.png",
+            "{$dir}/thumbnails/{$base}-640x480.webp",
+            "{$dir}/variants/{$base}-card-640x360.webp",
+        ];
+        foreach ($paths as $path) {
+            $disk->put($path, 'f663-test-bytes');
+            $this->publicFiles[] = $path;
+        }
+
+        return [
+            'url'           => $disk->url($paths[0]),
+            'thumbnail_url' => $disk->url($paths[1]),
+            'paths'         => $paths,
+        ];
+    }
+
+    /** @return array{url: string, path: string} */
+    private function marketplaceVideo(): array
+    {
+        $path = 'uploads/marketplace/videos/' . $this->testTenantId . '/f663' . bin2hex(random_bytes(8)) . '.mp4';
+        Storage::disk('public')->put($path, 'f663-test-video');
+        $this->publicFiles[] = $path;
+
+        return ['url' => '/storage/' . $path, 'path' => $path];
+    }
+
+    /** @param array<string, mixed> $overrides */
+    private function marketplaceAdvert(int $userId, array $overrides = []): int
+    {
+        return (int) DB::table('marketplace_listings')->insertGetId(array_merge([
+            'tenant_id'         => $this->testTenantId,
+            'user_id'           => $userId,
+            'title'             => 'F663 advert',
+            'description'       => 'F663 description',
+            'price'             => 5,
+            'status'            => 'active',
+            'moderation_status' => 'approved',
+            'created_at'        => now(),
+            'updated_at'        => now(),
+        ], $overrides));
+    }
+
+    private function marketplaceImage(int $listingId, string $url, ?string $thumbnailUrl, string $alt): void
+    {
+        DB::table('marketplace_images')->insert([
+            'tenant_id'              => $this->testTenantId,
+            'marketplace_listing_id' => $listingId,
+            'image_url'              => $url,
+            'thumbnail_url'          => $thumbnailUrl,
+            'alt_text'               => $alt,
+            'sort_order'             => 0,
+            'is_primary'             => 1,
+            'created_at'             => now(),
+        ]);
     }
 
     /**

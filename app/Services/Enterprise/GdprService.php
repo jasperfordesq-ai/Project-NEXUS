@@ -330,6 +330,7 @@ class GdprService
             ],
             'profile' => $this->safeSection('profile', fn () => $this->getProfileData($userId), null),
             'listings' => $this->safeSection('listings', fn () => $this->getListingsData($userId), []),
+            'marketplace_listings' => $this->safeSection('marketplace_listings', fn () => $this->getMarketplaceListingsData($userId), []),
             'messages' => $this->safeSection('messages', fn () => $this->getMessagesData($userId), []),
             'transactions' => $this->safeSection('transactions', fn () => $this->getTransactionsData($userId), []),
             'events' => $this->safeSection('events', fn () => $this->getEventsData($userId), []),
@@ -419,6 +420,49 @@ class GdprService
              FROM listings WHERE user_id = ? AND tenant_id = ?",
             [$userId, $this->tenantId]
         )->fetchAll();
+    }
+
+    /**
+     * The member's own marketplace adverts (F-663), each with its photos and
+     * the photo descriptions they wrote. Staff moderation fields (who moderated
+     * it, their notes) are not the member's data and are left out.
+     */
+    private function getMarketplaceListingsData(int $userId): array
+    {
+        $listings = $this->query(
+            "SELECT id, title, tagline, description, price, price_currency, price_type,
+                    time_credit_price, loan_terms, category_id, `condition`, quantity,
+                    location, latitude, longitude, shipping_available, local_pickup,
+                    delivery_method, seller_type, status, moderation_status, template_data,
+                    video_url, views_count, expires_at, created_at, updated_at
+             FROM marketplace_listings WHERE user_id = ? AND tenant_id = ?
+             ORDER BY id",
+            [$userId, $this->tenantId]
+        )->fetchAll();
+        if ($listings === []) {
+            return [];
+        }
+
+        $images = [];
+        $imageRows = $this->query(
+            "SELECT marketplace_listing_id, image_url, thumbnail_url, alt_text, sort_order, is_primary
+             FROM marketplace_images
+             WHERE tenant_id = ?
+               AND marketplace_listing_id IN (SELECT id FROM marketplace_listings WHERE user_id = ? AND tenant_id = ?)
+             ORDER BY marketplace_listing_id, sort_order, id",
+            [$this->tenantId, $userId, $this->tenantId]
+        )->fetchAll();
+        foreach ($imageRows as $image) {
+            $listingId = (int) $image['marketplace_listing_id'];
+            unset($image['marketplace_listing_id']);
+            $images[$listingId][] = $image;
+        }
+
+        return array_map(static function (array $listing) use ($images): array {
+            $listing['images'] = $images[(int) $listing['id']] ?? [];
+
+            return $listing;
+        }, $listings);
     }
 
     private function getMessagesData(int $userId): array
@@ -2302,6 +2346,67 @@ class GdprService
                 );
             } catch (\Throwable $e) { $this->logger->warning('GDPR marketplace scrub step skipped', ['user_id' => $userId, 'error' => $e->getMessage()]); }
 
+            // 3s-b. Marketplace adverts (F-663). What the member wrote — title,
+            // description, tagline, loan terms, place, the details form — and
+            // their photos and video. Handled like timebank listings in step 4:
+            // the row stays (other members' orders and offers point at it),
+            // marked 'removed' with every free-text field scrubbed. The photo
+            // rows and the photo-upload receipts (they echo the photo
+            // descriptions the member wrote) go. The files are collected first
+            // and removed after the rows (best effort, logged), as for stories.
+            $marketplacePhotos = [];
+            $marketplaceVideos = [];
+            try {
+                foreach (DB::select(
+                    "SELECT mi.image_url FROM marketplace_images mi
+                       JOIN marketplace_listings ml ON ml.id = mi.marketplace_listing_id AND ml.tenant_id = mi.tenant_id
+                      WHERE ml.user_id = ? AND ml.tenant_id = ?",
+                    [$userId, $this->tenantId]
+                ) as $row) {
+                    if (is_string($row->image_url ?? null) && $row->image_url !== '') {
+                        $marketplacePhotos[$row->image_url] = true;
+                    }
+                }
+                foreach (DB::select(
+                    "SELECT video_url FROM marketplace_listings WHERE user_id = ? AND tenant_id = ? AND video_url IS NOT NULL",
+                    [$userId, $this->tenantId]
+                ) as $row) {
+                    if (is_string($row->video_url ?? null) && $row->video_url !== '') {
+                        $marketplaceVideos[$row->video_url] = true;
+                    }
+                }
+
+                $this->query(
+                    "DELETE FROM marketplace_images
+                      WHERE tenant_id = ?
+                        AND marketplace_listing_id IN (SELECT id FROM marketplace_listings WHERE user_id = ? AND tenant_id = ?)",
+                    [$this->tenantId, $userId, $this->tenantId]
+                );
+                $this->query(
+                    "DELETE FROM marketplace_image_upload_receipts WHERE user_id = ? AND tenant_id = ?",
+                    [$userId, $this->tenantId]
+                );
+                $this->query(
+                    "UPDATE marketplace_listings
+                        SET status = 'removed', title = '[DELETED]', description = '[DELETED]',
+                            tagline = NULL, loan_terms = NULL, location = NULL, latitude = NULL,
+                            longitude = NULL, template_data = NULL, video_url = NULL, updated_at = NOW()
+                      WHERE user_id = ? AND tenant_id = ?",
+                    [$userId, $this->tenantId]
+                );
+            } catch (\Throwable $e) {
+                $criticalErasureFailed = true;
+                $this->logger->error('GDPR marketplace advert erasure step failed', ['user_id' => $userId, 'error' => $e->getMessage()]);
+            }
+            foreach (array_keys($marketplacePhotos) as $url) {
+                \App\Services\MarketplaceListingService::deleteStoredImageFiles((string) $url, (int) $this->tenantId);
+            }
+            foreach (array_keys($marketplaceVideos) as $url) {
+                if (!\App\Services\MarketplaceListingService::deleteStoredVideo((string) $url, (int) $this->tenantId)) {
+                    $this->logger->warning('GDPR marketplace video file not removed', ['user_id' => $userId]);
+                }
+            }
+
             // 3t. Poll votes — opinions linked to the user; no CASCADE FK.
             try {
                 $this->query("DELETE FROM poll_votes WHERE user_id = ? AND tenant_id = ?", [$userId, $this->tenantId]);
@@ -2656,6 +2761,19 @@ class GdprService
                     try {
                         $meiliClient->index('listings')->deleteDocument($listingId);
                     } catch (\Throwable $e) { $this->logger->warning('GDPR Meilisearch listing deletion skipped', ['listing_id' => $listingId, 'error' => $e->getMessage()]); }
+                }
+
+                // And their marketplace adverts (F-663): the index copy holds
+                // the text step 3s-b scrubbed from the rows.
+                $marketplaceListingIds = $this->query(
+                    "SELECT id FROM marketplace_listings WHERE user_id = ? AND tenant_id = ?",
+                    [$userId, $this->tenantId]
+                )->fetchAll(\PDO::FETCH_COLUMN);
+
+                foreach ($marketplaceListingIds as $marketplaceListingId) {
+                    try {
+                        $meiliClient->index('marketplace_listings')->deleteDocument($marketplaceListingId);
+                    } catch (\Throwable $e) { $this->logger->warning('GDPR Meilisearch marketplace listing deletion skipped', ['listing_id' => $marketplaceListingId, 'error' => $e->getMessage()]); }
                 }
             } catch (\Throwable $e) {
                 $this->logger->warning("Meilisearch cleanup failed during account deletion", [
