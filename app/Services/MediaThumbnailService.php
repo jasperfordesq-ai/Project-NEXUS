@@ -83,7 +83,15 @@ final class MediaThumbnailService
         $webRelative = str_starts_with($resolvedPath, $webRoot . '/')
             ? substr($resolvedPath, strlen($webRoot))
             : $resolvedPath;
-        if ($this->isPrivateUploadPath($resolvedPath) || $this->isPrivateUploadPath($webRelative)) {
+        // The public disk is served at /storage (an Alias in production, a
+        // symlink in dev); its address form is what the /storage rules match.
+        $publicDiskRoot = str_replace('\\', '/', (string) (realpath(base_path('storage/app/public')) ?: base_path('storage/app/public')));
+        $storageRelative = str_starts_with($resolvedPath, $publicDiskRoot . '/')
+            ? '/storage' . substr($resolvedPath, strlen($publicDiskRoot))
+            : $resolvedPath;
+        if ($this->isPrivateUploadPath($resolvedPath)
+            || $this->isPrivateUploadPath($webRelative)
+            || $this->isPrivateUploadPath($storageRelative)) {
             return null;
         }
 
@@ -102,11 +110,29 @@ final class MediaThumbnailService
         '#^/uploads/(?:(?:tenants/[^/]+/)?vetting/documents|[0-9]+/(?:message_attachments|voice_messages)|tenants/[^/]+/voice_messages|messages)(?:/|$)#i';
 
     /**
+     * The public-disk (/storage) folders Apache refuses to serve, as the
+     * regular expressions both Apache files use: `RewriteRule ^storage/...`
+     * in httpdocs/.htaccess (dev) and `<LocationMatch "^/storage/...">` in
+     * docker/apache/storage-alias.conf (production). Legacy knowledge-base
+     * attachments written before F-556 still sit there and are served only
+     * through the API download route, which applies the draft-article rule
+     * (F-680). Matched case-insensitively, like the .htaccess [NC] flag.
+     * F680ThumbnailRefusesKnowledgeBaseAttachmentsTest parses both files and
+     * fails if this list drifts from them.
+     *
+     * @var list<string>
+     */
+    public const APACHE_DENIED_STORAGE_FOLDERS = [
+        '^/storage/tenant_[0-9]+/kb_attachments/',
+    ];
+
+    /**
      * Folders Apache refuses to serve directly must not be reachable through
-     * the thumbnail renderer either (F-090, F-290). Criminal-record certificate
-     * evidence lives under `uploads/[tenants/{slug}/]vetting/documents`; this
-     * refuses any `vetting` path segment, wherever it appears, plus every
-     * folder in {@see self::APACHE_DENIED_UPLOAD_PATTERN}.
+     * the thumbnail renderer either (F-090, F-290, F-680). Criminal-record
+     * certificate evidence lives under `uploads/[tenants/{slug}/]vetting/documents`;
+     * this refuses any `vetting` path segment, wherever it appears, plus every
+     * folder in {@see self::APACHE_DENIED_UPLOAD_PATTERN} and
+     * {@see self::APACHE_DENIED_STORAGE_FOLDERS}.
      */
     private function isPrivateUploadPath(string $path): bool
     {
@@ -116,7 +142,16 @@ final class MediaThumbnailService
             }
         }
 
-        return preg_match(self::APACHE_DENIED_UPLOAD_PATTERN, $path) === 1;
+        if (preg_match(self::APACHE_DENIED_UPLOAD_PATTERN, $path) === 1) {
+            return true;
+        }
+        foreach (self::APACHE_DENIED_STORAGE_FOLDERS as $folder) {
+            if (preg_match('#' . $folder . '#i', $path) === 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function thumbnailPath(string $sourcePath, int $width, int $height, string $fit, ?string $format = null): string
