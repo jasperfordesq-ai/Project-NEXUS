@@ -66,15 +66,22 @@ repository, and `+not-found.tsx`'s escape for a path this build has no screen fo
 listing or an event still shares a **web** URL on purpose — the recipient may not have the
 app. Do not "fix" those.
 
-🔴 One gap is deliberately NOT fixed here and needs an owner decision. `courses` and
-`podcasts` default to `false` in `TenantFeatureConfig::FEATURE_DEFAULTS`, and both
-`CourseController` and `PodcastController` carry doc comments claiming they are "gated by
-the per-tenant feature flag" — but neither the routes nor the controllers check it. The API
-therefore serves both modules to communities that never switched them on. Queries stay
-tenant-scoped, so this is a gating bypass rather than a cross-tenant leak. The fix is
-`->middleware('feature:courses')` / `feature:podcasts` on those route blocks, which would
-immediately 403 every community with the flag unset — a production authorisation change,
-not a mobile release change.
+Courses and podcasts ARE switched off on the server when a community turns them off
+(`courses` and `podcasts` default to `false` in `TenantFeatureConfig::FEATURE_DEFAULTS`).
+The check is in the controllers, not on the route blocks: every public method of
+`CourseController` (11 of 11), `PodcastController` (27 of 27) and
+`CourseEnrollmentController` (8 of 8) first calls `ensureCoursesFeature()` /
+`ensurePodcastsFeature()` (`app/Http/Controllers/Api/Concerns/InteractsWithCourses.php`,
+`InteractsWithPodcasts.php`), which answers `403 FEATURE_DISABLED`;
+`CourseContentController` checks through `guardCourse()`. Pinned by
+`test_browse_returns_403_when_feature_disabled` in
+`tests/Laravel/Feature/Controllers/CourseControllerTest.php` and `PodcastControllerTest.php`.
+The phone app's own gates for both screens are therefore a second layer, not the only one.
+
+🔴 Corrected 21 Dec 2026 (E-145 webuk-mobile-04). This paragraph used to say that neither
+the routes nor the controllers checked the switch, so the API served both modules to every
+community, and it proposed a route middleware as an owner decision. That was wrong: the
+controller checks have been there since each module was added. There is no gap to close.
 
 The current source is **not yet the public build**. The working tree contains the neutral
 first-install community picker, tablet captures, asset validator and this audit. Existing
@@ -296,8 +303,9 @@ shared URL or another screen regardless. React gates ~150 routes.
 - The deep-link store consults the same table first, and
   `lib/navigation/routeRequirements.test.ts` proves the two agree for every gated route.
 
-This is a client-side courtesy, not authorisation; the API still does not enforce `courses`
-or `podcasts` (see above). The full audit that found this is in
+This is a client-side courtesy, not authorisation; the API is the authority, and it does
+refuse `courses` and `podcasts` when a community has them off (see above; corrected
+21 Dec 2026, E-145 webuk-mobile-04). The full audit that found this is in
 [`HISTORY/AUDIT_2026-09-07.md`](HISTORY/AUDIT_2026-09-07.md); its open items are in the
 status document's backlog.
 
