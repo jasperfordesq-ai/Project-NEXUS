@@ -1863,6 +1863,19 @@ class GdprService
                 );
             } catch (\Throwable $e) { $this->logger->warning('GDPR deletion step skipped', ['user_id' => $userId, 'error' => $e->getMessage()]); }
 
+            // 3l-bis. What the member looked at and clicked in the feed
+            // (F-661, E-145 privacy-06). No foreign key to users, and the
+            // users row is anonymised in place, so nothing else removes them.
+            // A post's displayed view count is a stored counter
+            // (feed_posts.views_count) and is deliberately not recalculated.
+            // How long these rows are kept for everyone else is an open
+            // owner/DPO decision, not decided here.
+            try {
+                $this->query("DELETE FROM post_views WHERE user_id = ? AND tenant_id = ?", [$userId, $this->tenantId]);
+                $this->query("DELETE FROM feed_impressions WHERE user_id = ? AND tenant_id = ?", [$userId, $this->tenantId]);
+                $this->query("DELETE FROM feed_clicks WHERE user_id = ? AND tenant_id = ?", [$userId, $this->tenantId]);
+            } catch (\Throwable $e) { $this->logger->warning('GDPR feed viewing-history deletion step skipped', ['user_id' => $userId, 'error' => $e->getMessage()]); }
+
             // 3m. Delete the blocks this member PLACED (user_id = the blocker).
             // F-339: this used to delete both directions. A row another member
             // created naming this member is that member's own safeguarding

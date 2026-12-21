@@ -914,6 +914,10 @@ class GdprServiceTest extends \Tests\Laravel\TestCase
             'DELETE FROM goal_checkins',
             'DELETE FROM goals',
             'DELETE FROM feed_comments',
+            // F-661 (E-145 privacy-06): what the member viewed and clicked.
+            'DELETE FROM post_views',
+            'DELETE FROM feed_impressions',
+            'DELETE FROM feed_clicks',
             'DELETE FROM course_quiz_attempts',
             'DELETE FROM course_enrollments',
             'voice_messages',
