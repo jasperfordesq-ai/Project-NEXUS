@@ -34,5 +34,11 @@
     "body": "La tua richiesta di connessione a <strong>{{name}}</strong> su {{community}} non è stata accettata in questo momento.",
     "suggestion": "Non scoraggiarti — ci sono molti altri membri nella tua comunità con cui connetterti.",
     "cta": "Scopri i Membri"
+  },
+  "email_changed_by_admin": {
+    "subject": "Avviso di Sicurezza: l'indirizzo email di accesso è stato modificato — {{community}}",
+    "greeting": "Ciao {{name}},",
+    "body": "Un amministratore di {{community}} ha modificato l'indirizzo email che usi per accedere. D'ora in poi i messaggi di accesso e i link per reimpostare la password verranno inviati al nuovo indirizzo, non a questo.",
+    "footer": "Se non ti aspettavi questa modifica, contatta subito {{community}} perché possano verificare il tuo account."
   }
 }

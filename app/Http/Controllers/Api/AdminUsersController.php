@@ -574,6 +574,22 @@ class AdminUsersController extends BaseApiController
         ActivityLog::log($adminId, 'admin_update_user', "Updated user #{$id}");
         $this->auditLogService->logUserUpdated($adminId, $id, array_keys($input));
 
+        // F-668: moving a member's sign-in address is how an account is taken
+        // over (reset links follow the address), so it is recorded as its own
+        // action, with both addresses as the other email audits here do, and
+        // the member is told at the OLD address. email_verified_at is left as
+        // it is: whether to clear it is open owner item O-064.
+        if ($changesEmail) {
+            $oldEmail = (string) ($user['email'] ?? '');
+            $newEmail = trim((string) $input['email']);
+            ActivityLog::log($adminId, 'admin_change_user_email', "Changed the sign-in email of user #{$id}");
+            $this->auditLogService->logAdminAction('admin_change_user_email', $adminId, $id, [
+                'old_email' => $oldEmail,
+                'new_email' => $newEmail,
+            ]);
+            $this->sendEmailChangedByAdminEmail($user, $id);
+        }
+
         if ($emailConfirmed) {
             $confirmedEmail = (string) DB::table('users')->where('id', $id)->where('tenant_id', $tenantId)->value('email');
             ActivityLog::log($adminId, 'admin_confirm_user_email', "Confirmed the email of user #{$id} ({$confirmedEmail})");
@@ -1889,6 +1905,57 @@ class AdminUsersController extends BaseApiController
             });
         } catch (\Throwable $e) {
             Log::warning("[AdminUsers] Failed to send password reset email to user #{$id}: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * F-668: tell a member, at their OLD address, that an administrator changed
+     * the email address they sign in with. The new address is not included.
+     * Never throws: a failed email must not undo the change.
+     *
+     * @param array<string,mixed> $user User record as it was before the change
+     */
+    private function sendEmailChangedByAdminEmail(array $user, int $id): void
+    {
+        $oldEmail = trim((string) ($user['email'] ?? ''));
+        if ($oldEmail === '') {
+            return;
+        }
+
+        try {
+            // Render inside the member's community, in the member's language
+            // (see sendPasswordChangedEmail).
+            $tenant = $this->resolveUserTenant($user);
+            TenantContext::runForTenant($tenant['tenant_id'], function () use ($user, $id, $tenant, $oldEmail): void {
+                LocaleContext::withLocale($user['preferred_language'] ?? null, function () use ($user, $id, $tenant, $oldEmail): void {
+                    $firstName = htmlspecialchars((string) ($user['first_name'] ?? '') ?: __('emails.common.fallback_name'), ENT_QUOTES, 'UTF-8');
+                    $community = htmlspecialchars((string) $tenant['name'], ENT_QUOTES, 'UTF-8');
+                    $subject = __('emails_security_alerts.email_changed_by_admin.subject', ['community' => $tenant['name']]);
+
+                    $html = EmailTemplateBuilder::make()
+                        ->theme('warning')
+                        ->title($subject)
+                        ->salutation(__('emails_security_alerts.email_changed_by_admin.greeting', ['name' => $firstName]))
+                        ->paragraph(__('emails_security_alerts.email_changed_by_admin.body', ['community' => $community]))
+                        ->paragraph(__('emails_security_alerts.email_changed_by_admin.footer', ['community' => $community]))
+                        ->render();
+
+                    if (!EmailDispatchService::sendRaw(
+                        $oldEmail,
+                        $subject,
+                        $html,
+                        null,
+                        null,
+                        null,
+                        'security_alert',
+                        ['tenant_id' => $tenant['tenant_id']]
+                    )) {
+                        Log::warning("[AdminUsers] Email-changed notice returned false for user #{$id}");
+                    }
+                });
+            });
+        } catch (\Throwable $e) {
+            Log::warning("[AdminUsers] Failed to send email-changed notice to user #{$id}: " . $e->getMessage());
         }
     }
 

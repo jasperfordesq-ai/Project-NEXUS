@@ -34,5 +34,11 @@
     "body": "Uw verbindingsverzoek aan <strong>{{name}}</strong> op {{community}} is op dit moment niet geaccepteerd.",
     "suggestion": "Laat u niet ontmoedigen — er zijn veel andere leden in uw gemeenschap om mee in contact te komen.",
     "cta": "Leden Ontdekken"
+  },
+  "email_changed_by_admin": {
+    "subject": "Beveiligingswaarschuwing: uw e-mailadres om in te loggen is gewijzigd — {{community}}",
+    "greeting": "Hallo {{name}},",
+    "body": "Een beheerder van {{community}} heeft het e-mailadres gewijzigd waarmee u inlogt. Vanaf nu worden inlogberichten en links om uw wachtwoord opnieuw in te stellen naar het nieuwe adres gestuurd, niet meer naar dit adres.",
+    "footer": "Als u deze wijziging niet verwachtte, neem dan direct contact op met {{community}} zodat zij uw account kunnen controleren."
   }
 }

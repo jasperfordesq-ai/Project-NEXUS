@@ -34,5 +34,11 @@
     "body": "Ihre Verbindungsanfrage an <strong>{{name}}</strong> auf {{community}} wurde derzeit nicht angenommen.",
     "suggestion": "Lassen Sie sich nicht entmutigen — in Ihrer Gemeinschaft gibt es viele weitere Mitglieder, mit denen Sie sich vernetzen können.",
     "cta": "Mitglieder entdecken"
+  },
+  "email_changed_by_admin": {
+    "subject": "Sicherheitshinweis: Ihre Anmelde-E-Mail-Adresse wurde geändert — {{community}}",
+    "greeting": "Hallo {{name}},",
+    "body": "Ein Administrator von {{community}} hat die E-Mail-Adresse geändert, mit der Sie sich anmelden. Anmeldenachrichten und Links zum Zurücksetzen des Passworts werden ab jetzt an die neue Adresse gesendet, nicht mehr an diese.",
+    "footer": "Wenn Sie diese Änderung nicht erwartet haben, wenden Sie sich bitte umgehend an {{community}}, damit Ihr Konto überprüft werden kann."
   }
 }

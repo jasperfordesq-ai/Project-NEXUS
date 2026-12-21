@@ -34,5 +34,11 @@
     "body": "Twoje żądanie połączenia do <strong>{{name}}</strong> na {{community}} nie zostało w tej chwili zaakceptowane.",
     "suggestion": "Nie zniechęcaj się — w Twojej społeczności jest wiele innych osób, z którymi możesz się połączyć.",
     "cta": "Odkryj Członków"
+  },
+  "email_changed_by_admin": {
+    "subject": "Alert bezpieczeństwa: Twój adres e-mail do logowania został zmieniony — {{community}}",
+    "greeting": "Cześć {{name}},",
+    "body": "Administrator {{community}} zmienił adres e-mail, którego używasz do logowania. Od teraz wiadomości dotyczące logowania i linki do resetowania hasła będą wysyłane na nowy adres, a nie na ten.",
+    "footer": "Jeśli nie spodziewałeś(aś) się tej zmiany, natychmiast skontaktuj się z {{community}}, aby sprawdzono Twoje konto."
   }
 }

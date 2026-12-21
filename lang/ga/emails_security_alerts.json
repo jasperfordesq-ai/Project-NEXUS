@@ -34,5 +34,11 @@
     "body": "Níor glacadh le d'iarratas ceangail chuig <strong>{{name}}</strong> ar {{community}} ag an am seo.",
     "suggestion": "Ná bíodh díomá ort — tá go leor comhaltaí eile i do phobal ar féidir leat ceangal a dhéanamh leo.",
     "cta": "Faigh Comhaltaí"
+  },
+  "email_changed_by_admin": {
+    "subject": "Rabhadh Slándála: Athraíodh do sheoladh ríomhphoist sínithe isteach — {{community}}",
+    "greeting": "Dia duit {{name}},",
+    "body": "D'athraigh riarthóir de chuid {{community}} an seoladh ríomhphoist a úsáideann tú chun síniú isteach. As seo amach, seolfar teachtaireachtaí sínithe isteach agus naisc athshocraithe pasfhocail chuig an seoladh nua, ní chuig an seoladh seo.",
+    "footer": "Mura raibh súil agat leis an athrú seo, déan teagmháil le {{community}} láithreach ionas gur féidir leo do chuntas a sheiceáil."
   }
 }

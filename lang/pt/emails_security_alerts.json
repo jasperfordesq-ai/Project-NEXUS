@@ -34,5 +34,11 @@
     "body": "O seu pedido de ligação a <strong>{{name}}</strong> em {{community}} não foi aceite neste momento.",
     "suggestion": "Não desanime — há muitos outros membros na sua comunidade com quem se pode ligar.",
     "cta": "Descobrir Membros"
+  },
+  "email_changed_by_admin": {
+    "subject": "Alerta de Segurança: o seu endereço de email de início de sessão foi alterado — {{community}}",
+    "greeting": "Olá {{name}},",
+    "body": "Um administrador de {{community}} alterou o endereço de email que utiliza para iniciar sessão. A partir de agora, as mensagens de início de sessão e as ligações para redefinir a palavra-passe serão enviadas para o novo endereço, e não para este.",
+    "footer": "Se não esperava esta alteração, contacte {{community}} imediatamente para que a sua conta seja verificada."
   }
 }

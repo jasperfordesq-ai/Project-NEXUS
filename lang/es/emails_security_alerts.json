@@ -34,5 +34,11 @@
     "body": "Su solicitud de conexión con <strong>{{name}}</strong> en {{community}} no fue aceptada en este momento.",
     "suggestion": "No se desanime — ¡hay muchos otros miembros en su comunidad con quienes conectarse!",
     "cta": "Descubrir Miembros"
+  },
+  "email_changed_by_admin": {
+    "subject": "Alerta de Seguridad: Se ha cambiado su dirección de correo electrónico de inicio de sesión — {{community}}",
+    "greeting": "Hola {{name}}:",
+    "body": "Un administrador de {{community}} ha cambiado la dirección de correo electrónico que usted utiliza para iniciar sesión. A partir de ahora, los mensajes de inicio de sesión y los enlaces para restablecer la contraseña se enviarán a la nueva dirección, no a esta.",
+    "footer": "Si no esperaba este cambio, póngase en contacto con {{community}} de inmediato para que revisen su cuenta."
   }
 }

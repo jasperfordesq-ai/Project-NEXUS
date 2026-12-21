@@ -34,5 +34,11 @@
     "body": "Your connection request to <strong>{{name}}</strong> on {{community}} was not accepted at this time.",
     "suggestion": "Don't be discouraged — there are many other members in your community to connect with.",
     "cta": "Discover Members"
+  },
+  "email_changed_by_admin": {
+    "subject": "Security Alert: Your sign-in email address was changed — {{community}}",
+    "greeting": "Hello {{name}},",
+    "body": "An administrator of {{community}} has changed the email address you use to sign in. From now on, sign-in messages and password reset links will go to the new address, not to this one.",
+    "footer": "If you did not expect this change, please contact {{community}} straight away so they can check your account."
   }
 }
