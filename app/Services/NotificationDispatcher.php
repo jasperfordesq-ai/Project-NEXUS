@@ -1208,15 +1208,22 @@ class NotificationDispatcher
                 if (empty($admin->email)) {
                     return;
                 }
+                // Queued, one job per recipient (E-145 r2-files-07): sending
+                // every staff email here, one after another, kept the member
+                // who made the report waiting on the mail provider. The job
+                // renders in the recipient's preferred_language.
                 try {
-                    $subject = __($subjectKey, $params);
-                    $html = EmailTemplateBuilder::make()
-                        ->theme($theme)
-                        ->title($subject)
-                        ->paragraph(__($bodyKey, $params))
-                        ->button(__('emails_misc.moderation.review_cta'), $adminUrl)
-                        ->render();
-                    EmailDispatchService::sendRaw($admin->email, $subject, $html, null, null, null, 'moderation', ['tenant_id' => (int) $tenantId]);
+                    \App\Jobs\SendModerationAlertEmail::dispatch(
+                        (int) $tenantId,
+                        $uid,
+                        (string) $admin->email,
+                        isset($admin->preferred_language) && $admin->preferred_language !== '' ? (string) $admin->preferred_language : null,
+                        $subjectKey,
+                        $bodyKey,
+                        $params,
+                        $theme,
+                        $adminUrl
+                    );
                 } catch (\Throwable $e) {
                     Log::warning('notifyModerationAdmins email failed: ' . $e->getMessage(), ['user_id' => $uid]);
                 }
