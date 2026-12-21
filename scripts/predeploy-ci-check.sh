@@ -75,6 +75,20 @@ usage() { sed -n '40,52p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 say()  { echo "[ci-check] $*"; }
 fail() { echo "[ci-check] ✗ $*" >&2; }
 ok()   { echo "[ci-check] ✓ $*"; }
+warn() { echo "[ci-check] ⚠ $*"; }
+
+# The verifier prints a loud WARNING, and this marker, when the newest finished
+# Security Scan on the deploy commit or on main is red (E-145 ci-gates-04). It
+# is a warning ONLY — whether a red scan should block a deploy is an open owner
+# decision — so it never changes an exit code here. This repeats it after the
+# verdict, so "safe to deploy" is not the last thing on the screen.
+security_scan_reminder() {
+    local red
+    red="$(echo "$OUT" | sed -n 's/^SECURITY_SCAN_RED=//p' | head -1)"
+    if [ -n "$red" ]; then
+        warn "…but the Security Scan is RED (run $red) — see the WARNING above. Not blocking."
+    fi
+}
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -198,6 +212,7 @@ while :; do
 
     case "$RC" in
         0)  ok "Commit $SHORT is fully checked — safe to deploy."
+            security_scan_reminder
             exit 0 ;;
         3)  # A run for this commit is still in progress.
             RUN_ID="$(echo "$OUT" | sed -n 's/^IN_PROGRESS_RUN_ID=//p' | head -1)"

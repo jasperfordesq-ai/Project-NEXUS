@@ -154,6 +154,19 @@ const REQUIRED_JOBS = [
 // Plumbing jobs, not verification — any conclusion is fine.
 const INFORMATIONAL_PREFIXES = ['Detect changed areas', 'i18n changed-files filter'];
 
+// 🔴 The Security Scan is READ, never required (E-145 ci-gates-04). On
+// 2026-12-21 this verifier said "fully checked — safe to deploy" on f68727da2d
+// while Security Scan run 50761439820 on that same commit was red, because no
+// job of security-scan.yml is in WORKFLOWS. Its result is now printed as a
+// loud WARNING. It deliberately does NOT refuse: a new upstream advisory can
+// turn the scan red overnight with no code change, and whether that should
+// block a deploy is an open owner decision (register O-318). Making it a
+// refusal means adding it to REQUIRED_JOBS/WORKFLOWS — do not do that here
+// without that decision. Nothing in the Security Scan path may change the exit
+// code; if its state cannot be read, the verifier says so and carries on.
+const SECURITY_SCAN_WORKFLOW = 'security-scan.yml';
+const RUN_URL = 'https://github.com/jasperfordesq-ai/Project-NEXUS/actions/runs/';
+
 // ---------------------------------------------------------------------------
 
 function run(cmd, args, opts = {}) {
@@ -243,6 +256,87 @@ function commitVerdicts(runs) {
     }
   }
   return { verdicts, unknown };
+}
+
+// The newest Security Scan run that FINISHED with a real verdict, from a list
+// newest-first (as `gh run list` returns it). In-progress runs have no verdict
+// yet; cancelled ones were superseded (the workflow cancels in progress on the
+// same ref) and skipped ones did nothing — none of them say the scan is green
+// or red, so the next older run decides.
+function newestDecidingScan(runs) {
+  return (runs ?? []).find((r) => r.status === 'completed'
+    && r.conclusion !== null && r.conclusion !== 'cancelled' && r.conclusion !== 'skipped');
+}
+
+// Pure. Which Security Scan runs to warn about: the newest deciding run on the
+// deploy commit, and the newest deciding run on main, when either is anything
+// but 'success'. The same run seen in both places is reported once, under the
+// deploy commit. See SECURITY_SCAN_WORKFLOW for why this only warns.
+function securityScanRedRuns({ onCommit, onMain }) {
+  const reds = [];
+  for (const [where, runs] of [['the deploy commit', onCommit], ['main', onMain]]) {
+    const run = newestDecidingScan(runs);
+    if (!run || run.conclusion === 'success') continue;
+    if (reds.some((r) => r.runId === run.databaseId)) continue;
+    reds.push({ where, runId: run.databaseId, conclusion: run.conclusion });
+  }
+  return reds;
+}
+
+// Pure. The lines to print for securityScanRedRuns(); `failedSteps` maps a run
+// id to "job › step" names (best effort — may be empty). The last line is a
+// marker scripts/predeploy-ci-check.sh keys its closing reminder on.
+function formatSecurityScanWarning(reds, failedSteps) {
+  if (reds.length === 0) return [];
+  const rule = '⚠ ' + '='.repeat(72);
+  const lines = [rule];
+  for (const r of reds) {
+    lines.push(`⚠ WARNING: Security Scan is RED on ${r.where} (${r.conclusion}, run ${r.runId}).`);
+    const steps = failedSteps.get(r.runId) ?? [];
+    for (const s of steps) lines.push(`⚠   failed: ${s}`);
+    if (steps.length === 0) lines.push('⚠   (could not read which step failed — open the run)');
+    lines.push(`⚠   ${RUN_URL}${r.runId}`);
+  }
+  lines.push('⚠ This does NOT block the deploy: whether a red scan should is an open owner');
+  lines.push('⚠ decision. Read the failed step before deploying.');
+  lines.push(rule);
+  lines.push(`SECURITY_SCAN_RED=${reds.map((r) => r.runId).join(',')}`);
+  return lines;
+}
+
+// Reads the Security Scan state with gh and prints the warning. Never throws
+// and never exits: a failure to read is reported as "not checked", which is
+// honest and does not change the verdict.
+function reportSecurityScan(deploySha) {
+  const listArgs = ['--workflow', SECURITY_SCAN_WORKFLOW, '--limit', '10',
+    '--json', 'databaseId,status,conclusion'];
+  try {
+    const onCommit = JSON.parse(gh(['run', 'list', ...listArgs, '--commit', deploySha]));
+    const onMain = JSON.parse(gh(['run', 'list', ...listArgs, '--branch', 'main']));
+    const reds = securityScanRedRuns({ onCommit, onMain });
+    const failedSteps = new Map();
+    for (const r of reds) {
+      try {
+        const { jobs } = JSON.parse(gh(['run', 'view', String(r.runId), '--json', 'jobs']));
+        const names = [];
+        for (const j of jobs ?? []) {
+          const steps = (j.steps ?? []).filter((s) => s.conclusion === 'failure').map((s) => `${j.name} › ${s.name}`);
+          if (steps.length) names.push(...steps);
+          else if (j.conclusion === 'failure') names.push(j.name);
+        }
+        failedSteps.set(r.runId, names);
+      } catch {
+        // the step names are a courtesy; the warning still prints without them
+      }
+    }
+    const lines = formatSecurityScanWarning(reds, failedSteps);
+    if (lines.length === 0) {
+      say('Security Scan: not red (newest finished run on this commit and on main).');
+    }
+    for (const l of lines) console.log(l.startsWith('SECURITY_SCAN_RED=') ? l : `[ci-verify] ${l}`);
+  } catch (e) {
+    say(`⚠ Security Scan state NOT checked (${e.message.split('\n')[0]}). This does not block; check it by hand.`);
+  }
 }
 
 function main() {
@@ -382,6 +476,7 @@ function main() {
   }
 
   if (!ok) {
+    reportSecurityScan(deploySha);
     bad(`commit ${short} is NOT fully checked.`);
     process.exit(1);
   }
@@ -392,10 +487,11 @@ function main() {
     say(`  ✓ ${e.prefix} — passed on ${e.sha.slice(0, 9)}${e.inherited ? ', and nothing it watches changed since' : ' (this commit)'}`);
   }
   say(`${direct} checked on this commit, ${evidence.length - direct} inherited from identical code.`);
+  reportSecurityScan(deploySha);
   process.exit(0);
 }
 
-export { commitVerdicts, WORKFLOWS };
+export { commitVerdicts, WORKFLOWS, securityScanRedRuns, formatSecurityScanWarning };
 
 // Only verify when run as a command. Importing this file for commitVerdicts()
 // must not call gh or process.exit().

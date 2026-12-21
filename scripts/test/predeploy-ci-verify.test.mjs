@@ -101,3 +101,69 @@ test('a job the verifier does not know is reported, not treated as evidence', ()
   assert.equal(verdicts.size, 0);
   assert.deepEqual(unknown, ['Brand New Gate  (ci.yml)']);
 });
+
+// ---------------------------------------------------------------------------
+// 🔴 E-145 ci-gates-04: the verifier said "fully checked — safe to deploy" on
+// f68727da2d while Security Scan run 50761439820 on that same commit was red.
+// It must now print a loud WARNING when the newest finished Security Scan on
+// the deploy commit or on main failed. It must NOT refuse: whether a red scan
+// should block a deploy is an open owner decision, so the exit code is
+// untouched and only the pure helpers below decide what is printed.
+// ---------------------------------------------------------------------------
+
+const { securityScanRedRuns, formatSecurityScanWarning } = await import('../predeploy-ci-verify.mjs');
+
+const scanRun = (databaseId, conclusion, status = 'completed') => ({ databaseId, status, conclusion });
+
+test('a red Security Scan on the deploy commit is reported (run 50761439820)', () => {
+  const reds = securityScanRedRuns({
+    onCommit: [scanRun(50761439820, 'failure')],
+    onMain: [scanRun(50761439820, 'failure')],
+  });
+  assert.deepEqual(reds, [{ where: 'the deploy commit', runId: 50761439820, conclusion: 'failure' }],
+    'the same run seen on the commit and on main is reported once');
+});
+
+test('a red Security Scan on main is reported even when the deploy commit has no scan', () => {
+  const reds = securityScanRedRuns({ onCommit: [], onMain: [scanRun(77, 'failure')] });
+  assert.deepEqual(reds, [{ where: 'main', runId: 77, conclusion: 'failure' }]);
+});
+
+test('green on the commit but red on main reports main only', () => {
+  const reds = securityScanRedRuns({ onCommit: [scanRun(10, 'success')], onMain: [scanRun(11, 'timed_out')] });
+  assert.deepEqual(reds, [{ where: 'main', runId: 11, conclusion: 'timed_out' }]);
+});
+
+test('green Security Scans produce no warning', () => {
+  assert.deepEqual(securityScanRedRuns({ onCommit: [scanRun(1, 'success')], onMain: [scanRun(1, 'success')] }), []);
+});
+
+test('the newest FINISHED, non-cancelled scan decides; in-progress and cancelled runs are not evidence', () => {
+  // newest first, as gh run list returns them
+  const reds = securityScanRedRuns({
+    onCommit: [scanRun(30, null, 'in_progress'), scanRun(20, 'cancelled'), scanRun(10, 'failure')],
+    onMain: [scanRun(40, 'success'), scanRun(10, 'failure')],
+  });
+  assert.deepEqual(reds, [{ where: 'the deploy commit', runId: 10, conclusion: 'failure' }]);
+});
+
+test('a newer green scan on main clears an older red one', () => {
+  assert.deepEqual(securityScanRedRuns({ onCommit: [], onMain: [scanRun(9, 'success'), scanRun(8, 'failure')] }), []);
+});
+
+test('the warning is loud, names the failed step and says it does not block', () => {
+  const lines = formatSecurityScanWarning(
+    [{ where: 'the deploy commit', runId: 50761439820, conclusion: 'failure' }],
+    new Map([[50761439820, ['Security Vulnerability Scan › Composer Audit']]]),
+  );
+  const text = lines.join('\n');
+  assert.match(text, /WARNING: Security Scan is RED on the deploy commit/);
+  assert.match(text, /Composer Audit/);
+  assert.match(text, /actions\/runs\/50761439820/);
+  assert.match(text, /does NOT block/);
+  assert.match(text, /SECURITY_SCAN_RED=50761439820/, 'the wrapper keys its closing reminder on this marker');
+});
+
+test('no red scans means no warning lines at all', () => {
+  assert.deepEqual(formatSecurityScanWarning([], new Map()), []);
+});
