@@ -53,6 +53,7 @@ class MemberDataExportService
             'addresses'                  => $this->addresses($userId, $tenantId),
             'wallet'                     => $this->wallet($userId, $tenantId),
             'vol_logs'                   => $this->volLogs($userId, $tenantId),
+            'volunteer_qualifications'   => $this->volunteerQualifications($userId, $tenantId),
             'support_relationships'      => $this->supportRelationships($userId, $tenantId),
             'caring_favours'             => $this->caringFavours($userId, $tenantId),
             'caring_loyalty_redemptions' => $this->caringLoyaltyRedemptions($userId, $tenantId),
@@ -446,6 +447,82 @@ class MemberDataExportService
             'given'    => $shape($given),
             'received' => $shape($received),
         ];
+    }
+
+    /**
+     * Volunteer qualifications the member recorded (first aid, food hygiene…)
+     * and the history of each one (F-650, E-145 privacy-02).
+     *
+     * The history's actor is reduced to who acted — the member ('you'), a
+     * staff member or organisation manager ('staff'), or the nightly job
+     * ('system') — so another person's account id is never put in the archive.
+     *
+     * @return array{qualifications: array<int, array<string, mixed>>, events: array<int, array<string, mixed>>}
+     */
+    private function volunteerQualifications(int $userId, int $tenantId): array
+    {
+        if (! Schema::hasTable('vol_qualifications') || ! Schema::hasTable('vol_qualification_events')) {
+            return ['qualifications' => [], 'events' => []];
+        }
+
+        $qualifications = DB::table('vol_qualifications')
+            ->where('tenant_id', $tenantId)
+            ->where('user_id', $userId)
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(fn ($r) => [
+                'id' => (int) $r->id,
+                'qualification_type' => $r->qualification_type,
+                'title' => $r->title ?? null,
+                'issuer' => $r->issuer ?? null,
+                'reference_number' => $r->reference_number ?? null,
+                'obtained_at' => $r->obtained_at ?? null,
+                'expires_at' => $r->expires_at ?? null,
+                'status' => $r->status,
+                'confirmed_at' => $this->iso($r->confirmed_at ?? null),
+                'confirmation_method' => $r->confirmation_method ?? null,
+                'confirmed_for_organization_id' => isset($r->confirmed_for_organization_id) ? (int) $r->confirmed_for_organization_id : null,
+                'withdrawn_at' => $this->iso($r->withdrawn_at ?? null),
+                'withdrawal_reason' => $r->withdrawal_reason ?? null,
+                'notes' => $r->notes ?? null,
+                'created_at' => $this->iso($r->created_at ?? null),
+                'updated_at' => $this->iso($r->updated_at ?? null),
+            ])
+            ->values()
+            ->all();
+
+        $events = DB::table('vol_qualification_events as e')
+            ->join('vol_qualifications as q', function ($join): void {
+                $join->on('q.id', '=', 'e.qualification_id')
+                    ->on('q.tenant_id', '=', 'e.tenant_id');
+            })
+            ->where('e.tenant_id', $tenantId)
+            ->where('q.user_id', $userId)
+            ->orderByDesc('e.created_at')
+            ->orderByDesc('e.id')
+            ->get(['e.id', 'e.qualification_id', 'e.actor_user_id', 'e.event', 'e.organization_id', 'e.details', 'e.created_at'])
+            ->map(function ($r) use ($userId) {
+                $actor = 'staff';
+                if ($r->actor_user_id === null) {
+                    $actor = 'system';
+                } elseif ((int) $r->actor_user_id === $userId) {
+                    $actor = 'you';
+                }
+
+                return [
+                    'id' => (int) $r->id,
+                    'qualification_id' => (int) $r->qualification_id,
+                    'event' => $r->event,
+                    'actor' => $actor,
+                    'organization_id' => isset($r->organization_id) ? (int) $r->organization_id : null,
+                    'details' => $r->details !== null ? json_decode((string) $r->details, true) : null,
+                    'created_at' => $this->iso($r->created_at ?? null),
+                ];
+            })
+            ->values()
+            ->all();
+
+        return ['qualifications' => $qualifications, 'events' => $events];
     }
 
     /** @return array<string,array<int,array<string,mixed>>> */

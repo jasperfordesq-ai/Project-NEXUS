@@ -602,6 +602,33 @@ class GdprService
             [$userId, $t]
         )->fetchAll();
 
+        // vol_qualifications and their history (F-650, E-145 privacy-02). The
+        // history's actor is reduced to who acted — the member, staff or the
+        // system — and confirmed_by / withdrawn_by are left out, so another
+        // person's account id is never disclosed.
+        $qualifications = $this->query(
+            "SELECT id, qualification_type, title, issuer, reference_number,
+                    obtained_at, expires_at, status, confirmed_at,
+                    confirmation_method, confirmed_for_organization_id,
+                    withdrawn_at, withdrawal_reason, expiry_reminder_sent_at,
+                    expired_notice_sent_at, notes, created_at, updated_at
+             FROM vol_qualifications
+             WHERE user_id = ? AND tenant_id = ?
+             ORDER BY created_at DESC",
+            [$userId, $t]
+        )->fetchAll();
+        $qualificationEvents = $this->query(
+            "SELECT e.id, e.qualification_id, e.event, e.organization_id, e.details, e.created_at,
+                    CASE WHEN e.actor_user_id = ? THEN 'you'
+                         WHEN e.actor_user_id IS NULL THEN 'system'
+                         ELSE 'staff' END AS actor
+             FROM vol_qualification_events e
+             JOIN vol_qualifications q ON q.id = e.qualification_id AND q.tenant_id = e.tenant_id
+             WHERE q.user_id = ? AND e.tenant_id = ?
+             ORDER BY e.created_at DESC, e.id DESC",
+            [$userId, $userId, $t]
+        )->fetchAll();
+
         // vol_guardian_consents (as minor)
         $guardianConsents = $this->query(
             "SELECT id, opportunity_id, guardian_name, guardian_email, relationship,
@@ -882,6 +909,8 @@ class GdprService
             'credentials' => $credentials,
             'expenses' => $expenses,
             'safeguarding_training' => $safeguardingTraining,
+            'qualifications' => $qualifications,
+            'qualification_events' => $qualificationEvents,
             'guardian_consents' => $guardianConsents,
             'accessibility_needs' => $accessibilityNeeds,
             'safeguarding_incidents' => $safeguardingIncidents,
@@ -1994,6 +2023,32 @@ class GdprService
                 // users row means the FK cascade never fires.
                 $this->query("DELETE FROM org_members WHERE user_id = ? AND tenant_id = ? AND org_type = 'volunteer'", [$userId, $this->tenantId]);
             } catch (\Throwable $e) { $this->logger->warning('GDPR volunteering deletion step skipped', ['user_id' => $userId, 'error' => $e->getMessage()]); }
+
+            // 3o-bis. Volunteer qualifications (F-650, E-145 privacy-02). The
+            // member's own records — type, issuer, reference number, notes —
+            // and their history go. The users-row anonymisation means the
+            // ON DELETE CASCADE on vol_qualifications.user_id never fires, so
+            // both deletes are explicit, history first.
+            //
+            // Where the member was only the ACTOR on another volunteer's
+            // qualification (an organisation manager confirming or withdrawing
+            // it), that row and its history belong to the other volunteer and
+            // are left untouched; like the other audit trails, the actor id
+            // stays and the users-row anonymisation removes the identity.
+            //
+            // Own try block: this must not depend on step 3o completing.
+            try {
+                $this->query(
+                    "DELETE FROM vol_qualification_events
+                     WHERE tenant_id = ?
+                       AND qualification_id IN (SELECT q.id FROM vol_qualifications q WHERE q.user_id = ? AND q.tenant_id = ?)",
+                    [$this->tenantId, $userId, $this->tenantId]
+                );
+                $this->query(
+                    "DELETE FROM vol_qualifications WHERE user_id = ? AND tenant_id = ?",
+                    [$userId, $this->tenantId]
+                );
+            } catch (\Throwable $e) { $this->logger->warning('GDPR volunteer-qualification deletion step skipped', ['user_id' => $userId, 'error' => $e->getMessage()]); }
 
             // 3p. Volunteering — anonymize records kept for org accounting/audit.
             // Hours and donation amounts stay (they back org wallet ledgers and

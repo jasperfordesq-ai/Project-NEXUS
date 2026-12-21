@@ -844,6 +844,10 @@ class GdprServiceTest extends \Tests\Laravel\TestCase
             'DELETE FROM vol_shift_checkins',
             'DELETE FROM vol_reviews',
             'DELETE FROM vol_custom_field_values',
+            // F-650 (E-145 privacy-02): volunteer qualifications (issuer,
+            // reference number, notes) and their history.
+            'DELETE FROM vol_qualification_events',
+            'DELETE FROM vol_qualifications',
             // Anonymization — records kept for org accounting
             'UPDATE vol_donations SET donor_name = NULL, donor_email = NULL',
             'UPDATE vol_applications SET message = NULL, org_note = NULL',
