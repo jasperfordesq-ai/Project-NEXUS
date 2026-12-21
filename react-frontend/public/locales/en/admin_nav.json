@@ -559,7 +559,22 @@
     "stripe_account": "Stripe account",
     "new_page": "New page",
     "wellbeing": "Wellbeing",
-    "email_preview": "What your members receive"
+    "email_preview": "What your members receive",
+    "announcements": "Announcements",
+    "challenges": "Challenges",
+    "courses": "Courses",
+    "help_faqs": "Help FAQs",
+    "listings_digest": "Email Digest",
+    "marketplace_cases": "Reports & disputes",
+    "partner_venues": "Partner Venues",
+    "platform_capabilities": "Platform switches",
+    "residency_verifications": "Residency Verifications",
+    "retention": "Data Retention",
+    "search_analytics": "Search Analytics",
+    "sso": "Single Sign-On",
+    "design_email": "Design email",
+    "policy_email_activity": "Policy email activity",
+    "new": "New"
   },
   "aria": {
     "breadcrumbs": "Breadcrumbs"

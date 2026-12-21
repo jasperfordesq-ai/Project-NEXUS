@@ -528,7 +528,22 @@
     "stripe_account": "Stripe アカウント",
     "new_page": "新しいページ",
     "wellbeing": "ウェルビーイング",
-    "email_preview": "メンバーに届くメール"
+    "email_preview": "メンバーに届くメール",
+    "announcements": "お知らせ",
+    "challenges": "チャレンジ",
+    "courses": "コース",
+    "help_faqs": "ヘルプFAQ",
+    "listings_digest": "メールダイジェスト",
+    "marketplace_cases": "報告と紛争",
+    "partner_venues": "提携店舗",
+    "platform_capabilities": "プラットフォーム切替",
+    "residency_verifications": "居住確認",
+    "retention": "データ保持",
+    "search_analytics": "検索アナリティクス",
+    "sso": "シングルサインオン",
+    "design_email": "メールをデザインする",
+    "policy_email_activity": "ポリシーメールのアクティビティ",
+    "new": "新規"
   },
   "aria": {
     "breadcrumbs": "ブレッドクラム"

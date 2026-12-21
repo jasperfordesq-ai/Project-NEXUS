@@ -528,7 +528,22 @@
     "stripe_account": "Stripe-account",
     "new_page": "Nieuwe pagina",
     "wellbeing": "Welzijn",
-    "email_preview": "Wat je leden ontvangen"
+    "email_preview": "Wat je leden ontvangen",
+    "announcements": "Mededelingen",
+    "challenges": "Uitdagingen",
+    "courses": "Cursussen",
+    "help_faqs": "Help-FAQ’s",
+    "listings_digest": "E-mailoverzicht",
+    "marketplace_cases": "Meldingen en geschillen",
+    "partner_venues": "Partnerlocaties",
+    "platform_capabilities": "Platformschakelaars",
+    "residency_verifications": "Woonplaatsverificaties",
+    "retention": "Gegevensbewaring",
+    "search_analytics": "Zoekanalyse",
+    "sso": "Single Sign-On",
+    "design_email": "Ontwerp e-mail",
+    "policy_email_activity": "Activiteit van beleidsmails",
+    "new": "Nieuw"
   },
   "aria": {
     "breadcrumbs": "Broodkruimels"

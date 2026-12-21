@@ -528,7 +528,22 @@
     "stripe_account": "Conta Stripe",
     "new_page": "Nova página",
     "wellbeing": "Bem-estar",
-    "email_preview": "O que seus membros recebem"
+    "email_preview": "O que seus membros recebem",
+    "announcements": "Avisos",
+    "challenges": "Desafios",
+    "courses": "Cursos",
+    "help_faqs": "FAQs de ajuda",
+    "listings_digest": "Resumo por e-mail",
+    "marketplace_cases": "Denúncias e disputas",
+    "partner_venues": "Locais parceiros",
+    "platform_capabilities": "Comutadores da plataforma",
+    "residency_verifications": "Verificações de residência",
+    "retention": "Retenção de dados",
+    "search_analytics": "Análise de pesquisas",
+    "sso": "Login Único",
+    "design_email": "Projetar e-mail",
+    "policy_email_activity": "Atividade dos e-mails de políticas",
+    "new": "Novo"
   },
   "aria": {
     "breadcrumbs": "Pão ralado"

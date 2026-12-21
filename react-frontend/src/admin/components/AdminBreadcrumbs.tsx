@@ -325,6 +325,32 @@ const SEGMENT_LABEL_KEYS: Record<string, string> = {
   prerender: 'breadcrumbs.prerender',
   'module-docs': 'breadcrumbs.module_docs',
   metrics: 'breadcrumbs.metrics',
+
+  // E-145 react-03: real admin pages that had no label and showed "⚠ <word>".
+  announcements: 'breadcrumbs.announcements',
+  challenges: 'breadcrumbs.challenges',
+  courses: 'breadcrumbs.courses',
+  faqs: 'breadcrumbs.help_faqs',
+  'listings-digest': 'breadcrumbs.listings_digest',
+  cases: 'breadcrumbs.marketplace_cases',
+  'partner-venues': 'breadcrumbs.partner_venues',
+  retention: 'breadcrumbs.retention',
+  sso: 'breadcrumbs.sso',
+  'residency-verifications': 'breadcrumbs.residency_verifications',
+  design: 'breadcrumbs.design_email',
+  'policy-emails': 'breadcrumbs.policy_email_activity',
+  // A record not yet saved (legal-documents/:id/versions/new). Screens where
+  // "new" means something more specific have a PATH_SUFFIX_LABEL_KEYS entry.
+  new: 'breadcrumbs.new',
+
+  // Old addresses that only redirect: named as the page they lead to.
+  'platform-capabilities': 'breadcrumbs.platform_capabilities',
+  'search-analytics': 'breadcrumbs.search_analytics',
+  applications: 'breadcrumbs.approvals',
+  incidents: 'breadcrumbs.safeguarding',
+  organisations: 'breadcrumbs.organizations',
+  'shift-swaps': 'breadcrumbs.swaps',
+  shifts: 'breadcrumbs.opportunities',
 };
 
 // Labels that depend on where the segment sits. `new` is the id of a record
@@ -369,7 +395,8 @@ export function AdminBreadcrumbs({ items }: AdminBreadcrumbsProps) {
       // a visible "⚠ <segment>" marker instead of silently humanizing the
       // segment in English — that way missing mappings are noticed and
       // fixed rather than hiding as "fine-looking" hardcoded English.
-      // CI guardrail: scripts/check-admin-breadcrumbs.mjs blocks unmapped segments.
+      // Guardrail: scripts/check-admin-breadcrumbs.mjs fails on any route
+      // segment with no label here; run it after adding an admin route.
       const suffix = segments.slice(Math.max(0, i - 2), i + 1).join('/');
       const labelKey = PATH_SUFFIX_LABEL_KEYS[suffix] ?? SEGMENT_LABEL_KEYS[segment];
       let label: string;

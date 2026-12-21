@@ -528,7 +528,22 @@
     "stripe_account": "Compte Stripe",
     "new_page": "Nouvelle page",
     "wellbeing": "Bien-être",
-    "email_preview": "Ce que reçoivent vos membres"
+    "email_preview": "Ce que reçoivent vos membres",
+    "announcements": "Annonces",
+    "challenges": "Défis",
+    "courses": "Cours",
+    "help_faqs": "FAQ d'aide",
+    "listings_digest": "Récap par e-mail",
+    "marketplace_cases": "Signalements et litiges",
+    "partner_venues": "Lieux partenaires",
+    "platform_capabilities": "Commutateurs de la plateforme",
+    "residency_verifications": "Vérifications de résidence",
+    "retention": "Conservation des données",
+    "search_analytics": "Analyse des recherches",
+    "sso": "Authentification unique",
+    "design_email": "Concevoir un e-mail",
+    "policy_email_activity": "Activité des e-mails de politique",
+    "new": "Nouveau"
   },
   "aria": {
     "breadcrumbs": "Fil d'Ariane"

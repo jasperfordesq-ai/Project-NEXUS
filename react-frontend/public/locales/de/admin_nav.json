@@ -528,7 +528,22 @@
     "stripe_account": "Stripe-Konto",
     "new_page": "Neue Seite",
     "wellbeing": "Wohlbefinden",
-    "email_preview": "Was Ihre Mitglieder erhalten"
+    "email_preview": "Was Ihre Mitglieder erhalten",
+    "announcements": "Mitteilungen",
+    "challenges": "Herausforderungen",
+    "courses": "Kurse",
+    "help_faqs": "Hilfe-FAQs",
+    "listings_digest": "E-Mail-Übersicht",
+    "marketplace_cases": "Meldungen & Streitfälle",
+    "partner_venues": "Partnerstandorte",
+    "platform_capabilities": "Plattform-Schalter",
+    "residency_verifications": "Wohnsitzverifizierungen",
+    "retention": "Datenaufbewahrung",
+    "search_analytics": "Suchanalysen",
+    "sso": "Single Sign-On",
+    "design_email": "E-Mail entwerfen",
+    "policy_email_activity": "Aktivität der Richtlinien-E-Mails",
+    "new": "Neu"
   },
   "aria": {
     "breadcrumbs": "Semmelbrösel"

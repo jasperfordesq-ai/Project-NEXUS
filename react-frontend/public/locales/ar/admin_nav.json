@@ -528,7 +528,22 @@
     "stripe_account": "حساب Stripe",
     "new_page": "صفحة جديدة",
     "wellbeing": "الرفاه",
-    "email_preview": "ما يصل إلى أعضائك"
+    "email_preview": "ما يصل إلى أعضائك",
+    "announcements": "الإعلانات",
+    "challenges": "التحديات",
+    "courses": "الدورات",
+    "help_faqs": "الأسئلة الشائعة للمساعدة",
+    "listings_digest": "ملخص البريد",
+    "marketplace_cases": "البلاغات والنزاعات",
+    "partner_venues": "الأماكن الشريكة",
+    "platform_capabilities": "مفاتيح المنصة",
+    "residency_verifications": "التحقق من الإقامة",
+    "retention": "الاحتفاظ بالبيانات",
+    "search_analytics": "تحليلات البحث",
+    "sso": "تسجيل الدخول الموحد",
+    "design_email": "تصميم البريد الإلكتروني",
+    "policy_email_activity": "نشاط رسائل السياسات",
+    "new": "جديد"
   },
   "aria": {
     "breadcrumbs": "فتات الخبز"

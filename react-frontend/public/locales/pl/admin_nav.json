@@ -528,7 +528,22 @@
     "stripe_account": "Konto Stripe",
     "new_page": "Nowa strona",
     "wellbeing": "Samopoczucie",
-    "email_preview": "Co dostają Twoi członkowie"
+    "email_preview": "Co dostają Twoi członkowie",
+    "announcements": "Ogłoszenia",
+    "challenges": "Wyzwania",
+    "courses": "Kursy",
+    "help_faqs": "FAQ pomocy",
+    "listings_digest": "Podsumowanie e-mail",
+    "marketplace_cases": "Zgłoszenia i spory",
+    "partner_venues": "Lokale partnerskie",
+    "platform_capabilities": "Przełączniki platformy",
+    "residency_verifications": "Weryfikacje zamieszkania",
+    "retention": "Retencja danych",
+    "search_analytics": "Analityka wyszukiwania",
+    "sso": "Logowanie jednokrotne",
+    "design_email": "Projekt e-maila",
+    "policy_email_activity": "Aktywność e-maili o zasadach",
+    "new": "Nowy"
   },
   "aria": {
     "breadcrumbs": "Bułka tarta"

@@ -528,7 +528,22 @@
     "stripe_account": "Cuntas Stripe",
     "new_page": "Leathanach nua",
     "wellbeing": "Folláine",
-    "email_preview": "A bhfaigheann do bhaill"
+    "email_preview": "A bhfaigheann do bhaill",
+    "announcements": "Fógraí",
+    "challenges": "Dúshláin",
+    "courses": "Cúrsaí",
+    "help_faqs": "Ceisteanna Coitianta Cabhrach",
+    "listings_digest": "Achoimre ríomhphoist",
+    "marketplace_cases": "Tuairiscí agus díospóidí",
+    "partner_venues": "Ionaid Chomhpháirtíochta",
+    "platform_capabilities": "Lasca an ardáin",
+    "residency_verifications": "Fíoruithe Cónaithe",
+    "retention": "Coinneáil Sonraí",
+    "search_analytics": "Anailísíocht Cuardaigh",
+    "sso": "Aon-Síniú Amháin",
+    "design_email": "Ríomhphost deartha",
+    "policy_email_activity": "Gníomhaíocht ríomhphost polasaí",
+    "new": "Nua"
   },
   "aria": {
     "breadcrumbs": "Brioscáin aráin"

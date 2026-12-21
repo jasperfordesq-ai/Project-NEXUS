@@ -528,7 +528,22 @@
     "stripe_account": "Account Stripe",
     "new_page": "Nuova pagina",
     "wellbeing": "Benessere",
-    "email_preview": "Cosa ricevono i tuoi membri"
+    "email_preview": "Cosa ricevono i tuoi membri",
+    "announcements": "Avvisi",
+    "challenges": "Sfide",
+    "courses": "Corsi",
+    "help_faqs": "FAQ di aiuto",
+    "listings_digest": "Riepilogo email",
+    "marketplace_cases": "Segnalazioni e controversie",
+    "partner_venues": "Sedi partner",
+    "platform_capabilities": "Interruttori della piattaforma",
+    "residency_verifications": "Verifiche di residenza",
+    "retention": "Conservazione dei dati",
+    "search_analytics": "Analisi delle ricerche",
+    "sso": "Accesso unico",
+    "design_email": "Progettare e-mail",
+    "policy_email_activity": "Attività delle email sulle informative",
+    "new": "Nuovo"
   },
   "aria": {
     "breadcrumbs": "Pangrattato"

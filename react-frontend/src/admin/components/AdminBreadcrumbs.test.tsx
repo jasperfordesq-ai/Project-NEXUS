@@ -211,6 +211,34 @@ describe('AdminBreadcrumbs', () => {
     });
   });
 
+  // E-145 react-03: these real admin pages showed "⚠ <address word>" in the
+  // trail because their segments had no label. Each must now be named.
+  it.each([
+    ['announcements', 'Announcements'],
+    ['gamification/challenges', 'Challenges'],
+    ['listings-digest', 'Email Digest'],
+    ['retention', 'Data Retention'],
+    ['sso', 'Single Sign-On'],
+    ['courses', 'Courses'],
+    ['partner-venues', 'Partner Venues'],
+    ['help/faqs', 'Help FAQs'],
+    ['marketplace/cases', 'Reports & disputes'],
+    ['newsletters/edit/5/design', 'Design email'],
+    ['newsletters/policy-emails/3', 'Policy email activity'],
+    ['legal-documents/4/versions/new', 'New'],
+  ])('names the admin page /admin/%s', async (path, label) => {
+    mockLocation.pathname = `/hour-timebank/admin/${path}`;
+    const { AdminBreadcrumbs } = await import('./AdminBreadcrumbs');
+    render(<AdminBreadcrumbs />);
+
+    await waitFor(() => {
+      const nav = document.querySelector('nav');
+      expect(nav).toBeTruthy();
+      expect(nav!.textContent).toContain(label);
+      expect(nav!.textContent).not.toMatch(/⚠/);
+    });
+  });
+
   it('renders an ordered list (<ol>) inside the nav', async () => {
     const items = [
       { label: 'Admin', href: '/hour-timebank/admin' },
