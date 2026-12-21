@@ -1932,8 +1932,11 @@ class GdprService
                 )->fetchAll();
                 $evidenceManager = app(LegacyVettingEvidenceManager::class);
                 foreach ($credentials as $credential) {
-                    $credentialId = (int) $credential->id;
-                    $storedPath = (string) ($credential->file_url ?? '');
+                    // query() fetches associative arrays (FETCH_ASSOC). Reading these
+                    // as object properties threw, and the catch below then skipped
+                    // every later delete in this step (F-662).
+                    $credentialId = (int) $credential['id'];
+                    $storedPath = (string) ($credential['file_url'] ?? '');
                     $deleteStatus = 'missing';
                     try {
                         $deleteStatus = $evidenceManager->deletePrivateCredentialPointer(
