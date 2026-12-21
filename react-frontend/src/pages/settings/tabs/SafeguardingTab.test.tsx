@@ -152,6 +152,31 @@ describe('SafeguardingTab', () => {
     expect(screen.getByRole('button', { name: 'Review requested' })).toBeDisabled();
   });
 
+  // E-145 react-01: a refusal showed only "please try again" and threw the
+  // server's own explanation away, so trying again failed the same way.
+  it('shows the server reason when a broker review request is refused', async () => {
+    mockedPost.mockResolvedValue({ success: false, error: 'A review is already waiting for a broker.', code: 'CONFLICT' });
+    render(<SafeguardingTab />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Request broker review' }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(
+      expect.any(String),
+      'A review is already waiting for a broker.',
+    ));
+  });
+
+  it('shows the server reason when confirming a policy review is refused', async () => {
+    mockLoads({}, [{ ...preference, policy_review_required: true }]);
+    mockedPost.mockResolvedValue({ success: false, error: 'Too many attempts. Wait a minute.', code: 'RATE_LIMITED' });
+    render(<SafeguardingTab />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm my preferences' }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(
+      expect.any(String),
+      'Too many attempts. Wait a minute.',
+    ));
+  });
+
   it('does not offer document, attachment, reference, or notes inputs', async () => {
     const { container } = render(<SafeguardingTab />);
     await waitFor(() => expect(screen.getByText('Enhanced DBS')).toBeInTheDocument());

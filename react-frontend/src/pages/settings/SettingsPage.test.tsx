@@ -390,7 +390,7 @@ vi.mock('@/lib/motion', async () => {
 import { SettingsPage } from './SettingsPage';
 import { api } from '@/lib/api';
 import { confirmWebAuthnSecurity, getWebAuthnStatus } from '@/lib/webauthn';
-import { useAuth } from '@/contexts';
+import { useAuth, useToast } from '@/contexts';
 
 /** What /webauthn/status says about how this member can confirm it is them. */
 function confirmationMethods(password: boolean) {
@@ -586,6 +586,62 @@ describe('SettingsPage', () => {
       expect(screen.queryByLabelText('password.current')).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'set_password_action' })).toBeInTheDocument();
     });
+  });
+
+  // E-145 react-01: a refused deletion said only "please try again", so a
+  // member who mistyped their password was never told so, and trying again
+  // within the minute is also refused by the server's rate limit.
+  it('shows the server reason when deleting the account is refused', async () => {
+    vi.mocked(api.delete).mockResolvedValueOnce({
+      success: false,
+      error: 'That password is not correct.',
+      code: 'INVALID_PASSWORD',
+    });
+    const user = userEvent.setup();
+    render(<SettingsPage />, { wrapper: Wrapper });
+    await user.click(screen.getByRole('tab', { name: 'Security' }));
+    await user.click(await screen.findByRole('button', { name: 'delete_account' }));
+    await user.type(await screen.findByPlaceholderText('delete_modal.placeholder'), 'DELETE');
+    await user.type(screen.getByLabelText('password.current'), 'WrongPassword!1');
+    await user.click(screen.getByRole('button', { name: 'delete_modal.submit' }));
+
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith(
+      '/v2/users/me',
+      { body: { password: 'WrongPassword!1' } },
+    ));
+    const { error } = vi.mocked(useToast)();
+    await waitFor(() => expect(error).toHaveBeenCalledWith('toasts.delete_failed', 'That password is not correct.'));
+  });
+
+  it('shows the server reason when turning off marketing email is refused', async () => {
+    const loadSettings = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation((url: string, ...rest: unknown[]) => {
+      if (url.includes('/v2/users/me/consent')) {
+        return Promise.resolve({ success: true, data: [{ consent_type_slug: 'marketing_email', given: true }] });
+      }
+      return (loadSettings as (url: string, ...rest: unknown[]) => Promise<unknown>)(url, ...rest);
+    });
+    vi.mocked(api.put).mockResolvedValueOnce({
+      success: false,
+      error: 'Too many changes. Wait a minute and try again.',
+      code: 'RATE_LIMITED',
+    });
+    const user = userEvent.setup();
+    render(<SettingsPage />, { wrapper: Wrapper });
+    await user.click(screen.getByRole('tab', { name: 'Notifications' }));
+    const toggle = await screen.findByRole('switch', { name: 'notification_prefs.marketing_emails' });
+    await waitFor(() => expect(toggle).toBeChecked());
+    await user.click(toggle);
+
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith(
+      '/v2/users/me/consent',
+      { slug: 'marketing_email', given: false },
+    ));
+    const { error } = vi.mocked(useToast)();
+    await waitFor(() => expect(error).toHaveBeenCalledWith(
+      'toasts.marketing_consent_failed',
+      'Too many changes. Wait a minute and try again.',
+    ));
   });
 
   // The enrolment flow moved to the shared TwoFactorEnrolment component

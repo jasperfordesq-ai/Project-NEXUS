@@ -495,7 +495,7 @@ export function SafeguardingTab() {
     try {
       const response = await api.post('/v2/safeguarding/vetting-review-request');
       if (!response.success) {
-        toast.error(t('safeguarding.vetting.review_error'));
+        toast.error(t('safeguarding.vetting.review_error'), response.error || '');
         return;
       }
 
@@ -515,7 +515,7 @@ export function SafeguardingTab() {
     try {
       const response = await api.post('/v2/safeguarding/confirm-policy-review');
       if (!response.success) {
-        toast.error(t('safeguarding.policy_review_error'));
+        toast.error(t('safeguarding.policy_review_error'), response.error || '');
         return;
       }
       setPreferences(current => current.map(preference => ({

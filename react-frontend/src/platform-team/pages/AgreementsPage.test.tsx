@@ -281,4 +281,18 @@ describe('AgreementsPage', () => {
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/v2/platform-team/agreements/7/end'));
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
   });
+
+  // E-145 react-01: a refusal used to say only "could not be saved".
+  it('shows the server reason when ending an agreement is refused', async () => {
+    apiPost.mockResolvedValueOnce({ success: false, error: 'This agreement no longer exists.', code: 'NOT_FOUND' });
+    render(<AgreementsPage />);
+    fireEvent.click(within(await screen.findByTestId('agreement-7')).getByRole('button', { name: 'End' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'End it' }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(
+      expect.any(String),
+      'This agreement no longer exists.',
+    ));
+    expect(toast.success).not.toHaveBeenCalled();
+  });
 });

@@ -871,7 +871,9 @@ export function SettingsPage() {
         await logout();
         navigate(tenantPath('/'));
       } else {
-        toast.error(t('toasts.delete_failed'), t('toasts.delete_failed_desc'));
+        // The server says why (wrong password, too soon after a refusal, the
+        // last platform team member); a bare "try again" would fail the same way.
+        toast.error(t('toasts.delete_failed'), response.error || t('toasts.delete_failed_desc'));
       }
     } catch (error) {
       logError('Failed to delete account', error);
@@ -951,7 +953,7 @@ export function SettingsPage() {
         setMarketingConsent(checked);
         toast.success(checked ? t('toasts.marketing_subscribed') : t('toasts.marketing_unsubscribed'));
       } else {
-        toast.error(t('toasts.marketing_consent_failed'));
+        toast.error(t('toasts.marketing_consent_failed'), response.error);
       }
     } catch (error) {
       logError('Failed to update marketing consent', error);

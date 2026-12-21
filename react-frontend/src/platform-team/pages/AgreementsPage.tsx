@@ -270,7 +270,8 @@ export function AgreementsPage() {
         setToEnd(null);
         await load();
       } else {
-        toast.error(t('agreements.save_failed'));
+        // admin-i18n-ignore: localized server message — PlatformAgreementsController::end refusals (lang/*/api.php)
+        toast.error(t('agreements.save_failed'), res.error);
       }
     } catch (err) {
       logError('Ending a platform agreement did not complete', err);
