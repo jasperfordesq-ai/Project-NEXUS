@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace App\Services\Volunteering;
 
 use App\Services\SafeguardingService;
+use App\Support\Authorization\ManagerDelegate;
 use App\Support\Authorization\SafeguardingStaff;
 use Illuminate\Support\Facades\DB;
 
@@ -33,15 +34,27 @@ final class IncidentAccess
         return SafeguardingService::isIncidentAboutUser($incident, $userId);
     }
 
-    /** An active member of community safeguarding staff in this community. */
+    /**
+     * An active member of community safeguarding staff in this community, or a
+     * manager from another community acting here through its delegate
+     * (ManagerDelegate: an admin row of THIS community, status 'delegate'),
+     * only while that delegate is usable. Callers pass the ACTING account
+     * (CrossTenantEntry::activeActor()), never a manager's home account: a row
+     * of another community is never staff here (E-145 r2-safeguarding-02).
+     */
     public static function isStaff(int $tenantId, int $userId): bool
     {
         if ($userId <= 0) {
             return false;
         }
-        $query = DB::table('users')->where('id', $userId)->where('tenant_id', $tenantId)->where('status', 'active');
+        $query = DB::table('users')
+            ->where('id', $userId)
+            ->where('tenant_id', $tenantId)
+            ->whereIn('status', ['active', ManagerDelegate::STATUS]);
+        $row = SafeguardingStaff::scope($query)->first(['id', 'tenant_id', 'status', 'deleted_at']);
 
-        return SafeguardingStaff::scope($query)->exists();
+        return $row !== null
+            && ((string) $row->status === 'active' || ManagerDelegate::isActingAccount($row));
     }
 
     public static function staffCanSee(object $incident, int $tenantId, int $userId): bool

@@ -12,6 +12,7 @@ use App\Exceptions\SafeguardingPolicyException;
 use App\Models\MemberVettingAttestation;
 use App\Models\SafeguardingVettingReviewRequest;
 use App\Support\Authorization\AdminTier;
+use App\Support\Authorization\ManagerDelegate;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Query\Builder;
@@ -795,12 +796,19 @@ class MemberVettingAttestationService
             throw new SafeguardingPolicyException('VETTING_SELF_CONFIRMATION_FORBIDDEN');
         }
 
+        // The ACTOR is an active account of this community or, for a manager
+        // from another community, its delegate here (ManagerDelegate, status
+        // 'delegate'; the controller resolves it with
+        // CrossTenantEntry::activeActor()), accepted only while usable
+        // (E-145 r2-safeguarding-02). The member decided about stays confined
+        // to the community by assertMemberBelongsToTenant().
         $actor = DB::table('users')
             ->where('id', $actorUserId)
             ->where('tenant_id', $tenantId)
-            ->where('status', 'active')
-            ->first(['id', 'role', 'is_admin', 'is_super_admin', 'is_tenant_super_admin', 'is_god']);
-        if ($actor === null) {
+            ->whereIn('status', ['active', ManagerDelegate::STATUS])
+            ->first(['id', 'tenant_id', 'status', 'deleted_at', 'role', 'is_admin', 'is_super_admin', 'is_tenant_super_admin', 'is_god']);
+        if ($actor === null
+            || ((string) $actor->status !== 'active' && ! ManagerDelegate::isActingAccount($actor))) {
             throw new SafeguardingPolicyException('VETTING_DECISION_ACTOR_NOT_FOUND');
         }
 

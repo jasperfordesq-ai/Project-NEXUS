@@ -15,6 +15,7 @@ use App\Models\Notification;
 use App\Services\MemberVettingAttestationService;
 use App\Services\SafeguardingJurisdictionService;
 use App\Services\SafeguardingPreferenceService;
+use App\Support\Authorization\CrossTenantEntry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -265,7 +266,7 @@ class AdminVettingController extends BaseApiController
     /** POST /v2/admin/vetting/user/{userId}/confirm */
     public function confirm(int $userId): JsonResponse
     {
-        $actorId = $this->requireVettingDecisionMaker();
+        $actorId = $this->actingDecisionMakerId($this->requireVettingDecisionMaker());
         if (($error = $this->rejectProhibitedInput([
             'acknowledgement',
             'review_request_id',
@@ -314,7 +315,7 @@ class AdminVettingController extends BaseApiController
     /** POST /v2/admin/vetting/user/{userId}/revoke */
     public function revoke(int $userId): JsonResponse
     {
-        $actorId = $this->requireVettingDecisionMaker();
+        $actorId = $this->actingDecisionMakerId($this->requireVettingDecisionMaker());
         if (($error = $this->rejectProhibitedInput(['reason_code', 'review_request_id'])) !== null) {
             return $error;
         }
@@ -340,7 +341,7 @@ class AdminVettingController extends BaseApiController
     /** POST /v2/admin/vetting/reviews/{reviewId}/resolve */
     public function resolveReview(int $reviewId): JsonResponse
     {
-        $actorId = $this->requireVettingDecisionMaker();
+        $actorId = $this->actingDecisionMakerId($this->requireVettingDecisionMaker());
         if (($error = $this->rejectProhibitedInput(['resolution_code'])) !== null) {
             return $error;
         }
@@ -416,6 +417,26 @@ class AdminVettingController extends BaseApiController
         }
 
         return $record;
+    }
+
+    /**
+     * The account that records a vetting decision in this community. A tenant
+     * super admin managing a community below its own (or the platform owner)
+     * decides there through its DELEGATE (CrossTenantEntry::activeActor();
+     * owner, 12 Oct 2026, option 3), so the decision names an account of THIS
+     * community, exactly as for the community's own admin. 0 when there is no
+     * such account: the service then refuses with
+     * VETTING_DECISION_ACTOR_NOT_FOUND (E-145 r2-safeguarding-02).
+     */
+    private function actingDecisionMakerId(int $userId): int
+    {
+        $tenantId = (int) TenantContext::getId();
+        $homeTenantId = (int) (DB::table('users')->where('id', $userId)->value('tenant_id') ?? 0);
+        if ($homeTenantId === $tenantId) {
+            return $userId;
+        }
+
+        return (int) (CrossTenantEntry::activeActor($userId, $tenantId)?->id ?? 0);
     }
 
     private function optionalPositiveInt(string $key): ?int

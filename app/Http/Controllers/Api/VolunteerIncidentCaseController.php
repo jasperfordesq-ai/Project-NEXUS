@@ -14,6 +14,7 @@ use App\Services\Volunteering\IncidentAccess;
 use App\Services\Volunteering\IncidentShareService;
 use App\Services\Volunteering\IncidentTimelineService;
 use App\Services\Volunteering\IncidentViews;
+use App\Support\Authorization\CrossTenantEntry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -45,8 +46,9 @@ class VolunteerIncidentCaseController extends BaseApiController
     public function staffCase(int $id): JsonResponse
     {
         $this->ensureFeature();
-        $staffId = $this->requireBrokerOrAdmin();
+        $userId = $this->requireBrokerOrAdmin();
         $tenantId = TenantContext::getId();
+        $staffId = $this->actingStaffId($userId, $tenantId);
         $incident = $this->staffIncident($id, $tenantId, $staffId);
         if (!$incident) {
             return $this->notFound();
@@ -70,9 +72,10 @@ class VolunteerIncidentCaseController extends BaseApiController
     public function addNote(int $id): JsonResponse
     {
         $this->ensureFeature();
-        $staffId = $this->requireBrokerOrAdmin();
+        $userId = $this->requireBrokerOrAdmin();
         $this->rateLimit('vol_incident_case_write', 30, 60);
         $tenantId = TenantContext::getId();
+        $staffId = $this->actingStaffId($userId, $tenantId);
         $incident = $this->staffIncident($id, $tenantId, $staffId);
         if (!$incident) {
             return $this->notFound();
@@ -91,9 +94,10 @@ class VolunteerIncidentCaseController extends BaseApiController
     public function sendMessage(int $id): JsonResponse
     {
         $this->ensureFeature();
-        $staffId = $this->requireBrokerOrAdmin();
+        $userId = $this->requireBrokerOrAdmin();
         $this->rateLimit('vol_incident_case_write', 30, 60);
         $tenantId = TenantContext::getId();
+        $staffId = $this->actingStaffId($userId, $tenantId);
         $incident = $this->staffIncident($id, $tenantId, $staffId);
         if (!$incident) {
             return $this->notFound();
@@ -120,9 +124,10 @@ class VolunteerIncidentCaseController extends BaseApiController
     public function share(int $id): JsonResponse
     {
         $this->ensureFeature();
-        $staffId = $this->requireBrokerOrAdmin();
+        $userId = $this->requireBrokerOrAdmin();
         $this->rateLimit('vol_incident_case_write', 30, 60);
         $tenantId = TenantContext::getId();
+        $staffId = $this->actingStaffId($userId, $tenantId);
         $incident = $this->staffIncident($id, $tenantId, $staffId);
         if (!$incident) {
             return $this->notFound();
@@ -145,9 +150,10 @@ class VolunteerIncidentCaseController extends BaseApiController
     public function withdrawShare(int $id): JsonResponse
     {
         $this->ensureFeature();
-        $staffId = $this->requireBrokerOrAdmin();
+        $userId = $this->requireBrokerOrAdmin();
         $this->rateLimit('vol_incident_case_write', 30, 60);
         $tenantId = TenantContext::getId();
+        $staffId = $this->actingStaffId($userId, $tenantId);
         $incident = $this->staffIncident($id, $tenantId, $staffId);
         if (!$incident) {
             return $this->notFound();
@@ -327,6 +333,25 @@ class VolunteerIncidentCaseController extends BaseApiController
     private function loadIncident(int $id, int $tenantId): ?object
     {
         return DB::table('vol_safeguarding_incidents')->where('id', $id)->where('tenant_id', $tenantId)->first();
+    }
+
+    /**
+     * The account that handles the case file in this community. A tenant super
+     * admin managing a community below its own (or the platform owner) acts
+     * there as its DELEGATE (CrossTenantEntry::activeActor(); owner, 12 Oct
+     * 2026, option 3), so IncidentAccess judges, and the timeline names, an
+     * account of THIS community, exactly as for the community's own staff.
+     * 0 when there is no such account: IncidentAccess then refuses
+     * (E-145 r2-safeguarding-02).
+     */
+    private function actingStaffId(int $userId, int $tenantId): int
+    {
+        $homeTenantId = (int) (DB::table('users')->where('id', $userId)->value('tenant_id') ?? 0);
+        if ($homeTenantId === $tenantId) {
+            return $userId;
+        }
+
+        return (int) (CrossTenantEntry::activeActor($userId, $tenantId)?->id ?? 0);
     }
 
     private function staffIncident(int $id, int $tenantId, int $staffId): ?object
