@@ -250,8 +250,10 @@ CVE-2023-54404
 # ^1.3.1 -> plist ^3.0.5), and plist 5 is ESM-only, so it cannot be forced under
 # CommonJS simple-plist. Mirrored in .npm-audit-exceptions.json (expires
 # 2027-03-21). Remove when simple-plist or xcode moves to plist 5. (added
-# 2026-12-21, E-145, owner item O-337)
+# 2026-12-21, E-145, owner item O-337). Trivy reports it under its CVE id,
+# so both ids are listed.
 GHSA-rwwr-mcmf-whxp
+CVE-2026-124078
 
 # ── deepmerge 4.3.1 CVE-2026-93753 (LOW) — prototype poisoning, no fix exists ──
 # 4.3.1 (March 2023) is the latest release and Trivy lists no fixed version.
