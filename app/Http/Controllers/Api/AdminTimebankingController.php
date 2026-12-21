@@ -7,6 +7,7 @@
 namespace App\Http\Controllers\Api;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Core\TenantContext;
@@ -219,8 +220,62 @@ class AdminTimebankingController extends BaseApiController
             }
         }
 
+        // ── F-654: anti-double-submit guard ──
+        // The same contract as AdminWalletGrantController::store (F-294) and
+        // WalletService::transfer: an explicit Idempotency-Key (header or body)
+        // gets a durable receipt; without one, a 120s content fingerprint still
+        // collapses two tabs, a double tap or a resent request into ONE
+        // adjustment. The fingerprint always folds in member, amount and reason,
+        // so a genuinely different adjustment is never swallowed. Receipts share
+        // wallet_transfer_receipts (sender_id = the acting admin/broker); the
+        // 'balance_adjust' prefix keeps the fingerprints apart from transfers
+        // and grants.
+        $explicitKey = request()->header('Idempotency-Key');
+        if (! is_string($explicitKey) || trim($explicitKey) === '') {
+            $explicitKey = (string) ($this->input('idempotency_key', '') ?? '');
+        }
+        $explicitKey = mb_substr(trim($explicitKey), 0, 255);
+        $hasExplicitKey = $explicitKey !== '';
+        $fingerprint = sha1(
+            ($hasExplicitKey ? 'balance_adjust|key:' . $explicitKey : 'balance_adjust|content')
+            . '|' . $userId . '|' . $amount . '|' . $reason
+        );
+        $idemCacheKey = "balance_adjust:idem:{$tenantId}:{$adminId}:{$fingerprint}";
+        $idemTtl = $hasExplicitKey ? 86400 : 120;
+        $receiptQuery = static fn () => DB::table('wallet_transfer_receipts')
+            ->where('tenant_id', $tenantId)
+            ->where('sender_id', $adminId)
+            ->where('fingerprint', $fingerprint);
+
+        if ($hasExplicitKey && $receiptQuery()->exists()) {
+            return $this->adjustReplayResponse($userId, $tenantId, $user, $amount, null);
+        }
+
+        $claimed = true;
         try {
-            $result = DB::transaction(function () use ($userId, $tenantId, $adminId, $amount, $reason) {
+            $claimed = Cache::add($idemCacheKey, ['status' => 'pending'], $idemTtl);
+        } catch (\Throwable) {
+            $claimed = true;      // cache unavailable → do not block the adjustment
+            $idemCacheKey = null; // (the explicit-key receipt below still holds)
+        }
+        if (! $claimed) {
+            $prior = null;
+            try {
+                $prior = Cache::get($idemCacheKey);
+            } catch (\Throwable) {
+                $prior = null;
+            }
+            if (is_array($prior) && isset($prior['result']) && is_array($prior['result'])) {
+                return $this->adjustReplayResponse($userId, $tenantId, $user, $amount, $prior['result']);
+            }
+
+            // A concurrent twin is still in flight: refuse rather than apply twice.
+            return $this->respondWithError('DUPLICATE_REQUEST', __('api.wallet_transfer_duplicate'), null, 409);
+        }
+
+        $replayed = false;
+        try {
+            $result = DB::transaction(function () use ($userId, $tenantId, $adminId, $amount, $reason, $hasExplicitKey, $receiptQuery, $fingerprint, &$replayed) {
                 // Lock the user row to prevent concurrent balance modifications (race condition fix)
                 $lockedUser = DB::selectOne(
                     "SELECT id, first_name, last_name, balance FROM users WHERE id = ? AND tenant_id = ? FOR UPDATE",
@@ -229,6 +284,13 @@ class AdminTimebankingController extends BaseApiController
 
                 if (!$lockedUser) {
                     throw new \RuntimeException(__('api.user_not_found'));
+                }
+
+                // Adjustments to this member serialise on the lock above, so a
+                // twin that committed first is seen here.
+                if ($hasExplicitKey && $receiptQuery()->lockForUpdate()->exists()) {
+                    $replayed = true;
+                    return null;
                 }
 
                 $currentBalance = (float) ($lockedUser->balance ?? 0);
@@ -266,6 +328,16 @@ class AdminTimebankingController extends BaseApiController
                         : [$tenantId, $userId, null, $absAmount, '[Admin Adjustment] ' . $reason]
                 );
 
+                if ($hasExplicitKey) {
+                    DB::table('wallet_transfer_receipts')->insert([
+                        'tenant_id' => $tenantId,
+                        'sender_id' => $adminId,
+                        'fingerprint' => $fingerprint,
+                        'transaction_id' => (int) DB::getPdo()->lastInsertId(),
+                        'created_at' => now(),
+                    ]);
+                }
+
                 // Audit INSIDE the transaction, deliberately: a balance correction
                 // without a durable record of who made it and why is exactly the
                 // hole this endpoint had for its whole life (two comments claimed
@@ -294,10 +366,24 @@ class AdminTimebankingController extends BaseApiController
                 ];
             });
         } catch (\DomainException $e) {
+            $this->releaseAdjustClaim($idemCacheKey);
             return $this->respondWithError('INSUFFICIENT_BALANCE', $e->getMessage(), null, 400);
         } catch (\Throwable $e) {
+            $this->releaseAdjustClaim($idemCacheKey);
             \Illuminate\Support\Facades\Log::error('Balance adjustment failed', ['user' => $userId, 'error' => $e->getMessage()]);
             return $this->respondWithError('SERVER_ERROR', __('api.balance_adjust_failed'), null, 500);
+        }
+
+        if ($replayed || ! is_array($result)) {
+            return $this->adjustReplayResponse($userId, $tenantId, $user, $amount, null);
+        }
+
+        if ($idemCacheKey !== null) {
+            try {
+                Cache::put($idemCacheKey, ['status' => 'done', 'result' => $result], $idemTtl);
+            } catch (\Throwable) {
+                // The explicit-key receipt (when present) is the durable guard.
+            }
         }
 
         // Notify user of balance adjustment — rendered in the recipient's
@@ -328,6 +414,41 @@ class AdminTimebankingController extends BaseApiController
             'adjustment' => $amount,
             'new_balance' => $result['new_balance'],
         ]);
+    }
+
+    /**
+     * F-654: the answer to a duplicate adjustment. Nothing new was applied, so
+     * it says so (`replayed`) and reports the member's balance as it stands.
+     * When the original result is still cached it is returned as it was;
+     * otherwise previous_balance is unknown and left null.
+     *
+     * @param array{previous_balance: float, new_balance: float, user_name: string}|null $original
+     */
+    private function adjustReplayResponse(int $userId, int $tenantId, object $user, float $amount, ?array $original): JsonResponse
+    {
+        $current = (float) (DB::table('users')->where('id', $userId)->where('tenant_id', $tenantId)->value('balance') ?? 0);
+
+        return $this->respondWithData([
+            'user_id' => $userId,
+            'user_name' => $original['user_name'] ?? UserDisplayName::resolve($user),
+            'previous_balance' => $original['previous_balance'] ?? null,
+            'adjustment' => $amount,
+            'new_balance' => $original['new_balance'] ?? $current,
+            'replayed' => true,
+        ]);
+    }
+
+    /** Release a pending F-654 claim so a retry of a FAILED adjustment is not blocked. */
+    private function releaseAdjustClaim(?string $idemCacheKey): void
+    {
+        if ($idemCacheKey === null) {
+            return;
+        }
+        try {
+            Cache::forget($idemCacheKey);
+        } catch (\Throwable) {
+            // A stale pending claim only delays an identical retry by the TTL.
+        }
     }
 
     /** GET /api/v2/admin/timebanking/org-wallets */
