@@ -110,6 +110,19 @@ describe('push notification links', () => {
     expect(getNotificationLink(data)).toBe(expected);
   });
 
+  // E-145 webuk-mobile-03: the web app moved to app.project-nexus.net on 11 Nov
+  // 2026 and the server passes links on both hosts. A full .net link was treated
+  // as an outside website and opened the notification list instead of the screen.
+  it('opens a full link on the new app.project-nexus.net address on its own screen', () => {
+    expect(getNotificationLink({ link: 'https://app.project-nexus.net/listings/5' }))
+      .toBe('https://app.project-nexus.net/listings/5');
+    expect(getNotificationLink({ link: 'https://app.project-nexus.net/hour-timebank/groups/90106' }))
+      .toBe('https://app.project-nexus.net/hour-timebank/groups/90106');
+    // The old address keeps working.
+    expect(getNotificationLink({ link: 'https://app.project-nexus.ie/listings/5' }))
+      .toBe('https://app.project-nexus.ie/listings/5');
+  });
+
   it('rejects absent and non-string link values', () => {
     expect(getNotificationLink({ link: 123 })).toBe('/notifications');
     expect(getNotificationLink(null)).toBeNull();
@@ -660,11 +673,13 @@ describe('dismissThreadNotifications', () => {
       presented('f', { type: 'new_message', link: 'https://app.project-nexus.ie/hour-timebank/messages/674?context_type=listing' }),
       presented('g', { type: 'new_message', link: '/messages/6740' }),
       presented('h', { type: 'new_message', link: 'https://evil.example/messages/674' }),
+      // The app's new web address (E-145 webuk-mobile-03).
+      presented('i', { type: 'new_message', link: 'https://app.project-nexus.net/hour-timebank/messages/674' }),
     ]);
 
     await dismissThreadNotifications('674');
 
-    expect(mockDismissNotificationAsync.mock.calls.map((c) => c[0]).sort()).toEqual(['a', 'c', 'e', 'f']);
+    expect(mockDismissNotificationAsync.mock.calls.map((c) => c[0]).sort()).toEqual(['a', 'c', 'e', 'f', 'i']);
   });
 
   it('never throws when the tray cannot be read', async () => {

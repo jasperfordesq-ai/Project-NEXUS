@@ -166,7 +166,8 @@
       },
       "supportsTablet": false,
       "associatedDomains": [
-        "applinks:app.project-nexus.ie"
+        "applinks:app.project-nexus.ie",
+        "applinks:app.project-nexus.net"
       ],
       "infoPlist": {
         "NSCameraUsageDescription": "Scan a marketplace QR code or an event check-in code when you choose to open the scanner.",
@@ -201,6 +202,10 @@
             {
               "scheme": "https",
               "host": "app.project-nexus.ie"
+            },
+            {
+              "scheme": "https",
+              "host": "app.project-nexus.net"
             },
             {
               "scheme": "nexus"

@@ -182,7 +182,12 @@ for (const [host, rule] of Object.entries(iosPinned)) {
   assert(rule?.NSIncludesSubdomains === false, `iOS pinning for ${host} must not extend to subdomains (Android does not)`);
   assert(!('NSPinnedLeafIdentities' in (rule ?? {})), `iOS must not pin the 90-day leaf certificate for ${host}`);
 }
-assert(app.android?.intentFilters?.every((filter) => filter.data?.every((entry) => entry.scheme === 'nexus' || (entry.scheme === 'https' && entry.host === 'app.project-nexus.ie'))), 'Android app links must allow only the trusted host or nexus scheme');
+// The app's own web addresses: .net since 11 Nov 2026, .ie still in links already sent
+// (E-145 webuk-mobile-03). Both serve the same assetlinks.json checked below.
+const TRUSTED_APP_HOSTS = ['app.project-nexus.ie', 'app.project-nexus.net'];
+assert(app.android?.intentFilters?.every((filter) => filter.data?.every((entry) => entry.scheme === 'nexus' || (entry.scheme === 'https' && TRUSTED_APP_HOSTS.includes(entry.host)))), 'Android app links must allow only the trusted hosts or nexus scheme');
+const claimedAndroidHosts = (app.android?.intentFilters ?? []).flatMap((filter) => filter.data ?? []).filter((entry) => entry.scheme === 'https').map((entry) => entry.host);
+assert(TRUSTED_APP_HOSTS.every((host) => claimedAndroidHosts.includes(host)), 'Android app links must claim both of the app\'s web addresses');
 
 /**
  * The other half of `autoVerify`.

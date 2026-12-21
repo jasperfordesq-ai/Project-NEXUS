@@ -16,6 +16,18 @@ describe('native intent route rewriting', () => {
     expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/groups/90106')).toBe('/(modals)/group-detail?id=90106');
   });
 
+  // E-145 webuk-mobile-03: app.json now claims app.project-nexus.net too, so a
+  // link on the new address must be mapped the same way, not refused.
+  it('maps links on the new app.project-nexus.net address like the old one', () => {
+    expect(mapSystemPathToNativeRoute('https://app.project-nexus.net/groups/90106')).toBe('/(modals)/group-detail?id=90106');
+    expect(mapSystemPathToNativeRoute('https://app.project-nexus.net/hour-timebank/help/members/wallet/send_hours'))
+      .toBe('/(modals)/help-guide?section=wallet&article=send_hours');
+    expect(redirectSystemPath({ path: 'https://app.project-nexus.net/groups/90106', initial: true }))
+      .toBe('/(modals)/group-detail?id=90106');
+    // A look-alike host is still not ours.
+    expect(mapSystemPathToNativeRoute('https://app.project-nexus.net.evil.example/groups/90106')).toBeNull();
+  });
+
   it('maps profile parity links to native member, appreciations, and collections routes', () => {
     expect(mapSystemPathToNativeRoute('/users/25717')).toBe('/(modals)/member-profile?id=25717');
     expect(mapSystemPathToNativeRoute('/users/25717/appreciations')).toBe('/(modals)/appreciations?userId=25717');

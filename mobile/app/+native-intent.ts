@@ -3,6 +3,8 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
+import { isNativeWebHost } from '@/lib/utils/safeExternalLink';
+
 type RedirectEvent = {
   path: string | null;
   initial: boolean;
@@ -199,7 +201,7 @@ export function isInAppOnlyRoute(rawPath: string | null): boolean {
       */
       .flatMap((segment) => decodeURIComponent(segment).split('/'))
       .map((segment) => segment.trim().toLowerCase())
-      .filter((segment) => segment && !/^\(.*\)$/.test(segment) && segment !== 'app.project-nexus.ie');
+      .filter((segment) => segment && !/^\(.*\)$/.test(segment) && !isNativeWebHost(segment));
     return segments.some((segment) => IN_APP_ONLY_ROUTES.has(segment));
   } catch {
     // Unparseable is not one of ours either; refuse rather than let the router guess.
@@ -268,7 +270,7 @@ function mayFallThroughToRouter(rawPath: string | null): boolean {
     const entry = url.host ? [url.host, ...segments] : segments;
     return entry.length === 1 && APP_RETURN_PATHS.has(entry[0]!);
   }
-  return url.protocol === 'https:' && url.hostname === 'app.project-nexus.ie';
+  return url.protocol === 'https:' && isNativeWebHost(url.hostname);
 }
 
 export function redirectSystemPath({ path }: RedirectEvent): string {
@@ -326,7 +328,7 @@ function wellbeingStaffAlertRoute(rawPath: string | null): string | null {
   } catch {
     return null;
   }
-  if (url.protocol !== 'https:' || url.hostname !== 'app.project-nexus.ie') return null;
+  if (url.protocol !== 'https:' || !isNativeWebHost(url.hostname)) return null;
   let segments = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
   // An email's absolute link carries the community slug first (`/hour-timebank/admin/…`).
   if (segments.length === 4 && segments[0] !== 'admin' && segments[0] !== 'broker') {
@@ -982,7 +984,8 @@ function parseSystemPath(rawPath: string | null): {
   if (!trimmed) return null;
   const normalized = trimmed.includes('://') || trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   const url = new URL(normalized, 'https://app.project-nexus.ie');
-  const isTrustedWebLink = url.protocol === 'https:' && url.hostname === 'app.project-nexus.ie';
+  // Either of the app's web addresses (.net since 11 Nov 2026, .ie still in old links).
+  const isTrustedWebLink = url.protocol === 'https:' && isNativeWebHost(url.hostname);
   const isTrustedAppLink = url.protocol === 'nexus:';
   if (!isTrustedWebLink && !isTrustedAppLink) return null;
 

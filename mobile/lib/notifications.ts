@@ -69,7 +69,7 @@ export function getNotificationLink(data: unknown): string | null {
     const value = record[key];
     if (typeof value !== 'string' || value.trim() === '') continue;
     const normalized = normalizeLegacyNotificationLink(record, value.trim());
-    if (/^(?:https:\/\/app\.project-nexus\.ie)?\/caring-community\//.test(normalized)) {
+    if (/^(?:https:\/\/app\.project-nexus\.(?:ie|net))?\/caring-community\//.test(normalized)) {
       return '/notifications';
     }
     if (isSensitiveNotificationLink(normalized)) return '/notifications';
@@ -472,10 +472,11 @@ export async function scheduleDevMessagePush(senderId: string = '1'): Promise<vo
  */
 export async function dismissThreadNotifications(otherUserId: string): Promise<void> {
   const threadId = `message:${otherUserId}`;
-  // Every shape the server's link sanitiser lets through: optional trusted host, optional
-  // community-slug segment, then /messages/<id>, then an optional query or fragment.
+  // Every shape the server's link sanitiser lets through: optional trusted host (either of
+  // the app's web addresses), optional community-slug segment, then /messages/<id>, then an
+  // optional query or fragment.
   const linkPattern = new RegExp(
-    String.raw`^(?:https://app\.project-nexus\.ie)?(?:/[a-z0-9-]+)?/messages/${otherUserId}(?:[?#].*)?$`,
+    String.raw`^(?:https://app\.project-nexus\.(?:ie|net))?(?:/[a-z0-9-]+)?/messages/${otherUserId}(?:[?#].*)?$`,
   );
   try {
     const presented = await Notifications.getPresentedNotificationsAsync();
