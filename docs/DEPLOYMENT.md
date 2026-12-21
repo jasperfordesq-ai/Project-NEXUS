@@ -237,8 +237,8 @@ colours. `compose.bluegreen.yml` points the app, queue and scheduler at it as
 
 | What | Where it runs | Schedule | Alerts via |
 | --- | --- | --- | --- |
-| Uptime check (addresses in `scripts/uptime-targets.json`) | GitHub Actions (`uptime-check.yml`) | every 15 min | Telegram, plus Slack when the `SLACK_UPTIME_WEBHOOK` secret is set; on state **change** only |
-| Deploy drift watchdog | GitHub Actions | every 30 min | Telegram |
+| Uptime check (addresses in `scripts/uptime-targets.json`) | GitHub Actions (`uptime-check.yml`) | set to every 15 min; **really about every 6½ hours** (see below) | Telegram, plus Slack when the `SLACK_UPTIME_WEBHOOK` secret is set; on state **change** only |
+| Deploy drift watchdog | GitHub Actions (`deploy-drift-watchdog.yml`) | set to every 10 min; **really about every 6½ hours** (see below) | Telegram |
 | ASP.NET database backup | Production host cron | ⛔ disabled 2026-08-10 with the retirement | — |
 | ASP.NET backup freshness | Production host cron | ⛔ disabled 2026-08-10 with the retirement | — |
 
@@ -250,6 +250,18 @@ reach `/var/log/nexus-aspnet-db-backup.log` only. To complete them, create
 `/opt/nexus-backend/.backup-alerts.env` on the host containing those two
 variables. The backup script reports loudly when they are absent rather than
 degrading into silent success.
+
+🔴 **A GitHub schedule is a request, not a promise.** GitHub starts scheduled
+workflows only when it has spare capacity. Measured from the run history for
+7–21 December 2026: the uptime check ran 41 times (a 15-minute schedule would be
+about 1,400), with a median gap of 6.5 hours and a longest gap of 21.2 hours; the
+drift watchdog ran 42 times, median gap 6.6 hours, longest 21.6 hours. So an outage
+of the API or the accessible site can go unnoticed for hours. The only monitor that
+runs on time is one Sentry uptime monitor on a single community's front page, which
+can still load while the API behind it is down. Whether to add an outside monitor
+(for example Sentry uptime monitors on the API and the accessible site) is an open
+decision for the owner; until then, treat these two checks as a slow safety net, not
+as alerting.
 
 Scheduled GitHub workflows only run from the **default branch**, so
 `uptime-check.yml` does not fire on a timer until it is merged to `main`. It
