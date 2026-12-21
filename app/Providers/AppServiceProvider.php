@@ -1146,8 +1146,10 @@ class AppServiceProvider extends ServiceProvider
         // are in lang/en/emails.json, lang/en/emails_listings.json, etc.
         $this->loadJsonTranslations();
 
-        // Initialize Sentry SDK for error tracking (raw sentry/sentry package).
-        // sentry-laravel is not installed, so we init manually with PII scrubbing.
+        // Initialize the Sentry hub used for reported exceptions (release =
+        // deployed commit, eval-invocation tagging, PII scrubbing). The
+        // sentry-laravel container hub (log channel) is built separately from
+        // config/sentry.php and scrubs with the same SentryEventScrubber.
         $this->initializeSentry();
 
         Listing::observe(ListingObserver::class);
@@ -1210,16 +1212,6 @@ class AppServiceProvider extends ServiceProvider
         }
     }
 
-    /**
-     * Initialize the Sentry SDK for PHP error tracking.
-     *
-     * Since sentry/sentry-laravel is not installed, we initialize the raw
-     * sentry/sentry SDK manually. This sets up:
-     * - DSN from config/services.php
-     * - Environment and release tags
-     * - PII scrubbing via before_send callback
-     * - Send default PII disabled
-     */
     /**
      * Load JSON translation files from lang/{locale}/ subdirectories.
      *
@@ -1390,6 +1382,20 @@ class AppServiceProvider extends ServiceProvider
         }
     }
 
+    /**
+     * Initialize the current Sentry hub for PHP error tracking.
+     *
+     * sentry/sentry-laravel IS installed and builds its own container hub from
+     * config/sentry.php — the one the `sentry` log channel sends through. This
+     * method then replaces the CURRENT hub (used for reported exceptions) with
+     * one carrying:
+     * - DSN from config/services.php
+     * - Environment, and a release equal to the deployed commit
+     * - Eval-invocation tagging (SentryInvocation)
+     * - PII scrubbing via App\Support\Sentry\SentryEventScrubber — the same
+     *   scrubber config/sentry.php gives the container hub (F-649)
+     * - Send default PII disabled
+     */
     private function initializeSentry(): void
     {
         if (!class_exists(\Sentry\SentrySdk::class)) {
@@ -1436,36 +1442,13 @@ class AppServiceProvider extends ServiceProvider
                         );
                     }
 
-                    // Scrub sensitive data from request body
-                    $request = $event->getRequest();
-                    if (!empty($request['data']) && is_array($request['data'])) {
-                        $sensitiveFields = [
-                            'password', 'password_confirmation', 'current_password',
-                            'token', 'api_key', 'secret', 'csrf_token',
-                            'credit_card', 'card_number', 'cvv', 'ssn',
-                            'refresh_token', 'access_token',
-                        ];
-                        foreach ($sensitiveFields as $field) {
-                            if (isset($request['data'][$field])) {
-                                $request['data'][$field] = '[FILTERED]';
-                            }
-                        }
-                        $event->setRequest($request);
-                    }
-
-                    // F-248: the Cloudflare origin secret travels as a request
-                    // header; never let it reach Sentry.
-                    $request = $event->getRequest();
-                    if (!empty($request['headers']) && is_array($request['headers'])) {
-                        foreach (array_keys($request['headers']) as $name) {
-                            if (strcasecmp((string) $name, 'X-Nexus-Origin-Secret') === 0) {
-                                $request['headers'][$name] = '[FILTERED]';
-                            }
-                        }
-                        $event->setRequest($request);
-                    }
-                    return $event;
+                    // F-649: one deep scrubber for both hubs (body, query
+                    // string, URL, headers, extra, contexts, breadcrumbs).
+                    // It also covers F-248: the Cloudflare origin secret
+                    // header (X-Nexus-Origin-Secret) matches "secret".
+                    return \App\Support\Sentry\SentryEventScrubber::scrub($event);
                 },
+                'before_send_transaction' => [\App\Support\Sentry\SentryEventScrubber::class, 'beforeSendTransaction'],
             ]);
         } catch (\Throwable $e) {
             // Sentry init failure is non-fatal — log and continue

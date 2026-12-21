@@ -32,6 +32,16 @@ return [
     // GDPR-aligned with the React side (sentry.ts) — no PII by default.
     'send_default_pii' => env('SENTRY_SEND_DEFAULT_PII', false),
 
+    // 🔴 F-649: this hub is the one the `sentry` LOG CHANNEL sends through
+    // (config/logging.php), and production's LOG_STACK includes that channel.
+    // Without these it sent the whole request body, query string and URL as
+    // typed — passwords, email addresses, phone numbers, message text. The
+    // hub AppServiceProvider::initializeSentry() creates uses the same
+    // scrubber, so both routes into Sentry filter identically. Array callables
+    // (not closures) so `php artisan config:cache` can still serialise this.
+    'before_send' => [\App\Support\Sentry\SentryEventScrubber::class, 'beforeSend'],
+    'before_send_transaction' => [\App\Support\Sentry\SentryEventScrubber::class, 'beforeSendTransaction'],
+
     'ignore_transactions' => [
         '/up',
     ],
