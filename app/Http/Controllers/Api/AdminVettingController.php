@@ -57,7 +57,7 @@ class AdminVettingController extends BaseApiController
     /** GET /v2/admin/vetting */
     public function list(): JsonResponse
     {
-        $this->requireVettingReader();
+        $callerId = $this->requireVettingReader();
         $tenantId = TenantContext::getId();
 
         $result = $this->attestations->listMembers($tenantId, [
@@ -67,7 +67,12 @@ class AdminVettingController extends BaseApiController
             'per_page' => $this->inputInt('per_page', 25, 1, 100),
         ]);
 
-        return $this->respondWithData($result['data'], [
+        // F-676: the caller's own row is withheld exactly as show() and
+        // getUserRecords() withhold it (F-437); the list was a third door.
+        return $this->respondWithData(array_map(
+            fn (array $row): array => $this->withholdOwnPrivateFields($row, $callerId),
+            $result['data'],
+        ), [
             'pagination' => $result['pagination'],
         ]);
     }
