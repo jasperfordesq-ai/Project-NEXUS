@@ -1850,9 +1850,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/GamificationService.php:533:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/GamificationService.php:532:NotificationDispatcher::fanOutPush",
             "file": "app/Services/GamificationService.php",
-            "line": 533,
+            "line": 532,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",
@@ -1863,9 +1863,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/GamificationService.php:712:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/GamificationService.php:711:NotificationDispatcher::fanOutPush",
             "file": "app/Services/GamificationService.php",
-            "line": 712,
+            "line": 711,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",

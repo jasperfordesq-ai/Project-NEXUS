@@ -83,7 +83,8 @@
       "claim_failed_desc": "毎日の報酬を請求できませんでした。",
       "claim_error": "うまくいきませんでした。もう一度お試しください。",
       "day_streak_other": "{{count}} 日の連続記録",
-      "day_streak_one": "{{count}} 日連続"
+      "day_streak_one": "{{count}} 日連続",
+      "streak_bonus": "連続{{day}}日目に{{xp}} XPのボーナス"
     },
     "challenges": {
       "active_challenges": "積極的な挑戦",
@@ -99,7 +100,9 @@
       "reward_claimed_desc": "チャレンジ報酬が XP に追加されました。",
       "claim_failed": "請求が失敗しました",
       "claim_failed_desc": "報酬を請求できませんでした。",
-      "claim_error": "うまくいきませんでした。もう一度お試しください。"
+      "claim_error": "うまくいきませんでした。もう一度お試しください。",
+      "ready": "受け取り可能",
+      "ends": "{{date}}に終了"
     },
     "collections": {
       "empty_title": "利用可能なコレクションはありません",
@@ -129,7 +132,8 @@
       "load_failed": "ロードに失敗しました",
       "load_failed_desc": "XP ショップをロードできませんでした。",
       "stock_left_one": "{{count}} の在庫が残っています",
-      "stock_left_other": "{{count}} の在庫が残っています"
+      "stock_left_other": "{{count}} の在庫が残っています",
+      "sold_out": "売り切れ"
     },
     "loading": "実績をロードしています",
     "badge_detail": {
@@ -157,7 +161,7 @@
     },
     "showcase": {
       "manage_title": "バッジ ショーケースの管理",
-      "select_badges": "プロフィールに表示するバッジを最大 5 つ選択します。 ({{count}}/5 が選択されました)",
+      "select_badges": "メンバー一覧で名前の横に表示するバッジを最大5つ選んでください。（{{count}}/5 選択中）",
       "no_badges_earned": "まだバッジを獲得していません。",
       "showcase_badge": "ショーケース {{name}}",
       "cancel": "キャンセル",
@@ -168,10 +172,21 @@
       "save_failed": "保存に失敗しました",
       "save_failed_desc": "ショーケースを更新できませんでした。",
       "save_error": "うまくいきませんでした。もう一度お試しください。",
-      "select_badges_one": "プロフィールに表示するバッジを最大 5 つ選択します。 ({{count}}/5 が選択されました)",
-      "select_badges_other": "プロフィールに表示するバッジを最大 5 つ選択します。 ({{count}}/5 が選択されました)"
+      "select_badges_one": "メンバー一覧で名前の横に表示するバッジを最大5つ選んでください。（{{count}}/5 選択中）",
+      "select_badges_other": "メンバー一覧で名前の横に表示するバッジを最大5つ選んでください。（{{count}}/5 選択中）"
     },
-    "load_error": "読み込めませんでした。しばらくしてからもう一度お試しください。"
+    "load_error": "読み込めませんでした。しばらくしてからもう一度お試しください。",
+    "xp_to_level": "レベル{{level}}まであと{{xp}} XP",
+    "top_level": "最高レベルに到達しました",
+    "day_streak_label": "連続日数",
+    "progress_of": "{{total}}中{{current}}",
+    "nearly_there": "あと少し",
+    "show_all": "すべて",
+    "show_earned": "獲得済み",
+    "show_locked": "未獲得",
+    "show_aria": "表示するバッジ",
+    "filter_empty_title": "ここにはバッジがありません",
+    "filter_empty_description": "別の種類を選ぶか、すべてのバッジを表示してください。"
   },
   "goals": {
     "page_title": "目標",

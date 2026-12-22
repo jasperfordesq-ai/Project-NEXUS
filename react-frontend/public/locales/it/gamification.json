@@ -86,7 +86,8 @@
       "claim_error": "Non ha funzionato. Riprova.",
       "day_streak_many": "Serie di {{count}} giorni",
       "day_streak_one": "Serie di {{count}} giorni",
-      "day_streak_other": "Serie di {{count}} giorni"
+      "day_streak_other": "Serie di {{count}} giorni",
+      "streak_bonus": "{{xp}} XP bonus il giorno {{day}} della Sua serie"
     },
     "challenges": {
       "active_challenges": "Sfide attive",
@@ -102,7 +103,9 @@
       "reward_claimed_desc": "La ricompensa della sfida è stata aggiunta ai tuoi XP.",
       "claim_failed": "Reclamo fallito",
       "claim_failed_desc": "Impossibile reclamare la ricompensa.",
-      "claim_error": "Non ha funzionato. Riprova."
+      "claim_error": "Non ha funzionato. Riprova.",
+      "ready": "Da riscuotere",
+      "ends": "Termina il {{date}}"
     },
     "collections": {
       "empty_title": "Nessuna collezione disponibile",
@@ -133,7 +136,8 @@
       "load_failed_desc": "Impossibile caricare il negozio XP.",
       "stock_left_many": "{{count}} disponibili",
       "stock_left_one": "{{count}} disponibili",
-      "stock_left_other": "{{count}} disponibili"
+      "stock_left_other": "{{count}} disponibili",
+      "sold_out": "Esaurito"
     },
     "loading": "Caricamento traguardi",
     "badge_detail": {
@@ -161,7 +165,7 @@
     },
     "showcase": {
       "manage_title": "Gestisca la vetrina badge",
-      "select_badges": "Selezioni fino a 5 badge da mostrare sul Suo profilo. ({{count}}/5 selezionati)",
+      "select_badges": "Scelga fino a 5 badge da mostrare accanto al Suo nome nell’elenco dei membri. ({{count}}/5 selezionati)",
       "no_badges_earned": "Non ha ancora guadagnato nessun badge.",
       "showcase_badge": "Mostra {{name}}",
       "cancel": "Annulla",
@@ -172,11 +176,22 @@
       "save_failed": "Salvataggio fallito",
       "save_failed_desc": "Impossibile aggiornare la vetrina.",
       "save_error": "Non ha funzionato. Riprova.",
-      "select_badges_many": "Selezioni fino a 5 badge da mostrare sul Suo profilo. ({{count}}/5 selezionati)",
-      "select_badges_one": "Selezioni fino a 5 badge da mostrare sul Suo profilo. ({{count}}/5 selezionati)",
-      "select_badges_other": "Selezioni fino a 5 badge da mostrare sul Suo profilo. ({{count}}/5 selezionati)"
+      "select_badges_many": "Scelga fino a 5 badge da mostrare accanto al Suo nome nell’elenco dei membri. ({{count}}/5 selezionati)",
+      "select_badges_one": "Scelga fino a 5 badge da mostrare accanto al Suo nome nell’elenco dei membri. ({{count}}/5 selezionati)",
+      "select_badges_other": "Scelga fino a 5 badge da mostrare accanto al Suo nome nell’elenco dei membri. ({{count}}/5 selezionati)"
     },
-    "load_error": "Il caricamento non è riuscito. Riprova tra un momento."
+    "load_error": "Il caricamento non è riuscito. Riprova tra un momento.",
+    "xp_to_level": "{{xp}} XP al livello {{level}}",
+    "top_level": "Ha raggiunto il livello massimo",
+    "day_streak_label": "Giorni consecutivi",
+    "progress_of": "{{current}} di {{total}}",
+    "nearly_there": "Ci siamo quasi",
+    "show_all": "Tutti",
+    "show_earned": "Ottenuti",
+    "show_locked": "Da ottenere",
+    "show_aria": "Mostra i badge",
+    "filter_empty_title": "Nessun badge qui",
+    "filter_empty_description": "Scelga un altro tipo o mostri tutti i badge."
   },
   "goals": {
     "page_title": "Obiettivi",

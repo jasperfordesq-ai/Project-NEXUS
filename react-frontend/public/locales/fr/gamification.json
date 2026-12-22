@@ -86,7 +86,8 @@
       "claim_error": "Cela n’a pas fonctionné. Veuillez réessayer.",
       "day_streak_many": "Série de {{count}} jours",
       "day_streak_one": "Série de {{count}} jours",
-      "day_streak_other": "Série de {{count}} jours"
+      "day_streak_other": "Série de {{count}} jours",
+      "streak_bonus": "{{xp}} XP bonus au jour {{day}} de votre série"
     },
     "challenges": {
       "active_challenges": "Défis actifs",
@@ -102,7 +103,9 @@
       "reward_claimed_desc": "La récompense du défi a été ajoutée à vos XP.",
       "claim_failed": "Échec de la réclamation",
       "claim_failed_desc": "Impossible de réclamer la récompense.",
-      "claim_error": "Cela n’a pas fonctionné. Veuillez réessayer."
+      "claim_error": "Cela n’a pas fonctionné. Veuillez réessayer.",
+      "ready": "À réclamer",
+      "ends": "Se termine le {{date}}"
     },
     "collections": {
       "empty_title": "Aucune collection disponible",
@@ -133,7 +136,8 @@
       "load_failed_desc": "Impossible de charger la boutique XP.",
       "stock_left_many": "{{count}} en stock",
       "stock_left_one": "{{count}} en stock",
-      "stock_left_other": "{{count}} en stock"
+      "stock_left_other": "{{count}} en stock",
+      "sold_out": "Épuisé"
     },
     "loading": "Chargement des réalisations",
     "badge_detail": {
@@ -161,7 +165,7 @@
     },
     "showcase": {
       "manage_title": "Gérer la vitrine de badges",
-      "select_badges": "Sélectionnez jusqu'à 5 badges à afficher sur votre profil. ({{count}}/5 sélectionnés)",
+      "select_badges": "Choisissez jusqu'à 5 badges à afficher à côté de votre nom dans l'annuaire des membres. ({{count}}/5 sélectionnés)",
       "no_badges_earned": "Vous n'avez encore gagné aucun badge.",
       "showcase_badge": "Afficher {{name}}",
       "cancel": "Annuler",
@@ -172,11 +176,22 @@
       "save_failed": "Échec de l'enregistrement",
       "save_failed_desc": "Impossible de mettre à jour la vitrine.",
       "save_error": "Cela n’a pas fonctionné. Veuillez réessayer.",
-      "select_badges_many": "Sélectionnez jusqu'à 5 badges à afficher sur votre profil. ({{count}}/5 sélectionnés)",
-      "select_badges_one": "Sélectionnez jusqu'à 5 badges à afficher sur votre profil. ({{count}}/5 sélectionnés)",
-      "select_badges_other": "Sélectionnez jusqu'à 5 badges à afficher sur votre profil. ({{count}}/5 sélectionnés)"
+      "select_badges_many": "Choisissez jusqu'à 5 badges à afficher à côté de votre nom dans l'annuaire des membres. ({{count}}/5 sélectionnés)",
+      "select_badges_one": "Choisissez jusqu'à 5 badges à afficher à côté de votre nom dans l'annuaire des membres. ({{count}}/5 sélectionnés)",
+      "select_badges_other": "Choisissez jusqu'à 5 badges à afficher à côté de votre nom dans l'annuaire des membres. ({{count}}/5 sélectionnés)"
     },
-    "load_error": "Le chargement n’a pas abouti. Réessayez dans un instant."
+    "load_error": "Le chargement n’a pas abouti. Réessayez dans un instant.",
+    "xp_to_level": "{{xp}} XP avant le niveau {{level}}",
+    "top_level": "Vous avez atteint le niveau maximum",
+    "day_streak_label": "Jours consécutifs",
+    "progress_of": "{{current}} sur {{total}}",
+    "nearly_there": "Presque obtenus",
+    "show_all": "Tous",
+    "show_earned": "Obtenus",
+    "show_locked": "À obtenir",
+    "show_aria": "Afficher les badges",
+    "filter_empty_title": "Aucun badge ici",
+    "filter_empty_description": "Choisissez un autre type ou affichez tous les badges."
   },
   "goals": {
     "page_title": "Objectifs",

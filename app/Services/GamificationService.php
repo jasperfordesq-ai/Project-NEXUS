@@ -21,7 +21,6 @@ use App\Models\Review;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\UserBadge;
-use App\Models\UserStreak;
 use App\Models\UserXpLog;
 use App\Models\VolLog;
 use Illuminate\Support\Facades\DB;
@@ -679,7 +678,7 @@ class GamificationService
     /**
      * Check if user leveled up and award level badge.
      */
-    private static function checkLevelUp(int $userId): void
+    public static function checkLevelUp(int $userId): void
     {
         try {
             /** @var User|null $user */
@@ -898,6 +897,56 @@ class GamificationService
         usort($progress, fn ($a, $b) => $b['percent'] - $a['percent']);
 
         return array_slice($progress, 0, 6);
+    }
+
+    /**
+     * Badge types whose threshold is a plain count that getUserStatsForProgress()
+     * works out the same way the award check does. Every other type is awarded on
+     * more than a count, so no "7 of 10" may be shown for it.
+     */
+    private const COUNTED_BADGE_TYPES = [
+        'vol', 'offer', 'request', 'earn', 'spend', 'transaction', 'diversity',
+        'connection', 'message', 'review_given', '5star', 'event_attend', 'event_host',
+        'group_join', 'post', 'likes_received', 'profile', 'membership', 'streak', 'level',
+    ];
+
+    /**
+     * The enabled badges a member has not earned yet, each with how far they are
+     * (`progress`, null when it cannot be counted).
+     *
+     * `special` badges are left out: staff give them, so they are not a goal a
+     * member can work towards.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function getLockedBadges(int $userId): array
+    {
+        $earnedKeys = UserBadge::query()->where('user_id', $userId)->pluck('badge_key')->all();
+        $stats = self::getUserStatsForProgress($userId);
+
+        $locked = [];
+        foreach (self::getBadgeDefinitions() as $def) {
+            if ($def['type'] === 'special' || in_array($def['key'], $earnedKeys, true)) {
+                continue;
+            }
+
+            $threshold = (int) $def['threshold'];
+            $isCounted = $threshold > 0
+                && ($def['badge_class'] ?? 'quantity') === 'quantity'
+                && in_array($def['type'], self::COUNTED_BADGE_TYPES, true);
+
+            $locked[] = array_merge($def, [
+                'badge_key'    => $def['key'],
+                'description'  => $def['msg'] ?? $def['description'] ?? null,
+                'earned'       => false,
+                'earned_at'    => null,
+                'awarded_at'   => null,
+                'is_showcased' => false,
+                'progress'     => $isCounted ? min($threshold, max(0, (int) $stats[$def['type']])) : null,
+            ]);
+        }
+
+        return $locked;
     }
 
     // =========================================================================
@@ -1477,12 +1526,13 @@ class GamificationService
         try { $stats['message'] = (int) Message::where('sender_id', $userId)->count(); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[message] failed', ['error' => $e->getMessage()]); }
         try { $stats['event_attend'] = (int) EventRsvp::where('user_id', $userId)->where('status', 'going')->count(); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[event_attend] failed', ['error' => $e->getMessage()]); }
         try { $stats['event_host'] = (int) Event::where('user_id', $userId)->count(); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[event_host] failed', ['error' => $e->getMessage()]); }
-        try { $stats['group_join'] = (int) GroupMember::where('user_id', $userId)->where('status', 'active')->count(); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[group_join] failed', ['error' => $e->getMessage()]); }
+        try { $stats['group_join'] = (int) GroupMember::where('user_id', $userId)->where('status', 'active')->whereHas('group', static fn ($query) => $query->active())->count(); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[group_join] failed', ['error' => $e->getMessage()]); }
         try { $stats['post'] = (int) FeedPost::where('user_id', $userId)->count(); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[post] failed', ['error' => $e->getMessage()]); }
         try { $stats['likes_received'] = (int) DB::table('post_likes')->join('feed_posts', 'post_likes.post_id', '=', 'feed_posts.id')->where('feed_posts.tenant_id', \App\Core\TenantContext::getId())->where('feed_posts.user_id', $userId)->count(); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[likes_received] failed', ['error' => $e->getMessage()]); }
         try { $stats['profile'] = self::getProfileCompletion($userId); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[profile] failed', ['error' => $e->getMessage()]); }
         try { $stats['membership'] = self::getDaysSinceJoined($userId); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[membership] failed', ['error' => $e->getMessage()]); }
-        try { $stats['streak'] = (int) (UserStreak::where('user_id', $userId)->where('streak_type', 'login')->value('current_streak') ?? 0); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[streak] failed', ['error' => $e->getMessage()]); }
+        // The daily reward keeps the streak; nothing that runs writes user_streaks.
+        try { $stats['streak'] = DailyRewardService::getStreak((int) TenantContext::getId(), $userId); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[streak] failed', ['error' => $e->getMessage()]); }
         try { $stats['level'] = (int) (User::query()->where('id', $userId)->value('level') ?? 1); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[level] failed', ['error' => $e->getMessage()]); }
 
         // Quality badge stats

@@ -20,7 +20,7 @@ import { Tabs, Tab } from '@/components/ui/Tabs';
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { motion, AnimatePresence } from '@/lib/motion';
+import { motion } from '@/lib/motion';
 
 import Trophy from 'lucide-react/icons/trophy';
 import Medal from 'lucide-react/icons/medal';
@@ -29,13 +29,11 @@ import Sparkles from 'lucide-react/icons/sparkles';
 import RefreshCw from 'lucide-react/icons/refresh-cw';
 import AlertTriangle from 'lucide-react/icons/triangle-alert';
 import Lock from 'lucide-react/icons/lock';
-import Filter from 'lucide-react/icons/filter';
 import Target from 'lucide-react/icons/target';
 import Clock from 'lucide-react/icons/clock';
 import Gift from 'lucide-react/icons/gift';
 import ShoppingBag from 'lucide-react/icons/shopping-bag';
 import CheckCircle from 'lucide-react/icons/circle-check-big';
-import Crown from 'lucide-react/icons/crown';
 import Gem from 'lucide-react/icons/gem';
 import Layers from 'lucide-react/icons/layers';
 import Zap from 'lucide-react/icons/zap';
@@ -43,6 +41,7 @@ import Package from 'lucide-react/icons/package';
 import Route from 'lucide-react/icons/route';
 import Calendar from 'lucide-react/icons/calendar';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { useBadgeCopy } from '@/hooks/useBadgeCopy';
 import { EmptyState } from '@/components/feedback';
 import { usePageTitle } from '@/hooks';
@@ -76,6 +75,8 @@ interface GamificationProfile {
   };
   badges_count: number;
   showcased_badges: BadgeEntry[];
+  /** Days in a row the daily reward was claimed; own profile only. */
+  current_streak?: number;
   is_own_profile: boolean;
 }
 
@@ -91,6 +92,10 @@ interface BadgeEntry {
   is_showcased: boolean;
   earned?: boolean;
   earned_at?: string | null;
+  rarity?: string;
+  threshold?: number;
+  /** How far a member is towards a badge not earned yet; null when it cannot be counted. */
+  progress?: number | null;
 }
 
 interface Challenge {
@@ -110,17 +115,19 @@ interface Challenge {
 interface BadgeCollection {
   id: number;
   name: string;
-  description: string;
+  description: string | null;
+  icon?: string | null;
   badges: {
-    badge_key: string;
+    key: string;
     name: string;
+    name_code?: string | null;
     icon: string;
+    type?: string;
     earned: boolean;
   }[];
   earned_count: number;
   total_count: number;
-  reward_xp: number;
-  completed: boolean;
+  is_completed: boolean;
 }
 
 interface ShopItem {
@@ -131,9 +138,10 @@ interface ShopItem {
   xp_cost: number;
   item_type: string;
   icon: string | null;
-  can_purchase: boolean;
   user_purchases: number;
-  stock_limit: number | null;
+  per_user_limit?: number | null;
+  /** How many are left; null when there is no limit. */
+  stock_remaining?: number | null;
   is_active: boolean;
 }
 
@@ -142,30 +150,66 @@ interface DailyRewardStatus {
   current_streak: number;
   reward_xp: number;
   next_reward_xp: number;
+  next_milestone?: { day: number; bonus: number } | null;
   next_claim_at: string | null;
 }
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.06 } },
+/** The default track is white, and so is the card behind it. */
+const TRACK_CLASS = { track: 'bg-[var(--border-default)]' };
+
+const PAGE_CLASS = 'mx-auto max-w-5xl space-y-6 px-4 py-8';
+
+const TAB_KEYS = ['badges', 'challenges', 'journeys', 'engagement', 'shop'] as const;
+
+/** What must be switched on for a badge to be a goal the member can reach. */
+const BADGE_NEEDS: Record<string, { feature?: 'volunteering' | 'events' | 'groups' | 'connections' | 'reviews'; module?: 'listings' | 'messages' | 'feed' | 'wallet' }> = {
+  vol: { feature: 'volunteering' },
+  vol_org: { feature: 'volunteering' },
+  offer: { module: 'listings' },
+  request: { module: 'listings' },
+  earn: { module: 'wallet' },
+  spend: { module: 'wallet' },
+  transaction: { module: 'wallet' },
+  diversity: { module: 'wallet' },
+  connection: { feature: 'connections' },
+  message: { module: 'messages' },
+  review_given: { feature: 'reviews' },
+  '5star': { feature: 'reviews' },
+  event_attend: { feature: 'events' },
+  event_host: { feature: 'events' },
+  group_join: { feature: 'groups' },
+  group_create: { feature: 'groups' },
+  post: { module: 'feed' },
+  likes_received: { module: 'feed' },
 };
 
-const itemVariants = {
-  hidden: { opacity: 0, y: 15 },
-  visible: { opacity: 1, y: 0 },
-};
+function isEarned(badge: BadgeEntry): boolean {
+  return Boolean(badge.earned_at) || badge.earned !== false;
+}
+
+/** 0–1 towards a badge not earned yet; -1 when it cannot be counted. */
+function badgeRatio(badge: BadgeEntry): number {
+  return typeof badge.progress === 'number' && badge.threshold ? badge.progress / badge.threshold : -1;
+}
+
+function formatNumber(value: number): string {
+  return value.toLocaleString(getFormattingLocale());
+}
+
+function formatDate(value: string, timeZone?: string): string {
+  return new Date(value).toLocaleDateString(getFormattingLocale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone });
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Daily Reward Widget
+// Daily reward
 // ─────────────────────────────────────────────────────────────────────────────
 
-function DailyRewardWidget() {
+function DailyRewardRow({ onClaimed }: { onClaimed: () => void }) {
   const { t } = useTranslation('gamification');
   const toast = useToast();
   const [status, setStatus] = useState<DailyRewardStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isClaiming, setIsClaiming] = useState(false);
-  const [justClaimed, setJustClaimed] = useState(false);
 
   // AbortController ref to cancel stale requests
   const abortRef = useRef<AbortController | null>(null);
@@ -205,7 +249,6 @@ function DailyRewardWidget() {
       setIsClaiming(true);
       const res = await api.post<{ claimed: boolean; reward: { xp_earned: number; streak_day: number } }>('/v2/gamification/daily-reward');
       if (res.success) {
-        setJustClaimed(true);
         const reward = res.data?.reward;
         toastRef.current.success(tRef.current('achievements.daily_reward.claimed_title'), tRef.current('achievements.daily_reward.claimed_message', { xp: reward?.xp_earned ?? status?.reward_xp ?? 0 }));
         // Update status
@@ -218,8 +261,7 @@ function DailyRewardWidget() {
               }
             : prev
         );
-        // Reset animation after 2s
-        setTimeout(() => setJustClaimed(false), 2000);
+        onClaimed();
       } else {
         toastRef.current.error(tRef.current('achievements.daily_reward.claim_failed'), res.error ?? tRef.current('achievements.daily_reward.claim_failed_desc'));
       }
@@ -233,130 +275,58 @@ function DailyRewardWidget() {
 
   if (isLoading) {
     return (
-      <GlassCard role="status" className="p-4" aria-label={t('achievements.daily_reward.loading')} aria-busy="true">
-        <div className="flex items-center gap-4">
-          <Skeleton className="rounded-full flex-shrink-0"><div className="w-12 h-12 rounded-full bg-surface-tertiary" /></Skeleton>
-          <div className="flex-1 space-y-2">
-            <Skeleton className="rounded-lg"><div className="h-4 rounded-lg bg-surface-tertiary w-1/3" /></Skeleton>
-            <Skeleton className="rounded-lg"><div className="h-3 rounded-lg bg-surface-secondary w-1/2" /></Skeleton>
-          </div>
-          <Skeleton className="rounded-lg"><div className="h-10 w-28 rounded-lg bg-surface-tertiary" /></Skeleton>
-        </div>
-      </GlassCard>
+      <div role="status" className="mt-5 border-t border-theme-default pt-5" aria-label={t('achievements.daily_reward.loading')} aria-busy="true">
+        <Skeleton className="h-12 w-full rounded-xl" />
+      </div>
     );
   }
 
   if (!status) return null;
 
+  const milestone = status.next_milestone;
+
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: 'easeOut' }}
-      >
-        <GlassCard className="p-4 border-l-4 border-amber-400 overflow-hidden relative">
-          {/* Sparkle background effect when claiming */}
-          {justClaimed && (
-            <motion.div
-              className="absolute inset-0 pointer-events-none"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: [0, 1, 0] }}
-              transition={{ duration: 1.5 }}
-            >
-              <div className="absolute inset-0 bg-gradient-to-r from-amber-500/10 via-yellow-400/20 to-amber-500/10" />
-              {[...Array(6)].map((_, i) => (
-                <motion.div
-                  key={i}
-                  className="absolute w-2 h-2 bg-amber-400 rounded-full"
-                  initial={{
-                    x: '50%',
-                    y: '50%',
-                    scale: 0,
-                    opacity: 1,
-                  }}
-                  animate={{
-                    x: `${20 + Math.random() * 60}%`,
-                    y: `${10 + Math.random() * 80}%`,
-                    scale: [0, 1.5, 0],
-                    opacity: [1, 1, 0],
-                  }}
-                  transition={{
-                    duration: 1,
-                    delay: i * 0.1,
-                    ease: 'easeOut',
-                  }}
-                />
-              ))}
-            </motion.div>
-          )}
+    <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-theme-default pt-5">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+        <Gift className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-base font-semibold text-theme-primary">{t('achievements.daily_reward.title')}</h2>
+        <p className="text-sm text-theme-muted">
+          {status.claimed_today
+            ? t('achievements.daily_reward.come_back_tomorrow', { xp: status.next_reward_xp })
+            : t('achievements.daily_reward.claim_today', { xp: status.reward_xp })}
+        </p>
+        {milestone && (
+          <p className="text-xs text-theme-muted">
+            {t('achievements.daily_reward.streak_bonus', { xp: milestone.bonus, day: milestone.day })}
+          </p>
+        )}
+      </div>
+      {status.claimed_today ? (
+        <Chip color="success" variant="flat" startContent={<CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />}>
+          {t('achievements.daily_reward.claimed')}
+        </Chip>
+      ) : (
+        <Button
+          color="primary"
+          className="w-full sm:w-auto"
+          startContent={<Sparkles className="h-4 w-4" aria-hidden="true" />}
+          onPress={claimReward}
+          isLoading={isClaiming}
+        >
+          {isClaiming ? t('achievements.daily_reward.claiming') : t('achievements.daily_reward.claim_reward')}
+        </Button>
+      )}
+    </div>
+  );
+}
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 relative z-10">
-            <motion.div
-              className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center flex-shrink-0"
-              animate={
-                justClaimed
-                  ? { scale: [1, 1.3, 1], rotate: [0, 10, -10, 0] }
-                  : {}
-              }
-              transition={{ duration: 0.6 }}
-            >
-              <Gift className="w-6 h-6 text-white" aria-hidden="true" />
-            </motion.div>
-
-            <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-theme-primary">{t('achievements.daily_reward.title')}</h3>
-              {status.claimed_today ? (
-                <p className="text-sm text-theme-muted">
-                  {t('achievements.daily_reward.come_back_tomorrow', { xp: status.next_reward_xp })}
-                  {status.current_streak > 1 && (
-                    <span className="ml-2">
-                      <Zap className="w-3 h-3 inline text-amber-400" aria-hidden="true" /> {t('achievements.daily_reward.day_streak', { count: status.current_streak })}
-                    </span>
-                  )}
-                </p>
-              ) : (
-                <p className="text-sm text-theme-muted">
-                  {t('achievements.daily_reward.claim_today', { xp: status.reward_xp })}
-                  {status.current_streak > 0 && (
-                    <span className="ml-2">
-                      <Zap className="w-3 h-3 inline text-amber-400" aria-hidden="true" /> {t('achievements.daily_reward.day_streak', { count: status.current_streak })}
-                    </span>
-                  )}
-                </p>
-              )}
-            </div>
-
-            {!status.claimed_today ? (
-              <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                <Button
-                  className="bg-gradient-to-r from-accent-strong to-accent-strong-end text-white font-semibold shadow-lg"
-                  startContent={
-                    isClaiming ? (
-                      <div role="status" aria-busy="true" aria-label={t('common:loading')} className="flex justify-center py-4"><Spinner size="sm" color="white" /></div>
-                    ) : (
-                      <Sparkles className="w-4 h-4" aria-hidden="true" />
-                    )
-                  }
-                  onPress={claimReward}
-                  isDisabled={isClaiming}
-                >
-                  {isClaiming ? t('achievements.daily_reward.claiming') : t('achievements.daily_reward.claim_reward')}
-                </Button>
-              </motion.div>
-            ) : (
-              <Chip
-                color="success"
-                variant="flat"
-                startContent={<CheckCircle className="w-3 h-3" aria-hidden="true" />}
-              >
-                {t('achievements.daily_reward.claimed')}
-              </Chip>
-            )}
-          </div>
-        </GlassCard>
-      </motion.div>
-    </AnimatePresence>
+function ListSkeleton() {
+  return (
+    <div aria-hidden="true" className="space-y-4">
+      {[0, 1, 2].map((item) => <Skeleton key={item} className="h-32 w-full rounded-2xl" />)}
+    </div>
   );
 }
 
@@ -364,11 +334,12 @@ function DailyRewardWidget() {
 // Challenges Tab Content
 // ─────────────────────────────────────────────────────────────────────────────
 
-function ChallengesTab() {
+function ChallengesTab({ onClaimed }: { onClaimed: () => void }) {
   const { t } = useTranslation('gamification');
   const toast = useToast();
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [claimingId, setClaimingId] = useState<number | null>(null);
 
   // AbortController ref to cancel stale requests
@@ -391,11 +362,15 @@ function ChallengesTab() {
       if (controller.signal.aborted) return;
       if (res.success && res.data) {
         setChallenges(Array.isArray(res.data) ? res.data : []);
+        setLoadFailed(false);
+      } else {
+        // Not the same as "no active challenges", which is what this used to say.
+        setLoadFailed(true);
       }
     } catch (err) {
       if (controller.signal.aborted) return;
       logError('Failed to load challenges', err);
-      toastRef.current.error(tRef.current('achievements.challenges.load_failed'), tRef.current('achievements.challenges.load_failed_desc'));
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -414,6 +389,7 @@ function ChallengesTab() {
         setChallenges((prev) =>
           prev.map((c) => (c.id === challengeId ? { ...c, reward_claimed: true } : c))
         );
+        onClaimed();
       } else {
         toastRef.current.error(tRef.current('achievements.challenges.claim_failed'), res.error ?? tRef.current('achievements.challenges.claim_failed_desc'));
       }
@@ -425,161 +401,103 @@ function ChallengesTab() {
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4 mt-4">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <GlassCard key={i} className="p-5">
-            <div className="flex items-start gap-4">
-              <Skeleton className="rounded-lg flex-shrink-0"><div className="w-10 h-10 rounded-lg bg-surface-tertiary" /></Skeleton>
-              <div className="flex-1 space-y-2">
-                <Skeleton className="rounded-lg"><div className="h-4 rounded-lg bg-surface-tertiary w-1/3" /></Skeleton>
-                <Skeleton className="rounded-lg"><div className="h-3 rounded-lg bg-surface-secondary w-2/3" /></Skeleton>
-                <Skeleton className="rounded-lg"><div className="h-2 rounded-lg bg-surface-secondary w-full" /></Skeleton>
-                <Skeleton className="rounded-lg"><div className="h-3 rounded-lg bg-surface-secondary w-1/4" /></Skeleton>
-              </div>
-            </div>
-          </GlassCard>
-        ))}
-      </div>
-    );
+  if (isLoading) return <ListSkeleton />;
+
+  if (loadFailed) {
+    return <LoadError title={t('achievements.challenges.load_failed_desc')} onRetry={loadChallenges} />;
   }
 
   if (challenges.length === 0) {
     return (
-      <div className="mt-4">
-        <EmptyState
-          icon={<Target className="w-12 h-12" aria-hidden="true" />}
-          title={t('achievements.challenges.empty_title')}
-          description={t('achievements.challenges.empty_description')}
-        />
-      </div>
+      <EmptyState
+        icon={<Target className="h-12 w-12" aria-hidden="true" />}
+        title={t('achievements.challenges.empty_title')}
+        description={t('achievements.challenges.empty_description')}
+      />
     );
   }
 
-  const activeChallenges = challenges.filter((c) => !c.is_completed && !c.reward_claimed);
-  const completedChallenges = challenges.filter((c) => c.is_completed || c.reward_claimed);
+  const isDone = (c: Challenge) => c.is_completed || c.reward_claimed;
+  // A reward waiting to be claimed comes first; it used to sit at the bottom.
+  const sections = [
+    { key: 'ready', title: t('achievements.challenges.ready'), items: challenges.filter((c) => c.is_completed && !c.reward_claimed) },
+    { key: 'active', title: t('achievements.challenges.active_challenges'), items: challenges.filter((c) => !isDone(c)) },
+    { key: 'completed', title: t('achievements.challenges.completed'), items: challenges.filter((c) => c.reward_claimed) },
+  ].filter((section) => section.items.length > 0);
 
   return (
-    <div className="space-y-6 mt-4">
-      {/* Active Challenges */}
-      {activeChallenges.length > 0 && (
-        <div>
-          <h3 className="text-lg font-semibold text-theme-primary mb-3 flex items-center gap-2">
-            <Target className="w-5 h-5 text-accent" aria-hidden="true" />
-            {t('achievements.challenges.active_challenges')}
-          </h3>
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-            className="space-y-3"
-          >
-            {activeChallenges.map((challenge) => {
+    <div className="space-y-6">
+      {sections.map((section) => (
+        <section key={section.key} aria-labelledby={`challenges-${section.key}`}>
+          <h2 id={`challenges-${section.key}`} className="mb-3 text-lg font-semibold text-theme-primary">{section.title}</h2>
+          <div className="grid gap-4 md:grid-cols-2">
+            {section.items.map((challenge) => {
+              const done = isDone(challenge);
               const progressPct = challenge.target_count > 0
                 ? Math.min(100, Math.round((challenge.user_progress / challenge.target_count) * 100))
                 : 0;
-
               return (
-                <motion.div key={challenge.id} variants={itemVariants}>
-                  <GlassCard className="p-5" hoverable>
-                    <div className="flex items-start gap-4">
-                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-accent/20 to-accent-gradient-end/20 flex items-center justify-center flex-shrink-0">
-                        <Target className="w-5 h-5 text-accent" aria-hidden="true" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-2 mb-1">
-                          <h4 className="font-semibold text-theme-primary">{challenge.title}</h4>
-                          <Chip size="sm" color="warning" variant="flat">
-                            <Gem className="w-3 h-3" aria-hidden="true" />
-                            {t('achievements.xp_value', { xp: challenge.reward_xp })}
-                          </Chip>
-                        </div>
-                        <p className="text-sm text-theme-muted mb-3">{challenge.description}</p>
+                <GlassCard key={challenge.id} className="flex h-full flex-col p-5">
+                  <div className="flex items-start gap-3">
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${done ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-accent/10 text-accent'}`}>
+                      {done ? <CheckCircle className="h-5 w-5" aria-hidden="true" /> : <Target className="h-5 w-5" aria-hidden="true" />}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-semibold text-theme-primary">{challenge.title}</h3>
+                      <p className="mt-1 text-sm text-theme-muted">{challenge.description}</p>
+                    </div>
+                    <Chip size="sm" color="warning" variant="flat" className="shrink-0">
+                      {t('achievements.xp_value', { xp: formatNumber(challenge.reward_xp) })}
+                    </Chip>
+                  </div>
+                  <div className="mt-auto pt-4">
+                    {section.key === 'active' && (
+                      <>
                         <Progress
                           value={progressPct}
-                          className="mb-2"
-                          classNames={{
-                            indicator: 'bg-gradient-to-r from-accent to-accent-gradient-end',
-                            track: 'bg-theme-hover',
-                          }}
                           size="sm"
+                          color="primary"
+                          className="w-full gap-0"
+                          classNames={TRACK_CLASS}
                           aria-label={t('achievements.challenges.progress_aria', { percent: progressPct })}
                         />
-                        <div className="flex items-center justify-between text-xs text-theme-subtle">
-                          <span>{challenge.user_progress} / {challenge.target_count}</span>
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-theme-muted">
+                          <span className="tabular-nums">
+                            {t('achievements.progress_of', { current: formatNumber(challenge.user_progress), total: formatNumber(challenge.target_count) })}
+                          </span>
                           {challenge.end_date && (
                             <span className="flex items-center gap-1">
-                              <Clock className="w-3 h-3" aria-hidden="true" />
-                              {new Date(challenge.end_date).toLocaleDateString(getFormattingLocale())}
+                              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                              {t('achievements.challenges.ends', { date: formatDate(challenge.end_date, 'UTC') })}
                             </span>
                           )}
                         </div>
-                      </div>
-                    </div>
-                  </GlassCard>
-                </motion.div>
-              );
-            })}
-          </motion.div>
-        </div>
-      )}
-
-      {/* Completed Challenges */}
-      {completedChallenges.length > 0 && (
-        <div>
-          <h3 className="text-lg font-semibold text-theme-primary mb-3 flex items-center gap-2">
-            <CheckCircle className="w-5 h-5 text-emerald-400" aria-hidden="true" />
-            {t('achievements.challenges.completed')}
-          </h3>
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-            className="space-y-3"
-          >
-            {completedChallenges.map((challenge) => (
-              <motion.div key={challenge.id} variants={itemVariants}>
-                <GlassCard className="p-5">
-                  <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-500/20 to-green-500/20 flex items-center justify-center flex-shrink-0">
-                      <CheckCircle className="w-5 h-5 text-emerald-400" aria-hidden="true" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-2 mb-1">
-                        <h4 className="font-semibold text-theme-primary">{challenge.title}</h4>
-                        {challenge.is_completed && !challenge.reward_claimed ? (
-                          <Button
-                            size="sm"
-                            className="bg-gradient-to-r from-emerald-700 to-green-700 text-white"
-                            startContent={
-                              claimingId === challenge.id ? (
-                                <div role="status" aria-busy="true" aria-label={t('common:loading')} className="flex justify-center py-4"><Spinner size="sm" color="white" /></div>
-                              ) : (
-                                <Gift className="w-3 h-3" aria-hidden="true" />
-                              )
-                            }
-                            onPress={() => claimReward(challenge.id)}
-                            isDisabled={claimingId === challenge.id}
-                          >
-                            {t('achievements.challenges.claim_xp', { xp: challenge.reward_xp })}
-                          </Button>
-                        ) : (
-                          <Chip size="sm" color="success" variant="flat">
-                            <CheckCircle className="w-3 h-3" aria-hidden="true" />
-                            {t('achievements.challenges.claimed')}
-                          </Chip>
-                        )}
-                      </div>
-                      <p className="text-sm text-theme-muted">{challenge.description}</p>
-                    </div>
+                      </>
+                    )}
+                    {section.key === 'ready' && (
+                      <Button
+                        color="primary"
+                        className="w-full"
+                        startContent={<Gift className="h-4 w-4" aria-hidden="true" />}
+                        onPress={() => claimReward(challenge.id)}
+                        isLoading={claimingId === challenge.id}
+                      >
+                        {t('achievements.challenges.claim_xp', { xp: formatNumber(challenge.reward_xp) })}
+                      </Button>
+                    )}
+                    {section.key === 'completed' && (
+                      <p className="flex items-center gap-1.5 text-sm font-medium text-theme-success">
+                        <CheckCircle className="h-4 w-4" aria-hidden="true" />
+                        {t('achievements.challenges.claimed')}
+                      </p>
+                    )}
                   </div>
                 </GlassCard>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      )}
+              );
+            })}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
@@ -588,21 +506,15 @@ function ChallengesTab() {
 // Journeys Tab Content (formerly Collections)
 // ─────────────────────────────────────────────────────────────────────────────
 
-function JourneysTab() {
+function JourneysTab({ onOpenBadge }: { onOpenBadge: (key: string) => void }) {
   const { t } = useTranslation('gamification');
   const { badgeName } = useBadgeCopy();
-  const toast = useToast();
+  const [loadFailed, setLoadFailed] = useState(false);
   const [collections, setCollections] = useState<BadgeCollection[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // AbortController ref to cancel stale requests
   const abortRef = useRef<AbortController | null>(null);
-
-  // Stable refs for t/toast
-  const tRef = useRef(t);
-  tRef.current = t;
-  const toastRef = useRef(toast);
-  toastRef.current = toast;
 
   const loadCollections = useCallback(async () => {
     abortRef.current?.abort();
@@ -615,11 +527,14 @@ function JourneysTab() {
       if (controller.signal.aborted) return;
       if (res.success && res.data) {
         setCollections(Array.isArray(res.data) ? res.data : []);
+        setLoadFailed(false);
+      } else {
+        setLoadFailed(true);
       }
     } catch (err) {
       if (controller.signal.aborted) return;
       logError('Failed to load collections', err);
-      toastRef.current.error(tRef.current('achievements.collections.load_failed'), tRef.current('achievements.collections.load_failed_desc'));
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -629,124 +544,80 @@ function JourneysTab() {
     loadCollections();
   }, [loadCollections]);
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.06 } },
-  };
+  if (isLoading) return <ListSkeleton />;
 
-  const itemVariants = {
-    hidden: { opacity: 0, y: 15 },
-    visible: { opacity: 1, y: 0 },
-  };
-
-  if (isLoading) {
-    return (
-      <div className="space-y-4 mt-4">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <GlassCard key={i} className="p-5">
-            <div className="space-y-2 mb-3">
-              <Skeleton className="rounded-lg"><div className="h-4 rounded-lg bg-surface-tertiary w-1/3" /></Skeleton>
-              <Skeleton className="rounded-lg"><div className="h-3 rounded-lg bg-surface-secondary w-2/3" /></Skeleton>
-              <Skeleton className="rounded-lg"><div className="h-2 rounded-lg bg-surface-secondary w-full" /></Skeleton>
-            </div>
-            <div className="flex gap-2">
-              {Array.from({ length: 4 }).map((_, j) => (
-                <Skeleton key={j} className="rounded-full"><div className="w-8 h-8 rounded-full bg-surface-tertiary" /></Skeleton>
-              ))}
-            </div>
-          </GlassCard>
-        ))}
-      </div>
-    );
+  if (loadFailed) {
+    return <LoadError title={t('achievements.collections.load_failed_desc')} onRetry={loadCollections} />;
   }
 
   if (collections.length === 0) {
     return (
-      <div className="mt-4">
-        <EmptyState
-          icon={<Layers className="w-12 h-12" aria-hidden="true" />}
-          title={t('achievements.collections.empty_title')}
-          description={t('achievements.collections.empty_description')}
-        />
-      </div>
+      <EmptyState
+        icon={<Layers className="h-12 w-12" aria-hidden="true" />}
+        title={t('achievements.collections.empty_title')}
+        description={t('achievements.collections.empty_description')}
+      />
     );
   }
 
   return (
-    <motion.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
-      className="space-y-4 mt-4"
-    >
+    <div className="space-y-4">
       {collections.map((collection) => {
         const progressPct = collection.total_count > 0
           ? Math.round((collection.earned_count / collection.total_count) * 100)
           : 0;
 
         return (
-          <motion.div key={collection.id} variants={itemVariants}>
-            <GlassCard className={`p-5 ${collection.completed ? 'border-l-4 border-emerald-400' : ''}`} hoverable>
-              <div className="flex items-start justify-between gap-3 mb-2">
-                <div>
-                  <h4 className="font-semibold text-theme-primary flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-accent" aria-hidden="true" />
-                    {collection.name}
-                    {collection.completed && (
-                      <Chip size="sm" color="success" variant="flat">{t('achievements.collections.complete')}</Chip>
-                    )}
-                  </h4>
-                  <p className="text-sm text-theme-muted mt-1">{collection.description}</p>
-                </div>
-                {collection.reward_xp > 0 && (
-                  <Chip size="sm" color="warning" variant="flat" className="flex-shrink-0">
-                    <Gem className="w-3 h-3" aria-hidden="true" />
-                    {t('achievements.xp_value', { xp: collection.reward_xp })}
-                  </Chip>
-                )}
+          <GlassCard key={collection.id} className="p-5">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-xl text-accent" aria-hidden="true">
+                {collection.icon || <Layers className="h-5 w-5" />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-semibold text-theme-primary">{collection.name}</h2>
+                {collection.description && <p className="mt-0.5 text-sm text-theme-muted">{collection.description}</p>}
               </div>
+              {/* No XP figure here: nothing pays a journey's bonus yet (22 Dec 2026). */}
+              {collection.is_completed && (
+                <Chip size="sm" color="success" variant="flat" className="shrink-0">{t('achievements.collections.complete')}</Chip>
+              )}
+            </div>
 
-              <Progress
-                value={progressPct}
-                className="mb-2"
-                classNames={{
-                  indicator: collection.completed
-                    ? 'bg-gradient-to-r from-emerald-500 to-green-500'
-                    : 'bg-gradient-to-r from-accent to-accent-gradient-end',
-                  track: 'bg-theme-hover',
-                }}
-                size="sm"
-                aria-label={t('achievements.collections.progress_aria', { percent: progressPct })}
-              />
-              <p className="text-xs text-theme-subtle mb-3">
-                {t('achievements.collections.badges_collected', { earned: collection.earned_count, total: collection.total_count })}
-              </p>
+            <Progress
+              value={progressPct}
+              size="sm"
+              color={collection.is_completed ? 'success' : 'primary'}
+              className="mt-4 w-full gap-0"
+              classNames={TRACK_CLASS}
+              aria-label={t('achievements.collections.progress_aria', { percent: progressPct })}
+            />
+            <p className="mt-2 text-xs text-theme-muted">
+              {t('achievements.collections.badges_collected', { earned: collection.earned_count, total: collection.total_count })}
+            </p>
 
-              {/* Badge thumbnails */}
-              <div className="flex flex-wrap gap-2">
-                {collection.badges.map((badge) => (
-                  <div
-                    key={badge.badge_key}
-                    className={`w-9 h-9 rounded-full flex items-center justify-center text-sm ${
-                      badge.earned
-                        ? 'bg-gradient-to-br from-amber-500/20 to-orange-500/20'
-                        : 'bg-theme-hover opacity-40'
-                    }`}
-                    title={badgeName(badge)}
+            <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+              {collection.badges.map((badge) => (
+                <li key={badge.key} className="min-w-0">
+                  <Button
+                    variant="light"
+                    className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal px-2 py-2 text-start"
+                    onPress={() => onOpenBadge(badge.key)}
                   >
-                    {badge.icon || (
-                      badge.earned
-                        ? <Medal className="w-4 h-4 text-amber-400" aria-hidden="true" />
-                        : <Lock className="w-3 h-3 text-theme-subtle" aria-hidden="true" />
-                    )}
-                  </div>
-                ))}
-              </div>
-            </GlassCard>
-          </motion.div>
+                    <BadgeMedallion icon={badge.icon} kind={badge.type} earned={badge.earned} className="shrink-0 [&>span]:size-10 [&>span>span]:text-lg" />
+                    <span className="min-w-0">
+                      <span className="block break-words text-sm font-medium leading-tight text-theme-primary">{badgeName(badge)}</span>
+                      <span className="mt-0.5 block text-xs font-normal text-theme-muted">
+                        {badge.earned ? t('achievements.show_earned') : t('achievements.show_locked')}
+                      </span>
+                    </span>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </GlassCard>
         );
       })}
-    </motion.div>
+    </div>
   );
 }
 
@@ -803,7 +674,7 @@ export function EngagementTab() {
 
   if (isLoading && history === null) {
     return (
-      <div className="mt-4 space-y-4">
+      <div className="space-y-4">
         <GlassCard className="p-5">
           <Skeleton className="rounded-lg"><div className="h-4 w-48 bg-surface-tertiary" /></Skeleton>
           <div className="grid grid-cols-6 gap-2 mt-4">
@@ -818,7 +689,7 @@ export function EngagementTab() {
 
   if (history === null) {
     return (
-      <div className="mt-4" role="alert">
+      <div role="alert">
         <EmptyState
           icon={<AlertTriangle className="h-10 w-10 text-danger" aria-hidden="true" />}
           title={t('achievements.load_error')}
@@ -850,7 +721,7 @@ export function EngagementTab() {
 
   if (history.length === 0) {
     return (
-      <div className="mt-4 space-y-4">
+      <div className="space-y-4">
         {staleDataWarning}
         <GlassCard className="p-5">
           <EmptyState
@@ -897,14 +768,14 @@ export function EngagementTab() {
   const activeCount = months.filter((m) => m.active).length;
 
   return (
-    <div className="mt-4 space-y-4">
+    <div className="space-y-4">
       {staleDataWarning}
       <GlassCard className="p-5">
         <div className="flex items-center justify-between mb-4">
-          <h4 className="font-semibold text-theme-primary flex items-center gap-2">
+          <h2 className="font-semibold text-theme-primary flex items-center gap-2">
             <Calendar className="w-4 h-4 text-accent" aria-hidden="true" />
             {t('achievements.engagement.title')}
-          </h4>
+          </h2>
           <div className="flex items-center gap-2">
             <Chip size="sm" color={activeCount >= 6 ? 'success' : 'default'} variant="flat">
               {t('achievements.engagement.months_active', { count: activeCount })}
@@ -923,14 +794,14 @@ export function EngagementTab() {
           </div>
         </div>
 
-        <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-12 gap-2">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
           {months.map((month) => (
             <div
               key={month.ym}
               className={`flex flex-col items-center p-2 rounded-lg transition-colors ${
                 month.active
                   ? 'bg-emerald-500/20 border border-emerald-500/30'
-                  : 'bg-surface-secondary/50 border border-transparent'
+                  : 'border border-dashed border-theme-default'
               }`}
               title={
                 month.active
@@ -938,11 +809,14 @@ export function EngagementTab() {
                   : t('achievements.engagement.month_inactive_tooltip')
               }
             >
-              <span className="text-[10px] text-muted">{month.label}</span>
+              <span className="text-xs text-theme-muted">{month.label}</span>
               {month.active ? (
-                <CheckCircle className="w-5 h-5 text-emerald-500 mt-1" aria-hidden="true" />
+                <span className="mt-1 flex items-center gap-1 text-sm font-semibold text-theme-primary tabular-nums">
+                  <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                  {month.count}
+                </span>
               ) : (
-                <div className="w-5 h-5 rounded-full bg-surface-secondary mt-1" />
+                <span className="mt-1 text-xs leading-5 text-theme-muted">–</span>
               )}
             </div>
           ))}
@@ -960,11 +834,12 @@ export function EngagementTab() {
 // XP Shop Tab Content
 // ─────────────────────────────────────────────────────────────────────────────
 
-function XpShopTab({ userXp }: { userXp: number }) {
+function XpShopTab({ userXp, onPurchased }: { userXp: number; onPurchased: () => void }) {
   const { t } = useTranslation('gamification');
   const toast = useToast();
   const [items, setItems] = useState<ShopItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [purchasingId, setPurchasingId] = useState<number | null>(null);
   const [currentXp, setCurrentXp] = useState(userXp);
 
@@ -997,11 +872,14 @@ function XpShopTab({ userXp }: { userXp: number }) {
         if (metaXp !== undefined && metaXp !== null) {
           setCurrentXp(metaXp);
         }
+        setLoadFailed(false);
+      } else {
+        setLoadFailed(true);
       }
     } catch (err) {
       if (controller.signal.aborted) return;
       logError('Failed to load shop', err);
-      toastRef.current.error(tRef.current('achievements.shop.load_failed'), tRef.current('achievements.shop.load_failed_desc'));
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -1034,9 +912,16 @@ function XpShopTab({ userXp }: { userXp: number }) {
       if (res.success) {
         toastRef.current.success(tRef.current('achievements.shop.purchase_complete'), tRef.current('achievements.shop.purchase_complete_desc', { name: item.name }));
         setItems((prev) =>
-          prev.map((i) => (i.id === item.id ? { ...i, user_purchases: (i.user_purchases ?? 0) + 1, can_purchase: false } : i))
+          prev.map((i) => (i.id === item.id
+            ? {
+                ...i,
+                user_purchases: (i.user_purchases ?? 0) + 1,
+                stock_remaining: typeof i.stock_remaining === 'number' ? Math.max(0, i.stock_remaining - 1) : i.stock_remaining,
+              }
+            : i))
         );
         setCurrentXp((prev) => prev - cost);
+        onPurchased();
       } else {
         toastRef.current.error(tRef.current('achievements.shop.purchase_failed'), res.error ?? tRef.current('achievements.shop.purchase_failed_desc'));
       }
@@ -1048,153 +933,96 @@ function XpShopTab({ userXp }: { userXp: number }) {
     }
   };
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.05 } },
-  };
+  if (isLoading) return <ListSkeleton />;
 
-  const itemVariants = {
-    hidden: { opacity: 0, scale: 0.9 },
-    visible: { opacity: 1, scale: 1 },
-  };
-
-  if (isLoading) {
-    return (
-      <div className="space-y-4 mt-4">
-        <GlassCard className="p-4">
-          <Skeleton className="rounded-lg"><div className="h-6 rounded-lg bg-surface-tertiary w-1/4" /></Skeleton>
-        </GlassCard>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <GlassCard key={i} className="p-5 text-center">
-              <Skeleton className="rounded-lg mx-auto mb-3"><div className="w-12 h-12 rounded-lg bg-surface-tertiary mx-auto" /></Skeleton>
-              <div className="space-y-2">
-              <Skeleton className="rounded-lg"><div className="h-4 rounded-lg bg-surface-tertiary w-2/3 mx-auto" /></Skeleton>
-              <Skeleton className="rounded-lg"><div className="h-3 rounded-lg bg-surface-secondary w-full" /></Skeleton>
-              <Skeleton className="rounded-lg"><div className="h-8 rounded-lg bg-surface-tertiary w-1/2 mx-auto" /></Skeleton>
-              </div>
-            </GlassCard>
-          ))}
-        </div>
-      </div>
-    );
+  if (loadFailed) {
+    return <LoadError title={t('achievements.shop.load_failed_desc')} onRetry={loadShop} />;
   }
 
   return (
-    <div className="space-y-4 mt-4">
-      {/* XP Balance */}
-      <GlassCard className="p-4 border-l-4 border-accent">
-        <div className="flex items-center gap-3">
-          <Gem className="w-5 h-5 text-accent" aria-hidden="true" />
-          <span className="text-theme-primary font-medium">
-            {t('achievements.shop.your_balance')}:{' '}
-            <strong className="text-accent dark:text-accent">
-              {t('achievements.xp_value', { xp: currentXp.toLocaleString(getFormattingLocale()) })}
-            </strong>
-          </span>
-        </div>
-      </GlassCard>
+    <div className="space-y-4">
+      <p className="flex items-center gap-2 text-theme-primary">
+        <Gem className="h-5 w-5 text-accent" aria-hidden="true" />
+        <span>
+          {t('achievements.shop.your_balance')}:{' '}
+          <strong className="tabular-nums">{t('achievements.xp_value', { xp: formatNumber(currentXp) })}</strong>
+        </span>
+      </p>
 
       {items.length === 0 ? (
         <EmptyState
-          icon={<ShoppingBag className="w-12 h-12" aria-hidden="true" />}
+          icon={<ShoppingBag className="h-12 w-12" aria-hidden="true" />}
           title={t('achievements.shop.empty_title')}
           description={t('achievements.shop.empty_description')}
         />
       ) : (
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
-        >
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => {
             const cost = item.cost_xp ?? item.xp_cost ?? 0;
-            const canAfford = currentXp >= cost;
-            const isOwned = (item.user_purchases ?? 0) > 0;
-            const isAvailable = item.can_purchase && !isOwned;
+            const missingXp = Math.max(0, cost - currentXp);
+            const purchases = item.user_purchases ?? 0;
+            // Some items may be bought more than once, so one purchase is not always "owned".
+            const reachedLimit = typeof item.per_user_limit === 'number' && purchases >= item.per_user_limit;
+            const soldOut = item.stock_remaining === 0;
 
             return (
-              <motion.div key={item.id} variants={itemVariants}>
-                <GlassCard
-                  className={`p-5 text-center ${isOwned ? 'opacity-70' : ''}`}
-                  hoverable={!isOwned}
-                >
-                  {/* Item icon */}
-                  <div className="w-14 h-14 mx-auto mb-3 rounded-lg bg-gradient-to-br from-accent/20 to-accent-gradient-end/20 flex items-center justify-center">
-                    {item.icon ? (
-                      <span className="text-2xl">{item.icon}</span>
-                    ) : item.item_type === 'badge' ? (
-                      <Medal className="w-7 h-7 text-amber-400" aria-hidden="true" />
-                    ) : item.item_type === 'title' ? (
-                      <Crown className="w-7 h-7 text-accent" aria-hidden="true" />
-                    ) : item.item_type === 'theme' ? (
-                      <Sparkles className="w-7 h-7 text-accent" aria-hidden="true" />
-                    ) : (
-                      <Package className="w-7 h-7 text-accent" aria-hidden="true" />
+              <GlassCard key={item.id} className="flex h-full flex-col p-5">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-2xl text-accent" aria-hidden="true">
+                    {item.icon || (
+                      item.item_type === 'badge'
+                        ? <Medal className="h-6 w-6" />
+                        : item.item_type === 'cosmetic'
+                          ? <Sparkles className="h-6 w-6" />
+                          : <Package className="h-6 w-6" />
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-semibold text-theme-primary">{item.name}</h2>
+                    <p className="mt-0.5 text-sm text-theme-muted">{item.description}</p>
+                  </div>
+                </div>
+
+                <div className="mt-auto pt-4">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-theme-primary tabular-nums">
+                      {t('achievements.xp_value', { xp: formatNumber(cost) })}
+                    </span>
+                    {typeof item.stock_remaining === 'number' && item.stock_remaining > 0 && !reachedLimit && (
+                      <span className="text-xs text-theme-muted">{t('achievements.shop.stock_left', { count: item.stock_remaining })}</span>
                     )}
                   </div>
-
-                  <h4 className="font-semibold text-theme-primary text-sm mb-1">{item.name}</h4>
-                  <p className="text-xs text-theme-muted mb-3 line-clamp-2">{item.description}</p>
-
-                  {/* Price & stock */}
-                  <div className="mb-3">
-                    <Chip
-                      size="sm"
-                      color={canAfford ? 'primary' : 'danger'}
-                      variant="flat"
-                    >
-                      <Gem className="w-3 h-3" aria-hidden="true" />
-                      {t('achievements.xp_value', { xp: cost.toLocaleString(getFormattingLocale()) })}
-                    </Chip>
-                    {item.stock_limit !== null && item.stock_limit !== undefined && !isOwned && (
-                      <p className="text-xs text-theme-subtle mt-1">{t('achievements.shop.stock_left', { count: item.stock_limit })}</p>
-                    )}
-                  </div>
-
-                  {/* Action */}
-                  {isOwned ? (
-                    <Chip color="success" variant="flat">
-                      <CheckCircle className="w-3 h-3" aria-hidden="true" />
+                  {reachedLimit ? (
+                    <p className="flex min-h-10 items-center gap-1.5 text-sm font-medium text-theme-success">
+                      <CheckCircle className="h-4 w-4" aria-hidden="true" />
                       {t('achievements.shop.owned')}
-                    </Chip>
-                  ) : !isAvailable ? (
-                    <Chip color="default" variant="flat">{t('achievements.shop.unavailable')}</Chip>
+                    </p>
+                  ) : soldOut ? (
+                    <p className="flex min-h-10 items-center text-sm font-medium text-theme-muted">{t('achievements.shop.sold_out')}</p>
+                  ) : missingXp > 0 ? (
+                    <p className="flex min-h-10 items-center text-sm text-theme-muted">
+                      {t('achievements.shop.not_enough_xp_desc', { xp: formatNumber(missingXp) })}
+                    </p>
                   ) : (
                     <Button
-                      size="sm"
-                      className={
-                        canAfford
-                          ? 'bg-gradient-to-r from-accent-strong to-accent-strong-end text-white'
-                          : 'bg-theme-hover text-theme-subtle'
-                      }
-                      startContent={
-                        purchasingId === item.id ? (
-                          <div role="status" aria-busy="true" aria-label={t('common:loading')} className="flex justify-center py-4"><Spinner size="sm" color="white" /></div>
-                        ) : (
-                          <ShoppingBag className="w-3 h-3" aria-hidden="true" />
-                        )
-                      }
+                      color="primary"
+                      className="w-full"
+                      startContent={<ShoppingBag className="h-4 w-4" aria-hidden="true" />}
                       onPress={() => purchaseItem(item)}
-                      isDisabled={!canAfford || purchasingId === item.id}
+                      isLoading={purchasingId === item.id}
                     >
                       {purchasingId === item.id ? t('achievements.shop.buying') : t('achievements.shop.purchase')}
                     </Button>
                   )}
-                </GlassCard>
-              </motion.div>
+                </div>
+              </GlassCard>
             );
           })}
-        </motion.div>
+        </div>
       )}
     </div>
   );
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Badge Showcase Modal
-// ─────────────────────────────────────────────────────────────────────────────
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Badge Detail Modal
@@ -1280,10 +1108,10 @@ function BadgeDetailModal({ isOpen, onClose, badgeKey }: BadgeDetailModalProps) 
       onClose={onClose}
       size="lg"
       classNames={{
-        base: 'bg-overlay border border-white/10',
-        header: 'border-b border-white/10',
+        base: 'bg-overlay border border-theme-default',
+        header: 'border-b border-theme-default',
         body: 'py-6',
-        footer: 'border-t border-white/10',
+        footer: 'border-t border-theme-default',
       }}
     >
       <ModalContent>
@@ -1304,10 +1132,7 @@ function BadgeDetailModal({ isOpen, onClose, badgeKey }: BadgeDetailModalProps) 
           </ModalBody>
         ) : (
           <>
-            <ModalHeader className="flex items-center gap-3">
-              <Medal className="w-5 h-5 text-amber-400" aria-hidden="true" />
-              {t('achievements.badge_detail.title')}
-            </ModalHeader>
+            <ModalHeader>{t('achievements.badge_detail.title')}</ModalHeader>
             <ModalBody>
               <div className="flex flex-col items-center text-center">
                 {/* Badge Icon */}
@@ -1339,7 +1164,7 @@ function BadgeDetailModal({ isOpen, onClose, badgeKey }: BadgeDetailModalProps) 
                     </span>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2 mb-5 px-4 py-2 rounded-full bg-white/5 border border-white/10">
+                  <div className="flex items-center gap-2 mb-5 px-4 py-2 rounded-full bg-theme-hover border border-theme-default">
                     <Lock className="w-4 h-4 text-theme-subtle" aria-hidden="true" />
                     <span className="text-sm text-theme-subtle">{t('achievements.badge_detail.not_earned')}</span>
                   </div>
@@ -1348,14 +1173,14 @@ function BadgeDetailModal({ isOpen, onClose, badgeKey }: BadgeDetailModalProps) 
                 {/* Info Grid */}
                 <div className="grid grid-cols-2 gap-3 w-full max-w-sm">
                   {/* Category */}
-                  <div className="p-3 rounded-lg bg-white/5 border border-white/10">
+                  <div className="p-3 rounded-lg bg-theme-hover border border-theme-default">
                     <p className="text-xs text-theme-subtle mb-1">{t('achievements.badge_detail.type')}</p>
                     <p className="text-sm font-medium text-theme-primary">{typeLabel}</p>
                   </div>
 
                   {/* Rarity */}
                   {badge.rarity && (
-                    <div className="p-3 rounded-lg bg-white/5 border border-white/10">
+                    <div className="p-3 rounded-lg bg-theme-hover border border-theme-default">
                       <p className="text-xs text-theme-subtle mb-1">{t('achievements.badge_detail.rarity')}</p>
                       <p className="text-sm font-medium text-theme-primary">{t(rarityKey)}</p>
                     </div>
@@ -1363,9 +1188,9 @@ function BadgeDetailModal({ isOpen, onClose, badgeKey }: BadgeDetailModalProps) 
 
                   {/* XP Reward */}
                   {badge.xp_value != null && badge.xp_value > 0 && (
-                    <div className="p-3 rounded-lg bg-white/5 border border-white/10">
+                    <div className="p-3 rounded-lg bg-theme-hover border border-theme-default">
                       <p className="text-xs text-theme-subtle mb-1">{t('achievements.badge_detail.xp_reward')}</p>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center justify-center gap-1">
                         <Zap className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
                         <p className="text-sm font-medium text-theme-warning">
                           {t('achievements.badge_detail.xp_value', { xp: badge.xp_value })}
@@ -1376,7 +1201,7 @@ function BadgeDetailModal({ isOpen, onClose, badgeKey }: BadgeDetailModalProps) 
 
                   {/* Tier */}
                   {badge.badge_tier && (
-                    <div className="p-3 rounded-lg bg-white/5 border border-white/10">
+                    <div className="p-3 rounded-lg bg-theme-hover border border-theme-default">
                       <p className="text-xs text-theme-subtle mb-1">{t('achievements.badge_detail.tier')}</p>
                       <p className="text-sm font-medium text-theme-primary">{t(tierKey)}</p>
                     </div>
@@ -1411,7 +1236,7 @@ interface ShowcaseModalProps {
 function ShowcaseModal({ isOpen, onClose, badges, onSave, isSaving }: ShowcaseModalProps) {
   const { t } = useTranslation('gamification');
   const { badgeName, badgeDescription } = useBadgeCopy();
-  const earnedBadges = badges.filter((b) => b.earned_at || b.earned !== false);
+  const earnedBadges = badges.filter(isEarned);
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(
     new Set(badges.filter((b) => b.is_showcased).map((b) => b.badge_key))
   );
@@ -1441,10 +1266,10 @@ function ShowcaseModal({ isOpen, onClose, badges, onSave, isSaving }: ShowcaseMo
       onClose={onClose}
       size="2xl"
       classNames={{
-        base: 'bg-overlay border border-white/10',
-        header: 'border-b border-white/10',
+        base: 'bg-overlay border border-theme-default',
+        header: 'border-b border-theme-default',
         body: 'py-4',
-        footer: 'border-t border-white/10',
+        footer: 'border-t border-theme-default',
       }}
     >
       <ModalContent>
@@ -1478,8 +1303,8 @@ function ShowcaseModal({ isOpen, onClose, badges, onSave, isSaving }: ShowcaseMo
                       isSelected
                         ? 'border-amber-400/50 bg-amber-500/10'
                         : isDisabled
-                          ? 'border-white/5 bg-theme-hover opacity-50 cursor-not-allowed'
-                          : 'border-white/10 bg-theme-elevated hover:bg-theme-hover'
+                          ? 'border-theme-default bg-theme-hover opacity-50 cursor-not-allowed'
+                          : 'border-theme-default bg-theme-elevated hover:bg-theme-hover'
                     }`}
                     classNames={{
                       wrapper: 'flex-shrink-0',
@@ -1543,13 +1368,23 @@ export function AchievementsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filterType, setFilterType] = useState<string>('all');
-  const [availableTypes, setAvailableTypes] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<string>('badges');
+  // Until the member chooses: what they have, or what they can get if they have none.
+  const [chosenStatus, setChosenStatus] = useState<'all' | 'earned' | 'locked' | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const askedTab = searchParams.get('tab');
+  const activeTab = TAB_KEYS.find((key) => key === askedTab) ?? 'badges';
+  const setActiveTab = (key: string) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (key === 'badges') next.delete('tab'); else next.set('tab', key);
+      return next;
+    }, { replace: true });
+  };
   const [isShowcaseOpen, setIsShowcaseOpen] = useState(false);
   const [isSavingShowcase, setIsSavingShowcase] = useState(false);
   const [selectedBadgeKey, setSelectedBadgeKey] = useState<string | null>(null);
   const { user } = useAuth();
-  const { tenant } = useTenant();
+  const { tenant, hasFeature, hasModule } = useTenant();
   const [newBadgeNames, setNewBadgeNames] = useState<string[]>([]);
 
   // A small celebration for badges earned since the member last opened this
@@ -1558,7 +1393,9 @@ export function AchievementsPage() {
   // reduced-motion rules.
   useEffect(() => {
     if (!user?.id || badges.length === 0) return;
-    const key = `nexus_badges_seen_${String(tenant?.id ?? '')}_${String(user.id)}`;
+    // "v2": until 22 Dec 2026 the server left out which badges were earned, so
+    // the old list is mostly empty and would celebrate every badge as new.
+    const key = `nexus_badges_seen_v2_${String(tenant?.id ?? '')}_${String(user.id)}`;
     const earned = badges.filter((b) => b.earned_at || b.earned === true);
     let seen: string[] | null = null;
     try {
@@ -1585,19 +1422,19 @@ export function AchievementsPage() {
   const toastRef = useRef(toast);
   toastRef.current = toast;
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (quietly = false) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
 
     try {
-      setIsLoading(true);
+      if (!quietly) setIsLoading(true);
       setError(null);
 
       // Load profile and badges in parallel
       const [profileRes, badgesRes] = await Promise.all([
         api.get<GamificationProfile>('/v2/gamification/profile'),
-        api.get<BadgeEntry[]>('/v2/gamification/badges'),
+        api.get<BadgeEntry[]>('/v2/gamification/badges?include_locked=1'),
       ]);
 
       if (controller.signal.aborted) return;
@@ -1609,12 +1446,17 @@ export function AchievementsPage() {
 
       if (badgesRes.success && badgesRes.data) {
         setBadges(Array.isArray(badgesRes.data) ? badgesRes.data : []);
-        setAvailableTypes((badgesRes.meta?.available_types as string[]) ?? []);
+      }
+
+      // A refused request comes back rather than throwing; it used to leave a
+      // page that said "No badges yet" to someone who had plenty.
+      if (!quietly && (!profileRes.success || !badgesRes.success)) {
+        setError(tRef.current('achievements.load_error'));
       }
     } catch (err) {
       if (controller.signal.aborted) return;
       logError('Failed to load achievements', err);
-      setError(tRef.current('achievements.load_error'));
+      if (!quietly) setError(tRef.current('achievements.load_error'));
     } finally {
       setIsLoading(false);
     }
@@ -1623,6 +1465,9 @@ export function AchievementsPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // XP changed elsewhere on the page: bring the level, XP and badges up to date.
+  const refreshQuietly = useCallback(() => { void loadData(true); }, [loadData]);
 
   const handleSaveShowcase = async (badgeKeys: string[]) => {
     try {
@@ -1649,25 +1494,38 @@ export function AchievementsPage() {
     }
   };
 
-  const filteredBadges = filterType === 'all'
-    ? badges
-    : badges.filter((b) => b.type === filterType);
+  const earnedBadges = badges.filter(isEarned);
+  // A badge for a part of the site that is switched off is not a goal.
+  const lockedBadges = badges
+    .filter((badge) => {
+      if (isEarned(badge)) return false;
+      const needs = BADGE_NEEDS[badge.type];
+      return !needs || ((!needs.feature || hasFeature(needs.feature)) && (!needs.module || hasModule(needs.module)));
+    })
+    .sort((a, b) => badgeRatio(b) - badgeRatio(a));
+  const allBadges = [...earnedBadges, ...lockedBadges];
+  const nearlyThere = lockedBadges.filter((badge) => badgeRatio(badge) > 0).slice(0, 3);
+  const badgeTypes = [...new Set(allBadges.map((badge) => badge.type))];
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.05 } },
-  };
+  const filterStatus = chosenStatus ?? (earnedBadges.length > 0 ? 'earned' : 'locked');
+  const statusFilters = [
+    { key: 'earned', label: t('achievements.show_earned'), items: earnedBadges },
+    { key: 'locked', label: t('achievements.show_locked'), items: lockedBadges },
+    { key: 'all', label: t('achievements.show_all'), items: allBadges },
+  ] as const;
+  const filteredBadges = (statusFilters.find((option) => option.key === filterStatus)?.items ?? allBadges)
+    .filter((badge) => filterType === 'all' || badge.type === filterType);
 
-  const itemVariants = {
-    hidden: { opacity: 0, scale: 0.9 },
-    visible: { opacity: 1, scale: 1 },
-  };
+  const levelProgress = profile?.level_progress;
+  const isTopLevel = !!levelProgress && levelProgress.xp_for_next_level <= levelProgress.xp_for_current_level;
+
+  const progressText = (badge: BadgeEntry) => (badge.type === 'profile'
+    ? (badgeRatio(badge)).toLocaleString(getFormattingLocale(), { style: 'percent' })
+    : t('achievements.progress_of', { current: formatNumber(badge.progress ?? 0), total: formatNumber(badge.threshold ?? 0) }));
 
   return (
-    <div className="space-y-6">
+    <div className={PAGE_CLASS}>
       <PageMeta title={t('page_meta.achievements.title')} noIndex />
-      {/* The same soft panel in the community colour that opens the offers,
-          events and groups pages (AWID: warmer, more inviting). */}
       <PublicPageHero
         size="compact"
         title={t('achievements.title')}
@@ -1694,280 +1552,260 @@ export function AchievementsPage() {
         </GlassCard>
       )}
 
-      {/* Error State */}
       {error && !isLoading && (
-        <LoadError title={t('achievements.unable_to_load')} onRetry={loadData} />
+        <LoadError title={t('achievements.unable_to_load')} onRetry={() => { void loadData(); }} />
       )}
 
-      {!error && (
-        <>
-          {isLoading ? (
-            <div role="status" aria-label={t('achievements.loading')} aria-busy="true" className="space-y-6">
-              {/* Daily reward skeleton */}
-              <GlassCard className="p-4">
-                <div className="flex items-center gap-4">
-                  <Skeleton className="rounded-full flex-shrink-0"><div className="w-12 h-12 rounded-full bg-surface-tertiary" /></Skeleton>
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="rounded-lg"><div className="h-4 rounded-lg bg-surface-tertiary w-1/3" /></Skeleton>
-                    <Skeleton className="rounded-lg"><div className="h-3 rounded-lg bg-surface-secondary w-1/2" /></Skeleton>
-                  </div>
-                </div>
-              </GlassCard>
-              {/* Profile skeleton */}
-              <GlassCard className="p-6">
-                <div className="flex items-center gap-4">
-                  <Skeleton className="rounded-full flex-shrink-0"><div className="w-16 h-16 rounded-full bg-surface-tertiary" /></Skeleton>
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="rounded-lg"><div className="h-5 rounded-lg bg-surface-tertiary w-1/3" /></Skeleton>
-                    <Skeleton className="rounded-lg"><div className="h-4 rounded-lg bg-surface-secondary w-full" /></Skeleton>
-                    <Skeleton className="rounded-lg"><div className="h-3 rounded-lg bg-surface-secondary w-1/4" /></Skeleton>
-                  </div>
-                </div>
-              </GlassCard>
-              {/* Badge grid skeleton */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <GlassCard key={i} className="p-4 text-center">
-                    <Skeleton className="rounded-full mx-auto mb-3"><div className="w-12 h-12 rounded-full bg-surface-tertiary mx-auto" /></Skeleton>
-                    <div className="space-y-2">
-                    <Skeleton className="rounded-lg"><div className="h-4 rounded-lg bg-surface-tertiary w-2/3 mx-auto" /></Skeleton>
-                    <Skeleton className="rounded-lg"><div className="h-3 rounded-lg bg-surface-secondary w-full" /></Skeleton>
-                    </div>
-                  </GlassCard>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <>
-              {/* Daily Reward Widget */}
-              <DailyRewardWidget />
+      {!error && isLoading && (
+        <div role="status" aria-label={t('achievements.loading')} aria-busy="true" className="space-y-6">
+          <Skeleton className="h-52 w-full rounded-2xl" />
+          <Skeleton className="h-11 w-full rounded-xl" />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-44 w-full rounded-2xl" />)}
+          </div>
+        </div>
+      )}
 
-              {/* XP Profile Card */}
-              {profile && (
-                <GlassCard className="p-6">
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                    <div className="flex items-center gap-4 flex-1">
-                      <div className="relative">
-                        <div className="w-16 h-16 rounded-full bg-gradient-to-br from-accent-strong to-accent-strong-end flex items-center justify-center">
-                          <span className="text-white text-xl font-bold">{profile.level}</span>
-                        </div>
-                        <Sparkles className="w-5 h-5 text-amber-400 absolute -top-1 -right-1" aria-hidden="true" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h2 className="text-lg font-bold text-theme-primary">{t('achievements.level', { level: profile.level })}</h2>
-                        <p className="text-sm text-theme-muted">
-                          {/* Coerce defensively: a degraded profile (backend catch-fallback
-                              missing xp / level_progress) used to crash this card and blank
-                              the whole Achievements page via the error boundary. */}
-                          {t('achievements.xp_total', { xp: (profile.xp ?? 0).toLocaleString(getFormattingLocale()) })}
-                        </p>
-                        <div className="mt-2">
-                          <Progress
-                            value={profile.level_progress?.progress_percentage ?? 0}
-                            className="max-w-md"
-                            classNames={{
-                              indicator: 'bg-gradient-to-r from-accent to-accent-gradient-end',
-                              track: 'bg-theme-hover',
-                            }}
-                            size="sm"
-                            aria-label={t('achievements.level_progress_aria')}
-                          />
-                          <p className="text-xs text-theme-subtle mt-1">
-                            {t('achievements.xp_to_next_level', { current: profile.level_progress?.current_xp ?? 0, next: profile.level_progress?.xp_for_next_level ?? 0 })}
-                          </p>
-                        </div>
-                      </div>
+      {!error && !isLoading && (
+        <>
+          {profile && (
+            <GlassCard className="p-5 sm:p-6">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+                <div className="flex min-w-0 flex-1 items-center gap-4">
+                  <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-accent-strong text-2xl font-bold text-white tabular-nums" aria-hidden="true">
+                    {profile.level}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <h2 className="text-lg font-bold text-theme-primary">{t('achievements.level', { level: profile.level })}</h2>
+                      {/* Coerce defensively: a degraded profile without xp or
+                          level_progress used to blank the whole page. */}
+                      <p className="text-sm text-theme-muted tabular-nums">
+                        {t('achievements.xp_total', { xp: formatNumber(profile.xp ?? 0) })}
+                      </p>
                     </div>
-                    <div className="flex gap-4">
-                      <div className="text-center">
-                        <p className="text-2xl font-bold text-theme-warning">{profile.badges_count}</p>
-                        <p className="text-xs text-theme-subtle">{t('achievements.badges_label')}</p>
-                      </div>
-                    </div>
+                    <Progress
+                      value={Math.min(100, Math.max(0, levelProgress?.progress_percentage ?? 0))}
+                      size="md"
+                      color="primary"
+                      className="mt-2 w-full gap-0"
+                      classNames={TRACK_CLASS}
+                      aria-label={t('achievements.level_progress_aria')}
+                    />
+                    {levelProgress && (
+                      <p className="mt-1.5 text-sm text-theme-muted">
+                        {isTopLevel
+                          ? t('achievements.top_level')
+                          : t('achievements.xp_to_level', {
+                              xp: formatNumber(Math.max(0, levelProgress.xp_for_next_level - (profile.xp ?? 0))),
+                              level: profile.level + 1,
+                            })}
+                      </p>
+                    )}
                   </div>
-                </GlassCard>
+                </div>
+                <dl className="grid shrink-0 grid-cols-2 gap-3 sm:w-64">
+                  <div className="flex flex-col-reverse justify-end rounded-xl border border-accent/30 bg-accent/5 px-3 py-2.5 text-center">
+                    <dt className="text-xs text-theme-muted">{t('achievements.badges_label')}</dt>
+                    <dd className="text-xl font-bold text-theme-primary tabular-nums">{formatNumber(earnedBadges.length)}</dd>
+                  </div>
+                  <div className="flex flex-col-reverse justify-end rounded-xl border border-accent/30 bg-accent/5 px-3 py-2.5 text-center">
+                    <dt className="text-xs text-theme-muted">{t('achievements.day_streak_label')}</dt>
+                    <dd className="text-xl font-bold text-theme-primary tabular-nums">{formatNumber(profile.current_streak ?? 0)}</dd>
+                  </div>
+                </dl>
+              </div>
+              <DailyRewardRow onClaimed={refreshQuietly} />
+            </GlassCard>
+          )}
+
+          <Tabs
+            selectedKey={activeTab}
+            onSelectionChange={(key) => setActiveTab(String(key))}
+            aria-label={t('achievements.sections_aria')}
+            classNames={{
+              tabList: 'bg-theme-elevated border border-theme-default rounded-lg p-1',
+              cursor: 'bg-gradient-to-r from-accent-strong to-accent-strong-end',
+              tab: 'text-theme-muted data-[selected=true]:text-white!',
+              tabContent: 'group-data-[selected=true]:text-white',
+            }}
+            fullWidth
+          >
+            {([
+              { key: 'badges', icon: Medal, label: t('achievements.tab_badges') },
+              { key: 'challenges', icon: Target, label: t('achievements.tab_challenges') },
+              { key: 'journeys', icon: Route, label: t('achievements.tab_journeys') },
+              { key: 'engagement', icon: Calendar, label: t('achievements.tab_engagement') },
+              { key: 'shop', icon: ShoppingBag, label: t('achievements.tab_shop') },
+            ]).map(({ key, icon: Icon, label }) => (
+              <Tab
+                key={key}
+                title={(
+                  <div className="flex items-center gap-2">
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    <span>{label}</span>
+                  </div>
+                )}
+              />
+            ))}
+          </Tabs>
+
+          {activeTab === 'badges' && (
+            <div className="space-y-6">
+              {nearlyThere.length > 0 && (
+                <section aria-labelledby="badges-nearly-there">
+                  <h2 id="badges-nearly-there" className="mb-3 text-lg font-semibold text-theme-primary">{t('achievements.nearly_there')}</h2>
+                  <div className="grid gap-3 md:grid-cols-3">
+                    {nearlyThere.map((badge) => (
+                      <GlassCard
+                        key={badge.badge_key}
+                        className="cursor-pointer p-4 focus-visible:ring-2 focus-visible:ring-accent/40"
+                        onClick={() => setSelectedBadgeKey(badge.badge_key)}
+                        aria-label={`${badgeName(badge)}, ${progressText(badge)}`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <BadgeMedallion icon={badge.icon} kind={badge.type} earned className="shrink-0" />
+                          <div className="min-w-0 flex-1 text-start">
+                            <h3 className="text-sm font-semibold text-theme-primary">{badgeName(badge)}</h3>
+                            <p className="text-xs text-theme-muted">{badgeDescription(badge)}</p>
+                            <Progress
+                              value={badgeRatio(badge) * 100}
+                              size="sm"
+                              color="primary"
+                              className="mt-2 w-full gap-0"
+                              classNames={TRACK_CLASS}
+                              aria-label={badgeName(badge)}
+                            />
+                            <p className="mt-1 text-xs font-medium text-theme-primary tabular-nums">{progressText(badge)}</p>
+                          </div>
+                        </div>
+                      </GlassCard>
+                    ))}
+                  </div>
+                </section>
               )}
 
-              {/* Tabs */}
-              <Tabs
-                selectedKey={activeTab}
-                onSelectionChange={(key) => setActiveTab(key as string)}
-                aria-label={t('achievements.sections_aria')}
-                classNames={{
-                  tabList: 'bg-theme-elevated border border-white/10 rounded-lg p-1',
-                  cursor: 'bg-gradient-to-r from-accent-strong to-accent-strong-end',
-                  tab: 'text-theme-muted data-[selected=true]:text-white!',
-                  tabContent: 'group-data-[selected=true]:text-white',
-                }}
-                fullWidth
-              >
-                <Tab
-                  key="badges"
-                  title={
-                    <div className="flex items-center gap-2">
-                      <Medal className="w-4 h-4" aria-hidden="true" />
-                      <span>{t('achievements.tab_badges')}</span>
-                    </div>
-                  }
-                />
-                <Tab
-                  key="challenges"
-                  title={
-                    <div className="flex items-center gap-2">
-                      <Target className="w-4 h-4" aria-hidden="true" />
-                      <span>{t('achievements.tab_challenges')}</span>
-                    </div>
-                  }
-                />
-                <Tab
-                  key="journeys"
-                  title={
-                    <div className="flex items-center gap-2">
-                      <Route className="w-4 h-4" aria-hidden="true" />
-                      <span>{t('achievements.tab_journeys')}</span>
-                    </div>
-                  }
-                />
-                <Tab
-                  key="engagement"
-                  title={
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4" aria-hidden="true" />
-                      <span>{t('achievements.tab_engagement')}</span>
-                    </div>
-                  }
-                />
-                <Tab
-                  key="shop"
-                  title={
-                    <div className="flex items-center gap-2">
-                      <ShoppingBag className="w-4 h-4" aria-hidden="true" />
-                      <span>{t('achievements.tab_shop')}</span>
-                    </div>
-                  }
-                />
-              </Tabs>
-
-              {/* Tab Content */}
-              {activeTab === 'badges' && (
-                <>
-                  {/* Manage Showcase + Filter row */}
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      {availableTypes.length > 0 && (
-                        <>
-                          <Filter className="w-4 h-4 text-theme-subtle" aria-hidden="true" />
-                          <Select
-                            placeholder={t('achievements.filter_by_type')}
-                            aria-label={t('achievements.filter_badges_aria')}
-                            selectedKeys={[filterType]}
-                            onChange={(e) => setFilterType(e.target.value || 'all')}
-                            className="w-48"
-                            classNames={{
-                              trigger: 'bg-theme-elevated border-theme-default hover:bg-theme-hover',
-                              value: 'text-theme-primary',
-                            }}
-                            items={[
-                              { key: 'all', label: t('achievements.all_types') },
-                              ...availableTypes.map((badgeType) => ({
-                                key: badgeType,
-                                label: t(`achievements.badge_type.${badgeType}`),
-                              })),
-                            ]}
-                          >
-                            {(item) => <SelectItem key={item.key} id={item.key}>{item.label}</SelectItem>}
-                          </Select>
-                        </>
-                      )}
-                    </div>
-
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div role="group" aria-label={t('achievements.show_aria')} className="flex flex-wrap gap-2">
+                  {statusFilters.map((option) => (
                     <Button
-                      variant="flat"
-                      className="bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25"
-                      startContent={<Star className="w-4 h-4" aria-hidden="true" />}
+                      key={option.key}
+                      size="sm"
+                      color={filterStatus === option.key ? 'primary' : 'default'}
+                      variant={filterStatus === option.key ? 'solid' : 'bordered'}
+                      aria-pressed={filterStatus === option.key}
+                      onPress={() => setChosenStatus(option.key)}
+                    >
+                      {option.label}
+                      <span className="tabular-nums">{formatNumber(option.items.length)}</span>
+                    </Button>
+                  ))}
+                </div>
+                <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+                  {badgeTypes.length > 0 && (
+                    <Select
+                      placeholder={t('achievements.filter_by_type')}
+                      aria-label={t('achievements.filter_badges_aria')}
+                      selectedKeys={[filterType]}
+                      onChange={(e) => setFilterType(e.target.value || 'all')}
+                      className="min-w-0 flex-1 sm:w-48 sm:flex-none"
+                      classNames={{
+                        trigger: 'bg-theme-elevated border-theme-default hover:bg-theme-hover',
+                        value: 'text-theme-primary',
+                      }}
+                      items={[
+                        { key: 'all', label: t('achievements.all_types') },
+                        ...badgeTypes.map((badgeType) => ({
+                          key: badgeType,
+                          label: t(`achievements.badge_type.${badgeType}`),
+                        })),
+                      ]}
+                    >
+                      {(item) => <SelectItem key={item.key} id={item.key}>{item.label}</SelectItem>}
+                    </Select>
+                  )}
+                  {earnedBadges.length > 0 && (
+                    <Button
+                      variant="bordered"
+                      startContent={<Star className="h-4 w-4" aria-hidden="true" />}
                       onPress={() => setIsShowcaseOpen(true)}
                     >
                       {t('achievements.manage_showcase')}
                     </Button>
-                  </div>
-
-                  {/* Badges Grid */}
-                  {filteredBadges.length === 0 ? (
-                    <EmptyState
-                      icon={<Medal className="w-12 h-12" aria-hidden="true" />}
-                      title={t('achievements.empty_title')}
-                      description={t('achievements.empty_description')}
-                    />
-                  ) : (
-                    <motion.div
-                      variants={containerVariants}
-                      initial="hidden"
-                      animate="visible"
-                      className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
-                    >
-                      {filteredBadges.map((badge) => (
-                        <motion.div key={badge.badge_key} variants={itemVariants}>
-                          <GlassCard
-                            className={`flex h-full min-h-[180px] flex-col p-4 text-center transition-transform motion-safe:hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-accent/40 cursor-pointer ${
-                              !badge.earned_at && badge.earned === false ? 'opacity-40' : ''
-                            }`}
-                            onClick={() => setSelectedBadgeKey(badge.badge_key)}
-                            aria-label={badgeName(badge)}
-                          >
-                            <BadgeMedallion
-                              icon={badge.icon}
-                              kind={badge.type}
-                              earned={!(badge.earned === false && !badge.earned_at)}
-                              className="mx-auto mb-3"
-                            />
-                            <h3 className="font-semibold text-theme-primary text-sm mb-1 line-clamp-2">{badgeName(badge)}</h3>
-                            <p className="text-xs text-theme-muted line-clamp-2">{badgeDescription(badge)}</p>
-                            {!!badge.is_showcased && (
-                              <Chip size="sm" color="warning" variant="flat" className="mt-2">
-                                <Star className="w-3 h-3" aria-hidden="true" />
-                                {t('achievements.showcased')}
-                              </Chip>
-                            )}
-                            {badge.earned_at ? (
-                              <p className="text-xs text-theme-subtle mt-2">
-                                {t('achievements.earned_date', { date: new Date(badge.earned_at).toLocaleDateString(getFormattingLocale()) })}
-                              </p>
-                            ) : badge.earned === false ? (
-                              <div className="flex items-center justify-center gap-1 mt-2 text-xs text-theme-subtle">
-                                <Lock className="w-3 h-3" aria-hidden="true" />
-                                {t('achievements.locked')}
-                              </div>
-                            ) : null}
-                          </GlassCard>
-                        </motion.div>
-                      ))}
-                    </motion.div>
                   )}
+                </div>
+              </div>
 
-                  {/* Badge Detail Modal */}
-                  <BadgeDetailModal
-                    isOpen={selectedBadgeKey !== null}
-                    onClose={() => setSelectedBadgeKey(null)}
-                    badgeKey={selectedBadgeKey}
-                  />
-
-                  {/* Showcase Modal */}
-                  <ShowcaseModal
-                    isOpen={isShowcaseOpen}
-                    onClose={() => setIsShowcaseOpen(false)}
-                    badges={badges}
-                    onSave={handleSaveShowcase}
-                    isSaving={isSavingShowcase}
-                  />
-                </>
+              {filteredBadges.length === 0 ? (
+                <EmptyState
+                  icon={<Medal className="h-12 w-12" aria-hidden="true" />}
+                  title={allBadges.length > 0 ? t('achievements.filter_empty_title') : t('achievements.empty_title')}
+                  description={allBadges.length > 0 ? t('achievements.filter_empty_description') : t('achievements.empty_description')}
+                />
+              ) : (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                  {filteredBadges.map((badge) => {
+                    const earned = isEarned(badge);
+                    const hasProgress = !earned && badgeRatio(badge) >= 0;
+                    const state = earned
+                      ? (badge.earned_at ? t('achievements.earned_date', { date: formatDate(badge.earned_at) }) : t('achievements.show_earned'))
+                      : hasProgress ? progressText(badge) : t('achievements.locked');
+                    return (
+                      <GlassCard
+                        key={badge.badge_key}
+                        className={`flex h-full cursor-pointer flex-col items-center gap-0 p-4 text-center transition-transform motion-safe:hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-accent/40 ${earned ? '' : 'border-dashed'}`}
+                        onClick={() => setSelectedBadgeKey(badge.badge_key)}
+                        aria-label={`${badgeName(badge)}, ${state}`}
+                      >
+                        <BadgeMedallion icon={badge.icon} kind={badge.type} rarity={badge.rarity} earned={earned} />
+                        <h3 className="mt-3 text-sm font-semibold leading-tight text-theme-primary">{badgeName(badge)}</h3>
+                        <p className="mt-1 text-xs text-theme-muted">{badgeDescription(badge)}</p>
+                        <div className="mt-auto flex w-full flex-col items-center gap-1.5 pt-3">
+                          {!!badge.is_showcased && (
+                            <Chip size="sm" color="warning" variant="flat" startContent={<Star className="h-3 w-3" aria-hidden="true" />}>
+                              {t('achievements.showcased')}
+                            </Chip>
+                          )}
+                          {hasProgress && (
+                            <Progress
+                              value={badgeRatio(badge) * 100}
+                              size="sm"
+                              color="primary"
+                              className="w-full gap-0"
+                              classNames={TRACK_CLASS}
+                              aria-label={badgeName(badge)}
+                            />
+                          )}
+                          <p className="flex items-center gap-1 text-xs text-theme-muted tabular-nums">
+                            {!earned && !hasProgress && <Lock className="h-3 w-3" aria-hidden="true" />}
+                            {state}
+                          </p>
+                        </div>
+                      </GlassCard>
+                    );
+                  })}
+                </div>
               )}
-
-              {activeTab === 'challenges' && <ChallengesTab />}
-              {activeTab === 'journeys' && <JourneysTab />}
-              {activeTab === 'engagement' && <EngagementTab />}
-              {activeTab === 'shop' && <XpShopTab userXp={profile?.xp ?? 0} />}
-            </>
+            </div>
           )}
+
+          {activeTab === 'challenges' && <ChallengesTab onClaimed={refreshQuietly} />}
+          {activeTab === 'journeys' && <JourneysTab onOpenBadge={setSelectedBadgeKey} />}
+          {activeTab === 'engagement' && <EngagementTab />}
+          {activeTab === 'shop' && <XpShopTab userXp={profile?.xp ?? 0} onPurchased={refreshQuietly} />}
+
+          <BadgeDetailModal
+            isOpen={selectedBadgeKey !== null}
+            onClose={() => setSelectedBadgeKey(null)}
+            badgeKey={selectedBadgeKey}
+          />
+          <ShowcaseModal
+            isOpen={isShowcaseOpen}
+            onClose={() => setIsShowcaseOpen(false)}
+            badges={earnedBadges}
+            onSave={handleSaveShowcase}
+            isSaving={isSavingShowcase}
+          />
         </>
       )}
     </div>

@@ -44,7 +44,7 @@ export function BadgeMedallion({ icon, kind, rarity, earned = true, size = 'md',
   const face = (
     <span
       className={`flex ${s.box} items-center justify-center rounded-full shadow-inner ${
-        earned ? colour.cover : 'bg-theme-elevated text-theme-subtle grayscale'
+        earned ? colour.cover : 'bg-[var(--border-default)] text-theme-subtle grayscale'
       }`}
     >
       {icon ? (

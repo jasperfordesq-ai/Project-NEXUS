@@ -92,7 +92,8 @@
       "day_streak_many": "Sraith {{count}} lá",
       "day_streak_one": "Sraith {{count}} lá",
       "day_streak_other": "Sraith {{count}} lá",
-      "day_streak_two": "Sraith {{count}} lá"
+      "day_streak_two": "Sraith {{count}} lá",
+      "streak_bonus": "{{xp}} XP breise ar lá {{day}} de do shraith"
     },
     "challenges": {
       "active_challenges": "Dúshláin Ghníomhacha",
@@ -108,7 +109,9 @@
       "reward_claimed_desc": "Cuireadh duais an dúshláin le do XP.",
       "claim_failed": "Theip ar Éileamh",
       "claim_failed_desc": "Ní fhéadfaí duais a éileamh.",
-      "claim_error": "Níor oibrigh sé sin. Bain triail eile as."
+      "claim_error": "Níor oibrigh sé sin. Bain triail eile as.",
+      "ready": "Réidh le héileamh",
+      "ends": "Críochnaíonn {{date}}"
     },
     "collections": {
       "empty_title": "Gan bailiúcháin ar fáil",
@@ -141,7 +144,8 @@
       "stock_left_many": "{{count}} fágtha ar stoc",
       "stock_left_one": "{{count}} fágtha ar stoc",
       "stock_left_other": "{{count}} fágtha ar stoc",
-      "stock_left_two": "{{count}} fágtha ar stoc"
+      "stock_left_two": "{{count}} fágtha ar stoc",
+      "sold_out": "Díolta amach"
     },
     "loading": "Éachtaí á lódáil",
     "badge_detail": {
@@ -169,7 +173,7 @@
     },
     "showcase": {
       "manage_title": "Bainistigh Taispeántas Suaitheantais",
-      "select_badges": "Roghnaigh suas le 5 suaitheantas le taispeáint ar do phróifíl. ({{count}}/5 roghnaithe)",
+      "select_badges": "Roghnaigh suas le 5 shuaitheantas le taispeáint in aice le d’ainm san eolaire ball. ({{count}}/5 roghnaithe)",
       "no_badges_earned": "Níl aon suaitheantas tuillte agat fós.",
       "showcase_badge": "Taispeáin {{name}}",
       "cancel": "Cealaigh",
@@ -180,13 +184,24 @@
       "save_failed": "Theip ar Shábháil",
       "save_failed_desc": "Ní fhéadfaí an taispeántas a nuashonrú.",
       "save_error": "Níor oibrigh sé sin. Bain triail eile as.",
-      "select_badges_few": "Roghnaigh suas le 5 suaitheantas le taispeáint ar do phróifíl. ({{count}}/5 roghnaithe)",
-      "select_badges_many": "Roghnaigh suas le 5 suaitheantas le taispeáint ar do phróifíl. ({{count}}/5 roghnaithe)",
-      "select_badges_one": "Roghnaigh suas le 5 suaitheantas le taispeáint ar do phróifíl. ({{count}}/5 roghnaithe)",
-      "select_badges_other": "Roghnaigh suas le 5 suaitheantas le taispeáint ar do phróifíl. ({{count}}/5 roghnaithe)",
-      "select_badges_two": "Roghnaigh suas le 5 suaitheantas le taispeáint ar do phróifíl. ({{count}}/5 roghnaithe)"
+      "select_badges_few": "Roghnaigh suas le 5 shuaitheantas le taispeáint in aice le d’ainm san eolaire ball. ({{count}}/5 roghnaithe)",
+      "select_badges_many": "Roghnaigh suas le 5 shuaitheantas le taispeáint in aice le d’ainm san eolaire ball. ({{count}}/5 roghnaithe)",
+      "select_badges_one": "Roghnaigh suas le 5 shuaitheantas le taispeáint in aice le d’ainm san eolaire ball. ({{count}}/5 roghnaithe)",
+      "select_badges_other": "Roghnaigh suas le 5 shuaitheantas le taispeáint in aice le d’ainm san eolaire ball. ({{count}}/5 roghnaithe)",
+      "select_badges_two": "Roghnaigh suas le 5 shuaitheantas le taispeáint in aice le d’ainm san eolaire ball. ({{count}}/5 roghnaithe)"
     },
-    "load_error": "Níor lódáladh é sin. Bain triail eile as i gceann nóiméid."
+    "load_error": "Níor lódáladh é sin. Bain triail eile as i gceann nóiméid.",
+    "xp_to_level": "{{xp}} XP go leibhéal {{level}}",
+    "top_level": "Tá an leibhéal is airde bainte amach agat",
+    "day_streak_label": "Laethanta as a chéile",
+    "progress_of": "{{current}} as {{total}}",
+    "nearly_there": "Beagnach ann",
+    "show_all": "Gach ceann",
+    "show_earned": "Tuillte",
+    "show_locked": "Le tuilleamh fós",
+    "show_aria": "Taispeáin suaitheantais",
+    "filter_empty_title": "Níl aon suaitheantas anseo",
+    "filter_empty_description": "Roghnaigh cineál eile, nó taispeáin gach suaitheantas."
   },
   "goals": {
     "page_title": "Spriocanna",

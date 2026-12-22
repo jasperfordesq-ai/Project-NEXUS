@@ -83,7 +83,8 @@
       "claim_failed_desc": "Kon dagelijkse beloning niet claimen.",
       "claim_error": "Dat is niet gelukt. Probeer het opnieuw.",
       "day_streak_one": "{{count}} dagen streak",
-      "day_streak_other": "{{count}} dagen streak"
+      "day_streak_other": "{{count}} dagen streak",
+      "streak_bonus": "{{xp}} bonus-XP op dag {{day}} van je reeks"
     },
     "challenges": {
       "active_challenges": "Actieve Uitdagingen",
@@ -99,7 +100,9 @@
       "reward_claimed_desc": "De uitdaging beloning is toegevoegd aan je XP.",
       "claim_failed": "Claimen Mislukt",
       "claim_failed_desc": "Kon de beloning niet claimen.",
-      "claim_error": "Dat is niet gelukt. Probeer het opnieuw."
+      "claim_error": "Dat is niet gelukt. Probeer het opnieuw.",
+      "ready": "Klaar om te claimen",
+      "ends": "Eindigt op {{date}}"
     },
     "collections": {
       "empty_title": "Geen collecties beschikbaar",
@@ -129,7 +132,8 @@
       "load_failed": "Laden mislukt",
       "load_failed_desc": "Kon de XP-winkel niet laden.",
       "stock_left_one": "{{count}} op voorraad",
-      "stock_left_other": "{{count}} op voorraad"
+      "stock_left_other": "{{count}} op voorraad",
+      "sold_out": "Uitverkocht"
     },
     "loading": "Prestaties laden",
     "badge_detail": {
@@ -157,7 +161,7 @@
     },
     "showcase": {
       "manage_title": "Beheer Badge Showcase",
-      "select_badges": "Selecteer tot 5 badges om op je profiel te tonen. ({{count}}/5 geselecteerd)",
+      "select_badges": "Kies tot 5 badges om naast je naam in de ledenlijst te tonen. ({{count}}/5 geselecteerd)",
       "no_badges_earned": "Je hebt nog geen badges verdiend.",
       "showcase_badge": "Toon {{name}}",
       "cancel": "Annuleren",
@@ -168,10 +172,21 @@
       "save_failed": "Opslaan Mislukt",
       "save_failed_desc": "Kon de showcase niet bijwerken.",
       "save_error": "Dat is niet gelukt. Probeer het opnieuw.",
-      "select_badges_one": "Selecteer tot 5 badges om op je profiel te tonen. ({{count}}/5 geselecteerd)",
-      "select_badges_other": "Selecteer tot 5 badges om op je profiel te tonen. ({{count}}/5 geselecteerd)"
+      "select_badges_one": "Kies tot 5 badges om naast je naam in de ledenlijst te tonen. ({{count}}/5 geselecteerd)",
+      "select_badges_other": "Kies tot 5 badges om naast je naam in de ledenlijst te tonen. ({{count}}/5 geselecteerd)"
     },
-    "load_error": "Dat is niet geladen. Probeer het zo nog eens."
+    "load_error": "Dat is niet geladen. Probeer het zo nog eens.",
+    "xp_to_level": "Nog {{xp}} XP tot niveau {{level}}",
+    "top_level": "Je hebt het hoogste niveau bereikt",
+    "day_streak_label": "Dagen achter elkaar",
+    "progress_of": "{{current}} van {{total}}",
+    "nearly_there": "Bijna binnen",
+    "show_all": "Alle",
+    "show_earned": "Verdiend",
+    "show_locked": "Nog te verdienen",
+    "show_aria": "Badges tonen",
+    "filter_empty_title": "Geen badges hier",
+    "filter_empty_description": "Kies een ander type of toon alle badges."
   },
   "goals": {
     "page_title": "Doelen",

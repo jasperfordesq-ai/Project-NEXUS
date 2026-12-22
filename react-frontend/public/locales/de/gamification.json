@@ -83,7 +83,8 @@
       "claim_failed_desc": "Tägliche Belohnung konnte nicht abgeholt werden.",
       "claim_error": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.",
       "day_streak_one": "{{count}} Tage in Folge",
-      "day_streak_other": "{{count}} Tage in Folge"
+      "day_streak_other": "{{count}} Tage in Folge",
+      "streak_bonus": "{{xp}} Bonus-XP am {{day}}. Tag Ihrer Serie"
     },
     "challenges": {
       "active_challenges": "Aktive Herausforderungen",
@@ -99,7 +100,9 @@
       "reward_claimed_desc": "Die Herausforderungsbelohnung wurde Ihrem XP gutgeschrieben.",
       "claim_failed": "Abholen fehlgeschlagen",
       "claim_failed_desc": "Belohnung konnte nicht abgeholt werden.",
-      "claim_error": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal."
+      "claim_error": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.",
+      "ready": "Bereit zum Abholen",
+      "ends": "Endet am {{date}}"
     },
     "collections": {
       "empty_title": "Keine Sammlungen verfügbar",
@@ -129,7 +132,8 @@
       "load_failed": "Laden fehlgeschlagen",
       "load_failed_desc": "Der XP-Shop konnte nicht geladen werden.",
       "stock_left_one": "{{count}} auf Lager",
-      "stock_left_other": "{{count}} auf Lager"
+      "stock_left_other": "{{count}} auf Lager",
+      "sold_out": "Ausverkauft"
     },
     "loading": "Errungenschaften werden geladen",
     "badge_detail": {
@@ -157,7 +161,7 @@
     },
     "showcase": {
       "manage_title": "Abzeichen-Vitrine verwalten",
-      "select_badges": "Wählen Sie bis zu 5 Abzeichen für Ihr Profil aus. ({{count}}/5 ausgewählt)",
+      "select_badges": "Wählen Sie bis zu 5 Abzeichen, die im Mitgliederverzeichnis neben Ihrem Namen erscheinen. ({{count}}/5 ausgewählt)",
       "no_badges_earned": "Sie haben noch keine Abzeichen verdient.",
       "showcase_badge": "{{name}} ausstellen",
       "cancel": "Abbrechen",
@@ -168,10 +172,21 @@
       "save_failed": "Speichern fehlgeschlagen",
       "save_failed_desc": "Die Vitrine konnte nicht aktualisiert werden.",
       "save_error": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.",
-      "select_badges_one": "Wählen Sie bis zu 5 Abzeichen für Ihr Profil aus. ({{count}}/5 ausgewählt)",
-      "select_badges_other": "Wählen Sie bis zu 5 Abzeichen für Ihr Profil aus. ({{count}}/5 ausgewählt)"
+      "select_badges_one": "Wählen Sie bis zu 5 Abzeichen, die im Mitgliederverzeichnis neben Ihrem Namen erscheinen. ({{count}}/5 ausgewählt)",
+      "select_badges_other": "Wählen Sie bis zu 5 Abzeichen, die im Mitgliederverzeichnis neben Ihrem Namen erscheinen. ({{count}}/5 ausgewählt)"
     },
-    "load_error": "Das wurde nicht geladen. Versuchen Sie es gleich noch einmal."
+    "load_error": "Das wurde nicht geladen. Versuchen Sie es gleich noch einmal.",
+    "xp_to_level": "Noch {{xp}} XP bis Stufe {{level}}",
+    "top_level": "Sie haben die höchste Stufe erreicht",
+    "day_streak_label": "Tage in Folge",
+    "progress_of": "{{current}} von {{total}}",
+    "nearly_there": "Fast geschafft",
+    "show_all": "Alle",
+    "show_earned": "Verdient",
+    "show_locked": "Noch offen",
+    "show_aria": "Abzeichen anzeigen",
+    "filter_empty_title": "Hier gibt es keine Abzeichen",
+    "filter_empty_description": "Wählen Sie eine andere Art oder zeigen Sie alle Abzeichen an."
   },
   "goals": {
     "page_title": "Ziele",

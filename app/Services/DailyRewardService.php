@@ -8,6 +8,7 @@ namespace App\Services;
 
 use App\Core\TenantContext;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * DailyRewardService — Native Eloquent implementation for daily login rewards.
@@ -198,7 +199,22 @@ class DailyRewardService
     public static function checkAndAwardDailyReward(int $userId): ?array
     {
         $tenantId = TenantContext::getId();
-        return self::claim($tenantId, $userId);
+        $reward = self::claim($tenantId, $userId);
+
+        if ($reward !== null) {
+            // The reward is already saved; a failure here must not hide it.
+            try {
+                // Until 22 Dec 2026 only StreakService::recordLogin() awarded the
+                // streak badges, and nothing calls it, so nobody could earn one.
+                GamificationService::checkStreakBadges($userId, (int) $reward['streak_day']);
+                // claim() adds the XP itself, so the level has to be checked too.
+                GamificationService::checkLevelUp($userId);
+            } catch (\Throwable $e) {
+                Log::error('Daily reward follow-up failed: ' . $e->getMessage(), ['user_id' => $userId]);
+            }
+        }
+
+        return $reward;
     }
 
     /**

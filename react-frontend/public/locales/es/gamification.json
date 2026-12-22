@@ -86,7 +86,8 @@
       "claim_error": "Eso no ha funcionado. Vuelve a intentarlo.",
       "day_streak_many": "Racha de {{count}} días",
       "day_streak_one": "Racha de {{count}} días",
-      "day_streak_other": "Racha de {{count}} días"
+      "day_streak_other": "Racha de {{count}} días",
+      "streak_bonus": "{{xp}} XP extra el día {{day}} de tu racha"
     },
     "challenges": {
       "active_challenges": "Retos Activos",
@@ -102,7 +103,9 @@
       "reward_claimed_desc": "La recompensa del reto ha sido añadida a tu XP.",
       "claim_failed": "Error al Reclamar",
       "claim_failed_desc": "No se pudo reclamar la recompensa.",
-      "claim_error": "Eso no ha funcionado. Vuelve a intentarlo."
+      "claim_error": "Eso no ha funcionado. Vuelve a intentarlo.",
+      "ready": "Listo para reclamar",
+      "ends": "Termina el {{date}}"
     },
     "collections": {
       "empty_title": "Sin colecciones disponibles",
@@ -133,7 +136,8 @@
       "load_failed_desc": "No se pudo cargar la tienda XP.",
       "stock_left_many": "{{count}} disponibles",
       "stock_left_one": "{{count}} disponibles",
-      "stock_left_other": "{{count}} disponibles"
+      "stock_left_other": "{{count}} disponibles",
+      "sold_out": "Agotado"
     },
     "loading": "Cargando logros",
     "badge_detail": {
@@ -161,7 +165,7 @@
     },
     "showcase": {
       "manage_title": "Gestionar Vitrina de Insignias",
-      "select_badges": "Selecciona hasta 5 insignias para mostrar en tu perfil. ({{count}}/5 seleccionadas)",
+      "select_badges": "Elige hasta 5 insignias para mostrar junto a tu nombre en el directorio de miembros. ({{count}}/5 seleccionadas)",
       "no_badges_earned": "Aún no has ganado ninguna insignia.",
       "showcase_badge": "Mostrar {{name}}",
       "cancel": "Cancelar",
@@ -172,11 +176,22 @@
       "save_failed": "Error al Guardar",
       "save_failed_desc": "No se pudo actualizar la vitrina.",
       "save_error": "Eso no ha funcionado. Vuelve a intentarlo.",
-      "select_badges_many": "Selecciona hasta 5 insignias para mostrar en tu perfil. ({{count}}/5 seleccionadas)",
-      "select_badges_one": "Selecciona hasta 5 insignias para mostrar en tu perfil. ({{count}}/5 seleccionadas)",
-      "select_badges_other": "Selecciona hasta 5 insignias para mostrar en tu perfil. ({{count}}/5 seleccionadas)"
+      "select_badges_many": "Elige hasta 5 insignias para mostrar junto a tu nombre en el directorio de miembros. ({{count}}/5 seleccionadas)",
+      "select_badges_one": "Elige hasta 5 insignias para mostrar junto a tu nombre en el directorio de miembros. ({{count}}/5 seleccionadas)",
+      "select_badges_other": "Elige hasta 5 insignias para mostrar junto a tu nombre en el directorio de miembros. ({{count}}/5 seleccionadas)"
     },
-    "load_error": "Eso no se ha cargado. Inténtalo de nuevo en un momento."
+    "load_error": "Eso no se ha cargado. Inténtalo de nuevo en un momento.",
+    "xp_to_level": "{{xp}} XP para el nivel {{level}}",
+    "top_level": "Has alcanzado el nivel más alto",
+    "day_streak_label": "Días seguidos",
+    "progress_of": "{{current}} de {{total}}",
+    "nearly_there": "Ya casi",
+    "show_all": "Todas",
+    "show_earned": "Ganadas",
+    "show_locked": "Por ganar",
+    "show_aria": "Mostrar insignias",
+    "filter_empty_title": "No hay insignias aquí",
+    "filter_empty_description": "Elige otro tipo o muestra todas las insignias."
   },
   "goals": {
     "page_title": "Metas",

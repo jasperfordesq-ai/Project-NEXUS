@@ -89,7 +89,8 @@
       "day_streak_few": "Seria dni {{count}}",
       "day_streak_many": "Seria dni {{count}}",
       "day_streak_one": "Seria dni {{count}}",
-      "day_streak_other": "Seria dni {{count}}"
+      "day_streak_other": "Seria dni {{count}}",
+      "streak_bonus": "{{xp}} dodatkowych XP w {{day}}. dniu serii"
     },
     "challenges": {
       "active_challenges": "Aktywne wyzwania",
@@ -105,7 +106,9 @@
       "reward_claimed_desc": "Nagroda za wyzwanie została dodana do Twojego XP.",
       "claim_failed": "Roszczenie nie powiodło się",
       "claim_failed_desc": "Nie udało się odebrać nagrody.",
-      "claim_error": "To się nie udało. Spróbuj ponownie."
+      "claim_error": "To się nie udało. Spróbuj ponownie.",
+      "ready": "Do odebrania",
+      "ends": "Koniec: {{date}}"
     },
     "collections": {
       "empty_title": "Brak dostępnych kolekcji",
@@ -137,7 +140,8 @@
       "stock_left_few": "Pozostało {{count}} w magazynie",
       "stock_left_many": "Pozostało {{count}} w magazynie",
       "stock_left_one": "Pozostało {{count}} w magazynie",
-      "stock_left_other": "Pozostało {{count}} w magazynie"
+      "stock_left_other": "Pozostało {{count}} w magazynie",
+      "sold_out": "Wyprzedane"
     },
     "loading": "Ładowanie osiągnięć",
     "badge_detail": {
@@ -165,7 +169,7 @@
     },
     "showcase": {
       "manage_title": "Zarządzaj prezentacją odznak",
-      "select_badges": "Wybierz maksymalnie 5 odznak, które chcesz zaprezentować w swoim profilu. (wybrano {{count}}/5)",
+      "select_badges": "Wybierz maksymalnie 5 odznak wyświetlanych obok Twojego imienia na liście członków. (wybrano {{count}}/5)",
       "no_badges_earned": "Nie zdobyłeś jeszcze żadnych odznak.",
       "showcase_badge": "Prezentacja {{name}}",
       "cancel": "Anuluj",
@@ -176,12 +180,23 @@
       "save_failed": "Zapisywanie nie powiodło się",
       "save_failed_desc": "Nie udało się zaktualizować prezentacji.",
       "save_error": "To się nie udało. Spróbuj ponownie.",
-      "select_badges_few": "Wybierz maksymalnie 5 odznak, które chcesz zaprezentować w swoim profilu. (wybrano {{count}}/5)",
-      "select_badges_many": "Wybierz maksymalnie 5 odznak, które chcesz zaprezentować w swoim profilu. (wybrano {{count}}/5)",
-      "select_badges_one": "Wybierz maksymalnie 5 odznak, które chcesz zaprezentować w swoim profilu. (wybrano {{count}}/5)",
-      "select_badges_other": "Wybierz maksymalnie 5 odznak, które chcesz zaprezentować w swoim profilu. (wybrano {{count}}/5)"
+      "select_badges_few": "Wybierz maksymalnie 5 odznak wyświetlanych obok Twojego imienia na liście członków. (wybrano {{count}}/5)",
+      "select_badges_many": "Wybierz maksymalnie 5 odznak wyświetlanych obok Twojego imienia na liście członków. (wybrano {{count}}/5)",
+      "select_badges_one": "Wybierz maksymalnie 5 odznak wyświetlanych obok Twojego imienia na liście członków. (wybrano {{count}}/5)",
+      "select_badges_other": "Wybierz maksymalnie 5 odznak wyświetlanych obok Twojego imienia na liście członków. (wybrano {{count}}/5)"
     },
-    "load_error": "Nie udało się tego wczytać. Spróbuj ponownie za chwilę."
+    "load_error": "Nie udało się tego wczytać. Spróbuj ponownie za chwilę.",
+    "xp_to_level": "Jeszcze {{xp}} XP do poziomu {{level}}",
+    "top_level": "Osiągnięto najwyższy poziom",
+    "day_streak_label": "Dni z rzędu",
+    "progress_of": "{{current}} z {{total}}",
+    "nearly_there": "Już blisko",
+    "show_all": "Wszystkie",
+    "show_earned": "Zdobyte",
+    "show_locked": "Do zdobycia",
+    "show_aria": "Pokaż odznaki",
+    "filter_empty_title": "Brak odznak",
+    "filter_empty_description": "Wybierz inny rodzaj lub pokaż wszystkie odznaki."
   },
   "goals": {
     "page_title": "Cele",

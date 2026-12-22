@@ -95,7 +95,8 @@
       "day_streak_one": "{{count}} خط يوم",
       "day_streak_other": "{{count}} خط يوم",
       "day_streak_two": "{{count}} خط يوم",
-      "day_streak_zero": "{{count}} خط يوم"
+      "day_streak_zero": "{{count}} خط يوم",
+      "streak_bonus": "{{xp}} XP إضافية في اليوم {{day}} من سلسلتك"
     },
     "challenges": {
       "active_challenges": "التحديات النشطة",
@@ -111,7 +112,9 @@
       "reward_claimed_desc": "تمت إضافة مكافأة التحدي إلى XP الخاص بك.",
       "claim_failed": "فشلت المطالبة",
       "claim_failed_desc": "لا يمكن المطالبة بالمكافأة.",
-      "claim_error": "لم ينجح ذلك. يُرجى المحاولة مرة أخرى."
+      "claim_error": "لم ينجح ذلك. يُرجى المحاولة مرة أخرى.",
+      "ready": "جاهز للاستلام",
+      "ends": "ينتهي في {{date}}"
     },
     "collections": {
       "empty_title": "لا توجد مجموعات متاحة",
@@ -145,7 +148,8 @@
       "stock_left_one": "{{count}} متبقي في المخزون",
       "stock_left_other": "{{count}} متبقي في المخزون",
       "stock_left_two": "{{count}} متبقي في المخزون",
-      "stock_left_zero": "{{count}} متبقي في المخزون"
+      "stock_left_zero": "{{count}} متبقي في المخزون",
+      "sold_out": "نفدت الكمية"
     },
     "loading": "جارٍ تحميل الإنجازات",
     "badge_detail": {
@@ -173,7 +177,7 @@
     },
     "showcase": {
       "manage_title": "إدارة عرض الشارة",
-      "select_badges": "حدد ما يصل إلى 5 شارات لعرضها على ملفك الشخصي. (تم تحديد {{count}}/5)",
+      "select_badges": "اختر ما يصل إلى 5 شارات لعرضها بجانب اسمك في دليل الأعضاء. (تم تحديد {{count}}/5)",
       "no_badges_earned": "لم تحصل على أي شارات بعد.",
       "showcase_badge": "عرض {{name}}",
       "cancel": "إلغاء",
@@ -184,14 +188,25 @@
       "save_failed": "فشل الحفظ",
       "save_failed_desc": "لا يمكن تحديث الواجهة.",
       "save_error": "لم ينجح ذلك. يُرجى المحاولة مرة أخرى.",
-      "select_badges_few": "حدد ما يصل إلى 5 شارات لعرضها على ملفك الشخصي. (تم تحديد {{count}}/5)",
-      "select_badges_many": "حدد ما يصل إلى 5 شارات لعرضها على ملفك الشخصي. (تم تحديد {{count}}/5)",
-      "select_badges_one": "حدد ما يصل إلى 5 شارات لعرضها على ملفك الشخصي. (تم تحديد {{count}}/5)",
-      "select_badges_other": "حدد ما يصل إلى 5 شارات لعرضها على ملفك الشخصي. (تم تحديد {{count}}/5)",
-      "select_badges_two": "حدد ما يصل إلى 5 شارات لعرضها على ملفك الشخصي. (تم تحديد {{count}}/5)",
-      "select_badges_zero": "حدد ما يصل إلى 5 شارات لعرضها على ملفك الشخصي. (تم تحديد {{count}}/5)"
+      "select_badges_few": "اختر ما يصل إلى 5 شارات لعرضها بجانب اسمك في دليل الأعضاء. (تم تحديد {{count}}/5)",
+      "select_badges_many": "اختر ما يصل إلى 5 شارات لعرضها بجانب اسمك في دليل الأعضاء. (تم تحديد {{count}}/5)",
+      "select_badges_one": "اختر ما يصل إلى 5 شارات لعرضها بجانب اسمك في دليل الأعضاء. (تم تحديد {{count}}/5)",
+      "select_badges_other": "اختر ما يصل إلى 5 شارات لعرضها بجانب اسمك في دليل الأعضاء. (تم تحديد {{count}}/5)",
+      "select_badges_two": "اختر ما يصل إلى 5 شارات لعرضها بجانب اسمك في دليل الأعضاء. (تم تحديد {{count}}/5)",
+      "select_badges_zero": "اختر ما يصل إلى 5 شارات لعرضها بجانب اسمك في دليل الأعضاء. (تم تحديد {{count}}/5)"
     },
-    "load_error": "لم يتم التحميل. حاول مرة أخرى بعد قليل."
+    "load_error": "لم يتم التحميل. حاول مرة أخرى بعد قليل.",
+    "xp_to_level": "{{xp}} XP حتى المستوى {{level}}",
+    "top_level": "لقد بلغت أعلى مستوى",
+    "day_streak_label": "أيام متتالية",
+    "progress_of": "{{current}} من {{total}}",
+    "nearly_there": "أوشكت على الوصول",
+    "show_all": "الكل",
+    "show_earned": "المكتسبة",
+    "show_locked": "لم تُكتسب بعد",
+    "show_aria": "عرض الشارات",
+    "filter_empty_title": "لا توجد شارات هنا",
+    "filter_empty_description": "اختر نوعًا آخر أو اعرض كل الشارات."
   },
   "goals": {
     "page_title": "الأهداف",

@@ -97,6 +97,13 @@ class XPShopService
             ->pluck('purchase_count', 'item_id')
             ->all();
 
+        $soldCounts = DB::table('user_xp_purchases')
+            ->where('tenant_id', $tenantId)
+            ->selectRaw('item_id, COUNT(*) as sold')
+            ->groupBy('item_id')
+            ->pluck('sold', 'item_id')
+            ->all();
+
         // Get user's current XP
         $userXP = DB::table('users')
             ->where('id', $userId)
@@ -109,6 +116,10 @@ class XPShopService
             $item['can_purchase'] = self::canPurchaseItem($userId, $item, $userXP);
             $item['reason'] = self::getPurchaseBlockReason($userId, $item, $userXP);
             $item['cost_xp'] = $item['xp_cost'] ?? 0;
+            // stock_limit is how many there ever were, not how many are left.
+            $item['stock_remaining'] = $item['stock_limit'] === null
+                ? null
+                : max(0, (int) $item['stock_limit'] - (int) ($soldCounts[$item['id']] ?? 0));
         }
 
         return [

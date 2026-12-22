@@ -86,7 +86,8 @@
       "claim_error": "Isso não funcionou. Tente novamente.",
       "day_streak_many": "{{count}} dias consecutivos",
       "day_streak_one": "{{count}} dias consecutivos",
-      "day_streak_other": "{{count}} dias consecutivos"
+      "day_streak_other": "{{count}} dias consecutivos",
+      "streak_bonus": "{{xp}} XP de bónus no dia {{day}} da sua sequência"
     },
     "challenges": {
       "active_challenges": "Desafios Ativos",
@@ -102,7 +103,9 @@
       "reward_claimed_desc": "A recompensa do desafio foi adicionada ao seu XP.",
       "claim_failed": "Falha ao Reclamar",
       "claim_failed_desc": "Não foi possível reclamar a recompensa.",
-      "claim_error": "Isso não funcionou. Tente novamente."
+      "claim_error": "Isso não funcionou. Tente novamente.",
+      "ready": "Pronto a reclamar",
+      "ends": "Termina a {{date}}"
     },
     "collections": {
       "empty_title": "Sem coleções disponíveis",
@@ -133,7 +136,8 @@
       "load_failed_desc": "Não foi possível carregar a loja XP.",
       "stock_left_many": "{{count}} restante(s) em stock",
       "stock_left_one": "{{count}} restante(s) em stock",
-      "stock_left_other": "{{count}} restante(s) em stock"
+      "stock_left_other": "{{count}} restante(s) em stock",
+      "sold_out": "Esgotado"
     },
     "loading": "A carregar conquistas",
     "badge_detail": {
@@ -161,7 +165,7 @@
     },
     "showcase": {
       "manage_title": "Gerir Vitrine de Insígnias",
-      "select_badges": "Selecione até 5 insígnias para mostrar no seu perfil. ({{count}}/5 selecionadas)",
+      "select_badges": "Escolha até 5 insígnias para mostrar ao lado do seu nome no diretório de membros. ({{count}}/5 selecionadas)",
       "no_badges_earned": "Ainda não ganhou nenhuma insígnia.",
       "showcase_badge": "Mostrar {{name}}",
       "cancel": "Cancelar",
@@ -172,11 +176,22 @@
       "save_failed": "Falha ao Salvar",
       "save_failed_desc": "Não foi possível atualizar a vitrine.",
       "save_error": "Isso não funcionou. Tente novamente.",
-      "select_badges_many": "Selecione até 5 insígnias para mostrar no seu perfil. ({{count}}/5 selecionadas)",
-      "select_badges_one": "Selecione até 5 insígnias para mostrar no seu perfil. ({{count}}/5 selecionadas)",
-      "select_badges_other": "Selecione até 5 insígnias para mostrar no seu perfil. ({{count}}/5 selecionadas)"
+      "select_badges_many": "Escolha até 5 insígnias para mostrar ao lado do seu nome no diretório de membros. ({{count}}/5 selecionadas)",
+      "select_badges_one": "Escolha até 5 insígnias para mostrar ao lado do seu nome no diretório de membros. ({{count}}/5 selecionadas)",
+      "select_badges_other": "Escolha até 5 insígnias para mostrar ao lado do seu nome no diretório de membros. ({{count}}/5 selecionadas)"
     },
-    "load_error": "Isso não carregou. Tente novamente daqui a pouco."
+    "load_error": "Isso não carregou. Tente novamente daqui a pouco.",
+    "xp_to_level": "{{xp}} XP até ao nível {{level}}",
+    "top_level": "Atingiu o nível máximo",
+    "day_streak_label": "Dias consecutivos",
+    "progress_of": "{{current}} de {{total}}",
+    "nearly_there": "Quase lá",
+    "show_all": "Todas",
+    "show_earned": "Obtidas",
+    "show_locked": "Por obter",
+    "show_aria": "Mostrar insígnias",
+    "filter_empty_title": "Não há insígnias aqui",
+    "filter_empty_description": "Escolha outro tipo ou mostre todas as insígnias."
   },
   "goals": {
     "page_title": "Objetivos",

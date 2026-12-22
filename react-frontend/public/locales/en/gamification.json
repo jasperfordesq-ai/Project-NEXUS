@@ -83,7 +83,8 @@
       "claim_failed_desc": "Could not claim daily reward.",
       "claim_error": "That didn't work. Please try again.",
       "day_streak_one": "{{count}} day streak",
-      "day_streak_other": "{{count}} day streak"
+      "day_streak_other": "{{count}} day streak",
+      "streak_bonus": "{{xp}} bonus XP on day {{day}} of your streak"
     },
     "challenges": {
       "active_challenges": "Active Challenges",
@@ -99,7 +100,9 @@
       "reward_claimed_desc": "Challenge reward has been added to your XP.",
       "claim_failed": "Claim Failed",
       "claim_failed_desc": "Could not claim reward.",
-      "claim_error": "That didn't work. Please try again."
+      "claim_error": "That didn't work. Please try again.",
+      "ready": "Ready to claim",
+      "ends": "Ends {{date}}"
     },
     "collections": {
       "empty_title": "No collections available",
@@ -129,7 +132,8 @@
       "load_failed": "Load Failed",
       "load_failed_desc": "Could not load the XP shop.",
       "stock_left_one": "{{count}} left in stock",
-      "stock_left_other": "{{count}} left in stock"
+      "stock_left_other": "{{count}} left in stock",
+      "sold_out": "Sold out"
     },
     "loading": "Loading achievements",
     "badge_detail": {
@@ -157,7 +161,7 @@
     },
     "showcase": {
       "manage_title": "Manage Badge Showcase",
-      "select_badges": "Select up to 5 badges to showcase on your profile. ({{count}}/5 selected)",
+      "select_badges": "Choose up to 5 badges to show beside your name in the members directory. ({{count}}/5 selected)",
       "no_badges_earned": "You haven't earned any badges yet.",
       "showcase_badge": "Showcase {{name}}",
       "cancel": "Cancel",
@@ -168,10 +172,21 @@
       "save_failed": "Save Failed",
       "save_failed_desc": "Could not update showcase.",
       "save_error": "That didn't work. Please try again.",
-      "select_badges_one": "Select up to 5 badges to showcase on your profile. ({{count}}/5 selected)",
-      "select_badges_other": "Select up to 5 badges to showcase on your profile. ({{count}}/5 selected)"
+      "select_badges_one": "Choose up to 5 badges to show beside your name in the members directory. ({{count}}/5 selected)",
+      "select_badges_other": "Choose up to 5 badges to show beside your name in the members directory. ({{count}}/5 selected)"
     },
-    "load_error": "That didn't load. Try again in a moment."
+    "load_error": "That didn't load. Try again in a moment.",
+    "xp_to_level": "{{xp}} XP to level {{level}}",
+    "top_level": "You have reached the top level",
+    "day_streak_label": "Day streak",
+    "progress_of": "{{current}} of {{total}}",
+    "nearly_there": "Nearly there",
+    "show_all": "All",
+    "show_earned": "Earned",
+    "show_locked": "Still to earn",
+    "show_aria": "Show badges",
+    "filter_empty_title": "No badges here",
+    "filter_empty_description": "Choose another type, or show all badges."
   },
   "goals": {
     "page_title": "Goals",

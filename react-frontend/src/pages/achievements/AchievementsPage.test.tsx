@@ -89,10 +89,13 @@ vi.mock('@/lib/motion', () => {  const motionProps = new Set(['variants', 'initi
 
 import { AchievementsPage } from './AchievementsPage';
 import { api } from '@/lib/api';
+import { useTenant } from '@/contexts';
 
 describe('AchievementsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // The open tab is kept in the address, which tests share.
+    window.history.replaceState(null, '', '/');
     // Default mocks for profile and badges
     vi.mocked(api.get).mockImplementation((url: string) => {
       if (url.includes('/v2/gamification/profile')) {
@@ -194,20 +197,24 @@ describe('AchievementsPage', () => {
       expect(screen.getAllByText('First Post').length).toBeGreaterThan(0);
     });
     expect(screen.getAllByText('Helper').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Locked Badge').length).toBeGreaterThan(0);
+    // What you have comes first; the rest is one press away.
+    expect(screen.queryByText('Locked Badge')).toBeNull();
+    await userEvent.setup().click(screen.getByRole('button', { name: /^Still to earn/ }));
+    expect(screen.getByText('Locked Badge')).toBeInTheDocument();
+    expect(screen.queryByText('First Post')).toBeNull();
   });
 
   // Warmth plan Phase 4 A4: a once-only celebration for badges earned since the
   // last visit. The first visit only records; old badges never celebrate.
   it('celebrates only badges earned since the last visit, and not on the first visit', async () => {
-    localStorage.removeItem('nexus_badges_seen_2_1');
+    localStorage.removeItem('nexus_badges_seen_v2_2_1');
     const first = render(<AchievementsPage />);
     await waitFor(() => expect(screen.getAllByText('First Post').length).toBeGreaterThan(0));
     expect(screen.queryByTestId('badge-unlocked')).toBeNull();
-    expect(JSON.parse(localStorage.getItem('nexus_badges_seen_2_1') ?? '[]')).toEqual(['first_post', 'helper']);
+    expect(JSON.parse(localStorage.getItem('nexus_badges_seen_v2_2_1') ?? '[]')).toEqual(['first_post', 'helper']);
     first.unmount();
 
-    localStorage.setItem('nexus_badges_seen_2_1', JSON.stringify(['first_post']));
+    localStorage.setItem('nexus_badges_seen_v2_2_1', JSON.stringify(['first_post']));
     render(<AchievementsPage />);
     const banner = await screen.findByTestId('badge-unlocked');
     expect(banner).toHaveTextContent('Helper');
@@ -216,7 +223,7 @@ describe('AchievementsPage', () => {
     // `badge_unlocked` at the top of the feed wording, where no such key is.
     expect(banner).toHaveTextContent('Badge unlocked: Helper');
     expect(banner).not.toHaveTextContent('badge_unlocked');
-    localStorage.removeItem('nexus_badges_seen_2_1');
+    localStorage.removeItem('nexus_badges_seen_v2_2_1');
   });
 
   it('shows XP profile card with level and XP info', async () => {
@@ -351,6 +358,105 @@ describe('AchievementsPage', () => {
     render(<AchievementsPage />);
     await waitFor(() => {
       expect(screen.getByText('Showcased')).toBeInTheDocument();
+    });
+  });
+
+  /** Answers one address differently and leaves the rest as they are. */
+  function answer(path: string, response: unknown) {
+    const previous = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation(((url: string) => (
+      url.includes(path) ? Promise.resolve(response) : previous?.(url)
+    )) as unknown as typeof api.get);
+  }
+
+  const lockedBadge = (key: string, name: string, type: string, progress: number, threshold: number) => ({
+    badge_key: key, name, description: name, icon: '', type, earned: false, earned_at: null, is_showcased: false, progress, threshold,
+  });
+
+  it('asks for locked badges and puts the closest ones first, with how far along they are', async () => {
+    answer('/v2/gamification/badges', {
+      success: true,
+      data: [
+        lockedBadge('post_25', 'Content Creator', 'post', 5, 25),
+        lockedBadge('offer_5', 'Generous Soul', 'offer', 4, 5),
+        lockedBadge('earn_50', 'Credit Builder', 'earn', 0, 50),
+      ],
+    });
+    render(<AchievementsPage />);
+
+    const section = await screen.findByRole('region', { name: 'Nearly there' });
+    expect(api.get).toHaveBeenCalledWith('/v2/gamification/badges?include_locked=1');
+    expect(section).toHaveTextContent(/Generous Soul.*4 of 5.*Content Creator.*5 of 25/);
+    expect(section).not.toHaveTextContent('Credit Builder');
+  });
+
+  it('does not offer a badge for a part of the site that is switched off', async () => {
+    vi.mocked(useTenant).mockReturnValue({
+      tenant: { id: 2, name: 'Test Tenant', slug: 'test' },
+      hasFeature: (feature: string) => feature !== 'events',
+      hasModule: () => true,
+    } as unknown as ReturnType<typeof useTenant>);
+    answer('/v2/gamification/badges', {
+      success: true,
+      data: [lockedBadge('event_attend_10', 'Event Regular', 'event_attend', 3, 10), lockedBadge('offer_5', 'Generous Soul', 'offer', 4, 5)],
+    });
+    render(<AchievementsPage />);
+
+    expect((await screen.findAllByText('Generous Soul')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Event Regular')).toBeNull();
+  });
+
+  it('says it could not load, not "no badges yet", when the server refuses', async () => {
+    answer('/v2/gamification/badges', { success: false, error: 'nope' });
+    render(<AchievementsPage />);
+    expect(await screen.findByText("We couldn't load your achievements")).toBeInTheDocument();
+    expect(screen.queryByText('No badges yet')).toBeNull();
+  });
+
+  it('marks a finished journey complete and names its badges, promising no XP', async () => {
+    answer('/v2/gamification/collections', {
+      success: true,
+      data: [{
+        id: 1, name: 'Joining in', description: null, icon: null, bonus_xp: 100, is_completed: true, earned_count: 1, total_count: 1,
+        badges: [{ key: 'offer_1', name: 'First Offer', icon: '', type: 'offer', earned: true }],
+      }],
+    });
+    render(<AchievementsPage />);
+    await userEvent.setup().click(await screen.findByText('Journeys'));
+
+    expect(await screen.findByText('Complete')).toBeInTheDocument();
+    expect(screen.getByText('First Offer')).toBeInTheDocument();
+    expect(screen.queryByText('100 XP')).toBeNull();
+  });
+
+  it('shows what is left in the shop and how much XP is missing', async () => {
+    const item = { description: '', item_type: 'perk', icon: null, user_purchases: 0, per_user_limit: 1, is_active: true };
+    answer('/v2/gamification/shop', {
+      success: true,
+      data: [
+        { ...item, id: 1, name: 'Bag', cost_xp: 700, stock_limit: 10, stock_remaining: 3 },
+        { ...item, id: 2, name: 'Mug', cost_xp: 10, stock_limit: 5, stock_remaining: 0 },
+        { ...item, id: 3, name: 'Pen', cost_xp: 10, user_purchases: 1, per_user_limit: 3, stock_remaining: null },
+      ],
+      meta: { user_xp: 500 },
+    });
+    render(<AchievementsPage />);
+    await userEvent.setup().click(await screen.findByText('XP Shop'));
+
+    expect(await screen.findByText('3 left in stock')).toBeInTheDocument();
+    expect(screen.getByText('You need 200 more XP to purchase this item.')).toBeInTheDocument();
+    expect(screen.getByText('Sold out')).toBeInTheDocument();
+    // Bought once, may be bought three times: still on sale, not "Owned".
+    expect(screen.getByRole('button', { name: 'Purchase' })).toBeInTheDocument();
+    expect(screen.queryByText('Owned')).toBeNull();
+  });
+
+  it('brings the level up to date after the daily reward is claimed', async () => {
+    render(<AchievementsPage />);
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Claim Reward' }));
+    await waitFor(() => {
+      const profileCalls = vi.mocked(api.get).mock.calls.filter(([url]) => url === '/v2/gamification/profile');
+      expect(profileCalls).toHaveLength(2);
     });
   });
 });

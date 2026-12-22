@@ -144,6 +144,11 @@ class GamificationV2Controller extends BaseApiController
         $targetUserId = $this->queryInt('user_id', $currentUserId ?? 0);
         $type = $this->query('type');
         $showcasedOnly = $this->inputBool('showcased', false);
+        // Only for your own list: how close another member is to a badge is theirs.
+        $includeLocked = $this->inputBool('include_locked', false)
+            && ! $showcasedOnly
+            && $currentUserId !== null
+            && $targetUserId === $currentUserId;
 
         $this->rateLimit('gamification_badges', 60, 60);
 
@@ -159,6 +164,10 @@ class GamificationV2Controller extends BaseApiController
             if ($def) {
                 $enriched = array_merge($badge, $def);
                 $enriched['description'] = $enriched['msg'] ?? $enriched['description'] ?? null;
+                $enriched['earned'] = true;
+                // Awarding a badge fills awarded_at only, so earned_at was empty
+                // and members never saw the date they earned it.
+                $enriched['earned_at'] = $enriched['earned_at'] ?? $enriched['awarded_at'] ?? null;
 
                 if ($type && ($enriched['type'] ?? '') !== $type) {
                     continue;
@@ -170,9 +179,19 @@ class GamificationV2Controller extends BaseApiController
 
         $allDefinitions = $this->gamificationServiceLegacy->getBadgeDefinitions();
         $availableTypes = array_unique(array_column($allDefinitions, 'type'));
+        $earnedTotal = count($enrichedBadges);
+
+        if ($includeLocked) {
+            $locked = GamificationService::getLockedBadges($targetUserId);
+            foreach ($locked as $badge) {
+                if (! $type || $badge['type'] === $type) {
+                    $enrichedBadges[] = $badge;
+                }
+            }
+        }
 
         return $this->respondWithData($enrichedBadges, [
-            'total' => count($enrichedBadges),
+            'total' => $earnedTotal,
             'available_types' => array_values($availableTypes),
         ]);
     }
