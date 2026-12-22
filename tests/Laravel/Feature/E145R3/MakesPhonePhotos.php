@@ -82,6 +82,18 @@ trait MakesPhonePhotos
         return $this->uploadOf(substr($png, 0, 33) . $chunk . substr($png, 33), 'screenshot.png', 'image/png');
     }
 
+    /** A PNG that carries an EXIF block, where a camera or an editor puts the position. */
+    private function pngWithExif(): UploadedFile
+    {
+        ob_start();
+        imagepng(imagecreatetruecolor(20, 20));
+        $png = (string) ob_get_clean();
+        $data = "II*\0" . pack('Vv', 8, 0) . pack('V', 0) . 'GPS-HOME';
+        $chunk = pack('N', strlen($data)) . 'eXIf' . $data . pack('N', crc32('eXIf' . $data));
+
+        return $this->uploadOf(substr($png, 0, 33) . $chunk . substr($png, 33), 'edited.png', 'image/png');
+    }
+
     private function assertCleanAndUpright(string $bytes, int $width = 40, int $height = 60): void
     {
         $this->assertFalse(str_contains($bytes, "Exif\0\0"), 'The stored picture still carries its EXIF block.');

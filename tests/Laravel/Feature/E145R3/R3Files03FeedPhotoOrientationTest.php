@@ -51,4 +51,23 @@ final class R3Files03FeedPhotoOrientationTest extends TestCase
         $this->assertCleanAndUpright((string) file_get_contents(base_path('httpdocs' . $row->file_url)), 900, 1200);
         $this->assertCleanAndUpright((string) file_get_contents(base_path('httpdocs' . $row->thumbnail_url)), 400, 533);
     }
+
+    /** F-684: the same promise for the other picture types a member can post. */
+    public function test_a_png_loses_its_hidden_data_too(): void
+    {
+        Queue::fake();
+        Sanctum::actingAs(User::factory()->forTenant($this->testTenantId)->create(['status' => 'active', 'is_approved' => true]), ['*']);
+
+        $response = $this->post(
+            '/api/v2/feed/posts',
+            ['content' => 'Sunny', 'media' => [$this->pngWithExif()]],
+            $this->withTenantHeader(),
+        )->assertStatus(201);
+        $this->postId = (int) $response->json('data.id');
+
+        $url = DB::table('post_media')->where('post_id', $this->postId)->value('file_url');
+        $stored = (string) file_get_contents(base_path('httpdocs' . $url));
+        $this->assertNotFalse(imagecreatefromstring($stored));
+        $this->assertStringNotContainsString('GPS-HOME', $stored);
+    }
 }

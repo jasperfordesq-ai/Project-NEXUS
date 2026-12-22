@@ -127,10 +127,10 @@ class PostMediaService
             return false;
         }
 
-        // Strip EXIF metadata (GPS location, camera info) for privacy — JPEG
-        // only. The picture is turned upright first, because the flag that
-        // says which way up it goes is part of that metadata.
-        return $mime !== 'image/jpeg' || ImageUploader::stripMetadata($file->getPathname());
+        // Strip EXIF metadata (GPS location, camera info) for privacy. The
+        // picture is turned upright first, because the flag that says which
+        // way up it goes is part of that metadata.
+        return ImageUploader::stripMetadata($file->getPathname());
     }
 
     /**
