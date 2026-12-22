@@ -331,7 +331,7 @@ class SkillTaxonomyService
         $tenantId = TenantContext::getId();
 
         return DB::table('user_skills as us')
-            ->leftJoin('skill_categories as sc', 'us.category_id', '=', 'sc.id')
+            ->leftJoin('skill_categories as sc', fn ($join) => $join->on('us.category_id', '=', 'sc.id')->on('sc.tenant_id', '=', 'us.tenant_id'))
             ->where('us.user_id', $userId)
             ->where('us.tenant_id', $tenantId)
             ->select(
@@ -363,6 +363,9 @@ class SkillTaxonomyService
         }
 
         $categoryId  = ! empty($data['category_id']) ? (int) $data['category_id'] : null;
+        if (! $this->categoryIsOurs($categoryId, $tenantId)) {
+            return null;
+        }
         $proficiency = $data['proficiency_level'] ?? $data['proficiency'] ?? 'intermediate';
         $validProficiencies = ['beginner', 'intermediate', 'advanced', 'expert'];
         if (! in_array($proficiency, $validProficiencies)) {
@@ -390,6 +393,19 @@ class SkillTaxonomyService
             'is_offering'    => (int) (bool) ($data['is_offering'] ?? true),
             'is_requesting'  => (int) (bool) ($data['is_requesting'] ?? false),
         ]);
+    }
+
+    /** Records an error and answers false when the category is not one of this community's (F-682). */
+    private function categoryIsOurs(?int $categoryId, int $tenantId): bool
+    {
+        if ($categoryId === null
+            || DB::table('skill_categories')->where('id', $categoryId)->where('tenant_id', $tenantId)->exists()) {
+            return true;
+        }
+
+        self::$errors[] = ['code' => 'VALIDATION_INVALID_VALUE', 'message' => __('api.category_not_found'), 'field' => 'category_id'];
+
+        return false;
     }
 
     /**
@@ -427,6 +443,9 @@ class SkillTaxonomyService
 
         if (isset($data['category_id'])) {
             $updates['category_id'] = ! empty($data['category_id']) ? (int) $data['category_id'] : null;
+            if (! $this->categoryIsOurs($updates['category_id'], $tenantId)) {
+                return false;
+            }
         }
         $profVal = $data['proficiency_level'] ?? $data['proficiency'] ?? null;
         if ($profVal !== null) {
