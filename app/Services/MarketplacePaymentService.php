@@ -37,6 +37,12 @@ use Stripe\StripeClient;
  */
 class MarketplacePaymentService
 {
+    /** Stripe's words for a dispute that ended with the payment standing. */
+    private const DISPUTE_WON = ['won', 'warning_closed'];
+
+    /** Bank enquiries: a question only, no money has been withdrawn. */
+    private const DISPUTE_INQUIRY = ['warning_needs_response', 'warning_under_review'];
+
     // -----------------------------------------------------------------
     //  Stripe Connect — Account management
     // -----------------------------------------------------------------
@@ -2077,7 +2083,8 @@ class MarketplacePaymentService
             ->firstOrFail();
         $status = (string) ($dispute->status ?? 'needs_response');
         $currency = StripeCurrency::normalize((string) $payment->currency);
-        $isWon = $status === 'won';
+        $isWon = in_array($status, self::DISPUTE_WON, true);
+        $isInquiry = in_array($status, self::DISPUTE_INQUIRY, true);
         $isLost = $status === 'lost';
         $remainingExposure = max(
             0.0,
@@ -2179,7 +2186,10 @@ class MarketplacePaymentService
         // persisted before the lost event, that zero entry must not suppress
         // the now-required transfer reversal.
         $ledgerHasSellerReversal = (float) ($existingLedger->seller_payout_reversal ?? 0) > 0;
+        // A bank enquiry has withdrawn nothing, so the seller keeps the money
+        // unless it becomes a real dispute.
         $shouldReverseTransfer = ! $isWon
+            && ! $isInquiry
             && ! $ledgerHasSellerReversal
             && (
                 ($payment->funds_flow === 'separate_charge_transfer' && $payment->payout_status === 'paid')
@@ -2243,8 +2253,9 @@ class MarketplacePaymentService
 
             $lockedPayment->stripe_dispute_id = $disputeId;
             $lockedPayment->stripe_dispute_status = $status;
-            if ($lockedPayment->dispute_previous_order_status === null
-                && $lockedOrder->status !== 'disputed') {
+            // Always the status this dispute interrupted: an earlier enquiry or
+            // won dispute on the same payment may have recorded an older one.
+            if ($lockedOrder->status !== 'disputed') {
                 $lockedPayment->dispute_previous_order_status = $lockedOrder->status;
             }
 
@@ -2256,6 +2267,12 @@ class MarketplacePaymentService
             if ($isWon) {
                 if (($ledger->reason ?? null) === 'stripe_dispute_hold') {
                     $reinstatedPayout = (float) ($ledger->seller_payout_reversal ?? 0);
+                    // An enquiry that closed without moving money can still
+                    // become a real dispute under the same id, so it is not
+                    // recorded as won.
+                    $closedReason = $status === 'warning_closed' && $reinstatedPayout <= 0
+                        ? 'stripe_dispute_inquiry_closed'
+                        : 'stripe_dispute_won';
                     $lockedPayment->seller_payout = round(
                         (float) $lockedPayment->seller_payout + $reinstatedPayout,
                         2,
@@ -2263,7 +2280,7 @@ class MarketplacePaymentService
                     DB::table('marketplace_payment_refunds')
                         ->where('id', $ledger->id)
                         ->update([
-                            'reason' => 'stripe_dispute_won',
+                            'reason' => $closedReason,
                             'updated_at' => now(),
                         ]);
                 }
@@ -2273,7 +2290,9 @@ class MarketplacePaymentService
                 }
                 if ($escrow && $escrow->status === 'disputed') {
                     $escrow->status = 'held';
-                    $escrow->release_after = now();
+                    if ($status !== 'warning_closed') {
+                        $escrow->release_after = now();
+                    }
                     $escrow->amount = (float) $lockedPayment->seller_payout;
                     $escrow->save();
                 }
@@ -2400,6 +2419,11 @@ class MarketplacePaymentService
                             $currency,
                         ),
                     );
+                }
+                if (($ledger->reason ?? null) === 'stripe_dispute_inquiry_closed') {
+                    DB::table('marketplace_payment_refunds')
+                        ->where('id', $ledger->id)
+                        ->update(['reason' => 'stripe_dispute_hold', 'updated_at' => now()]);
                 }
                 if (! in_array($lockedOrder->status, ['cancelled', 'refunded'], true)) {
                     $lockedOrder->status = 'disputed';
