@@ -2,6 +2,9 @@
   "admin_analytics_reports": {
     "members_marked_notified": ":count członek/członków oznaczonych jako powiadomieni"
   },
+  "admin_courses": {
+    "instructor_must_be_active": "Prowadzącym kursy może zostać tylko aktywny członek tej społeczności."
+  },
   "admin_cron": {
     "log_not_found": "Dziennik nie znaleziony",
     "deleted_log_entries": "Usunięto :count wpisów dziennika"

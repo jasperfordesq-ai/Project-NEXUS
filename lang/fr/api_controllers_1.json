@@ -2,6 +2,9 @@
   "admin_analytics_reports": {
     "members_marked_notified": ":count membre(s) marqué(s) comme notifié(s)"
   },
+  "admin_courses": {
+    "instructor_must_be_active": "Seul un membre actif de cette communauté peut être nommé formateur de cours."
+  },
   "admin_cron": {
     "log_not_found": "Journal introuvable",
     "deleted_log_entries": ":count entrée(s) de journal supprimée(s)"

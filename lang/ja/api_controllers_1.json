@@ -2,6 +2,9 @@
   "admin_analytics_reports": {
     "members_marked_notified": ":count 名のメンバーを通知済みとしてマークしました"
   },
+  "admin_courses": {
+    "instructor_must_be_active": "コース講師に指定できるのは、このコミュニティの有効なメンバーのみです。"
+  },
   "admin_cron": {
     "log_not_found": "ログが見つかりません",
     "deleted_log_entries": ":count 件のログエントリを削除しました"

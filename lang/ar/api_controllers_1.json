@@ -2,6 +2,9 @@
   "admin_analytics_reports": {
     "members_marked_notified": "تم تحديد :count عضو/أعضاء كمُبلَّغين"
   },
+  "admin_courses": {
+    "instructor_must_be_active": "لا يمكن تعيين مدرّب للدورات إلا من بين الأعضاء النشطين في هذا المجتمع."
+  },
   "admin_cron": {
     "log_not_found": "السجل غير موجود",
     "deleted_log_entries": "تم حذف :count إدخال/إدخالات من السجل"

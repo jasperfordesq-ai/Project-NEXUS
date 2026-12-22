@@ -2,6 +2,9 @@
   "admin_analytics_reports": {
     "members_marked_notified": ":count lid/leden gemarkeerd als geïnformeerd"
   },
+  "admin_courses": {
+    "instructor_must_be_active": "Alleen een actief lid van deze community kan cursusdocent worden."
+  },
   "admin_cron": {
     "log_not_found": "Logboek niet gevonden",
     "deleted_log_entries": ":count logboekitems verwijderd"

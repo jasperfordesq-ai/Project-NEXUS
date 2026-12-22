@@ -92,9 +92,24 @@ class AdminCourseController extends BaseApiController
         $this->ensureCoursesFeature();
         $adminId = $this->requireAdmin();
 
-        $userId = $this->inputInt('user_id', 0, 1);
-        if (!$userId) {
+        // No minimum clamp: a clamp of 1 turned user_id 0 into account 1.
+        $userId = $this->inputInt('user_id', 0);
+        if ($userId === null || $userId <= 0) {
             return $this->respondWithError('VALIDATION_FAILED', __('api_controllers_2.courses.user_id_required'), 'user_id', 422);
+        }
+
+        // Only an active member of THIS community (F-665). A foreign or
+        // missing id answered 201 and stored a grant here; refused the same
+        // way revokeInstructor() refuses it.
+        $status = \App\Models\User::query()
+            ->whereKey($userId)
+            ->where('tenant_id', $this->getTenantId())
+            ->value('status');
+        if ($status === null) {
+            return $this->respondWithError('NOT_FOUND', __('api.user_not_found'), null, 404);
+        }
+        if ($status !== 'active') {
+            return $this->respondWithError('VALIDATION_FAILED', __('api_controllers_1.admin_courses.instructor_must_be_active'), 'user_id', 422);
         }
 
         $grant = CourseInstructorService::grant($userId, $adminId);

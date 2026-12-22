@@ -2,6 +2,9 @@
   "admin_analytics_reports": {
     "members_marked_notified": ":count Mitglied(er) als benachrichtigt markiert"
   },
+  "admin_courses": {
+    "instructor_must_be_active": "Nur ein aktives Mitglied dieser Community kann zum Kursleiter ernannt werden."
+  },
   "admin_cron": {
     "log_not_found": "Protokoll nicht gefunden",
     "deleted_log_entries": ":count Protokolleinträge gelöscht"

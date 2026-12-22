@@ -2,6 +2,9 @@
   "admin_analytics_reports": {
     "members_marked_notified": ":count member(s) marked as notified"
   },
+  "admin_courses": {
+    "instructor_must_be_active": "Only an active member of this community can be made a course instructor."
+  },
   "admin_cron": {
     "log_not_found": "Log not found",
     "deleted_log_entries": "Deleted :count log entries"

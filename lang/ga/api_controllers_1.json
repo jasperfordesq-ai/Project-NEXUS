@@ -2,6 +2,9 @@
   "admin_analytics_reports": {
     "members_marked_notified": "Marcáladh :count ball(baill) mar a ndearnadh fógra dóibh"
   },
+  "admin_courses": {
+    "instructor_must_be_active": "Ní féidir ach ball gníomhach den phobal seo a cheapadh mar theagascóir cúrsa."
+  },
   "admin_cron": {
     "log_not_found": "Loga gan aimsiú",
     "deleted_log_entries": "Scriosadh :count iontrálacha loga"
