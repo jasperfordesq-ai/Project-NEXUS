@@ -203,26 +203,30 @@ class MarketplacePromotionService
      */
     public static function deactivateExpired(): int
     {
-        $count = MarketplacePromotion::where('is_active', true)
+        // Platform-wide clean-up: the scheduler has no community of its own, so
+        // the tenant scope would limit this to the default one.
+        $count = MarketplacePromotion::withoutGlobalScopes()
+            ->where('is_active', true)
             ->where('expires_at', '<=', now())
             ->update(['is_active' => false]);
 
         if ($count > 0) {
             Log::info("MarketplacePromotionService: deactivated {$count} expired promotions");
-
-            // Clean up promoted_until on listings where all promotions expired
-            DB::statement("
-                UPDATE marketplace_listings ml
-                SET ml.promoted_until = NULL
-                WHERE ml.promoted_until IS NOT NULL
-                  AND NOT EXISTS (
-                    SELECT 1 FROM marketplace_promotions mp
-                    WHERE mp.marketplace_listing_id = ml.id
-                      AND mp.is_active = 1
-                      AND mp.expires_at > NOW()
-                  )
-            ");
         }
+
+        // Clean up promoted_until on listings where all promotions expired. Always
+        // run it: a date can be left over from a promotion that ended earlier.
+        DB::statement("
+            UPDATE marketplace_listings ml
+            SET ml.promoted_until = NULL
+            WHERE ml.promoted_until IS NOT NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM marketplace_promotions mp
+                WHERE mp.marketplace_listing_id = ml.id
+                  AND mp.is_active = 1
+                  AND mp.expires_at > NOW()
+              )
+        ");
 
         return $count;
     }
