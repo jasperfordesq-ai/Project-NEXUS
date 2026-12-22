@@ -165,10 +165,13 @@ class ImageUploader
             }
         }
 
-        $cleaned = self::processImage($path, []);
-        \clearstatcache(true, $path);
-
-        return $cleaned;
+        try {
+            return self::processImage($path, []);
+        } catch (\ErrorException) {
+            return false; // GD's warning about a damaged picture, thrown by the framework
+        } finally {
+            \clearstatcache(true, $path);
+        }
     }
 
     /**

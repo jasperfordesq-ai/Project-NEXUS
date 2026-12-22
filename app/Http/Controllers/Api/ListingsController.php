@@ -1176,20 +1176,16 @@ class ListingsController extends BaseApiController
         $maxSortOrder = ListingImage::where('listing_id', $id)->max('sort_order') ?? -1;
         $tenantId = TenantContext::getId();
         $createdImages = [];
+        $refusedFiles = [];
 
         foreach ($files as $file) {
-            if (!$file->isValid()) {
-                continue;
-            }
-
             // Validate size and type
-            if ($file->getSize() > 8 * 1024 * 1024) {
-                continue; // skip oversized files
-            }
-
             $allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-            if (!in_array($file->getMimeType(), $allowedMimes)) {
-                continue; // skip non-image files
+            if (!$file->isValid()
+                || $file->getSize() > 8 * 1024 * 1024
+                || !in_array($file->getMimeType(), $allowedMimes)) {
+                $refusedFiles[] = $file->getClientOriginalName();
+                continue;
             }
 
             try {
@@ -1220,7 +1216,12 @@ class ListingsController extends BaseApiController
                 ];
             } catch (\Exception $e) {
                 \Log::warning('Multi-image upload: one file failed', ['error' => $e->getMessage()]);
+                $refusedFiles[] = $file->getClientOriginalName();
             }
+        }
+
+        if ($createdImages === []) {
+            return $this->respondWithError('UPLOAD_FAILED', __('api.listing_image_upload_failed'), 'images', 422);
         }
 
         // Update listing.image_url to the first image (backward compat)
@@ -1232,7 +1233,7 @@ class ListingsController extends BaseApiController
             $this->listingService->update($id, ['image_url' => $firstImage->image_url]);
         }
 
-        return $this->respondWithData($createdImages, null, 201);
+        return $this->respondWithData($createdImages, $refusedFiles === [] ? null : ['refused_files' => $refusedFiles], 201);
     }
 
     // -----------------------------------------------------------------

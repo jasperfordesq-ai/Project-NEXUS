@@ -48,6 +48,91 @@ class PostMediaService
         'video/quicktime'    => ['mov'],
     ];
 
+    /** @var \WeakMap<UploadedFile, bool>|null Files already checked, so none is cleaned twice. */
+    private ?\WeakMap $checked = null;
+
+    /**
+     * Names of the files a new post would not take, so the caller can say so.
+     *
+     * @param array<int, mixed> $files
+     * @return list<string>
+     */
+    public function refusedFiles(array $files): array
+    {
+        $refused = [];
+        foreach (array_values($files) as $index => $file) {
+            if ($index >= self::MAX_MEDIA_PER_POST || !$this->accepts($file)) {
+                $refused[] = $file instanceof UploadedFile ? $file->getClientOriginalName() : '';
+            }
+        }
+
+        return $refused;
+    }
+
+    /** Whether a file may be attached to a post. A JPEG is also cleaned, in place. */
+    private function accepts(mixed $file): bool
+    {
+        if (!($file instanceof UploadedFile)) {
+            return false;
+        }
+
+        $this->checked ??= new \WeakMap();
+
+        return $this->checked[$file] ??= $this->checkAndClean($file);
+    }
+
+    private function checkAndClean(UploadedFile $file): bool
+    {
+        if (!$file->isValid()) {
+            return false;
+        }
+
+        $mime = $file->getMimeType();
+        $isImage = isset(self::ALLOWED_IMAGE_TYPES[$mime]);
+        $isVideo = isset(self::ALLOWED_VIDEO_TYPES[$mime]);
+
+        // Validate MIME type
+        if (!$isImage && !$isVideo) {
+            Log::warning("PostMediaService: Invalid MIME type", ['mime' => $mime]);
+            return false;
+        }
+
+        // Validate file size (different limits for image vs video)
+        $maxSize = $isVideo ? self::MAX_VIDEO_SIZE : self::MAX_IMAGE_SIZE;
+        if ($file->getSize() > $maxSize) {
+            Log::warning("PostMediaService: File exceeds max size", [
+                'size' => $file->getSize(),
+                'limit' => $maxSize,
+            ]);
+            return false;
+        }
+
+        if (!$isImage) {
+            return true;
+        }
+
+        // Validate it's a real image
+        $imageInfo = @getimagesize($file->getPathname());
+        if ($imageInfo === false) {
+            return false;
+        }
+
+        // Decompression bomb protection — reject images with extreme pixel counts
+        // A 10000x10000 RGBA image = 400MB in memory
+        if (($imageInfo[0] * $imageInfo[1]) > ImageUploader::MAX_PIXELS) {
+            Log::warning("PostMediaService: Image too large in pixels", [
+                'width' => $imageInfo[0],
+                'height' => $imageInfo[1],
+            ]);
+            return false;
+        }
+
+        // Strip EXIF metadata (GPS location, camera info) for privacy — JPEG
+        // only. The picture is turned upright first, because the flag that
+        // says which way up it goes is part of that metadata.
+        return $mime !== 'image/jpeg' || ImageUploader::stripMetadata($file->getPathname());
+    }
+
     /**
      * Attach uploaded media files to a post.
      *
@@ -93,59 +178,15 @@ class PostMediaService
         $results = [];
 
         foreach ($files as $index => $file) {
-            if (!($file instanceof UploadedFile) || !$file->isValid()) {
+            if (!$this->accepts($file)) {
                 continue;
             }
 
             $mime = $file->getMimeType();
             $isImage = isset(self::ALLOWED_IMAGE_TYPES[$mime]);
-            $isVideo = isset(self::ALLOWED_VIDEO_TYPES[$mime]);
-
-            // Validate MIME type
-            if (!$isImage && !$isVideo) {
-                Log::warning("PostMediaService: Invalid MIME type", [
-                    'post_id' => $postId,
-                    'mime' => $mime,
-                ]);
-                continue;
-            }
-
-            // Validate file size (different limits for image vs video)
-            $maxSize = $isVideo ? self::MAX_VIDEO_SIZE : self::MAX_IMAGE_SIZE;
-            if ($file->getSize() > $maxSize) {
-                Log::warning("PostMediaService: File exceeds max size", [
-                    'post_id' => $postId,
-                    'size' => $file->getSize(),
-                    'limit' => $maxSize,
-                ]);
-                continue;
-            }
-
-            $mediaType = $isVideo ? 'video' : 'image';
-            $allowedExts = $isVideo ? self::ALLOWED_VIDEO_TYPES[$mime] : self::ALLOWED_IMAGE_TYPES[$mime];
-            $width = null;
-            $height = null;
-
-            if ($isImage) {
-                // Validate it's a real image
-                $imageInfo = @getimagesize($file->getPathname());
-                if ($imageInfo === false) {
-                    continue;
-                }
-                $width = $imageInfo[0];
-                $height = $imageInfo[1];
-
-                // Decompression bomb protection — reject images with extreme pixel counts
-                // A 10000x10000 RGBA image = 400MB in memory
-                if (($width * $height) > ImageUploader::MAX_PIXELS) {
-                    Log::warning("PostMediaService: Image too large in pixels", [
-                        'post_id' => $postId,
-                        'width' => $width,
-                        'height' => $height,
-                    ]);
-                    continue;
-                }
-            }
+            $mediaType = $isImage ? 'image' : 'video';
+            $allowedExts = $isImage ? self::ALLOWED_IMAGE_TYPES[$mime] : self::ALLOWED_VIDEO_TYPES[$mime];
+            [$width, $height] = ($isImage ? getimagesize($file->getPathname()) : false) ?: [null, null];
 
             // Determine extension
             $ext = strtolower($file->getClientOriginalExtension());
@@ -159,17 +200,6 @@ class PostMediaService
             // Generate unique filename
             $filename = 'media_' . bin2hex(random_bytes(16)) . '.' . $ext;
             $file->move($uploadDir, $filename);
-
-            // Strip EXIF metadata (GPS location, camera info) for privacy — JPEG
-            // only. The picture is turned upright first, because the flag that
-            // says which way up it goes is part of that metadata.
-            if ($mime === 'image/jpeg') {
-                if (!ImageUploader::stripMetadata($uploadDir . '/' . $filename)) {
-                    @unlink($uploadDir . '/' . $filename);
-                    continue;
-                }
-                [$width, $height] = getimagesize($uploadDir . '/' . $filename) ?: [$width, $height];
-            }
 
             $fileUrl = "/uploads/posts/{$tenantId}/{$postId}/{$filename}";
 

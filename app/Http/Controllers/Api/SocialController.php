@@ -453,6 +453,20 @@ class SocialController extends BaseApiController
             $data['has_media'] = true;
         }
 
+        // Say which files were refused, and publish nothing when all of them were.
+        $refusedFiles = $this->postMediaService->refusedFiles($mediaFiles);
+        $sentFiles = count($mediaFiles);
+        $singleImage = request()->file('image');
+        if ($singleImage instanceof \Illuminate\Http\UploadedFile) {
+            $sentFiles++;
+            if ($imageUrl === null) {
+                array_unshift($refusedFiles, $singleImage->getClientOriginalName());
+            }
+        }
+        if ($sentFiles > 0 && count($refusedFiles) === $sentFiles) {
+            return $this->respondWithError('UPLOAD_FAILED', __('api.media_upload_failed'), 'media', 422);
+        }
+
         try {
             $creation = $identity === null
                 ? ['post' => $this->feedService->createPost($userId, $data), 'replayed' => false]
@@ -521,7 +535,11 @@ class SocialController extends BaseApiController
             $post['link_previews'] = $linkPreviews;
         }
 
-        return $this->respondWithData($post, null, $creation['replayed'] ? 200 : 201);
+        return $this->respondWithData(
+            $post,
+            $refusedFiles === [] ? null : ['refused_files' => $refusedFiles],
+            $creation['replayed'] ? 200 : 201,
+        );
     }
 
     /** @return array{key_hash:string,request_hash:string}|null|false */
