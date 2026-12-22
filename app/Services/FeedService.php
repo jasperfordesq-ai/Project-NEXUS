@@ -2103,6 +2103,10 @@ class FeedService
      *
      * Called every minute by the scheduler. Processes all tenants.
      *
+     * F-689: what was allowed when the post was written is checked again here.
+     * A post that may no longer be published goes back to `draft`, which nobody
+     * else can see and this job never picks up again.
+     *
      * @return int Number of posts published
      */
     public function publishScheduledPosts(): int
@@ -2115,13 +2119,19 @@ class FeedService
         $posts = FeedPost::withoutGlobalScopes()
             ->where('publish_status', 'scheduled')
             ->where('scheduled_at', '<=', now())
+            ->whereNull('deleted_at')
             ->get();
 
         $count = 0;
 
         foreach ($posts as $post) {
             try {
-                TenantContext::setById((int) $post->tenant_id);
+                if (!TenantContext::setById((int) $post->tenant_id)
+                    || !self::mayStillPublish($post)
+                ) {
+                    self::returnScheduledPostToDraft($post, 'no_longer_allowed');
+                    continue;
+                }
                 self::assertMentionContactsAllowed(
                     (string) ($post->content ?? ''),
                     (int) $post->user_id,
@@ -2145,20 +2155,29 @@ class FeedService
                     'content'     => $post->content,
                     'image_url'   => $post->image_url,
                     'metadata'    => null,
-                    'is_visible'  => true,
+                    'is_visible'  => !$post->is_hidden,
                     'created_at'  => now(),
                 ]);
 
                 // Process @mentions now that the post is live
                 try {
                     MentionService::processText($post->content ?? '', $post->id, 'post', $post->user_id);
-                } catch (\Exception $e) {
+                } catch (\Throwable $e) {
                     Log::warning("publishScheduledPosts mention processing failed for post {$post->id}: " . $e->getMessage());
                 }
 
                 $count++;
-            } catch (\Exception $e) {
+            } catch (SafeguardingPolicyException $e) {
+                // "Unavailable" is a passing fault and worth another try; any
+                // other reason is a refusal that will not change by itself.
+                if ($e->reasonCode !== 'SAFEGUARDING_POLICY_UNAVAILABLE' || self::overdueTooLong($post)) {
+                    self::returnScheduledPostToDraft($post, $e->reasonCode);
+                }
+            } catch (\Throwable $e) {
                 Log::error("publishScheduledPosts failed for post {$post->id}: " . $e->getMessage());
+                if (self::overdueTooLong($post)) {
+                    self::returnScheduledPostToDraft($post, 'failed_repeatedly');
+                }
             }
         }
 
@@ -2173,6 +2192,44 @@ class FeedService
         }
 
         return $count;
+    }
+
+    /**
+     * F-689: the author is still an active member, may still write in the group,
+     * and the community is switched on. TenantContext is the post's community.
+     */
+    private static function mayStillPublish(FeedPost $post): bool
+    {
+        $tenantId = (int) $post->tenant_id;
+
+        return DB::table('tenants')->where('id', $tenantId)->where('is_active', 1)->exists()
+            && DB::table('users')->where('id', (int) $post->user_id)->where('tenant_id', $tenantId)
+                ->where('status', 'active')->whereNull('deleted_at')->exists()
+            && (empty($post->group_id) || FeedItemTables::canPostInGroup((int) $post->group_id, (int) $post->user_id));
+    }
+
+    /** A post that keeps failing is tried for one day, not for ever. */
+    private static function overdueTooLong(FeedPost $post): bool
+    {
+        return $post->scheduled_at !== null && $post->scheduled_at->lt(now()->subDay());
+    }
+
+    private static function returnScheduledPostToDraft(FeedPost $post, string $reason): void
+    {
+        try {
+            DB::table('feed_posts')
+                ->where('id', $post->id)
+                ->where('tenant_id', $post->tenant_id)
+                ->where('publish_status', 'scheduled')
+                ->update(['publish_status' => 'draft']);
+            Log::warning('publishScheduledPosts: post not published', [
+                'post_id' => $post->id,
+                'tenant_id' => $post->tenant_id,
+                'reason' => $reason,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error("publishScheduledPosts could not set post {$post->id} back to draft: " . $e->getMessage());
+        }
     }
 
     /**
