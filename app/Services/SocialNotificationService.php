@@ -328,16 +328,21 @@ class SocialNotificationService
      */
     public static function getContentLink($contentType, $contentId): string
     {
-        // Looked up only when needed: the map below is built for every call.
-        if ($contentType === 'challenge_idea') {
-            return self::getIdeaLink((int) $contentId);
-        }
+        return self::resolveContentLink($contentType, $contentId, []);
+    }
 
-        $routes = [
-            'post' => '/feed/posts/' . $contentId,
-            'feed_post' => '/feed/posts/' . $contentId,
-            'blog_post' => self::getBlogLink((int) $contentId),
-            'blog' => self::getBlogLink((int) $contentId),
+    /**
+     * F-695: only the branch that is asked for may run. As an array, every entry
+     * was worked out on every call, so a comment numbered like the item it is on
+     * looked itself up without end and killed the server process.
+     *
+     * @param array<int, true> $seenComments Comments already followed for this link
+     */
+    private static function resolveContentLink($contentType, $contentId, array $seenComments): string
+    {
+        return match ((string) $contentType) {
+            'post', 'feed_post' => '/feed/posts/' . $contentId,
+            'blog_post', 'blog' => self::getBlogLink((int) $contentId),
             'listing' => '/listings/' . $contentId,
             'event' => '/events/' . $contentId,
             'goal' => '/goals/' . $contentId,
@@ -346,16 +351,15 @@ class SocialNotificationService
             'poll' => '/polls/' . $contentId,
             // No single-resource page exists on either client: the list.
             'resource' => '/resources',
-            'volunteering' => '/volunteering/opportunities/' . $contentId,
-            'volunteer' => '/volunteering/opportunities/' . $contentId,
-            'ideation_challenge' => '/ideation/' . $contentId,
-            'challenge' => '/ideation/' . $contentId,
+            'volunteering', 'volunteer' => '/volunteering/opportunities/' . $contentId,
+            'ideation_challenge', 'challenge' => '/ideation/' . $contentId,
+            'challenge_idea' => self::getIdeaLink((int) $contentId),
             'review' => '/reviews',
             'job' => '/jobs/' . $contentId,
             'discussion' => self::getDiscussionLink((int) $contentId),
-            'comment' => self::getCommentLink((int) $contentId),
-        ];
-        return $routes[$contentType] ?? '/notifications';
+            'comment' => self::getCommentLink((int) $contentId, $seenComments),
+            default => '/notifications',
+        };
     }
 
     /** An idea's page sits under its challenge: /ideation/{challenge}/ideas/{idea}. */
@@ -414,8 +418,15 @@ class SocialNotificationService
         return '/groups';
     }
 
-    private static function getCommentLink(int $commentId): string
+    /** @param array<int, true> $seenComments */
+    private static function getCommentLink(int $commentId, array $seenComments = []): string
     {
+        // Comments that point at each other have no item underneath.
+        if (isset($seenComments[$commentId])) {
+            return '/notifications';
+        }
+        $seenComments[$commentId] = true;
+
         try {
             $comment = DB::table('comments')
                 ->where('id', $commentId)
@@ -427,7 +438,8 @@ class SocialNotificationService
                 return self::getCommentDeepLink(
                     (string) $comment->target_type,
                     (int) $comment->target_id,
-                    $commentId
+                    $commentId,
+                    $seenComments
                 );
             }
         } catch (\Throwable $e) {
@@ -440,14 +452,10 @@ class SocialNotificationService
         return '/notifications';
     }
 
-    private static function getCommentDeepLink($contentType, $contentId, int $commentId): string
+    /** @param array<int, true> $seenComments */
+    private static function getCommentDeepLink($contentType, $contentId, int $commentId, array $seenComments = []): string
     {
-        $base = match ($contentType) {
-            'post', 'feed_post' => '/feed/posts/' . $contentId,
-            default => self::getContentLink($contentType, $contentId),
-        };
-
-        return $base . '#comment-' . $commentId;
+        return self::resolveContentLink($contentType, $contentId, $seenComments) . '#comment-' . $commentId;
     }
 
     /**
