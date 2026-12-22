@@ -11,6 +11,7 @@ use App\Models\MarketplaceListing;
 use App\Models\MarketplaceSellerProfile;
 use App\Services\MarketplaceConfigurationService;
 use App\Services\MarketplaceDisputeService;
+use App\Services\MarketplaceHeldPaymentService;
 use App\Services\MarketplaceReportService;
 use App\Services\TenantSettingsService;
 use Illuminate\Http\JsonResponse;
@@ -558,6 +559,41 @@ class AdminMarketplaceController extends BaseApiController
             'message' => __('api_controllers_1.admin_marketplace.dispute_resolved'),
             'status' => $dispute->status,
         ]);
+    }
+
+    /** GET /v2/admin/marketplace/held-payments — card payments held until delivery. */
+    public function heldPayments(MarketplaceHeldPaymentService $service): JsonResponse
+    {
+        $adminId = $this->requireAdmin();
+        $this->ensureFeature();
+        $this->rateLimit('admin_marketplace_held_payments', 30, 60);
+
+        $page = $this->queryInt('page', 1, 1);
+        $perPage = $this->queryInt('per_page', 20, 1, 100);
+        $result = $service->paginate($adminId, $page, $perPage);
+
+        return $this->respondWithPaginatedCollection($result['items'], $result['total'], $page, $perPage);
+    }
+
+    /** POST /v2/admin/marketplace/held-payments/{id}/release — pay the seller, with a reason. */
+    public function releaseHeldPayment(int $id, MarketplaceHeldPaymentService $service): JsonResponse
+    {
+        $adminId = $this->requireAdmin();
+        $this->ensureFeature();
+        $this->rateLimit('admin_marketplace_held_release', 20, 60);
+        $validated = request()->validate(['reason' => 'required|string|min:5|max:2000']);
+
+        try {
+            $service->release($id, $adminId, trim($validated['reason']));
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            return $this->respondWithError('NOT_FOUND', __('api.marketplace_order_not_found'), null, 404);
+        } catch (\InvalidArgumentException $exception) {
+            return $this->respondWithError('VALIDATION_ERROR', $exception->getMessage(), null, 422);
+        } catch (\RuntimeException $exception) {
+            return $this->respondWithError('PAYOUT_FAILED', $exception->getMessage(), null, 409);
+        }
+
+        return $this->respondWithData(['released' => true]);
     }
 
     /**

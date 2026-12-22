@@ -3003,6 +3003,9 @@ Route::put('/v2/admin/marketplace/reports/{id}/resolve', [\App\Http\Controllers\
 Route::put('/v2/admin/marketplace/reports/{id}/resolve-appeal', [\App\Http\Controllers\Api\AdminMarketplaceController::class, 'resolveReportAppeal']);
 Route::get('/v2/admin/marketplace/disputes', [\App\Http\Controllers\Api\AdminMarketplaceController::class, 'disputes']);
 Route::put('/v2/admin/marketplace/disputes/{id}/resolve', [\App\Http\Controllers\Api\AdminMarketplaceController::class, 'resolveDispute']);
+// Marketplace Admin — card payments held until delivery (O-353)
+Route::get('/v2/admin/marketplace/held-payments', [\App\Http\Controllers\Api\AdminMarketplaceController::class, 'heldPayments']);
+Route::post('/v2/admin/marketplace/held-payments/{id}/release', [\App\Http\Controllers\Api\AdminMarketplaceController::class, 'releaseHeldPayment']);
 Route::get('/v2/admin/marketplace/transparency', [\App\Http\Controllers\Api\AdminMarketplaceController::class, 'transparencyStats']);
 // Marketplace Admin — DSA Reports for a specific listing
 Route::get('/v2/admin/marketplace/listings/{id}/reports', [\App\Http\Controllers\Api\MarketplaceReportController::class, 'index']);

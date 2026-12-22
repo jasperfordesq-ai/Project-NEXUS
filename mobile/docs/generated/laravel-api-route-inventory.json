@@ -2,11 +2,11 @@
   "generated_by": "mobile/scripts/refresh-laravel-route-inventory.mjs",
   "source": "docker exec nexus-php-app php artisan route:list --json",
   "note": "Authoritative list of the API routes Laravel actually registers. openapi.json is a partial, hand-curated contract (862 of these paths at the time of writing) and is therefore NOT a safe source for drift detection.",
-  "total_registered_routes": 2921,
-  "api_route_rows": 2886,
-  "distinct_api_paths": 2412,
+  "total_registered_routes": 2923,
+  "api_route_rows": 2888,
+  "distinct_api_paths": 2414,
   "route_source_fingerprint": {
-    "digest": "6b15f1d48e13a1642805d9edf89ed5299218543bd5cbfb6bda627f98a489e1ab",
+    "digest": "179d2f2ac92426b9024ce40e5ed2789c8c87a9981762d9eb8883e64f5f9d834e",
     "files": [
       {
         "file": "routes/api-marketplace-admin.php",
@@ -18,7 +18,7 @@
       },
       {
         "file": "routes/api.php",
-        "sha256": "53b7d474a4c48df72b418d2f3d8b65e3d65cca2745666cc734fd90943de5ca28"
+        "sha256": "4e361df9020156f59702d49be1215794b57714e4b942f67c86b00210aa342b5f"
       },
       {
         "file": "routes/channels.php",
@@ -26,7 +26,7 @@
       },
       {
         "file": "bootstrap/app.php",
-        "sha256": "e1a8be886533ecb9ca2630a7849fc18c5a89d3e72fb1e4b825a33da7b4705e50"
+        "sha256": "5072c123d5549bde8b5ec6084d3504db84dcd8021777d0805399caf79d5f7773"
       }
     ]
   },
@@ -2309,6 +2309,12 @@
     ],
     "/api/v2/admin/marketplace/disputes/{id}/resolve": [
       "PUT"
+    ],
+    "/api/v2/admin/marketplace/held-payments": [
+      "GET"
+    ],
+    "/api/v2/admin/marketplace/held-payments/{id}/release": [
+      "POST"
     ],
     "/api/v2/admin/marketplace/listings": [
       "GET"
