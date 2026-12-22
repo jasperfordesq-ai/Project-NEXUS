@@ -8,6 +8,7 @@ const { setupRequiredTwoFactor, login, register, getRegistrationInfo, getTenantB
 const { setAuthCookies, clearAuthCookies } = require('../middleware/auth');
 const { asyncRoute } = require('../lib/routeHelpers');
 const { safeLoginReturnPath } = require('../lib/login-return');
+const { homeCommunityAfterSignIn } = require('../lib/sign-in-community');
 const { createTranslator } = require('../lib/localization');
 const { isValidEmail } = require('../lib/inputValidator');
 const { rememberTrustedDevice, trustedDeviceCookiesFrom } = require('../lib/trusted-device-cookies');
@@ -218,6 +219,28 @@ function tenantSlugForRequest(req) {
   return String(req.body?.tenant_slug || '').trim();
 }
 
+/**
+ * Store a newly issued session and send the member on. A member of a
+ * sub-community who signed in at its parent is taken to their own community,
+ * the only one the session can be refreshed in (lib/sign-in-community.js).
+ */
+async function completeSignIn(res, session, tenantSlug, pathname) {
+  const homeSlug = await homeCommunityAfterSignIn(session.accessToken, tenantSlug);
+  setAuthCookies(res, session.accessToken, session.refreshToken, {
+    expiresIn: session.expiresIn,
+    refreshExpiresIn: session.refreshExpiresIn,
+    tenantSlug: homeSlug || tenantSlug
+  });
+
+  if (homeSlug) {
+    // Not res.redirect: tenant routing makes that prefix the CURRENT mount.
+    // `/{slug}/accessible` is served on every host, so the host-only sign-in
+    // cookies still apply (see redirectForeignTenantMount in middleware/auth).
+    return res.status(302).location(`/${homeSlug}/accessible${pathname}`).end();
+  }
+  return redirectTo(res, pathname);
+}
+
 function clearPendingTwoFactor(req) {
   if (!req.session) return;
   delete req.session.pending2faToken;
@@ -355,13 +378,7 @@ router.post('/login', asyncRoute(async (req, res) => {
     }
 
     const session = rotatingSessionFrom(result);
-    setAuthCookies(res, session.accessToken, session.refreshToken, {
-      expiresIn: session.expiresIn,
-      refreshExpiresIn: session.refreshExpiresIn,
-      tenantSlug
-    });
-
-    return redirectTo(res, returnTo || '/dashboard');
+    return await completeSignIn(res, session, tenantSlug, returnTo || '/dashboard');
   } catch (error) {
     // Handle ApiOfflineError specially for 503
     if (error instanceof ApiOfflineError) {
@@ -450,19 +467,13 @@ async function handleTwoFactorPost(req, res) {
     if (allowTrustedDevice && checkboxValue(req.body.trust_device) && result.trusted_device_cookie) {
       rememberTrustedDevice(res, result.trusted_device_cookie, trustedDeviceDays);
     }
-    setAuthCookies(res, session.accessToken, session.refreshToken, {
-      expiresIn: session.expiresIn,
-      refreshExpiresIn: session.refreshExpiresIn,
-      tenantSlug: pendingTenantSlug
-    });
-
     // A backup code was used and few remain (TotpController returns
     // codes_remaining): take the member to make new ones before they run out.
     const codesRemaining = Number(result.codes_remaining);
     if (!returnTo && checkboxValue(req.body.use_backup_code) && Number.isFinite(codesRemaining) && codesRemaining <= 3) {
-      return redirectTo(res, '/profile/two-factor?status=backup-codes-low');
+      return await completeSignIn(res, session, pendingTenantSlug, '/profile/two-factor?status=backup-codes-low');
     }
-    return redirectTo(res, returnTo || '/dashboard');
+    return await completeSignIn(res, session, pendingTenantSlug, returnTo || '/dashboard');
   } catch (error) {
     if (error instanceof ApiOfflineError) {
       return res.status(503).render('errors/503', { title: (res.locals.t ? res.locals.t('govuk_alpha.error_pages.503_title') : 'Service unavailable') });
@@ -563,7 +574,7 @@ router.post('/login/two-factor/setup', asyncRoute(async (req, res) => {
   }
 }));
 
-router.post('/login/two-factor/setup/complete', (req, res) => {
+router.post('/login/two-factor/setup/complete', asyncRoute(async (req, res) => {
   const completion = req.session?.pending2faCompletion;
   if (!completion || completion.expiresAt <= Date.now()) {
     clearPendingTwoFactor(req);
@@ -573,11 +584,8 @@ router.post('/login/two-factor/setup/complete', (req, res) => {
   const session = completion.session;
   const returnTo = safeLoginReturnPath(req.session?.pending2faReturnTo);
   clearPendingTwoFactor(req);
-  setAuthCookies(res, session.accessToken, session.refreshToken, {
-    expiresIn: session.expiresIn, refreshExpiresIn: session.refreshExpiresIn, tenantSlug
-  });
-  return redirectTo(res, returnTo || '/dashboard');
-});
+  return completeSignIn(res, session, tenantSlug, returnTo || '/dashboard');
+}));
 
 router.get('/login/two-factor', (req, res) => {
   if (!req.session?.pending2faToken) {
