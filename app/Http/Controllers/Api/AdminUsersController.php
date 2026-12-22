@@ -540,7 +540,7 @@ class AdminUsersController extends BaseApiController
 
         $emailConfirmed = false;
         if ($requiresSecurityAuthorization) {
-            $updated = DB::transaction(function () use ($adminId, $id, $tenantId, $updates, $params, $confirmEmail, &$emailConfirmed): bool {
+            $updated = DB::transaction(function () use ($adminId, $id, $tenantId, $updates, $params, $statusForNotification, $confirmEmail, &$emailConfirmed): bool {
                 if ($this->lockManageableSecurityTarget($adminId, $id, $tenantId) === null) {
                     return false;
                 }
@@ -550,6 +550,11 @@ class AdminUsersController extends BaseApiController
                         "UPDATE users SET " . implode(', ', $updates) . " WHERE id = ? AND tenant_id = ?",
                         $params
                     );
+                }
+                // F-117 / F-688: stop pushes to the member's devices immediately,
+                // as suspend() and ban() do. A status change always takes this branch.
+                if (in_array($statusForNotification, ['suspended', 'banned'], true)) {
+                    app(TokenService::class)->forgetPushDestinations($id, $tenantId);
                 }
                 // The same rule as the member's own verification link, so a
                 // pending self-serve member is not left stuck and an
@@ -3209,6 +3214,8 @@ class AdminUsersController extends BaseApiController
                         "UPDATE users SET status = 'suspended' WHERE id = ? AND tenant_id = ?",
                         [$id, $tenantId]
                     );
+                    // F-117 / F-688: stop pushes to the member's devices immediately.
+                    app(TokenService::class)->forgetPushDestinations($id, $tenantId);
                     return true;
                 }, 3);
                 if (!$updated) {

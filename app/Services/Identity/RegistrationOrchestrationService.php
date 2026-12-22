@@ -315,6 +315,8 @@ class RegistrationOrchestrationService
                     "UPDATE users SET status = 'inactive' WHERE id = ? AND tenant_id = ?",
                     [$userId, $tenantId]
                 );
+                // F-688: a closed account stops receiving pushes on its devices.
+                app(\App\Services\TokenService::class)->forgetPushDestinations($userId, $tenantId);
             } elseif ($policy['fallback_mode'] !== 'none'
                 // F-240: a verification refused because the document shows an
                 // under-18 holder must not be released by a fallback (the
