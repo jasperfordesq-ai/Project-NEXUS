@@ -858,6 +858,26 @@
       "keep": "Conserver la commande",
       "success": "La commande a été annulée.",
       "error": "Impossible d'annuler cette commande. Veuillez réessayer."
+    },
+    "problem": {
+      "action": "Signaler un problème",
+      "title": "Signaler un problème avec cette commande",
+      "body": "Le vendeur sera prévenu et les administrateurs de votre communauté examineront la situation. Tout paiement encore retenu pour le vendeur le reste jusqu'à leur décision.",
+      "reason_label": "Quel est le problème ?",
+      "reasons": {
+        "not_received": "Elle n'est pas arrivée",
+        "not_as_described": "Elle ne correspond pas à la description",
+        "damaged": "Elle est arrivée abîmée",
+        "wrong_item": "J'ai reçu le mauvais article",
+        "other": "Autre chose"
+      },
+      "description_label": "Dites-nous ce qui s'est passé",
+      "description_hint": "Expliquez ce qui n'a pas marché et ce que vous souhaitez.",
+      "reason_required": "Sélectionnez le problème",
+      "description_required": "Expliquez ce qui s'est passé",
+      "submit": "Envoyer le signalement",
+      "success": "Votre problème a été signalé.",
+      "error": "Votre signalement n'a pas pu être envoyé. Veuillez réessayer."
     }
   },
   "onboarding": {

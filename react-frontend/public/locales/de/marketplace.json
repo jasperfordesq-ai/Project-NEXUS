@@ -839,6 +839,26 @@
       "keep": "Bestellung behalten",
       "success": "Die Bestellung wurde storniert.",
       "error": "Die Bestellung konnte nicht storniert werden. Bitte versuchen Sie es erneut."
+    },
+    "problem": {
+      "action": "Problem melden",
+      "title": "Ein Problem mit dieser Bestellung melden",
+      "body": "Der Verkäufer wird informiert und die Administratoren Ihrer Community kümmern sich darum. Eine noch zurückgehaltene Zahlung an den Verkäufer bleibt bis zu ihrer Entscheidung zurückgehalten.",
+      "reason_label": "Was stimmt nicht?",
+      "reasons": {
+        "not_received": "Sie ist nicht angekommen",
+        "not_as_described": "Sie entspricht nicht der Beschreibung",
+        "damaged": "Sie kam beschädigt an",
+        "wrong_item": "Ich habe den falschen Artikel erhalten",
+        "other": "Etwas anderes"
+      },
+      "description_label": "Erzählen Sie uns, was passiert ist",
+      "description_hint": "Beschreiben Sie, was schiefgelaufen ist und welche Lösung Sie sich wünschen.",
+      "reason_required": "Wählen Sie aus, was nicht stimmt",
+      "description_required": "Beschreiben Sie, was passiert ist",
+      "submit": "Meldung senden",
+      "success": "Ihr Problem wurde gemeldet.",
+      "error": "Ihre Meldung konnte nicht gesendet werden. Bitte versuchen Sie es erneut."
     }
   },
   "onboarding": {

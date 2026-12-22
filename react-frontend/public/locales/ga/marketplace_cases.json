@@ -125,6 +125,33 @@
       "dispute": "Díospóid",
       "order": "Ordú",
       "opened_by": "Oscailte ag"
+    },
+    "held": {
+      "tab": "Íocaíochtaí á gcoinneáil",
+      "intro": "Íocaíochtaí cárta a choinnítear go dtí go mbíonn an mhír ag an gceannaitheoir. Íoctar a bhformhór go huathoibríoch. Úsáid an liosta seo dóibh siúd nach féidir leo socrú astu féin.",
+      "load_error": "Níorbh fhéidir na híocaíochtaí atá á gcoinneáil a lódáil.",
+      "empty": "Níl aon íocaíocht á coinneáil",
+      "empty_description": "Taispeánfar anseo íocaíochtaí cárta atá ag fanacht le seachadadh.",
+      "held_since": "Á coinneáil ó",
+      "why": "Cén fáth a bhfuil sí á coinneáil",
+      "too_long": "Á coinneáil le breis is 60 lá",
+      "own_order": "Cheannaigh nó dhíol tú an mhír seo, mar sin caithfidh riarthóir eile cinneadh a dhéanamh.",
+      "pay": "Íoc an díoltóir",
+      "pay_title": "An díoltóir a íoc anois?",
+      "pay_body": "Seolann sé seo {{amount}} chuig {{seller}}. Ná déan é ach amháin má tá tú cinnte go bhfuil an mhír ag an gceannaitheoir. Más ceart a chuid airgid a thabhairt ar ais don cheannaitheoir, iarr air fadhb a thuairisciú ina ionad sin, ionas gur féidir leat aisíocaíocht a thabhairt.",
+      "reason_label": "Cén fáth a bhfuil tú ag íoc anois?",
+      "reason_hint": "Coinnítear é seo sa loga iniúchta.",
+      "success": "Íocadh an díoltóir.",
+      "error": "Níorbh fhéidir an díoltóir a íoc.",
+      "reasons": {
+        "not_sent": "Níor mharcáil an díoltóir mar sheolta é",
+        "awaiting_buyer": "Ag fanacht leis an gceannaitheoir an seachadadh a dhearbhú",
+        "delivery_window": "Is féidir leis an gceannaitheoir fadhb a thuairisciú go dtí {{date}}",
+        "dispute": "Tá fadhb thuairiscithe oscailte",
+        "card_dispute": "Tá banc an cheannaitheora ag cur in aghaidh na híocaíochta cárta",
+        "payout_failed": "Theip ar an íocaíocht leis an díoltóir",
+        "payout_processing": "Tá an íocaíocht leis an díoltóir á seoladh"
+      }
     }
   }
 }

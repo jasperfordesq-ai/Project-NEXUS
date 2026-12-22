@@ -125,6 +125,33 @@
       "dispute": "Streitfall",
       "order": "Bestellung",
       "opened_by": "Eröffnet von"
+    },
+    "held": {
+      "tab": "Zurückgehaltene Zahlungen",
+      "intro": "Kartenzahlungen, die zurückgehalten werden, bis der Käufer den Artikel hat. Die meisten werden automatisch ausgezahlt. Nutzen Sie diese Liste für Zahlungen, die sich nicht von selbst klären.",
+      "load_error": "Zurückgehaltene Zahlungen konnten nicht geladen werden.",
+      "empty": "Es werden keine Zahlungen zurückgehalten",
+      "empty_description": "Kartenzahlungen, die auf die Lieferung warten, erscheinen hier.",
+      "held_since": "Zurückgehalten seit",
+      "why": "Grund",
+      "too_long": "Seit mehr als 60 Tagen zurückgehalten",
+      "own_order": "Sie haben diesen Artikel gekauft oder verkauft. Daher muss jemand anderes aus der Administration entscheiden.",
+      "pay": "Verkäufer bezahlen",
+      "pay_title": "Verkäufer jetzt bezahlen?",
+      "pay_body": "Dadurch werden {{amount}} an {{seller}} gesendet. Tun Sie dies nur, wenn Sie sicher sind, dass der Käufer den Artikel hat. Wenn der Käufer sein Geld zurückbekommen soll, bitten Sie ihn, ein Problem zu melden, damit Sie es erstatten können.",
+      "reason_label": "Warum zahlen Sie jetzt aus?",
+      "reason_hint": "Dies wird im Prüfprotokoll gespeichert.",
+      "success": "Der Verkäufer wurde bezahlt.",
+      "error": "Der Verkäufer konnte nicht bezahlt werden.",
+      "reasons": {
+        "not_sent": "Der Verkäufer hat die Bestellung nicht als versandt markiert",
+        "awaiting_buyer": "Warten auf die Lieferbestätigung des Käufers",
+        "delivery_window": "Der Käufer kann bis zum {{date}} ein Problem melden",
+        "dispute": "Ein gemeldetes Problem ist offen",
+        "card_dispute": "Die Bank des Käufers ficht die Kartenzahlung an",
+        "payout_failed": "Die Zahlung an den Verkäufer ist fehlgeschlagen",
+        "payout_processing": "Die Zahlung an den Verkäufer wird gerade gesendet"
+      }
     }
   }
 }

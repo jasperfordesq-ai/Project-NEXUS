@@ -125,6 +125,33 @@
       "dispute": "Disputa",
       "order": "Encomenda",
       "opened_by": "Aberta por"
+    },
+    "held": {
+      "tab": "Pagamentos retidos",
+      "intro": "Pagamentos com cartão retidos até o comprador ter o artigo. A maioria é paga automaticamente. Use esta lista para os que não se conseguem resolver sozinhos.",
+      "load_error": "Não foi possível carregar os pagamentos retidos.",
+      "empty": "Não há pagamentos retidos",
+      "empty_description": "Os pagamentos com cartão à espera de entrega aparecerão aqui.",
+      "held_since": "Retido desde",
+      "why": "Motivo da retenção",
+      "too_long": "Retido há mais de 60 dias",
+      "own_order": "Comprou ou vendeu este artigo, por isso outro administrador tem de decidir.",
+      "pay": "Pagar ao vendedor",
+      "pay_title": "Pagar agora ao vendedor?",
+      "pay_body": "Isto envia {{amount}} a {{seller}}. Faça-o apenas se tiver a certeza de que o comprador tem o artigo. Se o comprador deve receber o dinheiro de volta, peça-lhe que comunique um problema, para que o possa reembolsar.",
+      "reason_label": "Porque está a pagar agora?",
+      "reason_hint": "Isto fica guardado no registo de auditoria.",
+      "success": "O vendedor foi pago.",
+      "error": "Não foi possível pagar ao vendedor.",
+      "reasons": {
+        "not_sent": "O vendedor não a marcou como enviada",
+        "awaiting_buyer": "À espera de que o comprador confirme a entrega",
+        "delivery_window": "O comprador pode comunicar um problema até {{date}}",
+        "dispute": "Há um problema comunicado em aberto",
+        "card_dispute": "O banco do comprador contesta o pagamento com cartão",
+        "payout_failed": "O pagamento ao vendedor falhou",
+        "payout_processing": "O pagamento ao vendedor está a ser enviado"
+      }
     }
   }
 }

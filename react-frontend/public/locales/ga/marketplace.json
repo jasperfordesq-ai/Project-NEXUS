@@ -896,6 +896,26 @@
       "keep": "Coinnigh an t-ordú",
       "success": "Cealaíodh an t-ordú.",
       "error": "Níorbh fhéidir linn an t-ordú seo a chealú. Bain triail eile as."
+    },
+    "problem": {
+      "action": "Tuairiscigh fadhb",
+      "title": "Tuairiscigh fadhb leis an ordú seo",
+      "body": "Cuirfear an díoltóir ar an eolas, agus féachfaidh riarthóirí do phobail isteach sa scéal. Coinneofar siar aon íocaíocht leis an díoltóir atá fós á coinneáil go dtí go ndéanfaidh siad cinneadh.",
+      "reason_label": "Cad atá cearr?",
+      "reasons": {
+        "not_received": "Níor tháinig sé",
+        "not_as_described": "Níl sé mar a cuireadh síos air",
+        "damaged": "Bhí damáiste déanta dó nuair a tháinig sé",
+        "wrong_item": "Fuair mé an mhír mhícheart",
+        "other": "Rud éigin eile"
+      },
+      "description_label": "Inis dúinn cad a tharla",
+      "description_hint": "Abair cad a chuaigh amú agus cad ba mhaith leat a tharlódh.",
+      "reason_required": "Roghnaigh cad atá cearr",
+      "description_required": "Mínigh cad a tharla",
+      "submit": "Seol an tuairisc",
+      "success": "Tuairiscíodh do fhadhb.",
+      "error": "Níorbh fhéidir do thuairisc a sheoladh. Bain triail eile as."
     }
   },
   "onboarding": {

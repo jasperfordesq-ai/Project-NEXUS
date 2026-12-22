@@ -877,6 +877,26 @@
       "keep": "Zachowaj zamówienie",
       "success": "Zamówienie zostało anulowane.",
       "error": "Nie udało się anulować zamówienia. Spróbuj ponownie."
+    },
+    "problem": {
+      "action": "Zgłoś problem",
+      "title": "Zgłoś problem z tym zamówieniem",
+      "body": "Sprzedawca zostanie powiadomiony, a administratorzy Twojej społeczności zajmą się sprawą. Płatność dla sprzedawcy, która jest jeszcze wstrzymana, pozostanie wstrzymana do ich decyzji.",
+      "reason_label": "Co jest nie tak?",
+      "reasons": {
+        "not_received": "Zamówienie nie dotarło",
+        "not_as_described": "Przedmiot nie jest zgodny z opisem",
+        "damaged": "Przedmiot dotarł uszkodzony",
+        "wrong_item": "Otrzymano niewłaściwy przedmiot",
+        "other": "Coś innego"
+      },
+      "description_label": "Powiedz nam, co się stało",
+      "description_hint": "Napisz, co poszło nie tak i jakiego rozwiązania oczekujesz.",
+      "reason_required": "Wybierz, co jest nie tak",
+      "description_required": "Opisz, co się stało",
+      "submit": "Wyślij zgłoszenie",
+      "success": "Problem został zgłoszony.",
+      "error": "Nie udało się wysłać zgłoszenia. Spróbuj ponownie."
     }
   },
   "onboarding": {

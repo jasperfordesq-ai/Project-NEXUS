@@ -1026,6 +1026,7 @@ class MarketplaceOrderService
      * delivered notification promises both parties that completion happens
      * after 14 days unless a dispute is raised. The escrow auto-release path
      * therefore requires this auto_complete_at deadline to have elapsed.
+     * A buyer who never confirms: MarketplaceUnconfirmedDeliveryService.
      */
     public static function confirmDelivery(MarketplaceOrder $order): MarketplaceOrder
     {

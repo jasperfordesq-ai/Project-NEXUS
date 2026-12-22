@@ -51,6 +51,9 @@ const openDispute = {
 
 function installListResponses(report = receivedReport, dispute = openDispute) {
   mockApi.get.mockImplementation((endpoint: string) => {
+    if (endpoint.startsWith('/v2/admin/marketplace/held-payments')) {
+      return Promise.resolve({ success: true, data: [], meta: { total: 0 } });
+    }
     if (endpoint.startsWith('/v2/admin/marketplace/reports')) {
       return Promise.resolve({ success: true, data: { items: [report], total: 1, page: 1, per_page: 20 } });
     }

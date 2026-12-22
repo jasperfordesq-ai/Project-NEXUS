@@ -858,6 +858,26 @@
       "keep": "Manter encomenda",
       "success": "A encomenda foi cancelada.",
       "error": "Não foi possível cancelar esta encomenda. Tente novamente."
+    },
+    "problem": {
+      "action": "Comunicar um problema",
+      "title": "Comunicar um problema com esta encomenda",
+      "body": "O vendedor será avisado e os administradores da sua comunidade vão analisar o caso. Qualquer pagamento ao vendedor que ainda esteja retido continuará retido até que decidam.",
+      "reason_label": "O que está errado?",
+      "reasons": {
+        "not_received": "Não chegou",
+        "not_as_described": "Não corresponde à descrição",
+        "damaged": "Chegou danificada",
+        "wrong_item": "Recebi o artigo errado",
+        "other": "Outra coisa"
+      },
+      "description_label": "Conte-nos o que aconteceu",
+      "description_hint": "Explique o que correu mal e o que gostaria que acontecesse.",
+      "reason_required": "Selecione o que está errado",
+      "description_required": "Explique o que aconteceu",
+      "submit": "Enviar comunicação",
+      "success": "O seu problema foi comunicado.",
+      "error": "Não foi possível enviar a sua comunicação. Tente novamente."
     }
   },
   "onboarding": {

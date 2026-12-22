@@ -115,6 +115,7 @@ const MARKETPLACE_SUCCESS_MESSAGES = {
   confirmed: 'Delivery confirmed. Thank you.',
   cancelled: 'The order was cancelled.',
   rated: 'Thank you for your rating.',
+  'problem-reported': 'Your problem has been reported.',
   'onboarding-complete': 'Your seller details were saved. You can now start selling.',
   'slot-created': 'Pickup slot added.',
   'slot-saved': 'Pickup slot updated.',
@@ -144,6 +145,7 @@ const MARKETPLACE_SUCCESS_MESSAGE_KEYS = {
   confirmed: 'govuk_alpha_commerce.orders.status_confirmed',
   cancelled: 'govuk_alpha_commerce.orders.status_cancelled_done',
   rated: 'govuk_alpha_commerce.orders.status_rated',
+  'problem-reported': 'govuk_alpha_commerce.orders.status_problem_reported',
   'onboarding-complete': 'govuk_alpha_commerce.onboarding.status_complete',
   'slot-created': 'govuk_alpha_commerce.slots.status_slot_created',
   'slot-saved': 'govuk_alpha_commerce.slots.status_slot_saved',
@@ -260,7 +262,9 @@ const ORDER_STATUS_LABELS = {
   shipped: 'Shipped',
   delivered: 'Delivered',
   completed: 'Completed',
-  cancelled: 'Cancelled'
+  cancelled: 'Cancelled',
+  disputed: 'Problem reported',
+  refunded: 'Refunded'
 };
 const PICKUP_STATUS_KEYS = {
   reserved: 'govuk_alpha_commerce.pickups.status_reserved',
@@ -1061,6 +1065,8 @@ function decorateOrder(order, role, translate = fallbackTranslator) {
     canConfirm: !isSeller && ['shipped', 'paid', 'delivered'].includes(status),
     canPay: !isSeller && status === 'pending_payment' && decimalNumber(row.total_price ?? row.total) > 0,
     canCancel: status === 'pending_payment',
+    // The stages at which the phone app and the main website offer it too.
+    canReportProblem: !isSeller && ['paid', 'shipped', 'delivered'].includes(status),
     canRate: ['completed', 'delivered'].includes(status) && !alreadyRated
   };
 }
@@ -2872,6 +2878,7 @@ module.exports = router;
 // Shared with routes/marketplace-member-tools.js (photos, shipping options, reports).
 module.exports.helpers = {
   decorateListing,
+  decorateOrder,
   formatMoney,
   tenantCurrency,
   // Category-specific fields and the listing video (27 Oct 2026), shared with

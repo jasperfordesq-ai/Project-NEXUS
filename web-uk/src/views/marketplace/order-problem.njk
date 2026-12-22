@@ -1,0 +1,81 @@
+{# Copyright (c) 2024-2026 Jasper Ford #}
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{# Author: Jasper Ford #}
+{# See NOTICE file for attribution and acknowledgements. #}
+
+{% extends "layouts/base.njk" %}
+
+{% block beforeContent %}
+  <a class="govuk-back-link" href="{{ urlFor('/marketplace/orders') }}">{{ t("govuk_alpha_commerce.common.back_to_orders") }}</a>
+{% endblock %}
+
+{% block mainContent %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+  {% if problemErrors.length %}
+    <div class="govuk-error-summary" data-module="govuk-error-summary" tabindex="-1">
+      <div role="alert">
+        <h2 class="govuk-error-summary__title">{{ t("govuk_alpha_commerce.common.error_title") }}</h2>
+        <div class="govuk-error-summary__body">
+          <ul class="govuk-list govuk-error-summary__list">
+            {% for error in problemErrors %}<li><a href="#{{ error.field }}">{{ error.message }}</a></li>{% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  <span class="govuk-caption-xl">{{ order.orderNumberLabel }}</span>
+  <h1 class="govuk-heading-xl">{{ t("govuk_alpha_commerce.orders.problem_title") }}</h1>
+  <p class="govuk-body-l">{{ t("govuk_alpha_commerce.orders.problem_body") }}</p>
+
+  <dl class="govuk-summary-list govuk-!-margin-bottom-6">
+    <div class="govuk-summary-list__row">
+      <dt class="govuk-summary-list__key">{{ t("govuk_alpha_commerce.buy.item_label") }}</dt>
+      <dd class="govuk-summary-list__value">{{ order.listingTitle }}</dd>
+    </div>
+    <div class="govuk-summary-list__row">
+      <dt class="govuk-summary-list__key">{{ t("govuk_alpha_commerce.orders.total_label") }}</dt>
+      <dd class="govuk-summary-list__value">{{ order.totalLabel }}</dd>
+    </div>
+  </dl>
+
+  <form method="post" action="{{ urlFor('/marketplace/orders/' + (order.id | string) + '/problem') }}" novalidate>
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+
+    <div class="govuk-form-group{% if reasonError %} govuk-form-group--error{% endif %}">
+      <fieldset class="govuk-fieldset" {% if reasonError %}aria-describedby="reason-error"{% endif %}>
+        <legend class="govuk-fieldset__legend govuk-fieldset__legend--m">
+          <h2 class="govuk-fieldset__heading">{{ t("govuk_alpha_commerce.orders.problem_reason_label") }}</h2>
+        </legend>
+        {% if reasonError %}
+          <p id="reason-error" class="govuk-error-message"><span class="govuk-visually-hidden">{{ t("govuk_alpha_commerce.common.error_prefix") }}</span> {{ reasonError.message }}</p>
+        {% endif %}
+        <div class="govuk-radios" data-module="govuk-radios">
+          {% for reason in reasons %}
+            <div class="govuk-radios__item">
+              <input class="govuk-radios__input" id="{{ 'reason' if loop.first else 'reason-' ~ reason }}" name="reason" type="radio" value="{{ reason }}"{% if oldInput.reason == reason %} checked{% endif %}>
+              <label class="govuk-label govuk-radios__label" for="{{ 'reason' if loop.first else 'reason-' ~ reason }}">{{ t("govuk_alpha_commerce.orders.problem_reason_" + reason) }}</label>
+            </div>
+          {% endfor %}
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="govuk-form-group{% if descriptionError %} govuk-form-group--error{% endif %}">
+      <label class="govuk-label govuk-label--s" for="description">{{ t("govuk_alpha_commerce.orders.problem_description_label") }}</label>
+      <div id="description-hint" class="govuk-hint">{{ t("govuk_alpha_commerce.orders.problem_description_hint") }}</div>
+      {% if descriptionError %}
+        <p id="description-error" class="govuk-error-message"><span class="govuk-visually-hidden">{{ t("govuk_alpha_commerce.common.error_prefix") }}</span> {{ descriptionError.message }}</p>
+      {% endif %}
+      <textarea class="govuk-textarea{% if descriptionError %} govuk-textarea--error{% endif %}" id="description" name="description" rows="5" aria-describedby="description-hint{% if descriptionError %} description-error{% endif %}">{{ oldInput.description }}</textarea>
+    </div>
+
+    <div class="govuk-button-group">
+      <button class="govuk-button" data-module="govuk-button">{{ t("govuk_alpha_commerce.orders.problem_submit") }}</button>
+      <a class="govuk-link" href="{{ urlFor('/marketplace/orders') }}">{{ t("govuk_alpha_commerce.common.cancel") }}</a>
+    </div>
+  </form>
+    </div>
+  </div>
+{% endblock %}

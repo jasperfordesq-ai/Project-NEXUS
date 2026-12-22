@@ -139,6 +139,10 @@
           </details>
         {% endif %}
 
+        {% if order.canReportProblem %}
+          <p class="govuk-body"><a class="govuk-link" href="{{ urlFor('/marketplace/orders/' + (order.id | string) + '/problem') }}">{{ t("govuk_alpha_commerce.orders.action_problem") }}<span class="govuk-visually-hidden"> {{ order.listingTitle }}</span></a></p>
+        {% endif %}
+
         {% if order.canRate %}
           <details class="govuk-details" data-module="govuk-details">
             <summary class="govuk-details__summary"><span class="govuk-details__summary-text">{{ t("govuk_alpha_commerce.orders.action_rate") }}</span></summary>

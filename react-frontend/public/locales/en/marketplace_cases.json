@@ -125,6 +125,33 @@
       "dispute": "Dispute",
       "order": "Order",
       "opened_by": "Opened by"
+    },
+    "held": {
+      "tab": "Held payments",
+      "intro": "Card payments held until the buyer has the item. Most are paid automatically. Use this list for the ones that cannot settle themselves.",
+      "load_error": "Held payments could not be loaded.",
+      "empty": "No payments are being held",
+      "empty_description": "Card payments waiting for delivery will appear here.",
+      "held_since": "Held since",
+      "why": "Why it is held",
+      "too_long": "Held for more than 60 days",
+      "own_order": "You bought or sold this item, so another administrator must decide.",
+      "pay": "Pay the seller",
+      "pay_title": "Pay the seller now?",
+      "pay_body": "This sends {{amount}} to {{seller}}. Only do this when you are sure the buyer has the item. If the buyer should get their money back, ask them to report a problem instead, so that you can refund them.",
+      "reason_label": "Why are you paying now?",
+      "reason_hint": "This is kept in the audit log.",
+      "success": "The seller has been paid.",
+      "error": "The seller could not be paid.",
+      "reasons": {
+        "not_sent": "The seller has not marked it as sent",
+        "awaiting_buyer": "Waiting for the buyer to confirm delivery",
+        "delivery_window": "The buyer can report a problem until {{date}}",
+        "dispute": "A reported problem is open",
+        "card_dispute": "The buyer's bank is disputing the card payment",
+        "payout_failed": "The payment to the seller failed",
+        "payout_processing": "The payment to the seller is being sent"
+      }
     }
   }
 }

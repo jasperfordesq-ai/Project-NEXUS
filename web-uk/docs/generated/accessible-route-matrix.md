@@ -2,9 +2,9 @@
 
 Status: **Generated snapshot — structural route inventory, not certification**
 
-Generated: 2026-12-22T18:45:52.432Z
-Laravel commit SHA: `8d4b7900fa661071f4a0810ba46b8a9d6510d73d`
-Web UK repository commit SHA: `8d4b7900fa661071f4a0810ba46b8a9d6510d73d`
+Generated: 2026-12-22T19:59:38.563Z
+Laravel commit SHA: `e00cc171de732756efbbe70dce65817382d4a0c8`
+Web UK repository commit SHA: `e00cc171de732756efbbe70dce65817382d4a0c8`
 Laravel working tree dirty: yes
 Web UK repository working tree dirty: yes
 Provenance caveat: Laravel and Web UK repository working trees were dirty when generated. Commit SHAs identify HEAD only; generated content may include uncommitted changes from the dirty working trees.
@@ -12,10 +12,10 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | Metric | Count |
 | --- | ---: |
 | Laravel accessible routes | 707 |
-| web-uk routes | 1099 |
+| web-uk routes | 1101 |
 | Matched routes | 707 |
 | Missing routes | 0 |
-| Extra web-uk routes | 389 |
+| Extra web-uk routes | 391 |
 | Ignored web-uk infrastructure routes | 4 |
 
 ## Family Counts
@@ -70,7 +70,7 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | listings | 19 | 0 | 3 | 0 |
 | login | 7 | 0 | 4 | 0 |
 | logout | 1 | 0 | 0 | 0 |
-| marketplace | 50 | 0 | 41 | 0 |
+| marketplace | 50 | 0 | 43 | 0 |
 | matches | 4 | 0 | 6 | 0 |
 | me | 6 | 0 | 4 | 0 |
 | members | 11 | 0 | 4 | 0 |
@@ -318,6 +318,7 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | GET | `/marketplace/lists/{param}` | marketplace | marketplace/list-detail | web-uk/src/routes/marketplace-member-tools.js |
 | GET | `/marketplace/lists/{param}/delete` | marketplace | confirm-delete | web-uk/src/routes/marketplace-member-tools.js |
 | GET | `/marketplace/nearby` | marketplace | marketplace/nearby | web-uk/src/routes/marketplace.js |
+| GET | `/marketplace/orders/{param}/problem` | marketplace | marketplace/order-problem | web-uk/src/routes/marketplace-member-tools.js |
 | GET | `/marketplace/payouts` | marketplace | marketplace/payouts | web-uk/src/routes/marketplace-member-tools.js |
 | GET | `/marketplace/reports` | marketplace | marketplace/reports | web-uk/src/routes/marketplace-member-tools.js |
 | GET | `/marketplace/reports/{param}` | marketplace | marketplace/report-detail | web-uk/src/routes/marketplace-member-tools.js |
@@ -340,6 +341,7 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | POST | `/marketplace/lists/{param}/update` | marketplace |  | web-uk/src/routes/marketplace-member-tools.js |
 | POST | `/marketplace/offers/{param}/accept-counter` | marketplace |  | web-uk/src/routes/marketplace-actions.js |
 | POST | `/marketplace/offers/{param}/counter` | marketplace |  | web-uk/src/routes/marketplace-actions.js |
+| POST | `/marketplace/orders/{param}/problem` | marketplace |  | web-uk/src/routes/marketplace-member-tools.js |
 | POST | `/marketplace/payouts/start` | marketplace |  | web-uk/src/routes/marketplace-member-tools.js |
 | POST | `/marketplace/reports/{param}/appeal` | marketplace |  | web-uk/src/routes/marketplace-member-tools.js |
 | POST | `/marketplace/saved-searches` | marketplace |  | web-uk/src/routes/marketplace-member-tools.js |

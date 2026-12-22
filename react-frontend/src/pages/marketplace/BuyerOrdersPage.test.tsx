@@ -256,4 +256,20 @@ describe('BuyerOrdersPage', () => {
     await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('A paid order needs a refund instead.'));
     expect(screen.getByTestId('order-status')).toHaveTextContent('pending_payment');
   });
+
+  it('lets the buyer report a problem with a sent order', async () => {
+    mockApi.get.mockResolvedValue(makeResponse([makeOrder({ status: 'shipped' })]));
+    const { BuyerOrdersPage } = await import('./BuyerOrdersPage');
+    render(<BuyerOrdersPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Report a problem' }));
+    expect(await screen.findByText('Report a problem with this order')).toBeInTheDocument();
+  });
+
+  it('does not offer it on a completed order', async () => {
+    mockApi.get.mockResolvedValue(makeResponse([makeOrder({ status: 'completed' })]));
+    const { BuyerOrdersPage } = await import('./BuyerOrdersPage');
+    render(<BuyerOrdersPage />);
+    await screen.findByText('Hand-knitted scarf');
+    expect(screen.queryByRole('button', { name: 'Report a problem' })).toBeNull();
+  });
 });

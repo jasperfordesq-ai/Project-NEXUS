@@ -125,6 +125,33 @@
       "dispute": "Litige",
       "order": "Commande",
       "opened_by": "Ouvert par"
+    },
+    "held": {
+      "tab": "Paiements retenus",
+      "intro": "Paiements par carte retenus jusqu'à ce que l'acheteur ait l'article. La plupart sont versés automatiquement. Utilisez cette liste pour ceux qui ne peuvent pas se régler seuls.",
+      "load_error": "Impossible de charger les paiements retenus.",
+      "empty": "Aucun paiement n'est retenu",
+      "empty_description": "Les paiements par carte en attente de livraison apparaîtront ici.",
+      "held_since": "Retenu depuis",
+      "why": "Raison de la retenue",
+      "too_long": "Retenu depuis plus de 60 jours",
+      "own_order": "Vous avez acheté ou vendu cet article. Un autre administrateur doit donc décider.",
+      "pay": "Payer le vendeur",
+      "pay_title": "Payer le vendeur maintenant ?",
+      "pay_body": "Cela envoie {{amount}} à {{seller}}. Ne le faites que si vous êtes sûr que l'acheteur a l'article. Si l'acheteur doit être remboursé, demandez-lui plutôt de signaler un problème afin que vous puissiez le rembourser.",
+      "reason_label": "Pourquoi payez-vous maintenant ?",
+      "reason_hint": "Ceci est conservé dans le journal d'audit.",
+      "success": "Le vendeur a été payé.",
+      "error": "Le vendeur n'a pas pu être payé.",
+      "reasons": {
+        "not_sent": "Le vendeur ne l'a pas indiqué comme envoyé",
+        "awaiting_buyer": "En attente de la confirmation de livraison par l'acheteur",
+        "delivery_window": "L'acheteur peut signaler un problème jusqu'au {{date}}",
+        "dispute": "Un problème signalé est en cours",
+        "card_dispute": "La banque de l'acheteur conteste le paiement par carte",
+        "payout_failed": "Le paiement au vendeur a échoué",
+        "payout_processing": "Le paiement au vendeur est en cours d'envoi"
+      }
     }
   }
 }

@@ -125,6 +125,33 @@
       "dispute": "Spór",
       "order": "Zamówienie",
       "opened_by": "Otworzył(a)"
+    },
+    "held": {
+      "tab": "Wstrzymane płatności",
+      "intro": "Płatności kartą wstrzymane do czasu, aż kupujący otrzyma przedmiot. Większość jest wypłacana automatycznie. Użyj tej listy dla tych, które nie mogą rozliczyć się same.",
+      "load_error": "Nie udało się wczytać wstrzymanych płatności.",
+      "empty": "Brak wstrzymanych płatności",
+      "empty_description": "Tutaj pojawią się płatności kartą oczekujące na dostawę.",
+      "held_since": "Wstrzymana od",
+      "why": "Powód wstrzymania",
+      "too_long": "Wstrzymana od ponad 60 dni",
+      "own_order": "Jesteś kupującym lub sprzedawcą tego przedmiotu, więc decyzję musi podjąć inny administrator.",
+      "pay": "Zapłać sprzedawcy",
+      "pay_title": "Zapłacić sprzedawcy teraz?",
+      "pay_body": "Spowoduje to wysłanie {{amount}} do: {{seller}}. Zrób to tylko wtedy, gdy masz pewność, że kupujący ma przedmiot. Jeśli kupujący powinien odzyskać pieniądze, poproś, aby zgłosił problem. Wtedy możesz zwrócić płatność.",
+      "reason_label": "Dlaczego płacisz teraz?",
+      "reason_hint": "Ta informacja jest przechowywana w dzienniku audytu.",
+      "success": "Sprzedawca otrzymał zapłatę.",
+      "error": "Nie udało się zapłacić sprzedawcy.",
+      "reasons": {
+        "not_sent": "Sprzedawca nie oznaczył zamówienia jako wysłane",
+        "awaiting_buyer": "Oczekiwanie na potwierdzenie dostawy przez kupującego",
+        "delivery_window": "Kupujący może zgłosić problem do {{date}}",
+        "dispute": "Zgłoszony problem jest otwarty",
+        "card_dispute": "Bank kupującego kwestionuje płatność kartą",
+        "payout_failed": "Płatność dla sprzedawcy nie powiodła się",
+        "payout_processing": "Płatność dla sprzedawcy jest wysyłana"
+      }
     }
   }
 }

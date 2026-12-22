@@ -12,6 +12,7 @@
  * - Context-aware action buttons per order status
  * - Rating modal for completed orders
  * - Cancel (with a reason) while an order is awaiting payment
+ * - Report a problem once an order is paid, sent or delivered
  * - Tracking info display for shipped orders
  * - Cursor-based pagination
  * - Auth required
@@ -30,6 +31,7 @@ import Star from 'lucide-react/icons/star';
 import ExternalLink from 'lucide-react/icons/external-link';
 import CheckCircle2 from 'lucide-react/icons/circle-check';
 import XCircle from 'lucide-react/icons/circle-x';
+import CircleAlert from 'lucide-react/icons/circle-alert';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
@@ -41,6 +43,7 @@ import { useDisclosure } from '@/components/ui/useDisclosure';
 import { EmptyState } from '@/components/feedback';
 import { OrderStatusBadge, RatingModal } from '@/components/marketplace';
 import { CancelOrderModal, canCancelMarketplaceOrder } from '@/components/marketplace/CancelOrderModal';
+import { ReportOrderProblemModal, canReportOrderProblem } from '@/components/marketplace/ReportOrderProblemModal';
 import type { MarketplaceOrderItem } from '@/types/marketplace';
 import { useAuth, useToast, useTenant } from '@/contexts';
 import { api } from '@/lib/api';
@@ -90,11 +93,13 @@ function OrderCard({
   onRequestConfirmDelivery,
   onRate,
   onCancel,
+  onReportProblem,
 }: {
   order: MarketplaceOrderItem;
   onRequestConfirmDelivery: (orderId: number) => void;
   onRate: (orderId: number) => void;
   onCancel: (orderId: number) => void;
+  onReportProblem: (orderId: number) => void;
 }) {
   const { t } = useTranslation('marketplace');
   const palette = useSitePalette();
@@ -196,7 +201,7 @@ function OrderCard({
           )}
 
           {/* Action buttons */}
-          <div className="flex items-center gap-2 mt-3">
+          <div className="flex flex-wrap items-center gap-2 mt-3">
             {order.status === 'paid' && (
               <Button size="sm" variant="tertiary" isDisabled startContent={<Package className="w-3.5 h-3.5" />}>
                 {t('orders.buyer.waiting_shipment')}
@@ -250,6 +255,16 @@ function OrderCard({
                 {t('orders.cancel.action')}
               </Button>
             )}
+            {canReportOrderProblem(order.status) && (
+              <Button
+                size="sm"
+                variant="tertiary"
+                onPress={() => onReportProblem(order.id)}
+                startContent={<CircleAlert className="w-3.5 h-3.5" aria-hidden="true" />}
+              >
+                {t('orders.problem.action')}
+              </Button>
+            )}
             {order.status === 'disputed' && (
               <Button size="sm" variant="danger-soft" isDisabled>
                 {t('orders.buyer.dispute_open')}
@@ -292,6 +307,9 @@ export function BuyerOrdersPage() {
 
   // Cancel order modal
   const [cancelOrderId, setCancelOrderId] = useState<number | null>(null);
+
+  // Report a problem modal
+  const [problemOrderId, setProblemOrderId] = useState<number | null>(null);
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -439,6 +457,7 @@ export function BuyerOrdersPage() {
                 onRequestConfirmDelivery={(id) => setConfirmDeliveryId(id)}
                 onRate={handleOpenRating}
                 onCancel={(id) => setCancelOrderId(id)}
+                onReportProblem={(id) => setProblemOrderId(id)}
               />
             ))}
 
@@ -501,6 +520,15 @@ export function BuyerOrdersPage() {
         onClose={() => setCancelOrderId(null)}
         onCancelled={(id) =>
           setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status: 'cancelled' } : o)))
+        }
+      />
+
+      {/* Report a problem modal */}
+      <ReportOrderProblemModal
+        orderId={problemOrderId}
+        onClose={() => setProblemOrderId(null)}
+        onReported={(id) =>
+          setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status: 'disputed' } : o)))
         }
       />
 

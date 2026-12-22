@@ -1,25 +1,25 @@
 {
-  "generatedAt": "2026-12-22T18:45:52.432Z",
+  "generatedAt": "2026-12-22T19:59:38.563Z",
   "provenance": {
-    "generatedAt": "2026-12-22T18:45:52.432Z",
+    "generatedAt": "2026-12-22T19:59:38.563Z",
     "laravelRepositoryRoot": "C:\\platforms\\htdocs\\staging",
-    "laravelCommitSha": "8d4b7900fa661071f4a0810ba46b8a9d6510d73d",
+    "laravelCommitSha": "e00cc171de732756efbbe70dce65817382d4a0c8",
     "laravelWorkingTreeDirty": true,
     "webUkRepositoryRoot": "C:\\platforms\\htdocs\\staging",
     "webUkPath": "web-uk",
-    "webUkRepositoryCommitSha": "8d4b7900fa661071f4a0810ba46b8a9d6510d73d",
+    "webUkRepositoryCommitSha": "e00cc171de732756efbbe70dce65817382d4a0c8",
     "webUkRepositoryWorkingTreeDirty": true,
     "caveat": "Laravel and Web UK repository working trees were dirty when generated. Commit SHAs identify HEAD only; generated content may include uncommitted changes from the dirty working trees."
   },
   "summary": {
-    "generatedAt": "2026-12-22T18:45:52.432Z",
+    "generatedAt": "2026-12-22T19:59:38.563Z",
     "sourceRoot": "C:\\platforms\\htdocs\\staging",
     "targetRoot": "C:\\platforms\\htdocs\\staging",
     "laravelRoutes": 707,
-    "webUkRoutes": 1099,
+    "webUkRoutes": 1101,
     "matchedRoutes": 707,
     "missingRoutes": 0,
-    "extraWebUkRoutes": 389,
+    "extraWebUkRoutes": 391,
     "ignoredInfrastructureRoutes": 4,
     "familyCounts": {
       "account-deletion": {
@@ -199,7 +199,7 @@
       "marketplace": {
         "matched": 50,
         "missing": 0,
-        "extraWebUk": 41,
+        "extraWebUk": 43,
         "ignoredInfrastructure": 0
       },
       "matches": {
@@ -4602,6 +4602,27 @@
     },
     {
       "method": "GET",
+      "path": "/marketplace/orders/{param}/problem",
+      "family": "marketplace",
+      "status": "extra-web-uk",
+      "laravelRouteName": "",
+      "laravelHandler": "",
+      "laravelView": "",
+      "laravelParamConstraints": [],
+      "laravelRouteFile": "",
+      "laravelControllerFile": "",
+      "laravelMiddleware": "",
+      "auth": "",
+      "tenantScoped": "",
+      "gates": "",
+      "apiNeeds": "",
+      "webUkPath": "/marketplace/orders/{param}/problem",
+      "webUkView": "marketplace/order-problem",
+      "webUkFile": "web-uk/src/routes/marketplace-member-tools.js",
+      "webUkRouteKind": ""
+    },
+    {
+      "method": "GET",
       "path": "/marketplace/payouts",
       "family": "marketplace",
       "status": "extra-web-uk",
@@ -5060,6 +5081,27 @@
       "webUkPath": "/marketplace/offers/{param}/counter",
       "webUkView": "",
       "webUkFile": "web-uk/src/routes/marketplace-actions.js",
+      "webUkRouteKind": ""
+    },
+    {
+      "method": "POST",
+      "path": "/marketplace/orders/{param}/problem",
+      "family": "marketplace",
+      "status": "extra-web-uk",
+      "laravelRouteName": "",
+      "laravelHandler": "",
+      "laravelView": "",
+      "laravelParamConstraints": [],
+      "laravelRouteFile": "",
+      "laravelControllerFile": "",
+      "laravelMiddleware": "",
+      "auth": "",
+      "tenantScoped": "",
+      "gates": "",
+      "apiNeeds": "",
+      "webUkPath": "/marketplace/orders/{param}/problem",
+      "webUkView": "",
+      "webUkFile": "web-uk/src/routes/marketplace-member-tools.js",
       "webUkRouteKind": ""
     },
     {

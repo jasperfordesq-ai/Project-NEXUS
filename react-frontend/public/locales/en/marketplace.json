@@ -839,6 +839,26 @@
       "keep": "Keep order",
       "success": "The order has been cancelled.",
       "error": "We could not cancel this order. Please try again."
+    },
+    "problem": {
+      "action": "Report a problem",
+      "title": "Report a problem with this order",
+      "body": "The seller will be told, and your community's administrators will look into it. Any payment still held for the seller stays on hold until they decide.",
+      "reason_label": "What is wrong?",
+      "reasons": {
+        "not_received": "It has not arrived",
+        "not_as_described": "It is not as described",
+        "damaged": "It arrived damaged",
+        "wrong_item": "I got the wrong item",
+        "other": "Something else"
+      },
+      "description_label": "Tell us what happened",
+      "description_hint": "Say what went wrong and what you would like to happen.",
+      "reason_required": "Select what is wrong",
+      "description_required": "Tell us what happened",
+      "submit": "Send report",
+      "success": "Your problem has been reported.",
+      "error": "Your report could not be sent. Please try again."
     }
   },
   "onboarding": {

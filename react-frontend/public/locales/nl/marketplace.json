@@ -839,6 +839,26 @@
       "keep": "Bestelling behouden",
       "success": "De bestelling is geannuleerd.",
       "error": "De bestelling kon niet worden geannuleerd. Probeer het opnieuw."
+    },
+    "problem": {
+      "action": "Een probleem melden",
+      "title": "Een probleem met deze bestelling melden",
+      "body": "De verkoper krijgt bericht en de beheerders van uw community bekijken het. Een betaling aan de verkoper die nog wordt vastgehouden, blijft vastgehouden tot zij beslissen.",
+      "reason_label": "Wat is er mis?",
+      "reasons": {
+        "not_received": "Het is niet aangekomen",
+        "not_as_described": "Het is niet zoals beschreven",
+        "damaged": "Het kwam beschadigd aan",
+        "wrong_item": "Ik heb het verkeerde artikel ontvangen",
+        "other": "Iets anders"
+      },
+      "description_label": "Vertel ons wat er is gebeurd",
+      "description_hint": "Leg uit wat er misging en welke oplossing u graag wilt.",
+      "reason_required": "Selecteer wat er mis is",
+      "description_required": "Leg uit wat er is gebeurd",
+      "submit": "Melding versturen",
+      "success": "Uw probleem is gemeld.",
+      "error": "Uw melding kon niet worden verstuurd. Probeer het opnieuw."
     }
   },
   "onboarding": {

@@ -49,6 +49,32 @@ export interface MarketplaceDisputeCase {
   opened_by?: { id: number; name: string; avatar_url?: string | null } | number | null;
 }
 
+/** A card payment held until delivery, from /v2/admin/marketplace/held-payments. */
+export interface MarketplaceHeldPayment {
+  id: number;
+  order_id: number;
+  order_number: string;
+  order_status: string;
+  listing_title: string | null;
+  amount: number;
+  currency: string;
+  held_at: string | null;
+  held_too_long: boolean;
+  pays_after: string | null;
+  why:
+    | 'not_sent'
+    | 'awaiting_buyer'
+    | 'delivery_window'
+    | 'dispute'
+    | 'card_dispute'
+    | 'payout_failed'
+    | 'payout_processing';
+  own_order: boolean;
+  can_release: boolean;
+  buyer: string | null;
+  seller: string | null;
+}
+
 export interface MarketplaceCasePage<T> {
   items: T[];
   total: number;

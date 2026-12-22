@@ -858,6 +858,26 @@
       "keep": "Mantieni l'ordine",
       "success": "L'ordine è stato annullato.",
       "error": "Impossibile annullare questo ordine. Riprova."
+    },
+    "problem": {
+      "action": "Segnala un problema",
+      "title": "Segnala un problema con questo ordine",
+      "body": "Il venditore sarà avvisato e gli amministratori della sua comunità esamineranno il caso. Un eventuale pagamento al venditore ancora trattenuto resterà sospeso fino alla loro decisione.",
+      "reason_label": "Che cosa non va?",
+      "reasons": {
+        "not_received": "Non è arrivato",
+        "not_as_described": "Non corrisponde alla descrizione",
+        "damaged": "È arrivato danneggiato",
+        "wrong_item": "Ho ricevuto l'articolo sbagliato",
+        "other": "Altro"
+      },
+      "description_label": "Ci dica che cosa è successo",
+      "description_hint": "Spieghi che cosa è andato storto e che cosa vorrebbe che accadesse.",
+      "reason_required": "Selezioni che cosa non va",
+      "description_required": "Spieghi che cosa è successo",
+      "submit": "Invia segnalazione",
+      "success": "Il suo problema è stato segnalato.",
+      "error": "Non è stato possibile inviare la segnalazione. Riprovi."
     }
   },
   "onboarding": {

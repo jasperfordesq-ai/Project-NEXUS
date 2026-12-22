@@ -125,6 +125,33 @@
       "dispute": "Controversia",
       "order": "Ordine",
       "opened_by": "Aperta da"
+    },
+    "held": {
+      "tab": "Pagamenti trattenuti",
+      "intro": "Pagamenti con carta trattenuti finché l'acquirente non ha l'articolo. La maggior parte viene versata automaticamente. Usi questo elenco per quelli che non possono risolversi da soli.",
+      "load_error": "Impossibile caricare i pagamenti trattenuti.",
+      "empty": "Nessun pagamento trattenuto",
+      "empty_description": "Qui compariranno i pagamenti con carta in attesa di consegna.",
+      "held_since": "Trattenuto dal",
+      "why": "Motivo",
+      "too_long": "Trattenuto da più di 60 giorni",
+      "own_order": "Lei ha acquistato o venduto questo articolo, quindi deve decidere un altro amministratore.",
+      "pay": "Paga il venditore",
+      "pay_title": "Pagare ora il venditore?",
+      "pay_body": "Verranno inviati {{amount}} a {{seller}}. Lo faccia solo se è sicuro che l'acquirente abbia l'articolo. Se l'acquirente deve essere rimborsato, gli chieda invece di segnalare un problema, così potrà rimborsarlo.",
+      "reason_label": "Perché paga ora?",
+      "reason_hint": "Questo viene conservato nel registro di controllo.",
+      "success": "Il venditore è stato pagato.",
+      "error": "Non è stato possibile pagare il venditore.",
+      "reasons": {
+        "not_sent": "Il venditore non l'ha segnato come spedito",
+        "awaiting_buyer": "In attesa che l'acquirente confermi la consegna",
+        "delivery_window": "L'acquirente può segnalare un problema fino al {{date}}",
+        "dispute": "C'è un problema segnalato ancora aperto",
+        "card_dispute": "La banca dell'acquirente contesta il pagamento con carta",
+        "payout_failed": "Il pagamento al venditore non è riuscito",
+        "payout_processing": "Il pagamento al venditore è in corso di invio"
+      }
     }
   }
 }

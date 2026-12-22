@@ -33,6 +33,7 @@ import { normalizeMarketplaceCasePage } from '@/types/marketplaceCases';
 import { PageHeader } from '../../components/PageHeader';
 import { DataTable, type Column } from '../../components/DataTable';
 import { EmptyState } from '../../components/EmptyState';
+import { HeldPaymentsPanel } from './HeldPaymentsPanel';
 
 const STATUS_COLORS: Record<string, 'default' | 'success' | 'warning' | 'danger' | 'primary'> = {
   received: 'warning',
@@ -391,6 +392,9 @@ export function MarketplaceCasesPage() {
               emptyContent={<EmptyState icon={Gavel} title={t('admin.empty_disputes')} description={t('admin.empty_disputes_description')} />}
             />
           </div>
+        </Tab>
+        <Tab key="held" title={t('admin.held.tab')}>
+          <HeldPaymentsPanel />
         </Tab>
       </Tabs>
 

@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 /**
- * Marketplace & Freecycle — three things a member could do in React and not here
+ * Marketplace & Freecycle — things a member could do in React and not here
  * (26 Oct 2026, React-parity drift pass):
  *
  * 1. Listing photos (`/marketplace/:id/photos`). A seller could not add, replace or remove
@@ -17,6 +17,9 @@
  * 3. A member's own reports (`/marketplace/reports`, React `marketplace/reports[/:id]`).
  *    Reporting worked, but the report then vanished: the reporter could not follow it and
  *    a seller could not see or appeal a decision against their listing.
+ *
+ * And, on its own page: a problem with an order (`/marketplace/orders/:id/problem`, 22 Dec 2026). Only the
+ * phone app could report one, and a held card payment is now paid out if nobody does.
  *
  * Every GET works without JavaScript; every change is a POST with `_csrf`, and the two
  * permanent removals have a confirmation page first. Laravel is the contract throughout —
@@ -785,6 +788,78 @@ router.post('/reports/:id(\\d+)/appeal', asyncRoute(async (req, res) => {
       ? { text, errorText: message }
       : { text, errorKey: 'govuk_alpha_commerce.my_reports.status_appeal_failed' });
     return redirectTo(res, `/marketplace/reports/${id}#appeal_text`);
+  }
+}));
+
+// ---------------------------------------------------------------------------
+// A problem with an order
+// ---------------------------------------------------------------------------
+
+// Laravel's own rules: `reason` is one of these; `description` required|max:2000.
+const PROBLEM_REASONS = ['not_received', 'not_as_described', 'damaged', 'wrong_item', 'other'];
+const PROBLEM_MAX = 2000;
+
+function problemFormKey(req, id) {
+  return `marketplaceOrderProblem:${tenantKey(req)}:${id}`;
+}
+
+router.get('/orders/:id(\\d+)/problem', asyncRoute(async (req, res) => {
+  const token = requireToken(req, res);
+  if (!token) return undefined;
+  const id = Number(req.params.id);
+  try {
+    const t = translator(res);
+    const result = await callMarketplaceApi(token, 'GET', `/orders/${encodeURIComponent(id)}`);
+    const order = helpers.decorateOrder(dataFrom(result), 'buyer', t);
+    if (!order.id) throw new ApiError('Order not found', 404);
+    if (!order.canReportProblem) return redirectTo(res, '/marketplace/orders');
+    const state = sessionTake(req, problemFormKey(req, id));
+    const errors = (state?.errors || []).map((error) => ({ field: error.field, message: error.text || t(error.key) }));
+    return res.render('marketplace/order-problem', {
+      title: t('govuk_alpha_commerce.orders.problem_title'),
+      activeNav: 'explore',
+      activeTab: 'orders',
+      order,
+      reasons: PROBLEM_REASONS,
+      oldInput: state?.values || {},
+      problemErrors: errors,
+      reasonError: errors.find((error) => error.field === 'reason') || null,
+      descriptionError: errors.find((error) => error.field === 'description') || null
+    });
+  } catch (error) {
+    return renderToolError(error, res);
+  }
+}));
+
+router.post('/orders/:id(\\d+)/problem', asyncRoute(async (req, res) => {
+  const token = requireToken(req, res);
+  if (!token) return undefined;
+  const id = Number(req.params.id);
+  const values = {
+    reason: PROBLEM_REASONS.includes(req.body.reason) ? req.body.reason : '',
+    description: String(req.body.description || '').slice(0, PROBLEM_MAX * 2)
+  };
+  const description = trimmed(values.description);
+  const errors = [];
+  if (!values.reason) errors.push({ field: 'reason', key: 'govuk_alpha_commerce.orders.problem_error_reason' });
+  if (!description) errors.push({ field: 'description', key: 'govuk_alpha_commerce.orders.problem_error_description' });
+  else if (description.length > PROBLEM_MAX) errors.push({ field: 'description', key: 'govuk_alpha_commerce.orders.problem_error_too_long' });
+  if (errors.length) {
+    sessionPut(req, problemFormKey(req, id), { values, errors });
+    return redirectTo(res, `/marketplace/orders/${id}/problem`);
+  }
+  try {
+    await callMarketplaceApi(token, 'POST', `/orders/${encodeURIComponent(id)}/dispute`, { reason: values.reason, description });
+    return redirectTo(res, '/marketplace/orders?status=problem-reported');
+  } catch (error) {
+    if (error instanceof ApiError && [401, 403, 404].includes(error.status)) return renderToolError(error, res);
+    // What they wrote is kept, so they can send it again.
+    const text = apiMessage(error);
+    sessionPut(req, problemFormKey(req, id), {
+      values,
+      errors: [text ? { field: 'description', text } : { field: 'description', key: 'govuk_alpha_commerce.orders.status_problem_failed' }]
+    });
+    return redirectTo(res, `/marketplace/orders/${id}/problem`);
   }
 }));
 

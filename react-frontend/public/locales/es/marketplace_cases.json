@@ -125,6 +125,33 @@
       "dispute": "Disputa",
       "order": "Pedido",
       "opened_by": "Abierta por"
+    },
+    "held": {
+      "tab": "Pagos retenidos",
+      "intro": "Pagos con tarjeta retenidos hasta que el comprador tenga el artículo. La mayoría se pagan automáticamente. Use esta lista para los que no pueden resolverse solos.",
+      "load_error": "No se han podido cargar los pagos retenidos.",
+      "empty": "No hay pagos retenidos",
+      "empty_description": "Aquí aparecerán los pagos con tarjeta pendientes de entrega.",
+      "held_since": "Retenido desde",
+      "why": "Motivo de la retención",
+      "too_long": "Retenido desde hace más de 60 días",
+      "own_order": "Usted compró o vendió este artículo, así que debe decidir otro administrador.",
+      "pay": "Pagar al vendedor",
+      "pay_title": "¿Pagar ahora al vendedor?",
+      "pay_body": "Esto envía {{amount}} a {{seller}}. Hágalo solo si está seguro de que el comprador tiene el artículo. Si hay que devolver el dinero al comprador, pídale que informe de un problema para que usted pueda reembolsarlo.",
+      "reason_label": "¿Por qué paga ahora?",
+      "reason_hint": "Esto se guarda en el registro de auditoría.",
+      "success": "Se ha pagado al vendedor.",
+      "error": "No se ha podido pagar al vendedor.",
+      "reasons": {
+        "not_sent": "El vendedor no lo ha marcado como enviado",
+        "awaiting_buyer": "A la espera de que el comprador confirme la entrega",
+        "delivery_window": "El comprador puede informar de un problema hasta el {{date}}",
+        "dispute": "Hay un problema comunicado pendiente",
+        "card_dispute": "El banco del comprador disputa el pago con tarjeta",
+        "payout_failed": "El pago al vendedor ha fallado",
+        "payout_processing": "El pago al vendedor se está enviando"
+      }
     }
   }
 }

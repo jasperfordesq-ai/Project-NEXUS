@@ -125,6 +125,33 @@
       "dispute": "Geschil",
       "order": "Bestelling",
       "opened_by": "Geopend door"
+    },
+    "held": {
+      "tab": "Vastgehouden betalingen",
+      "intro": "Kaartbetalingen die worden vastgehouden tot de koper het artikel heeft. De meeste worden automatisch uitbetaald. Gebruik deze lijst voor betalingen die niet vanzelf worden afgehandeld.",
+      "load_error": "Vastgehouden betalingen konden niet worden geladen.",
+      "empty": "Er worden geen betalingen vastgehouden",
+      "empty_description": "Kaartbetalingen die op levering wachten, verschijnen hier.",
+      "held_since": "Vastgehouden sinds",
+      "why": "Reden",
+      "too_long": "Langer dan 60 dagen vastgehouden",
+      "own_order": "U hebt dit artikel gekocht of verkocht, dus een andere beheerder moet beslissen.",
+      "pay": "Verkoper betalen",
+      "pay_title": "De verkoper nu betalen?",
+      "pay_body": "Hiermee wordt {{amount}} naar {{seller}} gestuurd. Doe dit alleen als u zeker weet dat de koper het artikel heeft. Moet de koper het geld terugkrijgen, vraag de koper dan een probleem te melden, zodat u kunt terugbetalen.",
+      "reason_label": "Waarom betaalt u nu?",
+      "reason_hint": "Dit wordt bewaard in het auditlogboek.",
+      "success": "De verkoper is betaald.",
+      "error": "De verkoper kon niet worden betaald.",
+      "reasons": {
+        "not_sent": "De verkoper heeft het niet als verzonden gemarkeerd",
+        "awaiting_buyer": "Wachten tot de koper de levering bevestigt",
+        "delivery_window": "De koper kan tot {{date}} een probleem melden",
+        "dispute": "Er staat een gemeld probleem open",
+        "card_dispute": "De bank van de koper betwist de kaartbetaling",
+        "payout_failed": "De betaling aan de verkoper is mislukt",
+        "payout_processing": "De betaling aan de verkoper wordt verstuurd"
+      }
     }
   }
 }

@@ -858,6 +858,26 @@
       "keep": "Mantener pedido",
       "success": "El pedido se ha cancelado.",
       "error": "No se pudo cancelar este pedido. Inténtelo de nuevo."
+    },
+    "problem": {
+      "action": "Informar de un problema",
+      "title": "Informar de un problema con este pedido",
+      "body": "Se avisará al vendedor y los administradores de su comunidad lo revisarán. Cualquier pago al vendedor que siga retenido continuará retenido hasta que decidan.",
+      "reason_label": "¿Qué ha ido mal?",
+      "reasons": {
+        "not_received": "No ha llegado",
+        "not_as_described": "No es como se describía",
+        "damaged": "Llegó dañado",
+        "wrong_item": "Recibí el artículo equivocado",
+        "other": "Otra cosa"
+      },
+      "description_label": "Cuéntenos qué ha pasado",
+      "description_hint": "Explique qué ha ido mal y qué le gustaría que ocurriera.",
+      "reason_required": "Seleccione qué ha ido mal",
+      "description_required": "Explique qué ha pasado",
+      "submit": "Enviar aviso",
+      "success": "Se ha informado de su problema.",
+      "error": "No se ha podido enviar su aviso. Inténtelo de nuevo."
     }
   },
   "onboarding": {
