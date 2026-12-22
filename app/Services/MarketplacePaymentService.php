@@ -2121,6 +2121,26 @@ class MarketplacePaymentService
             ->first();
         $transferWasReversed = false;
 
+        // Stripe does not promise the order of its messages. Once a dispute is
+        // recorded as ended, an older "still open" message must not reopen it.
+        // The payment row covers disputes that ended before every ending got
+        // its own ledger row.
+        $ledgerReason = (string) ($existingLedger->reason ?? '');
+        $alreadyEnded = in_array($ledgerReason, ['stripe_dispute_won', 'stripe_dispute_lost'], true)
+            || ((string) $payment->stripe_dispute_id === $disputeId
+                && in_array((string) $payment->stripe_dispute_status, ['won', 'lost'], true))
+            || ($isInquiry && $ledgerReason === 'stripe_dispute_inquiry_closed');
+        if (! $isWon && ! $isLost && $alreadyEnded) {
+            Log::info('MarketplacePayment webhook: late dispute message ignored, dispute already ended', [
+                'event_type' => $eventType,
+                'dispute_id' => $disputeId,
+                'status' => $status,
+                'recorded' => $ledgerReason !== '' ? $ledgerReason : $payment->stripe_dispute_status,
+                'payment_id' => $payment->id,
+            ]);
+            return;
+        }
+
         // A won dispute returns the funds to the platform, but Stripe does not
         // recreate a separate Connect transfer that we explicitly reversed.
         // Reimburse only that recorded seller share, using a durable
@@ -2265,14 +2285,27 @@ class MarketplacePaymentService
                 ->first();
 
             if ($isWon) {
-                if (($ledger->reason ?? null) === 'stripe_dispute_hold') {
-                    $reinstatedPayout = (float) ($ledger->seller_payout_reversal ?? 0);
-                    // An enquiry that closed without moving money can still
-                    // become a real dispute under the same id, so it is not
-                    // recorded as won.
-                    $closedReason = $status === 'warning_closed' && $reinstatedPayout <= 0
-                        ? 'stripe_dispute_inquiry_closed'
-                        : 'stripe_dispute_won';
+                $reinstatedPayout = (float) ($ledger->seller_payout_reversal ?? 0);
+                // An enquiry that closed without moving money can still become
+                // a real dispute under the same id, so it is not recorded as won.
+                $closedReason = $status === 'warning_closed' && $reinstatedPayout <= 0
+                    ? 'stripe_dispute_inquiry_closed'
+                    : 'stripe_dispute_won';
+                if ($ledger === null) {
+                    // The ending is the first message seen: record it, so an
+                    // older message arriving later is recognised as late.
+                    DB::table('marketplace_payment_refunds')->insert([
+                        'tenant_id' => $payment->tenant_id,
+                        'payment_id' => $lockedPayment->id,
+                        'stripe_refund_id' => $ledgerId,
+                        'amount' => 0,
+                        'platform_fee_reversal' => 0,
+                        'seller_payout_reversal' => 0,
+                        'reason' => $closedReason,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                } elseif (in_array($ledger->reason, ['stripe_dispute_hold', 'stripe_dispute_inquiry_closed'], true)) {
                     $lockedPayment->seller_payout = round(
                         (float) $lockedPayment->seller_payout + $reinstatedPayout,
                         2,
