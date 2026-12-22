@@ -362,13 +362,13 @@ class AuthControllerTest extends TestCase
         return ['failures' => (int) ($row->failures ?? 0), 'refused' => (int) ($row->refused ?? 0)];
     }
 
-    private function plantFailedAttempts(string $identifier, string $type, int $count): void
+    private function plantFailedAttempts(string $identifier, string $type, int $count, string $ipAddress = '192.0.2.250'): void
     {
         for ($i = 0; $i < $count; $i++) {
             DB::table('login_attempts')->insert([
                 'identifier' => $identifier,
                 'type' => $type,
-                'ip_address' => '192.0.2.250',
+                'ip_address' => $ipAddress,
                 'success' => 0,
                 'attempted_at' => now()->subSeconds(30),
             ]);
@@ -384,7 +384,11 @@ class AuthControllerTest extends TestCase
     {
         $email = 'auth_locked_' . uniqid() . '@example.com';
         $identifier = \App\Core\RateLimiter::emailIdentifierFor($email, $this->testTenantId);
-        $this->plantFailedAttempts($identifier, 'email', 10);
+        // The failures come from this client's own address: since F-667 the
+        // email lock-out counts an account per address, so failures from
+        // another address no longer lock this one out (F667SignInLockoutIsPerAddressTest).
+        \App\Core\ClientIp::clearCache();
+        $this->plantFailedAttempts($identifier, 'email', 10, \App\Core\ClientIp::get());
         $lastAttemptId = (int) DB::table('login_attempts')->max('id');
         $before = $this->signInCountsThisHour($this->testTenantId);
 

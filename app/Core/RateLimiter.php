@@ -28,6 +28,23 @@ class RateLimiter
     private const LOCKOUT_DURATION = 300;
     private const ATTEMPT_WINDOW = 300;
 
+    /**
+     * F-667: failed sign-ins against ONE account from ALL addresses together,
+     * in the same 5-minute window, before that account is refused everywhere.
+     *
+     * The 10-failure lock-out for an email counts per account AND client
+     * address, so failures from somewhere else can no longer keep the account
+     * holder out. This ceiling still caps guessing spread over many addresses.
+     * It is set well above what one address can contribute: one address can
+     * record at most 10 failures in any 5-minute window (its own lock-out then
+     * refuses, and does not record, the rest), and the route throttle bounds a
+     * racing burst to 30 a minute. So no single address, nor four together,
+     * can lock an account for anyone else, while a distributed attacker is held
+     * to 50 guesses per account per 5 minutes instead of 10 per address with
+     * no ceiling at all.
+     */
+    private const ACCOUNT_MAX_ATTEMPTS = 50;
+
     /** Default rate limits by request type (requests per minute) */
     public const DEFAULT_LIMITS = [
         'read'   => 120,
@@ -53,6 +70,11 @@ class RateLimiter
     /**
      * Check if an IP/email combination is currently rate limited.
      *
+     * For an email the answer is about this account FROM THIS CLIENT ADDRESS
+     * (ClientIp::get(), the address recordAttempt() stores), plus the
+     * account-wide ceiling above (F-667). For an IP it is that address across
+     * every account, unchanged (F-110, F-167).
+     *
      * @param string $identifier Email or IP address
      * @param string $type       'email' or 'ip'
      * @return array{limited: bool, remaining_attempts: int, retry_after: int|null}
@@ -64,6 +86,10 @@ class RateLimiter
         $identifier = self::scopeLoginIdentifier($identifier, $type);
 
         $cutoff = date('Y-m-d H:i:s', time() - self::ATTEMPT_WINDOW);
+
+        if ($type === 'email') {
+            return self::checkAccount($identifier, $cutoff);
+        }
 
         $result = DB::selectOne(
             "SELECT COUNT(*) as attempt_count, MAX(attempted_at) as last_attempt
@@ -94,6 +120,68 @@ class RateLimiter
             'remaining_attempts' => max(0, self::MAX_ATTEMPTS - $attemptCount),
             'retry_after' => null
         ];
+    }
+
+    /**
+     * The email lock-out (F-667). Before this, failures were counted per
+     * account from every address, so anyone who knew a member's email could
+     * keep them out of password sign-in indefinitely with ~10 guesses every
+     * 5 minutes from anywhere. Now:
+     *  - 10 failures against this account from THIS client address lock this
+     *    address out of this account (the existing numbers), and
+     *  - ACCOUNT_MAX_ATTEMPTS failures from all addresses lock the account.
+     *
+     * @return array{limited: bool, remaining_attempts: int, retry_after: int|null}
+     */
+    private static function checkAccount(string $scopedIdentifier, string $cutoff): array
+    {
+        $ip = ClientIp::get();
+
+        $result = DB::selectOne(
+            "SELECT COUNT(*) AS account_count,
+                    MAX(attempted_at) AS account_last,
+                    COALESCE(SUM(CASE WHEN ip_address = ? THEN 1 ELSE 0 END), 0) AS address_count,
+                    MAX(CASE WHEN ip_address = ? THEN attempted_at END) AS address_last
+             FROM login_attempts
+             WHERE identifier = ? AND type = 'email' AND attempted_at > ? AND success = 0",
+            [$ip, $ip, $scopedIdentifier, $cutoff]
+        );
+
+        $accountCount = (int) ($result->account_count ?? 0);
+        $addressCount = (int) ($result->address_count ?? 0);
+
+        $retryAfter = 0;
+        if ($addressCount >= self::MAX_ATTEMPTS) {
+            $retryAfter = max($retryAfter, self::lockoutRemaining($result->address_last ?? null));
+        }
+        if ($accountCount >= self::ACCOUNT_MAX_ATTEMPTS) {
+            $retryAfter = max($retryAfter, self::lockoutRemaining($result->account_last ?? null));
+        }
+
+        if ($retryAfter > 0) {
+            return [
+                'limited' => true,
+                'remaining_attempts' => 0,
+                'retry_after' => $retryAfter,
+            ];
+        }
+
+        return [
+            'limited' => false,
+            'remaining_attempts' => max(0, min(
+                self::MAX_ATTEMPTS - $addressCount,
+                self::ACCOUNT_MAX_ATTEMPTS - $accountCount
+            )),
+            'retry_after' => null,
+        ];
+    }
+
+    /** Seconds left of a lock-out that started at the given last failure. */
+    private static function lockoutRemaining(?string $lastAttempt): int
+    {
+        $lastAttemptTime = $lastAttempt ? strtotime($lastAttempt) : time();
+
+        return ($lastAttemptTime + self::LOCKOUT_DURATION) - time();
     }
 
     /**

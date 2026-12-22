@@ -61,13 +61,13 @@ class PasswordResetController extends BaseApiController
             );
         }
 
-        // Additional rate limit by email - 10 requests per hour. Bumped from
-        // 3/hr (2026-05-15) because legitimate users frustrated by typos or
-        // missing inbox delivery were silently rate-limited and never saw a
-        // reset email at all. Bots are caught by the per-IP throttle (5/min)
-        // and the Turnstile gate above, so the per-email cap exists only to
-        // prevent a single-account spam loop, not as a primary defence.
-        $emailKey = 'forgot_password_email:' . strtolower($email);
+        // Additional rate limit by email - 10 requests per hour (raised from 3
+        // on 2026-05-15: typos and slow inboxes silently locked real users out).
+        // It exists only to stop a single-account spam loop; the per-IP route
+        // limit above is the bot defence. Keyed per community as well (F-667):
+        // an account belongs to one community, so requests sent to a community
+        // where the address has no account must not use up the member's own.
+        $emailKey = 'forgot_password_email:' . (int) (TenantContext::getId() ?? 0) . ':' . strtolower($email);
         if (!RateLimiter::attempt($emailKey, 10, 3600)) {
             $masked = substr($email, 0, 2) . '***@' . (explode('@', $email)[1] ?? '***');
             Log::warning('[PasswordReset] per-email rate limit hit', [
