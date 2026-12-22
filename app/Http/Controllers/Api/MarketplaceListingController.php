@@ -1361,21 +1361,26 @@ class MarketplaceListingController extends BaseApiController
         ]);
 
         $file = $request->file('file');
-        $content = file_get_contents($file->getRealPath());
+        $handle = fopen($file->getRealPath(), 'r');
 
-        if (!$content) {
+        if (!$handle || $file->getSize() === 0) {
             return $this->respondWithError('VALIDATION_ERROR', __('api_controllers_2.marketplace_listing.csv_read_failed'), 'file', 422);
         }
 
-        $lines = str_getcsv($content, "\n");
+        // Record by record: a quoted cell may hold commas and line breaks, so
+        // the file cannot be split into lines first. No escape character, as
+        // exportCsv() writes none.
+        $lines = [];
+        while (($record = fgetcsv($handle, null, ',', '"', '')) !== false) {
+            $lines[] = $record;
+        }
+        fclose($handle);
         if (count($lines) < 2) {
             return $this->respondWithError('VALIDATION_ERROR', __('api_controllers_2.marketplace_listing.csv_header_required'), 'file', 422);
         }
 
         // Parse header
-        $headerLine = array_shift($lines);
-        $headers = str_getcsv($headerLine);
-        $headers = array_map('trim', $headers);
+        $headers = array_map(static fn (?string $header): string => trim((string) $header), array_shift($lines));
         $headers = array_map('strtolower', $headers);
 
         $requiredColumns = ['title', 'description'];
@@ -1397,13 +1402,12 @@ class MarketplaceListingController extends BaseApiController
         $errors = [];
         $maxImport = 50;
 
-        foreach ($lines as $lineNum => $line) {
+        foreach ($lines as $lineNum => $row) {
             if ($created >= $maxImport) {
                 $errors[] = __('api.marketplace_listing_csv_import_limit', ['max' => $maxImport]);
                 break;
             }
 
-            $row = str_getcsv($line);
             if (count($row) !== count($headers)) {
                 $errors[] = __('api.marketplace_listing_csv_column_mismatch', ['row' => $lineNum + 2]);
                 continue;
