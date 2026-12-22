@@ -116,7 +116,7 @@ final class QueuedPushNotificationTest extends TestCase
         $keys = VAPID::createVapidKeys();
         config(['services.vapid.public_key' => $keys['publicKey'], 'services.vapid.private_key' => $keys['privateKey']]);
 
-        $webPush = (new \ReflectionMethod(WebPushService::class, 'createWebPushInstance'))->invoke(null);
+        $webPush = (new \ReflectionMethod(WebPushService::class, 'createWebPushInstance'))->invoke(new WebPushService());
         $client = (new \ReflectionProperty($webPush, 'client'))->getValue($webPush);
         $options = (new \ReflectionProperty($client, 'config'))->getValue($client);
 

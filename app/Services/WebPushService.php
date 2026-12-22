@@ -8,6 +8,7 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Support\Billing\BillingLock;
+use App\Support\Push\ClosedAccounts;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Minishlink\WebPush\Subscription;
@@ -56,6 +57,10 @@ class WebPushService
             }
 
             $tenantId = \App\Core\TenantContext::getId();
+            if (ClosedAccounts::among([(int) $userId], (int) $tenantId) !== []) {
+                return false;
+            }
+
             $subscriptions = DB::table('push_subscriptions')
                 ->where('user_id', $userId)
                 ->where('tenant_id', $tenantId)
@@ -65,7 +70,7 @@ class WebPushService
                 return false;
             }
 
-            $webPush = self::createWebPushInstance();
+            $webPush = $this->createWebPushInstance();
             if ($webPush === null) {
                 return false;
             }
@@ -166,7 +171,7 @@ class WebPushService
     /**
      * Create a WebPush instance with VAPID authentication.
      */
-    private static function createWebPushInstance(): ?WebPush
+    protected function createWebPushInstance(): ?WebPush
     {
         $publicKey  = config('services.vapid.public_key');
         $privateKey = config('services.vapid.private_key');

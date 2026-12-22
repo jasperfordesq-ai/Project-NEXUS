@@ -9,6 +9,7 @@ namespace App\Services;
 use App\I18n\LocaleContext;
 use App\Jobs\CheckExpoPushReceipts;
 use App\Support\Billing\BillingLock;
+use App\Support\Push\ClosedAccounts;
 use App\Support\Push\PushCopy;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -91,6 +92,10 @@ class FCMPushService
         // /api/v2/notifications/counts.
 
         $tenantId = TenantContext::getId();
+        if (ClosedAccounts::among([$userId], (int) $tenantId) !== []) {
+            return ['sent' => 0, 'failed' => 0, 'errors' => []];
+        }
+
         $tokens = DB::table('fcm_device_tokens')
             ->where('user_id', $userId)
             ->where('tenant_id', $tenantId)
@@ -129,6 +134,8 @@ class FCMPushService
         unset($context['preview']);
 
         $tenantId = TenantContext::getId();
+        $userIds = array_map('intval', array_values($userIds));
+        $userIds = array_values(array_diff($userIds, ClosedAccounts::among($userIds, (int) $tenantId)));
         $tokenGroups = self::tokensGroupedByRecipientLocale($userIds, $tenantId);
         if ($tokenGroups === []) {
             return ['sent' => 0, 'failed' => 0, 'errors' => []];

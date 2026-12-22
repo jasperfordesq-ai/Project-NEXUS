@@ -71,6 +71,7 @@ class FCMPushServiceTest extends TestCase
         $query->shouldReceive('where')->with('tenant_id', $this->testTenantId)->once()->andReturnSelf();
         $query->shouldReceive('pluck')->with('token')->once()->andReturn(collect(['ExponentPushToken[abc123]']));
         DB::shouldReceive('table')->with('fcm_device_tokens')->once()->andReturn($query);
+        DB::shouldReceive('table')->with('users')->andReturn($this->openAccountQuery());
 
         $result = FCMPushService::sendToUser(1, 'New message', 'You have a new message.', [
             'link' => '/messages/123',
@@ -135,7 +136,8 @@ class FCMPushServiceTest extends TestCase
         $userQuery->shouldReceive('value')->with('preferred_language')->once()->andReturn('ga');
 
         DB::shouldReceive('table')->with('fcm_device_tokens')->once()->andReturn($tokenQuery);
-        DB::shouldReceive('table')->with('users')->twice()->andReturn($userQuery);
+        DB::shouldReceive('table')->with('users')->times(3)
+            ->andReturn($userQuery, $this->openAccountQuery(), $userQuery);
 
         $result = FCMPushService::sendToUser(1, 'New Message', 'Private English body', [
             'type' => 'new_message',
@@ -248,6 +250,7 @@ class FCMPushServiceTest extends TestCase
             ],
         ]));
         DB::shouldReceive('table')->with('fcm_device_tokens as device_tokens')->once()->andReturn($query);
+        DB::shouldReceive('table')->with('users')->once()->andReturn($this->openAccountQuery());
 
         FCMPushService::sendToUsers([1], 'New Message', 'Alice sent you a message', [
             'type' => 'new_message',
@@ -343,6 +346,17 @@ class FCMPushServiceTest extends TestCase
         }
     }
 
+    /** The sender asks whether the recipient's account is closed (F-688); it is not. */
+    private function openAccountQuery(): \Mockery\MockInterface
+    {
+        $query = \Mockery::mock();
+        $query->shouldReceive('where')->andReturnSelf();
+        $query->shouldReceive('whereIn')->with('id', [1])->once()->andReturnSelf();
+        $query->shouldReceive('pluck')->with('id')->once()->andReturn(collect());
+
+        return $query;
+    }
+
     private function mockSingleRecipientLookups(string $preferencesJson, string $locale): void
     {
         $tokenQuery = \Mockery::mock();
@@ -357,7 +371,8 @@ class FCMPushServiceTest extends TestCase
         $userQuery->shouldReceive('value')->with('preferred_language')->once()->andReturn($locale);
 
         DB::shouldReceive('table')->with('fcm_device_tokens')->once()->andReturn($tokenQuery);
-        DB::shouldReceive('table')->with('users')->twice()->andReturn($userQuery);
+        DB::shouldReceive('table')->with('users')->times(3)
+            ->andReturn($userQuery, $this->openAccountQuery(), $userQuery);
     }
 
     public function test_native_payload_removes_confidential_content_and_unsafe_navigation_data(): void
