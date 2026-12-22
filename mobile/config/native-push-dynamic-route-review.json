@@ -401,6 +401,20 @@
         }
       ]
     },
+    "app/Services/JobInterviewService.php": {
+      "routes": [
+        {
+          "input": "/jobs/1",
+          "expected": "native",
+          "native_href": "/(modals)/job-detail?id=1"
+        },
+        {
+          "input": "/jobs/1#applications",
+          "expected": "native",
+          "native_href": "/(modals)/job-pipeline?id=1"
+        }
+      ]
+    },
     "app/Services/KiAgentService.php": {
       "routes": [
         {
