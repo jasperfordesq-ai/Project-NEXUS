@@ -35,13 +35,13 @@ class RateLimiter
      * The 10-failure lock-out for an email counts per account AND client
      * address, so failures from somewhere else can no longer keep the account
      * holder out. This ceiling still caps guessing spread over many addresses.
-     * It is set well above what one address can contribute: one address can
-     * record at most 10 failures in any 5-minute window (its own lock-out then
-     * refuses, and does not record, the rest), and the route throttle bounds a
-     * racing burst to 30 a minute. So no single address, nor four together,
-     * can lock an account for anyone else, while a distributed attacker is held
-     * to 50 guesses per account per 5 minutes instead of 10 per address with
-     * no ceiling at all.
+     * It is set well above what one address normally contributes: one address
+     * records at most 10 failures in any 5-minute window (its own lock-out then
+     * refuses, and does not record, the rest). Requests sent in parallel can
+     * all pass that check before any of their failures is written, bounded
+     * only by the route throttle (30 a minute), so the margin is not absolute.
+     * A distributed attacker is held to 50 guesses per account per 5 minutes
+     * instead of 10 per address with no ceiling at all.
      */
     private const ACCOUNT_MAX_ATTEMPTS = 50;
 

@@ -98,8 +98,8 @@ class AuthController extends BaseApiController
         // force limiter below + route-level throttle:nexus-route-30-per-1m.
         // SECURITY: Database-based brute force protection (tracks FAILED attempts only)
         // The email check counts this account from THIS client address (10 in
-        // 5 minutes) plus an account-wide ceiling (50), so failures from
-        // elsewhere cannot keep the account holder out (F-667).
+        // 5 minutes) plus an account-wide ceiling (50), so one other address's
+        // failures no longer keep the account holder out (F-667).
         // Route-level throttle:nexus-route-30-per-1m middleware handles general request-rate DoS protection.
         $ip = \App\Core\ClientIp::get();
         if (!empty($email)) {
