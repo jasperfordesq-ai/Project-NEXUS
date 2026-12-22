@@ -6,8 +6,11 @@
 
 namespace App\Services;
 
+use App\Support\Stripe\TimeLimitedCurlClient;
+use Stripe\ApiRequestor;
 use Stripe\Event;
 use Stripe\Exception\SignatureVerificationException;
+use Stripe\HttpClient\CurlClient;
 use Stripe\StripeClient;
 use Stripe\Webhook;
 
@@ -27,6 +30,12 @@ class StripeService
 
         if (empty($secret)) {
             throw new \RuntimeException('Stripe secret key is not configured. Set STRIPE_SECRET_KEY in .env.');
+        }
+
+        // The SDK holds one HTTP client for all requests. Replace only its own
+        // default: a client installed on purpose (a test's fake) stays.
+        if (get_class(ApiRequestor::httpClient()) === CurlClient::class) {
+            ApiRequestor::setHttpClient(new TimeLimitedCurlClient());
         }
 
         return new StripeClient($secret);

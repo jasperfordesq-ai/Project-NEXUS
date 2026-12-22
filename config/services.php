@@ -106,6 +106,10 @@ return [
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
         'marketplace_webhook_secret' => env('STRIPE_MARKETPLACE_WEBHOOK_SECRET'),
         'default_currency' => env('STRIPE_DEFAULT_CURRENCY', 'eur'),
+        // Seconds a web page waits for Stripe on a call that is safe to repeat.
+        // Commands, queued jobs and other calls keep the SDK's own 30 and 80.
+        'connect_timeout' => (int) env('STRIPE_CONNECT_TIMEOUT', 5),
+        'timeout' => (int) env('STRIPE_TIMEOUT', 20),
     ],
 
     'fcm' => [
