@@ -47,6 +47,23 @@ class ListingCreated implements ShouldBroadcast, ShouldRescue
     }
 
     /**
+     * Only a live listing is pushed to the community feed (F-669).
+     *
+     * In a community that moderates new listings, ListingService::create()
+     * still fires this event for a listing that is `pending` /
+     * `pending_review`; broadcasting it sent the title, the start of the
+     * description and the author's name to every signed-in member's browser
+     * before any moderator had looked at it. Same rule, and the same defaults
+     * for a missing value, as UpdateFeedOnListingCreated, which already
+     * leaves such listings out of the feed.
+     */
+    public function broadcastWhen(): bool
+    {
+        return ($this->listing->status ?? 'active') === 'active'
+            && ($this->listing->moderation_status ?? 'approved') === 'approved';
+    }
+
+    /**
      * The event's broadcast name.
      */
     public function broadcastAs(): string
