@@ -3,7 +3,8 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { api } from '@/lib/api/client';
+import { api, type RequestOptions } from '@/lib/api/client';
+import { isCommunitySlug } from '@/lib/tenancy/communitySlug';
 import { API_V2, DEFAULT_TENANT, STORAGE_KEYS, TIMEOUTS } from '@/lib/constants';
 import { storage } from '@/lib/storage';
 import { rememberTrustedDevice, trustedDeviceAccountKey, trustedDeviceTokenFor } from '@/lib/trustedDevices';
@@ -275,9 +276,20 @@ export function forgotPassword(email: string): Promise<ForgotPasswordResponse> {
   return api.post<ForgotPasswordResponse>('/api/auth/forgot-password', { email });
 }
 
+/**
+ * Options that ask the community named in an emailed link, for one request only.
+ *
+ * A reset or verification code works only in the community that sent it, and the phone may
+ * be set to another one. Anonymous, because a session issued by the community on the phone
+ * would be refused by the other one. Nothing stored changes.
+ */
+function askLinkCommunity(community?: string): [] | [RequestOptions] {
+  return isCommunitySlug(community) ? [{ anonymous: true, tenantSlug: community }] : [];
+}
+
 /** POST /api/auth/reset-password — set a new password from an email reset token. */
-export function resetPassword(payload: ResetPasswordPayload): Promise<ResetPasswordResponse> {
-  return api.post<ResetPasswordResponse>('/api/auth/reset-password', payload);
+export function resetPassword(payload: ResetPasswordPayload, community?: string): Promise<ResetPasswordResponse> {
+  return api.post<ResetPasswordResponse>('/api/auth/reset-password', payload, ...askLinkCommunity(community));
 }
 
 /**
@@ -299,11 +311,11 @@ export function resetPassword(payload: ResetPasswordPayload): Promise<ResetPassw
 const verificationRequests = new Map<string, Promise<VerifyEmailResponse>>();
 
 /** POST /api/auth/verify-email — verify an email address from a deep-link token. */
-export function verifyEmail(token: string): Promise<VerifyEmailResponse> {
+export function verifyEmail(token: string, community?: string): Promise<VerifyEmailResponse> {
   const pending = verificationRequests.get(token);
   if (pending) return pending;
 
-  const request = api.post<VerifyEmailResponse>('/api/auth/verify-email', { token });
+  const request = api.post<VerifyEmailResponse>('/api/auth/verify-email', { token }, ...askLinkCommunity(community));
   verificationRequests.set(token, request);
   request.then(
     (response) => {
@@ -330,10 +342,14 @@ export function verifyEmail(token: string): Promise<VerifyEmailResponse> {
  * is a member. Do not "improve" the wording into something that distinguishes the
  * two. Rate limited to 3 per 5 minutes per IP by the server.
  */
-export function resendVerificationByEmail(email: string): Promise<{ data?: { message?: string }; message?: string }> {
+export function resendVerificationByEmail(
+  email: string,
+  community?: string,
+): Promise<{ data?: { message?: string }; message?: string }> {
   return api.post<{ data?: { message?: string }; message?: string }>(
     '/api/auth/resend-verification-by-email',
     { email },
+    ...askLinkCommunity(community),
   );
 }
 

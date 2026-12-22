@@ -48,6 +48,20 @@ describe('VerifyEmailScreen', () => {
     expect(await findByText('Email verified')).toBeTruthy();
   });
 
+  it('uses the community named in the link, to verify and to send a new email', async () => {
+    mockParams = { token: 'verify-token', community: 'stratford' };
+    mockVerifyEmail.mockRejectedValue(new ApiResponseError(400, 'Expired token'));
+    mockResendVerification.mockResolvedValue({});
+
+    const { findByText, getByTestId } = render(<VerifyEmailScreen />);
+
+    expect(await findByText('Could not verify email')).toBeTruthy();
+    expect(mockVerifyEmail).toHaveBeenCalledWith('verify-token', 'stratford');
+    fireEvent.changeText(getByTestId('verify-email-resend-input'), 'member@example.test');
+    fireEvent.press(getByTestId('verify-email-resend'));
+    await waitFor(() => expect(mockResendVerification).toHaveBeenCalledWith('member@example.test', 'stratford'));
+  });
+
   it('shows an invalid-link state when token is missing', () => {
     mockParams = {};
 

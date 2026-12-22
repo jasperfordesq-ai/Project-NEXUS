@@ -52,6 +52,19 @@ describe('ResetPasswordScreen', () => {
     expect(await findByText('Password updated')).toBeTruthy();
   });
 
+  it('uses the community named in the link', async () => {
+    mockParams = { token: 'reset-token', community: 'stratford' };
+    mockResetPassword.mockResolvedValue({ success: true });
+    const { getByPlaceholderText, getByText, findByText } = render(<ResetPasswordScreen />);
+
+    fireEvent.changeText(getByPlaceholderText('New password'), 'NewPassw0rd!');
+    fireEvent.changeText(getByPlaceholderText('Confirm password'), 'NewPassw0rd!');
+    fireEvent.press(getByText('Reset password'));
+
+    expect(await findByText('Password updated')).toBeTruthy();
+    expect(mockResetPassword).toHaveBeenCalledWith(expect.objectContaining({ token: 'reset-token' }), 'stratford');
+  });
+
   it('submits a reset credential only once for simultaneous actions', async () => {
     let finish!: (value: { success: true }) => void;
     mockResetPassword.mockReturnValue(new Promise(resolve => { finish = resolve; }));

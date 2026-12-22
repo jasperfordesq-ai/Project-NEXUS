@@ -280,6 +280,19 @@ describe('unmapped deep links are refused rather than handed to the router (F-49
 
   // Legitimate-access controls. Each differs from the refused cases only in being a link
   // the app is meant to answer.
+  // E-145 r3b-webuk-04: a reset or verification code belongs to the community named
+  // in the link. The app dropped that name and asked the community stored on the phone,
+  // which answered "invalid link".
+  it.each([
+    ['https://app.project-nexus.net/stratford/password/reset?token=abc', '/(auth)/reset-password?token=abc&community=stratford'],
+    ['https://app.project-nexus.ie/stratford/reset-password?token=abc', '/(auth)/reset-password?token=abc&community=stratford'],
+    ['https://app.project-nexus.net/stratford/verify-email?token=abc', '/(auth)/verify-email?token=abc&community=stratford'],
+    ['https://app.project-nexus.net/verify-email?token=abc', '/(auth)/verify-email?token=abc'],
+    ['https://app.project-nexus.net/stratford/members/42', '/(modals)/member-profile?id=42'],
+  ])('keeps the community of a reset or verification link: %s', (path, route) => {
+    expect(redirectSystemPath({ path, initial: false })).toBe(route);
+  });
+
   it('still maps the links members actually follow', () => {
     expect(redirectSystemPath({ path: 'https://app.project-nexus.ie/members/42', initial: false }))
       .toBe('/(modals)/member-profile?id=42');

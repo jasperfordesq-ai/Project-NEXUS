@@ -26,8 +26,10 @@ type VerifyState = 'loading' | 'success' | 'error' | 'invalid';
 export default function VerifyEmailScreen() {
   const { t } = useTranslation(['auth', 'common']);
   const router = useRouter();
-  const params = useLocalSearchParams<{ token?: string }>();
+  const params = useLocalSearchParams<{ token?: string; community?: string }>();
   const token = typeof params.token === 'string' ? params.token : '';
+  // Set by +native-intent when the link names a community: used for this screen's requests only.
+  const community = typeof params.community === 'string' ? params.community : undefined;
   const primary = usePrimaryColor();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -74,7 +76,7 @@ export default function VerifyEmailScreen() {
     setResendError(null);
     setResendNotice(null);
     try {
-      await resendVerificationByEmail(address);
+      await resendVerificationByEmail(address, ...(community ? [community] : []));
       if (mounted.current) setResendNotice(t('verifyEmail.resendSent'));
     } catch (err) {
       if (mounted.current) setResendError(describeApiError(err, t('verifyEmail.resendFailed')));
@@ -95,7 +97,7 @@ export default function VerifyEmailScreen() {
       setState('loading');
       setMessage(null);
       try {
-        const response = await verifyEmail(token);
+        const response = await verifyEmail(token, ...(community ? [community] : []));
         if (cancelled) return;
         if (response.success === false) {
           setMessage(response.error ?? t('verifyEmail.genericError'));
@@ -116,7 +118,7 @@ export default function VerifyEmailScreen() {
     return () => {
       cancelled = true;
     };
-  }, [token, t]);
+  }, [token, community, t]);
 
   // `tone` fills a 72x72 tile behind a white icon, so it must clear 3:1 against
   // white. The literals here were #16A34A and #DC2626 — the exact values replaced

@@ -3,6 +3,7 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
+import { isCommunitySlug } from '@/lib/tenancy/communitySlug';
 import { isNativeWebHost } from '@/lib/utils/safeExternalLink';
 
 type RedirectEvent = {
@@ -362,7 +363,7 @@ export function mapSystemPathToNativeRoute(rawPath: string | null): string | nul
   const parsed = parseSystemPath(rawPath);
   if (!parsed) return null;
 
-  const { section, segments, params, fragment } = parsed;
+  const { section, segments, params, fragment, community } = parsed;
   const [id, detail] = segments;
 
   const commentId = fragment?.match(/^comment-(\d+)$/)?.[1];
@@ -562,11 +563,11 @@ export function mapSystemPathToNativeRoute(rawPath: string | null): string | nul
     // was not a known section. The token rides in `params`, so appendParams carries
     // it through untouched.
     case 'password':
-      if (id === 'reset') return appendParams('/(auth)/reset-password', params);
+      if (id === 'reset') return appendParams('/(auth)/reset-password', withCommunity(params, community));
       return appendParams('/(auth)/forgot-password', params);
 
     case 'reset-password':
-      return appendParams('/(auth)/reset-password', params);
+      return appendParams('/(auth)/reset-password', withCommunity(params, community));
 
     case 'forgot-password':
       return appendParams('/(auth)/forgot-password', params);
@@ -578,7 +579,7 @@ export function mapSystemPathToNativeRoute(rawPath: string | null): string | nul
       return appendParams('/(auth)/register', params);
 
     case 'verify-email':
-      return appendParams('/(auth)/verify-email', params);
+      return appendParams('/(auth)/verify-email', withCommunity(params, community));
 
     case 'verify-identity':
       // `verify-identity/callback` never reaches here - isBrowserOnlyPath declines it
@@ -979,6 +980,8 @@ function parseSystemPath(rawPath: string | null): {
   segments: string[];
   params: Record<string, string>;
   fragment: string | null;
+  /** The community slug in front of the section (`/{slug}/verify-email`), if any. */
+  community: string | null;
 } | null {
   const trimmed = rawPath?.trim();
   if (!trimmed) return null;
@@ -995,8 +998,11 @@ function parseSystemPath(rawPath: string | null): {
   }
   if (pathSegments.length === 0) return null;
 
+  let community: string | null = null;
   let [section, ...segments] = pathSegments;
   if (!KNOWN_SECTIONS.has(section) && pathSegments[1] && KNOWN_SECTIONS.has(pathSegments[1])) {
+    // Not every leading segment is a community: `/(auth)/reset-password` is a route group.
+    if (isCommunitySlug(section)) community = section;
     section = pathSegments[1];
     segments = pathSegments.slice(2);
   }
@@ -1007,7 +1013,16 @@ function parseSystemPath(rawPath: string | null): {
     segments,
     params: Object.fromEntries(url.searchParams.entries()),
     fragment: url.hash ? decodeURIComponent(url.hash.slice(1)) : null,
+    community,
   };
+}
+
+/**
+ * A reset or verification code only works in the community that sent it, which the link
+ * names. The screen uses it for its own request; the community on the phone is not changed.
+ */
+function withCommunity(params: Record<string, string>, community: string | null): Record<string, string> {
+  return community ? { ...params, community } : params;
 }
 
 function mapMessagePath(segments: string[], queryParams: Record<string, string>): string {

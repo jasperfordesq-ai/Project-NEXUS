@@ -242,9 +242,43 @@ describe('resetPassword', () => {
       password_confirmation: 'NewPassw0rd!',
     });
   });
+
+  it('asks the community named in the link, for this request only', async () => {
+    (api.post as jest.Mock).mockResolvedValue({ success: true });
+    const payload = { token: 'reset-token', password: 'NewPassw0rd!', password_confirmation: 'NewPassw0rd!' };
+
+    await resetPassword(payload, 'stratford');
+
+    expect(api.post).toHaveBeenLastCalledWith('/api/auth/reset-password', payload, {
+      anonymous: true,
+      tenantSlug: 'stratford',
+    });
+    expect(storage.set).not.toHaveBeenCalled();
+  });
+
+  it('ignores a community name that could not be one', async () => {
+    (api.post as jest.Mock).mockResolvedValue({ success: true });
+    const payload = { token: 'reset-token', password: 'NewPassw0rd!', password_confirmation: 'NewPassw0rd!' };
+
+    await resetPassword(payload, 'not a slug\r\nX-Evil: 1');
+
+    expect(api.post).toHaveBeenLastCalledWith('/api/auth/reset-password', payload);
+  });
 });
 
 describe('verifyEmail', () => {
+  it('asks the community named in the link, for this request only', async () => {
+    (api.post as jest.Mock).mockResolvedValue({ success: true, data: { verified: true } });
+
+    await verifyEmail('verify-token-elsewhere', 'stratford');
+
+    expect(api.post).toHaveBeenLastCalledWith('/api/auth/verify-email', { token: 'verify-token-elsewhere' }, {
+      anonymous: true,
+      tenantSlug: 'stratford',
+    });
+    expect(storage.set).not.toHaveBeenCalled();
+  });
+
   it('posts the email verification token to the auth endpoint', async () => {
     (api.post as jest.Mock).mockResolvedValue({ success: true, data: { verified: true } });
 

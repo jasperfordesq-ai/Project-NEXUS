@@ -44,8 +44,10 @@ function makeResetPasswordSchema(t: (key: string) => string) {
 export default function ResetPasswordScreen() {
   const { t } = useTranslation(['auth', 'common']);
   const router = useRouter();
-  const params = useLocalSearchParams<{ token?: string }>();
+  const params = useLocalSearchParams<{ token?: string; community?: string }>();
   const token = typeof params.token === 'string' ? params.token : '';
+  // Set by +native-intent when the link names a community: used for this request only.
+  const community = typeof params.community === 'string' ? params.community : undefined;
   const primary = usePrimaryColor();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -100,7 +102,7 @@ export default function ResetPasswordScreen() {
         token,
         password: data.password,
         password_confirmation: data.passwordConfirmation,
-      });
+      }, ...(community ? [community] : []));
       if (!isCurrent()) return;
       if (response.success === false) {
         if (response.code === 'AUTH_TOKEN_INVALID') {
