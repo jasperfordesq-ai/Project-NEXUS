@@ -7,7 +7,11 @@
 namespace App\Services;
 
 use App\Core\TenantContext;
+use App\Models\User;
+use App\Support\Authorization\AdminTier;
 use App\Support\CsvExportSanitizer;
+use App\Support\Names\NameAudience;
+use App\Support\UserDisplayName;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -50,8 +54,20 @@ class GroupDataExportService
 
     /**
      * Export all data for a group as a structured array.
+     *
+     * Built by a queued job, where nobody is signed in, so names are opened for
+     * the person who asked for the export: staff read full names, a group owner
+     * who is not staff reads first names (F-616, owner decision O-269).
      */
     public static function exportAll(int $groupId, int $actorUserId): ?array
+    {
+        return NameAudience::forRecipient(
+            $actorUserId,
+            static fn (): ?array => self::buildExport($groupId, $actorUserId),
+        );
+    }
+
+    private static function buildExport(int $groupId, int $actorUserId): ?array
     {
         $tenantId = TenantContext::getId();
 
@@ -118,6 +134,7 @@ class GroupDataExportService
             $tenantId,
             $discussionIds,
             $postIds,
+            self::isStaff($actorUserId),
         );
 
         return [
@@ -200,11 +217,12 @@ class GroupDataExportService
         if (! $includeContactDetails) {
             $query->where('gm.status', 'active');
         }
+        $name = DB::raw(UserDisplayName::sql('u'));
 
         return $query
             ->select($includeContactDetails
-                ? ['u.id', 'u.name', 'u.email', 'gm.role', 'gm.status', 'gm.created_at as joined_at']
-                : ['u.id', 'u.name', 'gm.role', 'gm.status', 'gm.created_at as joined_at'])
+                ? ['u.id', $name, 'u.email', 'gm.role', 'gm.status', 'gm.created_at as joined_at']
+                : ['u.id', $name, 'gm.role', 'gm.status', 'gm.created_at as joined_at'])
             ->get()
             ->map(fn ($row) => (array) $row)
             ->toArray();
@@ -216,7 +234,7 @@ class GroupDataExportService
             ->join('users as u', 'gd.user_id', '=', 'u.id')
             ->where('gd.group_id', $groupId)
             ->where('gd.tenant_id', $tenantId)
-            ->select('gd.id', 'gd.title', 'gd.is_pinned', 'gd.is_locked', DB::raw(\App\Support\UserDisplayName::sql('u', 'author')), 'gd.created_at', 'gd.updated_at')
+            ->select('gd.id', 'gd.title', 'gd.is_pinned', 'gd.is_locked', DB::raw(UserDisplayName::sql('u', 'author')), 'gd.created_at', 'gd.updated_at')
             ->orderBy('gd.created_at')
             ->get()
             ->map(static fn (object $row): array => (array) $row)
@@ -230,7 +248,7 @@ class GroupDataExportService
                 ->whereIn('gp.discussion_id', $discussionIds)
                 ->where('gp.tenant_id', $tenantId)
                 ->where('u.tenant_id', $tenantId)
-                ->select('gp.id', 'gp.discussion_id', 'gp.user_id', 'gp.content', DB::raw(\App\Support\UserDisplayName::sql('u', 'author')), 'gp.created_at')
+                ->select('gp.id', 'gp.discussion_id', 'gp.user_id', 'gp.content', DB::raw(UserDisplayName::sql('u', 'author')), 'gp.created_at')
                 ->orderBy('gp.discussion_id')
                 ->orderBy('gp.created_at')
                 ->orderBy('gp.id')
@@ -256,7 +274,7 @@ class GroupDataExportService
             ->leftJoin('users as u', 'ga.created_by', '=', 'u.id')
             ->where('ga.group_id', $groupId)
             ->where('ga.tenant_id', $tenantId)
-            ->select('ga.title', 'ga.content', 'ga.is_pinned', 'ga.priority', DB::raw(\App\Support\UserDisplayName::sql('u', 'author')), 'ga.created_at', 'ga.expires_at')
+            ->select('ga.title', 'ga.content', 'ga.is_pinned', 'ga.priority', DB::raw(UserDisplayName::sql('u', 'author')), 'ga.created_at', 'ga.expires_at')
             ->orderBy('ga.created_at')
             ->get()
             ->map(fn ($row) => (array) $row)
@@ -269,7 +287,7 @@ class GroupDataExportService
             ->leftJoin('users as u', 'gf.uploaded_by', '=', 'u.id')
             ->where('gf.group_id', $groupId)
             ->where('gf.tenant_id', $tenantId)
-            ->select('gf.file_name', 'gf.file_type', 'gf.file_size', DB::raw(\App\Support\UserDisplayName::sql('u', 'uploaded_by')), 'gf.created_at')
+            ->select('gf.file_name', 'gf.file_type', 'gf.file_size', DB::raw(UserDisplayName::sql('u', 'uploaded_by')), 'gf.created_at')
             ->get()
             ->map(fn ($row) => (array) $row)
             ->toArray();
@@ -405,12 +423,13 @@ class GroupDataExportService
         int $tenantId,
         array $discussionIds,
         array $postIds,
+        bool $forStaff,
     ): array {
         if (!Schema::hasTable('group_content_flags')) {
             return [];
         }
 
-        return DB::table('group_content_flags')
+        $rows = DB::table('group_content_flags')
             ->where('tenant_id', $tenantId)
             ->where(function ($query) use ($groupId, $discussionIds, $postIds): void {
                 $query->where(function ($groupQuery) use ($groupId): void {
@@ -429,8 +448,17 @@ class GroupDataExportService
             })
             ->orderBy('id')
             ->get()
-            ->map(static fn (object $row): array => (array) $row)
             ->all();
+
+        // Who reported something, and what staff wrote about it, is for staff (O-054).
+        return self::sanitizeRows($rows, $forStaff ? [] : ['reported_by', 'moderator_notes']);
+    }
+
+    /** Administrators, brokers and coordinators of the current community. */
+    private static function isStaff(int $userId): bool
+    {
+        return GroupAccessService::isTenantAdmin($userId)
+            || User::query()->whereKey($userId)->whereIn('role', AdminTier::OPERATIONAL_ROLES)->exists();
     }
 
     /**
