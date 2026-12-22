@@ -152,11 +152,13 @@ export default function CommunityImpactTab() {
       {/* Secondary stats row */}
       <div className="grid grid-cols-3 gap-4">
         {secondaryStats.map((stat) => (
-          <GlassCard key={stat.label} className="p-3 flex items-center gap-3">
-            <span className="text-muted">{stat.icon}</span>
-            <div>
-              <p className="text-lg font-semibold">{stat.value}</p>
-              <p className="text-xs text-muted">{stat.label}</p>
+          <GlassCard key={stat.label} className="p-3 sm:p-4">
+            <div className="flex flex-col items-center gap-1 text-center sm:flex-row sm:gap-3 sm:text-left">
+              <span className="text-muted" aria-hidden="true">{stat.icon}</span>
+              <div className="min-w-0">
+                <p className="text-lg font-semibold">{stat.value.toLocaleString(getFormattingLocale())}</p>
+                <p className="text-xs text-muted">{stat.label}</p>
+              </div>
             </div>
           </GlassCard>
         ))}

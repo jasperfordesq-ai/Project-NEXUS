@@ -216,11 +216,16 @@ class GamificationV2Controller extends BaseApiController
         $userId = $this->getUserId();
         $period = $this->query('period', 'all');
         $limit = $this->queryInt('limit', 20, 1, 100);
+        $offset = $this->queryInt('offset', 0, 0, 10000);
         $type = $this->query('type', 'xp');
 
         $this->rateLimit('gamification_leaderboard', 30, 60);
 
         $tenantId = TenantContext::getId();
+
+        // Viewing the ranking is what opens the month's season; the nightly job
+        // pays end-of-month XP only for a season row that exists.
+        $this->leaderboardSeasonService->getOrCreateCurrentSeason($tenantId);
 
         $typeMap = [
             'xp' => 'xp',
@@ -251,9 +256,9 @@ class GamificationV2Controller extends BaseApiController
                  FROM nexus_score_cache n
                  JOIN users u ON u.id = n.user_id
                  WHERE n.tenant_id = ? AND u.tenant_id = ? AND u.is_approved = 1
-                 ORDER BY n.total_score DESC
-                 LIMIT ?",
-                [$tenantId, $tenantId, $limit + 1]
+                 ORDER BY n.total_score DESC, n.user_id ASC
+                 LIMIT ? OFFSET ?",
+                [$tenantId, $tenantId, $limit + 1, $offset]
             );
             $rows = array_map(fn($r) => (array)$r, $rowResults);
             $hasMore = count($rows) > $limit;
@@ -264,7 +269,7 @@ class GamificationV2Controller extends BaseApiController
             $leaderboard = [];
             foreach ($rows as $pos => $row) {
                 $leaderboard[] = [
-                    'position' => $pos + 1,
+                    'position' => $offset + $pos + 1,
                     'user' => [
                         'id' => (int) $row['user_id'],
                         'name' => trim($row['name'] ?? ''),
@@ -303,14 +308,15 @@ class GamificationV2Controller extends BaseApiController
         }
 
         // Standard leaderboard via LeaderboardService
-        // Fetch one extra entry to detect whether more pages exist
-        $rawEntries = $this->leaderboardService->getLeaderboardByType(
+        // Fetch one extra entry to detect whether more pages exist. The service
+        // ranks from the top, so a later page is the tail of a longer read.
+        $rawEntries = array_slice($this->leaderboardService->getLeaderboardByType(
             $tenantId,
             $serviceType,
             $servicePeriod,
-            $limit + 1,
+            $offset + $limit + 1,
             $userId
-        );
+        ), $offset);
 
         $hasMore = count($rawEntries) > $limit;
         if ($hasMore) {
@@ -347,7 +353,8 @@ class GamificationV2Controller extends BaseApiController
             }
         }
 
-        if ($currentUserPosition === null && $serviceType === 'xp') {
+        // This counts lifetime XP, so it only answers for the all-time ranking.
+        if ($currentUserPosition === null && $serviceType === 'xp' && $servicePeriod === 'all_time') {
             $positionResult = DB::selectOne(
                 "SELECT COUNT(*) + 1 AS position
                  FROM users

@@ -261,13 +261,13 @@ class LeaderboardService
                 $dateFilterWithTable = str_replace('AND created_at', 'AND t.created_at', $dateFilter);
                 return [
                     'sql' => "SELECT u.id as user_id, u.name, u.first_name, u.last_name, u.avatar_url,
-                              COALESCE(SUM(t.amount), 0) as score
+                              COALESCE(SUM(t.amount), 0) as score, COALESCE(u.level, 1) as level
                               FROM users u
                               LEFT JOIN transactions t ON u.id = t.receiver_id AND t.deleted_for_receiver = 0 " . self::REAL_EXCHANGE_SQL . " {$dateFilterWithTable}
                               WHERE u.tenant_id = ? AND u.is_approved = 1 AND COALESCE(u.show_on_leaderboard, 1) = 1
                               GROUP BY u.id
                               HAVING score > 0
-                              ORDER BY score DESC
+                              ORDER BY score DESC, u.id ASC
                               LIMIT {$limit}",
                     'params' => [$tenantId],
                 ];
@@ -291,13 +291,13 @@ class LeaderboardService
                 $dateFilterWithTable = str_replace('AND created_at', 'AND v.created_at', $dateFilter);
                 return [
                     'sql' => "SELECT u.id as user_id, u.name, u.first_name, u.last_name, u.avatar_url,
-                              COALESCE(SUM(v.hours), 0) as score
+                              COALESCE(SUM(v.hours), 0) as score, COALESCE(u.level, 1) as level
                               FROM users u
                               LEFT JOIN vol_logs v ON u.id = v.user_id AND v.status = 'approved' {$dateFilterWithTable}
                               WHERE u.tenant_id = ? AND u.is_approved = 1 AND COALESCE(u.show_on_leaderboard, 1) = 1
                               GROUP BY u.id
                               HAVING score > 0
-                              ORDER BY score DESC
+                              ORDER BY score DESC, u.id ASC
                               LIMIT {$limit}",
                     'params' => [$tenantId],
                 ];
@@ -331,7 +331,7 @@ class LeaderboardService
                                   {$dateFilterWithTable}
                                   GROUP BY u.id, u.name, u.first_name, u.last_name, u.avatar_url, u.level
                                   HAVING score > 0
-                                  ORDER BY score DESC
+                                  ORDER BY score DESC, u.id ASC
                                   LIMIT {$limit}",
                         'params' => [$tenantId],
                     ];
@@ -342,7 +342,7 @@ class LeaderboardService
                               FROM users u
                               WHERE u.tenant_id = ? AND u.is_approved = 1 AND COALESCE(u.show_on_leaderboard, 1) = 1
                               AND COALESCE(u.xp, 0) > 0
-                              ORDER BY score DESC
+                              ORDER BY score DESC, u.id ASC
                               LIMIT {$limit}",
                     'params' => [$tenantId],
                 ];

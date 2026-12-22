@@ -124,12 +124,13 @@ export default function MemberSpotlightTab() {
         {members.map((member, i) => (
           <motion.div
             key={member.id}
+            className="h-full"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.1 }}
           >
-            <Link to={tenantPath(`/members/${member.id}`)}>
-                <GlassCard className="p-6 hover:ring-1 hover:ring-accent/30 transition-all cursor-pointer">
+            <Link to={tenantPath(`/profile/${member.id}`)} className="block h-full">
+                <GlassCard className="h-full p-5 hover:ring-1 hover:ring-accent/30 transition-all cursor-pointer">
                 <div className="flex items-center gap-3 mb-3">
                   <Avatar
                     src={resolveAvatarUrl(member.avatar_url)}

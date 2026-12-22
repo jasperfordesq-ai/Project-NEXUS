@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@/test/test-utils';
+import { fireEvent, render, screen, waitFor, within } from '@/test/test-utils';
 
 // Mock API module
 // Default mock: returns null data for seasons (SeasonCard) and empty array for leaderboard
@@ -96,7 +96,7 @@ describe('LeaderboardPage', () => {
 
   it('renders page title and description', () => {
     render(<LeaderboardPage />);
-    expect(screen.getByText('Community')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Leaderboard' })).toBeInTheDocument();
     expect(screen.getByText('See how our community is growing together')).toBeInTheDocument();
   });
 
@@ -181,19 +181,13 @@ describe('LeaderboardPage', () => {
     await waitFor(() => {
       expect(screen.getAllByText('Alice Champion').length).toBeGreaterThan(0);
     });
-    // Each of the top three is named in the list and again on the podium.
-    expect(screen.getAllByText('Test User').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Bob Runner').length).toBeGreaterThan(0);
-
-    // The podium is a picture of the list's top three: hidden from screen
-    // readers, nothing to click, first place in the middle.
+    // The podium IS the top three's row: named once each, linked, in reading
+    // order first, second, third.
     const podium = screen.getByTestId('leaderboard-podium');
-    expect(podium).toHaveAttribute('aria-hidden', 'true');
-    expect(podium.querySelector('a, button')).toBeNull();
-    const steps = [...podium.children].map((column) => column.lastElementChild?.textContent);
-    expect(steps).toEqual(['2', '1', '3']);
-    // Every name is still a link in the list itself.
-    expect(screen.getByRole('link', { name: /Alice Champion/ })).toBeInTheDocument();
+    const links = within(podium).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/test/profile/10', '/test/profile/1', '/test/profile/20']);
+    expect(screen.getAllByText('Alice Champion')).toHaveLength(1);
+    expect(screen.getByText('Your rank: #2 of 50 members')).toBeInTheDocument();
     // Check XP scores are displayed
     expect(screen.getByText('5,000')).toBeInTheDocument();
     expect(screen.getByText('3,500')).toBeInTheDocument();
@@ -291,5 +285,43 @@ describe('LeaderboardPage', () => {
       expect(screen.getByText("We couldn't load the leaderboard")).toBeInTheDocument();
     });
     expect(screen.getByText('Try again')).toBeInTheDocument();
+  });
+
+  const member = (position: number) => ({
+    position,
+    user: { id: 100 + position, name: `Member ${position}`, avatar_url: null },
+    xp: 1000 - position,
+    score: 1000 - position,
+    level: 3,
+    is_current_user: false,
+  });
+
+  it('has no season box and does not ask the server for one', async () => {
+    const { api } = await import('@/lib/api');
+    vi.mocked(api.get).mockResolvedValue({ success: true, data: [1, 2, 3, 4].map(member), meta: {} });
+    render(<LeaderboardPage />);
+    await screen.findByText('Member 4');
+    expect(vi.mocked(api.get).mock.calls.some(([url]) => url.includes('/seasons'))).toBe(false);
+    expect(screen.queryByText('Season Rewards')).not.toBeInTheDocument();
+  });
+
+  it('lists from fourth place under the podium, and Load More adds the next members once', async () => {
+    const { api } = await import('@/lib/api');
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (!url.includes('/leaderboard')) return Promise.resolve({ success: true, data: null, meta: {} });
+      // Member 5 slipped a place between the two requests and is sent again.
+      return Promise.resolve(url.includes('offset=5')
+        ? { success: true, data: [5, 6, 7].map(member), meta: { your_position: null, total_entries: 40, has_more: false } }
+        : { success: true, data: [1, 2, 3, 4, 5].map(member), meta: { your_position: 30, total_entries: 40, has_more: true } });
+    });
+    render(<LeaderboardPage />);
+    const rows = await screen.findByTestId('leaderboard-rows');
+    expect(within(rows).getAllByRole('link')).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load More' }));
+    await within(rows).findByText('Member 7');
+    expect(within(rows).getAllByRole('link')).toHaveLength(4);
+    // The later page did not hold the viewer; their rank must not vanish.
+    expect(screen.getByText('Your rank: #30 of 40 members')).toBeInTheDocument();
   });
 });

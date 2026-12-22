@@ -167,7 +167,7 @@ describe('MemberSpotlightTab', () => {
 
     await waitFor(() => {
       const links = screen.getAllByRole('link');
-      const aliceLink = links.find((l) => l.getAttribute('href') === '/test/members/1');
+      const aliceLink = links.find((l) => l.getAttribute('href') === '/test/profile/1');
       expect(aliceLink).toBeDefined();
     });
   });

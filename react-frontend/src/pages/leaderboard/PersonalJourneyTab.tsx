@@ -18,7 +18,9 @@ import { motion } from '@/lib/motion';
 
 import Award from 'lucide-react/icons/award';
 import Calendar from 'lucide-react/icons/calendar';
-import Target from 'lucide-react/icons/target';
+import Clock from 'lucide-react/icons/clock';
+import FileText from 'lucide-react/icons/file-text';
+import Handshake from 'lucide-react/icons/handshake';
 import TrendingUp from 'lucide-react/icons/trending-up';
 import Milestone from 'lucide-react/icons/milestone';
 import { useTranslation } from 'react-i18next';
@@ -149,17 +151,17 @@ export default function PersonalJourneyTab() {
         <SummaryCard
           label={t('journey.listings')}
           value={summary.total_listings ?? 0}
-          icon={<Target aria-hidden="true" className="w-4 h-4 text-[var(--color-info)]" />}
+          icon={<FileText aria-hidden="true" className="w-4 h-4 text-[var(--color-info)]" />}
         />
         <SummaryCard
           label={t('journey.volunteer_hours')}
           value={summary.volunteer_hours ?? 0}
-          icon={<Target aria-hidden="true" className="w-4 h-4 text-emerald-500" />}
+          icon={<Clock aria-hidden="true" className="w-4 h-4 text-emerald-500" />}
         />
         <SummaryCard
           label={t('journey.connections')}
           value={summary.total_connections ?? 0}
-          icon={<Target aria-hidden="true" className="w-4 h-4 text-pink-500" />}
+          icon={<Handshake aria-hidden="true" className="w-4 h-4 text-pink-500" />}
         />
         {summary.member_since && (
           <SummaryCard
@@ -177,38 +179,43 @@ export default function PersonalJourneyTab() {
           <h3 className="text-lg font-semibold mb-4">
             {t('journey.monthly_activity')}
           </h3>
-          <div className="flex items-end gap-1 h-32">
+          <div className="flex items-stretch gap-1 h-40 sm:gap-2">
             {monthly_activity.map((month, i) => {
               const maxXP = Math.max(
                 ...monthly_activity.map((m) => m.xp_earned),
                 1
               );
               const height = Math.max(
-                (month.xp_earned / maxXP) * 100,
+                // 85, not 100: the tallest bar leaves room for its figure.
+                (month.xp_earned / maxXP) * 85,
                 4
               );
 
               return (
                 <motion.div
                   key={month.month}
-                  className="flex-1 origin-bottom flex flex-col items-center gap-1"
+                  className="min-w-0 flex-1 origin-bottom flex flex-col items-center gap-1"
                   initial={{ scaleY: 0 }}
                   animate={{ scaleY: 1 }}
                   transition={{ delay: i * 0.05, duration: 0.3 }}
                 >
-                  <span className="text-[10px] text-muted font-medium">
-                    {month.xp_earned || ''}
-                  </span>
-                  <div
-                    className="w-full rounded-t bg-gradient-to-t from-accent-soft to-accent min-h-1"
-                    style={{ height: `${height}%` }}
-                    title={t('journey.monthly_activity_bar_title', {
-                      month: month.month,
-                      xp: month.xp_earned,
-                      badges: month.badges,
-                    })}
-                  />
-                  <span className="text-[9px] text-muted truncate w-full text-center">
+                  {/* The bar's height is a share of this box, which needs a
+                      definite height of its own or every bar comes out flat. */}
+                  <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-end gap-1">
+                    <span className="text-[10px] text-muted font-medium">
+                      {month.xp_earned || ''}
+                    </span>
+                    <div
+                      className="w-full min-h-1 max-w-14 rounded-t-lg bg-gradient-to-t from-accent-soft to-accent"
+                      style={{ height: `${height}%` }}
+                      title={t('journey.monthly_activity_bar_title', {
+                        month: month.month,
+                        xp: month.xp_earned,
+                        badges: month.badges,
+                      })}
+                    />
+                  </div>
+                  <span className="text-[10px] text-muted truncate w-full text-center">
                     {month.month.split(' ')[0]?.slice(0, 3)}
                   </span>
                 </motion.div>
@@ -259,7 +266,7 @@ export default function PersonalJourneyTab() {
                 key={`${milestone.type}-${i}`}
                 className="flex items-center gap-3 p-2"
               >
-                <div className="w-2 h-2 rounded-full bg-accent-soft" />
+                <div className="w-2 h-2 rounded-full bg-accent" />
                 <div className="flex-1">
                   <p className="text-sm">{milestone.label}</p>
                   {milestone.date && (
@@ -292,7 +299,7 @@ function SummaryCard({
         {icon}
         <span className="text-xs text-muted">{label}</span>
       </div>
-      <p className={isText ? 'text-sm font-medium' : 'text-xl font-bold'}>
+      <p className={isText ? 'text-base font-bold leading-7' : 'text-xl font-bold leading-7'}>
         {typeof value === 'number' ? value.toLocaleString(getFormattingLocale()) : value}
       </p>
     </GlassCard>
