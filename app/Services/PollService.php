@@ -10,6 +10,7 @@ use App\Core\TenantContext;
 use App\Exceptions\PollClosedException;
 use App\Models\Poll;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use App\Support\FeedItemTables;
 use App\Support\UserDisplayName;
 
@@ -256,6 +257,15 @@ class PollService
             if ($endTimestamp === false || $endTimestamp <= time()) {
                 throw new \InvalidArgumentException(__('api.poll_end_date_future'));
             }
+        }
+
+        // F-683: the event must be one of this community's.
+        $eventId = $data['event_id'] ?? null;
+        if (! empty($eventId) && ! DB::table('events')
+            ->where('tenant_id', TenantContext::getId())
+            ->where('id', is_scalar($eventId) ? (int) $eventId : 0)
+            ->exists()) {
+            throw ValidationException::withMessages(['event_id' => __('api.event_not_found')]);
         }
 
         return DB::transaction(function () use ($userId, $data, $endDate) {
