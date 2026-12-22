@@ -61,7 +61,7 @@ class FederationRealtimeService
     public static function broadcastNewMessage(int $senderUserId, int $senderTenantId, int $recipientUserId, int $recipientTenantId, array $messageData): bool
     {
         $pusher = self::getPusherInstance();
-        if (!$pusher) {
+        if (!$pusher || PusherService::isPaused()) {
             return false;
         }
 
@@ -92,6 +92,7 @@ class FederationRealtimeService
 
             return true;
         } catch (\Exception $e) {
+            PusherService::noteFailure($e);
             Log::error('[FederationRealtime] broadcastNewMessage failed', ['error' => $e->getMessage()]);
             return false;
         }
@@ -103,7 +104,7 @@ class FederationRealtimeService
     public static function broadcastTyping(int $userId, int $tenantId, int $recipientUserId, int $recipientTenantId, bool $isTyping = true): bool
     {
         $pusher = self::getPusherInstance();
-        if (!$pusher) {
+        if (!$pusher || PusherService::isPaused()) {
             return false;
         }
 
@@ -122,6 +123,7 @@ class FederationRealtimeService
 
             return true;
         } catch (\Exception $e) {
+            PusherService::noteFailure($e);
             Log::error('[FederationRealtime] broadcastTyping failed', ['error' => $e->getMessage()]);
             return false;
         }
@@ -133,7 +135,7 @@ class FederationRealtimeService
     public static function broadcastMessageRead(int $readerId, int $readerTenantId, int $senderUserId, int $senderTenantId): bool
     {
         $pusher = self::getPusherInstance();
-        if (!$pusher) {
+        if (!$pusher || PusherService::isPaused()) {
             return false;
         }
 
@@ -159,6 +161,7 @@ class FederationRealtimeService
 
             return true;
         } catch (\Exception $e) {
+            PusherService::noteFailure($e);
             Log::error('[FederationRealtime] broadcastMessageRead failed', ['error' => $e->getMessage()]);
             return false;
         }
@@ -239,7 +242,6 @@ class FederationRealtimeService
         $appId = config('broadcasting.connections.pusher.app_id', env('PUSHER_APP_ID'));
         $key = config('broadcasting.connections.pusher.key', env('PUSHER_APP_KEY'));
         $secret = config('broadcasting.connections.pusher.secret', env('PUSHER_APP_SECRET'));
-        $cluster = config('broadcasting.connections.pusher.options.cluster', env('PUSHER_APP_CLUSTER', 'eu'));
 
         if (empty($appId) || empty($key) || empty($secret)) {
             Log::debug('[FederationRealtime] Pusher not configured');
@@ -247,10 +249,14 @@ class FederationRealtimeService
         }
 
         try {
-            self::$pusherInstance = new Pusher($key, $secret, $appId, [
-                'cluster' => $cluster,
-                'useTLS' => true,
-            ]);
+            // Same host and time limits as PusherService: the SDK's own client waits 30 s.
+            self::$pusherInstance = new Pusher(
+                $key,
+                $secret,
+                $appId,
+                PusherService::sdkOptions() + ['cluster' => 'eu', 'useTLS' => true],
+                PusherService::httpClient(),
+            );
             return self::$pusherInstance;
         } catch (\Exception $e) {
             Log::error('[FederationRealtime] Failed to create Pusher instance', ['error' => $e->getMessage()]);

@@ -7,8 +7,11 @@
 namespace App\Services;
 
 use App\Enums\GroupStatus;
+use GuzzleHttp\Client as HttpClient;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Pusher\ApiErrorException;
 use Pusher\Pusher;
 
 /**
@@ -24,6 +27,9 @@ use Pusher\Pusher;
  */
 class PusherService
 {
+    /** Set while Pusher is not answering, so calls are skipped. Platform-wide: one provider. */
+    private const PAUSE_KEY = 'pusher:paused_after_failure';
+
     /** Cached Pusher SDK instance. */
     private static ?Pusher $instance = null;
 
@@ -51,9 +57,7 @@ class PusherService
         }
 
         try {
-            $options = config('broadcasting.connections.pusher.options', []);
-
-            self::$instance = new Pusher($key, $secret, $appId, $options);
+            self::$instance = new Pusher($key, $secret, $appId, self::sdkOptions(), self::httpClient());
 
             return self::$instance;
         } catch (\Throwable $e) {
@@ -61,6 +65,63 @@ class PusherService
                 'error' => $e->getMessage(),
             ]);
             return null;
+        }
+    }
+
+    /**
+     * The HTTP client every directly built Pusher instance must be given.
+     *
+     * Use it together with sdkOptions(): the SDK sends its own total time limit
+     * (30 seconds unless told otherwise) with every call, overriding the client's,
+     * and it has no connect limit at all. Without both, the member's request is
+     * held for 30 seconds when Pusher goes silent.
+     */
+    public static function httpClient(): HttpClient
+    {
+        return new HttpClient(array_merge(
+            ['connect_timeout' => 1, 'timeout' => 2],
+            (array) config('broadcasting.connections.pusher.client_options', []),
+        ));
+    }
+
+    /** SDK options from config, always with a short total time limit. */
+    public static function sdkOptions(): array
+    {
+        return (array) config('broadcasting.connections.pusher.options', [])
+            + ['timeout' => (float) config('broadcasting.connections.pusher.client_options.timeout', 2)];
+    }
+
+    /**
+     * True for a short while after a call that got no answer. Callers skip the
+     * send: live updates are best effort, the saved record is not affected.
+     */
+    public static function isPaused(): bool
+    {
+        try {
+            return (bool) Cache::get(self::PAUSE_KEY, false);
+        } catch (\Throwable $e) {
+            return false; // no cache: send, the time limits still apply
+        }
+    }
+
+    /**
+     * Start the pause if this failure means Pusher could not be reached.
+     *
+     * The SDK reports an unreachable or silent server as an ApiErrorException
+     * without a status code. An answer such as 413 is about one event only and
+     * must not stop the others.
+     */
+    public static function noteFailure(\Throwable $e): void
+    {
+        $seconds = (int) config('broadcasting.connections.pusher.pause_after_failure_seconds', 30);
+        if ($seconds <= 0 || !$e instanceof ApiErrorException || $e->getCode() !== 0) {
+            return;
+        }
+
+        try {
+            Cache::put(self::PAUSE_KEY, true, $seconds);
+        } catch (\Throwable $ignored) {
+            // The pause is an optimisation; the time limits still apply.
         }
     }
 
@@ -135,13 +196,14 @@ class PusherService
     public static function trigger(string $channel, string $event, array $data): bool
     {
         $pusher = self::getInstance();
-        if (!$pusher) {
+        if (!$pusher || self::isPaused()) {
             return false;
         }
         try {
             $pusher->trigger($channel, $event, $data);
             return true;
         } catch (\Throwable $e) {
+            self::noteFailure($e);
             Log::warning('PusherService::trigger failed', [
                 'channel' => $channel,
                 'event' => $event,

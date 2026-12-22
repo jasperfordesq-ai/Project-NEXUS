@@ -39,10 +39,22 @@ return [
                 'scheme' => env('PUSHER_HOST') ? env('PUSHER_SCHEME', 'https') : null,
                 'encrypted' => true,
                 'useTLS' => env('PUSHER_SCHEME', 'https') === 'https',
+                // The SDK sends this with every call and it overrides the limit in
+                // client_options, so the total has to be set in both places.
+                'timeout' => (float) env('PUSHER_TIMEOUT', 2),
             ], fn ($v) => $v !== null),
+            // Live updates are a nicety on top of a saved action, and most of them
+            // are sent inside the member's request. Without these limits a provider
+            // that accepts the connection and then goes silent holds that request
+            // for the SDK's 30 seconds (E-145 r3b-limits-03). PusherService,
+            // RealtimeService and FederationRealtimeService read the same values.
             'client_options' => [
-                // Guzzle client options: https://docs.guzzlephp.org/en/stable/request-options.html
+                'connect_timeout' => (float) env('PUSHER_CONNECT_TIMEOUT', 1),
+                'timeout' => (float) env('PUSHER_TIMEOUT', 2),
             ],
+            // After a call that got no answer at all, skip further calls for this
+            // many seconds instead of making every member wait in turn. 0 = never skip.
+            'pause_after_failure_seconds' => (int) env('PUSHER_PAUSE_AFTER_FAILURE', 30),
         ],
 
         'reverb' => [

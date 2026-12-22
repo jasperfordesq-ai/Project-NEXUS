@@ -47,17 +47,23 @@ class RealtimeService
      */
     public function broadcast(string $channel, string $event, array $data = []): bool
     {
+        if (PusherService::isPaused()) {
+            return false;
+        }
+
         try {
             $pusher = new \Pusher\Pusher(
                 config('broadcasting.connections.pusher.key'),
                 config('broadcasting.connections.pusher.secret'),
                 config('broadcasting.connections.pusher.app_id'),
-                config('broadcasting.connections.pusher.options', [])
+                PusherService::sdkOptions(),
+                PusherService::httpClient()
             );
 
             $pusher->trigger($channel, $event, $data);
             return true;
         } catch (\Throwable $e) {
+            PusherService::noteFailure($e);
             Log::error('RealtimeService::broadcast failed', [
                 'channel' => $channel,
                 'event'   => $event,
