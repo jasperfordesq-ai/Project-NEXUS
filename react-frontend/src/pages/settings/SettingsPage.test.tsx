@@ -615,11 +615,11 @@ describe('SettingsPage', () => {
 
   it('shows the server reason when turning off marketing email is refused', async () => {
     const loadSettings = vi.mocked(api.get).getMockImplementation();
-    vi.mocked(api.get).mockImplementation((url: string, ...rest: unknown[]) => {
+    vi.mocked(api.get).mockImplementation((url: string, options?: Parameters<typeof api.get>[1]) => {
       if (url.includes('/v2/users/me/consent')) {
         return Promise.resolve({ success: true, data: [{ consent_type_slug: 'marketing_email', given: true }] });
       }
-      return (loadSettings as (url: string, ...rest: unknown[]) => Promise<unknown>)(url, ...rest);
+      return loadSettings ? loadSettings(url, options) : Promise.resolve({ success: true, data: null });
     });
     vi.mocked(api.put).mockResolvedValueOnce({
       success: false,
