@@ -92,6 +92,38 @@ final class F671PartnerCommunitySwitchesGateConnectionsAndMemberListingsTest ext
         ])->assertStatus(201);
     }
 
+    public function test_a_request_from_a_community_that_since_switched_profiles_off_cannot_be_accepted(): void
+    {
+        // Sent while the partner shared profiles; the partner then stopped.
+        // Accepting would still create the connection and put a bell, a push
+        // and an email in front of a member whose community hides them.
+        $viewer = $this->seedFederatedUser($this->testTenantId);
+        $requester = $this->seedFederatedUser($this->partner, ['first_name' => 'Askzyx']);
+        $connectionId = $this->seedPendingRequest($requester, $viewer);
+        $this->switchFeature($this->partner, FederationFeatureService::TENANT_PROFILES_ENABLED, false);
+
+        Sanctum::actingAs($viewer, ['*']);
+        $res = $this->apiPost('/v2/federation/connections/' . $connectionId . '/accept', []);
+
+        $res->assertStatus(400);
+        self::assertSame('CONNECTION_ERROR', $res->json('errors.0.code'), (string) $res->getContent());
+        self::assertSame('pending', (string) DB::table('federation_connections')->where('id', $connectionId)->value('status'),
+            'the request must stay unaccepted');
+        self::assertSame(0, (int) DB::table('notifications')->where('user_id', $requester->id)->count(),
+            'the requester must not be notified');
+    }
+
+    public function test_control_a_request_can_be_accepted_while_profiles_are_on(): void
+    {
+        $viewer = $this->seedFederatedUser($this->testTenantId);
+        $requester = $this->seedFederatedUser($this->partner);
+        $connectionId = $this->seedPendingRequest($requester, $viewer);
+
+        Sanctum::actingAs($viewer, ['*']);
+        $this->apiPost('/v2/federation/connections/' . $connectionId . '/accept', [])->assertOk();
+        self::assertSame('accepted', (string) DB::table('federation_connections')->where('id', $connectionId)->value('status'));
+    }
+
     public function test_the_member_page_does_not_list_listings_the_partner_stopped_sharing(): void
     {
         $viewer = $this->seedFederatedUser($this->testTenantId);
@@ -140,6 +172,18 @@ final class F671PartnerCommunitySwitchesGateConnectionsAndMemberListingsTest ext
             ['is_enabled' => $enabled ? 1 : 0, 'updated_at' => now()]
         );
         $this->app->make(FederationFeatureService::class)->clearCache();
+    }
+
+    private function seedPendingRequest(User $requester, User $receiver): int
+    {
+        return (int) DB::table('federation_connections')->insertGetId([
+            'requester_user_id' => $requester->id,
+            'requester_tenant_id' => $this->partner,
+            'receiver_user_id' => $receiver->id,
+            'receiver_tenant_id' => $this->testTenantId,
+            'status' => 'pending',
+            'created_at' => now(),
+        ]);
     }
 
     private function seedListing(User $member): void

@@ -3760,6 +3760,23 @@ class FederationV2Controller extends BaseApiController
         }
 
         $userId = $this->getUserId();
+
+        // F-671: the same partner gate as sendConnectionRequest(), on the
+        // requester's side. A request sent while the requester's community
+        // shared profiles must not be accepted after it stopped (or was
+        // paused for non-payment): accepting creates the connection and
+        // notifies the requester. The refusal reads like any other request
+        // that can no longer be acted on.
+        $requesterTenantId = (int) DB::table('federation_connections')
+            ->where('id', $id)
+            ->where('receiver_user_id', $userId)
+            ->where('receiver_tenant_id', $this->getTenantId())
+            ->where('status', 'pending')
+            ->value('requester_tenant_id');
+        if ($requesterTenantId > 0 && ! $this->partnerTenantAllowsOperation('profiles', $requesterTenantId)) {
+            return $this->respondWithError('CONNECTION_ERROR', __('api.connection_request_not_found_or_processed'), null, 400);
+        }
+
         $result = $this->federatedConnectionService->acceptRequest($id, $userId);
 
         if (!$result['success']) {
