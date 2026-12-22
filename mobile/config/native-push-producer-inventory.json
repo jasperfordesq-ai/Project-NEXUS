@@ -2305,9 +2305,9 @@
             "data_expression": "['listing_id' => $listingId, 'listing_title' => $listing->title ?? 'Unknown', 'owner_name' => $listing->owner_name ?? 'Unknown', 'risk_level' => $riskLevel, 'tagged_by' => $brokerId, 'title' => $listing->title ?? '', 'level' => $riskLevel]"
         },
         {
-            "id": "app/Services/MarketplaceEscrowService.php:370:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/MarketplaceEscrowService.php:380:NotificationDispatcher::fanOutPush",
             "file": "app/Services/MarketplaceEscrowService.php",
-            "line": 370,
+            "line": 380,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $sellerId",

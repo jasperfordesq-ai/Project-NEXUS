@@ -28,6 +28,13 @@ use Illuminate\Support\Facades\Log;
  */
 class MarketplaceEscrowService
 {
+    /**
+     * Dispute outcomes after which money still held belongs to the seller. A
+     * full refund empties the hold, so a hold left after a decision for the
+     * buyer is the seller's share of a part refund. `closed` is not a decision.
+     */
+    private const DECIDED_FOR_PAYOUT = ['resolved_seller', 'resolved_buyer'];
+
     // -----------------------------------------------------------------
     //  Escrow lifecycle
     // -----------------------------------------------------------------
@@ -160,8 +167,11 @@ class MarketplaceEscrowService
                 ->where('order_id', $lockedEscrow->order_id)
                 ->whereIn('status', ['open', 'under_review', 'escalated'])
                 ->exists();
-            if ($hasActiveDispute) {
+            if ($hasActiveDispute || $payment->hasOpenCardDispute()) {
                 throw new \InvalidArgumentException(__('api.marketplace_escrow_dispute_active'));
+            }
+            if ($trigger === 'dispute_resolved' && ! self::disputeWasDecided($lockedEscrow)) {
+                throw new \InvalidArgumentException(__('api.marketplace_escrow_transfer_ineligible'));
             }
             if ($trigger === 'auto_timeout'
                 && ($order->status !== 'delivered'
@@ -447,7 +457,8 @@ class MarketplaceEscrowService
      *
      * Intended to be run as a scheduled job (hourly). Releases all escrows
      * where release_after has passed, the order is in an appropriate state,
-     * and no dispute is open.
+     * and no dispute is open. Also retries the payout of a decided dispute
+     * that did not go through when the decision was made (O-353).
      *
      * @return int Number of escrows released
      */
@@ -459,19 +470,30 @@ class MarketplaceEscrowService
         // scope. Everything that decides whether a payment is payable is in the
         // query, and all pages are read: rows that cannot be released (or keep
         // failing) must never stand in the way of the sellers behind them.
-        // Payment age alone is not delivery evidence, so the buyer-confirmed
-        // completion window is part of it. releaseFunds() checks it all again
-        // under lock.
+        // Payment age alone is not delivery evidence, so the completion window
+        // that starts at delivery is part of it, unless a dispute was decided.
+        // releaseFunds() checks it all again under lock.
         $escrows = MarketplaceEscrow::withoutGlobalScopes()
             ->where('status', 'held')
-            ->where('release_after', '<=', now())
-            ->whereExists(static function ($query): void {
-                $query->selectRaw('1')
-                    ->from('marketplace_orders')
-                    ->whereColumn('marketplace_orders.id', 'marketplace_escrow.order_id')
-                    ->whereColumn('marketplace_orders.tenant_id', 'marketplace_escrow.tenant_id')
-                    ->where('marketplace_orders.status', 'delivered')
-                    ->where('marketplace_orders.auto_complete_at', '<=', now());
+            ->where(static function ($query): void {
+                $query->whereExists(static function ($query): void {
+                    $query->selectRaw('1')
+                        ->from('marketplace_disputes')
+                        ->whereColumn('marketplace_disputes.order_id', 'marketplace_escrow.order_id')
+                        ->whereColumn('marketplace_disputes.tenant_id', 'marketplace_escrow.tenant_id')
+                        ->whereIn('marketplace_disputes.status', self::DECIDED_FOR_PAYOUT);
+                })
+                    ->orWhere(static function ($query): void {
+                        $query->where('release_after', '<=', now())
+                            ->whereExists(static function ($query): void {
+                                $query->selectRaw('1')
+                                    ->from('marketplace_orders')
+                                    ->whereColumn('marketplace_orders.id', 'marketplace_escrow.order_id')
+                                    ->whereColumn('marketplace_orders.tenant_id', 'marketplace_escrow.tenant_id')
+                                    ->where('marketplace_orders.status', 'delivered')
+                                    ->where('marketplace_orders.auto_complete_at', '<=', now());
+                            });
+                    });
             })
             ->whereExists(static function ($query): void {
                 $query->selectRaw('1')
@@ -498,7 +520,7 @@ class MarketplaceEscrowService
                 // Set tenant context before any scoped operations
                 TenantContext::setById($escrow->tenant_id);
 
-                self::releaseFunds($escrow, 'auto_timeout');
+                self::releaseFunds($escrow, self::disputeWasDecided($escrow) ? 'dispute_resolved' : 'auto_timeout');
                 $count++;
             } catch (\Throwable $e) {
                 Log::error('MarketplaceEscrow: auto-release failed', [
@@ -527,6 +549,15 @@ class MarketplaceEscrowService
     // -----------------------------------------------------------------
     //  Read
     // -----------------------------------------------------------------
+
+    private static function disputeWasDecided(MarketplaceEscrow $escrow): bool
+    {
+        return DB::table('marketplace_disputes')
+            ->where('tenant_id', $escrow->tenant_id)
+            ->where('order_id', $escrow->order_id)
+            ->whereIn('status', self::DECIDED_FOR_PAYOUT)
+            ->exists();
+    }
 
     /**
      * Get the escrow record for an order.

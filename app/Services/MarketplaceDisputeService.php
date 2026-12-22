@@ -11,7 +11,9 @@ namespace App\Services;
 use App\Core\TenantContext;
 use App\I18n\LocaleContext;
 use App\Models\MarketplaceDispute;
+use App\Models\MarketplaceEscrow;
 use App\Models\MarketplaceOrder;
+use App\Models\MarketplacePayment;
 use App\Models\Notification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -196,25 +198,62 @@ final class MarketplaceDisputeService
                 $lockedOrder->save();
             }
 
-            // A full buyer refund has already moved escrow to `refunded`.
-            // Every other resolution, including a partial buyer refund, must
-            // release the remaining seller balance from the disputed hold.
-            DB::table('marketplace_escrow')
+            // A full buyer refund has already moved escrow to `refunded`. Every
+            // other outcome ends the dispute hold, unless the buyer's bank is
+            // still disputing the payment: its own outcome ends it then.
+            $cardDisputeOpen = MarketplacePayment::withoutGlobalScopes()
                 ->where('tenant_id', $tenantId)
                 ->where('order_id', $lockedOrder->id)
-                ->where('status', 'disputed')
-                ->update([
-                    'status' => 'held',
-                    'release_after' => now(),
-                    'updated_at' => now(),
-                ]);
+                ->get()
+                ->contains(static fn (MarketplacePayment $payment): bool => $payment->hasOpenCardDispute());
+            if (! $cardDisputeOpen) {
+                DB::table('marketplace_escrow')
+                    ->where('tenant_id', $tenantId)
+                    ->where('order_id', $lockedOrder->id)
+                    ->where('status', 'disputed')
+                    ->update([
+                        'status' => 'held',
+                        'release_after' => now(),
+                        'updated_at' => now(),
+                    ]);
+            }
 
             return $lockedDispute;
         });
 
+        if ($resolution !== 'closed') {
+            $this->paySellerWhatIsLeft($resolved);
+        }
+
         $this->notifyParticipants($resolved, $resolution);
 
         return $resolved->fresh(['order', 'openedBy', 'resolvedBy']) ?? $resolved;
+    }
+
+    /**
+     * Pay the seller the money the decision left with them (O-353). The decision
+     * is already saved and stands if this fails: the hourly release tries again.
+     */
+    private function paySellerWhatIsLeft(MarketplaceDispute $dispute): void
+    {
+        $escrow = MarketplaceEscrow::withoutGlobalScopes()
+            ->where('tenant_id', $dispute->tenant_id)
+            ->where('order_id', $dispute->order_id)
+            ->where('status', 'held')
+            ->first();
+        if (! $escrow) {
+            return;
+        }
+
+        try {
+            MarketplaceEscrowService::releaseFunds($escrow, 'dispute_resolved');
+        } catch (\Throwable $exception) {
+            Log::error('[MarketplaceDisputeService] payout after a decided dispute did not go through; the hourly release will retry', [
+                'dispute_id' => $dispute->id,
+                'escrow_id' => $escrow->id,
+                'error' => $exception->getMessage(),
+            ]);
+        }
     }
 
     private function notifyParticipants(MarketplaceDispute $dispute, string $resolution): void

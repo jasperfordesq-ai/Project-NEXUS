@@ -53,6 +53,12 @@ class MarketplacePayment extends Model
         'order_id' => 'integer',
     ];
 
+    /** The buyer's bank has asked about or disputed this payment, and has not finished. */
+    public function hasOpenCardDispute(): bool
+    {
+        return ! in_array((string) $this->stripe_dispute_status, ['', 'won', 'lost', 'warning_closed', 'prevented'], true);
+    }
+
     // ---------------------------------------------------------------
     //  Relationships
     // ---------------------------------------------------------------
