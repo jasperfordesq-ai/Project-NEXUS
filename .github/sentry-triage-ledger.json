@@ -1,6 +1,6 @@
 {
   "note": "Decisions already taken on Sentry issues, written by scripts/sentry-triage.mjs. Committed on purpose: a judgement ('third-party noise, not worth fixing') must survive and be reviewable, and a ledgered issue stays out of the nightly queue until it recurs in a NEWER release than the one it was judged in. Decisions: fixed | wont-fix | needs-owner | watching.",
-  "lastRunAt": "2026-12-17T13:37:04.711Z",
+  "lastRunAt": "2026-12-22T08:41:20.313Z",
   "issues": {
     "120262618": {
       "title": "RedisException: php_network_getaddresses: getaddrinfo for nexus-php-redis failed: Temporary failure in name resolution",
@@ -1054,6 +1054,15 @@
       "sha": null,
       "decidedAt": "2026-12-15T11:16:36.731Z",
       "decidedAtRelease": "nexus-php@7c62a34dce4c"
+    },
+    "169288803": {
+      "title": "Nexus support report NXR-261218-U6NQBM: Test ticket",
+      "culprit": "http://uk.timebank.global/api/v2/support/reports",
+      "decision": "wont-fix",
+      "note": "Not a fault. Every member support report is copied to Sentry as a warning by design (SupportReportSentryService). This one is the owner's 'Test ticket' on uk.timebank.global, 18 Dec 18:59, sent while verifying the TBUK help-desk routing switched on at 18:22 (HELP-15). Automated nightly triage.",
+      "sha": null,
+      "decidedAt": "2026-12-22T08:41:43.028Z",
+      "decidedAtRelease": "nexus-php@f68727da2dac"
     }
   }
 }
