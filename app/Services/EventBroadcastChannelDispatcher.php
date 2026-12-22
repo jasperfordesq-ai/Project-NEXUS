@@ -195,7 +195,9 @@ final class EventBroadcastChannelDispatcher implements EventBroadcastTransport
         $fcmSent = max(0, (int) ($fcm['sent'] ?? 0));
         $fcmFailed = max(0, (int) ($fcm['failed'] ?? 0));
         if (! $webSent && $fcmSent < 1) {
-            throw new EventBroadcastException($fcmFailed > 0
+            $refused = $fcmFailed > 0
+                || ($webPushEnabled && WebPushService::lastSendWasRefused());
+            throw new EventBroadcastException($refused
                 ? 'event_broadcast_push_provider_rejected'
                 : 'event_broadcast_push_destination_missing');
         }

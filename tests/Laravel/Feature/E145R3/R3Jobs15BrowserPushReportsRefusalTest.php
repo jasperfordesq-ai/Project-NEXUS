@@ -9,9 +9,13 @@ declare(strict_types=1);
 namespace Tests\Laravel\Feature\E145R3;
 
 use App\Core\TenantContext;
+use App\Enums\EventBroadcastChannel;
+use App\Exceptions\EventBroadcastException;
 use App\Models\User;
+use App\Services\EventBroadcastChannelDispatcher;
 use App\Services\NotificationDispatcher;
 use App\Services\WebPushService;
+use App\Support\Events\EventBroadcastRenderedMessage;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -81,6 +85,39 @@ final class R3Jobs15BrowserPushReportsRefusalTest extends TestCase
 
         $this->assertSame('failed', DB::table('push_log')->where('user_id', $refused->id)->value('status'));
         $this->assertSame('no_targets', DB::table('push_log')->where('user_id', $gone->id)->value('status'));
+    }
+
+    /** Organisers read this reason: "refused" is not "their phone is no longer set up". */
+    public function test_an_organiser_is_told_a_refusal_from_having_no_browser(): void
+    {
+        $refused = $this->memberWithBrowsers(1);
+        $gone = $this->memberWithBrowsers(1);
+        $eventId = (int) DB::table('events')->insertGetId([
+            'tenant_id' => $this->testTenantId, 'user_id' => $refused->id, 'title' => 'Walk', 'description' => 'Walk',
+            'start_time' => now()->addDay(), 'end_time' => now()->addDays(2), 'created_at' => now(),
+        ]);
+
+        $this->assertSame('event_broadcast_push_provider_rejected', $this->broadcastFailure($refused, $eventId, new Response(403)));
+        $this->assertSame('event_broadcast_push_destination_missing', $this->broadcastFailure($gone, $eventId, new Response(410)));
+    }
+
+    private function broadcastFailure(User $user, int $eventId, Response $answer): string
+    {
+        $this->app->instance(WebPushService::class, $this->sender([$answer]));
+        try {
+            (new EventBroadcastChannelDispatcher())->send(
+                EventBroadcastChannel::Push,
+                $this->testTenantId,
+                $eventId,
+                $user,
+                new EventBroadcastRenderedMessage('t', 'b', '<p>b</p>', '/events/' . $eventId, 'event_broadcast'),
+                'key-' . $user->id,
+                'instant',
+            );
+        } catch (EventBroadcastException $e) {
+            return $e->reasonCode;
+        }
+        $this->fail('Nothing was delivered.');
     }
 
     /** @param list<Response|callable> $answers */
