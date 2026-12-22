@@ -37,8 +37,9 @@ final class TimeLimitedCurlClient extends CurlClient
         $short = ! app()->runningInConsole()
             && self::safeToRepeat(strtolower((string) $method), (string) $absUrl, $headers, $params);
 
-        $this->setConnectTimeout($short ? (int) config('services.stripe.connect_timeout', 5) : self::DEFAULT_CONNECT_TIMEOUT);
-        $this->setTimeout($short ? (int) config('services.stripe.timeout', 20) : self::DEFAULT_TIMEOUT);
+        // 0 (an empty setting) would mean no limit at all, so it falls back.
+        $this->setConnectTimeout($short ? ((int) config('services.stripe.connect_timeout') ?: 5) : self::DEFAULT_CONNECT_TIMEOUT);
+        $this->setTimeout($short ? ((int) config('services.stripe.timeout') ?: 20) : self::DEFAULT_TIMEOUT);
 
         return parent::request($method, $absUrl, $headers, $params, $hasFile, $apiMode);
     }

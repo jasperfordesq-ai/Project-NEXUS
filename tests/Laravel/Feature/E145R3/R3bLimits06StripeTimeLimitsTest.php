@@ -93,6 +93,14 @@ final class R3bLimits06StripeTimeLimitsTest extends TestCase
         $this->assertSame([30, 80], $this->limitsAfter('post', '/v1/transfers', []));
     }
 
+    /** An empty STRIPE_TIMEOUT reads as 0, and 0 means "wait for ever" to curl. */
+    public function test_an_empty_setting_does_not_remove_the_limit(): void
+    {
+        config(['services.stripe.connect_timeout' => 0, 'services.stripe.timeout' => 0]);
+
+        $this->assertSame([5, 20], $this->limitsAfter('get', '/v1/customers', []));
+    }
+
     public function test_commands_and_jobs_keep_the_long_limit(): void
     {
         $this->runningInConsole(true);
