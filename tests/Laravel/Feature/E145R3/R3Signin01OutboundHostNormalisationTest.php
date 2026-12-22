@@ -10,6 +10,8 @@ namespace Tests\Laravel\Feature\E145R3;
 
 use App\Services\AI\Providers\OllamaProvider;
 use App\Support\OutboundUrlGuard;
+use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -115,5 +117,26 @@ final class R3Signin01OutboundHostNormalisationTest extends TestCase
 
         $this->assertSame(['plain.good.test:1:93.184.216.34'], $options['curl'][CURLOPT_RESOLVE]);
         $this->assertArrayNotHasKey(CURLOPT_URL, $options['curl']);
+    }
+
+    /**
+     * Guzzle sends the host as it was typed, and curl looks a pin up by that
+     * exact spelling. A pin without the trailing dot is ignored, so curl would
+     * resolve live: DNS rebinding through a member's link preview.
+     */
+    public function test_guzzle_uses_the_pin_when_the_host_has_a_trailing_dot(): void
+    {
+        $url = 'http://Plain.good.test.:1/api';
+        $options = OutboundUrlGuard::httpClientOptions($url);
+        $this->assertSame(['plain.good.test.:1:93.184.216.34'], $options['curl'][CURLOPT_RESOLVE]);
+
+        // Same proof as above, through Guzzle: a closed local port means pinned.
+        $options['curl'][CURLOPT_RESOLVE] = str_replace('93.184.216.34', '127.0.0.1', $options['curl'][CURLOPT_RESOLVE]);
+        try {
+            (new Client())->get($url, $options + ['timeout' => 5]);
+            $this->fail('Nothing listens on that port.');
+        } catch (ConnectException $e) {
+            $this->assertSame(CURLE_COULDNT_CONNECT, $e->getHandlerContext()['errno'] ?? null, $e->getMessage());
+        }
     }
 }

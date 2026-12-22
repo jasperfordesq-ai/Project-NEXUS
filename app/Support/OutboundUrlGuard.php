@@ -165,6 +165,16 @@ final class OutboundUrlGuard
         // percent escape or a non-ASCII character before it connects.
         unset($curl[CURLOPT_URL]);
 
+        // It does send a trailing dot, and curl ignores a pin that lacks it and
+        // resolves the name live. Pin the spelling Guzzle will request.
+        $host = strtolower((string) parse_url(trim($url), PHP_URL_HOST));
+        if (str_ends_with($host, '.') && isset($curl[CURLOPT_RESOLVE])) {
+            $curl[CURLOPT_RESOLVE] = array_map(
+                static fn (string $entry): string => $host . substr($entry, (int) strpos($entry, ':')),
+                $curl[CURLOPT_RESOLVE]
+            );
+        }
+
         return [
             'allow_redirects' => false,
             'curl' => $curl,
