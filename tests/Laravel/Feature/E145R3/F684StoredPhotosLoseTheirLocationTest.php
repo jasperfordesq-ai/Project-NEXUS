@@ -103,6 +103,14 @@ final class F684StoredPhotosLoseTheirLocationTest extends TestCase
         ));
     }
 
+    /** GD only warns about such a file and reads it, so it is a good picture. */
+    public function test_a_png_with_an_odd_colour_profile_is_still_accepted(): void
+    {
+        $this->claim($this->oddProfilePng())->assertStatus(201);
+        $this->send("/v2/groups/{$this->groupId}/media", ['file' => $this->oddProfilePng()])->assertStatus(201);
+        $this->send("/v2/groups/{$this->groupId}/files", ['file' => $this->oddProfilePng(), 'title' => 'Photo'])->assertStatus(201);
+    }
+
     public function test_an_expense_receipt_of_absurd_dimensions_is_refused(): void
     {
         $this->claim($this->hugePng())

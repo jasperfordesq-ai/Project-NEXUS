@@ -165,13 +165,13 @@ class ImageUploader
             }
         }
 
-        try {
-            return self::processImage($path, []);
-        } catch (\ErrorException) {
-            return false; // GD's warning about a damaged picture, thrown by the framework
-        } finally {
-            \clearstatcache(true, $path);
-        }
+        // Silenced: the framework throws on any GD warning, and GD also warns about
+        // good pictures (a PNG with an odd colour profile). A picture it really
+        // cannot read makes processImage() answer false.
+        $cleaned = @self::processImage($path, []);
+        \clearstatcache(true, $path);
+
+        return $cleaned;
     }
 
     /**

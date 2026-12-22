@@ -69,6 +69,19 @@ trait MakesPhonePhotos
         );
     }
 
+    /** A readable PNG whose colour profile block is too short, which makes GD give a warning. */
+    private function oddProfilePng(): UploadedFile
+    {
+        ob_start();
+        imagepng(imagecreatetruecolor(20, 20));
+        $png = (string) ob_get_clean();
+        $data = "ICC\0\0" . gzcompress(str_repeat("\0", 40));
+        $chunk = pack('N', strlen($data)) . 'iCCP' . $data . pack('N', crc32('iCCP' . $data));
+
+        // The signature and the IHDR block take the first 33 bytes.
+        return $this->uploadOf(substr($png, 0, 33) . $chunk . substr($png, 33), 'screenshot.png', 'image/png');
+    }
+
     private function assertCleanAndUpright(string $bytes, int $width = 40, int $height = 60): void
     {
         $this->assertFalse(str_contains($bytes, "Exif\0\0"), 'The stored picture still carries its EXIF block.');
