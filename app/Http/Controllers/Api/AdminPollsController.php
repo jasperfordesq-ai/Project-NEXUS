@@ -6,13 +6,15 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\ActivityLog;
+use App\Models\Poll;
 use App\Services\PollService;
 use Illuminate\Http\JsonResponse;
 
 /**
- * AdminPollsController -- Admin poll management.
- *
- * All endpoints require admin authentication.
+ * Poll moderation for admins, brokers and coordinators. Covers every poll of
+ * the community, group polls and hidden ones included. A broker may not close
+ * or delete a poll they created: another member of staff does that.
  */
 class AdminPollsController extends BaseApiController
 {
@@ -25,68 +27,81 @@ class AdminPollsController extends BaseApiController
     /**
      * GET /api/v2/admin/polls
      *
-     * Query params: search, page, limit
+     * Query params: search, status (open|closed|hidden), page, limit
      */
     public function index(): JsonResponse
     {
-        $this->requireAdmin();
+        $viewerId = $this->requireBrokerOrAdmin();
 
-        $filters = [
-            'search' => $this->query('search'),
-            'page' => max(1, $this->queryInt('page', 1)),
-            'limit' => min(200, max(1, $this->queryInt('limit', 50))),
-        ];
+        $page = $this->queryInt('page', 1, 1);
+        $limit = $this->queryInt('limit', 50, 1, 200);
+        $search = $this->query('search');
+        $status = $this->query('status');
+        $result = $this->pollService->staffList([
+            'search' => is_string($search) ? $search : null,
+            'status' => is_string($status) ? $status : null,
+            'page' => $page,
+            'limit' => $limit,
+        ], $viewerId);
 
-        $result = $this->pollService->getAll($filters);
-
-        $items = $result['data'] ?? $result['items'] ?? $result;
-        $total = $result['total'] ?? (is_array($items) ? count($items) : 0);
-        $page = $filters['page'];
-        $limit = $filters['limit'];
-
-        if (is_array($items) && !isset($result['total'])) {
-            $offset = ($page - 1) * $limit;
-            $paged = array_slice($items, $offset, $limit);
-            return $this->respondWithPaginatedCollection($paged, count($items), $page, $limit);
-        }
-
-        return $this->respondWithPaginatedCollection($items, $total, $page, $limit);
+        return $this->respondWithPaginatedCollection($result['items'], $result['total'], $page, $limit);
     }
 
-    /**
-     * GET /api/v2/admin/polls/{id}
-     */
+    /** GET /api/v2/admin/polls/{id} */
     public function show(int $id): JsonResponse
     {
-        $this->requireAdmin();
+        $poll = $this->pollService->staffPoll($id, $this->requireBrokerOrAdmin());
 
-        $poll = $this->pollService->getById($id);
-
-        if (!$poll) {
-            return $this->respondWithError('NOT_FOUND', __('api.poll_not_found'), null, 404);
-        }
-
-        return $this->respondWithData($poll);
+        return $poll === null ? $this->pollNotFound() : $this->respondWithData($poll);
     }
 
-    /**
-     * DELETE /api/v2/admin/polls/{id}
-     */
+    /** POST /api/v2/admin/polls/{id}/close. Closing a closed poll changes nothing. */
+    public function close(int $id): JsonResponse
+    {
+        $staffId = $this->requireBrokerOrAdmin();
+        if ($refusal = $this->refusalFor($id, $staffId)) {
+            return $refusal;
+        }
+
+        if ($this->pollService->closePoll($id, $staffId)) {
+            ActivityLog::log($staffId, 'close_poll', "Closed poll #{$id}");
+        }
+        $poll = $this->pollService->staffPoll($id, $staffId);
+
+        return $poll === null ? $this->pollNotFound() : $this->respondWithData($poll);
+    }
+
+    /** DELETE /api/v2/admin/polls/{id} */
     public function destroy(int $id): JsonResponse
     {
-        $adminId = $this->requireAdmin();
-
-        $poll = $this->pollService->getById($id);
-        if (!$poll) {
-            return $this->respondWithError('NOT_FOUND', __('api.poll_not_found'), null, 404);
+        $staffId = $this->requireBrokerOrAdmin();
+        if ($refusal = $this->refusalFor($id, $staffId)) {
+            return $refusal;
         }
 
-        $deleted = $this->pollService->delete($id, $adminId);
+        if (! $this->pollService->deletePoll($id)) {
+            return $this->pollNotFound();
+        }
+        ActivityLog::log($staffId, 'delete_poll', "Deleted poll #{$id}");
 
-        if ($deleted) {
-            return $this->respondWithData(['deleted' => true, 'id' => $id]);
+        return $this->respondWithData(['deleted' => true, 'id' => $id]);
+    }
+
+    private function refusalFor(int $id, int $staffId): ?JsonResponse
+    {
+        $creatorId = Poll::query()->whereKey($id)->value('user_id');
+        if ($creatorId === null) {
+            return $this->pollNotFound();
+        }
+        if ((int) $creatorId === $staffId && ! $this->callerIsAdminTier()) {
+            return $this->respondWithError('AUTH_INSUFFICIENT_PERMISSIONS', __('api.broker_cannot_moderate_own_content'), null, 403);
         }
 
-        return $this->respondWithError('DELETE_FAILED', __('api.poll_delete_failed'), null, 400);
+        return null;
+    }
+
+    private function pollNotFound(): JsonResponse
+    {
+        return $this->respondWithError('NOT_FOUND', __('api.poll_not_found'), null, 404);
     }
 }

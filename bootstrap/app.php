@@ -446,6 +446,15 @@ $app = Application::configure(basePath: dirname(__DIR__))
             ->onOneServer()
             ->name('podcasts-release-due');
 
+        // Tells people a poll has closed, and reminds members who have not
+        // voted the day before one does. Each notice is claimed on the poll
+        // row, so it goes out once however often this runs.
+        $schedule->command('polls:process-lifecycle')
+            ->everyFifteenMinutes()
+            ->withoutOverlapping()
+            ->onOneServer()
+            ->name('polls-process-lifecycle');
+
         // AG59 — Regional analytics monthly PDF reports for paid subscriptions.
         $schedule->command('regional-analytics:generate-monthly')
             ->monthlyOn(1, '06:00')

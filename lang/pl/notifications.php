@@ -121,6 +121,8 @@ return [
     'push_mention' => 'Zostałeś wspomniany',
     'push_hot_match' => 'Znaleziono gorący mecz',
     'push_mutual_match' => 'Znaleziono wzajemne dopasowanie',
+    'push_poll_vote' => 'Nowe głosy w Twojej ankiecie',
+    'push_poll_closed' => 'Ankieta została zamknięta',
     'push_default' => 'Nowe powiadomienie',
     'push_private_body' => 'Otwórz Timebank Global, aby wyświetlić tę prywatną aktualizację.',
     'push' => [

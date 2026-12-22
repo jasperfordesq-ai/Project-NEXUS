@@ -118,6 +118,8 @@ return [
     'push_mention' => 'Fuiste mencionado',
     'push_hot_match' => 'Coincidencia caliente encontrada',
     'push_mutual_match' => 'Coincidencia mutua encontrada',
+    'push_poll_vote' => 'Nuevos votos en su encuesta',
+    'push_poll_closed' => 'Se ha cerrado una encuesta',
     'push_default' => 'Nueva Notificación',
     'push_private_body' => 'Abre Timebank Global para ver esta actualización privada.',
     'push' => [

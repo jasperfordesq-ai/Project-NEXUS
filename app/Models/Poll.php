@@ -23,12 +23,14 @@ class Poll extends Model
     protected $fillable = [
         'tenant_id', 'user_id', 'event_id', 'question', 'description',
         'end_date', 'is_active', 'category', 'poll_type', 'is_anonymous',
+        'group_id', 'closed_at', 'closed_by', 'results_notified_at', 'closing_reminder_sent_at',
+        'is_hidden',
     ];
 
     /**
      * Attributes hidden from JSON serialization to prevent data leakage.
      */
-    protected $hidden = ['tenant_id'];
+    protected $hidden = ['tenant_id', 'closed_by', 'results_notified_at', 'closing_reminder_sent_at'];
 
     protected $casts = [
         'user_id'   => 'integer',
@@ -36,6 +38,12 @@ class Poll extends Model
         'end_date'  => 'datetime',
         'is_active' => 'boolean',
         'is_anonymous' => 'boolean',
+        'group_id'  => 'integer',
+        'closed_at' => 'datetime',
+        'closed_by' => 'integer',
+        'results_notified_at' => 'datetime',
+        'closing_reminder_sent_at' => 'datetime',
+        'is_hidden' => 'boolean',
     ];
 
     public function user(): BelongsTo

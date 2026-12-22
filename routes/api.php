@@ -1138,6 +1138,7 @@ Route::get('/v2/polls/categories', [\App\Http\Controllers\Api\PollsController::c
 Route::get('/v2/polls/{id}', [\App\Http\Controllers\Api\PollsController::class, 'show']);
 Route::put('/v2/polls/{id}', [\App\Http\Controllers\Api\PollsController::class, 'update']);
 Route::delete('/v2/polls/{id}', [\App\Http\Controllers\Api\PollsController::class, 'destroy']);
+Route::post('/v2/polls/{id}/close', [\App\Http\Controllers\Api\PollsController::class, 'close']);
 Route::post('/v2/polls/{id}/vote', [\App\Http\Controllers\Api\PollsController::class, 'vote']);
 Route::post('/v2/polls/{id}/rank', [\App\Http\Controllers\Api\PollsController::class, 'rank']);
 Route::get('/v2/polls/{id}/ranked-results', [\App\Http\Controllers\Api\PollsController::class, 'rankedResults']);
@@ -2941,9 +2942,13 @@ Route::middleware('feature:events')->group(function () {
     Route::post('/v2/admin/events/{id}/reschedule', [\App\Http\Controllers\Api\AdminEventsController::class, 'reschedule'])->whereNumber('id');
     Route::delete('/v2/admin/events/{id}', [\App\Http\Controllers\Api\AdminEventsController::class, 'destroy'])->whereNumber('id');
 });
-Route::get('/v2/admin/polls', [\App\Http\Controllers\Api\AdminPollsController::class, 'index'])->middleware('feature:polls');
-Route::get('/v2/admin/polls/{id}', [\App\Http\Controllers\Api\AdminPollsController::class, 'show'])->middleware('feature:polls');
-Route::delete('/v2/admin/polls/{id}', [\App\Http\Controllers\Api\AdminPollsController::class, 'destroy'])->middleware('feature:polls');
+// Brokers moderate polls too; the controller stops them acting on their own.
+Route::withoutMiddleware('admin')->middleware(['broker-or-admin', 'feature:polls'])->group(function () {
+    Route::get('/v2/admin/polls', [\App\Http\Controllers\Api\AdminPollsController::class, 'index']);
+    Route::get('/v2/admin/polls/{id}', [\App\Http\Controllers\Api\AdminPollsController::class, 'show'])->whereNumber('id');
+    Route::delete('/v2/admin/polls/{id}', [\App\Http\Controllers\Api\AdminPollsController::class, 'destroy'])->whereNumber('id')->middleware('throttle:nexus-route-60-per-1m');
+    Route::post('/v2/admin/polls/{id}/close', [\App\Http\Controllers\Api\AdminPollsController::class, 'close'])->whereNumber('id')->middleware('throttle:nexus-route-60-per-1m');
+});
 Route::get('/v2/admin/goals', [\App\Http\Controllers\Api\AdminGoalsController::class, 'index'])->middleware('feature:goals');
 Route::get('/v2/admin/goals/{id}', [\App\Http\Controllers\Api\AdminGoalsController::class, 'show'])->middleware('feature:goals');
 Route::delete('/v2/admin/goals/{id}', [\App\Http\Controllers\Api\AdminGoalsController::class, 'destroy'])->middleware('feature:goals');
@@ -4218,7 +4223,6 @@ Route::middleware('auth:sanctum')->group(function () {
 // Source: httpdocs/routes/legacy-api.php
 // ============================================
 Route::get('/polls', [\App\Http\Controllers\Api\PollsController::class, 'index'])->middleware('feature:polls');
-Route::post('/polls/vote', [\App\Http\Controllers\Api\PollsController::class, 'vote'])->middleware('feature:polls');
 Route::get('/goals', [\App\Http\Controllers\Api\GoalsController::class, 'index'])->middleware('feature:goals');
 // Legacy routes removed: /goals/update and /goals/offer-buddy — use V2 endpoints instead
 Route::get('/events', [\App\Http\Controllers\Api\EventsController::class, 'index'])->middleware('feature:events');

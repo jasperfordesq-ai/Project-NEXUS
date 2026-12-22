@@ -2,11 +2,11 @@
   "generated_by": "mobile/scripts/refresh-laravel-route-inventory.mjs",
   "source": "docker exec nexus-php-app php artisan route:list --json",
   "note": "Authoritative list of the API routes Laravel actually registers. openapi.json is a partial, hand-curated contract (862 of these paths at the time of writing) and is therefore NOT a safe source for drift detection.",
-  "total_registered_routes": 2926,
-  "api_route_rows": 2891,
-  "distinct_api_paths": 2416,
+  "total_registered_routes": 2927,
+  "api_route_rows": 2892,
+  "distinct_api_paths": 2417,
   "route_source_fingerprint": {
-    "digest": "08381fd7f4e492188fe6f434c919617b03cf41a1bcdde297b352d85812324775",
+    "digest": "1b1c89897a4d2a65ca12459d8cbc2ce0877f70d7a6c4a9347e493535a5da1d8e",
     "files": [
       {
         "file": "routes/api-marketplace-admin.php",
@@ -18,7 +18,7 @@
       },
       {
         "file": "routes/api.php",
-        "sha256": "cbcbb17b7b9bddc6997af7beb9072a897545c1d6ae97b73c035d5b3431b83718"
+        "sha256": "b3e69842edbe4545deee540ee4f96ffc8a031bc496f6be8ce8c08cbf2615d813"
       },
       {
         "file": "routes/channels.php",
@@ -26,7 +26,7 @@
       },
       {
         "file": "bootstrap/app.php",
-        "sha256": "5072c123d5549bde8b5ec6084d3504db84dcd8021777d0805399caf79d5f7773"
+        "sha256": "68dcd372daaef0eec70b88b4c3b4f3a1c9b28a0797ea7118c362643075a6fd1c"
       }
     ]
   },
@@ -365,9 +365,6 @@
     ],
     "/api/polls": [
       "GET"
-    ],
-    "/api/polls/vote": [
-      "POST"
     ],
     "/api/push/register-device": [
       "POST"
@@ -2729,6 +2726,9 @@
     "/api/v2/admin/polls/{id}": [
       "DELETE",
       "GET"
+    ],
+    "/api/v2/admin/polls/{id}/close": [
+      "POST"
     ],
     "/api/v2/admin/prerender/analytics": [
       "GET"
@@ -6722,6 +6722,9 @@
       "DELETE",
       "GET",
       "PUT"
+    ],
+    "/api/v2/polls/{id}/close": [
+      "POST"
     ],
     "/api/v2/polls/{id}/export": [
       "GET"

@@ -118,6 +118,8 @@ return [
     'push_mention' => 'Vous avez été mentionné',
     'push_hot_match' => 'Match chaud trouvé',
     'push_mutual_match' => 'Correspondance mutuelle trouvée',
+    'push_poll_vote' => 'Nouveaux votes sur votre sondage',
+    'push_poll_closed' => 'Un sondage est clos',
     'push_default' => 'Nouvelle notification',
     'push_private_body' => 'Ouvrez Timebank Global pour consulter cette mise à jour privée.',
     'push' => [

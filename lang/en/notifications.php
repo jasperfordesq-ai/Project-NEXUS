@@ -185,6 +185,8 @@ return [
     'push_mention'                   => 'You Were Mentioned',
     'push_hot_match'                 => 'Hot Match Found',
     'push_mutual_match'              => 'Mutual Match Found',
+    'push_poll_vote'                  => 'New votes on your poll',
+    'push_poll_closed'                => 'A poll has closed',
     'push_default'                   => 'New Notification',
     'push_private_body'              => 'Open Timebank Global to view this private update.',
 

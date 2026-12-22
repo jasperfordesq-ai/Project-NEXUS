@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use App\Models\ActivityLog;
 use App\Models\FeedPost;
 use App\Models\Notification;
+use App\Services\PollService;
 
 /**
  * AdminFeedController -- Admin feed post moderation.
@@ -329,6 +330,10 @@ class AdminFeedController extends BaseApiController
             }
         });
 
+        if ($sourceType === 'poll') {
+            TenantContext::runForTenant($itemTenantId, static fn () => PollService::setHidden($id, true));
+        }
+
         ActivityLog::log(
             $adminId,
             'hide_feed_item',
@@ -408,6 +413,12 @@ class AdminFeedController extends BaseApiController
             $creatorUserId = $feedItem ? (int) $feedItem->user_id : null;
         } catch (\Throwable $e) {
             Log::warning("AdminFeedController::destroy failed to capture creator user_id for {$sourceType} #{$id}: " . $e->getMessage());
+        }
+
+        // A poll lives on its own page as well as in the feed, so removing it
+        // here deletes the poll itself, votes and all.
+        if ($sourceType === 'poll') {
+            TenantContext::runForTenant($itemTenantId, static fn (): bool => PollService::deletePoll($id));
         }
 
         // Remove from feed_activity

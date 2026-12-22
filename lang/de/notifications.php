@@ -118,6 +118,8 @@ return [
     'push_mention' => 'Sie wurden erwähnt',
     'push_hot_match' => 'Heiße Übereinstimmung gefunden',
     'push_mutual_match' => 'Gegenseitige Übereinstimmung gefunden',
+    'push_poll_vote' => 'Neue Stimmen in Ihrer Umfrage',
+    'push_poll_closed' => 'Eine Umfrage ist beendet',
     'push_default' => 'Neue Benachrichtigung',
     'push_private_body' => 'Öffnen Sie Timebank Global, um dieses private Update anzusehen.',
     'push' => [

@@ -106,6 +106,8 @@ class ExploreService
             }
         }
 
+        $globalData['active_polls'] = self::pollsWithoutBlocked($globalData['active_polls'], $userId);
+
         return self::withLocalizedReasons(array_merge($globalData, $userData));
     }
 
@@ -1564,7 +1566,28 @@ class ExploreService
     }
 
     /**
-     * Active polls with vote counts.
+     * The four polls this member sees: none by somebody they blocked or who
+     * blocked them.
+     *
+     * @param array<int, array<string, mixed>> $polls
+     * @return list<array<string, mixed>>
+     */
+    private static function pollsWithoutBlocked(array $polls, int $userId): array
+    {
+        $blocked = $polls === [] ? [] : array_map('intval', BlockUserService::getBlockedPairIds($userId));
+        $shown = array_filter($polls, static fn (array $poll): bool => !in_array((int) ($poll['author_id'] ?? 0), $blocked, true));
+
+        return array_map(static function (array $poll): array {
+            unset($poll['author_id']);
+
+            return $poll;
+        }, array_slice($shown, 0, 4));
+    }
+
+    /**
+     * Open polls anyone in the community may see. This list is cached for the
+     * whole community, so it leaves out every group poll and hidden poll. It is
+     * longer than the four shown, to fill gaps left by blocked authors.
      */
     private function getActivePolls(int $tenantId): array
     {
@@ -1576,30 +1599,40 @@ class ExploreService
 
             $rows = DB::select("
                 SELECT
-                    p.id, p.question, p.description, p.created_at, p.end_date,
+                    p.id, p.user_id, p.question, p.description, p.created_at, p.end_date,
                     COALESCE(u.first_name, '') AS author_first_name,
                     COALESCE(u.last_name, '') AS author_last_name,
                     u.profile_type AS author_profile_type,
                     u.organization_name AS author_organization_name,
                     (SELECT COUNT(*) FROM poll_options po WHERE po.poll_id = p.id) AS option_count,
-                    (SELECT COUNT(DISTINCT pv.user_id) FROM poll_votes pv WHERE pv.poll_id = p.id) AS vote_count
+                    CASE WHEN p.poll_type = 'ranked'
+                        THEN (SELECT COUNT(DISTINCT pr.user_id) FROM poll_rankings pr WHERE pr.poll_id = p.id AND pr.tenant_id = p.tenant_id)
+                        ELSE (SELECT COUNT(DISTINCT pv.user_id) FROM poll_votes pv WHERE pv.poll_id = p.id AND pv.tenant_id = p.tenant_id)
+                    END AS vote_count
                 FROM polls p
                 JOIN users u ON u.id = p.user_id AND u.tenant_id = ? AND u.status = 'active'
+                LEFT JOIN feed_activity fa ON fa.tenant_id = p.tenant_id AND fa.source_type = 'poll' AND fa.source_id = p.id
                 WHERE p.tenant_id = ?
+                    AND p.group_id IS NULL
+                    AND p.is_hidden = 0
+                    AND fa.group_id IS NULL
+                    AND COALESCE(fa.is_hidden, 0) = 0
+                    AND COALESCE(fa.is_visible, 1) = 1
                     AND p.is_active = 1
-                    AND (p.end_date IS NULL OR p.end_date > NOW())
+                    AND (p.end_date IS NULL OR p.end_date > ?)
                 ORDER BY vote_count DESC, p.created_at DESC
-                LIMIT 4
-            ", [$tenantId, $tenantId]);
+                LIMIT 12
+            ", [$tenantId, $tenantId, now()]);
 
             return array_map(fn($row) => [
                 'id' => $row->id,
+                'author_id' => (int) $row->user_id,
                 'question' => $row->question,
                 'description' => $row->description ? mb_substr($row->description, 0, 100) : null,
                 'author_name' => UserDisplayName::resolvePrefixed($row, 'author_'),
                 'option_count' => (int) $row->option_count,
                 'vote_count' => (int) $row->vote_count,
-                'closes_at' => $row->end_date,
+                'closes_at' => $row->end_date ? \Carbon\Carbon::parse($row->end_date)->toIso8601String() : null,
                 'created_at' => $row->created_at,
             ], $rows);
         } catch (\Throwable $e) {

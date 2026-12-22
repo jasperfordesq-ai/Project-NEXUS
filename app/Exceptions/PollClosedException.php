@@ -6,15 +6,11 @@
 
 namespace App\Exceptions;
 
-/**
- * Thrown by PollService::vote() when the poll's end date has passed.
- *
- * Extends RuntimeException so existing callers that catch RuntimeException
- * keep working, while controllers can catch THIS type and answer 409 instead
- * of letting it surface as a 500. A broad `catch (\RuntimeException)` is not
- * an option here: Illuminate's QueryException is a RuntimeException too, and
- * catching it would turn a broken query into a polite "poll closed".
- */
-class PollClosedException extends \RuntimeException
+/** The poll has ended or was closed: no more votes, ballots or changes. */
+class PollClosedException extends PollRefusedException
 {
+    public function __construct()
+    {
+        parent::__construct('POLL_CLOSED', __('api.poll_closed'), 409);
+    }
 }

@@ -118,6 +118,8 @@ return [
     'push_mention' => 'Dúradh leat',
     'push_hot_match' => 'Cluiche Te Aimsithe',
     'push_mutual_match' => 'Comhoiriúnacht Aimsithe',
+    'push_poll_vote' => 'Vótaí nua ar do vótaíocht',
+    'push_poll_closed' => 'Tá vótaíocht dúnta',
     'push_default' => 'Fógra Nua',
     'push_private_body' => 'Oscail Timebank Global chun an nuashonrú príobháideach seo a fheiceáil.',
     'push' => [

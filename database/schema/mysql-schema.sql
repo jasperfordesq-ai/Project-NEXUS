@@ -2472,7 +2472,7 @@ DROP TABLE IF EXISTS `content_moderation_queue`;
 CREATE TABLE `content_moderation_queue` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `tenant_id` int(11) NOT NULL,
-  `content_type` enum('post','listing','event','comment','group') NOT NULL,
+  `content_type` enum('post','listing','event','comment','group','poll') NOT NULL,
   `content_id` int(11) NOT NULL,
   `author_id` int(11) NOT NULL COMMENT 'User who created the content',
   `title` varchar(255) DEFAULT NULL COMMENT 'Content title/summary for quick review',
@@ -17153,9 +17153,16 @@ CREATE TABLE `polls` (
   `category` varchar(100) DEFAULT NULL COMMENT 'Poll category (e.g., governance, feedback, social)',
   `tags` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'JSON array of tag strings' CHECK (json_valid(`tags`)),
   `is_anonymous` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'When true, voter identities are hidden in results',
+  `group_id` int(10) unsigned DEFAULT NULL,
+  `closed_at` datetime DEFAULT NULL,
+  `closed_by` int(11) DEFAULT NULL,
+  `results_notified_at` datetime DEFAULT NULL,
+  `closing_reminder_sent_at` datetime DEFAULT NULL,
+  `is_hidden` tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `idx_polls_tenant` (`tenant_id`),
-  KEY `polls_event_id_index` (`event_id`)
+  KEY `polls_event_id_index` (`event_id`),
+  KEY `idx_polls_tenant_group` (`tenant_id`,`group_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=46 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `post_hashtags`;

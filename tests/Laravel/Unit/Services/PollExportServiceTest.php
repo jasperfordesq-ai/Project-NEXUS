@@ -6,55 +6,46 @@
 
 namespace Tests\Laravel\Unit\Services;
 
-use Tests\Laravel\TestCase;
 use App\Services\PollExportService;
-use App\Core\TenantContext;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
-use Mockery;
+use Tests\Laravel\TestCase;
 
 class PollExportServiceTest extends TestCase
 {
-    private PollExportService $service;
+    use DatabaseTransactions;
 
-    protected function setUp(): void
+    public function test_only_the_creator_gets_a_file(): void
     {
-        parent::setUp();
-        $this->service = new PollExportService();
+        $pollId = $this->poll();
+
+        $this->assertNull((new PollExportService())->exportToCsv(0, 5));
+        $this->assertNull((new PollExportService())->exportToCsv($pollId, 99));
+        $this->assertSame("\"Option\",\"Votes\"\n\"Tea, green\",1\n\"Coffee\",0", (new PollExportService())->exportToCsv($pollId, 5));
     }
 
-    public function test_exportToCsv_returns_null_when_poll_not_found(): void
+    public function test_a_poll_of_another_community_is_not_found(): void
     {
-        DB::shouldReceive('table->where->where->first')->andReturnNull();
+        $pollId = $this->poll();
+        DB::table('polls')->where('id', $pollId)->update(['tenant_id' => 999]);
 
-        $result = $this->service->exportToCsv(999, 1);
-        $this->assertNull($result);
+        $this->assertNull((new PollExportService())->exportToCsv($pollId, 5));
     }
 
-    public function test_exportToCsv_returns_null_for_unauthorized_user(): void
+    private function poll(): int
     {
-        $poll = (object) ['id' => 1, 'user_id' => 5];
-        DB::shouldReceive('table->where->where->first')->andReturn($poll);
-
-        $result = $this->service->exportToCsv(1, 99);
-        $this->assertNull($result);
-    }
-
-    public function test_exportToCsv_returns_csv_string(): void
-    {
-        $poll = (object) ['id' => 1, 'user_id' => 5];
-        DB::shouldReceive('table->where->where->first')->once()->andReturn($poll);
-
-        $options = collect([
-            (object) ['id' => 10, 'label' => 'Option A'],
-            (object) ['id' => 11, 'label' => 'Option B'],
+        $pollId = (int) DB::table('polls')->insertGetId([
+            'tenant_id' => $this->testTenantId, 'user_id' => 5, 'question' => 'Drink?', 'is_active' => 1, 'created_at' => now(),
         ]);
-        DB::shouldReceive('table->where->get')->once()->andReturn($options);
-        DB::shouldReceive('table->where->count')->twice()->andReturn(3, 2);
+        foreach (['Tea, green', 'Coffee'] as $label) {
+            $optionIds[] = (int) DB::table('poll_options')->insertGetId([
+                'tenant_id' => $this->testTenantId, 'poll_id' => $pollId, 'label' => $label,
+            ]);
+        }
+        DB::table('poll_votes')->insert([
+            'tenant_id' => $this->testTenantId, 'poll_id' => $pollId, 'option_id' => $optionIds[0], 'user_id' => 7, 'created_at' => now(),
+        ]);
 
-        $result = $this->service->exportToCsv(1, 5);
-        $this->assertNotNull($result);
-        $this->assertStringContainsString('Option,Votes', $result);
-        $this->assertStringContainsString('Option A', $result);
-        $this->assertStringContainsString('3', $result);
+        return $pollId;
     }
 }

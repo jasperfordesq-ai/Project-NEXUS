@@ -121,6 +121,8 @@ return [
     'push_mention' => 'لقد تم ذكرك',
     'push_hot_match' => 'تم العثور على مباراة ساخنة',
     'push_mutual_match' => 'تم العثور على تطابق متبادل',
+    'push_poll_vote' => 'أصوات جديدة في استطلاعك',
+    'push_poll_closed' => 'أُغلق استطلاع',
     'push_default' => 'إشعار جديد',
     'push_private_body' => 'افتح Timebank Global لعرض هذا التحديث الخاص.',
     'push' => [

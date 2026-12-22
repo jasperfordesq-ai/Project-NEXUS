@@ -77,8 +77,12 @@
     "post_shared": "{{name}} さんがあなたの投稿を共有しました"
   },
   "polls": {
-    "vote_received": "{{name}} さんがあなたの投票「{{title}}」に投票しました",
-    "ranking_received": "{{name}} さんがあなたの投票「{{title}}」にランキングを送信しました"
+    "closed_no_votes": "投票「{{title}}」は終了しました。投票した人はいませんでした。",
+    "closed_tie": "投票「{{title}}」は終了しました。結果は同数でした。",
+    "closed_winner": "投票「{{title}}」は終了しました。1位は「{{winner}}」です。",
+    "closing_soon": "投票「{{title}}」は24時間以内に終了します。あなたはまだ投票していません。",
+    "export_about": "あなたが作成した投票、あなたが投じた票、順位付け投票であなたが付けた順位です。他のメンバーの票は含まれません。",
+    "new_votes": "あなたの投票「{{title}}」に新しい票が入りました。"
   },
   "deliverable": {
     "assigned": "成果物が割り当てられました：「{{title}}」",

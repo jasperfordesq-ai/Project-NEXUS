@@ -972,7 +972,7 @@ class EventsController extends BaseApiController
 
         $pollIds = null;
         if (array_key_exists('poll_ids', $data)) {
-            $pollIdsResult = $this->ownedEventPollIds($data['poll_ids'], $userId);
+            $pollIdsResult = $this->ownedEventPollIds($data['poll_ids'], $userId, $id);
             if ($pollIdsResult instanceof JsonResponse) {
                 return $pollIdsResult;
             }
@@ -1001,12 +1001,14 @@ class EventsController extends BaseApiController
             return $this->respondWithErrors($errors, $status);
         }
 
-        // Update poll associations
+        // Update poll associations. An editor adds and removes their own polls;
+        // another organiser's polls stay linked as they are.
         if ($pollIds !== null) {
             Poll::query()
                 ->where('tenant_id', TenantContext::getId())
                 ->where('user_id', $userId)
                 ->where('event_id', $id)
+                ->whereNotIn('id', $pollIds)
                 ->update(['event_id' => null]);
 
             if (! empty($pollIds)) {
@@ -1182,7 +1184,11 @@ class EventsController extends BaseApiController
             : $this->noContent();
     }
 
-    private function ownedEventPollIds(mixed $pollIds, int $userId): array|JsonResponse
+    /**
+     * The poll ids sent with an event: the caller's own polls, and any poll
+     * already linked to the event being edited.
+     */
+    private function ownedEventPollIds(mixed $pollIds, int $userId, ?int $eventId = null): array|JsonResponse
     {
         if (! is_array($pollIds)) {
             return $this->respondWithError('VALIDATION_ERROR', __('validation.array', ['attribute' => 'poll_ids']), 'poll_ids', 400);
@@ -1199,7 +1205,12 @@ class EventsController extends BaseApiController
 
         $ownedCount = Poll::query()
             ->where('tenant_id', TenantContext::getId())
-            ->where('user_id', $userId)
+            ->where(static function ($query) use ($userId, $eventId): void {
+                $query->where('user_id', $userId);
+                if ($eventId !== null) {
+                    $query->orWhere('event_id', $eventId);
+                }
+            })
             ->whereIn('id', $ids)
             ->count();
 

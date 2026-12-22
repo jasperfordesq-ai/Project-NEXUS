@@ -77,8 +77,12 @@
     "post_shared": "{{name}} compartió su publicación"
   },
   "polls": {
-    "vote_received": "{{name}} votó en su encuesta: \"{{title}}\"",
-    "ranking_received": "{{name}} envió una clasificación en su encuesta: \"{{title}}\""
+    "closed_no_votes": "La encuesta «{{title}}» se ha cerrado. Nadie votó.",
+    "closed_tie": "La encuesta «{{title}}» se ha cerrado. Terminó en empate.",
+    "closed_winner": "La encuesta «{{title}}» se ha cerrado. «{{winner}}» quedó en primer lugar.",
+    "closing_soon": "La encuesta «{{title}}» se cierra en menos de 24 horas y usted aún no ha votado.",
+    "export_about": "Las encuestas que ha creado, los votos que ha emitido y el orden que ha dado en las encuestas por preferencia. No se incluyen los votos de otros miembros.",
+    "new_votes": "Nuevos votos en su encuesta «{{title}}»."
   },
   "deliverable": {
     "assigned": "Se le ha asignado un entregable: \"{{title}}\"",

@@ -537,7 +537,7 @@
         {
           "input": "/polls/1",
           "expected": "native",
-          "native_href": "/(modals)/feed-item-detail?type=poll&id=1"
+          "native_href": "/(modals)/poll-detail?id=1"
         },
         {
           "input": "/resources/1",

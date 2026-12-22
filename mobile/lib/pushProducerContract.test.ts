@@ -48,7 +48,7 @@ const STATIC_ROUTE_EXPECTATIONS: Record<string, StaticRouteExpectation> = {
   '/messages': { notification_link: '/messages', native_href: '/(tabs)/messages' },
   '/notifications': { notification_link: '/notifications', native_href: '/(modals)/notifications' },
   '/partner-timebanks/credit-agreements': { notification_link: '/notifications', native_href: '/(modals)/notifications' },
-  '/polls/1': { notification_link: '/polls/1', native_href: '/(modals)/feed-item-detail?type=poll&id=1' },
+  '/polls/1': { notification_link: '/polls/1', native_href: '/(modals)/poll-detail?id=1' },
   '/premium/manage': { notification_link: '/notifications', native_href: '/(modals)/notifications' },
   '/reviews': { notification_link: '/reviews', native_href: '/(modals)/reviews' },
   '/settings/security': { notification_link: '/settings/security', native_href: '/(modals)/settings' },

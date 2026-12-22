@@ -77,8 +77,12 @@
         "post_shared": "{{name}} shared your post"
     },
     "polls": {
-        "vote_received": "{{name}} voted on your poll: \"{{title}}\"",
-        "ranking_received": "{{name}} submitted a ranking on your poll: \"{{title}}\""
+        "closed_no_votes": "The poll “{{title}}” has closed. Nobody voted.",
+        "closed_tie": "The poll “{{title}}” has closed. It ended in a tie.",
+        "closed_winner": "The poll “{{title}}” has closed. “{{winner}}” came first.",
+        "closing_soon": "The poll “{{title}}” closes in less than 24 hours and you have not voted yet.",
+        "export_about": "The polls you created, the votes you cast, and the order you gave in ranked polls. Other members' votes are not included.",
+        "new_votes": "New votes on your poll “{{title}}”."
     },
     "deliverable": {
         "assigned": "You've been assigned a deliverable: \"{{title}}\"",

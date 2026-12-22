@@ -77,8 +77,12 @@
     "post_shared": "{{name}} hat Ihren Beitrag geteilt"
   },
   "polls": {
-    "vote_received": "{{name}} hat an Ihrer Umfrage abgestimmt: \"{{title}}\"",
-    "ranking_received": "{{name}} hat eine Bewertung in Ihrer Umfrage eingereicht: \"{{title}}\""
+    "closed_no_votes": "Die Umfrage „{{title}}“ ist beendet. Niemand hat abgestimmt.",
+    "closed_tie": "Die Umfrage „{{title}}“ ist beendet. Sie endete mit einem Gleichstand.",
+    "closed_winner": "Die Umfrage „{{title}}“ ist beendet. „{{winner}}“ liegt auf Platz eins.",
+    "closing_soon": "Die Umfrage „{{title}}“ endet in weniger als 24 Stunden und Sie haben noch nicht abgestimmt.",
+    "export_about": "Die Umfragen, die Sie erstellt haben, Ihre abgegebenen Stimmen und Ihre Reihenfolge in Umfragen mit Rangfolge. Stimmen anderer Mitglieder sind nicht enthalten.",
+    "new_votes": "Neue Stimmen in Ihrer Umfrage „{{title}}“."
   },
   "deliverable": {
     "assigned": "Ihnen wurde ein Lieferobjekt zugewiesen: \"{{title}}\"",

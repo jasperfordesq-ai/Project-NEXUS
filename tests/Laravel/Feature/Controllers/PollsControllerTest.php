@@ -99,7 +99,7 @@ class PollsControllerTest extends TestCase
         ])->assertStatus(422);
         $this->apiPost('/v2/polls', [
             'question' => 'Blank choice', 'options' => ['One', '   '],
-        ])->assertStatus(400);
+        ])->assertStatus(422);
     }
 
     // ------------------------------------------------------------------
@@ -174,7 +174,7 @@ class PollsControllerTest extends TestCase
         $response = $this->apiPost("/v2/polls/{$pollId}/vote", ['option_id' => $foreignOptionId]);
 
         $response->assertStatus(422);
-        $response->assertJsonPath('errors.0.code', 'VALIDATION_INVALID_VALUE');
+        $response->assertJsonPath('errors.0.code', 'INVALID_OPTION');
         $this->assertSame(0, DB::table('poll_votes')->where('poll_id', $pollId)->count(), 'No vote may be recorded for a foreign option.');
     }
 
@@ -187,15 +187,16 @@ class PollsControllerTest extends TestCase
         $response = $this->apiPost("/v2/polls/{$pollId}/vote", ['option_id' => $optionId]);
 
         $response->assertStatus(409);
-        $response->assertJsonPath('errors.0.code', 'RESOURCE_CONFLICT');
+        $response->assertJsonPath('errors.0.code', 'POLL_CLOSED');
         $this->assertSame(0, DB::table('poll_votes')->where('poll_id', $pollId)->count(), 'No vote may be recorded on a closed poll.');
     }
 
     public function test_vote_replay_returns_committed_choice_without_repeating_xp(): void
     {
-        $user = $this->authenticatedUser();
-        DB::table('users')->where('id', $user->id)->update(['xp' => 0]);
+        $this->authenticatedUser();
         [$pollId, $optionId] = $this->createPollWithOptions();
+        $user = $this->authenticatedUser(); // points are for voting on somebody else's poll
+        DB::table('users')->where('id', $user->id)->update(['xp' => 0]);
 
         $first = $this->apiPost("/v2/polls/{$pollId}/vote", ['option_id' => $optionId]);
         $replay = $this->apiPost("/v2/polls/{$pollId}/vote", ['option_id' => $optionId]);
@@ -231,8 +232,9 @@ class PollsControllerTest extends TestCase
 
     public function test_ranked_ballot_replay_is_success_but_a_changed_order_conflicts(): void
     {
-        $user = $this->authenticatedUser();
+        $this->authenticatedUser();
         [$pollId] = $this->createPollWithOptions();
+        $user = $this->authenticatedUser(); // points are for voting on somebody else's poll
         DB::table('polls')->where('id', $pollId)->update(['poll_type' => 'ranked']);
         $options = DB::table('poll_options')->where('poll_id', $pollId)->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
         $rankings = [
@@ -320,8 +322,10 @@ class PollsControllerTest extends TestCase
 
         $this->apiPost("/v2/polls/{$pollId}/vote", ['option_id' => $optionId])->assertOk();
 
-        $this->assertSame(0, DB::table('notifications')->where('tenant_id', $this->testTenantId)
-            ->where('user_id', $owner->id)->where('type', 'poll_vote')->count());
+        $notices = DB::table('notifications')->where('tenant_id', $this->testTenantId)
+            ->where('user_id', $owner->id)->where('type', 'poll_vote')->get(['message', 'actor_id']);
+        $this->assertSame(['New votes on your poll “Anonymous choice”.'], $notices->pluck('message')->all());
+        $this->assertNull($notices[0]->actor_id);
         $this->assertSame(1, DB::table('poll_votes')->where('poll_id', $pollId)->where('user_id', $voter->id)->count());
     }
 
@@ -387,7 +391,7 @@ class PollsControllerTest extends TestCase
         $response = $this->apiPost("/v2/feed/polls/{$pollId}/vote", ['option_id' => $foreignOptionId]);
 
         $response->assertStatus(422);
-        $response->assertJsonPath('errors.0.code', 'VALIDATION_INVALID_VALUE');
+        $response->assertJsonPath('errors.0.code', 'INVALID_OPTION');
     }
 
     public function test_feed_vote_on_a_closed_poll_is_a_conflict_not_a_server_error(): void
@@ -400,7 +404,7 @@ class PollsControllerTest extends TestCase
         $response = $this->apiPost("/v2/feed/polls/{$pollId}/vote", ['option_id' => $optionId]);
 
         $response->assertStatus(409);
-        $response->assertJsonPath('errors.0.code', 'RESOURCE_CONFLICT');
+        $response->assertJsonPath('errors.0.code', 'POLL_CLOSED');
     }
 
     /**
@@ -422,7 +426,7 @@ class PollsControllerTest extends TestCase
         $second = $this->apiPost("/v2/feed/polls/{$pollId}/vote", ['option_id' => $otherOptionId]);
 
         $second->assertStatus(409)
-            ->assertJsonPath('errors.0.code', 'RESOURCE_CONFLICT')
+            ->assertJsonPath('errors.0.code', 'ALREADY_VOTED')
             ->assertJsonPath('errors.0.message', __('api.poll_already_voted'));
     }
 

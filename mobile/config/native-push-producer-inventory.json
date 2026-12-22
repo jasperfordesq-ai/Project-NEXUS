@@ -173,9 +173,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/AdminFeedController.php:356:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/AdminFeedController.php:361:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/AdminFeedController.php",
-            "line": 356,
+            "line": 361,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "$authorId",
@@ -186,9 +186,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/AdminFeedController.php:445:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/AdminFeedController.php:456:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/AdminFeedController.php",
-            "line": 445,
+            "line": 456,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "$creatorUserId",
@@ -862,35 +862,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/PollsController.php:282:NotificationDispatcher::fanOutPush",
-            "file": "app/Http/Controllers/Api/PollsController.php",
-            "line": 282,
-            "transport": "NotificationDispatcher::fanOutPush",
-            "role": "producer",
-            "recipient_expression": "(int) (int) $pollModel->user_id",
-            "title_expression": null,
-            "body_expression": "$message",
-            "type_expression": "poll_vote",
-            "link_expression": "\"/polls/{$id}\"",
-            "data_expression": null
-        },
-        {
-            "id": "app/Http/Controllers/Api/PollsController.php:346:NotificationDispatcher::fanOutPush",
-            "file": "app/Http/Controllers/Api/PollsController.php",
-            "line": 346,
-            "transport": "NotificationDispatcher::fanOutPush",
-            "role": "producer",
-            "recipient_expression": "(int) (int) $pollModel->user_id",
-            "title_expression": null,
-            "body_expression": "$message",
-            "type_expression": "poll_vote",
-            "link_expression": "\"/polls/{$id}\"",
-            "data_expression": null
-        },
-        {
-            "id": "app/Http/Controllers/Api/SocialController.php:959:NotificationDispatcher::notifyModerationAdmins",
+            "id": "app/Http/Controllers/Api/SocialController.php:899:NotificationDispatcher::notifyModerationAdmins",
             "file": "app/Http/Controllers/Api/SocialController.php",
-            "line": 959,
+            "line": 899,
             "transport": "NotificationDispatcher::notifyModerationAdmins",
             "role": "producer",
             "recipient_expression": null,
@@ -2511,6 +2485,32 @@
             "type_expression": null,
             "link_expression": "$campaign['cta_url'] ?? ''",
             "data_expression": "['campaign_id' => (string) $id, 'campaign_type' => 'paid_push', 'cta_url' => $campaign['cta_url'] ?? '']"
+        },
+        {
+            "id": "app/Services/PollNotificationService.php:73:NotificationDispatcher::fanOutPush",
+            "file": "app/Services/PollNotificationService.php",
+            "line": 73,
+            "transport": "NotificationDispatcher::fanOutPush",
+            "role": "producer",
+            "recipient_expression": "(int) $creator->id",
+            "title_expression": null,
+            "body_expression": "$message",
+            "type_expression": "poll_vote",
+            "link_expression": "\"/polls/{$pollId}\"",
+            "data_expression": null
+        },
+        {
+            "id": "app/Services/PollNotificationService.php:133:NotificationDispatcher::fanOutPush",
+            "file": "app/Services/PollNotificationService.php",
+            "line": 133,
+            "transport": "NotificationDispatcher::fanOutPush",
+            "role": "producer",
+            "recipient_expression": "(int) $member->id",
+            "title_expression": null,
+            "body_expression": "$message",
+            "type_expression": "poll_closed",
+            "link_expression": "\"/polls/{$pollId}\"",
+            "data_expression": null
         },
         {
             "id": "app/Services/RealtimeService.php:119:NotificationDispatcher::fanOutPush",

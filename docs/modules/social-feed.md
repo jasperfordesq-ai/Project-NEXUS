@@ -9,7 +9,7 @@ This guide covers the Social Feed module in Project NEXUS — the unified activi
 Use this guide when touching:
 
 - Feed post create/edit/delete, including scheduled and draft posts
-- Polls (create, vote, export, ranked-choice results)
+- Polls (create, edit, close, vote, export, ranked-choice results, closing notices)
 - Stories (24-hour disappearing media with inline polls)
 - Comments and threaded replies
 - Reactions on any feed entity
@@ -31,7 +31,7 @@ Use this guide when touching:
 - **Feature gate `polls`** — the standalone `/polls` page uses `<FeatureGate feature="polls">`. The polls filter pill on the feed also gates on `hasFeature('polls')`. The `/v2/feed/polls/*` inline poll endpoints follow the same gate via the `SocialController`.
 - **Stories** share the feed module gate; there is no separate `stories` feature flag in `TenantFeatureConfig::FEATURE_DEFAULTS`.
 - **All queries are tenant-scoped.** `FeedService` joins `users` with `WHERE u.tenant_id = ?`. All sub-queries (bookmarks, post_shares, likes, comments, connections, group_members) include explicit `tenant_id` guards. The `FeedActivity` model carries a `HasTenantScope` global scope.
-- **Admin endpoints** are additional to user-facing gates, but they do **not** all use the same middleware. Only `/v2/admin/polls/*` uses `admin`. The moderation routes — all of `/v2/admin/comments/*`, plus `/v2/admin/feed/posts*` and `/v2/admin/feed/stats` — are registered with `withoutMiddleware('admin')->middleware('broker-or-admin')`, which deliberately also admits the `broker` and `coordinator` roles (they own these surfaces in the broker panel). That is a wider authorization surface than `admin`; the controllers add self-dealing guards. Announcer grant/revoke (`/v2/admin/feed/{grant,revoke}-announcer`) is privilege management and stays admin-only.
+- **Admin endpoints** are additional to user-facing gates, but they do **not** all use the same middleware. The moderation routes — all of `/v2/admin/comments/*` and `/v2/admin/polls/*`, plus `/v2/admin/feed/posts*` and `/v2/admin/feed/stats` — are registered with `withoutMiddleware('admin')->middleware('broker-or-admin')`, which deliberately also admits the `broker` and `coordinator` roles (they own these surfaces in the broker panel). That is a wider authorization surface than `admin`; the controllers add self-dealing guards. Announcer grant/revoke (`/v2/admin/feed/{grant,revoke}-announcer`) is privilege management and stays admin-only.
 
 ## Key code and data locations
 
@@ -41,7 +41,7 @@ Routes are defined in [`routes/api.php`](../../routes/api.php). Do not copy the 
 |---------|-------------|------------|
 | Feed (read, post, like, hide, mute, share) | `/v2/feed/*` | `App\Http\Controllers\Api\SocialController`, `FeedSocialController` |
 | Inline polls (create, get, vote) | `/v2/feed/polls/*` | `SocialController` |
-| Standalone polls (CRUD, ranked-choice, export) | `/v2/polls/*` | `App\Http\Controllers\Api\PollsController` |
+| Polls (list, create, edit, close, delete, vote, rank, export) | `/v2/polls/*` | `App\Http\Controllers\Api\PollsController` |
 | Stories | `/v2/stories/*` | `App\Http\Controllers\Api\StoryController` |
 | Comments | `/v2/comments/*` | `App\Http\Controllers\Api\CommentsController` |
 | Reactions (polymorphic) | `/v2/reactions/*` | `App\Http\Controllers\Api\ReactionController` |
@@ -55,7 +55,10 @@ Services:
 - `app/Services/FeedService.php` — unified feed query (`getFeed`), post CRUD (`createPost`, `updatePost`, `deletePost`), scheduled-post publisher, poll batch loading.
 - `app/Services/FeedRankingService.php` — full 15-signal EdgeRank pipeline, CTR tracking, diversity reordering.
 - `app/Services/PersonalisedFeedService.php` — personalisation wrapper (called inside `SocialController::feedV2` after `FeedService::getFeed`).
-- `app/Services/PollService.php` — standalone poll CRUD with hidden-totals ballot rule.
+- `app/Services/PollService.php` — the one place polls are read, created, edited, closed, deleted and voted on, for the feed, `/polls`, groups and staff alike.
+- `app/Services/PollRankingService.php` — ranked ballots and the instant-runoff count.
+- `app/Services/PollNotificationService.php` — new-vote, closing-soon and closed notices.
+- `app/Services/PollExportService.php` — the creator's CSV.
 - `app/Services/StoryService.php` — story create/view/react/reply/highlight/archive, 24h expiry, story-inline polls.
 - `app/Services/CommentService.php` — threaded comments on any entity, emoji reactions on comments.
 - `app/Services/ReactionService.php` — polymorphic emoji reactions (8 named types) with toggle/replace semantics and a DB-level unique index.
@@ -84,9 +87,10 @@ Tables:
 | `feed_activity` | Unified feed stream; one row per published content item (post, listing, event, poll, …) |
 | `feed_posts` | Post body, `visibility`, `publish_status`, `scheduled_at`, `quoted_post_id`, `is_official`, `is_hidden`, `deleted_at` |
 | `post_media` | Attachments for a post (images, video); ordered by `display_order` |
-| `polls` | Poll question, `end_date`, `is_active`, `user_id` |
+| `polls` | Poll question, `poll_type`, `is_anonymous`, `group_id`, `event_id`, `end_date`, `is_active`, `closed_at`, `closed_by`, `user_id`, and when each notice was sent |
 | `poll_options` | One row per option per poll |
-| `poll_votes` | One row per vote; `(poll_id, option_id, user_id, tenant_id)` |
+| `poll_votes` | One row per member per standard poll |
+| `poll_rankings` | One row per ranked option per member, for ranked polls |
 | `stories` | 24-hour stories; `expires_at`, `is_active`, `audience`, inline poll columns |
 | `story_views` | `INSERT IGNORE` per viewer |
 | `story_reactions` | Reaction per `(story_id, user_id)` — toggle semantics |
@@ -109,7 +113,8 @@ Frontend entry points:
 - `react-frontend/src/pages/feed/FeedPage.tsx` — main feed with filter tabs, ranked/chronological mode toggle, compose button
 - `react-frontend/src/pages/feed/PostDetailPage.tsx` — single post / any feed item permalink (`/feed/posts/:id`, `/feed/item/:type/:id`)
 - `react-frontend/src/pages/feed/HashtagPage.tsx`, `HashtagsDiscoveryPage.tsx`
-- `react-frontend/src/pages/polls/PollsPage.tsx` — standalone polls list/detail
+- `react-frontend/src/pages/polls/PollsPage.tsx` — the polls list; `PollDetailPage.tsx` — one poll at `/polls/{id}`; `PollCard.tsx` and `PollParts.tsx` are shared with event pages and the feed
+- `react-frontend/src/components/feed/FeedPoll.tsx` — a poll inside a feed card; `useFeedPollVote.ts` — the vote handler every feed page uses
 - `react-frontend/src/components/feed/FeedCard.tsx` — the universal feed card component
 - `react-frontend/src/components/feed/FeedContentRenderer.tsx` — renders post body with mentions, hashtags, link previews
 - `react-frontend/src/components/stories/StoryViewer.tsx`, `StoryCreator.tsx`, `StoryHighlights.tsx`
@@ -178,29 +183,44 @@ Deleting a post (`DELETE /v2/feed/posts/{id}`): soft-delete via `deleted_at`; `f
 
 ## Polls
 
-Polls are a first-class feed type, surfaced both inline in the feed (`/v2/feed/polls/*`) and on a standalone page (`/v2/polls/*`). They share the `polls` / `poll_options` / `poll_votes` tables.
+Polls are a first-class feed type, surfaced in the feed (`/v2/feed/polls/*`), on the polls pages (`/v2/polls/*`), in groups and on event pages. Every route goes through `PollService`, so validation, visibility and results are the same everywhere.
 
-### Fair-voting hidden-totals rule
+### Who can see a poll
 
-**While a poll is open** (is_active = true AND end_date has not passed), `FeedService::batchLoadPollData` and `PollService::getById` both enforce:
+`polls.group_id` decides which group a poll belongs to (the feed row is the fallback when it is null). A group's poll is only for that group. A poll whose feed row is hidden or not visible is seen only by its creator and staff, and takes no votes.
 
-- Non-creator viewers receive `null` for `vote_count` and `percentage` on every option.
-- `total_votes` is also withheld from non-creators on open polls.
-- The poll creator always sees full running totals.
+### Fair-voting rule
 
-**Once the poll is closed** (end_date <= now), full totals and percentages are returned to all viewers.
+**While a poll is open** (`is_active` is true and `end_date` has not passed):
 
-This prevents bandwagon/strategic voting where early-result knowledge changes later voters' behaviour.
+- Everyone sees `total_votes` and the turnout.
+- Only the creator sees `vote_count` and `percentage` for each option. Other viewers receive `null`, and `results_visible` is false.
+
+**Once the poll is closed**, by its end date or early by its creator or staff, everyone who can see it sees the full results.
+
+This prevents early results from swaying later voters.
+
+### Creating, editing and closing
+
+A date-only end date means the end of that day in the community's time zone. It can be today and at most one year ahead, or left out. Until the first ballot the creator can change the question, description, category, options and end date. After it, only the end date can change, and only to a later one. `POST /v2/polls/{id}/close` ends a poll early; a closed poll cannot be changed or reopened.
 
 ### Voting
 
-`POST /v2/polls/{id}/vote` records one vote per user. A user changing their vote replaces the existing `poll_votes` row. The `vote_count` in the response respects the hidden-totals rule above.
+`POST /v2/polls/{id}/vote` (standard) and `POST /v2/polls/{id}/rank` (ranked) each record one final ballot per member. A second ballot is refused with `ALREADY_VOTED`, and a vote on a closed poll with `POLL_CLOSED`.
 
-### Ranked-choice and export
+### Ranked polls
 
-`POST /v2/polls/{id}/rank` stores a preference ordering.  
-`GET /v2/polls/{id}/ranked-results` returns the Condorcet-style tally.  
-`GET /v2/polls/{id}/export` streams a CSV of anonymised vote data. It is served by `PollsController@export` behind plain `auth:sanctum` and is restricted to **the poll's own creator** — `PollExportService::exportToCsv()` returns `null` unless `poll.user_id` matches the caller, and the controller maps that to a 404 `RESOURCE_NOT_FOUND`. An admin who did not create the poll is refused. `AdminPollsController` has no `export` method (only `index`, `show`, `destroy`). Note the service comment says "creator or admin"; the code checks creator only.
+`PollRankingService` counts ranked ballots by instant runoff. An option wins with more than half of the ballots still in the count. Otherwise the lowest option is eliminated and its ballots move to each voter's next choice. A tie for lowest is broken by looking back at earlier rounds. `GET /v2/polls/{id}/ranked-results` returns first choices, every round, and the winner or the tied options.
+
+### Notices
+
+`PollNotificationService` tells the creator about new votes without naming the voter, tells the creator and voters when a poll has closed, and reminds members who have not voted a day before the end. `polls:process-lifecycle` sends the scheduled ones.
+
+### Export and staff tools
+
+`GET /v2/polls/{id}/export` downloads the totals (and the rounds of a ranked poll) as CSV, without voters. Only the poll's creator can use it; anyone else gets a 404.
+
+Staff use `/v2/admin/polls` to search and filter every poll in the community, and to close or delete one. Brokers have the same access, but nobody of that role can act on their own poll there.
 
 ### Story-inline polls
 
@@ -323,7 +343,7 @@ Pass `includeReasons=true` to `rankFeedItems` to attach `ranking_reasons` (top 3
 - All feed queries are tenant-scoped: `feed_activity.tenant_id` and a `JOIN users ... WHERE u.tenant_id = ?` prevent cross-tenant user data leakage.
 - Post visibility (`public` / `friends` / `private`) is enforced at the SQL level inside `applyPostVisibilityScope`, not post-hoc in PHP. Connections check is done with a correlated sub-query on the `connections` table, also scoped by `tenant_id`.
 - Private group posts are hidden from non-members by a `WHERE EXISTS (group_members)` guard.
-- Poll votes are one-per-user enforced by the `poll_votes` primary or unique key; changing a vote replaces the row.
+- Each member has one final ballot per poll. Votes cannot be changed.
 - CTR data is withheld unless the user's `cookie_consents.analytics` is explicitly set (fail-closed).
 - Story view records use `INSERT IGNORE` — no error on double-view, but no double-count either.
 - Reaction uniqueness is enforced by a DB-level unique index on `reactions (user_id, target_type, target_id)` plus a service-level cache lock.
@@ -362,7 +382,7 @@ vendor/bin/phpunit tests/Laravel/Feature/GovukAlpha/FeedParityTest.php
 Key regression tests:
 
 - `SocialControllerTest` — post CRUD, scheduled post publish, visibility filter, mute/hide/report flows, `shared_by` hydration.
-- `PollsControllerTest` — hidden-totals rule (open poll, non-creator sees `null` counts; closed poll returns counts; creator always sees counts).
+- `PollsControllerTest` — hidden-totals rule (open poll, non-creator sees `null` counts for each option; closed poll returns counts; creator always sees counts).
 - `StoryControllerTest` — 30-story cap with concurrent-request simulation, story poll vote, reaction toggle.
 - `ReactionControllerTest` — toggle-off, type-replace, invalid-type rejection, cross-tenant isolation.
 - `PersonalisedFeedTest` — personalised ranking applied after base feed.

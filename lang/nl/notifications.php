@@ -121,6 +121,8 @@ return [
     'push_mention' => 'Je werd genoemd',
     'push_hot_match' => 'Hotmatch gevonden',
     'push_mutual_match' => 'Wederzijdse match gevonden',
+    'push_poll_vote' => 'Nieuwe stemmen op uw peiling',
+    'push_poll_closed' => 'Een peiling is gesloten',
     'push_default' => 'Nieuwe melding',
     'push_private_body' => 'Open Timebank Global om deze privé-update te bekijken.',
     'push' => [

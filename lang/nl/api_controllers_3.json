@@ -77,8 +77,12 @@
     "post_shared": "{{name}} heeft uw bericht gedeeld"
   },
   "polls": {
-    "vote_received": "{{name}} heeft gestemd op uw peiling: \"{{title}}\"",
-    "ranking_received": "{{name}} heeft een rangschikking ingediend op uw peiling: \"{{title}}\""
+    "closed_no_votes": "De peiling ‘{{title}}’ is gesloten. Niemand heeft gestemd.",
+    "closed_tie": "De peiling ‘{{title}}’ is gesloten. De uitslag is een gelijkspel.",
+    "closed_winner": "De peiling ‘{{title}}’ is gesloten. ‘{{winner}}’ is als eerste geëindigd.",
+    "closing_soon": "De peiling ‘{{title}}’ sluit over minder dan 24 uur en u hebt nog niet gestemd.",
+    "export_about": "De peilingen die u hebt gemaakt, de stemmen die u hebt uitgebracht en de volgorde die u hebt gegeven in peilingen met rangschikking. Stemmen van andere leden zijn niet opgenomen.",
+    "new_votes": "Nieuwe stemmen op uw peiling ‘{{title}}’."
   },
   "deliverable": {
     "assigned": "U heeft een deliverable toegewezen gekregen: \"{{title}}\"",

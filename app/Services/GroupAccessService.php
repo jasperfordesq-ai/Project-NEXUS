@@ -66,6 +66,37 @@ final class GroupAccessService
             || self::isActiveMemberOf($group, (int) $userId);
     }
 
+    /**
+     * canViewMemberContent() for a whole list: keep rows that belong to no
+     * group, or to an active group this viewer may read.
+     *
+     * @template TBuilder of \Illuminate\Contracts\Database\Query\Builder
+     * @param TBuilder $query
+     * @param string $groupIdSql a fixed SQL expression, never request input
+     * @return TBuilder
+     */
+    public static function constrainToViewableContent(
+        \Illuminate\Contracts\Database\Query\Builder $query,
+        string $groupIdSql,
+        int|null $userId,
+    ): \Illuminate\Contracts\Database\Query\Builder {
+        if (! self::isSameTenantUser($userId)) {
+            return $query->whereRaw("{$groupIdSql} IS NULL");
+        }
+
+        $tenantId = (int) TenantContext::getId();
+        $sql = "SELECT access_groups.id FROM `groups` access_groups WHERE access_groups.tenant_id = ? AND access_groups.status = ?";
+        $bindings = [$tenantId, GroupStatus::Active->value];
+        if (! self::isTenantAdmin((int) $userId)) {
+            $sql .= " AND (access_groups.owner_id = ? OR EXISTS (SELECT 1 FROM group_members access_members
+                WHERE access_members.tenant_id = ? AND access_members.group_id = access_groups.id
+                    AND access_members.user_id = ? AND access_members.status = 'active'))";
+            array_push($bindings, (int) $userId, $tenantId, (int) $userId);
+        }
+
+        return $query->whereRaw("({$groupIdSql} IS NULL OR {$groupIdSql} IN ({$sql}))", $bindings);
+    }
+
     public static function canJoin(int $groupId, int $userId): bool
     {
         $group = self::findGroup($groupId);

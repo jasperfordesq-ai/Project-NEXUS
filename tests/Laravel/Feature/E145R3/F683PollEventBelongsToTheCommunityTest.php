@@ -29,16 +29,15 @@ final class F683PollEventBelongsToTheCommunityTest extends TestCase
             $response = $this->createPoll(['event_id' => $eventId]);
 
             $response->assertStatus(422);
-            $response->assertJsonPath('errors.0.code', 'validation_failed');
-            $this->assertArrayHasKey('event_id', (array) $response->json('errors.0.details'));
+            $response->assertJsonPath('errors.0.field', 'event_id');
         }
         $this->assertSame(0, DB::table('polls')->where('question', 'F-683 question')->count());
     }
 
     public function test_the_communitys_own_event_and_no_event_still_work(): void
     {
-        $this->signIn();
-        $eventId = $this->eventIn($this->testTenantId);
+        // Only an organiser may put a poll on the event.
+        $eventId = $this->eventIn($this->testTenantId, (int) $this->signIn()->id);
 
         $this->createPoll(['event_id' => $eventId])->assertStatus(201);
         $this->createPoll([])->assertStatus(201);
@@ -47,9 +46,12 @@ final class F683PollEventBelongsToTheCommunityTest extends TestCase
         $this->assertEquals([$eventId, null], $stored);
     }
 
-    private function signIn(): void
+    private function signIn(): User
     {
-        Sanctum::actingAs(User::factory()->forTenant($this->testTenantId)->create(['status' => 'active', 'is_approved' => true]), ['*']);
+        $user = User::factory()->forTenant($this->testTenantId)->create(['status' => 'active', 'is_approved' => true]);
+        Sanctum::actingAs($user, ['*']);
+
+        return $user;
     }
 
     /** @param array<string, mixed> $extra */
@@ -58,11 +60,11 @@ final class F683PollEventBelongsToTheCommunityTest extends TestCase
         return $this->apiPost('/v2/polls', ['question' => 'F-683 question', 'options' => ['Yes', 'No']] + $extra);
     }
 
-    private function eventIn(int $tenantId): int
+    private function eventIn(int $tenantId, ?int $organiserId = null): int
     {
         return (int) DB::table('events')->insertGetId([
             'tenant_id' => $tenantId,
-            'user_id' => User::factory()->forTenant($tenantId)->create()->id,
+            'user_id' => $organiserId ?? User::factory()->forTenant($tenantId)->create()->id,
             'title' => 'F-683 event', 'description' => 'x', 'start_time' => now()->addWeek(),
             'created_at' => now(),
         ]);

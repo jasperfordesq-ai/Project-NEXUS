@@ -23,7 +23,7 @@ use App\Support\UserDisplayName;
 class ContentModerationService
 {
     /** Content types that can be moderated */
-    public const CONTENT_TYPES = ['post', 'listing', 'event', 'comment', 'group'];
+    public const CONTENT_TYPES = ['post', 'listing', 'event', 'comment', 'group', 'poll'];
 
     /** Moderation statuses */
     public const STATUS_PENDING = 'pending';
@@ -427,6 +427,7 @@ class ContentModerationService
                     'post' => DB::table('feed_posts')->where('id', $contentId)->where('tenant_id', $tenantId)->update(['is_hidden' => 0]),
                     'listing' => DB::table('listings')->where('id', $contentId)->where('tenant_id', $tenantId)->update(['status' => 'active']),
                     'comment' => DB::table('comments')->where('id', $contentId)->where('tenant_id', $tenantId)->update(['deleted_at' => null]),
+                    'poll' => PollService::setHidden($contentId, false),
                     default => null,
                 };
             } elseif ($decision === self::STATUS_REJECTED) {
@@ -434,6 +435,7 @@ class ContentModerationService
                     'post' => DB::table('feed_posts')->where('id', $contentId)->where('tenant_id', $tenantId)->update(['is_hidden' => 1]),
                     'listing' => DB::table('listings')->where('id', $contentId)->where('tenant_id', $tenantId)->update(['status' => 'rejected']),
                     'comment' => DB::table('comments')->where('id', $contentId)->where('tenant_id', $tenantId)->update(['deleted_at' => now()]),
+                    'poll' => PollService::setHidden($contentId, true),
                     default => null,
                 };
             }

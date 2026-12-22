@@ -77,8 +77,12 @@
     "post_shared": "Roinne {{name}} do phost"
   },
   "polls": {
-    "vote_received": "Vótáil {{name}} ar do vótaíocht: \"{{title}}\"",
-    "ranking_received": "Chuir {{name}} isteach rangú ar do vótaíocht: \"{{title}}\""
+    "closed_no_votes": "Tá an vótaíocht “{{title}}” dúnta. Níor vótáil aon duine.",
+    "closed_tie": "Tá an vótaíocht “{{title}}” dúnta. Bhí sé ina chomhscór.",
+    "closed_winner": "Tá an vótaíocht “{{title}}” dúnta. Tháinig “{{winner}}” sa chéad áit.",
+    "closing_soon": "Dúnfar an vótaíocht “{{title}}” i gceann níos lú ná 24 uair an chloig agus níor vótáil tú fós.",
+    "export_about": "Na vótaíochtaí a chruthaigh tú, na vótaí a chaith tú, agus an t-ord a thug tú i vótaíochtaí rangaithe. Níl vótaí ball eile san áireamh.",
+    "new_votes": "Vótaí nua ar do vótaíocht “{{title}}”."
   },
   "deliverable": {
     "assigned": "Sannaíodh insoláthartha duit: \"{{title}}\"",

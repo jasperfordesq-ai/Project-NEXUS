@@ -18,7 +18,7 @@ class PollOption extends Model
 
     protected $table = 'poll_options';
 
-    protected $fillable = ['tenant_id', 'poll_id', 'option_text'];
+    protected $fillable = ['tenant_id', 'poll_id', 'label'];
 
     public function poll(): BelongsTo
     {

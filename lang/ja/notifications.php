@@ -121,6 +121,8 @@ return [
     'push_mention' => 'あなたが言及されました',
     'push_hot_match' => 'ホットマッチが見つかりました',
     'push_mutual_match' => '相互一致が見つかりました',
+    'push_poll_vote' => 'あなたの投票に新しい票',
+    'push_poll_closed' => '投票が終了しました',
     'push_default' => '新しい通知',
     'push_private_body' => 'この非公開の更新を表示するにはTimebank Globalを開いてください。',
     'push' => [

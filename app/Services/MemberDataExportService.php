@@ -66,6 +66,7 @@ class MemberDataExportService
             'groups_membership'          => $this->groupsMembership($userId, $tenantId),
             'messages_metadata'          => $this->messagesMetadata($userId, $tenantId),
             'feed_posts'                 => $this->feedPosts($userId, $tenantId),
+            'polls'                      => $this->polls($userId, $tenantId),
             'reviews_given'              => $this->reviewsGiven($userId, $tenantId),
             'reviews_received'           => $this->reviewsReceived($userId, $tenantId),
             'login_history'              => $this->loginHistory($userId),
@@ -978,6 +979,61 @@ class MemberDataExportService
             ->all();
     }
 
+    /**
+     * Polls the member created, and the ballots they cast. A creator never
+     * sees who voted, so other people's votes are left out here as well.
+     *
+     * @return array{created:list<array<string,mixed>>,votes:list<array<string,mixed>>,rankings:list<array<string,mixed>>}
+     */
+    private function polls(int $userId, int $tenantId): array
+    {
+        $polls = DB::table('polls')->where('tenant_id', $tenantId)->where('user_id', $userId)->orderByDesc('id')->get();
+        $options = DB::table('poll_options')->where('tenant_id', $tenantId)
+            ->whereIn('poll_id', $polls->pluck('id')->all())->orderBy('id')->get(['poll_id', 'label'])->groupBy('poll_id');
+
+        $ballots = static fn (string $table) => DB::table("{$table} as ballot")
+            ->leftJoin('polls', static function ($join): void {
+                $join->on('polls.id', '=', 'ballot.poll_id')->on('polls.tenant_id', '=', 'ballot.tenant_id');
+            })
+            ->leftJoin('poll_options', static function ($join): void {
+                $join->on('poll_options.id', '=', 'ballot.option_id')->on('poll_options.tenant_id', '=', 'ballot.tenant_id');
+            })
+            ->where('ballot.tenant_id', $tenantId)
+            ->where('ballot.user_id', $userId)
+            ->orderByDesc('ballot.poll_id')
+            ->select(['ballot.poll_id', 'polls.question', 'poll_options.label', 'ballot.created_at']);
+
+        return [
+            'created' => array_values($polls->map(fn ($r): array => [
+                'id' => (int) $r->id,
+                'question' => $r->question,
+                'description' => $r->description,
+                'category' => $r->category,
+                'poll_type' => $r->poll_type,
+                'is_anonymous' => (bool) $r->is_anonymous,
+                'options' => ($options[$r->id] ?? collect())->pluck('label')->all(),
+                'group_id' => $r->group_id !== null ? (int) $r->group_id : null,
+                'event_id' => $r->event_id !== null ? (int) $r->event_id : null,
+                'end_date' => $this->iso($r->end_date),
+                'closed_at' => $this->iso($r->closed_at),
+                'created_at' => $this->iso($r->created_at),
+            ])->all()),
+            'votes' => array_values($ballots('poll_votes')->get()->map(fn ($r): array => [
+                'poll_id' => (int) $r->poll_id,
+                'question' => $r->question,
+                'choice' => $r->label,
+                'voted_at' => $this->iso($r->created_at),
+            ])->all()),
+            'rankings' => array_values($ballots('poll_rankings')->addSelect('ballot.rank')->orderBy('ballot.rank')->get()->map(fn ($r): array => [
+                'poll_id' => (int) $r->poll_id,
+                'question' => $r->question,
+                'choice' => $r->label,
+                'rank' => (int) $r->rank,
+                'voted_at' => $this->iso($r->created_at),
+            ])->all()),
+        ];
+    }
+
     /** @return array<int,array<string,mixed>> */
     private function reviewsGiven(int $userId, int $tenantId): array
     {
@@ -1253,6 +1309,7 @@ class MemberDataExportService
         $podcastsDescription = __('govuk_alpha.podcasts.description');
         $marketplaceTitle = __('govuk_alpha.marketplace.title');
         $marketplaceDescription = __('govuk_alpha.marketplace.description');
+        $pollsDescription = __('api_controllers_3.polls.export_about');
         return <<<MD
 # Personal Data Archive
 
@@ -1340,6 +1397,9 @@ who can extract it on your behalf with appropriate consent.
 ### feed_posts
 Every post you've authored on the community feed — content, visibility,
 publication status, and timestamps.
+
+### polls
+{$pollsDescription}
 
 ### reviews_given / reviews_received
 Reviews you've written about other members (`reviews_given`) and reviews other

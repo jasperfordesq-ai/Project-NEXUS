@@ -147,6 +147,13 @@ final class FeedItemTables
                 return false;
             }
 
+            // A poll carries its own group and hidden mark, so losing the feed
+            // row does not open it. An older poll may have them on the feed row
+            // only, which is checked below.
+            if ($targetType === 'poll' && !self::canViewPoll($targetId, $viewerId, $tenantId)) {
+                return false;
+            }
+
             $activity = DB::table('feed_activity')
                 ->where('tenant_id', $tenantId)
                 ->where('source_type', $targetType)
@@ -278,8 +285,7 @@ final class FeedItemTables
         return match ($targetType) {
             // Already checked against the goal / challenge rule above.
             'goal', 'challenge' => true,
-            // A poll's group lives on its feed row; a poll without one belongs
-            // to no group, and polls have no draft or hidden state.
+            // Already checked against the poll itself in canView().
             'poll' => true,
             // Mirrors ListingService / job / EventPolicy / resource read rules.
             'listing', 'event', 'job', 'resource' => $viewerId !== null
@@ -290,6 +296,14 @@ final class FeedItemTables
             'blog' => self::canViewBlogPost($targetId, $viewerId, $tenantId),
             default => false,
         };
+    }
+
+    private static function canViewPoll(int $pollId, ?int $viewerId, int $tenantId): bool
+    {
+        $poll = DB::table('polls')->where('id', $pollId)->where('tenant_id', $tenantId)->first(['group_id', 'is_hidden']);
+
+        return $poll !== null && !$poll->is_hidden
+            && self::canViewGroup($poll->group_id !== null ? (int) $poll->group_id : null, $viewerId, $tenantId);
     }
 
     /** Same rule as GoalsController::canViewGoal(): public, or the owner, or the goal's mentor. */

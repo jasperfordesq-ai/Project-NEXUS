@@ -6,6 +6,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\PollRefusedException;
 use App\Exceptions\SafeguardingPolicyException;
 use App\Services\CommentService;
 use App\Services\FeedActivityService;
@@ -785,60 +786,13 @@ class SocialController extends BaseApiController
         $userId = $this->requireAuth();
         $this->rateLimit('feed_create_poll', 10, 60);
 
-        $data = $this->getAllInput();
-        $question = trim($data['question'] ?? '');
-        $options = $data['options'] ?? [];
-
-        if (empty($question)) {
-            return $this->respondWithError('VALIDATION_ERROR', __('api.social_question_required'), 'question', 400);
-        }
-
-        if (! is_array($options) || count($options) < 2) {
-            return $this->respondWithError('VALIDATION_ERROR', __('api.social_min_2_options'), 'options', 400);
-        }
-
-        // F-069: the group composer sends group_id. It used to be dropped, so a
-        // poll made inside a group landed in the community-wide feed. Keep it,
-        // but only for a group the author may post in.
-        $groupId = ! empty($data['group_id']) ? (int) $data['group_id'] : null;
-        if ($groupId !== null && ! FeedItemTables::canPostInGroup($groupId, $userId)) {
-            return $this->respondWithError('FORBIDDEN', __('api.social_group_membership_required'), 'group_id', 403);
-        }
-
-        $pollData = [
-            'question'   => $question,
-            'options'    => $options,
-            'expires_at' => $data['expires_at'] ?? null,
-            'visibility' => $data['visibility'] ?? 'public',
-        ];
-
-        $createdPoll = $this->pollService->create($userId, $pollData);
-        $pollId = (int) $createdPoll->id;
-        $poll = $this->pollService->getById($pollId, $userId);
-
         try {
-            DB::table('feed_activity')->insertOrIgnore([
-                'tenant_id'   => TenantContext::getId(),
-                'user_id'     => $userId,
-                'source_type' => 'poll',
-                'source_id'   => $pollId,
-                'group_id'    => $groupId,
-                'title'       => $question,
-                'content'     => $question,
-                'metadata'    => null,
-                'is_visible'  => true,
-                'is_hidden'   => false,
-                'created_at'  => now(),
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('SocialController::createPollV2 feed_activity sync failed', [
-                'poll_id' => $pollId,
-                'user_id' => $userId,
-                'error' => $e->getMessage(),
-            ]);
+            $poll = $this->pollService->create($userId, $this->getAllInput());
+        } catch (PollRefusedException $e) {
+            return $this->respondWithError($e->errorCode, $e->getMessage(), $e->field, $e->httpStatus);
         }
 
-        return $this->respondWithData($poll, null, 201);
+        return $this->respondWithData($this->pollService->getById((int) $poll->id, $userId), null, 201);
     }
 
     /** GET /api/v2/feed/polls/{id} */
@@ -868,32 +822,18 @@ class SocialController extends BaseApiController
             return $this->respondWithError('VALIDATION_ERROR', __('api.social_option_id_required'), 'option_id', 400);
         }
 
-        // As in PollsController::vote() — the service throws for a poll in
-        // another community and that exception was not caught here, so a foreign
-        // id answered 500 rather than not-found.
-        if ($this->pollService->getById((int) $id, $userId) === null) {
-            return $this->respondWithError('NOT_FOUND', __('api.not_found', ['model' => 'Poll']), null, 404);
-        }
-
         try {
             $success = $this->pollService->vote((int) $id, $optionId, $userId);
         } catch (SafeguardingPolicyException $e) {
             return $this->safeguardingPolicyError($e);
-        } catch (\InvalidArgumentException $e) {
-            // As in PollsController::vote(): an option from another poll made the
-            // service throw and this endpoint answer 500. SameCommunityAccessSweepTest, 2026-09-11.
-            return $this->respondWithError('VALIDATION_INVALID_VALUE', __('api.invalid_input'), 'option_id', 422);
-        } catch (\App\Exceptions\PollClosedException $e) {
-            return $this->respondWithError('RESOURCE_CONFLICT', __('api.invalid_input'), null, 409);
+        } catch (PollRefusedException $e) {
+            return $this->respondWithError($e->errorCode, $e->getMessage(), $e->field, $e->httpStatus);
         }
 
         if (! $success) {
             $poll = $this->pollService->getById((int) $id, $userId);
             if ((int) ($poll['user_vote_option_id'] ?? 0) !== $optionId) {
-                // Same answer as PollsController::vote(). This was a 400 with an
-                // empty error list: PollService::vote() returns false for an
-                // existing vote and never records an error to report.
-                return $this->respondWithError('RESOURCE_CONFLICT', __('api.poll_already_voted'), null, 409);
+                return $this->respondWithError('ALREADY_VOTED', __('api.poll_already_voted'), null, 409);
             }
             $poll['idempotent_replay'] = true;
             return $this->respondWithData($poll);
@@ -1387,20 +1327,18 @@ class SocialController extends BaseApiController
                 return $this->respondWithError('FORBIDDEN', __('api.social_delete_unauthorized'), null, 403);
             }
 
+            if ($targetType === 'poll') {
+                $this->pollService->deletePoll((int) $targetId);
+
+                return $this->respondWithData(['status' => 'deleted']);
+            }
+
             // Delete associated likes/reactions (one store) and comments
             ReactionService::deleteForTarget((string) $targetType, (int) $targetId, (int) $tenantId);
             DB::table('comments')->where('target_type', $targetType)->where('target_id', $targetId)->where('tenant_id', $tenantId)->delete();
 
             if ($targetType === 'listing') {
                 DB::table($config['table'])->where('id', $targetId)->where('tenant_id', $tenantId)->update(['status' => 'deleted']);
-            } elseif ($targetType === 'poll') {
-                DB::table('poll_votes')->where('poll_id', $targetId)->whereIn('poll_id', function ($q) use ($tenantId) {
-                    $q->select('id')->from('polls')->where('tenant_id', $tenantId);
-                })->delete();
-                DB::table('poll_options')->where('poll_id', $targetId)->whereIn('poll_id', function ($q) use ($tenantId) {
-                    $q->select('id')->from('polls')->where('tenant_id', $tenantId);
-                })->delete();
-                DB::table($config['table'])->where('id', $targetId)->where('tenant_id', $tenantId)->delete();
             } elseif ($targetType === 'volunteer') {
                 // Volunteer opportunities are SOFT-deleted (is_active = 0), never
                 // hard-deleted. The previous branch tested 'volunteering' — a value

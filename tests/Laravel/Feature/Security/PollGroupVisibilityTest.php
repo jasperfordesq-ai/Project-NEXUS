@@ -21,7 +21,8 @@ use Tests\Laravel\TestCase;
  * poll made inside a group showed in the community-wide feed. And the poll read
  * endpoints had no group check at all, so a group poll was readable by anyone.
  *
- * `polls` has no group_id column: the group lives on the poll's feed_activity row.
+ * Since 22 Dec 2026 the group is also stored on `polls.group_id`, which decides;
+ * see tests/Laravel/Feature/Polls/PollWhoMaySeeTest.php.
  */
 class PollGroupVisibilityTest extends TestCase
 {
