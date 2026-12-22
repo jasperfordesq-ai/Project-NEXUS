@@ -112,6 +112,12 @@ return [
         'timeout' => (int) env('STRIPE_TIMEOUT', 20),
     ],
 
+    'ai' => [
+        // Seconds a page request waits for an AI company's answer. Long answers
+        // on slower models take tens of seconds. Background work keeps 120.
+        'request_timeout' => (int) env('AI_REQUEST_TIMEOUT', 60),
+    ],
+
     'fcm' => [
         'server_key' => env('FCM_SERVER_KEY'),
         'project_id' => env('FIREBASE_PROJECT_ID'),

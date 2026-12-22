@@ -15,6 +15,8 @@ use App\Services\AI\Contracts\AIProviderInterface;
  */
 abstract class BaseProvider implements AIProviderInterface
 {
+    private const BACKGROUND_TIMEOUT_SECONDS = 120;
+
     protected string $apiKey = '';
     protected string $apiUrl = '';
     protected string $defaultModel = '';
@@ -45,7 +47,7 @@ abstract class BaseProvider implements AIProviderInterface
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => json_encode($data),
             CURLOPT_HTTPHEADER => array_merge($defaultHeaders, $headers),
-            CURLOPT_TIMEOUT => 120,
+            CURLOPT_TIMEOUT => $this->requestTimeoutSeconds(),
             CURLOPT_CONNECTTIMEOUT => 10,
         ]);
 
@@ -66,6 +68,20 @@ abstract class BaseProvider implements AIProviderInterface
         }
 
         return $decoded ?? [];
+    }
+
+    /**
+     * Seconds to wait for a whole answer. A page request holds a web worker, so
+     * it gives up sooner than a queue worker or command (E-145 r3-signin-05).
+     */
+    protected function requestTimeoutSeconds(): int
+    {
+        if (app()->runningInConsole()) {
+            return self::BACKGROUND_TIMEOUT_SECONDS;
+        }
+
+        // At least 1: to cURL, 0 means no limit at all.
+        return max(1, min(self::BACKGROUND_TIMEOUT_SECONDS, (int) config('services.ai.request_timeout', 60)));
     }
 
     /**
