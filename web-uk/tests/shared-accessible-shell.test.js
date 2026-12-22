@@ -34255,9 +34255,11 @@ describe('shared accessible frontend shell', () => {
       .get('/courses/42/learn?lesson=11')
       .set('Cookie', signedCookieHeader());
     expect(textLesson.status).toBe(200);
-    expect(textLesson.text).toContain('<p class="lesson">Use a <strong>simple</strong> checklist before each visit.</p>');
-    expect(textLesson.text).not.toContain('onclick=');
-    expect(textLesson.text).not.toContain('alert(2)');
+    // F-686: a member writes this, so any HTML in it is shown as text, as on the main website.
+    expect(textLesson.text).toContain('Use a &lt;strong&gt;simple&lt;/strong&gt; checklist before each visit.');
+    expect(textLesson.text).not.toContain('<p class="lesson">');
+    expect(textLesson.text).not.toContain('onclick="');
+    expect(textLesson.text).not.toContain('<script>alert(2)');
 
     const certificate = await request(app)
       .get('/courses/42/certificate')

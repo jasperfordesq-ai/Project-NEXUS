@@ -6,7 +6,7 @@
 const express = require('express');
 const { confirmFirst } = require('../lib/confirm-action');
 const { ApiError, ApiOfflineError, callCourseApi, getMyCourses } = require('../lib/api');
-const { sanitizeCmsHtml, htmlToPlainText } = require('../lib/html-sanitizer');
+const { htmlToPlainText } = require('../lib/html-sanitizer');
 const { getRequestIntlLocale } = require('../lib/request-intl-locale');
 const { translateForRequest } = require('../lib/request-translator');
 const { asyncRoute } = require('../lib/routeHelpers');
@@ -465,10 +465,10 @@ function normalizeLesson(lesson, progress = { completed: new Set(), available: n
     title: titleFrom(lesson.title, 'Lesson'),
     contentType,
     contentTypeLabel: enumLabel(LESSON_CONTENT_TYPE_LABEL_KEYS, contentType),
-    body: sanitizeCmsHtml(lesson.body),
-    // Plain text, NOT sanitizeCmsHtml: a transcript is typed prose, so it is
-    // escaped and line-broken at render (the podcast episode precedent) rather
-    // than treated as authored HTML.
+    // Plain text, NOT sanitizeCmsHtml: the lesson text and its transcript are
+    // written by members, so both are escaped and line-broken at render, as the
+    // main website does (F-686). The staff-page cleaner keeps links and classes.
+    body: trimmed(lesson.body),
     transcript: trimmed(lesson.transcript),
     videoUrl: trimmed(lesson.video_url),
     embedUrl: trimmed(lesson.embed_url),

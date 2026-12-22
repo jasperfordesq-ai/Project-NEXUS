@@ -52,10 +52,6 @@ const REVIEWED_RAW_SITES = {
     why: CMS,
     guard: ['src/routes/blog-posts.js', 'content: sanitizeCmsHtml(post.content || post.body),'],
   },
-  'courses/learn.njk {{ currentLesson.body | safe }}': {
-    why: CMS,
-    guard: ['src/routes/courses.js', 'body: sanitizeCmsHtml(lesson.body),'],
-  },
   'custom-page.njk {{ page.content | safe }}': {
     why: CMS,
     guard: ['src/routes/static-pages.js', "content: sanitizeCmsHtml(page.content || ''),"],
