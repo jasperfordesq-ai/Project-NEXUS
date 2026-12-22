@@ -1463,6 +1463,9 @@ class SocialController extends BaseApiController
         } catch (SafeguardingPolicyException $e) {
             return $this->safeguardingPolicyError($e);
         } catch (\Exception $e) {
+            if ($e->getMessage() === 'comment_not_found') {
+                return $this->respondWithError('NOT_FOUND', __('api.comment_not_found'), null, 404);
+            }
             \Illuminate\Support\Facades\Log::warning("Reaction Error: " . $e->getMessage());
             return $this->respondWithError('OPERATION_FAILED', __('api.social_reaction_failed'), null, 500);
         }
