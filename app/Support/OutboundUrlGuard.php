@@ -25,6 +25,21 @@ final class OutboundUrlGuard
     ];
 
     /**
+     * Ranges inside global unicast (2000::/3) that are not ordinary public
+     * hosts (O-178): Teredo, benchmarking, documentation and 6to4. Teredo and
+     * 6to4 carry an IPv4 address, so they can stand for an internal one.
+     *
+     * @var list<string>
+     */
+    private const BLOCKED_IPV6_CIDRS = [
+        '2001::/32',
+        '2001:2::/48',
+        '2001:db8::/32',
+        '2002::/16',
+        '3fff::/20',
+    ];
+
+    /**
      * Validate an outbound HTTP(S) URL before server-side fetch/callback use.
      */
     public static function isSafeHttpUrl(string $url, bool $requireHttps = false): bool
@@ -336,6 +351,9 @@ final class OutboundUrlGuard
             if ($embedded !== null && !self::isPublicIp($embedded)) {
                 return false;
             }
+            if ($embedded === null && !self::isGlobalUnicastIpv6($ip)) {
+                return false;
+            }
         }
 
         if (filter_var(
@@ -347,6 +365,42 @@ final class OutboundUrlGuard
         }
 
         return !self::inExtraBlockedIpv4Range($ip);
+    }
+
+    /**
+     * Only 2000::/3 is allocated for ordinary public hosts. Everything else
+     * (multicast, NAT64 local-use 64:ff9b:1::/48, site-local, discard-only) is
+     * refused without listing each range.
+     */
+    private static function isGlobalUnicastIpv6(string $ip): bool
+    {
+        if (!self::ipv6InCidr($ip, '2000::/3')) {
+            return false;
+        }
+
+        foreach (self::BLOCKED_IPV6_CIDRS as $cidr) {
+            if (self::ipv6InCidr($ip, $cidr)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static function ipv6InCidr(string $ip, string $cidr): bool
+    {
+        [$network, $bits] = explode('/', $cidr);
+        $address = @inet_pton($ip);
+        $base = (string) inet_pton($network);
+        if ($address === false || strlen($address) !== 16) {
+            return false;
+        }
+
+        $bytes = intdiv((int) $bits, 8);
+        $mask = (0xFF << (8 - (int) $bits % 8)) & 0xFF;
+
+        return substr($address, 0, $bytes) === substr($base, 0, $bytes)
+            && (ord($address[$bytes]) & $mask) === (ord($base[$bytes]) & $mask);
     }
 
     private static function inExtraBlockedIpv4Range(string $ip): bool
