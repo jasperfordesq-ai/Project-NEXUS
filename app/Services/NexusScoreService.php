@@ -512,23 +512,26 @@ class NexusScoreService
         return LocaleContext::withLocale($locale, function () use ($engagement, $quality, $volunteer, $activity, $badges, $impact) {
             $insights = [];
             $categories = [
-                ['name' => 'Engagement', 'data' => $engagement, 'key' => 'engagement'],
-                ['name' => 'Quality', 'data' => $quality, 'key' => 'quality'],
-                ['name' => 'Volunteer', 'data' => $volunteer, 'key' => 'volunteer'],
-                ['name' => 'Activity', 'data' => $activity, 'key' => 'activity'],
-                ['name' => 'Badges', 'data' => $badges, 'key' => 'badges'],
-                ['name' => 'Impact', 'data' => $impact, 'key' => 'impact'],
+                ['name' => __('svc_notifications.nexus_score.categories.engagement'), 'data' => $engagement, 'key' => 'engagement'],
+                ['name' => __('svc_notifications.nexus_score.categories.quality'), 'data' => $quality, 'key' => 'quality'],
+                ['name' => __('svc_notifications.nexus_score.categories.volunteer'), 'data' => $volunteer, 'key' => 'volunteer'],
+                ['name' => __('svc_notifications.nexus_score.categories.activity'), 'data' => $activity, 'key' => 'activity'],
+                ['name' => __('svc_notifications.nexus_score.categories.badges'), 'data' => $badges, 'key' => 'badges'],
+                ['name' => __('svc_notifications.nexus_score.categories.impact'), 'data' => $impact, 'key' => 'impact'],
             ];
 
             usort($categories, fn ($a, $b) => $b['data']['percentage'] <=> $a['data']['percentage']);
 
             $strongest = $categories[0];
-            $insights[] = [
-                'type'    => 'strength',
-                'title'   => __('svc_notifications.nexus_score.strength_title', ['name' => $strongest['name']]),
-                'message' => __('svc_notifications.nexus_score.strength_message', ['percentage' => $strongest['data']['percentage'], 'name' => $strongest['name']]),
-                'icon'    => "\xF0\x9F\x8F\x86",
-            ];
+            // A member with no points yet has no strongest area to praise.
+            if ($strongest['data']['percentage'] > 0) {
+                $insights[] = [
+                    'type'    => 'strength',
+                    'title'   => __('svc_notifications.nexus_score.strength_title', ['name' => $strongest['name']]),
+                    'message' => __('svc_notifications.nexus_score.strength_message', ['percentage' => $strongest['data']['percentage'], 'name' => $strongest['name']]),
+                    'icon'    => "\xF0\x9F\x8F\x86",
+                ];
+            }
 
             $weakest = $categories[count($categories) - 1];
             if ($weakest['data']['percentage'] < 50) {

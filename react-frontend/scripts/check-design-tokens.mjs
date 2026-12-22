@@ -38,7 +38,6 @@ const inlineStyleExceptionGroups = [
       'src/pages/events/EventDetailPage.tsx': 1,
       'src/pages/leaderboard/PersonalJourneyTab.tsx': 1,
       'src/pages/messages/components/VoiceMessagePlayer.tsx': 1,
-      'src/pages/nexus-score/NexusScorePage.tsx': 1,
       'src/pages/partner-analytics/PartnerDashboardPage.tsx': 1,
     },
   },

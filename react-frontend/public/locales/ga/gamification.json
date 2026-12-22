@@ -455,7 +455,7 @@
     "refresh_error": "Theip ar an athnuachan",
     "refresh": "Athnuaigh",
     "try_again": "Bain triail eile as",
-    "top_percent": "Sa {{percent}}% is airde",
+    "top_percent": "Barr {{percent}}% sa phobal seo",
     "remaining_count": "{{count}} fágtha",
     "category_progress_aria": "{{category}}: {{score}} as {{max}}",
     "tier_threshold": "{{tier}} ({{min}}+)",
@@ -481,7 +481,46 @@
     "remaining_count_many": "{{count}} fágtha",
     "remaining_count_one": "{{count}} fágtha",
     "remaining_count_other": "{{count}} fágtha",
-    "remaining_count_two": "{{count}} fágtha"
+    "remaining_count_two": "{{count}} fágtha",
+    "categories": {
+      "engagement": "Rannpháirtíocht Phobail",
+      "quality": "Cáilíocht na Rannpháirtíochta",
+      "volunteer": "Uaireanta Deonacha",
+      "activity": "Gníomhaíocht ar an Ardán",
+      "badges": "Suaitheantais & Éachtaí",
+      "impact": "Tionchar Sóisialta"
+    },
+    "measures": {
+      "credits_sent": "Uaireanta tugtha",
+      "credits_received": "Uaireanta faighte",
+      "unique_connections": "Baill a ndearna tú malartú leo",
+      "active_days": "Laethanta le malartú",
+      "avg_rating": "Meánrátáil",
+      "positive_reviews": "Léirmheasanna 4 nó 5 réalta",
+      "success_rate": "Malartuithe críochnaithe",
+      "total_hours": "Uaireanta deonacha ceadaithe",
+      "consistency_rate": "Cé chomh rialta is a dhéanann tú obair dheonach",
+      "listing_count": "Tairiscintí agus iarratais ghníomhacha",
+      "event_count": "Imeachtaí ar thug tú freagra orthu",
+      "group_count": "Grúpaí a bhfuil tú iontu",
+      "login_streak": "Laethanta as a chéile sínithe isteach",
+      "badge_count": "Suaitheantais tuillte",
+      "post_count": "Postálacha roinnte",
+      "likes_received": "Moltaí ar do phostálacha"
+    },
+    "actions": {
+      "engagement": "Aimsigh malartú",
+      "quality": "Féach ar do léirmheasanna",
+      "volunteer": "Aimsigh obair dheonach",
+      "activity": "Brabhsáil imeachtaí",
+      "badges": "Féach ar do shuaitheantais",
+      "impact": "Roinn postáil"
+    },
+    "measure_points": "{{points}} as {{max}} pointe",
+    "most_room": "An spás is mó le fás",
+    "levels_title": "Leibhéil",
+    "breakdown_intro": "Tagann pointí ó shé réimse. Tá teorainn le gach ceann, mar sin is tapúla a chruinníonn tú pointí trí pháirt a ghlacadh ar bhealaí éagsúla.",
+    "level_progress_aria": "Dul chun cinn go {{tier}}"
   },
   "common": {
     "refresh": "Athnuaigh",

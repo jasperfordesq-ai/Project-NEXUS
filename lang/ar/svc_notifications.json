@@ -124,7 +124,7 @@
   },
   "nexus_score": {
     "strength_title": ":name هو مجالك الأقوى!",
-    "strength_message": "أنت في الفئة العليا بنسبة :percentage% في :name.",
+    "strength_message": "أقوى مجالاتك هو :name: لديك :percentage% من نقاطه.",
     "improvement_title": "طور نقاطك في :name",
     "tip_engagement": "حاول إرسال واستقبال أرصدة الوقت مع أعضاء مختلفين في المجتمع.",
     "tip_quality": "ركز على إتمام المعاملات بنجاح والحصول على تقييمات إيجابية.",
@@ -136,7 +136,15 @@
     "suggestion_connect_title": "تواصل مع المزيد من أعضاء المجتمع",
     "suggestion_connect_message": "تبادل الأرصدة مع أشخاص جدد لزيادة تنوع شبكتك.",
     "suggestion_exchanges_title": "أكمل المزيد من التبادلات",
-    "suggestion_exchanges_message": "ابنِ سمعتك بإتمام المعاملات والحصول على التقييمات."
+    "suggestion_exchanges_message": "ابنِ سمعتك بإتمام المعاملات والحصول على التقييمات.",
+    "categories": {
+      "engagement": "المشاركة المجتمعية",
+      "quality": "جودة المساهمة",
+      "volunteer": "ساعات التطوع",
+      "activity": "النشاط على المنصة",
+      "badges": "الشارات والإنجازات",
+      "impact": "الأثر الاجتماعي"
+    }
   },
   "vetting_approved_title": "تمت الموافقة على التحقق من هويتك!",
   "vetting_approved_heading": "تم التحقق والموافقة",

@@ -49312,13 +49312,52 @@ export default interface Resources {
       "your_rank": "Your rank: #{{position}} of {{total}} members"
     },
     "nexus_score": {
+      "actions": {
+        "activity": "Browse events",
+        "badges": "See your badges",
+        "engagement": "Find an exchange",
+        "impact": "Share a post",
+        "quality": "See your reviews",
+        "volunteer": "Find volunteering"
+      },
+      "breakdown_intro": "Points come from six areas. Each has a limit, so taking part in different ways adds up fastest.",
       "breakdown_title": "Score Breakdown",
+      "categories": {
+        "activity": "Platform Activity",
+        "badges": "Badges & Achievements",
+        "engagement": "Community Engagement",
+        "impact": "Social Impact",
+        "quality": "Contribution Quality",
+        "volunteer": "Volunteer Hours"
+      },
       "category_progress_aria": "{{category}}: {{score}} of {{max}}",
       "insights_title": "How to improve",
+      "level_progress_aria": "Progress to {{tier}}",
+      "levels_title": "Levels",
       "load_error": "Could not load your NexusScore. Please try again.",
       "loading": "Loading your NexusScore...",
       "max_score_label": "/ {{max}}",
       "max_tier": "You have reached the highest tier!",
+      "measure_points": "{{points}} of {{max}} points",
+      "measures": {
+        "active_days": "Days with an exchange",
+        "avg_rating": "Average rating",
+        "badge_count": "Badges earned",
+        "consistency_rate": "How regularly you volunteer",
+        "credits_received": "Hours received",
+        "credits_sent": "Hours given",
+        "event_count": "Events you have replied to",
+        "group_count": "Groups you belong to",
+        "likes_received": "Likes on your posts",
+        "listing_count": "Active offers and requests",
+        "login_streak": "Days in a row signed in",
+        "positive_reviews": "Reviews of 4 or 5 stars",
+        "post_count": "Posts shared",
+        "success_rate": "Exchanges completed",
+        "total_hours": "Approved volunteer hours",
+        "unique_connections": "Members you have exchanged with"
+      },
+      "most_room": "Most room to grow",
       "my_profile": "My Profile",
       "points_to_next": "{{count}} points to {{tier}}",
       "points_to_next_one": "{{count}} points to {{tier}}",
@@ -49343,7 +49382,7 @@ export default interface Resources {
         "proficient": "Proficient"
       },
       "title": "NexusScore",
-      "top_percent": "Top {{percent}}%",
+      "top_percent": "Top {{percent}}% in this community",
       "try_again": "Try again",
       "view_leaderboard": "View Leaderboard"
     },

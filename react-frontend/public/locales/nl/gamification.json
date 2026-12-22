@@ -434,7 +434,7 @@
     "refresh_error": "Vernieuwen mislukt",
     "refresh": "Vernieuwen",
     "try_again": "Probeer het opnieuw",
-    "top_percent": "Bovenste {{percent}}%",
+    "top_percent": "Top {{percent}}% in deze gemeenschap",
     "remaining_count": "{{count}} resterend",
     "category_progress_aria": "{{category}}: {{score}} of {{max}}",
     "tier_threshold": "{{tier}} ({{min}}+)",
@@ -454,7 +454,46 @@
     "points_to_next_one": "{{count}} verwijst naar {{tier}}",
     "points_to_next_other": "{{count}} verwijst naar {{tier}}",
     "remaining_count_one": "{{count}} resterend",
-    "remaining_count_other": "{{count}} resterend"
+    "remaining_count_other": "{{count}} resterend",
+    "categories": {
+      "engagement": "Betrokkenheid bij de gemeenschap",
+      "quality": "Kwaliteit van je bijdragen",
+      "volunteer": "Vrijwilligersuren",
+      "activity": "Activiteit op het platform",
+      "badges": "Insignes en prestaties",
+      "impact": "Sociale impact"
+    },
+    "measures": {
+      "credits_sent": "Gegeven uren",
+      "credits_received": "Ontvangen uren",
+      "unique_connections": "Leden met wie u hebt uitgewisseld",
+      "active_days": "Dagen met een uitwisseling",
+      "avg_rating": "Gemiddelde beoordeling",
+      "positive_reviews": "Beoordelingen van 4 of 5 sterren",
+      "success_rate": "Voltooide uitwisselingen",
+      "total_hours": "Goedgekeurde vrijwilligersuren",
+      "consistency_rate": "Hoe regelmatig u vrijwilligerswerk doet",
+      "listing_count": "Actieve aanbiedingen en verzoeken",
+      "event_count": "Evenementen waarop u hebt gereageerd",
+      "group_count": "Groepen waar u bij hoort",
+      "login_streak": "Dagen achter elkaar ingelogd",
+      "badge_count": "Verdiende insignes",
+      "post_count": "Gedeelde berichten",
+      "likes_received": "Likes op uw berichten"
+    },
+    "actions": {
+      "engagement": "Een uitwisseling zoeken",
+      "quality": "Uw beoordelingen bekijken",
+      "volunteer": "Vrijwilligerswerk zoeken",
+      "activity": "Evenementen bekijken",
+      "badges": "Uw insignes bekijken",
+      "impact": "Een bericht delen"
+    },
+    "measure_points": "{{points}} van {{max}} punten",
+    "most_room": "Meeste ruimte om te groeien",
+    "levels_title": "Niveaus",
+    "breakdown_intro": "Punten komen uit zes gebieden. Elk heeft een maximum, dus op verschillende manieren meedoen levert het snelst punten op.",
+    "level_progress_aria": "Voortgang naar {{tier}}"
   },
   "common": {
     "refresh": "Vernieuwen",

@@ -124,7 +124,7 @@
   },
   "nexus_score": {
     "strength_title": "Is é :name do réimse is láidre!",
-    "strength_message": "Tá tú sa ghrád is airde le :percentage% i :name.",
+    "strength_message": "Is é :name an réimse is láidre agat: tá :percentage% dá phointí agat.",
     "improvement_title": "Méadaigh do scór :name",
     "tip_engagement": "Bain triail as creidiúintí ama a sheoladh agus a fháil ó chomhaltaí éagsúla an phobail.",
     "tip_quality": "Dírígh ar idirbhearta a chomhlíonadh go rathúil agus léirmheasanna dearfacha a thuilleamh.",
@@ -136,7 +136,15 @@
     "suggestion_connect_title": "Ceangail le níos mó comhaltaí pobail",
     "suggestion_connect_message": "Malartaigh creidiúintí le daoine nua chun éagsúlacht do líonra a mhéadú.",
     "suggestion_exchanges_title": "Críochnaigh níos mó malartuithe",
-    "suggestion_exchanges_message": "Tóg do chlú trí idirbhearta a chomhlíonadh agus léirmheasanna a thuilleamh."
+    "suggestion_exchanges_message": "Tóg do chlú trí idirbhearta a chomhlíonadh agus léirmheasanna a thuilleamh.",
+    "categories": {
+      "engagement": "Rannpháirtíocht Phobail",
+      "quality": "Cáilíocht na Rannpháirtíochta",
+      "volunteer": "Uaireanta Deonacha",
+      "activity": "Gníomhaíocht ar an Ardán",
+      "badges": "Suaitheantais & Éachtaí",
+      "impact": "Tionchar Sóisialta"
+    }
   },
   "vetting_approved_title": "Formhuiníodh do fhíorú!",
   "vetting_approved_heading": "Fíorú Formhuinithe",

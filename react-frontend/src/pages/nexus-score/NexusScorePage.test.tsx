@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@/test/test-utils';
+import { fireEvent, render, screen, waitFor, within } from '@/test/test-utils';
 import React from 'react';
 
 const mockApiGet = vi.fn();
@@ -93,7 +93,7 @@ const mockScoreData = {
   percentile: 80,
   tier: { name: 'Advanced', icon: '🏅', color: 'text-accent' },
   breakdown: [
-    { key: 'engagement', label: 'Engagement', score: 120, max: 200, percentage: 60, details: {} },
+    { key: 'engagement', label: 'Engagement', score: 120, max: 200, percentage: 60, details: { credits_sent: 42, credits_sent_score: 33.6 } },
     { key: 'quality', label: 'Quality', score: 150, max: 200, percentage: 75, details: {} },
   ],
   insights: ['Join more events to boost your score'],
@@ -145,8 +145,8 @@ describe('NexusScorePage', () => {
     mockApiGet.mockResolvedValue({ success: true, data: mockScoreData });
     render(<NexusScorePage />);
     await waitFor(() => {
-      expect(screen.getByText('Engagement')).toBeInTheDocument();
-      expect(screen.getByText('Quality')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Community Engagement' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Contribution Quality' })).toBeInTheDocument();
     });
   });
 
@@ -164,5 +164,64 @@ describe('NexusScorePage', () => {
     await waitFor(() => {
       expect(screen.getByText('Join more events to boost your score')).toBeInTheDocument();
     });
+  });
+
+  it('shows what an area is made of, where to go next and the biggest opportunity', async () => {
+    mockApiGet.mockResolvedValue({ success: true, data: mockScoreData });
+    render(<NexusScorePage />);
+
+    const measure = (await screen.findByText('Hours given')).closest('div') as HTMLElement;
+    expect(within(measure).getByText('42')).toBeInTheDocument();
+    expect(within(measure).getByText('33.6 of 80 points')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Find an exchange' })).toHaveAttribute('href', '/test/listings');
+    // Engagement has 80 points left, Quality 50.
+    expect(screen.getAllByText('Most room to grow')).toHaveLength(1);
+  });
+
+  it('does not link to a part of the community that is switched off', async () => {
+    stableTenant.hasModule.mockImplementation((module: string) => module !== 'listings');
+    mockApiGet.mockResolvedValue({ success: true, data: mockScoreData });
+    render(<NexusScorePage />);
+
+    await screen.findByText('Hours given');
+    expect(screen.queryByRole('link', { name: 'Find an exchange' })).not.toBeInTheDocument();
+  });
+
+  it('lists every level and marks the current one', async () => {
+    mockApiGet.mockResolvedValue({ success: true, data: mockScoreData });
+    render(<NexusScorePage />);
+
+    const levels = await screen.findByRole('region', { name: 'Levels' });
+    expect(within(levels).getAllByRole('listitem')).toHaveLength(9);
+    expect(levels.querySelector('[aria-current="step"]')).toHaveTextContent('Advanced');
+  });
+
+  it.each([
+    [100, 'Top 1% in this community'],
+    [82, 'Top 18% in this community'],
+    [50, null],
+    [0, null],
+  ])('percentile %s is shown as %s', async (percentile, expected) => {
+    mockApiGet.mockResolvedValue({ success: true, data: { ...mockScoreData, percentile } });
+    render(<NexusScorePage />);
+
+    await screen.findByText('650');
+    if (expected) expect(screen.getByText(expected)).toBeInTheDocument();
+    else expect(screen.queryByText(/^Top /)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['is refused', () => mockApiGet.mockResolvedValueOnce({ success: false, error: 'Too many requests' })],
+    ['throws', () => mockApiGet.mockRejectedValueOnce(new Error('offline'))],
+  ])('keeps the score on the page when a refresh %s', async (_label, failNext) => {
+    mockApiGet.mockResolvedValueOnce({ success: true, data: mockScoreData });
+    render(<NexusScorePage />);
+    await screen.findByText('650');
+
+    failNext();
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+
+    await waitFor(() => expect(stableToast.error).toHaveBeenCalledWith('Refresh failed'));
+    expect(screen.getByText('650')).toBeInTheDocument();
   });
 });

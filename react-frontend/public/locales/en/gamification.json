@@ -434,7 +434,7 @@
     "refresh_error": "Refresh failed",
     "refresh": "Refresh",
     "try_again": "Try again",
-    "top_percent": "Top {{percent}}%",
+    "top_percent": "Top {{percent}}% in this community",
     "remaining_count": "{{count}} remaining",
     "category_progress_aria": "{{category}}: {{score}} of {{max}}",
     "tier_threshold": "{{tier}} ({{min}}+)",
@@ -454,7 +454,46 @@
     "points_to_next_one": "{{count}} points to {{tier}}",
     "points_to_next_other": "{{count}} points to {{tier}}",
     "remaining_count_one": "{{count}} remaining",
-    "remaining_count_other": "{{count}} remaining"
+    "remaining_count_other": "{{count}} remaining",
+    "categories": {
+      "engagement": "Community Engagement",
+      "quality": "Contribution Quality",
+      "volunteer": "Volunteer Hours",
+      "activity": "Platform Activity",
+      "badges": "Badges & Achievements",
+      "impact": "Social Impact"
+    },
+    "measures": {
+      "credits_sent": "Hours given",
+      "credits_received": "Hours received",
+      "unique_connections": "Members you have exchanged with",
+      "active_days": "Days with an exchange",
+      "avg_rating": "Average rating",
+      "positive_reviews": "Reviews of 4 or 5 stars",
+      "success_rate": "Exchanges completed",
+      "total_hours": "Approved volunteer hours",
+      "consistency_rate": "How regularly you volunteer",
+      "listing_count": "Active offers and requests",
+      "event_count": "Events you have replied to",
+      "group_count": "Groups you belong to",
+      "login_streak": "Days in a row signed in",
+      "badge_count": "Badges earned",
+      "post_count": "Posts shared",
+      "likes_received": "Likes on your posts"
+    },
+    "actions": {
+      "engagement": "Find an exchange",
+      "quality": "See your reviews",
+      "volunteer": "Find volunteering",
+      "activity": "Browse events",
+      "badges": "See your badges",
+      "impact": "Share a post"
+    },
+    "measure_points": "{{points}} of {{max}} points",
+    "most_room": "Most room to grow",
+    "levels_title": "Levels",
+    "breakdown_intro": "Points come from six areas. Each has a limit, so taking part in different ways adds up fastest.",
+    "level_progress_aria": "Progress to {{tier}}"
   },
   "common": {
     "refresh": "Refresh",

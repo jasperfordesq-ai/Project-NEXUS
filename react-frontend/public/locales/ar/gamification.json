@@ -462,7 +462,7 @@
     "refresh_error": "فشل التحديث",
     "refresh": "تحديث",
     "try_again": "حاول ثانية",
-    "top_percent": "أعلى {{percent}}%",
+    "top_percent": "أفضل {{percent}}% في هذا المجتمع",
     "remaining_count": "{{count}} المتبقي",
     "category_progress_aria": "{{category}}: {{score}} of {{max}}",
     "tier_threshold": "{{tier}} ({{min}}+)",
@@ -490,7 +490,46 @@
     "remaining_count_one": "{{count}} المتبقي",
     "remaining_count_other": "{{count}} المتبقي",
     "remaining_count_two": "{{count}} المتبقي",
-    "remaining_count_zero": "{{count}} المتبقي"
+    "remaining_count_zero": "{{count}} المتبقي",
+    "categories": {
+      "engagement": "المشاركة المجتمعية",
+      "quality": "جودة المساهمة",
+      "volunteer": "ساعات التطوع",
+      "activity": "النشاط على المنصة",
+      "badges": "الشارات والإنجازات",
+      "impact": "الأثر الاجتماعي"
+    },
+    "measures": {
+      "credits_sent": "الساعات المقدَّمة",
+      "credits_received": "الساعات المستلَمة",
+      "unique_connections": "الأعضاء الذين تبادلت معهم",
+      "active_days": "أيام شهدت تبادلاً",
+      "avg_rating": "متوسط التقييم",
+      "positive_reviews": "تقييمات من 4 أو 5 نجوم",
+      "success_rate": "التبادلات المكتملة",
+      "total_hours": "ساعات التطوع المعتمدة",
+      "consistency_rate": "مدى انتظامك في التطوع",
+      "listing_count": "العروض والطلبات النشطة",
+      "event_count": "الفعاليات التي رددت عليها",
+      "group_count": "المجموعات التي تنتمي إليها",
+      "login_streak": "أيام تسجيل الدخول المتتالية",
+      "badge_count": "الشارات المكتسبة",
+      "post_count": "المنشورات التي شاركتها",
+      "likes_received": "الإعجابات على منشوراتك"
+    },
+    "actions": {
+      "engagement": "ابحث عن تبادل",
+      "quality": "اعرض تقييماتك",
+      "volunteer": "ابحث عن فرصة تطوع",
+      "activity": "تصفح الفعاليات",
+      "badges": "اعرض شاراتك",
+      "impact": "شارك منشوراً"
+    },
+    "measure_points": "{{points}} من {{max}} نقطة",
+    "most_room": "أكبر مجال للتقدم",
+    "levels_title": "المستويات",
+    "breakdown_intro": "تأتي النقاط من ستة مجالات، ولكل منها حد أقصى، لذا فإن المشاركة بطرق مختلفة هي الأسرع لجمعها.",
+    "level_progress_aria": "التقدم نحو {{tier}}"
   },
   "common": {
     "refresh": "تحديث",

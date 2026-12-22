@@ -434,7 +434,7 @@
     "refresh_error": "Aktualisierung fehlgeschlagen",
     "refresh": "Aktualisieren",
     "try_again": "Versuchen Sie es erneut",
-    "top_percent": "Top {{percent}} %",
+    "top_percent": "Top {{percent}}% in dieser Gemeinschaft",
     "remaining_count": "{{count}} übrig",
     "category_progress_aria": "{{category}}: {{score}} of {{max}}",
     "tier_threshold": "{{tier}} ({{min}}+)",
@@ -454,7 +454,46 @@
     "points_to_next_one": "{{count}} zeigt auf {{tier}}",
     "points_to_next_other": "{{count}} zeigt auf {{tier}}",
     "remaining_count_one": "{{count}} übrig",
-    "remaining_count_other": "{{count}} übrig"
+    "remaining_count_other": "{{count}} übrig",
+    "categories": {
+      "engagement": "Community-Engagement",
+      "quality": "Qualität der Beiträge",
+      "volunteer": "Freiwilligenstunden",
+      "activity": "Aktivität auf der Plattform",
+      "badges": "Abzeichen & Erfolge",
+      "impact": "Soziale Wirkung"
+    },
+    "measures": {
+      "credits_sent": "Gegebene Stunden",
+      "credits_received": "Erhaltene Stunden",
+      "unique_connections": "Mitglieder, mit denen Sie getauscht haben",
+      "active_days": "Tage mit einem Austausch",
+      "avg_rating": "Durchschnittliche Bewertung",
+      "positive_reviews": "Bewertungen mit 4 oder 5 Sternen",
+      "success_rate": "Abgeschlossene Austausche",
+      "total_hours": "Bestätigte Freiwilligenstunden",
+      "consistency_rate": "Wie regelmäßig Sie sich engagieren",
+      "listing_count": "Aktive Angebote und Gesuche",
+      "event_count": "Veranstaltungen, auf die Sie geantwortet haben",
+      "group_count": "Gruppen, denen Sie angehören",
+      "login_streak": "Tage in Folge angemeldet",
+      "badge_count": "Verdiente Abzeichen",
+      "post_count": "Geteilte Beiträge",
+      "likes_received": "„Gefällt mir“ für Ihre Beiträge"
+    },
+    "actions": {
+      "engagement": "Austausch finden",
+      "quality": "Ihre Bewertungen ansehen",
+      "volunteer": "Freiwilligenarbeit finden",
+      "activity": "Veranstaltungen ansehen",
+      "badges": "Ihre Abzeichen ansehen",
+      "impact": "Beitrag teilen"
+    },
+    "measure_points": "{{points}} von {{max}} Punkten",
+    "most_room": "Größtes Potenzial",
+    "levels_title": "Stufen",
+    "breakdown_intro": "Punkte kommen aus sechs Bereichen. Jeder hat eine Obergrenze, daher zahlt sich vielseitige Teilnahme am schnellsten aus.",
+    "level_progress_aria": "Fortschritt bis {{tier}}"
   },
   "common": {
     "refresh": "Aktualisieren",

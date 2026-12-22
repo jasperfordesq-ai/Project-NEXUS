@@ -298,7 +298,7 @@ describe('LeaderboardPage', () => {
 
   it('has no season box and does not ask the server for one', async () => {
     const { api } = await import('@/lib/api');
-    vi.mocked(api.get).mockResolvedValue({ success: true, data: [1, 2, 3, 4].map(member), meta: {} });
+    vi.mocked(api.get).mockResolvedValue({ success: true, data: [1, 2, 3, 4].map(member), meta: { per_page: 50, has_more: false } });
     render(<LeaderboardPage />);
     await screen.findByText('Member 4');
     expect(vi.mocked(api.get).mock.calls.some(([url]) => url.includes('/seasons'))).toBe(false);
@@ -308,11 +308,11 @@ describe('LeaderboardPage', () => {
   it('lists from fourth place under the podium, and Load More adds the next members once', async () => {
     const { api } = await import('@/lib/api');
     vi.mocked(api.get).mockImplementation((url: string) => {
-      if (!url.includes('/leaderboard')) return Promise.resolve({ success: true, data: null, meta: {} });
+      if (!url.includes('/leaderboard')) return Promise.resolve({ success: true, data: null, meta: { per_page: 50, has_more: false } });
       // Member 5 slipped a place between the two requests and is sent again.
       return Promise.resolve(url.includes('offset=5')
-        ? { success: true, data: [5, 6, 7].map(member), meta: { your_position: null, total_entries: 40, has_more: false } }
-        : { success: true, data: [1, 2, 3, 4, 5].map(member), meta: { your_position: 30, total_entries: 40, has_more: true } });
+        ? { success: true, data: [5, 6, 7].map(member), meta: { per_page: 50, your_position: null, total_entries: 40, has_more: false } }
+        : { success: true, data: [1, 2, 3, 4, 5].map(member), meta: { per_page: 50, your_position: 30, total_entries: 40, has_more: true } });
     });
     render(<LeaderboardPage />);
     const rows = await screen.findByTestId('leaderboard-rows');
@@ -323,5 +323,19 @@ describe('LeaderboardPage', () => {
     expect(within(rows).getAllByRole('link')).toHaveLength(4);
     // The later page did not hold the viewer; their rank must not vanish.
     expect(screen.getByText('Your rank: #30 of 40 members')).toBeInTheDocument();
+  });
+
+  it.each([['nexus_score', 'nexus_score'], ['nonsense', 'xp']])('opens on the ranking in the address: %s', async (asked, used) => {
+    const { api } = await import('@/lib/api');
+    vi.mocked(api.get).mockClear();
+    vi.mocked(api.get).mockResolvedValue({ success: true, data: [1, 2, 3, 4].map(member), meta: { per_page: 50, has_more: false } });
+    window.history.replaceState(null, '', `/leaderboard?type=${asked}`);
+    try {
+      render(<LeaderboardPage />);
+      await screen.findByText('Member 4');
+      expect(vi.mocked(api.get).mock.calls.some(([url]) => url.includes(`type=${used}`))).toBe(true);
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
   });
 });

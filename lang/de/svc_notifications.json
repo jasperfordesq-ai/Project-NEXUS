@@ -124,7 +124,7 @@
   },
   "nexus_score": {
     "strength_title": ":name ist Ihr stärkstes Gebiet!",
-    "strength_message": "Sie befinden sich in der Spitzengruppe mit :percentage% in :name.",
+    "strength_message": "Ihr stärkster Bereich ist :name: Sie haben :percentage % der Punkte dort.",
     "improvement_title": "Verbessern Sie Ihren :name-Score",
     "tip_engagement": "Versuchen Sie, Zeitkredite mit verschiedenen Community-Mitgliedern zu senden und zu empfangen.",
     "tip_quality": "Konzentrieren Sie sich auf den erfolgreichen Abschluss von Transaktionen und das Verdienen positiver Bewertungen.",
@@ -136,7 +136,15 @@
     "suggestion_connect_title": "Verbinden Sie sich mit mehr Community-Mitgliedern",
     "suggestion_connect_message": "Tauschen Sie Credits mit neuen Personen aus, um Ihre Netzwerkvielfalt zu erhöhen.",
     "suggestion_exchanges_title": "Schließen Sie mehr Austausche ab",
-    "suggestion_exchanges_message": "Bauen Sie Ihren Ruf auf, indem Sie Transaktionen abschließen und Bewertungen verdienen."
+    "suggestion_exchanges_message": "Bauen Sie Ihren Ruf auf, indem Sie Transaktionen abschließen und Bewertungen verdienen.",
+    "categories": {
+      "engagement": "Community-Engagement",
+      "quality": "Qualität der Beiträge",
+      "volunteer": "Freiwilligenstunden",
+      "activity": "Aktivität auf der Plattform",
+      "badges": "Abzeichen & Erfolge",
+      "impact": "Soziale Wirkung"
+    }
   },
   "vetting_approved_title": "Ihre Verifizierung wurde genehmigt!",
   "vetting_approved_heading": "Verifizierung genehmigt",

@@ -124,7 +124,7 @@
   },
   "nexus_score": {
     "strength_title": ":name はあなたの最も得意な分野です！",
-    "strength_message": ":name において上位 :percentage% に入っています。",
+    "strength_message": "最も得意な分野は「:name」です。この分野のポイントの:percentage%を獲得しています。",
     "improvement_title": ":name スコアを伸ばしましょう",
     "tip_engagement": "さまざまなコミュニティメンバーとタイムクレジットを送受信してみましょう。",
     "tip_quality": "取引を成功させ、ポジティブなレビューを獲得することに集中しましょう。",
@@ -136,7 +136,15 @@
     "suggestion_connect_title": "より多くのコミュニティメンバーとつながりましょう",
     "suggestion_connect_message": "新しい人々とクレジットを交換して、ネットワークの多様性を広げましょう。",
     "suggestion_exchanges_title": "より多くの交換を完了しましょう",
-    "suggestion_exchanges_message": "取引を完了してレビューを獲得し、評判を築きましょう。"
+    "suggestion_exchanges_message": "取引を完了してレビューを獲得し、評判を築きましょう。",
+    "categories": {
+      "engagement": "コミュニティへの参加",
+      "quality": "貢献の質",
+      "volunteer": "ボランティアの時間",
+      "activity": "サービスでの活動",
+      "badges": "バッジと業績",
+      "impact": "社会への影響"
+    }
   },
   "vetting_approved_title": "本人確認が承認されました！",
   "vetting_approved_heading": "本人確認承認済み",

@@ -124,7 +124,7 @@
   },
   "nexus_score": {
     "strength_title": ":name is uw sterkste gebied!",
-    "strength_message": "U bevindt zich in de bovenste laag met :percentage% in :name.",
+    "strength_message": "Uw sterkste gebied is :name: u hebt :percentage% van de punten.",
     "improvement_title": "Verbeter uw :name-score",
     "tip_engagement": "Probeer tijdkredieten te verzenden en te ontvangen met verschillende communityleden.",
     "tip_quality": "Concentreer u op het succesvol afronden van transacties en het verdienen van positieve beoordelingen.",
@@ -136,7 +136,15 @@
     "suggestion_connect_title": "Maak verbinding met meer communityleden",
     "suggestion_connect_message": "Wissel credits uit met nieuwe mensen om de diversiteit van uw netwerk te vergroten.",
     "suggestion_exchanges_title": "Voltooi meer uitwisselingen",
-    "suggestion_exchanges_message": "Bouw uw reputatie op door transacties te voltooien en beoordelingen te verdienen."
+    "suggestion_exchanges_message": "Bouw uw reputatie op door transacties te voltooien en beoordelingen te verdienen.",
+    "categories": {
+      "engagement": "Betrokkenheid bij de gemeenschap",
+      "quality": "Kwaliteit van je bijdragen",
+      "volunteer": "Vrijwilligersuren",
+      "activity": "Activiteit op het platform",
+      "badges": "Insignes en prestaties",
+      "impact": "Sociale impact"
+    }
   },
   "vetting_approved_title": "Uw verificatie is goedgekeurd!",
   "vetting_approved_heading": "Verificatie goedgekeurd",

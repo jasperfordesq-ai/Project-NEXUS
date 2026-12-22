@@ -441,7 +441,7 @@
     "refresh_error": "Échec de l'actualisation",
     "refresh": "Rafraîchir",
     "try_again": "Essayer à nouveau",
-    "top_percent": "{{percent}} % supérieurs",
+    "top_percent": "Top {{percent}}% dans cette communauté",
     "remaining_count": "{{count}} restant",
     "category_progress_aria": "{{category}}: {{score}} of {{max}}",
     "tier_threshold": "{{tier}} ({{min}}+)",
@@ -463,7 +463,46 @@
     "points_to_next_other": "{{count}} pointe vers {{tier}}",
     "remaining_count_many": "{{count}} restant",
     "remaining_count_one": "{{count}} restant",
-    "remaining_count_other": "{{count}} restant"
+    "remaining_count_other": "{{count}} restant",
+    "categories": {
+      "engagement": "Engagement communautaire",
+      "quality": "Qualité des contributions",
+      "volunteer": "Heures de bénévolat",
+      "activity": "Activité sur la plateforme",
+      "badges": "Insignes et réalisations",
+      "impact": "Impact social"
+    },
+    "measures": {
+      "credits_sent": "Heures données",
+      "credits_received": "Heures reçues",
+      "unique_connections": "Membres avec qui vous avez échangé",
+      "active_days": "Jours avec un échange",
+      "avg_rating": "Note moyenne",
+      "positive_reviews": "Avis de 4 ou 5 étoiles",
+      "success_rate": "Échanges terminés",
+      "total_hours": "Heures de bénévolat approuvées",
+      "consistency_rate": "Régularité de votre bénévolat",
+      "listing_count": "Offres et demandes actives",
+      "event_count": "Événements auxquels vous avez répondu",
+      "group_count": "Groupes dont vous êtes membre",
+      "login_streak": "Jours de connexion consécutifs",
+      "badge_count": "Insignes obtenus",
+      "post_count": "Publications partagées",
+      "likes_received": "Mentions « J’aime » sur vos publications"
+    },
+    "actions": {
+      "engagement": "Trouver un échange",
+      "quality": "Voir vos avis",
+      "volunteer": "Trouver du bénévolat",
+      "activity": "Parcourir les événements",
+      "badges": "Voir vos insignes",
+      "impact": "Partager une publication"
+    },
+    "measure_points": "{{points}} points sur {{max}}",
+    "most_room": "Plus grande marge de progression",
+    "levels_title": "Niveaux",
+    "breakdown_intro": "Les points proviennent de six domaines. Chacun a une limite : participer de différentes façons est donc le plus rapide.",
+    "level_progress_aria": "Progression vers {{tier}}"
   },
   "common": {
     "refresh": "Rafraîchir",

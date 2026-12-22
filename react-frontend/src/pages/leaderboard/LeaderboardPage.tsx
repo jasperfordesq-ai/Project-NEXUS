@@ -19,7 +19,7 @@ import { Tabs, Tab } from '@/components/ui/Tabs';
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import Trophy from 'lucide-react/icons/trophy';
 import Crown from 'lucide-react/icons/crown';
@@ -205,7 +205,12 @@ export function LeaderboardPage() {
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [period, setPeriod] = useState<LeaderboardPeriod>('all');
-  const [type, setType] = useState<LeaderboardType>('xp');
+  // The NexusScore page links straight to its own ranking (?type=nexus_score).
+  const [searchParams] = useSearchParams();
+  const [type, setType] = useState<LeaderboardType>(() => {
+    const asked = searchParams.get('type') ?? '';
+    return asked in typeIcons ? (asked as LeaderboardType) : 'xp';
+  });
 
   // AbortController ref to cancel stale requests
   const abortRef = useRef<AbortController | null>(null);

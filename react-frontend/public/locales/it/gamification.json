@@ -441,7 +441,7 @@
     "refresh_error": "Aggiornamento non riuscito",
     "refresh": "Aggiorna",
     "try_again": "Riprova",
-    "top_percent": "Migliori {{percent}}%",
+    "top_percent": "Top {{percent}}% in questa comunità",
     "remaining_count": "{{count}} rimanente",
     "category_progress_aria": "{{category}}: {{score}} of {{max}}",
     "tier_threshold": "{{tier}} ({{min}}+)",
@@ -463,7 +463,46 @@
     "points_to_next_other": "{{count}} punta a {{tier}}",
     "remaining_count_many": "{{count}} rimanente",
     "remaining_count_one": "{{count}} rimanente",
-    "remaining_count_other": "{{count}} rimanente"
+    "remaining_count_other": "{{count}} rimanente",
+    "categories": {
+      "engagement": "Coinvolgimento nella comunità",
+      "quality": "Qualità dei contributi",
+      "volunteer": "Ore di volontariato",
+      "activity": "Attività sulla piattaforma",
+      "badges": "Badge e traguardi",
+      "impact": "Impatto sociale"
+    },
+    "measures": {
+      "credits_sent": "Ore date",
+      "credits_received": "Ore ricevute",
+      "unique_connections": "Membri con cui ha scambiato",
+      "active_days": "Giorni con uno scambio",
+      "avg_rating": "Valutazione media",
+      "positive_reviews": "Recensioni da 4 o 5 stelle",
+      "success_rate": "Scambi completati",
+      "total_hours": "Ore di volontariato approvate",
+      "consistency_rate": "Regolarità del volontariato",
+      "listing_count": "Offerte e richieste attive",
+      "event_count": "Eventi a cui ha risposto",
+      "group_count": "Gruppi di cui fa parte",
+      "login_streak": "Giorni consecutivi di accesso",
+      "badge_count": "Badge ottenuti",
+      "post_count": "Post condivisi",
+      "likes_received": "«Mi piace» sui suoi post"
+    },
+    "actions": {
+      "engagement": "Trova uno scambio",
+      "quality": "Vedi le sue recensioni",
+      "volunteer": "Trova volontariato",
+      "activity": "Sfoglia gli eventi",
+      "badges": "Vedi i suoi badge",
+      "impact": "Condividi un post"
+    },
+    "measure_points": "{{points}} punti su {{max}}",
+    "most_room": "Maggior margine di crescita",
+    "levels_title": "Livelli",
+    "breakdown_intro": "I punti provengono da sei aree. Ognuna ha un limite, quindi partecipare in modi diversi è il modo più rapido per accumularli.",
+    "level_progress_aria": "Progressi verso {{tier}}"
   },
   "common": {
     "refresh": "Aggiorna",

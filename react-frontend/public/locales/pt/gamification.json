@@ -441,7 +441,7 @@
     "refresh_error": "Falha na atualização",
     "refresh": "Atualizar",
     "try_again": "Tente novamente",
-    "top_percent": "Principais {{percent}}%",
+    "top_percent": "Top {{percent}}% nesta comunidade",
     "remaining_count": "{{count}} restante",
     "category_progress_aria": "{{category}}: {{score}} of {{max}}",
     "tier_threshold": "{{tier}} ({{min}}+)",
@@ -463,7 +463,46 @@
     "points_to_next_other": "{{count}} aponta para {{tier}}",
     "remaining_count_many": "{{count}} restante",
     "remaining_count_one": "{{count}} restante",
-    "remaining_count_other": "{{count}} restante"
+    "remaining_count_other": "{{count}} restante",
+    "categories": {
+      "engagement": "Envolvimento na comunidade",
+      "quality": "Qualidade da contribuição",
+      "volunteer": "Horas de voluntariado",
+      "activity": "Atividade na plataforma",
+      "badges": "Insígnias e conquistas",
+      "impact": "Impacto social"
+    },
+    "measures": {
+      "credits_sent": "Horas dadas",
+      "credits_received": "Horas recebidas",
+      "unique_connections": "Membros com quem fez trocas",
+      "active_days": "Dias com uma troca",
+      "avg_rating": "Avaliação média",
+      "positive_reviews": "Avaliações de 4 ou 5 estrelas",
+      "success_rate": "Trocas concluídas",
+      "total_hours": "Horas de voluntariado aprovadas",
+      "consistency_rate": "Regularidade do seu voluntariado",
+      "listing_count": "Ofertas e pedidos ativos",
+      "event_count": "Eventos a que respondeu",
+      "group_count": "Grupos a que pertence",
+      "login_streak": "Dias seguidos com sessão iniciada",
+      "badge_count": "Insígnias obtidas",
+      "post_count": "Publicações partilhadas",
+      "likes_received": "Gostos nas suas publicações"
+    },
+    "actions": {
+      "engagement": "Encontrar uma troca",
+      "quality": "Ver as suas avaliações",
+      "volunteer": "Encontrar voluntariado",
+      "activity": "Ver eventos",
+      "badges": "Ver as suas insígnias",
+      "impact": "Partilhar uma publicação"
+    },
+    "measure_points": "{{points}} de {{max}} pontos",
+    "most_room": "Maior margem para crescer",
+    "levels_title": "Níveis",
+    "breakdown_intro": "Os pontos vêm de seis áreas. Cada uma tem um limite, por isso participar de formas diferentes soma mais depressa.",
+    "level_progress_aria": "Progresso até {{tier}}"
   },
   "common": {
     "refresh": "Atualizar",

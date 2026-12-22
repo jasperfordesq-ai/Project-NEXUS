@@ -448,7 +448,7 @@
     "refresh_error": "Odświeżanie nie powiodło się",
     "refresh": "Odśwież",
     "try_again": "Spróbuj ponownie",
-    "top_percent": "Górny {{percent}}%",
+    "top_percent": "Top {{percent}}% w tej społeczności",
     "remaining_count": "Pozostało {{count}}",
     "category_progress_aria": "{{category}}: {{score}} of {{max}}",
     "tier_threshold": "{{tier}} ({{min}}+)",
@@ -472,7 +472,46 @@
     "remaining_count_few": "Pozostało {{count}}",
     "remaining_count_many": "Pozostało {{count}}",
     "remaining_count_one": "Pozostało {{count}}",
-    "remaining_count_other": "Pozostało {{count}}"
+    "remaining_count_other": "Pozostało {{count}}",
+    "categories": {
+      "engagement": "Zaangażowanie w społeczność",
+      "quality": "Jakość wkładu",
+      "volunteer": "Godziny wolontariatu",
+      "activity": "Aktywność na platformie",
+      "badges": "Odznaki i osiągnięcia",
+      "impact": "Wpływ społeczny"
+    },
+    "measures": {
+      "credits_sent": "Godziny przekazane",
+      "credits_received": "Godziny otrzymane",
+      "unique_connections": "Członkowie, z którymi była wymiana",
+      "active_days": "Dni z wymianą",
+      "avg_rating": "Średnia ocena",
+      "positive_reviews": "Opinie z 4 lub 5 gwiazdkami",
+      "success_rate": "Ukończone wymiany",
+      "total_hours": "Zatwierdzone godziny wolontariatu",
+      "consistency_rate": "Regularność wolontariatu",
+      "listing_count": "Aktywne oferty i prośby",
+      "event_count": "Wydarzenia z Twoją odpowiedzią",
+      "group_count": "Grupy, do których należysz",
+      "login_streak": "Dni logowania z rzędu",
+      "badge_count": "Zdobyte odznaki",
+      "post_count": "Udostępnione posty",
+      "likes_received": "Polubienia Twoich postów"
+    },
+    "actions": {
+      "engagement": "Znajdź wymianę",
+      "quality": "Zobacz swoje opinie",
+      "volunteer": "Znajdź wolontariat",
+      "activity": "Przeglądaj wydarzenia",
+      "badges": "Zobacz swoje odznaki",
+      "impact": "Udostępnij post"
+    },
+    "measure_points": "{{points}} z {{max}} punktów",
+    "most_room": "Największe pole do rozwoju",
+    "levels_title": "Poziomy",
+    "breakdown_intro": "Punkty pochodzą z sześciu obszarów. Każdy ma limit, więc najszybciej zbierzesz je, angażując się na różne sposoby.",
+    "level_progress_aria": "Postęp do poziomu {{tier}}"
   },
   "common": {
     "refresh": "Odśwież",

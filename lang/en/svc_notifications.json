@@ -126,7 +126,7 @@
   },
   "nexus_score": {
     "strength_title": ":name is your strongest area!",
-    "strength_message": "You're in the top tier with :percentage% in :name.",
+    "strength_message": "Your strongest area is :name: you have :percentage% of its points.",
     "improvement_title": "Grow your :name score",
     "tip_engagement": "Try sending and receiving time credits with different community members.",
     "tip_quality": "Focus on completing transactions successfully and earning positive reviews.",
@@ -138,7 +138,15 @@
     "suggestion_connect_title": "Connect with more community members",
     "suggestion_connect_message": "Exchange credits with new people to increase your network diversity.",
     "suggestion_exchanges_title": "Complete more exchanges",
-    "suggestion_exchanges_message": "Build your reputation by completing transactions and earning reviews."
+    "suggestion_exchanges_message": "Build your reputation by completing transactions and earning reviews.",
+    "categories": {
+      "engagement": "Community Engagement",
+      "quality": "Contribution Quality",
+      "volunteer": "Volunteer Hours",
+      "activity": "Platform Activity",
+      "badges": "Badges & Achievements",
+      "impact": "Social Impact"
+    }
   },
   "vetting_approved_title": "Your verification has been approved!",
   "vetting_approved_heading": "Verification Approved",

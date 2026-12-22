@@ -434,7 +434,7 @@
     "refresh_error": "更新に失敗しました",
     "refresh": "リフレッシュ",
     "try_again": "もう一度やり直してください",
-    "top_percent": "上位 {{percent}}%",
+    "top_percent": "このコミュニティ上位 {{percent}}%",
     "remaining_count": "{{count}} 残り",
     "category_progress_aria": "{{category}}: {{score}} of {{max}}",
     "tier_threshold": "{{tier}} ({{min}}+)",
@@ -454,7 +454,46 @@
     "points_to_next_other": "{{count}} は {{tier}} を指します",
     "remaining_count_other": "{{count}} 残り",
     "points_to_next_one": "{{count}} ポイント → {{tier}}",
-    "remaining_count_one": "{{count}} 残り"
+    "remaining_count_one": "{{count}} 残り",
+    "categories": {
+      "engagement": "コミュニティへの参加",
+      "quality": "貢献の質",
+      "volunteer": "ボランティアの時間",
+      "activity": "サービスでの活動",
+      "badges": "バッジと業績",
+      "impact": "社会への影響"
+    },
+    "measures": {
+      "credits_sent": "提供した時間",
+      "credits_received": "受け取った時間",
+      "unique_connections": "交換したメンバー",
+      "active_days": "交換があった日数",
+      "avg_rating": "平均評価",
+      "positive_reviews": "星4または5のレビュー",
+      "success_rate": "完了した交換",
+      "total_hours": "承認されたボランティア時間",
+      "consistency_rate": "ボランティアの継続度",
+      "listing_count": "公開中の提供とリクエスト",
+      "event_count": "返信したイベント",
+      "group_count": "所属グループ",
+      "login_streak": "連続ログイン日数",
+      "badge_count": "獲得したバッジ",
+      "post_count": "共有した投稿",
+      "likes_received": "投稿への「いいね」"
+    },
+    "actions": {
+      "engagement": "交換を探す",
+      "quality": "自分のレビューを見る",
+      "volunteer": "ボランティアを探す",
+      "activity": "イベントを見る",
+      "badges": "自分のバッジを見る",
+      "impact": "投稿を共有する"
+    },
+    "measure_points": "{{max}}点中{{points}}点",
+    "most_room": "最も伸びしろがあります",
+    "levels_title": "レベル",
+    "breakdown_intro": "ポイントは6つの分野から加算されます。分野ごとに上限があるため、さまざまな形で参加するのが最も早道です。",
+    "level_progress_aria": "{{tier}}までの進捗"
   },
   "common": {
     "refresh": "リフレッシュ",

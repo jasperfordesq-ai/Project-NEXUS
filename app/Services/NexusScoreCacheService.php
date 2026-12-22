@@ -8,6 +8,7 @@ namespace App\Services;
 
 use App\Models\NexusScoreCache;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -84,6 +85,7 @@ class NexusScoreCacheService
             $this->cache->newQuery()
                 ->where('user_id', $userId)
                 ->delete();
+            Cache::forget($this->detailsKey($tenantId, $userId));
         } catch (\Throwable $e) {
             // Silently fail
         }
@@ -226,6 +228,11 @@ class NexusScoreCacheService
     // PRIVATE HELPERS
     // =========================================================================
 
+    private function detailsKey(int $tenantId, int $userId): string
+    {
+        return "nexus_score_details:{$tenantId}:{$userId}";
+    }
+
     /**
      * Check if cache table exists.
      */
@@ -258,14 +265,21 @@ class NexusScoreCacheService
                 return null;
             }
 
-            // Reconstruct breakdown arrays (details are empty but percentage/score are accurate)
+            // The table keeps the six scores but not what they were made of. Without
+            // that, every member was told to connect and to earn reviews whatever they
+            // had already done, so a row whose details are gone is recalculated.
+            $details = Cache::get($this->detailsKey($tenantId, $userId));
+            if (! is_array($details)) {
+                return null;
+            }
+
             $breakdown = [
-                'engagement' => ['score' => (float) $cached->engagement_score, 'max' => 250, 'percentage' => round(($cached->engagement_score / 250) * 100, 1), 'details' => []],
-                'quality'    => ['score' => (float) $cached->quality_score,    'max' => 200, 'percentage' => round(($cached->quality_score    / 200) * 100, 1), 'details' => []],
-                'volunteer'  => ['score' => (float) $cached->volunteer_score,  'max' => 200, 'percentage' => round(($cached->volunteer_score  / 200) * 100, 1), 'details' => []],
-                'activity'   => ['score' => (float) $cached->activity_score,   'max' => 150, 'percentage' => round(($cached->activity_score   / 150) * 100, 1), 'details' => []],
-                'badges'     => ['score' => (float) $cached->badge_score,      'max' => 100, 'percentage' => round(($cached->badge_score      / 100) * 100, 1), 'details' => []],
-                'impact'     => ['score' => (float) $cached->impact_score,     'max' => 100, 'percentage' => round(($cached->impact_score     / 100) * 100, 1), 'details' => []],
+                'engagement' => ['score' => (float) $cached->engagement_score, 'max' => 250, 'percentage' => round(($cached->engagement_score / 250) * 100, 1), 'details' => $details['engagement'] ?? []],
+                'quality'    => ['score' => (float) $cached->quality_score,    'max' => 200, 'percentage' => round(($cached->quality_score    / 200) * 100, 1), 'details' => $details['quality'] ?? []],
+                'volunteer'  => ['score' => (float) $cached->volunteer_score,  'max' => 200, 'percentage' => round(($cached->volunteer_score  / 200) * 100, 1), 'details' => $details['volunteer'] ?? []],
+                'activity'   => ['score' => (float) $cached->activity_score,   'max' => 150, 'percentage' => round(($cached->activity_score   / 150) * 100, 1), 'details' => $details['activity'] ?? []],
+                'badges'     => ['score' => (float) $cached->badge_score,      'max' => 100, 'percentage' => round(($cached->badge_score      / 100) * 100, 1), 'details' => $details['badges'] ?? []],
+                'impact'     => ['score' => (float) $cached->impact_score,     'max' => 100, 'percentage' => round(($cached->impact_score     / 100) * 100, 1), 'details' => $details['impact'] ?? []],
             ];
 
             return [
@@ -347,6 +361,12 @@ class NexusScoreCacheService
                     'tier'             => $scoreData['tier']['name'],
                     'calculated_at'    => now(),
                 ]
+            );
+
+            Cache::put(
+                $this->detailsKey($tenantId, $userId),
+                array_map(fn (array $category): array => $category['details'] ?? [], $breakdown),
+                now()->addHour()
             );
         } catch (\Throwable $e) {
             Log::error('Score cache error: ' . $e->getMessage());
