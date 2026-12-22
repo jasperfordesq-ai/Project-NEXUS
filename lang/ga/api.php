@@ -1762,6 +1762,8 @@ return [
     'marketplace_delivery_transaction_description' => 'Seachadadh pobail le haghaidh ordú margaidh :order',
     'marketplace_dispute_already_resolved' => 'Réitíodh an díospóid seo cheana.',
     'marketplace_escrow_dispute_active' => 'Ní féidir na cistí a scaoileadh fad atá díospóid ghníomhach ann don ordú seo.',
+    'marketplace_held_payment_own_order' => 'Is tusa ceannaitheoir nó díoltóir an ordaithe seo, mar sin caithfidh riarthóir eile cinneadh a dhéanamh faoin íocaíocht seo.',
+    'marketplace_held_payment_window_running' => 'Tá am fós ag an gceannaitheoir fadhb a thuairisciú. Íocfar an díoltóir go huathoibríoch nuair a bheidh an t-am sin caite.',
     'marketplace_dispute_resolution_claimed' => 'Tá riarthóir eile ag réiteach na díospóide seo cheana.',
     'image_metadata_strip_failed' => 'Níorbh fhéidir an íomhá a phróiseáil go sábháilte. Roghnaigh comhad eile.',
     'marketplace_dispute_invalid_resolution' => 'Roghnaigh réiteach bailí don díospóid.',

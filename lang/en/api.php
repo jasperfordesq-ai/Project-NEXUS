@@ -662,6 +662,8 @@ return [
     'marketplace_delivery_transaction_description' => 'Community delivery for marketplace order #:order',
     'marketplace_dispute_already_resolved' => 'This dispute has already been resolved.',
     'marketplace_escrow_dispute_active' => 'Funds cannot be released while an active dispute exists for this order.',
+    'marketplace_held_payment_own_order' => 'You are the buyer or seller of this order, so another administrator must decide this payment.',
+    'marketplace_held_payment_window_running' => 'The buyer still has time to report a problem. The seller is paid automatically when that time ends.',
     'marketplace_dispute_resolution_claimed' => 'This dispute is already being resolved by another administrator.',
     'image_metadata_strip_failed' => 'The image could not be processed safely. Please choose another file.',
     'marketplace_dispute_invalid_resolution' => 'Choose a valid dispute resolution.',

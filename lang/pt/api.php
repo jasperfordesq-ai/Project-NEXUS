@@ -1762,6 +1762,8 @@ return [
     'marketplace_delivery_transaction_description' => 'Entrega comunitária para a encomenda do marketplace n.º :order',
     'marketplace_dispute_already_resolved' => 'Esta disputa já foi resolvida.',
     'marketplace_escrow_dispute_active' => 'Os fundos não podem ser libertados enquanto existir uma disputa ativa sobre esta encomenda.',
+    'marketplace_held_payment_own_order' => 'É o comprador ou o vendedor desta encomenda, por isso outro administrador tem de decidir este pagamento.',
+    'marketplace_held_payment_window_running' => 'O comprador ainda tem tempo para comunicar um problema. O vendedor será pago automaticamente quando esse prazo terminar.',
     'marketplace_dispute_resolution_claimed' => 'Esta disputa já está a ser resolvida por outro administrador.',
     'image_metadata_strip_failed' => 'Não foi possível processar a imagem em segurança. Escolha outro ficheiro.',
     'marketplace_dispute_invalid_resolution' => 'Escolha uma resolução válida para a disputa.',

@@ -1762,6 +1762,8 @@ return [
     'marketplace_delivery_transaction_description' => 'Livraison communautaire pour la commande n° :order',
     'marketplace_dispute_already_resolved' => 'Ce litige a déjà été résolu.',
     'marketplace_escrow_dispute_active' => 'Les fonds ne peuvent pas être libérés tant qu’un litige est actif pour cette commande.',
+    'marketplace_held_payment_own_order' => 'Vous êtes l\'acheteur ou le vendeur de cette commande. Un autre administrateur doit donc décider de ce paiement.',
+    'marketplace_held_payment_window_running' => 'L\'acheteur a encore le temps de signaler un problème. Le vendeur sera payé automatiquement à la fin de ce délai.',
     'marketplace_dispute_resolution_claimed' => 'Ce litige est déjà en cours de résolution par un autre administrateur.',
     'image_metadata_strip_failed' => 'L’image n’a pas pu être traitée en toute sécurité. Veuillez choisir un autre fichier.',
     'marketplace_dispute_invalid_resolution' => 'Choisissez une résolution valide pour le litige.',

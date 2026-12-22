@@ -17,6 +17,7 @@ use App\Models\MarketplacePickupSlot;
 use App\Models\MarketplaceSellerProfile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
@@ -319,7 +320,7 @@ class MarketplacePickupSlotService
     {
         $tenantId = TenantContext::getId();
 
-        return DB::transaction(function () use ($qrCode, $sellerUserId, $tenantId) {
+        $reservation = DB::transaction(function () use ($qrCode, $sellerUserId, $tenantId) {
             $reservation = MarketplacePickupReservation::query()
                 ->where('tenant_id', $tenantId)
                 ->where('qr_code', $qrCode)
@@ -354,6 +355,22 @@ class MarketplacePickupSlotService
 
             return $reservation;
         });
+
+        // A collected item is a delivered one: a held payment starts its last
+        // 14 days (O-353). The hourly job does this if it fails here.
+        try {
+            $order = MarketplaceOrder::query()->where('tenant_id', $tenantId)->find($reservation->order_id);
+            if ($order) {
+                MarketplaceOrderService::markDeliveredWithoutConfirmation($order, 'collected');
+            }
+        } catch (\Throwable $exception) {
+            Log::error('[MarketplacePickupSlotService] collected order not marked as delivered yet', [
+                'order_id' => $reservation->order_id,
+                'error' => $exception->getMessage(),
+            ]);
+        }
+
+        return $reservation;
     }
 
     /**

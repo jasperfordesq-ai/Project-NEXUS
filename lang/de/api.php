@@ -1762,6 +1762,8 @@ return [
     'marketplace_delivery_transaction_description' => 'Community-Lieferung für Marketplace-Bestellung Nr. :order',
     'marketplace_dispute_already_resolved' => 'Dieser Streitfall wurde bereits beigelegt.',
     'marketplace_escrow_dispute_active' => 'Die Mittel können nicht freigegeben werden, solange für diese Bestellung ein aktiver Streitfall besteht.',
+    'marketplace_held_payment_own_order' => 'Sie sind Käufer oder Verkäufer dieser Bestellung. Eine andere Administratorin oder ein anderer Administrator muss über diese Zahlung entscheiden.',
+    'marketplace_held_payment_window_running' => 'Der Käufer kann noch ein Problem melden. Der Verkäufer wird nach Ablauf dieser Frist automatisch bezahlt.',
     'marketplace_dispute_resolution_claimed' => 'Dieser Streitfall wird bereits von einem anderen Administrator bearbeitet.',
     'image_metadata_strip_failed' => 'Das Bild konnte nicht sicher verarbeitet werden. Bitte wählen Sie eine andere Datei.',
     'marketplace_dispute_invalid_resolution' => 'Wählen Sie eine gültige Streitfalllösung.',

@@ -9,6 +9,7 @@ namespace App\Services;
 use App\Core\EmailTemplateBuilder;
 use App\Core\Mailer;
 use App\Core\TenantContext;
+use App\I18n\FormattingLocale;
 use App\I18n\LocaleContext;
 use App\Models\MarketplaceEscrow;
 use App\Models\MarketplaceListing;
@@ -1077,6 +1078,101 @@ class MarketplaceOrderService
         });
 
         return $order;
+    }
+
+    /**
+     * Treat an order with a held card payment as delivered although the buyer
+     * has not pressed "Confirm delivery" (O-353). Starts the same 14 days to
+     * report a problem. `buyer_confirmed_at` stays empty: they did not confirm.
+     *
+     * @param string $reason `collected` (the seller scanned the buyer's code) or
+     *                       `assumed` (sent, and the buyer answered no reminder)
+     */
+    public static function markDeliveredWithoutConfirmation(MarketplaceOrder $order, string $reason): bool
+    {
+        $from = match ($reason) {
+            'collected' => ['paid', 'shipped'],
+            'assumed' => ['shipped'],
+        };
+        $changed = self::withOrderTenant($order, static function () use ($order, $from): bool {
+            return DB::transaction(static function () use ($order, $from): bool {
+                $lockedOrder = MarketplaceOrder::withoutGlobalScopes()
+                    ->where('tenant_id', $order->tenant_id)
+                    ->whereKey($order->id)
+                    ->lockForUpdate()
+                    ->first();
+                $held = MarketplaceEscrow::withoutGlobalScopes()
+                    ->where('tenant_id', $order->tenant_id)
+                    ->where('order_id', $order->id)
+                    ->where('status', 'held')
+                    ->exists();
+                if (! $lockedOrder || ! $held || ! in_array((string) $lockedOrder->status, $from, true)) {
+                    return false;
+                }
+                $lockedOrder->status = 'delivered';
+                $lockedOrder->auto_complete_at = now()->addDays(14);
+                $lockedOrder->save();
+
+                return true;
+            });
+        });
+        if (! $changed) {
+            return false;
+        }
+
+        $order->refresh();
+        if ($reason === 'collected') {
+            self::notifyAboutOrder($order, 'collected_buyer', (int) $order->buyer_id, $order->auto_complete_at);
+        } else {
+            self::notifyAboutOrder($order, 'assumed_delivered_buyer', (int) $order->buyer_id, $order->auto_complete_at);
+            self::notifyAboutOrder($order, 'assumed_delivered_seller', (int) $order->seller_id, $order->auto_complete_at);
+        }
+
+        return true;
+    }
+
+    /**
+     * Send one order message by email and in the app, each at most once. The
+     * wording is `emails_misc.marketplace_order.<event>_*` and
+     * `api_controllers_3.marketplace_order.<event>`, with an optional date.
+     */
+    public static function notifyAboutOrder(MarketplaceOrder $order, string $event, int $userId, ?\DateTimeInterface $date = null): void
+    {
+        self::withOrderTenant($order, function () use ($order, $event, $userId, $date): void {
+            $recipient = DB::table('users')
+                ->where('id', $userId)
+                ->where('tenant_id', $order->tenant_id)
+                ->select(['id', 'preferred_language'])
+                ->first();
+            $dateText = $date === null ? '' : LocaleContext::withLocale(
+                $recipient,
+                static fn (): string => Carbon::instance($date)->locale(FormattingLocale::carbon())->isoFormat('LL'),
+            );
+            $order->loadMissing('listing:id,title');
+            $link = '/marketplace/orders/' . $order->id;
+
+            self::deliverOrderEmail($order, $event, $userId, static fn (): string => self::sendOrderEmail(
+                $userId,
+                "emails_misc.marketplace_order.{$event}_subject",
+                ['order_number' => $order->order_number],
+                "emails_misc.marketplace_order.{$event}_title",
+                "emails_misc.marketplace_order.{$event}_body",
+                [
+                    'order_number' => $order->order_number,
+                    'title' => htmlspecialchars((string) $order->listing?->title, ENT_QUOTES, 'UTF-8'),
+                    'date' => $dateText,
+                ],
+                $link,
+            ));
+            self::deliverOrderBell($order, $event, $userId, [
+                'user_id' => $userId,
+                'message_key' => "api_controllers_3.marketplace_order.{$event}",
+                'message_params' => ['order_number' => $order->order_number, 'date' => $dateText],
+                'link' => $link,
+                'type' => 'marketplace_order',
+                'created_at' => now(),
+            ]);
+        });
     }
 
     /**

@@ -1762,6 +1762,8 @@ return [
     'marketplace_delivery_transaction_description' => 'Consegna comunitaria per l’ordine del marketplace n. :order',
     'marketplace_dispute_already_resolved' => 'Questa controversia è già stata risolta.',
     'marketplace_escrow_dispute_active' => 'I fondi non possono essere rilasciati finché è attiva una controversia per questo ordine.',
+    'marketplace_held_payment_own_order' => 'Lei è l\'acquirente o il venditore di questo ordine, quindi un altro amministratore deve decidere su questo pagamento.',
+    'marketplace_held_payment_window_running' => 'L\'acquirente ha ancora tempo per segnalare un problema. Il venditore sarà pagato automaticamente alla scadenza.',
     'marketplace_dispute_resolution_claimed' => 'Questa controversia è già in fase di risoluzione da parte di un altro amministratore.',
     'image_metadata_strip_failed' => 'Non è stato possibile elaborare l’immagine in modo sicuro. Scegli un altro file.',
     'marketplace_dispute_invalid_resolution' => 'Scegli una risoluzione valida per la controversia.',

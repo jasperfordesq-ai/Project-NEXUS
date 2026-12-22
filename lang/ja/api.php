@@ -1762,6 +1762,8 @@ return [
     'marketplace_delivery_transaction_description' => 'マーケットプレイス注文 :order のコミュニティ配送',
     'marketplace_dispute_already_resolved' => 'この紛争はすでに解決済みです。',
     'marketplace_escrow_dispute_active' => 'この注文に未解決の紛争がある間は、資金を解放できません。',
+    'marketplace_held_payment_own_order' => 'あなたはこの注文の購入者または出品者のため、この支払いは別の管理者が判断する必要があります。',
+    'marketplace_held_payment_window_running' => '購入者はまだ問題を報告できます。その期間が終わると、出品者に自動的に支払われます。',
     'marketplace_dispute_resolution_claimed' => 'この紛争はすでに別の管理者が解決処理中です。',
     'image_metadata_strip_failed' => '画像を安全に処理できませんでした。別のファイルを選択してください。',
     'marketplace_dispute_invalid_resolution' => '有効な紛争解決方法を選択してください。',

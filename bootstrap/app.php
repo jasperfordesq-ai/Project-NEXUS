@@ -628,6 +628,14 @@ $app = Application::configure(basePath: dirname(__DIR__))
             ->name('marketplace:deactivate-expired-promotions')
             ->withoutOverlapping(5);
 
+        // Marketplace: remind a silent buyer, then treat the order as delivered (O-353)
+        $schedule->call(function () {
+            \App\Services\MarketplaceUnconfirmedDeliveryService::processDue();
+        })
+            ->hourly()
+            ->name('marketplace:unconfirmed-deliveries')
+            ->withoutOverlapping(30);
+
         // Marketplace: auto-release escrow holds past their release_after date
         $schedule->call(function () {
             \App\Services\MarketplaceEscrowService::processAutoReleases();

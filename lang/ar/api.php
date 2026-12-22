@@ -1762,6 +1762,8 @@ return [
     'marketplace_delivery_transaction_description' => 'توصيل مجتمعي لطلب السوق رقم :order',
     'marketplace_dispute_already_resolved' => 'تم حل هذا النزاع بالفعل.',
     'marketplace_escrow_dispute_active' => 'لا يمكن الإفراج عن الأموال أثناء وجود نزاع نشط بشأن هذا الطلب.',
+    'marketplace_held_payment_own_order' => 'أنت المشتري أو البائع في هذا الطلب، لذلك يجب أن يبت مسؤول آخر في هذه الدفعة.',
+    'marketplace_held_payment_window_running' => 'لا يزال لدى المشتري وقت للإبلاغ عن مشكلة. سيُدفع للبائع تلقائيًا عند انتهاء هذه المهلة.',
     'marketplace_dispute_resolution_claimed' => 'يجري مسؤول آخر بالفعل حل هذا النزاع.',
     'image_metadata_strip_failed' => 'تعذرت معالجة الصورة بأمان. يرجى اختيار ملف آخر.',
     'marketplace_dispute_invalid_resolution' => 'اختر تسوية صالحة للنزاع.',

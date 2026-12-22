@@ -1762,6 +1762,8 @@ return [
     'marketplace_delivery_transaction_description' => 'Dostawa społecznościowa dla zamówienia marketplace nr :order',
     'marketplace_dispute_already_resolved' => 'Ten spór został już rozstrzygnięty.',
     'marketplace_escrow_dispute_active' => 'Środki nie mogą zostać zwolnione, dopóki istnieje aktywny spór dotyczący tego zamówienia.',
+    'marketplace_held_payment_own_order' => 'Jesteś kupującym lub sprzedawcą w tym zamówieniu, więc o tej płatności musi zdecydować inny administrator.',
+    'marketplace_held_payment_window_running' => 'Kupujący ma jeszcze czas na zgłoszenie problemu. Sprzedawca otrzyma zapłatę automatycznie po upływie tego czasu.',
     'marketplace_dispute_resolution_claimed' => 'Ten spór jest już rozstrzygany przez innego administratora.',
     'image_metadata_strip_failed' => 'Nie udało się bezpiecznie przetworzyć obrazu. Wybierz inny plik.',
     'marketplace_dispute_invalid_resolution' => 'Wybierz prawidłowe rozstrzygnięcie sporu.',

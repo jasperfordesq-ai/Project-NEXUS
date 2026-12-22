@@ -1762,6 +1762,8 @@ return [
     'marketplace_delivery_transaction_description' => 'Gemeenschapsbezorging voor marktplaatsbestelling nr. :order',
     'marketplace_dispute_already_resolved' => 'Dit geschil is al opgelost.',
     'marketplace_escrow_dispute_active' => 'Het geld kan niet worden vrijgegeven zolang er een actief geschil over deze bestelling bestaat.',
+    'marketplace_held_payment_own_order' => 'U bent de koper of verkoper van deze bestelling, dus een andere beheerder moet over deze betaling beslissen.',
+    'marketplace_held_payment_window_running' => 'De koper kan nog een probleem melden. De verkoper wordt automatisch betaald zodra die termijn voorbij is.',
     'marketplace_dispute_resolution_claimed' => 'Dit geschil wordt al door een andere beheerder afgehandeld.',
     'image_metadata_strip_failed' => 'De afbeelding kon niet veilig worden verwerkt. Kies een ander bestand.',
     'marketplace_dispute_invalid_resolution' => 'Kies een geldige oplossing voor het geschil.',
