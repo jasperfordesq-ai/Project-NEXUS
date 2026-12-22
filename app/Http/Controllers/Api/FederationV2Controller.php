@@ -27,6 +27,7 @@ use App\Services\FederationPartnershipService;
 use App\Services\FederationSearchService;
 use App\Services\MessageService;
 use App\Services\SafeguardingInteractionPolicy;
+use App\Services\WalletService;
 use App\Support\Billing\BillingLock;
 use App\Support\Federation\FederatedMemberName;
 use App\Support\UserDisplayName;
@@ -3783,6 +3784,21 @@ class FederationV2Controller extends BaseApiController
         $amount = (int) $amount;
         if ($amount < 1 || $amount > 100) {
             return $this->respondWithError('INVALID_AMOUNT', __('api.fed_amount_range'), null, 400);
+        }
+
+        // E-145 r2-federation-01: the sending community's own 'Maximum
+        // transfer' limit (System Config, `wallet.max_transfer`) applies to a
+        // transfer that leaves the community as it does to a local one. The
+        // fixed 1–100 range above still applies on top. Same code, status and
+        // wording as an over-limit wallet transfer (WalletService::transfer()).
+        $communityMaxTransfer = app(WalletService::class)->maxTransferAmount($tenantId);
+        if ($amount > $communityMaxTransfer) {
+            return $this->respondWithError(
+                'VALIDATION_ERROR',
+                __('api.wallet_transfer_amount_max', ['max' => (int) $communityMaxTransfer]),
+                null,
+                400,
+            );
         }
 
         $description = trim((string) $description);
