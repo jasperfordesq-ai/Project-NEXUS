@@ -1567,7 +1567,7 @@ class UsersController extends BaseApiController
         // connections-only profile is listed.
         $viewerSeesSurnames = MemberProfileVisibility::viewerSeesSurnames($viewerId);
 
-        $limit = min((int) $request->query('limit', 50), 100);
+        $limit = $this->queryInt('limit', 50, 1, 100);
         $offset = max((int) $request->query('offset', 0), 0);
         $search = $request->query('q', '');
         $sort = (string) $request->query('sort', '');

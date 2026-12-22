@@ -783,8 +783,8 @@ class GamificationV2Controller extends BaseApiController
     public function memberSpotlight(): JsonResponse
     {
         $tenantId = TenantContext::getId();
-        $limit = (int) (request()->query('limit', 3));
-        $data = CommunityDashboardService::getMemberSpotlight($tenantId, min($limit, 10), $this->getUserId());
+        $limit = $this->queryInt('limit', 3, 1, 10);
+        $data = CommunityDashboardService::getMemberSpotlight($tenantId, $limit, $this->getUserId());
 
         return $this->respondWithData($data);
     }

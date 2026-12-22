@@ -366,7 +366,7 @@ class VolunteerCertificateService
     public static function getUserCertificates(int $userId, array $filters = []): array
     {
         $tenantId = TenantContext::getId();
-        $limit = min((int) ($filters['limit'] ?? 20), 50);
+        $limit = max(1, min((int) ($filters['limit'] ?? 20), 50));
         $cursor = $filters['cursor'] ?? null;
 
         $query = DB::table('vol_certificates')

@@ -196,7 +196,7 @@ class MessageService
      */
     public static function getConversations(int $userId, array $filters = []): array
     {
-        $limit = min((int) ($filters['limit'] ?? 20), 100);
+        $limit = max(1, min((int) ($filters['limit'] ?? 20), 100));
         $cursor = $filters['cursor'] ?? null;
 
         // Get the latest message ID per conversation partner
@@ -374,7 +374,7 @@ class MessageService
             return null;
         }
 
-        $limit = min((int) ($filters['limit'] ?? 50), 100);
+        $limit = max(1, min((int) ($filters['limit'] ?? 50), 100));
         $cursor = $filters['cursor'] ?? null;
         $direction = $filters['direction'] ?? 'older';
 

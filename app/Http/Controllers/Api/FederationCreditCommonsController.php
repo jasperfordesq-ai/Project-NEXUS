@@ -112,7 +112,7 @@ class FederationCreditCommonsController extends BaseApiController
         $tenantId = TenantContext::getId();
         $accPath = $request->query('acc_path', '');
         $filterTag = $request->query('filter')['tag'] ?? $request->query('filter_tag');
-        $limit = min((int) $request->query('limit', '10'), 50);
+        $limit = max(1, min((int) $request->query('limit', '10'), 50));
 
         $nodeSlug = $this->getNodeSlug($tenantId);
 
