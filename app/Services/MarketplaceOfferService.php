@@ -571,60 +571,69 @@ class MarketplaceOfferService
 
         foreach ($acceptedIds as $offerId) {
             $expiredAccepted = false;
-            $releasedListing = DB::transaction(function () use ($offerId, &$expiredAccepted): ?MarketplaceListing {
-                $offer = MarketplaceOffer::withoutGlobalScopes()
-                    ->whereKey((int) $offerId)
-                    ->lockForUpdate()
-                    ->first();
-                if (! $offer
-                    || (string) $offer->status !== 'accepted'
-                    || $offer->expires_at === null
-                    || $offer->expires_at->isFuture()) {
-                    return null;
-                }
+            try {
+                $releasedListing = DB::transaction(function () use ($offerId, &$expiredAccepted): ?MarketplaceListing {
+                    $offer = MarketplaceOffer::withoutGlobalScopes()
+                        ->whereKey((int) $offerId)
+                        ->lockForUpdate()
+                        ->first();
+                    if (! $offer
+                        || (string) $offer->status !== 'accepted'
+                        || $offer->expires_at === null
+                        || $offer->expires_at->isFuture()) {
+                        return null;
+                    }
 
-                // A captured or otherwise non-cancelled order is durable proof
-                // that the accepted offer was converted. Do not expire that
-                // commercial record merely because its checkout deadline passed.
-                $hasConvertedOrder = MarketplaceOrder::withoutGlobalScopes()
-                    ->where('tenant_id', $offer->tenant_id)
-                    ->where('marketplace_offer_id', $offer->id)
-                    ->where('status', '!=', 'cancelled')
-                    ->exists();
-                if ($hasConvertedOrder) {
-                    return null;
-                }
+                    // A captured or otherwise non-cancelled order is durable proof
+                    // that the accepted offer was converted. Do not expire that
+                    // commercial record merely because its checkout deadline passed.
+                    $hasConvertedOrder = MarketplaceOrder::withoutGlobalScopes()
+                        ->where('tenant_id', $offer->tenant_id)
+                        ->where('marketplace_offer_id', $offer->id)
+                        ->where('status', '!=', 'cancelled')
+                        ->exists();
+                    if ($hasConvertedOrder) {
+                        return null;
+                    }
 
-                $listing = MarketplaceListing::withoutGlobalScopes()
-                    ->where('tenant_id', $offer->tenant_id)
-                    ->whereKey($offer->marketplace_listing_id)
-                    ->lockForUpdate()
-                    ->first();
+                    $listing = MarketplaceListing::withoutGlobalScopes()
+                        ->where('tenant_id', $offer->tenant_id)
+                        ->whereKey($offer->marketplace_listing_id)
+                        ->lockForUpdate()
+                        ->first();
 
-                $offer->status = 'expired';
-                $offer->save();
-                $expiredAccepted = true;
+                    $offer->status = 'expired';
+                    $offer->save();
+                    $expiredAccepted = true;
 
-                if (! $listing
-                    || (int) $listing->user_id !== (int) $offer->seller_id
-                    || (string) $listing->status !== 'reserved') {
-                    return null;
-                }
+                    if (! $listing
+                        || (int) $listing->user_id !== (int) $offer->seller_id
+                        || (string) $listing->status !== 'reserved') {
+                        return null;
+                    }
 
-                if ($listing->expires_at !== null && $listing->expires_at->isPast()) {
-                    $listing->status = 'expired';
-                } elseif ($listing->inventory_count !== null
-                    && (int) $listing->inventory_count <= 0) {
-                    $listing->status = 'sold';
-                } else {
-                    // Moderation remains authoritative: an active pending/rejected
-                    // listing is still excluded by every public visibility query.
-                    $listing->status = 'active';
-                }
-                $listing->save();
+                    if ($listing->expires_at !== null && $listing->expires_at->isPast()) {
+                        $listing->status = 'expired';
+                    } elseif ($listing->inventory_count !== null
+                        && (int) $listing->inventory_count <= 0) {
+                        $listing->status = 'sold';
+                    } else {
+                        // Moderation remains authoritative: an active pending/rejected
+                        // listing is still excluded by every public visibility query.
+                        $listing->status = 'active';
+                    }
+                    $listing->save();
 
-                return $listing;
-            });
+                    return $listing;
+                });
+            } catch (\Throwable $exception) {
+                // One faulty record must not stop the rest of the clean-up.
+                Log::error('[MarketplaceOfferService] accepted offer could not be expired', [
+                    'offer_id' => (int) $offerId,
+                    'error' => $exception->getMessage(),
+                ]);
+                continue;
+            }
 
             if ($expiredAccepted) {
                 $expired++;

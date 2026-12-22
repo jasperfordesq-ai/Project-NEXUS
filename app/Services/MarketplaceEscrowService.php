@@ -455,12 +455,41 @@ class MarketplaceEscrowService
     {
         $count = 0;
 
-        // Query across all tenants — use withoutGlobalScopes to bypass tenant scope
+        // Query across all tenants — use withoutGlobalScopes to bypass tenant
+        // scope. Everything that decides whether a payment is payable is in the
+        // query, and all pages are read: rows that cannot be released (or keep
+        // failing) must never stand in the way of the sellers behind them.
+        // Payment age alone is not delivery evidence, so the buyer-confirmed
+        // completion window is part of it. releaseFunds() checks it all again
+        // under lock.
         $escrows = MarketplaceEscrow::withoutGlobalScopes()
             ->where('status', 'held')
             ->where('release_after', '<=', now())
-            ->limit(100) // Process in batches to avoid long-running queries
-            ->get();
+            ->whereExists(static function ($query): void {
+                $query->selectRaw('1')
+                    ->from('marketplace_orders')
+                    ->whereColumn('marketplace_orders.id', 'marketplace_escrow.order_id')
+                    ->whereColumn('marketplace_orders.tenant_id', 'marketplace_escrow.tenant_id')
+                    ->where('marketplace_orders.status', 'delivered')
+                    ->where('marketplace_orders.auto_complete_at', '<=', now());
+            })
+            ->whereExists(static function ($query): void {
+                $query->selectRaw('1')
+                    ->from('marketplace_payments')
+                    ->whereColumn('marketplace_payments.id', 'marketplace_escrow.payment_id')
+                    ->whereColumn('marketplace_payments.tenant_id', 'marketplace_escrow.tenant_id')
+                    ->where('marketplace_payments.funds_flow', 'separate_charge_transfer')
+                    ->whereIn('marketplace_payments.status', ['succeeded', 'partially_refunded'])
+                    ->whereNotNull('marketplace_payments.stripe_charge_id');
+            })
+            ->whereNotExists(static function ($query): void {
+                $query->selectRaw('1')
+                    ->from('marketplace_disputes')
+                    ->whereColumn('marketplace_disputes.order_id', 'marketplace_escrow.order_id')
+                    ->whereColumn('marketplace_disputes.tenant_id', 'marketplace_escrow.tenant_id')
+                    ->whereIn('marketplace_disputes.status', ['open', 'under_review', 'escalated']);
+            })
+            ->lazyById(100);
 
         foreach ($escrows as $escrow) {
             $previousTenantId = TenantContext::currentId();
@@ -469,38 +498,9 @@ class MarketplaceEscrowService
                 // Set tenant context before any scoped operations
                 TenantContext::setById($escrow->tenant_id);
 
-                // Check for open disputes on this order
-                $hasDispute = DB::table('marketplace_disputes')
-                    ->where('tenant_id', $escrow->tenant_id)
-                    ->where('order_id', $escrow->order_id)
-                    ->whereIn('status', ['open', 'under_review', 'escalated'])
-                    ->exists();
-
-                if ($hasDispute) {
-                    Log::info('MarketplaceEscrow: auto-release blocked by open dispute', [
-                        'escrow_id' => $escrow->id,
-                        'order_id' => $escrow->order_id,
-                    ]);
-                    continue;
-                }
-
-                // Payment age alone is not delivery evidence. Auto-release is
-                // eligible only after the buyer-confirmed completion window;
-                // admin/dispute release triggers remain available separately.
-                $orderReady = DB::table('marketplace_orders')
-                    ->where('tenant_id', $escrow->tenant_id)
-                    ->where('id', $escrow->order_id)
-                    ->where('status', 'delivered')
-                    ->whereNotNull('auto_complete_at')
-                    ->where('auto_complete_at', '<=', now())
-                    ->exists();
-                if (! $orderReady) {
-                    continue;
-                }
-
                 self::releaseFunds($escrow, 'auto_timeout');
                 $count++;
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 Log::error('MarketplaceEscrow: auto-release failed', [
                     'escrow_id' => $escrow->id,
                     'order_id' => $escrow->order_id,
