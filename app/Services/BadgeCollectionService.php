@@ -14,6 +14,7 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Models\UserBadge;
 use App\Models\UserCollectionCompletion;
+use App\Models\UserXpLog;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -208,8 +209,9 @@ class BadgeCollectionService
             }
 
             if ($allEarned) {
-                self::awardCollectionCompletion($userId, $collection);
-                $completedCollections[] = $collection->toArray();
+                if (self::awardCollectionCompletion($userId, $collection)) {
+                    $completedCollections[] = $collection->toArray();
+                }
             }
         }
 
@@ -283,7 +285,7 @@ class BadgeCollectionService
     /**
      * Award collection completion bonus.
      */
-    private static function awardCollectionCompletion(int $userId, BadgeCollection $collection): void
+    private static function awardCollectionCompletion(int $userId, BadgeCollection $collection): bool
     {
         try {
             DB::transaction(function () use ($userId, $collection) {
@@ -294,12 +296,25 @@ class BadgeCollectionService
                 ]);
 
                 if ($collection->bonus_xp > 0) {
+                    $reference = 'collection:' . $collection->id;
                     GamificationService::awardXP(
                         $userId,
                         $collection->bonus_xp,
                         'collection_complete',
-                        "Collection: {$collection->name}"
+                        "Collection: {$collection->name}",
+                        $reference
                     );
+
+                    // awardXP() logs a failure instead of throwing. Undo the
+                    // completion then, so the next check tries again rather than
+                    // leaving the journey marked as paid when it was not.
+                    $paid = UserXpLog::where('user_id', $userId)
+                        ->where('action', 'collection_complete')
+                        ->where('source_reference', $reference)
+                        ->exists();
+                    if (! $paid) {
+                        throw new \RuntimeException("Collection {$collection->id} bonus was not paid");
+                    }
                 }
 
                 if (! empty($collection->bonus_badge_key)) {
@@ -322,8 +337,15 @@ class BadgeCollectionService
                 );
                 \App\Services\NotificationDispatcher::fanOutPush((int) ($userId), 'achievement', __('svc_notifications.badge_collection.collection_complete', ['name' => $collection->name, 'xp' => $collection->bonus_xp, 'icon' => $collection->icon]), '/achievements');
             });
+
+            return true;
+        } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+            // Another request finished it first and paid it.
+            return false;
         } catch (\Throwable $e) {
             Log::error('Failed to award collection completion: ' . $e->getMessage());
+
+            return false;
         }
     }
 }

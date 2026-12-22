@@ -127,6 +127,8 @@ interface BadgeCollection {
   }[];
   earned_count: number;
   total_count: number;
+  /** Paid once, when the last badge is earned. */
+  bonus_xp?: number | null;
   is_completed: boolean;
 }
 
@@ -577,10 +579,16 @@ function JourneysTab({ onOpenBadge }: { onOpenBadge: (key: string) => void }) {
                 <h2 className="font-semibold text-theme-primary">{collection.name}</h2>
                 {collection.description && <p className="mt-0.5 text-sm text-theme-muted">{collection.description}</p>}
               </div>
-              {/* No XP figure here: nothing pays a journey's bonus yet (22 Dec 2026). */}
-              {collection.is_completed && (
-                <Chip size="sm" color="success" variant="flat" className="shrink-0">{t('achievements.collections.complete')}</Chip>
-              )}
+              <div className="flex shrink-0 flex-wrap justify-end gap-2">
+                {!!collection.bonus_xp && (
+                  <Chip size="sm" color="warning" variant="flat">
+                    {t('achievements.xp_value', { xp: formatNumber(collection.bonus_xp) })}
+                  </Chip>
+                )}
+                {collection.is_completed && (
+                  <Chip size="sm" color="success" variant="flat">{t('achievements.collections.complete')}</Chip>
+                )}
+              </div>
             </div>
 
             <Progress

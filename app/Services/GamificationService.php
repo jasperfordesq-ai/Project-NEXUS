@@ -581,6 +581,8 @@ class GamificationService
         // Award XP for earning badge
         self::awardXP($userId, self::XP_VALUES['earn_badge'], 'earn_badge', "Badge: {$badge['name']}");
 
+        self::checkJourneys($userId);
+
         return true;
     }
 
@@ -824,6 +826,23 @@ class GamificationService
         self::checkMentorBadges($userId);
         self::checkReciprocityBadges($userId);
         self::checkCommunityChampionBadges($userId);
+
+        // Also pays members who finished a journey before anything checked.
+        self::checkJourneys($userId);
+    }
+
+    /**
+     * Pay the bonus for any journey this member has now finished (once each).
+     * Until 22 Dec 2026 nothing called this, so the bonus was never paid. A
+     * failure must not undo or hide the badge that was just awarded.
+     */
+    private static function checkJourneys(int $userId): void
+    {
+        try {
+            BadgeCollectionService::checkCollectionCompletion($userId);
+        } catch (\Throwable $e) {
+            Log::error('Journey completion check failed: ' . $e->getMessage(), ['user_id' => $userId]);
+        }
     }
 
     /**

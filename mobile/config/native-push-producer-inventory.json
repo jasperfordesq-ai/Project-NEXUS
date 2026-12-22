@@ -1291,9 +1291,9 @@
             "data_expression": "$extra"
         },
         {
-            "id": "app/Services/BadgeCollectionService.php:323:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/BadgeCollectionService.php:338:NotificationDispatcher::fanOutPush",
             "file": "app/Services/BadgeCollectionService.php",
-            "line": 323,
+            "line": 338,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",
@@ -1863,9 +1863,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/GamificationService.php:711:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/GamificationService.php:713:NotificationDispatcher::fanOutPush",
             "file": "app/Services/GamificationService.php",
-            "line": 711,
+            "line": 713,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",

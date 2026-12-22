@@ -413,7 +413,7 @@ describe('AchievementsPage', () => {
     expect(screen.queryByText('No badges yet')).toBeNull();
   });
 
-  it('marks a finished journey complete and names its badges, promising no XP', async () => {
+  it('marks a finished journey complete, names its badges and shows its XP', async () => {
     answer('/v2/gamification/collections', {
       success: true,
       data: [{
@@ -426,7 +426,7 @@ describe('AchievementsPage', () => {
 
     expect(await screen.findByText('Complete')).toBeInTheDocument();
     expect(screen.getByText('First Offer')).toBeInTheDocument();
-    expect(screen.queryByText('100 XP')).toBeNull();
+    expect(screen.getByText('100 XP')).toBeInTheDocument();
   });
 
   it('shows what is left in the shop and how much XP is missing', async () => {
