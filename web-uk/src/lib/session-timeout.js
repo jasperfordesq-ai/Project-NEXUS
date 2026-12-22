@@ -46,9 +46,22 @@ function sessionTimeoutMinutesFor(tenant) {
  * Express middleware: mount after express-session and tenant routing. Sets the
  * (rolling) session cookie lifetime for this request and the two view locals
  * the layout reads.
+ *
+ * System paths resolve no community (tenant-routing's UNPREFIXED_PATHS), and
+ * one of them, POST /session/touch, is sent while a member is active. Those
+ * reuse the minutes of the last community page this session opened; falling
+ * back to the default there cut an 8-hour limit to 30 minutes.
  */
 function applyTenantSessionTimeout(req, res, next) {
-  const minutes = sessionTimeoutMinutesFor(req.accessibleRouting && req.accessibleRouting.tenant);
+  const tenant = req.accessibleRouting && req.accessibleRouting.tenant;
+  const remembered = req.session && req.session.idleTimeoutMinutes;
+  const minutes = !tenant && Number.isInteger(remembered) ? remembered : sessionTimeoutMinutesFor(tenant);
+  // The default is only written over an earlier value, so a visitor to a
+  // community that never set a limit gets no session for this alone.
+  if (tenant && req.session && remembered !== minutes
+    && (minutes !== DEFAULT_SESSION_TIMEOUT_MINUTES || remembered !== undefined)) {
+    req.session.idleTimeoutMinutes = minutes;
+  }
   if (req.session && req.session.cookie) {
     req.session.cookie.maxAge = minutes > 0 ? minutes * 60 * 1000 : null;
   }

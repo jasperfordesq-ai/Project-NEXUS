@@ -101,6 +101,58 @@ describe('applyTenantSessionTimeout', () => {
   });
 });
 
+// E-145 r3b-webuk-02: POST /session/touch is a system path, so tenant routing
+// resolves no community for it. It used to fall back to the 30-minute default
+// and cut an 8-hour session down to half an hour.
+describe('a request with no community in its address (POST /session/touch)', () => {
+  function appWithTouch() {
+    const app = express();
+    app.use((req, res, next) => {
+      const minutes = /^\/community-(\w+)$/.exec(req.path);
+      if (minutes) {
+        const value = { off: false, unset: undefined }[minutes[1]];
+        req.accessibleRouting = { tenant: tenantWith(minutes[1] in { off: 1, unset: 1 } ? value : Number(minutes[1])) };
+      }
+      next();
+    });
+    app.use(session({
+      secret: 'test-secret', resave: false, saveUninitialized: false, rolling: true, cookie: { maxAge: 30 * 60 * 1000 }
+    }));
+    app.use(applyTenantSessionTimeout);
+    app.get('/:page', (req, res) => { req.session.csrfBound = true; res.json({}); });
+    app.post('/session/touch', (req, res) => { req.session.lastTouchedAt = Date.now(); res.json({ ok: true }); });
+    return app;
+  }
+
+  const minutesAfter = (response) => cookieMinutesFromNow(response.headers['set-cookie'][0]);
+
+  it('keeps the idle minutes of the community the member is using', async () => {
+    const agent = request.agent(appWithTouch());
+    expect(minutesAfter(await agent.get('/community-480'))).toBe(480);
+    expect(minutesAfter(await agent.post('/session/touch'))).toBe(480);
+    expect(minutesAfter(await agent.post('/session/touch'))).toBe(480);
+  });
+
+  it('keeps a shorter limit and an off limit too', async () => {
+    const agent = request.agent(appWithTouch());
+    await agent.get('/community-10');
+    expect(minutesAfter(await agent.post('/session/touch'))).toBe(10);
+    await agent.get('/community-off');
+    expect(minutesAfter(await agent.post('/session/touch'))).toBeNull();
+  });
+
+  it('goes back to 30 minutes in a community that never set a limit', async () => {
+    const agent = request.agent(appWithTouch());
+    await agent.get('/community-480');
+    await agent.get('/community-unset');
+    expect(minutesAfter(await agent.post('/session/touch'))).toBe(30);
+  });
+
+  it('uses 30 minutes when no community page was opened in the session', async () => {
+    expect(minutesAfter(await request(appWithTouch()).post('/session/touch'))).toBe(30);
+  });
+});
+
 describe('layout', () => {
   it('does not load the sign-out warning when the community turned it off', () => {
     const base = fs.readFileSync(path.join(__dirname, '..', 'src', 'views', 'layouts', 'base.njk'), 'utf8');
