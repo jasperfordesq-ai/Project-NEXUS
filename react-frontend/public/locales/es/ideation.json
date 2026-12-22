@@ -1,6 +1,6 @@
 {
-  "page_title": "Retos de Ideación",
-  "title": "Retos de Ideación",
+  "page_title": "Ideas de la comunidad",
+  "title": "Ideas de la comunidad",
   "subtitle": "Comparte ideas, vota y ayuda a dar forma a tu comunidad",
   "page_description": "Explora los desafíos de la comunidad, envía ideas y vota por soluciones. Ayuda a dar forma al futuro de tu comunidad.",
   "loading": "Cargando...",
@@ -12,16 +12,16 @@
     "all": "Todos",
     "open": "Abiertos",
     "voting": "Votación",
-    "evaluating": "Evaluación",
+    "evaluating": "En revisión",
     "closed": "Cerrados",
     "archived": "Archivados",
-    "favorites": "Mis Favoritos"
+    "favorites": "Guardados"
   },
   "status": {
     "draft": "Borrador",
     "open": "Abierto",
     "voting": "Votación",
-    "evaluating": "Evaluación",
+    "evaluating": "En revisión",
     "closed": "Cerrado",
     "archived": "Archivado"
   },
@@ -42,14 +42,17 @@
     "max_ideas": "Máx {{count}} ideas por persona",
     "created_by": "Creado por {{name}}",
     "no_deadline": "Sin fecha límite",
-    "evaluation_criteria": "Criterios de Evaluación",
+    "evaluation_criteria": "Cómo se eligen las ideas",
     "outcome": "Resultado",
     "team_links": "Equipos de Proyecto",
     "ideas_count_many": "{{count}} ideas",
     "ideas_count_other": "{{count}} ideas",
     "max_ideas_many": "Máx {{count}} ideas por persona",
     "max_ideas_one": "Máx {{count}} ideas por persona",
-    "max_ideas_other": "Máx {{count}} ideas por persona"
+    "max_ideas_other": "Máx {{count}} ideas por persona",
+    "days_left_ideas_one": "Queda {{count}} día para compartir una idea",
+    "days_left_ideas_many": "Quedan {{count}} días para compartir una idea",
+    "days_left_ideas_other": "Quedan {{count}} días para compartir una idea"
   },
   "challenges": {
     "title": "Retos",
@@ -65,9 +68,9 @@
     "title": "Ideas",
     "empty_title": "Aún No Hay Ideas",
     "empty_description": "¡Sé el primero en compartir tu idea para este reto!",
-    "submit": "Enviar Idea",
-    "submit_title": "Enviar Tu Idea",
-    "sort_votes": "Más Votadas",
+    "submit": "Comparte tu idea",
+    "submit_title": "Comparte tu idea",
+    "sort_votes": "Más apoyadas",
     "sort_newest": "Más Recientes",
     "vote": "Votar",
     "unvote": "Quitar Voto",
@@ -75,7 +78,7 @@
     "votes_one": "{{count}} voto",
     "comments": "{{count}} comentarios",
     "comments_one": "{{count}} comentario",
-    "load_more": "Cargar Más Ideas",
+    "load_more": "Mostrar más ideas",
     "back_to_challenge": "Volver al Reto",
     "your_ideas": "Tus ideas: {{count}}/{{max}}",
     "edit": "Editar Idea",
@@ -104,7 +107,8 @@
     "back_to_challenge": "Volver al Reto",
     "submitted_by": "Enviado por {{name}}",
     "submitted_on": "Enviado el {{date}}",
-    "actions": "Acciones de idea"
+    "actions": "Acciones de idea",
+    "more_from_challenge": "Más de este reto"
   },
   "comments": {
     "title": "Comentarios",
@@ -138,8 +142,8 @@
     "max_ideas_placeholder": "Dejar vacío para ilimitado",
     "max_ideas_helper": "Limitar ideas por persona fomenta envíos de mayor calidad",
     "status_label": "Estado Inicial",
-    "evaluation_criteria_label": "Criterios de Evaluación",
-    "evaluation_criteria_placeholder": "Añade un criterio (pulsa Enter)",
+    "evaluation_criteria_label": "Cómo se eligen las ideas",
+    "evaluation_criteria_placeholder": "Un criterio por línea",
     "evaluation_criteria_helper": "Define cómo se juzgarán las ideas",
     "template_label": "Empezar desde Plantilla",
     "template_placeholder": "Selecciona una plantilla (opcional)",
@@ -188,8 +192,8 @@
     "idea_submitted": "Idea enviada exitosamente",
     "idea_updated": "Idea actualizada exitosamente",
     "idea_deleted": "Idea eliminada exitosamente",
-    "vote_added": "Voto registrado",
-    "vote_removed": "Voto eliminado",
+    "vote_added": "Apoyas esta idea",
+    "vote_removed": "Ya no apoyas esta idea",
     "comment_added": "Comentario publicado",
     "comment_deleted": "Comentario eliminado",
     "media_added": "Contenido multimedia añadido",
@@ -218,11 +222,11 @@
     "error_generic": "Eso no ha funcionado. Vuelve a intentarlo."
   },
   "favorites": {
-    "add": "Añadir a favoritos",
-    "remove": "Eliminar de favoritos",
-    "my_favorites": "Mis Favoritos",
-    "empty_title": "Aún No Hay Favoritos",
-    "empty_description": "Dale corazón a un reto para añadirlo a tus favoritos."
+    "add": "Guardar este reto",
+    "remove": "Quitar de guardados",
+    "my_favorites": "Guardados",
+    "empty_title": "Aún no has guardado nada",
+    "empty_description": "Guarda un reto para encontrarlo aquí."
   },
   "views": "vistas",
   "featured": "Destacado",
@@ -242,7 +246,7 @@
     "general": "Etiquetas Generales"
   },
   "cover_image": {
-    "label": "URL de Imagen de Portada",
+    "label": "Foto",
     "placeholder": "https://ejemplo.com/imagen.jpg",
     "helper": "Imagen de banner para el reto (recomendado 600x400)"
   },
@@ -299,7 +303,9 @@
     "type_document": "Documento",
     "type_link": "Enlace",
     "delete_confirm": "¿Eliminar este adjunto?",
-    "empty": "Sin adjuntos"
+    "empty": "Sin adjuntos",
+    "link_label": "Enlace web (opcional)",
+    "link_name_label": "Qué muestra el enlace"
   },
   "convert_to_group": {
     "button": "Crear Equipo",
@@ -345,8 +351,8 @@
     "start_from_template": "Empezar desde Plantilla"
   },
   "outcomes": {
-    "title": "Seguimiento de Impacto",
-    "page_title": "Panel de Impacto",
+    "title": "Resultados",
+    "page_title": "Resultados",
     "empty_title": "Aún no hay resultados",
     "status_label": "Estado",
     "implementation_status_label": "Estado de Implementación",
@@ -359,7 +365,7 @@
     "impact_placeholder": "Describe el impacto y los resultados...",
     "save": "Guardar Resultado",
     "saving": "Guardando...",
-    "dashboard": "Panel de Impacto",
+    "dashboard": "Resultados",
     "total_challenges": "Total Rastreados",
     "implemented_count": "Implementados",
     "in_progress_count": "En Progreso",
@@ -437,10 +443,58 @@
     }
   },
   "challenge_detail": {
-    "actions": "Acciones del desafío"
+    "actions": "Acciones del desafío",
+    "talk": "Comenta este reto"
   },
   "confirm": {
     "delete_task": "¿Eliminar esta tarea? Esto no se puede deshacer.",
     "delete_message": "¿Eliminar este mensaje? Esto no se puede deshacer."
+  },
+  "save": {
+    "save": "Guardar",
+    "saved": "Guardado"
+  },
+  "support": {
+    "button": "Apoyar esta idea",
+    "short": "Apoyar",
+    "supported": "Apoyada",
+    "remove": "Dejar de apoyar esta idea",
+    "own_idea": "Esta idea es tuya, así que no puedes apoyarla.",
+    "open": "Puedes cambiar de opinión mientras la votación esté abierta.",
+    "finished": "La votación ha terminado.",
+    "members_label_one": "miembro apoya esta idea",
+    "members_label_many": "miembros apoyan esta idea",
+    "members_label_other": "miembros apoyan esta idea",
+    "supporters_label_one": "apoyo",
+    "supporters_label_many": "apoyos",
+    "supporters_label_other": "apoyos",
+    "days_left_one": "Queda {{count}} día para votar. Puedes cambiar de opinión hasta entonces.",
+    "days_left_short_one": "Queda {{count}} día para votar",
+    "days_left_many": "Quedan {{count}} días para votar. Puedes cambiar de opinión hasta entonces.",
+    "days_left_short_many": "Quedan {{count}} días para votar",
+    "days_left_other": "Quedan {{count}} días para votar. Puedes cambiar de opinión hasta entonces.",
+    "days_left_short_other": "Quedan {{count}} días para votar"
+  },
+  "progress": {
+    "done": "hecho",
+    "current": "ahora",
+    "step_until": "{{step}} (hasta el {{date}})",
+    "challenge_title": "En qué punto está este reto",
+    "challenge_share": "Compartir ideas",
+    "challenge_vote": "Últimos votos",
+    "challenge_review": "Revisión",
+    "challenge_decision": "Decisión",
+    "challenge_results": "Resultados",
+    "idea_title": "Qué pasa con esta idea",
+    "idea_shared": "Compartida",
+    "idea_support": "Reuniendo apoyos",
+    "idea_review": "En revisión",
+    "idea_decision": "Decisión",
+    "idea_happen": "Hacerla realidad",
+    "note_voting_until": "La votación termina el {{date}}. Después, los organizadores revisan las ideas.",
+    "note_voting": "Cuando termine la votación, los organizadores revisarán las ideas.",
+    "note_review": "La votación ha terminado. Los organizadores están revisando las ideas.",
+    "note_chosen": "Esta idea ha sido elegida. El siguiente paso es hacerla realidad.",
+    "note_closed": "Este reto se ha cerrado. Los resultados se muestran en la página del reto."
   }
 }

@@ -52275,12 +52275,12 @@ export default interface Resources {
       "polls_ideas": {
         "articles": {
           "ideation_challenges_about": {
-            "body": "An ideation challenge is a question your community team asks everyone. For example: \"How can we welcome new members?\" Members send in ideas and vote for the ones they like.\n\nOpen [Ideas](/ideation) to see the current challenges. Each challenge is created by your community's administrators.\n\n## The stages of a challenge\n\nA challenge moves through these stages:\n\n- **Open** — you can send in ideas and vote\n- **Voting** — you can vote, but no new ideas are accepted\n- **Evaluating** — the team is reviewing the ideas\n- **Closed** — the challenge has finished\n\nUse the tabs at the top to show challenges at each stage.\n\n## What a challenge shows\n\nA challenge card can show **Submissions due** and **Voting ends** dates, the most ideas one person can send (**Max 3 ideas per person**, for example), and a **Prize** if there is one.\n\n## After a challenge\n\nThe team marks the best ideas as **Shortlisted** or **Winner**. The challenge page can then show **Impact Tracking**, with the **Winning Idea** and whether it is **Not Started**, **In Progress** or **Implemented**.\n\nPress **Impact Dashboard** to see what has come of past challenges. Press **Campaigns** to see challenges grouped by theme.",
+            "body": "An ideation challenge is a question your community team asks everyone. For example: \"How can we welcome new members?\" Members send in ideas and vote for the ones they like.\n\nOpen [Ideas](/ideation) to see the current challenges. Each challenge is created by your community's administrators.\n\n## The stages of a challenge\n\nA challenge moves through these stages:\n\n- **Open** — you can send in ideas and vote\n- **Voting** — you can vote, but no new ideas are accepted\n- **Being reviewed** — the team is reviewing the ideas\n- **Closed** — the challenge has finished\n\nUse the tabs at the top to show challenges at each stage.\n\n## What a challenge shows\n\nA challenge card can show **Submissions due** and **Voting ends** dates, the most ideas one person can send (**Max 3 ideas per person**, for example), and a **Prize** if there is one.\n\n## After a challenge\n\nThe team marks the best ideas as **Shortlisted** or **Winner**. The challenge page can then show **Results**, with the **Winning Idea** and whether it is **Not Started**, **In Progress** or **Implemented**.\n\nPress **Results** to see what has come of past challenges. Press **Campaigns** to see challenges grouped by theme.",
             "summary": "Challenges ask the community for ideas on a shared problem, then vote for the best ones.",
             "title": "What are ideation challenges?"
           },
           "ideation_submit_vote": {
-            "body": "You can send in ideas while a challenge is **Open**.\n\n## Send in an idea\n\n1. Open the challenge from [Ideas](/ideation).\n2. Press **Submit Idea**.\n3. Give your idea a **Title** and a **Description**.\n4. To add a picture, video, document or web link, press **Add Attachment**, choose the type, and paste its web address.\n5. Press **Submit Idea**.\n\nYour ideas are counted, for example **Your ideas: 1/3**. When you reach the limit, the button disappears.\n\n## Vote for ideas\n\nPress **Vote** on any idea you support. Press **Unvote** to take your vote back. You can vote while a challenge is **Open** or in **Voting**. You cannot vote for your own idea.\n\nSort ideas by **Top Voted** or **Newest**.\n\n## Comment on an idea\n\n1. Open the idea.\n2. Type in the comment box.\n3. Press **Post Comment**.\n\nYou can delete your own comments with **Delete**.\n\n## Removing your idea\n\nOpen your idea and press **Delete Idea**. This cannot be undone. You cannot edit an idea after sending it, so read it through first.\n\nIf your idea is **Shortlisted** or a **Winner**, you may see **Create Team**. This starts a project team to put the idea into practice.",
+            "body": "You can send in ideas while a challenge is **Open**.\n\n## Send in an idea\n\n1. Open the challenge from [Ideas](/ideation).\n2. Press **Share your idea**.\n3. Give your idea a **Title** and a **Description**.\n4. To add a photo, press **Add image** and choose one from your device. To add a web link, paste its address into **Web link (optional)**.\n5. Press **Share your idea**.\n\nYour ideas are counted, for example **Your ideas: 1/3**. When you reach the limit, the button disappears.\n\n## Vote for ideas\n\nPress **Support** on any idea you support. Press **Supported** to take your vote back. You can vote while a challenge is **Open** or in **Voting**. You cannot vote for your own idea.\n\nSort ideas by **Most supported** or **Newest**.\n\n## Comment on an idea\n\n1. Open the idea.\n2. Type in the comment box.\n3. Press **Post Comment**.\n\nYou can delete your own comments with **Delete**.\n\n## Removing your idea\n\nOpen your idea and press **Delete Idea**. This cannot be undone. While the challenge is **Open**, you can also change it with **Edit Idea**.\n\nIf your idea is **Shortlisted** or a **Winner**, you may see **Create Team**. This starts a project team to put the idea into practice.",
             "summary": "Share your idea for a challenge, vote for other ideas and join the discussion.",
             "title": "Sending in an idea and voting"
           },
@@ -52677,7 +52677,9 @@ export default interface Resources {
     "challenge": {
       "category": "Category",
       "created_by": "Created by {{name}}",
-      "evaluation_criteria": "Evaluation Criteria",
+      "days_left_ideas_one": "{{count}} day left to share an idea",
+      "days_left_ideas_other": "{{count}} days left to share an idea",
+      "evaluation_criteria": "How ideas are chosen",
       "ideas_count": "{{count}} ideas",
       "ideas_count_one": "{{count}} idea",
       "ideas_count_other": "{{count}} ideas",
@@ -52692,7 +52694,8 @@ export default interface Resources {
       "voting_deadline": "Voting ends {{date}}"
     },
     "challenge_detail": {
-      "actions": "Challenge actions"
+      "actions": "Challenge actions",
+      "talk": "Talk about this challenge"
     },
     "challenges": {
       "create": "Create Challenge",
@@ -52749,7 +52752,7 @@ export default interface Resources {
     },
     "cover_image": {
       "helper": "Banner image for the challenge (recommended 600x400)",
-      "label": "Cover Image URL",
+      "label": "Photo",
       "placeholder": "https://example.com/image.jpg"
     },
     "create_page": {
@@ -52776,11 +52779,11 @@ export default interface Resources {
       "title": "Edit Ideation Challenge"
     },
     "favorites": {
-      "add": "Add to favorites",
-      "empty_description": "Heart a challenge to add it to your favorites.",
-      "empty_title": "No Favorites Yet",
-      "my_favorites": "My Favorites",
-      "remove": "Remove from favorites"
+      "add": "Save this challenge",
+      "empty_description": "Save a challenge to find it here.",
+      "empty_title": "Nothing saved yet",
+      "my_favorites": "Saved",
+      "remove": "Remove from saved"
     },
     "featured": "Featured",
     "form": {
@@ -52795,8 +52798,8 @@ export default interface Resources {
       "description_label": "Description",
       "description_placeholder": "Describe the challenge or your idea in detail",
       "evaluation_criteria_helper": "Define how ideas will be judged",
-      "evaluation_criteria_label": "Evaluation Criteria",
-      "evaluation_criteria_placeholder": "Add a criterion (press Enter)",
+      "evaluation_criteria_label": "How ideas are chosen",
+      "evaluation_criteria_placeholder": "One reason per line",
       "max_ideas_helper": "Limiting ideas per person encourages higher quality submissions",
       "max_ideas_label": "Max Ideas Per User",
       "max_ideas_placeholder": "Leave empty for unlimited",
@@ -52850,6 +52853,7 @@ export default interface Resources {
     "idea_detail": {
       "actions": "Idea actions",
       "back_to_challenge": "Back to Challenge",
+      "more_from_challenge": "More from this challenge",
       "page_title": "Idea Details",
       "submitted_by": "Submitted by {{name}}",
       "submitted_on": "Submitted on {{date}}"
@@ -52877,16 +52881,16 @@ export default interface Resources {
       "empty_description": "Be the first to share your idea for this challenge!",
       "empty_title": "No Ideas Yet",
       "load_error": "We couldn't load the ideas.",
-      "load_more": "Load More Ideas",
+      "load_more": "Show more ideas",
       "loading": "Loading ideas...",
       "new_idea": "New Idea",
       "publish_draft": "Publish Idea",
       "save_draft": "Save Draft",
       "sort_label": "Sort ideas",
       "sort_newest": "Newest",
-      "sort_votes": "Top Voted",
-      "submit": "Submit Idea",
-      "submit_title": "Submit Your Idea",
+      "sort_votes": "Most supported",
+      "submit": "Share your idea",
+      "submit_title": "Share your idea",
       "title": "Ideas",
       "untitled_draft": "Untitled Draft",
       "unvote": "Unvote",
@@ -52907,6 +52911,8 @@ export default interface Resources {
       "caption_placeholder": "Brief description (optional)",
       "delete_confirm": "Remove this attachment?",
       "empty": "No attachments",
+      "link_label": "Web link (optional)",
+      "link_name_label": "What the link shows",
       "title": "Attachments",
       "type_document": "Document",
       "type_image": "Image",
@@ -52917,7 +52923,7 @@ export default interface Resources {
       "url_placeholder": "https://..."
     },
     "outcomes": {
-      "dashboard": "Impact Dashboard",
+      "dashboard": "Results",
       "edit": "Edit outcomes",
       "empty_title": "No outcomes yet",
       "impact_description": "Impact Description",
@@ -52925,7 +52931,7 @@ export default interface Resources {
       "implementation_status_label": "Implementation Status",
       "implemented_count": "Implemented",
       "in_progress_count": "In Progress",
-      "page_title": "Impact Dashboard",
+      "page_title": "Results",
       "save": "Save Outcome",
       "saving": "Saving...",
       "status_abandoned": "Abandoned",
@@ -52933,7 +52939,7 @@ export default interface Resources {
       "status_in_progress": "In Progress",
       "status_label": "Status",
       "status_not_started": "Not Started",
-      "title": "Impact Tracking",
+      "title": "Results",
       "total_challenges": "Total Tracked",
       "winning_idea": "Winning Idea"
     },
@@ -52949,7 +52955,33 @@ export default interface Resources {
         "title": "Outcomes Dashboard"
       }
     },
-    "page_title": "Ideation Challenges",
+    "page_title": "Community ideas",
+    "progress": {
+      "challenge_decision": "Decision",
+      "challenge_results": "Results",
+      "challenge_review": "Review",
+      "challenge_share": "Share ideas",
+      "challenge_title": "Where this challenge is",
+      "challenge_vote": "Final votes",
+      "current": "now",
+      "done": "done",
+      "idea_decision": "Decision",
+      "idea_happen": "Making it happen",
+      "idea_review": "Being reviewed",
+      "idea_shared": "Shared",
+      "idea_support": "Collecting support",
+      "idea_title": "What happens to this idea",
+      "note_chosen": "This idea was chosen. The next step is to make it happen.",
+      "note_closed": "This challenge has closed. Any result is shown on the challenge page.",
+      "note_review": "Voting has finished. The organisers are reviewing the ideas.",
+      "note_voting": "When voting ends, the organisers review the ideas.",
+      "note_voting_until": "Voting ends on {{date}}. The organisers then review the ideas.",
+      "step_until": "{{step}} (until {{date}})"
+    },
+    "save": {
+      "save": "Save",
+      "saved": "Saved"
+    },
     "search": {
       "clear": "Clear search",
       "clear_tags": "Clear tags",
@@ -52961,17 +52993,34 @@ export default interface Resources {
       "archived": "Archived",
       "closed": "Closed",
       "draft": "Draft",
-      "evaluating": "Evaluating",
+      "evaluating": "Being reviewed",
       "open": "Open",
       "voting": "Voting"
     },
     "subtitle": "Share ideas, vote, and help shape your community",
+    "support": {
+      "button": "Support this idea",
+      "days_left_one": "{{count}} day left to vote. You can change your mind until then.",
+      "days_left_other": "{{count}} days left to vote. You can change your mind until then.",
+      "days_left_short_one": "{{count}} day left to vote",
+      "days_left_short_other": "{{count}} days left to vote",
+      "finished": "Voting has finished.",
+      "members_label_one": "member supports this idea",
+      "members_label_other": "members support this idea",
+      "open": "You can change your mind while voting is open.",
+      "own_idea": "This is your idea, so you can't support it yourself.",
+      "remove": "Stop supporting this idea",
+      "short": "Support",
+      "supported": "Supported",
+      "supporters_label_one": "supporter",
+      "supporters_label_other": "supporters"
+    },
     "tabs": {
       "all": "All",
       "archived": "Archived",
       "closed": "Closed",
-      "evaluating": "Evaluating",
-      "favorites": "My Favorites",
+      "evaluating": "Being reviewed",
+      "favorites": "Saved",
       "open": "Open",
       "voting": "Voting"
     },
@@ -53013,7 +53062,7 @@ export default interface Resources {
       "title": "Challenge Templates",
       "use_template": "Use This Template"
     },
-    "title": "Ideation Challenges",
+    "title": "Community ideas",
     "toast": {
       "campaign_created": "Campaign created",
       "campaign_deleted": "Campaign deleted",
@@ -53047,8 +53096,8 @@ export default interface Resources {
       "template_created": "Template created",
       "template_deleted": "Template deleted",
       "template_updated": "Template updated",
-      "vote_added": "Vote recorded",
-      "vote_removed": "Vote removed"
+      "vote_added": "You support this idea",
+      "vote_removed": "You no longer support this idea"
     },
     "validation": {
       "comment_required": "Comment cannot be empty",

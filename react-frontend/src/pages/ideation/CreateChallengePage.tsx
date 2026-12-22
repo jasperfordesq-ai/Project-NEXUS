@@ -36,12 +36,14 @@ import FileText from 'lucide-react/icons/file-text';
 import Eye from 'lucide-react/icons/eye';
 import HelpCircle from 'lucide-react/icons/circle-help';
 import { useTranslation } from 'react-i18next';
-import { EmptyState } from '@/components/feedback';
 import { useAuth, useToast, useTenant } from '@/contexts';
 import { PageMeta } from '@/components/seo';
 import { usePageTitle } from '@/hooks';
-import { api } from '@/lib/api';
+import { api, type ApiResponse } from '@/lib/api';
 import { logError } from '@/lib/logger';
+import { ImageUploader } from '@/components/compose/shared/ImageUploader';
+import { resolveThumbnailUrl } from '@/lib/helpers';
+import { parseCriteria } from './ideaParts';
 
 /* ───────────────────────── Types ───────────────────────── */
 
@@ -55,6 +57,8 @@ interface ChallengeForm {
   max_ideas_per_user: string;
   status: string;
   cover_image: string;
+  /** One per line. */
+  evaluation_criteria: string;
   tags: string[];
 }
 
@@ -69,6 +73,7 @@ interface ChallengeData {
   max_ideas_per_user: number | null;
   status: string;
   cover_image: string | null;
+  evaluation_criteria?: unknown;
   tags: string[];
 }
 
@@ -111,6 +116,7 @@ const INITIAL_FORM: ChallengeForm = {
   max_ideas_per_user: '',
   status: 'draft',
   cover_image: '',
+  evaluation_criteria: '',
   tags: [],
 };
 
@@ -133,6 +139,8 @@ export function CreateChallengePage() {
   const [isSaving, setIsSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [tagInput, setTagInput] = useState('');
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
   // Categories (I1)
   const [categories, setCategories] = useState<Category[]>([]);
@@ -140,7 +148,6 @@ export function CreateChallengePage() {
   // Templates (I9)
   const { isOpen: isTemplateOpen, onOpen: onTemplateOpen, onClose: onTemplateClose } = useDisclosure();
   const [templates, setTemplates] = useState<Template[]>([]);
-  const [isLoadingTemplates, setIsLoadingTemplates] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
   const [isApplyingTemplate, setIsApplyingTemplate] = useState(false);
 
@@ -171,6 +178,22 @@ export function CreateChallengePage() {
     return () => { cancelled = true; };
   }, []);
 
+  // Templates are read up front: the button is only offered when there are some.
+  useEffect(() => {
+    if (isEdit) return;
+    let cancelled = false;
+    const fetchTemplates = async () => {
+      try {
+        const response = await api.get<Template[]>('/v2/ideation-templates');
+        if (!cancelled && response.success && Array.isArray(response.data)) setTemplates(response.data);
+      } catch (err) {
+        if (!cancelled) logError('Failed to fetch templates', err);
+      }
+    };
+    fetchTemplates();
+    return () => { cancelled = true; };
+  }, [isEdit]);
+
   // Load existing challenge for editing
   useEffect(() => {
     if (!isEdit || !id) return;
@@ -200,6 +223,7 @@ export function CreateChallengePage() {
               : '',
             status: challenge.status ?? 'draft',
             cover_image: challenge.cover_image ?? '',
+            evaluation_criteria: parseCriteria(challenge.evaluation_criteria).join('\n'),
             tags: challenge.tags ?? [],
           });
         }
@@ -260,6 +284,24 @@ export function CreateChallengePage() {
     return Object.keys(newErrors).length === 0;
   };
 
+  // A refusal resolves with { success: false }: mark the fields it names, and
+  // always say why, because not every field shows its own error.
+  const showRefusal = (response: ApiResponse) => {
+    const fieldErrors: Record<string, string> = {};
+    for (const { field, message } of response.errors ?? []) {
+      if (field && message) fieldErrors[field] = message;
+    }
+    setErrors(fieldErrors);
+    toast.error(response.error || t('toast.error_generic'));
+  };
+
+  // The challenge is already saved, so a refused photo is reported on its own.
+  const uploadPhoto = async (challengeId: number | string) => {
+    if (!photo) return;
+    const response = await api.upload(`/v2/ideation-challenges/${challengeId}/image`, photo, 'image');
+    if (!response.success) toast.error(response.error || t('toast.error_generic'));
+  };
+
   const handleSubmit = async () => {
     if (!validate()) return;
 
@@ -274,6 +316,7 @@ export function CreateChallengePage() {
         voting_deadline: form.voting_deadline || null,
         max_ideas_per_user: form.max_ideas_per_user ? parseInt(form.max_ideas_per_user, 10) : null,
         cover_image: form.cover_image.trim() || null,
+        evaluation_criteria: form.evaluation_criteria.split('\n').map((line) => line.trim()).filter(Boolean),
         tags: form.tags,
       };
 
@@ -282,55 +325,29 @@ export function CreateChallengePage() {
       }
 
       if (isEdit && id) {
-        await api.put(`/v2/ideation-challenges/${id}`, payload);
-        toast.success(t('toast.challenge_updated'));
-        navigate(tenantPath(`/ideation/${id}`));
+        const response = await api.put(`/v2/ideation-challenges/${id}`, payload);
+        if (response.success) {
+          await uploadPhoto(id);
+          toast.success(t('toast.challenge_updated'));
+          navigate(tenantPath(`/ideation/${id}`));
+        } else {
+          showRefusal(response);
+        }
       } else {
         const response = await api.post<ChallengeData>('/v2/ideation-challenges', payload);
         if (response.success && response.data) {
+          await uploadPhoto(response.data.id);
           toast.success(t('toast.challenge_created'));
           navigate(tenantPath(`/ideation/${response.data.id}`));
+        } else {
+          showRefusal(response);
         }
       }
     } catch (err: unknown) {
       logError('Failed to save challenge', err);
-      const apiErrors = (err as { response?: { data?: { errors?: Array<{ field?: string; message: string }> } } })
-        ?.response?.data?.errors;
-      if (apiErrors && Array.isArray(apiErrors)) {
-        const fieldErrors: Record<string, string> = {};
-        for (const e of apiErrors) {
-          if (e.field) {
-            fieldErrors[e.field] = e.message;
-          }
-        }
-        if (Object.keys(fieldErrors).length > 0) {
-          setErrors(fieldErrors);
-        } else {
-          toast.error(apiErrors[0]?.message ?? t('toast.error_generic'));
-        }
-      } else {
-        toast.error(t('toast.error_generic'));
-      }
+      toast.error(t('toast.error_generic'));
     } finally {
       setIsSaving(false);
-    }
-  };
-
-  // Template picker (I9)
-  const handleOpenTemplates = async () => {
-    onTemplateOpen();
-    if (templates.length === 0) {
-      setIsLoadingTemplates(true);
-      try {
-        const response = await api.get<Template[]>('/v2/ideation-templates');
-        if (response.success && response.data) {
-          setTemplates(Array.isArray(response.data) ? response.data : []);
-        }
-      } catch (err) {
-        logError('Failed to fetch templates', err);
-      } finally {
-        setIsLoadingTemplates(false);
-      }
     }
   };
 
@@ -358,6 +375,7 @@ export function CreateChallengePage() {
             : '',
           status: 'draft',
           cover_image: td.cover_image ?? '',
+          evaluation_criteria: '',
           tags: td.tags ?? [],
         });
         onTemplateClose();
@@ -413,11 +431,11 @@ export function CreateChallengePage() {
         </div>
 
         {/* Template picker button (I9) - only on create */}
-        {!isEdit && (
+        {!isEdit && templates.length > 0 && (
           <Button
             variant="flat"
             startContent={<FileText className="w-4 h-4" />}
-            onPress={handleOpenTemplates}
+            onPress={onTemplateOpen}
           >
             {t('templates.start_from_template')}
           </Button>
@@ -551,14 +569,28 @@ export function CreateChallengePage() {
             />
           )}
 
-          {/* Cover Image URL */}
-          <Input
-            label={t('cover_image.label')}
-            placeholder={t('cover_image.placeholder')}
-            description={t('cover_image.helper')}
-            value={form.cover_image}
-            onValueChange={(val) => updateField('cover_image', val)}
+          {/* Photo */}
+          <div>
+            <p className="mb-2 text-sm font-medium text-[var(--color-text)]">{t('cover_image.label')}</p>
+            <ImageUploader
+              file={photo}
+              preview={photoPreview ?? (form.cover_image ? resolveThumbnailUrl(form.cover_image, { width: 640, height: 480 }) : null)}
+              maxSizeMb={8}
+              onSelect={(file, preview) => { setPhoto(file); setPhotoPreview(preview); }}
+              onRemove={() => { setPhoto(null); setPhotoPreview(null); updateField('cover_image', ''); }}
+              onError={(message) => toast.error(message)}
+            />
+          </div>
+
+          {/* How ideas are chosen: one line each */}
+          <Textarea
+            label={t('form.evaluation_criteria_label')}
+            placeholder={t('form.evaluation_criteria_placeholder')}
+            description={t('form.evaluation_criteria_helper')}
+            value={form.evaluation_criteria}
+            onValueChange={(val) => updateField('evaluation_criteria', val)}
             variant="bordered"
+            minRows={2}
           />
 
           {/* Tags */}
@@ -683,21 +715,7 @@ export function CreateChallengePage() {
         <ModalContent>
           <ModalHeader>{t('templates.title')}</ModalHeader>
           <ModalBody>
-            {isLoadingTemplates && (
-              <div role="status" aria-busy="true" aria-label={t('loading')} className="flex justify-center py-8">
-                <Spinner size="md" />
-              </div>
-            )}
-
-            {!isLoadingTemplates && templates.length === 0 && (
-              <EmptyState
-                icon={<FileText className="w-10 h-10 text-theme-subtle" />}
-                title={t('templates.empty_title')}
-                description={t('templates.empty_description')}
-              />
-            )}
-
-            {!isLoadingTemplates && templates.length > 0 && (
+            {templates.length > 0 && (
               <div className="space-y-3">
                 {templates.map((tmpl) => (
                   <GlassCard

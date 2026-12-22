@@ -1,6 +1,6 @@
 {
-  "page_title": "Wyzwania Ideacyjne",
-  "title": "Wyzwania Ideacyjne",
+  "page_title": "Pomysły społeczności",
+  "title": "Pomysły społeczności",
   "subtitle": "Dziel się pomysłami, głosuj i pomóż kształtować swoją społeczność",
   "page_description": "Przeglądaj wyzwania społeczności, zgłaszaj pomysły i głosuj na rozwiązania. Pomóż kształtować przyszłość swojej społeczności.",
   "loading": "Ładowanie...",
@@ -12,16 +12,16 @@
     "all": "Wszystkie",
     "open": "Otwarte",
     "voting": "Głosowanie",
-    "evaluating": "Oceniane",
+    "evaluating": "W trakcie oceny",
     "closed": "Zamknięte",
     "archived": "Zarchiwizowane",
-    "favorites": "Moje Ulubione"
+    "favorites": "Zapisane"
   },
   "status": {
     "draft": "Wersja robocza",
     "open": "Otwarte",
     "voting": "Głosowanie",
-    "evaluating": "Oceniane",
+    "evaluating": "W trakcie oceny",
     "closed": "Zamknięte",
     "archived": "Zarchiwizowane"
   },
@@ -42,7 +42,7 @@
     "max_ideas": "Maksymalnie {{count}} pomysłów na osobę",
     "created_by": "Utworzone przez {{name}}",
     "no_deadline": "Brak terminu",
-    "evaluation_criteria": "Kryteria Oceny",
+    "evaluation_criteria": "Jak wybieramy pomysły",
     "outcome": "Wynik",
     "team_links": "Zespoły Projektowe",
     "ideas_count_few": "{{count}} pomysłów",
@@ -51,7 +51,11 @@
     "max_ideas_few": "Maksymalnie {{count}} pomysłów na osobę",
     "max_ideas_many": "Maksymalnie {{count}} pomysłów na osobę",
     "max_ideas_one": "Maksymalnie {{count}} pomysłów na osobę",
-    "max_ideas_other": "Maksymalnie {{count}} pomysłów na osobę"
+    "max_ideas_other": "Maksymalnie {{count}} pomysłów na osobę",
+    "days_left_ideas_one": "Został {{count}} dzień na zgłoszenie pomysłu",
+    "days_left_ideas_few": "Zostały {{count}} dni na zgłoszenie pomysłu",
+    "days_left_ideas_many": "Zostało {{count}} dni na zgłoszenie pomysłu",
+    "days_left_ideas_other": "Zostało {{count}} dnia na zgłoszenie pomysłu"
   },
   "challenges": {
     "title": "Wyzwania",
@@ -67,9 +71,9 @@
     "title": "Pomysły",
     "empty_title": "Brak Pomysłów",
     "empty_description": "Bądź pierwszym, który podzieli się swoim pomysłem na to wyzwanie!",
-    "submit": "Zgłoś Pomysł",
-    "submit_title": "Zgłoś Swój Pomysł",
-    "sort_votes": "Najlepiej Głosowane",
+    "submit": "Podziel się pomysłem",
+    "submit_title": "Podziel się pomysłem",
+    "sort_votes": "Największe poparcie",
     "sort_newest": "Najnowsze",
     "vote": "Głosuj",
     "unvote": "Cofnij głos",
@@ -77,7 +81,7 @@
     "votes_one": "{{count}} głos",
     "comments": "{{count}} komentarzy",
     "comments_one": "{{count}} komentarz",
-    "load_more": "Załaduj Więcej Pomysłów",
+    "load_more": "Pokaż więcej pomysłów",
     "back_to_challenge": "Powrót do Wyzwania",
     "your_ideas": "Twoje pomysły: {{count}}/{{max}}",
     "edit": "Edytuj Pomysł",
@@ -108,7 +112,8 @@
     "back_to_challenge": "Powrót do Wyzwania",
     "submitted_by": "Przesłane przez {{name}}",
     "submitted_on": "Przesłane w {{date}}",
-    "actions": "Akcje pomyslu"
+    "actions": "Akcje pomyslu",
+    "more_from_challenge": "Więcej z tego wyzwania"
   },
   "comments": {
     "title": "Komentarze",
@@ -142,8 +147,8 @@
     "max_ideas_placeholder": "Pozostaw puste, aby nie ograniczać",
     "max_ideas_helper": "Ograniczenie liczby pomysłów na osobę sprzyja wyższej jakości zgłoszeń",
     "status_label": "Początkowy status",
-    "evaluation_criteria_label": "Kryteria oceny",
-    "evaluation_criteria_placeholder": "Dodaj kryterium (naciśnij Enter)",
+    "evaluation_criteria_label": "Jak wybieramy pomysły",
+    "evaluation_criteria_placeholder": "Jedno kryterium w wierszu",
     "evaluation_criteria_helper": "Zdefiniuj, jak będą oceniane pomysły",
     "template_label": "Rozpocznij od szablonu",
     "template_placeholder": "Wybierz szablon (opcjonalnie)",
@@ -192,8 +197,8 @@
     "idea_submitted": "Pomysł złożony pomyślnie",
     "idea_updated": "Pomysł zaktualizowany pomyślnie",
     "idea_deleted": "Pomysł usunięty pomyślnie",
-    "vote_added": "Głos zarejestrowany",
-    "vote_removed": "Głos usunięty",
+    "vote_added": "Popierasz ten pomysł",
+    "vote_removed": "Nie popierasz już tego pomysłu",
     "comment_added": "Komentarz opublikowany",
     "comment_deleted": "Komentarz usunięty",
     "media_added": "Media dodane",
@@ -222,11 +227,11 @@
     "error_generic": "To się nie udało. Spróbuj ponownie."
   },
   "favorites": {
-    "add": "Dodaj do ulubionych",
-    "remove": "Usuń z ulubionych",
-    "my_favorites": "Moje ulubione",
-    "empty_title": "Brak ulubionych jeszcze",
-    "empty_description": "Polub wyzwanie, aby dodać je do swoich ulubionych."
+    "add": "Zapisz to wyzwanie",
+    "remove": "Usuń z zapisanych",
+    "my_favorites": "Zapisane",
+    "empty_title": "Nic jeszcze nie zapisano",
+    "empty_description": "Zapisz wyzwanie, aby znaleźć je tutaj."
   },
   "views": "wyświetlenia",
   "featured": "Wyróżnione",
@@ -246,7 +251,7 @@
     "general": "Ogólne tagi"
   },
   "cover_image": {
-    "label": "URL obrazu okładki",
+    "label": "Zdjęcie",
     "placeholder": "https://example.com/image.jpg",
     "helper": "Obrazek banera dla wyzwania (zalecane 600x400)"
   },
@@ -303,7 +308,9 @@
     "type_document": "Dokument",
     "type_link": "Link",
     "delete_confirm": "Usunąć ten załącznik?",
-    "empty": "Brak załączników"
+    "empty": "Brak załączników",
+    "link_label": "Link do strony (opcjonalnie)",
+    "link_name_label": "Co pokazuje link"
   },
   "convert_to_group": {
     "button": "Utwórz zespół",
@@ -350,8 +357,8 @@
     "start_from_template": "Zacznij od szablonu"
   },
   "outcomes": {
-    "title": "Śledzenie wpływu",
-    "page_title": "Panel wpływu",
+    "title": "Wyniki",
+    "page_title": "Wyniki",
     "empty_title": "Brak wyników",
     "status_label": "Status",
     "implementation_status_label": "Status wdrożenia",
@@ -364,7 +371,7 @@
     "impact_placeholder": "Opisz wpływ i wyniki...",
     "save": "Zapisz wynik",
     "saving": "Zapisywanie...",
-    "dashboard": "Panel wpływu",
+    "dashboard": "Wyniki",
     "total_challenges": "Łącznie śledzone",
     "implemented_count": "Wdrożone",
     "in_progress_count": "W trakcie",
@@ -442,10 +449,62 @@
     }
   },
   "challenge_detail": {
-    "actions": "Akcje wyzwania"
+    "actions": "Akcje wyzwania",
+    "talk": "Porozmawiaj o tym wyzwaniu"
   },
   "confirm": {
     "delete_task": "Usunąć to zadanie? Tego nie można cofnąć.",
     "delete_message": "Usunąć tę wiadomość? Tego nie można cofnąć."
+  },
+  "save": {
+    "save": "Zapisz",
+    "saved": "Zapisano"
+  },
+  "support": {
+    "button": "Poprzyj ten pomysł",
+    "short": "Poprzyj",
+    "supported": "Poparto",
+    "remove": "Wycofaj poparcie dla tego pomysłu",
+    "own_idea": "To Twój pomysł, więc nie możesz go poprzeć.",
+    "open": "Możesz zmienić zdanie, dopóki trwa głosowanie.",
+    "finished": "Głosowanie zostało zakończone.",
+    "members_label_one": "osoba popiera ten pomysł",
+    "members_label_few": "osoby popierają ten pomysł",
+    "members_label_many": "osób popiera ten pomysł",
+    "members_label_other": "osoby popiera ten pomysł",
+    "supporters_label_one": "głos poparcia",
+    "supporters_label_few": "głosy poparcia",
+    "supporters_label_many": "głosów poparcia",
+    "supporters_label_other": "głosu poparcia",
+    "days_left_one": "Został {{count}} dzień na głosowanie. Do tego czasu możesz zmienić zdanie.",
+    "days_left_short_one": "Został {{count}} dzień na głosowanie",
+    "days_left_few": "Zostały {{count}} dni na głosowanie. Do tego czasu możesz zmienić zdanie.",
+    "days_left_short_few": "Zostały {{count}} dni na głosowanie",
+    "days_left_many": "Zostało {{count}} dni na głosowanie. Do tego czasu możesz zmienić zdanie.",
+    "days_left_short_many": "Zostało {{count}} dni na głosowanie",
+    "days_left_other": "Zostało {{count}} dnia na głosowanie. Do tego czasu możesz zmienić zdanie.",
+    "days_left_short_other": "Zostało {{count}} dnia na głosowanie"
+  },
+  "progress": {
+    "done": "gotowe",
+    "current": "teraz",
+    "step_until": "{{step}} (do {{date}})",
+    "challenge_title": "Na jakim etapie jest to wyzwanie",
+    "challenge_share": "Zgłaszanie pomysłów",
+    "challenge_vote": "Ostatnie głosy",
+    "challenge_review": "Ocena",
+    "challenge_decision": "Decyzja",
+    "challenge_results": "Wyniki",
+    "idea_title": "Co dalej z tym pomysłem",
+    "idea_shared": "Zgłoszony",
+    "idea_support": "Zbiera poparcie",
+    "idea_review": "W trakcie oceny",
+    "idea_decision": "Decyzja",
+    "idea_happen": "Realizacja",
+    "note_voting_until": "Głosowanie kończy się {{date}}. Potem organizatorzy ocenią pomysły.",
+    "note_voting": "Po zakończeniu głosowania organizatorzy ocenią pomysły.",
+    "note_review": "Głosowanie zostało zakończone. Organizatorzy oceniają pomysły.",
+    "note_chosen": "Ten pomysł został wybrany. Następny krok to jego realizacja.",
+    "note_closed": "To wyzwanie jest zamknięte. Wyniki znajdziesz na stronie wyzwania."
   }
 }

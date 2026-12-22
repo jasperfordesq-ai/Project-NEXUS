@@ -52,6 +52,7 @@ vi.mock('@/lib/api', () => ({
     put: vi.fn(),
     patch: vi.fn(),
     delete: vi.fn(),
+    upload: vi.fn(),
   },
 }));
 
@@ -164,6 +165,9 @@ function setupMocks() {
     if (url.includes('/comments')) {
       return Promise.resolve(mockCommentsResponse);
     }
+    if (url.includes('/ideas?')) {
+      return Promise.resolve({ success: true, data: [] });
+    }
     return Promise.resolve({ success: true, data: mockIdea });
   });
 }
@@ -225,13 +229,13 @@ describe('IdeaDetailPage', () => {
       expect(screen.getByText('Reusable Shopping Bags')).toBeInTheDocument();
     });
 
-    const voteBtn = screen.getByRole('button', { name: 'ideas.vote' });
+    const voteBtn = screen.getByRole('button', { name: /support\.(button|remove)/ });
     fireEvent.click(voteBtn);
 
     // The real ToastProvider from test-utils renders the message, so assert the
     // feedback the user actually gets — not merely that a spy was called.
     await waitFor(() => {
-      expect(screen.getByText('toast.error_generic')).toBeInTheDocument();
+      expect(screen.getByText('Voting is closed')).toBeInTheDocument();
     });
     // The failed vote must not have optimistically bumped the count.
     expect(screen.getByText('14')).toBeInTheDocument();
@@ -306,16 +310,12 @@ describe('IdeaDetailPage', () => {
     expect(screen.getByRole('button', { name: /Idea actions/i })).toBeInTheDocument();
   });
 
-  // AWID: "attractive visuals". The page opened with plain text; it now opens
-  // with a cover in the idea's own colour.
-  it('opens with a cover in the idea\'s own colour', async () => {
+  // Owner-approved redesign, 22 Dec 2026: a real photo, not a decorative banner.
+  it('shows no decorative banner when the idea has no photo', async () => {
     setupMocks();
     render(<IdeaDetailPage />);
-    const cover = await screen.findByTestId('idea-detail-cover');
-    const { colourForSeed, paletteFor } = await import('@/lib/categoryColours');
-    const { coverSeed } = await import('@/lib/coverSeeds');
-    expect(cover).toHaveAttribute('aria-hidden', 'true');
-    expect(cover.getAttribute('data-colour')).toBe(colourForSeed(coverSeed.idea(201), paletteFor(null)));
+    await screen.findByText('Reusable Shopping Bags');
+    expect(screen.queryByTestId('idea-detail-cover')).not.toBeInTheDocument();
   });
 
   it('opens with the idea\'s own picture when it has one', async () => {
@@ -357,5 +357,115 @@ describe('IdeaDetailPage', () => {
     expect(raw).not.toContain('</script>');
     expect(raw).toContain('\\u003c/script');
     expect(JSON.parse(raw).name).toBe(hostile);
+  });
+
+  function withIdea(extra: object) {
+    vi.mocked(api.get).mockImplementation(((url: string) => {
+      if (url.includes('/comments')) return Promise.resolve(mockCommentsResponse);
+      return Promise.resolve({ success: true, data: { ...mockIdea, ...extra } });
+    }) as never);
+  }
+
+  it('will not take a vote the server would refuse', async () => {
+    withIdea({ can_vote: false });
+    render(<IdeaDetailPage />);
+    expect(await screen.findByRole('button', { name: /support\.(button|remove)/ })).toBeDisabled();
+  });
+
+  it('shows the links and pictures attached to the idea', async () => {
+    withIdea({
+      media: [
+        { id: 1, idea_id: 201, media_type: 'image', url: 'https://cdn.example.test/bag.jpg', caption: 'A cotton bag' },
+        { id: 2, idea_id: 201, media_type: 'link', url: 'https://example.test/plan', caption: null },
+        { id: 3, idea_id: 201, media_type: 'link', url: 'javascript:alert(1)', caption: 'Bad link' },
+      ],
+    });
+    render(<IdeaDetailPage />);
+    expect(await screen.findByAltText('A cotton bag')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /example\.test\/plan/ })).toHaveAttribute('href', 'https://example.test/plan');
+    expect(screen.queryByRole('link', { name: /Bad link/ })).not.toBeInTheDocument();
+  });
+
+  it('lets the author edit their idea while the challenge is open', async () => {
+    withIdea({ can_edit: true });
+    vi.mocked(api.put).mockResolvedValue({ success: true, data: { ...mockIdea, title: 'Cotton bags' } } as never);
+    render(<IdeaDetailPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Idea actions' }));
+    fireEvent.click(await screen.findByText('ideas.edit'));
+    const title = await screen.findByDisplayValue('Reusable Shopping Bags');
+    fireEvent.change(title, { target: { value: 'Cotton bags' } });
+    fireEvent.click(screen.getByRole('button', { name: 'form.save' }));
+
+    expect(await screen.findByText('toast.idea_updated')).toBeInTheDocument();
+    expect(api.put).toHaveBeenCalledWith('/v2/ideation-ideas/201', {
+      title: 'Cotton bags',
+      description: mockIdea.description,
+    });
+  });
+
+  const challenge = { id: 3, title: 'Zero-Waste Living', status: 'open', submission_deadline: null, voting_deadline: null };
+
+  it('names the challenge, links back to it and says what happens next', async () => {
+    withIdea({ challenge });
+    render(<IdeaDetailPage />);
+    expect(await screen.findByRole('link', { name: 'Zero-Waste Living' })).toHaveAttribute('href', '/test/ideation/3');
+    expect(screen.getByRole('list', { name: 'progress.idea_title' })).toBeInTheDocument();
+    expect(document.querySelector('[aria-current="step"]')).toHaveTextContent('progress.idea_support');
+    expect(screen.getByText('progress.note_voting')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['evaluating', 'submitted', 'progress.idea_review'],
+    ['closed', 'submitted', 'progress.idea_decision'],
+    ['closed', 'winner', 'progress.idea_happen'],
+  ])('shows where an idea is when the challenge is %s and the idea is %s', async (status, ideaStatus, step) => {
+    withIdea({ status: ideaStatus, challenge: { ...challenge, status } });
+    render(<IdeaDetailPage />);
+    await screen.findByText('Reusable Shopping Bags');
+    expect(document.querySelector('[aria-current="step"]')).toHaveTextContent(step);
+  });
+
+  it('lists other ideas from the same challenge, without this one', async () => {
+    vi.mocked(api.get).mockImplementation(((url: string) => {
+      if (url.includes('/comments')) return Promise.resolve(mockCommentsResponse);
+      if (url.includes('/ideas?')) return Promise.resolve({ success: true, data: [mockIdea, { ...mockIdea, id: 202, title: 'Refill shop' }] });
+      return Promise.resolve({ success: true, data: { ...mockIdea, challenge } });
+    }) as never);
+    render(<IdeaDetailPage />);
+    expect(await screen.findByRole('link', { name: 'Refill shop' })).toHaveAttribute('href', '/test/ideation/3/ideas/202');
+    expect(screen.getAllByText('Reusable Shopping Bags')).toHaveLength(1);
+  });
+
+  it('uploads a photo the author picks while editing', async () => {
+    withIdea({ can_edit: true });
+    vi.mocked(api.put).mockResolvedValue({ success: true, data: {} } as never);
+    vi.mocked(api.upload).mockResolvedValue({ success: true, data: { image_url: '/uploads/new.jpg' } } as never);
+    render(<IdeaDetailPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Idea actions' }));
+    fireEvent.click(await screen.findByText('ideas.edit'));
+    await screen.findByDisplayValue('Reusable Shopping Bags');
+    const photo = new File(['x'], 'bag.jpg', { type: 'image/jpeg' });
+    fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [photo] } });
+    await screen.findByAltText('compose.image_preview_alt');
+    fireEvent.click(screen.getByRole('button', { name: 'form.save' }));
+
+    expect(await screen.findByText('toast.idea_updated')).toBeInTheDocument();
+    expect(api.upload).toHaveBeenCalledWith('/v2/ideation-ideas/201/image', photo, 'image');
+    await waitFor(() => expect(document.querySelector('img[src*="new.jpg"]')).not.toBeNull());
+  });
+
+  it('offers an author without a photo a way to add one', async () => {
+    withIdea({ can_edit: true, image_url: null });
+    render(<IdeaDetailPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /compose\.image_add/ }));
+    expect(await screen.findByDisplayValue('Reusable Shopping Bags')).toBeInTheDocument();
+  });
+
+  it('does not offer editing when the server says the idea can no longer be edited', async () => {
+    withIdea({ can_edit: false });
+    render(<IdeaDetailPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Idea actions' }));
+    expect(await screen.findByText('ideas.delete')).toBeInTheDocument();
+    expect(screen.queryByText('ideas.edit')).not.toBeInTheDocument();
   });
 });

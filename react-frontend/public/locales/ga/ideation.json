@@ -1,6 +1,6 @@
 {
-  "page_title": "Dúshláin Smaointeoireachta",
-  "title": "Dúshláin Smaointeoireachta",
+  "page_title": "Smaointe an phobail",
+  "title": "Smaointe an phobail",
   "subtitle": "Roinn smaointe, vótáil agus cuidigh le do phobal a mhúnlú",
   "page_description": "Brabhsáil dúshláin phobail, cuir isteach smaointe, agus vótáil ar réitigh. Cuidigh le todhchaí do phobail a mhúnlú.",
   "loading": "Á lódáil...",
@@ -12,16 +12,16 @@
     "all": "Gach ceann",
     "open": "Oscailte",
     "voting": "Vótáil",
-    "evaluating": "Á Measúnú",
+    "evaluating": "Á meas",
     "closed": "Dúnta",
     "archived": "Cartlannaithe",
-    "favorites": "Mo Chuid Ceanán"
+    "favorites": "Sábháilte"
   },
   "status": {
     "draft": "Dréacht",
     "open": "Oscailte",
     "voting": "Vótáil",
-    "evaluating": "Á Measúnú",
+    "evaluating": "Á meas",
     "closed": "Dúnta",
     "archived": "Cartlannaithe"
   },
@@ -42,7 +42,7 @@
     "max_ideas": "Uasmhéid {{count}} smaoineamh in aghaidh an duine",
     "created_by": "Cruthaithe ag {{name}}",
     "no_deadline": "Gan spriocdháta",
-    "evaluation_criteria": "Critéir Mheastóireachta",
+    "evaluation_criteria": "Conas a roghnaítear smaointe",
     "outcome": "Toradh",
     "team_links": "Foirne Tionscadail",
     "ideas_count_few": "{{count}} smaoineamh",
@@ -53,7 +53,12 @@
     "max_ideas_many": "Uasmhéid {{count}} smaoineamh in aghaidh an duine",
     "max_ideas_one": "Uasmhéid {{count}} smaoineamh in aghaidh an duine",
     "max_ideas_other": "Uasmhéid {{count}} smaoineamh in aghaidh an duine",
-    "max_ideas_two": "Uasmhéid {{count}} smaoineamh in aghaidh an duine"
+    "max_ideas_two": "Uasmhéid {{count}} smaoineamh in aghaidh an duine",
+    "days_left_ideas_one": "{{count}} lá fágtha le smaoineamh a roinnt",
+    "days_left_ideas_two": "{{count}} lá fágtha le smaoineamh a roinnt",
+    "days_left_ideas_few": "{{count}} lá fágtha le smaoineamh a roinnt",
+    "days_left_ideas_many": "{{count}} lá fágtha le smaoineamh a roinnt",
+    "days_left_ideas_other": "{{count}} lá fágtha le smaoineamh a roinnt"
   },
   "challenges": {
     "title": "Dúshláin",
@@ -69,9 +74,9 @@
     "title": "Smaointe",
     "empty_title": "Níl aon Smaoineamh ann Fós",
     "empty_description": "Bí ar an gcéad duine a roinneann smaoineamh don dúshlán seo!",
-    "submit": "Cuir Smaoineamh Isteach",
-    "submit_title": "Cuir Do Smaoineamh Isteach",
-    "sort_votes": "Na Cinn is Mó Vótaí",
+    "submit": "Roinn do smaoineamh",
+    "submit_title": "Roinn do smaoineamh",
+    "sort_votes": "Is mó tacaíocht",
     "sort_newest": "Na Cinn is Nuaí",
     "vote": "Vótáil",
     "unvote": "Bain an Vóta",
@@ -79,7 +84,7 @@
     "votes_one": "{{count}} vóta",
     "comments": "{{count}} trácht",
     "comments_one": "{{count}} trácht",
-    "load_more": "Luchtaigh Tuilleadh Smaointe",
+    "load_more": "Taispeáin tuilleadh smaointe",
     "back_to_challenge": "Ar Ais chuig an Dúshlán",
     "your_ideas": "Do chuid smaointe: {{count}}/{{max}}",
     "edit": "Cuir Smaoineamh in Eagar",
@@ -112,7 +117,8 @@
     "back_to_challenge": "Ar Ais chuig an Dúshlán",
     "submitted_by": "Curtha isteach ag {{name}}",
     "submitted_on": "Curtha isteach ar {{date}}",
-    "actions": "Gníomhartha an Smaoinimh"
+    "actions": "Gníomhartha an Smaoinimh",
+    "more_from_challenge": "Tuilleadh ón dúshlán seo"
   },
   "comments": {
     "title": "Tráchtanna",
@@ -146,8 +152,8 @@
     "max_ideas_placeholder": "Fág folamh mura bhfuil teorainn ann",
     "max_ideas_helper": "Spreagann teorainn ar líon na smaointe in aghaidh an duine aighneachtaí ar chaighdeán níos airde",
     "status_label": "Stádas Tosaigh",
-    "evaluation_criteria_label": "Critéir Mheasúnaithe",
-    "evaluation_criteria_placeholder": "Cuir critéar leis (brúigh Enter)",
+    "evaluation_criteria_label": "Conas a roghnaítear smaointe",
+    "evaluation_criteria_placeholder": "Critéar amháin in aghaidh na líne",
     "evaluation_criteria_helper": "Sainigh conas a mheasfar smaointe",
     "template_label": "Tosaigh le Teimpléad",
     "template_placeholder": "Roghnaigh teimpléad (roghnach)",
@@ -196,8 +202,8 @@
     "idea_submitted": "Cuireadh an smaoineamh isteach",
     "idea_updated": "Nuashonraíodh an smaoineamh",
     "idea_deleted": "Scriosadh an smaoineamh",
-    "vote_added": "Taifeadadh an vóta",
-    "vote_removed": "Baineadh an vóta",
+    "vote_added": "Tá tú ag tacú leis an smaoineamh seo",
+    "vote_removed": "Níl tú ag tacú leis an smaoineamh seo a thuilleadh",
     "comment_added": "Foilsíodh an trácht",
     "comment_deleted": "Scriosadh an trácht",
     "media_added": "Cuireadh an ceangaltán leis",
@@ -226,11 +232,11 @@
     "error_generic": "Níor oibrigh sé sin. Bain triail eile as."
   },
   "favorites": {
-    "add": "Cuir le ceanáin",
-    "remove": "Bain ó cheanáin",
-    "my_favorites": "Mo Chuid Ceanáin",
-    "empty_title": "Níl aon Cheanán ann Fós",
-    "empty_description": "Roghnaigh an croí ar dhúshlán chun é a chur le do chuid ceanán."
+    "add": "Sábháil an dúshlán seo",
+    "remove": "Bain de na cinn sábháilte",
+    "my_favorites": "Sábháilte",
+    "empty_title": "Níl aon rud sábháilte fós",
+    "empty_description": "Sábháil dúshlán chun teacht air anseo."
   },
   "views": "amharc",
   "featured": "Roghnaithe",
@@ -250,7 +256,7 @@
     "general": "Clibeanna Ginearálta"
   },
   "cover_image": {
-    "label": "URL an Íomhá Clúdaigh",
+    "label": "Grianghraf",
     "placeholder": "https://example.com/iomha.jpg",
     "helper": "Íomhá bhratach don dúshlán (moltar 600 × 400)"
   },
@@ -307,7 +313,9 @@
     "type_document": "Doiciméad",
     "type_link": "Nasc",
     "delete_confirm": "Bain an ceangaltán seo?",
-    "empty": "Gan ceangaltáin"
+    "empty": "Gan ceangaltáin",
+    "link_label": "Nasc gréasáin (roghnach)",
+    "link_name_label": "Cad a thaispeánann an nasc"
   },
   "convert_to_group": {
     "button": "Cruthaigh Foireann",
@@ -355,8 +363,8 @@
     "start_from_template": "Tosaigh le Teimpléad"
   },
   "outcomes": {
-    "title": "Rianú Tionchair",
-    "page_title": "Painéal Tionchair",
+    "title": "Torthaí",
+    "page_title": "Torthaí",
     "empty_title": "Níl aon toradh ann fós",
     "status_label": "Stádas",
     "implementation_status_label": "Stádas Cur i bhFeidhm",
@@ -369,7 +377,7 @@
     "impact_placeholder": "Cuir síos ar an tionchar agus na torthaí...",
     "save": "Sábháil Toradh",
     "saving": "Á shábháil...",
-    "dashboard": "Painéal Tionchair",
+    "dashboard": "Torthaí",
     "total_challenges": "Iomlán á Rianú",
     "implemented_count": "Curtha i bhFeidhm",
     "in_progress_count": "Ar Siúl",
@@ -447,10 +455,66 @@
     }
   },
   "challenge_detail": {
-    "actions": "Gníomhartha dúshláin"
+    "actions": "Gníomhartha dúshláin",
+    "talk": "Labhair faoin dúshlán seo"
   },
   "confirm": {
     "delete_task": "An bhfuil tú cinnte gur mhaith leat an tasc seo a scriosadh? Ní féidir é seo a chealú.",
     "delete_message": "An bhfuil tú cinnte gur mhaith leat an teachtaireacht seo a scriosadh? Ní féidir é seo a chealú."
+  },
+  "save": {
+    "save": "Sábháil",
+    "saved": "Sábháilte"
+  },
+  "support": {
+    "button": "Tacaigh leis an smaoineamh seo",
+    "short": "Tacaigh",
+    "supported": "Tacaithe",
+    "remove": "Stop ag tacú leis an smaoineamh seo",
+    "own_idea": "Is leatsa an smaoineamh seo, mar sin ní féidir leat tacú leis.",
+    "open": "Is féidir leat d'intinn a athrú fad is atá an vótáil oscailte.",
+    "finished": "Tá an vótáil thart.",
+    "members_label_one": "bhall ag tacú leis an smaoineamh seo",
+    "members_label_two": "bhall ag tacú leis an smaoineamh seo",
+    "members_label_few": "bhall ag tacú leis an smaoineamh seo",
+    "members_label_many": "mball ag tacú leis an smaoineamh seo",
+    "members_label_other": "ball ag tacú leis an smaoineamh seo",
+    "supporters_label_one": "tacadóir",
+    "supporters_label_two": "thacadóir",
+    "supporters_label_few": "thacadóir",
+    "supporters_label_many": "dtacadóir",
+    "supporters_label_other": "tacadóir",
+    "days_left_one": "{{count}} lá fágtha le vótáil. Is féidir leat d'intinn a athrú go dtí sin.",
+    "days_left_short_one": "{{count}} lá fágtha le vótáil",
+    "days_left_two": "{{count}} lá fágtha le vótáil. Is féidir leat d'intinn a athrú go dtí sin.",
+    "days_left_short_two": "{{count}} lá fágtha le vótáil",
+    "days_left_few": "{{count}} lá fágtha le vótáil. Is féidir leat d'intinn a athrú go dtí sin.",
+    "days_left_short_few": "{{count}} lá fágtha le vótáil",
+    "days_left_many": "{{count}} lá fágtha le vótáil. Is féidir leat d'intinn a athrú go dtí sin.",
+    "days_left_short_many": "{{count}} lá fágtha le vótáil",
+    "days_left_other": "{{count}} lá fágtha le vótáil. Is féidir leat d'intinn a athrú go dtí sin.",
+    "days_left_short_other": "{{count}} lá fágtha le vótáil"
+  },
+  "progress": {
+    "done": "déanta",
+    "current": "anois",
+    "step_until": "{{step}} (go dtí {{date}})",
+    "challenge_title": "Cá bhfuil an dúshlán seo anois",
+    "challenge_share": "Roinn smaointe",
+    "challenge_vote": "Vótaí deiridh",
+    "challenge_review": "Measúnú",
+    "challenge_decision": "Cinneadh",
+    "challenge_results": "Torthaí",
+    "idea_title": "Cad a tharlóidh don smaoineamh seo",
+    "idea_shared": "Roinnte",
+    "idea_support": "Ag bailiú tacaíochta",
+    "idea_review": "Á meas",
+    "idea_decision": "Cinneadh",
+    "idea_happen": "Á cur i gcrích",
+    "note_voting_until": "Críochnóidh an vótáil ar {{date}}. Ansin breithneoidh na heagraithe na smaointe.",
+    "note_voting": "Nuair a bheidh an vótáil thart, breithneoidh na heagraithe na smaointe.",
+    "note_review": "Tá an vótáil thart. Tá na heagraithe ag breithniú na smaointe.",
+    "note_chosen": "Roghnaíodh an smaoineamh seo. Is é an chéad chéim eile é a chur i gcrích.",
+    "note_closed": "Tá an dúshlán seo dúnta. Taispeántar aon toradh ar leathanach an dúshláin."
   }
 }

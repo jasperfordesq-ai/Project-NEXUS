@@ -6,6 +6,7 @@
 const express = require('express');
 const { callIdeationApi, ApiError } = require('../lib/api');
 const { getRequestProfile } = require('../lib/request-profile');
+const { resolveBackendMediaUrl } = require('../lib/accessible-shell');
 const { translateForRequest } = require('../lib/request-translator');
 const { asyncRoute } = require('../lib/routeHelpers');
 const { isValidationFailureStatus } = require('../lib/validation-status');
@@ -356,6 +357,7 @@ function normalizeIdea(item) {
     id,
     title: trimmed(row.title) || 'Your idea',
     description: trimmed(row.description),
+    imageUrl: resolveBackendMediaUrl(row.image_url),
     voteCount: votes,
     voteText: votes === 0 ? 'No votes' : plural(votes, 'vote', 'votes'),
     authorName: trimmed(creator.name || row.creator_name || row.creatorName)
@@ -406,8 +408,10 @@ function normalizeIdeaDetail(item, challenge) {
     hasVoted,
     isOwner,
     isAdmin,
-    canVote: Boolean(row.can_vote || row.canVote)
-      || (['open', 'voting'].includes(challengeStatus) && !isOwner && !['withdrawn', 'draft'].includes(ideaStatus)),
+    // Laravel decides (own idea, phase, voting deadline) and refuses anything else.
+    canVote: typeof row.can_vote === 'boolean'
+      ? row.can_vote
+      : hasVoted || (['open', 'voting'].includes(challengeStatus) && !isOwner && !['withdrawn', 'draft'].includes(ideaStatus)),
     canComment: row.can_comment !== false && row.canComment !== false && !['withdrawn', 'draft'].includes(ideaStatus),
     canConvert: Boolean(row.can_convert || row.canConvert || ((isAdmin || isOwner) && ['shortlisted', 'winner'].includes(ideaStatus)))
   };

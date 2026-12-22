@@ -91,7 +91,7 @@ export function ImageUploader({
           startContent={<ImagePlus className="w-4 h-4" aria-hidden="true" />}
           onPress={() => inputRef.current?.click()}
         >
-          {file ? t('compose.image_change') : t('compose.image_add')}
+          {file || preview ? t('compose.image_change') : t('compose.image_add')}
         </Button>
         {file && (
           <span className="text-xs text-[var(--text-subtle)]">

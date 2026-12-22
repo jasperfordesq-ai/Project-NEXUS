@@ -32,11 +32,13 @@ interface StepTrackerProps {
   /** Read out with the current step, e.g. "current step". */
   currentText: string;
   className?: string;
+  /** One step per line on a phone, for labels with long words. */
+  stackOnPhone?: boolean;
 }
 
-export function StepTracker({ steps, current, complete = false, label, doneText, currentText, className = '' }: StepTrackerProps) {
+export function StepTracker({ steps, current, complete = false, label, doneText, currentText, className = '', stackOnPhone = false }: StepTrackerProps) {
   return (
-    <ol aria-label={label} className={`flex w-full items-start ${className}`}>
+    <ol aria-label={label} className={`flex w-full items-start ${stackOnPhone ? 'max-sm:flex-col max-sm:gap-3 ' : ''}${className}`}>
       {steps.map((step, index) => {
         const done = complete || index < current;
         const isCurrent = !complete && index === current;
@@ -45,19 +47,21 @@ export function StepTracker({ steps, current, complete = false, label, doneText,
           <li
             key={step.key}
             aria-current={isCurrent ? 'step' : undefined}
-            className="relative flex min-w-0 flex-1 flex-col items-center text-center"
+            className={`relative flex min-w-0 flex-1 flex-col items-center text-center ${
+              stackOnPhone ? 'max-sm:w-full max-sm:flex-row max-sm:gap-3 max-sm:text-start' : ''
+            }`}
           >
             {!last && (
               <span
                 aria-hidden="true"
                 className={`absolute top-4 left-[calc(50%+1.25rem)] right-[calc(-50%+1.25rem)] h-0.5 rounded-full ${
                   done ? 'bg-accent-strong' : 'bg-theme-default'
-                }`}
+                } ${stackOnPhone ? 'max-sm:hidden' : ''}`}
               />
             )}
             <span
               aria-hidden="true"
-              className={`relative z-10 flex size-8 items-center justify-center rounded-full text-sm font-semibold ${
+              className={`relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
                 done
                   ? 'bg-accent-strong text-white'
                   : isCurrent
@@ -67,7 +71,7 @@ export function StepTracker({ steps, current, complete = false, label, doneText,
             >
               {done ? <Check className="size-4" /> : index + 1}
             </span>
-            <span className={`mt-2 px-1 text-xs leading-tight sm:text-sm ${isCurrent ? 'font-semibold text-theme-primary' : 'text-theme-secondary'}`}>
+            <span className={`px-1 leading-tight sm:text-sm ${stackOnPhone ? 'text-base sm:mt-2' : 'mt-2 text-xs'} ${isCurrent ? 'font-semibold text-theme-primary' : 'text-theme-secondary'}`}>
               {step.label}
               <span className="sr-only">{done ? ` (${doneText})` : isCurrent ? ` (${currentText})` : ''}</span>
             </span>

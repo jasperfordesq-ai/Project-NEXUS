@@ -14,6 +14,7 @@ use App\Services\IdeaMediaService;
 use App\Services\IdeaTeamConversionService;
 use App\Services\TeamDocumentService;
 use App\Services\ChallengeOutcomeService;
+use App\Core\ImageUploader;
 use App\Core\TenantContext;
 use App\Core\ApiErrorCodes;
 use App\Services\ChallengeCategoryService;
@@ -163,6 +164,12 @@ class IdeationChallengesController extends BaseApiController
 
         if (!$challenge) {
             return $this->respondWithError('RESOURCE_NOT_FOUND', __('api.challenge_not_found'), null, 404);
+        }
+
+        if ((int) $challenge['user_id'] !== $userId
+            && ! \App\Support\Authorization\CrossTenantEntry::isVisitingNow()) {
+            $this->challengeService->recordView($id);
+            $challenge['views_count'] = (int) $challenge['views_count'] + 1;
         }
 
         return $this->respondWithData($challenge);
@@ -405,6 +412,107 @@ class IdeationChallengesController extends BaseApiController
         return $this->respondWithData($idea);
     }
 
+    /** POST /api/v2/ideation-ideas/{id}/image */
+    public function uploadIdeaImage($id): JsonResponse
+    {
+        $this->ensureFeature();
+        $userId = $this->getUserId();
+        $this->rateLimit('ideation_photo', 10, 60);
+
+        // Checked before the file is touched, so a refusal leaves nothing behind.
+        if (!$this->challengeService->canChangeIdeaPhoto((int) $id, $userId)) {
+            return $this->challengeServiceRefusal();
+        }
+
+        return $this->storePhoto(
+            fn (string $url): bool => $this->challengeService->setIdeaPhoto((int) $id, $userId, $url)
+        );
+    }
+
+    /** DELETE /api/v2/ideation-ideas/{id}/image */
+    public function removeIdeaImage($id): JsonResponse
+    {
+        $this->ensureFeature();
+        $userId = $this->getUserId();
+        $this->rateLimit('ideation_photo', 10, 60);
+
+        if (!$this->challengeService->setIdeaPhoto((int) $id, $userId, null)) {
+            return $this->challengeServiceRefusal();
+        }
+
+        return $this->respondWithData(['image_url' => null]);
+    }
+
+    /** POST /api/v2/ideation-challenges/{id}/image (administrators; checked by updateChallenge) */
+    public function uploadChallengeImage($id): JsonResponse
+    {
+        $this->ensureFeature();
+        $userId = $this->getUserId();
+        $this->rateLimit('ideation_photo', 10, 60);
+
+        if (!$this->challengeService->updateChallenge((int) $id, $userId, [])) {
+            return $this->challengeServiceRefusal();
+        }
+
+        return $this->storePhoto(
+            fn (string $url): bool => $this->challengeService->updateChallenge((int) $id, $userId, ['cover_image' => $url])
+        );
+    }
+
+    private function challengeServiceRefusal(): JsonResponse
+    {
+        $errors = $this->challengeService->getErrors();
+
+        return $this->respondWithErrors($errors, $this->resolveErrorStatus($errors));
+    }
+
+    /**
+     * Store the uploaded photo, then attach it with $attach.
+     *
+     * @param callable(string): bool $attach
+     */
+    private function storePhoto(callable $attach): JsonResponse
+    {
+        $file = request()->file('image');
+        if (!$file instanceof \Illuminate\Http\UploadedFile || !$file->isValid()) {
+            return $this->respondWithError('VALIDATION_ERROR', __('api.no_image_uploaded'), 'image', 422);
+        }
+        if ((int) $file->getSize() > 8 * 1024 * 1024) {
+            return $this->respondWithError('FILE_TOO_LARGE', __('api.csv_too_large', ['max' => 8]), 'image', 413);
+        }
+        $dimensions = @getimagesize((string) $file->getRealPath());
+        if (
+            $dimensions === false
+            || !in_array($file->getMimeType(), ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)
+            || $dimensions[0] * $dimensions[1] > ImageUploader::MAX_PIXELS
+        ) {
+            return $this->respondWithError('VALIDATION_ERROR', __('api.group_image_invalid'), 'image', 422);
+        }
+
+        $url = null;
+        try {
+            $url = ImageUploader::upload([
+                'name'     => $file->getClientOriginalName(),
+                'type'     => $file->getMimeType(),
+                'tmp_name' => $file->getRealPath(),
+                'error'    => UPLOAD_ERR_OK,
+                'size'     => $file->getSize(),
+            ], IdeationChallengeService::PHOTO_DIRECTORY);
+            if ($url !== null && $attach($url)) {
+                return $this->respondWithData(['image_url' => $url]);
+            }
+            if ($url !== null) {
+                IdeationChallengeService::deletePhotoIfUnused($url);
+                return $this->challengeServiceRefusal();
+            }
+        } catch (\Throwable $e) {
+            IdeationChallengeService::deletePhotoIfUnused($url);
+            \Log::error('Ideation photo upload failed', ['tenant_id' => TenantContext::getId(), 'error' => $e->getMessage()]);
+        }
+
+        return $this->respondWithError('UPLOAD_FAILED', __('api.failed_upload_image'), 'image', 500);
+    }
+
     /** PUT /api/v2/ideation-ideas/{id}/draft */
     public function updateDraft($id): JsonResponse
     {
@@ -413,7 +521,11 @@ class IdeationChallengesController extends BaseApiController
         $this->rateLimit('ideation_update_draft', 20, 60);
 
         $data = $this->getAllInput();
-        $success = $this->challengeService->updateDraftIdea((int) $id, $userId, $data);
+        try {
+            $success = $this->challengeService->updateDraftIdea((int) $id, $userId, $data);
+        } catch (SafeguardingPolicyException $e) {
+            return $this->safeguardingPolicyError($e);
+        }
 
         if (!$success) {
             $errors = $this->challengeService->getErrors();

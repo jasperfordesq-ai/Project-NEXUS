@@ -1,6 +1,6 @@
 {
-  "page_title": "تحديات الإبداع",
-  "title": "تحديات الإبداع",
+  "page_title": "أفكار المجتمع",
+  "title": "أفكار المجتمع",
   "subtitle": "شارك الأفكار، صوت، وساعد في تشكيل مجتمعك",
   "page_description": "تصفح تحديات المجتمع، قدم أفكارك، وصوت على الحلول. ساعد في تشكيل مستقبل مجتمعك.",
   "loading": "جارٍ التحميل...",
@@ -12,16 +12,16 @@
     "all": "الكل",
     "open": "مفتوح",
     "voting": "التصويت",
-    "evaluating": "قيد التقييم",
+    "evaluating": "قيد المراجعة",
     "closed": "مغلق",
     "archived": "مؤرشف",
-    "favorites": "المفضلات الخاصة بي"
+    "favorites": "المحفوظة"
   },
   "status": {
     "draft": "مسودة",
     "open": "مفتوح",
     "voting": "التصويت",
-    "evaluating": "قيد التقييم",
+    "evaluating": "قيد المراجعة",
     "closed": "مغلق",
     "archived": "مؤرشف"
   },
@@ -42,7 +42,7 @@
     "max_ideas": "حد أقصى {{count}} أفكار لكل شخص",
     "created_by": "أنشأها {{name}}",
     "no_deadline": "لا يوجد موعد نهائي",
-    "evaluation_criteria": "معايير التقييم",
+    "evaluation_criteria": "كيف يتم اختيار الأفكار",
     "outcome": "النتيجة",
     "team_links": "فرق المشروع",
     "ideas_count_few": "{{count}} أفكار",
@@ -55,7 +55,13 @@
     "max_ideas_one": "حد أقصى {{count}} أفكار لكل شخص",
     "max_ideas_other": "حد أقصى {{count}} أفكار لكل شخص",
     "max_ideas_two": "حد أقصى {{count}} أفكار لكل شخص",
-    "max_ideas_zero": "حد أقصى {{count}} أفكار لكل شخص"
+    "max_ideas_zero": "حد أقصى {{count}} أفكار لكل شخص",
+    "days_left_ideas_zero": "بقي {{count}} يوم لمشاركة فكرة",
+    "days_left_ideas_one": "بقي يوم واحد ({{count}}) لمشاركة فكرة",
+    "days_left_ideas_two": "بقي يومان ({{count}}) لمشاركة فكرة",
+    "days_left_ideas_few": "بقي {{count}} أيام لمشاركة فكرة",
+    "days_left_ideas_many": "بقي {{count}} يومًا لمشاركة فكرة",
+    "days_left_ideas_other": "بقي {{count}} يوم لمشاركة فكرة"
   },
   "challenges": {
     "title": "التحديات",
@@ -71,9 +77,9 @@
     "title": "الأفكار",
     "empty_title": "لا توجد أفكار بعد",
     "empty_description": "كن أول من يشارك بفكرته لهذا التحدي!",
-    "submit": "قدم فكرة",
-    "submit_title": "قدم فكرتك",
-    "sort_votes": "الأعلى تصويتًا",
+    "submit": "شارك فكرتك",
+    "submit_title": "شارك فكرتك",
+    "sort_votes": "الأكثر دعمًا",
     "sort_newest": "الأحدث",
     "vote": "تصويت",
     "unvote": "إلغاء التصويت",
@@ -81,7 +87,7 @@
     "votes_one": "{{count}} صوت",
     "comments": "{{count}} تعليقات",
     "comments_one": "{{count}} تعليق",
-    "load_more": "تحميل المزيد من الأفكار",
+    "load_more": "اعرض المزيد من الأفكار",
     "back_to_challenge": "العودة إلى التحدي",
     "your_ideas": "أفكارك: {{count}}/{{max}}",
     "edit": "تعديل الفكرة",
@@ -116,7 +122,8 @@
     "back_to_challenge": "العودة إلى التحدي",
     "submitted_by": "تم تقديمه بواسطة {{name}}",
     "submitted_on": "تم تقديمه في {{date}}",
-    "actions": "إجراءات الفكرة"
+    "actions": "إجراءات الفكرة",
+    "more_from_challenge": "المزيد من هذا التحدي"
   },
   "comments": {
     "title": "التعليقات",
@@ -150,8 +157,8 @@
     "max_ideas_placeholder": "اتركه فارغًا لعدد غير محدود",
     "max_ideas_helper": "تحديد الأفكار لكل شخص يشجع على تقديم أفكار ذات جودة أعلى",
     "status_label": "الحالة الأولية",
-    "evaluation_criteria_label": "معايير التقييم",
-    "evaluation_criteria_placeholder": "أضف معيارًا (اضغط Enter)",
+    "evaluation_criteria_label": "كيف يتم اختيار الأفكار",
+    "evaluation_criteria_placeholder": "معيار واحد في كل سطر",
     "evaluation_criteria_helper": "حدد كيف سيتم تقييم الأفكار",
     "template_label": "ابدأ من قالب",
     "template_placeholder": "اختر قالبًا (اختياري)",
@@ -200,8 +207,8 @@
     "idea_submitted": "تم تقديم الفكرة بنجاح",
     "idea_updated": "تم تحديث الفكرة بنجاح",
     "idea_deleted": "تم حذف الفكرة بنجاح",
-    "vote_added": "تم تسجيل الصوت",
-    "vote_removed": "تم إزالة الصوت",
+    "vote_added": "أنت تدعم هذه الفكرة",
+    "vote_removed": "لم تعد تدعم هذه الفكرة",
     "comment_added": "تم نشر التعليق",
     "comment_deleted": "تم حذف التعليق",
     "media_added": "تم إضافة الوسائط",
@@ -230,11 +237,11 @@
     "error_generic": "لم ينجح ذلك. يُرجى المحاولة مرة أخرى."
   },
   "favorites": {
-    "add": "أضف إلى المفضلة",
-    "remove": "إزالة من المفضلة",
-    "my_favorites": "مفضلتي",
-    "empty_title": "لا توجد مفضلات بعد",
-    "empty_description": "قم بتمييز تحدٍ لإضافته إلى مفضلتك."
+    "add": "احفظ هذا التحدي",
+    "remove": "أزل من المحفوظات",
+    "my_favorites": "المحفوظة",
+    "empty_title": "لا شيء محفوظ بعد",
+    "empty_description": "احفظ تحديًا لتجده هنا."
   },
   "views": "مشاهدات",
   "featured": "مميّز",
@@ -254,7 +261,7 @@
     "general": "علامات عامة"
   },
   "cover_image": {
-    "label": "رابط صورة الغلاف",
+    "label": "صورة",
     "placeholder": "https://example.com/image.jpg",
     "helper": "صورة البانر للتحدي (موصى به 600x400)"
   },
@@ -311,7 +318,9 @@
     "type_document": "مستند",
     "type_link": "رابط",
     "delete_confirm": "هل تريد إزالة هذا المرفق؟",
-    "empty": "لا توجد مرفقات"
+    "empty": "لا توجد مرفقات",
+    "link_label": "رابط ويب (اختياري)",
+    "link_name_label": "ما الذي يعرضه الرابط"
   },
   "convert_to_group": {
     "button": "إنشاء فريق",
@@ -360,8 +369,8 @@
     "start_from_template": "ابدأ من قالب"
   },
   "outcomes": {
-    "title": "تتبع الأثر",
-    "page_title": "لوحة معلومات الأثر",
+    "title": "النتائج",
+    "page_title": "النتائج",
     "empty_title": "لا توجد نتائج بعد",
     "status_label": "الحالة",
     "implementation_status_label": "حالة التنفيذ",
@@ -374,7 +383,7 @@
     "impact_placeholder": "صف الأثر والنتائج...",
     "save": "احفظ النتيجة",
     "saving": "جارٍ الحفظ...",
-    "dashboard": "لوحة تأثير",
+    "dashboard": "النتائج",
     "total_challenges": "الإجمالي المتعقب",
     "implemented_count": "منجز",
     "in_progress_count": "قيد التنفيذ",
@@ -452,10 +461,70 @@
     }
   },
   "challenge_detail": {
-    "actions": "إجراءات التحدي"
+    "actions": "إجراءات التحدي",
+    "talk": "تحدث عن هذا التحدي"
   },
   "confirm": {
     "delete_task": "هل تريد حذف هذه المهمة؟ لا يمكن التراجع عن هذا.",
     "delete_message": "هل تريد حذف هذه الرسالة؟ لا يمكن التراجع عن هذا."
+  },
+  "save": {
+    "save": "حفظ",
+    "saved": "محفوظ"
+  },
+  "support": {
+    "button": "ادعم هذه الفكرة",
+    "short": "ادعم",
+    "supported": "تم الدعم",
+    "remove": "أوقف دعم هذه الفكرة",
+    "own_idea": "هذه فكرتك، لذلك لا يمكنك دعمها بنفسك.",
+    "open": "يمكنك تغيير رأيك ما دام التصويت مفتوحًا.",
+    "finished": "انتهى التصويت.",
+    "members_label_zero": "عضو يدعم هذه الفكرة",
+    "members_label_one": "عضو يدعم هذه الفكرة",
+    "members_label_two": "عضوان يدعمان هذه الفكرة",
+    "members_label_few": "أعضاء يدعمون هذه الفكرة",
+    "members_label_many": "عضوًا يدعمون هذه الفكرة",
+    "members_label_other": "عضو يدعمون هذه الفكرة",
+    "supporters_label_zero": "داعم",
+    "supporters_label_one": "داعم",
+    "supporters_label_two": "داعمان",
+    "supporters_label_few": "داعمين",
+    "supporters_label_many": "داعمًا",
+    "supporters_label_other": "داعم",
+    "days_left_zero": "بقي {{count}} يوم للتصويت. يمكنك تغيير رأيك حتى ذلك الحين.",
+    "days_left_short_zero": "بقي {{count}} يوم للتصويت",
+    "days_left_one": "بقي يوم واحد ({{count}}) للتصويت. يمكنك تغيير رأيك حتى ذلك الحين.",
+    "days_left_short_one": "بقي يوم واحد ({{count}}) للتصويت",
+    "days_left_two": "بقي يومان ({{count}}) للتصويت. يمكنك تغيير رأيك حتى ذلك الحين.",
+    "days_left_short_two": "بقي يومان ({{count}}) للتصويت",
+    "days_left_few": "بقي {{count}} أيام للتصويت. يمكنك تغيير رأيك حتى ذلك الحين.",
+    "days_left_short_few": "بقي {{count}} أيام للتصويت",
+    "days_left_many": "بقي {{count}} يومًا للتصويت. يمكنك تغيير رأيك حتى ذلك الحين.",
+    "days_left_short_many": "بقي {{count}} يومًا للتصويت",
+    "days_left_other": "بقي {{count}} يوم للتصويت. يمكنك تغيير رأيك حتى ذلك الحين.",
+    "days_left_short_other": "بقي {{count}} يوم للتصويت"
+  },
+  "progress": {
+    "done": "تم",
+    "current": "الآن",
+    "step_until": "{{step}} (حتى {{date}})",
+    "challenge_title": "أين وصل هذا التحدي",
+    "challenge_share": "مشاركة الأفكار",
+    "challenge_vote": "الأصوات الأخيرة",
+    "challenge_review": "المراجعة",
+    "challenge_decision": "القرار",
+    "challenge_results": "النتائج",
+    "idea_title": "ماذا يحدث لهذه الفكرة",
+    "idea_shared": "تمت المشاركة",
+    "idea_support": "جمع الدعم",
+    "idea_review": "قيد المراجعة",
+    "idea_decision": "القرار",
+    "idea_happen": "التنفيذ",
+    "note_voting_until": "ينتهي التصويت في {{date}}. بعد ذلك يراجع المنظمون الأفكار.",
+    "note_voting": "عند انتهاء التصويت، يراجع المنظمون الأفكار.",
+    "note_review": "انتهى التصويت. يراجع المنظمون الأفكار الآن.",
+    "note_chosen": "تم اختيار هذه الفكرة. الخطوة التالية هي تنفيذها.",
+    "note_closed": "انتهى هذا التحدي. تظهر أي نتائج في صفحة التحدي."
   }
 }

@@ -7,6 +7,7 @@
 namespace App\Services;
 
 use App\Core\EmailTemplateBuilder;
+use App\Core\ImageUploader;
 use App\Core\TenantContext;
 use App\Exceptions\SafeguardingPolicyException;
 use App\I18n\LocaleContext;
@@ -24,6 +25,9 @@ use App\Support\UserDisplayName;
  */
 class IdeationChallengeService
 {
+    /** Folder for uploaded idea and challenge photos, inside the community's own uploads. */
+    public const PHOTO_DIRECTORY = 'ideation';
+
     private const MEMBER_VISIBLE_STATUSES = ['open', 'voting', 'evaluating', 'closed'];
     private const MANAGEABLE_STATUSES = ['draft', 'open', 'voting', 'evaluating', 'closed', 'archived'];
 
@@ -167,12 +171,25 @@ class IdeationChallengeService
         }
         if (!empty($filters['tags']) && is_array($filters['tags'])) {
             $tags = $filters['tags'];
-            $query->whereExists(fn ($q) => $q->select(DB::raw(1))
-                ->from('challenge_tag_links as ctl')
-                ->join('challenge_tags as ct', 'ct.id', '=', 'ctl.tag_id')
-                ->whereColumn('ctl.challenge_id', 'c.id')
-                ->where('ct.tenant_id', $tenantId)
-                ->whereIn('ct.name', $tags));
+            // Tags typed on a challenge live in its own `tags` column; the link
+            // table holds only tags attached from the managed pool.
+            $query->where(function ($outer) use ($tags, $tenantId): void {
+                $outer->whereExists(fn ($q) => $q->select(DB::raw(1))
+                    ->from('challenge_tag_links as ctl')
+                    ->join('challenge_tags as ct', 'ct.id', '=', 'ctl.tag_id')
+                    ->whereColumn('ctl.challenge_id', 'c.id')
+                    ->where('ct.tenant_id', $tenantId)
+                    ->whereIn('ct.name', $tags));
+                foreach ($tags as $tag) {
+                    // MariaDB compares the stored text, and "é" is stored as \u00e9.
+                    foreach (array_unique([
+                        (string) json_encode((string) $tag),
+                        (string) json_encode((string) $tag, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                    ]) as $needle) {
+                        $outer->orWhereRaw('JSON_CONTAINS(c.tags, ?)', [$needle]);
+                    }
+                }
+            });
         }
 
         if ($cursor !== null) {
@@ -186,9 +203,20 @@ class IdeationChallengeService
             $items->pop();
         }
 
+        $challengeIds = $items->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $ideaCounts = $this->publishedIdeaCounts($challengeIds);
+        $favourites = $viewerId === null || $challengeIds === [] ? [] : DB::table('challenge_favorites')
+            ->where('user_id', $viewerId)
+            ->whereIn('challenge_id', $challengeIds)
+            ->pluck('challenge_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
         return [
-            'items'    => $items->map(function ($i) {
+            'items'    => $items->map(function ($i) use ($ideaCounts, $favourites) {
                 $item = (array) $i;
+                $item['ideas_count'] = $ideaCounts[(int) $item['id']] ?? 0;
+                $item['is_favorited'] = in_array((int) $item['id'], $favourites, true);
                 $item['tags'] = isset($item['tags']) ? (json_decode($item['tags'], true) ?? []) : [];
                 // E-122: the creator's surname is for staff and the creator.
                 if (! \App\Support\Names\NameAudience::allowsSurnameOf(isset($item['user_id']) ? (int) $item['user_id'] : null)) {
@@ -283,6 +311,95 @@ class IdeationChallengeService
         unset($data['creator_first_name'], $data['creator_last_name'], $data['creator_avatar']);
 
         return $data;
+    }
+
+    /**
+     * Published ideas per challenge, counted live. The stored `ideas_count`
+     * column was never increased by a normal submission, so it cannot be read.
+     *
+     * @param  int[]  $challengeIds
+     * @return array<int, int>
+     */
+    public function publishedIdeaCounts(array $challengeIds): array
+    {
+        if ($challengeIds === []) {
+            return [];
+        }
+
+        return DB::table('challenge_ideas')
+            ->whereIn('challenge_id', $challengeIds)
+            ->whereNotIn('status', ['draft', 'withdrawn'])
+            ->groupBy('challenge_id')
+            ->selectRaw('challenge_id, COUNT(*) as total')
+            ->pluck('total', 'challenge_id')
+            ->map(fn ($total) => (int) $total)
+            ->all();
+    }
+
+    /**
+     * Count one opening of a challenge without touching its `updated_at`.
+     */
+    public function recordView(int $challengeId): void
+    {
+        DB::table('ideation_challenges')
+            ->where('id', $challengeId)
+            ->where('tenant_id', TenantContext::getId())
+            ->update([
+                'views_count' => DB::raw('views_count + 1'),
+                'updated_at' => DB::raw('updated_at'),
+            ]);
+    }
+
+    /**
+     * Whether votes count right now: the right phase, and before the deadline.
+     */
+    private function isVotingOpen(object $challenge): bool
+    {
+        $deadline = $challenge->voting_deadline ?? null;
+
+        return in_array($challenge->status ?? null, ['open', 'voting'], true)
+            && ! ($deadline && now()->greaterThanOrEqualTo($deadline));
+    }
+
+    /**
+     * Attachments for several ideas, grouped by idea.
+     *
+     * @param  int[]  $ideaIds
+     * @return array<int, array<int, array<string, mixed>>>
+     */
+    private function mediaForIdeas(array $ideaIds): array
+    {
+        if ($ideaIds === []) {
+            return [];
+        }
+
+        $grouped = [];
+        $rows = DB::table('idea_media')
+            ->where('tenant_id', TenantContext::getId())
+            ->whereIn('idea_id', $ideaIds)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['id', 'idea_id', 'media_type', 'url', 'caption', 'sort_order', 'created_at']);
+        foreach ($rows as $row) {
+            $grouped[(int) $row->idea_id][] = (array) $row;
+        }
+
+        return $grouped;
+    }
+
+    /**
+     * @return array{code: string, message: string}
+     */
+    private function submissionError(string $reason, object $challenge): array
+    {
+        return match ($reason) {
+            'deadline' => ['code' => 'IDEATION_SUBMISSION_DEADLINE', 'message' => __('api.ideation_submission_deadline_passed')],
+            'limit' => [
+                'code' => 'IDEATION_SUBMISSION_LIMIT',
+                'message' => __('api.ideation_submission_limit_reached', ['limit' => (int) ($challenge->max_ideas_per_user ?? 0)]),
+            ],
+            default => ['code' => 'IDEATION_SUBMISSION_CLOSED', 'message' => __('api.ideation_submission_closed')],
+        };
     }
 
     /**
@@ -436,6 +553,10 @@ class IdeationChallengeService
             ->where('tenant_id', $tenantId)
             ->update($updates);
 
+        if (array_key_exists('cover_image', $updates) && $updates['cover_image'] !== $challenge->cover_image) {
+            self::deletePhotoIfUnused($challenge->cover_image);
+        }
+
         return true;
     }
 
@@ -452,20 +573,29 @@ class IdeationChallengeService
             return false;
         }
 
-        $exists = DB::table('ideation_challenges')
+        $challenge = DB::table('ideation_challenges')
             ->where('id', $id)
             ->where('tenant_id', $tenantId)
-            ->exists();
+            ->first(['id', 'cover_image']);
 
-        if (! $exists) {
+        if (! $challenge) {
             $this->errors[] = ['code' => 'NOT_FOUND', 'message' => __('api.challenge_not_found')];
             return false;
         }
+
+        // Its ideas go with it (foreign key), so their photos do too.
+        $photos = DB::table('challenge_ideas')
+            ->where('challenge_id', $id)
+            ->whereNotNull('image_url')
+            ->pluck('image_url')
+            ->push($challenge->cover_image);
 
         DB::table('ideation_challenges')
             ->where('id', $id)
             ->where('tenant_id', $tenantId)
             ->delete();
+
+        $photos->each(fn (?string $url) => self::deletePhotoIfUnused($url));
 
         return true;
     }
@@ -535,16 +665,17 @@ class IdeationChallengeService
         $tenantId = TenantContext::getId();
         $title = trim((string) ($data['title'] ?? ''));
         $description = trim((string) ($data['description'] ?? ''));
+        $isDraft = filter_var($data['is_draft'] ?? false, FILTER_VALIDATE_BOOLEAN);
         $identity = $this->mutationIdentity($data['idempotency_key'] ?? null, [
             'challenge_id' => $challengeId,
             'description' => $description,
             'title' => $title,
-        ]);
+        ] + ($isDraft ? ['is_draft' => true] : []));
         if ($identity === false) {
             return 0;
         }
 
-        $result = DB::transaction(function () use ($challengeId, $description, $identity, $tenantId, $title, $userId): array {
+        $result = DB::transaction(function () use ($challengeId, $description, $identity, $isDraft, $tenantId, $title, $userId): array {
             if ($identity !== null) {
                 $receipt = $this->mutationReceipt($tenantId, $userId, 'idea_submit', $identity['key_hash'], true);
                 if ($receipt !== null) {
@@ -569,23 +700,12 @@ class IdeationChallengeService
 
             $unavailableReason = $this->ideaSubmissionUnavailableReason($challenge, $userId);
             if ($unavailableReason !== null) {
-                $limit = (int) ($challenge->max_ideas_per_user ?? 0);
-                $this->errors[] = [
-                    'code' => match ($unavailableReason) {
-                        'deadline' => 'IDEATION_SUBMISSION_DEADLINE',
-                        'limit' => 'IDEATION_SUBMISSION_LIMIT',
-                        default => 'IDEATION_SUBMISSION_CLOSED',
-                    },
-                    'message' => match ($unavailableReason) {
-                        'deadline' => __('api.ideation_submission_deadline_passed'),
-                        'limit' => __('api.ideation_submission_limit_reached', ['limit' => $limit]),
-                        default => __('api.ideation_submission_closed'),
-                    },
-                ];
+                $this->errors[] = $this->submissionError($unavailableReason, $challenge);
                 return ['id' => 0, 'created' => false];
             }
 
-            if ((int) $challenge->user_id !== $userId) {
+            // A draft reaches nobody yet; publishing it runs this same check.
+            if (! $isDraft && (int) $challenge->user_id !== $userId) {
                 app(SafeguardingInteractionPolicy::class)->assertLocalContactAllowed(
                     $userId,
                     (int) $challenge->user_id,
@@ -599,6 +719,7 @@ class IdeationChallengeService
                 'user_id'      => $userId,
                 'title'        => $title,
                 'description'  => $description,
+                'status'       => $isDraft ? 'draft' : 'submitted',
                 'created_at'   => now(),
                 'updated_at'   => now(),
             ]);
@@ -619,7 +740,7 @@ class IdeationChallengeService
             return ['id' => (int) $ideaId, 'created' => true];
         }, 3);
 
-        if ($result['created']) {
+        if ($result['created'] && ! $isDraft) {
             $this->notifyIdeaSubmitted($challengeId, $result['id'], $userId, $title);
         }
 
@@ -666,7 +787,18 @@ class IdeationChallengeService
         );
 
         if ($cursor !== null) {
-            $query->where('i.id', '<', (int) base64_decode($cursor));
+            // By votes the place in the list is (votes, id); an id alone skipped
+            // and repeated ideas. A plain id is still read for older clients.
+            $parts = array_map('intval', explode(':', (string) base64_decode((string) $cursor)));
+            if ($sort === 'votes' && count($parts) === 2) {
+                $votes = '(SELECT COUNT(*) FROM challenge_idea_votes v WHERE v.idea_id = i.id)';
+                $query->whereRaw(
+                    "({$votes} < ? OR ({$votes} = ? AND i.id < ?))",
+                    [$parts[0], $parts[0], $parts[1]]
+                );
+            } else {
+                $query->where('i.id', '<', $parts[count($parts) - 1]);
+            }
         }
 
         if ($sort === 'votes') {
@@ -681,9 +813,28 @@ class IdeationChallengeService
             $items->pop();
         }
 
+        $ideaIds = $items->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $media = $this->mediaForIdeas($ideaIds);
+        $votedIds = $ideaIds === [] ? [] : DB::table('challenge_idea_votes')
+            ->where('user_id', $viewerId)
+            ->whereIn('idea_id', $ideaIds)
+            ->pluck('idea_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+        $votingOpen = $this->isVotingOpen($challenge);
+        $last = $items->last();
+        $nextCursor = $last === null
+            ? null
+            : base64_encode($sort === 'votes' ? "{$last->vote_count}:{$last->id}" : (string) $last->id);
+
         return [
-            'items'    => $this->withoutPersonSurnames($items->map(function ($i) {
+            'items'    => $this->withoutPersonSurnames($items->map(function ($i) use ($media, $votedIds, $votingOpen, $viewerId) {
                 $item = (array) $i;
+                $item['has_voted'] = in_array((int) $item['id'], $votedIds, true);
+                $item['can_vote'] = $votingOpen
+                    && (int) $item['user_id'] !== $viewerId
+                    && ! in_array($item['status'], ['draft', 'withdrawn'], true);
+                $item['media'] = $media[(int) $item['id']] ?? [];
                 $item['creator'] = [
                     'id'         => (int) ($item['user_id'] ?? 0),
                     'name'       => UserDisplayName::resolve($item),
@@ -692,7 +843,7 @@ class IdeationChallengeService
                 unset($item['first_name'], $item['last_name'], $item['avatar_url']);
                 return $item;
             })->values()->all(), 'creator', $viewerId),
-            'cursor'   => $hasMore && $items->isNotEmpty() ? base64_encode((string) $items->last()->id) : null,
+            'cursor'   => $hasMore ? $nextCursor : null,
             'has_more' => $hasMore,
         ];
     }
@@ -715,7 +866,10 @@ class IdeationChallengeService
                 'u.last_name as creator_last_name', 'u.profile_type as creator_profile_type', 'u.organization_name as creator_organization_name',
                 'u.avatar_url as creator_avatar',
                 'ic.status as challenge_status',
-                'ic.user_id as challenge_owner_id'
+                'ic.voting_deadline as challenge_voting_deadline',
+                'ic.user_id as challenge_owner_id',
+                'ic.title as challenge_title',
+                'ic.submission_deadline as challenge_submission_deadline'
             )
             ->first();
 
@@ -726,6 +880,7 @@ class IdeationChallengeService
         $challenge = (object) [
             'status' => $idea->challenge_status,
             'user_id' => $idea->challenge_owner_id,
+            'voting_deadline' => $idea->challenge_voting_deadline,
         ];
         if (!$this->canViewChallengeRecord($challenge, $userId)) {
             return null;
@@ -750,12 +905,28 @@ class IdeationChallengeService
             ->where('idea_id', $id)
             ->where('user_id', $userId)
             ->exists();
+        $data['can_vote'] = $this->isVotingOpen($challenge)
+            && (int) $data['user_id'] !== $userId
+            && ! in_array($data['status'], ['draft', 'withdrawn'], true);
+        // Mirrors updateIdea(): the author, while the challenge is open.
+        $data['can_edit'] = (int) $data['user_id'] === $userId && $challenge->status === 'open';
+        $data['media'] = $this->mediaForIdeas([$id])[$id] ?? [];
+        $data['challenge'] = [
+            'id'                  => (int) $data['challenge_id'],
+            'title'               => $data['challenge_title'],
+            'status'              => $data['challenge_status'],
+            'submission_deadline' => $data['challenge_submission_deadline'],
+            'voting_deadline'     => $data['challenge_voting_deadline'],
+        ];
 
         unset(
+            $data['challenge_title'],
+            $data['challenge_submission_deadline'],
             $data['creator_first_name'],
             $data['creator_last_name'],
             $data['creator_avatar'],
             $data['challenge_status'],
+            $data['challenge_voting_deadline'],
             $data['challenge_owner_id']
         );
 
@@ -826,6 +997,52 @@ class IdeationChallengeService
     }
 
     /**
+     * Whether this member may change the idea's photo now. Same rule as
+     * updateIdea(): the author, while the challenge is open.
+     */
+    public function canChangeIdeaPhoto(int $id, int $userId): bool
+    {
+        return $this->updateIdea($id, $userId, []);
+    }
+
+    /**
+     * Point the idea at a new photo, or at none, and remove the old file.
+     */
+    public function setIdeaPhoto(int $id, int $userId, ?string $url): bool
+    {
+        if (! $this->canChangeIdeaPhoto($id, $userId)) {
+            return false;
+        }
+
+        $old = DB::table('challenge_ideas')->where('id', $id)->value('image_url');
+        DB::table('challenge_ideas')->where('id', $id)->update(['image_url' => $url]);
+        self::deletePhotoIfUnused($old);
+
+        return true;
+    }
+
+    /**
+     * Remove an uploaded idea or challenge photo that nothing shows any more.
+     * A copied challenge shares its photo with the original, hence the check.
+     */
+    public static function deletePhotoIfUnused(?string $url): void
+    {
+        if ($url === null || $url === '') {
+            return;
+        }
+        if (
+            DB::table('challenge_ideas')->where('image_url', $url)->exists()
+            || DB::table('ideation_challenges')->where('cover_image', $url)->exists()
+        ) {
+            return;
+        }
+
+        // Both calls ignore anything outside this community's own ideas folder.
+        ImageUploader::deleteTenantUpload($url, self::PHOTO_DIRECTORY);
+        ImageUploader::deleteTenantUpload((string) preg_replace('/\.(?:jpe?g|png)$/i', '.webp', $url), self::PHOTO_DIRECTORY);
+    }
+
+    /**
      * Update a draft idea (only drafts can be edited this way).
      */
     public function updateDraftIdea(int $ideaId, int $userId, array $data): bool
@@ -868,7 +1085,30 @@ class IdeationChallengeService
         $newStatus = $publish ? 'submitted' : 'draft';
 
         try {
-            return DB::transaction(function () use ($ideaId, $title, $description, $newStatus, $publish, $idea, $tenantId) {
+            $saved = DB::transaction(function () use ($ideaId, $title, $description, $newStatus, $publish, $idea, $tenantId, $userId) {
+                if ($publish) {
+                    // Publishing is a submission: the same phase, deadline, limit
+                    // and contact rules apply as in submitIdea().
+                    $challenge = DB::table('ideation_challenges')
+                        ->where('id', $idea->challenge_id)
+                        ->where('tenant_id', $tenantId)
+                        ->lockForUpdate()
+                        ->first();
+                    $reason = $challenge === null ? 'phase' : $this->ideaSubmissionUnavailableReason($challenge, $userId);
+                    if ($reason !== null) {
+                        $this->errors[] = $this->submissionError($reason, $challenge ?? (object) []);
+                        return false;
+                    }
+                    if ((int) $challenge->user_id !== $userId) {
+                        app(SafeguardingInteractionPolicy::class)->assertLocalContactAllowed(
+                            $userId,
+                            (int) $challenge->user_id,
+                            $tenantId,
+                            'ideation_idea_submission',
+                        );
+                    }
+                }
+
                 DB::table('challenge_ideas')
                     ->where('id', $ideaId)
                     ->update([
@@ -878,15 +1118,16 @@ class IdeationChallengeService
                         'updated_at'  => now(),
                     ]);
 
-                if ($publish) {
-                    DB::table('ideation_challenges')
-                        ->where('id', $idea->challenge_id)
-                        ->where('tenant_id', $tenantId)
-                        ->increment('ideas_count');
-                }
-
                 return true;
             });
+
+            if ($saved && $publish) {
+                $this->notifyIdeaSubmitted((int) $idea->challenge_id, $ideaId, $userId, $title);
+            }
+
+            return $saved;
+        } catch (SafeguardingPolicyException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error('IdeationChallengeService::updateDraftIdea error: ' . $e->getMessage());
             $this->errors[] = ['code' => 'SERVER_ERROR', 'message' => __('api.idea_draft_update_failed')];
@@ -917,7 +1158,7 @@ class IdeationChallengeService
         }
 
         try {
-            return DB::transaction(function () use ($id, $idea, $tenantId) {
+            $deleted = DB::transaction(function () use ($id, $tenantId) {
                 DB::table('challenge_ideas')
                     ->where('id', $id)
                     ->whereIn('challenge_id', function ($q) use ($tenantId) {
@@ -925,13 +1166,11 @@ class IdeationChallengeService
                     })
                     ->delete();
 
-                DB::table('ideation_challenges')
-                    ->where('id', $idea['challenge_id'])
-                    ->where('tenant_id', $tenantId)
-                    ->update(['ideas_count' => DB::raw('GREATEST(0, ideas_count - 1)')]);
-
                 return true;
             });
+            self::deletePhotoIfUnused($idea['image_url'] ?? null);
+
+            return $deleted;
         } catch (\Exception $e) {
             Log::error('IdeationChallengeService::deleteIdea error: ' . $e->getMessage());
             $this->errors[] = ['code' => 'SERVER_ERROR', 'message' => __('api.idea_delete_failed')];
@@ -970,7 +1209,7 @@ class IdeationChallengeService
             ->where('tenant_id', $tenantId)
             ->first();
 
-        if (! $challenge || ! in_array($challenge->status, ['open', 'voting'])) {
+        if (! $challenge || ! $this->isVotingOpen($challenge)) {
             $this->errors[] = ['code' => 'CONFLICT', 'message' => __('api.challenge_voting_not_allowed')];
             return null;
         }
@@ -1139,7 +1378,7 @@ class IdeationChallengeService
             ->where('c.tenant_id', $tenantId)
             ->orderByDesc('ci.updated_at')
             ->orderByDesc('ci.created_at')
-            ->select('ci.id', 'ci.title', 'ci.description', 'ci.status', 'ci.created_at', 'ci.updated_at')
+            ->select('ci.id', 'ci.title', 'ci.description', 'ci.status', 'ci.image_url', 'ci.created_at', 'ci.updated_at')
             ->get()
             ->map(fn ($r) => (array) $r)
             ->all();
@@ -1595,17 +1834,37 @@ class IdeationChallengeService
     {
         $tenantId = TenantContext::getId();
 
-        return DB::table('challenge_tag_links as ctl')
-            ->join('challenge_tags as ct', 'ctl.tag_id', '=', 'ct.id')
-            ->join('ideation_challenges as c', 'ctl.challenge_id', '=', 'c.id')
-            ->where('c.tenant_id', $tenantId)
-            ->groupBy('ct.name')
-            ->orderByDesc(DB::raw('COUNT(*)'))
-            ->orderBy('ct.name')
-            ->select('ct.name as tag', DB::raw('COUNT(*) as count'))
-            ->get()
-            ->map(fn ($r) => (array) $r)
+        // challenge id => its tags, from the challenge itself and the managed pool.
+        // Only challenges a member can open count towards a filter they can use.
+        $byChallenge = DB::table('ideation_challenges')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('status', self::MEMBER_VISIBLE_STATUSES)
+            ->pluck('tags', 'id')
+            ->map(fn ($tags) => $tags === null ? [] : (array) json_decode((string) $tags, true))
             ->all();
+        $links = DB::table('challenge_tag_links as ctl')
+            ->join('challenge_tags as ct', 'ctl.tag_id', '=', 'ct.id')
+            ->where('ct.tenant_id', $tenantId)
+            ->whereIn('ctl.challenge_id', array_keys($byChallenge))
+            ->get(['ctl.challenge_id', 'ct.name']);
+        foreach ($links as $link) {
+            $byChallenge[(int) $link->challenge_id][] = $link->name;
+        }
+
+        $counts = [];
+        foreach ($byChallenge as $tags) {
+            foreach (array_unique(array_filter($tags, fn ($tag) => is_string($tag) && $tag !== '')) as $tag) {
+                $counts[$tag] = ($counts[$tag] ?? 0) + 1;
+            }
+        }
+        ksort($counts);
+        arsort($counts);
+
+        return array_map(
+            fn ($tag, int $count): array => ['tag' => (string) $tag, 'count' => $count],
+            array_keys($counts),
+            array_values($counts),
+        );
     }
 
     // ================================================================

@@ -279,4 +279,31 @@ describe('IdeationPage', () => {
       );
     });
   });
+
+  it('shows no stray 0 for a challenge that is not featured', async () => {
+    setupMocks();
+    vi.mocked(api.get).mockImplementation(((url: string) => Promise.resolve(
+      url.includes('/v2/ideation-challenges')
+        ? { ...mockChallengesResponse, data: [{ ...mockChallenge, is_featured: 0 }] }
+        : { success: true, data: [] },
+    )) as never);
+    render(<IdeationPage />);
+    await screen.findByText('Reduce Plastic Waste');
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
+  });
+
+  it('offers the Archived tab only to administrators, who can open archived challenges', async () => {
+    setupMocks();
+    const { unmount } = render(<IdeationPage />);
+    await screen.findByText('Reduce Plastic Waste');
+    expect(screen.queryByRole('tab', { name: 'tabs.archived' })).not.toBeInTheDocument();
+    unmount();
+
+    authState.current = {
+      user: { id: 1, first_name: 'Admin', name: 'Admin User', role: 'admin' },
+      isAuthenticated: true,
+    };
+    render(<IdeationPage />);
+    expect(await screen.findByRole('tab', { name: 'tabs.archived' })).toBeInTheDocument();
+  });
 });

@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@/test/test-utils';
+import { render, screen, waitFor, fireEvent } from '@/test/test-utils';
 import { api } from '@/lib/api';
 import type { ReactNode } from 'react';
 
@@ -49,6 +49,7 @@ vi.mock('@/lib/api', () => ({
     put: vi.fn(),
     patch: vi.fn(),
     delete: vi.fn(),
+    upload: vi.fn(),
   },
 }));
 
@@ -270,16 +271,12 @@ describe('ChallengeDetailPage', () => {
     expect(screen.getByText('ideas.empty_description')).toBeInTheDocument();
     expect(screen.queryByText('Reusable Shopping Bags')).not.toBeInTheDocument();
   });
-  // AWID: "attractive visuals". A challenge without a cover image opened with
-  // plain text; it now opens with a cover in the challenge's own colour.
-  it('opens with a cover in the challenge\'s own colour when it has no image', async () => {
+  // Owner-approved redesign, 22 Dec 2026: a real photo, not a decorative banner.
+  it('shows no decorative banner when the challenge has no photo', async () => {
     setupMocks();
     render(<ChallengeDetailPage />);
-    const cover = await screen.findByTestId('challenge-detail-cover');
-    const { colourForSeed, paletteFor } = await import('@/lib/categoryColours');
-    const { coverSeed } = await import('@/lib/coverSeeds');
-    expect(cover).toHaveAttribute('aria-hidden', 'true');
-    expect(cover.getAttribute('data-colour')).toBe(colourForSeed(coverSeed.challenge(3), paletteFor(null)));
+    await screen.findByText('Zero-Waste Living Challenge');
+    expect(screen.queryByTestId('challenge-detail-cover')).not.toBeInTheDocument();
   });
 
   it('still opens with the challenge\'s cover image when it has one', async () => {
@@ -311,5 +308,136 @@ describe('ChallengeDetailPage', () => {
     expect(raw).not.toContain('</script>');
     expect(raw).toContain('\\u003c/script');
     expect(JSON.parse(raw).name).toBe(hostile);
+  });
+
+  // The server answers a refusal with { success: false } and does not throw, so
+  // each of these used to announce success (22 Dec 2026).
+  describe('when the server refuses', () => {
+    const refusal = { success: false, error: 'The submission deadline has passed.' } as never;
+
+    async function openForm() {
+      setupMocks();
+      render(<ChallengeDetailPage />);
+      fireEvent.click(await screen.findByRole('button', { name: 'ideas.submit' }));
+      const title = await screen.findByPlaceholderText('form.title_placeholder');
+      fireEvent.change(title, { target: { value: 'My idea' } });
+      fireEvent.change(screen.getByPlaceholderText('form.description_placeholder'), { target: { value: 'Every detail' } });
+      return title;
+    }
+
+    it('keeps the text and gives the reason when an idea is refused', async () => {
+      vi.mocked(api.post).mockResolvedValue(refusal);
+      const title = await openForm();
+      const buttons = screen.getAllByRole('button', { name: 'ideas.submit', hidden: true });
+      fireEvent.click(buttons[buttons.length - 1]!);
+
+      expect(await screen.findByText('The submission deadline has passed.')).toBeInTheDocument();
+      expect(screen.queryByText('toast.idea_submitted')).not.toBeInTheDocument();
+      expect(title).toHaveValue('My idea');
+    });
+
+    it('keeps the text and gives the reason when a draft is refused', async () => {
+      vi.mocked(api.post).mockResolvedValue(refusal);
+      const title = await openForm();
+      fireEvent.click(screen.getByRole('button', { name: 'ideas.save_draft' }));
+
+      expect(await screen.findByText('The submission deadline has passed.')).toBeInTheDocument();
+      expect(screen.queryByText('ideas.draft_saved')).not.toBeInTheDocument();
+      expect(title).toHaveValue('My idea');
+    });
+
+    it('does not claim the status changed', async () => {
+      authState.current = {
+        user: { id: 1, first_name: 'Admin', name: 'Admin User', role: 'admin' },
+        isAuthenticated: true,
+      };
+      setupMocks();
+      vi.mocked(api.put).mockResolvedValue(refusal);
+      render(<ChallengeDetailPage />);
+      fireEvent.click(await screen.findByRole('button', { name: 'challenge_detail.actions' }));
+      fireEvent.click(await screen.findByText('admin.set_voting'));
+
+      expect(await screen.findByText('The submission deadline has passed.')).toBeInTheDocument();
+      expect(screen.queryByText('admin.status_updated')).not.toBeInTheDocument();
+    });
+  });
+
+  function withChallenge(challenge: object, ideas: object[] = mockIdeas) {
+    vi.mocked(api.get).mockImplementation(((url: string) => {
+      if (url.includes('/ideas')) return Promise.resolve({ ...mockIdeasResponse, data: ideas });
+      return Promise.resolve({ success: true, data: { ...mockChallenge, ...challenge } });
+    }) as never);
+  }
+
+  it('hides the submit button when the server says it is not taking ideas', async () => {
+    withChallenge({ accepting_submissions: false, submission_unavailable_reason: 'deadline' });
+    render(<ChallengeDetailPage />);
+    await screen.findByText('Reusable Shopping Bags');
+    expect(screen.queryByText('ideas.submit')).not.toBeInTheDocument();
+  });
+
+  it('shows no stray 0 for a challenge that is not featured', async () => {
+    withChallenge({ is_featured: 0 });
+    render(<ChallengeDetailPage />);
+    await screen.findByText('Zero-Waste Living Challenge');
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
+  });
+
+  it('shows an attached picture and will not take a vote the server would refuse', async () => {
+    withChallenge({}, [{
+      ...mockIdeas[0],
+      can_vote: false,
+      media: [{ id: 1, idea_id: 201, media_type: 'image', url: 'https://cdn.example.test/bag.jpg', caption: 'A cotton bag', created_at: '2026-02-01' }],
+    }]);
+    render(<ChallengeDetailPage />);
+    expect(await screen.findByAltText('A cotton bag')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /support\.(short|remove)/ })).toBeDisabled();
+  });
+
+  it.each([
+    [{ status: 'open', submission_deadline: null }, 'progress.challenge_share'],
+    [{ status: 'open', submission_deadline: '2020-01-01 00:00:00' }, 'progress.challenge_vote'],
+    [{ status: 'voting' }, 'progress.challenge_vote'],
+    [{ status: 'evaluating' }, 'progress.challenge_review'],
+  ])('shows where the challenge is: %o', async (challenge, step) => {
+    withChallenge(challenge);
+    render(<ChallengeDetailPage />);
+    await screen.findByText('Zero-Waste Living Challenge');
+    expect(document.querySelector('[aria-current="step"]')).toHaveTextContent(step);
+  });
+
+  it('says how ideas are chosen, whether the list arrives as JSON or as a list', async () => {
+    withChallenge({ evaluation_criteria: '["Useful to many","Low upkeep"]' });
+    render(<ChallengeDetailPage />);
+    expect(await screen.findByText('Useful to many')).toBeInTheDocument();
+    expect(screen.getByText('Low upkeep')).toBeInTheDocument();
+  });
+
+  it('has one save button, which says when the challenge is saved', async () => {
+    withChallenge({ is_favorited: false });
+    vi.mocked(api.post).mockResolvedValue({ success: true, data: { favorited: true, favorites_count: 6 } } as never);
+    render(<ChallengeDetailPage />);
+    const save = await screen.findByRole('button', { name: 'save.save' });
+    expect(save).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(save);
+    expect(await screen.findByRole('button', { name: 'save.saved' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('uploads the photo picked for a new idea', async () => {
+    setupMocks();
+    vi.mocked(api.post).mockResolvedValue({ success: true, data: { id: 77 } } as never);
+    vi.mocked(api.upload).mockResolvedValue({ success: true, data: { image_url: '/uploads/a.jpg' } } as never);
+    render(<ChallengeDetailPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'ideas.submit' }));
+    fireEvent.change(await screen.findByPlaceholderText('form.title_placeholder'), { target: { value: 'My idea' } });
+    fireEvent.change(screen.getByPlaceholderText('form.description_placeholder'), { target: { value: 'Every detail' } });
+    const photo = new File(['x'], 'idea.jpg', { type: 'image/jpeg' });
+    fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [photo] } });
+    await screen.findByAltText('compose.image_preview_alt');
+    const buttons = screen.getAllByRole('button', { name: 'ideas.submit', hidden: true });
+    fireEvent.click(buttons[buttons.length - 1]!);
+
+    await waitFor(() => expect(api.upload).toHaveBeenCalledWith('/v2/ideation-ideas/77/image', photo, 'image'));
+    expect(await screen.findByText('toast.idea_submitted')).toBeInTheDocument();
   });
 });

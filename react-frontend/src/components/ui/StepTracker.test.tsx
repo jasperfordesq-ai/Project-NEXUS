@@ -34,4 +34,9 @@ describe('StepTracker', () => {
       expect(item).not.toHaveAttribute('aria-current');
     }
   });
+
+  it('can put one step per line on a phone, so a long word is never split', () => {
+    render(<StepTracker stackOnPhone steps={steps} current={1} label="Idea progress" doneText="done" currentText="current step" />);
+    expect(screen.getByRole('list')).toHaveClass('max-sm:flex-col');
+  });
 });

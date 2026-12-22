@@ -372,7 +372,7 @@ export function CampaignDetailPage() {
                         >
                           {t(`status.${ch.status}`)}
                         </Chip>
-                        {ch.is_featured && (
+                        {Boolean(ch.is_featured) && (
                           <Star className="w-3.5 h-3.5 text-[var(--color-warning)] fill-current" />
                         )}
                       </div>

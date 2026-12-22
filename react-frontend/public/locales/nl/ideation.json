@@ -1,6 +1,6 @@
 {
-  "page_title": "Idee-uitdagingen",
-  "title": "Idee-uitdagingen",
+  "page_title": "Ideeën uit de gemeenschap",
+  "title": "Ideeën uit de gemeenschap",
   "subtitle": "Deel ideeën, stem en help je gemeenschap vorm te geven",
   "page_description": "Blader door de gemeenschapsuitdagingen, dien ideeën in en stem op oplossingen. Help de toekomst van je gemeenschap vorm te geven.",
   "loading": "Laden...",
@@ -12,16 +12,16 @@
     "all": "Alles",
     "open": "Open",
     "voting": "Stemmen",
-    "evaluating": "In evaluatie",
+    "evaluating": "Wordt bekeken",
     "closed": "Gesloten",
     "archived": "Gearchiveerd",
-    "favorites": "Mijn Favorieten"
+    "favorites": "Bewaard"
   },
   "status": {
     "draft": "Concept",
     "open": "Open",
     "voting": "Stemmen",
-    "evaluating": "In evaluatie",
+    "evaluating": "Wordt bekeken",
     "closed": "Gesloten",
     "archived": "Gearchiveerd"
   },
@@ -42,12 +42,14 @@
     "max_ideas": "Maximaal {{count}} ideeën per persoon",
     "created_by": "Gemaakt door {{name}}",
     "no_deadline": "Geen deadline",
-    "evaluation_criteria": "Evaluatiecriteria",
+    "evaluation_criteria": "Hoe ideeën worden gekozen",
     "outcome": "Resultaat",
     "team_links": "Projectteams",
     "ideas_count_other": "{{count}} ideeën",
     "max_ideas_one": "Maximaal {{count}} ideeën per persoon",
-    "max_ideas_other": "Maximaal {{count}} ideeën per persoon"
+    "max_ideas_other": "Maximaal {{count}} ideeën per persoon",
+    "days_left_ideas_one": "Nog {{count}} dag om een idee te delen",
+    "days_left_ideas_other": "Nog {{count}} dagen om een idee te delen"
   },
   "challenges": {
     "title": "Uitdagingen",
@@ -63,9 +65,9 @@
     "title": "Ideeën",
     "empty_title": "Nog geen ideeën",
     "empty_description": "Wees de eerste om je idee voor deze uitdaging te delen!",
-    "submit": "Dien Idee In",
-    "submit_title": "Dien Je Idee In",
-    "sort_votes": "Meest Gestemd",
+    "submit": "Deel je idee",
+    "submit_title": "Deel je idee",
+    "sort_votes": "Meeste steun",
     "sort_newest": "Nieuwste",
     "vote": "Stem",
     "unvote": "Stem intrekken",
@@ -73,7 +75,7 @@
     "votes_one": "{{count}} stem",
     "comments": "{{count}} opmerkingen",
     "comments_one": "{{count}} opmerking",
-    "load_more": "Meer Ideeën Laden",
+    "load_more": "Meer ideeën tonen",
     "back_to_challenge": "Terug naar Uitdaging",
     "your_ideas": "Jouw ideeën: {{count}}/{{max}}",
     "edit": "Idee Bewerken",
@@ -100,7 +102,8 @@
     "back_to_challenge": "Terug naar Uitdaging",
     "submitted_by": "Ingediend door {{name}}",
     "submitted_on": "Ingediend op {{date}}",
-    "actions": "Idee-acties"
+    "actions": "Idee-acties",
+    "more_from_challenge": "Meer uit deze uitdaging"
   },
   "comments": {
     "title": "Reacties",
@@ -134,8 +137,8 @@
     "max_ideas_placeholder": "Laat leeg voor onbeperkt",
     "max_ideas_helper": "Het beperken van ideeën per persoon moedigt hogere kwaliteit inzendingen aan",
     "status_label": "Initiële status",
-    "evaluation_criteria_label": "Evaluatiecriteria",
-    "evaluation_criteria_placeholder": "Voeg een criterium toe (druk op Enter)",
+    "evaluation_criteria_label": "Hoe ideeën worden gekozen",
+    "evaluation_criteria_placeholder": "Eén criterium per regel",
     "evaluation_criteria_helper": "Definieer hoe ideeën beoordeeld zullen worden",
     "template_label": "Begin vanaf sjabloon",
     "template_placeholder": "Selecteer een sjabloon (optioneel)",
@@ -184,8 +187,8 @@
     "idea_submitted": "Idee succesvol ingediend",
     "idea_updated": "Idee succesvol bijgewerkt",
     "idea_deleted": "Idee succesvol verwijderd",
-    "vote_added": "Stem geregistreerd",
-    "vote_removed": "Stem verwijderd",
+    "vote_added": "Je steunt dit idee",
+    "vote_removed": "Je steunt dit idee niet meer",
     "comment_added": "Opmerking geplaatst",
     "comment_deleted": "Opmerking verwijderd",
     "media_added": "Media toegevoegd",
@@ -214,11 +217,11 @@
     "error_generic": "Dat is niet gelukt. Probeer het opnieuw."
   },
   "favorites": {
-    "add": "Toevoegen aan favorieten",
-    "remove": "Verwijderen uit favorieten",
-    "my_favorites": "Mijn Favorieten",
-    "empty_title": "Nog geen Favorieten",
-    "empty_description": "Geef een uitdaging een hart om deze aan je favorieten toe te voegen."
+    "add": "Deze uitdaging bewaren",
+    "remove": "Niet meer bewaren",
+    "my_favorites": "Bewaard",
+    "empty_title": "Nog niets bewaard",
+    "empty_description": "Bewaar een uitdaging om die hier terug te vinden."
   },
   "views": "weergaven",
   "featured": "Uitgelicht",
@@ -238,7 +241,7 @@
     "general": "Algemene tags"
   },
   "cover_image": {
-    "label": "URL van de omslagafbeelding",
+    "label": "Foto",
     "placeholder": "https://example.com/image.jpg",
     "helper": "Bannerafbeelding voor de uitdaging (aanbevolen 600x400)"
   },
@@ -295,7 +298,9 @@
     "type_document": "Document",
     "type_link": "Link",
     "delete_confirm": "Deze bijlage verwijderen?",
-    "empty": "Geen bijlagen"
+    "empty": "Geen bijlagen",
+    "link_label": "Weblink (optioneel)",
+    "link_name_label": "Wat de link laat zien"
   },
   "convert_to_group": {
     "button": "Creëer Team",
@@ -340,8 +345,8 @@
     "start_from_template": "Begin vanaf sjabloon"
   },
   "outcomes": {
-    "title": "Impacttracking",
-    "page_title": "Impactdashboard",
+    "title": "Resultaten",
+    "page_title": "Resultaten",
     "empty_title": "Nog geen resultaten",
     "status_label": "Status",
     "implementation_status_label": "Implementatiestatus",
@@ -354,7 +359,7 @@
     "impact_placeholder": "Beschrijf de impact en resultaten...",
     "save": "Resultaat Opslaan",
     "saving": "Opslaan...",
-    "dashboard": "Impactdashboard",
+    "dashboard": "Resultaten",
     "total_challenges": "Totaal Gevolgd",
     "implemented_count": "Geïmplementeerd",
     "in_progress_count": "In Behandeling",
@@ -432,10 +437,54 @@
     }
   },
   "challenge_detail": {
-    "actions": "Uitdagingsacties"
+    "actions": "Uitdagingsacties",
+    "talk": "Praat over deze uitdaging"
   },
   "confirm": {
     "delete_task": "Deze taak verwijderen? Dit kan niet ongedaan worden gemaakt.",
     "delete_message": "Dit bericht verwijderen? Dit kan niet ongedaan worden gemaakt."
+  },
+  "save": {
+    "save": "Bewaren",
+    "saved": "Bewaard"
+  },
+  "support": {
+    "button": "Steun dit idee",
+    "short": "Steunen",
+    "supported": "Gesteund",
+    "remove": "Dit idee niet meer steunen",
+    "own_idea": "Dit is jouw idee, dus je kunt het niet zelf steunen.",
+    "open": "Je kunt van gedachten veranderen zolang er gestemd kan worden.",
+    "finished": "Het stemmen is afgelopen.",
+    "members_label_one": "lid steunt dit idee",
+    "members_label_other": "leden steunen dit idee",
+    "supporters_label_one": "steunbetuiging",
+    "supporters_label_other": "steunbetuigingen",
+    "days_left_one": "Nog {{count}} dag om te stemmen. Tot die tijd kun je van gedachten veranderen.",
+    "days_left_short_one": "Nog {{count}} dag om te stemmen",
+    "days_left_other": "Nog {{count}} dagen om te stemmen. Tot die tijd kun je van gedachten veranderen.",
+    "days_left_short_other": "Nog {{count}} dagen om te stemmen"
+  },
+  "progress": {
+    "done": "klaar",
+    "current": "nu",
+    "step_until": "{{step}} (tot {{date}})",
+    "challenge_title": "Hoe ver deze uitdaging is",
+    "challenge_share": "Ideeën delen",
+    "challenge_vote": "Laatste stemmen",
+    "challenge_review": "Beoordeling",
+    "challenge_decision": "Besluit",
+    "challenge_results": "Resultaten",
+    "idea_title": "Wat er met dit idee gebeurt",
+    "idea_shared": "Gedeeld",
+    "idea_support": "Verzamelt steun",
+    "idea_review": "Wordt bekeken",
+    "idea_decision": "Besluit",
+    "idea_happen": "Uitvoeren",
+    "note_voting_until": "Het stemmen eindigt op {{date}}. Daarna bekijken de organisatoren de ideeën.",
+    "note_voting": "Als het stemmen is afgelopen, bekijken de organisatoren de ideeën.",
+    "note_review": "Het stemmen is afgelopen. De organisatoren bekijken de ideeën.",
+    "note_chosen": "Dit idee is gekozen. De volgende stap is het uitvoeren.",
+    "note_closed": "Deze uitdaging is gesloten. Resultaten staan op de pagina van de uitdaging."
   }
 }

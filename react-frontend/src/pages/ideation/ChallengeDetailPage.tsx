@@ -1,4 +1,3 @@
-import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { Dropdown, DropdownTrigger, DropdownMenu, DropdownItem } from '@/components/ui/Dropdown';
@@ -9,7 +8,6 @@ import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from '@/comp
 import { Select, SelectItem } from '@/components/ui/Select';
 import { Spinner } from '@/components/ui/Spinner';
 import { Textarea } from '@/components/ui/Textarea';
-import { Tooltip } from '@/components/ui/Tooltip';
 import { useDisclosure } from '@/components/ui/useDisclosure';
 // Copyright © 2024–2026 Jasper Ford
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -35,44 +33,40 @@ import { useDisclosure } from '@/components/ui/useDisclosure';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 
-import ArrowLeft from 'lucide-react/icons/arrow-left';
-import ArrowBigUp from 'lucide-react/icons/arrow-big-up';
 import Lightbulb from 'lucide-react/icons/lightbulb';
 import Plus from 'lucide-react/icons/plus';
 import RefreshCw from 'lucide-react/icons/refresh-cw';
 import AlertTriangle from 'lucide-react/icons/triangle-alert';
-import Calendar from 'lucide-react/icons/calendar';
-import MessageCircle from 'lucide-react/icons/message-circle';
 import Trophy from 'lucide-react/icons/trophy';
 import MoreVertical from 'lucide-react/icons/ellipsis-vertical';
 import Edit3 from 'lucide-react/icons/pen-line';
 import Trash2 from 'lucide-react/icons/trash-2';
-import Heart from 'lucide-react/icons/heart';
-import Eye from 'lucide-react/icons/eye';
+import Bookmark from 'lucide-react/icons/bookmark';
 import Star from 'lucide-react/icons/star';
 import Copy from 'lucide-react/icons/copy';
-import Users from 'lucide-react/icons/users';
-import LinkIcon from 'lucide-react/icons/link';
-import Image from 'lucide-react/icons/image';
-import FileText from 'lucide-react/icons/file-text';
-import Video from 'lucide-react/icons/video';
-import ExternalLink from 'lucide-react/icons/external-link';
 import Award from 'lucide-react/icons/award';
 import Target from 'lucide-react/icons/target';
 import Layers from 'lucide-react/icons/layers';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet-async';
-import { DetailCover } from '@/components/ui/DetailCover';
+import { ThemedCover } from '@/components/ui/ThemedCover';
+import { ImageUploader } from '@/components/compose/shared/ImageUploader';
+import { ShareButton } from '@/components/social/ShareButton';
 import { EmptyState } from '@/components/feedback';
 import { SocialInteractionPanel } from '@/components/social/SocialInteractionPanel';
 import { useAuth, useToast, useTenant } from '@/contexts';
+import { useSitePalette } from '@/contexts/SiteAccentContext';
 import { usePageTitle } from '@/hooks';
+import { useSocialInteractions } from '@/hooks/useSocialInteractions';
 import { PageMeta } from '@/components/seo/PageMeta';
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
+import { colourForSeed } from '@/lib/categoryColours';
 import { coverSeed } from '@/lib/coverSeeds';
-import { resolveAvatarUrl, resolveAssetUrl, resolveThumbnailUrl, formatRelativeTime, getFormattingLocale } from '@/lib/helpers';
+import { resolveAssetUrl, resolveThumbnailUrl, formatRelativeTime, getFormattingLocale } from '@/lib/helpers';
 import { toJsonLd } from '@/lib/json-ld';
+import { ChallengeProgress, SupportButton, daysLeft, parseCriteria } from './ideaParts';
+import { accepted, refusalReason } from './serverRefusal';
 
 /* ───────────────────────── Types ───────────────────────── */
 
@@ -91,7 +85,10 @@ interface Challenge {
   max_ideas_per_user: number | null;
   created_at: string;
   user_idea_count?: number;
+  accepting_submissions?: boolean;
   tags: string[];
+  /** JSON text, a list, or null. */
+  evaluation_criteria?: unknown;
   cover_image: string | null;
   is_favorited: boolean;
   favorites_count: number;
@@ -112,7 +109,7 @@ interface Challenge {
 interface IdeaMedia {
   id: number;
   idea_id: number;
-  type: 'image' | 'video' | 'document' | 'link';
+  media_type: 'image' | 'video' | 'document' | 'link';
   url: string;
   caption: string | null;
   created_at: string;
@@ -128,6 +125,8 @@ interface Idea {
   comments_count: number;
   status: 'draft' | 'submitted' | 'shortlisted' | 'winner' | 'withdrawn';
   has_voted: boolean;
+  /** False when the server would refuse a vote: own idea, wrong phase, or past the deadline. */
+  can_vote?: boolean;
   created_at: string;
   image_url: string | null;
   media?: IdeaMedia[];
@@ -175,13 +174,6 @@ const IDEA_STATUS_COLOR_MAP: Record<string, 'default' | 'success' | 'warning' | 
   withdrawn: 'secondary',
 };
 
-const MEDIA_ICON_MAP: Record<string, typeof Image> = {
-  image: Image,
-  video: Video,
-  document: FileText,
-  link: ExternalLink,
-};
-
 const IMPLEMENTATION_STATUS_COLORS: Record<string, 'default' | 'warning' | 'success' | 'danger'> = {
   not_started: 'default',
   in_progress: 'warning',
@@ -191,21 +183,8 @@ const IMPLEMENTATION_STATUS_COLORS: Record<string, 'default' | 'warning' | 'succ
 
 /* ───────────────────────── Main Component ───────────────────────── */
 
-const formatDate = (dateStr: string | null) => {
-  if (!dateStr) return null;
-  try {
-    return new Date(dateStr).toLocaleDateString(getFormattingLocale(), {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  } catch {
-    return dateStr;
-  }
-};
-
 export function ChallengeDetailPage() {
-  const { t } = useTranslation('ideation');
+  const { t } = useTranslation(['ideation', 'common']);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
@@ -229,11 +208,12 @@ export function ChallengeDetailPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Media attachment for new idea (I2)
   const [newIdeaMediaUrl, setNewIdeaMediaUrl] = useState('');
-  const [newIdeaMediaType, setNewIdeaMediaType] = useState<string>('link');
   const [newIdeaMediaCaption, setNewIdeaMediaCaption] = useState('');
+  const [newIdeaPhoto, setNewIdeaPhoto] = useState<File | null>(null);
+  const [newIdeaPhotoPreview, setNewIdeaPhotoPreview] = useState<string | null>(null);
 
   // Draft ideas
-  const [drafts, setDrafts] = useState<Array<{id: number; title: string; description: string; created_at: string; updated_at: string | null}>>([]);
+  const [drafts, setDrafts] = useState<Array<{id: number; title: string; description: string; created_at: string; updated_at: string | null; image_url?: string | null}>>([]);
   const [isLoadingDrafts, setIsLoadingDrafts] = useState(false);
   const [editingDraftId, setEditingDraftId] = useState<number | null>(null);
 
@@ -270,6 +250,9 @@ export function ChallengeDetailPage() {
   const onTranslatedFields = useCallback((fields: Record<string, string> | null) => setTranslatedTitle(fields?.title ?? null), []);
 
   const isAdmin = user?.role && ['admin', 'tenant_admin', 'tenant_super_admin', 'super_admin'].includes(user.role);
+
+  const palette = useSitePalette();
+  const { shareToFeed } = useSocialInteractions({ targetType: 'challenge', targetId: Number(id), enabled: isAuthenticated });
 
   // AbortController ref to cancel stale requests
   const abortRef = useRef<AbortController | null>(null);
@@ -438,7 +421,7 @@ export function ChallengeDetailPage() {
       } else {
         // A failed vote (4xx/5xx resolves to { success: false } without throwing)
         // previously fell through silently — no update, no feedback. Surface it.
-        toastRef.current.error(tRef.current('toast.error_generic'));
+        toastRef.current.error(response.error || tRef.current('toast.error_generic'));
       }
     } catch (err) {
       logError('Failed to vote', err);
@@ -452,6 +435,44 @@ export function ChallengeDetailPage() {
     }
   };
 
+  const resetIdeaForm = () => {
+    setNewIdea({ title: '', description: '' });
+    setNewIdeaMediaUrl('');
+    setNewIdeaMediaCaption('');
+    setNewIdeaPhoto(null);
+    setNewIdeaPhotoPreview(null);
+    setEditingDraftId(null);
+  };
+
+  const openDraft = (draft: (typeof drafts)[number]) => {
+    setEditingDraftId(draft.id);
+    setNewIdea({ title: draft.title, description: draft.description });
+    setNewIdeaPhoto(null);
+    setNewIdeaPhotoPreview(draft.image_url ? resolveThumbnailUrl(draft.image_url, { width: 640, height: 480 }) : null);
+  };
+
+  // The idea is already saved, so a refused photo or link is reported on its own.
+  const attachToIdea = async (ideaId: number) => {
+    try {
+      const draft = drafts.find((item) => item.id === ideaId);
+      if (newIdeaPhoto) {
+        await accepted(api.upload(`/v2/ideation-ideas/${ideaId}/image`, newIdeaPhoto, 'image'));
+      } else if (draft?.image_url && !newIdeaPhotoPreview) {
+        await accepted(api.delete(`/v2/ideation-ideas/${ideaId}/image`));
+      }
+      if (newIdeaMediaUrl.trim()) {
+        await accepted(api.post(`/v2/ideation-ideas/${ideaId}/media`, {
+          media_type: 'link',
+          url: newIdeaMediaUrl.trim(),
+          caption: newIdeaMediaCaption.trim() || null,
+        }));
+      }
+    } catch (err) {
+      logError('Failed to attach a photo or link to the idea', err);
+      toastRef.current.error(refusalReason(err, tRef.current('toast.error_generic')));
+    }
+  };
+
   const handleSubmitIdea = async () => {
     if (!newIdea.title.trim() || !newIdea.description.trim()) return;
 
@@ -459,38 +480,23 @@ export function ChallengeDetailPage() {
     if (editingDraftId) {
       setIsSubmitting(true);
       try {
-        await api.put(`/v2/ideation-ideas/${editingDraftId}/draft`, {
+        await accepted(api.put(`/v2/ideation-ideas/${editingDraftId}/draft`, {
           title: newIdea.title.trim(),
           description: newIdea.description.trim(),
           publish: true,
-        });
+        }));
 
-        // If media URL provided, attach it (I2)
-        if (newIdeaMediaUrl.trim()) {
-          try {
-            await api.post(`/v2/ideation-ideas/${editingDraftId}/media`, {
-              media_type: newIdeaMediaType,
-              url: newIdeaMediaUrl.trim(),
-              caption: newIdeaMediaCaption.trim() || null,
-            });
-          } catch (mediaErr) {
-            logError('Failed to attach media to published draft', mediaErr);
-          }
-        }
+        await attachToIdea(editingDraftId);
 
         toastRef.current.success(tRef.current('toast.idea_submitted'));
         onSubmitClose();
-        setNewIdea({ title: '', description: '' });
-        setNewIdeaMediaUrl('');
-        setNewIdeaMediaType('link');
-        setNewIdeaMediaCaption('');
-        setEditingDraftId(null);
+        resetIdeaForm();
         setCursor(undefined);
         fetchIdeas(sortMode, false);
         fetchChallenge();
       } catch (err) {
         logError('Failed to publish draft', err);
-        toastRef.current.error(tRef.current('toast.error_generic'));
+        toastRef.current.error(refusalReason(err, tRef.current('toast.error_generic')));
       } finally {
         setIsSubmitting(false);
       }
@@ -499,30 +505,15 @@ export function ChallengeDetailPage() {
 
     setIsSubmitting(true);
     try {
-      const ideaResponse = await api.post<{ id: number }>(`/v2/ideation-challenges/${id}/ideas`, {
+      const ideaResponse = await accepted(api.post<{ id: number }>(`/v2/ideation-challenges/${id}/ideas`, {
         title: newIdea.title.trim(),
         description: newIdea.description.trim(),
-      });
+      }));
 
-      // If media URL provided, attach it (I2)
-      if (ideaResponse.data?.id && newIdeaMediaUrl.trim()) {
-        try {
-          await api.post(`/v2/ideation-ideas/${ideaResponse.data.id}/media`, {
-            media_type: newIdeaMediaType,
-            url: newIdeaMediaUrl.trim(),
-            caption: newIdeaMediaCaption.trim() || null,
-          });
-        } catch (mediaErr) {
-          logError('Failed to attach media to idea', mediaErr);
-          // Don't fail the whole submission for media
-        }
-      }
+      if (ideaResponse.data?.id) await attachToIdea(ideaResponse.data.id);
 
       toastRef.current.success(tRef.current('toast.idea_submitted'));
-      setNewIdea({ title: '', description: '' });
-      setNewIdeaMediaUrl('');
-      setNewIdeaMediaType('link');
-      setNewIdeaMediaCaption('');
+      resetIdeaForm();
       onSubmitClose();
 
       // Refresh
@@ -531,7 +522,7 @@ export function ChallengeDetailPage() {
       fetchChallenge();
     } catch (err) {
       logError('Failed to submit idea', err);
-      toastRef.current.error(tRef.current('toast.error_generic'));
+      toastRef.current.error(refusalReason(err, tRef.current('toast.error_generic')));
     } finally {
       setIsSubmitting(false);
     }
@@ -547,26 +538,27 @@ export function ChallengeDetailPage() {
     try {
       if (editingDraftId) {
         // Update existing draft
-        await api.put(`/v2/ideation-ideas/${editingDraftId}/draft`, {
+        await accepted(api.put(`/v2/ideation-ideas/${editingDraftId}/draft`, {
           title: newIdea.title.trim(),
           description: newIdea.description.trim(),
-        });
+        }));
+        await attachToIdea(editingDraftId);
       } else {
         // Create new draft
-        await api.post(`/v2/ideation-challenges/${challenge!.id}/ideas`, {
+        const draft = await accepted(api.post<{ id: number }>(`/v2/ideation-challenges/${challenge!.id}/ideas`, {
           title: newIdea.title.trim(),
           description: newIdea.description.trim(),
           is_draft: true,
-        });
+        }));
+        if (draft.data?.id) await attachToIdea(draft.data.id);
       }
 
       toastRef.current.success(tRef.current('ideas.draft_saved'));
-      setNewIdea({ title: '', description: '' });
-      setEditingDraftId(null);
+      resetIdeaForm();
       fetchDrafts();
     } catch (err) {
       logError('Failed to save draft', err);
-      toastRef.current.error(tRef.current('toast.error_generic'));
+      toastRef.current.error(refusalReason(err, tRef.current('toast.error_generic')));
     } finally {
       setIsSubmitting(false);
     }
@@ -574,24 +566,24 @@ export function ChallengeDetailPage() {
 
   const handleStatusChange = async (newStatus: string) => {
     try {
-      await api.put(`/v2/ideation-challenges/${id}/status`, { status: newStatus });
+      await accepted(api.put(`/v2/ideation-challenges/${id}/status`, { status: newStatus }));
       toastRef.current.success(tRef.current('admin.status_updated'));
       fetchChallenge();
     } catch (err) {
       logError('Failed to update status', err);
-      toastRef.current.error(tRef.current('toast.error_generic'));
+      toastRef.current.error(refusalReason(err, tRef.current('toast.error_generic')));
     }
   };
 
   const handleDeleteChallenge = async () => {
     setIsDeleting(true);
     try {
-      await api.delete(`/v2/ideation-challenges/${id}`);
+      await accepted(api.delete(`/v2/ideation-challenges/${id}`));
       toastRef.current.success(tRef.current('toast.challenge_deleted'));
       navigate(tenantPath('/ideation'));
     } catch (err) {
       logError('Failed to delete challenge', err);
-      toastRef.current.error(tRef.current('toast.error_generic'));
+      toastRef.current.error(refusalReason(err, tRef.current('toast.error_generic')));
     } finally {
       setIsDeleting(false);
       onDeleteClose();
@@ -603,9 +595,9 @@ export function ChallengeDetailPage() {
 
     setIsFavoriting(true);
     try {
-      const response = await api.post<{ favorited: boolean; favorites_count: number }>(
+      const response = await accepted(api.post<{ favorited: boolean; favorites_count: number }>(
         `/v2/ideation-challenges/${id}/favorite`
-      );
+      ));
 
       if (response.success && response.data) {
         setChallenge(prev => prev ? {
@@ -616,7 +608,7 @@ export function ChallengeDetailPage() {
       }
     } catch (err) {
       logError('Failed to toggle favorite', err);
-      toastRef.current.error(tRef.current('toast.error_generic'));
+      toastRef.current.error(refusalReason(err, tRef.current('toast.error_generic')));
     } finally {
       setIsFavoriting(false);
     }
@@ -627,7 +619,7 @@ export function ChallengeDetailPage() {
 
     setIsDuplicating(true);
     try {
-      const response = await api.post<{ id: number }>(`/v2/ideation-challenges/${id}/duplicate`);
+      const response = await accepted(api.post<{ id: number }>(`/v2/ideation-challenges/${id}/duplicate`));
 
       if (response.success && response.data) {
         toastRef.current.success(tRef.current('duplicate.success'));
@@ -635,7 +627,7 @@ export function ChallengeDetailPage() {
       }
     } catch (err) {
       logError('Failed to duplicate challenge', err);
-      toastRef.current.error(tRef.current('duplicate.error'));
+      toastRef.current.error(refusalReason(err, tRef.current('duplicate.error')));
     } finally {
       setIsDuplicating(false);
     }
@@ -645,17 +637,17 @@ export function ChallengeDetailPage() {
   const handleSaveOutcome = async () => {
     setIsSavingOutcome(true);
     try {
-      await api.put(`/v2/ideation-challenges/${id}/outcome`, {
+      await accepted(api.put(`/v2/ideation-challenges/${id}/outcome`, {
         winning_idea_id: outcomeForm.winning_idea_id ? parseInt(outcomeForm.winning_idea_id, 10) : null,
         implementation_status: outcomeForm.implementation_status,
         impact_description: outcomeForm.impact_description.trim() || null,
-      });
+      }));
       toastRef.current.success(tRef.current('toast.outcome_saved'));
       onOutcomeClose();
       fetchOutcome();
     } catch (err) {
       logError('Failed to save outcome', err);
-      toastRef.current.error(tRef.current('toast.error_generic'));
+      toastRef.current.error(refusalReason(err, tRef.current('toast.error_generic')));
     } finally {
       setIsSavingOutcome(false);
     }
@@ -666,15 +658,15 @@ export function ChallengeDetailPage() {
     if (!selectedCampaignId) return;
     setIsLinkingCampaign(true);
     try {
-      await api.post(`/v2/ideation-campaigns/${selectedCampaignId}/challenges`, {
+      await accepted(api.post(`/v2/ideation-campaigns/${selectedCampaignId}/challenges`, {
         challenge_id: parseInt(id!, 10),
-      });
+      }));
       toastRef.current.success(tRef.current('campaigns.link_challenge'));
       onCampaignClose();
       fetchChallenge();
     } catch (err) {
       logError('Failed to link campaign', err);
-      toastRef.current.error(tRef.current('toast.error_generic'));
+      toastRef.current.error(refusalReason(err, tRef.current('toast.error_generic')));
     } finally {
       setIsLinkingCampaign(false);
     }
@@ -695,6 +687,7 @@ export function ChallengeDetailPage() {
   };
 
   const canSubmitIdea = challenge?.status === 'open' && isAuthenticated &&
+    challenge.accepting_submissions !== false &&
     (challenge.max_ideas_per_user === null ||
      (challenge.user_idea_count ?? 0) < challenge.max_ideas_per_user);
 
@@ -818,8 +811,15 @@ export function ChallengeDetailPage() {
     );
   }
 
+  const criteria = parseCriteria(challenge.evaluation_criteria);
+  const ideaDays = daysLeft(challenge.submission_deadline);
+  const voteDays = daysLeft(challenge.voting_deadline);
+  let timeLeft: string | null = null;
+  if (challenge.status === 'open' && ideaDays) timeLeft = t('challenge.days_left_ideas', { count: ideaDays });
+  else if (['open', 'voting'].includes(challenge.status) && voteDays) timeLeft = t('support.days_left_short', { count: voteDays });
+
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6">
+    <div className="max-w-5xl mx-auto px-4 py-6">
       <PageMeta title={challenge?.title} description={challenge?.description?.substring(0, 160)} image={challenge?.cover_image ? resolveAssetUrl(challenge.cover_image) : undefined} />
       <Helmet>
         <script type="application/ld+json">
@@ -832,202 +832,150 @@ export function ChallengeDetailPage() {
           })}
         </script>
       </Helmet>
-      {/* Back link */}
-      <Button
-        variant="light"
-        startContent={<ArrowLeft className="w-4 h-4" aria-hidden="true" />}
-        className="mb-4 -ml-2"
-        onPress={() => navigate(tenantPath('/ideation'))}
-      >
-        {t('title')}
-      </Button>
-
-      {/* Cover Image Banner — the challenge's picture, or, when it has none,
-          a cover in the challenge's own colour. */}
-      <DetailCover
-        data-testid="challenge-detail-cover"
-        seed={coverSeed.challenge(challenge.id)}
-        icon={Trophy}
-        imageUrl={challenge.cover_image ? resolveThumbnailUrl(challenge.cover_image, { width: 1200, height: 675 }) : null}
-        imageAlt={challenge.title}
-        className={challenge.cover_image ? 'mb-6 h-48 rounded-xl sm:h-64' : 'mb-6 h-28 rounded-2xl sm:h-40'}
-      />
+      <nav aria-label={t('common:accessibility.breadcrumb')} className="mb-4">
+        <Link to={tenantPath('/ideation')} className="inline-flex min-h-11 items-center text-sm text-accent underline">
+          {t('title')}
+        </Link>
+      </nav>
 
       {/* Challenge Header */}
-      <GlassCard className="p-6 mb-6">
-        <div className="flex items-start justify-between gap-4 mb-4">
-          <div className="flex-1">
-            <div className="flex items-center gap-3 mb-2 flex-wrap">
-              <h1 className="text-2xl font-bold text-[var(--color-text)]">
-                {translatedTitle ?? challenge.title}
-              </h1>
-              <Chip
-                size="sm"
-                color={STATUS_COLOR_MAP[challenge.status] ?? 'default'}
-                variant="flat"
-              >
+      <GlassCard className="mb-5 p-5 sm:p-6">
+        {challenge.cover_image && (
+          <img
+            src={resolveThumbnailUrl(challenge.cover_image, { width: 1200, height: 675 })}
+            alt={challenge.title}
+            className="mb-5 max-h-72 w-full rounded-xl object-cover"
+            decoding="async"
+          />
+        )}
+
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <Chip color={STATUS_COLOR_MAP[challenge.status] ?? 'default'} variant="flat">
                 {t(`status.${challenge.status}`)}
               </Chip>
-              {challenge.is_featured && (
-                <Chip
-                  size="sm"
-                  color="warning"
-                  variant="flat"
-                  startContent={<Star className="w-3 h-3 fill-current" aria-hidden="true" />}
-                >
+              {Boolean(challenge.is_featured) && (
+                <Chip color="warning" variant="flat" startContent={<Star className="w-3 h-3 fill-current" aria-hidden="true" />}>
                   {t('featured')}
                 </Chip>
               )}
+              {timeLeft && <span className="text-sm text-[var(--color-text-secondary)]">{timeLeft}</span>}
             </div>
-
-            {/* Category + Campaign link */}
-            <div className="flex items-center gap-2 mb-3 flex-wrap">
-              {challenge.category && (
-                <Chip size="sm" variant="flat">
-                  {challenge.category}
-                </Chip>
-              )}
-              {challenge.campaign_name && (
-                <Chip
-                  size="sm"
-                  variant="flat"
-                  color="secondary"
-                  startContent={<Layers className="w-3 h-3" aria-hidden="true" />}
-                >
-                  {challenge.campaign_name}
-                </Chip>
-              )}
-            </div>
+            <h1 className="break-words text-2xl font-bold text-[var(--color-text)] sm:text-3xl">
+              {translatedTitle ?? challenge.title}
+            </h1>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Favorite Button */}
-            <Button
-              isIconOnly
-              variant="flat"
-              size="sm"
-              onPress={handleToggleFavorite}
-              isDisabled={isFavoriting}
-              aria-label={challenge.is_favorited ? t('favorites.remove') : t('favorites.add')}
-            >
-              <Heart
-                className={`w-5 h-5 ${
-                  challenge.is_favorited
-                    ? 'text-[var(--color-error)] fill-current'
-                    : 'text-[var(--color-text-tertiary)]'
-                }`}
-              />
-            </Button>
-
-            {/* Admin Controls */}
-            {isAdmin && (
-              <Dropdown>
-                <DropdownTrigger>
-                  <Button isIconOnly variant="flat" size="sm" aria-label={t('challenge_detail.actions')}>
-                    <MoreVertical className="w-4 h-4" aria-hidden="true" />
-                  </Button>
-                </DropdownTrigger>
-                <DropdownMenu aria-label={t('admin.change_status')} items={adminMenuItems}>
-                  {(item) => (
-                    <DropdownItem
-                      key={item.key} id={item.key}
-                      className={item.className}
-                      color={item.color}
-                      startContent={item.startContent}
-                      onPress={item.onPress}
-                    >
-                      {item.label}
-                    </DropdownItem>
-                  )}
-                </DropdownMenu>
-              </Dropdown>
-            )}
-          </div>
+          {/* Admin Controls */}
+          {isAdmin && (
+            <Dropdown>
+              <DropdownTrigger>
+                <Button isIconOnly variant="flat" className="min-h-11 min-w-11 shrink-0" aria-label={t('challenge_detail.actions')}>
+                  <MoreVertical className="w-4 h-4" aria-hidden="true" />
+                </Button>
+              </DropdownTrigger>
+              <DropdownMenu aria-label={t('admin.change_status')} items={adminMenuItems}>
+                {(item) => (
+                  <DropdownItem
+                    key={item.key} id={item.key}
+                    className={item.className}
+                    color={item.color}
+                    startContent={item.startContent}
+                    onPress={item.onPress}
+                  >
+                    {item.label}
+                  </DropdownItem>
+                )}
+              </DropdownMenu>
+            </Dropdown>
+          )}
         </div>
 
-        {/* Description */}
-        <p className="text-[var(--color-text-secondary)] whitespace-pre-wrap mb-4">
+        <p className="mt-3 max-w-[70ch] whitespace-pre-wrap text-[var(--color-text)]">
           {translatedDesc ?? challenge.description}
         </p>
         <TranslateButton
-            contentType="ideation_challenge"
-            contentId={challenge.id}
-            sourceText={challenge.description ?? ''}
-            sourceLocale={null}
-            onTextChange={onTranslatedText}
-            extraFields={{ title: challenge.title }}
-            onFieldsChange={onTranslatedFields}
-            className="-mt-2 mb-4"
-          />
+          contentType="ideation_challenge"
+          contentId={challenge.id}
+          sourceText={challenge.description ?? ''}
+          sourceLocale={null}
+          onTextChange={onTranslatedText}
+          extraFields={{ title: challenge.title }}
+          onFieldsChange={onTranslatedFields}
+          className="mt-1"
+        />
 
-        {/* Tags */}
-        {Array.isArray(challenge.tags) && challenge.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mb-4">
-            {challenge.tags.map((tag) => (
-              <Chip key={tag} size="sm" variant="bordered" className="text-xs">
-                {tag}
+        {(challenge.category || challenge.campaign_name || (Array.isArray(challenge.tags) && challenge.tags.length > 0)) && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {challenge.category && <Chip size="sm" variant="flat">{challenge.category}</Chip>}
+            {challenge.campaign_name && (
+              <Chip size="sm" variant="flat" color="secondary" startContent={<Layers className="w-3 h-3" aria-hidden="true" />}>
+                {challenge.campaign_name}
               </Chip>
+            )}
+            {(Array.isArray(challenge.tags) ? challenge.tags : []).map((tag) => (
+              <Chip key={tag} size="sm" variant="bordered">{tag}</Chip>
             ))}
           </div>
         )}
 
-        {/* Meta info */}
-        <div className="flex flex-wrap items-center gap-4 text-sm text-[var(--color-text-tertiary)]">
-          <span className="flex items-center gap-1.5">
-            <Eye className="w-4 h-4" aria-hidden="true" />
-            {challenge.views_count} {t('views')}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Heart className="w-4 h-4" aria-hidden="true" />
-            {challenge.favorites_count}
-          </span>
-          {challenge.submission_deadline && (
-            <span className="flex items-center gap-1.5">
-              <Calendar className="w-4 h-4" aria-hidden="true" />
-              {t('challenge.submission_deadline', { date: formatDate(challenge.submission_deadline) })}
-            </span>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          {canSubmitIdea && (
+            <Button color="primary" className="min-h-11" startContent={<Plus className="w-4 h-4" aria-hidden="true" />} onPress={onSubmitOpen}>
+              {t('ideas.submit')}
+            </Button>
           )}
-          {challenge.voting_deadline && (
-            <span className="flex items-center gap-1.5">
-              <Calendar className="w-4 h-4" aria-hidden="true" />
-              {t('challenge.voting_deadline', { date: formatDate(challenge.voting_deadline) })}
-            </span>
+          {isAuthenticated && (
+            <Button
+              variant="outline"
+              className="min-h-11"
+              aria-pressed={challenge.is_favorited}
+              isDisabled={isFavoriting}
+              startContent={<Bookmark className={`w-4 h-4 ${challenge.is_favorited ? 'fill-current' : ''}`} aria-hidden="true" />}
+              onPress={handleToggleFavorite}
+            >
+              {challenge.is_favorited ? t('save.saved') : t('save.save')}
+            </Button>
           )}
-          {challenge.max_ideas_per_user && (
-            <span className="flex items-center gap-1.5">
-              <Lightbulb className="w-4 h-4" aria-hidden="true" />
-              {t('challenge.max_ideas', { count: challenge.max_ideas_per_user })}
-            </span>
-          )}
+          <ShareButton
+            shareToFeed={shareToFeed}
+            title={challenge.title}
+            description={challenge.description}
+            isAuthenticated={isAuthenticated}
+            canShareToFeed={user?.id !== challenge.user_id}
+            className="min-h-11 border border-[var(--color-border)]"
+          />
         </div>
 
-        <SocialInteractionPanel
-          targetType="challenge"
-          targetId={challenge.id}
-          initialLiked={challenge.is_liked ?? false}
-          initialLikesCount={challenge.likes_count ?? 0}
-          initialCommentsCount={challenge.comments_count ?? 0}
-          title={challenge.title}
-          description={challenge.description}
-          targetOwnerId={challenge.user_id}
-          className="mt-4"
-        />
-
-        {/* Prize */}
-        {challenge.prize_description && (
-          <div className="mt-4 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
-            <div className="flex items-center gap-2 mb-1">
-              <Trophy className="w-4 h-4 text-[var(--color-warning)]" />
-              <span className="font-semibold text-theme-warning">
-                {t('challenge.prize')}
-              </span>
-            </div>
-            <p className="text-sm text-theme-warning">
-              {challenge.prize_description}
-            </p>
+        {challenge.status !== 'draft' && (
+          <div className="mt-6 border-t border-[var(--color-border)] pt-6">
+            <ChallengeProgress stage={challenge} hasOutcome={outcome !== null} />
           </div>
         )}
       </GlassCard>
+
+      {(criteria.length > 0 || challenge.prize_description) && (
+        <GlassCard className="mb-5 grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
+          {criteria.length > 0 && (
+            <div>
+              <h2 className="text-lg font-semibold text-[var(--color-text)]">{t('challenge.evaluation_criteria')}</h2>
+              <ul className="mt-1 list-disc ps-5 text-[var(--color-text-secondary)]">
+                {criteria.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            </div>
+          )}
+          {challenge.prize_description && (
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--color-text)]">
+                <Trophy className="w-4 h-4 text-[var(--color-warning)]" aria-hidden="true" />
+                {t('challenge.prize')}
+              </h2>
+              <p className="mt-1 text-[var(--color-text-secondary)]">{challenge.prize_description}</p>
+            </div>
+          )}
+        </GlassCard>
+      )}
 
       {/* Outcome Section (I10) — shown on closed/archived challenges */}
       {['closed', 'archived'].includes(challenge.status) && outcome && (
@@ -1087,7 +1035,7 @@ export function ChallengeDetailPage() {
       )}
 
       {/* Ideas Section */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold text-[var(--color-text)]">
           {t('ideas.title')} ({challenge.ideas_count})
         </h2>
@@ -1100,7 +1048,7 @@ export function ChallengeDetailPage() {
               size="sm"
               onPress={() => setSortMode('votes')}
               aria-pressed={sortMode === 'votes'}
-              className={`min-h-9 rounded-none px-3 py-1.5 text-sm leading-5 transition-colors ${
+              className={`min-h-11 rounded-none px-4 text-sm transition-colors ${
                 sortMode !== 'votes' ? 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]' : ''
               }`}
             >
@@ -1111,7 +1059,7 @@ export function ChallengeDetailPage() {
               size="sm"
               onPress={() => setSortMode('newest')}
               aria-pressed={sortMode === 'newest'}
-              className={`min-h-9 rounded-none px-3 py-1.5 text-sm leading-5 transition-colors ${
+              className={`min-h-11 rounded-none px-4 text-sm transition-colors ${
                 sortMode !== 'newest' ? 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]' : ''
               }`}
             >
@@ -1119,17 +1067,6 @@ export function ChallengeDetailPage() {
             </Button>
           </div>
 
-          {/* Submit Idea Button */}
-          {canSubmitIdea && (
-            <Button
-              color="primary"
-              size="sm"
-              startContent={<Plus className="w-4 h-4" />}
-              onPress={onSubmitOpen}
-            >
-              {t('ideas.submit')}
-            </Button>
-          )}
         </div>
       </div>
 
@@ -1174,152 +1111,64 @@ export function ChallengeDetailPage() {
       {!isLoadingIdeas && ideas.length > 0 && (
         <div className="space-y-3">
           {ideas.map((idea) => {
-            const MediaIconComponent = idea.media && idea.media.length > 0
-              ? MEDIA_ICON_MAP[idea.media[0]?.type ?? ''] ?? LinkIcon
-              : null;
+            const attachedPicture = idea.media?.find((item) => item.media_type === 'image');
+            const picture = idea.image_url
+              ? { url: idea.image_url, alt: '' }
+              : attachedPicture && { url: attachedPicture.url, alt: attachedPicture.caption ?? '' };
 
             return (
-              <GlassCard key={idea.id} className="p-4">
-                <div className="flex items-start gap-4">
-                  {/* Vote Button */}
-                  <div className="flex flex-col items-center gap-0.5 min-w-[48px]">
-                    <Button
-                      isIconOnly
-                      size="sm"
-                      variant="flat"
+              <GlassCard key={idea.id} className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 p-4 sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:p-5">
+                <div className="relative size-16 overflow-hidden rounded-xl sm:size-24">
+                  {picture ? (
+                    <img
+                      src={resolveThumbnailUrl(picture.url, { width: 240, height: 240 })}
+                      alt={picture.alt}
+                      className="h-full w-full object-cover"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <ThemedCover colour={colourForSeed(coverSeed.idea(idea.id), palette)} icon={Lightbulb} size="sm" seed={coverSeed.idea(idea.id)} />
+                  )}
+                </div>
+
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="break-words text-lg font-semibold">
+                      <Link to={tenantPath(`/ideation/${challenge.id}/ideas/${idea.id}`)} className="text-[var(--color-text)] hover:text-accent hover:underline">
+                        {idea.title}
+                      </Link>
+                    </h3>
+                    {idea.status !== 'submitted' && (
+                      <Chip size="sm" color={IDEA_STATUS_COLOR_MAP[idea.status] ?? 'default'} variant="flat">
+                        {t(`idea_status.${idea.status}`)}
+                      </Chip>
+                    )}
+                  </div>
+                  <p className="line-clamp-2 text-[var(--color-text-secondary)]">{idea.description}</p>
+                  <p className="mt-1 flex flex-wrap gap-x-2 text-sm text-[var(--color-text-secondary)]">
+                    <span>{idea.creator.name}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{t('ideas.comments', { count: idea.comments_count })}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{formatRelativeTime(idea.created_at)}</span>
+                  </p>
+                </div>
+
+                <div className="col-span-2 flex items-center justify-between gap-2 sm:col-span-1 sm:min-w-32 sm:flex-col sm:justify-center">
+                  <p className="flex items-baseline gap-1.5 text-[var(--color-text)] sm:flex-col sm:items-center sm:gap-0">
+                    <span className="text-2xl font-bold">{idea.votes_count}</span>
+                    <span className="text-sm">{t('support.supporters_label', { count: idea.votes_count })}</span>
+                  </p>
+                  {!['draft', 'withdrawn'].includes(idea.status) && (
+                    <SupportButton
+                      supported={idea.has_voted}
+                      title={idea.title}
+                      isDisabled={!isAuthenticated || idea.can_vote === false || votingIds.has(idea.id)}
+                      isLoading={votingIds.has(idea.id)}
                       onPress={() => handleVote(idea.id)}
-                      isDisabled={!isAuthenticated || votingIds.has(idea.id)}
-                      className={`p-1.5 rounded-lg transition-colors min-w-0 w-auto min-h-9 ${
-                        idea.has_voted
-                          ? 'bg-accent/10 text-accent-soft-foreground'
-                          : 'hover:bg-[var(--color-surface-hover)] text-[var(--color-text-tertiary)]'
-                      }`}
-                      aria-label={idea.has_voted ? t('ideas.unvote') : t('ideas.vote')}
-                    >
-                      <ArrowBigUp
-                        className={`w-6 h-6 ${idea.has_voted ? 'fill-current' : ''}`}
-                      />
-                    </Button>
-                    <span className={`text-sm font-semibold ${
-                      idea.has_voted ? 'text-accent' : 'text-[var(--color-text-secondary)]'
-                    }`}>
-                      {idea.votes_count}
-                    </span>
-                  </div>
-
-                  {/* Idea Content */}
-                  <div className="flex-1 min-w-0">
-                    <Link
-                      to={tenantPath(`/ideation/${challenge.id}/ideas/${idea.id}`)}
-                      className="block"
-                    >
-                      <div className="flex items-start gap-2 mb-1">
-                        <h3 className="text-base font-semibold text-[var(--color-text)] hover:text-accent transition-colors">
-                          {idea.title}
-                        </h3>
-                        {idea.status !== 'submitted' && (
-                          <Chip
-                            size="sm"
-                            color={IDEA_STATUS_COLOR_MAP[idea.status] ?? 'default'}
-                            variant="flat"
-                          >
-                            {t(`idea_status.${idea.status}`)}
-                          </Chip>
-                        )}
-                      </div>
-
-                      <p className="text-sm text-[var(--color-text-secondary)] line-clamp-2 mb-2">
-                        {idea.description}
-                      </p>
-
-                      {/* Idea image thumbnail */}
-                      {idea.image_url && (
-                        <div className="mb-2">
-                          <img
-                            src={resolveThumbnailUrl(idea.image_url, { width: 160, height: 160 })}
-                            alt={t('idea_image')}
-                            className="w-24 h-24 object-cover rounded-lg"
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        </div>
-                      )}
-
-                      {/* Media gallery thumbnails (I2) */}
-                      {idea.media && idea.media.length > 0 && (
-                        <div className="flex gap-2 mb-2 flex-wrap">
-                          {idea.media.slice(0, 4).map((m) => {
-                            const MIcon = MEDIA_ICON_MAP[m.type] ?? LinkIcon;
-                            return m.type === 'image' ? (
-                              <img
-                                key={m.id}
-                                src={resolveThumbnailUrl(m.url, { width: 160, height: 160 })}
-                                alt={m.caption ?? ''}
-                                className="w-16 h-16 object-cover rounded-lg border border-[var(--color-border)]"
-                                loading="lazy"
-                                decoding="async"
-                              />
-                            ) : (
-                              <div
-                                key={m.id}
-                                className="w-16 h-16 rounded-lg border border-[var(--color-border)] flex items-center justify-center bg-[var(--color-surface-hover)]"
-                              >
-                                <MIcon className="w-5 h-5 text-[var(--color-text-tertiary)]" aria-hidden="true" />
-                              </div>
-                            );
-                          })}
-                          {idea.media.length > 4 && (
-                            <div className="w-16 h-16 rounded-lg border border-[var(--color-border)] flex items-center justify-center bg-[var(--color-surface-hover)]">
-                              <span className="text-xs text-[var(--color-text-tertiary)]">
-                                +{idea.media.length - 4}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </Link>
-
-                    <div className="flex items-center gap-3 text-xs text-[var(--color-text-tertiary)]">
-                      <span className="flex items-center gap-1">
-                        <Avatar
-                          src={resolveAvatarUrl(idea.creator.avatar_url)}
-                          size="sm"
-                          className="w-4 h-4"
-                          name={idea.creator.name}
-                        />
-                        {idea.creator.name}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                        {t('ideas.comments', { count: idea.comments_count })}
-                      </span>
-                      {MediaIconComponent && (
-                        <span className="flex items-center gap-1">
-                          <MediaIconComponent className="w-3.5 h-3.5" aria-hidden="true" />
-                          {idea.media?.length}
-                        </span>
-                      )}
-                      <span>{formatRelativeTime(idea.created_at)}</span>
-
-                      {/* Create Group shortcut for shortlisted/winner ideas */}
-                      {(idea.status === 'shortlisted' || idea.status === 'winner') &&
-                        isAuthenticated &&
-                        (isAdmin || user?.id === idea.user_id) && (
-                        <Tooltip content={t('convert_to_group.title')}>
-                          <Button
-                            isIconOnly
-                            variant="light"
-                            size="sm"
-                            className="ml-auto min-w-6 w-6 h-6"
-                            onPress={() => navigate(tenantPath(`/ideation/${challenge.id}/ideas/${idea.id}`))}
-                            aria-label={t('convert_to_group.title')}
-                          >
-                            <Users className="w-3.5 h-3.5" />
-                          </Button>
-                        </Tooltip>
-                      )}
-                    </div>
-                  </div>
+                    />
+                  )}
                 </div>
               </GlassCard>
             );
@@ -1339,6 +1188,21 @@ export function ChallengeDetailPage() {
           )}
         </div>
       )}
+
+      {/* Reactions and comments on the challenge itself, the same ones its feed card shows. */}
+      <section aria-labelledby="challenge-talk" className="mt-8">
+        <h2 id="challenge-talk" className="mb-3 text-xl font-semibold text-[var(--color-text)]">{t('challenge_detail.talk')}</h2>
+        <SocialInteractionPanel
+          targetType="challenge"
+          targetId={challenge.id}
+          initialLikesCount={challenge.likes_count ?? 0}
+          initialCommentsCount={challenge.comments_count ?? 0}
+          title={challenge.title}
+          description={challenge.description}
+          targetOwnerId={challenge.user_id}
+          showShare={false}
+        />
+      </section>
 
       {/* Submit Idea Modal (I2 - with media attachment + draft support) */}
       <Modal isOpen={isSubmitOpen} onClose={onSubmitClose} size="lg">
@@ -1369,14 +1233,12 @@ export function ChallengeDetailPage() {
                           : 'hover:bg-[var(--color-surface)] border border-transparent'
                       }`}
                       onClick={() => {
-                        setEditingDraftId(draft.id);
-                        setNewIdea({ title: draft.title, description: draft.description });
+                        openDraft(draft);
                       }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
-                          setEditingDraftId(draft.id);
-                          setNewIdea({ title: draft.title, description: draft.description });
+                          openDraft(draft);
                         }
                       }}
                     >
@@ -1399,10 +1261,7 @@ export function ChallengeDetailPage() {
                     size="sm"
                     variant="light"
                     className="mt-2"
-                    onPress={() => {
-                      setEditingDraftId(null);
-                      setNewIdea({ title: '', description: '' });
-                    }}
+                    onPress={resetIdeaForm}
                   >
                     {t('ideas.new_idea')}
                   </Button>
@@ -1428,40 +1287,26 @@ export function ChallengeDetailPage() {
               isRequired
             />
 
-            {/* Media Attachment (I2) */}
-            <div className="border border-[var(--color-border)] rounded-lg p-3 space-y-3">
-              <p className="text-sm font-medium text-[var(--color-text)]">
-                {t('media.add')} <span className="text-[var(--color-text-tertiary)] font-normal">({t('media.caption_placeholder')})</span>
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Select
-                  size="sm"
-                  label={t('media.type_label')}
-                  selectedKeys={[newIdeaMediaType]}
-                  onSelectionChange={(keys) => {
-                    const selected = Array.from(keys)[0];
-                    if (selected) setNewIdeaMediaType(String(selected));
-                  }}
-                  variant="bordered"
-                >
-                  <SelectItem key="image" id="image">{t('media.type_image')}</SelectItem>
-                  <SelectItem key="video" id="video">{t('media.type_video')}</SelectItem>
-                  <SelectItem key="document" id="document">{t('media.type_document')}</SelectItem>
-                  <SelectItem key="link" id="link">{t('media.type_link')}</SelectItem>
-                </Select>
-                <Input
-                  size="sm"
-                  label={t('media.url_label')}
-                  placeholder={t('media.url_placeholder')}
-                  value={newIdeaMediaUrl}
-                  onValueChange={setNewIdeaMediaUrl}
-                  variant="bordered"
-                />
-              </div>
+            <ImageUploader
+              file={newIdeaPhoto}
+              preview={newIdeaPhotoPreview}
+              maxSizeMb={8}
+              onSelect={(file, preview) => { setNewIdeaPhoto(file); setNewIdeaPhotoPreview(preview); }}
+              onRemove={() => { setNewIdeaPhoto(null); setNewIdeaPhotoPreview(null); }}
+              onError={(message) => toastRef.current.error(message)}
+            />
+
+            {/* A link, for more detail elsewhere */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Input
-                size="sm"
-                label={t('media.caption_label')}
-                placeholder={t('media.caption_placeholder')}
+                label={t('media.link_label')}
+                placeholder={t('media.url_placeholder')}
+                value={newIdeaMediaUrl}
+                onValueChange={setNewIdeaMediaUrl}
+                variant="bordered"
+              />
+              <Input
+                label={t('media.link_name_label')}
                 value={newIdeaMediaCaption}
                 onValueChange={setNewIdeaMediaCaption}
                 variant="bordered"

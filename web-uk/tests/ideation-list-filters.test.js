@@ -70,3 +70,27 @@ it('still lists challenges when the filter lists cannot be read', async () => {
   expect(res.body.locals.categories).toEqual([]);
   expect(res.body.locals.challenges).toHaveLength(1);
 });
+
+it.each([
+  ['refuses', false],
+  ['accepts', true],
+])('offers the vote button only when Laravel %s a vote', async (_label, canVote) => {
+  api.callIdeationApi.mockImplementation(async (token, method, path) => {
+    if (path === '/ideation-challenges/3') return { data: { id: 3, title: 'Greener streets', status: 'voting' } };
+    if (path === '/ideation-ideas/7') return { data: { id: 7, challenge_id: 3, title: 'Trees', status: 'submitted', can_vote: canVote } };
+    return { data: [] };
+  });
+  const res = await request(buildApp()).get('/ideation/3/ideas/7');
+  expect(res.status).toBe(200);
+  expect(res.body.locals.idea.canVote).toBe(canVote);
+});
+
+it('gives the page the full address of an idea photo', async () => {
+  api.callIdeationApi.mockImplementation(async (token, method, path) => {
+    if (path === '/ideation-challenges/3') return { data: { id: 3, title: 'Greener streets', status: 'voting' } };
+    if (path === '/ideation-ideas/7') return { data: { id: 7, challenge_id: 3, title: 'Trees', status: 'submitted', image_url: '/uploads/tenants/t/ideation/a.jpg' } };
+    return { data: [] };
+  });
+  const res = await request(buildApp()).get('/ideation/3/ideas/7');
+  expect(res.body.locals.idea.imageUrl).toMatch(/^https?:\/\/.+\/uploads\/tenants\/t\/ideation\/a\.jpg$/);
+});

@@ -2,7 +2,7 @@
 
 Audience: maintainers and contributors working on community idea management, challenge lifecycles, voting, outcomes, or campaign organisation.
 
-Last reviewed: 2026-07-14
+Last reviewed: 2026-12-22
 
 ---
 
@@ -27,7 +27,7 @@ Feature flag: `ideation_challenges` (default: **ON**).
 
 - PHP: `TenantContext::hasFeature('ideation_challenges')` — checked in `IdeationChallengesController::ensureFeature()` before every action. Returns HTTP 403 when the feature is disabled.
 - React: all ideation routes are wrapped in `<FeatureGate feature="ideation_challenges">`. When disabled, the browse page shows a coming-soon placeholder; deeper routes redirect to `/`.
-- Accessible (GOV.UK) frontend: gated in `AlphaController` using the same `TenantContext::hasFeature()` check (see `app/Http/Controllers/GovukAlpha/Concerns/IdeationParity.php`).
+- Accessible (GOV.UK) frontend: `web-uk/src/routes/ideation.js`, which relies on the API's own gate.
 - Default value declared in `app/Services/TenantFeatureConfig.php`.
 
 ---
@@ -57,7 +57,7 @@ All ideation tables are prefixed with `challenge_` or `ideation_`; they carry no
 
 | Table | Purpose |
 |---|---|
-| `ideation_challenges` | Root challenge records; holds `tenant_id`, lifecycle `status`, deadlines, tags (JSON), `ideas_count`, `favorites_count`, `views_count`, `is_featured` |
+| `ideation_challenges` | Root challenge records; holds `tenant_id`, lifecycle `status`, deadlines, tags (JSON), `ideas_count` (not maintained: use `IdeationChallengeService::publishedIdeaCounts()`), `favorites_count`, `views_count`, `is_featured` |
 | `challenge_ideas` | Idea submissions; `challenge_id` FK; `status` (`draft`, `submitted`, `shortlisted`, `winner`, `withdrawn`); `votes_count`, `comments_count` |
 | `challenge_idea_votes` | One row per `(idea_id, user_id)` pair — toggled atomically |
 | `challenge_idea_comments` | Comments on ideas |
@@ -121,19 +121,21 @@ All endpoints below require `auth:sanctum`; there are no anonymous ideation read
 | PUT | `/v2/ideation-challenges/{id}/status` | admin | Status transition (validates allowed paths) |
 | POST | `/v2/ideation-challenges/{id}/favorite` | required | Toggle bookmark |
 | POST | `/v2/ideation-challenges/{id}/duplicate` | admin | Copies challenge as `draft` with `[Copy]` prefix |
+| POST | `/v2/ideation-challenges/{id}/image` | admin | Cover photo (multipart field `image`, max 8 MB). Remove it with `PUT` and `cover_image: null` |
 
 **Ideas**
 
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/v2/ideation-challenges/{id}/ideas` | `?sort=votes` (default) or `newest`; cursor-paginated |
-| POST | `/v2/ideation-challenges/{id}/ideas` | Submit idea; notifies challenge creator |
+| POST | `/v2/ideation-challenges/{id}/ideas` | Submit idea; notifies challenge creator. `is_draft: true` stores a private draft and notifies nobody |
 | GET | `/v2/ideation-challenges/{id}/ideas/drafts` | User's own drafts for a challenge |
-| GET | `/v2/ideation-ideas/{id}` | Single idea; includes caller-relative `has_voted` |
+| GET | `/v2/ideation-ideas/{id}` | Single idea; includes `media`, a `challenge` summary (title, status, deadlines) and caller-relative `has_voted`, `can_vote` and `can_edit` |
 | PUT | `/v2/ideation-ideas/{id}` | Edit own idea while challenge is `open` |
-| PUT | `/v2/ideation-ideas/{id}/draft` | Save/publish a draft (`?publish=true` transitions `draft → submitted`) |
-| DELETE | `/v2/ideation-ideas/{id}` | Owner or admin; decrements counter atomically |
-| POST | `/v2/ideation-ideas/{id}/vote` | Toggle vote; blocked if idea is `draft`/`withdrawn` or challenge is not `open`/`voting`; users cannot vote on their own ideas |
+| PUT | `/v2/ideation-ideas/{id}/draft` | Save a draft, or publish it with `publish: true`, which applies the same phase, deadline, limit and contact rules as a submission and notifies the challenge creator |
+| DELETE | `/v2/ideation-ideas/{id}` | Owner or admin |
+| POST, DELETE | `/v2/ideation-ideas/{id}/image` | Add, replace or remove the idea's photo (multipart field `image`, max 8 MB). Same rule as editing: the author, while the challenge is `open` |
+| POST | `/v2/ideation-ideas/{id}/vote` | Toggle vote; blocked if idea is `draft`/`withdrawn`, the challenge is not `open`/`voting`, or `voting_deadline` has passed; users cannot vote on their own ideas |
 | PUT | `/v2/ideation-ideas/{id}/status` | Admin only; directly assigns an allowed status and notifies the idea author |
 | POST | `/v2/ideation-ideas/{id}/convert-to-group` | Idea author, challenge creator, or admin creates an implementation group; idea status is not checked |
 
@@ -152,7 +154,7 @@ All endpoints below require `auth:sanctum`; there are no anonymous ideation read
 | GET | `/v2/ideation-categories` | Authenticated list |
 | POST/PUT/DELETE | `/v2/ideation-categories/{id}` | Admin only |
 | GET | `/v2/ideation-tags` | `?type=` filter |
-| GET | `/v2/ideation-tags/popular` | Ranked by usage count |
+| GET | `/v2/ideation-tags/popular` | Ranked by usage across member-visible challenges: tags typed on a challenge plus linked pool tags |
 | POST/DELETE | `/v2/ideation-tags/{id}` | Admin only |
 | GET | `/v2/ideation-templates` | Admin and member |
 | GET | `/v2/ideation-templates/{id}/data` | Pre-filled form defaults |
@@ -187,6 +189,7 @@ All endpoints below require `auth:sanctum`; there are no anonymous ideation read
 | `pages/ideation/IdeationPage.tsx` | `/{tenant}/ideation` |
 | `pages/ideation/ChallengeDetailPage.tsx` | `/{tenant}/ideation/:id` |
 | `pages/ideation/IdeaDetailPage.tsx` | `/{tenant}/ideation/:challengeId/ideas/:id` |
+| `pages/ideation/ideaParts.tsx` | Shared by the two pages above: progress steps, support button, deadline helpers |
 | `pages/ideation/CreateChallengePage.tsx` | `/{tenant}/ideation/create` (authenticated) |
 | `pages/ideation/CampaignsPage.tsx` | `/{tenant}/ideation/campaigns` |
 | `pages/ideation/CampaignDetailPage.tsx` | `/{tenant}/ideation/campaigns/:id` |
@@ -194,23 +197,19 @@ All endpoints below require `auth:sanctum`; there are no anonymous ideation read
 | `admin/modules/ideation/IdeationAdmin.tsx` | `/admin/ideation` |
 | `components/ideation/` | `TeamChatrooms`, `TeamTasks` (the only two symbols exported from `components/ideation/index.ts`) — rendered inside the group/team detail view |
 
-**Accessible (GOV.UK) frontend** (`accessible-frontend/views/`):
-
-`ideation.blade.php`, `ideation-idea.blade.php`, `ideation-detail.blade.php`, `ideation-challenge-form.blade.php`, `ideation-drafts.blade.php`, `ideation-manage.blade.php`, `ideation-outcome-form.blade.php`, `ideation-outcomes.blade.php`, `ideation-campaigns.blade.php`, `ideation-campaign-detail.blade.php`, `ideation-tags.blade.php`.
-
-Controller trait: `app/Http/Controllers/GovukAlpha/Concerns/IdeationParity.php`.
-Lang file: `lang/en/govuk_alpha_ideation.php` (plus 10 locale variants).
+**Accessible (GOV.UK) frontend**: routes in `web-uk/src/routes/ideation.js`, views in `web-uk/src/views/ideation/`. Its wording comes from `lang/*/govuk_alpha_ideation.php`.
 
 ---
 
 ## Security and privacy invariants
 
 - Challenge CRUD and idea, comment, and media reads scope through `ideation_challenges.tenant_id`. Collection routes validate the named parent challenge before querying children and retain the tenant join in the child query. Hidden challenge states are creator/admin-only; standard member lists exclude draft and withdrawn ideas, while direct reads of those idea states are limited to the idea author and tenant administrators.
-- Voting: users cannot vote on their own ideas; votes are rejected if the challenge is not in `open` or `voting` status; a duplicate vote toggles the existing vote off (idempotent toggle).
+- Voting: users cannot vote on their own ideas; votes are rejected if the challenge is not in `open` or `voting` status or its `voting_deadline` has passed; a duplicate vote toggles the existing vote off (idempotent toggle).
 - Challenge update and delete are admin-only. Idea edit is owner-only and blocked once the challenge leaves `open` status.
 - Draft ideas are owner-private: `getUserDrafts()` always filters by both `challenge_id` and `user_id`.
 - Outcome upsert (including selecting a winning idea) is admin-only. The winning idea's membership in the challenge is validated before the FK is written.
 - Idea submission, voting, commenting, favoriting, and cross-user team conversion apply `SafeguardingInteractionPolicy` before creating contact between members.
+- Photo files live in the tenant's `ideation` upload folder. They are deleted when replaced, when the idea or challenge is deleted, and when the author's account is erased, unless a copied challenge still uses the file.
 - Duplicate operation creates a `draft` with zeroed counters; deadlines are intentionally cleared.
 - All notification emails are rendered inside `LocaleContext::withLocale($recipient, ...)` so they go out in the recipient's `preferred_language`, not the caller's locale.
 
@@ -246,7 +245,7 @@ vendor/bin/phpunit tests/Laravel/Feature/Controllers/IdeationChallengesControlle
 vendor/bin/phpunit tests/Laravel/Feature/Controllers/AdminIdeationControllerTest.php
 vendor/bin/phpunit tests/Laravel/Unit/Services/IdeationChallengeServiceTest.php
 vendor/bin/phpunit tests/Laravel/Unit/Services/ChallengeOutcomeServiceTest.php
-vendor/bin/phpunit tests/Laravel/Feature/GovukAlpha/IdeationParityTest.php
+vendor/bin/phpunit tests/Laravel/Feature/Controllers/IdeationMemberJourneyTest.php
 
 # React — run from react-frontend/
 npx vitest run src/pages/ideation src/components/ideation src/admin/modules/ideation
@@ -257,7 +256,7 @@ Key coverage:
 - `IdeationChallengesControllerTest` — HTTP-level feature tests for challenge CRUD, idea submission, voting, and auth guards using `DatabaseTransactions`.
 - `IdeationChallengeServiceTest` — unit tests with mocked DB; covers pagination shape, vote toggle, and draft publish path.
 - `ChallengeOutcomeServiceTest` — outcome upsert and dashboard aggregation.
-- `IdeationParityTest` — GOV.UK accessible-frontend route integration tests.
+- `IdeationMemberJourneyTest` — drafts, voting deadline, paging by votes, live counts, attachments and tag filters.
 - React page/component tests: `IdeationPage.test.tsx`, `ChallengeDetailPage.test.tsx`, `IdeaDetailPage.test.tsx`, `CreateChallengePage.test.tsx`, `IdeationAdmin.test.tsx`, and the team sub-components.
 
 ---
@@ -268,7 +267,7 @@ Key coverage:
 |---|---|---|
 | Feature disabled for tenant | All API endpoints return HTTP 403 (`FEATURE_DISABLED`); React routes show a coming-soon page | Enable `ideation_challenges` in tenant settings via the admin panel |
 | Invalid status transition | `updateChallengeStatus()` returns `CONFLICT` error; HTTP 409 | Use one of the explicit transitions above; `open` may move directly to `voting`, `evaluating`, or `closed` |
-| Vote on closed/evaluating challenge | `voteIdea()` returns `CONFLICT` (`challenge_voting_not_allowed`) | No action needed; the challenge must be `open` or `voting` to accept votes |
+| Vote on closed/evaluating challenge, or after `voting_deadline` | `voteIdea()` returns `CONFLICT` (`challenge_voting_not_allowed`) | No action needed; the challenge must be `open` or `voting`, before its deadline, to accept votes |
 | Idea edit after challenge leaves `open` | `updateIdea()` returns `CONFLICT` (`challenge_closed_for_edits`) | Editing becomes available only if an admin returns the challenge to `open` through a valid lifecycle path; idea status can be changed separately by an admin |
 | Notification email failure | `EmailDispatchService::sendRaw()` returns false; logged as `Log::warning` — the primary action still succeeds | Check the `email_log` table and the configured mail provider's delivery logs |
 | Outcome `winning_idea_id` FK violation | Service validates that the idea belongs to the challenge; returns `VALIDATION_INVALID_VALUE` | Pass a valid idea ID that was submitted to the same challenge |

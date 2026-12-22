@@ -45,6 +45,10 @@
     {{ govukTag({ text: idea.voteText, classes: "govuk-tag--blue" }) }}
   </p>
 
+  {% if idea.imageUrl %}
+    <p class="govuk-body"><img src="{{ idea.imageUrl | thumb(960, 640) }}" alt="{{ t('listings.image_alt', { title: idea.title }) }}" class="nexus-alpha-responsive-image" width="640" decoding="async"></p>
+  {% endif %}
+
   <h2 class="govuk-heading-m">{{ t("govuk_alpha_ideation.idea.description_heading") }}</h2>
   {% if idea.description %}
     <div class="govuk-body" dir="auto">{{ idea.description | nl2br | safe }}</div>
@@ -54,7 +58,7 @@
   {{ ugcTranslation(contentTranslation, translationAction, translationOriginal, translationAvailable, translationFailed) }}
 
 
-  {% if idea.canVote or idea.hasVoted %}
+  {% if idea.canVote %}
     <form method="post" action="{{ urlFor('/ideation/' ~ challenge.id ~ '/ideas/' ~ idea.id ~ '/toggle-vote') }}" class="govuk-!-margin-bottom-4" novalidate>
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <button type="submit" class="govuk-button{% if idea.hasVoted %} govuk-button--secondary{% endif %} govuk-!-margin-bottom-0" data-module="govuk-button" aria-label="{{ t('govuk_alpha_ideation.idea.vote_aria', { title: idea.title }) }}">

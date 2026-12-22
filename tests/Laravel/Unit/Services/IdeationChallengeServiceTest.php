@@ -37,6 +37,11 @@ class IdeationChallengeServiceTest extends TestCase
         DB::shouldReceive('get')->andReturn(collect([
             (object) ['id' => 1, 'title' => 'Challenge 1'],
         ]));
+        // The live idea count for the page of challenges.
+        DB::shouldReceive('whereNotIn')->andReturnSelf();
+        DB::shouldReceive('groupBy')->andReturnSelf();
+        DB::shouldReceive('selectRaw')->andReturnSelf();
+        DB::shouldReceive('pluck')->andReturn(collect([1 => 4]));
 
         $result = $this->service->getAll();
 
@@ -44,6 +49,7 @@ class IdeationChallengeServiceTest extends TestCase
         $this->assertArrayHasKey('cursor', $result);
         $this->assertArrayHasKey('has_more', $result);
         $this->assertCount(1, $result['items']);
+        $this->assertSame(4, $result['items'][0]['ideas_count']);
         $this->assertFalse($result['has_more']);
     }
 

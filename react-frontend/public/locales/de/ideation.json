@@ -1,6 +1,6 @@
 {
-  "page_title": "Ideenwettbewerbe",
-  "title": "Ideenwettbewerbe",
+  "page_title": "Ideen aus der Gemeinschaft",
+  "title": "Ideen aus der Gemeinschaft",
   "subtitle": "Teilen Sie Ideen, stimmen Sie ab und gestalten Sie Ihre Gemeinschaft mit",
   "page_description": "Durchstöbern Sie die Herausforderungen der Gemeinschaft, reichen Sie Ideen ein und stimmen Sie über Lösungen ab. Helfen Sie mit, die Zukunft Ihrer Gemeinschaft zu gestalten.",
   "loading": "Wird geladen...",
@@ -12,16 +12,16 @@
     "all": "Alle",
     "open": "Offen",
     "voting": "Abstimmung",
-    "evaluating": "Bewertung",
+    "evaluating": "In Prüfung",
     "closed": "Geschlossen",
     "archived": "Archiviert",
-    "favorites": "Meine Favoriten"
+    "favorites": "Gemerkt"
   },
   "status": {
     "draft": "Entwurf",
     "open": "Offen",
     "voting": "Abstimmung",
-    "evaluating": "Bewertung",
+    "evaluating": "In Prüfung",
     "closed": "Geschlossen",
     "archived": "Archiviert"
   },
@@ -42,12 +42,14 @@
     "max_ideas": "Max. {{count}} Ideen pro Person",
     "created_by": "Erstellt von {{name}}",
     "no_deadline": "Keine Frist",
-    "evaluation_criteria": "Bewertungskriterien",
+    "evaluation_criteria": "So werden Ideen ausgewählt",
     "outcome": "Ergebnis",
     "team_links": "Projektteams",
     "ideas_count_other": "{{count}} Ideen",
     "max_ideas_one": "Max. {{count}} Ideen pro Person",
-    "max_ideas_other": "Max. {{count}} Ideen pro Person"
+    "max_ideas_other": "Max. {{count}} Ideen pro Person",
+    "days_left_ideas_one": "Noch {{count}} Tag, um eine Idee zu teilen",
+    "days_left_ideas_other": "Noch {{count}} Tage, um eine Idee zu teilen"
   },
   "challenges": {
     "title": "Wettbewerbe",
@@ -63,9 +65,9 @@
     "title": "Ideen",
     "empty_title": "Noch keine Ideen",
     "empty_description": "Seien Sie der Erste, der eine Idee für diesen Wettbewerb teilt!",
-    "submit": "Idee einreichen",
-    "submit_title": "Ihre Idee einreichen",
-    "sort_votes": "Meiste Stimmen",
+    "submit": "Ihre Idee teilen",
+    "submit_title": "Ihre Idee teilen",
+    "sort_votes": "Meiste Unterstützung",
     "sort_newest": "Neueste",
     "vote": "Abstimmen",
     "unvote": "Stimme zurücknehmen",
@@ -73,7 +75,7 @@
     "votes_one": "{{count}} Stimme",
     "comments": "{{count}} Kommentare",
     "comments_one": "{{count}} Kommentar",
-    "load_more": "Mehr Ideen laden",
+    "load_more": "Weitere Ideen anzeigen",
     "back_to_challenge": "Zurück zum Wettbewerb",
     "your_ideas": "Ihre Ideen: {{count}}/{{max}}",
     "edit": "Idee bearbeiten",
@@ -100,7 +102,8 @@
     "back_to_challenge": "Zurück zum Wettbewerb",
     "submitted_by": "Eingereicht von {{name}}",
     "submitted_on": "Eingereicht am {{date}}",
-    "actions": "Ideenaktionen"
+    "actions": "Ideenaktionen",
+    "more_from_challenge": "Mehr aus diesem Wettbewerb"
   },
   "comments": {
     "title": "Kommentare",
@@ -134,8 +137,8 @@
     "max_ideas_placeholder": "Leer lassen für unbegrenzt",
     "max_ideas_helper": "Die Begrenzung der Ideen pro Person fördert qualitativ hochwertigere Einreichungen",
     "status_label": "Anfangsstatus",
-    "evaluation_criteria_label": "Bewertungskriterien",
-    "evaluation_criteria_placeholder": "Kriterium hinzufügen (Enter drücken)",
+    "evaluation_criteria_label": "So werden Ideen ausgewählt",
+    "evaluation_criteria_placeholder": "Ein Kriterium pro Zeile",
     "evaluation_criteria_helper": "Definieren Sie, wie Ideen bewertet werden",
     "template_label": "Von Vorlage starten",
     "template_placeholder": "Vorlage auswählen (optional)",
@@ -184,8 +187,8 @@
     "idea_submitted": "Idee erfolgreich eingereicht",
     "idea_updated": "Idee erfolgreich aktualisiert",
     "idea_deleted": "Idee erfolgreich gelöscht",
-    "vote_added": "Stimme registriert",
-    "vote_removed": "Stimme entfernt",
+    "vote_added": "Sie unterstützen diese Idee",
+    "vote_removed": "Sie unterstützen diese Idee nicht mehr",
     "comment_added": "Kommentar gepostet",
     "comment_deleted": "Kommentar gelöscht",
     "media_added": "Medien hinzugefügt",
@@ -214,11 +217,11 @@
     "error_generic": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal."
   },
   "favorites": {
-    "add": "Zu Favoriten hinzufügen",
-    "remove": "Aus Favoriten entfernen",
-    "my_favorites": "Meine Favoriten",
-    "empty_title": "Noch keine Favoriten",
-    "empty_description": "Markieren Sie einen Wettbewerb mit einem Herz, um ihn zu Ihren Favoriten hinzuzufügen."
+    "add": "Diesen Wettbewerb merken",
+    "remove": "Nicht mehr merken",
+    "my_favorites": "Gemerkt",
+    "empty_title": "Noch nichts gemerkt",
+    "empty_description": "Merken Sie sich einen Wettbewerb, um ihn hier wiederzufinden."
   },
   "views": "Aufrufe",
   "featured": "Hervorgehoben",
@@ -238,7 +241,7 @@
     "general": "Allgemeine Schlagwörter"
   },
   "cover_image": {
-    "label": "Titelbild-URL",
+    "label": "Foto",
     "placeholder": "https://example.com/bild.jpg",
     "helper": "Bannerbild für den Wettbewerb (empfohlen 600x400)"
   },
@@ -295,7 +298,9 @@
     "type_document": "Dokument",
     "type_link": "Link",
     "delete_confirm": "Diesen Anhang entfernen?",
-    "empty": "Keine Anhänge"
+    "empty": "Keine Anhänge",
+    "link_label": "Weblink (optional)",
+    "link_name_label": "Was der Link zeigt"
   },
   "convert_to_group": {
     "button": "Team erstellen",
@@ -340,8 +345,8 @@
     "start_from_template": "Von Vorlage starten"
   },
   "outcomes": {
-    "title": "Wirkungsverfolgung",
-    "page_title": "Wirkungs-Dashboard",
+    "title": "Ergebnisse",
+    "page_title": "Ergebnisse",
     "empty_title": "Noch keine Ergebnisse",
     "status_label": "Status",
     "implementation_status_label": "Umsetzungsstatus",
@@ -354,7 +359,7 @@
     "impact_placeholder": "Beschreiben Sie die Wirkung und Ergebnisse...",
     "save": "Ergebnis speichern",
     "saving": "Wird gespeichert...",
-    "dashboard": "Wirkungs-Dashboard",
+    "dashboard": "Ergebnisse",
     "total_challenges": "Gesamt verfolgt",
     "implemented_count": "Umgesetzt",
     "in_progress_count": "In Bearbeitung",
@@ -432,10 +437,54 @@
     }
   },
   "challenge_detail": {
-    "actions": "Challenge-Aktionen"
+    "actions": "Challenge-Aktionen",
+    "talk": "Über diesen Wettbewerb sprechen"
   },
   "confirm": {
     "delete_task": "Diese Aufgabe löschen? Dies kann nicht rückgängig gemacht werden.",
     "delete_message": "Diese Nachricht löschen? Dies kann nicht rückgängig gemacht werden."
+  },
+  "save": {
+    "save": "Merken",
+    "saved": "Gemerkt"
+  },
+  "support": {
+    "button": "Diese Idee unterstützen",
+    "short": "Unterstützen",
+    "supported": "Unterstützt",
+    "remove": "Diese Idee nicht mehr unterstützen",
+    "own_idea": "Das ist Ihre eigene Idee. Sie können sie nicht selbst unterstützen.",
+    "open": "Sie können Ihre Meinung ändern, solange die Abstimmung läuft.",
+    "finished": "Die Abstimmung ist beendet.",
+    "members_label_one": "Mitglied unterstützt diese Idee",
+    "members_label_other": "Mitglieder unterstützen diese Idee",
+    "supporters_label_one": "Unterstützung",
+    "supporters_label_other": "Unterstützungen",
+    "days_left_one": "Noch {{count}} Tag zum Abstimmen. Bis dahin können Sie Ihre Meinung ändern.",
+    "days_left_short_one": "Noch {{count}} Tag zum Abstimmen",
+    "days_left_other": "Noch {{count}} Tage zum Abstimmen. Bis dahin können Sie Ihre Meinung ändern.",
+    "days_left_short_other": "Noch {{count}} Tage zum Abstimmen"
+  },
+  "progress": {
+    "done": "erledigt",
+    "current": "jetzt",
+    "step_until": "{{step}} (bis {{date}})",
+    "challenge_title": "Stand dieses Wettbewerbs",
+    "challenge_share": "Ideen teilen",
+    "challenge_vote": "Letzte Stimmen",
+    "challenge_review": "Prüfung",
+    "challenge_decision": "Entscheidung",
+    "challenge_results": "Ergebnisse",
+    "idea_title": "Was mit dieser Idee passiert",
+    "idea_shared": "Geteilt",
+    "idea_support": "Sammelt Unterstützung",
+    "idea_review": "In Prüfung",
+    "idea_decision": "Entscheidung",
+    "idea_happen": "Umsetzung",
+    "note_voting_until": "Die Abstimmung endet am {{date}}. Danach prüfen die Organisatoren die Ideen.",
+    "note_voting": "Nach der Abstimmung prüfen die Organisatoren die Ideen.",
+    "note_review": "Die Abstimmung ist beendet. Die Organisatoren prüfen die Ideen.",
+    "note_chosen": "Diese Idee wurde ausgewählt. Als Nächstes wird sie umgesetzt.",
+    "note_closed": "Dieser Wettbewerb ist beendet. Ergebnisse stehen auf der Seite des Wettbewerbs."
   }
 }

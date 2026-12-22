@@ -2720,6 +2720,24 @@ class GdprService
             // still points at it.
             \App\Services\UserService::deleteStoredAvatarFile($originalAvatarUrl, $userId);
 
+            // The photos on the member's own ideas live in the community's
+            // ideation folder. Only this community's ideas, and only files
+            // nothing else still shows.
+            try {
+                $ideaPhotos = "SELECT i.id, i.image_url FROM challenge_ideas i
+                                 JOIN ideation_challenges c ON c.id = i.challenge_id
+                                WHERE i.user_id = ? AND c.tenant_id = ? AND i.image_url IS NOT NULL";
+                \App\Core\TenantContext::runForTenant($this->tenantId, function () use ($ideaPhotos, $userId): void {
+                    foreach (DB::select($ideaPhotos, [$userId, $this->tenantId]) as $row) {
+                        $this->query("UPDATE challenge_ideas SET image_url = NULL WHERE id = ?", [$row->id]);
+                        \App\Services\IdeationChallengeService::deletePhotoIfUnused($row->image_url);
+                    }
+                });
+            } catch (\Throwable $e) {
+                $this->logger->error('GDPR idea photo removal failed', ['user_id' => $userId, 'error' => $e->getMessage()]);
+                $criticalErasureFailed = true;
+            }
+
             // 7. Invalidate all sessions
             $this->query("DELETE FROM sessions WHERE user_id = ?", [$userId]);
 

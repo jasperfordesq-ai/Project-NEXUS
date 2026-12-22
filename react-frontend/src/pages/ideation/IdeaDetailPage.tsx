@@ -28,23 +28,21 @@ import { useDisclosure } from '@/components/ui/useDisclosure';
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 
-import ArrowLeft from 'lucide-react/icons/arrow-left';
-import ArrowBigUp from 'lucide-react/icons/arrow-big-up';
 import AlertTriangle from 'lucide-react/icons/triangle-alert';
 import RefreshCw from 'lucide-react/icons/refresh-cw';
-import MessageCircle from 'lucide-react/icons/message-circle';
 import MoreVertical from 'lucide-react/icons/ellipsis-vertical';
 import Award from 'lucide-react/icons/award';
 import Star from 'lucide-react/icons/star';
 import Trash2 from 'lucide-react/icons/trash-2';
+import ImagePlus from 'lucide-react/icons/image-plus';
+import Edit3 from 'lucide-react/icons/pen-line';
+import ExternalLink from 'lucide-react/icons/external-link';
 import Send from 'lucide-react/icons/send';
 import Users from 'lucide-react/icons/users';
-import Lightbulb from 'lucide-react/icons/lightbulb';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet-async';
-import { DetailCover } from '@/components/ui/DetailCover';
 import { MemberPlainText } from '@/components/ui/MemberPlainText';
 import { TranslateButton } from '@/components/i18n/TranslateButton';
 import { EmptyState } from '@/components/feedback';
@@ -53,11 +51,20 @@ import { usePageTitle } from '@/hooks';
 import { PageMeta } from '@/components/seo/PageMeta';
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
-import { coverSeed } from '@/lib/coverSeeds';
 import { resolveAvatarUrl, resolveThumbnailUrl, formatRelativeTime } from '@/lib/helpers';
 import { toJsonLd } from '@/lib/json-ld';
+import { ImageUploader } from '@/components/compose/shared/ImageUploader';
+import { IdeaProgress, SupportButton, daysLeft, type ChallengeStage } from './ideaParts';
+import { accepted, refusalReason } from './serverRefusal';
 
 /* ───────────────────────── Types ───────────────────────── */
+
+interface IdeaMedia {
+  id: number;
+  media_type: 'image' | 'video' | 'document' | 'link';
+  url: string;
+  caption: string | null;
+}
 
 interface Idea {
   id: number;
@@ -71,6 +78,11 @@ interface Idea {
   comments_count: number;
   status: 'submitted' | 'shortlisted' | 'winner' | 'withdrawn';
   has_voted: boolean;
+  /** False when the server would refuse a vote: own idea, wrong phase, or past the deadline. */
+  can_vote?: boolean;
+  can_edit?: boolean;
+  challenge?: ChallengeStage & { id: number; title: string };
+  media?: IdeaMedia[];
   created_at: string;
   creator: {
     id: number;
@@ -104,10 +116,13 @@ const IDEA_STATUS_COLOR_MAP: Record<string, 'default' | 'success' | 'warning' | 
   withdrawn: 'secondary',
 };
 
+// A member typed the address: only a web address is ever loaded or linked.
+const isWebAddress = (url: string) => /^https?:\/\//i.test(url.trim());
+
 /* ───────────────────────── Main Component ───────────────────────── */
 
 export function IdeaDetailPage() {
-  const { t } = useTranslation(['ideation', 'common']);
+  const { t } = useTranslation(['ideation', 'common', 'feed']);
   const confirm = useConfirm();
   const { challengeId, id } = useParams<{ challengeId: string; id: string }>();
   const navigate = useNavigate();
@@ -132,6 +147,16 @@ export function IdeaDetailPage() {
   // Delete idea modal
   const { isOpen: isDeleteOpen, onOpen: onDeleteOpen, onClose: onDeleteClose } = useDisclosure();
   const [isDeletingIdea, setIsDeletingIdea] = useState(false);
+
+  // Edit idea modal
+  const { isOpen: isEditOpen, onOpen: onEditOpen, onClose: onEditClose } = useDisclosure();
+  const [editForm, setEditForm] = useState({ title: '', description: '' });
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [editPhoto, setEditPhoto] = useState<File | null>(null);
+  const [editPhotoPreview, setEditPhotoPreview] = useState<string | null>(null);
+
+  // Other ideas from the same challenge
+  const [otherIdeas, setOtherIdeas] = useState<Pick<Idea, 'id' | 'title' | 'votes_count'>[]>([]);
 
   // Delete comment state
   const [deletingCommentId, setDeletingCommentId] = useState<number | null>(null);
@@ -229,6 +254,21 @@ export function IdeaDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reload on id change; fetchIdea/fetchComments excluded to avoid loop
   }, [id]);
 
+  const parentId = challengeId ?? idea?.challenge_id;
+  useEffect(() => {
+    if (!parentId) return;
+    let cancelled = false;
+    // Six, because this idea may be one of them and five are shown.
+    api.get<Idea[]>(`/v2/ideation-challenges/${parentId}/ideas?per_page=6&sort=votes`)
+      .then((response) => {
+        if (!cancelled && response.success && Array.isArray(response.data)) {
+          setOtherIdeas(response.data.filter((other) => String(other.id) !== id).slice(0, 5));
+        }
+      })
+      .catch((err) => logError('Failed to fetch other ideas', err));
+    return () => { cancelled = true; };
+  }, [parentId, id]);
+
   // Pre-populate group form when idea loads
   useEffect(() => {
     if (idea) {
@@ -261,7 +301,7 @@ export function IdeaDetailPage() {
       } else {
         // A failed vote (4xx/5xx resolves to { success: false } without throwing)
         // previously fell through silently — no update, no feedback. Surface it.
-        toastRef.current.error(tRef.current('toast.error_generic'));
+        toastRef.current.error(response.error || tRef.current('toast.error_generic'));
       }
     } catch (err) {
       logError('Failed to vote', err);
@@ -341,6 +381,43 @@ export function IdeaDetailPage() {
     } catch (err) {
       logError('Failed to update idea status', err);
       toastRef.current.error(tRef.current('toast.error_generic'));
+    }
+  };
+
+  const handleOpenEdit = () => {
+    if (!idea) return;
+    setEditForm({ title: idea.title, description: idea.description });
+    setEditPhoto(null);
+    setEditPhotoPreview(idea.image_url ? resolveThumbnailUrl(idea.image_url, { width: 640, height: 480 }) : null);
+    onEditOpen();
+  };
+
+  const handleSaveEdit = async () => {
+    const title = editForm.title.trim();
+    const description = editForm.description.trim();
+    if (!title || !description) return;
+
+    setIsSavingEdit(true);
+    try {
+      await accepted(api.put(`/v2/ideation-ideas/${id}`, { title, description }));
+      setIdea(prev => prev ? { ...prev, title, description } : prev);
+      if (editPhoto) {
+        const uploaded = await accepted(api.upload<{ image_url: string }>(`/v2/ideation-ideas/${id}/image`, editPhoto, 'image'));
+        setIdea(prev => prev ? { ...prev, image_url: uploaded.data?.image_url ?? prev.image_url } : prev);
+      } else if (idea?.image_url && !editPhotoPreview) {
+        await accepted(api.delete(`/v2/ideation-ideas/${id}/image`));
+        setIdea(prev => prev ? { ...prev, image_url: null } : prev);
+      }
+      // A translation of the old text no longer matches.
+      setTranslatedTitle(null);
+      setTranslatedDesc(null);
+      toastRef.current.success(tRef.current('toast.idea_updated'));
+      onEditClose();
+    } catch (err) {
+      logError('Failed to update idea', err);
+      toastRef.current.error(refusalReason(err, tRef.current('toast.error_generic')));
+    } finally {
+      setIsSavingEdit(false);
     }
   };
 
@@ -425,8 +502,20 @@ export function IdeaDetailPage() {
     );
   }
 
+  const challenge = idea.challenge;
+  const days = daysLeft(challenge?.voting_deadline);
+  let supportNote = t('support.finished');
+  if (isOwner) supportNote = t('support.own_idea');
+  else if (idea.can_vote !== false) supportNote = days ? t('support.days_left', { count: days }) : t('support.open');
+
   // Build dropdown menu items
   const dropdownItems = [
+    ...(idea.can_edit ? [{
+      key: 'edit',
+      label: t('ideas.edit'),
+      startContent: <Edit3 aria-hidden="true" className="w-4 h-4" />,
+      onPress: handleOpenEdit,
+    }] : []),
     ...(isAdmin ? [
       {
         key: 'shortlist',
@@ -456,7 +545,7 @@ export function IdeaDetailPage() {
   ];
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6">
+    <div className="max-w-6xl mx-auto px-4 py-6">
       <PageMeta title={idea?.title} description={idea?.description?.substring(0, 160)} />
       <Helmet>
         <script type="application/ld+json">
@@ -468,251 +557,343 @@ export function IdeaDetailPage() {
           })}
         </script>
       </Helmet>
-      {/* Back link */}
-      <Button
-        variant="light"
-        startContent={<ArrowLeft aria-hidden="true" className="w-4 h-4" />}
-        className="mb-4 -ml-2"
-        onPress={() => navigate(tenantPath(`/ideation/${challengeId ?? idea?.challenge_id}`))}
-      >
-        {t('idea_detail.back_to_challenge')}
-      </Button>
+      {/* Where this idea belongs */}
+      <nav aria-label={t('common:accessibility.breadcrumb')} className="mb-4">
+        <ol className="flex flex-wrap items-center gap-x-2 text-sm">
+          <li>
+            <Link to={tenantPath('/ideation')} className="inline-flex min-h-11 items-center text-accent underline">
+              {t('title')}
+            </Link>
+          </li>
+          <li className="flex items-center gap-x-2">
+            <span aria-hidden="true">›</span>
+            <Link to={tenantPath(`/ideation/${parentId}`)} className="inline-flex min-h-11 items-center text-accent underline">
+              {challenge?.title ?? t('idea_detail.back_to_challenge')}
+            </Link>
+          </li>
+        </ol>
+      </nav>
 
-      {/* The idea's picture, or a cover in the idea's own colour. */}
-      <DetailCover
-        data-testid="idea-detail-cover"
-        seed={coverSeed.idea(idea.id)}
-        icon={Lightbulb}
-        imageUrl={idea.image_url ? resolveThumbnailUrl(idea.image_url, { width: 1200, height: 400 }) : null}
-        className="mb-6 h-28 rounded-2xl sm:h-40"
-      />
-
-      {/* Idea Header */}
-      <GlassCard className="p-6 mb-6">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex-1">
-            <div className="flex items-center gap-3 mb-2">
-              <h1 className="text-2xl font-bold text-[var(--color-text)]">
-                {translatedTitle ?? idea.title}
-              </h1>
-              {idea.status !== 'submitted' && (
-                <Chip
-                  size="sm"
-                  color={IDEA_STATUS_COLOR_MAP[idea.status] ?? 'default'}
-                  variant="flat"
-                  startContent={idea.status === 'winner' ? <Award aria-hidden="true" className="w-3 h-3" /> : undefined}
-                >
-                  {t(`idea_status.${idea.status}`)}
-                </Chip>
+      {/* Two columns on a computer. On a phone the wrappers dissolve and the
+          order classes put the support button straight after the idea. */}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div className="contents lg:flex lg:flex-col lg:gap-5">
+          {/* The idea */}
+          <GlassCard className="order-1 p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="break-words text-2xl font-bold text-[var(--color-text)] sm:text-3xl">
+                  {translatedTitle ?? idea.title}
+                </h1>
+                {idea.status !== 'submitted' && (
+                  <Chip
+                    size="sm"
+                    color={IDEA_STATUS_COLOR_MAP[idea.status] ?? 'default'}
+                    variant="flat"
+                    className="mt-2"
+                    startContent={idea.status === 'winner' ? <Award aria-hidden="true" className="w-3 h-3" /> : undefined}
+                  >
+                    {t(`idea_status.${idea.status}`)}
+                  </Chip>
+                )}
+              </div>
+              {(isAdmin || isOwner) && (
+                <Dropdown>
+                  <DropdownTrigger>
+                    <Button isIconOnly variant="flat" className="min-h-11 min-w-11 shrink-0" aria-label={t('idea_detail.actions')}>
+                      <MoreVertical aria-hidden="true" className="w-4 h-4" />
+                    </Button>
+                  </DropdownTrigger>
+                  <DropdownMenu aria-label={t('idea_detail.actions')} items={dropdownItems}>
+                    {(item) => (
+                      <DropdownItem
+                        key={item.key} id={item.key}
+                        className={item.className}
+                        color={item.color}
+                        startContent={item.startContent}
+                        onPress={item.onPress}
+                      >
+                        {item.label}
+                      </DropdownItem>
+                    )}
+                  </DropdownMenu>
+                </Dropdown>
               )}
             </div>
 
-            {/* Creator and date */}
-            <div className="flex items-center gap-3 text-sm text-[var(--color-text-tertiary)] mb-4">
-              <Avatar
-                src={resolveAvatarUrl(idea.creator.avatar_url)}
-                size="sm"
-                className="w-6 h-6"
-                name={idea.creator.name}
-              />
+            <div className="mb-4 mt-3 flex flex-wrap items-center gap-2 text-sm text-[var(--color-text-secondary)]">
+              <Avatar src={resolveAvatarUrl(idea.creator.avatar_url)} size="sm" name={idea.creator.name} />
               <span>{t('idea_detail.submitted_by', { name: idea.creator.name })}</span>
-              <span>{formatRelativeTime(idea.created_at)}</span>
+              <span>{formatRelativeTime(idea.created_at, 'long')}</span>
             </div>
 
-            {/* Description */}
-            <MemberPlainText content={translatedDesc ?? idea.description} className="text-[var(--color-text-secondary)] whitespace-pre-wrap" as="div" />
-            <TranslateButton
-                contentType="ideation_idea"
-                contentId={idea.id}
-                sourceText={idea.description ?? ''}
-                sourceLocale={null}
-                onTextChange={onTranslatedText}
-                extraFields={{ title: idea.title }}
-                onFieldsChange={onTranslatedFields}
-                className="mt-1"
-              />
-
-            {/* Convert to Group Button */}
-            {canConvertToGroup && (
+            {!idea.image_url && isOwner && idea.can_edit && (
               <Button
-                color="primary"
-                variant="flat"
-                size="sm"
-                className="mt-4"
-                startContent={<Users aria-hidden="true" className="w-4 h-4" />}
-                onPress={() => setIsConvertOpen(true)}
+                variant="outline"
+                className="mb-4 min-h-11"
+                startContent={<ImagePlus aria-hidden="true" className="w-4 h-4" />}
+                onPress={handleOpenEdit}
               >
-                {t('convert_to_group.button')}
+                {t('feed:compose.image_add')}
               </Button>
             )}
-          </div>
 
-          {/* Vote + Admin */}
-          <div className="flex flex-col items-center gap-2">
-            {/* Vote Button */}
-            <Button
-              variant="flat"
-              onPress={handleVote}
-              isDisabled={!isAuthenticated || isVoting}
-              className={`flex flex-col items-center gap-0.5 p-3 rounded-xl transition-colors min-h-9 min-w-0 ${
-                idea.has_voted
-                  ? 'bg-accent/10 text-accent-soft-foreground'
-                  : 'hover:bg-[var(--color-surface-hover)] text-[var(--color-text-tertiary)]'
-              }`}
-              aria-label={idea.has_voted ? t('ideas.unvote') : t('ideas.vote')}
-            >
-              <ArrowBigUp
-                aria-hidden="true"
-                className={`w-8 h-8 ${idea.has_voted ? 'fill-current' : ''}`}
+            {idea.image_url && (
+              <img
+                src={resolveThumbnailUrl(idea.image_url, { width: 1200, height: 800 })}
+                alt={t('idea_image')}
+                className="mb-4 max-h-96 w-full rounded-xl object-cover"
+                decoding="async"
               />
-              <span className="text-lg font-bold">{idea.votes_count}</span>
-            </Button>
-
-            {/* Admin / Owner Controls */}
-            {(isAdmin || isOwner) && (
-              <Dropdown>
-                <DropdownTrigger>
-                  <Button isIconOnly variant="flat" size="sm" aria-label={t('idea_detail.actions')}>
-                    <MoreVertical aria-hidden="true" className="w-4 h-4" />
-                  </Button>
-                </DropdownTrigger>
-                <DropdownMenu aria-label={t('idea_detail.actions')} items={dropdownItems}>
-                  {(item) => (
-                    <DropdownItem
-                      key={item.key} id={item.key}
-                      className={item.className}
-                      color={item.color}
-                      startContent={item.startContent}
-                      onPress={item.onPress}
-                    >
-                      {item.label}
-                    </DropdownItem>
-                  )}
-                </DropdownMenu>
-              </Dropdown>
             )}
-          </div>
-        </div>
-      </GlassCard>
 
-      {/* Comments Section */}
-      <div className="mb-4">
-        <h2 className="text-xl font-semibold text-[var(--color-text)] flex items-center gap-2">
-          <MessageCircle aria-hidden="true" className="w-5 h-5" />
-          {t('comments.title')} ({idea.comments_count})
-        </h2>
-      </div>
-
-      {/* Add Comment Form */}
-      {isAuthenticated && (
-        <GlassCard className="p-4 mb-4">
-          <div className="flex gap-3">
-            <Avatar
-              src={resolveAvatarUrl(user?.avatar_url)}
-              size="sm"
-              className="w-8 h-8 flex-shrink-0 mt-1"
-              name={user?.first_name ?? ''}
+            <MemberPlainText content={translatedDesc ?? idea.description} className="text-[var(--color-text)] whitespace-pre-wrap" as="div" />
+            <TranslateButton
+              contentType="ideation_idea"
+              contentId={idea.id}
+              sourceText={idea.description ?? ''}
+              sourceLocale={null}
+              onTextChange={onTranslatedText}
+              extraFields={{ title: idea.title }}
+              onFieldsChange={onTranslatedFields}
+              className="mt-1"
             />
-            <div className="flex-1">
-              <Textarea
-                label={t('comments.add_label')}
-                placeholder={t('comments.add_placeholder')}
-                value={newComment}
-                onValueChange={setNewComment}
-                variant="bordered"
-                minRows={2}
-                maxRows={6}
-              />
-              <div className="flex justify-end mt-2">
-                <Button
-                  color="primary"
-                  size="sm"
-                  isLoading={isPostingComment}
-                  isDisabled={!newComment.trim()}
-                  startContent={<Send aria-hidden="true" className="w-4 h-4" />}
-                  onPress={handlePostComment}
-                >
-                  {t('comments.add_button')}
-                </Button>
+
+            {/* Attachments */}
+            {idea.media && idea.media.length > 0 && (
+              <section aria-labelledby="idea-attachments" className="mt-4">
+                <h2 id="idea-attachments" className="mb-2 text-sm font-semibold text-[var(--color-text)]">
+                  {t('media.title')}
+                </h2>
+                <ul className="flex flex-wrap items-start gap-3">
+                  {idea.media.map((item) => {
+                    const label = item.caption || item.url;
+                    if (!isWebAddress(item.url)) {
+                      return <li key={item.id} className="break-all text-sm text-[var(--color-text-secondary)]">{label}</li>;
+                    }
+                    return (
+                      <li key={item.id} className="max-w-full">
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noopener noreferrer nofollow"
+                          className="inline-flex max-w-full items-center gap-1.5 break-all text-sm text-accent underline"
+                        >
+                          {item.media_type === 'image' ? (
+                            <img
+                              src={resolveThumbnailUrl(item.url, { width: 640, height: 480 })}
+                              alt={item.caption || t('idea_image')}
+                              className="max-h-64 max-w-full rounded-lg border border-[var(--color-border)] object-contain"
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          ) : (
+                            <>
+                              <ExternalLink aria-hidden="true" className="h-4 w-4 shrink-0" />
+                              {label}
+                            </>
+                          )}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+          </GlassCard>
+
+          {/* What happens next */}
+          {challenge && !['draft', 'withdrawn'].includes(idea.status) && (
+            <GlassCard className="order-3 p-5 sm:p-6">
+              <h2 className="mb-5 text-xl font-semibold text-[var(--color-text)]">{t('progress.idea_title')}</h2>
+              <IdeaProgress status={idea.status} stage={challenge} />
+            </GlassCard>
+          )}
+
+          {/* Comments */}
+          <GlassCard className="order-4 p-5 sm:p-6">
+            <h2 className="mb-4 text-xl font-semibold text-[var(--color-text)]">
+              {t('comments.title')} ({idea.comments_count})
+            </h2>
+
+            {isLoadingComments && (
+              <div className="flex justify-center py-6" role="status" aria-label={t('comments.loading')} aria-busy="true">
+                <Spinner size="md" />
               </div>
-            </div>
-          </div>
-        </GlassCard>
-      )}
+            )}
 
-      {/* Comments Loading */}
-      {isLoadingComments && (
-        <div className="flex justify-center py-8" role="status" aria-label={t('comments.loading')} aria-busy="true">
-          <Spinner size="md" />
-        </div>
-      )}
+            {!isLoadingComments && comments.length === 0 && (
+              <p className="text-[var(--color-text-secondary)]">{t('comments.empty_description')}</p>
+            )}
 
-      {/* Comments Empty */}
-      {!isLoadingComments && comments.length === 0 && (
-        <EmptyState
-          icon={<MessageCircle aria-hidden="true" className="w-10 h-10 text-theme-subtle" />}
-          title={t('comments.empty_title')}
-          description={t('comments.empty_description')}
-        />
-      )}
-
-      {/* Comments List */}
-      {!isLoadingComments && comments.length > 0 && (
-        <div className="space-y-3">
-          {comments.map((comment) => (
-            <GlassCard key={comment.id} className="p-4">
-              <div className="flex items-start gap-3">
-                <Avatar
-                  src={resolveAvatarUrl(comment.author.avatar_url)}
-                  size="sm"
-                  className="w-8 h-8 flex-shrink-0"
-                  name={comment.author.name}
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-[var(--color-text)]">
-                        {comment.author.name}
-                      </span>
-                      <span className="text-xs text-[var(--color-text-tertiary)]">
-                        {formatRelativeTime(comment.created_at)}
-                      </span>
+            {!isLoadingComments && comments.length > 0 && (
+              <ul className="space-y-5">
+                {comments.map((comment) => (
+                  <li key={comment.id} className="flex items-start gap-3">
+                    <Avatar
+                      src={resolveAvatarUrl(comment.author.avatar_url)}
+                      size="sm"
+                      className="shrink-0"
+                      name={comment.author.name}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="font-semibold text-[var(--color-text)]">{comment.author.name}</span>
+                        <span className="text-sm text-[var(--color-text-secondary)]">{formatRelativeTime(comment.created_at, 'long')}</span>
+                      </p>
+                      <MemberPlainText content={comment.body} className="text-[var(--color-text)] whitespace-pre-wrap" as="div" />
                     </div>
-
                     {/* Delete comment (owner or admin) */}
                     {(user?.id === comment.user_id || isAdmin) && (
                       <Button
                         isIconOnly
                         variant="light"
-                        size="sm"
+                        className="min-h-11 min-w-11 shrink-0"
                         isLoading={deletingCommentId === comment.id}
                         onPress={() => handleDeleteComment(comment.id)}
                         aria-label={t('comments.delete')}
                       >
-                        <Trash2 aria-hidden="true" className="w-3.5 h-3.5 text-[var(--color-text-tertiary)]" />
+                        <Trash2 aria-hidden="true" className="w-4 h-4 text-[var(--color-text-secondary)]" />
                       </Button>
                     )}
-                  </div>
-                  <MemberPlainText content={comment.body} className="text-sm text-[var(--color-text-secondary)] whitespace-pre-wrap" as="div" />
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {!isLoadingComments && hasMoreComments && (
+              <div className="mt-4 flex justify-center">
+                <Button variant="flat" isLoading={isLoadingMoreComments} onPress={() => fetchComments(true)}>
+                  {t('comments.load_more')}
+                </Button>
+              </div>
+            )}
+
+            {isAuthenticated && (
+              <div className="mt-6">
+                <Textarea
+                  label={t('comments.add_label')}
+                  placeholder={t('comments.add_placeholder')}
+                  value={newComment}
+                  onValueChange={setNewComment}
+                  variant="bordered"
+                  minRows={2}
+                  maxRows={6}
+                />
+                <div className="mt-2 flex justify-end">
+                  <Button
+                    color="primary"
+                    isLoading={isPostingComment}
+                    isDisabled={!newComment.trim()}
+                    startContent={<Send aria-hidden="true" className="w-4 h-4" />}
+                    onPress={handlePostComment}
+                  >
+                    {t('comments.add_button')}
+                  </Button>
                 </div>
               </div>
-            </GlassCard>
-          ))}
+            )}
+          </GlassCard>
+        </div>
 
-          {/* Load More Comments */}
-          {hasMoreComments && (
-            <div className="flex justify-center mt-4">
+        <div className="contents lg:flex lg:flex-col lg:gap-5">
+          {/* Support */}
+          <GlassCard className="order-2 p-5 sm:p-6">
+            <p className="text-5xl font-extrabold text-[var(--color-text)]">{idea.votes_count}</p>
+            <p className="mb-4 mt-1 text-[var(--color-text)]">{t('support.members_label', { count: idea.votes_count })}</p>
+            <SupportButton
+              full
+              supported={idea.has_voted}
+              isDisabled={!isAuthenticated || idea.can_vote === false || isVoting}
+              isLoading={isVoting}
+              onPress={handleVote}
+            />
+            <p className="mt-3 text-sm text-[var(--color-text-secondary)]">{supportNote}</p>
+          </GlassCard>
+
+          {/* Turn a chosen idea into a team */}
+          {canConvertToGroup && (
+            <GlassCard className="order-2 p-5 sm:p-6">
+              <h2 className="text-lg font-semibold text-[var(--color-text)]">{t('convert_to_group.title')}</h2>
+              <p className="mb-4 mt-1 text-sm text-[var(--color-text-secondary)]">{t('convert_to_group.description')}</p>
               <Button
+                color="primary"
                 variant="flat"
-                isLoading={isLoadingMoreComments}
-                onPress={() => fetchComments(true)}
+                fullWidth
+                className="min-h-11"
+                startContent={<Users aria-hidden="true" className="w-4 h-4" />}
+                onPress={() => setIsConvertOpen(true)}
               >
-                {t('comments.load_more')}
+                {t('convert_to_group.button')}
               </Button>
-            </div>
+            </GlassCard>
+          )}
+
+          {/* More from this challenge */}
+          {otherIdeas.length > 0 && (
+            <GlassCard className="order-5 p-5 sm:p-6">
+              <h2 className="mb-2 text-lg font-semibold text-[var(--color-text)]">{t('idea_detail.more_from_challenge')}</h2>
+              <ul>
+                {otherIdeas.map((other) => (
+                  <li key={other.id} className="py-1.5">
+                    <Link to={tenantPath(`/ideation/${parentId}/ideas/${other.id}`)} className="text-accent underline">
+                      {other.title}
+                    </Link>
+                    <span className="block text-sm text-[var(--color-text-secondary)]">
+                      {other.votes_count} {t('support.supporters_label', { count: other.votes_count })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </GlassCard>
           )}
         </div>
-      )}
+      </div>
+
+      {/* Edit Idea Modal */}
+      <Modal isOpen={isEditOpen} onClose={onEditClose} size="lg">
+        <ModalContent>
+          <ModalHeader>{t('ideas.edit')}</ModalHeader>
+          <ModalBody>
+            <Input
+              label={t('form.title_label')}
+              value={editForm.title}
+              onValueChange={(title) => setEditForm(prev => ({ ...prev, title }))}
+              variant="bordered"
+              isRequired
+            />
+            <Textarea
+              label={t('form.description_label')}
+              value={editForm.description}
+              onValueChange={(description) => setEditForm(prev => ({ ...prev, description }))}
+              variant="bordered"
+              minRows={4}
+              isRequired
+            />
+            <ImageUploader
+              file={editPhoto}
+              preview={editPhotoPreview}
+              maxSizeMb={8}
+              onSelect={(file, preview) => { setEditPhoto(file); setEditPhotoPreview(preview); }}
+              onRemove={() => { setEditPhoto(null); setEditPhotoPreview(null); }}
+              onError={(message) => toastRef.current.error(message)}
+            />
+          </ModalBody>
+          <ModalFooter>
+            <Button variant="flat" onPress={onEditClose}>
+              {t('form.cancel')}
+            </Button>
+            <Button
+              color="primary"
+              isLoading={isSavingEdit}
+              isDisabled={!editForm.title.trim() || !editForm.description.trim()}
+              onPress={handleSaveEdit}
+            >
+              {t('form.save')}
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
 
       {/* Delete Idea Confirmation Modal */}
       <Modal isOpen={isDeleteOpen} onClose={onDeleteClose}>

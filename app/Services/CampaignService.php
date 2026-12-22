@@ -198,6 +198,13 @@ class CampaignService
             ->get()
             ->map(fn ($r) => (array) $r)
             ->all();
+        // Counted live: the stored column was never kept up to date.
+        $ideaCounts = app(IdeationChallengeService::class)
+            ->publishedIdeaCounts(array_map(fn ($c) => (int) $c['id'], $result['challenges']));
+        foreach ($result['challenges'] as &$linked) {
+            $linked['ideas_count'] = $ideaCounts[(int) $linked['id']] ?? 0;
+        }
+        unset($linked);
 
         return $result;
     }

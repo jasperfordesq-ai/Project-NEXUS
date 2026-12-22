@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@/test/test-utils';
+import { render, screen, waitFor, fireEvent } from '@/test/test-utils';
 import { api } from '@/lib/api';
 import type { ReactNode } from 'react';
 
@@ -57,6 +57,7 @@ vi.mock('@/lib/api', () => ({
     put: vi.fn(),
     patch: vi.fn(),
     delete: vi.fn(),
+    upload: vi.fn(),
   },
 }));
 
@@ -142,7 +143,17 @@ describe('CreateChallengePage', () => {
     });
   });
 
-  it('shows template picker button', async () => {
+  it('offers no template button while the community has no templates', async () => {
+    render(<CreateChallengePage />);
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/v2/ideation-templates'));
+    expect(screen.queryByText('templates.start_from_template')).not.toBeInTheDocument();
+  });
+
+  it('shows template picker button when there are templates', async () => {
+    vi.mocked(api.get).mockImplementation(((url: string) => Promise.resolve({
+      success: true,
+      data: url === '/v2/ideation-templates' ? [{ id: 1, title: 'Street party', description: '' }] : [],
+    })) as never);
     render(<CreateChallengePage />);
     await waitFor(() => {
       expect(screen.getByText('templates.start_from_template')).toBeInTheDocument();
@@ -198,5 +209,38 @@ describe('CreateChallengePage', () => {
     await waitFor(() => {
       expect(screen.getByText('edit_page.title')).toBeInTheDocument();
     });
+  });
+
+  it.each(['create', 'edit'])('stays on the form and gives the reason when the server refuses to %s', async (mode) => {
+    if (mode === 'edit') mockUseParams.mockReturnValue({ id: '10' });
+    const refusal = { success: false, error: 'Choose a category from this community.' } as never;
+    vi.mocked(api.post).mockResolvedValue(refusal);
+    vi.mocked(api.put).mockResolvedValue(refusal);
+    render(<CreateChallengePage />);
+    fireEvent.change(await screen.findByPlaceholderText('form.title_placeholder'), { target: { value: 'Greener streets' } });
+    fireEvent.change(screen.getByPlaceholderText('form.description_placeholder'), { target: { value: 'How?' } });
+    fireEvent.click(screen.getByText(mode === 'edit' ? 'form.update' : 'form.create'));
+
+    await waitFor(() => expect(stableToast.error).toHaveBeenCalledWith('Choose a category from this community.'));
+    expect(stableToast.success).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('uploads the photo and sends how ideas are chosen, one line each', async () => {
+    vi.mocked(api.post).mockResolvedValue({ success: true, data: { id: 12 } } as never);
+    vi.mocked(api.upload).mockResolvedValue({ success: true, data: {} } as never);
+    render(<CreateChallengePage />);
+    fireEvent.change(await screen.findByPlaceholderText('form.title_placeholder'), { target: { value: 'Greener streets' } });
+    fireEvent.change(screen.getByPlaceholderText('form.description_placeholder'), { target: { value: 'How?' } });
+    fireEvent.change(screen.getByPlaceholderText('form.evaluation_criteria_placeholder'), { target: { value: 'Useful to many\n\n Low upkeep ' } });
+    const photo = new File(['x'], 'street.jpg', { type: 'image/jpeg' });
+    fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [photo] } });
+    await waitFor(() => expect(document.querySelector('img')).not.toBeNull());
+    fireEvent.click(screen.getByText('form.create'));
+
+    await waitFor(() => expect(api.upload).toHaveBeenCalledWith('/v2/ideation-challenges/12/image', photo, 'image'));
+    expect(api.post).toHaveBeenCalledWith('/v2/ideation-challenges', expect.objectContaining({
+      evaluation_criteria: ['Useful to many', 'Low upkeep'],
+    }));
   });
 });

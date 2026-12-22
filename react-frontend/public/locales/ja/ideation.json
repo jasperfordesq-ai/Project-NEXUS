@@ -1,6 +1,6 @@
 {
-  "page_title": "アイデアチャレンジ",
-  "title": "アイデアチャレンジ",
+  "page_title": "コミュニティのアイデア",
+  "title": "コミュニティのアイデア",
   "subtitle": "アイデアを共有し、投票して、コミュニティを形作る手助けをしましょう",
   "page_description": "コミュニティのチャレンジを閲覧し、アイデアを提出し、解決策に投票しましょう。あなたのコミュニティの未来を形作る手助けをしましょう。",
   "loading": "読み込み中...",
@@ -12,16 +12,16 @@
     "all": "すべて",
     "open": "公開",
     "voting": "投票中",
-    "evaluating": "審査中",
+    "evaluating": "検討中",
     "closed": "終了",
     "archived": "アーカイブ",
-    "favorites": "お気に入り"
+    "favorites": "保存済み"
   },
   "status": {
     "draft": "下書き",
     "open": "公開",
     "voting": "投票中",
-    "evaluating": "審査中",
+    "evaluating": "検討中",
     "closed": "終了",
     "archived": "アーカイブ"
   },
@@ -42,12 +42,14 @@
     "max_ideas": "1人あたり最大 {{count}} アイデア",
     "created_by": "{{name}} によって作成されました",
     "no_deadline": "締切なし",
-    "evaluation_criteria": "評価基準",
+    "evaluation_criteria": "アイデアの選び方",
     "outcome": "成果",
     "team_links": "プロジェクトチーム",
     "ideas_count_other": "{{count}} アイデア",
     "max_ideas_one": "1 人あたり最大 {{count}} 個のアイデア",
-    "max_ideas_other": "1人あたり最大 {{count}} アイデア"
+    "max_ideas_other": "1人あたり最大 {{count}} アイデア",
+    "days_left_ideas_one": "アイデアの締切まであと{{count}}日",
+    "days_left_ideas_other": "アイデアの締切まであと{{count}}日"
   },
   "challenges": {
     "title": "チャレンジ",
@@ -63,9 +65,9 @@
     "title": "アイデア",
     "empty_title": "まだアイデアはありません",
     "empty_description": "このチャレンジのために最初にアイデアを共有しましょう！",
-    "submit": "アイデアを提出",
-    "submit_title": "あなたのアイデアを提出",
-    "sort_votes": "最も投票された",
+    "submit": "アイデアを共有する",
+    "submit_title": "アイデアを共有する",
+    "sort_votes": "支持の多い順",
     "sort_newest": "最新",
     "vote": "投票",
     "unvote": "投票取消",
@@ -73,7 +75,7 @@
     "votes_one": "{{count}} 投票",
     "comments": "{{count}} コメント",
     "comments_one": "{{count}} コメント",
-    "load_more": "もっとアイデアを読み込む",
+    "load_more": "アイデアをもっと見る",
     "back_to_challenge": "チャレンジに戻る",
     "your_ideas": "あなたのアイデア: {{count}}/{{max}}",
     "edit": "アイデアを編集",
@@ -100,7 +102,8 @@
     "back_to_challenge": "チャレンジに戻る",
     "submitted_by": "{{name}} によって提出されました",
     "submitted_on": "{{date}} に提出されました",
-    "actions": "アイデアアクション"
+    "actions": "アイデアアクション",
+    "more_from_challenge": "このチャレンジの他のアイデア"
   },
   "comments": {
     "title": "コメント",
@@ -134,8 +137,8 @@
     "max_ideas_placeholder": "無制限にするには空白のままにしてください",
     "max_ideas_helper": "1人あたりのアイデアを制限することで、より質の高い提出を促します",
     "status_label": "初期ステータス",
-    "evaluation_criteria_label": "評価基準",
-    "evaluation_criteria_placeholder": "基準を追加する（Enterを押してください）",
+    "evaluation_criteria_label": "アイデアの選び方",
+    "evaluation_criteria_placeholder": "1行に1つずつ",
     "evaluation_criteria_helper": "アイデアがどのように評価されるかを定義します",
     "template_label": "テンプレートから始める",
     "template_placeholder": "テンプレートを選択してください（任意）",
@@ -184,8 +187,8 @@
     "idea_submitted": "アイデアが正常に提出されました",
     "idea_updated": "アイデアが正常に更新されました",
     "idea_deleted": "アイデアが正常に削除されました",
-    "vote_added": "投票が記録されました",
-    "vote_removed": "投票が削除されました",
+    "vote_added": "このアイデアを支持しました",
+    "vote_removed": "支持を取り消しました",
     "comment_added": "コメントが投稿されました",
     "comment_deleted": "コメントが削除されました",
     "media_added": "メディアが追加されました",
@@ -214,11 +217,11 @@
     "error_generic": "うまくいきませんでした。もう一度お試しください。"
   },
   "favorites": {
-    "add": "お気に入りに追加",
-    "remove": "お気に入りから削除",
-    "my_favorites": "私のお気に入り",
-    "empty_title": "まだお気に入りはありません",
-    "empty_description": "チャレンジにハートを付けてお気に入りに追加しましょう。"
+    "add": "このチャレンジを保存",
+    "remove": "保存を取り消す",
+    "my_favorites": "保存済み",
+    "empty_title": "まだ保存したものはありません",
+    "empty_description": "チャレンジを保存すると、ここに表示されます。"
   },
   "views": "閲覧数",
   "featured": "注目",
@@ -238,7 +241,7 @@
     "general": "一般的なタグ"
   },
   "cover_image": {
-    "label": "カバー画像のURL",
+    "label": "写真",
     "placeholder": "https://example.com/image.jpg",
     "helper": "チャレンジのバナー画像（推奨サイズ600x400）"
   },
@@ -295,7 +298,9 @@
     "type_document": "ドキュメント",
     "type_link": "リンク",
     "delete_confirm": "この添付ファイルを削除しますか？",
-    "empty": "添付ファイルはありません"
+    "empty": "添付ファイルはありません",
+    "link_label": "ウェブリンク(任意)",
+    "link_name_label": "リンクの内容"
   },
   "convert_to_group": {
     "button": "チームを作成",
@@ -340,8 +345,8 @@
     "start_from_template": "テンプレートから始める"
   },
   "outcomes": {
-    "title": "影響の追跡",
-    "page_title": "影響ダッシュボード",
+    "title": "結果",
+    "page_title": "結果",
     "empty_title": "まだ結果はありません",
     "status_label": "ステータス",
     "implementation_status_label": "実施状況",
@@ -354,7 +359,7 @@
     "impact_placeholder": "影響と結果を説明してください...",
     "save": "結果を保存",
     "saving": "保存中...",
-    "dashboard": "インパクトダッシュボード",
+    "dashboard": "結果",
     "total_challenges": "合計トラッキング数",
     "implemented_count": "実施済み",
     "in_progress_count": "進行中",
@@ -432,10 +437,54 @@
     }
   },
   "challenge_detail": {
-    "actions": "チャレンジアクション"
+    "actions": "チャレンジアクション",
+    "talk": "このチャレンジについて話す"
   },
   "confirm": {
     "delete_task": "このタスクを削除しますか?これを元に戻すことはできません。",
     "delete_message": "このメッセージを削除しますか?これを元に戻すことはできません。"
+  },
+  "save": {
+    "save": "保存",
+    "saved": "保存済み"
+  },
+  "support": {
+    "button": "このアイデアを支持する",
+    "short": "支持する",
+    "supported": "支持済み",
+    "remove": "支持を取り消す",
+    "own_idea": "自分のアイデアは支持できません。",
+    "open": "投票の受付中は変更できます。",
+    "finished": "投票は終了しました。",
+    "members_label_one": "人のメンバーがこのアイデアを支持しています",
+    "members_label_other": "人のメンバーがこのアイデアを支持しています",
+    "supporters_label_one": "人が支持",
+    "supporters_label_other": "人が支持",
+    "days_left_one": "投票締切まであと{{count}}日。それまでは変更できます。",
+    "days_left_short_one": "投票締切まであと{{count}}日",
+    "days_left_other": "投票締切まであと{{count}}日。それまでは変更できます。",
+    "days_left_short_other": "投票締切まであと{{count}}日"
+  },
+  "progress": {
+    "done": "完了",
+    "current": "現在",
+    "step_until": "{{step}}({{date}}まで)",
+    "challenge_title": "このチャレンジの進み具合",
+    "challenge_share": "アイデアを共有",
+    "challenge_vote": "最終投票",
+    "challenge_review": "検討",
+    "challenge_decision": "決定",
+    "challenge_results": "結果",
+    "idea_title": "このアイデアのこれから",
+    "idea_shared": "共有",
+    "idea_support": "支持を集める",
+    "idea_review": "検討中",
+    "idea_decision": "決定",
+    "idea_happen": "実現へ",
+    "note_voting_until": "投票は{{date}}に終了します。その後、主催者がアイデアを検討します。",
+    "note_voting": "投票が終わると、主催者がアイデアを検討します。",
+    "note_review": "投票は終了しました。主催者がアイデアを検討しています。",
+    "note_chosen": "このアイデアが選ばれました。次は実現する段階です。",
+    "note_closed": "このチャレンジは終了しました。結果はチャレンジのページに表示されます。"
   }
 }

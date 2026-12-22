@@ -38,7 +38,7 @@ import AlertTriangle from 'lucide-react/icons/triangle-alert';
 import Calendar from 'lucide-react/icons/calendar';
 import MessageSquarePlus from 'lucide-react/icons/message-square-plus';
 import Trophy from 'lucide-react/icons/trophy';
-import Heart from 'lucide-react/icons/heart';
+import Bookmark from 'lucide-react/icons/bookmark';
 import Eye from 'lucide-react/icons/eye';
 import Star from 'lucide-react/icons/star';
 import Layers from 'lucide-react/icons/layers';
@@ -306,6 +306,8 @@ export function IdeationPage() {
           }
           return c;
         }));
+      } else {
+        toastRef.current.error(response.error || tRef.current('toast.error_generic'));
       }
     } catch (err) {
       logError('Failed to toggle favorite', err);
@@ -386,7 +388,8 @@ export function IdeationPage() {
             <Tab key="voting" title={t('tabs.voting')} />
             <Tab key="evaluating" title={t('tabs.evaluating')} />
             <Tab key="closed" title={t('tabs.closed')} />
-            <Tab key="archived" title={t('tabs.archived')} />
+            {/* Members cannot open archived challenges, so the tab was always empty. */}
+            {isAdmin ? <Tab key="archived" title={t('tabs.archived')} /> : null}
             <Tab key="favorites" title={t('tabs.favorites')} />
           </Tabs>
         </div>
@@ -536,7 +539,7 @@ export function IdeationPage() {
                         <h3 className="text-lg font-semibold text-[var(--color-text)] line-clamp-2">
                           {challenge.title}
                         </h3>
-                        {challenge.is_featured && (
+                        {Boolean(challenge.is_featured) && (
                           <Chip
                             size="sm"
                             color="warning"
@@ -590,7 +593,7 @@ export function IdeationPage() {
 
                       {/* Favorites count */}
                       <span className="flex items-center gap-1">
-                        <Heart className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Bookmark className="w-3.5 h-3.5" aria-hidden="true" />
                         {challenge.favorites_count}
                       </span>
 
@@ -629,10 +632,10 @@ export function IdeationPage() {
                 isDisabled={favoritingIds.has(challenge.id)}
                 className="absolute right-3 top-[10.75rem] z-10 size-11 min-h-11 min-w-11 rounded-full"
               >
-                <Heart
+                <Bookmark
                   className={`w-4 h-4 ${
                     challenge.is_favorited
-                      ? 'text-[var(--color-error)] fill-current'
+                      ? 'text-accent fill-current'
                       : 'text-[var(--color-text-tertiary)]'
                   }`}
                   aria-hidden="true"
