@@ -380,6 +380,7 @@ describe('AchievementsPage', () => {
         lockedBadge('post_25', 'Content Creator', 'post', 5, 25),
         lockedBadge('offer_5', 'Generous Soul', 'offer', 4, 5),
         lockedBadge('earn_50', 'Credit Builder', 'earn', 0, 50),
+        lockedBadge('event_host_5', 'Event Organizer', 'event_host', 5, 5),
       ],
     });
     render(<AchievementsPage />);
@@ -388,6 +389,7 @@ describe('AchievementsPage', () => {
     expect(api.get).toHaveBeenCalledWith('/v2/gamification/badges?include_locked=1');
     expect(section).toHaveTextContent(/Generous Soul.*4 of 5.*Content Creator.*5 of 25/);
     expect(section).not.toHaveTextContent('Credit Builder');
+    expect(section).not.toHaveTextContent('Event Organizer');
   });
 
   it('does not offer a badge for a part of the site that is switched off', async () => {
@@ -449,6 +451,14 @@ describe('AchievementsPage', () => {
     // Bought once, may be bought three times: still on sale, not "Owned".
     expect(screen.getByRole('button', { name: 'Purchase' })).toBeInTheDocument();
     expect(screen.queryByText('Owned')).toBeNull();
+  });
+
+  it('reads the XP again when badges were handed over as the page opened', async () => {
+    answer('/v2/gamification/badges', { success: true, data: [], meta: { newly_awarded: 1 } });
+    render(<AchievementsPage />);
+    await waitFor(() => {
+      expect(vi.mocked(api.get).mock.calls.filter(([url]) => url === '/v2/gamification/profile')).toHaveLength(2);
+    });
   });
 
   it('brings the level up to date after the daily reward is claimed', async () => {

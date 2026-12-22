@@ -24,6 +24,8 @@ final class AchievementsPageDataTest extends TestCase
     {
         $member = User::factory()->forTenant($this->testTenantId)->create([
             'status' => 'active', 'is_approved' => true,
+            // The factory fills these at random, and each can earn a badge.
+            'bio' => null, 'location' => null, 'phone' => null, 'created_at' => now(), 'level' => 1, 'xp' => 0,
         ]);
         if ($attributes !== []) {
             DB::table('users')->where('id', $member->id)->update($attributes);
@@ -68,6 +70,56 @@ final class AchievementsPageDataTest extends TestCase
         $this->assertSame(5, $badges['streak_7d']['progress']);
         $this->assertSame(0, $badges['offer_5']['progress']);
         $this->assertFalse($badges->has('early_adopter'), 'A badge staff give is not a goal.');
+    }
+
+    public function test_drafts_and_cancelled_events_are_not_hosted_events(): void
+    {
+        $member = $this->member();
+        $event = fn (string $status, ?string $publication) => DB::table('events')->insert([
+            'tenant_id' => $this->testTenantId, 'user_id' => $member->id, 'title' => 'E', 'description' => 'E',
+            'start_time' => now()->addDay(), 'status' => $status, 'publication_status' => $publication,
+        ]);
+        foreach (range(1, 6) as $ignored) {
+            $event('draft', 'draft');
+        }
+        $event('cancelled', 'archived');
+        $event('active', 'pending_review');
+
+        $badges = collect($this->apiGet('/v2/gamification/badges?include_locked=1')->assertOk()->json('data'))->keyBy('badge_key');
+        $this->assertFalse($badges['event_host_1']['earned']);
+        $this->assertSame(0, $badges['event_host_1']['progress']);
+
+        $event('active', 'published');
+        $badges = collect($this->apiGet('/v2/gamification/badges?include_locked=1')->assertOk()->json('data'))->keyBy('badge_key');
+        $this->assertTrue($badges['event_host_1']['earned']);
+        $this->assertSame(1, $badges['event_host_5']['progress']);
+    }
+
+    public function test_opening_the_page_hands_over_a_badge_already_earned_once(): void
+    {
+        $member = $this->member();
+        DB::table('feed_posts')->insert([
+            ['tenant_id' => $this->testTenantId, 'user_id' => $member->id, 'content' => 'Hi', 'publish_status' => 'published'],
+            ['tenant_id' => $this->testTenantId, 'user_id' => $member->id, 'content' => 'Later', 'publish_status' => 'draft'],
+        ]);
+
+        // The plain list, which other screens use, changes nothing.
+        $this->apiGet('/v2/gamification/badges')->assertOk();
+        $this->assertDatabaseMissing('user_badges', ['user_id' => $member->id]);
+
+        $first = $this->apiGet('/v2/gamification/badges?include_locked=1')->assertOk();
+        $given = DB::table('user_badges')->where('user_id', $member->id)->pluck('badge_key')->all();
+        $this->assertContains('post_1', $given);
+        $this->assertSame(count($given), $first->json('meta.newly_awarded'));
+        $this->assertTrue(collect($first->json('data'))->firstWhere('badge_key', 'post_1')['earned']);
+
+        $again = $this->apiGet('/v2/gamification/badges?include_locked=1')->assertOk();
+        $this->assertSame(0, $again->json('meta.newly_awarded'));
+        foreach ($again->json('data') as $badge) {
+            if (! $badge['earned'] && $badge['progress'] !== null) {
+                $this->assertLessThan($badge['threshold'], $badge['progress'], $badge['badge_key']);
+            }
+        }
     }
 
     public function test_another_members_locked_badges_are_never_shown(): void

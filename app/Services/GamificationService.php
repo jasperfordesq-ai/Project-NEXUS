@@ -936,9 +936,44 @@ class GamificationService
      * `special` badges are left out: staff give them, so they are not a goal a
      * member can work towards.
      *
+     * A badge still here with its target met could not be awarded; it gets no
+     * progress, because "5 of 5" beside a badge you do not have makes no sense.
+     *
      * @return list<array<string, mixed>>
      */
     public static function getLockedBadges(int $userId): array
+    {
+        return array_map(static function (array $badge): array {
+            if ($badge['progress'] !== null && $badge['progress'] >= (int) $badge['threshold']) {
+                $badge['progress'] = null;
+            }
+
+            return $badge;
+        }, self::lockedBadgesWithProgress($userId));
+    }
+
+    /**
+     * Award every badge whose target this member has already met. Many actions
+     * (joining a group, posting) do not check badges, so a member could have
+     * done enough and still be without the badge.
+     *
+     * @return int how many were awarded
+     */
+    public static function awardDueBadges(int $userId): int
+    {
+        $awarded = 0;
+        foreach (self::lockedBadgesWithProgress($userId) as $badge) {
+            if ($badge['progress'] !== null && $badge['progress'] >= (int) $badge['threshold']
+                && self::awardBadgeByKey($userId, $badge['key'])) {
+                $awarded++;
+            }
+        }
+
+        return $awarded;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function lockedBadgesWithProgress(int $userId): array
     {
         $earnedKeys = UserBadge::query()->where('user_id', $userId)->pluck('badge_key')->all();
         $stats = self::getUserStatsForProgress($userId);
@@ -1101,13 +1136,33 @@ class GamificationService
         }
     }
 
+    /**
+     * Events this member has really put on. Drafts, events waiting for approval
+     * and cancelled events are not hosted events; counting them gave "Event
+     * Host" to people who had never published one.
+     */
+    private static function countHostedEvents(int $userId): int
+    {
+        return Event::where('user_id', $userId)
+            ->where(static fn ($q) => $q->whereNull('status')->orWhereNotIn('status', ['draft', 'cancelled']))
+            ->where(static fn ($q) => $q->whereNull('publication_status')->orWhereNotIn('publication_status', ['draft', 'pending_review']))
+            ->where(static fn ($q) => $q->whereNull('operational_status')->orWhere('operational_status', '!=', 'cancelled'))
+            ->count();
+    }
+
+    /** Posts other people can see: a draft or a scheduled post is not one yet. */
+    private static function countPublishedPosts(int $userId): int
+    {
+        return FeedPost::where('user_id', $userId)->where('publish_status', 'published')->count();
+    }
+
     private static function checkEventBadges(int $userId, string $action = 'attend'): void
     {
         if ($action === 'attend') {
             $count = EventRsvp::where('user_id', $userId)->where('status', 'going')->count();
             $type = 'event_attend';
         } else {
-            $count = Event::where('user_id', $userId)->count();
+            $count = self::countHostedEvents($userId);
             $type = 'event_host';
         }
 
@@ -1142,7 +1197,7 @@ class GamificationService
 
     private static function checkPostBadges(int $userId): void
     {
-        $count = FeedPost::where('user_id', $userId)->count();
+        $count = self::countPublishedPosts($userId);
 
         foreach (self::getBadgeDefinitions() as $def) {
             if ($def['type'] === 'post' && $count >= $def['threshold']) {
@@ -1544,9 +1599,9 @@ class GamificationService
         try { $stats['connection'] = (int) Connection::where('status', 'accepted')->where(fn ($q) => $q->where('requester_id', $userId)->orWhere('receiver_id', $userId))->count(); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[connection] failed', ['error' => $e->getMessage()]); }
         try { $stats['message'] = (int) Message::where('sender_id', $userId)->count(); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[message] failed', ['error' => $e->getMessage()]); }
         try { $stats['event_attend'] = (int) EventRsvp::where('user_id', $userId)->where('status', 'going')->count(); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[event_attend] failed', ['error' => $e->getMessage()]); }
-        try { $stats['event_host'] = (int) Event::where('user_id', $userId)->count(); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[event_host] failed', ['error' => $e->getMessage()]); }
+        try { $stats['event_host'] = self::countHostedEvents($userId); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[event_host] failed', ['error' => $e->getMessage()]); }
         try { $stats['group_join'] = (int) GroupMember::where('user_id', $userId)->where('status', 'active')->whereHas('group', static fn ($query) => $query->active())->count(); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[group_join] failed', ['error' => $e->getMessage()]); }
-        try { $stats['post'] = (int) FeedPost::where('user_id', $userId)->count(); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[post] failed', ['error' => $e->getMessage()]); }
+        try { $stats['post'] = self::countPublishedPosts($userId); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[post] failed', ['error' => $e->getMessage()]); }
         try { $stats['likes_received'] = (int) DB::table('post_likes')->join('feed_posts', 'post_likes.post_id', '=', 'feed_posts.id')->where('feed_posts.tenant_id', \App\Core\TenantContext::getId())->where('feed_posts.user_id', $userId)->count(); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[likes_received] failed', ['error' => $e->getMessage()]); }
         try { $stats['profile'] = self::getProfileCompletion($userId); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[profile] failed', ['error' => $e->getMessage()]); }
         try { $stats['membership'] = self::getDaysSinceJoined($userId); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[membership] failed', ['error' => $e->getMessage()]); }

@@ -1454,6 +1454,14 @@ export function AchievementsPage() {
 
       if (badgesRes.success && badgesRes.data) {
         setBadges(Array.isArray(badgesRes.data) ? badgesRes.data : []);
+
+        // Asking for the badges hands over any already earned, which adds XP
+        // the profile above may not have counted yet.
+        if (Number((badgesRes.meta as { newly_awarded?: number } | undefined)?.newly_awarded ?? 0) > 0) {
+          const updated = await api.get<GamificationProfile>('/v2/gamification/profile');
+          if (controller.signal.aborted) return;
+          if (updated.success && updated.data) setProfile(updated.data as unknown as GamificationProfile);
+        }
       }
 
       // A refused request comes back rather than throwing; it used to leave a
@@ -1512,7 +1520,7 @@ export function AchievementsPage() {
     })
     .sort((a, b) => badgeRatio(b) - badgeRatio(a));
   const allBadges = [...earnedBadges, ...lockedBadges];
-  const nearlyThere = lockedBadges.filter((badge) => badgeRatio(badge) > 0).slice(0, 3);
+  const nearlyThere = lockedBadges.filter((badge) => badgeRatio(badge) > 0 && badgeRatio(badge) < 1).slice(0, 3);
   const badgeTypes = [...new Set(allBadges.map((badge) => badge.type))];
 
   const filterStatus = chosenStatus ?? (earnedBadges.length > 0 ? 'earned' : 'locked');

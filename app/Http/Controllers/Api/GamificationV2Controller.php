@@ -12,6 +12,7 @@ use App\Services\EngagementRecognitionService;
 use App\Services\LeaderboardService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use App\Core\TenantContext;
 use App\Models\UserBadge;
 use App\Services\ChallengeService;
@@ -20,6 +21,7 @@ use App\Services\GamificationService;
 use App\Services\LeaderboardSeasonService;
 use App\Services\NexusScoreCacheService;
 use App\Services\XPShopService;
+use App\Support\Authorization\CrossTenantEntry;
 use App\Support\Members\MemberProfileVisibility;
 use App\Support\UserDisplayName;
 
@@ -152,6 +154,17 @@ class GamificationV2Controller extends BaseApiController
 
         $this->rateLimit('gamification_badges', 60, 60);
 
+        // Hand over anything already earned before listing what is left. Never
+        // for a manager looking around from above: browsing must leave no trace.
+        $newlyAwarded = 0;
+        if ($includeLocked && ! CrossTenantEntry::isVisitingNow()) {
+            try {
+                $newlyAwarded = GamificationService::awardDueBadges($targetUserId);
+            } catch (\Throwable $e) {
+                Log::error('Awarding due badges failed: ' . $e->getMessage(), ['user_id' => $targetUserId]);
+            }
+        }
+
         if ($showcasedOnly) {
             $badges = UserBadge::getShowcased($targetUserId);
         } else {
@@ -192,6 +205,7 @@ class GamificationV2Controller extends BaseApiController
 
         return $this->respondWithData($enrichedBadges, [
             'total' => $earnedTotal,
+            'newly_awarded' => $newlyAwarded,
             'available_types' => array_values($availableTypes),
         ]);
     }
