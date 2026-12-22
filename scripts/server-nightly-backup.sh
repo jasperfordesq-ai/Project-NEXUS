@@ -15,7 +15,8 @@
 #   nexus_uploads_YYYY-MM-DD.tar.gz   — user-uploaded images/files (nexus-php-uploads volume)
 #   nexus_storage_YYYY-MM-DD.tar.gz   — Laravel storage/ (nexus-php-storage volume)
 #
-# Retention: 7 daily backups per type. Older files are deleted automatically.
+# Retention: 30 days per type, on this server and offsite (owner decision,
+# 22 Dec 2026; was 7). Older files are deleted automatically.
 # The copies kept ON this server stay plain (fast restore, backup:verify).
 #
 # Offsite copy (rclone, F-123): ONLY age-encrypted files ever leave the server.
@@ -50,7 +51,7 @@ UPLOADS_VOLUME="${UPLOADS_VOLUME:-nexus-php-uploads}"
 STORAGE_VOLUME="${STORAGE_VOLUME:-nexus-php-storage}"
 ENV_FILE="${ENV_FILE:-/opt/nexus-php/.env}"
 DB_CONTAINER="${DB_CONTAINER:-nexus-php-db}"
-KEEP_DAYS="${KEEP_DAYS:-7}"
+KEEP_DAYS="${KEEP_DAYS:-30}"
 DATE="${BACKUP_DATE:-$(date +%Y-%m-%d)}"
 # Auto-detect the rclone gdrive remote if not set explicitly.
 if [[ -z "${RCLONE_REMOTE:-}" ]] && command -v rclone &>/dev/null; then

@@ -76,6 +76,11 @@ plain_names=(nexus_db_2026-10-02.sql.gz nexus_uploads_2026-10-02.tar.gz nexus_st
 echo "case 1: two recipients — only encrypted files reach Drive, each key opens them"
 setup_case happy
 printf '# key A\n%s\n# key B\n%s\n' "$PUB_A" "$PUB_B" > "$CASE/recipients"
+# Retention is 30 days: a 29-day-old backup stays, a 35-day-old one goes.
+for t in db:sql.gz uploads:tar.gz storage:tar.gz; do
+    touch -d '29 days ago' "$CASE/backups/nexus_${t%%:*}_recent.${t#*:}"
+    touch -d '35 days ago' "$CASE/backups/nexus_${t%%:*}_expired.${t#*:}"
+done
 if run_backup BACKUP_AGE_RECIPIENTS_FILE="$CASE/recipients"; then
     pass "backup exits 0"
 else
@@ -120,6 +125,12 @@ done
 [ -d "$CASE/backups/offsite" ] && failt "encrypted staging folder left behind on the server" || pass "encrypted staging folder cleaned up"
 grep -q -- "--include nexus_\*.age" "$CASE/rclone.log" && grep -q '^rclone delete .*--min-age' "$CASE/rclone.log" \
     && pass "remote prune is limited to nexus_*.age" || failt "remote prune not limited to nexus_*.age"
+grep -q -- '^rclone delete .*--min-age 30d' "$CASE/rclone.log" \
+    && pass "offsite copies are kept 30 days" || failt "offsite retention is not 30 days"
+for t in db:sql.gz uploads:tar.gz storage:tar.gz; do
+    [ -e "$CASE/backups/nexus_${t%%:*}_recent.${t#*:}" ] && pass "29-day-old ${t%%:*} backup kept" || failt "29-day-old ${t%%:*} backup deleted"
+    [ -e "$CASE/backups/nexus_${t%%:*}_expired.${t#*:}" ] && failt "35-day-old ${t%%:*} backup not deleted" || pass "35-day-old ${t%%:*} backup deleted"
+done
 if grep -q '^rclone sync' "$CASE/rclone.log"; then failt "rclone sync still used (would mirror plain files)"; else pass "no rclone sync"; fi
 [ ! -s "$CASE/curl.log" ] && pass "no alert on success" || failt "alert sent on success"
 
