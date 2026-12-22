@@ -731,17 +731,11 @@ class ReportExportService
 
     /**
      * Sanitize a CSV cell value to prevent formula injection.
-     * Prefixes formula-trigger characters (=, +, -, @, tab, CR) with a single quote.
+     * The shared rule, for text only: a number stays a number in a spreadsheet.
      */
     private function sanitizeCsvCell(mixed $value): mixed
     {
-        if (!is_string($value)) {
-            return $value;
-        }
-        if (preg_match('/^[=+\-@\t\r]/', $value)) {
-            return "'" . $value;
-        }
-        return $value;
+        return is_string($value) ? \App\Support\CsvExportSanitizer::cell($value) : $value;
     }
 
     /**

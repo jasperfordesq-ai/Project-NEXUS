@@ -30,8 +30,8 @@ class CsvExportSanitizerCoverageTest extends TestCase
     private const ALLOWED_RAW_FPUTCSV = [
         // The wrapper itself.
         'app/Support/CsvExportSanitizer.php' => 'the sanitising wrapper around fputcsv()',
+        'app/Services/ReportExportService.php' => 'sanitizeCsvCell() puts every text cell through CsvExportSanitizer::cell() before fputcsv()',
         // Own neutraliser, same rule (leading = + - @ tab CR).
-        'app/Services/ReportExportService.php' => 'sanitizeCsvCell() neutralises every cell before fputcsv()',
         'app/Http/Controllers/Api/AdminLegalDocController.php' => 'sanitizeCsvValue() neutralises every cell before fputcsv()',
     ];
 

@@ -7,6 +7,7 @@
 namespace App\Services;
 
 use App\Core\TenantContext;
+use App\Support\CsvExportSanitizer;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -38,12 +39,8 @@ class PollExportService
         $lines[] = implode(',', ['Option', 'Votes']);
 
         foreach ($this->resultRows($poll) as [$text, $votes]) {
-            // CSV injection prevention: prefix formula-trigger characters
-            if (is_string($text) && preg_match('/^[=+\-@\t\r]/', $text)) {
-                $text = "'" . $text;
-            }
             $lines[] = implode(',', [
-                '"' . str_replace('"', '""', $text) . '"',
+                '"' . str_replace('"', '""', CsvExportSanitizer::cell($text)) . '"',
                 $votes,
             ]);
         }

@@ -1323,12 +1323,7 @@ class MarketplaceListingController extends BaseApiController
         $csv = '';
         foreach ($rows as $row) {
             $csv .= implode(',', array_map(function ($field) {
-                $str = (string) ($field ?? '');
-                // CSV injection protection: prefix cells starting with formula
-                // characters with a single quote to prevent spreadsheet execution.
-                if ($str !== '' && in_array($str[0], ['=', '+', '-', '@'], true)) {
-                    $str = "'" . $str;
-                }
+                $str = \App\Support\CsvExportSanitizer::cell($field);
                 // Escape fields containing commas, quotes, or newlines
                 if (str_contains($str, ',') || str_contains($str, '"') || str_contains($str, "\n")) {
                     return '"' . str_replace('"', '""', $str) . '"';
