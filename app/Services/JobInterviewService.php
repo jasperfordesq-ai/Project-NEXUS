@@ -581,9 +581,6 @@ class JobInterviewService
                     $tenantId = (int) $interview->tenant_id;
                     TenantContext::setById($tenantId);
 
-                    $scheduledAt = $interview->scheduled_at
-                        ->locale(\App\I18n\FormattingLocale::carbon())
-                        ->isoFormat('lll');
                     $isOneHourWindow = $interview->scheduled_at->lessThanOrEqualTo($now->copy()->addHour());
                     $hoursUntil = max(1, (int) ceil($now->diffInMinutes($interview->scheduled_at) / 60));
                     $windowColumn = $isOneHourWindow ? 'reminder_1h_sent_at' : 'reminder_24h_sent_at';
@@ -598,110 +595,15 @@ class JobInterviewService
                     }
 
                     try {
-                        // Notify the candidate (render message in candidate's locale)
-                        $candidateId = $interview->application->user_id ?? null;
-                        if ($candidateId) {
-                            $candidate = DB::table('users')
-                                ->where('id', (int) $candidateId)
-                                ->where('tenant_id', $tenantId)
-                                ->select(['id', 'preferred_language'])
-                                ->first();
-
-                            LocaleContext::withLocale($candidate, function () use (&$emailOk, $interview, $candidateId, $isOneHourWindow, $hoursUntil, $scheduledAt) {
-                                $jobTitle  = $interview->vacancy->title ?? __('emails.common.fallback_job');
-                                $timeLabel = $isOneHourWindow ? __('emails_misc.jobs.interview_in_1_hour') : __('emails_misc.jobs.interview_in_hours', ['hours' => $hoursUntil]);
-                                $message   = __('emails_misc.jobs.interview_reminder', ['title' => $jobTitle, 'time_label' => $timeLabel, 'scheduled_at' => $scheduledAt]);
-                                $params = ['title' => $jobTitle, 'time_label' => $timeLabel, 'scheduled_at' => $scheduledAt];
-                                if (static::interviewReminderEmailAlreadySent((int) $candidateId, 'emails_misc.jobs.interview_email_subject_reminder', $params)) {
-                                    return;
-                                }
-                                if (!static::sendInterviewEmail(
-                                    (int) $candidateId,
-                                    'emails_misc.jobs.interview_email_subject_reminder',
-                                    'emails_misc.jobs.interview_reminder',
-                                    $params,
-                                    "/jobs/{$interview->vacancy_id}"
-                                )) {
-                                    $emailOk = false;
-                                    return;
-                                }
-
-                                try {
-                                    Notification::createNotification(
-                                        (int) $candidateId,
-                                        $message,
-                                        "/jobs/{$interview->vacancy_id}",
-                                        'job_interview_proposed'
-                                    );
-                                    \App\Services\NotificationDispatcher::fanOutPush((int) $candidateId, 'job_interview_proposed', $message, "/jobs/{$interview->vacancy_id}");
-                                    RealtimeService::broadcastOnly((int) $candidateId, __('emails_misc.jobs.interview_reminder_push_title'), [
-                                        'type'      => 'job_interview_reminder',
-                                        'job_id'    => (int) $interview->vacancy_id,
-                                        'job_title' => $jobTitle,
-                                        'message'   => $message,
-                                        'url'       => "/jobs/{$interview->vacancy_id}",
-                                    ]);
-                                } catch (\Throwable $e) {
-                                    Log::warning('JobInterviewService::sendReminders candidate bell/push failed after email send', [
-                                        'interview_id' => $interview->id,
-                                        'user_id' => (int) $candidateId,
-                                        'error' => $e->getMessage(),
-                                    ]);
-                                }
-                            });
+                        $markers = "job-interview-reminder-bell:{$tenantId}:{$interview->id}:{$windowColumn}";
+                        $candidateId = (int) ($interview->application->user_id ?? 0);
+                        if ($candidateId > 0) {
+                            $emailOk = static::remindPerson($interview, $candidateId, "/jobs/{$interview->vacancy_id}", $isOneHourWindow, $hoursUntil, $markers);
                         }
 
-                        // Notify the employer/interviewer (render message in poster's locale)
-                        $posterId = $interview->vacancy->user_id ?? null;
-                        if ($posterId) {
-                            $poster = DB::table('users')
-                                ->where('id', (int) $posterId)
-                                ->where('tenant_id', $tenantId)
-                                ->select(['id', 'preferred_language'])
-                                ->first();
-
-                            LocaleContext::withLocale($poster, function () use (&$emailOk, $interview, $posterId, $isOneHourWindow, $hoursUntil, $scheduledAt) {
-                                $jobTitle  = $interview->vacancy->title ?? __('emails.common.fallback_job');
-                                $timeLabel = $isOneHourWindow ? __('emails_misc.jobs.interview_in_1_hour') : __('emails_misc.jobs.interview_in_hours', ['hours' => $hoursUntil]);
-                                $message   = __('emails_misc.jobs.interview_reminder', ['title' => $jobTitle, 'time_label' => $timeLabel, 'scheduled_at' => $scheduledAt]);
-                                $params = ['title' => $jobTitle, 'time_label' => $timeLabel, 'scheduled_at' => $scheduledAt];
-                                if (static::interviewReminderEmailAlreadySent((int) $posterId, 'emails_misc.jobs.interview_email_subject_reminder', $params)) {
-                                    return;
-                                }
-                                if (!static::sendInterviewEmail(
-                                    (int) $posterId,
-                                    'emails_misc.jobs.interview_email_subject_reminder',
-                                    'emails_misc.jobs.interview_reminder',
-                                    $params,
-                                    "/jobs/{$interview->vacancy_id}#applications"
-                                )) {
-                                    $emailOk = false;
-                                    return;
-                                }
-
-                                try {
-                                    Notification::createNotification(
-                                        (int) $posterId,
-                                        $message,
-                                        "/jobs/{$interview->vacancy_id}#applications",
-                                        'job_interview_proposed'
-                                    );
-                                    \App\Services\NotificationDispatcher::fanOutPush((int) $posterId, 'job_interview_proposed', $message, "/jobs/{$interview->vacancy_id}#applications");
-                                    RealtimeService::broadcastOnly((int) $posterId, __('emails_misc.jobs.interview_reminder_push_title'), [
-                                        'type'      => 'job_interview_reminder',
-                                        'job_id'    => (int) $interview->vacancy_id,
-                                        'job_title' => $jobTitle,
-                                        'message'   => $message,
-                                        'url'       => "/jobs/{$interview->vacancy_id}#applications",
-                                    ]);
-                                } catch (\Throwable $e) {
-                                    Log::warning('JobInterviewService::sendReminders poster bell/push failed after email send', [
-                                        'interview_id' => $interview->id,
-                                        'user_id' => (int) $posterId,
-                                        'error' => $e->getMessage(),
-                                    ]);
-                                }
-                            });
+                        $posterId = (int) ($interview->vacancy->user_id ?? 0);
+                        if ($posterId > 0) {
+                            $emailOk = static::remindPerson($interview, $posterId, "/jobs/{$interview->vacancy_id}#applications", $isOneHourWindow, $hoursUntil, $markers) && $emailOk;
                         }
 
                         if ($emailOk) {
@@ -747,6 +649,73 @@ class JobInterviewService
     // =========================================================================
     // PRIVATE HELPERS
     // =========================================================================
+
+    /**
+     * Remind one person, in their own language (the date included): in the app
+     * and by email. The two do not wait for each other, so a dead email address
+     * no longer hides the reminder altogether. A failed email leaves the window
+     * open and is tried again; the marker keeps the notice from being repeated.
+     *
+     * @return bool Whether the email went out (now or in an earlier run).
+     */
+    private static function remindPerson(
+        JobInterview $interview,
+        int $userId,
+        string $link,
+        bool $isOneHourWindow,
+        int $hoursUntil,
+        string $markers,
+    ): bool {
+        $recipient = DB::table('users')
+            ->where('id', $userId)
+            ->where('tenant_id', (int) $interview->tenant_id)
+            ->select(['id', 'preferred_language'])
+            ->first();
+
+        return (bool) LocaleContext::withLocale($recipient, static function () use ($interview, $userId, $link, $isOneHourWindow, $hoursUntil, $markers): bool {
+            $jobTitle = $interview->vacancy->title ?? __('emails.common.fallback_job');
+            $params = [
+                'title' => $jobTitle,
+                'time_label' => $isOneHourWindow
+                    ? __('emails_misc.jobs.interview_in_1_hour')
+                    : __('emails_misc.jobs.interview_in_hours', ['hours' => $hoursUntil]),
+                'scheduled_at' => $interview->scheduled_at->copy()
+                    ->locale(\App\I18n\FormattingLocale::carbon())
+                    ->isoFormat('lll'),
+            ];
+
+            $marker = "{$markers}:{$userId}";
+            if (Cache::add($marker, 1, now()->addHours(25))) {
+                try {
+                    $message = __('emails_misc.jobs.interview_reminder', $params);
+                    Notification::createNotification($userId, $message, $link, 'job_interview_proposed');
+                    \App\Services\NotificationDispatcher::fanOutPush($userId, 'job_interview_proposed', $message, $link);
+                    RealtimeService::broadcastOnly($userId, __('emails_misc.jobs.interview_reminder_push_title'), [
+                        'type'      => 'job_interview_reminder',
+                        'job_id'    => (int) $interview->vacancy_id,
+                        'job_title' => $jobTitle,
+                        'message'   => $message,
+                        'url'       => $link,
+                    ]);
+                } catch (\Throwable $e) {
+                    Log::warning('JobInterviewService::sendReminders notice or push failed', [
+                        'interview_id' => $interview->id,
+                        'user_id' => $userId,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+
+            return static::interviewReminderEmailAlreadySent($userId, 'emails_misc.jobs.interview_email_subject_reminder', $params)
+                || static::sendInterviewEmail(
+                    $userId,
+                    'emails_misc.jobs.interview_email_subject_reminder',
+                    'emails_misc.jobs.interview_reminder',
+                    $params,
+                    $link
+                );
+        });
+    }
 
     /**
      * Send an interview lifecycle email to a user.
