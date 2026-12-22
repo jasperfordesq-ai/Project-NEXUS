@@ -294,7 +294,7 @@ return [
             'created' => 'Ihre Umfrage wurde in der Gruppe veröffentlicht.',
             'question_required' => 'Geben Sie eine Frage für die Umfrage ein.',
             'options_required' => 'Geben Sie mindestens 2 Antworten an.',
-            'expiry_invalid' => 'Geben Sie ein gültiges Enddatum in der Zukunft ein oder lassen Sie es leer.',
+            'expiry_invalid' => 'Geben Sie ein gültiges Enddatum ein, das heute oder in der Zukunft liegt, oder lassen Sie es leer.',
             'create_failed' => 'Die Umfrage konnte nicht veröffentlicht werden. Bitte versuchen Sie es erneut.',
         ],
     ],

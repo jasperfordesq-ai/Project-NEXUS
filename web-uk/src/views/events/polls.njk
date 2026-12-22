@@ -26,7 +26,7 @@
       <div role="alert">
         <h2 class="govuk-error-summary__title">{{ t("govuk_alpha_events.common.error_title") }}</h2>
         <div class="govuk-error-summary__body">
-          <p>{{ t("govuk_alpha_events.polls.failed") }}</p>
+          <p class="govuk-body">{{ apiReason or t("govuk_alpha_events.polls.failed") }}</p>
         </div>
       </div>
     </div>
@@ -36,6 +36,7 @@
 
 
   <p class="govuk-body-l">{{ t("govuk_alpha_events.polls.intro") }}</p>
+  <p class="govuk-body"><a class="govuk-link" href="{{ urlFor('/polls/parity/create') }}">{{ t("govuk_alpha_gamification.poll_create.title") }}</a></p>
 
   {% if not polls.length %}
     <div class="govuk-inset-text">
@@ -59,6 +60,8 @@
                 {% if poll.attached %}
                   {{ govukTag({ text: t("govuk_alpha_events.polls.attached_tag"), classes: "govuk-tag--green" }) }}
                 {% endif %}
+                {% if poll.isRanked %}{{ govukTag({ text: t("govuk_alpha_gamification.nav.ranked_tag"), classes: "govuk-tag--purple" }) }}{% endif %}
+                {% if poll.isClosed %}{{ govukTag({ text: t("polls.closed_tag"), classes: "govuk-tag--grey" }) }}{% endif %}
               </label>
             </div>
           {% endfor %}

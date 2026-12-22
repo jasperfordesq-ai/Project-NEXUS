@@ -309,7 +309,7 @@ return [
             'created' => 'Your poll has been posted in the group.',
             'question_required' => 'Enter a question for the poll.',
             'options_required' => 'Give at least 2 answers.',
-            'expiry_invalid' => 'Enter a real closing date in the future, or leave it blank.',
+            'expiry_invalid' => 'Enter a real closing date that is today or in the future, or leave it blank.',
             'create_failed' => 'The poll could not be posted. Please try again.',
         ],
     ],

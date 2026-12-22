@@ -5,6 +5,7 @@
 
 {% from "govuk/components/tag/macro.njk" import govukTag %}
 {% from "feed/_reactions.njk" import reactionForms, POST_REACTIONS %}
+{% from "polls/_feed-poll.njk" import feedPollState, feedPollMeta %}
 
 {#
   One post in the group feed, with the actions React's FeedCard offers in a group
@@ -67,20 +68,13 @@
               </div>
             </fieldset>
           </div>
+          <p class="govuk-hint">{{ t("govuk_alpha_gamification.poll_page.vote_final") }}</p>
           <button class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" data-module="govuk-button">{{ t("feed.poll_vote_submit") }}</button>
         </form>
+        {# The creator also sees the count so far. #}
+        {% if post.poll.resultsVisible %}{{ feedPollState(post.poll, '', postHeading, t, tc) }}{% else %}{{ feedPollMeta(post.poll, tc) }}{% endif %}
       {% else %}
-        <ul class="govuk-list govuk-!-margin-bottom-2">
-          {% for option in post.poll.options %}
-            <li>
-              <span class="govuk-!-font-weight-bold">{{ option.label }}</span>
-              {% if option.isUserChoice %}{{ govukTag({ text: t("feed.poll_your_choice"), classes: "govuk-tag--blue" }) }}{% endif %}
-              <span class="govuk-body-s nexus-alpha-meta">{{ tc("feed.poll_votes", option.voteCount, { count: option.voteCount }) }}{% if option.percentage != null %} ({{ option.percentage }}%){% endif %}</span>
-              {% if option.percentage != null %}<progress class="nexus-alpha-poll-bar" max="100" value="{{ option.percentage }}" aria-label="{{ t('feed.poll_result_share', { option: option.label, percent: option.percentage }) }}">{{ option.percentage }}%</progress>{% endif %}
-            </li>
-          {% endfor %}
-        </ul>
-        <p class="govuk-body-s nexus-alpha-meta govuk-!-margin-bottom-2">{% if post.poll.userVoteOptionId %}{{ t("feed.poll_you_voted") }}{% elif not post.poll.isActive %}{{ t("feed.poll_closed") }}{% endif %}</p>
+        {{ feedPollState(post.poll, urlFor('/polls/' + (post.id | string) + '/rank'), postHeading, t, tc) }}
       {% endif %}
     {% endif %}
 

@@ -2418,6 +2418,21 @@ async function createPoll(token, data) {
   });
 }
 
+async function updatePoll(token, id, data) {
+  return request(`/api/v2/polls/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify(data)
+  });
+}
+
+async function closePoll(token, id) {
+  return request(`/api/v2/polls/${encodeURIComponent(id)}/close`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` }
+  });
+}
+
 async function deletePoll(token, id) {
   return request(`/api/v2/polls/${encodeURIComponent(id)}`, {
     method: 'DELETE',
@@ -5178,6 +5193,8 @@ module.exports = {
   getPollRankedResults,
   getPollExport,
   createPoll,
+  updatePoll,
+  closePoll,
   deletePoll,
   votePoll,
   rankPoll,

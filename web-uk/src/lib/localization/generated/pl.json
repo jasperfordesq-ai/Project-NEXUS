@@ -3258,7 +3258,7 @@
                 "your_choice": "Twój wybór",
                 "states": {
                     "voted": "Dziękujemy — Twój głos został zarejestrowany.",
-                    "vote-failed": "Nie udało się zarejestrować Twojego głosu. Być może już głosowałeś(-aś) lub ankieta została zamknięta.",
+                    "vote-failed": "Nie udało się zarejestrować Twojego głosu. Spróbuj ponownie.",
                     "deleted": "Ankieta usunięta.",
                     "delete-failed": "Nie można usunąć ankiety. Możesz usuwać tylko ankiety, które utworzyłeś."
                 }
@@ -9627,7 +9627,7 @@
                 "title": "Ankieta rankingowa",
                 "caption": "Ankiety na :community",
                 "badge": "Rankingowe",
-                "how_it_works": "Ułóż opcje w preferowanej kolejności, zaczynając od ulubionej. Aby zmienić kolejność, użyj przycisków w górę i w dół.",
+                "how_it_works": "Wybierz miejsce dla każdej opcji z jej listy. Miejsce 1 to Twój faworyt. Opcje, które są Ci obojętne, możesz zostawić jako „Bez miejsca”.",
                 "no_options": "W tej ankiecie nie ma opcji oceny.",
                 "legend": "Uszereguj opcje w kolejności preferencji",
                 "position_label": "Pozycja :num",
@@ -9643,7 +9643,7 @@
                 "your_ranking_heading": "Twój ranking",
                 "states": {
                     "ranked": "Twój ranking został zarejestrowany.",
-                    "rank-failed": "Nie mogliśmy zarejestrować Twojego rankingu. Być może już oceniłeś tę ankietę."
+                    "rank-failed": "Nie udało się zapisać Twojego rankingu. Spróbuj ponownie."
                 }
             },
             "poll_create": {
@@ -9660,7 +9660,7 @@
                 "options_hint": "Dodaj co najmniej 2 opcje. Pozostaw te, których nie potrzebujesz, puste.",
                 "option_label": "Opcja :num",
                 "expires_label": "Data zamknięcia (opcjonalnie)",
-                "expires_past_error": "Data zamknięcia musi być w przyszłości",
+                "expires_past_error": "Data zamknięcia musi być dzisiejsza lub przyszła",
                 "type_legend": "Typ ankiety",
                 "type_standard": "Standard — członkowie wybierają jedną opcję",
                 "type_ranked": "Wybór rankingowy — członkowie porządkują opcje",
@@ -9673,7 +9673,7 @@
             "poll_manage": {
                 "title": "Zarządzaj moimi ankietami",
                 "caption": "Ankiety na :community",
-                "description": "Przeglądaj, eksportuj i usuwaj utworzone ankiety.",
+                "description": "Przeglądaj, edytuj, zamykaj, eksportuj i usuwaj utworzone przez siebie ankiety.",
                 "empty": "Nie utworzyłeś jeszcze żadnej ankiety.",
                 "create_link": "Utwórz ankietę",
                 "open_tag": "Otwarte",
@@ -9704,7 +9704,7 @@
                 "your_choice": "Twój wybór",
                 "leading": "Prowadzący",
                 "results_heading": "Wyniki",
-                "results_pending": "Wyniki zostaną wyświetlone po zakończeniu głosowania lub po oddaniu głosu.",
+                "results_pending": "Wyniki zostaną pokazane po zamknięciu ankiety.",
                 "no_options": "W tej ankiecie nie ma opcji.",
                 "vote_link": "Zagłosuj w tej ankiecie",
                 "rank_link": "Oceń tę ankietę",
@@ -9727,6 +9727,60 @@
                     "poll-comment-too-long": "Twój komentarz jest za długi. Proszę to skrócić.",
                     "poll-comment-failed": "Nie mogliśmy opublikować Twojego komentarza. Spróbuj ponownie."
                 }
+            },
+            "poll_page": {
+                "closes_at": "Zamknięcie: :date",
+                "closed_at": "Zamknięto: :date",
+                "closed_early_at": "Zamknięto przed czasem: :date",
+                "closed_early": "Zamknięto przed czasem",
+                "no_end_date": "Brak daty zamknięcia",
+                "turnout": "{1} Liczba głosujących: :voted z 1 członka (:percent%)|[2,*] Liczba głosujących: :voted z :count członków (:percent%)",
+                "vote_final": "Twój głos jest ostateczny. Nie możesz go zmienić.",
+                "you_chose": "Twój wybór: :option",
+                "select_option": "Wybierz opcję",
+                "results_so_far": "Dotychczasowe wyniki",
+                "results_so_far_note": "Dopóki ankieta jest otwarta, widzisz je tylko Ty, ponieważ to Twoja ankieta.",
+                "winner": "Pierwsze miejsce: :option",
+                "tie": "Remis między: :options",
+                "came_first_tag": "Pierwsze miejsce",
+                "tied_tag": "Remis",
+                "no_votes": "Nikt nie zagłosował w tej ankiecie.",
+                "first_choices": "Pierwsze wybory",
+                "rounds_heading": "Jak policzono głosy",
+                "rounds_intro": "Każdy głos liczy się dla najwyższego wyboru, który pozostaje w grze. Jeśli żadna opcja nie ma ponad połowy głosów, ostatnia odpada, a jej głosy przechodzą na kolejny wybór.",
+                "round_heading": "Runda :number",
+                "col_option": "Opcja",
+                "col_votes": "Głosy",
+                "col_share": "Udział",
+                "eliminated": "Odpadło: :options",
+                "exhausted": "{1} 1 głos nie miał już kolejnych wyborów.|[2,*] Głosy bez kolejnych wyborów: :count.",
+                "not_ranked": "Bez miejsca",
+                "rank_required": "Wybierz miejsce dla co najmniej jednej opcji",
+                "rank_duplicate": "Przypisz każdej opcji inne miejsce",
+                "rank_gap": "Zacznij od miejsca 1 i nie pomijaj żadnego",
+                "anonymous_label": "Ustaw tę ankietę jako anonimową",
+                "anonymous_hint": "Ankieta jest oznaczona jako anonimowa, aby członkowie wiedzieli, że nikt nie widzi, kto głosował.",
+                "expires_hint": "Ankieta zostanie zamknięta z końcem tego dnia. Na przykład 27 3 2027. Wyczyść wszystkie 3 pola, jeśli nie chcesz daty zamknięcia.",
+                "question_required": "Wpisz pytanie",
+                "options_required": "Wpisz co najmniej 2 opcje",
+                "options_duplicate": "Każda opcja musi być inna",
+                "save_failed": "Nie udało się zapisać ankiety. Spróbuj ponownie.",
+                "edit_link": "Edytuj ankietę",
+                "edit_intro": "Możesz zmienić wszystko, dopóki nie zostanie oddany pierwszy głos.",
+                "edit_date_only": "Oddano już głosy, więc możesz tylko przesunąć datę zamknięcia na później.",
+                "expires_later": "Wpisz datę zamknięcia późniejszą niż obecna",
+                "updated": "Zmiany zostały zapisane.",
+                "not_changeable": "Tej ankiety nie można zmienić. Jest zamknięta albo nie należy do Ciebie.",
+                "close_link": "Zamknij ankietę teraz",
+                "close_title": "Czy na pewno chcesz zamknąć tę ankietę?",
+                "close_warning": "Po zamknięciu nikt nie będzie mógł głosować, a ankiety nie da się ponownie otworzyć. Wyniki pojawią się od razu.",
+                "close_button": "Zamknij ankietę",
+                "close_done": "Ankieta jest zamknięta.",
+                "close_failed": "Nie udało się zamknąć ankiety. Spróbuj ponownie.",
+                "manage_heading": "Zarządzaj tą ankietą",
+                "report_reason_required": "Wpisz, co jest nie tak z tą ankietą",
+                "more_options_link": "Utwórz ankietę z większą liczbą opcji lub z rankingiem",
+                "share_label": "Udostępnij tę ankietę"
             }
         },
         "govuk_alpha_goals": {
@@ -10590,7 +10644,7 @@
                     "created": "Twoja ankieta została opublikowana w grupie.",
                     "question_required": "Wpisz pytanie ankiety.",
                     "options_required": "Podaj co najmniej 2 odpowiedzi.",
-                    "expiry_invalid": "Wpisz prawidłową przyszłą datę zamknięcia albo pozostaw puste.",
+                    "expiry_invalid": "Wpisz prawidłową datę zamknięcia, dzisiejszą lub przyszłą, albo pozostaw puste.",
                     "create_failed": "Nie udało się opublikować ankiety. Spróbuj ponownie."
                 }
             },

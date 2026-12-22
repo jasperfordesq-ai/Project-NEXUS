@@ -294,7 +294,7 @@ return [
             'created' => 'Il tuo sondaggio è stato pubblicato nel gruppo.',
             'question_required' => 'Inserisci una domanda per il sondaggio.',
             'options_required' => 'Inserisci almeno 2 risposte.',
-            'expiry_invalid' => 'Inserisci una data di chiusura valida nel futuro oppure lasciala vuota.',
+            'expiry_invalid' => 'Inserisci una data di chiusura valida, oggi o nel futuro, oppure lasciala vuota.',
             'create_failed' => 'Impossibile pubblicare il sondaggio. Riprova.',
         ],
     ],

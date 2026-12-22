@@ -2278,7 +2278,7 @@ return [
         'your_choice' => 'Your choice',
         'states' => [
             'voted' => 'Thank you — your vote has been recorded.',
-            'vote-failed' => 'We could not record your vote. You may have already voted, or the poll has closed.',
+            'vote-failed' => 'We could not record your vote. Try again.',
             'deleted' => 'Poll deleted.',
             'delete-failed' => 'The poll could not be deleted. You can only delete polls you created.',
         ],

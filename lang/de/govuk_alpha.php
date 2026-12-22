@@ -2224,7 +2224,7 @@ return [
         'your_choice' => 'Ihre Wahl',
         'states' => [
             'voted' => 'Vielen Dank — Ihre Stimme wurde erfasst.',
-            'vote-failed' => 'Ihre Stimme konnte nicht erfasst werden. Möglicherweise haben Sie bereits abgestimmt, oder die Abstimmung wurde geschlossen.',
+            'vote-failed' => 'Ihre Stimme konnte nicht erfasst werden. Versuchen Sie es erneut.',
             'deleted' => 'Umfrage gelöscht.',
             'delete-failed' => 'Die Umfrage konnte nicht gelöscht werden. Sie können nur von Ihnen erstellte Umfragen löschen.',
         ],

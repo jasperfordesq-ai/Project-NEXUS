@@ -1,0 +1,48 @@
+{# Copyright © 2024–2026 Jasper Ford #}
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{# Author: Jasper Ford #}
+{# See NOTICE file for attribution and acknowledgements. #}
+
+{#
+  A poll inside a feed card when there is no one-choice form to show: a ranked poll (which
+  is answered on its own page), a poll this member has voted in, or a closed one.
+  Numbers appear only when the server gave them: a withheld number is never "0 votes".
+#}
+
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+{% from "polls/_parts.njk" import rankedOutcome %}
+
+{# When it closes and how many have voted: under every poll in a feed. #}
+{% macro feedPollMeta(poll, tc) %}
+  {% if poll.closingText or poll.turnoutText or poll.totalVotes != null %}
+    <p class="govuk-body-s nexus-alpha-meta govuk-!-margin-bottom-2">{{ poll.closingText }}{% if poll.closingText and (poll.turnoutText or poll.totalVotes != null) %}<br>{% endif %}{% if poll.turnoutText %}{{ poll.turnoutText }}{% elif poll.totalVotes != null %}{{ tc("feed.poll_votes", poll.totalVotes, { count: poll.totalVotes }) }}{% endif %}</p>
+  {% endif %}
+{% endmacro %}
+
+{% macro feedPollState(poll, rankHref, question, t, tc) %}
+  {{ rankedOutcome(poll, poll.rankedResult, t) }}
+  <ul class="govuk-list govuk-!-margin-bottom-2">
+    {% for option in poll.options %}
+      <li>
+        <span class="govuk-!-font-weight-bold">{{ option.label }}</span>
+        {% if option.isUserChoice %}{{ govukTag({ text: t("feed.poll_your_choice"), classes: "govuk-tag--blue" }) }}{% endif %}
+        {% if poll.resultsVisible and not poll.isRanked %}
+          {% if option.voteCount != null %}<span class="govuk-body-s nexus-alpha-meta">{{ tc("feed.poll_votes", option.voteCount, { count: option.voteCount }) }}{% if option.percentage != null %} ({{ option.percentage }}%){% endif %}</span>{% endif %}
+          {% if option.percentage != null %}<progress class="nexus-alpha-poll-bar" max="100" value="{{ option.percentage }}" aria-label="{{ t('feed.poll_result_share', { option: option.label, percent: option.percentage }) }}">{{ option.percentage }}%</progress>{% endif %}
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% if poll.hasVoted or not poll.isActive %}
+    <p class="govuk-body-s nexus-alpha-meta govuk-!-margin-bottom-2">
+      {% if poll.hasVoted %}{{ t("feed.poll_you_voted") }}{% endif %}
+      {% if not poll.isActive %}{{ t("feed.poll_closed") }}{% elif not poll.resultsVisible %}{{ t("polls.results_hidden") }}{% endif %}
+    </p>
+  {% endif %}
+  {{ feedPollMeta(poll, tc) }}
+  {% if poll.canRank %}
+    <p class="govuk-body"><a class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" data-module="govuk-button" role="button" href="{{ rankHref }}" draggable="false">{{ t("govuk_alpha_gamification.nav.rank_this_poll") }}<span class="govuk-visually-hidden">: {{ question }}</span></a></p>
+  {% elif poll.isRanked %}
+    <p class="govuk-body"><a class="govuk-link" href="{{ rankHref }}">{% if poll.resultsVisible %}{{ t("govuk_alpha_gamification.nav.view_ranked_poll") }}{% else %}{{ t("govuk_alpha_gamification.ranked.your_ranking_heading") }}{% endif %}<span class="govuk-visually-hidden">: {{ question }}</span></a></p>
+  {% endif %}
+{% endmacro %}

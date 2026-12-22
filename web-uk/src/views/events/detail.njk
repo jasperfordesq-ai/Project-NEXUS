@@ -5,6 +5,7 @@
 
 {% extends "layouts/base.njk" %}
 {% from "partials/ugc-translation.njk" import ugcTranslation with context %}
+{% from "polls/_parts.njk" import rankedOutcome, runningResults %}
 {% from "partials/target-social.njk" import targetSocial %}
 {% from "_load-more.njk" import loadMoreNext %}
 
@@ -93,7 +94,7 @@
       {% elif status == "waitlist-failed" %}
         {% set eventErrorMessage = apiReason or t("govuk_alpha.events.states.waitlist-failed") %}
       {% elif status == "poll-vote-failed" %}
-        {% set eventErrorMessage = t("govuk_alpha.events.states.poll-vote-failed") %}
+        {% set eventErrorMessage = apiReason or t("govuk_alpha.events.states.poll-vote-failed") %}
       {% elif status == "event-archive-failed" %}
         {% set eventErrorMessage = apiReason or t("events.archive_failed") %}
       {% endif %}
@@ -422,16 +423,29 @@
               <div class="nexus-alpha-module-row">
                 <h3 class="govuk-heading-m govuk-!-margin-bottom-1">{{ poll.question }}</h3>
                 <strong class="govuk-tag govuk-tag--{% if poll.isOpen %}green{% else %}grey{% endif %}">{{ t("events.poll_" + ("open" if poll.isOpen else "closed") + "_tag") }}</strong>
+                {% if poll.isRanked %}{{ govukTag({ text: t("govuk_alpha_gamification.nav.ranked_tag"), classes: "govuk-tag--purple" }) }}{% endif %}
               </div>
+              <p class="govuk-body-s nexus-alpha-meta">{{ poll.closingText }}<br>{% if poll.turnoutText %}{{ poll.turnoutText }}{% else %}{{ tc("events.poll_votes_count", poll.totalVotes, { count: poll.totalVotes }) }}{% endif %}</p>
               {% if poll.description %}<p class="govuk-body" dir="auto">{{ poll.description | nl2br | safe }}</p>{% endif %}
 
               {% if poll.options.length == 0 %}
                 <div class="govuk-inset-text"><p class="govuk-body">{{ t("events.poll_no_options") }}</p></div>
+              {% elif poll.isRanked %}
+                {{ rankedOutcome(poll, poll.rankedResult, t) }}
+                {% if poll.isOpen and not poll.hasVoted %}
+                  <ul class="govuk-list govuk-list--bullet">
+                    {% for option in poll.options %}<li>{{ option.label }}</li>{% endfor %}
+                  </ul>
+                  <a class="govuk-button govuk-!-margin-bottom-0" data-module="govuk-button" role="button" href="{{ urlFor('/polls/' + (poll.id | string) + '/rank') }}" draggable="false">{{ t("govuk_alpha_gamification.nav.rank_this_poll") }}</a>
+                {% else %}
+                  {% if poll.isOpen and not poll.resultsVisible %}<div class="govuk-inset-text">{{ t("events.poll_results_pending_note") }}</div>{% endif %}
+                  <p class="govuk-body"><a class="govuk-link" href="{{ urlFor('/polls/' + (poll.id | string) + '/rank') }}">{% if poll.resultsVisible %}{{ t("govuk_alpha_gamification.nav.view_ranked_poll") }}{% else %}{{ t("govuk_alpha_gamification.ranked.your_ranking_heading") }}{% endif %}<span class="govuk-visually-hidden">: {{ poll.question }}</span></a></p>
+                {% endif %}
               {% elif poll.isOpen and not poll.hasVoted %}
                 <form method="post" action="{{ urlFor('/events/' + (event.id | string) + '/polls/' + (poll.id | string) + '/vote') }}" novalidate>
                   <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                   <fieldset class="govuk-fieldset" aria-describedby="event-poll-{{ poll.id }}-hint">
-                    <legend class="govuk-fieldset__legend govuk-fieldset__legend--s">{{ t("events.poll_choose_label") }}</legend>
+                    <legend class="govuk-fieldset__legend govuk-fieldset__legend--s"><span class="govuk-visually-hidden">{{ poll.question }}. </span>{{ t("events.poll_choose_label") }}</legend>
                     <div id="event-poll-{{ poll.id }}-hint" class="govuk-hint">{{ t("events.poll_vote_once_hint") }}</div>
                     <div class="govuk-radios govuk-radios--small" data-module="govuk-radios">
                       {% for option in poll.options %}
@@ -444,8 +458,8 @@
                   </fieldset>
                   <button class="govuk-button govuk-!-margin-top-2 govuk-!-margin-bottom-0" data-module="govuk-button">{{ t("events.poll_vote_button") }}</button>
                 </form>
+                {% if poll.resultsVisible %}{{ runningResults(poll, "h4", t, tc) }}{% endif %}
               {% elif poll.resultsVisible %}
-                <p class="govuk-body-s nexus-alpha-meta">{{ tc("events.poll_votes_count", poll.totalVotes, { count: poll.totalVotes }) }}</p>
                 {% for option in poll.options %}
                   <div class="govuk-!-margin-bottom-3">
                     <p class="govuk-body govuk-!-margin-bottom-1">
@@ -453,12 +467,12 @@
                       {% if option.isLeading %}{{ govukTag({ text: t("events.poll_leading"), classes: "govuk-tag--green" }) }}{% endif %}
                       {% if option.isMine %}{{ govukTag({ text: t("events.poll_your_choice"), classes: "govuk-tag--blue" }) }}{% endif %}
                     </p>
-                    <progress max="100" value="{{ option.percentage }}" aria-label="{{ option.label }}: {{ option.percentageRounded }}%">{{ option.percentageRounded }}%</progress>
-                    <span class="govuk-body-s">{{ option.percentageRounded }}% &mdash; {{ tc("events.poll_per_option_votes", option.voteCount, { count: option.voteCount }) }}</span>
+                    {% if option.percentage != null %}<progress max="100" value="{{ option.percentage }}" aria-label="{{ option.label }}: {{ option.percentageRounded }}%">{{ option.percentageRounded }}%</progress>{% endif %}
+                    {% if option.voteCount != null %}<span class="govuk-body-s">{% if option.percentage != null %}{{ option.percentageRounded }}% &mdash; {% endif %}{{ tc("events.poll_per_option_votes", option.voteCount, { count: option.voteCount }) }}</span>{% endif %}
                   </div>
                 {% endfor %}
               {% else %}
-                <div class="govuk-inset-text">{{ t("events.poll_results_pending_note") }}</div>
+                <div class="govuk-inset-text">{% if poll.hasVoted %}{{ t("events.poll_results_pending_note") }}{% else %}{{ t("polls.results_hidden") }}{% endif %}</div>
                 <ul class="govuk-list">
                   {% for option in poll.options %}
                     <li>{{ option.label }} {% if option.isMine %}{{ govukTag({ text: t("events.poll_your_choice"), classes: "govuk-tag--blue" }) }}{% endif %}</li>

@@ -339,16 +339,16 @@
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         <div class="govuk-form-group">
           <label class="govuk-label" for="group-poll-question">{{ t("govuk_alpha_groups.poll.question_label") }}</label>
-          <input class="govuk-input" id="group-poll-question" name="question" type="text" maxlength="500">
+          <input class="govuk-input" id="group-poll-question" name="question" type="text" maxlength="255" value="{{ groupPollForm.question if groupPollForm else '' }}">
         </div>
         <div class="govuk-form-group">
           <fieldset class="govuk-fieldset" aria-describedby="group-poll-options-hint">
             <legend class="govuk-fieldset__legend govuk-fieldset__legend--s">{{ t("govuk_alpha_groups.poll.options_legend") }}</legend>
-            <div id="group-poll-options-hint" class="govuk-hint">{{ t("govuk_alpha_groups.poll.options_hint", { max: 6 }) }}</div>
-            {% for number in range(1, 7) %}
+            <div id="group-poll-options-hint" class="govuk-hint">{{ t("govuk_alpha_groups.poll.options_hint", { max: 10 }) }}</div>
+            {% for number in range(1, 11) %}
               <div class="govuk-form-group">
                 <label class="govuk-label" for="group-poll-option-{{ number }}">{{ t("govuk_alpha_groups.poll.option_label", { number: number }) }}</label>
-                <input class="govuk-input govuk-!-width-two-thirds" id="group-poll-option-{{ number }}" name="option_{{ number }}" type="text" maxlength="200">
+                <input class="govuk-input govuk-!-width-two-thirds" id="group-poll-option-{{ number }}" name="option_{{ number }}" type="text" maxlength="255" value="{{ groupPollForm.options[number - 1] if groupPollForm else '' }}">
               </div>
             {% endfor %}
           </fieldset>
@@ -357,8 +357,18 @@
           name: "expires_at",
           idPrefix: "group-poll-expires",
           legend: t("govuk_alpha_groups.poll.expires_legend"),
-          hint: t("govuk_alpha_groups.poll.expires_hint")
+          hint: t("govuk_alpha_gamification.poll_page.expires_hint"),
+          value: groupPollExpires
         }, t) }}
+        <div class="govuk-form-group">
+          <div class="govuk-checkboxes govuk-checkboxes--small" data-module="govuk-checkboxes">
+            <div class="govuk-checkboxes__item">
+              <input class="govuk-checkboxes__input" id="group-poll-anonymous" name="is_anonymous" type="checkbox" value="1" aria-describedby="group-poll-anonymous-hint"{% if groupPollForm and groupPollForm.isAnonymous %} checked{% endif %}>
+              <label class="govuk-label govuk-checkboxes__label" for="group-poll-anonymous">{{ t("govuk_alpha_gamification.poll_page.anonymous_label") }}</label>
+              <div id="group-poll-anonymous-hint" class="govuk-hint govuk-checkboxes__hint">{{ t("govuk_alpha_gamification.poll_page.anonymous_hint") }}</div>
+            </div>
+          </div>
+        </div>
         <button class="govuk-button govuk-button--secondary" data-module="govuk-button">{{ t("govuk_alpha_groups.poll.submit") }}</button>
       </form>
     {% endif %}

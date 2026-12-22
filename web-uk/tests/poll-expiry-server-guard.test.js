@@ -72,13 +72,15 @@ describe('a poll cannot be created already closed', () => {
     expect(api.createPoll).not.toHaveBeenCalled();
   });
 
-  it('refuses today as well — a poll closing today is closed on arrival', async () => {
-    const [year, month, day] = isoDaysFromNow(0).split('-');
+  // The API closes a poll at the END of the chosen day, so today is a real choice.
+  it('accepts today, which closes at the end of the day', async () => {
+    const today = isoDaysFromNow(0);
+    const [year, month, day] = today.split('-');
     const res = await request(app).post('/parity/create').type('form').send(form({
       'expires_at-day': day, 'expires_at-month': month, 'expires_at-year': year,
     }));
-    expect(res.headers.location).toContain('poll-expires-past');
-    expect(api.createPoll).not.toHaveBeenCalled();
+    expect(res.headers.location).toContain('poll-created');
+    expect(api.createPoll.mock.calls[0][1].expires_at).toBe(today);
   });
 
   it('accepts a future closing date and sends it in the API shape', async () => {
@@ -112,7 +114,7 @@ describe('a poll cannot be created already closed', () => {
   it('tells the member why on BOTH create forms, not just the parity one', () => {
     const t = createTranslator('en');
     const message = t('govuk_alpha_gamification.poll_create.expires_past_error');
-    expect(message).toBe('The closing date must be in the future');
+    expect(message).toBe('The closing date must be today or in the future');
     const source = require('node:fs').readFileSync(require.resolve('../src/routes/poll-actions'), 'utf8');
     expect(source.match(/'poll-expires-past':/g) || []).toHaveLength(2);
   });

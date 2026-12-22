@@ -3258,7 +3258,7 @@
                 "your_choice": "Do rogha",
                 "states": {
                     "voted": "Go raibh maith agat — tá do vóta cláraithe.",
-                    "vote-failed": "Níorbh fhéidir linn do vóta a chlárú. Is féidir go bhfuil vóta caite agat cheana féin, nó go bhfuil an phobalbhreith dúnta.",
+                    "vote-failed": "Níorbh fhéidir linn do vóta a chlárú. Bain triail eile as.",
                     "deleted": "Scriosadh an phobalbhreith.",
                     "delete-failed": "Níorbh fhéidir an phobalbhreith a scriosadh. Ní féidir leat ach pobalbhreitheanna a chruthaigh tú a scriosadh."
                 }
@@ -9627,7 +9627,7 @@
                 "title": "Pobalbhreith rogha rangaithe",
                 "caption": "Pobalbhreith ag :community",
                 "badge": "Rangaithe",
-                "how_it_works": "Cuir na roghanna in ord tosaíochta, agus an ceann is fearr leat ar dtús. Úsáid na cnaipí suas agus síos le hathordú.",
+                "how_it_works": "Roghnaigh ionad do gach rogha óna liosta. Is é ionad 1 an ceann is fearr leat. Is féidir leat “Gan rangú” a fhágáil ar roghanna ar cuma leat fúthu.",
                 "no_options": "Níl aon roghanna ag an bpobalbhreith seo maidir le rangú.",
                 "legend": "Cuir na roghanna in ord tosaíochta",
                 "position_label": "Seasamh :num",
@@ -9643,7 +9643,7 @@
                 "your_ranking_heading": "Do rangú",
                 "states": {
                     "ranked": "Taifeadadh do rangú.",
-                    "rank-failed": "Níorbh fhéidir linn do rangú a thaifeadadh. Seans go bhfuil an pobalbhreith seo rangaithe agat cheana féin."
+                    "rank-failed": "Níorbh fhéidir linn do rangú a thaifeadadh. Bain triail eile as."
                 }
             },
             "poll_create": {
@@ -9660,7 +9660,7 @@
                 "options_hint": "Cuir ar a laghad 2 rogha leis. Fág aon cheann nach bhfuil uait bán.",
                 "option_label": "Rogha :num",
                 "expires_label": "Dáta deiridh (roghnach)",
-                "expires_past_error": "Caithfidh an dáta deiridh a bheith sa todhchaí",
+                "expires_past_error": "Caithfidh an dáta deiridh a bheith inniu nó sa todhchaí",
                 "type_legend": "Cineál vótaíochta",
                 "type_standard": "Caighdeán — roghnaíonn baill rogha amháin",
                 "type_ranked": "Rogha rangaithe — ordaíonn baill na roghanna",
@@ -9673,7 +9673,7 @@
             "poll_manage": {
                 "title": "Bainistigh mo pobalbhreith",
                 "caption": "Pobalbhreith ag :community",
-                "description": "Féach ar, easpórtáil agus scrios na pobalbhreitheanna a chruthaigh tú.",
+                "description": "Féach ar na pobalbhreitheanna a chruthaigh tú, cuir in eagar iad, dún iad, easpórtáil iad agus scrios iad.",
                 "empty": "Níl aon pobalbhreith cruthaithe agat fós.",
                 "create_link": "Cruthaigh vótaíocht",
                 "open_tag": "Oscail",
@@ -9704,7 +9704,7 @@
                 "your_choice": "Do rogha",
                 "leading": "Ceannaireacht",
                 "results_heading": "Torthaí",
-                "results_pending": "Taispeánfar na torthaí nuair a thagann deireadh leis an vótáil nó nuair a bheidh vótáil déanta agat.",
+                "results_pending": "Taispeánfar na torthaí nuair a dhúnfar an phobalbhreith.",
                 "no_options": "Níl aon roghanna ag an bpobalbhreith seo.",
                 "vote_link": "Vóta ar an vótaíocht seo",
                 "rank_link": "Rangaigh an pobalbhreith seo",
@@ -9727,6 +9727,60 @@
                     "poll-comment-too-long": "Tá do thuairim rófhada. Giorraigh é le do thoil.",
                     "poll-comment-failed": "Níorbh fhéidir linn do thuairim a phostáil. Bain triail eile as."
                 }
+            },
+            "poll_page": {
+                "closes_at": "Dúnfar é :date",
+                "closed_at": "Dúnadh é :date",
+                "closed_early_at": "Dúnadh go luath é :date",
+                "closed_early": "Dúnadh go luath é",
+                "no_end_date": "Níl aon dáta deiridh ann",
+                "turnout": "{1} Vótáil :voted as ball amháin (:percent%)|[2,*] Vótáil :voted as :count ball (:percent%)",
+                "vote_final": "Tá do vóta críochnaitheach. Ní féidir leat é a athrú.",
+                "you_chose": "Roghnaigh tú: :option",
+                "select_option": "Roghnaigh rogha",
+                "results_so_far": "Torthaí go dtí seo",
+                "results_so_far_note": "Is tusa amháin a fheiceann iad seo fad is atá an phobalbhreith oscailte, toisc gur tusa a chruthaigh í.",
+                "winner": "Tháinig :option sa chéad áit",
+                "tie": "Tá sé cothrom idir: :options",
+                "came_first_tag": "Sa chéad áit",
+                "tied_tag": "Cothrom",
+                "no_votes": "Níor vótáil aon duine sa phobalbhreith seo.",
+                "first_choices": "Céad roghanna",
+                "rounds_heading": "Conas a comhaireadh na vótaí",
+                "rounds_intro": "Áirítear gach vóta don rogha is airde atá fós san iomaíocht. Mura bhfuil níos mó ná leath ag aon rogha, titeann an rogha dheireanach amach agus aistrítear a cuid vótaí chuig an gcéad rogha eile.",
+                "round_heading": "Babhta :number",
+                "col_option": "Rogha",
+                "col_votes": "Vótaí",
+                "col_share": "Céatadán",
+                "eliminated": "Thit amach: :options",
+                "exhausted": "{1} Ní raibh aon rogha fágtha ag 1 vóta.|[2,*] Ní raibh aon rogha fágtha ag :count vóta.",
+                "not_ranked": "Gan rangú",
+                "rank_required": "Roghnaigh ionad do rogha amháin ar a laghad",
+                "rank_duplicate": "Tabhair ionad difriúil do gach rogha",
+                "rank_gap": "Tosaigh ag ionad 1 agus ná fág aon ionad ar lár",
+                "anonymous_label": "Déan an phobalbhreith seo gan ainm",
+                "anonymous_hint": "Marcáiltear an phobalbhreith mar cheann gan ainm, ionas go mbeidh a fhios ag baill nach dtaispeántar d’aon duine cé a vótáil.",
+                "expires_hint": "Dúnfar an phobalbhreith ag deireadh an lae seo. Mar shampla, 27 3 2027. Glan na 3 bhosca mura dteastaíonn dáta deiridh uait.",
+                "question_required": "Cuir isteach ceist",
+                "options_required": "Cuir isteach 2 rogha ar a laghad",
+                "options_duplicate": "Caithfidh gach rogha a bheith difriúil",
+                "save_failed": "Níorbh fhéidir linn an phobalbhreith a shábháil. Bain triail eile as.",
+                "edit_link": "Cuir an phobalbhreith in eagar",
+                "edit_intro": "Is féidir leat aon rud a athrú go dtí go gcaitear an chéad vóta.",
+                "edit_date_only": "Tá vótaí caite cheana féin, mar sin ní féidir leat ach an dáta deiridh a chur siar.",
+                "expires_later": "Cuir isteach dáta deiridh atá níos déanaí ná an dáta deiridh reatha",
+                "updated": "Sábháladh d’athruithe.",
+                "not_changeable": "Ní féidir an phobalbhreith seo a athrú. Tá sí dúnta, nó ní leatsa í.",
+                "close_link": "Dún an phobalbhreith anois",
+                "close_title": "An bhfuil tú cinnte gur mian leat an phobalbhreith seo a dhúnadh?",
+                "close_warning": "Ní bheidh aon duine in ann vótáil tar éis duit í a dhúnadh, agus ní féidir leat í a oscailt arís. Taispeántar na torthaí láithreach.",
+                "close_button": "Dún an phobalbhreith",
+                "close_done": "Tá an phobalbhreith dúnta.",
+                "close_failed": "Níorbh fhéidir linn an phobalbhreith a dhúnadh. Bain triail eile as.",
+                "manage_heading": "Bainistigh an phobalbhreith seo",
+                "report_reason_required": "Scríobh cad atá cearr leis an bpobalbhreith seo",
+                "more_options_link": "Cruthaigh pobalbhreith le níos mó roghanna nó pobalbhreith rangaithe",
+                "share_label": "Roinn an phobalbhreith seo"
             }
         },
         "govuk_alpha_goals": {
@@ -10590,7 +10644,7 @@
                     "created": "Tá do phobalbhreith postáilte sa ghrúpa.",
                     "question_required": "Cuir isteach ceist don phobalbhreith.",
                     "options_required": "Tabhair 2 fhreagra ar a laghad.",
-                    "expiry_invalid": "Cuir isteach dáta deiridh bailí sa todhchaí, nó fág bán é.",
+                    "expiry_invalid": "Cuir isteach dáta deiridh bailí atá inniu nó sa todhchaí, nó fág bán é.",
                     "create_failed": "Níorbh fhéidir an pobalbhreith a phostáil. Bain triail eile as."
                 }
             },

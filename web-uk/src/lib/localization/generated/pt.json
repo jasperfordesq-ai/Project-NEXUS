@@ -3258,7 +3258,7 @@
                 "your_choice": "A sua escolha",
                 "states": {
                     "voted": "Obrigado — o seu voto foi registado.",
-                    "vote-failed": "Não foi possível registar o seu voto. Pode já ter votado ou a votação encerrou.",
+                    "vote-failed": "Não foi possível registar o seu voto. Tente novamente.",
                     "deleted": "Sondagem eliminada.",
                     "delete-failed": "Não foi possível eliminar a sondagem. Só pode eliminar sondagens que criou."
                 }
@@ -9627,7 +9627,7 @@
                 "title": "Enquete de escolha classificada",
                 "caption": "Enquetes em :community",
                 "badge": "Classificado",
-                "how_it_works": "Coloque as opções na sua ordem de preferência, com a sua preferida primeiro. Use os botões para cima e para baixo para reordenar.",
+                "how_it_works": "Escolha uma posição para cada opção na respetiva lista. A posição 1 é a sua preferida. Pode deixar como “Sem classificação” as opções que lhe são indiferentes.",
                 "no_options": "Esta enquete não tem opções de classificação.",
                 "legend": "Classifique as opções em ordem de preferência",
                 "position_label": "Posição :num",
@@ -9643,7 +9643,7 @@
                 "your_ranking_heading": "Sua classificação",
                 "states": {
                     "ranked": "Sua classificação foi registrada.",
-                    "rank-failed": "Não foi possível registrar sua classificação. Você já deve ter classificado esta enquete."
+                    "rank-failed": "Não foi possível registar a sua classificação. Tente novamente."
                 }
             },
             "poll_create": {
@@ -9660,7 +9660,7 @@
                 "options_hint": "Adicione pelo menos 2 opções. Deixe em branco aqueles que você não precisa.",
                 "option_label": "Opção :num",
                 "expires_label": "Data de encerramento (opcional)",
-                "expires_past_error": "A data de encerramento deve ser no futuro",
+                "expires_past_error": "A data de encerramento deve ser hoje ou no futuro",
                 "type_legend": "Tipo de enquete",
                 "type_standard": "Padrão – os membros escolhem uma opção",
                 "type_ranked": "Escolha classificada – os membros ordenam as opções",
@@ -9673,7 +9673,7 @@
             "poll_manage": {
                 "title": "Gerenciar minhas enquetes",
                 "caption": "Enquetes em :community",
-                "description": "Visualize, exporte e exclua as enquetes que você criou.",
+                "description": "Veja, edite, encerre, exporte e elimine as votações que criou.",
                 "empty": "Você ainda não criou nenhuma enquete.",
                 "create_link": "Crie uma enquete",
                 "open_tag": "Abrir",
@@ -9704,7 +9704,7 @@
                 "your_choice": "Sua escolha",
                 "leading": "Principal",
                 "results_heading": "Resultados",
-                "results_pending": "Os resultados serão mostrados assim que a votação terminar ou depois que você votar.",
+                "results_pending": "Os resultados serão mostrados quando a votação encerrar.",
                 "no_options": "Esta enquete não tem opções.",
                 "vote_link": "Vote nesta enquete",
                 "rank_link": "Classifique esta enquete",
@@ -9727,6 +9727,60 @@
                     "poll-comment-too-long": "Seu comentário é muito longo. Por favor, encurte-o.",
                     "poll-comment-failed": "Não foi possível postar seu comentário. Por favor, tente novamente."
                 }
+            },
+            "poll_page": {
+                "closes_at": "Encerra em :date",
+                "closed_at": "Encerrou em :date",
+                "closed_early_at": "Encerrou antes do prazo em :date",
+                "closed_early": "Encerrou antes do prazo",
+                "no_end_date": "Sem data de encerramento",
+                "turnout": "{1} Votou :voted de 1 membro (:percent%)|[2,*] Votaram :voted de :count membros (:percent%)",
+                "vote_final": "O seu voto é definitivo. Não o poderá alterar.",
+                "you_chose": "Escolheu: :option",
+                "select_option": "Selecione uma opção",
+                "results_so_far": "Resultados até agora",
+                "results_so_far_note": "Só você os pode ver enquanto a votação estiver aberta, porque a criou.",
+                "winner": ":option ficou em primeiro lugar",
+                "tie": "Empate entre: :options",
+                "came_first_tag": "Primeiro",
+                "tied_tag": "Empatado",
+                "no_votes": "Ninguém votou nesta votação.",
+                "first_choices": "Primeiras escolhas",
+                "rounds_heading": "Como foram contados os votos",
+                "rounds_intro": "Cada voto conta para a escolha mais alta ainda em jogo. Se nenhuma opção tiver mais de metade, a última é eliminada e os seus votos passam para a escolha seguinte.",
+                "round_heading": "Ronda :number",
+                "col_option": "Opção",
+                "col_votes": "Votos",
+                "col_share": "Percentagem",
+                "eliminated": "Eliminado: :options",
+                "exhausted": "{1} 1 voto ficou sem escolhas.|[2,*] :count votos ficaram sem escolhas.",
+                "not_ranked": "Sem classificação",
+                "rank_required": "Escolha uma posição para pelo menos uma opção",
+                "rank_duplicate": "Dê a cada opção uma posição diferente",
+                "rank_gap": "Comece na posição 1 e não salte nenhuma",
+                "anonymous_label": "Tornar esta votação anónima",
+                "anonymous_hint": "A votação fica assinalada como anónima, para os membros saberem que não se mostra a ninguém quem votou.",
+                "expires_hint": "A votação encerra no fim deste dia. Por exemplo, 27 3 2027. Limpe as 3 caixas se não quiser uma data de encerramento.",
+                "question_required": "Introduza uma pergunta",
+                "options_required": "Introduza pelo menos 2 opções",
+                "options_duplicate": "Cada opção tem de ser diferente",
+                "save_failed": "Não foi possível guardar a votação. Tente novamente.",
+                "edit_link": "Editar votação",
+                "edit_intro": "Pode alterar tudo até ser registado o primeiro voto.",
+                "edit_date_only": "Já há votos, por isso só pode adiar a data de encerramento.",
+                "expires_later": "Introduza uma data de encerramento posterior à atual",
+                "updated": "As suas alterações foram guardadas.",
+                "not_changeable": "Esta votação não pode ser alterada. Está encerrada ou não é sua.",
+                "close_link": "Encerrar a votação agora",
+                "close_title": "Tem a certeza de que quer encerrar esta votação?",
+                "close_warning": "Depois de encerrar, ninguém poderá votar e não a poderá reabrir. Os resultados são mostrados de imediato.",
+                "close_button": "Encerrar votação",
+                "close_done": "A votação está encerrada.",
+                "close_failed": "Não foi possível encerrar a votação. Tente novamente.",
+                "manage_heading": "Gerir esta votação",
+                "report_reason_required": "Indique o que está errado nesta votação",
+                "more_options_link": "Criar uma votação com mais opções ou por ordem de preferência",
+                "share_label": "Partilhar esta votação"
             }
         },
         "govuk_alpha_goals": {
@@ -10590,7 +10644,7 @@
                     "created": "A sua sondagem foi publicada no grupo.",
                     "question_required": "Introduza uma pergunta para a sondagem.",
                     "options_required": "Indique pelo menos 2 respostas.",
-                    "expiry_invalid": "Introduza uma data de encerramento válida no futuro, ou deixe em branco.",
+                    "expiry_invalid": "Introduza uma data de encerramento válida, hoje ou no futuro, ou deixe em branco.",
                     "create_failed": "Não foi possível publicar a sondagem. Tente novamente."
                 }
             },

@@ -2226,7 +2226,7 @@ return [
         'your_choice' => 'Do rogha',
         'states' => [
             'voted' => 'Go raibh maith agat — tá do vóta cláraithe.',
-            'vote-failed' => 'Níorbh fhéidir linn do vóta a chlárú. Is féidir go bhfuil vóta caite agat cheana féin, nó go bhfuil an phobalbhreith dúnta.',
+            'vote-failed' => 'Níorbh fhéidir linn do vóta a chlárú. Bain triail eile as.',
             'deleted' => 'Scriosadh an phobalbhreith.',
             'delete-failed' => 'Níorbh fhéidir an phobalbhreith a scriosadh. Ní féidir leat ach pobalbhreitheanna a chruthaigh tú a scriosadh.',
         ],

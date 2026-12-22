@@ -1,0 +1,174 @@
+{# Copyright © 2024–2026 Jasper Ford #}
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{# Author: Jasper Ford #}
+{# See NOTICE file for attribution and acknowledgements. #}
+
+{#
+  Pieces shared by the polls pages. Every macro takes `t` and `tc`, because an imported
+  macro cannot see the page's own.
+#}
+
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+
+{# The banner or error summary for the page's status. `target` links it to a field. #}
+{% macro statusMessage(statusBanner, idPrefix, target, t) %}
+  {% if statusBanner and statusBanner.type == "success" %}
+    <div class="govuk-notification-banner govuk-notification-banner--success" data-module="govuk-notification-banner" role="alert" aria-labelledby="{{ idPrefix }}-status-title">
+      <div class="govuk-notification-banner__header"><h2 class="govuk-notification-banner__title" id="{{ idPrefix }}-status-title">{{ t("states.success_title") }}</h2></div>
+      <div class="govuk-notification-banner__content"><p class="govuk-notification-banner__heading">{{ statusBanner.message }}</p></div>
+    </div>
+  {% elif statusBanner and statusBanner.type == "error" %}
+    <div class="govuk-error-summary" data-module="govuk-error-summary" tabindex="-1">
+      <div role="alert">
+        <h2 class="govuk-error-summary__title">{{ t("states.error_title") }}</h2>
+        <div class="govuk-error-summary__body">
+          {% if target %}
+            <ul class="govuk-list govuk-error-summary__list"><li><a href="{{ target }}">{{ statusBanner.message }}</a></li></ul>
+          {% else %}
+            <p class="govuk-body">{{ statusBanner.message }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endmacro %}
+
+{# The error summary of a create or edit form. #}
+{% macro formErrorSummary(errorList, formMessage, t) %}
+  {% if (errorList and errorList.length) or formMessage %}
+    <div class="govuk-error-summary" data-module="govuk-error-summary" tabindex="-1">
+      <div role="alert">
+        <h2 class="govuk-error-summary__title">{{ t("states.error_title") }}</h2>
+        <div class="govuk-error-summary__body">
+          {% if formMessage %}<p class="govuk-body">{{ formMessage }}</p>{% endif %}
+          {% if errorList and errorList.length %}
+            <ul class="govuk-list govuk-error-summary__list">
+              {% for error in errorList %}<li><a href="{{ error.href }}">{{ error.text }}</a></li>{% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endmacro %}
+
+{# `keys` is the page's own wording block, e.g. "polls". #}
+{% macro pollTags(poll, keys, t) %}
+  {% if poll.status == "open" %}{{ govukTag({ text: t(keys + ".open_tag"), classes: "govuk-tag--green" }) }}{% else %}{{ govukTag({ text: t(keys + ".closed_tag"), classes: "govuk-tag--grey" }) }}{% endif %}
+  {% if poll.pollType == "ranked" %}{{ govukTag({ text: t("govuk_alpha_gamification.nav.ranked_tag"), classes: "govuk-tag--purple" }) }}{% endif %}
+  {% if poll.isAnonymous %}{{ govukTag({ text: t("govuk_alpha_gamification.poll_manage.anonymous_tag"), classes: "govuk-tag--blue" }) }}{% endif %}
+{% endmacro %}
+
+{# Who asked, when it closes, and how many have voted. #}
+{% macro pollMeta(poll, keys, showCreator, t, tc) %}
+  <p class="govuk-body-s nexus-alpha-meta govuk-!-margin-bottom-3">
+    {% if showCreator %}{{ t(keys + ".by_label", { name: poll.creator.name }) }}{% if poll.closingText %} - {% endif %}{% endif %}{{ poll.closingText }}
+    <br>{% if poll.turnoutText %}{{ poll.turnoutText }}{% else %}{{ tc(keys + ".votes_count", poll.totalVotes, { count: poll.totalVotes }) }}{% endif %}
+  </p>
+{% endmacro %}
+
+{# What this member chose. `order` is their ranked ballot. #}
+{% macro ownVote(poll, order, t) %}
+  {% if order and order.length %}
+    <h2 class="govuk-heading-m">{{ t("govuk_alpha_gamification.ranked.your_ranking_heading") }}</h2>
+    <ol class="govuk-list govuk-list--number">
+      {% for choice in order %}<li>{{ choice.text }}</li>{% endfor %}
+    </ol>
+  {% elif poll.votedOptionText %}
+    <p class="govuk-body govuk-!-font-weight-bold">{{ t("govuk_alpha_gamification.poll_page.you_chose", { option: poll.votedOptionText }) }}</p>
+  {% endif %}
+{% endmacro %}
+
+{% macro choiceResults(poll, t, tc) %}
+  {% if poll.status != "open" and poll.totalVotes == 0 %}
+    <div class="govuk-inset-text"><p class="govuk-body">{{ t("govuk_alpha_gamification.poll_page.no_votes") }}</p></div>
+  {% else %}
+    {% for option in poll.options %}
+      <div class="govuk-!-margin-bottom-3">
+        <p class="govuk-body govuk-!-margin-bottom-1">
+          {{ option.text }}
+          {% if poll.votedOptionId and poll.votedOptionId == option.id %}{{ govukTag({ text: t("polls.your_choice"), classes: "govuk-tag--blue" }) }}{% endif %}
+        </p>
+        {% if option.percentage != null %}
+          <progress max="100" value="{{ option.percentage }}" aria-label="{{ option.text }}: {{ option.percentage }}%">{{ option.percentage }}%</progress>
+        {% endif %}
+        {% if option.voteCount != null %}
+          <span class="govuk-body-s">{% if option.percentage != null %}{{ option.percentage }}% - {% endif %}{{ tc("polls.per_option_votes", option.voteCount, { count: option.voteCount }) }}</span>
+        {% endif %}
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endmacro %}
+
+{# What only the creator sees while their poll is open. #}
+{% macro runningResults(poll, headingTag, t, tc) %}
+  <{{ headingTag }} class="govuk-heading-{% if headingTag == 'h2' %}l{% else %}s{% endif %}">{{ t("govuk_alpha_gamification.poll_page.results_so_far") }}</{{ headingTag }}>
+  <p class="govuk-body">{{ t("govuk_alpha_gamification.poll_page.results_so_far_note") }}</p>
+  {{ choiceResults(poll, t, tc) }}
+{% endmacro %}
+
+{# One sentence: who came first, a tie, or nobody voted. Nothing while it is undecided. #}
+{% macro rankedOutcome(poll, result, t) %}
+  {% if poll.status != "open" and result %}
+    {% if result.winner %}
+      <div class="govuk-inset-text"><p class="govuk-body-l govuk-!-margin-bottom-0"><strong>{{ t("govuk_alpha_gamification.poll_page.winner", { option: result.winner.text }) }}</strong></p></div>
+    {% elif result.isTie %}
+      <div class="govuk-inset-text"><p class="govuk-body-l govuk-!-margin-bottom-0"><strong>{{ t("govuk_alpha_gamification.poll_page.tie", { options: result.tiedText }) }}</strong></p></div>
+    {% elif result.totalVoters == 0 %}
+      <div class="govuk-inset-text"><p class="govuk-body">{{ t("govuk_alpha_gamification.poll_page.no_votes") }}</p></div>
+    {% endif %}
+  {% endif %}
+{% endmacro %}
+
+{% macro rankedRounds(result, t, tc) %}
+  {% if result.rounds.length > 1 %}
+    <details class="govuk-details" data-module="govuk-details">
+      <summary class="govuk-details__summary"><span class="govuk-details__summary-text">{{ t("govuk_alpha_gamification.poll_page.rounds_heading") }}</span></summary>
+      <div class="govuk-details__text">
+        <p class="govuk-body">{{ t("govuk_alpha_gamification.poll_page.rounds_intro") }}</p>
+        {% for round in result.rounds %}
+          <div class="nexus-alpha-table-scroll" tabindex="0" role="region" aria-label="{{ t("govuk_alpha_gamification.poll_page.round_heading", { number: round.number }) }}">
+          <table class="govuk-table">
+            <caption class="govuk-table__caption govuk-table__caption--s">{{ t("govuk_alpha_gamification.poll_page.round_heading", { number: round.number }) }}</caption>
+            <thead class="govuk-table__head">
+              <tr class="govuk-table__row">
+                <th scope="col" class="govuk-table__header">{{ t("govuk_alpha_gamification.poll_page.col_option") }}</th>
+                <th scope="col" class="govuk-table__header govuk-table__header--numeric">{{ t("govuk_alpha_gamification.poll_page.col_votes") }}</th>
+                <th scope="col" class="govuk-table__header govuk-table__header--numeric">{{ t("govuk_alpha_gamification.poll_page.col_share") }}</th>
+              </tr>
+            </thead>
+            <tbody class="govuk-table__body">
+              {% for row in round.counts %}
+                <tr class="govuk-table__row">
+                  <th scope="row" class="govuk-table__header">{{ row.text }}</th>
+                  <td class="govuk-table__cell govuk-table__cell--numeric">{{ row.votes }}</td>
+                  <td class="govuk-table__cell govuk-table__cell--numeric">{{ row.percentage }}%</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          </div>
+          {% if round.eliminated %}<p class="govuk-body">{{ t("govuk_alpha_gamification.poll_page.eliminated", { options: round.eliminated }) }}</p>{% endif %}
+          {% if round.exhausted %}<p class="govuk-body">{{ tc("govuk_alpha_gamification.poll_page.exhausted", round.exhausted, { count: round.exhausted }) }}</p>{% endif %}
+        {% endfor %}
+      </div>
+    </details>
+  {% endif %}
+{% endmacro %}
+
+{# "Delete", behind a warning. #}
+{% macro deletePoll(poll, action, warning, csrfToken, t) %}
+  <details class="govuk-details govuk-!-margin-top-3 govuk-!-margin-bottom-0" data-module="govuk-details">
+    <summary class="govuk-details__summary"><span class="govuk-details__summary-text">{{ t("polls.delete_button") }}</span></summary>
+    <div class="govuk-details__text">
+      <div class="govuk-warning-text">
+        <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
+        <strong class="govuk-warning-text__text"><span class="govuk-visually-hidden">{{ t("states.warning_prefix") }}</span>{{ warning }}</strong>
+      </div>
+      <form method="post" action="{{ action }}" novalidate>
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        <button class="govuk-button govuk-button--warning govuk-!-margin-bottom-0" data-module="govuk-button">{{ t("ux.confirm_delete_button") }}</button>
+      </form>
+    </div>
+  </details>
+{% endmacro %}

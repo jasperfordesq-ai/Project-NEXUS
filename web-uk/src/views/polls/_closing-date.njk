@@ -1,0 +1,17 @@
+{# Copyright © 2024–2026 Jasper Ford #}
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{# Author: Jasper Ford #}
+{# See NOTICE file for attribution and acknowledgements. #}
+
+{% from "_date-input.njk" import nexusDateInput %}
+<div class="govuk-form-group">
+  {{ nexusDateInput({
+    name: "expires_at",
+    idPrefix: "poll-expires",
+    legend: t("govuk_alpha_gamification.poll_create.expires_label"),
+    hint: t("govuk_alpha_gamification.poll_page.expires_hint"),
+    value: expiresParts,
+    errorMessage: fieldErrors.expires_at if fieldErrors else undefined,
+    errorFields: ["day", "month", "year"] if (fieldErrors and fieldErrors.expires_at) else undefined
+  }, t) }}
+</div>

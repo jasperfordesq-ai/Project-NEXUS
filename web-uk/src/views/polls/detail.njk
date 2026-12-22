@@ -4,7 +4,7 @@
 {# See NOTICE file for attribution and acknowledgements. #}
 
 {% extends "layouts/base.njk" %}
-{% from "govuk/components/tag/macro.njk" import govukTag %}
+{% from "polls/_parts.njk" import statusMessage, pollTags, pollMeta, ownVote, choiceResults, rankedOutcome, runningResults, deletePoll %}
 
 {% macro renderComment(comment) %}
   <li id="comment-{{ comment.id }}" class="nexus-alpha-module-row">
@@ -30,65 +30,84 @@
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
 
+      {{ statusMessage(statusBanner, "poll-detail", errorTarget, t) }}
+
       <span class="govuk-caption-xl">{{ t("govuk_alpha_gamification.poll_detail.caption", { community: tenantName }) }}</span>
-      <div class="nexus-alpha-module-row">
-        <h1 class="govuk-heading-xl govuk-!-margin-bottom-2">{{ poll.question }}</h1>
-        {% if poll.status == "open" %}{{ govukTag({ text: t("govuk_alpha_gamification.poll_detail.open_tag"), classes: "govuk-tag--green" }) }}{% else %}{{ govukTag({ text: t("govuk_alpha_gamification.poll_detail.closed_tag"), classes: "govuk-tag--grey" }) }}{% endif %}
-        {% if poll.pollType == "ranked" %}{{ govukTag({ text: t("govuk_alpha_gamification.poll_detail.ranked_tag"), classes: "govuk-tag--purple" }) }}{% endif %}
-      </div>
-
-      <p class="govuk-body-s nexus-alpha-meta govuk-!-margin-bottom-3">
-        {{ t("govuk_alpha_gamification.poll_detail.by_label", { name: poll.creator.name }) }}{% if poll.expiresAt %} - {% if poll.status == "open" %}{{ t("govuk_alpha_gamification.poll_detail.closes_on", { date: poll.expiresAt | formatDate }) }}{% else %}{{ t("govuk_alpha_gamification.poll_detail.closed_on", { date: poll.expiresAt | formatDate }) }}{% endif %}{% endif %} - {{ tc("govuk_alpha_gamification.poll_detail.votes_count", poll.totalVotes, { count: poll.totalVotes }) }}
-      </p>
-
-      {% if statusBanner and statusBanner.type == "success" %}
-        <div class="govuk-notification-banner govuk-notification-banner--success" data-module="govuk-notification-banner" role="alert" aria-labelledby="poll-detail-status-title">
-          <div class="govuk-notification-banner__header"><h2 class="govuk-notification-banner__title" id="poll-detail-status-title">{{ t("govuk_alpha_gamification.states.success_title") }}</h2></div>
-          <div class="govuk-notification-banner__content"><p class="govuk-notification-banner__heading">{{ statusBanner.message }}</p></div>
-        </div>
-      {% elif statusBanner and statusBanner.type == "error" %}
-        <div class="govuk-error-summary" data-module="govuk-error-summary" tabindex="-1">
-          <div role="alert"><h2 class="govuk-error-summary__title">{{ t("govuk_alpha_gamification.states.error_title") }}</h2><div class="govuk-error-summary__body"><p class="govuk-body">{{ statusBanner.message }}</p></div></div>
-        </div>
-      {% endif %}
-
+      <h1 class="govuk-heading-xl govuk-!-margin-bottom-2">{{ poll.question or t("govuk_alpha_gamification.poll_detail.title") }}</h1>
+      <p class="govuk-body">{{ pollTags(poll, "govuk_alpha_gamification.poll_detail", t) }}</p>
+      {{ pollMeta(poll, "govuk_alpha_gamification.poll_detail", true, t, tc) }}
       {% if poll.description %}<p class="govuk-body" dir="auto">{{ poll.description | nl2br | safe }}</p>{% endif %}
 
-      {% if poll.pollType == "ranked" %}
-        <a class="govuk-button" data-module="govuk-button" role="button" href="{{ urlFor('/polls/' + (poll.id | string) + '/rank') }}" draggable="false">{% if poll.hasVoted %}{{ t("govuk_alpha_gamification.nav.view_ranked_poll") }}{% else %}{{ t("govuk_alpha_gamification.poll_detail.rank_link") }}{% endif %}</a>
-      {% elif not poll.options.length %}
+      <div id="poll-vote">
+      {% if not poll.options.length %}
         <div class="govuk-inset-text"><p class="govuk-body">{{ t("govuk_alpha_gamification.poll_detail.no_options") }}</p></div>
-      {% elif poll.status == "open" and not poll.hasVoted and poll.options.length %}
-        <form method="post" action="{{ urlFor('/polls/' + (poll.id | string) + '/vote') }}" novalidate>
-          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-          <fieldset class="govuk-fieldset" aria-describedby="poll-detail-{{ poll.id }}-hint">
-            <legend class="govuk-fieldset__legend govuk-fieldset__legend--s">{{ t("govuk_alpha_gamification.poll_detail.vote_link") }}</legend>
-            <div id="poll-detail-{{ poll.id }}-hint" class="govuk-hint">{{ t("govuk_alpha_gamification.poll_detail.results_pending") }}</div>
-            <div class="govuk-radios govuk-radios--small" data-module="govuk-radios">
-              {% for option in poll.options %}
-                <div class="govuk-radios__item">
-                  <input class="govuk-radios__input" id="poll-detail-{{ poll.id }}-opt-{{ option.id }}" name="option_id" type="radio" value="{{ option.id }}">
-                  <label class="govuk-label govuk-radios__label" for="poll-detail-{{ poll.id }}-opt-{{ option.id }}">{{ option.text }}</label>
-                </div>
-              {% endfor %}
-            </div>
-          </fieldset>
-          <button class="govuk-button govuk-!-margin-top-2" data-module="govuk-button">{{ t("govuk_alpha_gamification.poll_detail.vote_link") }}</button>
-        </form>
-      {% elif poll.resultsVisible %}
-        <h2 class="govuk-heading-l">{{ t("govuk_alpha_gamification.poll_detail.results_heading") }}</h2>
-        {% for option in poll.options %}
-          <div class="govuk-!-margin-bottom-3">
-            <p class="govuk-body govuk-!-margin-bottom-1">
-              {{ option.text }}
-              {% if poll.votedOptionId and poll.votedOptionId == option.id %}{{ govukTag({ text: t("govuk_alpha_gamification.poll_detail.your_choice"), classes: "govuk-tag--blue" }) }}{% endif %}
-            </p>
-            <progress max="100" value="{{ option.percentage }}" aria-label="{{ option.text }}: {{ option.percentage }}%">{{ option.percentage }}%</progress>
-            <span class="govuk-body-s">{{ option.percentage }}% - {{ tc("govuk_alpha_gamification.poll_detail.votes_count", option.voteCount, { count: option.voteCount }) }}</span>
-          </div>
-        {% endfor %}
+      {% elif poll.pollType == "ranked" %}
+        {{ rankedOutcome(poll, poll.rankedResult, t) }}
+        {% if poll.status == "open" %}
+          <ul class="govuk-list govuk-list--bullet">
+            {% for option in poll.options %}<li>{{ option.text }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+        {{ ownVote(poll, poll.ownOrder, t) }}
+        {% if poll.status == "open" and not poll.hasVoted %}
+          <a class="govuk-button" data-module="govuk-button" role="button" href="{{ urlFor('/polls/' + (poll.id | string) + '/rank') }}" draggable="false">{{ t("govuk_alpha_gamification.poll_detail.rank_link") }}</a>
+          {% if poll.resultsVisible %}<p class="govuk-body"><a class="govuk-link" href="{{ urlFor('/polls/' + (poll.id | string) + '/rank') }}">{{ t("govuk_alpha_gamification.nav.view_ranked_poll") }}</a></p>{% endif %}
+        {% elif poll.resultsVisible %}
+          <a class="govuk-button govuk-button--secondary" data-module="govuk-button" role="button" href="{{ urlFor('/polls/' + (poll.id | string) + '/rank') }}" draggable="false">{{ t("govuk_alpha_gamification.nav.view_ranked_poll") }}</a>
+        {% else %}
+          <div class="govuk-inset-text">{{ t("polls.results_hidden") }}</div>
+        {% endif %}
       {% else %}
-        <div class="govuk-inset-text">{{ t("govuk_alpha_gamification.poll_detail.results_pending") }}</div>
+        {% if poll.status == "open" and not poll.hasVoted %}
+          <form method="post" action="{{ urlFor('/polls/' + (poll.id | string) + '/vote') }}" novalidate>
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+            <input type="hidden" name="return_to" value="detail">
+            <div class="govuk-form-group{% if errorTarget and "-opt-" in errorTarget %} govuk-form-group--error{% endif %}">
+              <fieldset class="govuk-fieldset" aria-describedby="poll-detail-{{ poll.id }}-hint{% if errorTarget and "-opt-" in errorTarget %} poll-detail-{{ poll.id }}-error{% endif %}">
+                <legend class="govuk-fieldset__legend govuk-fieldset__legend--m"><span class="govuk-visually-hidden">{{ poll.question }}. </span>{{ t("polls.choose_label") }}</legend>
+                <div id="poll-detail-{{ poll.id }}-hint" class="govuk-hint">{{ t("govuk_alpha_gamification.poll_page.vote_final") }}{% if not poll.resultsVisible %} {{ t("polls.results_hidden") }}{% endif %}</div>
+                {% if errorTarget and "-opt-" in errorTarget %}<p id="poll-detail-{{ poll.id }}-error" class="govuk-error-message"><span class="govuk-visually-hidden">{{ t("states.error_prefix") }}</span> {{ statusBanner.message }}</p>{% endif %}
+                <div class="govuk-radios" data-module="govuk-radios">
+                  {% for option in poll.options %}
+                    <div class="govuk-radios__item">
+                      <input class="govuk-radios__input" id="poll-detail-{{ poll.id }}-opt-{{ option.id }}" name="option_id" type="radio" value="{{ option.id }}">
+                      <label class="govuk-label govuk-radios__label" for="poll-detail-{{ poll.id }}-opt-{{ option.id }}">{{ option.text }}</label>
+                    </div>
+                  {% endfor %}
+                </div>
+              </fieldset>
+            </div>
+            <button class="govuk-button" data-module="govuk-button">{{ t("polls.vote_button") }}</button>
+          </form>
+        {% else %}
+          {{ ownVote(poll, [], t) }}
+        {% endif %}
+        {% if poll.resultsVisible %}
+          {% if poll.status == "open" %}
+            {{ runningResults(poll, "h2", t, tc) }}
+          {% else %}
+            <h2 class="govuk-heading-l">{{ t("govuk_alpha_gamification.poll_detail.results_heading") }}</h2>
+            {{ choiceResults(poll, t, tc) }}
+          {% endif %}
+        {% elif poll.hasVoted or poll.status != "open" %}
+          <div class="govuk-inset-text">{{ t("polls.results_hidden") }}</div>
+        {% endif %}
+      {% endif %}
+      </div>
+
+      <div class="govuk-inset-text">
+        <p class="govuk-body govuk-!-margin-bottom-1"><strong>{{ t("govuk_alpha_gamification.poll_page.share_label") }}</strong></p>
+        <p class="govuk-body nexus-alpha-share-url govuk-!-margin-bottom-0">{{ shareUrl }}</p>
+      </div>
+
+      {% if poll.isCreator %}
+        <h2 class="govuk-heading-m">{{ t("govuk_alpha_gamification.poll_page.manage_heading") }}</h2>
+        <ul class="govuk-list">
+          {% if poll.canEdit %}<li><a class="govuk-link" href="{{ urlFor('/polls/' + (poll.id | string) + '/edit') }}">{{ t("govuk_alpha_gamification.poll_page.edit_link") }}</a></li>{% endif %}
+          {% if poll.canClose %}<li><a class="govuk-link" href="{{ urlFor('/polls/' + (poll.id | string) + '/close') }}">{{ t("govuk_alpha_gamification.poll_page.close_link") }}</a></li>{% endif %}
+          <li><a class="govuk-link" href="{{ urlFor('/polls/' + (poll.id | string) + '/export') }}">{{ t("govuk_alpha_gamification.poll_manage.export_button") }}</a></li>
+        </ul>
+        {{ deletePoll(poll, urlFor('/polls/' + (poll.id | string) + '/delete'), t("govuk_alpha_gamification.poll_manage.delete_warning"), csrfToken, t) }}
       {% endif %}
 
       <hr class="govuk-section-break govuk-section-break--visible govuk-section-break--l">
@@ -123,10 +142,27 @@
         <div class="govuk-form-group">
           <label class="govuk-label" for="poll-comment-{{ poll.id }}">{{ t("govuk_alpha_gamification.poll_detail.comment_label") }}</label>
           <div id="poll-comment-{{ poll.id }}-hint" class="govuk-hint">{{ t("govuk_alpha_gamification.poll_detail.comment_hint") }}</div>
-          <textarea class="govuk-textarea" id="poll-comment-{{ poll.id }}" name="content" rows="3" aria-describedby="poll-comment-{{ poll.id }}-hint" maxlength="10000"></textarea>
+          <textarea class="govuk-textarea" id="poll-comment-{{ poll.id }}" name="content" rows="3" aria-describedby="poll-comment-{{ poll.id }}-hint" maxlength="10000">{{ commentDraft }}</textarea>
         </div>
         <button class="govuk-button" data-module="govuk-button">{{ t("govuk_alpha_gamification.poll_detail.comment_button") }}</button>
       </form>
+
+      {% if not poll.isCreator %}
+        <details class="govuk-details" data-module="govuk-details" id="poll-report"{% if statusBanner and errorTarget == "#poll-report-reason" %} open{% endif %}>
+          <summary class="govuk-details__summary"><span class="govuk-details__summary-text">{{ t("feed.report_reason_label") }}</span></summary>
+          <div class="govuk-details__text">
+            <form method="post" action="{{ urlFor('/polls/' + (poll.id | string) + '/report') }}" novalidate>
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+              <div class="govuk-form-group{% if errorTarget == "#poll-report-reason" %} govuk-form-group--error{% endif %}">
+                <label class="govuk-label" for="poll-report-reason">{{ t("feed.report_hint") }}</label>
+                {% if errorTarget == "#poll-report-reason" %}<p id="poll-report-reason-error" class="govuk-error-message"><span class="govuk-visually-hidden">{{ t("states.error_prefix") }}</span> {{ statusBanner.message }}</p>{% endif %}
+                <textarea class="govuk-textarea" id="poll-report-reason" name="reason" rows="3" maxlength="1000"{% if errorTarget == "#poll-report-reason" %} aria-describedby="poll-report-reason-error"{% endif %}></textarea>
+              </div>
+              <button class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" data-module="govuk-button">{{ t("feed.report_button") }}</button>
+            </form>
+          </div>
+        </details>
+      {% endif %}
     </div>
   </div>
 {% endblock %}

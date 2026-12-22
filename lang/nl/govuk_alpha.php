@@ -2224,7 +2224,7 @@ return [
         'your_choice' => 'Uw keuze',
         'states' => [
             'voted' => 'Bedankt — uw stem is geregistreerd.',
-            'vote-failed' => 'Uw stem kon niet worden geregistreerd. Mogelijk heeft u al gestemd, of de peiling is gesloten.',
+            'vote-failed' => 'Uw stem kon niet worden geregistreerd. Probeer het opnieuw.',
             'deleted' => 'Peiling verwijderd.',
             'delete-failed' => 'De peiling kon niet worden verwijderd. U kunt alleen peilingen verwijderen die u hebt gemaakt.',
         ],

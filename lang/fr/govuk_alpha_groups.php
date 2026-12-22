@@ -294,7 +294,7 @@ return [
             'created' => 'Votre sondage a été publié dans le groupe.',
             'question_required' => 'Saisissez une question pour le sondage.',
             'options_required' => 'Indiquez au moins 2 réponses.',
-            'expiry_invalid' => 'Saisissez une date de clôture valide dans le futur, ou laissez-la vide.',
+            'expiry_invalid' => 'Saisissez une date de clôture valide, aujourd’hui ou dans le futur, ou laissez-la vide.',
             'create_failed' => 'Le sondage n’a pas pu être publié. Veuillez réessayer.',
         ],
     ],

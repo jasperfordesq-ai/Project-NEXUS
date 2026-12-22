@@ -21,6 +21,7 @@ const { POST_REACTION_TYPES } = require('../lib/feed-reactions');
 const { withTokenRefresh } = require('../middleware/auth');
 const { asyncRoute } = require('../lib/routeHelpers');
 const { consumeFormReplay } = require('../lib/form-replay');
+const { feedPollFrom, pollContext } = require('../lib/poll-view');
 const { getRequestProfile } = require('../lib/request-profile');
 const { flagEnabled, resolveBackendMediaUrl } = require('../lib/accessible-shell');
 const { htmlToPlainText } = require('../lib/html-sanitizer');
@@ -123,7 +124,8 @@ function isRenderableFeedPost(post) {
   return post.id > 0 && !GAMIFICATION_MILESTONE_TYPES.has(post.type);
 }
 
-function normalizeFeedPost(row) {
+/** `context` words a poll's closing time and turnout (lib/poll-view pollContext). */
+function normalizeFeedPost(row, context = null) {
   const id = positiveInteger(row && row.id, 0, 0, Number.MAX_SAFE_INTEGER);
   const type = trimmed(row && row.type, 40) || 'post';
   const likeCount = positiveInteger(row && (
@@ -153,22 +155,7 @@ function normalizeFeedPost(row) {
     0
   );
   const userReaction = trimmed(reactions.user_reaction || row && row.user_reaction, 40);
-  const rawPoll = row && row.poll_data && typeof row.poll_data === 'object' ? row.poll_data : null;
-  const userVoteOptionId = rawPoll
-    ? positiveInteger(rawPoll.user_vote_option_id, null, 1, Number.MAX_SAFE_INTEGER)
-    : null;
-  const pollOptions = rawPoll && Array.isArray(rawPoll.options)
-    ? rawPoll.options.map((option) => {
-      const percentage = Number(option && option.percentage);
-      return {
-        id: positiveInteger(option && option.id, 0, 1, Number.MAX_SAFE_INTEGER),
-        label: trimmed(option && (option.text || option.label), 500),
-        voteCount: positiveInteger(option && option.vote_count, 0, 0, Number.MAX_SAFE_INTEGER),
-        percentage: Number.isFinite(percentage) ? Math.max(0, Math.min(100, Math.round(percentage))) : null,
-        isUserChoice: userVoteOptionId !== null && positiveInteger(option && option.id, 0, 1, Number.MAX_SAFE_INTEGER) === userVoteOptionId
-      };
-    }).filter((option) => option.id > 0)
-    : [];
+  const poll = feedPollFrom(row && row.poll_data, context);
 
   return {
     id,
@@ -206,12 +193,7 @@ function normalizeFeedPost(row) {
       : [],
     isBookmarked: !!(row && (row.is_bookmarked || row.isBookmarked || row.is_saved || row.isSaved)),
     shareCount: positiveInteger(row && (row.share_count ?? row.shareCount), 0, 0, Number.MAX_SAFE_INTEGER),
-    poll: rawPoll ? {
-      options: pollOptions,
-      isActive: !!rawPoll.is_active,
-      userVoteOptionId,
-      canVote: pollOptions.length > 0 && !!rawPoll.is_active && userVoteOptionId === null
-    } : null
+    poll
   };
 }
 
@@ -705,7 +687,7 @@ router.get('/hashtag/:tag([A-Za-z0-9_]{1,100})', asyncRoute(async (req, res) => 
   try {
     const result = await getFeedHashtagPosts(hashtagToken, tag, query);
     const meta = collectionMeta(result);
-    items = feedCollectionRows(result).map(normalizeFeedPost).filter(isRenderableFeedPost);
+    items = feedCollectionRows(result).map((row) => normalizeFeedPost(row, pollContext(req, res))).filter(isRenderableFeedPost);
     totalCount = positiveInteger(meta.total_items, items.length, 0, Number.MAX_SAFE_INTEGER);
     hasMore = !!meta.has_more;
     nextCursor = trimmed(meta.cursor, 500);
@@ -827,7 +809,7 @@ router.get('/', asyncRoute(withTokenRefresh(async (req, res) => {
     })
     : { data: [], meta: { per_page: perPage, has_more: false } };
 
-  const posts = feedCollectionRows(feedResult).map(normalizeFeedPost).filter(isRenderableFeedPost);
+  const posts = feedCollectionRows(feedResult).map((row) => normalizeFeedPost(row, pollContext(req, res))).filter(isRenderableFeedPost);
   await Promise.all(posts.map(async (post) => {
     post.isCommentable = COMMENTABLE_FEED_TYPES.has(post.type);
     post.comments = post.isCommentable

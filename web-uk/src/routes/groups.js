@@ -50,6 +50,7 @@ const { getRequestProfile } = require('../lib/request-profile');
 const { resolveCanCreateEvents } = require('../lib/event-create-permission');
 const { rememberClientRefusal, consumeApiRefusal } = require('../lib/api-refusal');
 const { rememberFormReplay, consumeFormReplay } = require('../lib/form-replay');
+const { communityTimeZone, defaultClosingDate, feedPollFrom, pollContext, todayIn } = require('../lib/poll-view');
 const { sectionSwitchedOn: toolSectionOn } = require('../lib/group-tool-access');
 const { sectionSwitchedOn: mediaSectionOn } = require('../lib/group-media-access');
 
@@ -553,7 +554,7 @@ function plainParagraphs(value) {
   return text.split(/\n{2,}/).map((paragraph) => paragraph.trim()).filter(Boolean);
 }
 
-function normalizeGroupFeedPost(item, unknownAuthor) {
+function normalizeGroupFeedPost(item, unknownAuthor, pollWording = null) {
   const raw = item && typeof item === 'object' ? item : {};
   const author = raw.author && typeof raw.author === 'object' ? raw.author : {};
   const mediaRows = Array.isArray(raw.media) && raw.media.length > 0
@@ -569,21 +570,7 @@ function normalizeGroupFeedPost(item, unknownAuthor) {
   const reactionCounts = reactions.counts && typeof reactions.counts === 'object' ? reactions.counts : {};
   const reactionTotal = Object.values(reactionCounts)
     .reduce((total, count) => total + (nonNegativeInteger(count) || 0), 0);
-  const rawPoll = raw.poll_data && typeof raw.poll_data === 'object' ? raw.poll_data : null;
-  const userVoteOptionId = rawPoll ? positiveInteger(rawPoll.user_vote_option_id) : null;
-  const pollOptions = rawPoll && Array.isArray(rawPoll.options)
-    ? rawPoll.options.map((option) => {
-      const optionId = positiveInteger(option?.id);
-      const percentage = Number(option?.percentage);
-      return {
-        id: optionId,
-        label: trimmed(option?.text || option?.label, 500),
-        voteCount: nonNegativeInteger(option?.vote_count) || 0,
-        percentage: Number.isFinite(percentage) ? Math.max(0, Math.min(100, Math.round(percentage))) : null,
-        isUserChoice: userVoteOptionId !== null && optionId === userVoteOptionId
-      };
-    }).filter((option) => option.id !== null)
-    : [];
+  const poll = feedPollFrom(raw.poll_data, pollWording);
 
   return {
     id,
@@ -599,12 +586,7 @@ function normalizeGroupFeedPost(item, unknownAuthor) {
     reactionCounts,
     reactionTotal,
     userReaction: trimmed(reactions.user_reaction || raw.user_reaction, 40),
-    poll: rawPoll ? {
-      options: pollOptions,
-      isActive: checked(rawPoll.is_active),
-      userVoteOptionId,
-      canVote: pollOptions.length > 0 && checked(rawPoll.is_active) && userVoteOptionId === null
-    } : null,
+    poll,
     mediaExtra: Math.max(0, mediaRows.length - 4),
     authorName: trimmed(author.name || raw.author_name || raw.authorName) || unknownAuthor,
     authorAvatar: resolveBackendMediaUrl(author.avatar_url || author.avatarUrl || raw.author_avatar_url || raw.authorAvatarUrl),
@@ -1522,7 +1504,7 @@ router.get('/:id(\\d+)', requireAuth, asyncRoute(async (req, res) => {
     }))
     .filter((event) => event.id !== null && event.title !== '');
   const groupFeed = collectionFrom(feedResult)
-    .map((item) => normalizeGroupFeedPost(item, res.locals.t('govuk_alpha.feed.unknown_author')))
+    .map((item) => normalizeGroupFeedPost(item, res.locals.t('govuk_alpha.feed.unknown_author'), pollContext(req, res)))
     // React excludeGamificationMilestones: badge/level cards are not feed content.
     .filter((post) => post.id !== null && !['badge_earned', 'level_up'].includes(post.type))
     .map((post) => ({ ...post, isOwn: currentUserId !== null && post.authorId === currentUserId }));
@@ -1532,6 +1514,8 @@ router.get('/:id(\\d+)', requireAuth, asyncRoute(async (req, res) => {
     ? `/groups/${id}?feed_cursor=${encodeURIComponent(nextFeedCursor)}#group-feed`
     : '';
   const status = trimmed(req.query.status);
+  const typedPoll = consumeFormReplay(req, 'group-poll', id);
+  const groupPollForm = status.startsWith('poll-') ? typedPoll : null;
   const pinnedAnnouncements = collectionFrom(announcementsResult)
     .filter((announcement) => trimmed(announcement?.title) !== '')
     .map(normalizeAnnouncement)
@@ -1579,7 +1563,11 @@ router.get('/:id(\\d+)', requireAuth, asyncRoute(async (req, res) => {
     showFeed,
     feedCursor,
     feedNextHref,
-    feedStatus: groupFeedStatusMessage(status, res.locals.t),
+    feedStatus: groupPollMessage(req, Number(id), groupFeedStatusMessage(status, res.locals.t), status, groupPollForm),
+    groupPollForm,
+    groupPollExpires: groupPollForm
+      ? groupPollForm.expiresParts
+      : splitDate(defaultClosingDate(communityTimeZone(req, res))),
     // React ComposeHub: the Poll tab is gated on the `polls` feature.
     canCreatePolls: isMember && tenantFeatureEnabled(req, 'polls'),
     postReactionTypes: POST_REACTION_TYPES,
@@ -1630,6 +1618,20 @@ const GROUP_FEED_ERROR_TARGETS = {
   'group-post-image-invalid': '#group-feed-image',
   'group-post-schedule-invalid': '#group-feed-schedule-day'
 };
+
+function groupPollRefusalKey(id) {
+  return `group-${id}-poll`;
+}
+
+/** The feed's status message, with the server's own reason for a refused poll or vote. */
+function groupPollMessage(req, id, message, status, pollForm) {
+  if (!message || !['poll-vote-failed', 'poll-create-failed'].includes(status)) return message;
+  return {
+    ...message,
+    text: consumeApiRefusal(req, groupPollRefusalKey(id)) || message.text,
+    href: (pollForm && GROUP_POLL_FIELD_TARGETS[pollForm.field]) || message.href
+  };
+}
 
 function groupFeedStatusMessage(status, t) {
   const key = GROUP_FEED_STATUS_KEYS[status];
@@ -1721,7 +1723,11 @@ router.post('/:id(\\d+)/feed/polls/:pollId(\\d+)/vote', requireAuth, asyncRoute(
   if (optionId === null) {
     return res.redirect(groupFeedRedirect(res, id, 'poll-vote-failed', req));
   }
-  return groupFeedAction(req, res, id, 'poll-vote-failed', async (token) => {
+  return groupFeedAction(req, res, id, (error) => {
+    // Poll closed, already voted, not in the group: the server's own words.
+    rememberClientRefusal(req, groupPollRefusalKey(id), error);
+    return 'poll-vote-failed';
+  }, async (token) => {
     await voteFeedPoll(token, Number(req.params.pollId), { option_id: optionId });
     return 'poll-voted';
   });
@@ -1749,38 +1755,56 @@ router.post('/:id(\\d+)/feed/posts/:postId(\\d+)/delete', requireAuth, asyncRout
   });
 }));
 
-const GROUP_POLL_MAX_OPTIONS = 6;
+const GROUP_POLL_MAX_OPTIONS = 10;
+const GROUP_POLL_FIELD_TARGETS = {
+  question: '#group-poll-question',
+  options: '#group-poll-option-1',
+  expires_at: '#group-poll-expires-day'
+};
 
 // A poll inside the group (React PollTab with `group_id`; POST /v2/feed/polls).
 router.post('/:id(\\d+)/feed/polls', requireAuth, asyncRoute(async (req, res) => {
   const id = Number(req.params.id);
-  const pollRedirect = (status) => res.redirect(groupFeedRedirect(res, id, status, null, '#group-poll'));
+  // Every way of failing keeps what was typed.
+  const pollRedirect = (status, field = '') => {
+    rememberFormReplay(req, 'group-poll', id, {
+      question: String(req.body.question || ''),
+      options: Array.from({ length: GROUP_POLL_MAX_OPTIONS }, (_, index) => String(req.body[`option_${index + 1}`] || '')),
+      isAnonymous: checked(req.body.is_anonymous),
+      expiresParts: readDate(req.body, 'expires_at').parts,
+      field
+    });
+    return res.redirect(groupFeedRedirect(res, id, status, null, '#group-poll'));
+  };
   if (!tenantFeatureEnabled(req, 'polls')) {
     return renderNotFound(res);
   }
-  const question = trimmed(req.body.question, 500);
+  const question = trimmed(req.body.question);
   const options = [];
   for (let index = 1; index <= GROUP_POLL_MAX_OPTIONS; index += 1) {
-    const option = trimmed(req.body[`option_${index}`], 200);
+    const option = trimmed(req.body[`option_${index}`]);
     if (option) options.push(option);
   }
   if (!question) return pollRedirect('poll-question-required');
   if (options.length < 2) return pollRedirect('poll-options-required');
   const expires = readDate(req.body, 'expires_at');
   if (expires.error) return pollRedirect('poll-expiry-invalid');
-  if (expires.value && new Date(`${expires.value}T23:59:59Z`).getTime() <= Date.now()) {
+  // Today is allowed: the server closes the poll at the END of the chosen day, in the
+  // community's own time zone.
+  if (expires.value && expires.value < todayIn(communityTimeZone(req, res))) {
     return pollRedirect('poll-expiry-invalid');
   }
 
   const payload = { question, options, group_id: id };
-  // End of the chosen day: a bare date is 00:00 to PollService, so "today" was
-  // refused as past and "tomorrow" closed the poll as tomorrow began.
-  if (expires.value) payload.expires_at = `${expires.value} 23:59:59`;
+  if (expires.value) payload.expires_at = expires.value;
+  if (checked(req.body.is_anonymous)) payload.is_anonymous = true;
   try {
     await createFeedPoll(req.token, payload);
   } catch (error) {
     if (isAuthError(error)) return redirectTo(res, loginRedirect());
-    return pollRedirect('poll-create-failed');
+    rememberClientRefusal(req, groupPollRefusalKey(id), error);
+    const field = String(error.data?.errors?.[0]?.field || '').split('.')[0];
+    return pollRedirect('poll-create-failed', field);
   }
   return res.redirect(groupFeedRedirect(res, id, 'poll-created'));
 }));

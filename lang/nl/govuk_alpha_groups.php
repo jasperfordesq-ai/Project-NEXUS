@@ -294,7 +294,7 @@ return [
             'created' => 'Je peiling is in de groep geplaatst.',
             'question_required' => 'Vul een vraag voor de peiling in.',
             'options_required' => 'Geef minstens 2 antwoorden.',
-            'expiry_invalid' => 'Vul een geldige sluitingsdatum in de toekomst in, of laat het leeg.',
+            'expiry_invalid' => 'Vul een geldige sluitingsdatum in die vandaag of in de toekomst ligt, of laat het leeg.',
             'create_failed' => 'De peiling kon niet worden geplaatst. Probeer het opnieuw.',
         ],
     ],

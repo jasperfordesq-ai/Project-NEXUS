@@ -2224,7 +2224,7 @@ return [
         'your_choice' => 'Twój wybór',
         'states' => [
             'voted' => 'Dziękujemy — Twój głos został zarejestrowany.',
-            'vote-failed' => 'Nie udało się zarejestrować Twojego głosu. Być może już głosowałeś(-aś) lub ankieta została zamknięta.',
+            'vote-failed' => 'Nie udało się zarejestrować Twojego głosu. Spróbuj ponownie.',
             'deleted' => 'Ankieta usunięta.',
             'delete-failed' => 'Nie można usunąć ankiety. Możesz usuwać tylko ankiety, które utworzyłeś.',
         ],

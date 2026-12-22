@@ -349,6 +349,48 @@ describe('2. group composer', () => {
     expect(res.headers.location).toBe('/groups/974?status=poll-options-required#group-poll');
     expect(api.createFeedPoll).not.toHaveBeenCalled();
   });
+
+  it('keeps what was typed in a refused poll and shows the server\'s own reason at its field', async () => {
+    const agent = request.agent(app);
+    const message = 'Each option must be 255 characters or fewer.';
+    api.createFeedPoll.mockRejectedValueOnce(new api.ApiError(message, 422, { errors: [{ code: 'VALIDATION_ERROR', field: 'options', message }] }));
+    const failed = await agent.post('/groups/974/feed/polls').type('form').send({
+      question: 'Which Saturday?', option_1: 'First', option_10: 'Tenth', is_anonymous: '1',
+    });
+    expect(api.createFeedPoll).toHaveBeenCalledWith('token:test', {
+      question: 'Which Saturday?', options: ['First', 'Tenth'], group_id: 974, is_anonymous: true,
+    });
+    expect(failed.headers.location).toBe('/groups/974?status=poll-create-failed#group-poll');
+
+    const page = await agent.get('/groups/974?status=poll-create-failed');
+    expect(page.text).toContain(`<a href="#group-poll-option-1">${message}</a>`);
+    expect(page.text).toContain('value="Which Saturday?"');
+    expect(page.text).toContain('value="Tenth"');
+    expect(page.text).toMatch(/id="group-poll-anonymous"[^>]* checked/);
+  });
+
+  it('allows a group poll to close today and sends only the date', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const [year, month, day] = today.split('-');
+    await request(app).post('/groups/974/feed/polls').type('form').send({
+      question: 'Today?', option_1: 'Yes', option_2: 'No', 'expires_at-day': day, 'expires_at-month': month, 'expires_at-year': year,
+    });
+    expect(api.createFeedPoll).toHaveBeenCalledWith('token:test', expect.objectContaining({ expires_at: today }));
+  });
+
+  it('sends a ranked group poll to its ranking page and shows why a vote was refused', async () => {
+    api.getFeedPosts.mockResolvedValue({ data: [{ ...POLL, poll_data: { ...POLL.poll_data, poll_type: 'ranked' } }], meta: {} });
+    const agent = request.agent(app);
+    const ranked = await agent.get('/groups/974');
+    expect(ranked.text).toContain('href="/polls/77/rank"');
+    expect(ranked.text).not.toContain('action="/groups/974/feed/polls/77/vote"');
+
+    const message = 'You have already voted in this poll.';
+    api.voteFeedPoll.mockRejectedValueOnce(new api.ApiError(message, 409, { errors: [{ code: 'ALREADY_VOTED', message }] }));
+    await agent.post('/groups/974/feed/polls/77/vote').type('form').send({ option_id: '2' });
+    const page = await agent.get('/groups/974?status=poll-vote-failed');
+    expect(page.text).toContain(message);
+  });
 });
 
 // ---------------------------------------------------------------------------

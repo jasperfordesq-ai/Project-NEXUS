@@ -2224,7 +2224,7 @@ return [
         'your_choice' => 'Su elección',
         'states' => [
             'voted' => 'Gracias — su voto ha sido registrado.',
-            'vote-failed' => 'No hemos podido registrar su voto. Es posible que ya haya votado o que la encuesta esté cerrada.',
+            'vote-failed' => 'No hemos podido registrar su voto. Inténtelo de nuevo.',
             'deleted' => 'Encuesta eliminada.',
             'delete-failed' => 'No se pudo eliminar la encuesta. Solo puedes eliminar las encuestas que has creado.',
         ],

@@ -1,0 +1,30 @@
+{# Copyright © 2024–2026 Jasper Ford #}
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{# Author: Jasper Ford #}
+{# See NOTICE file for attribution and acknowledgements. #}
+
+{% extends "layouts/base.njk" %}
+
+{% block beforeContent %}
+  <a class="govuk-back-link" href="{{ urlFor('/polls/' + (poll.id | string)) }}">{{ t("govuk_alpha.actions.back") }}</a>
+{% endblock %}
+
+{% block mainContent %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <span class="govuk-caption-xl">{{ poll.question }}</span>
+      <h1 class="govuk-heading-xl">{{ t("govuk_alpha_gamification.poll_page.close_title") }}</h1>
+      <div class="govuk-warning-text">
+        <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
+        <strong class="govuk-warning-text__text"><span class="govuk-visually-hidden">{{ t("states.warning_prefix") }}</span>{{ t("govuk_alpha_gamification.poll_page.close_warning") }}</strong>
+      </div>
+      <form method="post" action="{{ urlFor('/polls/' + (poll.id | string) + '/close') }}" novalidate>
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        <div class="govuk-button-group">
+          <button class="govuk-button govuk-button--warning" data-module="govuk-button">{{ t("govuk_alpha_gamification.poll_page.close_button") }}</button>
+          <a class="govuk-link" href="{{ urlFor('/polls/' + (poll.id | string)) }}">{{ t("govuk_alpha.actions.cancel") }}</a>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

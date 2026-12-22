@@ -2,9 +2,9 @@
 
 Status: **Generated snapshot — structural route inventory, not certification**
 
-Generated: 2026-12-22T19:59:38.563Z
-Laravel commit SHA: `e00cc171de732756efbbe70dce65817382d4a0c8`
-Web UK repository commit SHA: `e00cc171de732756efbbe70dce65817382d4a0c8`
+Generated: 2026-12-22T22:40:36.682Z
+Laravel commit SHA: `948453de087039e8c17bd8b15d3790c435058581`
+Web UK repository commit SHA: `948453de087039e8c17bd8b15d3790c435058581`
 Laravel working tree dirty: yes
 Web UK repository working tree dirty: yes
 Provenance caveat: Laravel and Web UK repository working trees were dirty when generated. Commit SHAs identify HEAD only; generated content may include uncommitted changes from the dirty working trees.
@@ -12,10 +12,10 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | Metric | Count |
 | --- | ---: |
 | Laravel accessible routes | 707 |
-| web-uk routes | 1101 |
+| web-uk routes | 1106 |
 | Matched routes | 707 |
 | Missing routes | 0 |
-| Extra web-uk routes | 391 |
+| Extra web-uk routes | 396 |
 | Ignored web-uk infrastructure routes | 4 |
 
 ## Family Counts
@@ -86,7 +86,7 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | password | 2 | 0 | 0 | 0 |
 | platform | 0 | 0 | 3 | 0 |
 | podcasts | 14 | 0 | 11 | 0 |
-| polls | 13 | 0 | 0 | 0 |
+| polls | 13 | 0 | 5 | 0 |
 | premium | 6 | 0 | 0 | 0 |
 | privacy | 0 | 0 | 1 | 0 |
 | profile | 23 | 0 | 9 | 0 |
@@ -389,6 +389,11 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | POST | `/podcasts/{param}/episodes/{param}/report` | podcasts | confirm-delete | web-uk/src/routes/podcast-actions.js |
 | POST | `/podcasts/studio/{param}/archive` | podcasts |  | web-uk/src/routes/podcast-actions.js |
 | POST | `/podcasts/studio/{param}/episodes/{param}/archive` | podcasts |  | web-uk/src/routes/podcast-actions.js |
+| GET | `/polls/{param}/close` | polls | polls/close | web-uk/src/routes/poll-actions.js |
+| GET | `/polls/{param}/edit` | polls | polls/edit | web-uk/src/routes/poll-actions.js |
+| POST | `/polls/{param}/close` | polls |  | web-uk/src/routes/poll-actions.js |
+| POST | `/polls/{param}/edit` | polls |  | web-uk/src/routes/poll-actions.js |
+| POST | `/polls/{param}/report` | polls |  | web-uk/src/routes/poll-actions.js |
 | GET | `/privacy` | privacy |  | web-uk/src/routes/legal.js |
 | GET | `/profile/safeguarding/add` | profile | profile/safeguarding-add | web-uk/src/routes/profile.js |
 | GET | `/profile/safeguarding/add/confirm` | profile | profile/safeguarding-add-confirm | web-uk/src/routes/profile.js |

@@ -48,6 +48,7 @@ const { loadTargetComments, socialStatusFrom, takeCommentTranslation } = require
 const { getRequestIntlLocale } = require('../lib/request-intl-locale');
 const { wallClockToOffsetIso, wallClockToUtc, wallClockInZone } = require('../lib/event-wall-clock');
 const { rememberApiRefusal, consumeApiRefusal } = require('../lib/api-refusal');
+const { communityTimeZone, normalizePoll } = require('../lib/poll-view');
 
 const { translateFields } = require('../lib/ugc-translation');
 const router = express.Router();
@@ -464,7 +465,9 @@ function eventPollFrom(item, eventId) {
   return {
     id,
     question,
-    attached
+    attached,
+    isRanked: trimmed(row.poll_type || row.pollType) === 'ranked',
+    isClosed: trimmed(row.status) === 'closed'
   };
 }
 
@@ -557,49 +560,29 @@ function eventPerson(row = {}) {
   };
 }
 
-function eventPollDetailFrom(item, eventId, t = (key) => key) {
+function eventPollDetailFrom(item, eventId, context) {
   const row = item && typeof item === 'object' ? item : {};
-  const id = positiveInteger(row.id);
   const scopedEventId = positiveInteger(row.event_id ?? row.eventId);
-  if (id === null || (scopedEventId !== null && scopedEventId !== eventId)) return null;
+  const poll = normalizePoll(row, context);
+  if (poll.id === null || (scopedEventId !== null && scopedEventId !== eventId)) return null;
 
-  const votedOptionId = positiveInteger(row.voted_option_id ?? row.votedOptionId);
-  const totalVotes = Math.max(0, Number.parseInt(row.total_votes ?? row.totalVotes, 10) || 0);
-  const rawOptions = Array.isArray(row.options) ? row.options : [];
-  const maxVotes = rawOptions.reduce(
-    (maximum, option) => Math.max(maximum, Math.max(0, Number.parseInt(option?.vote_count ?? option?.voteCount, 10) || 0)),
-    0
-  );
-  const options = rawOptions.map((option) => {
-    const optionId = positiveInteger(option?.id);
-    if (optionId === null) return null;
-    const voteCount = Math.max(0, Number.parseInt(option.vote_count ?? option.voteCount, 10) || 0);
-    const numericPercentage = Number(option.percentage);
-    const percentage = Number.isFinite(numericPercentage) ? numericPercentage : 0;
-    return {
-      id: optionId,
-      label: trimmed(option.text ?? option.label),
-      voteCount,
-      percentage,
-      percentageRounded: Math.max(0, Math.min(100, Math.round(percentage))),
-      isMine: votedOptionId !== null && optionId === votedOptionId,
-      isLeading: totalVotes > 0 && voteCount === maxVotes
-    };
-  }).filter(Boolean);
-
+  const mostVotes = poll.options.reduce((most, option) => Math.max(most, option.voteCount || 0), 0);
   return {
-    id,
-    question: trimmed(row.question ?? row.title) || t('events.polls_heading'),
-    description: trimmed(row.description),
-    isOpen: trimmed(row.status).toLowerCase() === 'open',
-    hasVoted: checked(row.has_voted ?? row.hasVoted),
-    resultsVisible: checked(row.results_visible ?? row.resultsVisible),
-    totalVotes,
-    options
+    ...poll,
+    question: poll.question || context.t('events.polls_heading'),
+    isOpen: poll.status === 'open',
+    isRanked: poll.pollType === 'ranked',
+    options: poll.options.map((option) => ({
+      ...option,
+      label: option.text,
+      percentageRounded: option.percentage === null ? null : Math.min(100, Math.round(option.percentage)),
+      isMine: poll.votedOptionId !== null && option.id === poll.votedOptionId,
+      isLeading: mostVotes > 0 && option.voteCount === mostVotes
+    }))
   };
 }
 
-async function eventPollDetails(token, eventId, t) {
+async function eventPollDetails(token, eventId, context) {
   if (!token) return [];
   try {
     const summaries = collectionFrom(await getPolls(token, { event_id: eventId, limit: 50, status: 'all' }));
@@ -607,7 +590,7 @@ async function eventPollDetails(token, eventId, t) {
       const pollId = positiveInteger(summary?.id);
       if (pollId === null) return null;
       try {
-        return eventPollDetailFrom(dataFrom(await getPoll(token, pollId)), eventId, t);
+        return eventPollDetailFrom(dataFrom(await getPoll(token, pollId)), eventId, context);
       } catch {
         return null;
       }
@@ -1040,6 +1023,8 @@ async function runEventAction(req, res, method, path, data, successRedirect, fai
     // (React's explainedApiError), e.g. an expired or already-used waitlist offer.
     const detail = String(failureRedirect || '').match(/^\/events\/(\d+)(?:[?#]|$)/);
     if (detail) rememberEventRefusal(req, Number(detail[1]), 'detail', error, { requireReason: false });
+    const polls = String(failureRedirect || '').match(/^\/events\/(\d+)\/polls\?/);
+    if (polls) rememberEventRefusal(req, Number(polls[1]), 'polls', error, { requireReason: false });
     return redirectTo(res, failureRedirect);
   }
 }
@@ -1457,6 +1442,7 @@ router.get('/:id(\\d+)/polls', asyncRoute(async (req, res) => {
     },
     polls,
     status: trimmed(req.query.status),
+    apiReason: consumeEventRefusal(req, id, 'polls'),
     csrfToken: req.csrfToken ? req.csrfToken() : ''
   });
 }, { notFoundTitle: 'Event not found' }));
@@ -3633,6 +3619,8 @@ router.post('/:id(\\d+)/polls/:pollId(\\d+)/vote', asyncRoute(async (req, res) =
   const pollId = Number(req.params.pollId);
   const optionId = positiveInteger(req.body.option_id);
   if (optionId === null) {
+    const message = res.locals.t('govuk_alpha_gamification.poll_page.select_option');
+    rememberApiRefusal(req, `event-${id}-detail`, { data: { message } });
     return redirectTo(res, eventRedirect(id, 'poll-vote-failed', `#poll-${pollId}`));
   }
 
@@ -3641,6 +3629,8 @@ router.post('/:id(\\d+)/polls/:pollId(\\d+)/vote', asyncRoute(async (req, res) =
     return redirectTo(res, eventRedirect(id, 'poll-voted', `#poll-${pollId}`));
   } catch (error) {
     if (redirectOnAuthError(error, res)) return undefined;
+    // Poll closed, already voted, ranked: the server's own words.
+    rememberEventRefusal(req, id, 'detail', error, { requireReason: false });
     return redirectTo(res, eventRedirect(id, 'poll-vote-failed', `#poll-${pollId}`));
   }
 }));
@@ -4117,7 +4107,12 @@ router.get('/:id(\\d+)', asyncRoute(async (req, res) => {
       if (isAuthError(error)) throw error;
       return null;
     }) : Promise.resolve(null),
-    eventPollDetails(token, Number(id), res.locals.t),
+    eventPollDetails(token, Number(id), {
+      t: res.locals.t,
+      tc: res.locals.tc,
+      locale: res.locals.locale || res.locals.t.locale || 'en',
+      timeZone: communityTimeZone(req, res)
+    }),
     // Fails soft: without it the page renders exactly as it did before, which is
     // the pre-fix behaviour rather than an error page.
     token ? getEventPermissions(token, id).catch((error) => {

@@ -2224,7 +2224,7 @@ return [
         'your_choice' => 'La tua scelta',
         'states' => [
             'voted' => 'Grazie — il tuo voto è stato registrato.',
-            'vote-failed' => 'Non è stato possibile registrare il tuo voto. Potresti aver già votato oppure il sondaggio è stato chiuso.',
+            'vote-failed' => 'Non è stato possibile registrare il tuo voto. Riprova.',
             'deleted' => 'Sondaggio eliminato.',
             'delete-failed' => 'Impossibile eliminare il sondaggio. Puoi eliminare solo i sondaggi che hai creato.',
         ],

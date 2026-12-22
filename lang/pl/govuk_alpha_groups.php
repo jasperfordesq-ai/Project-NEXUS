@@ -294,7 +294,7 @@ return [
             'created' => 'Twoja ankieta została opublikowana w grupie.',
             'question_required' => 'Wpisz pytanie ankiety.',
             'options_required' => 'Podaj co najmniej 2 odpowiedzi.',
-            'expiry_invalid' => 'Wpisz prawidłową przyszłą datę zamknięcia albo pozostaw puste.',
+            'expiry_invalid' => 'Wpisz prawidłową datę zamknięcia, dzisiejszą lub przyszłą, albo pozostaw puste.',
             'create_failed' => 'Nie udało się opublikować ankiety. Spróbuj ponownie.',
         ],
     ],

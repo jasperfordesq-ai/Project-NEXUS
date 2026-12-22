@@ -1,0 +1,98 @@
+{# Copyright © 2024–2026 Jasper Ford #}
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{# Author: Jasper Ford #}
+{# See NOTICE file for attribution and acknowledgements. #}
+
+{#
+  The fields of a poll, included by the create page, the short form on the polls page and
+  the edit page. The including page sets:
+    optionCount      how many option boxes to show
+    showDetailFields description and category as well
+    showTypeField    one choice or ranked (create only: it cannot change later)
+    showAnonymous    the anonymous choice (create only)
+#}
+
+{% from "_character-count.njk" import characterCount %}
+{% from "_date-input.njk" import nexusDateInput %}
+{% macro fieldError(id, message, prefix) %}{% if message %}<p id="{{ id }}-error" class="govuk-error-message"><span class="govuk-visually-hidden">{{ prefix }}</span> {{ message }}</p>{% endif %}{% endmacro %}
+
+{% call characterCount(255, characterCountMessages, "poll-question") %}
+<div class="govuk-form-group{% if fieldErrors.question %} govuk-form-group--error{% endif %}">
+  <label class="govuk-label govuk-label--s" for="poll-question">{{ t("govuk_alpha_gamification.poll_create.question_label") }}</label>
+  <div id="poll-question-hint" class="govuk-hint">{{ t("govuk_alpha_gamification.poll_create.question_hint") }}</div>
+  {{ fieldError("poll-question", fieldErrors.question, t("states.error_prefix")) }}
+  <input class="govuk-input govuk-js-character-count{% if fieldErrors.question %} govuk-input--error{% endif %}" id="poll-question" name="question" type="text" aria-describedby="poll-question-hint poll-question-info{% if fieldErrors.question %} poll-question-error{% endif %}" maxlength="255" value="{{ form.question or '' }}">
+</div>
+{% endcall %}
+
+{% if showDetailFields %}
+  {% call characterCount(5000, characterCountMessages, "poll-description") %}
+  <div class="govuk-form-group{% if fieldErrors.description %} govuk-form-group--error{% endif %}">
+    <label class="govuk-label govuk-label--s" for="poll-description">{{ t("govuk_alpha_gamification.poll_create.desc_label") }}</label>
+    <div id="poll-desc-hint" class="govuk-hint">{{ t("govuk_alpha_gamification.poll_create.desc_hint") }}</div>
+    {{ fieldError("poll-description", fieldErrors.description, t("states.error_prefix")) }}
+    <textarea class="govuk-textarea govuk-js-character-count" id="poll-description" name="description" rows="3" aria-describedby="poll-desc-hint poll-description-info{% if fieldErrors.description %} poll-description-error{% endif %}" maxlength="5000">{{ form.description or '' }}</textarea>
+  </div>
+  {% endcall %}
+  {% if categories.length %}
+    <div class="govuk-form-group{% if fieldErrors.category %} govuk-form-group--error{% endif %}">
+      <label class="govuk-label govuk-label--s" for="poll-category">{{ t("govuk_alpha_gamification.poll_create.category_label") }}</label>
+      {{ fieldError("poll-category", fieldErrors.category, t("states.error_prefix")) }}
+      <select class="govuk-select" id="poll-category" name="category"{% if fieldErrors.category %} aria-describedby="poll-category-error"{% endif %}>
+        <option value="">{{ t("govuk_alpha_gamification.poll_create.category_none") }}</option>
+        {% for category in categories %}
+          <option value="{{ category }}"{% if form and form.category == category %} selected{% endif %}>{{ category }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  {% endif %}
+{% endif %}
+
+{# "at least 2 options" is a rule about the GROUP, so GDS puts the error on the fieldset
+   once rather than repeating it on every box. The summary link targets the first box,
+   which is where the member starts fixing it. #}
+<div class="govuk-form-group{% if fieldErrors.options %} govuk-form-group--error{% endif %}">
+  <fieldset class="govuk-fieldset govuk-!-margin-bottom-4" aria-describedby="poll-options-hint{% if fieldErrors.options %} poll-options-error{% endif %}">
+    <legend class="govuk-fieldset__legend govuk-fieldset__legend--s">{{ t("govuk_alpha_gamification.poll_create.options_legend") }}</legend>
+    <div id="poll-options-hint" class="govuk-hint">{{ t("govuk_alpha_gamification.poll_create.options_hint") }}</div>
+    {{ fieldError("poll-options", fieldErrors.options, t("states.error_prefix")) }}
+    {% for number in range(1, optionCount + 1) %}
+      <div class="govuk-form-group govuk-!-margin-bottom-2">
+        <label class="govuk-label" for="poll-option-{{ number }}">{{ t("govuk_alpha_gamification.poll_create.option_label", { num: number }) }}</label>
+        <input class="govuk-input govuk-input--width-30{% if fieldErrors.options and number <= 2 %} govuk-input--error{% endif %}" id="poll-option-{{ number }}" name="options[]" type="text" maxlength="255" value="{{ (form.options[number - 1] if form else '') or '' }}">
+      </div>
+    {% endfor %}
+  </fieldset>
+</div>
+
+{% if showTypeField %}
+  <div class="govuk-form-group">
+    <fieldset class="govuk-fieldset">
+      <legend class="govuk-fieldset__legend govuk-fieldset__legend--s">{{ t("govuk_alpha_gamification.poll_create.type_legend") }}</legend>
+      <div class="govuk-radios govuk-radios--small" data-module="govuk-radios">
+        <div class="govuk-radios__item">
+          <input class="govuk-radios__input" id="poll-type-standard" name="poll_type" type="radio" value="standard"{% if not form or form.pollType != 'ranked' %} checked{% endif %}>
+          <label class="govuk-label govuk-radios__label" for="poll-type-standard">{{ t("govuk_alpha_gamification.poll_create.type_standard") }}</label>
+        </div>
+        <div class="govuk-radios__item">
+          <input class="govuk-radios__input" id="poll-type-ranked" name="poll_type" type="radio" value="ranked"{% if form and form.pollType == 'ranked' %} checked{% endif %}>
+          <label class="govuk-label govuk-radios__label" for="poll-type-ranked">{{ t("govuk_alpha_gamification.poll_create.type_ranked") }}</label>
+        </div>
+      </div>
+    </fieldset>
+  </div>
+{% endif %}
+
+{% include "polls/_closing-date.njk" %}
+
+{% if showAnonymous %}
+  <div class="govuk-form-group">
+    <div class="govuk-checkboxes govuk-checkboxes--small" data-module="govuk-checkboxes">
+      <div class="govuk-checkboxes__item">
+        <input class="govuk-checkboxes__input" id="poll-anonymous" name="is_anonymous" type="checkbox" value="1" aria-describedby="poll-anonymous-hint"{% if form and form.isAnonymous %} checked{% endif %}>
+        <label class="govuk-label govuk-checkboxes__label" for="poll-anonymous">{{ t("govuk_alpha_gamification.poll_page.anonymous_label") }}</label>
+        <div id="poll-anonymous-hint" class="govuk-hint govuk-checkboxes__hint">{{ t("govuk_alpha_gamification.poll_page.anonymous_hint") }}</div>
+      </div>
+    </div>
+  </div>
+{% endif %}

@@ -176,6 +176,8 @@ jest.mock('../src/lib/api', () => ({
   getPollRankedResults: jest.fn().mockResolvedValue({ data: { poll: { id: 42, question: 'Which project?', options: [] }, ranked_results: { total_voters: 0, results: [] }, my_rankings: null } }),
   getPollExport: jest.fn().mockResolvedValue({ status: 200, body: Buffer.from(''), headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="poll-42-export.csv"' } }),
   createPoll: jest.fn().mockResolvedValue({ data: { id: 42 } }),
+  updatePoll: jest.fn().mockResolvedValue({ data: { id: 42 } }),
+  closePoll: jest.fn().mockResolvedValue({ data: { id: 42 } }),
   deletePoll: jest.fn().mockResolvedValue({}),
   votePoll: jest.fn().mockResolvedValue({ data: { id: 42 } }),
   rankPoll: jest.fn().mockResolvedValue({ data: { ranked_results: [] } }),
@@ -572,6 +574,8 @@ describe('shared accessible frontend shell', () => {
     api.getPollRankedResults.mockReset().mockResolvedValue({ data: { poll: { id: 42, question: 'Which project?', options: [] }, ranked_results: { total_voters: 0, results: [] }, my_rankings: null } });
     api.getPollExport.mockReset().mockResolvedValue({ status: 200, body: Buffer.from(''), headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="poll-42-export.csv"' } });
     api.createPoll.mockReset().mockResolvedValue({ data: { id: 42 } });
+    api.updatePoll.mockReset().mockResolvedValue({ data: { id: 42 } });
+    api.closePoll.mockReset().mockResolvedValue({ data: { id: 42 } });
     api.deletePoll.mockReset().mockResolvedValue({});
     api.votePoll.mockReset().mockResolvedValue({ data: { id: 42 } });
     api.rankPoll.mockReset().mockResolvedValue({ data: { ranked_results: [] } });
@@ -15466,6 +15470,54 @@ describe('shared accessible frontend shell', () => {
     expect(response.text).not.toContain('action="/acme/accessible/feed/polls/43/vote"');
   });
 
+  it('sends a ranked poll in the feed to its ranking page and never shows withheld numbers as zero', async () => {
+    const api = require('../src/lib/api');
+    api.getFeedPosts.mockResolvedValueOnce({
+      data: [
+        {
+          id: 44,
+          type: 'poll',
+          title: 'Order these projects',
+          author: { id: 77, name: 'Ada' },
+          poll_data: {
+            poll_type: 'ranked',
+            is_active: true,
+            has_voted: false,
+            results_visible: false,
+            options: [{ id: 5, text: 'Garden', vote_count: null, percentage: null }, { id: 6, text: 'Cafe', vote_count: null, percentage: null }]
+          }
+        },
+        {
+          id: 45,
+          type: 'poll',
+          title: 'Which evening?',
+          author: { id: 77, name: 'Ada' },
+          poll_data: {
+            poll_type: 'standard',
+            is_active: true,
+            has_voted: true,
+            user_vote_option_id: 8,
+            results_visible: false,
+            options: [{ id: 8, text: 'Monday', vote_count: null, percentage: null }, { id: 9, text: 'Tuesday', vote_count: null, percentage: null }]
+          }
+        }
+      ],
+      meta: { has_more: false }
+    });
+
+    const response = await request(app)
+      .get('/acme/accessible/feed?type=polls')
+      .set('Cookie', signedCookieHeader());
+
+    expect(response.status).toBe(200);
+    expect(response.text).toContain('href="/acme/accessible/polls/44/rank"');
+    expect(response.text).not.toContain('action="/acme/accessible/feed/polls/44/vote"');
+    expect(response.text).toContain('You have voted in this poll.');
+    expect(response.text).toContain('Results will be shown when the poll closes.');
+    expect(response.text).not.toContain('0 votes');
+    expect(response.text).not.toContain('nexus-alpha-poll-bar');
+  });
+
   it('renders Blade embedded comments and comment forms for commentable feed items', async () => {
     const api = require('../src/lib/api');
     api.getFeedPosts.mockResolvedValueOnce({
@@ -15951,7 +16003,7 @@ describe('shared accessible frontend shell', () => {
       mine: true,
       category: 'community',
       per_page: 30,
-      status: 'open'
+      status: 'all'
     });
     expect(api.getPollCategories).toHaveBeenCalledWith('test-token');
     expect(list.text).toContain('Polls');
@@ -16303,7 +16355,8 @@ describe('shared accessible frontend shell', () => {
     expect(ranked.text).toContain('Results');
     expect(ranked.text).toContain('2 voters');
     expect(ranked.text).toContain('Repair cafe');
-    expect(ranked.text).not.toContain('name="rank[1]"');
+    // Seeing the running results (the creator does) is not a reason to lose the ballot.
+    expect(ranked.text).toContain('name="rank[1]"');
   });
 
   it('renders poll create and manage from their exact Arabic Laravel catalogs', async () => {
@@ -16399,7 +16452,7 @@ describe('shared accessible frontend shell', () => {
         question: ' Which project next? ',
         description: ' Community choice ',
         options: ['Garden', 'Cafe'],
-        poll_type: 'multiple',
+        poll_type: 'ranked',
         expires_at: futureDate(60),
         is_anonymous: 'on'
       });
@@ -16408,7 +16461,7 @@ describe('shared accessible frontend shell', () => {
     expect(response.headers.location).toBe('/polls?status=poll-created');
     expect(api.createPoll).toHaveBeenCalledWith('test-token', {
       question: 'Which project next?',
-      poll_type: 'multiple',
+      poll_type: 'ranked',
       options: ['Garden', 'Cafe'],
       description: 'Community choice',
       expires_at: futureDate(60),
@@ -25362,6 +25415,47 @@ describe('shared accessible frontend shell', () => {
       .set('Cookie', signedCookieHeader());
     expect(failed.status).toBe(200);
     expect(failed.text).toContain('Your vote could not be recorded. Try again.');
+  });
+
+  it('offers ranking, not one choice, on an event\'s ranked poll and names the winner of a closed one', async () => {
+    const api = require('../src/lib/api');
+    const ranked = (id, extra) => ({
+      id, event_id: 42, poll_type: 'ranked', question: `Ranked ${id}`,
+      options: [{ id: 3, text: 'Garden', vote_count: null, percentage: null }, { id: 4, text: 'Cafe', vote_count: null, percentage: null }],
+      ...extra
+    });
+    api.getPolls.mockResolvedValue({ data: [{ id: 21, event_id: 42 }, { id: 22, event_id: 42 }] });
+    api.getPoll.mockImplementation(async (_token, pollId) => ({ data: ({
+      21: ranked(21, { status: 'open', has_voted: false, results_visible: false }),
+      22: ranked(22, {
+        status: 'closed', results_visible: true, total_votes: 3,
+        ranked_result: { total_voters: 3, results: [], rounds: [], winner: { option_id: 4, text: 'Cafe' }, tied: [], is_tie: false }
+      })
+    })[pollId] }));
+
+    const response = await request(app).get('/events/42').set('Cookie', signedCookieHeader());
+
+    expect(response.status).toBe(200);
+    expect(response.text).toContain('href="/polls/21/rank"');
+    expect(response.text).not.toContain('action="/events/42/polls/21/vote"');
+    expect(response.text).not.toContain('event-poll-21-opt-3');
+    expect(response.text).toContain('Cafe came first');
+    expect(response.text).not.toContain('Garden: 0%');
+  });
+
+  it('shows Laravel\'s own reason when an event poll vote is refused', async () => {
+    const api = require('../src/lib/api');
+    const agent = request.agent(app);
+    const first = await agent.get('/contact').set('Cookie', signedCookieHeader());
+    const csrf = first.text.match(/name="_csrf" value="([^"]+)"/)[1];
+    const message = 'This poll has closed.';
+    api.votePoll.mockRejectedValueOnce(new api.ApiError(message, 409, { errors: [{ code: 'POLL_CLOSED', message }] }));
+
+    const voted = await agent.post('/events/42/polls/12/vote').set('Cookie', signedCookieHeader()).type('form').send({ _csrf: csrf, option_id: '3' });
+    expect(voted.headers.location).toBe('/events/42?status=poll-vote-failed#poll-12');
+    const page = await agent.get('/events/42?status=poll-vote-failed').set('Cookie', signedCookieHeader());
+    expect(page.text).toContain(message);
+    expect(page.text).not.toContain('Your vote could not be recorded. Try again.');
   });
 
   it('renders only Blade-bounded Event detail status families with exact heading relationships', async () => {

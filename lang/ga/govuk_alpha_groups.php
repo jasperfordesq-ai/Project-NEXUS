@@ -294,7 +294,7 @@ return [
             'created' => 'Tá do phobalbhreith postáilte sa ghrúpa.',
             'question_required' => 'Cuir isteach ceist don phobalbhreith.',
             'options_required' => 'Tabhair 2 fhreagra ar a laghad.',
-            'expiry_invalid' => 'Cuir isteach dáta deiridh bailí sa todhchaí, nó fág bán é.',
+            'expiry_invalid' => 'Cuir isteach dáta deiridh bailí atá inniu nó sa todhchaí, nó fág bán é.',
             'create_failed' => 'Níorbh fhéidir an pobalbhreith a phostáil. Bain triail eile as.',
         ],
     ],

@@ -294,7 +294,7 @@ return [
             'created' => 'Tu encuesta se ha publicado en el grupo.',
             'question_required' => 'Escribe una pregunta para la encuesta.',
             'options_required' => 'Escribe al menos 2 respuestas.',
-            'expiry_invalid' => 'Introduce una fecha de cierre real en el futuro o déjala en blanco.',
+            'expiry_invalid' => 'Introduce una fecha de cierre real, de hoy o futura, o déjala en blanco.',
             'create_failed' => 'No se pudo publicar la encuesta. Inténtalo de nuevo.',
         ],
     ],

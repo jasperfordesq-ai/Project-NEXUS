@@ -3258,7 +3258,7 @@
                 "your_choice": "あなたの選択",
                 "states": {
                     "voted": "ありがとうございます。投票が記録されました。",
-                    "vote-failed": "投票を記録できませんでした。すでに投票済みか、投票が終了している可能性があります。",
+                    "vote-failed": "投票を記録できませんでした。もう一度お試しください。",
                     "deleted": "投票を削除しました。",
                     "delete-failed": "投票を削除できませんでした。削除できるのは自分が作成した投票のみです。"
                 }
@@ -9627,7 +9627,7 @@
                 "title": "ランク付き投票",
                 "caption": ":community での投票",
                 "badge": "ランク付けされた",
-                "how_it_works": "オプションを好みの順序に並べてください。お気に入りが最初になります。上下のボタンを使用して順序を変更します。",
+                "how_it_works": "各選択肢のリストから順位を選んでください。1位が最も希望するものです。特に希望のない選択肢は「順位なし」のままで構いません。",
                 "no_options": "この投票にはランク付けするオプションがありません。",
                 "legend": "オプションを好みの順にランク付けします",
                 "position_label": "位置 :num",
@@ -9643,7 +9643,7 @@
                 "your_ranking_heading": "あなたのランキング",
                 "states": {
                     "ranked": "あなたのランキングが記録されました。",
-                    "rank-failed": "ランキングを記録できませんでした。あなたはすでにこの投票に順位を付けているかもしれません。"
+                    "rank-failed": "順位を記録できませんでした。もう一度お試しください。"
                 }
             },
             "poll_create": {
@@ -9660,7 +9660,7 @@
                 "options_hint": "少なくとも 2 つのオプションを追加します。必要のないものは空白のままにしておきます。",
                 "option_label": "オプション :num",
                 "expires_label": "締切日（オプション）",
-                "expires_past_error": "締め切り日は未来の日付にしてください",
+                "expires_past_error": "締め切り日は今日以降の日付にしてください",
                 "type_legend": "投票の種類",
                 "type_standard": "スタンダード — メンバーは 1 つのオプションを選択します",
                 "type_ranked": "ランク付けされた選択肢 - メンバーがオプションを注文します",
@@ -9673,7 +9673,7 @@
             "poll_manage": {
                 "title": "投票を管理する",
                 "caption": ":community での投票",
-                "description": "作成した投票を表示、エクスポート、削除します。",
+                "description": "作成した投票の表示、編集、締め切り、書き出し、削除ができます。",
                 "empty": "まだ投票を作成していません。",
                 "create_link": "投票を作成する",
                 "open_tag": "開ける",
@@ -9704,7 +9704,7 @@
                 "your_choice": "あなたの選択",
                 "leading": "主要な",
                 "results_heading": "結果",
-                "results_pending": "投票が終了するか投票が完了すると、結果が表示されます。",
+                "results_pending": "結果は投票が締め切られたときに表示されます。",
                 "no_options": "この投票にはオプションがありません。",
                 "vote_link": "この投票に投票してください",
                 "rank_link": "この投票をランク付けする",
@@ -9727,6 +9727,60 @@
                     "poll-comment-too-long": "コメントが長すぎます。短くしてください。",
                     "poll-comment-failed": "コメントを投稿できませんでした。もう一度試してください。"
                 }
+            },
+            "poll_page": {
+                "closes_at": ":date に終了します",
+                "closed_at": ":date に終了しました",
+                "closed_early_at": ":date に予定より早く終了しました",
+                "closed_early": "予定より早く終了しました",
+                "no_end_date": "締め切り日なし",
+                "turnout": "{1} メンバー1人中 :voted 人が投票しました(:percent%)|[2,*] メンバー:count人中 :voted 人が投票しました(:percent%)",
+                "vote_final": "投票は確定となり、あとから変更できません。",
+                "you_chose": "あなたの選択: :option",
+                "select_option": "選択肢を1つ選んでください",
+                "results_so_far": "これまでの結果",
+                "results_so_far_note": "この投票の作成者であるため、受付中はあなただけが見ることができます。",
+                "winner": "1位は「:option」でした",
+                "tie": "同点です: :options",
+                "came_first_tag": "1位",
+                "tied_tag": "同点",
+                "no_votes": "この投票には誰も投票しませんでした。",
+                "first_choices": "第1希望",
+                "rounds_heading": "集計の流れ",
+                "rounds_intro": "各票は、残っている選択肢のうち最も上位の希望に数えられます。過半数を得た選択肢がない場合は、最下位の選択肢が外れ、その票は次の希望に移ります。",
+                "round_heading": "第:numberラウンド",
+                "col_option": "選択肢",
+                "col_votes": "票数",
+                "col_share": "割合",
+                "eliminated": "除外: :options",
+                "exhausted": "{1} 1票は残りの希望がありませんでした。|[2,*] :count票は残りの希望がありませんでした。",
+                "not_ranked": "順位なし",
+                "rank_required": "少なくとも1つの選択肢に順位を付けてください",
+                "rank_duplicate": "選択肢ごとに異なる順位を付けてください",
+                "rank_gap": "1位から始め、順位を飛ばさずに付けてください",
+                "anonymous_label": "この投票を匿名にする",
+                "anonymous_hint": "匿名の表示が付くので、誰が投票したかは誰にも表示されないことがメンバーに伝わります。",
+                "expires_hint": "投票はこの日の終わりに締め切られます。例: 27 3 2027。締め切り日を設けない場合は、3つの欄をすべて空にしてください。",
+                "question_required": "質問を入力してください",
+                "options_required": "選択肢を2つ以上入力してください",
+                "options_duplicate": "選択肢はそれぞれ異なる内容にしてください",
+                "save_failed": "投票を保存できませんでした。もう一度お試しください。",
+                "edit_link": "投票を編集する",
+                "edit_intro": "最初の投票があるまでは、すべての内容を変更できます。",
+                "edit_date_only": "すでに投票があるため、締め切り日を後にずらすことだけができます。",
+                "expires_later": "現在の締め切り日より後の日付を入力してください",
+                "updated": "変更を保存しました。",
+                "not_changeable": "この投票は変更できません。締め切られているか、あなたが作成したものではありません。",
+                "close_link": "今すぐ締め切る",
+                "close_title": "この投票を締め切ってもよろしいですか?",
+                "close_warning": "締め切ると誰も投票できなくなり、再開することもできません。結果はすぐに表示されます。",
+                "close_button": "締め切る",
+                "close_done": "投票を締め切りました。",
+                "close_failed": "投票を締め切れませんでした。もう一度お試しください。",
+                "manage_heading": "この投票を管理する",
+                "report_reason_required": "この投票の問題点を入力してください",
+                "more_options_link": "選択肢の多い投票や順位を付ける投票を作成する",
+                "share_label": "この投票を共有"
             }
         },
         "govuk_alpha_goals": {
@@ -10590,7 +10644,7 @@
                     "created": "アンケートをグループに投稿しました。",
                     "question_required": "アンケートの質問を入力してください。",
                     "options_required": "回答を2つ以上入力してください。",
-                    "expiry_invalid": "未来の正しい締切日を入力するか、空欄にしてください。",
+                    "expiry_invalid": "今日以降の正しい締切日を入力するか、空欄にしてください。",
                     "create_failed": "アンケートを投稿できませんでした。もう一度お試しください。"
                 }
             },

@@ -12,7 +12,8 @@
  *
  * The filter now sends future values to the absolute localised date instead.
  * This exercises it end-to-end through one member-visible surface (an open
- * poll's "Closes on" line) and pins the past-value behaviour unchanged.
+ * poll's "Closes" line, which since the polls rebuild always gives the full date and
+ * time) and pins the filter's own behaviour for future and past values.
  */
 
 const request = require('supertest');
@@ -95,28 +96,14 @@ describe('formatDate never says "just now" about the future', () => {
 
     expect(response.status).toBe(200);
     expect(response.text).toContain('Future close poll');
-    expect(response.text).toContain('5 Mar 2030');
+    expect(response.text).toContain('5 March 2030');
     expect(response.text).not.toContain('just now');
   });
 
-  it('keeps relative wording for past dates', async () => {
-    const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString();
-    api.getPolls.mockResolvedValue({
-      data: [{
-        id: 10,
-        question: 'Recently closed poll',
-        status: 'closed',
-        expires_at: twoDaysAgo,
-        creator: { id: 4, name: 'Poll Creator' },
-        total_votes: 3
-      }]
-    });
+  it('sends a future value to the absolute date and keeps relative wording for a past one', () => {
+    const formatDate = app.settings.nunjucksEnv.getFilter('formatDate').bind({ ctx: {} });
 
-    const response = await request(app)
-      .get('/polls')
-      .set('Cookie', signedTokenCookie());
-
-    expect(response.status).toBe(200);
-    expect(response.text).toContain('2 days ago');
+    expect(formatDate('2030-03-05T12:00:00Z')).toContain('5 Mar 2030');
+    expect(formatDate(new Date(Date.now() - 2 * 86400000).toISOString())).toBe('2 days ago');
   });
 });
