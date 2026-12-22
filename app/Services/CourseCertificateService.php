@@ -31,6 +31,13 @@ class CourseCertificateService
      */
     public static function issue(int $courseId, int $userId): CourseCertificate
     {
+        // The certificate belongs to the community the course was taken in, even
+        // when the member has since moved (E-145 r3b-routes-01).
+        $tenantId = CourseEnrollmentService::tenantIdForCourse($courseId);
+        if ($tenantId !== null && TenantContext::currentId() !== $tenantId) {
+            return TenantContext::runForTenant($tenantId, fn () => self::issue($courseId, $userId));
+        }
+
         if (CourseProgressService::unmetQuizLessonIds($courseId, $userId) !== []) {
             throw \Illuminate\Validation\ValidationException::withMessages([
                 'course' => __('api_controllers_2.courses.quiz_pass_required'),
@@ -68,18 +75,29 @@ class CourseCertificateService
     }
 
     /**
-     * Build a printable HTML certificate document.
+     * Build a printable HTML certificate document, in the course's community.
      */
     public static function generateHtml(CourseCertificate $cert): string
     {
-        $tenantId = TenantContext::getId();
+        // The holder's account may be in the community the request came from.
+        $holderTenantId = (int) TenantContext::getId();
+        $courseTenantId = CourseEnrollmentService::tenantIdForCourse((int) $cert->course_id) ?? $holderTenantId;
+
+        return TenantContext::currentId() === $courseTenantId
+            ? self::renderHtml($cert, [$courseTenantId])
+            : TenantContext::runForTenant($courseTenantId, fn () => self::renderHtml($cert, [$courseTenantId, $holderTenantId]));
+    }
+
+    /** @param list<int> $holderTenantIds Communities the holder's account may be in. */
+    private static function renderHtml(CourseCertificate $cert, array $holderTenantIds): string
+    {
 
         $course = Course::find($cert->course_id);
         $courseTitle = $course?->title ?? '';
 
         $user = DB::table('users')
             ->where('id', $cert->user_id)
-            ->where('tenant_id', $tenantId)
+            ->whereIn('tenant_id', $holderTenantIds)
             ->select('first_name', 'last_name', 'profile_type', 'organization_name', 'name')
             ->first();
         $userName = $user

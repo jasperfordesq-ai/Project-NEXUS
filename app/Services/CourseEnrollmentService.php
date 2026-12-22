@@ -251,7 +251,8 @@ class CourseEnrollmentService
             ->first();
     }
 
-    private static function tenantIdForCourse(int $courseId): ?int
+    /** The community a course belongs to; a member who moved keeps their enrolment there. */
+    public static function tenantIdForCourse(int $courseId): ?int
     {
         $tenantId = Course::withoutGlobalScopes()
             ->whereKey($courseId)
