@@ -1,7 +1,7 @@
 {
     "schema_version": 3,
     "generated_by": "mobile/scripts/audit-native-push-producers.php",
-    "producer_count": 242,
+    "producer_count": 241,
     "producers": [
         {
             "id": "app/Console/Commands/ClearExpiredMonitoringCommand.php:109:NotificationDispatcher::fanOutPush",
@@ -17,9 +17,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Console/Commands/ProcessSavedSearchAlerts.php:222:NotificationDispatcher::fanOutPush",
+            "id": "app/Console/Commands/ProcessSavedSearchAlerts.php:219:NotificationDispatcher::fanOutPush",
             "file": "app/Console/Commands/ProcessSavedSearchAlerts.php",
-            "line": 222,
+            "line": 219,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $search->user_id",
@@ -2162,29 +2162,16 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/JobInterviewService.php:636:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/JobInterviewService.php:692:NotificationDispatcher::fanOutPush",
             "file": "app/Services/JobInterviewService.php",
-            "line": 636,
+            "line": 692,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
-            "recipient_expression": "(int) $candidateId",
+            "recipient_expression": "$userId",
             "title_expression": null,
             "body_expression": "$message",
             "type_expression": "job_interview_proposed",
-            "link_expression": "\"/jobs/{$interview->vacancy_id}\"",
-            "data_expression": null
-        },
-        {
-            "id": "app/Services/JobInterviewService.php:689:NotificationDispatcher::fanOutPush",
-            "file": "app/Services/JobInterviewService.php",
-            "line": 689,
-            "transport": "NotificationDispatcher::fanOutPush",
-            "role": "producer",
-            "recipient_expression": "(int) $posterId",
-            "title_expression": null,
-            "body_expression": "$message",
-            "type_expression": "job_interview_proposed",
-            "link_expression": "\"/jobs/{$interview->vacancy_id}#applications\"",
+            "link_expression": "$link",
             "data_expression": null
         },
         {
@@ -2292,9 +2279,9 @@
             "data_expression": "$extra"
         },
         {
-            "id": "app/Services/ListingModerationService.php:138:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/ListingModerationService.php:139:NotificationDispatcher::fanOutPush",
             "file": "app/Services/ListingModerationService.php",
-            "line": 138,
+            "line": 139,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $listing->user_id",

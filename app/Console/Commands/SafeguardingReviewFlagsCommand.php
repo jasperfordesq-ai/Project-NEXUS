@@ -32,10 +32,14 @@ use App\Support\UserDisplayName;
  * Flow:
  *   - Find preferences where consent_given_at (or created_at as fallback)
  *     is older than 365 days, reminder_sent_at is null, and revoked_at is null.
- *     Send a reminder email + bell. Stamp review_reminder_sent_at.
+ *     Send a reminder email + bell. Stamp review_reminder_sent_at once either
+ *     of them reached the member, so a dead email address neither hides the
+ *     bell nor stops the 30-day follow-up by staff.
  *   - Find preferences where reminder_sent_at is older than 30 days,
  *     review_confirmed_at is null, and review_escalated_at is null.
- *     Notify admins/brokers via bell. Stamp review_escalated_at.
+ *     Notify admins/brokers via bell + email. Stamp review_escalated_at once
+ *     one of them was reached; one dead staff address must not make everybody
+ *     else get the same alert every month.
  *
  * The member can respond in one of three ways:
  *   1. Confirm — POST /v2/safeguarding/my-preferences (saves review_confirmed_at)
@@ -140,10 +144,18 @@ class SafeguardingReviewFlagsCommand extends Command
                 continue;
             }
             try {
-                if (!$this->sendReminderEmail($userBatch)) {
+                $belled = $this->bellReminder($userBatch);
+                $emailed = $this->sendReminderEmail($userBatch);
+                if (!$belled && !$emailed) {
                     continue;
                 }
-                $this->bellReminder($userBatch);
+                if (!$emailed) {
+                    // No column records "reminded in the app only"; the log does.
+                    Log::warning('SafeguardingReviewFlagsCommand: member could not be reached by email, in-app notice only', [
+                        'user_id' => $userBatch['user_id'],
+                        'tenant_id' => $userBatch['tenant_id'],
+                    ]);
+                }
 
                 DB::table('user_safeguarding_preferences')
                     ->whereIn('id', $userBatch['preference_ids'])
@@ -247,7 +259,7 @@ class SafeguardingReviewFlagsCommand extends Command
     private function sendReminderEmail(array $userBatch): bool
     {
         if (empty($userBatch['email'])) {
-            return true;
+            return false;
         }
 
         $previousTenantId = TenantContext::currentId();
@@ -277,6 +289,13 @@ class SafeguardingReviewFlagsCommand extends Command
                     ['category' => 'safeguarding_review', 'tenant_id' => $userBatch['tenant_id']]
                 );
             });
+        } catch (\Throwable $e) {
+            Log::warning('SafeguardingReviewFlagsCommand: reminder email failed', [
+                'user_id' => $userBatch['user_id'],
+                'error' => $e->getMessage(),
+            ]);
+
+            return false;
         } finally {
             if ($previousTenantId !== null) {
                 TenantContext::setById($previousTenantId);
@@ -286,7 +305,7 @@ class SafeguardingReviewFlagsCommand extends Command
         }
     }
 
-    private function bellReminder(array $userBatch): void
+    private function bellReminder(array $userBatch): bool
     {
         try {
             // Cron worker boots with the system default locale; without
@@ -302,14 +321,19 @@ class SafeguardingReviewFlagsCommand extends Command
                     'is_read' => false,
                 ]);
             });
+
+            return true;
         } catch (\Throwable $e) {
             Log::warning('SafeguardingReviewFlagsCommand: reminder bell failed', [
                 'user_id' => $userBatch['user_id'],
                 'error' => $e->getMessage(),
             ]);
+
+            return false;
         }
     }
 
+    /** True once at least one member of staff was reached, in the app or by email. */
     private function notifyAdminsOfEscalation(array $userBatch): bool
     {
         // Includes preferred_language so each staff member's bell + email
@@ -324,7 +348,7 @@ class SafeguardingReviewFlagsCommand extends Command
         }
 
         $previousTenantId = TenantContext::currentId();
-        $emailFailures = 0;
+        $reached = false;
         try {
             TenantContext::setById($userBatch['tenant_id']);
 
@@ -336,7 +360,7 @@ class SafeguardingReviewFlagsCommand extends Command
                 // the recipient's locale. The HTML body must be built INSIDE
                 // the wrap (was previously built once outside the loop in
                 // the worker's locale).
-                LocaleContext::withLocale($admin, function () use ($admin, $userBatch, $safeMemberName, &$emailFailures) {
+                LocaleContext::withLocale($admin, function () use ($admin, $userBatch, $safeMemberName, &$reached) {
                     $escalationHtml = EmailTemplateBuilder::make()
                         ->theme('warning')
                         ->title(__('safeguarding.review.escalation_title'))
@@ -357,6 +381,7 @@ class SafeguardingReviewFlagsCommand extends Command
                             'link' => '/broker/safeguarding',
                             'is_read' => false,
                         ]);
+                        $reached = true;
                     } catch (\Throwable $e) {
                         Log::warning('SafeguardingReviewFlagsCommand: escalation bell failed', [
                             'admin_id' => $admin->id,
@@ -373,11 +398,8 @@ class SafeguardingReviewFlagsCommand extends Command
                                 $escalationHtml,
                                 ['category' => 'safeguarding_review', 'tenant_id' => $userBatch['tenant_id']]
                             );
-                            if (!$sent) {
-                                $emailFailures++;
-                            }
+                            $reached = $reached || $sent;
                         } catch (\Throwable $e) {
-                            $emailFailures++;
                             Log::warning('SafeguardingReviewFlagsCommand: escalation email failed', [
                                 'admin_id' => $admin->id,
                                 'error' => $e->getMessage(),
@@ -394,6 +416,6 @@ class SafeguardingReviewFlagsCommand extends Command
             }
         }
 
-        return $emailFailures === 0;
+        return $reached;
     }
 }
