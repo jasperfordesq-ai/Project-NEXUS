@@ -114,6 +114,9 @@ final class OutboundUrlGuard
         self::assertSafeHttpUrl($url, $requireHttps);
 
         $options = [
+            // Request the host exactly as it was checked and pinned (F-693);
+            // this replaces the address the handle was created with.
+            CURLOPT_URL => self::normalizedUrl($url),
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
             CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
@@ -142,9 +145,14 @@ final class OutboundUrlGuard
      */
     public static function httpClientOptions(string $url, bool $requireHttps = false): array
     {
+        $curl = self::curlOptionsForUrl($url, $requireHttps);
+        // Guzzle manages the request address itself, and refuses a host with a
+        // percent escape or a non-ASCII character before it connects.
+        unset($curl[CURLOPT_URL]);
+
         return [
             'allow_redirects' => false,
-            'curl' => self::curlOptionsForUrl($url, $requireHttps),
+            'curl' => $curl,
         ];
     }
 
@@ -194,10 +202,67 @@ final class OutboundUrlGuard
         return !self::isPublicIp($ip);
     }
 
+    /**
+     * The host as curl will use it: percent-decoded once, internationalised
+     * names (and their ideographic full stops) as punycode, lower case, no
+     * trailing dot. The address check, the CURLOPT_RESOLVE pin and the request
+     * must all use this one spelling, or curl resolves a name nobody checked
+     * (F-693). Returns '' (refuse) when the result is not a plain host name.
+     */
     private static function normalizeHost(string $host): string
     {
-        $host = strtolower(trim($host));
-        return trim($host, '[]');
+        $host = rawurldecode(trim($host));
+        if (preg_match('/[^\x00-\x7f]/', $host) === 1) {
+            $ascii = idn_to_ascii($host, IDNA_NONTRANSITIONAL_TO_ASCII, INTL_IDNA_VARIANT_UTS46);
+            if ($ascii === false) {
+                return '';
+            }
+            $host = $ascii;
+        }
+
+        $host = trim(strtolower($host), '[]');
+        if (str_ends_with($host, '.')) {
+            $host = substr($host, 0, -1);
+        }
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            return $host;
+        }
+
+        // A last label that is a number makes curl read the host as an IPv4
+        // address in another notation (0x7f.1, 2130706433).
+        if (preg_match('/^[a-z0-9_-]+(\.[a-z0-9_-]+)*$/D', $host) !== 1
+            || preg_match('/(^|\.)(\d+|0x[0-9a-f]*)$/D', $host) === 1) {
+            return '';
+        }
+
+        return $host;
+    }
+
+    /**
+     * The URL with its host replaced by the normalised one.
+     */
+    private static function normalizedUrl(string $url): string
+    {
+        $url = trim($url);
+        $parts = parse_url($url);
+        if (!is_array($parts) || !isset($parts['host'])) {
+            return $url;
+        }
+
+        $host = self::normalizeHost($parts['host']);
+        if ($host === trim(strtolower($parts['host']), '[]')) {
+            return $url;
+        }
+
+        $userInfo = isset($parts['user'])
+            ? $parts['user'] . (isset($parts['pass']) ? ':' . $parts['pass'] : '') . '@'
+            : '';
+
+        return ($parts['scheme'] ?? 'https') . '://' . $userInfo
+            . (str_contains($host, ':') ? "[{$host}]" : $host)
+            . (isset($parts['port']) ? ':' . $parts['port'] : '')
+            . ($parts['path'] ?? '')
+            . (isset($parts['query']) ? '?' . $parts['query'] : '');
     }
 
     private static function isBlockedLocalName(string $host): bool
