@@ -88,7 +88,7 @@ class SearchListingsTool extends AbstractTool
             $q->where('location', 'LIKE', $locLike);
         }
 
-        $rows = $q->orderByDesc('is_featured')
+        $rows = $q->orderByRaw('(is_featured = 1 AND (featured_until IS NULL OR featured_until > ?)) DESC', [now()])
             ->orderByDesc('renewed_at')
             ->orderByDesc('created_at')
             ->limit($limit)

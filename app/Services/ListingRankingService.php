@@ -206,7 +206,9 @@ class ListingRankingService
             if (!empty($cfUserSuggestIds[$listing['id'] ?? 0])) {
                 $finalScore *= 1.10;
             }
-            if (!empty($listing['is_featured'])) {
+            if (!empty($listing['is_featured'])
+                && (empty($listing['featured_until']) || now()->lt($listing['featured_until']))
+            ) {
                 $finalScore *= self::FEATURED_BOOST;
             }
 

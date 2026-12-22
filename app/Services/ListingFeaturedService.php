@@ -90,21 +90,21 @@ class ListingFeaturedService
     }
 
     /**
-     * Process expired featured listings (auto-unfeature).
+     * Process expired featured listings (auto-unfeature) in every active community.
+     *
+     * The scheduler sets no community, so this must not read tenant_id(): that
+     * answered 1, and an end date never arrived anywhere else (E-145 r3-jobs-02).
      */
     public function processExpiredFeatured(): int
     {
-        $tenantId = tenant_id();
-
         try {
             return DB::update(
                 "UPDATE listings
                  SET is_featured = 0, featured_until = NULL, updated_at = NOW()
-                 WHERE tenant_id = ?
+                 WHERE tenant_id IN (SELECT id FROM tenants WHERE is_active = 1)
                    AND is_featured = 1
                    AND featured_until IS NOT NULL
-                   AND featured_until <= NOW()",
-                [$tenantId]
+                   AND featured_until <= NOW()"
             );
         } catch (\Exception $e) {
             \Log::error("[ListingFeaturedService] processExpiredFeatured error: " . $e->getMessage());

@@ -459,7 +459,7 @@ class ListingService
 
         // Ordering
         if (! empty($filters['featured_first'])) {
-            $query->orderByDesc('is_featured');
+            $query->orderByRaw('(is_featured = 1 AND (featured_until IS NULL OR featured_until > ?)) DESC', [now()]);
         }
         $query->orderByDesc('id');
 
