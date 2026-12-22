@@ -31,8 +31,6 @@ class CsvExportSanitizerCoverageTest extends TestCase
         // The wrapper itself.
         'app/Support/CsvExportSanitizer.php' => 'the sanitising wrapper around fputcsv()',
         'app/Services/ReportExportService.php' => 'sanitizeCsvCell() puts every text cell through CsvExportSanitizer::cell() before fputcsv()',
-        // Own neutraliser, same rule (leading = + - @ tab CR).
-        'app/Http/Controllers/Api/AdminLegalDocController.php' => 'sanitizeCsvValue() neutralises every cell before fputcsv()',
     ];
 
     public function test_put_writes_a_neutralised_row_with_fputcsv_semantics(): void
