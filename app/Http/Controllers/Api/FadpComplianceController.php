@@ -271,7 +271,9 @@ class FadpComplianceController extends BaseApiController
             return $this->respondWithError('SERVICE_UNAVAILABLE', __('api.fadp_tables_unavailable'), null, 503);
         }
 
-        FadpComplianceService::deleteProcessingActivity($id, $tenantId);
+        if (! FadpComplianceService::deleteProcessingActivity($id, $tenantId)) {
+            return $this->respondWithError('NOT_FOUND', __('api.resource_not_found'), null, 404);
+        }
 
         return $this->respondWithData(['deleted' => true, 'id' => $id]);
     }

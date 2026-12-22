@@ -108,7 +108,9 @@ class MarketplaceDiscoveryController extends BaseApiController
         $this->ensureFeature();
         $userId = $request->user()->id;
 
-        MarketplaceDiscoveryService::deleteSavedSearch($id, $userId);
+        if (!MarketplaceDiscoveryService::deleteSavedSearch($id, $userId)) {
+            return $this->respondWithError('RESOURCE_NOT_FOUND', __('api.saved_search_not_found'), null, 404);
+        }
 
         return $this->respondWithData(['deleted' => true]);
     }
@@ -208,7 +210,9 @@ class MarketplaceDiscoveryController extends BaseApiController
         $this->ensureFeature();
         $userId = $request->user()->id;
 
-        MarketplaceDiscoveryService::deleteCollection($id, $userId);
+        if (!MarketplaceDiscoveryService::deleteCollection($id, $userId)) {
+            return $this->respondWithError('RESOURCE_NOT_FOUND', __('api.marketplace_collection_not_found'), null, 404);
+        }
 
         return $this->respondWithData(['deleted' => true]);
     }

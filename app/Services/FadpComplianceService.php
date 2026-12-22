@@ -320,13 +320,16 @@ class FadpComplianceService
 
     /**
      * Soft-delete a processing activity (sets is_active = false).
+     *
+     * @return bool False when this community has no such active activity.
      */
-    public static function deleteProcessingActivity(int $id, int $tenantId): void
+    public static function deleteProcessingActivity(int $id, int $tenantId): bool
     {
-        DB::table('fadp_processing_activities')
+        return DB::table('fadp_processing_activities')
             ->where('id', $id)
             ->where('tenant_id', $tenantId)
-            ->update(['is_active' => false, 'updated_at' => Carbon::now()]);
+            ->where('is_active', true)
+            ->update(['is_active' => false, 'updated_at' => Carbon::now()]) > 0;
     }
 
     // =========================================================================

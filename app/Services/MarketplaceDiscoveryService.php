@@ -79,15 +79,13 @@ class MarketplaceDiscoveryService
     /**
      * Delete a saved search (only if owned by the user).
      */
-    public static function deleteSavedSearch(int $id, int $userId): void
+    public static function deleteSavedSearch(int $id, int $userId): bool
     {
         $search = MarketplaceSavedSearch::where('id', $id)
             ->where('user_id', $userId)
             ->first();
 
-        if ($search) {
-            $search->delete();
-        }
+        return $search !== null && (bool) $search->delete();
     }
 
     /**
@@ -166,16 +164,14 @@ class MarketplaceDiscoveryService
     /**
      * Delete a collection (only if owned by the user).
      */
-    public static function deleteCollection(int $id, int $userId): void
+    public static function deleteCollection(int $id, int $userId): bool
     {
         $collection = MarketplaceCollection::where('id', $id)
             ->where('user_id', $userId)
             ->first();
 
-        if ($collection) {
-            // Items are cascade-deleted by FK
-            $collection->delete();
-        }
+        // Items are cascade-deleted by FK
+        return $collection !== null && (bool) $collection->delete();
     }
 
     /**

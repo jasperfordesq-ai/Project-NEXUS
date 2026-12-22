@@ -175,10 +175,11 @@ class HelpController extends BaseApiController
             );
         }
 
-        DB::table('help_faqs')
-            ->where('id', $id)
-            ->where('tenant_id', $tenantId)
-            ->update($updates);
+        $faq = DB::table('help_faqs')->where('id', $id)->where('tenant_id', $tenantId);
+        if (! (clone $faq)->exists()) {
+            return $this->respondWithError('NOT_FOUND', __('api.resource_not_found'), null, 404);
+        }
+        $faq->update($updates);
 
         return $this->respondWithData(['id' => $id, 'updated' => true]);
     }
@@ -193,10 +194,13 @@ class HelpController extends BaseApiController
         $this->requireAdmin();
         $tenantId = $this->getTenantId();
 
-        DB::table('help_faqs')
+        $deleted = DB::table('help_faqs')
             ->where('id', $id)
             ->where('tenant_id', $tenantId)
             ->delete();
+        if ($deleted === 0) {
+            return $this->respondWithError('NOT_FOUND', __('api.resource_not_found'), null, 404);
+        }
 
         return $this->respondWithData(['id' => $id, 'deleted' => true]);
     }

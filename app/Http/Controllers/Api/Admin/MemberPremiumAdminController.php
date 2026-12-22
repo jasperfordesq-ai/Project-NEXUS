@@ -243,9 +243,12 @@ class MemberPremiumAdminController extends BaseApiController
     {
         $this->requireAdmin();
         try {
-            MemberPremiumService::deleteTier(TenantContext::getId(), $id);
+            $deleted = MemberPremiumService::deleteTier(TenantContext::getId(), $id);
         } catch (\Throwable $e) {
             return $this->respondWithError('DELETE_FAILED', $e->getMessage(), null, 409);
+        }
+        if (! $deleted) {
+            return $this->respondNotFound('TIER_NOT_FOUND', __('api.member_premium_tier_not_found'));
         }
         return $this->respondWithData(['deleted' => true]);
     }

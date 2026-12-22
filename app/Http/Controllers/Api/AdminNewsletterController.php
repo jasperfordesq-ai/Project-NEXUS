@@ -370,8 +370,11 @@ class AdminNewsletterController extends BaseApiController
         }
 
         $stored = DB::table('newsletters')->where('id', $id)->where('tenant_id', $tenantId)->first(['segment_id', 'template_id']);
-        CommunityRecord::assertOurs('newsletter_segments', $this->input('segment_id'), 'segment_id', __('api.segment_not_found'), $stored?->segment_id);
-        CommunityRecord::assertOurs('newsletter_templates', $this->input('template_id'), 'template_id', __('api.template_not_found'), $stored?->template_id);
+        if ($stored === null) {
+            return $this->respondWithError('NOT_FOUND', __('api.newsletter_not_found'), null, 404);
+        }
+        CommunityRecord::assertOurs('newsletter_segments', $this->input('segment_id'), 'segment_id', __('api.segment_not_found'), $stored->segment_id);
+        CommunityRecord::assertOurs('newsletter_templates', $this->input('template_id'), 'template_id', __('api.template_not_found'), $stored->template_id);
 
         try {
             $fields = [];
