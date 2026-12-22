@@ -153,7 +153,7 @@ describe('FeedPage', () => {
     }
   });
 
-  it('keeps feed controls and desktop sidebar in normal document flow', () => {
+  it('keeps desktop controls in the page and lets the side column stay beside a long feed', () => {
     render(<FeedPage />);
 
     const feedControls = screen.getByTestId('feed-controls');
@@ -163,9 +163,24 @@ describe('FeedPage', () => {
     // scroll-away hiding); desktop must remain in normal document flow.
     expect(feedControls.className).not.toMatch(/\bfixed\b/);
     expect(feedControls.className).toMatch(/\bsm:static\b/);
-    expect(sidebarPanel.className).not.toMatch(/\b(sticky|fixed)\b/);
-    expect(sidebarPanel).toHaveClass('static');
-    expect(sidebarPanel).toHaveClass('self-start');
+    // It scrolls with the page and stops once its last widget is in view, so
+    // the space beside a long feed is never empty. It sticks by its BOTTOM
+    // edge: a top edge would hide the lower widgets, and a scroll box of its
+    // own would trap the mouse wheel.
+    expect(sidebarPanel).toHaveClass('sticky', 'bottom-4', 'self-end');
+    expect(sidebarPanel.className).not.toMatch(/\b(fixed|overflow-(y-)?(auto|scroll)|top-)/);
+  });
+
+  it('offers "Create story" in the post box when nobody has a story', async () => {
+    render(<FeedPage />);
+    expect(await screen.findByRole('button', { name: 'Create your story' })).toBeInTheDocument();
+  });
+
+  it('does not repeat the chosen filter or count loaded posts in the header', () => {
+    render(<FeedPage />);
+    const header = screen.getByTestId('feed-header');
+    expect(within(header).queryByText(/^Showing/)).toBeNull();
+    expect(within(header).queryByText(/\d+ posts?/)).toBeNull();
   });
 
   it('shows the page description', () => {

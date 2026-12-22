@@ -326,6 +326,8 @@
     "others": "outros",
     "all": "Todos",
     "detail_listing": "Ver oferta ou pedido",
+    "detail_offer": "Ver oferta",
+    "detail_request": "Ver pedido",
     "detail_event": "Ver Evento",
     "detail_goals": "Ver Objetivos",
     "detail_profile": "Ver Perfil",

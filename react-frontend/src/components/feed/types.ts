@@ -257,6 +257,8 @@ export function getItemDetailPath(item: FeedItem): string | null {
 export function getItemDetailLabel(item: FeedItem): string | null {
   switch (item.type) {
     case 'listing':
+      if (item.listing_type === 'offer') return 'card.detail_offer';
+      if (item.listing_type === 'request') return 'card.detail_request';
       return 'card.detail_listing';
     case 'event':
       return 'card.detail_event';

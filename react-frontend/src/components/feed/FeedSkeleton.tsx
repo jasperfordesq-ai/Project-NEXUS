@@ -47,8 +47,8 @@ export function FeedSkeleton({ variant = 'random', index = 0 }: FeedSkeletonProp
   const lineCount = variant === 'random' ? (index % 2 === 0 ? 3 : 2) : 3;
 
   return (
-    <GlassCard className="overflow-hidden">
-      <div className="p-5">
+    <GlassCard className="gap-0 overflow-hidden p-0">
+      <div className="px-4 pt-4 sm:px-5 sm:pt-5">
         {/* Header: Avatar + Name + Timestamp */}
         <div className="flex items-center gap-3 mb-4">
           <Skeleton className="w-10 h-10 rounded-full flex-shrink-0" />
@@ -69,7 +69,7 @@ export function FeedSkeleton({ variant = 'random', index = 0 }: FeedSkeletonProp
       {/* Image placeholder (16:9 aspect ratio) — conditional */}
       {showImage && <Skeleton className="w-full aspect-video rounded-none" />}
 
-      <div className="p-5 pt-4">
+      <div className="px-4 pb-3 pt-4 sm:px-5">
         {/* Divider */}
         <Separator className="mb-3" />
 
@@ -91,7 +91,7 @@ export function FeedSkeleton({ variant = 'random', index = 0 }: FeedSkeletonProp
 
 function CardShell({ accentClass, children }: { accentClass: string; children: React.ReactNode }) {
   return (
-    <GlassCard className="overflow-hidden">
+    <GlassCard className="gap-0 overflow-hidden p-0">
       <div className={`h-1 bg-gradient-to-r ${accentClass}`} aria-hidden="true" />
       {children}
     </GlassCard>
@@ -100,7 +100,7 @@ function CardShell({ accentClass, children }: { accentClass: string; children: R
 
 function FooterSkeleton() {
   return (
-    <div className="p-5 pt-4">
+    <div className="px-4 pb-3 pt-4 sm:px-5">
       <Separator className="mb-3" />
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -131,7 +131,7 @@ function HeaderSkeleton() {
 function PollSkeleton() {
   return (
     <CardShell accentClass="from-amber-500 via-orange-500 to-amber-500">
-      <div className="p-5">
+      <div className="px-4 pt-4 sm:px-5 sm:pt-5">
         <HeaderSkeleton />
         <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--surface-elevated)] overflow-hidden mb-4">
           <div className="h-1 bg-gradient-to-r from-amber-500/40 via-orange-500/40 to-amber-500/40" />
@@ -151,7 +151,7 @@ function PollSkeleton() {
 function EventSkeleton() {
   return (
     <CardShell accentClass="from-emerald-500 via-green-500 to-emerald-500">
-      <div className="p-5">
+      <div className="px-4 pt-4 sm:px-5 sm:pt-5">
         <HeaderSkeleton />
         <div className="space-y-2 mb-4">
           <Skeleton className="h-4 w-full rounded-lg" />
@@ -176,7 +176,7 @@ function EventSkeleton() {
 function ReviewSkeleton() {
   return (
     <CardShell accentClass="from-amber-500 via-yellow-500 to-amber-500">
-      <div className="p-5">
+      <div className="px-4 pt-4 sm:px-5 sm:pt-5">
         <HeaderSkeleton />
         <div className="rounded-xl border border-amber-500/20 bg-gradient-to-br from-amber-500/10 to-orange-500/10 p-5 mb-4">
           <div className="flex items-center justify-between mb-3">
@@ -207,7 +207,7 @@ function ReviewSkeleton() {
 function MilestoneSkeleton() {
   return (
     <CardShell accentClass="from-yellow-500 via-amber-500 to-yellow-500">
-      <div className="p-5">
+      <div className="px-4 pt-4 sm:px-5 sm:pt-5">
         <HeaderSkeleton />
         <div className="rounded-xl border border-yellow-500/30 bg-gradient-to-br from-yellow-500/20 via-amber-500/15 to-orange-500/10 p-6 text-center mb-4">
           <Skeleton className="mx-auto w-20 h-20 rounded-full mb-3" />

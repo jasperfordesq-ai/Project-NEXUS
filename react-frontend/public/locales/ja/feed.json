@@ -322,6 +322,8 @@
     "others": "その他",
     "all": "すべて",
     "detail_listing": "提供・リクエストを見る",
+    "detail_offer": "提供を見る",
+    "detail_request": "リクエストを見る",
     "detail_event": "イベントを見る",
     "detail_goals": "目標を見る",
     "detail_profile": "プロフィールを見る",

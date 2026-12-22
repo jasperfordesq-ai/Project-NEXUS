@@ -143,6 +143,22 @@ describe('StoriesBar', () => {
     });
   });
 
+  it('takes no space when nobody has a story and the page offers the button itself', async () => {
+    const onHasStoriesChange = vi.fn();
+    render(<StoriesBar collapseWhenEmpty onHasStoriesChange={onHasStoriesChange} />);
+    await waitFor(() => expect(onHasStoriesChange).toHaveBeenCalledWith(false));
+    expect(screen.queryByText('Create story')).not.toBeInTheDocument();
+  });
+
+  it('still shows the row when there are stories, even if it may collapse', async () => {
+    mockApiGet.mockResolvedValue({ success: true, data: mockStoryUsers });
+    const onHasStoriesChange = vi.fn();
+    render(<StoriesBar collapseWhenEmpty onHasStoriesChange={onHasStoriesChange} />);
+    expect(await screen.findByText('Alice')).toBeInTheDocument();
+    expect(screen.getByText('Create story')).toBeInTheDocument();
+    expect(onHasStoriesChange).toHaveBeenCalledWith(true);
+  });
+
   it('renders story circles for story users from API', async () => {
     mockApiGet.mockResolvedValue({ success: true, data: mockStoryUsers });
     render(<StoriesBar />);

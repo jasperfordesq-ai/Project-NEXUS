@@ -198,6 +198,8 @@ describe('getItemDetailLabel', () => {
 
   it('returns correct labels for typed items', () => {
     expect(getItemDetailLabel({ ...base, type: 'listing' })).toBe('card.detail_listing');
+    expect(getItemDetailLabel({ ...base, type: 'listing', listing_type: 'offer' })).toBe('card.detail_offer');
+    expect(getItemDetailLabel({ ...base, type: 'listing', listing_type: 'request' })).toBe('card.detail_request');
     expect(getItemDetailLabel({ ...base, type: 'event' })).toBe('card.detail_event');
     expect(getItemDetailLabel({ ...base, type: 'goal' })).toBe('card.detail_goals');
     expect(getItemDetailLabel({ ...base, type: 'review' })).toBe('card.detail_profile');

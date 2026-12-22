@@ -23,6 +23,7 @@ import Plus from 'lucide-react/icons/plus';
 import RefreshCw from 'lucide-react/icons/refresh-cw';
 import AlertTriangle from 'lucide-react/icons/triangle-alert';
 import ImagePlus from 'lucide-react/icons/image-plus';
+import CircleFadingPlus from 'lucide-react/icons/circle-fading-plus';
 import BarChart3 from 'lucide-react/icons/chart-column';
 import TrendingUp from 'lucide-react/icons/trending-up';
 import Flag from 'lucide-react/icons/flag';
@@ -45,7 +46,7 @@ import { useDisclosure } from '@/components/ui/useDisclosure';
 import type { Key } from '@heroui/react/rac';
 import { PageMeta } from '@/components/seo';
 import type { ComposeTab } from '@/components/compose/types';
-import { StoriesBar } from '@/components/feed/StoriesBar';
+import { StoriesBar, hadStoriesLastVisit } from '@/components/feed/StoriesBar';
 import { FeedFilterSheet } from '@/components/feed/FeedFilterSheet';
 import { FeedModeToggle } from '@/components/feed/FeedModeToggle';
 import { feedFilterDot } from '@/components/feed/feedTypeColours';
@@ -71,7 +72,6 @@ import { resetImpressions } from '@/hooks/useFeedTracking';
 import { FeedCard } from '@/components/feed/FeedCard';
 import { FeedSkeleton } from '@/components/feed/FeedSkeleton';
 import { FeedAdCard } from '@/components/feed/FeedAdCard';
-import { MobileFAB } from '@/components/feed/MobileFAB';
 import type { AdItem } from '@/components/feed/FeedAdCard';
 import { FeedEmptyIllustration } from '@/components/illustrations';
 import { vivid } from '@/lib/vivid';
@@ -194,6 +194,10 @@ export function FeedPage() {
   const [pendingPostCount, setPendingPostCount] = useState(0);
   // Whether the user is scrolled past the top of the feed
   const [isScrolledDown, setIsScrolledDown] = useState(false);
+  // With no stories to show, the row steps aside and "Create story" moves into
+  // the post box, so the first post is not pushed down by one lonely card.
+  const [hasStories, setHasStories] = useState(hadStoriesLastVisit);
+  const [isStoryCreatorOpen, setIsStoryCreatorOpen] = useState(false);
   // Buffer for real-time posts received while scrolled down
   const pendingPostsRef = useRef<FeedItem[]>([]);
 
@@ -976,7 +980,9 @@ export function FeedPage() {
       {isPhone && <h1 className="sr-only">{t('title')}</h1>}
       {/* The slim phone-sized opening, as on Members, Events and Groups. */}
       {isPhone && (
-        <PublicPageHeroStrip text={t('subtitle')} icon={<Newspaper aria-hidden="true" />} />
+        <div className="mb-3">
+          <PublicPageHeroStrip text={t('subtitle')} icon={<Newspaper aria-hidden="true" />} />
+        </div>
       )}
       <div className="mx-auto flex w-full max-w-6xl items-start justify-center gap-6 px-0 sm:px-2">
         {/* Main Feed Column */}
@@ -1000,7 +1006,7 @@ export function FeedPage() {
         {/* The same soft glow of the companion colour as every other page
             opening; in the bottom corner here. */}
         <div aria-hidden="true" data-hero-glow="true" className={`hero-glow pointer-events-none absolute -bottom-24 -right-16 size-72 rounded-full blur-3xl ${vivid.glow}`} />
-        <div className="relative flex items-center gap-4 px-5 py-5 sm:px-6">
+        <div className="relative flex items-center gap-4 px-5 py-4 sm:px-6">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/70 text-accent shadow-sm ring-1 ring-accent/15 dark:bg-white/10 vivid:bg-white vivid:text-accent-strong">
             <Newspaper className="w-6 h-6" aria-hidden="true" />
           </span>
@@ -1010,12 +1016,6 @@ export function FeedPage() {
             <p className={`mt-1 max-w-xl text-sm leading-6 text-theme-secondary ${vivid.text}`}>{t('subtitle')}</p>
           </div>
           <div className={`flex shrink-0 items-center gap-2 ${vivid.tray}`}>
-            {!isLoading && items.length > 0 && (
-              <Chip size="sm" variant="flat" className="bg-white/70 text-accent-soft-foreground dark:bg-white/10">
-                {t('items_loaded', { count: items.length })}
-              </Chip>
-            )}
-            <AlgorithmLabel area="feed" />
             {isAuthenticated && (
               <Button
                 className="bg-accent-strong text-white shadow-sm"
@@ -1027,20 +1027,15 @@ export function FeedPage() {
             )}
           </div>
         </div>
-        <div className="border-t border-accent/15 bg-white/40 px-5 py-2.5 sm:px-6 dark:bg-white/5 vivid:border-transparent vivid:bg-transparent">
-          <p className={`text-xs font-medium uppercase tracking-wide text-theme-secondary ${vivid.text}`}>
-            {t('feed.current_view', { filter: activeFilterLabel })}
-          </p>
-        </div>
       </section>
 
       {/* Feed controls */}
       <section
         data-testid="feed-controls"
         aria-label={t('controls_region_label')}
-        className={`sticky top-[calc(var(--safe-area-top)+3.5rem)] z-20 w-full min-w-0 max-w-full space-y-3 overflow-hidden border-y border-theme-default bg-[var(--surface-base)]/95 px-3 py-2.5 shadow-sm backdrop-blur-md transition-[transform,opacity] duration-200 ${
+        className={`sticky top-[calc(var(--safe-area-top)+3.5rem)] z-20 w-full min-w-0 max-w-full overflow-hidden rounded-[var(--radius-card)] border border-theme-default bg-[var(--surface-base)]/95 px-3 py-2 shadow-sm backdrop-blur-md transition-[transform,opacity] duration-200 ${
           showMobileControls ? '' : 'pointer-events-none -translate-y-3 opacity-0'
-        } sm:pointer-events-auto sm:static sm:z-auto sm:translate-y-0 sm:rounded-xl sm:border sm:px-4 sm:py-3 sm:opacity-100 sm:backdrop-blur-none`}
+        } sm:pointer-events-auto sm:static sm:z-auto sm:translate-y-0 sm:space-y-2 sm:px-4 sm:py-3 sm:opacity-100 sm:backdrop-blur-none`}
       >
         {/* Phone: mode toggle + filter-sheet trigger in one slim bar */}
         <div className="flex min-w-0 items-center gap-2 sm:hidden">
@@ -1064,6 +1059,9 @@ export function FeedPage() {
 
         <div className="hidden min-w-0 items-center justify-between gap-3 sm:flex">
           <FeedModeToggle mode={feedMode} onModeChange={(mode) => { safeLocalStorageSet(FEED_MODE_KEY, mode); setFeedMode(mode); syncToUrl({ mode }); }} />
+          <div className="flex-1" />
+          {/* Icon only: "For you" beside it already says how the feed is sorted */}
+          <AlgorithmLabel area="feed" compact />
           {hasActiveFeedView && (
             <Button
               isIconOnly
@@ -1095,7 +1093,7 @@ export function FeedPage() {
               const [key] = Array.from(keys);
               if (key) handleFilterChange(key as FeedFilter);
             }}
-            className="flex flex-wrap items-center gap-2"
+            className="flex flex-wrap items-center justify-start gap-2"
           >
             {filterOptions.map((opt) => (
               <ToggleButton
@@ -1135,20 +1133,25 @@ export function FeedPage() {
 
       {/* Stories Bar — loads its own data from /v2/stories */}
       {isAuthenticated && (
-        <StoriesBar />
+        <StoriesBar
+          collapseWhenEmpty
+          onHasStoriesChange={setHasStories}
+          isCreatorOpen={isStoryCreatorOpen}
+          onCreatorOpenChange={setIsStoryCreatorOpen}
+        />
       )}
 
       {/* Quick Post Box */}
       {isAuthenticated && (
-        <GlassCard className="p-3.5 transition-colors hover:border-accent/20 sm:p-4">
+        <GlassCard className="p-3 transition-colors hover:border-accent/20">
           {/*
             The composer trigger is a real <button> (HeroUI Button), with the two
             quick-action icon buttons as siblings rather than nested children — so
             there are no interactive elements inside a pressable region (which would
             be invalid button-in-button markup) and no stopPropagation hack is needed.
           */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
               <Avatar
                 name={user?.first_name || t('you')}
                 src={resolveAvatarUrl(user?.avatar)}
@@ -1160,31 +1163,41 @@ export function FeedPage() {
                 variant="flat"
                 onPress={() => openCompose('listing')}
                 aria-label={t('whats_on_your_mind')}
-                className="min-h-11 flex-1 justify-start rounded-full border border-theme-default bg-theme-elevated px-4 py-2.5 text-left text-sm font-normal text-theme-subtle transition-colors hover:border-accent/30 hover:bg-theme-elevated"
+                className="min-h-11 min-w-0 flex-1 justify-start rounded-full border border-theme-default bg-theme-elevated px-4 py-2.5 text-left text-sm font-normal text-theme-subtle transition-colors hover:border-accent/30 hover:bg-theme-elevated"
               >
                 <span className="line-clamp-1">{t('whats_on_your_mind')}</span>
               </Button>
             </div>
-            <div className="flex shrink-0 justify-end gap-1">
+            <div className="flex shrink-0 items-center">
+              {!hasStories && (
+                <Button
+                  variant="light"
+                  className="size-11 min-w-11 gap-2 p-0 text-sm font-medium text-theme-muted sm:h-11 sm:w-auto sm:px-3"
+                  onPress={() => setIsStoryCreatorOpen(true)}
+                  aria-label={t('stories.create_your_story')}
+                >
+                  <CircleFadingPlus className="size-5" aria-hidden="true" />
+                  <span className="hidden sm:inline">{t('stories.create_story')}</span>
+                </Button>
+              )}
               <Button
                 isIconOnly
-                size="sm"
                 variant="light"
-                className="text-theme-muted"
+                className="size-11 min-w-11 text-theme-muted"
                 onPress={() => openCompose('post')}
                 aria-label={t('add_image_aria')}
               >
-                <ImagePlus className="w-4 h-4" />
+                <ImagePlus className="size-5" aria-hidden="true" />
               </Button>
               <Button
                 isIconOnly
-                size="sm"
                 variant="light"
-                className="text-theme-muted"
+                // Phones reach polls from the tabs inside the post box.
+                className="hidden size-11 min-w-11 text-theme-muted sm:inline-flex"
                 onPress={() => openCompose('poll')}
                 aria-label={t('create_poll_aria')}
               >
-                <BarChart3 className="w-4 h-4" />
+                <BarChart3 className="size-5" aria-hidden="true" />
               </Button>
             </div>
           </div>
@@ -1473,9 +1486,12 @@ export function FeedPage() {
       </Modal>
       </section>
 
-      {/* Right Sidebar — full widget panel in normal document flow. */}
+      {/* Right Sidebar — scrolls with the feed, then stays once its last widget
+          is in view, so the space beside a long feed is never empty. Sticking
+          by its bottom edge needs no scroll box of its own; the minimum height
+          keeps a short column at the top of the window. */}
       {showDesktopSidebar && (
-        <aside data-testid="feed-sidebar-panel" aria-label={t('aria.feed_sidebar')} className="static hidden w-72 shrink-0 self-start lg:block">
+        <aside data-testid="feed-sidebar-panel" aria-label={t('aria.feed_sidebar')} className="sticky bottom-4 hidden min-h-[calc(100dvh-6rem)] w-72 shrink-0 self-end lg:block">
           <SidebarErrorBoundary>
             <Suspense fallback={null}>
               <FeedSidebar />
@@ -1484,8 +1500,6 @@ export function FeedPage() {
         </aside>
       )}
     </div>
-
-    {isAuthenticated && <MobileFAB onPress={() => openCompose('listing')} />}
 </>
   );
 }

@@ -329,6 +329,22 @@ describe('FeedCard', () => {
     render(<FeedCard {...defaultProps} item={item} />);
     expect(screen.getByText('Reviewed')).toBeInTheDocument();
     expect(screen.getByText('John Smith')).toBeInTheDocument();
+    // The review's words used to be printed twice: above the panel and in it.
+    expect(screen.getAllByText(baseFeedItem.content)).toHaveLength(1);
+  });
+
+  it.each([
+    ['offer', 'View offer'],
+    ['request', 'View request'],
+  ] as const)('names the button after what the post is (%s)', (listing_type, label) => {
+    render(<FeedCard {...defaultProps} item={{ ...baseFeedItem, type: 'listing', listing_type }} />);
+    expect(screen.getByRole('link', { name: label })).toBeInTheDocument();
+  });
+
+  it('keeps the comment button named when a chosen reaction takes its room on a phone', () => {
+    const item: FeedItem = { ...baseFeedItem, reactions: { counts: { celebrate: 1 }, total: 1, user_reaction: 'celebrate' } };
+    render(<FeedCard {...defaultProps} item={item} />);
+    expect(screen.getByRole('button', { name: 'Comment' })).toBeInTheDocument();
   });
 
   it('renders poll with vote buttons when user has not voted', () => {

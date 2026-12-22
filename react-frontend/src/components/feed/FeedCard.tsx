@@ -568,21 +568,49 @@ const FeedCardInner = React.memo(function FeedCardInner({
     }
   };
 
+  // A review's words belong in its quote panel, beside the stars. They used to
+  // be printed above the panel as well, so every review said everything twice.
+  const showsReviewPanel = item.type === 'review' && !!item.rating && !!item.receiver;
+  const bodyText = (
+    <FeedContentRenderer
+      content={translatedContent ?? item.content}
+      truncated={item.content_truncated}
+      detailPath={detailPath ? tenantPath(detailPath) : undefined}
+      postTitle={item.title ?? undefined}
+    />
+  );
+  const translateControl = item.content ? (
+    // Pulled back by the button's own padding so its icon lines up with the text.
+    <div className="-ms-2.5 mt-1">
+      <TranslateButton
+        contentType={`feed_${item.type ?? 'post'}`}
+        contentId={item.id}
+        sourceText={item.content}
+        sourceLocale={itemLocale}
+        onTextChange={(_text, isTranslated) => {
+          setTranslatedContent(isTranslated ? _text : null);
+        }}
+      />
+    </div>
+  ) : null;
+
   return (
-    <GlassCard ref={(el: HTMLDivElement | null) => { trackingRef(el); setViewRef(el); }} role="article" hoverable className="overflow-visible group relative">
-      {/* Long-press touch target for mobile context menu */}
-      <div onTouchStart={longPressHandlers.onTouchStart} onTouchMove={longPressHandlers.onTouchMove} onTouchEnd={longPressHandlers.onTouchEnd}>
+    <GlassCard ref={(el: HTMLDivElement | null) => { trackingRef(el); setViewRef(el); }} role="article" className="p-0 overflow-visible group relative">
       {/*
         Accent strip on every card. Typed cards use their saturated type colour
         (green=event, amber=poll, etc.); native posts use a neutral border-coloured
         strip so every card has matching anatomy in the feed. Thicker in the
-        vivid colour strength (warmth phase 5).
+        vivid colour strength (warmth phase 5). It follows the card's own rounded
+        top edge; the card itself cannot clip (menus open past its edges).
       */}
       {config.accentGradient && (
-        <div className={`h-1 vivid:h-1.5 bg-gradient-to-r ${config.accentGradient}`} aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" aria-hidden="true">
+          <div data-card-strip className={`h-1 vivid:h-1.5 bg-gradient-to-r ${config.accentGradient}`} />
+        </div>
       )}
-
-      <div className="p-5">
+      {/* Long-press touch target for mobile context menu */}
+      <div onTouchStart={longPressHandlers.onTouchStart} onTouchMove={longPressHandlers.onTouchMove} onTouchEnd={longPressHandlers.onTouchEnd}>
+      <div className="px-4 pb-2 pt-4 sm:px-5 sm:pt-5">
         {/*
           Shared-by attribution — rendered when this feed item appears in the
           viewer's feed because someone they know reposted it. Backend populates
@@ -595,7 +623,7 @@ const FeedCardInner = React.memo(function FeedCardInner({
         )}
 
         {/* Header */}
-        <div className="flex items-start justify-between mb-4">
+        <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-3">
             <DeferredUserHoverCard userId={author.id}>
               <Link to={tenantPath(`/profile/${author.id}`)} className="relative">
@@ -898,33 +926,20 @@ const FeedCardInner = React.memo(function FeedCardInner({
             detailPath ? (
               <Link
                 to={tenantPath(detailPath)}
-                className="text-sm font-semibold text-theme-primary hover:text-accent transition-colors mb-1.5 block"
+                className="text-lg font-semibold leading-snug text-theme-primary hover:text-accent transition-colors mb-1 block break-words"
                 onClick={recordClick}
               >
                 {displayTitle}
               </Link>
             ) : (
-              <p className="text-sm font-semibold text-theme-primary mb-1.5">{displayTitle}</p>
+              <p className="text-lg font-semibold leading-snug text-theme-primary mb-1 break-words">{displayTitle}</p>
             )
           )}
-          <FeedContentRenderer
-            content={translatedContent ?? item.content}
-            truncated={item.content_truncated}
-            detailPath={detailPath ? tenantPath(detailPath) : undefined}
-            postTitle={item.title ?? undefined}
-          />
-          {item.content && (
-            <div className="mt-1">
-              <TranslateButton
-                contentType={`feed_${item.type ?? 'post'}`}
-                contentId={item.id}
-                sourceText={item.content}
-                sourceLocale={itemLocale}
-                onTextChange={(_text, isTranslated) => {
-                  setTranslatedContent(isTranslated ? _text : null);
-                }}
-              />
-            </div>
+          {!showsReviewPanel && (
+            <>
+              {bodyText}
+              {translateControl}
+            </>
           )}
         </div>
 
@@ -1119,7 +1134,7 @@ const FeedCardInner = React.memo(function FeedCardInner({
         {item.media && item.media.length > 1 ? (
           /* Multi-media: use grid for 2-4, carousel for 5+ */
           <div
-            className="mb-4 -mx-5 overflow-hidden relative"
+            className="mb-4 -mx-4 sm:-mx-5 overflow-hidden relative"
             onClick={doubleTapHandler}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doubleTapHandler(); } }}
             role="button"
@@ -1129,16 +1144,16 @@ const FeedCardInner = React.memo(function FeedCardInner({
             <HeartOverlay show={showHeartOverlay} />
             <Suspense fallback={<FeedMediaFallback />}>
               {item.media.length <= 4 ? (
-                <MediaGrid media={item.media} className="mx-5" />
+                <MediaGrid media={item.media} className="mx-4 sm:mx-5" />
               ) : (
-                <ImageCarousel media={item.media} className="mx-5" />
+                <ImageCarousel media={item.media} className="mx-4 sm:mx-5" />
               )}
             </Suspense>
           </div>
         ) : item.media && item.media.length === 1 && item.media[0] ? (
           /* Single media item — use VideoPlayer for video, ImageCarousel for image */
           <div
-            className="mb-4 -mx-5 overflow-hidden relative"
+            className="mb-4 -mx-4 sm:-mx-5 overflow-hidden relative"
             onClick={doubleTapHandler}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doubleTapHandler(); } }}
             role="button"
@@ -1148,15 +1163,15 @@ const FeedCardInner = React.memo(function FeedCardInner({
             <HeartOverlay show={showHeartOverlay} />
             <Suspense fallback={<FeedMediaFallback />}>
               {item.media[0].media_type === 'video' ? (
-                <VideoPlayer media={item.media[0]} className="mx-5" />
+                <VideoPlayer media={item.media[0]} className="mx-4 sm:mx-5" />
               ) : (
-                <ImageCarousel media={item.media} className="mx-5" />
+                <ImageCarousel media={item.media} className="mx-4 sm:mx-5" />
               )}
             </Suspense>
           </div>
         ) : imageUrl ? (
           <div
-            className="mb-4 -mx-5 overflow-hidden relative"
+            className="mb-4 -mx-4 sm:-mx-5 overflow-hidden relative"
             onClick={detailPath ? undefined : doubleTapHandler}
             onKeyDown={detailPath ? undefined : (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doubleTapHandler(); } }}
             role={detailPath ? undefined : 'button'}
@@ -1430,9 +1445,9 @@ const FeedCardInner = React.memo(function FeedCardInner({
         )}
 
         {/* Review Display — oversized stars, pull-quote styling, receiver avatar inline */}
-        {item.type === 'review' && item.rating && item.receiver && (
+        {showsReviewPanel && item.receiver && (
           <Card shadow="none" className="mb-4 bg-gradient-to-br from-amber-500/10 to-orange-500/10 border border-amber-500/20 overflow-hidden">
-            <CardBody className="p-5">
+            <CardBody className="p-1">
               <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
                 <Link
                   to={tenantPath(`/profile/${item.receiver.id}`)}
@@ -1452,14 +1467,14 @@ const FeedCardInner = React.memo(function FeedCardInner({
                     </div>
                   </div>
                 </Link>
-                <Stars rating={item.rating ?? 0} size="lg" label={t('card.review.rating_aria', { rating: item.rating })} className="gap-1 drop-shadow-sm" />
+                <Stars rating={item.rating ?? 0} size="lg" label={t('card.review.rating_aria', { rating: item.rating ?? 0 })} className="gap-1 drop-shadow-sm" />
               </div>
               {item.content && (
-                <blockquote className="relative border-s-4 border-amber-500/60 ps-4 py-1 text-[15px] text-theme-secondary italic leading-relaxed">
-                  <span className="absolute -top-1 -start-1 text-2xl text-amber-500/40 leading-none select-none" aria-hidden="true">&ldquo;</span>
-                  {item.content}
+                <blockquote className="relative border-s-4 border-amber-500/60 ps-4 py-1 italic">
+                  {bodyText}
                 </blockquote>
               )}
+              {translateControl}
             </CardBody>
           </Card>
         )}
@@ -1526,8 +1541,8 @@ const FeedCardInner = React.memo(function FeedCardInner({
         <Separator className="mb-1" />
 
         {/* Action Buttons — reactions + comment as primary; share + bookmark as ghost icon-only secondary actions */}
-        <div className="flex flex-wrap items-center justify-between gap-1 -mx-1">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+        <div className="flex items-center justify-between gap-1 -mx-1">
+          <div className="flex min-w-0 flex-1 items-center gap-1">
             {/*
               ReactionPicker is shown for reactable feed item types when an
               onReact handler is supplied; otherwise likeable cards fall back to
@@ -1586,7 +1601,9 @@ const FeedCardInner = React.memo(function FeedCardInner({
                   startContent={<MessageCircle className={`w-[18px] h-[18px] ${showComments ? 'fill-accent/20' : ''}`} aria-hidden="true" />}
                   onPress={toggleComments}
                 >
-                  {t('card.comment_action')}
+                  {/* Once a reaction is chosen its name needs the room on a
+                      phone, so the speech bubble stands alone there. */}
+                  <span className={hasReacted ? 'max-sm:sr-only' : undefined}>{t('card.comment_action')}</span>
                 </Button>
               </Tooltip>
             )}

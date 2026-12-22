@@ -338,6 +338,8 @@
     "others": "آخرون",
     "all": "الكل",
     "detail_listing": "مشاهدة العرض أو الطلب",
+    "detail_offer": "مشاهدة العرض",
+    "detail_request": "مشاهدة الطلب",
     "detail_event": "عرض الحدث",
     "detail_goals": "عرض الأهداف",
     "detail_profile": "عرض الملف الشخصي",

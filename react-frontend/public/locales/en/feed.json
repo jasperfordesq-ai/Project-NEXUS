@@ -322,6 +322,8 @@
     "others": "others",
     "all": "All",
     "detail_listing": "View offer or request",
+    "detail_offer": "View offer",
+    "detail_request": "View request",
     "detail_event": "View event",
     "detail_goals": "View goals",
     "detail_profile": "View profile",

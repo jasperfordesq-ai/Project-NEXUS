@@ -24,6 +24,7 @@ import { useAuth } from '@/contexts';
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
 import { resolveAvatarUrl, resolveThumbnailUrl } from '@/lib/helpers';
+import { safeLocalStorageGet, safeLocalStorageSet } from '@/lib/safeStorage';
 import { StoryViewer } from '@/components/stories/StoryViewer';
 import { StoryCreator } from '@/components/stories/StoryCreator';
 import { resolveStoryGradient } from '@/components/stories/storyBackground';
@@ -57,12 +58,26 @@ export interface StoryUser {
 interface StoriesBarProps {
   /** Legacy friends prop — ignored when API stories are loaded */
   friends?: Array<{ id: number; name: string; avatar_url?: string; is_online?: boolean }>;
+  /** Draw nothing when nobody has a story; the page offers "Create story" itself. */
+  collapseWhenEmpty?: boolean;
+  /** Told whether there is any story to show, each time the row has loaded. */
+  onHasStoriesChange?: (hasStories: boolean) => void;
+  /** Lets the page open the story creator from its own button. */
+  isCreatorOpen?: boolean;
+  onCreatorOpenChange?: (isOpen: boolean) => void;
+}
+
+const HAD_STORIES_KEY = 'nexus_feed_had_stories';
+
+/** Whether the last visit had stories: decides if their space is held while loading. */
+export function hadStoriesLastVisit(): boolean {
+  return safeLocalStorageGet(HAD_STORIES_KEY) === '1';
 }
 
 const SCROLL_DISTANCE = 360;
 const MAX_STORY_NAME_LENGTH = 12;
 const CARD_CLASSES =
-  'group/card relative h-44 w-[104px] shrink-0 overflow-hidden rounded-xl p-0 sm:h-48 sm:w-[112px] ' +
+  'group/card relative h-40 w-[104px] shrink-0 overflow-hidden rounded-xl p-0 sm:w-[112px] ' +
   'border border-[var(--border-default)] bg-[var(--surface-elevated)] shadow-sm';
 
 const truncateName = (name: string, max = MAX_STORY_NAME_LENGTH): string =>
@@ -120,7 +135,13 @@ function StoryCardBackground({ storyUser }: { storyUser: StoryUser }) {
   );
 }
 
-export function StoriesBar({ friends: _friends }: StoriesBarProps) {
+export function StoriesBar({
+  friends: _friends,
+  collapseWhenEmpty = false,
+  onHasStoriesChange,
+  isCreatorOpen,
+  onCreatorOpenChange,
+}: StoriesBarProps) {
   // 'stories' is the viewer's wording. Loading it with the row matters: if it
   // is first fetched when a card is clicked, the page suspends while it loads,
   // the row reloads, and the just-opened viewer is lost (Dec 2026: the first
@@ -132,7 +153,12 @@ export function StoriesBar({ friends: _friends }: StoriesBarProps) {
   const [loadError, setLoadError] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerStartIndex, setViewerStartIndex] = useState(0);
-  const [creatorOpen, setCreatorOpen] = useState(false);
+  const [ownCreatorOpen, setOwnCreatorOpen] = useState(false);
+  const creatorOpen = isCreatorOpen ?? ownCreatorOpen;
+  const setCreatorOpen = (open: boolean) => {
+    setOwnCreatorOpen(open);
+    onCreatorOpenChange?.(open);
+  };
   const [showLeftArrow, setShowLeftArrow] = useState(false);
   const [showRightArrow, setShowRightArrow] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -144,7 +170,10 @@ export function StoriesBar({ friends: _friends }: StoriesBarProps) {
       setLoadError(false);
       const response = await api.get<StoryUser[]>('/v2/stories');
       if (response.success && response.data) {
-        setStoryUsers(Array.isArray(response.data) ? response.data : []);
+        const users = Array.isArray(response.data) ? response.data : [];
+        setStoryUsers(users);
+        safeLocalStorageSet(HAD_STORIES_KEY, users.length > 0 ? '1' : '0');
+        onHasStoriesChange?.(users.length > 0);
       } else {
         setLoadError(true);
       }
@@ -154,7 +183,7 @@ export function StoriesBar({ friends: _friends }: StoriesBarProps) {
     } finally {
       setIsLoading(false);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, onHasStoriesChange]);
 
   const loadStoriesRef = useRef(loadStories);
   useEffect(() => { loadStoriesRef.current = loadStories; }, [loadStories]);
@@ -222,12 +251,13 @@ export function StoriesBar({ friends: _friends }: StoriesBarProps) {
   // Show skeleton while loading
   // Placeholders only for the very first load. A later reload (after closing
   // the viewer, or a remount) keeps the cards, and with them any open viewer.
-  if (isLoading && storyUsers.length === 0) {
+  if (isLoading && storyUsers.length === 0 && !creatorOpen) {
+    if (collapseWhenEmpty && !hadStoriesLastVisit()) return null;
     return (
       <div className="w-full overflow-hidden">
         <div className="flex items-start gap-2 px-1 py-2">
           {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-44 w-[104px] shrink-0 rounded-xl sm:h-48 sm:w-[112px]" />
+            <Skeleton key={i} className="h-40 w-[104px] shrink-0 rounded-xl sm:w-[112px]" />
           ))}
         </div>
       </div>
@@ -235,7 +265,7 @@ export function StoriesBar({ friends: _friends }: StoriesBarProps) {
   }
 
   // Quiet inline error state with retry
-  if (loadError && storyUsers.length === 0) {
+  if (loadError && storyUsers.length === 0 && !creatorOpen) {
     return (
       <div className="flex items-center gap-2 px-1 py-2">
         <span className="text-xs text-[var(--text-muted)]">{t('stories.load_failed')}</span>
@@ -250,6 +280,15 @@ export function StoriesBar({ friends: _friends }: StoriesBarProps) {
       </div>
     );
   }
+
+  const creator = creatorOpen && (
+    <StoryCreator
+      onClose={() => setCreatorOpen(false)}
+      onCreated={handleStoryCreated}
+    />
+  );
+
+  if (collapseWhenEmpty && storyUsers.length === 0) return <>{creator}</>;
 
   const ownStoryIndex = storyUsers.findIndex((su) => su.is_own);
   const ownAvatar = resolveAvatarUrl(user?.avatar ?? null);
@@ -324,7 +363,7 @@ export function StoriesBar({ friends: _friends }: StoriesBarProps) {
         )}
 
         <div ref={scrollRef} className="w-full overflow-x-auto scrollbar-hide">
-          <div className="flex items-stretch gap-2 px-1 py-2 min-w-min">
+          <div className="flex items-stretch gap-2 px-1 py-1 min-w-min">
             {/* Create story: your photo on top, a "+" on the seam, the label below */}
             <Button
               variant="ghost"
@@ -372,12 +411,7 @@ export function StoriesBar({ friends: _friends }: StoriesBarProps) {
       )}
 
       {/* Story Creator Overlay */}
-      {creatorOpen && (
-        <StoryCreator
-          onClose={() => setCreatorOpen(false)}
-          onCreated={handleStoryCreated}
-        />
-      )}
+      {creator}
     </>
   );
 }
