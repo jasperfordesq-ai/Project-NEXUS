@@ -19,6 +19,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Support\Names\NameReason;
+use App\Support\SwitchedOnCommunities;
 use App\Support\UserDisplayName;
 
 class VettingRenewalRemindersCommand extends Command
@@ -39,6 +40,7 @@ class VettingRenewalRemindersCommand extends Command
             ->join('tenants as tenant', 'tenant.id', '=', 'a.tenant_id')
             ->where('a.decision', 'confirmed')
             ->whereNull('a.revoked_at')
+            ->tap(static fn ($q) => SwitchedOnCommunities::only($q, 'a.tenant_id'))
             ->where(function ($query) use ($today): void {
                 $query->whereBetween('a.review_due_at', [$today->toDateString(), $today->addDays(90)->toDateString()])
                     ->orWhere('a.review_due_at', '<', $today->toDateString())

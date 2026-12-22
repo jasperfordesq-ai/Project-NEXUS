@@ -13,6 +13,7 @@ use App\I18n\LocaleContext;
 use App\Models\Notification;
 use App\Models\UserSafeguardingPreference;
 use App\Services\EmailDispatchService;
+use App\Support\SwitchedOnCommunities;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -98,6 +99,7 @@ class SafeguardingReviewFlagsCommand extends Command
                   });
             })
             ->where('u.status', 'active')
+            ->tap(static fn ($q) => SwitchedOnCommunities::only($q, 'p.tenant_id'))
             ->select([
                 'p.id as preference_id',
                 'p.tenant_id',
@@ -194,6 +196,7 @@ class SafeguardingReviewFlagsCommand extends Command
             ->where('p.review_reminder_sent_at', '<', $olderThan)
             ->where('o.option_key', '!=', 'none_apply') // declination rows need no annual re-confirmation
             ->where('u.status', 'active')
+            ->tap(static fn ($q) => SwitchedOnCommunities::only($q, 'p.tenant_id'))
             ->select([
                 'p.id as preference_id',
                 'p.tenant_id',

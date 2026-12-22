@@ -10,6 +10,7 @@ namespace App\Console\Commands;
 
 use App\Core\TenantContext;
 use App\Services\VolunteerQualificationService;
+use App\Support\SwitchedOnCommunities;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -98,7 +99,8 @@ class QualificationExpiryCommand extends Command
 
     /**
      * Tenants with anything the pass could act on: a live record with an
-     * expiry date, or an expired record nobody has been told about yet.
+     * expiry date, or an expired record nobody has been told about yet. A
+     * community that is switched off waits for the first run after its return.
      *
      * @return list<int>
      */
@@ -112,6 +114,8 @@ class QualificationExpiryCommand extends Command
                     $expired->where('status', 'expired')->whereNull('expired_notice_sent_at');
                 });
             });
+
+        SwitchedOnCommunities::only($query, 'vol_qualifications.tenant_id');
 
         if ($onlyTenant !== null) {
             $query->where('tenant_id', $onlyTenant);

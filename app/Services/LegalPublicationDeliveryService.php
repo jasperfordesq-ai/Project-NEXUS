@@ -399,6 +399,8 @@ final class LegalPublicationDeliveryService
         }
         $ids = DB::table('legal_publication_deliveries')->whereIn('status', ['pending', 'retry'])
             ->where(fn ($q) => $q->whereNull('next_attempt_at')->orWhere('next_attempt_at', '<=', now()))
+            // A community that is switched off waits until it is back.
+            ->tap(static fn ($q) => \App\Support\SwitchedOnCommunities::only($q, 'legal_publication_deliveries.tenant_id'))
             ->orderBy('id')->limit($limit)->pluck('id');
         foreach ($ids as $id) {
             $this->send((int) $id);

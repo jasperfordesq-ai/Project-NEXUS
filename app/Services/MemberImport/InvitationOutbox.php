@@ -302,7 +302,8 @@ final class InvitationOutbox
     /**
      * One UPDATE claims due rows (and rows abandoned by a dead worker) under a
      * fresh token; InnoDB row locks make two concurrent claims take disjoint
-     * rows. Then read back exactly what this token holds.
+     * rows. Then read back exactly what this token holds. Rows of a community
+     * that is switched off wait, unclaimed, until it is back.
      *
      * @return list<object>
      */
@@ -312,8 +313,9 @@ final class InvitationOutbox
         DB::update(
             'UPDATE ' . self::TABLE . "
                 SET status = 'processing', claim_token = ?, claimed_at = ?, attempts = attempts + 1, updated_at = ?
-              WHERE (status = 'pending' AND available_at <= ?)
-                 OR (status = 'processing' AND claimed_at < ?)
+              WHERE ((status = 'pending' AND available_at <= ?)
+                 OR (status = 'processing' AND claimed_at < ?))
+                AND tenant_id IN (SELECT id FROM tenants WHERE is_active = 1)
               ORDER BY available_at, id
               LIMIT ?",
             [

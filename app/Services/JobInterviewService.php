@@ -10,6 +10,7 @@ use App\Core\EmailTemplateBuilder;
 use App\Core\TenantContext;
 use App\Exceptions\SafeguardingPolicyException;
 use App\I18n\LocaleContext;
+use App\Support\SwitchedOnCommunities;
 use App\Models\JobApplication;
 use App\Models\JobInterview;
 use App\Models\JobVacancy;
@@ -559,6 +560,7 @@ class JobInterviewService
                 ])
                 ->whereIn('status', ['proposed', 'accepted'])
                 ->whereNotNull('tenant_id')
+                ->tap(static fn ($query) => SwitchedOnCommunities::only($query->getQuery(), 'job_interviews.tenant_id'))
                 ->where('scheduled_at', '>', $now)
                 ->where('scheduled_at', '<=', $now->copy()->addHours(24))
                 ->where(function ($query) use ($now) {

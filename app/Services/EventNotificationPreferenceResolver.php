@@ -345,7 +345,10 @@ final class EventNotificationPreferenceResolver
     }
 
     /**
-     * Routine Events background traffic stops with the tenant feature. Safety
+     * Routine Events background traffic stops with the tenant feature, and
+     * while the whole community is switched off (E-145 r3-jobs-09). It is
+     * dropped, not held back: a reminder or an organiser's message sent weeks
+     * later, when the community returns, would only be wrong. Safety
      * and state-reconciliation messages remain deliverable after disablement.
      */
     public static function allowsBackgroundActivity(int $tenantId, string $activityType): bool
@@ -366,7 +369,8 @@ final class EventNotificationPreferenceResolver
         try {
             return (bool) TenantContext::runForTenant(
                 $tenantId,
-                static fn (): bool => (bool) TenantContext::hasFeature('events'),
+                static fn (): bool => (int) (TenantContext::get()['is_active'] ?? 0) === 1
+                    && TenantContext::hasFeature('events'),
             );
         } catch (\Throwable $e) {
             Log::warning('[EventNotificationPreferenceResolver] Events feature lookup failed', [

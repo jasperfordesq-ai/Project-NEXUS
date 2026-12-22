@@ -12,6 +12,7 @@ use App\Core\Mailer;
 use App\Core\TenantContext;
 use App\Core\EmailTemplateBuilder;
 use App\I18n\LocaleContext;
+use App\Support\SwitchedOnCommunities;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -85,6 +86,7 @@ class ResendStuckVerificationEmails extends Command
             ->whereNull('deleted_at')
             ->where('created_at', '>=', $since)
             ->whereIn('status', ['pending', 'active'])
+            ->tap(static fn ($query) => SwitchedOnCommunities::only($query, 'users.tenant_id'))
             // The command exists for users who NEVER received an activation
             // email. Anyone with a successful activation send on record is out of
             // scope. We exclude BOTH the initial welcome/activation email
