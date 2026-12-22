@@ -12,6 +12,7 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Services\BlockUserService;
 use App\Services\MentionService;
+use App\Support\AfterCommit;
 use App\Support\FeedItemTables;
 use App\Support\Members\MemberDirectoryVisibility;
 use App\Support\Members\MemberProfileVisibility;
@@ -249,14 +250,17 @@ class CommentService
             $ownerId = self::resolveContentOwnerId($targetType, $targetId, $tenantId);
 
             if ($ownerId && $ownerId !== $userId && $ownerId !== $replyRecipientId) {
-                SocialNotificationService::notifyComment(
+                // Emails the owner, so it waits for the commit: an open comment
+                // holds a lock on the commenter's member row (E-145 r3b-limits-01).
+                $commentId = (int) $comment->id;
+                AfterCommit::run('comment notification', static fn () => SocialNotificationService::notifyComment(
                     $ownerId,
                     $userId,
                     $targetType,
                     $targetId,
                     $content,
-                    (int) $comment->id
-                );
+                    $commentId
+                ));
             }
         } catch (\Throwable $e) {
             Log::warning('CommentService::create content owner notification failed', [
@@ -1071,14 +1075,18 @@ class CommentService
             return $recipientId;
         }
 
-        SocialNotificationService::notifyCommentReply(
+        $replyId = (int) $reply->id;
+        $targetType = (string) $reply->target_type;
+        $targetId = (int) $reply->target_id;
+        $content = (string) $reply->content;
+        AfterCommit::run('comment reply notification', static fn () => SocialNotificationService::notifyCommentReply(
             $recipientId,
             $replierId,
-            (int) $reply->id,
-            (string) $reply->target_type,
-            (int) $reply->target_id,
-            (string) $reply->content
-        );
+            $replyId,
+            $targetType,
+            $targetId,
+            $content
+        ));
 
         return $recipientId;
     }
@@ -1137,13 +1145,13 @@ class CommentService
                     ]);
 
                     if ($comment) {
-                        SocialNotificationService::notifyComment(
+                        AfterCommit::run('mention notification', static fn () => SocialNotificationService::notifyComment(
                             $mentionedUserId,
                             $mentioningUserId,
                             $comment->target_type,
                             (int) $comment->target_id,
                             $comment->content ?? ''
-                        );
+                        ));
                     }
                 } catch (\Exception $e) {
                     // Ignore duplicate mention errors

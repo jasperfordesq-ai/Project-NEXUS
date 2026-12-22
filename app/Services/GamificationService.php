@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Services\BadgeDefinitionService;
 use App\Services\GamificationRealtimeService;
+use App\Support\AfterCommit;
 use App\Support\UserDisplayName;
 
 /**
@@ -534,29 +535,34 @@ class GamificationService
             ]);
         });
 
-        // Broadcast badge earned event
-        try {
-            // The live "badge earned" pop-up is the recipient's, in their language.
-            LocaleContext::withLocale($recipient, fn () => app(GamificationRealtimeService::class)
-                ->broadcastBadgeEarned($userId, BadgeCopy::localize($badge)));
-        } catch (\Throwable $e) {
-            Log::debug('Gamification broadcast failed', ['error' => $e->getMessage()]);
-        }
+        // Broadcast badge earned event. Like every outside call below, only once
+        // the caller's transaction (a poll vote, a completed goal) has committed.
+        AfterCommit::run('badge broadcast', static function () use ($userId, $badge, $recipient): void {
+            try {
+                // The live "badge earned" pop-up is the recipient's, in their language.
+                LocaleContext::withLocale($recipient, fn () => app(GamificationRealtimeService::class)
+                    ->broadcastBadgeEarned($userId, BadgeCopy::localize($badge)));
+            } catch (\Throwable $e) {
+                Log::debug('Gamification broadcast failed', ['error' => $e->getMessage()]);
+            }
+        });
 
-        try {
-            app(GamificationEmailService::class)->sendMilestoneEmail($userId, 'badge_earned', [
-                'badge_key' => $badge['key'],
-                'badge_name' => $badge['name'],
-                'name' => $badge['name'],
-                'icon' => $badge['icon'],
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('GamificationService: badge milestone email failed', [
-                'user_id' => $userId,
-                'badge_key' => $badge['key'] ?? null,
-                'error' => $e->getMessage(),
-            ]);
-        }
+        AfterCommit::run('badge milestone email', static function () use ($userId, $badge): void {
+            try {
+                app(GamificationEmailService::class)->sendMilestoneEmail($userId, 'badge_earned', [
+                    'badge_key' => $badge['key'],
+                    'badge_name' => $badge['name'],
+                    'name' => $badge['name'],
+                    'icon' => $badge['icon'],
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('GamificationService: badge milestone email failed', [
+                    'user_id' => $userId,
+                    'badge_key' => $badge['key'] ?? null,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        });
 
         /*
          * NO FEED CARD IS WRITTEN FOR A BADGE.
@@ -647,12 +653,16 @@ class GamificationService
                 \Log::warning('GamificationService: leaderboard cache invalidation failed', ['error' => $e->getMessage()]);
             }
 
-            // Broadcast XP gained event
-            try {
-                app(GamificationRealtimeService::class)->broadcastXPGained($userId, $amount, $action);
-            } catch (\Throwable $e) {
-                Log::debug('Gamification broadcast failed', ['error' => $e->getMessage()]);
-            }
+            // Broadcast XP gained event. Callers such as a poll vote wrap this whole
+            // method in their own transaction, so "after our transaction above" is
+            // not enough: the member's row is locked until theirs commits.
+            AfterCommit::run('XP broadcast', static function () use ($userId, $amount, $action): void {
+                try {
+                    app(GamificationRealtimeService::class)->broadcastXPGained($userId, $amount, $action);
+                } catch (\Throwable $e) {
+                    Log::debug('Gamification broadcast failed', ['error' => $e->getMessage()]);
+                }
+            });
 
             // Check for level up (outside transaction — non-critical)
             self::checkLevelUp($userId);
@@ -703,23 +713,27 @@ class GamificationService
                 });
 
                 // Broadcast level up event
-                try {
-                    app(GamificationRealtimeService::class)->broadcastLevelUp($userId, $newLevel);
-                } catch (\Throwable $e) {
-                    Log::debug('Gamification broadcast failed', ['error' => $e->getMessage()]);
-                }
+                AfterCommit::run('level-up broadcast', static function () use ($userId, $newLevel): void {
+                    try {
+                        app(GamificationRealtimeService::class)->broadcastLevelUp($userId, $newLevel);
+                    } catch (\Throwable $e) {
+                        Log::debug('Gamification broadcast failed', ['error' => $e->getMessage()]);
+                    }
+                });
 
-                try {
-                    app(GamificationEmailService::class)->sendMilestoneEmail($userId, 'level_up', [
-                        'level' => $newLevel,
-                    ]);
-                } catch (\Throwable $e) {
-                    Log::warning('GamificationService: level milestone email failed', [
-                        'user_id' => $userId,
-                        'level' => $newLevel,
-                        'error' => $e->getMessage(),
-                    ]);
-                }
+                AfterCommit::run('level milestone email', static function () use ($userId, $newLevel): void {
+                    try {
+                        app(GamificationEmailService::class)->sendMilestoneEmail($userId, 'level_up', [
+                            'level' => $newLevel,
+                        ]);
+                    } catch (\Throwable $e) {
+                        Log::warning('GamificationService: level milestone email failed', [
+                            'user_id' => $userId,
+                            'level' => $newLevel,
+                            'error' => $e->getMessage(),
+                        ]);
+                    }
+                });
 
                 /*
                  * NO FEED CARD IS WRITTEN FOR A LEVEL-UP — same reason as the

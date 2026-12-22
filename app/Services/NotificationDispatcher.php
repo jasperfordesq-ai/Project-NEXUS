@@ -11,6 +11,7 @@ use App\Core\EmailTemplateBuilder;
 use App\Core\TenantContext;
 use App\I18n\LocaleContext;
 use App\Models\Notification;
+use App\Support\AfterCommit;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -589,11 +590,7 @@ class NotificationDispatcher
             return;
         }
 
-        // Dedup so a retry / double-dispatch within the window can't double-push.
         $dedupKey = self::pushDedupKey($userId, $activityType, $link, $context);
-        if (!Cache::add($dedupKey, 1, now()->addSeconds(60))) {
-            return;
-        }
 
         $uid = $userId;
         $pushContent = $content;
@@ -680,6 +677,21 @@ class NotificationDispatcher
             TenantContext::runForTenant($tid, $deliver);
         };
 
+        // Never call a push provider while the action's transaction is open: its
+        // row locks would be held until the provider answers. The dedup claim is
+        // made at the same moment, so a rolled-back action does not silence the
+        // real one that follows it.
+        AfterCommit::run('push', static function () use ($send, $dedupKey): void {
+            // Dedup so a retry / double-dispatch within the window can't double-push.
+            if (Cache::add($dedupKey, 1, now()->addSeconds(60))) {
+                self::sendPushOutsideTheRequest($send);
+            }
+        });
+    }
+
+    /** @param \Closure(): void $send */
+    private static function sendPushOutsideTheRequest(\Closure $send): void
+    {
         /**
          * 🔴 Decide the context EXPLICITLY. Do not rely on an exception to detect it.
          *

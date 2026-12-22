@@ -9,6 +9,7 @@ namespace Tests\Laravel\Unit\Services;
 use App\Core\TenantContext;
 use App\Models\User;
 use App\Services\NotificationDispatcher;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Mockery;
 use Tests\Laravel\TestCase;
@@ -37,25 +38,22 @@ use Tests\Laravel\TestCase;
  */
 class NotificationDispatcherTest extends TestCase
 {
+    // Email-queue inserts hit the real table and notification_queue.user_id has a
+    // FK to users(id); roll everything back per test. The framework's transaction,
+    // not a hand-made one: a push waits for the commit of whatever transaction is
+    // open, and only the framework's wrapper is known not to be the action's own.
+    use DatabaseTransactions;
+
     private int $userId;
 
     protected function setUp(): void
     {
         parent::setUp();
-        // Email-queue inserts hit the real table and notification_queue.user_id
-        // has a FK to users(id); roll everything back per test.
-        DB::beginTransaction();
 
         // Seed a real recipient in tenant 2. The User observer can reset the
         // TenantContext to tenant 1, so re-pin tenant 2 afterwards.
         $this->userId = (int) User::factory()->create(['tenant_id' => $this->testTenantId])->id;
         TenantContext::setById($this->testTenantId);
-    }
-
-    protected function tearDown(): void
-    {
-        DB::rollBack();
-        parent::tearDown();
     }
 
     /**
