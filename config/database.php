@@ -15,6 +15,26 @@ $mysqlSslVerifyServerCert = $mysqlSslVerifyServerCert === null
 $appEnv = getenv('APP_ENV');
 $appEnv = $appEnv === false ? ($_ENV['APP_ENV'] ?? $_SERVER['APP_ENV'] ?? null) : $appEnv;
 
+// Redis time limits, in seconds (E-145 r2-files-01). Every API request needs
+// Redis before route code runs (the global request throttle lives in the redis
+// cache store), and with no limit phpredis waited PHP's default_socket_timeout
+// (60 s) on every read: a Redis that accepted connections but never answered
+// held each request for minutes and filled the server's request slots. With
+// these limits a stuck Redis fails like a switched-off one.
+// Redis is on the same Docker network and normally answers in well under a
+// millisecond; 3 s still covers a fork/BGSAVE pause or a long queue Lua script.
+// The queue never blocks on a pop (queue.connections.redis.block_for is null),
+// so the read limit cannot cut short an idle worker poll. A value that is not a
+// positive number falls back to the default, since 0 means "no limit".
+$redisConnectTimeout = env('REDIS_TIMEOUT');
+$redisConnectTimeout = is_numeric($redisConnectTimeout) && (float) $redisConnectTimeout > 0
+    ? (float) $redisConnectTimeout
+    : 2.0;
+$redisReadTimeout = env('REDIS_READ_TIMEOUT');
+$redisReadTimeout = is_numeric($redisReadTimeout) && (float) $redisReadTimeout > 0
+    ? (float) $redisReadTimeout
+    : 3.0;
+
 return [
     'default' => env('DB_CONNECTION', 'mysql'),
     'connections' => [
@@ -53,6 +73,8 @@ return [
             'password' => env('REDIS_PASSWORD', null),
             'port' => env('REDIS_PORT', 6379),
             'database' => env('REDIS_DB', 0),
+            'timeout' => $redisConnectTimeout,
+            'read_timeout' => $redisReadTimeout,
         ],
     ],
 ];
