@@ -541,10 +541,14 @@ class AdminFeedController extends BaseApiController
             return $this->respondWithError('NOT_FOUND', __('api.municipal_announcer_role_missing'), null, 500);
         }
 
-        DB::delete(
+        $removed = DB::delete(
             "DELETE FROM user_roles WHERE user_id = ? AND role_id = ? AND tenant_id = ?",
             [$userId, (int) $role->id, $tenantId]
         );
+        // F-520: nothing was removed, so do not say or log that it was.
+        if ($removed === 0) {
+            return $this->respondWithError('NOT_FOUND', __('api.municipal_announcer_role_missing'), null, 404);
+        }
 
         ActivityLog::log($adminId, 'revoke_municipality_announcer', "Revoked municipality_announcer from user #{$userId} (tenant {$tenantId})");
 
