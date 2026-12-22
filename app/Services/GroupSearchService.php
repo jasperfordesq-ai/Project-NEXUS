@@ -35,15 +35,18 @@ class GroupSearchService
     private const INDEX_NAME = 'group_content';
 
     // =========================================================================
-    // Meilisearch client (reuses SearchService pattern)
+    // Meilisearch client — the shared one, with connect and request timeouts
     // =========================================================================
 
+    /**
+     * E-145 r2-files-02: this built its own client with no timeouts, so a
+     * search engine that accepts connections and never answers hung group
+     * indexing, group search and the inline clean-up GroupObserver::deleted
+     * runs. The shared client gives up after a few seconds.
+     */
     private static function client(): MeilisearchClient
     {
-        return new MeilisearchClient(
-            env('MEILISEARCH_HOST', 'http://meilisearch:7700'),
-            env('MEILISEARCH_KEY') ?: null,
-        );
+        return SearchService::meilisearchClient();
     }
 
     // =========================================================================

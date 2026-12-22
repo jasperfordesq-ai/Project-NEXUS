@@ -11,6 +11,7 @@ namespace Tests\Laravel\Feature\Search;
 use App\Models\Listing;
 use App\Models\User;
 use App\Services\Enterprise\GdprService;
+use App\Services\GroupSearchService;
 use App\Services\SearchService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -93,6 +94,19 @@ final class SearchEngineTimeoutTest extends TestCase
     {
         // The shipped defaults (no MEILISEARCH_*_TIMEOUT set in the test environment).
         $http = $this->httpClientOf(SearchService::meilisearchClient());
+
+        $this->assertInstanceOf(\GuzzleHttp\Client::class, $http);
+        $this->assertSame(2.0, $http->getConfig('connect_timeout'));
+        $this->assertSame(5.0, $http->getConfig('timeout'));
+    }
+
+    public function test_group_search_uses_the_same_timed_client(): void
+    {
+        // GroupObserver::deleted calls GroupSearchService::removeGroupContent()
+        // inline, so a group deletion would hang on a stuck engine if this
+        // service built its own client without timeouts.
+        $method = new \ReflectionMethod(GroupSearchService::class, 'client');
+        $http = $this->httpClientOf($method->invoke(null));
 
         $this->assertInstanceOf(\GuzzleHttp\Client::class, $http);
         $this->assertSame(2.0, $http->getConfig('connect_timeout'));
