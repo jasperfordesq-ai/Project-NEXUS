@@ -344,7 +344,7 @@ class VolunteerWellbeingController extends BaseApiController
         $this->ensureFeature();
         // Brokers and coordinators are told about these alerts (7 Oct 2026),
         // so they can open and act on them.
-        $this->requireBrokerOrAdmin();
+        $userId = $this->requireBrokerOrAdmin();
         $this->rateLimit('vol_wellbeing_alert_update', 30, 60);
 
         $status = (string) $this->input('status', '');
@@ -366,7 +366,13 @@ class VolunteerWellbeingController extends BaseApiController
             }
         }
 
-        $success = $this->volunteerWellbeingService->updateAlert((int) $id, $status, $note, $this->getUserId());
+        // A manager from above acts here as its delegate, so the record names an
+        // account of THIS community, never its home account (E-145 round 3).
+        $authorId = IncidentAccess::actingStaffId($userId, TenantContext::getId());
+        if ($authorId <= 0) {
+            return $this->respondWithError('NOT_FOUND', __('api.alert_not_found'), null, 404);
+        }
+        $success = $this->volunteerWellbeingService->updateAlert((int) $id, $status, $note, $authorId);
 
         if (!$success) {
             $errors = $this->volunteerWellbeingService->getErrors();
@@ -404,7 +410,7 @@ class VolunteerWellbeingController extends BaseApiController
     public function addWellbeingAlertNote($id): JsonResponse
     {
         $this->ensureFeature();
-        $authorId = $this->requireBrokerOrAdmin();
+        $userId = $this->requireBrokerOrAdmin();
         $this->rateLimit('vol_wellbeing_alert_note', 30, 60);
 
         $body = $this->input('body');
@@ -413,6 +419,12 @@ class VolunteerWellbeingController extends BaseApiController
             return $this->respondWithError('VALIDATION_ERROR', __('api.vol_wellbeing_note_required'), 'body', 422);
         }
 
+        // A manager from above acts here as its delegate, so the record names an
+        // account of THIS community, never its home account (E-145 round 3).
+        $authorId = IncidentAccess::actingStaffId($userId, TenantContext::getId());
+        if ($authorId <= 0) {
+            return $this->respondWithError('NOT_FOUND', __('api.alert_not_found'), null, 404);
+        }
         $note = $this->volunteerWellbeingService->addAlertNote((int) $id, $authorId, $body);
         if ($note === null) {
             return $this->respondWithError('NOT_FOUND', __('api.alert_not_found'), null, 404);
@@ -832,7 +844,13 @@ class VolunteerWellbeingController extends BaseApiController
     public function verifyTraining($id): JsonResponse
     {
         $this->ensureFeature();
-        $adminId = $this->requireAdmin();
+        $userId = $this->requireAdmin();
+        // A manager from above acts here as its delegate, so the record names an
+        // account of THIS community, never its home account (E-145 round 3).
+        $adminId = IncidentAccess::actingStaffId($userId, TenantContext::getId());
+        if ($adminId <= 0) {
+            return $this->respondWithError('NOT_FOUND', __('api.vol_training_not_found'), null, 404);
+        }
 
         $tenantId = TenantContext::getId();
         $result = $this->safeguardingService->verifyTraining((int) $id, $adminId, $tenantId);
@@ -845,7 +863,13 @@ class VolunteerWellbeingController extends BaseApiController
     public function rejectTraining($id): JsonResponse
     {
         $this->ensureFeature();
-        $adminId = $this->requireAdmin();
+        $userId = $this->requireAdmin();
+        // A manager from above acts here as its delegate, so the record names an
+        // account of THIS community, never its home account (E-145 round 3).
+        $adminId = IncidentAccess::actingStaffId($userId, TenantContext::getId());
+        if ($adminId <= 0) {
+            return $this->respondWithError('NOT_FOUND', __('api.vol_training_not_found'), null, 404);
+        }
 
         $reason = trim($this->input('reason', ''));
         if (empty($reason)) {

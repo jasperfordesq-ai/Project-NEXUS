@@ -148,6 +148,57 @@ final class VisitingManagerSafeguardingCaseworkTest extends TestCase
         self::assertSame(ManagerDelegate::STATUS, (string) $actor->status);
     }
 
+    /** E-145 round 3: wellbeing-alert notes kept the manager's HOME account. */
+    public function test_a_visiting_tenant_super_admins_wellbeing_notes_are_recorded_against_its_delegate(): void
+    {
+        $tsa = $this->tenantSuperAdmin($this->hub);
+        $alertId = (int) DB::table('vol_wellbeing_alerts')->insertGetId([
+            'tenant_id' => $this->child,
+            'user_id' => $this->user($this->child, ['role' => 'member'])->id,
+            'indicators' => '{}',
+        ]);
+
+        $this->ask('POST', "/v2/admin/volunteering/wellbeing/alerts/{$alertId}/notes", $tsa, ['body' => 'Added'])->assertStatus(201);
+        $this->ask('PUT', "/v2/admin/volunteering/wellbeing/alerts/{$alertId}", $tsa, ['status' => 'acknowledged', 'note' => 'With the change'])->assertStatus(200);
+
+        $authors = DB::table('vol_wellbeing_alert_notes')->where('alert_id', $alertId)->orderBy('id')->pluck('author_user_id')->all();
+        self::assertCount(2, $authors);
+        foreach ($authors as $author) {
+            $this->assertIsDelegateOfTheChild((int) $author);
+        }
+    }
+
+    /** E-145 round 3: so did a decision on a member's safeguarding training. */
+    public function test_a_visiting_tenant_super_admins_training_decisions_are_recorded_against_its_delegate(): void
+    {
+        $tsa = $this->tenantSuperAdmin($this->hub);
+
+        foreach (['verify' => 'verified', 'reject' => 'rejected'] as $action => $status) {
+            $id = (int) DB::table('vol_safeguarding_training')->insertGetId([
+                'tenant_id' => $this->child,
+                'user_id' => $this->user($this->child, ['role' => 'member'])->id,
+                'training_type' => 'first_aid',
+                'completed_at' => '2026-01-01',
+            ]);
+
+            $this->ask('PUT', "/v2/admin/volunteering/training/{$id}/{$action}", $tsa, ['reason' => 'Certificate unreadable'])->assertStatus(200);
+
+            $record = DB::table('vol_safeguarding_training')->where('id', $id)->first(['status', 'verified_by']);
+            self::assertSame($status, $record->status);
+            $this->assertIsDelegateOfTheChild((int) $record->verified_by);
+            $this->assertIsDelegateOfTheChild((int) DB::table('activity_log')
+                ->where('action', "safeguarding_training_{$status}")->where('entity_id', $id)->value('user_id'));
+        }
+    }
+
+    private function assertIsDelegateOfTheChild(int $userId): void
+    {
+        $account = DB::table('users')->where('id', $userId)->first(['tenant_id', 'status']);
+        self::assertNotNull($account);
+        self::assertSame($this->child, (int) $account->tenant_id);
+        self::assertSame(ManagerDelegate::STATUS, (string) $account->status);
+    }
+
     public function test_a_tenant_super_admin_from_an_unrelated_root_still_cannot(): void
     {
         $stranger = $this->tenantSuperAdmin($this->otherRoot);
