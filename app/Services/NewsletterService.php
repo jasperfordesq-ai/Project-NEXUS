@@ -2134,6 +2134,12 @@ HTML;
                     $query->whereNull('recurring_end_date')
                         ->orWhere('recurring_end_date', '>=', now()->toDateString());
                 })
+                // The chosen first date (scheduled_at) also holds for a
+                // recurring one: nothing goes out before it (E-145 round 3).
+                ->where(function ($query) {
+                    $query->whereNull('scheduled_at')
+                        ->orWhere('scheduled_at', '<=', now());
+                })
                 ->where(function ($query) {
                     $query->whereNull('recurring_next_send')
                         ->orWhere('recurring_next_send', '<=', now());
