@@ -21,6 +21,11 @@ use Minishlink\WebPush\WebPush;
  */
 class WebPushService
 {
+    /** A silent browser company must not hold up whoever is sending. */
+    private const CONNECT_TIMEOUT_SECONDS = 2;
+
+    private const TIMEOUT_SECONDS = 5;
+
     public function __construct()
     {
     }
@@ -178,6 +183,6 @@ class WebPushService
                 'publicKey'  => $publicKey,
                 'privateKey' => $privateKey,
             ],
-        ]);
+        ], [], self::TIMEOUT_SECONDS, ['connect_timeout' => self::CONNECT_TIMEOUT_SECONDS]);
     }
 }

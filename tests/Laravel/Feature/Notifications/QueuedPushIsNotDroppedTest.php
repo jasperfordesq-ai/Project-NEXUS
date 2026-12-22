@@ -14,9 +14,9 @@ use Tests\Laravel\TestCase;
 /**
  * 🔴 A push dispatched outside an HTTP request must actually send.
  *
- * `NotificationDispatcher::fanOutPush()` defers the send with
- * `dispatch($send)->afterResponse()` so a web request never waits on a push provider.
- * That is correct for HTTP. It is silently fatal everywhere else: in a queue worker or an
+ * `NotificationDispatcher::fanOutPush()` used to defer the send with
+ * `dispatch($send)->afterResponse()` (a web request now queues SendPushNotification
+ * instead, E-145 r3b-limits-02). That is silently fatal everywhere else: in a queue worker or an
  * artisan command there is no response to come after, so the closure is registered against
  * nothing and discarded.
  *

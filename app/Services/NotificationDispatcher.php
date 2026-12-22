@@ -10,6 +10,7 @@ use App\Core\EmailBackground;
 use App\Core\EmailTemplateBuilder;
 use App\Core\TenantContext;
 use App\I18n\LocaleContext;
+use App\Jobs\SendPushNotification;
 use App\Models\Notification;
 use App\Support\AfterCommit;
 use Illuminate\Support\Facades\Cache;
@@ -540,7 +541,7 @@ class NotificationDispatcher
      * This is the canonical push entry point. Push is a SEPARATE channel from
      * the email digest — it has its own push_enabled preference, enforced inside
      * WebPushService and FCMPushService, so this method does not re-check it.
-     * The send runs after the HTTP response (afterResponse) so a slow VAPID/FCM
+     * A web request queues the send (SendPushNotification) so a slow VAPID/FCM
      * POST never delays the caller, falling back to an inline send under CLI /
      * queue workers. Both providers are failure-isolated. A per-(user,type,link)
      * 60s dedup means a retry or a double-dispatch can never double-push.
@@ -592,15 +593,77 @@ class NotificationDispatcher
 
         $dedupKey = self::pushDedupKey($userId, $activityType, $link, $context);
 
-        $uid = $userId;
-        $pushContent = $content;
-        $pushLink = (string) ($link ?? '');
-        $pushType = $activityType;
-        $pushContext = \App\Support\Push\PushCopy::sanitiseContext($context);
-        // Captured now so push_log records the right tenant even though $send
-        // runs after the response (when the request's tenant context is gone).
-        $tid = TenantContext::currentId();
+        // The community in force now: the job runs in a worker, where there is none.
+        $push = new SendPushNotification(
+            TenantContext::currentId(),
+            $userId,
+            $activityType,
+            $pushTitle,
+            $content,
+            (string) ($link ?? ''),
+            \App\Support\Push\PushCopy::sanitiseContext($context),
+        );
 
+        // Never call a push provider while the action's transaction is open: its
+        // row locks would be held until the provider answers. The dedup claim is
+        // made at the same moment, so a rolled-back action does not silence the
+        // real one that follows it.
+        AfterCommit::run('push', static function () use ($push, $dedupKey): void {
+            // Dedup so a retry / double-dispatch within the window can't double-push.
+            if (Cache::add($dedupKey, 1, now()->addSeconds(60))) {
+                self::sendPushOutsideTheRequest($push);
+            }
+        });
+    }
+
+    /**
+     * A page request hands the push to a queue worker; a worker or an artisan
+     * command sends it at once.
+     *
+     * 🔴 Do not go back to `dispatch(...)->afterResponse()`. PHP runs inside Apache
+     * here, which keeps the member's connection open until that work ends
+     * (E-145 r3b-limits-02), and outside a request the work is dropped without an
+     * error: every push from a queued listener was lost that way until 2026-08-21
+     * (see QueuedPushIsNotDroppedTest).
+     */
+    private static function sendPushOutsideTheRequest(SendPushNotification $push): void
+    {
+        $inConsole = true;
+        try {
+            $inConsole = app()->runningInConsole();
+        } catch (\Throwable) {
+            // No container at all (early boot, isolated unit test) — inline is safe.
+        }
+
+        if ($inConsole) {
+            $push->handle();
+            return;
+        }
+
+        try {
+            dispatch($push);
+        } catch (\Throwable $e) {
+            // The queue cannot be reached: send now rather than lose it.
+            Log::warning('[NotificationDispatcher] push could not be queued', ['user_id' => $push->userId, 'error' => $e->getMessage()]);
+            $push->handle();
+        }
+    }
+
+    /**
+     * Send one push now, to the member's browsers and phones. Called by
+     * SendPushNotification; producers call fanOutPush().
+     *
+     * @param array<string, string> $pushContext sanitised lock-screen facts
+     */
+    public static function deliverPush(
+        ?int $tid,
+        int $uid,
+        string $pushType,
+        string $pushTitle,
+        string $pushContent,
+        string $pushLink,
+        array $pushContext
+    ): void {
         $deliver = function () use ($uid, $pushTitle, $pushContent, $pushLink, $pushType, $pushContext, $tid) {
             // Web push (browser) and native mobile push (Expo/FCM) fan out in
             // parallel — a user on multiple devices is notified everywhere they
@@ -668,69 +731,12 @@ class NotificationDispatcher
          * send. Fixing the log and not the thing being logged is how this survived — the
          * observability was accurate about a delivery that never occurred.
          */
-        $send = function () use ($deliver, $tid) {
-            if ($tid === null) {
-                $deliver();
-                return;
-            }
-
-            TenantContext::runForTenant($tid, $deliver);
-        };
-
-        // Never call a push provider while the action's transaction is open: its
-        // row locks would be held until the provider answers. The dedup claim is
-        // made at the same moment, so a rolled-back action does not silence the
-        // real one that follows it.
-        AfterCommit::run('push', static function () use ($send, $dedupKey): void {
-            // Dedup so a retry / double-dispatch within the window can't double-push.
-            if (Cache::add($dedupKey, 1, now()->addSeconds(60))) {
-                self::sendPushOutsideTheRequest($send);
-            }
-        });
-    }
-
-    /** @param \Closure(): void $send */
-    private static function sendPushOutsideTheRequest(\Closure $send): void
-    {
-        /**
-         * 🔴 Decide the context EXPLICITLY. Do not rely on an exception to detect it.
-         *
-         * This was `try { dispatch($send)->afterResponse(); } catch { $send(); }` with the
-         * comment "No container / running in CLI / queue misconfigured — run inline". That
-         * fallback never ran: `afterResponse()` does not throw outside an HTTP request. It
-         * registers the closure against a response that, in a queue worker or an artisan
-         * command, is never sent — so the closure was queued against nothing.
-         *
-         * `NotifyMessageReceived` is `ShouldQueue`, so this is the path every "someone
-         * messaged you" push took. Running inline here also means the send happens while
-         * the listener's tenant context is still set, which is the belt to the braces
-         * above.
-         *
-         * `runningInConsole()` is true for `queue:work`, `schedule:run` and every other
-         * non-HTTP entry point — exactly the set that must send inline.
-         */
-        $inConsole = true;
-        try {
-            $inConsole = app()->runningInConsole();
-        } catch (\Throwable) {
-            // No container at all (early boot, isolated unit test) — inline is safe.
-            $inConsole = true;
-        }
-
-        if ($inConsole) {
-            $send();
+        if ($tid === null) {
+            $deliver();
             return;
         }
 
-        try {
-            // Laravel's afterResponse() closure dispatch: flushes the response,
-            // then runs the closure. Non-blocking for the HTTP request.
-            dispatch($send)->afterResponse();
-        } catch (\Throwable $e) {
-            // Genuine last resort: a container present but the dispatcher unusable.
-            // No longer the only route to an inline send.
-            $send();
-        }
+        TenantContext::runForTenant($tid, $deliver);
     }
 
     private static function queueNotification($userId, $activityType, $content, $link, $frequency = 'daily', $emailBody = null): bool

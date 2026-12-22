@@ -2500,9 +2500,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/NotificationDispatcher.php:626:FCMPushService::sendToUser",
+            "id": "app/Services/NotificationDispatcher.php:689:FCMPushService::sendToUser",
             "file": "app/Services/NotificationDispatcher.php",
-            "line": 626,
+            "line": 689,
             "transport": "FCMPushService::sendToUser",
             "role": "transport_boundary",
             "recipient_expression": "$uid",
