@@ -46,6 +46,24 @@ final class IdentityFeeCeilingTest extends TestCase
             'nothing is stored when the fee is refused');
     }
 
+    /**
+     * A leading-numeric string ("99999999abc") is not is_numeric(), but the
+     * integer cast still reads 99999999 from it, so a check on the raw value
+     * alone let it through and stored it (reviewer follow-up).
+     */
+    public function test_a_community_admin_cannot_slip_a_large_fee_past_as_a_leading_numeric_string(): void
+    {
+        $before = IdentityVerificationPaymentService::getFeeCents($this->testTenantId);
+        Sanctum::actingAs($this->admin(), ['*']);
+
+        $res = $this->apiPut('/v2/admin/config/identity/bulk', ['settings' => ['identity_verification_fee_cents' => '99999999abc']]);
+
+        $res->assertStatus(422);
+        self::assertSame('identity_verification_fee_cents', $res->json('errors.0.field'));
+        self::assertSame($before, IdentityVerificationPaymentService::getFeeCents($this->testTenantId),
+            'nothing is stored when the fee is refused');
+    }
+
     public function test_a_community_admin_may_store_the_ceiling_and_zero(): void
     {
         Sanctum::actingAs($this->admin(), ['*']);

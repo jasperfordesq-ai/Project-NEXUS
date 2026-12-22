@@ -4289,9 +4289,12 @@ class AdminConfigController extends BaseApiController
                 continue;
             }
             // Checked on the value as sent, before the integer cast, so an
-            // out-of-range number cannot wrap into an accepted one.
+            // out-of-range number cannot wrap into an accepted one, AND on the
+            // cast value, because a leading-numeric string ("99999999abc") is
+            // not is_numeric() yet still casts to 99999999.
             if ($key === 'identity_verification_fee_cents'
-                && is_numeric($value) && (float) $value > self::IDENTITY_FEE_MAX_CENTS) {
+                && ((is_numeric($value) && (float) $value > self::IDENTITY_FEE_MAX_CENTS)
+                    || (is_scalar($value) && (int) $value > self::IDENTITY_FEE_MAX_CENTS))) {
                 return $this->respondWithError(
                     'VALIDATION_ERROR',
                     __('api_controllers_2.identity.fee_cents_too_high', ['max' => self::IDENTITY_FEE_MAX_CENTS]),
