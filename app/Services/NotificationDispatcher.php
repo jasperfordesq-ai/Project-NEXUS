@@ -678,6 +678,10 @@ class NotificationDispatcher
 
             try {
                 $webOk = (bool) \App\Services\WebPushService::sendToUserStatic($uid, $pushTitle, $pushContent, $pushLink);
+                // Without this the log reads "no phone or browser" for a refusal.
+                if (!$webOk && \App\Services\WebPushService::lastSendWasRefused()) {
+                    $errors[] = 'web: not accepted';
+                }
             } catch (\Throwable $e) {
                 $webOk = false;
                 $errors[] = 'web: ' . $e->getMessage();

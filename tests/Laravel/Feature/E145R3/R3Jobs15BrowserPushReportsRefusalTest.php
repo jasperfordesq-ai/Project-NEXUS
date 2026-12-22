@@ -10,6 +10,7 @@ namespace Tests\Laravel\Feature\E145R3;
 
 use App\Core\TenantContext;
 use App\Models\User;
+use App\Services\NotificationDispatcher;
 use App\Services\WebPushService;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
@@ -65,6 +66,21 @@ final class R3Jobs15BrowserPushReportsRefusalTest extends TestCase
         $this->assertFalse($this->sender([new Response(410)])->sendToUser((int) $user->id, 't', 'b'));
         $this->assertSame(0, $this->browsersOf($user));
         $this->assertSame([], $this->logged);
+    }
+
+    /** `no_targets` reads as "the member had no phone or browser" on the Platform team page. */
+    public function test_the_push_log_tells_a_refusal_from_having_no_browser(): void
+    {
+        $refused = $this->memberWithBrowsers(1);
+        $gone = $this->memberWithBrowsers(1);
+
+        $this->app->instance(WebPushService::class, $this->sender([new Response(403)]));
+        NotificationDispatcher::deliverPush($this->testTenantId, (int) $refused->id, 'new_topic', 't', 'b', '/feed', []);
+        $this->app->instance(WebPushService::class, $this->sender([new Response(410)]));
+        NotificationDispatcher::deliverPush($this->testTenantId, (int) $gone->id, 'new_topic', 't', 'b', '/feed', []);
+
+        $this->assertSame('failed', DB::table('push_log')->where('user_id', $refused->id)->value('status'));
+        $this->assertSame('no_targets', DB::table('push_log')->where('user_id', $gone->id)->value('status'));
     }
 
     /** @param list<Response|callable> $answers */

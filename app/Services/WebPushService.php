@@ -27,6 +27,9 @@ class WebPushService
 
     private const TIMEOUT_SECONDS = 5;
 
+    /** Whether a push company refused, or did not answer, during the last send. */
+    private static bool $refused = false;
+
     public function __construct()
     {
     }
@@ -38,6 +41,8 @@ class WebPushService
      */
     public function sendToUser($userId, $title, $body, $link = null, $type = 'general', $options = []): bool
     {
+        self::$refused = false;
+
         // A community paused for non-payment sends nothing to its members.
         if (BillingLock::isLockedFailOpen((int) \App\Core\TenantContext::getId(), 'WebPushService')) {
             return false;
@@ -108,6 +113,7 @@ class WebPushService
                         ->where('endpoint', $report->getEndpoint())
                         ->delete();
                 } else {
+                    self::$refused = true;
                     // The company and its answer only: the full address identifies
                     // one person's browser, and the reason text can contain it.
                     Log::warning('WebPushService: browser push not accepted', [
@@ -126,6 +132,15 @@ class WebPushService
             ]);
             return false;
         }
+    }
+
+    /**
+     * Tells a refused push from "no browser to send to" after a send returned
+     * false. An expired browser is not a refusal: its registration is removed.
+     */
+    public static function lastSendWasRefused(): bool
+    {
+        return self::$refused;
     }
 
     /**
