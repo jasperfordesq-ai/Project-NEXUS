@@ -55,6 +55,7 @@ final class MarketplaceHeldPaymentService
     public function release(int $escrowId, int $adminId, string $reason): void
     {
         $escrow = $this->held()->findOrFail($escrowId);
+        /** @var MarketplaceOrder $order held() asks for payments that have one */
         $order = $escrow->order;
         // F-341: nobody decides a payment they are a party to.
         if ($this->isParty($order, $adminId)) {
@@ -98,6 +99,7 @@ final class MarketplaceHeldPaymentService
     /** @return array<string,mixed> */
     private function format(MarketplaceEscrow $escrow, int $adminId): array
     {
+        /** @var MarketplaceOrder $order held() asks for payments that have one */
         $order = $escrow->order;
         $why = $this->why($escrow);
 
