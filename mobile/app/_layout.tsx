@@ -1193,6 +1193,10 @@ function RootNavigator() {
         name="(modals)/polls"
         options={{ ...modalOptions, headerShown: false, title: t('home:pollsScreen.title') }}
       />
+      <Stack.Screen
+        name="(modals)/poll-detail"
+        options={{ ...modalOptions, headerShown: false, title: t('home:feedTypes.poll') }}
+      />
 
       {/* 🔴 These nine were reachable but UNDECLARED — they inherited default stack
           options instead of the modal presentation every sibling declares, so they slid in

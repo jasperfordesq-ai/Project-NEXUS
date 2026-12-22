@@ -52,20 +52,64 @@ export type FeedMode = 'ranking' | 'recent';
 export interface PollOption {
   id: number;
   text: string;
-  vote_count: number | null;
-  percentage: number | null;
+  /** Same words as `text`; some poll endpoints name it this way. */
+  label?: string | null;
+  vote_count?: number | null;
+  /** Up to one decimal place. */
+  percentage?: number | null;
+}
+
+export interface PollOptionRef {
+  option_id: number;
+  text: string;
+}
+
+export interface PollOptionCount extends PollOptionRef {
+  votes: number;
+  percentage?: number;
+}
+
+export interface PollRound {
+  number: number;
+  counts: PollOptionCount[];
+  eliminated: PollOptionRef[];
+  /** Ballots with no option left in the count. */
+  exhausted: number;
+}
+
+/** The count of a ranked poll: first choices, each round, and who won or tied. */
+export interface RankedPollResults {
+  total_voters: number;
+  results: PollOptionCount[];
+  rounds?: PollRound[];
+  winner?: PollOptionRef | null;
+  tied?: PollOptionRef[];
+  is_tie?: boolean;
 }
 
 export interface PollData {
   id: number;
   question: string;
+  description?: string | null;
   options: PollOption[];
-  total_votes: number | null;
-  user_vote_option_id: number | null;
-  is_active: boolean;
+  total_votes?: number | null;
+  user_vote_option_id?: number | null;
+  voted_option_id?: number | null;
+  has_voted?: boolean;
+  /** 🔴 Read this before `is_active`, which can stay true after the end date has passed. */
+  status?: 'open' | 'closed';
+  is_active?: boolean;
   poll_type?: 'standard' | 'ranked';
   is_anonymous?: boolean;
-  user_rankings?: { option_id: number; rank: number }[];
+  user_rankings?: { option_id: number; rank: number }[] | null;
+  is_creator?: boolean;
+  /** ISO 8601 with an offset, or null when the poll has no end date. */
+  expires_at?: string | null;
+  closed_at?: string | null;
+  closed_early?: boolean;
+  eligible_voters?: number | null;
+  turnout_percentage?: number | null;
+  ranked_result?: RankedPollResults | null;
   /**
    * 🔴 Two endpoints say "results are withheld" in two different ways, and a client has to
    * accept both. `PollService` (the vote endpoint) sends `results_visible: false` and still

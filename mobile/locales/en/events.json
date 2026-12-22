@@ -255,12 +255,6 @@
     "eventPolls": "Event polls",
     "loadingPolls": "Loading polls",
     "pollsLoadError": "Could not load event polls.",
-    "pollVoteError": "Could not submit your vote.",
-    "pollOptionFallback": "Poll option",
-    "pollOptionResult": "{{label}} · {{percent}}%",
-    "pollTotalVotes": "{{count}} vote",
-    "pollTotalVotes_one": "{{count}} vote",
-    "pollTotalVotes_other": "{{count}} votes",
     "communityMember": "Community member",
     "shareMessage": "{{title}} — {{url}}",
     "linkOpenFailed": "Could not open that link on this device."

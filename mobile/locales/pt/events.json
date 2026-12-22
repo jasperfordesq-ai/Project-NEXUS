@@ -255,12 +255,6 @@
     "eventPolls": "Enquetes de eventos",
     "loadingPolls": "Carregando enquetes",
     "pollsLoadError": "Não foi possível carregar enquetes de eventos.",
-    "pollVoteError": "Não foi possível enviar seu voto.",
-    "pollOptionFallback": "Opção de enquete",
-    "pollOptionResult": "{{label}} - {{percent}}%",
-    "pollTotalVotes": "{{count}} votes",
-    "pollTotalVotes_one": "{{count}} voto",
-    "pollTotalVotes_other": "{{count}} votos",
     "communityMember": "Membro da comunidade",
     "shareMessage": "{{title}} — {{url}}",
     "linkOpenFailed": "Não foi possível abrir essa ligação neste dispositivo."

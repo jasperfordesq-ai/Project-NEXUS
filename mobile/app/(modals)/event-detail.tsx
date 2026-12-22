@@ -57,6 +57,7 @@ import Avatar from '@/components/ui/Avatar';
 import ErrorState from '@/components/ui/ErrorState';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
+import PollCard from '@/components/PollCard';
 import AppTopBar from '@/components/ui/AppTopBar';
 import { useAppToast } from '@/components/ui/AppToast';
 import { useConfirm } from '@/components/ui/useConfirm';
@@ -1529,38 +1530,9 @@ function EventPollsCard({
   theme: Theme;
   t: (key: string, opts?: Record<string, unknown>) => string;
 }) {
-  const { show: showToast } = useAppToast();
-  const [localPolls, setLocalPolls] = useState<Record<number, EventPoll>>({});
-  const [votingPollId, setVotingPollId] = useState<number | null>(null);
-  const votingRef = useRef(false);
-  const isMountedRef = useRef(true);
-  const mergedPolls = polls.map((poll) => localPolls[poll.id] ?? poll).filter((poll) => poll.options?.length);
+  const shownPolls = polls.filter((poll) => poll.options?.length);
 
-  useEffect(() => () => {
-    isMountedRef.current = false;
-  }, []);
-
-  async function handleVote(poll: EventPoll, optionId: number) {
-    if (votingRef.current || poll.has_voted || poll.voted_option_id || poll.user_vote_option_id || poll.status === 'closed' || poll.is_active === false) return;
-
-    votingRef.current = true;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setVotingPollId(poll.id);
-    try {
-      const result = await voteEventPoll(poll.id, optionId);
-      if (!isMountedRef.current) return;
-      setLocalPolls((prev) => ({ ...prev, [poll.id]: result.data }));
-    } catch (err) {
-      if (!isMountedRef.current) return;
-      if (err instanceof ApiResponseError && err.status === 0) onRefresh();
-      showToast({ title: t('common:errors.alertTitle'), description: describeApiError(err, t('detail.pollVoteError')), variant: 'danger' });
-    } finally {
-      votingRef.current = false;
-      if (isMountedRef.current) setVotingPollId(null);
-    }
-  }
-
-  if (!isLoading && !error && mergedPolls.length === 0) return null;
+  if (!isLoading && !error && shownPolls.length === 0) return null;
 
   return (
     <HeroCard variant="secondary">
@@ -1580,45 +1552,11 @@ function EventPollsCard({
           </View>
         ) : (
           <View className="gap-4">
-            {mergedPolls.map((poll) => {
-              const selectedOptionId = poll.voted_option_id ?? poll.user_vote_option_id ?? null;
-              const showResults = !!selectedOptionId || poll.has_voted || poll.status === 'closed' || poll.is_active === false;
-              return (
-                <Surface key={poll.id} variant="tertiary" className="rounded-lg border border-border px-3 py-3">
-                  <View className="gap-3">
-                    <Text className="text-sm font-semibold" style={{ color: theme.text }}>{poll.question}</Text>
-                    {poll.description ? (
-                      <Text className="text-xs leading-4" style={{ color: theme.textSecondary }}>{poll.description}</Text>
-                    ) : null}
-                    {poll.options.map((option) => {
-                      const label = option.text ?? option.label ?? t('detail.pollOptionFallback');
-                      const selected = selectedOptionId === option.id;
-                      return (
-                        <HeroButton
-                          key={option.id}
-                          variant={selected ? 'primary' : 'secondary'}
-                          size="sm"
-                          isDisabled={votingPollId !== null || showResults}
-                          onPress={() => void handleVote(poll, option.id)}
-                          accessibilityLabel={label}
-                          accessibilityState={{ selected, busy: votingPollId === poll.id }}
-                        >
-                          {votingPollId === poll.id ? <Spinner size="sm" /> : null}
-                          <HeroButton.Label>
-                            {showResults
-                              ? t('detail.pollOptionResult', { label, percent: option.percentage ?? 0 })
-                              : label}
-                          </HeroButton.Label>
-                        </HeroButton>
-                      );
-                    })}
-                    <Text className="text-xs text-muted-foreground">
-                      {t('detail.pollTotalVotes', { count: poll.total_votes ?? 0 })}
-                    </Text>
-                  </View>
-                </Surface>
-              );
-            })}
+            {shownPolls.map((poll) => (
+              <Surface key={poll.id} variant="tertiary" className="rounded-lg border border-border px-3 py-3">
+                <PollCard pollData={poll} itemId={poll.id} submitVote={voteEventPoll} />
+              </Surface>
+            ))}
           </View>
         )}
       </HeroCard.Body>

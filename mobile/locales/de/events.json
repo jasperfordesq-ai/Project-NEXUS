@@ -255,12 +255,6 @@
     "eventPolls": "Veranstaltungsumfragen",
     "loadingPolls": "Umfragen werden geladen",
     "pollsLoadError": "Ereignisumfragen konnten nicht geladen werden.",
-    "pollVoteError": "Ihre Stimme konnte nicht abgegeben werden.",
-    "pollOptionFallback": "Umfrageoption",
-    "pollOptionResult": "{{label}} - {{percent}}%",
-    "pollTotalVotes": "{{count}} votes",
-    "pollTotalVotes_one": "{{count}} Stimme",
-    "pollTotalVotes_other": "{{count}} Stimmen",
     "communityMember": "Community-Mitglied",
     "shareMessage": "{{title}} – {{url}}",
     "linkOpenFailed": "Dieser Link konnte auf diesem Gerät nicht geöffnet werden."

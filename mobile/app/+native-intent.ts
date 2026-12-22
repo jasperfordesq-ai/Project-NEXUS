@@ -482,7 +482,7 @@ export function mapSystemPathToNativeRoute(rawPath: string | null): string | nul
     case 'polls':
       if (isCreateAlias(id)) return appendParams('/(modals)/polls', { ...params, create: '1' });
       return id
-        ? appendParams('/(modals)/feed-item-detail', { ...params, type: 'poll', id })
+        ? appendParams('/(modals)/poll-detail', { ...params, id })
         : appendParams('/(modals)/polls', params);
 
     case 'ideation':

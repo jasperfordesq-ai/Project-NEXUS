@@ -99,6 +99,7 @@ export const ROUTE_REQUIREMENTS: Readonly<Record<string, RouteRequirement>> = {
   'feed-hashtag': M('feed'),
   'feed-hashtags': M('feed'),
   polls: F('polls'),
+  'poll-detail': F('polls'),
 
   // ---- events -----------------------------------------------------------------------
   'event-detail': F('events'),

@@ -212,7 +212,7 @@ describe('ExploreScreen', () => {
       ['Coast Trust', '/(modals)/organisation-detail', { id: '906' }],
       ['A blog post', '/(modals)/blog-post', { id: 'a-blog-post' }],
       ['Coordinator', '/(modals)/job-detail', { id: '908' }],
-      ['Which night suits?', '/(modals)/feed-item-detail', { id: '909', type: 'poll' }],
+      ['Which night suits?', '/(modals)/poll-detail', { id: '909' }],
       ['Tool guide', '/(modals)/feed-item-detail', { id: '910', type: 'resource' }],
     ])('opens %s at its own detail screen', (label, pathname, params) => {
       const { getAllByText } = render(<ExploreScreen />);

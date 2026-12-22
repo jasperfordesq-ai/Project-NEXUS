@@ -39,8 +39,6 @@ const previouslyCopiedPaths = [
   'detail.eventPolls',
   'detail.loadingPolls',
   'detail.pollsLoadError',
-  'detail.pollVoteError',
-  'detail.pollOptionFallback',
   'detail.communityMember',
   'reminders.title',
   'reminders.subtitle',

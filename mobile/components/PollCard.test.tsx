@@ -52,22 +52,33 @@ jest.mock('react-i18next', () => ({
       if (key === 'poll.voted') return 'You voted';
       if (key === 'poll.yourVote') return 'Your vote';
       if (key === 'poll.closed') return 'Poll closed';
-      if (key === 'poll.voteToSeeResults') return 'Vote to see results';
       if (key === 'poll.resultsHiddenUntilClose') return 'Results revealed when poll closes';
       if (key === 'poll.rankInstructions') return 'Put every option in your preferred order.';
       if (key === 'poll.rankSubmitted') return 'Your preference order has been submitted.';
-      if (key === 'poll.rankingClosed') return 'This ranked poll is closed.';
+      if (key === 'poll.yourRanking') return 'You voted. Your order:';
+      if (key === 'poll.winner') return `Winner: ${String(opts?.name)}`;
+      if (key === 'poll.leading') return `Leading so far: ${String(opts?.name)}`;
+      if (key === 'poll.tie') return `A tie between ${String(opts?.names)}`;
+      if (key === 'poll.nobodyVoted') return 'Nobody voted';
+      if (key === 'poll.showRounds') return 'Show each round';
+      if (key === 'poll.eliminated') return `Eliminated: ${String(opts?.name)}`;
+      if (key === 'poll.turnout') return `${String(opts?.voted)} of ${String(opts?.count)} members voted`;
+      if (key === 'poll.optionFigures') return `${String(opts?.votes)} (${String(opts?.percent)})`;
+      if (key === 'poll.votedFor') return `You voted for ${String(opts?.option)}`;
+      if (key === 'poll.voteIn') return `Vote on: ${String(opts?.question)}`;
+      if (key === 'poll.voteFinal') return 'Your vote is final.';
+      if (key === 'poll.runningResults') return 'Results so far.';
+      if (key === 'poll.closesOn') return `Closes on ${String(opts?.date)}`;
+      if (key === 'poll.closedEarlyOn') return `Closed early on ${String(opts?.date)}`;
+      if (key === 'poll.noEndDate') return 'No end date';
       if (key === 'poll.moveUp') return `Move ${String(opts?.option ?? '')} up`;
       if (key === 'poll.moveDown') return `Move ${String(opts?.option ?? '')} down`;
       if (key === 'poll.submitRankings') return 'Submit preferences';
       if (key === 'poll.submittingRankings') return 'Submitting';
       if (key === 'poll.ranked') return 'Ranked choice';
-      if (key === 'poll.resultsHeading') return 'Ranked results';
       if (key === 'poll.resultsLoading') return 'Loading results';
       if (key === 'poll.resultsLoadFailed') return 'Results could not be loaded.';
       if (key === 'poll.retryResults') return 'Try results again';
-      if (key === 'poll.totalVoters') return `${String(opts?.count ?? 0)} voters`;
-      if (key === 'poll.firstChoiceVotes') return `${String(opts?.count ?? 0)} first-choice votes`;
       return key;
     },
   }),
@@ -167,7 +178,7 @@ describe('PollCard', () => {
     fireEvent.press(getByText('Submit preferences'));
 
     await waitFor(() => expect(mockRankPoll).toHaveBeenCalledWith(41, [142, 141]));
-    await waitFor(() => expect(getByText('Your preference order has been submitted.')).toBeTruthy());
+    await waitFor(() => expect(getByText('You voted. Your order:')).toBeTruthy());
   });
 
   it('never sends a ranked poll through the single-choice endpoint', () => {
@@ -217,9 +228,9 @@ describe('PollCard', () => {
 
     const { findByText, getByText, queryByText } = render(<PollCard pollData={ranked} itemId={41} />);
 
-    expect(await findByText('3 voters')).toBeTruthy();
-    expect(getByText('2 first-choice votes')).toBeTruthy();
-    expect(getByText('1 first-choice votes')).toBeTruthy();
+    expect(await findByText('3 votes')).toBeTruthy();
+    expect(getByText('2 votes')).toBeTruthy();
+    expect(getByText('1 votes')).toBeTruthy();
     expect(mockGetRankedPollResults).toHaveBeenCalledWith(41);
     expect(queryByText('Submit preferences')).toBeNull();
   });
@@ -249,8 +260,8 @@ describe('PollCard', () => {
     expect(await findByText('Results could not be loaded.')).toBeTruthy();
     fireEvent.press(getByText('Try results again'));
 
-    expect(await findByText('3 voters')).toBeTruthy();
-    expect(getByText('2 first-choice votes')).toBeTruthy();
+    expect(await findByText('3 votes')).toBeTruthy();
+    expect(getByText('2 votes')).toBeTruthy();
     expect(mockGetRankedPollResults).toHaveBeenCalledTimes(2);
   });
 
@@ -280,7 +291,7 @@ describe('PollCard', () => {
 
     const { findByText, getByTestId } = render(<PollCard pollData={ranked} itemId={41} />);
 
-    expect(await findByText('3 voters')).toBeTruthy();
+    expect(await findByText('3 votes')).toBeTruthy();
     expect(getByTestId('ranked-result-142').props.className).toContain('items-start');
     expect(getByTestId('ranked-result-142').props.className).not.toContain('flex-row');
     expect(getByTestId('ranked-result-label-142')).toHaveProp('numberOfLines', 0);
@@ -307,7 +318,8 @@ describe('PollCard', () => {
   it('says results are hidden instead of showing a number-less "votes" chip', () => {
     const { getByText, queryByText } = render(<PollCard pollData={withheld(null)} itemId={41} />);
 
-    expect(getByText('Vote to see results')).toBeTruthy();
+    // Voting does not reveal an open poll's results, so the card must not say it does.
+    expect(getByText('Results revealed when poll closes')).toBeTruthy();
     expect(queryByText('0 votes')).toBeNull();
     expect(queryByText(' votes')).toBeNull();
   });
@@ -399,5 +411,93 @@ describe('PollCard', () => {
     expect(mockToastShow.mock.calls[0][0]).toMatchObject({ variant: 'danger' });
     // The optimistic selection is rolled back — no "You voted" state may remain.
     expect(queryByText('You voted')).toBeNull();
+  });
+
+  const ranked = (extra: Partial<PollData>): PollData => ({
+    ...withheld(null),
+    poll_type: 'ranked',
+    ...extra,
+  });
+  const sat = { option_id: 141, text: 'Saturday morning' };
+  const thu = { option_id: 142, text: 'Thursday evening' };
+
+  it('names the winner of a closed ranked poll and shows each round, without a second request', () => {
+    const { getByText, queryByText } = render(<PollCard itemId={41} pollData={ranked({
+      status: 'closed',
+      total_votes: 5,
+      ranked_result: {
+        total_voters: 5,
+        results: [{ ...sat, votes: 2, percentage: 40 }, { ...thu, votes: 2, percentage: 40 }],
+        rounds: [
+          { number: 1, counts: [{ ...sat, votes: 2, percentage: 40 }, { ...thu, votes: 2, percentage: 40 }], eliminated: [{ option_id: 143, text: 'Sunday' }], exhausted: 0 },
+          { number: 2, counts: [{ ...thu, votes: 3, percentage: 60 }, { ...sat, votes: 2, percentage: 40 }], eliminated: [], exhausted: 0 },
+        ],
+        winner: thu, tied: [], is_tie: false,
+      },
+    })} />);
+
+    expect(getByText('Winner: Thursday evening')).toBeTruthy();
+    expect(getByText('3 votes (60%)')).toBeTruthy();
+    expect(queryByText('Eliminated: Sunday')).toBeNull();
+    fireEvent.press(getByText('Show each round'));
+    expect(getByText('Eliminated: Sunday')).toBeTruthy();
+    expect(mockGetRankedPollResults).not.toHaveBeenCalled();
+  });
+
+  it('says a tie is a tie, and an empty ranked poll had no votes', () => {
+    const base = { total_voters: 2, results: [{ ...sat, votes: 1 }, { ...thu, votes: 1 }], rounds: [], winner: null };
+    const tie = render(<PollCard itemId={41} pollData={ranked({ status: 'closed', ranked_result: { ...base, tied: [sat, thu], is_tie: true } })} />);
+    expect(tie.getByText('A tie between Saturday morning, Thursday evening')).toBeTruthy();
+    tie.unmount();
+    const empty = render(<PollCard itemId={41} pollData={ranked({ status: 'closed', ranked_result: { total_voters: 0, results: [], rounds: [], winner: null } })} />);
+    expect(empty.getByText('Nobody voted')).toBeTruthy();
+  });
+
+  it('believes the status over is_active, which can stay true after the end date', () => {
+    const { getByText, queryByText } = render(<PollCard itemId={41} pollData={{ ...withheld(null), status: 'closed', is_active: true, results_visible: true, total_votes: 0 }} />);
+    expect(getByText('Poll closed')).toBeTruthy();
+    expect(getByText('Nobody voted')).toBeTruthy();
+    expect(queryByText('Your vote is final.')).toBeNull();
+  });
+
+  it('lets the creator see the running result and still vote', async () => {
+    const running: PollData = {
+      ...withheld(null), status: 'open', is_creator: true, results_visible: true, total_votes: 3, eligible_voters: 40,
+      options: [{ id: 141, text: 'Saturday morning', vote_count: 2, percentage: 66.7 }, { id: 142, text: 'Thursday evening', vote_count: 1, percentage: 33.3 }],
+    };
+    mockVoteFeedPoll.mockResolvedValue({ data: { ...running, user_vote_option_id: 141 } });
+    const { getByText, getByLabelText } = render(<PollCard itemId={41} pollData={running} />);
+    expect(getByText('Results so far.')).toBeTruthy();
+    expect(getByText('2 votes (66.7%)')).toBeTruthy();
+    expect(getByText('3 of 40 members voted')).toBeTruthy();
+    fireEvent.press(getByLabelText('Saturday morning'));
+    await waitFor(() => expect(mockVoteFeedPoll).toHaveBeenCalledWith(41, 141));
+    expect(getByText('You voted for Saturday morning')).toBeTruthy();
+  });
+
+  it('shows the description, warns that a vote is final, and says when voting closes', () => {
+    const open = { ...withheld(null), status: 'open' as const, description: 'The hall is free both days.' };
+    const dated = render(<PollCard itemId={41} pollData={{ ...open, expires_at: '2027-01-05T23:59:59+00:00' }} />);
+    expect(dated.getByText('The hall is free both days.')).toBeTruthy();
+    expect(dated.getByText('Your vote is final.')).toBeTruthy();
+    expect(dated.getByText(/^Closes on .*2027/)).toBeTruthy();
+    dated.unmount();
+    const undated = render(<PollCard itemId={41} pollData={{ ...open, expires_at: null }} />);
+    expect(undated.getByText('No end date')).toBeTruthy();
+    undated.unmount();
+    const early = render(<PollCard itemId={41} pollData={{ ...open, status: 'closed', closed_early: true, closed_at: '2027-01-02T10:00:00+00:00' }} />);
+    expect(early.getByText(/^Closed early on /)).toBeTruthy();
+  });
+
+  it('never says more people voted than there are members', () => {
+    const { getByText, queryByText } = render(<PollCard itemId={41} pollData={{ ...withheld(null), status: 'open', total_votes: 14, eligible_voters: 12 }} />);
+    expect(getByText('14 votes')).toBeTruthy();
+    expect(queryByText('14 of 12 members voted')).toBeNull();
+  });
+
+  it('names the question on every choice, for a screen reader', () => {
+    const poll = { ...withheld(null), status: 'open' as const };
+    const { getByLabelText } = render(<PollCard itemId={41} pollData={poll} />);
+    expect(getByLabelText('Saturday morning').props.accessibilityHint).toBe(`Vote on: ${poll.question}`);
   });
 });

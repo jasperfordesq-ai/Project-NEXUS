@@ -255,12 +255,6 @@
     "eventPolls": "Sondages d'événements",
     "loadingPolls": "Chargement des sondages",
     "pollsLoadError": "Impossible de charger les sondages d'événements.",
-    "pollVoteError": "Impossible de soumettre votre vote.",
-    "pollOptionFallback": "Option de sondage",
-    "pollOptionResult": "{{label}} - {{percent}}%",
-    "pollTotalVotes": "{{count}} votes exprimés",
-    "pollTotalVotes_one": "{{count}} voter",
-    "pollTotalVotes_other": "{{count}} votes exprimés",
     "communityMember": "Membre de la communauté",
     "shareMessage": "{{title}} — {{url}}",
     "linkOpenFailed": "Impossible d’ouvrir ce lien sur cet appareil."

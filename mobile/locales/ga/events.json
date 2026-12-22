@@ -255,12 +255,6 @@
     "eventPolls": "Pobalbhreith imeachtaí",
     "loadingPolls": "pobalbhreith á lódáil",
     "pollsLoadError": "Níorbh fhéidir pobalbhreith imeachtaí a lódáil.",
-    "pollVoteError": "Níorbh fhéidir do vóta a chur isteach.",
-    "pollOptionFallback": "Rogha vótaíochta",
-    "pollOptionResult": "{{label}} - {{percent}}%",
-    "pollTotalVotes": "{{count}} votes",
-    "pollTotalVotes_one": "{{count}} vóta",
-    "pollTotalVotes_other": "{{count}} vótaí",
     "communityMember": "Ball pobail",
     "shareMessage": "{{title}} — {{url}}",
     "linkOpenFailed": "Níorbh fhéidir an nasc sin a oscailt ar an ngléas seo."

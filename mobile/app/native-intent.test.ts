@@ -110,6 +110,7 @@ describe('native intent route rewriting', () => {
     expect(mapSystemPathToNativeRoute('/listings/new')).toBe('/(modals)/new-exchange');
     expect(mapSystemPathToNativeRoute('/events/create')).toBe('/(modals)/new-event');
     expect(mapSystemPathToNativeRoute('/groups/new')).toBe('/(modals)/new-group');
+    expect(mapSystemPathToNativeRoute('/polls/12')).toBe('/(modals)/poll-detail?id=12');
     expect(mapSystemPathToNativeRoute('/polls/new')).toBe('/(modals)/polls?create=1');
     expect(mapSystemPathToNativeRoute('/challenges/new')).toBe('/(modals)/new-challenge');
   });

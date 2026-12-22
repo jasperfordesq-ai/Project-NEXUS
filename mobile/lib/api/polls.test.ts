@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 jest.mock('@/lib/api/client', () => ({
-  api: { get: jest.fn(), post: jest.fn() },
+  api: { get: jest.fn(), post: jest.fn(), put: jest.fn(), delete: jest.fn() },
 }));
 
 jest.mock('@/lib/constants', () => ({
@@ -12,7 +12,7 @@ jest.mock('@/lib/constants', () => ({
 }));
 
 import { api } from '@/lib/api/client';
-import { createPoll, getRankedPollResults, rankPoll } from './polls';
+import { closePoll, createPoll, deletePoll, getPoll, getRankedPollResults, listPolls, rankPoll, updatePoll } from './polls';
 
 describe('createPoll', () => {
   beforeEach(() => { jest.clearAllMocks(); });
@@ -60,5 +60,24 @@ describe('createPoll', () => {
     (api.get as jest.Mock).mockResolvedValue({ data: {} });
     await getRankedPollResults(8);
     expect(api.get).toHaveBeenCalledWith('/api/v2/polls/8/ranked-results');
+  });
+
+  it('lists by status, or by owner with closed polls included', async () => {
+    await listPolls(null, { status: 'closed', category: 'Food' });
+    expect(api.get).toHaveBeenLastCalledWith('/api/v2/polls', { per_page: '20', status: 'closed', category: 'Food' });
+    // No status with `mine`: the server then returns open and closed ones.
+    await listPolls('next', { mine: true });
+    expect(api.get).toHaveBeenLastCalledWith('/api/v2/polls', { per_page: '20', mine: '1', cursor: 'next' });
+  });
+
+  it('reads, edits, closes and deletes one poll', async () => {
+    await getPoll(8);
+    expect(api.get).toHaveBeenCalledWith('/api/v2/polls/8');
+    await updatePoll(8, { expires_at: '2027-01-05' });
+    expect(api.put).toHaveBeenCalledWith('/api/v2/polls/8', { expires_at: '2027-01-05' });
+    await closePoll(8);
+    expect(api.post).toHaveBeenCalledWith('/api/v2/polls/8/close');
+    await deletePoll(8);
+    expect(api.delete).toHaveBeenCalledWith('/api/v2/polls/8');
   });
 });

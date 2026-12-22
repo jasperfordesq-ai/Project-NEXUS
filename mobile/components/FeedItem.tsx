@@ -320,8 +320,9 @@ function getDetailTarget(item: FeedItemType) {
             labelKey: 'detail.podcastEpisode',
           }
         : null;
-    case 'post':
     case 'poll':
+      return { pathname: '/(modals)/poll-detail', params: { id: String(item.id) }, labelKey: 'pollsScreen.viewPoll' };
+    case 'post':
     case 'challenge':
     case 'discussion':
     case 'resource':
@@ -1065,6 +1066,7 @@ function FeedItemInner({
                 // The card's own title is the poll question for a poll item, so asking the
                 // poll to print it again put the same line on screen twice.
                 showQuestion={(item.title ?? '').trim() !== (pollData.question ?? '').trim()}
+                showDescription={postBody !== (pollData.description ?? '').trim()}
               />
             ) : null}
 

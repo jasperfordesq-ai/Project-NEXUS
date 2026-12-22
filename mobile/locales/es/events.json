@@ -255,12 +255,6 @@
     "eventPolls": "Encuestas de eventos",
     "loadingPolls": "Cargando encuestas",
     "pollsLoadError": "No se pudieron cargar las encuestas de eventos.",
-    "pollVoteError": "No se pudo enviar su voto.",
-    "pollOptionFallback": "Opción de encuesta",
-    "pollOptionResult": "{{label}} - {{percent}}%",
-    "pollTotalVotes": "{{count}} votes",
-    "pollTotalVotes_one": "{{count}} voto",
-    "pollTotalVotes_other": "{{count}} votos",
     "communityMember": "Miembro de la comunidad",
     "shareMessage": "{{title}} — {{url}}",
     "linkOpenFailed": "No se pudo abrir ese enlace en este dispositivo."

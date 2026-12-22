@@ -36,10 +36,18 @@ jest.mock('react-i18next', () => ({
         'pollsScreen.emptyTitle': 'No polls yet',
         'pollsScreen.emptySubtitle': 'When members create polls, they will appear here.',
         'pollsScreen.errorTitle': 'Could not load polls',
-        'pollsScreen.feedItemTitle': opts ? String(opts.title ?? 'Poll') : 'Poll',
+        'pollsScreen.filterOpen': 'Open polls',
+        'pollsScreen.filterClosed': 'Closed polls',
+        'pollsScreen.filterMine': 'My polls',
+        'pollsScreen.allCategories': 'All categories',
+        'pollsScreen.emptyClosed': 'No closed polls.',
+        'pollsScreen.emptyMine': 'You have no polls.',
+        'pollsScreen.clearEndDate': 'Remove the end date',
+        'pollsScreen.duplicateOptions': 'Each option must be different.',
+        'pollsScreen.categoryPlaceholder': 'Category',
+        'pollsScreen.viewPoll': 'View poll',
         'pollsScreen.statusOpen': 'Open',
         'pollsScreen.statusClosed': 'Closed',
-        'pollsScreen.totalVotes': opts ? `${String(opts.count ?? 0)} votes` : '0 votes',
         'pollsScreen.createPoll': 'Create poll',
         'pollsScreen.createTitle': 'Create a poll',
         'pollsScreen.questionLabel': 'Question',
@@ -82,6 +90,7 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
+jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
 jest.mock('@expo/vector-icons', () => ({
   Ionicons: 'View',
 }));
@@ -122,13 +131,14 @@ jest.mock('@/lib/hooks/usePaginatedApi', () => ({
 jest.mock('@/components/PollCard', () => {
   const React = require('react');
   const { Pressable, Text, View } = require('react-native');
-  return ({ pollData, itemId, onVoted }: {
+  return ({ pollData, itemId, onVoted, showQuestion = true }: {
     pollData: { question: string; total_votes?: number };
     itemId: number;
     onVoted?: (updated: unknown) => void;
+    showQuestion?: boolean;
   }) => (
     <View>
-      <Text>{pollData.question}</Text>
+      {showQuestion ? <Text>{pollData.question}</Text> : null}
       <Text>{`${String(pollData.total_votes ?? 0)} votes`}</Text>
       <Pressable
         testID={`vote-${itemId}`}
@@ -168,10 +178,15 @@ jest.mock('@/lib/api/feed', () => ({
 
 jest.mock('@/lib/api/polls', () => ({
   createPoll: jest.fn().mockResolvedValue({ data: { id: 99 } }),
+  listPolls: jest.fn().mockResolvedValue({ data: [], meta: { cursor: null, has_more: false } }),
+  getPollCategories: jest.fn().mockResolvedValue({ data: [] }),
 }));
 
+import { router } from 'expo-router';
 import PollsScreen from './polls';
-import { createPoll } from '@/lib/api/polls';
+import { createPoll, getPollCategories, listPolls } from '@/lib/api/polls';
+import { announcePollChange } from '@/lib/polls/pollChanges';
+import { dayFromToday } from '@/lib/polls/pollForm';
 import { completePollCreationOperation } from '@/lib/pollCreationOperation';
 import { useAppToast } from '@/components/ui/AppToast';
 
@@ -212,26 +227,27 @@ describe('PollsScreen', () => {
 
   it('retries the failed poll page without losing earlier polls', async () => {
     mockRealRead = true;
-    const { getFeed } = require('@/lib/api/feed');
-    const poll = { id: 1, type: 'poll', poll_data: { question: 'First question?', total_votes: 3, options: [] } };
-    getFeed.mockResolvedValueOnce({ data: [poll], meta: { cursor: 'page-two', has_more: true } })
+    const fetchPage = jest.mocked(listPolls);
+    fetchPage.mockClear();
+    const poll = { id: 1, question: 'First question?', total_votes: 3, options: [] };
+    fetchPage.mockResolvedValueOnce({ data: [poll], meta: { cursor: 'page-two', has_more: true } })
       .mockRejectedValueOnce(new Error('Page failed'))
-      .mockResolvedValueOnce({ data: [{ ...poll, id: 2, poll_data: { ...poll.poll_data, question: 'Second question?' } }], meta: { cursor: null, has_more: false } });
+      .mockResolvedValueOnce({ data: [{ ...poll, id: 2, question: 'Second question?' }], meta: { cursor: null, has_more: false } });
     const screen = render(<PollsScreen />);
     await screen.findAllByText('First question?');
     await act(async () => screen.UNSAFE_getByType(ReactNative.FlatList).props.onEndReached());
-    const failedRequest = getFeed.mock.calls[1];
+    const failedRequest = fetchPage.mock.calls[1];
     fireEvent(screen.UNSAFE_getByType(ReactNative.FlatList), 'endReached');
-    expect(getFeed).toHaveBeenCalledTimes(2);
+    expect(fetchPage).toHaveBeenCalledTimes(2);
     fireEvent.press(screen.getByText('Retry'));
     await screen.findAllByText('Second question?');
-    expect(getFeed.mock.calls[2]).toEqual(failedRequest);
+    expect(fetchPage.mock.calls[2]).toEqual(failedRequest);
     expect(screen.getAllByText('First question?').length).toBeGreaterThan(0);
   });
 
   it('keeps loaded polls visible with Retry instead of an end marker after failure', () => {
     const retry = jest.fn();
-    mockUsePaginatedApi.mockReturnValue({ ...defaultState, items: [{ id: 1, type: 'poll', poll_data: { question: 'Bike shelter?', total_votes: 3, options: [] } }], error: 'Polls unavailable', refresh: retry });
+    mockUsePaginatedApi.mockReturnValue({ ...defaultState, items: [{ id: 1, question: 'Bike shelter?', total_votes: 3, options: [] }], error: 'Polls unavailable', refresh: retry });
     const screen = render(<PollsScreen />);
     expect(screen.getAllByText('Bike shelter?').length).toBeGreaterThan(0);
     expect(screen.getByText('Polls unavailable')).toBeTruthy();
@@ -268,35 +284,32 @@ describe('PollsScreen', () => {
     expect(getByText('When members create polls, they will appear here.')).toBeTruthy();
   });
 
-  it('renders active poll cards from the feed polls query', () => {
+  it('prints each question once, with a way to its own page', () => {
     mockUsePaginatedApi.mockReturnValue({
       ...defaultState,
       items: [
         {
           id: 12,
-          type: 'poll',
-          title: 'Lunch choice',
-          content: null,
-          poll_data: {
-            id: 12,
-            question: 'Which lunch should we host?',
-            total_votes: 4,
-            user_vote_option_id: null,
-            is_active: true,
-            options: [
-              { id: 1, text: 'Soup', vote_count: 2, percentage: 50 },
-              { id: 2, text: 'Sandwiches', vote_count: 2, percentage: 50 },
-            ],
-          },
+          question: 'Which lunch should we host?',
+          category: 'Food',
+          total_votes: 4,
+          status: 'open',
+          options: [
+            { id: 1, text: 'Soup', vote_count: 2, percentage: 50 },
+            { id: 2, text: 'Sandwiches', vote_count: 2, percentage: 50 },
+          ],
         },
       ],
     });
 
     const { getByText } = render(<PollsScreen />);
 
-    expect(getByText('Lunch choice')).toBeTruthy();
+    // getByText fails when the question is on screen twice.
     expect(getByText('Which lunch should we host?')).toBeTruthy();
+    expect(getByText('Food')).toBeTruthy();
     expect(getByText('4 votes')).toBeTruthy();
+    fireEvent.press(getByText('View poll'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/poll-detail', params: { id: '12' } });
   });
 
   it('stacks and unclips the hero and poll identity at large text', () => {
@@ -310,16 +323,10 @@ describe('PollsScreen', () => {
       ...defaultState,
       items: [{
         id: 42,
-        type: 'poll',
-        title: 'Which repair should the community prioritise next?',
-        poll_data: {
-          id: 42,
-          question: 'Which repair should the community prioritise next?',
-          total_votes: 3,
-          user_vote_option_id: null,
-          is_active: false,
-          options: [{ id: 1, text: 'Community transport', vote_count: 2, percentage: 67 }],
-        },
+        question: 'Which repair should the community prioritise next?',
+        total_votes: 3,
+        status: 'closed',
+        options: [{ id: 1, text: 'Community transport', vote_count: 2, percentage: 67 }],
       }],
     });
 
@@ -345,7 +352,9 @@ describe('PollsScreen', () => {
     await waitFor(() => expect(createPoll).toHaveBeenCalledWith({
       question: 'Which lunch should we host?',
       description: undefined,
+      category: undefined,
       options: ['Soup', 'Sandwiches'],
+      expires_at: dayFromToday(14),
       poll_type: 'standard',
       is_anonymous: false,
     }, 'poll-key'));
@@ -414,6 +423,56 @@ describe('PollsScreen', () => {
       resolveCreate({ data: { id: 99 } });
     });
     await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
+  });
+
+  it('sends the category, and no end date once it is removed', async () => {
+    const { getByPlaceholderText, getByText } = render(<PollsScreen />);
+    fireEvent.press(getByText('Create poll'));
+    fireEvent.changeText(getByPlaceholderText('Ask a question'), 'Which topic?');
+    fireEvent.changeText(getByPlaceholderText('Category'), 'Events');
+    fireEvent.changeText(getByPlaceholderText('Option 1'), 'Repairs');
+    fireEvent.changeText(getByPlaceholderText('Option 2'), 'Gardening');
+    fireEvent.press(getByText('Remove the end date'));
+    fireEvent.press(getByText('Publish poll'));
+    await waitFor(() => expect(createPoll).toHaveBeenCalledWith(expect.objectContaining({ category: 'Events', expires_at: undefined }), 'poll-key'));
+  });
+
+  it('refuses two options that are the same before anything is sent', () => {
+    const { getByPlaceholderText, getByText } = render(<PollsScreen />);
+    fireEvent.press(getByText('Create poll'));
+    fireEvent.changeText(getByPlaceholderText('Ask a question'), 'Which topic?');
+    fireEvent.changeText(getByPlaceholderText('Option 1'), 'Repairs');
+    fireEvent.changeText(getByPlaceholderText('Option 2'), 'repairs ');
+    fireEvent.press(getByText('Publish poll'));
+    expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Each option must be different.' }));
+    expect(createPoll).not.toHaveBeenCalled();
+  });
+
+  it('asks for open, closed and own polls, and for one category', async () => {
+    mockRealRead = true;
+    jest.mocked(getPollCategories).mockResolvedValueOnce({ data: ['Food'] });
+    jest.mocked(listPolls).mockClear();
+    const screen = render(<PollsScreen />);
+    await waitFor(() => expect(listPolls).toHaveBeenLastCalledWith(null, { status: 'open', category: null }));
+    fireEvent.press(screen.getByText('Closed polls'));
+    await waitFor(() => expect(listPolls).toHaveBeenLastCalledWith(null, { status: 'closed', category: null }));
+    expect(await screen.findByText('No closed polls.')).toBeTruthy();
+    fireEvent.press(screen.getByText('My polls'));
+    await waitFor(() => expect(listPolls).toHaveBeenLastCalledWith(null, { mine: true, category: null }));
+    fireEvent.press(await screen.findByText('Food'));
+    await waitFor(() => expect(listPolls).toHaveBeenLastCalledWith(null, { mine: true, category: 'Food' }));
+  });
+
+  it('shows a poll closed or deleted on its own page without a reload', () => {
+    const rows = [1, 2].map((id) => ({ id, question: `Question ${id}?`, total_votes: 0, status: 'open' as const, options: [] }));
+    mockUsePaginatedApi.mockReturnValue({ ...defaultState, items: rows });
+    const screen = render(<PollsScreen />);
+    act(() => {
+      announcePollChange({ type: 'updated', poll: { ...rows[0], status: 'closed' } });
+      announcePollChange({ type: 'deleted', id: 2 });
+    });
+    expect(screen.getByText('Closed')).toBeTruthy();
+    expect(screen.queryByText('Question 2?')).toBeNull();
   });
 
   it('opens the native create panel from the create deep-link flag', () => {
@@ -515,8 +574,8 @@ describe('PollsScreen', () => {
   */
   describe('voting does not throw away the loaded list', () => {
     const twoPolls = [
-      { id: 1, poll_data: { question: 'Bike shelter?', total_votes: 3, options: [] } },
-      { id: 2, poll_data: { question: 'Tool library?', total_votes: 8, options: [] } },
+      { id: 1, question: 'Bike shelter?', total_votes: 3, options: [] },
+      { id: 2, question: 'Tool library?', total_votes: 8, options: [] },
     ];
 
     it('does not reload the list when a vote lands', () => {

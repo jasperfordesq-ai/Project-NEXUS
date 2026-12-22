@@ -9,6 +9,7 @@ import { Platform } from 'react-native';
 import { z } from 'zod';
 
 import { api, ApiResponseError, type RequestOptions } from '@/lib/api/client';
+import type { PollData } from '@/lib/api/feed';
 import { API_V2 } from '@/lib/constants';
 
 export const EVENTS_CONTRACT_VERSION = 2 as const;
@@ -1099,26 +1100,8 @@ export interface JoinEventWaitlistResponse {
 
 export type EventWaitlistOfferAcceptanceResponse = z.infer<typeof eventWaitlistOfferAcceptanceEnvelopeSchema>;
 
-export interface EventPollOption {
-  id: number;
-  text?: string | null;
-  label?: string | null;
-  vote_count?: number;
-  percentage?: number;
-}
-
-export interface EventPoll {
-  id: number;
-  question: string;
-  description?: string | null;
-  status?: 'open' | 'closed' | string;
-  is_active?: boolean;
-  total_votes?: number;
-  has_voted?: boolean;
-  voted_option_id?: number | null;
-  user_vote_option_id?: number | null;
-  options: EventPollOption[];
-}
+/** An event's poll is an ordinary poll, so the same card shows it. */
+export type EventPoll = PollData;
 
 export interface EventPollsResponse {
   data: EventPoll[];

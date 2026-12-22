@@ -110,10 +110,6 @@ jest.mock('react-i18next', () => ({
         'detail.eventPolls': 'Event polls',
         'detail.loadingPolls': 'Loading polls',
         'detail.pollsLoadError': 'Could not load event polls.',
-        'detail.pollVoteError': 'Could not submit your vote.',
-        'detail.pollOptionFallback': 'Poll option',
-        'detail.pollOptionResult': opts ? `${String(opts.label ?? '')} - ${String(opts.percent ?? 0)}%` : 'Poll option - 0%',
-        'detail.pollTotalVotes': opts ? `${String(opts.count ?? 0)} votes` : '0 votes',
         'detail.communityMember': 'Community member',
         'agenda.title': 'Agenda',
         'agenda.loading': 'Loading agenda',
@@ -1451,7 +1447,7 @@ describe('EventDetailScreen', () => {
 
     await waitFor(() => {
       expect(voteEventPoll).toHaveBeenCalledWith(91, 12);
-      expect(getByText('Gardening - 100%')).toBeTruthy();
+      expect(getByText('100%')).toBeTruthy();
     });
   });
 

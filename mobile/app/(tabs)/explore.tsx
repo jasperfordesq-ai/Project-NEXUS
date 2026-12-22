@@ -451,7 +451,7 @@ function getItemRoute(sectionKey: string, item: Record<string, unknown> & { id: 
       return { pathname: '/(modals)/job-detail', params: { id: String(item.id) } } as Href;
     // A tapped poll or resource opens THAT item, not the whole list.
     case 'polls':
-      return { pathname: '/(modals)/feed-item-detail', params: { id: String(item.id), type: 'poll' } } as Href;
+      return { pathname: '/(modals)/poll-detail', params: { id: String(item.id) } } as Href;
     case 'resources':
       return { pathname: '/(modals)/feed-item-detail', params: { id: String(item.id), type: 'resource' } } as Href;
     default:

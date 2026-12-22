@@ -287,8 +287,8 @@ describe('navigateToLink', () => {
     navigateToLink('/resources/34');
 
     expect(mockPush).toHaveBeenNthCalledWith(1, {
-      pathname: '/(modals)/feed-item-detail',
-      params: { type: 'poll', id: '12' },
+      pathname: '/(modals)/poll-detail',
+      params: { id: '12' },
     });
     expect(mockPush).toHaveBeenNthCalledWith(2, {
       pathname: '/(modals)/feed-item-detail',
