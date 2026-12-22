@@ -11,6 +11,7 @@ use App\Models\VolDonation;
 use App\Models\VolGivingDay;
 use App\Models\VolOpportunity;
 use App\Services\FundraisingHistoryService as FundraisingHistory;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -324,9 +325,14 @@ class VolunteerDonationService
      * Lock-guarded and idempotent: the giving-day increment fires exactly
      * once per donation even under concurrent calls.
      *
+     * Nobody confirms receipt of their own pledge (E-145 r2-safeguarding-07):
+     * it would raise a giving day's total without any money arriving. Same
+     * separation of duties as expense claims and volunteer hours.
+     *
      * @return array{id: int, status: string, already_completed: bool}
      * @throws \RuntimeException         If the donation does not exist for this tenant
      * @throws \InvalidArgumentException If the donation cannot be completed manually
+     * @throws AuthorizationException    If the actor is the donor
      */
     public static function markCompleted(int $donationId, int $tenantId, ?int $actorUserId = null): array
     {
@@ -339,6 +345,10 @@ class VolunteerDonationService
 
             if (!$donation) {
                 throw new \RuntimeException(__('api.donation_not_found'));
+            }
+
+            if ($actorUserId !== null && (int) ($donation->user_id ?? 0) === $actorUserId) {
+                throw new AuthorizationException(__('api_controllers_2.volunteer_community.own_pledge_completion_forbidden'));
             }
 
             if ($donation->payment_method === 'stripe') {

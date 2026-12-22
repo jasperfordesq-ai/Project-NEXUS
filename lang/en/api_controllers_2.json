@@ -193,6 +193,7 @@
   "volunteer_community.member_added_reservation": "Member added to group reservation",
   "volunteer_community.recurring_deactivated": "Recurring pattern deactivated",
   "volunteer_community.guardian_consent_granted": "Guardian consent has been granted successfully.",
+  "volunteer_community.own_pledge_completion_forbidden": "You cannot mark your own pledge as received. Another administrator must confirm it.",
   "volunteer.access_denied": "Access denied",
   "volunteer.amount_gt_zero": "Amount must be greater than 0",
   "volunteer.no_fields_to_update": "No fields to update",

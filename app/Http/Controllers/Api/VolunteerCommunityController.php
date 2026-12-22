@@ -11,6 +11,7 @@ use App\Exceptions\SafeguardingPolicyException;
 use App\Services\FundraisingHandoverService;
 use App\Services\FundraisingHistoryService;
 use App\Support\CsvExportSanitizer;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -872,6 +873,9 @@ class VolunteerCommunityController extends BaseApiController
         try {
             $result = VolunteerDonationService::markCompleted((int) $id, TenantContext::getId(), $adminId);
             return $this->respondWithData($result);
+        } catch (AuthorizationException $e) {
+            // E-145 r2-safeguarding-07: an admin's own pledge.
+            return $this->respondWithError('FORBIDDEN', $e->getMessage(), null, 403);
         } catch (\InvalidArgumentException $e) {
             return $this->respondWithError('VALIDATION_ERROR', $e->getMessage(), null, 422);
         } catch (\RuntimeException $e) {

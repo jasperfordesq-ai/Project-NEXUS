@@ -138,6 +138,7 @@
   "volunteer_community.member_added_reservation": "Członek dodany do rezerwacji grupowej",
   "volunteer_community.recurring_deactivated": "Wzorzec cykliczny dezaktywowany",
   "volunteer_community.guardian_consent_granted": "Zgoda opiekuna została pomyślnie udzielona.",
+  "volunteer_community.own_pledge_completion_forbidden": "Nie możesz oznaczyć własnej deklaracji darowizny jako otrzymanej. Musi ją potwierdzić inny administrator.",
   "volunteer.access_denied": "Dostęp odmówiony",
   "volunteer.amount_gt_zero": "Kwota musi być większa niż 0",
   "volunteer.no_fields_to_update": "Brak pól do aktualizacji",

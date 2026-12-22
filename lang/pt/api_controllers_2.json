@@ -138,6 +138,7 @@
   "volunteer_community.member_added_reservation": "Membro adicionado à reserva de grupo",
   "volunteer_community.recurring_deactivated": "Padrão recorrente desativado",
   "volunteer_community.guardian_consent_granted": "O consentimento do tutor foi concedido com sucesso.",
+  "volunteer_community.own_pledge_completion_forbidden": "Não pode marcar a sua própria promessa de donativo como recebida. Outro administrador tem de a confirmar.",
   "volunteer.access_denied": "Acesso negado",
   "volunteer.amount_gt_zero": "O valor deve ser superior a 0",
   "volunteer.no_fields_to_update": "Sem campos para atualizar",

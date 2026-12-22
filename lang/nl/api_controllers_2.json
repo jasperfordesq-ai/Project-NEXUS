@@ -138,6 +138,7 @@
   "volunteer_community.member_added_reservation": "Lid toegevoegd aan groepsreservering",
   "volunteer_community.recurring_deactivated": "Terugkerend patroon gedeactiveerd",
   "volunteer_community.guardian_consent_granted": "Toestemming van voogd succesvol verleend.",
+  "volunteer_community.own_pledge_completion_forbidden": "U kunt uw eigen toezegging niet als ontvangen markeren. Een andere beheerder moet deze bevestigen.",
   "volunteer.access_denied": "Toegang geweigerd",
   "volunteer.amount_gt_zero": "Bedrag moet groter zijn dan 0",
   "volunteer.no_fields_to_update": "Geen velden om bij te werken",
