@@ -19,6 +19,9 @@ class ImageUploader
     private static $autoConvertWebP = true;
     private static $maxDimension = 1920;
 
+    /** Decompression-bomb limit: a 10000x10000 RGBA image is 400 MB in memory. */
+    public const MAX_PIXELS = 25_000_000; // e.g. 5000x5000
+
     /**
      * Upload an image with optional resizing/cropping.
      *
@@ -57,10 +60,8 @@ class ImageUploader
         }
 
         // Decompression bomb protection — reject images with extreme pixel counts
-        // A 10000x10000 RGBA image = 400MB in memory; limit to ~25 megapixels
-        $maxPixels = 25000000; // 25 megapixels (e.g. 5000x5000)
         $pixelCount = ($imageInfo[0] ?? 0) * ($imageInfo[1] ?? 0);
-        if ($pixelCount > $maxPixels) {
+        if ($pixelCount > self::MAX_PIXELS) {
             throw new \Exception("Image dimensions too large ({$imageInfo[0]}x{$imageInfo[1]}). Maximum 25 megapixels allowed.");
         }
 
@@ -136,6 +137,38 @@ class ImageUploader
         }
 
         return $publicPath;
+    }
+
+    /**
+     * Remove EXIF (GPS position included) and other metadata from an image file
+     * in place, turning the pixels upright first. For uploads that are stored
+     * somewhere other than the public uploads tree (F-684).
+     *
+     * GIF is left alone: it has no EXIF block and a re-encode would destroy an
+     * animation. So is an animated WebP, which GD cannot read, unless it does
+     * carry an EXIF block.
+     *
+     * @return bool False when the image could not be cleaned: do not store it.
+     */
+    public static function stripMetadata(string $path): bool
+    {
+        $mime = @\getimagesize($path)['mime'] ?? '';
+        if (!\in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            return $mime !== '';
+        }
+
+        if ($mime === 'image/webp') {
+            $bytes = (string) \file_get_contents($path);
+            // Extended WebP header: bit 2 of the flags byte says "animated".
+            if (\substr($bytes, 12, 4) === 'VP8X' && (\ord($bytes[20] ?? "\0") & 0x02) !== 0) {
+                return !\str_contains($bytes, 'EXIF');
+            }
+        }
+
+        $cleaned = self::processImage($path, []);
+        \clearstatcache(true, $path);
+
+        return $cleaned;
     }
 
     /**
@@ -269,15 +302,16 @@ class ImageUploader
         return true;
     }
 
-    private static function processImage($path, $options)
+    /** @return bool True when the image was re-encoded and written back. */
+    private static function processImage($path, $options): bool
     {
         if (!\function_exists('imagecreatefromjpeg')) {
             \Illuminate\Support\Facades\Log::warning('Warning: GD library not available. Image uploaded without resizing/cropping.');
-            return;
+            return false;
         }
 
         $info = \getimagesize($path);
-        if (!$info) return;
+        if (!$info) return false;
 
         $mime = $info['mime'];
         $srcWidth = $info[0];
@@ -297,11 +331,11 @@ class ImageUploader
                 $image = \imagecreatefromgif($path);
                 break;
             default:
-                return;
+                return false;
         }
 
         if ($image === false) {
-            return;
+            return false;
         }
 
         // Fix EXIF orientation — phones store rotation as metadata, not pixels.
@@ -393,21 +427,15 @@ class ImageUploader
             $image = $thumb;
         }
 
-        switch ($mime) {
-            case 'image/jpeg':
-                \imagejpeg($image, $path, 90);
-                break;
-            case 'image/png':
-                \imagepng($image, $path);
-                break;
-            case 'image/webp':
-                \imagewebp($image, $path);
-                break;
-            case 'image/gif':
-                \imagegif($image, $path);
-                break;
-        }
+        $written = match ($mime) {
+            'image/jpeg' => \imagejpeg($image, $path, 90),
+            'image/png' => \imagepng($image, $path),
+            'image/webp' => \imagewebp($image, $path),
+            'image/gif' => \imagegif($image, $path),
+        };
 
         \imagedestroy($image);
+
+        return $written;
     }
 }

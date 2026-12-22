@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Core\ImageUploader;
 use App\Core\TenantContext;
 use App\Exceptions\GroupStorageQuarantineException;
 use App\Support\Uploads\OfficeDocumentInspector;
@@ -201,6 +202,15 @@ final class GroupFileService
             'group_file_upload',
             trim($originalName . ' ' . (string) $folder . ' ' . (string) $description),
         );
+
+        if (str_starts_with($mimeType, 'image/')) {
+            // The fingerprint above is of the file as sent, so a retry still matches.
+            if (! ImageUploader::stripMetadata($realPath)) {
+                $this->errors[] = ['code' => 'INVALID_FILE', 'message' => __('api.image_metadata_strip_failed'), 'field' => 'file'];
+                return null;
+            }
+            $fileSize = (int) filesize($realPath);
+        }
 
         $storedName = Str::random(40) . '.' . $extension;
         $path = $file->storeAs("groups/{$tenantId}/{$groupId}", $storedName, 'local');

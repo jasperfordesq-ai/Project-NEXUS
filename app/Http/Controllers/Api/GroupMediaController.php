@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Core\ImageUploader;
 use App\Core\TenantContext;
 use App\Exceptions\GroupStorageQuarantineException;
 use App\Exceptions\SafeguardingPolicyException;
@@ -175,6 +176,14 @@ final class GroupMediaController extends BaseApiController
         );
         if ($identity === false) {
             return $this->respondWithError('IDEMPOTENCY_INVALID', __('event_registration.idempotency_invalid'), 'idempotency_key', 422);
+        }
+        if ($validated['type'] === 'image') {
+            // The fingerprint above is of the file as sent, so a retry still matches.
+            if (! ImageUploader::stripMetadata($realPath)) {
+                return $this->respondWithError('VALIDATION_ERROR', __('api.image_metadata_strip_failed'), 'file', 422);
+            }
+            [$validated['width'], $validated['height']] = getimagesize($realPath) ?: [$validated['width'], $validated['height']];
+            $validated['size'] = (int) filesize($realPath);
         }
         $path = $file->storeAs(
             "groups/{$tenantId}/{$id}/media",

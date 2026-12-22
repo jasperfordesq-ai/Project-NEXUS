@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use App\Http\Requests\Volunteering\SubmitExpenseRequest;
 use App\Services\VolunteerExpenseService;
 use App\Services\VolunteeringConfigurationService;
+use App\Core\ImageUploader;
 use App\Core\TenantContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
@@ -96,6 +97,10 @@ class VolunteerExpenseController extends BaseApiController
         $storedReceiptPath = null;
         $receipt = request()->file('receipt');
         if ($receipt) {
+            $refusal = $this->prepareReceiptImage((string) $receipt->getRealPath());
+            if ($refusal !== null) {
+                return $this->respondWithError('VALIDATION_ERROR', $refusal, 'receipt', 422);
+            }
             $tenantId = TenantContext::getId();
             $storedReceiptPath = $receipt->store("volunteer-expenses/{$tenantId}", 'local');
             $data['receipt_path'] = $storedReceiptPath;
@@ -138,6 +143,26 @@ class VolunteerExpenseController extends BaseApiController
         }
 
         return $this->respondWithData($result, null, 201);
+    }
+
+    /**
+     * Clean a receipt that is a photo before it is stored: a phone photo
+     * carries the place it was taken (F-684). A PDF is left as sent.
+     *
+     * @return string|null The message to refuse it with, or null when it may be stored.
+     */
+    private function prepareReceiptImage(string $path): ?string
+    {
+        if (!str_starts_with((string) (new \finfo(FILEINFO_MIME_TYPE))->file($path), 'image/')) {
+            return null;
+        }
+
+        $dimensions = @getimagesize($path);
+        if ($dimensions === false || $dimensions[0] * $dimensions[1] > ImageUploader::MAX_PIXELS) {
+            return __('api.group_file_dimensions_invalid');
+        }
+
+        return ImageUploader::stripMetadata($path) ? null : __('api.image_metadata_strip_failed');
     }
 
     private function deleteStoredReceipt(?string $path): void
