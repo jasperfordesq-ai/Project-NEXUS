@@ -1693,6 +1693,12 @@ class FederationV2Controller extends BaseApiController
             // F-606: a member who has not finished onboarding is never shown to
             // another community (owner, 28 Oct 2026). Same rule in member(),
             // memberReviews(), the partner member counts and FederationSearchService.
+            //
+            // F-670: nor is a member when either of the pair has blocked the
+            // other — the list form of
+            // BlockUserService::isBlockedEitherAcrossCommunities() (a row
+            // counts while it matches its blocker's current community), which
+            // member() and memberReviews() call directly.
             $fromWhere = "
                 FROM users u
                 JOIN federation_user_settings fus ON fus.user_id = u.id
@@ -1705,8 +1711,21 @@ class FederationV2Controller extends BaseApiController
                 AND fus.federation_optin = 1 AND fus.profile_visible_federated = 1 AND fus.appear_in_federated_search = 1
                 AND u.status = 'active' AND u.tenant_id != :tid3
                 AND u.onboarding_completed = 1
+                AND NOT EXISTS (
+                    SELECT 1 FROM user_blocks ub
+                    JOIN users blocker ON blocker.id = ub.user_id AND blocker.tenant_id = ub.tenant_id
+                    WHERE (ub.user_id = :blk_viewer1 AND ub.blocked_user_id = u.id)
+                       OR (ub.user_id = u.id AND ub.blocked_user_id = :blk_viewer2)
+                )
             " . $partnerClause;
-            $filterParams = array_merge([':tid1' => $tenantId, ':tid2' => $tenantId, ':tid3' => $tenantId], $partnerParams);
+            $viewerId = $this->getUserId();
+            $filterParams = array_merge([
+                ':tid1' => $tenantId,
+                ':tid2' => $tenantId,
+                ':tid3' => $tenantId,
+                ':blk_viewer1' => $viewerId,
+                ':blk_viewer2' => $viewerId,
+            ], $partnerParams);
 
             // E-122: these members belong to other communities, so the viewer
             // gets first names only — and must not be able to confirm a
@@ -2027,6 +2046,13 @@ class FederationV2Controller extends BaseApiController
             $m = $stmt->fetch(\PDO::FETCH_ASSOC);
 
             if (!$m) {
+                return $this->respondWithError('MEMBER_NOT_FOUND', __('api.fed_member_not_found'), null, 404);
+            }
+
+            // F-670: a block between the two, made in either community, hides
+            // the profile both ways, as it does inside one community
+            // (UserService). Same answer as for any member the viewer may not see.
+            if (BlockUserService::isBlockedEitherAcrossCommunities($this->getUserId(), (int) $m['id'])) {
                 return $this->respondWithError('MEMBER_NOT_FOUND', __('api.fed_member_not_found'), null, 404);
             }
 
@@ -2405,6 +2431,11 @@ class FederationV2Controller extends BaseApiController
             ", [$tenantId, $tenantId, $userId, $memberTenantId]);
 
             if (!$visibleMember || empty($visibleMember->show_reviews_federated)) {
+                return $this->respondWithData([]);
+            }
+
+            // F-670: the reviews are part of the profile a block hides (member()).
+            if (BlockUserService::isBlockedEitherAcrossCommunities($this->getUserId(), $userId)) {
                 return $this->respondWithData([]);
             }
 
