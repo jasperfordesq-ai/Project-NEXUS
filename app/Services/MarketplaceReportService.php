@@ -14,6 +14,7 @@ use App\Models\MarketplaceReport;
 use App\Models\MarketplaceSellerProfile;
 use App\Models\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -27,6 +28,16 @@ use App\Support\UserDisplayName;
  */
 class MarketplaceReportService
 {
+    /**
+     * Attempts before a report notice is left as `failed` for good. With the
+     * 5 to 60 minute back-off this spans about 18 hours, so an email outage of
+     * a working day does not lose a notice.
+     */
+    public const MAX_NOTIFICATION_ATTEMPTS = 24;
+
+    /** A notice still `processing` after this long was abandoned by its worker. */
+    private const NOTIFICATION_LEASE_MINUTES = 15;
+
     // -----------------------------------------------------------------
     //  Create
     // -----------------------------------------------------------------
@@ -860,11 +871,29 @@ class MarketplaceReportService
             return 0;
         }
 
+        // Abandoned during its last attempt: nothing will pick it up again, so
+        // record it as failed instead of leaving it "processing" for ever.
+        self::whereNotificationLeaseExpired(DB::table('marketplace_report_notifications'))
+            ->where('attempts', '>=', self::MAX_NOTIFICATION_ATTEMPTS)
+            ->update([
+                'status' => 'failed',
+                'last_error' => 'Abandoned while processing the last attempt',
+                'next_retry_at' => null,
+                'updated_at' => now(),
+            ]);
+
         $rows = DB::table('marketplace_report_notifications')
-            ->whereIn('status', ['pending', 'failed'])
+            ->where('attempts', '<', self::MAX_NOTIFICATION_ATTEMPTS)
             ->where(function ($query): void {
-                $query->whereNull('next_retry_at')
-                    ->orWhere('next_retry_at', '<=', now());
+                $query->where(function ($due): void {
+                    $due->whereIn('status', ['pending', 'failed'])
+                        ->where(function ($retry): void {
+                            $retry->whereNull('next_retry_at')
+                                ->orWhere('next_retry_at', '<=', now());
+                        });
+                })->orWhere(function ($abandoned): void {
+                    self::whereNotificationLeaseExpired($abandoned);
+                });
             })
             ->orderBy('created_at')
             ->limit(max(1, min(500, $limit)))
@@ -872,17 +901,29 @@ class MarketplaceReportService
 
         $processed = 0;
         foreach ($rows as $row) {
-            self::attemptReportNotification($row);
-            $processed++;
+            if (self::attemptReportNotification($row)) {
+                $processed++;
+            }
         }
 
         return $processed;
     }
 
+    /** Rows a worker claimed and never finished. */
+    private static function whereNotificationLeaseExpired(Builder $query): Builder
+    {
+        return $query->where('status', 'processing')
+            ->whereRaw(
+                'COALESCE(last_attempted_at, updated_at, created_at) < ?',
+                [now()->subMinutes(self::NOTIFICATION_LEASE_MINUTES)],
+            );
+    }
+
     /**
      * @param object $row marketplace_report_notifications row
+     * @return bool false when another worker holds or has finished this notice
      */
-    private static function attemptReportNotification(object $row): void
+    private static function attemptReportNotification(object $row): bool
     {
         $payload = is_string($row->payload ?? null) ? json_decode($row->payload, true) : [];
         if (!is_array($payload)) {
@@ -892,14 +933,29 @@ class MarketplaceReportService
         $tenantId = (int) $row->tenant_id;
         $attempts = (int) $row->attempts + 1;
 
-        DB::table('marketplace_report_notifications')
+        // Claim exactly the row that was read; a second worker finds it changed.
+        $claimed = DB::table('marketplace_report_notifications')
             ->where('id', $row->id)
+            ->where('attempts', (int) $row->attempts)
+            ->where(function ($query): void {
+                $query->whereIn('status', ['pending', 'failed'])
+                    ->orWhere(function ($abandoned): void {
+                        self::whereNotificationLeaseExpired($abandoned);
+                    });
+            })
             ->update([
                 'status' => 'processing',
                 'attempts' => $attempts,
                 'last_attempted_at' => now(),
                 'updated_at' => now(),
             ]);
+        if ($claimed === 0) {
+            return false;
+        }
+
+        $nextRetryAt = $attempts < self::MAX_NOTIFICATION_ATTEMPTS
+            ? now()->addMinutes(min(60, 5 * $attempts))
+            : null;
 
         try {
             $sent = TenantContext::runForTenant($tenantId, function () use ($row, $payload): bool {
@@ -916,7 +972,7 @@ class MarketplaceReportService
                     'status' => $sent ? 'sent' : 'failed',
                     'sent_at' => $sent ? now() : null,
                     'last_error' => $sent ? null : 'Dispatcher returned false',
-                    'next_retry_at' => $sent ? null : now()->addMinutes(min(60, 5 * $attempts)),
+                    'next_retry_at' => $sent ? null : $nextRetryAt,
                     'updated_at' => now(),
                 ]);
         } catch (\Throwable $e) {
@@ -925,7 +981,7 @@ class MarketplaceReportService
                 ->update([
                     'status' => 'failed',
                     'last_error' => $e->getMessage(),
-                    'next_retry_at' => now()->addMinutes(min(60, 5 * $attempts)),
+                    'next_retry_at' => $nextRetryAt,
                     'updated_at' => now(),
                 ]);
 
@@ -937,6 +993,8 @@ class MarketplaceReportService
                 'error' => $e->getMessage(),
             ]);
         }
+
+        return true;
     }
 
     /**
