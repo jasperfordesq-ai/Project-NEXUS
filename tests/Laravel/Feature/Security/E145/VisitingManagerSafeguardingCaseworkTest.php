@@ -98,6 +98,39 @@ final class VisitingManagerSafeguardingCaseworkTest extends TestCase
         self::assertSame(ManagerDelegate::STATUS, (string) $actor->status);
     }
 
+    public function test_a_visiting_tenant_super_admins_status_change_is_recorded_against_its_delegate(): void
+    {
+        // The case file's status change goes through VolunteerWellbeingController::
+        // updateIncident, which recorded the manager's HOME account: an account
+        // of another community, so the case timeline showed no name for it.
+        $tsa = $this->tenantSuperAdmin($this->hub);
+        $incidentId = $this->incident();
+
+        $this->ask('PUT', "/v2/admin/volunteering/incidents/{$incidentId}", $tsa, ['status' => 'investigating'])
+            ->assertStatus(200);
+
+        self::assertSame('investigating', (string) DB::table('vol_safeguarding_incidents')->where('id', $incidentId)->value('status'));
+        $actorId = (int) DB::table('vol_incident_events')
+            ->where('incident_id', $incidentId)
+            ->where('event_type', 'status_changed')
+            ->value('actor_user_id');
+        $actor = DB::table('users')->where('id', $actorId)->first(['tenant_id', 'status']);
+        self::assertNotSame((int) $tsa->id, $actorId, 'never the home account');
+        self::assertNotNull($actor);
+        self::assertSame($this->child, (int) $actor->tenant_id);
+        self::assertSame(ManagerDelegate::STATUS, (string) $actor->status);
+    }
+
+    public function test_a_status_change_by_a_tenant_super_admin_from_an_unrelated_root_is_refused(): void
+    {
+        $stranger = $this->tenantSuperAdmin($this->otherRoot);
+        $incidentId = $this->incident();
+
+        self::assertNotSame(200, $this->ask('PUT', "/v2/admin/volunteering/incidents/{$incidentId}", $stranger, ['status' => 'investigating'])->getStatusCode());
+        self::assertSame('open', (string) DB::table('vol_safeguarding_incidents')->where('id', $incidentId)->value('status'));
+        self::assertSame(0, DB::table('vol_incident_events')->where('incident_id', $incidentId)->count());
+    }
+
     public function test_a_visiting_tenant_super_admin_records_a_vetting_decision(): void
     {
         $tsa = $this->tenantSuperAdmin($this->hub);

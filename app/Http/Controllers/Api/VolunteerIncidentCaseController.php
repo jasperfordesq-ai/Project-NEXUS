@@ -346,12 +346,7 @@ class VolunteerIncidentCaseController extends BaseApiController
      */
     private function actingStaffId(int $userId, int $tenantId): int
     {
-        $homeTenantId = (int) (DB::table('users')->where('id', $userId)->value('tenant_id') ?? 0);
-        if ($homeTenantId === $tenantId) {
-            return $userId;
-        }
-
-        return (int) (CrossTenantEntry::activeActor($userId, $tenantId)?->id ?? 0);
+        return IncidentAccess::actingStaffId($userId, $tenantId);
     }
 
     private function staffIncident(int $id, int $tenantId, int $staffId): ?object

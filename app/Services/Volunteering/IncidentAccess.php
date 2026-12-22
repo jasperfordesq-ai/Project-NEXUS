@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace App\Services\Volunteering;
 
 use App\Services\SafeguardingService;
+use App\Support\Authorization\CrossTenantEntry;
 use App\Support\Authorization\ManagerDelegate;
 use App\Support\Authorization\SafeguardingStaff;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,25 @@ final class IncidentAccess
     public static function isAboutUser(object $incident, int $userId): bool
     {
         return SafeguardingService::isIncidentAboutUser($incident, $userId);
+    }
+
+    /**
+     * The account that handles an incident in this community for the signed-in
+     * user. A tenant super admin managing a community below its own (or the
+     * platform owner) acts there as its DELEGATE (CrossTenantEntry::activeActor();
+     * owner, 12 Oct 2026, option 3), so isStaff() judges, and the timeline names,
+     * an account of THIS community, exactly as for the community's own staff.
+     * 0 when there is no such account: isStaff() then refuses
+     * (E-145 r2-safeguarding-02).
+     */
+    public static function actingStaffId(int $userId, int $tenantId): int
+    {
+        $homeTenantId = (int) (DB::table('users')->where('id', $userId)->value('tenant_id') ?? 0);
+        if ($homeTenantId === $tenantId) {
+            return $userId;
+        }
+
+        return (int) (CrossTenantEntry::activeActor($userId, $tenantId)?->id ?? 0);
     }
 
     /**

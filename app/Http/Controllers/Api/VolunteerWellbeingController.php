@@ -15,6 +15,7 @@ use App\Services\VolunteerWellbeingService;
 use App\Services\Volunteering\WellbeingSettingsService;
 use App\Services\VolunteerEmergencyAlertService;
 use App\Services\SafeguardingService;
+use App\Services\Volunteering\IncidentAccess;
 use App\Core\TenantContext;
 use App\Support\Authorization\AdminTier;
 use Carbon\Carbon;
@@ -713,10 +714,17 @@ class VolunteerWellbeingController extends BaseApiController
         // F-536: brokers and coordinators handle volunteering incidents too.
         // F-507 (no one handles an incident about themselves) is enforced in
         // SafeguardingService::updateIncident for every caller.
-        $adminId = $this->requireBrokerOrAdmin();
+        $userId = $this->requireBrokerOrAdmin();
 
         $data = $this->getAllInput();
         $tenantId = TenantContext::getId();
+        // E-145 r2-safeguarding-02: a manager from above acts here as its
+        // delegate, so the change is recorded against (and the timeline names)
+        // an account of THIS community, never its home account.
+        $adminId = IncidentAccess::actingStaffId($userId, $tenantId);
+        if ($adminId <= 0) {
+            return $this->respondWithError('NOT_FOUND', __('api.vol_incident_not_found'), null, 404);
+        }
         $result = $this->safeguardingService->updateIncident((int) $id, $data, $adminId, $tenantId);
 
         if ($result->notFound) {
