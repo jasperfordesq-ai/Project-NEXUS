@@ -42,7 +42,6 @@ const MEANING: Record<string, { count: number; why: string }> = {
   'components/feed/FeedCard.tsx': { count: 1, why: 'event date tile: the fixed colour for events (kindColour)' },
   'components/layout/SourceRepositoryLink.tsx': { count: 1, why: 'AGPL attribution badge: platform mark, not community' },
   'components/legal/PlatformLegalPage.tsx': { count: 1, why: "the platform's own terms, not a community page" },
-  'pages/achievements/AchievementsPage.tsx': { count: 1, why: 'green = claim a reward you have earned (success)' },
   'pages/goals/GoalsPage.tsx': { count: 1, why: 'green = mark a goal complete (success)' },
   'pages/volunteering/ShiftSwapsTab.tsx': { count: 1, why: 'green = accept a swap (success)' },
   'pages/volunteering/EmergencyAlertsTab.tsx': { count: 1, why: 'green = accept an urgent shift (success)' },

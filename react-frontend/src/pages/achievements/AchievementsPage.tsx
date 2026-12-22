@@ -441,7 +441,7 @@ function ChallengesTab({ onClaimed }: { onClaimed: () => void }) {
               return (
                 <GlassCard key={challenge.id} className="flex h-full flex-col p-5">
                   <div className="flex items-start gap-3">
-                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${done ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-accent/10 text-accent'}`}>
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${done ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-accent/10 text-accent-soft-foreground'}`}>
                       {done ? <CheckCircle className="h-5 w-5" aria-hidden="true" /> : <Target className="h-5 w-5" aria-hidden="true" />}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -572,7 +572,7 @@ function JourneysTab({ onOpenBadge }: { onOpenBadge: (key: string) => void }) {
         return (
           <GlassCard key={collection.id} className="p-5">
             <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-xl text-accent" aria-hidden="true">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-xl text-accent-soft-foreground" aria-hidden="true">
                 {collection.icon || <Layers className="h-5 w-5" />}
               </span>
               <div className="min-w-0 flex-1">
@@ -976,7 +976,7 @@ function XpShopTab({ userXp, onPurchased }: { userXp: number; onPurchased: () =>
             return (
               <GlassCard key={item.id} className="flex h-full flex-col p-5">
                 <div className="flex items-start gap-3">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-2xl text-accent" aria-hidden="true">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-2xl text-accent-soft-foreground" aria-hidden="true">
                     {item.icon || (
                       item.item_type === 'badge'
                         ? <Medal className="h-6 w-6" />
