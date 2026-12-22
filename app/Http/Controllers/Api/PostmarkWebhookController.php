@@ -219,9 +219,14 @@ class PostmarkWebhookController extends BaseApiController
                         // Outlook show on them. It must stop bulk mail, not
                         // message alerts and other notifications
                         // (E-145 r2-email-02; read by Mailer::isSuppressed()).
+                        // Only the recipient's own unsubscribe (ManualSuppression)
+                        // is narrowed: Postmark also sends this event for a hard
+                        // bounce or a spam complaint on the broadcast stream, and
+                        // those must keep stopping all mail to the address.
                         $broadcastStream = (string) (config('mail.postmark.stream_broadcast') ?? 'broadcast');
                         $broadcastOnly = $broadcastStream !== ''
-                            && (string) ($event['MessageStream'] ?? '') === $broadcastStream;
+                            && (string) ($event['MessageStream'] ?? '') === $broadcastStream
+                            && (string) ($event['SuppressionReason'] ?? '') === 'ManualSuppression';
                     } else {
                         return; // re-subscribe — nothing to suppress
                     }

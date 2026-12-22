@@ -130,6 +130,33 @@ final class PostmarkSuppressionScopeTest extends TestCase
         ]);
     }
 
+    public function test_a_broadcast_suppression_for_a_hard_bounce_or_spam_complaint_still_stops_all_mail(): void
+    {
+        // Postmark also sends a SubscriptionChange when a newsletter hard-
+        // bounces or is reported as spam. Only a recipient's own unsubscribe
+        // (ManualSuppression) is narrowed to bulk mail; a dead address or a
+        // complaint must keep stopping other mail, whether or not a Bounce or
+        // SpamComplaint event for the broadcast stream also reaches us.
+        foreach (['HardBounce', 'SpamComplaint'] as $suppressionReason) {
+            $email = $this->address('bcast-' . strtolower($suppressionReason));
+            $this->postSubscriptionChange($email, 'broadcast', $suppressionReason)->assertOk();
+
+            $this->assertNotSame(
+                Mailer::BROADCAST_UNSUBSCRIBE_DETAIL,
+                DB::table('email_suppression')->where('email', $email)->where('reason', 'unsubscribe')->value('detail'),
+                "{$suppressionReason} must not be stored as a newsletter-only unsubscribe"
+            );
+            $this->assertTrue(Mailer::isSuppressed($email, 'message'), "{$suppressionReason} must stop message mail");
+            $this->assertTrue(Mailer::isSuppressed($email, 'newsletter'));
+        }
+
+        // Control: the recipient's own unsubscribe stops bulk mail only.
+        $manual = $this->address('bcast-manual');
+        $this->postSubscriptionChange($manual, 'broadcast')->assertOk();
+        $this->assertTrue(Mailer::isSuppressed($manual, 'newsletter'));
+        $this->assertFalse(Mailer::isSuppressed($manual, 'message'));
+    }
+
     private function postBounce(string $email, string $type): TestResponse
     {
         return $this->postJson('/api/v2/webhooks/postmark', [
@@ -144,14 +171,14 @@ final class PostmarkSuppressionScopeTest extends TestCase
         ], ['X-Postmark-Webhook-Secret' => self::SECRET]);
     }
 
-    private function postSubscriptionChange(string $email, string $stream): TestResponse
+    private function postSubscriptionChange(string $email, string $stream, string $suppressionReason = 'ManualSuppression'): TestResponse
     {
         return $this->postJson('/api/v2/webhooks/postmark', [
             'RecordType' => 'SubscriptionChange',
             'MessageStream' => $stream,
             'Recipient' => $email,
             'SuppressSending' => true,
-            'SuppressionReason' => 'ManualSuppression',
+            'SuppressionReason' => $suppressionReason,
             'ChangedAt' => now()->toIso8601String(),
             'Metadata' => ['tenant_id' => (string) $this->testTenantId],
         ], ['X-Postmark-Webhook-Secret' => self::SECRET]);
