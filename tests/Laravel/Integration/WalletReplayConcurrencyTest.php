@@ -64,7 +64,7 @@ final class WalletReplayConcurrencyTest extends TestCase
             }
             if ($kind === 'federation') {
                 $federationTenant = Tenant::factory()->create();
-                DB::table('users')->where('id', $users[1])->update(['tenant_id' => $federationTenant->id]);
+                DB::table('users')->where('id', $users[1])->update(['tenant_id' => $federationTenant->id, 'onboarding_completed' => 1]);
                 foreach ($users as $userId) {
                     DB::table('federation_user_settings')->insert([
                         'user_id' => $userId, 'federation_optin' => 1,

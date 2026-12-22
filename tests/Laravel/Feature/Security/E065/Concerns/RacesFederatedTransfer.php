@@ -151,6 +151,7 @@ trait RacesFederatedTransfer
             'balance' => $balance,
             'status' => 'active',
             'is_approved' => true,
+            'onboarding_completed' => 1,
             'preferred_language' => 'en',
             'created_at' => now(),
             'updated_at' => now(),

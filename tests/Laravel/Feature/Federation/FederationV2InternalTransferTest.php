@@ -217,6 +217,24 @@ class FederationV2InternalTransferTest extends TestCase
             ->count());
     }
 
+    /** F-672: a member who has not finished onboarding answers like an unknown one. */
+    public function test_rejects_a_receiver_who_has_not_finished_onboarding(): void
+    {
+        $sender = $this->makeFederatedUser(self::SOURCE_TENANT_ID, 10);
+        $newcomer = $this->makeFederatedUser($this->destinationTenantId, 0);
+        DB::table('users')->where('id', $newcomer)->update(['onboarding_completed' => 0]);
+
+        $response = $this->callSendTransaction($sender, $newcomer, $this->destinationTenantId, 5, 'Too early');
+        $unknown = $this->callSendTransaction($sender, 999999, $this->destinationTenantId, 5, 'Too early');
+
+        $this->assertSame(404, $response->getStatusCode(), (string) $response->getContent());
+        $this->assertSame('RECIPIENT_NOT_FOUND', $this->errorCode($response));
+        $this->assertSame($unknown->getData(true)['errors'], $response->getData(true)['errors']);
+        $this->assertEqualsWithDelta(10, $this->balanceOf($sender), 0.001);
+        $this->assertEqualsWithDelta(0, $this->balanceOf($newcomer), 0.001);
+        $this->assertSame(0, DB::table('notifications')->where('user_id', $newcomer)->count());
+    }
+
     public function test_fractional_amount_is_rejected_not_truncated(): void
     {
         $sender   = $this->makeFederatedUser(self::SOURCE_TENANT_ID, 25);
@@ -385,6 +403,7 @@ class FederationV2InternalTransferTest extends TestCase
             'balance'            => $balance,
             'status'             => 'active',
             'is_approved'        => true,
+            'onboarding_completed' => 1,
             'preferred_language' => 'en',
             'created_at'         => now(),
             'updated_at'         => now(),

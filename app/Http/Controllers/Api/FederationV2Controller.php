@@ -3978,12 +3978,14 @@ class FederationV2Controller extends BaseApiController
                 return $this->respondWithError('SELF_TRANSACTION', __('api.fed_no_self_transaction'), null, 400);
             }
 
-            // Verify receiver exists, opted in, and accepts federated transactions
+            // Verify receiver exists, opted in, and accepts federated transactions.
+            // F-672: a member who has not finished onboarding is not seen from
+            // another community, so they answer like a member who is not there.
             $receiver = DB::selectOne(
                 "SELECT u.id, u.tenant_id, u.preferred_language, t.name as tenant_name, fus.transactions_enabled_federated
                  FROM users u JOIN tenants t ON t.id = u.tenant_id
                  JOIN federation_user_settings fus ON fus.user_id = u.id
-                 WHERE u.id = ? AND u.tenant_id = ? AND u.status = 'active' AND fus.federation_optin = 1",
+                 WHERE u.id = ? AND u.tenant_id = ? AND u.status = 'active' AND u.onboarding_completed = 1 AND fus.federation_optin = 1",
                 [$receiverIdInt, $receiverTenantIdInt]
             );
             if (!$receiver) return $this->respondWithError('RECIPIENT_NOT_FOUND', __('api.fed_recipient_not_found'), null, 404);
@@ -4192,13 +4194,14 @@ class FederationV2Controller extends BaseApiController
             // deactivated. Deliberately NOT joining `tenants` here: that row is
             // a platform-wide hotspot and must not be locked on a money path.
             $lockedReceiver = DB::selectOne(
-                "SELECT u.status, fus.federation_optin, fus.transactions_enabled_federated
+                "SELECT u.status, u.onboarding_completed, fus.federation_optin, fus.transactions_enabled_federated
                  FROM users u JOIN federation_user_settings fus ON fus.user_id = u.id
                  WHERE u.id = ? AND u.tenant_id = ? FOR UPDATE",
                 [$receiverIdInt, $receiverTenantIdInt]
             );
             if (!$lockedReceiver
                 || (string) $lockedReceiver->status !== 'active'
+                || !$lockedReceiver->onboarding_completed
                 || !$lockedReceiver->federation_optin) {
                 DB::rollBack();
                 if ($idemCacheKey !== null) {
