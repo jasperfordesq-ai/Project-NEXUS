@@ -29,24 +29,16 @@ class PollExportService
             return null;
         }
 
-        // Only creator or admin can export
+        // Only the creator can export
         if ((int) $poll->user_id !== $userId) {
             return null;
         }
 
-        $options = DB::table('poll_options')
-            ->where('poll_id', $pollId)
-            ->get();
-
         $lines = [];
         $lines[] = implode(',', ['Option', 'Votes']);
 
-        foreach ($options as $option) {
-            $votes = DB::table('poll_votes')
-                ->where('option_id', $option->id)
-                ->count();
+        foreach ($this->resultRows($poll) as [$text, $votes]) {
             // CSV injection prevention: prefix formula-trigger characters
-            $text = $option->label;
             if (is_string($text) && preg_match('/^[=+\-@\t\r]/', $text)) {
                 $text = "'" . $text;
             }
@@ -57,5 +49,30 @@ class PollExportService
         }
 
         return implode("\n", $lines);
+    }
+
+    /**
+     * Each option with its votes, as the results screen shows them.
+     *
+     * @return list<array{0: mixed, 1: int}>
+     */
+    private function resultRows(object $poll): array
+    {
+        $pollId = (int) $poll->id;
+
+        // A ranked poll stores its answers in poll_rankings, never in poll_votes.
+        if (($poll->poll_type ?? 'standard') === 'ranked') {
+            return array_map(
+                static fn (array $row): array => [$row['text'], (int) $row['votes']],
+                app(PollRankingService::class)->calculateResults($pollId)['results'],
+            );
+        }
+
+        $rows = [];
+        foreach (DB::table('poll_options')->where('poll_id', $pollId)->get() as $option) {
+            $rows[] = [$option->label, DB::table('poll_votes')->where('option_id', $option->id)->count()];
+        }
+
+        return $rows;
     }
 }
