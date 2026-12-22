@@ -52,6 +52,12 @@ use Illuminate\Support\Facades\Log;
  *     community, so this routine cannot identify it. That residue is reported
  *     as a manual follow-up rather than described as removed — the previous
  *     wording of this docblock ("a tenant and ALL of its data") was not true.
+ *   - 🔴 Remove rows a database trigger protects as permanent history. The
+ *     triggers are never disabled (whether permanent history wins is the
+ *     owner's decision). Such rows stay, and the result says so: `complete` is
+ *     false and `rows_left` names each table with its row count (F-690).
+ *   - 🔴 Delete another community's rows. A member who was moved here keeps
+ *     records in the community they came from; those rows are left alone.
  *
  * The whole operation is idempotent and re-runnable: re-purging a partially-purged
  * tenant simply deletes whatever remains.
@@ -77,7 +83,8 @@ class TenantPurgeService
      *     tables?: array<string,int>, totals?: array{tables_touched:int,rows:int},
      *     members_to_delete?: int, members_deleted?: int, superadmins_reassigned?: int,
      *     external?: array<string,mixed>, warnings?: array<int,string>,
-     *     manual_followups?: array<int,string>
+     *     manual_followups?: array<int,string>,
+     *     complete?: bool, rows_left?: array<string,int>
      * }
      */
     public static function purge(int $tenantId, array $opts = []): array
@@ -121,8 +128,21 @@ class TenantPurgeService
 
         $tables = self::tenantScopedTables();
 
+        // F-690: anything that would stop the member step is looked for HERE,
+        // before payments, search entries and files are removed for good.
+        $parentId = (int) ($tenant->parent_id ?? 1) ?: 1;
+        $blockers = self::blockers($tenantId, $parentId);
+        if (!$dryRun && $blockers !== []) {
+            return [
+                'success' => false,
+                'error'   => 'Nothing was deleted. ' . implode(' ', $blockers),
+                'dry_run' => false,
+            ];
+        }
+
         // ── Dry run: count only, delete nothing ─────────────────────────────
         if ($dryRun) {
+            $report['warnings'] = $blockers;
             $totalRows = 0;
             $touched   = 0;
             foreach ($tables as $table) {
@@ -179,24 +199,7 @@ class TenantPurgeService
         self::purgeRedis($tenantId, $report);
         self::purgeUploads($slug, $report);
 
-        // 2. Members. Reassign platform super-admins to the parent so they stay
-        //    functional; delete everyone else (ordinary members + tenant-scoped
-        //    super-admins, who have no reason to exist once the tenant is gone).
-        $parentId = (int) ($tenant->parent_id ?? 1) ?: 1;
-        $reassigned = DB::table('users')
-            ->where('tenant_id', $tenantId)
-            ->where(self::platformSuperAdminScope())
-            ->update(['tenant_id' => $parentId, 'updated_at' => now()]);
-        $membersDeleted = DB::table('users')->where('tenant_id', $tenantId)->delete();
-        $report['members_deleted']      = $membersDeleted;
-        $report['superadmins_reassigned'] = $reassigned;
-        if ($reassigned > 0) {
-            $report['warnings'][] = "{$reassigned} platform super-admin account(s) were reassigned to parent tenant {$parentId} — review and move them to their correct community.";
-        }
-
-        $totalRows = 0;
-
-        // 2b. 🔴 F-354. Step 3 below disables FOREIGN_KEY_CHECKS, and with them
+        // 2. 🔴 F-354. Step 4 below disables FOREIGN_KEY_CHECKS, and with them
         //     off ON DELETE CASCADE never fires — so every table that has no
         //     `tenant_id` column of its own but hangs off one that does was
         //     left behind for ever: private group chat message bodies, AI chat
@@ -219,7 +222,6 @@ class TenantPurgeService
                 } while ($n >= self::CHUNK);
                 if ($rows > 0) {
                     $report['tables'][$target['child_table']] = ($report['tables'][$target['child_table']] ?? 0) + $rows;
-                    $totalRows += $rows;
                 }
             } catch (\Throwable $e) {
                 $report['warnings'][] = "Delete failed for orphaned child {$target['child_table']}: " . $e->getMessage();
@@ -231,10 +233,30 @@ class TenantPurgeService
             }
         }
 
-        // 3. Delete every tenant-scoped row. FK checks are disabled for THIS
+        // 3. Members. Reassign platform super-admins to the parent so they stay
+        //    functional; delete everyone else (ordinary members + tenant-scoped
+        //    super-admins, who have no reason to exist once the tenant is gone).
+        //
+        //    🔴 F-690. This used to be one DELETE run before anything else, with
+        //    referential integrity on. Some 56 tables (nearly all of Events,
+        //    and listing reports) hold links that REFUSE the deletion of the
+        //    member they point at, so a community that had used events failed
+        //    here — after its payments, search entries and files were gone.
+        //    The rows that refuse are now removed first.
+        self::deleteRowsBlockingMembers($tenantId, $report);
+        $reassigned = self::reassignPlatformSuperAdmins($tenantId, $parentId);
+        $membersDeleted = self::deleteMembers($tenantId, $report);
+        $report['members_deleted']      = $membersDeleted;
+        $report['superadmins_reassigned'] = $reassigned;
+        if ($reassigned > 0) {
+            $report['warnings'][] = "{$reassigned} platform super-admin account(s) were reassigned to parent tenant {$parentId} — review and move them to their correct community.";
+        }
+
+        // 4. Delete every tenant-scoped row. FK checks are disabled for THIS
         //    connection only (session-scoped) so we don't have to topologically
         //    sort ~600 tables; we are removing the tenant's data wholesale, so
         //    intra-tenant referential integrity is irrelevant.
+        $rowsLeft = [];
         DB::statement('SET FOREIGN_KEY_CHECKS=0');
         try {
             foreach ($tables as $table) {
@@ -248,10 +270,13 @@ class TenantPurgeService
                         $rows += $n;
                     } while ($n >= self::CHUNK);
                     if ($rows > 0) {
-                        $report['tables'][$table] = $rows;
-                        $totalRows += $rows;
-                    }
+                        $report['tables'][$table] = ($report['tables'][$table] ?? 0) + $rows;
+                        }
                 } catch (\Throwable $e) {
+                    $left = self::remainingRows($table, $tenantId);
+                    if ($left > 0) {
+                        $rowsLeft[$table] = $left;
+                    }
                     $report['warnings'][] = "Delete failed for {$table}: " . $e->getMessage();
                     Log::error('TenantPurgeService: table delete failed', ['table' => $table, 'tenant_id' => $tenantId, 'error' => $e->getMessage()]);
                 }
@@ -263,10 +288,24 @@ class TenantPurgeService
             DB::statement('SET FOREIGN_KEY_CHECKS=1');
         }
 
+        $totalRows = array_sum($report['tables']);
         $report['totals'] = ['tables_touched' => count($report['tables']), 'rows' => $totalRows];
         $report['manual_followups'] = self::manualFollowups($tenant);
 
-        // 4. Audit + cache invalidation.
+        // F-690: say plainly when the deletion was not total.
+        $report['complete']  = $rowsLeft === [];
+        $report['rows_left'] = $rowsLeft;
+        $leftText = '';
+        if ($rowsLeft !== []) {
+            $parts = [];
+            foreach ($rowsLeft as $table => $count) {
+                $parts[] = "{$table} ({$count})";
+            }
+            $leftText = ' INCOMPLETE: ' . array_sum($rowsLeft) . ' rows could not be deleted and remain in: ' . implode(', ', $parts) . '.';
+            $report['warnings'][] = trim($leftText);
+        }
+
+        // 5. Audit + cache invalidation.
         //    log() returns false when the entry was not recorded faithfully. A purge
         //    is irreversible and this row is its only record, so surface that rather
         //    than discarding the return value as every other call site does.
@@ -276,8 +315,8 @@ class TenantPurgeService
             $tenantId,
             (string) $tenant->name,
             ['is_active' => $tenant->is_active, 'slug' => $slug],
-            ['stage' => 'completed', 'rows_deleted' => $totalRows, 'members_deleted' => $membersDeleted, 'tables' => count($report['tables'])],
-            "Permanently purged tenant '{$tenant->name}' ({$slug}) — {$totalRows} rows across " . count($report['tables']) . ' tables, ' . $membersDeleted . ' members deleted',
+            ['stage' => $rowsLeft === [] ? 'completed' : 'incomplete', 'rows_left' => $rowsLeft, 'rows_deleted' => $totalRows, 'members_deleted' => $membersDeleted, 'tables' => count($report['tables'])],
+            "Permanently purged tenant '{$tenant->name}' ({$slug}) — {$totalRows} rows across " . count($report['tables']) . ' tables, ' . $membersDeleted . ' members deleted.' . $leftText,
             $actor
         );
         if (!$audited) {
@@ -330,73 +369,51 @@ class TenantPurgeService
      * moment somebody adds a table, and this list would rot silently.
      *
      * Deliberate exclusions:
-     *   - `users` as the parent. Members are deleted in step 2 with referential
-     *     integrity still ON, so their ~99 cascade children go with them.
      *   - Composite (multi-column) foreign keys. None exist in this schema
      *     today; if one appears, skipping it is the safe direction — a row left
      *     behind is a retention defect, a row deleted on a half-matched key
      *     could belong to somebody else.
      *
-     * @return list<array{child_table: string, child_column: string, parent_table: string, parent_column: string}>
+     * F-690: `users` is a parent like any other here, because a member whose row
+     * is held by protected history is deleted with referential integrity off, so
+     * nothing cascades from it. Rows of a table that HAS a tenant_id column but
+     * left it empty (`unowned_only`) are covered for the same reason.
+     *
+     * @return list<array{child_table: string, child_column: string, parent_table: string, parent_column: string, unowned_only: bool}>
      */
     private static function orphanedCascadeChildren(): array
     {
-        // Memoised per process: the schema cannot change under a running purge,
-        // and this reads INFORMATION_SCHEMA, which is expensive on a ~700-table
-        // database. A CORRELATED subquery here (to count a constraint's columns
-        // in SQL) measured >120 s on the test clone — the grouping is done in
-        // PHP for that reason. Do not reintroduce one.
         static $cache = null;
         if (is_array($cache)) {
             return $cache;
         }
 
         $scoped = array_flip(self::tenantScopedTables());
-
-        $rows = DB::select(
-            'SELECT k.TABLE_NAME AS child_table,
-                    k.COLUMN_NAME AS child_column,
-                    k.CONSTRAINT_NAME AS constraint_name,
-                    k.REFERENCED_TABLE_NAME AS parent_table,
-                    k.REFERENCED_COLUMN_NAME AS parent_column
-               FROM information_schema.KEY_COLUMN_USAGE k
-               JOIN information_schema.REFERENTIAL_CONSTRAINTS rc
-                 ON rc.CONSTRAINT_SCHEMA = k.CONSTRAINT_SCHEMA
-                AND rc.CONSTRAINT_NAME = k.CONSTRAINT_NAME
-                AND rc.TABLE_NAME = k.TABLE_NAME
-              WHERE k.TABLE_SCHEMA = DATABASE()
-                AND k.REFERENCED_TABLE_NAME IS NOT NULL
-                AND rc.DELETE_RULE = ?',
-            ['CASCADE']
-        );
-
-        // Group by constraint so composite keys can be identified and skipped.
-        $byConstraint = [];
-        foreach ($rows as $row) {
-            $byConstraint[$row->child_table . "\0" . $row->constraint_name][] = $row;
-        }
+        $nullable = array_flip(self::tablesWithNullableTenantId());
 
         $targets = [];
-        foreach ($byConstraint as $columns) {
-            if (count($columns) !== 1) {
-                continue;   // composite foreign key — see the note above
+        foreach (self::foreignKeys() as $key) {
+            if ($key['rule'] !== 'CASCADE' || count($key['columns']) !== 1) {
+                continue;   // not a cascade, or composite — see the note above
             }
-            $row = $columns[0];
-            $child = (string) $row->child_table;
-            $parent = (string) $row->parent_table;
+            $child = $key['child'];
+            $parent = $key['parent'];
 
-            if (isset($scoped[$child])) {
-                continue;   // step 3 deletes it directly by tenant_id
+            if (!isset($scoped[$parent])) {
+                continue;   // not tenant-resolvable
             }
-            if (!isset($scoped[$parent]) || $parent === 'users') {
-                continue;   // not tenant-resolvable, or already handled in step 2
+            // A child that carries its own tenant_id is deleted directly by
+            // step 4 — except its rows where that tenant_id is empty.
+            if (isset($scoped[$child]) && !isset($nullable[$child])) {
+                continue;
             }
 
             $targets[] = [
                 'child_table'   => $child,
-                'child_column'  => (string) $row->child_column,
+                'child_column'  => $key['columns'][0],
                 'parent_table'  => $parent,
-                'parent_column' => (string) $row->parent_column,
+                'parent_column' => $key['parent_columns'][0],
+                'unowned_only'  => isset($scoped[$child]),
             ];
         }
 
@@ -410,16 +427,377 @@ class TenantPurgeService
      * THIS tenant." The tenant filter lives on the parent, which is what keeps
      * another community's rows out of the delete.
      *
-     * @param  array{child_table: string, child_column: string, parent_table: string, parent_column: string}  $target
+     * @param  array{child_table: string, child_column: string, parent_table: string, parent_column: string, unowned_only: bool}  $target
      */
     private static function orphanedChildQuery(array $target, int $tenantId): \Illuminate\Database\Query\Builder
     {
         return DB::table($target['child_table'])
+            ->when($target['unowned_only'], fn ($query) => $query->whereNull('tenant_id'))
             ->whereIn($target['child_column'], function ($query) use ($target, $tenantId): void {
                 $query->select($target['parent_column'])
                     ->from($target['parent_table'])
                     ->where('tenant_id', $tenantId);
             });
+    }
+
+    /**
+     * Every foreign key in the current database, with its columns in order.
+     *
+     * Memoised per process: the schema cannot change under a running purge, and
+     * this reads INFORMATION_SCHEMA, which is expensive on a ~700-table database.
+     * A CORRELATED subquery here (to count a constraint's columns in SQL)
+     * measured >120 s on the test clone — the grouping is done in PHP for that
+     * reason. Do not reintroduce one.
+     *
+     * @return list<array{child: string, columns: list<string>, parent: string, parent_columns: list<string>, rule: string}>
+     */
+    private static function foreignKeys(): array
+    {
+        static $cache = null;
+        if (is_array($cache)) {
+            return $cache;
+        }
+
+        $rows = DB::select(
+            'SELECT k.TABLE_NAME AS child_table,
+                    k.COLUMN_NAME AS child_column,
+                    k.CONSTRAINT_NAME AS constraint_name,
+                    k.REFERENCED_TABLE_NAME AS parent_table,
+                    k.REFERENCED_COLUMN_NAME AS parent_column,
+                    rc.DELETE_RULE AS delete_rule
+               FROM information_schema.KEY_COLUMN_USAGE k
+               JOIN information_schema.REFERENTIAL_CONSTRAINTS rc
+                 ON rc.CONSTRAINT_SCHEMA = k.CONSTRAINT_SCHEMA
+                AND rc.CONSTRAINT_NAME = k.CONSTRAINT_NAME
+                AND rc.TABLE_NAME = k.TABLE_NAME
+              WHERE k.TABLE_SCHEMA = DATABASE()
+                AND k.REFERENCED_TABLE_NAME IS NOT NULL
+              ORDER BY k.TABLE_NAME, k.CONSTRAINT_NAME, k.ORDINAL_POSITION'
+        );
+
+        $keys = [];
+        foreach ($rows as $row) {
+            $id = $row->child_table . "\0" . $row->constraint_name;
+            $keys[$id] ??= [
+                'child' => (string) $row->child_table,
+                'columns' => [],
+                'parent' => (string) $row->parent_table,
+                'parent_columns' => [],
+                'rule' => (string) $row->delete_rule,
+            ];
+            $keys[$id]['columns'][] = (string) $row->child_column;
+            $keys[$id]['parent_columns'][] = (string) $row->parent_column;
+        }
+
+        return $cache = array_values($keys);
+    }
+
+    /** @return array<int,string> */
+    private static function tablesWithNullableTenantId(): array
+    {
+        return DB::table('information_schema.COLUMNS')
+            ->whereRaw('TABLE_SCHEMA = DATABASE()')
+            ->where('COLUMN_NAME', 'tenant_id')
+            ->where('IS_NULLABLE', 'YES')
+            ->pluck('TABLE_NAME')
+            ->all();
+    }
+
+    /**
+     * F-690: the tenant-scoped tables whose rows refuse the deletion of a member
+     * — directly, or through something that would be deleted along with them
+     * (member → their event → that event's sessions).
+     *
+     * @return list<string>
+     */
+    private static function tablesBlockingMembers(): array
+    {
+        $keys = self::foreignKeys();
+
+        $goesWithMember = ['users' => true];
+        do {
+            $before = count($goesWithMember);
+            foreach ($keys as $key) {
+                if ($key['rule'] === 'CASCADE' && isset($goesWithMember[$key['parent']])) {
+                    $goesWithMember[$key['child']] = true;
+                }
+            }
+        } while (count($goesWithMember) > $before);
+
+        $scoped = array_flip(self::tenantScopedTables());
+        $blocking = [];
+        foreach ($keys as $key) {
+            if (in_array($key['rule'], ['RESTRICT', 'NO ACTION'], true)
+                && isset($goesWithMember[$key['parent']], $scoped[$key['child']])
+                && $key['child'] !== 'users'
+            ) {
+                $blocking[$key['child']] = true;
+            }
+        }
+
+        return array_keys($blocking);
+    }
+
+    /**
+     * Remove THIS community's rows from the tables above. A table protected by a
+     * delete-refusing trigger simply keeps its rows here; step 4 meets the same
+     * refusal and reports it once, with the count.
+     */
+    private static function deleteRowsBlockingMembers(int $tenantId, array &$report): void
+    {
+        self::withoutForeignKeyChecks(function () use ($tenantId, &$report): void {
+            foreach (self::tablesBlockingMembers() as $table) {
+                try {
+                    do {
+                        $n = DB::table($table)->where('tenant_id', $tenantId)->limit(self::CHUNK)->delete();
+                        if ($n > 0) {
+                            $report['tables'][$table] = ($report['tables'][$table] ?? 0) + $n;
+                        }
+                    } while ($n >= self::CHUNK);
+                } catch (\Throwable $e) {
+                    Log::info('TenantPurgeService: rows refused deletion before the member step', [
+                        'table' => $table,
+                        'tenant_id' => $tenantId,
+                    ]);
+                }
+            }
+        });
+    }
+
+    /**
+     * Delete the community's members and return how many went.
+     *
+     * The normal path keeps referential integrity on, so everything hanging off
+     * a member goes with them. Two kinds of member cannot take it:
+     *   - one that protected history still points at (the database refuses);
+     *   - one with records in ANOTHER community (the database would silently
+     *     delete that community's rows).
+     * Those are removed one by one with integrity off, after what belongs to
+     * this community has been cleared.
+     */
+    private static function deleteMembers(int $tenantId, array &$report): int
+    {
+        $linkedElsewhere = self::membersWithRowsElsewhere($tenantId, $report);
+        $deleted = 0;
+        $held = $linkedElsewhere;
+
+        $lastId = 0;
+        while (true) {
+            $ids = DB::table('users')->where('tenant_id', $tenantId)->where('id', '>', $lastId)
+                ->orderBy('id')->limit(500)->pluck('id')->map(fn ($id): int => (int) $id)->all();
+            if ($ids === []) {
+                break;
+            }
+            $lastId = (int) end($ids);
+            $free = array_values(array_diff($ids, $linkedElsewhere));
+            if ($free === []) {
+                continue;
+            }
+            try {
+                $deleted += DB::table('users')->where('tenant_id', $tenantId)->whereIn('id', $free)->delete();
+            } catch (\Illuminate\Database\QueryException $e) {
+                if (!self::isForeignKeyRefusal($e)) {
+                    throw $e;
+                }
+                foreach ($free as $id) {
+                    try {
+                        $deleted += DB::table('users')->where('tenant_id', $tenantId)->where('id', $id)->delete();
+                    } catch (\Illuminate\Database\QueryException $e) {
+                        if (!self::isForeignKeyRefusal($e)) {
+                            throw $e;
+                        }
+                        $held[] = $id;
+                    }
+                }
+            }
+        }
+
+        foreach (array_chunk($held, 500) as $ids) {
+            self::clearLinksToHeldMembers($tenantId, $ids, $report);
+            self::withoutForeignKeyChecks(function () use ($tenantId, $ids, &$deleted): void {
+                $deleted += DB::table('users')->where('tenant_id', $tenantId)->whereIn('id', $ids)->delete();
+            });
+        }
+
+        return $deleted;
+    }
+
+    /**
+     * Members of this community who still have records in another one, where the
+     * database would delete those records along with the member. A member who
+     * moved community leaves their transactions, messages and posts behind on
+     * purpose (User::moveTenant()), and they belong to that community.
+     *
+     * @return list<int>
+     */
+    private static function membersWithRowsElsewhere(int $tenantId, array &$report): array
+    {
+        $scoped = array_flip(self::tenantScopedTables());
+        $members = [];
+        $kept = [];
+        foreach (self::foreignKeys() as $key) {
+            if ($key['parent'] !== 'users' || $key['rule'] !== 'CASCADE'
+                || count($key['columns']) !== 1 || !isset($scoped[$key['child']])
+            ) {
+                continue;
+            }
+            $column = $key['columns'][0];
+            $ids = DB::table($key['child'])
+                ->where('tenant_id', '<>', $tenantId)
+                ->whereIn($column, fn ($q) => $q->select('id')->from('users')->where('tenant_id', $tenantId))
+                ->distinct()->pluck($column)->all();
+            foreach ($ids as $id) {
+                $members[(int) $id] = true;
+            }
+            if ($ids !== []) {
+                $kept[$key['child']] = true;
+            }
+        }
+        if ($kept !== []) {
+            $report['warnings'][] = 'Records other communities hold about ' . count($members)
+                . ' deleted member(s) were left alone in: ' . implode(', ', array_keys($kept)) . '.';
+        }
+
+        return array_keys($members);
+    }
+
+    /**
+     * What the database does by itself when a member row goes, done by hand for
+     * members whose row has to be deleted with referential integrity off: this
+     * community's own rows are deleted (integrity on, so THEIR children go too)
+     * and optional links are emptied. Another community's rows are never deleted.
+     *
+     * @param  list<int>  $ids
+     */
+    private static function clearLinksToHeldMembers(int $tenantId, array $ids, array &$report): void
+    {
+        $scoped = array_flip(self::tenantScopedTables());
+        foreach (self::foreignKeys() as $key) {
+            if ($key['parent'] !== 'users') {
+                continue;
+            }
+            $position = array_search('id', $key['parent_columns'], true);
+            if ($position === false) {
+                continue;
+            }
+            $column = $key['columns'][$position];
+            try {
+                if ($key['rule'] === 'SET NULL' && count($key['columns']) === 1) {
+                    DB::table($key['child'])->whereIn($column, $ids)->update([$column => null]);
+                } elseif ($key['rule'] === 'CASCADE' && isset($scoped[$key['child']]) && $key['child'] !== 'users') {
+                    $n = DB::table($key['child'])->where('tenant_id', $tenantId)->whereIn($column, $ids)->delete();
+                    if ($n > 0) {
+                        $report['tables'][$key['child']] = ($report['tables'][$key['child']] ?? 0) + $n;
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Step 4 deletes this community's rows by tenant_id with
+                // integrity off, and reports whatever is still refused.
+                Log::info('TenantPurgeService: link to a held member not cleared', [
+                    'table' => $key['child'],
+                    'column' => $column,
+                    'tenant_id' => $tenantId,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Move the platform's own administrators to the parent community. Their
+     * sessions and passkeys are tied to the community being deleted, exactly as
+     * in User::moveTenant(), so those rows are removed rather than carried over.
+     */
+    private static function reassignPlatformSuperAdmins(int $tenantId, int $parentId): int
+    {
+        $ids = DB::table('users')->where('tenant_id', $tenantId)
+            ->where(self::platformSuperAdminScope())->pluck('id')->all();
+        if ($ids === []) {
+            return 0;
+        }
+
+        foreach (['refresh_session_activity', 'refresh_token_sessions', 'webauthn_credentials'] as $table) {
+            DB::table($table)->where('tenant_id', $tenantId)->whereIn('user_id', $ids)->delete();
+        }
+
+        $move = fn (): int => DB::table('users')->where('tenant_id', $tenantId)->whereIn('id', $ids)
+            ->update(['tenant_id' => $parentId, 'updated_at' => now()]);
+        try {
+            return $move();
+        } catch (\Illuminate\Database\QueryException $e) {
+            if (!self::isForeignKeyRefusal($e)) {
+                throw $e;
+            }
+            // Protected history names them in this community. The rows stay.
+            $moved = 0;
+            self::withoutForeignKeyChecks(function () use ($move, &$moved): void {
+                $moved = $move();
+            });
+
+            return $moved;
+        }
+    }
+
+    /**
+     * F-690: reasons the member step cannot succeed whatever order it runs in.
+     *
+     * @return list<string>
+     */
+    private static function blockers(int $tenantId, int $parentId): array
+    {
+        $admins = DB::table('users')->where('tenant_id', $tenantId)->where(self::platformSuperAdminScope())
+            ->get(['id', 'email', 'username', 'password_hash']);
+        if ($admins->isEmpty()) {
+            return [];
+        }
+        if (!DB::table('tenants')->where('id', $parentId)->exists()) {
+            return ["Platform administrator accounts have to move to community {$parentId} first, and it does not exist."];
+        }
+
+        $out = [];
+        foreach ($admins as $admin) {
+            $taken = DB::table('users')->where('tenant_id', $parentId)
+                ->where(function ($q) use ($admin): void {
+                    $q->where('email', $admin->email);
+                    if (is_string($admin->username) && $admin->username !== '') {
+                        $q->orWhere('username', $admin->username);
+                    }
+                })->exists();
+            if ($taken) {
+                $out[] = "Platform administrator account {$admin->id} cannot be moved to community {$parentId}: its email address or username is already used there. Move or change that account first.";
+            }
+            if (($admin->password_hash === null || $admin->password_hash === '')
+                && DB::table('webauthn_credentials')->where('tenant_id', $tenantId)->where('user_id', $admin->id)->exists()
+            ) {
+                $out[] = "Platform administrator account {$admin->id} signs in with a passkey only, and the passkey would be lost. Set a password for that account first.";
+            }
+        }
+
+        return $out;
+    }
+
+    private static function remainingRows(string $table, int $tenantId): int
+    {
+        try {
+            return DB::table($table)->where('tenant_id', $tenantId)->count();
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+    private static function withoutForeignKeyChecks(\Closure $work): void
+    {
+        DB::statement('SET FOREIGN_KEY_CHECKS=0');
+        try {
+            $work();
+        } finally {
+            DB::statement('SET FOREIGN_KEY_CHECKS=1');
+        }
+    }
+
+    /** MariaDB 1451: "Cannot delete or update a parent row". */
+    private static function isForeignKeyRefusal(\Illuminate\Database\QueryException $e): bool
+    {
+        return (int) ($e->errorInfo[1] ?? 0) === 1451;
     }
 
     /**

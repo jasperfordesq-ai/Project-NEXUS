@@ -8,12 +8,14 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Services\SuperAdminAuditService;
 use App\Services\TenantProvisioning\TenantPurgeService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -70,6 +72,7 @@ class PurgeTenantJob implements ShouldQueue
                     'tenant_id' => $this->tenantId,
                     'error'     => $report['error'] ?? 'unknown',
                 ]);
+                $this->recordFailure((string) ($report['error'] ?? 'unknown'));
                 return;
             }
 
@@ -77,6 +80,8 @@ class PurgeTenantJob implements ShouldQueue
                 'tenant_id'      => $this->tenantId,
                 'actor_user_id'  => $this->actorUserId,
                 'totals'         => $report['totals'] ?? null,
+                'complete'       => $report['complete'] ?? null,
+                'rows_left'      => $report['rows_left'] ?? [],
                 'warnings'       => $report['warnings'] ?? [],
             ]);
         } catch (Throwable $e) {
@@ -84,8 +89,42 @@ class PurgeTenantJob implements ShouldQueue
                 'tenant_id' => $this->tenantId,
                 'error'     => $e->getMessage(),
             ]);
+            $this->recordFailure('The deletion stopped part-way because of an error. Files, search entries and payments may already be gone. Details are in the application log.');
             // Don't rethrow — a purge is idempotent and can be re-triggered manually
             // via `php artisan tenant:purge`. Auto-retry is disabled ($tries = 1).
+        }
+    }
+
+    /**
+     * F-690: the screen answers "started" before this job runs, so a purge that
+     * stops must leave a trace the platform team can see. Same action type as the
+     * "ORDERED" row, so both show up together in the audit log.
+     */
+    private function recordFailure(string $reason): void
+    {
+        try {
+            $tenant = DB::table('tenants')->where('id', $this->tenantId)->first(['name', 'slug']);
+            $name = (string) ($tenant->name ?? ('Tenant ' . $this->tenantId));
+            SuperAdminAuditService::log(
+                'tenant_purged',
+                'tenant',
+                $this->tenantId,
+                $name,
+                null,
+                ['stage' => 'failed', 'reason' => $reason],
+                "Permanent purge FAILED for tenant '{$name}' — {$reason}",
+                [
+                    'user_id'    => $this->actorUserId,
+                    'tenant_id'  => $this->actorTenantId,
+                    'ip_address' => $this->actorIpAddress,
+                    'user_agent' => $this->actorUserAgent,
+                ]
+            );
+        } catch (Throwable $e) {
+            Log::error('PurgeTenantJob: failure could not be recorded in the audit log', [
+                'tenant_id' => $this->tenantId,
+                'error'     => $e->getMessage(),
+            ]);
         }
     }
 }
