@@ -255,11 +255,12 @@ final class FederationSurnameTest extends TestCase
         $this->actAs($this->viewer, $this->home);
         $response = $this->apiGet($uri)->assertOk();
         $names = array_column(array_column($response->json('data') ?? [], 'reviewer'), 'name');
-        // (The partner-community reviewer is not resolved at all today — the
-        // reviewer relation is tenant-scoped to the viewer's community — so
-        // only the absence of the surname is asserted for that row.)
+        // The partner-community reviewer is visible across communities (opted
+        // in, onboarded), so since E-145 r2-federation-07 they are resolved
+        // too — by first name only.
         $this->assertCount(2, $names, 'both reviews are listed — otherwise the test proves nothing');
         $this->assertContains('Hal', $names);
+        $this->assertContains('Rex', $names);
         $body = $this->body($response);
         $this->assertStringNotContainsString('Zyxreviewer', $body);
         $this->assertStringNotContainsString('Zyxhomereviewer', $body);

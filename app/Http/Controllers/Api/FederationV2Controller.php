@@ -2176,6 +2176,61 @@ class FederationV2Controller extends BaseApiController
     }
 
     /**
+     * Members of other communities whom member() would show to the current
+     * viewer, keyed by id: the same rule, not a new one — active, onboarded
+     * (F-606), opted in and visible to other communities, in a partner
+     * community whose partnership and own switches share profiles (F-156,
+     * billing pause included), and no block between the pair (F-670).
+     *
+     * @param array<int,int> $memberIds
+     * @return array<int,\stdClass> users rows (id, tenant_id, first_name, last_name, profile_type, organization_name, avatar_url)
+     */
+    private function federationVisibleMembersById(array $memberIds): array
+    {
+        $memberIds = array_values(array_unique(array_filter(array_map('intval', $memberIds), static fn (int $id): bool => $id > 0)));
+        if ($memberIds === []) {
+            return [];
+        }
+        $allowedPartners = $this->operationEnabledPartnerTenantIds('profiles');
+        if ($allowedPartners === []) {
+            return [];
+        }
+
+        $tenantId = $this->getTenantId();
+        $viewerId = $this->getUserId();
+        $idMarks = implode(',', array_fill(0, count($memberIds), '?'));
+        $partnerMarks = implode(',', array_fill(0, count($allowedPartners), '?'));
+
+        $rows = DB::select(
+            "SELECT u.id, u.tenant_id, u.first_name, u.last_name, u.profile_type, u.organization_name, u.avatar_url
+             FROM users u
+             JOIN federation_user_settings fus ON fus.user_id = u.id
+             JOIN federation_partnerships fp ON (
+                 (fp.tenant_id = ? AND fp.partner_tenant_id = u.tenant_id)
+                 OR (fp.partner_tenant_id = ? AND fp.tenant_id = u.tenant_id)
+             )
+             WHERE u.id IN ({$idMarks}) AND u.tenant_id IN ({$partnerMarks})
+               AND fp.status = 'active' AND fp.profiles_enabled = 1
+               AND fus.federation_optin = 1 AND fus.profile_visible_federated = 1
+               AND u.status = 'active' AND u.onboarding_completed = 1
+               AND NOT EXISTS (
+                   SELECT 1 FROM user_blocks ub
+                   JOIN users blocker ON blocker.id = ub.user_id AND blocker.tenant_id = ub.tenant_id
+                   WHERE (ub.user_id = ? AND ub.blocked_user_id = u.id)
+                      OR (ub.user_id = u.id AND ub.blocked_user_id = ?)
+               )",
+            array_merge([$tenantId, $tenantId], $memberIds, array_values($allowedPartners), [$viewerId, $viewerId])
+        );
+
+        $visible = [];
+        foreach ($rows as $row) {
+            $visible[(int) $row->id] = $row;
+        }
+
+        return $visible;
+    }
+
+    /**
      * Advisory safeguarding contact state for a federated member profile.
      *
      * Mirrors the gate sendMessage() and sendTransaction() apply, so the UI can
@@ -2490,12 +2545,40 @@ class FederationV2Controller extends BaseApiController
             // administrator of the REVIEWER's community; otherwise first name.
             $names = new FederatedMemberName($this->getUserId(), $tenantId);
 
-            $formatted = $rawRows->map(function (\App\Models\Review $r) use ($resolvePartner, $names) {
+            // r2-federation-07: the reviewer relation is the tenant-scoped User
+            // model, so it resolves only reviewers from the VIEWER's community.
+            // A reviewer from another community is looked up here, but only if
+            // member() would show them to this viewer; nobody else is named.
+            $foreignReviewerIds = [];
+            foreach ($rawRows as $r) {
+                if ($r->reviewer === null && ! (bool) ($r->is_anonymous ?? false) && (int) $r->reviewer_id > 0) {
+                    $foreignReviewerIds[] = (int) $r->reviewer_id;
+                }
+            }
+            $visibleForeignReviewers = $this->federationVisibleMembersById($foreignReviewerIds);
+
+            $formatted = $rawRows->map(function (\App\Models\Review $r) use ($resolvePartner, $names, $visibleForeignReviewers) {
                 $reviewer = $r->reviewer;
                 $isAnon = (bool) ($r->is_anonymous ?? false);
                 $reviewerName = $reviewer === null
                     ? ''
                     : $names->name($reviewer, (int) $reviewer->id, (int) $reviewer->getAttribute('tenant_id'));
+                $reviewerId = $reviewer?->id ?? null;
+                $reviewerAvatar = $reviewer?->avatar_url ?? null;
+                if ($reviewer === null && ! $isAnon) {
+                    // The review records the reviewer's community; a legacy
+                    // row without it was written in the reviewer's community.
+                    $expectedTenantId = (int) ($r->reviewer_tenant_id ?? 0) ?: (int) $r->getAttribute('tenant_id');
+                    $foreign = $visibleForeignReviewers[(int) $r->reviewer_id] ?? null;
+                    if ($foreign !== null && (int) $foreign->tenant_id === $expectedTenantId) {
+                        $reviewerName = $names->name($foreign, (int) $foreign->id, (int) $foreign->tenant_id);
+                        $reviewerId = (int) $foreign->id;
+                        $reviewerAvatar = $foreign->avatar_url ?: null;
+                    } else {
+                        // The label the page already uses for an anonymous review.
+                        $reviewerName = __('api.fed_review_anonymous');
+                    }
+                }
                 $reviewerTenantId = (int) ($r->reviewer_tenant_id ?? 0) ?: null;
                 $partner = $resolvePartner($reviewerTenantId);
 
@@ -2505,9 +2588,9 @@ class FederationV2Controller extends BaseApiController
                     'comment'    => $r->comment,
                     'created_at' => $r->created_at?->toIso8601String(),
                     'reviewer'   => [
-                        'id'     => $isAnon ? null : ($reviewer?->id ?? null),
+                        'id'     => $isAnon ? null : $reviewerId,
                         'name'   => $isAnon ? __('api.fed_review_anonymous') : $reviewerName,
-                        'avatar' => $isAnon ? null : ($reviewer?->avatar_url ?? null),
+                        'avatar' => $isAnon ? null : $reviewerAvatar,
                     ],
                     'partner'    => $partner,
                     'verified'   => ($r->review_type ?? 'local') === 'federated',
