@@ -26,6 +26,12 @@
 #      cannot send its message fails: a silent drill is the failure mode this
 #      replaces.
 #
+# Both offsite places are drilled in turn, Google Drive then OneDrive, and each
+# sends its own message. One failing does not stop the other; the script exits 1
+# if either failed. Set RCLONE_REMOTE (and DRILL_PLACE, its name in messages) to
+# drill one place only. BACKUP_ONEDRIVE_REQUIRED=0 skips OneDrive where it is
+# not set up.
+#
 # The drill key proves the pipeline and the server's key. It cannot prove the
 # OWNER's keys still exist — that is the owner's key check
 # (scripts/backup-decrypt.sh on the nexus_keycheck_*.txt.age file).
@@ -69,12 +75,24 @@ if [ "$DRILL_SOURCE" = "offsite" ]; then
 else
     DRILL_REQUIRE_ALERTS="${DRILL_REQUIRE_ALERTS:-0}"
 fi
-if [[ -z "${RCLONE_REMOTE:-}" ]] && command -v rclone &>/dev/null; then
-    if rclone listremotes 2>/dev/null | grep -q "^gdrive:"; then
-        RCLONE_REMOTE="gdrive:nexus-backups"
-    fi
+# No remote named: run this script once per place, each a complete drill.
+if [ "$DRILL_SOURCE" = "offsite" ] && [ -z "${RCLONE_REMOTE+set}" ]; then
+    REMOTES="$(rclone listremotes 2>/dev/null || true)"
+    RC=0
+    for place in "Google Drive|gdrive" "OneDrive|onedrive"; do
+        remote=""
+        if grep -qx "${place#*|}:" <<<"$REMOTES"; then
+            remote="${place#*|}:nexus-backups"
+        elif [ "${place#*|}" = "onedrive" ] && [ "${BACKUP_ONEDRIVE_REQUIRED:-1}" != "1" ]; then
+            continue
+        fi
+        # An empty remote still runs: that drill fails and reports the missing sign-in.
+        DRILL_PLACE="${place%%|*}" RCLONE_REMOTE="$remote" bash "${BASH_SOURCE[0]}" || RC=1
+    done
+    exit "$RC"
 fi
 RCLONE_REMOTE="${RCLONE_REMOTE:-}"
+DRILL_PLACE="${DRILL_PLACE:-Google Drive}"
 
 # shellcheck source=backup-alert.sh
 source "$(dirname "${BASH_SOURCE[0]}")/backup-alert.sh"
@@ -107,11 +125,11 @@ fail() {
     trap - ERR
     echo -e "${RED}✗${NC} $1"
     cleanup
-    report "NEXUS RESTORE DRILL FAILED" \
+    report "NEXUS RESTORE DRILL FAILED — ${DRILL_PLACE}" \
         "$1
 
 Backup drilled: ${DRILLED}
-The offsite backup could NOT be shown to restore. Treat this as urgent: until it passes, assume the Google Drive copies cannot be used.${NOTES}" || true
+The offsite backup could NOT be shown to restore. Treat this as urgent: until it passes, assume the ${DRILL_PLACE} copies cannot be used.${NOTES}" || true
     exit 1
 }
 trap 'fail "unexpected error on line $LINENO"' ERR
@@ -133,7 +151,7 @@ check_archive() {
         || fail "$kind backup $name (same night as the database) is missing on $RCLONE_REMOTE"
     rclone copyto "$RCLONE_REMOTE/$name" "$WORK_DIR/$name" || fail "download of $kind backup $name failed"
     [ "$(head -c 21 "$WORK_DIR/$name")" = "age-encryption.org/v1" ] \
-        || fail "$kind backup $name on Google Drive is not encrypted (no age header)"
+        || fail "$kind backup $name on ${DRILL_PLACE} is not encrypted (no age header)"
     members="$(age -d -i "$DRILL_IDENTITY_FILE" "$WORK_DIR/$name" | tar -tzf -)" \
         || fail "$kind backup $name could not be decrypted, or is not a complete archive"
     files="$(grep -vc '/$' <<<"$members" || true)"
@@ -172,7 +190,7 @@ recipient_summary() {
 
 echo ""
 echo "════════════════════════════════════════════════════════════"
-echo "  RESTORE DRILL ($DRILL_SOURCE) — $(date '+%Y-%m-%d %H:%M:%S')"
+echo "  RESTORE DRILL ($DRILL_SOURCE, $DRILL_PLACE) — $(date '+%Y-%m-%d %H:%M:%S')"
 echo "════════════════════════════════════════════════════════════"
 
 mkdir -p "$DRILL_TMP_PARENT"
@@ -180,7 +198,7 @@ WORK_DIR="$(mktemp -d "$DRILL_TMP_PARENT/.restore-drill-XXXXXX")"
 
 # 1. Find a backup to restore
 if [ "$DRILL_SOURCE" = "offsite" ]; then
-    [ -n "$RCLONE_REMOTE" ] || fail "no offsite remote configured (rclone remote 'gdrive:' not found)"
+    [ -n "$RCLONE_REMOTE" ] || fail "no offsite remote configured for ${DRILL_PLACE} (its sign-in is not set up on this server)"
     command -v rclone >/dev/null 2>&1 || fail "rclone is not installed"
     command -v age >/dev/null 2>&1 || fail "age is not installed (apt-get install -y age)"
     [ -r "$DRILL_IDENTITY_FILE" ] || fail "drill key $DRILL_IDENTITY_FILE is missing or unreadable"
@@ -201,7 +219,7 @@ if [ "$DRILL_SOURCE" = "offsite" ]; then
     fi
     if [ "$PLAIN_LEFT" != "0" ]; then
         NOTES="
-Note: ${PLAIN_LEFT} unencrypted file(s) are still in the Google Drive backups folder. Remove them once encrypted backups are proven."
+Note: ${PLAIN_LEFT} unencrypted file(s) are still in the ${DRILL_PLACE} backups folder. Remove them once encrypted backups are proven."
         warn "${PLAIN_LEFT} old unencrypted file(s) still on $RCLONE_REMOTE"
     fi
 
@@ -215,7 +233,7 @@ Note: ${PLAIN_LEFT} unencrypted file(s) are still in the Google Drive backups fo
 
     rclone copyto "$RCLONE_REMOTE/$LATEST" "$WORK_DIR/$LATEST" || fail "download of $LATEST failed"
     [ "$(head -c 21 "$WORK_DIR/$LATEST")" = "age-encryption.org/v1" ] \
-        || fail "$LATEST on Google Drive is not encrypted (no age header)"
+        || fail "$LATEST on ${DRILL_PLACE} is not encrypted (no age header)"
 
     age -d -i "$DRILL_IDENTITY_FILE" -o "$WORK_DIR/drill.sql.gz" "$WORK_DIR/$LATEST" 2>"$WORK_DIR/age.err" \
         || fail "could not decrypt $LATEST with the drill key ($(head -c 200 "$WORK_DIR/age.err"))"
@@ -358,7 +376,7 @@ fi
 
 cleanup
 trap - ERR
-report "NEXUS RESTORE DRILL PASSED" \
+report "NEXUS RESTORE DRILL PASSED — ${DRILL_PLACE}" \
     "Backup drilled: ${DRILLED}
 It was downloaded, decrypted and loaded into a throwaway database.${COUNTS}
 ${ARCHIVES}

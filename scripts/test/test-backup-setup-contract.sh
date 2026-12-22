@@ -93,6 +93,44 @@ else
     pass "printed restore help does not name unencrypted files"
 fi
 
+# ---------------------------------------------------------------------------
+# OneDrive (22 Dec 2026). The server's rclone.conf now holds two sign-ins, so
+# neither setup script may replace the whole file.
+OD="$REPO_ROOT/scripts/setup-rclone-onedrive.sh"
+MERGE="$REPO_ROOT/scripts/install-rclone-remote.sh"
+OD_CODE="$( [ -f "$OD" ] && code "$OD" || true)"
+if grep -qE 'access_scopes="?Files\.ReadWrite offline_access"?' <<<"$OD_CODE"; then
+    pass "OneDrive setup asks only for the signed-in person's own files"
+else
+    failt "OneDrive setup does not limit access_scopes"
+fi
+if grep -qE 'Files\.(Read|ReadWrite)\.All|Sites\.' <<<"$OD_CODE"; then
+    failt "OneDrive setup asks for other people's files or sites"
+else
+    pass "no access to other people's files or sites requested"
+fi
+for pair in "Drive:$LOCAL_CODE" "OneDrive:$OD_CODE"; do
+    if grep -q 'install-rclone-remote.sh' <<<"${pair#*:}" && ! grep -qE 'mv .*rclone\.conf /root' <<<"${pair#*:}"; then
+        pass "${pair%%:*} setup merges its sign-in into the server's config"
+    else
+        failt "${pair%%:*} setup overwrites the server's whole rclone.conf"
+    fi
+done
+
+T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+printf '[gdrive]\ntype = drive\ntoken = G1\n\n[onedrive]\ntype = onedrive\ntoken = OLD\n\n[other]\ntoken = X\n' > "$T/conf"
+printf '[onedrive]\ntype = onedrive\ntoken = NEW\n' > "$T/new"
+if RCLONE_CONF="$T/conf" bash "$MERGE" onedrive "$T/new" >/dev/null 2>&1; then pass "merge exits 0"; else failt "merge failed"; fi
+grep -q 'token = G1' "$T/conf" && grep -q 'token = X' "$T/conf" && pass "other sign-ins kept" || failt "another sign-in was lost"
+grep -q 'token = NEW' "$T/conf" && ! grep -q 'token = OLD' "$T/conf" && [ "$(grep -c '^\[onedrive\]' "$T/conf")" = 1 ] \
+    && pass "OneDrive sign-in replaced, not duplicated" || failt "OneDrive sign-in not replaced cleanly"
+[ ! -e "$T/new" ] && pass "uploaded token file removed" || failt "uploaded token file left behind"
+printf '[onedrive]\ntoken = A\n[gdrive]\ntoken = B\n' > "$T/two"; cp "$T/conf" "$T/before"
+if RCLONE_CONF="$T/conf" bash "$MERGE" onedrive "$T/two" >/dev/null 2>&1; then failt "merge accepted a file with two sign-ins"; else pass "merge refuses a file with two sign-ins"; fi
+cmp -s "$T/conf" "$T/before" && pass "config unchanged after a refusal" || failt "config changed after a refusal"
+printf '[onedrive]\ntoken = FIRST\n' > "$T/first"
+RCLONE_CONF="$T/sub/dir/conf" bash "$MERGE" onedrive "$T/first" >/dev/null 2>&1 && grep -q FIRST "$T/sub/dir/conf" && pass "merge creates the config when there is none" || failt "merge cannot create the config"
+
 echo
 if [ "$FAILURES" -gt 0 ]; then echo "FAILED: $FAILURES check(s)" >&2; exit 1; fi
 echo "PASS: Drive setup scripts request the narrow scope and install from apt"

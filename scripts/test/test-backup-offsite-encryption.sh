@@ -135,6 +135,74 @@ if grep -q '^rclone sync' "$CASE/rclone.log"; then failt "rclone sync still used
 [ ! -s "$CASE/curl.log" ] && pass "no alert on success" || failt "alert sent on success"
 
 # ---------------------------------------------------------------------------
+echo "case 11: OneDrive gets the same encrypted files, and nothing else there is touched"
+setup_case onedrive
+printf '%s\n%s\n' "$PUB_A" "$PUB_B" > "$CASE/recipients"
+od="$CASE/remote/onedrive"
+mkdir -p "$od/nexus-backups"
+# The OneDrive is a person's own: their files sit beside the backups folder.
+printf 'personal\n' > "$od/old-letter.docx"
+printf 'personal\n' > "$od/nexus-backups/notes.txt"
+printf 'x\n' > "$od/nexus-backups/nexus_db_expired.sql.gz.age"
+printf 'x\n' > "$od/nexus-backups/nexus_db_recent.sql.gz.age"
+touch -d '400 days ago' "$od/old-letter.docx" "$od/nexus-backups/notes.txt"
+touch -d '35 days ago' "$od/nexus-backups/nexus_db_expired.sql.gz.age"
+touch -d '29 days ago' "$od/nexus-backups/nexus_db_recent.sql.gz.age"
+if run_backup BACKUP_AGE_RECIPIENTS_FILE="$CASE/recipients"; then
+    pass "backup exits 0"
+else
+    failt "backup exited non-zero"; tail -5 "$CASE/out.log" >&2
+fi
+for f in nexus_db_2026-10-02.sql.gz nexus_uploads_2026-10-02.tar.gz nexus_storage_2026-10-02.tar.gz nexus_config_2026-10-02.tar.gz nexus_keycheck_2026-10-02.txt; do
+    cmp -s "$od/nexus-backups/$f.age" "$CASE/remote/$REMOTE_DIR_NAME/$f.age" && pass "$f.age is on OneDrive and Drive" || failt "$f.age missing from OneDrive, or different"
+done
+[ -z "$(find "$od" -name '*.gz')" ] && pass "no plain backup on OneDrive" || failt "plain backup on OneDrive"
+[ -e "$od/old-letter.docx" ] && [ -e "$od/nexus-backups/notes.txt" ] && pass "personal files untouched" || failt "a personal file was deleted"
+[ -e "$od/nexus-backups/nexus_db_recent.sql.gz.age" ] && pass "29-day-old OneDrive copy kept" || failt "29-day-old OneDrive copy deleted"
+[ ! -e "$od/nexus-backups/nexus_db_expired.sql.gz.age" ] && pass "35-day-old OneDrive copy deleted" || failt "35-day-old OneDrive copy kept"
+grep -q '^rclone delete onedrive:nexus-backups .*--onedrive-hard-delete' "$CASE/rclone.log" \
+    && pass "expired OneDrive copies skip the recycle bin (30 days means 30)" || failt "expired OneDrive copies would sit in the recycle bin"
+
+for spec in "12|onedrive|gdrive|OneDrive|Google Drive" "13|gdrive|onedrive|Google Drive|OneDrive"; do
+    IFS='|' read -r num bad good bad_name good_name <<<"$spec"
+    echo "case $num: upload to $bad_name fails — $good_name still gets its copy, alert names $bad_name"
+    setup_case "case$num"
+    printf '%s\n%s\n' "$PUB_A" "$PUB_B" > "$CASE/recipients"
+    mkdir -p "$CASE/remote/$bad/nexus-backups"
+    touch -d '35 days ago' "$CASE/remote/$bad/nexus-backups/nexus_db_expired.sql.gz.age"
+    if run_backup BACKUP_AGE_RECIPIENTS_FILE="$CASE/recipients" STUB_RCLONE_FAIL_COPY="$bad"; then
+        failt "case $num: backup exited 0"
+    else
+        pass "case $num: backup exits non-zero"
+    fi
+    [ -s "$CASE/remote/$good/nexus-backups/nexus_db_2026-10-02.sql.gz.age" ] && pass "case $num: $good_name has tonight's copy" || failt "case $num: $good_name did not get its copy"
+    grep -q "OFFSITE" "$CASE/curl.log" && grep -q "NOT sent to $bad_name" "$CASE/curl.log" && grep -q "safely sent to $good_name" "$CASE/curl.log" \
+        && pass "case $num: alert says which copy failed and which worked" || { failt "case $num: alert unclear"; cat "$CASE/curl.log" >&2; }
+    [ -e "$CASE/remote/$bad/nexus-backups/nexus_db_expired.sql.gz.age" ] && pass "case $num: old copies kept where tonight's failed" || failt "case $num: old copies pruned although tonight's failed"
+    [ ! -d "$CASE/backups/offsite" ] && pass "case $num: staging folder cleaned up" || failt "case $num: staging folder left behind"
+done
+
+echo "case 14: OneDrive sign-in missing on the server — Drive copy made, alert"
+setup_case onedrive_missing
+printf '%s\n%s\n' "$PUB_A" "$PUB_B" > "$CASE/recipients"
+if run_backup BACKUP_AGE_RECIPIENTS_FILE="$CASE/recipients" STUB_RCLONE_REMOTES="gdrive:"; then
+    failt "backup exited 0 with no OneDrive sign-in"
+else
+    pass "backup exits non-zero"
+fi
+[ -s "$CASE/remote/$REMOTE_DIR_NAME/nexus_db_2026-10-02.sql.gz.age" ] && pass "Drive copy made" || failt "Drive copy not made"
+grep -q "OneDrive" "$CASE/curl.log" && pass "alert names OneDrive" || failt "alert does not name OneDrive"
+
+echo "case 14b: OneDrive deliberately off (BACKUP_ONEDRIVE_REQUIRED=0) — Drive only, exit 0"
+setup_case onedrive_off
+printf '%s\n%s\n' "$PUB_A" "$PUB_B" > "$CASE/recipients"
+if run_backup BACKUP_AGE_RECIPIENTS_FILE="$CASE/recipients" STUB_RCLONE_REMOTES="gdrive:" BACKUP_ONEDRIVE_REQUIRED=0; then
+    pass "backup exits 0"
+else
+    failt "backup exited non-zero"; tail -5 "$CASE/out.log" >&2
+fi
+
+# ---------------------------------------------------------------------------
 echo "case 2: recipients file missing — nothing uploaded, loud failure"
 setup_case no_recipients
 if run_backup BACKUP_AGE_RECIPIENTS_FILE="$CASE/does-not-exist"; then

@@ -145,6 +145,11 @@ header "Step 5: End-to-end test"
 echo ""
 read -rp "Run a full backup now, then the restore drill, to prove everything works? (Y/n): " RUN_NOW
 if [[ ! "$RUN_NOW" =~ ^[Nn]$ ]]; then
+    # This script proves the Drive half. OneDrive is included once it is set up.
+    if ! rclone listremotes | grep -qx "onedrive:"; then
+        warn "OneDrive is not set up yet (scripts/setup-rclone-onedrive.sh) — this test covers Google Drive only."
+        export BACKUP_ONEDRIVE_REQUIRED=0
+    fi
     log "Running the nightly backup — the uploads archive is several hundred MB, allow a few minutes..."
     echo ""
     RCLONE_REMOTE="$RCLONE_REMOTE" bash "$BACKUP_SCRIPT" || fail "The backup failed — read the messages above."

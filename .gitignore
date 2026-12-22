@@ -147,6 +147,8 @@ CLAUDE.md
 !/scripts/backup-decrypt.sh
 !/scripts/setup-rclone-gdrive.sh
 !/scripts/setup-rclone-local.sh
+!/scripts/setup-rclone-onedrive.sh
+!/scripts/install-rclone-remote.sh
 !/scripts/restore-drill.sh
 !/scripts/check-migration-drift.sh
 !/scripts/check-migration-ci.sh

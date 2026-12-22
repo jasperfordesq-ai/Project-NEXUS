@@ -40,13 +40,15 @@ matches() { [ -z "$include" ] && return 0; [[ "$1" == $include ]]; }
 case "$cmd" in
     listremotes)
         printf '%s' "${STUB_RCLONE_REMOTES-gdrive:
+onedrive:
 }"
         ;;
     copy|sync)
         # sync is modelled as copy: enough to show what a sync would upload.
         src="${positional[0]}"; dst="${positional[1]}"
         is_remote "$dst" || { echo "stub: $cmd only supports local → remote" >&2; exit 2; }
-        [ -n "${STUB_RCLONE_FAIL_COPY:-}" ] && { echo "stub: simulated upload failure" >&2; exit 1; }
+        # 1 = every upload fails; a remote name = only that remote's uploads fail.
+        [[ "${STUB_RCLONE_FAIL_COPY:-}" == 1 || "${STUB_RCLONE_FAIL_COPY:-}" == "${dst%%:*}" ]] && { echo "stub: simulated upload failure" >&2; exit 1; }
         mkdir -p "$(map "$dst")"
         if [ -f "$src" ]; then   # single-file source
             b="$(basename "$src")"

@@ -36,7 +36,13 @@
 #   nothing is uploaded, the run exits 1 and a Telegram alert is sent
 #   (scripts/backup-alert.sh). There is no plaintext fallback. Any other failure
 #   of the job alerts too, and leaves only *.partial files behind.
-#   Remote is auto-detected ("gdrive:nexus-backups") or set via RCLONE_REMOTE.
+#   TWO places get the same encrypted files: Google Drive ("gdrive:nexus-backups",
+#   override RCLONE_REMOTE) and OneDrive ("onedrive:nexus-backups", override
+#   ONEDRIVE_REMOTE; owner decision, 22 Dec 2026). They are independent: when one
+#   fails the other still gets its copy, then the run exits 1 and the alert names
+#   the one that failed. BACKUP_ONEDRIVE_REQUIRED=0 turns OneDrive off on an
+#   installation that does not use it. OneDrive keeps ONEDRIVE_KEEP_DAYS
+#   (default KEEP_DAYS).
 
 set -euo pipefail
 # E-035 F-203: every backup holds the whole platform (database, uploads incl.
@@ -53,17 +59,22 @@ ENV_FILE="${ENV_FILE:-/opt/nexus-php/.env}"
 DB_CONTAINER="${DB_CONTAINER:-nexus-php-db}"
 KEEP_DAYS="${KEEP_DAYS:-30}"
 DATE="${BACKUP_DATE:-$(date +%Y-%m-%d)}"
-# Auto-detect the rclone gdrive remote if not set explicitly.
-if [[ -z "${RCLONE_REMOTE:-}" ]] && command -v rclone &>/dev/null; then
-    if rclone listremotes 2>/dev/null | grep -q "^gdrive:"; then
-        RCLONE_REMOTE="gdrive:nexus-backups"
-    fi
+ONEDRIVE_KEEP_DAYS="${ONEDRIVE_KEEP_DAYS:-$KEEP_DAYS}"
+# Auto-detect the rclone remotes if not set explicitly.
+REMOTES="$(rclone listremotes 2>/dev/null || true)"
+if [[ -z "${RCLONE_REMOTE:-}" ]] && grep -qx "gdrive:" <<<"$REMOTES"; then
+    RCLONE_REMOTE="gdrive:nexus-backups"
 fi
 RCLONE_REMOTE="${RCLONE_REMOTE:-}"
+if [[ -z "${ONEDRIVE_REMOTE:-}" ]] && grep -qx "onedrive:" <<<"$REMOTES"; then
+    ONEDRIVE_REMOTE="onedrive:nexus-backups"
+fi
+ONEDRIVE_REMOTE="${ONEDRIVE_REMOTE:-}"
 # Production default: no offsite remote is a FAILURE, not a quiet skip — a
 # rebuilt server gets its cron back from the deploy but not its Drive sign-in.
 # Set BACKUP_OFFSITE_REQUIRED=0 only for a deliberate local-only run.
 BACKUP_OFFSITE_REQUIRED="${BACKUP_OFFSITE_REQUIRED:-1}"
+BACKUP_ONEDRIVE_REQUIRED="${BACKUP_ONEDRIVE_REQUIRED:-$BACKUP_OFFSITE_REQUIRED}"
 AGE_RECIPIENTS_FILE="${BACKUP_AGE_RECIPIENTS_FILE:-/opt/nexus-php/.backup-age-recipients}"
 DRILL_IDENTITY_FILE="${DRILL_IDENTITY_FILE:-/opt/nexus-php/.backup-drill-key}"
 MIN_OWNER_KEYS=2
@@ -184,11 +195,57 @@ offsite_fail() {
     trap - ERR
     rm -rf "$OFFSITE_DIR"
     log "✗ OFFSITE COPY NOT MADE: $1"
-    log "  The local backups above are fine; Google Drive did NOT get tonight's copy."
+    log "  The local backups above are fine; NO offsite copy was made tonight."
     backup_alert "NEXUS NIGHTLY BACKUP — OFFSITE COPY FAILED" \
-        "$1. The backups on the server were made, but nothing was sent to Google Drive tonight. Nothing unencrypted was uploaded." \
+        "$1. The backups on the server were made, but nothing was sent to Google Drive or OneDrive tonight. Nothing unencrypted was uploaded." \
         || true
     exit 1
+}
+
+# send_offsite NAME REMOTE KEEP_DAYS REQUIRED — upload tonight's encrypted files
+# to one place, then prune that place. Records the result instead of exiting,
+# so one broken place never costs us the other.
+SENT=""
+NOT_SENT=""
+send_offsite() {
+    local name="$1" remote="$2" keep="$3" required="$4"
+    if [[ -z "$remote" ]]; then
+        if [[ "$required" == "1" ]]; then
+            log "✗ $name: no sign-in found on this server"
+            NOT_SENT="${NOT_SENT}
+NOT sent to $name: its sign-in is not set up on this server."
+        else
+            log "$name copy disabled (not required on this server)"
+        fi
+        return 0
+    fi
+    log "Uploading encrypted copies to $name ($remote) ..."
+    # copy, not sync: only *.age files are ever selected, and nothing here can
+    # mirror the plain local folder, or remove anything else kept there.
+    if ! rclone copy "$OFFSITE_DIR" "$remote" \
+        --include "nexus_*.age" \
+        --transfers=4 \
+        --log-level INFO; then
+        log "✗ $name: upload to $remote failed"
+        NOT_SENT="${NOT_SENT}
+NOT sent to $name: the upload failed (has the account's password changed, or is it full?)."
+        return 0
+    fi
+    SENT="${SENT:+$SENT and }$name"
+    success "$name upload complete (encrypted)"
+
+    # Retention: only our own encrypted files, only in the backups folder, and
+    # only after tonight's copy arrived. Plain files left by earlier versions
+    # are not touched — removing those is a deliberate owner action.
+    # --onedrive-hard-delete skips OneDrive's recycle bin, which would keep
+    # expired copies for up to about three more months; Google ignores it.
+    rclone delete "$remote" \
+        --include "nexus_*.age" \
+        --min-age "${keep}d" \
+        --max-depth 1 \
+        --onedrive-hard-delete \
+        --log-level INFO \
+        || log "WARNING: pruning old encrypted copies on $remote failed (tonight's upload is fine)"
 }
 
 encrypt_for_offsite() {
@@ -204,13 +261,13 @@ encrypt_for_offsite() {
     fi
 }
 
-if [[ -z "$RCLONE_REMOTE" ]]; then
+if [[ -z "$RCLONE_REMOTE" && -z "$ONEDRIVE_REMOTE" ]]; then
     if [[ "$BACKUP_OFFSITE_REQUIRED" == "1" ]]; then
-        offsite_fail "no offsite remote configured (rclone remote 'gdrive:' not found — has the Drive sign-in been set up on this server?)"
+        offsite_fail "no offsite remote configured (rclone remotes 'gdrive:' and 'onedrive:' not found — have the sign-ins been set up on this server?)"
     fi
     log "Offsite copy disabled for this run (BACKUP_OFFSITE_REQUIRED=0)"
 else
-    command -v rclone &>/dev/null || offsite_fail "RCLONE_REMOTE is set but rclone is not installed"
+    command -v rclone &>/dev/null || offsite_fail "an offsite remote is set but rclone is not installed"
     command -v age &>/dev/null    || offsite_fail "age is not installed (apt-get install -y age)"
     [[ -r "$AGE_RECIPIENTS_FILE" ]] || offsite_fail "no encryption keys: $AGE_RECIPIENTS_FILE is missing"
 
@@ -252,26 +309,20 @@ else
     rm -f "$KEYCHECK" "$CONFIG_ARCHIVE"
     success "Encrypted: $(cd "$OFFSITE_DIR" && ls | paste -sd' ' -)"
 
-    log "Uploading encrypted copies to $RCLONE_REMOTE ..."
-    # copy, not sync: only *.age files are ever selected, and nothing here can
-    # mirror the plain local folder to Drive.
-    rclone copy "$OFFSITE_DIR" "$RCLONE_REMOTE" \
-        --include "nexus_*.age" \
-        --transfers=4 \
-        --log-level INFO \
-        || offsite_fail "upload to $RCLONE_REMOTE failed"
+    send_offsite "Google Drive" "$RCLONE_REMOTE" "$KEEP_DAYS" "$BACKUP_OFFSITE_REQUIRED"
+    send_offsite "OneDrive" "$ONEDRIVE_REMOTE" "$ONEDRIVE_KEEP_DAYS" "$BACKUP_ONEDRIVE_REQUIRED"
     rm -rf "$OFFSITE_DIR"
-    success "Offsite upload complete (encrypted)"
 
-    # Offsite retention: same KEEP_DAYS as local, and only our own encrypted
-    # files. Plain files left on Drive by earlier versions are not touched —
-    # removing those is a deliberate owner action.
-    rclone delete "$RCLONE_REMOTE" \
-        --include "nexus_*.age" \
-        --min-age "${KEEP_DAYS}d" \
-        --max-depth 1 \
-        --log-level INFO \
-        || log "WARNING: pruning old encrypted copies on $RCLONE_REMOTE failed (tonight's upload is fine)"
+    if [[ -n "$NOT_SENT" ]]; then
+        trap - ERR
+        log "✗ OFFSITE COPY INCOMPLETE — sent to: ${SENT:-nowhere}"
+        backup_alert "NEXUS NIGHTLY BACKUP — OFFSITE COPY FAILED" \
+            "The backups on the server were made.
+Tonight's copy was safely sent to ${SENT:-no offsite place}.${NOT_SENT}
+
+Nothing unencrypted was uploaded." || true
+        exit 1
+    fi
 fi
 
 # ---------------------------------------------------------------------------

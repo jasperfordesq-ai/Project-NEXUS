@@ -46,8 +46,9 @@ printf -- '-- fake dump\nINSERT INTO users VALUES (1);\n-- Dump completed on %s\
 
 setup_case() {
     CASE="$WORK/$1"
-    mkdir -p "$CASE/backups" "$CASE/remote/gdrive/nexus-backups" "$CASE/bin" "$CASE/tmp"
+    mkdir -p "$CASE/backups" "$CASE/remote/gdrive/nexus-backups" "$CASE/remote/onedrive/nexus-backups" "$CASE/bin" "$CASE/tmp"
     REMOTE="$CASE/remote/gdrive/nexus-backups"
+    ONEDRIVE="$CASE/remote/onedrive/nexus-backups"
     printf 'DB_DATABASE=nexus\nDB_USERNAME=nexus\nDB_PASSWORD=secret\n' > "$CASE/.env"
     printf 'TELEGRAM_BOT_TOKEN=123:abc\nTELEGRAM_CHAT_ID=42\n' > "$CASE/alerts.env"
     for s in docker rclone curl; do
@@ -75,6 +76,7 @@ put_encrypted() {
     age -R "$WORK/recipients" -o "$REMOTE/nexus_uploads_$1.tar.gz.age" "$WORK/vol.tar.gz"
     age -R "$WORK/recipients" -o "$REMOTE/nexus_storage_$1.tar.gz.age" "$WORK/vol.tar.gz"
     age -R "$WORK/recipients" -o "$REMOTE/nexus_config_$1.tar.gz.age" "$WORK/config.tar.gz"
+    cp "$REMOTE"/nexus_*_"$1".*.age "$ONEDRIVE/"
 }
 
 run_drill() {
@@ -124,6 +126,34 @@ grep -q "uploads: nexus_uploads_${TODAY}.tar.gz.age" "$CASE/curl.log" && grep -q
 grep -q "$(head -c 16 <<<"$(grep -m1 '^age1' "$WORK/recipients")")" "$CASE/curl.log" && pass "PASSED message lists the keys the server encrypts to" || failt "PASSED message does not list the keys"
 
 # ---------------------------------------------------------------------------
+echo "case 1b: both places are drilled, each with its own message"
+[ "$(grep -c "RESTORE DRILL PASSED" "$CASE/curl.log")" -eq 2 ] && pass "two PASSED messages" || failt "not two PASSED messages"
+grep -q "PASSED.*Google Drive" "$CASE/curl.log" && grep -q "PASSED.*OneDrive" "$CASE/curl.log" && pass "one names Google Drive, one names OneDrive" || failt "messages do not name both places"
+
+echo "case 1c: OneDrive copy broken, Drive copy good — drill fails and says which"
+setup_case onedrive_broken
+put_encrypted "$TODAY"
+rm "$ONEDRIVE/nexus_uploads_${TODAY}.tar.gz.age"
+DRILL_RC=0; run_drill || DRILL_RC=$?
+expect_fail "OneDrive broken" "uploads"
+grep -q "FAILED.*OneDrive" "$CASE/curl.log" && grep -q "PASSED.*Google Drive" "$CASE/curl.log" && pass "OneDrive reported failed, Google Drive passed" || failt "messages do not say which place failed"
+
+echo "case 1d: Drive copy broken — the OneDrive copy is still drilled"
+setup_case drive_broken
+put_encrypted "$TODAY"
+rm "$REMOTE/nexus_db_${TODAY}.sql.gz.age"
+DRILL_RC=0; run_drill || DRILL_RC=$?
+expect_fail "Drive broken" "no encrypted"
+grep -q "FAILED.*Google Drive" "$CASE/curl.log" && grep -q "PASSED.*OneDrive" "$CASE/curl.log" && pass "Google Drive reported failed, OneDrive passed" || failt "messages do not say which place failed"
+
+echo "case 1e: OneDrive sign-in missing — fails, unless deliberately off"
+setup_case no_onedrive
+put_encrypted "$TODAY"
+DRILL_RC=0; run_drill STUB_RCLONE_REMOTES="gdrive:" || DRILL_RC=$?
+expect_fail "OneDrive sign-in missing" "OneDrive"
+DRILL_RC=0; run_drill STUB_RCLONE_REMOTES="gdrive:" BACKUP_ONEDRIVE_REQUIRED=0 || DRILL_RC=$?
+[ "$DRILL_RC" -eq 0 ] && pass "drill exits 0 with OneDrive deliberately off" || failt "drill failed with OneDrive deliberately off"
+
 echo "case 2: the drill key cannot open the file (wrong or lost key)"
 setup_case wrong_key
 put_encrypted "$TODAY"

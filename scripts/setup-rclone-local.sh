@@ -176,14 +176,13 @@ grep -qE '^scope = drive\.file$' "$UPLOAD_CONF" \
     || fail "the '${REMOTE_NAME}' remote is not limited to scope drive.file — re-run and re-authorise"
 
 log "Copying the '${REMOTE_NAME}' remote to the server..."
-# Create the config directory on the server first
+# Merged into the server's config, never replacing it: the OneDrive sign-in lives
+# in the same file. The private temp folder keeps the token unreadable to others.
+REMOTE_TMP="$(ssh -i "$SSH_KEY" "$SSH_HOST" 'mktemp -d')"
+scp -q -p -i "$SSH_KEY" "$UPLOAD_CONF" "${SSH_HOST}:${REMOTE_TMP}/remote.conf"
+scp -q -i "$SSH_KEY" "$(dirname "$0")/install-rclone-remote.sh" "${SSH_HOST}:${REMOTE_TMP}/"
 ssh -i "$SSH_KEY" -o RequestTTY=force "$SSH_HOST" \
-    "sudo mkdir -p /root/.config/rclone && sudo chmod 700 /root/.config/rclone"
-
-# SCP to a private temp location, then sudo move it into place
-scp -p -i "$SSH_KEY" "$UPLOAD_CONF" "${SSH_HOST}:/tmp/rclone.conf"   # -p keeps mode 600 in /tmp
-ssh -i "$SSH_KEY" -o RequestTTY=force "$SSH_HOST" \
-    "sudo mv /tmp/rclone.conf /root/.config/rclone/rclone.conf && sudo chown root:root /root/.config/rclone/rclone.conf && sudo chmod 600 /root/.config/rclone/rclone.conf"
+    "sudo bash ${REMOTE_TMP}/install-rclone-remote.sh ${REMOTE_NAME} ${REMOTE_TMP}/remote.conf; rc=\$?; rm -rf ${REMOTE_TMP}; exit \$rc"
 
 success "Token uploaded to server"
 
