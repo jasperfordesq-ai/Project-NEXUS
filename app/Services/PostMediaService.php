@@ -6,6 +6,7 @@
 
 namespace App\Services;
 
+use App\Core\ImageUploader;
 use App\Core\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -160,9 +161,15 @@ class PostMediaService
             $filename = 'media_' . bin2hex(random_bytes(16)) . '.' . $ext;
             $file->move($uploadDir, $filename);
 
-            // Strip EXIF metadata (GPS location, camera info) for privacy — images only
-            if ($isImage) {
-                $this->stripExifData($uploadDir . '/' . $filename, $mime);
+            // Strip EXIF metadata (GPS location, camera info) for privacy — JPEG
+            // only. The picture is turned upright first, because the flag that
+            // says which way up it goes is part of that metadata.
+            if ($mime === 'image/jpeg') {
+                if (!ImageUploader::stripMetadata($uploadDir . '/' . $filename)) {
+                    @unlink($uploadDir . '/' . $filename);
+                    continue;
+                }
+                [$width, $height] = getimagesize($uploadDir . '/' . $filename) ?: [$width, $height];
             }
 
             $fileUrl = "/uploads/posts/{$tenantId}/{$postId}/{$filename}";
@@ -448,29 +455,6 @@ class PostMediaService
         } catch (\Exception $e) {
             Log::warning("PostMediaService::generateThumbnail failed: " . $e->getMessage());
             return null;
-        }
-    }
-
-    /**
-     * Strip EXIF metadata from JPEG images to remove GPS location and camera data.
-     * Re-encodes via GD which naturally drops EXIF. No-op for non-JPEG types.
-     */
-    private function stripExifData(string $filePath, string $mimeType): void
-    {
-        if ($mimeType !== 'image/jpeg') {
-            return;
-        }
-
-        try {
-            $source = @imagecreatefromjpeg($filePath);
-            if (!$source) {
-                return;
-            }
-
-            imagejpeg($source, $filePath, 95);
-            imagedestroy($source);
-        } catch (\Exception $e) {
-            Log::debug("PostMediaService::stripExifData failed: " . $e->getMessage());
         }
     }
 
