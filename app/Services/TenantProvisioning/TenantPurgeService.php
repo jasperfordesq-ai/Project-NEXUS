@@ -436,7 +436,15 @@ class TenantPurgeService
             ->whereIn($target['child_column'], function ($query) use ($target, $tenantId): void {
                 $query->select($target['parent_column'])
                     ->from($target['parent_table'])
-                    ->where('tenant_id', $tenantId);
+                    ->where('tenant_id', $tenantId)
+                    // Platform administrators move to the parent community, so what
+                    // hangs off their account (sign-in links, revoked sessions,
+                    // platform-wide admin actions) stays with them.
+                    ->when($target['parent_table'] === 'users', fn ($members) => $members->whereNotIn(
+                        'id',
+                        fn ($admins) => $admins->select('id')->from('users')
+                            ->where('tenant_id', $tenantId)->where(self::platformSuperAdminScope())
+                    ));
             });
     }
 

@@ -144,12 +144,31 @@ class R3Jobs05CommunityPurgeTest extends TestCase
         $adminId = $this->member($tenantId, ['is_super_admin' => 1, 'role' => 'admin']);
         $eventId = $this->event($tenantId, $adminId);
         $this->sessionHistory($tenantId, $eventId, $adminId);
+        // Rows with no community of their own belong to the account, which stays;
+        // the same rows of an ordinary member go with that member.
+        $memberId = $this->member($tenantId);
+        foreach ([$adminId, $memberId] as $userId) {
+            DB::table('social_identities')->insert([
+                'user_id' => $userId, 'provider' => 'google', 'provider_id' => 'f690-' . $userId,
+            ]);
+            DB::table('revoked_tokens')->insert([
+                'user_id' => $userId, 'jti' => 'f690-' . $userId, 'expires_at' => now()->addDay(),
+            ]);
+            DB::table('admin_actions')->insert([
+                'admin_id' => $userId, 'admin_name' => 'x', 'admin_email' => 'x@example.org',
+                'action_type' => 'f690', 'tenant_id' => null,
+            ]);
+        }
 
         $report = TenantPurgeService::purge($tenantId);
 
         $this->assertTrue($report['success']);
         $this->assertSame(1, $report['superadmins_reassigned']);
         $this->assertDatabaseHas('users', ['id' => $adminId, 'tenant_id' => $this->testTenantId]);
+        foreach (['social_identities' => 'user_id', 'revoked_tokens' => 'user_id', 'admin_actions' => 'admin_id'] as $table => $column) {
+            $this->assertDatabaseHas($table, [$column => $adminId]);
+            $this->assertDatabaseMissing($table, [$column => $memberId]);
+        }
     }
 
     /** What cannot work is found before anything outside the database is touched. */
