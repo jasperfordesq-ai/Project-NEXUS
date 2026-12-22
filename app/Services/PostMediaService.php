@@ -137,8 +137,7 @@ class PostMediaService
 
                 // Decompression bomb protection — reject images with extreme pixel counts
                 // A 10000x10000 RGBA image = 400MB in memory
-                $maxPixels = 25000000; // 25 megapixels
-                if (($width * $height) > $maxPixels) {
+                if (($width * $height) > ImageUploader::MAX_PIXELS) {
                     Log::warning("PostMediaService: Image too large in pixels", [
                         'post_id' => $postId,
                         'width' => $width,

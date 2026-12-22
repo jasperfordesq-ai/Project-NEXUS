@@ -18,6 +18,7 @@ use App\Services\PollService;
 use App\Services\PostMediaService;
 use App\Services\ReactionService;
 use App\Services\SocialNotificationService;
+use App\Core\ImageUploader;
 use App\Core\TenantContext;
 use App\Support\FeedItemTables;
 use Illuminate\Http\JsonResponse;
@@ -1744,6 +1745,13 @@ class SocialController extends BaseApiController
         // Verify it's a valid image
         $imageInfo = @getimagesize($file->getPathname());
         if ($imageInfo === false) {
+            return null;
+        }
+
+        // Same pixel limit and same cleaning (upright first, then no EXIF block
+        // and so no GPS position) as the media[] field: F-685.
+        if ($imageInfo[0] * $imageInfo[1] > ImageUploader::MAX_PIXELS
+            || ! ImageUploader::stripMetadata($file->getPathname())) {
             return null;
         }
 
