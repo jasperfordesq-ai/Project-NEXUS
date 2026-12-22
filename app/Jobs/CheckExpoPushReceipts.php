@@ -13,6 +13,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -44,7 +45,14 @@ final class CheckExpoPushReceipts implements ShouldQueue
 
     public function handle(): void
     {
-        foreach (array_chunk($this->ticketTokens, 1000, true) as $ticketTokens) {
+        // A retry starts from the original payload, so the tickets already
+        // answered are remembered here: acting on an old answer twice could
+        // remove a phone that has registered again since.
+        $answeredKey = 'expo_receipts_answered:' . md5(implode('|', array_keys($this->ticketTokens)));
+        $answered = (array) Cache::get($answeredKey, []);
+        $missing = 0;
+
+        foreach (array_chunk(array_diff_key($this->ticketTokens, $answered), 1000, true) as $ticketTokens) {
             $request = Http::acceptJson()->asJson()->timeout(15);
             $accessToken = trim((string) config('services.expo.access_token', ''));
             if ($accessToken !== '') {
@@ -62,10 +70,9 @@ final class CheckExpoPushReceipts implements ShouldQueue
                 throw new RuntimeException('Expo push receipt response was malformed');
             }
 
-            $missingTicketIds = array_diff(array_keys($ticketTokens), array_map('strval', array_keys($receipts)));
-            if ($missingTicketIds !== []) {
-                throw new RuntimeException('Expo push receipts are not ready for every requested ticket');
-            }
+            // Handle every answer that arrived; one that did not must not
+            // discard the rest (E-145 r3-jobs-14).
+            $missing += count(array_diff_key($ticketTokens, $receipts));
 
             foreach ($receipts as $ticketId => $receipt) {
                 if (($receipt['status'] ?? null) === 'ok') {
@@ -85,6 +92,13 @@ final class CheckExpoPushReceipts implements ShouldQueue
                     'error' => $error,
                 ]);
             }
+
+            $answered += array_fill_keys(array_keys($receipts), true);
+            Cache::put($answeredKey, $answered, now()->addHours(2));
+        }
+
+        if ($missing > 0) {
+            throw new RuntimeException('Expo push receipts are not ready for every requested ticket');
         }
     }
 }
