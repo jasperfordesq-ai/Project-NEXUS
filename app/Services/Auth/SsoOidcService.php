@@ -64,6 +64,12 @@ class SsoOidcService
     private const JWKS_CACHE_SECONDS = 3600;
     private const HTTP_TIMEOUT_SECONDS = 10;
     /**
+     * Oldest ID token accepted, by its iat. The token is minted for the code
+     * exchange that fetches it, so an hour only allows for a provider clock
+     * that is wrong (Microsoft Entra backdates iat by five minutes).
+     */
+    private const ID_TOKEN_MAX_AGE_SECONDS = 3600;
+    /**
      * F-268: key inside oauth_identities.raw_payload under which NEXUS records
      * the provider configuration (issuer URL, client id) and token issuer an
      * SSO identity was bound under. Written only by this service, never taken
@@ -670,6 +676,20 @@ class SsoOidcService
         if (! in_array($provider->client_id, $audList, true)) {
             throw new \RuntimeException('ID token audience mismatch.');
         }
+        // azp — a token for several audiences must say it was issued to us
+        // (OIDC Core 3.1.3.7). A one-item list without azp means the same as a
+        // plain string, and some providers always send a list.
+        if (is_array($aud) && (count($aud) > 1 || isset($claims['azp']))
+            && ($claims['azp'] ?? null) !== $provider->client_id) {
+            throw new \RuntimeException('ID token was issued to another client.');
+        }
+        // exp — JWT::decode checks it only when it is there.
+        if (! is_int($claims['exp'] ?? null) && ! is_float($claims['exp'] ?? null)) {
+            throw new \RuntimeException('ID token has no expiry.');
+        }
+        if (isset($claims['iat']) && (float) $claims['iat'] < time() - self::ID_TOKEN_MAX_AGE_SECONDS) {
+            throw new \RuntimeException('ID token is too old.');
+        }
         // nonce — must round-trip from our redirect.
         if (($claims['nonce'] ?? '') !== $flow['oidc_nonce']) {
             throw new \RuntimeException('ID token nonce mismatch.');
@@ -683,7 +703,8 @@ class SsoOidcService
 
     /**
      * Verify the ID token signature against the issuer's JWKS.
-     * exp/nbf/iat are enforced by JWT::decode.
+     * JWT::decode refuses a past exp and a future nbf/iat; exchangeAndValidate
+     * requires exp to be present and bounds the age of iat.
      */
     private function decodeIdToken(string $idToken, string $jwksUri): array
     {
