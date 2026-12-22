@@ -2145,8 +2145,15 @@ class FederationV2Controller extends BaseApiController
                 (int) $m['tenant_id'],
             );
 
-            // Add member's active listings (if partnership allows listings)
-            if (!empty($m['listings_enabled'])) {
+            // Add member's active listings (if partnership allows listings).
+            // F-671 (extends F-156): and only while both communities allow
+            // federated listings on their own side, as listings() requires —
+            // a partner that stopped sharing listings had them hidden there
+            // but still shown here.
+            $listingsShared = !empty($m['listings_enabled'])
+                && ($this->federationFeatureService->isOperationAllowed('listings', $tenantId)['allowed'] ?? false)
+                && $this->partnerTenantAllowsOperation('listings', (int) $m['tenant_id']);
+            if ($listingsShared) {
                 $memberListings = DB::select(
                     "SELECT l.id, l.title, l.type, l.description, c.name as category_name, l.created_at
                      FROM listings l
@@ -3628,6 +3635,16 @@ class FederationV2Controller extends BaseApiController
 
         if (!$receiverId || !$receiverTenantId) {
             return $this->respondWithError('VALIDATION_ERROR', __('api.fed_receiver_ids_required'), null, 400);
+        }
+
+        // F-671 (extends F-156): the receiving community must currently allow
+        // federated profiles on its OWN side (and not be paused for
+        // non-payment), not just have an active partnership row — otherwise a
+        // member whose profile that community hides could still be sent a
+        // request, with its bell, push and email. Same answer as the service
+        // gives when the partnership does not allow profiles.
+        if (! $this->partnerTenantAllowsOperation('profiles', $receiverTenantId)) {
+            return $this->respondWithError('CONNECTION_ERROR', __('api.cannot_send_request_to_user'), null, 400);
         }
 
         $result = $this->federatedConnectionService->sendRequest($userId, $receiverId, $receiverTenantId, $message);
