@@ -7,6 +7,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Services\PrerenderContentInvalidator;
+use App\Support\CommunityRecord;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use App\Core\TenantContext;
@@ -186,6 +187,7 @@ class ResourceCategoryController extends BaseApiController
         }
 
         if (array_key_exists('parent_id', $data)) {
+            CommunityRecord::assertOurs('resource_categories', $data['parent_id'], 'parent_id', __('api.parent_category_not_found'), $category['parent_id'] ?? null);
             $updates['parent_id'] = $data['parent_id'] !== null ? (int) $data['parent_id'] : null;
         }
 

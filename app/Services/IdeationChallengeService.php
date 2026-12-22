@@ -11,6 +11,7 @@ use App\Core\TenantContext;
 use App\Exceptions\SafeguardingPolicyException;
 use App\I18n\LocaleContext;
 use App\Models\Notification;
+use App\Support\CommunityRecord;
 use App\Support\Members\MemberProfileVisibility;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -333,6 +334,8 @@ class IdeationChallengeService
             $status = 'open';
         }
 
+        CommunityRecord::assertOurs('challenge_categories', $data['category_id'] ?? null, 'category_id', __('api.category_not_found'));
+
         $tags = $data['tags'] ?? null;
         if (is_array($tags)) {
             $tags = json_encode(array_values(array_filter(array_map('trim', $tags))));
@@ -386,6 +389,8 @@ class IdeationChallengeService
             $this->errors[] = ['code' => 'NOT_FOUND', 'message' => __('api.challenge_not_found')];
             return false;
         }
+
+        CommunityRecord::assertOurs('challenge_categories', $data['category_id'] ?? null, 'category_id', __('api.category_not_found'), $challenge->category_id);
 
         $updates = [];
         $updatableFields = ['title', 'description', 'category', 'submission_deadline', 'voting_deadline',

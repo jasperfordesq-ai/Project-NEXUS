@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use App\Core\TenantContext;
 use Illuminate\Support\Facades\Log;
+use App\Support\CommunityRecord;
 use App\Support\UserDisplayName;
 
 /**
@@ -331,6 +332,9 @@ class AdminNewsletterController extends BaseApiController
             return $this->respondWithError('TABLE_MISSING', __('api.newsletter_not_configured'), null, 503);
         }
 
+        CommunityRecord::assertOurs('newsletter_segments', $segmentId, 'segment_id', __('api.segment_not_found'));
+        CommunityRecord::assertOurs('newsletter_templates', $templateId, 'template_id', __('api.template_not_found'));
+
         try {
             DB::insert(
                 "INSERT INTO newsletters (tenant_id, name, subject, preview_text, content, content_format, design_json, status,
@@ -364,6 +368,10 @@ class AdminNewsletterController extends BaseApiController
         if (!$this->tableExists('newsletters')) {
             return $this->respondWithError('TABLE_MISSING', __('api.newsletter_not_configured'), null, 503);
         }
+
+        $stored = DB::table('newsletters')->where('id', $id)->where('tenant_id', $tenantId)->first(['segment_id', 'template_id']);
+        CommunityRecord::assertOurs('newsletter_segments', $this->input('segment_id'), 'segment_id', __('api.segment_not_found'), $stored?->segment_id);
+        CommunityRecord::assertOurs('newsletter_templates', $this->input('template_id'), 'template_id', __('api.template_not_found'), $stored?->template_id);
 
         try {
             $fields = [];

@@ -9,6 +9,7 @@ namespace App\Http\Controllers\Api;
 use App\Services\KnowledgeBaseService;
 use App\Services\KnowledgeBaseAttachmentService;
 use App\Support\Authorization\AdminTier;
+use App\Support\CommunityRecord;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use App\Core\ApiErrorCodes;
@@ -245,7 +246,10 @@ class KnowledgeBaseController extends BaseApiController
             }
             $updateData['category_id'] = $data['category_id'];
         }
-        if (array_key_exists('parent_article_id', $data)) $updateData['parent_article_id'] = $data['parent_article_id'];
+        if (array_key_exists('parent_article_id', $data)) {
+            CommunityRecord::assertOurs('knowledge_base_articles', $data['parent_article_id'], 'parent_article_id', __('api.kb_article_not_found'), $existing->parent_article_id);
+            $updateData['parent_article_id'] = $data['parent_article_id'];
+        }
         if (isset($data['sort_order'])) $updateData['sort_order'] = (int) $data['sort_order'];
         if (isset($data['is_published'])) $updateData['is_published'] = (bool) $data['is_published'];
         $updateData['updated_at'] = now();

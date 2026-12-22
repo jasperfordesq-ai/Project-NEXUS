@@ -10,6 +10,7 @@ use App\Core\TenantContext;
 use App\Models\ChallengeTemplate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Support\CommunityRecord;
 use App\Support\UserDisplayName;
 
 /**
@@ -114,6 +115,8 @@ class ChallengeTemplateService
             return null;
         }
 
+        CommunityRecord::assertOurs('challenge_categories', $data['default_category_id'] ?? null, 'default_category_id', __('api.category_not_found'));
+
         try {
             $template = ChallengeTemplate::create([
                 'title' => $title,
@@ -176,6 +179,7 @@ class ChallengeTemplateService
         }
 
         if (array_key_exists('default_category_id', $data)) {
+            CommunityRecord::assertOurs('challenge_categories', $data['default_category_id'], 'default_category_id', __('api.category_not_found'), $template->default_category_id);
             $updates['default_category_id'] = $data['default_category_id'] !== null
                 ? (int) $data['default_category_id'] : null;
         }

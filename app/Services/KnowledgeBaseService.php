@@ -12,6 +12,7 @@ use App\Core\TenantContext;
 use App\I18n\LocaleContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Support\CommunityRecord;
 use App\Support\UserDisplayName;
 
 /**
@@ -360,6 +361,8 @@ class KnowledgeBaseService
         if ($contentType === 'html' && ! empty($content)) {
             $content = $this->sanitizeHtml($content);
         }
+
+        CommunityRecord::assertOurs('knowledge_base_articles', $data['parent_article_id'] ?? null, 'parent_article_id', __('api.kb_article_not_found'));
 
         $isPublished = (bool) ($data['is_published'] ?? false);
 

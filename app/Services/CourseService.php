@@ -10,6 +10,7 @@ use App\Core\TenantContext;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\CourseLesson;
+use App\Support\CommunityRecord;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -163,6 +164,8 @@ class CourseService
     {
         $title = trim((string) ($data['title'] ?? ''));
 
+        CommunityRecord::assertOurs('course_categories', $data['category_id'] ?? null, 'category_id', __('api.category_not_found'));
+
         // Only content/economic fields are mass-assignable (see Course::$fillable).
         $course = new Course([
             'category_id' => $data['category_id'] ?? null,
@@ -200,6 +203,8 @@ class CourseService
         ];
 
         $wasApproved = $course->moderation_status === 'approved';
+
+        CommunityRecord::assertOurs('course_categories', $data['category_id'] ?? null, 'category_id', __('api.category_not_found'), $course->category_id);
 
         foreach ($fields as $field) {
             if (array_key_exists($field, $data)) {

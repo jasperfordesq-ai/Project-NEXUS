@@ -9,6 +9,7 @@ namespace App\Services;
 use App\Core\TenantContext;
 use App\I18n\LocaleContext;
 use App\Models\Notification;
+use App\Support\CommunityRecord;
 use App\Support\SafeguardingInteractionDecision;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -90,6 +91,8 @@ class GroupExchangeService
                     return (int) $existing;
                 }
             }
+
+            CommunityRecord::assertOurs('listings', $intent['listing_id'], 'listing_id', __('api.listing_not_found'));
 
             $contactIds = array_values(array_unique(array_merge(
                 [$organizerId],
@@ -689,6 +692,7 @@ class GroupExchangeService
             if (empty($updates)) {
                 return true;
             }
+            CommunityRecord::assertOurs('listings', $updates['listing_id'] ?? null, 'listing_id', __('api.listing_not_found'), $exchange->listing_id);
             $termsChanged = (array_key_exists('total_hours', $updates) && (float) $updates['total_hours'] !== (float) $exchange->total_hours)
                 || (array_key_exists('split_type', $updates) && $updates['split_type'] !== $exchange->split_type);
             $query->update([...$updates, 'updated_at' => now()]);
