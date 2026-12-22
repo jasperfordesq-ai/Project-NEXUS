@@ -195,6 +195,11 @@ final class MarketplaceDisputeService
                     && $refundAmount >= (float) $lockedOrder->total_price - 0.005
                     ? 'refunded'
                     : ((string) ($lockedDispute->prior_order_status ?: 'paid'));
+                if ($resolution === 'closed' && $lockedOrder->status === 'delivered') {
+                    // The 14 days may have run out while the problem was open. Closing it
+                    // decided nothing, so the buyer gets them again before the seller is paid.
+                    $lockedOrder->auto_complete_at = now()->addDays(14);
+                }
                 $lockedOrder->save();
             }
 

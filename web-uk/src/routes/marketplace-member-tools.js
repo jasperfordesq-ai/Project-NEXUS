@@ -810,7 +810,9 @@ router.get('/orders/:id(\\d+)/problem', asyncRoute(async (req, res) => {
   try {
     const t = translator(res);
     const result = await callMarketplaceApi(token, 'GET', `/orders/${encodeURIComponent(id)}`);
-    const order = helpers.decorateOrder(dataFrom(result), 'buyer', t);
+    // The API shows an order to its seller too; this page is the buyer's.
+    const row = dataFrom(result);
+    const order = helpers.decorateOrder(row, row?.viewer_role === 'seller' ? 'seller' : 'buyer', t);
     if (!order.id) throw new ApiError('Order not found', 404);
     if (!order.canReportProblem) return redirectTo(res, '/marketplace/orders');
     const state = sessionTake(req, problemFormKey(req, id));

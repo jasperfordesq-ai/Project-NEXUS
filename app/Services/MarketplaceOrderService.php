@@ -1461,6 +1461,7 @@ class MarketplaceOrderService
             'listing.images' => fn ($q) => $q->where('is_primary', true)->limit(1),
             'seller:id,first_name,last_name,profile_type,organization_name,avatar_url',
         ])
+            ->withExists(['dispute as has_unclosed_dispute' => fn ($q) => $q->where('status', '!=', 'closed')])
             ->forBuyer($userId)
             ->orderBy('id', 'desc');
 
@@ -1539,7 +1540,9 @@ class MarketplaceOrderService
             'seller:id,first_name,last_name,profile_type,organization_name,avatar_url',
             'ratings',
             'dispute',
-        ])->find($id);
+        ])
+            ->withExists(['dispute as has_unclosed_dispute' => fn ($q) => $q->where('status', '!=', 'closed')])
+            ->find($id);
     }
 
     // -----------------------------------------------------------------
@@ -1928,6 +1931,11 @@ class MarketplaceOrderService
                     'created_at' => $r->created_at?->toISOString(),
                 ])->all()
                 : [],
+            // Same rule as MarketplaceRatingService::openDispute(); null when the query did not look.
+            'can_report_problem' => array_key_exists('has_unclosed_dispute', $order->getAttributes())
+                ? in_array((string) $order->status, ['paid', 'shipped', 'delivered', 'completed'], true)
+                    && ! $order->getAttribute('has_unclosed_dispute')
+                : null,
             'dispute' => $order->relationLoaded('dispute') && $order->dispute ? [
                 'id' => $order->dispute->id,
                 'reason' => $order->dispute->reason,

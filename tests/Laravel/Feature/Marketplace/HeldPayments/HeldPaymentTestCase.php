@@ -46,6 +46,8 @@ abstract class HeldPaymentTestCase extends TestCase
             /** @var list<array> */
             public array $transfers = [];
             public bool $refuse = false;
+            /** Stripe takes the transfer but its answer never comes back. */
+            public bool $loseAnswer = false;
 
             public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1'): array
             {
@@ -57,6 +59,9 @@ abstract class HeldPaymentTestCase extends TestCase
                 if (strtolower((string) $method) === 'post' && $path === '/v1/transfers') {
                     $transfer = ['id' => 'tr_held_' . (count($this->transfers) + 1), 'object' => 'transfer'] + $params;
                     $this->transfers[] = $transfer;
+                    if ($this->loseAnswer) {
+                        throw new \Stripe\Exception\ApiConnectionException('timed out');
+                    }
 
                     return [json_encode($transfer), 200, []];
                 }
@@ -64,7 +69,7 @@ abstract class HeldPaymentTestCase extends TestCase
                     return [json_encode(['id' => 're_' . uniqid(), 'object' => 'refund', 'status' => 'succeeded'] + $params), 200, []];
                 }
 
-                return [json_encode(['object' => 'list', 'data' => [], 'has_more' => false, 'url' => $path]), 200, []];
+                return [json_encode(['object' => 'list', 'data' => $path === '/v1/transfers' ? $this->transfers : [], 'has_more' => false, 'url' => $path]), 200, []];
             }
         };
         \Stripe\ApiRequestor::setHttpClient($this->stripe);

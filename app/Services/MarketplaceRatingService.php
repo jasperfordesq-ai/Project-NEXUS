@@ -239,7 +239,9 @@ class MarketplaceRatingService
                     ->first();
 
                 if ($existingDispute) {
-                    throw new \InvalidArgumentException(__('api.marketplace_dispute_duplicate'));
+                    throw new \InvalidArgumentException(__(str_starts_with((string) $existingDispute->status, 'resolved_')
+                        ? 'api.marketplace_dispute_already_resolved'
+                        : 'api.marketplace_dispute_duplicate'));
                 }
 
                 $dispute = new MarketplaceDispute();

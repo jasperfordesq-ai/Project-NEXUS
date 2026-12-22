@@ -123,6 +123,23 @@ describe('reporting a problem with an order', () => {
       expect(res.text.includes(`href="${PAGE}"`)).toBe(offered);
     });
 
+  it('does not offer it once a problem has been decided, or open the page', async () => {
+    const decided = { ...order('shipped'), can_report_problem: false };
+    routeApi([
+      [['GET', /^\/orders\/7$/], { data: decided }],
+      [['GET', /^\/orders\/purchases/], { data: [decided] }]
+    ]);
+    const app = createApp();
+    expect((await request(app).get('/marketplace/orders')).text).not.toContain(PAGE);
+    expect((await request(app).get(PAGE)).headers.location).toMatch(/\/marketplace\/orders$/);
+  });
+
+  it('does not open for the seller of the order', async () => {
+    routeApi([[['GET', /^\/orders\/7$/], { data: { ...order('shipped'), viewer_role: 'seller' } }]]);
+    const res = await request(createApp()).get(PAGE);
+    expect(res.status).toBe(302);
+  });
+
   it('does not offer it to the seller', async () => {
     show('shipped');
     const res = await request(createApp()).get('/marketplace/sales');

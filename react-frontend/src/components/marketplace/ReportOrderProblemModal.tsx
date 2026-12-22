@@ -25,9 +25,9 @@ import { logError } from '@/lib/logger';
 const REASONS = ['not_received', 'not_as_described', 'damaged', 'wrong_item', 'other'] as const;
 const DESCRIPTION_MAX_LENGTH = 2000;
 
-/** The order stages at which the phone app offers this too. */
-export function canReportOrderProblem(status: string): boolean {
-  return ['paid', 'shipped', 'delivered'].includes(status);
+/** The stages at which the phone app offers this too, unless the API says it would refuse (already decided). */
+export function canReportOrderProblem(order: { status: string; can_report_problem?: boolean | null }): boolean {
+  return ['paid', 'shipped', 'delivered'].includes(order.status) && order.can_report_problem !== false;
 }
 
 export interface ReportOrderProblemModalProps {

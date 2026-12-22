@@ -12,6 +12,7 @@ use App\Services\MarketplaceDisputeService;
 use App\Services\MarketplaceEscrowService;
 use App\Services\MarketplaceRatingService;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
 
 /** O-353 part 1 — a decision that leaves money with the seller pays the seller. */
 final class DecidedDisputePaysSellerTest extends HeldPaymentTestCase
@@ -109,6 +110,32 @@ final class DecidedDisputePaysSellerTest extends HeldPaymentTestCase
 
         $this->expectException(\InvalidArgumentException::class);
         MarketplaceEscrowService::releaseFunds(MarketplaceEscrowService::getByOrderId($held['order']), 'dispute_resolved');
+    }
+
+    public function test_the_api_says_when_a_problem_can_no_longer_be_reported(): void
+    {
+        $held = $this->heldOrder('shipped');
+        $path = "/api/v2/marketplace/orders/{$held['order']}";
+        $headers = ['X-Tenant-ID' => (string) $this->testTenantId];
+        Sanctum::actingAs($this->buyer, ['*']);
+        $this->getJson($path, $headers)->assertOk()
+            ->assertJsonPath('data.can_report_problem', true)->assertJsonPath('data.viewer_role', 'buyer');
+
+        $this->stripe->refuse = true; // The order stays "shipped" after the decision.
+        $this->decide($held['order'], 'seller');
+        $this->assertSame('shipped', $this->orderStatus($held['order']));
+
+        Sanctum::actingAs($this->buyer, ['*']);
+        $this->getJson('/api/v2/marketplace/orders/purchases', $headers)->assertOk()
+            ->assertJsonPath('data.0.can_report_problem', false);
+        $this->postJson("{$path}/dispute", ['reason' => 'damaged', 'description' => 'It is broken.'], $headers)
+            ->assertStatus(422)->assertSee(__('api.marketplace_dispute_already_resolved'));
+
+        DB::table('marketplace_disputes')->where('order_id', $held['order'])->update(['status' => 'closed']);
+        $this->getJson($path, $headers)->assertJsonPath('data.can_report_problem', true);
+
+        Sanctum::actingAs($this->seller, ['*']);
+        $this->getJson($path, $headers)->assertOk()->assertJsonPath('data.viewer_role', 'seller');
     }
 
     private function decide(int $orderId, string $resolution, ?float $refund = null): void

@@ -1066,7 +1066,8 @@ function decorateOrder(order, role, translate = fallbackTranslator) {
     canPay: !isSeller && status === 'pending_payment' && decimalNumber(row.total_price ?? row.total) > 0,
     canCancel: status === 'pending_payment',
     // The stages at which the phone app and the main website offer it too.
-    canReportProblem: !isSeller && ['paid', 'shipped', 'delivered'].includes(status),
+    // `can_report_problem` is false once a problem has been decided: the API would refuse another.
+    canReportProblem: !isSeller && ['paid', 'shipped', 'delivered'].includes(status) && row.can_report_problem !== false,
     canRate: ['completed', 'delivered'].includes(status) && !alreadyRated
   };
 }

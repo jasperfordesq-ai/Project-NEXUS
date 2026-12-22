@@ -100,6 +100,70 @@ final class SilentBuyerTimeLimitTest extends HeldPaymentTestCase
         $this->assertSame('disputed', $this->orderStatus($held['order']));
     }
 
+    private function closeWithoutDeciding(array $held, int $daysOpen): void
+    {
+        $dispute = MarketplaceRatingService::openDispute($held['order'], (int) $this->buyer->id, [
+            'reason' => 'not_received', 'description' => 'It never came.',
+        ], $this->testTenantId);
+        $this->travel($daysOpen)->days();
+        app(\App\Services\MarketplaceDisputeService::class)->resolve((int) $dispute->id, (int) $this->admin()->id, [
+            'resolution' => 'closed', 'resolution_notes' => 'They are sorting it out.', 'refund_amount' => null,
+        ]);
+        $this->run_();
+    }
+
+    public function test_closing_a_problem_gives_the_buyer_the_last_step_again(): void
+    {
+        $held = $this->heldOrder('shipped');
+        $this->days(8);
+        $this->days(7);
+        $this->assertSame(1, $this->told($held, 'delivery_final_reminder'));
+        $this->closeWithoutDeciding($held, 10);
+
+        $this->assertSame('shipped', $this->orderStatus($held['order']));
+        $this->days(6);
+        $this->assertSame('shipped', $this->orderStatus($held['order']));
+        $this->days(2);
+        $this->assertSame('delivered', $this->orderStatus($held['order']));
+    }
+
+    public function test_closing_a_problem_on_a_delivered_order_gives_the_fourteen_days_again(): void
+    {
+        $held = $this->heldOrder('delivered', ['auto_complete_at' => now()->addDays(4)]);
+        $this->closeWithoutDeciding($held, 20);
+
+        $this->assertCount(0, $this->stripe->transfers);
+        $this->days(13);
+        $this->assertCount(0, $this->stripe->transfers);
+        $this->days(2);
+        $this->assertCount(1, $this->stripe->transfers);
+    }
+
+    public function test_a_sent_order_with_a_later_collection_waits_for_it(): void
+    {
+        $held = $this->heldOrder('shipped');
+        $this->pickup($held['order'], now()->addDays(30));
+        $this->days(20);
+        $this->assertSame(0, $this->told($held, 'delivery_reminder'));
+        $this->days(11);
+        $this->assertSame(1, $this->told($held, 'delivery_reminder'));
+    }
+
+    public function test_an_email_that_keeps_failing_is_not_tried_for_ever(): void
+    {
+        $held = $this->heldOrder('shipped');
+        $this->mail->works = false;
+        $this->days(8);
+        foreach (range(1, 30) as $_) {
+            $this->travel(1)->hours();
+            $this->run_();
+        }
+
+        $this->assertSame(24, (int) DB::table('marketplace_order_notification_deliveries')
+            ->where('order_id', $held['order'])->where('event', 'delivery_reminder')->max('attempts'));
+        $this->assertSame('shipped', $this->orderStatus($held['order']));
+    }
+
     public function test_an_order_never_sent_is_never_paid_and_the_seller_is_reminded_once(): void
     {
         $held = $this->heldOrder('paid');

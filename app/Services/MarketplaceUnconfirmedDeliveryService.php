@@ -33,6 +33,9 @@ final class MarketplaceUnconfirmedDeliveryService
 {
     public const DAYS_BETWEEN_STEPS = 7;
 
+    /** Tried hourly, so about a day. After that the order is left for an administrator. */
+    private const MAX_SEND_ATTEMPTS = 24;
+
     /** Run hourly. @return int Orders looked at without an error */
     public static function processDue(): int
     {
@@ -86,6 +89,10 @@ final class MarketplaceUnconfirmedDeliveryService
             return;
         }
 
+        if (self::collectionIsBookedAhead($order)) {
+            return;
+        }
+
         $stepAgo = now()->subDays(self::DAYS_BETWEEN_STEPS);
 
         if ($order->status === 'paid') {
@@ -93,8 +100,8 @@ final class MarketplaceUnconfirmedDeliveryService
                 ->where('tenant_id', $order->tenant_id)
                 ->where('order_id', $order->id)
                 ->value('held_at');
-            if ($paidAt !== null && Carbon::parse($paidAt)->lte($stepAgo) && ! self::collectionIsBookedAhead($order)) {
-                MarketplaceOrderService::notifyAboutOrder($order, 'not_sent_seller', (int) $order->seller_id);
+            if ($paidAt !== null && Carbon::parse($paidAt)->lte($stepAgo)) {
+                self::tell($order, 'not_sent_seller', (int) $order->seller_id);
             }
             return;
         }
@@ -110,7 +117,7 @@ final class MarketplaceUnconfirmedDeliveryService
         $first = self::arrivedAt($order, 'delivery_reminder');
         if ($first !== null) {
             if ($first->lte($stepAgo)) {
-                MarketplaceOrderService::notifyAboutOrder(
+                self::tell(
                     $order,
                     'delivery_final_reminder',
                     (int) $order->buyer_id,
@@ -121,12 +128,30 @@ final class MarketplaceUnconfirmedDeliveryService
         }
 
         if (($order->seller_confirmed_at ?? $order->updated_at)?->lte($stepAgo)) {
-            MarketplaceOrderService::notifyAboutOrder($order, 'delivery_reminder', (int) $order->buyer_id);
+            self::tell($order, 'delivery_reminder', (int) $order->buyer_id);
+        }
+    }
+
+    /** Send a message, or finish sending it, unless it has failed for about a day. */
+    private static function tell(MarketplaceOrder $order, string $event, int $userId, ?Carbon $date = null): void
+    {
+        $gaveUp = DB::table('marketplace_order_notification_deliveries')
+            ->where('tenant_id', $order->tenant_id)
+            ->where('order_id', $order->id)
+            ->where('user_id', $userId)
+            ->where('event', $event)
+            ->whereNotIn('status', ['delivered', 'skipped'])
+            ->where('attempts', '>=', self::MAX_SEND_ATTEMPTS)
+            ->exists();
+        if (! $gaveUp) {
+            MarketplaceOrderService::notifyAboutOrder($order, $event, $userId, $date);
         }
     }
 
     /**
-     * When a message reached the buyer. Null while any copy of it is failed or
+     * When a message reached the buyer, or when a problem they reported was
+     * closed without a decision, if that was later: they had answered, so the
+     * step starts again. Null while any copy of it is failed or
      * still going out, or if nothing could be delivered at all.
      */
     private static function arrivedAt(MarketplaceOrder $order, string $event): ?Carbon
@@ -142,7 +167,16 @@ final class MarketplaceUnconfirmedDeliveryService
         }
         $latest = $copies->where('status', 'delivered')->max('delivered_at');
 
-        return $latest !== null ? Carbon::parse($latest) : null;
+        if ($latest === null) {
+            return null;
+        }
+        $closed = DB::table('marketplace_disputes')
+            ->where('tenant_id', $order->tenant_id)
+            ->where('order_id', $order->id)
+            ->where('status', 'closed')
+            ->max('resolved_at');
+
+        return Carbon::parse($closed !== null ? max($latest, $closed) : $latest);
     }
 
     /** The seller scanned the buyer's collection code. */

@@ -255,7 +255,7 @@ function OrderCard({
                 {t('orders.cancel.action')}
               </Button>
             )}
-            {canReportOrderProblem(order.status) && (
+            {canReportOrderProblem(order) && (
               <Button
                 size="sm"
                 variant="tertiary"

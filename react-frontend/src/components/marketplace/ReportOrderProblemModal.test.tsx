@@ -27,8 +27,10 @@ describe('ReportOrderProblemModal', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
   it('is offered from payment to delivery only', () => {
-    expect(['paid', 'shipped', 'delivered'].every(canReportOrderProblem)).toBe(true);
-    expect(['pending_payment', 'completed', 'cancelled', 'refunded', 'disputed'].some(canReportOrderProblem)).toBe(false);
+    expect(['paid', 'shipped', 'delivered'].every((status) => canReportOrderProblem({ status }))).toBe(true);
+    expect(['pending_payment', 'completed', 'cancelled', 'refunded', 'disputed'].some((status) => canReportOrderProblem({ status }))).toBe(false);
+    // An administrator has already decided this order's problem.
+    expect(canReportOrderProblem({ status: 'shipped', can_report_problem: false })).toBe(false);
   });
 
   it('asks for a reason and a description before sending', async () => {

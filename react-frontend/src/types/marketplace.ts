@@ -321,6 +321,8 @@ export interface MarketplaceOrderItem {
   total_price: number;
   currency: string;
   status: string;
+  /** False once a reported problem has been decided: the API would refuse another. */
+  can_report_problem?: boolean | null;
   tracking_number?: string;
   tracking_url?: string;
   shipping_method?: string;

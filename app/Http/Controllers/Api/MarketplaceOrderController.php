@@ -118,7 +118,9 @@ class MarketplaceOrderController extends BaseApiController
                 return $this->respondWithError('FORBIDDEN', __('api.marketplace_order_participant_required'), null, 403);
         }
 
-        return $this->respondWithData(MarketplaceOrderService::formatOrder($order));
+        return $this->respondWithData(MarketplaceOrderService::formatOrder($order) + [
+            'viewer_role' => $order->buyer_id === $userId ? 'buyer' : 'seller',
+        ]);
     }
 
     /**

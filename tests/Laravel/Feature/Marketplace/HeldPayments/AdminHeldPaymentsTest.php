@@ -70,6 +70,28 @@ final class AdminHeldPaymentsTest extends HeldPaymentTestCase
         $this->assertStringContainsString('by phone', (string) $log->details);
     }
 
+    public function test_a_payout_whose_answer_was_lost_can_be_tried_again_and_pays_once(): void
+    {
+        $held = $this->heldOrder('paid');
+        $this->signIn($this->admin());
+        $this->stripe->loseAnswer = true;
+        $this->release($held, 'Both told me it was handed over.');
+        $this->assertSame('held', $this->escrowStatus($held['escrow']));
+        $this->assertStringContainsString('unconfirmed', (string) DB::table('org_audit_log')
+            ->where('action', 'admin_marketplace_held_payment_release')->orderByDesc('id')->value('details'));
+
+        $canRelease = fn (): bool => (bool) collect($this->apiGet('/v2/admin/marketplace/held-payments?per_page=100')
+            ->assertOk()->json('data'))->firstWhere('id', $held['escrow'])['can_release'];
+        $this->assertFalse($canRelease(), 'it may still be on its way');
+        $this->travel(11)->minutes();
+        $this->assertTrue($canRelease());
+
+        $this->stripe->loseAnswer = false;
+        $this->release($held, 'Trying again after the lost answer.')->assertOk();
+        $this->assertCount(1, $this->stripe->transfers);
+        $this->assertSame('released', $this->escrowStatus($held['escrow']));
+    }
+
     public function test_refused_for_a_party_a_running_window_and_an_open_dispute(): void
     {
         $own = $this->heldOrder('shipped');

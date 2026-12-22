@@ -57,8 +57,14 @@ export function HeldPaymentsPanel() {
         return;
       }
       const result = normalizeMarketplaceCasePage<MarketplaceHeldPayment>(response.data);
+      const count = typeof response.meta?.total === 'number' ? response.meta.total : result.total;
+      if (result.items.length === 0 && count > 0 && page > 1) {
+        // The last payment on this page was just paid: show the last page that has any.
+        setPage(Math.min(page - 1, Math.ceil(count / PAGE_SIZE)));
+        return;
+      }
       setItems(result.items);
-      setTotal(typeof response.meta?.total === 'number' ? response.meta.total : result.total);
+      setTotal(count);
     } catch {
       toast.error(t('admin.held.load_error'));
     } finally {

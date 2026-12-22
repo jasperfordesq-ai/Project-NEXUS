@@ -62,6 +62,23 @@ describe('HeldPaymentsPanel', () => {
     await waitFor(() => expect(mockApi.get).toHaveBeenCalledTimes(2));
   });
 
+  it('steps back when the only payment on the last page has been paid', async () => {
+    const user = userEvent.setup();
+    let paid = false;
+    mockApi.get.mockImplementation((url: string) => Promise.resolve(url.includes('?page=2&')
+      ? { success: true, data: paid ? [] : [{ ...waiting, order_number: 'MKT-21' }], meta: { total: paid ? 20 : 21 } }
+      : { success: true, data: [waiting], meta: { total: paid ? 20 : 21 } }));
+    mockApi.post.mockImplementation(() => { paid = true; return Promise.resolve({ success: true }); });
+    render(<HeldPaymentsPanel />);
+    await screen.findByText('MKT-90');
+    await user.click(screen.getByRole('button', { name: '2' }));
+    await screen.findByText('MKT-21');
+    await user.click(screen.getByRole('button', { name: 'Pay the seller' }));
+    await user.type(screen.getByLabelText(/why are you paying now/i), 'Both say it arrived.');
+    await user.click(confirmButton());
+    expect(await screen.findByText('MKT-90')).toBeInTheDocument();
+  });
+
   it('shows the server reason when a payment is refused', async () => {
     const user = userEvent.setup();
     list(waiting);

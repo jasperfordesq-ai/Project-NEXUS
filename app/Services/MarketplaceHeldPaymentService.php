@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\TenantContext;
+use App\Exceptions\StripeMoneyOperationUnresolvedException;
 use App\Models\MarketplaceEscrow;
 use App\Models\MarketplaceOrder;
 use App\Support\UserDisplayName;
@@ -23,6 +24,8 @@ final class MarketplaceHeldPaymentService
 {
     /** Stripe documents 90 days as the longest it holds funds in most countries. */
     private const TOO_LONG_DAYS = 60;
+
+    private const PAYOUT_ANSWER_MINUTES = 10;
 
     private const PEOPLE = ':id,first_name,last_name,profile_type,organization_name,avatar_url';
 
@@ -65,6 +68,11 @@ final class MarketplaceHeldPaymentService
         try {
             MarketplaceEscrowService::releaseFunds($escrow, 'admin_override');
             $outcome = 'paid';
+        } catch (\Throwable $exception) {
+            if ($exception->getPrevious() instanceof StripeMoneyOperationUnresolvedException) {
+                $outcome = 'unconfirmed'; // Stripe may have sent it; the next try looks first.
+            }
+            throw $exception;
         } finally {
             $this->audit->log('admin_marketplace_held_payment_release', null, $adminId, [
                 'escrow_id' => $escrow->id,
@@ -106,7 +114,8 @@ final class MarketplaceHeldPaymentService
             'pays_after' => $order->status === 'delivered' ? $order->auto_complete_at?->toISOString() : null,
             'why' => $why,
             'own_order' => $this->isParty($order, $adminId),
-            'can_release' => in_array($why, ['not_sent', 'awaiting_buyer', 'payout_failed'], true)
+            'can_release' => (in_array($why, ['not_sent', 'awaiting_buyer', 'payout_failed'], true)
+                || ($why === 'payout_processing' && $this->payoutLostItsAnswer($escrow)))
                 && ! $this->isParty($order, $adminId)
                 && ! $this->buyerStillHasTime($order),
             'buyer' => $order->buyer ? UserDisplayName::resolve($order->buyer) : null,
@@ -127,6 +136,15 @@ final class MarketplaceHeldPaymentService
             $order->status === 'shipped' => 'awaiting_buyer',
             default => 'delivery_window',
         };
+    }
+
+    /**
+     * Stripe never answered. Trying again is safe (releaseFunds() looks the
+     * transfer up first), and nothing else retries an order that was not delivered.
+     */
+    private function payoutLostItsAnswer(MarketplaceEscrow $escrow): bool
+    {
+        return (bool) $escrow->payment?->updated_at?->lt(now()->subMinutes(self::PAYOUT_ANSWER_MINUTES));
     }
 
     private function isParty(MarketplaceOrder $order, int $userId): bool
