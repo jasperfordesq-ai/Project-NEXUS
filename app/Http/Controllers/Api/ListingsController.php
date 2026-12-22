@@ -22,9 +22,9 @@ use App\Services\ListingAnalyticsService;
 use App\Services\ListingConfigurationService;
 use App\Services\ListingExpiryService;
 use App\Services\ListingRankingService;
+use App\Services\ListingRecommendationService;
 use App\Services\ListingSkillTagService;
 use App\Services\ListingFeaturedService;
-use App\Services\PersonalisedFeedService;
 use App\Models\ListingReport;
 use App\Support\UserDisplayName;
 
@@ -46,7 +46,7 @@ class ListingsController extends BaseApiController
         private readonly ListingRankingService $listingRankingService,
         private readonly ListingService $listingService,
         private readonly ListingSkillTagService $listingSkillTagService,
-        private readonly PersonalisedFeedService $personalisedFeedService,
+        private readonly ListingRecommendationService $listingRecommendationService,
     ) {}
 
     private function listingConfigEnabled(string $key): bool
@@ -142,7 +142,9 @@ class ListingsController extends BaseApiController
             }
         }
 
-        $result = $this->listingService->getAll($filters);
+        if ($this->query('sort') === 'newest') {
+            $filters['sort'] = 'newest';
+        }
 
         // Count total matching listings (without cursor/limit)
         $totalCount = $this->listingService->countAll($filters);
@@ -154,26 +156,21 @@ class ListingsController extends BaseApiController
         // by distance_km ASC and re-ranking would destroy that meaningful ordering.
         $hasProximity = !empty($filters['near_lat']);
 
-        // Apply MatchRank unless the user has explicitly chosen newest-first sort.
-        // featured listings get FEATURED_BOOST (5×) inside the ranker so they always pin to top.
         $sortNewest = $this->query('sort') === 'newest' || !$personalised;
-        if ($this->listingRankingService->isEnabled() && !empty($result['items']) && !$sortNewest && !$hasProximity) {
-            $result['items'] = $this->listingRankingService->rankListings(
-                $result['items'],
-                $userId,
-                ['search' => $filters['search'] ?? null]
-            );
-            $result['items'] = array_map(static function (array $item): array {
-                $reciprocity = $item['_score_breakdown']['reciprocity'] ?? 1.0;
-                $item['reciprocity_match'] = $reciprocity >= 2.0 ? 'mutual' : ($reciprocity > 1.0 ? 'one_way' : null);
-                unset($item['_match_rank'], $item['_score_breakdown']);
-                return $item;
-            }, $result['items']);
-        }
+        $recommend = $userId !== null && !$sortNewest && !$hasProximity;
+        $recommendations = $this->listingRecommendationService;
 
-        // AG35 — additional personalisation pass (interest/CF/social/proximity blend)
-        if ($personalised && $userId && !empty($result['items']) && !$hasProximity) {
-            $result['items'] = $this->personalisedFeedService->rank($userId, 'listings', $result['items']);
+        if ($recommend && empty($filters['search']) && empty($filters['with_coordinates'])
+            && $recommendations->accepts($filters['cursor'] ?? null)) {
+            // Ranked across every matching listing, not page by page: ranking
+            // only the newest 20 left a perfect older match on a later page.
+            $result = $recommendations->page($filters, $userId);
+        } else {
+            $result = $this->listingService->getAll($filters);
+            if ($recommend) {
+                // A word search is already in best-match order; the map has no order.
+                $result['items'] = $recommendations->rank($result['items'], $userId, $filters['search'] ?? null);
+            }
         }
 
         $result['items'] = array_map(

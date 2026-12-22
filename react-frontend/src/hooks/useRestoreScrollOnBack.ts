@@ -14,7 +14,7 @@
  * while the list grows, up to a short deadline or until the member scrolls.
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 
 const RESTORE_DEADLINE_MS = 8000;
@@ -71,10 +71,16 @@ export function useRestoreScrollOnBack(key: string, ready: boolean, contentSize 
       window.removeEventListener('wheel', cancel);
       window.removeEventListener('touchstart', cancel);
       window.removeEventListener('keydown', cancel);
-      writeSaved(key, { search: searchRef.current, y: Math.round(window.scrollY) });
     };
     // Mount/unmount only: navigationType is read once for the arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  // A layout effect, because its cleanup runs while this page is still on
+  // screen. An ordinary effect's runs after the next page has replaced it, when
+  // the browser has already cut the scroll position down to that page's height.
+  useLayoutEffect(() => () => {
+    writeSaved(key, { search: searchRef.current, y: Math.round(window.scrollY) });
   }, [key]);
 
   useEffect(() => {

@@ -61,6 +61,213 @@ class ListingService
             });
     }
 
+    /** What a listing card needs loaded alongside the listing. */
+    private const CARD_RELATIONS = [
+        'user:id,first_name,last_name,organization_name,profile_type,avatar_url,tagline,is_verified',
+        'category:id,name,color,slug,icon',
+    ];
+
+    /**
+     * Every listing the filters allow, unordered. The list, the "near me" list
+     * and the count are all built on this one query, so they cannot disagree.
+     *
+     * @return Builder<Listing>
+     */
+    private static function filteredQuery(array $filters): Builder
+    {
+        $query = Listing::query();
+
+        if (empty($filters['include_deleted'])) {
+            self::applyPublicVisibility($query);
+        }
+
+        if (! empty($filters['type'])) {
+            is_array($filters['type'])
+                ? $query->whereIn('type', $filters['type'])
+                : $query->where('type', $filters['type']);
+        }
+
+        if (! empty($filters['category_id'])) {
+            $query->where('category_id', (int) $filters['category_id']);
+        } elseif (! empty($filters['category_slug'])) {
+            // Resolve slug → id, tenant-scoped; an unknown theme matches nothing.
+            $catId = self::resolveCategorySlug((string) $filters['category_slug']);
+            $catId ? $query->where('category_id', $catId) : $query->whereRaw('1 = 0');
+        }
+
+        if (! empty($filters['user_id'])) {
+            $query->where('user_id', (int) $filters['user_id']);
+        }
+
+        if (isset($filters['search_ids'])) {
+            $query->whereIn('id', $filters['search_ids']);
+        } elseif (! empty($filters['search'])) {
+            $term = '%' . $filters['search'] . '%';
+            $query->where(function (Builder $q) use ($term) {
+                $q->where('title', 'LIKE', $term)
+                  ->orWhere('description', 'LIKE', $term)
+                  ->orWhere('location', 'LIKE', $term);
+            });
+        }
+
+        if (! empty($filters['skills'])) {
+            $skills = is_array($filters['skills'])
+                ? $filters['skills']
+                : explode(',', $filters['skills']);
+            $skills = array_map(fn ($s) => strtolower(trim($s)), array_filter($skills));
+
+            if (! empty($skills)) {
+                $query->whereHas('skillTags', function (Builder $q) use ($skills) {
+                    $q->whereIn('tag', $skills);
+                });
+            }
+        }
+
+        if (!empty($filters['min_hours'])) {
+            $query->where('hours_estimate', '>=', (float) $filters['min_hours']);
+        }
+        if (!empty($filters['max_hours'])) {
+            $query->where('hours_estimate', '<=', (float) $filters['max_hours']);
+        }
+        if (!empty($filters['service_type'])) {
+            $types = is_string($filters['service_type']) ? explode(',', $filters['service_type']) : $filters['service_type'];
+            $query->whereIn('service_type', $types);
+        }
+        if (!empty($filters['posted_within'])) {
+            $query->where('created_at', '>=', now()->subDays((int) $filters['posted_within']));
+        }
+        if (!empty($filters['with_coordinates'])) {
+            $query->whereNotNull('latitude')->whereNotNull('longitude');
+        }
+
+        return $query;
+    }
+
+    /**
+     * Distance in km from a point (bindings: lat, lon, lat).
+     *
+     * F-082: measured to the listing's coordinates rounded as they are shown
+     * (~1 km), so distances from caller-chosen centre points cannot be used to
+     * recover the stored location.
+     */
+    private static function distanceSql(): string
+    {
+        $d = MemberProfileVisibility::PUBLIC_COORDINATE_DECIMALS;
+
+        return '(6371 * acos(LEAST(1.0, GREATEST(-1.0, '
+            . "cos(radians(?)) * cos(radians(ROUND(latitude, {$d}))) * cos(radians(ROUND(longitude, {$d})) - radians(?)) + "
+            . "sin(radians(?)) * sin(radians(ROUND(latitude, {$d})))"
+            . '))))';
+    }
+
+    /**
+     * The filtered listings within a radius of a point.
+     *
+     * @return Builder<Listing>
+     */
+    private static function nearbyQuery(float $lat, float $lon, float $radiusKm, array $filters): Builder
+    {
+        return self::filteredQuery($filters)
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->whereRaw(self::distanceSql() . ' <= ?', [$lat, $lon, $lat, $radiusKm]);
+    }
+
+    /**
+     * "Newest first" with a word search. The search engine answers in
+     * best-match order, so take what it matched and let the ordinary query put
+     * it in date order. Unchanged when it does not apply or the engine is down.
+     */
+    private static function withNewestSearchIds(array $filters): array
+    {
+        if (($filters['sort'] ?? null) !== 'newest' || empty($filters['search'])
+            || isset($filters['search_ids'])
+            || !empty($filters['min_hours']) || !empty($filters['max_hours'])
+            || !empty($filters['service_type']) || !empty($filters['posted_within'])
+            || !empty($filters['with_coordinates']) || !empty($filters['near_lat'])) {
+            return $filters;
+        }
+
+        // The other filters are applied by the query itself. 1,000 is the most
+        // the engine returns for one search.
+        $engineFilters = is_string($filters['type'] ?? null) && $filters['type'] !== ''
+            ? [SearchService::buildEqFilter('listings', 'type', $filters['type'])]
+            : [];
+        $found = SearchService::searchListingIds((string) $filters['search'], TenantContext::getId(), $engineFilters, 1000, 0);
+        if ($found !== null) {
+            $filters['search_ids'] = array_map('intval', $found['ids']);
+        }
+
+        return $filters;
+    }
+
+    /**
+     * Ids of every listing the filters allow: currently featured first, then newest.
+     *
+     * @return list<int>
+     */
+    public static function matchingIds(array $filters, int $max = 5000): array
+    {
+        return self::filteredQuery($filters)
+            ->orderByRaw('(is_featured = 1 AND (featured_until IS NULL OR featured_until > ?)) DESC', [now()])
+            ->orderByDesc('id')
+            ->limit($max)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Card data for these listings, in the order given. Anything no longer
+     * visible is left out.
+     *
+     * @param list<int> $ids
+     * @return list<array<string, mixed>>
+     */
+    public static function cardsByIds(array $ids, ?int $currentUserId): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $listings = self::filteredQuery([])->with(self::CARD_RELATIONS)->whereIn('id', $ids)->get()->keyBy('id');
+        $savedIds = $currentUserId ? array_flip(self::getSavedListingIds($currentUserId)) : [];
+        $ratings = self::authorRatingsFor($listings->pluck('user_id')->all());
+        $viewerIsAdmin = MemberProfileVisibility::viewerIsAdmin($currentUserId);
+
+        $cards = [];
+        foreach ($ids as $id) {
+            if ($listing = $listings->get($id)) {
+                $cards[] = self::formatListingItem($listing, $savedIds, $currentUserId, $ratings, $viewerIsAdmin);
+            }
+        }
+
+        return $cards;
+    }
+
+    /**
+     * Average review score per member, in one query.
+     *
+     * @return array<int, float>
+     */
+    private static function authorRatingsFor(array $userIds): array
+    {
+        $userIds = array_values(array_unique(array_filter($userIds)));
+        if ($userIds === []) {
+            return [];
+        }
+
+        return DB::table('reviews')
+            ->whereIn('receiver_id', $userIds)
+            ->where('tenant_id', TenantContext::getId())
+            ->groupBy('receiver_id')
+            ->selectRaw('receiver_id, AVG(rating) as avg_rating')
+            ->pluck('avg_rating', 'receiver_id')
+            ->map(fn ($avg) => round((float) $avg, 1))
+            ->all();
+    }
+
     /**
      * The five states a member sees on their own "My listings" page. Every
      * listing the member has not deleted falls in exactly one of them.
@@ -227,7 +434,8 @@ class ListingService
         $hasFacetedFilters = !empty($filters['min_hours']) || !empty($filters['max_hours'])
             || !empty($filters['service_type']) || !empty($filters['posted_within'])
             || !empty($filters['with_coordinates']) || !empty($filters['near_lat']);
-        if (!empty($filters['search']) && !$hasFacetedFilters) {
+        $filters = self::withNewestSearchIds($filters);
+        if (!empty($filters['search']) && !$hasFacetedFilters && !isset($filters['search_ids'])) {
             $tenantId = \App\Core\TenantContext::getId();
 
             // Decode Meilisearch offset cursor (format: "meili:<offset>")
@@ -365,89 +573,7 @@ class ListingService
             return self::getNearby((float) $filters['near_lat'], (float) $filters['near_lng'], $filters);
         }
 
-        $query = Listing::query()
-            ->with(['user:id,first_name,last_name,organization_name,profile_type,avatar_url,tagline,is_verified',
-                     'category:id,name,color,slug,icon']);
-
-        // Status filter
-        if (empty($filters['include_deleted'])) {
-            self::applyPublicVisibility($query);
-        }
-
-        // Type filter
-        if (! empty($filters['type'])) {
-            $type = $filters['type'];
-            is_array($type)
-                ? $query->whereIn('type', $type)
-                : $query->where('type', $type);
-        }
-
-        // Category filter
-        if (! empty($filters['category_id'])) {
-            $query->where('category_id', (int) $filters['category_id']);
-        }
-
-        // Category slug filter (resolve slug → id, tenant-scoped)
-        if (!empty($filters['category_slug'])) {
-            $catId = self::resolveCategorySlug((string) $filters['category_slug']);
-            if ($catId) {
-                $query->where('category_id', $catId);
-            } else {
-                $query->whereRaw('1 = 0');
-            }
-        }
-
-        // User filter
-        if (! empty($filters['user_id'])) {
-            $query->where('user_id', (int) $filters['user_id']);
-        }
-
-        // Search (basic LIKE — Meilisearch integration can be layered on)
-        if (! empty($filters['search'])) {
-            $term = '%' . $filters['search'] . '%';
-            $query->where(function (Builder $q) use ($term) {
-                $q->where('title', 'LIKE', $term)
-                  ->orWhere('description', 'LIKE', $term)
-                  ->orWhere('location', 'LIKE', $term);
-            });
-        }
-
-        // Skills filter
-        if (! empty($filters['skills'])) {
-            $skills = is_array($filters['skills'])
-                ? $filters['skills']
-                : explode(',', $filters['skills']);
-            $skills = array_map(fn ($s) => strtolower(trim($s)), array_filter($skills));
-
-            if (! empty($skills)) {
-                $query->whereHas('skillTags', function (Builder $q) use ($skills) {
-                    $q->whereIn('tag', $skills);
-                });
-            }
-        }
-
-        // Faceted filters: hours estimate range
-        if (!empty($filters['min_hours'])) {
-            $query->where('hours_estimate', '>=', (float) $filters['min_hours']);
-        }
-        if (!empty($filters['max_hours'])) {
-            $query->where('hours_estimate', '<=', (float) $filters['max_hours']);
-        }
-
-        // Faceted filters: service delivery mode
-        if (!empty($filters['service_type'])) {
-            $types = is_string($filters['service_type']) ? explode(',', $filters['service_type']) : $filters['service_type'];
-            $query->whereIn('service_type', $types);
-        }
-
-        // Faceted filters: posted within N days
-        if (!empty($filters['posted_within'])) {
-            $query->where('created_at', '>=', now()->subDays((int) $filters['posted_within']));
-        }
-        if (!empty($filters['with_coordinates'])) {
-            $query->whereNotNull('latitude')
-                ->whereNotNull('longitude');
-        }
+        $query = self::filteredQuery($filters)->with(self::CARD_RELATIONS);
 
         // Cursor pagination (ID-based, descending)
         if (is_string($cursor)) {
@@ -544,7 +670,7 @@ class ListingService
      *
      * @param array $authorRatings Pre-fetched map of user_id => avg_rating (avoids N+1 when processing lists)
      */
-    private static function formatListingItem(Listing $listing, array $savedIds, ?int $currentUserId, array $authorRatings = [], bool $viewerIsAdmin = false): array
+    private static function formatListingItem(Listing $listing, array $savedIds, ?int $currentUserId, ?array $authorRatings = null, bool $viewerIsAdmin = false): array
     {
         $data = self::coarsenListingCoordinates($listing->toArray(), $currentUserId, $viewerIsAdmin);
 
@@ -586,7 +712,7 @@ class ListingService
         if ($user) {
             $data['author_verified'] = (bool) ($user->is_verified ?? false);
             // Use pre-fetched ratings map when available; fall back to single query for single-item calls
-            if (!empty($authorRatings)) {
+            if ($authorRatings !== null) {
                 $data['author_rating'] = $authorRatings[$user->id] ?? null;
             } else {
                 try {
@@ -622,7 +748,8 @@ class ListingService
         $hasFacetedFilters = !empty($filters['min_hours']) || !empty($filters['max_hours'])
             || !empty($filters['service_type']) || !empty($filters['posted_within'])
             || !empty($filters['with_coordinates']) || !empty($filters['near_lat']);
-        if (!empty($filters['search']) && !$hasFacetedFilters) {
+        $filters = self::withNewestSearchIds($filters);
+        if (!empty($filters['search']) && !$hasFacetedFilters && !isset($filters['search_ids'])) {
             $tenantId     = \App\Core\TenantContext::getId();
             $meiliFilters = [];
             if (!empty($filters['category_id'])) {
@@ -655,142 +782,19 @@ class ListingService
             }
         }
 
-        // Proximity count — raw SQL with explicit binding order avoids Eloquent's
-        // mergeBindings() reordering SELECT bindings after WHERE bindings.
+        // The same query the list uses, so the count always matches the list:
+        // a hand-written copy here once ignored the theme, search, duration,
+        // service and date filters and said 11 when 0 were shown.
         if (!empty($filters['near_lat']) && !empty($filters['near_lng']) && !empty($filters['radius_km'])) {
-            $lat      = (float) $filters['near_lat'];
-            $lon      = (float) $filters['near_lng'];
-            $radiusKm = (float) $filters['radius_km'];
-            $tenantId = TenantContext::getId();
-
-            $whereClauses = [
-                'tenant_id = ?',
-                "status = 'active'",
-                "(moderation_status IS NULL OR moderation_status = 'approved')",
-                'latitude IS NOT NULL',
-                'longitude IS NOT NULL',
-            ];
-            $bindings = [$lat, $lon, $lat, $tenantId];
-
-            if (!empty($filters['type'])) {
-                $type = $filters['type'];
-                if (is_array($type)) {
-                    $placeholders = implode(',', array_fill(0, count($type), '?'));
-                    $whereClauses[] = "type IN ({$placeholders})";
-                    $bindings = array_merge($bindings, array_values($type));
-                } else {
-                    $whereClauses[] = 'type = ?';
-                    $bindings[]     = $type;
-                }
-            }
-            if (!empty($filters['category_id'])) {
-                $whereClauses[] = 'category_id = ?';
-                $bindings[]     = (int) $filters['category_id'];
-            }
-
-            $bindings[] = $radiusKm;
-
-            $whereStr = implode(' AND ', $whereClauses);
-            // Same rounded coordinates as getNearby() (F-082), so the count
-            // matches the list and cannot be used to probe exact positions.
-            $d = MemberProfileVisibility::PUBLIC_COORDINATE_DECIMALS;
-            $sql = "SELECT COUNT(*) AS total FROM (
-                SELECT (6371 * acos(LEAST(1.0, GREATEST(-1.0,
-                    cos(radians(?)) * cos(radians(ROUND(latitude, {$d}))) *
-                    cos(radians(ROUND(longitude, {$d})) - radians(?)) +
-                    sin(radians(?)) * sin(radians(ROUND(latitude, {$d})))
-                )))) AS distance_km
-                FROM listings
-                WHERE {$whereStr}
-            ) AS sub WHERE distance_km <= ?";
-
-            $result = DB::selectOne($sql, $bindings);
-            return (int) ($result->total ?? 0);
+            return self::nearbyQuery(
+                (float) $filters['near_lat'],
+                (float) $filters['near_lng'],
+                (float) $filters['radius_km'],
+                $filters
+            )->count();
         }
 
-        $query = Listing::query();
-
-        // Status filter
-        if (empty($filters['include_deleted'])) {
-            self::applyPublicVisibility($query);
-        }
-
-        // Type filter
-        if (! empty($filters['type'])) {
-            $type = $filters['type'];
-            is_array($type)
-                ? $query->whereIn('type', $type)
-                : $query->where('type', $type);
-        }
-
-        // Category filter
-        if (! empty($filters['category_id'])) {
-            $query->where('category_id', (int) $filters['category_id']);
-        }
-
-        // Category slug filter (resolve slug → id, tenant-scoped)
-        if (!empty($filters['category_slug'])) {
-            $catId = self::resolveCategorySlug((string) $filters['category_slug']);
-            if ($catId) {
-                $query->where('category_id', $catId);
-            } else {
-                $query->whereRaw('1 = 0');
-            }
-        }
-
-        // User filter
-        if (! empty($filters['user_id'])) {
-            $query->where('user_id', (int) $filters['user_id']);
-        }
-
-        // Search
-        if (! empty($filters['search'])) {
-            $term = '%' . $filters['search'] . '%';
-            $query->where(function (Builder $q) use ($term) {
-                $q->where('title', 'LIKE', $term)
-                  ->orWhere('description', 'LIKE', $term)
-                  ->orWhere('location', 'LIKE', $term);
-            });
-        }
-
-        // Skills filter
-        if (! empty($filters['skills'])) {
-            $skills = is_array($filters['skills'])
-                ? $filters['skills']
-                : explode(',', $filters['skills']);
-            $skills = array_map(fn ($s) => strtolower(trim($s)), array_filter($skills));
-
-            if (! empty($skills)) {
-                $query->whereHas('skillTags', function (Builder $q) use ($skills) {
-                    $q->whereIn('tag', $skills);
-                });
-            }
-        }
-
-        // Faceted filters: hours estimate range
-        if (!empty($filters['min_hours'])) {
-            $query->where('hours_estimate', '>=', (float) $filters['min_hours']);
-        }
-        if (!empty($filters['max_hours'])) {
-            $query->where('hours_estimate', '<=', (float) $filters['max_hours']);
-        }
-
-        // Faceted filters: service delivery mode
-        if (!empty($filters['service_type'])) {
-            $types = is_string($filters['service_type']) ? explode(',', $filters['service_type']) : $filters['service_type'];
-            $query->whereIn('service_type', $types);
-        }
-
-        // Faceted filters: posted within N days
-        if (!empty($filters['posted_within'])) {
-            $query->where('created_at', '>=', now()->subDays((int) $filters['posted_within']));
-        }
-        if (!empty($filters['with_coordinates'])) {
-            $query->whereNotNull('latitude')
-                ->whereNotNull('longitude');
-        }
-
-        return $query->count();
+        return self::filteredQuery($filters)->count();
     }
 
     /**
@@ -976,80 +980,13 @@ class ListingService
             }
         }
 
-        // F-082: measured to the listing's coordinates rounded as they are
-        // shown (~1 km), so distances from caller-chosen centre points cannot
-        // be used to recover the stored location.
-        $d = MemberProfileVisibility::PUBLIC_COORDINATE_DECIMALS;
-        $haversine = '(6371 * acos(LEAST(1.0, GREATEST(-1.0, '
-            . "cos(radians(?)) * cos(radians(ROUND(latitude, {$d}))) * cos(radians(ROUND(longitude, {$d})) - radians(?)) + "
-            . "sin(radians(?)) * sin(radians(ROUND(latitude, {$d})))"
-            . '))))';
-
-        $query = Listing::query()
-            ->with([
-                'user:id,first_name,last_name,organization_name,profile_type,avatar_url',
-                'category:id,name,color,icon',
-            ])
-            ->selectRaw("listings.*, {$haversine} AS distance_km", [$lat, $lon, $lat])
-            ->where('status', 'active')
-            ->where(function (Builder $q) {
-                $q->whereNull('moderation_status')->orWhere('moderation_status', 'approved');
-            })
-            ->whereNotNull('latitude')
-            ->whereNotNull('longitude')
-            ->having('distance_km', '<=', $radiusKm)
-            ->orderBy('distance_km');
-
-        // Type filter
-        if (! empty($filters['type'])) {
-            $type = $filters['type'];
-            is_array($type)
-                ? $query->whereIn('type', $type)
-                : $query->where('type', $type);
-        }
-
-        // Category filter
-        if (! empty($filters['category_id'])) {
-            $query->where('category_id', (int) $filters['category_id']);
-        }
-
-        // Category slug filter (resolve slug → id, tenant-scoped)
-        if (!empty($filters['category_slug'])) {
-            $catId = self::resolveCategorySlug((string) $filters['category_slug']);
-            if ($catId) {
-                $query->where('category_id', $catId);
-            } else {
-                return ['items' => [], 'cursor' => null, 'has_more' => false];
-            }
-        }
-
-        // Search (basic LIKE on title/description)
-        if (! empty($filters['search'])) {
-            $term = '%' . $filters['search'] . '%';
-            $query->where(function (\Illuminate\Database\Eloquent\Builder $q) use ($term) {
-                $q->where('title', 'LIKE', $term)
-                  ->orWhere('description', 'LIKE', $term);
-            });
-        }
-
-        // Faceted filters: hours estimate range
-        if (!empty($filters['min_hours'])) {
-            $query->where('hours_estimate', '>=', (float) $filters['min_hours']);
-        }
-        if (!empty($filters['max_hours'])) {
-            $query->where('hours_estimate', '<=', (float) $filters['max_hours']);
-        }
-
-        // Faceted filters: service delivery mode
-        if (!empty($filters['service_type'])) {
-            $types = is_string($filters['service_type']) ? explode(',', $filters['service_type']) : $filters['service_type'];
-            $query->whereIn('service_type', $types);
-        }
-
-        // Faceted filters: posted within N days
-        if (!empty($filters['posted_within'])) {
-            $query->where('created_at', '>=', now()->subDays((int) $filters['posted_within']));
-        }
+        $query = self::nearbyQuery($lat, $lon, $radiusKm, $filters)
+            ->with(self::CARD_RELATIONS)
+            ->selectRaw('listings.*, ' . self::distanceSql() . ' AS distance_km', [$lat, $lon, $lat])
+            ->orderBy('distance_km')
+            // Many listings share one rounded place: without a tie-break,
+            // pages could repeat or skip them.
+            ->orderByDesc('id');
 
         $items = $query->offset($offset)->limit($limit + 1)->get();
         $hasMore = $items->count() > $limit;
@@ -1071,8 +1008,9 @@ class ListingService
         }
 
         $viewerIsAdmin = MemberProfileVisibility::viewerIsAdmin($currentUserId);
+        $authorRatings = self::authorRatingsFor($items->pluck('user_id')->all());
 
-        $result = $items->map(function (Listing $listing) use ($savedIds, $currentUserId, $viewerIsAdmin) {
+        $result = $items->map(function (Listing $listing) use ($savedIds, $currentUserId, $viewerIsAdmin, $authorRatings) {
             $data = self::coarsenListingCoordinates($listing->toArray(), $currentUserId, $viewerIsAdmin);
             $user = $listing->user;
             $data['author_name'] = ($user && $user->profile_type === 'organisation' && $user->organization_name)
@@ -1094,6 +1032,8 @@ class ListingService
             }
             $data['category_color'] = $cat?->color;
             $data['category_icon'] = $cat?->icon;
+            $data['category_slug'] = $cat?->slug;
+            $data['author_rating'] = $authorRatings[(int) $listing->user_id] ?? null;
             $data['distance_km'] = round((float) $listing->distance_km, 2);
             $data['is_favorited'] = isset($savedIds[$listing->id]);
             $data['can_edit'] = $currentUserId === $listing->user_id;
@@ -1210,6 +1150,16 @@ class ListingService
             'tenant_id'  => \App\Core\TenantContext::getId(),
         ]);
 
+        // The Saved page lists `bookmarks`. Until Dec 2026 the heart wrote only
+        // to its own table, so a saved offer appeared nowhere on the site.
+        DB::table('bookmarks')->insertOrIgnore([
+            'tenant_id'         => \App\Core\TenantContext::getId(),
+            'user_id'           => $userId,
+            'bookmarkable_type' => 'listing',
+            'bookmarkable_id'   => $listingId,
+            'created_at'        => now(),
+        ]);
+
         return true;
     }
 
@@ -1221,6 +1171,13 @@ class ListingService
         DB::table('user_saved_listings')
             ->where('user_id', $userId)
             ->where('listing_id', $listingId)
+            ->where('tenant_id', \App\Core\TenantContext::getId())
+            ->delete();
+
+        DB::table('bookmarks')
+            ->where('user_id', $userId)
+            ->where('bookmarkable_type', 'listing')
+            ->where('bookmarkable_id', $listingId)
             ->where('tenant_id', \App\Core\TenantContext::getId())
             ->delete();
     }

@@ -325,8 +325,8 @@ class PersonalisedFeedService
         if ($userLat === null || $userLng === null) {
             return 0.5;
         }
-        $itemLat = $item['lat'] ?? null;
-        $itemLng = $item['lng'] ?? null;
+        $itemLat = $item['lat'] ?? $item['latitude'] ?? null;
+        $itemLng = $item['lng'] ?? $item['longitude'] ?? null;
         if ($itemLat === null || $itemLng === null) {
             return 0.4;
         }

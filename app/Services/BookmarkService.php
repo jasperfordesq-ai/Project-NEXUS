@@ -37,6 +37,7 @@ class BookmarkService
 
         if ($existing) {
             $existing->delete();
+            $this->syncListingHeart($userId, $type, $id, false);
             $count = $this->getBookmarkCount($type, $id);
             return ['bookmarked' => false, 'count' => $count];
         }
@@ -66,9 +67,31 @@ class BookmarkService
             'collection_id' => $collectionId,
             'created_at' => now(),
         ]);
+        $this->syncListingHeart($userId, $type, $id, true);
 
         $count = $this->getBookmarkCount($type, $id);
         return ['bookmarked' => true, 'count' => $count];
+    }
+
+    /**
+     * The heart on an offer or request reads `user_saved_listings`; the Saved
+     * page reads `bookmarks`. A member sees one "saved" state, so a change to
+     * either is made to both (the other direction: ListingService::saveListing()).
+     */
+    private function syncListingHeart(int $userId, string $type, int $id, bool $saved): void
+    {
+        if ($type !== 'listing') {
+            return;
+        }
+
+        $row = ['user_id' => $userId, 'listing_id' => $id, 'tenant_id' => TenantContext::getId()];
+        $changed = $saved
+            ? DB::table('user_saved_listings')->insertOrIgnore($row)
+            : DB::table('user_saved_listings')->where($row)->delete();
+
+        if ($changed > 0) {
+            app(ListingAnalyticsService::class)->updateSaveCount($id, $saved);
+        }
     }
 
     /** Table and title column for each bookmarkable type. */

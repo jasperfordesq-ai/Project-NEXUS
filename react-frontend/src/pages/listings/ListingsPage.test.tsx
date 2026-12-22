@@ -121,6 +121,7 @@ vi.mock('@/components/feedback', () => ({
 vi.mock('@/lib/motion', () => {  const motionProps = new Set(['variants', 'initial', 'animate', 'layout', 'transition', 'exit', 'whileHover', 'whileTap', 'whileInView', 'viewport']);  const filterMotion = (props: Record<string, unknown>) => {    const filtered: Record<string, unknown> = {};    for (const [k, v] of Object.entries(props)) {      if (!motionProps.has(k)) filtered[k] = v;    }    return filtered;  };  return {    motion: {      div: ({ children, ...props }: Record<string, unknown>) => <div {...filterMotion(props)}>{children}</div>,    },    AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,  };});
 
 import { ListingsPage } from './ListingsPage';
+import { forgetListings } from './listingsBrowse';
 import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { SiteAccentContext } from '@/contexts/SiteAccentContext';
@@ -128,6 +129,7 @@ import { colourForSeed, paletteFor } from '@/lib/categoryColours';
 
 describe('ListingsPage', () => {
   beforeEach(() => {
+    forgetListings();
     vi.clearAllMocks();
     mapsEnabled = false;
     isPhoneViewport = false;

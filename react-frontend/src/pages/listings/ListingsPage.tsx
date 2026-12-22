@@ -8,7 +8,7 @@
  */
 
 import { lazy, Suspense, useState, useEffect, useCallback, memo, useRef, useMemo, type ComponentType, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AlgorithmLabel } from '@/components/ui/AlgorithmLabel';
 import { Avatar } from '@/components/ui/Avatar';
@@ -73,6 +73,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { useGreeting } from '@/hooks/useGreeting';
 import { useSetAppBarTitle } from '@/hooks/useAppBarTitle';
 import { useHeaderScroll } from '@/hooks/useHeaderScroll';
+import { useRestoreScrollOnBack } from '@/hooks/useRestoreScrollOnBack';
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
 import { MAPS_ENABLED } from '@/lib/map-config';
@@ -80,10 +81,22 @@ import { resolveAvatarUrl, resolveThumbnailUrl, responsiveThumbnailProps, getFor
 import { categoryColour, colourForSeed, themeColourNames } from '@/lib/categoryColours';
 import { ThemedCover } from '@/components/ui/ThemedCover';
 import { SmartImage } from '@/components/ui/SmartImage';
+import { Spinner } from '@/components/ui/Spinner';
 import { themeIconFor } from '@/lib/themeIcons';
 import type { EntityMapViewProps } from '@/components/location/EntityMapView';
 import type { ProximityFilterParams } from '@/components/proximity/ProximityFilter';
 import type { Listing, Category } from '@/types/api';
+import {
+  keepListings,
+  keptListings,
+  readListingsAddress,
+  writeListingsAddress,
+  type ListingFilterValues,
+  type ListingType,
+  type ListingsSnapshot,
+  type SortMode,
+  type ViewMode,
+} from './listingsBrowse';
 
 const LazyEntityMapView = lazy(() =>
   import('@/components/location/EntityMapView').then((module) => ({
@@ -97,10 +110,6 @@ const LazyProximityFilter = lazy(() =>
   })),
 );
 
-type ListingType = 'all' | 'offer' | 'request';
-type ViewMode = 'grid' | 'list' | 'map';
-type SortMode = 'recommended' | 'newest';
-
 /** The "All themes" tag's key; a real category slug can never be this. */
 const ALL_THEMES_KEY = '__all__';
 
@@ -112,11 +121,6 @@ const VIEW_TOGGLE_SELECTED = {
   page: 'data-[selected=true]:bg-emerald-500/15 data-[selected=true]:text-emerald-600! dark:data-[selected=true]:text-emerald-300!',
   community: 'data-[selected=true]:bg-accent/15 data-[selected=true]:text-accent-soft-foreground!',
 } as const;
-
-const validTypes: ListingType[] = ['all', 'offer', 'request'];
-const validHours = ['any', 'quick', 'short', 'half_day', 'full_day'];
-const validService = ['any', 'remote', 'in_person'];
-const validPosted = ['any', '1', '7', '30'];
 
 const HOURS_RANGE_MAP: Record<string, { min?: string; max?: string }> = {
   quick: { max: '1' },
@@ -146,17 +150,6 @@ const EMPTY_LISTING_FILTER_DRAFT: Partial<ListingFilterDraft> = {
   posted: 'any',
   proximity: null,
 };
-
-interface ListingFilterValues {
-  q: string;
-  type: ListingType;
-  category: string;
-  hours: string;
-  service: string;
-  posted: string;
-  sort: SortMode;
-  proximity: ProximityFilterParams | null;
-}
 
 /** Single source of truth for filter → API params (used by the grid fetch and the sheet's live count). */
 function buildListingQueryParams(f: ListingFilterValues): URLSearchParams {
@@ -193,7 +186,9 @@ export function ListingsPage() {
   useSetAppBarTitle(t('title'));
   const { isUtilityBarVisible: showMobileControls } = useHeaderScroll(64);
   const { isAuthenticated, user } = useAuth();
-  const { tenantPath, hasModule, hasFeature } = useTenant();
+  const { tenant, tenantPath, hasModule, hasFeature, listingConfig } = useTenant();
+  // A community can turn saving off; the server then refuses every save.
+  const canSave = isAuthenticated && listingConfig?.['listing.enable_favourites'] !== false;
   const toast = useToast();
   // A community's own colour, once chosen, replaces this page's green.
   const usesCommunityColour = useCommunityAccent() !== null;
@@ -204,63 +199,46 @@ export function ListingsPage() {
   // dashboard and the feed.
   const greeting = useGreeting(memberFirstName);
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const navigationType = useNavigationType();
   const canUseMapView = MAPS_ENABLED && hasFeature('maps');
+  // The filters as the address had them when the page opened.
+  const [initial] = useState(() => readListingsAddress(searchParams, canUseMapView));
+  const keepKeyFor = (address: string) => `${tenant?.id ?? ''}:${user?.id ?? ''}:${address}`;
+  // Back from an offer: the list as the member left it, pages and all.
+  const [restored] = useState<ListingsSnapshot | null>(() =>
+    navigationType === 'POP' ? keptListings(keepKeyFor(writeListingsAddress(initial).toString())) : null);
 
-  const [listings, setListings] = useState<Listing[]>([]);
+  const [listings, setListings] = useState<Listing[]>(restored?.listings ?? []);
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(restored === null);
+  // New results are on their way and the ones on screen are out of date.
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  // Goes up when a new set of results arrives, so only new results fade in.
+  const [resultSet, setResultSet] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [searchInput, setSearchInput] = useState(searchParams.get('q') || '');
-  const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
+  const [searchInput, setSearchInput] = useState(initial.q);
+  const [searchQuery, setSearchQuery] = useState(initial.q);
   // Native-app search: phones open a full-screen overlay with recents instead
   // of typing into the inline filter field. Desktop keeps the inline field.
   const isPhone = useMediaQuery('(max-width: 639px)');
   const [isSearchOverlayOpen, setIsSearchOverlayOpen] = useState(false);
 
-  const [selectedType, setSelectedType] = useState<ListingType>(() => {
-    const v = searchParams.get('type');
-    return v && validTypes.includes(v as ListingType) ? (v as ListingType) : 'all';
-  });
-  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || '');
-  const [viewMode, setViewMode] = useState<ViewMode>(() => {
-    const v = searchParams.get('view');
-    return v === 'list' || (v === 'map' && canUseMapView) ? v : 'grid';
-  });
-  const [hasMore, setHasMore] = useState(false);
-  const [totalItems, setTotalItems] = useState<number | null>(null);
-  const [proximityParams, setProximityParams] = useState<ProximityFilterParams | null>(() => {
-    if (searchParams.get('near_me') === '1') {
-      const rawLat = searchParams.get('near_lat');
-      const rawLng = searchParams.get('near_lng');
-      if (rawLat === null || rawLng === null) return null;
-      const lat = Number(rawLat);
-      const lng = Number(rawLng);
-      const km = Number(searchParams.get('radius_km')) || 2;
-      if (Number.isFinite(lat) && Number.isFinite(lng)) return { near_lat: lat, near_lng: lng, radius_km: km };
-    }
-    return null;
-  });
-  const [hoursRange, setHoursRange] = useState(() => {
-    const v = searchParams.get('hours');
-    return v && validHours.includes(v) ? v : 'any';
-  });
-  const [serviceMode, setServiceMode] = useState(() => {
-    const v = searchParams.get('service');
-    return v && validService.includes(v) ? v : 'any';
-  });
-  const [postedWithin, setPostedWithin] = useState(() => {
-    const v = searchParams.get('posted');
-    return v && validPosted.includes(v) ? v : 'any';
-  });
+  const [selectedType, setSelectedType] = useState<ListingType>(initial.type);
+  const [selectedCategory, setSelectedCategory] = useState(initial.category);
+  const [viewMode, setViewMode] = useState<ViewMode>(initial.view);
+  const [hasMore, setHasMore] = useState(restored?.hasMore ?? false);
+  const [totalItems, setTotalItems] = useState<number | null>(restored?.totalItems ?? null);
+  const [proximityParams, setProximityParams] = useState<ProximityFilterParams | null>(initial.proximity);
+  const [hoursRange, setHoursRange] = useState(initial.hours);
+  const [serviceMode, setServiceMode] = useState(initial.service);
+  const [postedWithin, setPostedWithin] = useState(initial.posted);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(
     // Auto-expand if any advanced filter is active from URL
-    !!(searchParams.get('hours') || searchParams.get('service') || searchParams.get('posted') || searchParams.get('near_me')),
+    initial.hours !== 'any' || initial.service !== 'any' || initial.posted !== 'any' || initial.proximity !== null,
   );
-  const [sortMode, setSortMode] = useState<SortMode>(() => {
-    const v = searchParams.get('sort');
-    return v === 'newest' ? 'newest' : 'recommended';
-  });
+  const [sortMode, setSortMode] = useState<SortMode>(initial.sort);
 
   // Key used to force-remount ProximityFilter when cleared externally (resets internal radiusKm state)
   const [proximityKey, setProximityKey] = useState(0);
@@ -271,7 +249,8 @@ export function ListingsPage() {
 
   /** Live result count for the sheet footer — cheap per_page=1 fetch of the draft filters. */
   const countDraftListings = useCallback(async (candidate: ListingFilterDraft) => {
-    const params = buildListingQueryParams({ q: searchQuery, ...candidate });
+    // Only the count is wanted, so skip the (slower) recommended order.
+    const params = buildListingQueryParams({ q: searchQuery, ...candidate, sort: 'newest' });
     params.set('per_page', '1');
     const response = await api.get<Listing[]>(`/v2/listings?${params}`);
     return response.success ? (response.meta?.total_items ?? null) : null;
@@ -368,7 +347,7 @@ export function ListingsPage() {
   }, [selectedType, selectedCategory, hoursRange, serviceMode, postedWithin, proximityParams, categories, t]);
 
   // Use a ref for cursor to avoid infinite re-render loop (same pattern as FeedPage)
-  const cursorRef = useRef<string | null>(null);
+  const cursorRef = useRef<string | null>(restored?.cursor ?? null);
   // Track in-flight save requests to prevent double-clicks
   const [savingIds, setSavingIds] = useState<Set<number>>(new Set());
   // Persistent error indicator for "Load More" failures
@@ -392,6 +371,7 @@ export function ListingsPage() {
     try {
       setIsLoading(true);
       if (reset) {
+        setIsRefreshing(true);
         setLoadError(null);
         setPaginationError(false);
         cursorRef.current = null;
@@ -421,8 +401,13 @@ export function ListingsPage() {
       if (response.success && response.data) {
         if (reset) {
           setListings(response.data);
+          setResultSet((n) => n + 1);
         } else {
-          setListings((prev) => [...prev, ...response.data!]);
+          const more = response.data;
+          setListings((prev) => {
+            const shown = new Set(prev.map((l) => l.id));
+            return [...prev, ...more.filter((l) => !shown.has(l.id))];
+          });
           setPaginationError(false);
         }
 
@@ -436,10 +421,10 @@ export function ListingsPage() {
         if (reset) {
           setLoadError(tRef.current('load_error'));
         } else {
+          // hasMore stays as it was, so the button stays for another try.
           setPaginationError(true);
           toastRef.current.error(tRef.current('load_more_error'));
         }
-        setHasMore(false);
       }
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -453,6 +438,7 @@ export function ListingsPage() {
     } finally {
       if (!controller.signal.aborted) {
         setIsLoading(false);
+        setIsRefreshing(false);
       }
     }
   }, [searchQuery, selectedType, selectedCategory, proximityParams, hoursRange, serviceMode, postedWithin, sortMode, viewMode, canUseMapView]);
@@ -489,11 +475,15 @@ export function ListingsPage() {
     }
   }, [canUseMapView, viewMode]);
 
-  // Load listings when filters change — separate from URL sync to avoid reset loops
+  // Load listings when filters change — separate from URL sync to avoid reset loops.
+  // A restored list is already right for its filters; the first change loads again.
+  const restoredForRef = useRef(restored ? loadListings : null);
   useEffect(() => {
+    if (restoredForRef.current === loadListings) return;
+    restoredForRef.current = null;
     loadListingsRef.current(true);
     return () => { abortRef.current?.abort(); };
-  }, [searchQuery, selectedType, selectedCategory, proximityParams, hoursRange, serviceMode, postedWithin, sortMode, viewMode, canUseMapView]);
+  }, [loadListings]);
 
   // In map view, auto-load remaining pages so all geocoded listings are visible
   // without requiring users to click "Load More". Capped to prevent runaway requests.
@@ -501,43 +491,85 @@ export function ListingsPage() {
     if (!canUseMapView) return;
     if (viewMode !== 'map') return;
     if (isLoading) return;
-    if (!hasMore) return;
+    if (!hasMore || paginationError) return;
     if (listings.length >= 500) return;
     loadListingsRef.current(false);
-  }, [canUseMapView, viewMode, isLoading, hasMore, listings.length]);
+  }, [canUseMapView, viewMode, isLoading, hasMore, paginationError, listings.length]);
 
-  // Restore scroll position on back-navigation; save on unmount
+  // The filters in force, as an address.
+  const address = writeListingsAddress({
+    q: searchInput,
+    type: selectedType,
+    category: selectedCategory,
+    hours: hoursRange,
+    service: serviceMode,
+    posted: postedWithin,
+    sort: sortMode,
+    proximity: proximityParams,
+    view: viewMode,
+  }).toString();
+
+  // The address changed from outside the page (the menu link, Back): follow it.
+  // The page's own changes replace the entry and carry a mark. Runs before the
+  // effect below, which would otherwise put the old filters straight back.
+  const isOwnChange = navigationType === 'REPLACE'
+    && (location.state as { listingsFilters?: boolean } | null)?.listingsFilters === true;
+  const addressRef = useRef(address);
+  addressRef.current = address;
+  const searchRef = useRef(location.search);
+  searchRef.current = location.search;
+  const setSearchParamsRef = useRef(setSearchParams);
+  setSearchParamsRef.current = setSearchParams;
   useEffect(() => {
-    const key = `listings-scroll${window.location.search}`;
-    const saved = sessionStorage.getItem(key);
-    if (saved) {
-      requestAnimationFrame(() => window.scrollTo(0, parseInt(saved, 10)));
-      sessionStorage.removeItem(key);
-    }
-    return () => {
-      sessionStorage.setItem(key, String(Math.round(window.scrollY)));
-    };
+    if (isOwnChange) return;
+    const next = readListingsAddress(new URLSearchParams(location.search), canUseMapView);
+    if (writeListingsAddress(next).toString() === addressRef.current) return;
+    setSearchInput(next.q);
+    setSearchQuery(next.q);
+    setSelectedType(next.type);
+    setSelectedCategory(next.category);
+    setHoursRange(next.hours);
+    setServiceMode(next.service);
+    setPostedWithin(next.posted);
+    setSortMode(next.sort);
+    setProximityParams(next.proximity);
+    setProximityKey((k) => k + 1);
+    setViewMode(next.view);
+    // Only when the member moves to another history entry.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
+
+  // Keep the address in step with the filters.
+  useEffect(() => {
+    if (new URLSearchParams(searchRef.current).toString() === address) return;
+    setSearchParamsRef.current(new URLSearchParams(address), { replace: true, state: { listingsFilters: true } });
+  }, [address]);
+
+  // Keep the list while the member looks at an offer, for Back.
+  const leaving: ListingsSnapshot & { key: string; settled: boolean } = {
+    key: keepKeyFor(address), listings, cursor: cursorRef.current, hasMore, totalItems, 
+    // Mid-typing, the list is still for the earlier search.
+    settled: !isLoading && !loadError && searchInput === searchQuery,
+  };
+  const leavingRef = useRef(leaving);
+  leavingRef.current = leaving;
+  useEffect(() => () => {
+    const { key, settled, ...snapshot } = leavingRef.current;
+    if (settled && snapshot.listings.length > 0) keepListings(key, snapshot);
   }, []);
+  useRestoreScrollOnBack('listings', !isLoading && listings.length > 0, listings.length);
 
-  // Sync URL params with filter state (harmless if it re-runs)
+  // The member may have saved or unsaved an offer on its own page meanwhile.
   useEffect(() => {
-    const params = new URLSearchParams();
-    if (searchInput) params.set('q', searchInput);
-    if (selectedType !== 'all') params.set('type', selectedType);
-    if (selectedCategory) params.set('category', selectedCategory);
-    if (hoursRange !== 'any') params.set('hours', hoursRange);
-    if (serviceMode !== 'any') params.set('service', serviceMode);
-    if (postedWithin !== 'any') params.set('posted', postedWithin);
-    if (proximityParams) {
-      params.set('near_me', '1');
-      params.set('near_lat', String(proximityParams.near_lat));
-      params.set('near_lng', String(proximityParams.near_lng));
-      params.set('radius_km', String(proximityParams.radius_km));
-    }
-    if (sortMode !== 'recommended') params.set('sort', sortMode);
-    if (viewMode !== 'grid') params.set('view', viewMode);
-    setSearchParams(params, { replace: true });
-  }, [searchInput, selectedType, selectedCategory, hoursRange, serviceMode, postedWithin, proximityParams, sortMode, viewMode, setSearchParams]);
+    if (!restored || !isAuthenticated) return;
+    let current = true;
+    api.get<number[]>('/v2/listings/saved').then((response) => {
+      if (!current || !response.success || !Array.isArray(response.data)) return;
+      const saved = new Set(response.data);
+      setListings((prev) => prev.map((l) => ({ ...l, is_favorited: saved.has(l.id) })));
+    }).catch((error) => logError('Failed to refresh saved listings', error));
+    return () => { current = false; };
+  }, [restored, isAuthenticated]);
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -570,13 +602,12 @@ export function ListingsPage() {
     );
 
     try {
-      if (currentlySaved) {
-        await api.delete(`/v2/listings/${listingId}/save`);
-        toastRef.current.success(tRef.current('unsaved_success'));
-      } else {
-        await api.post(`/v2/listings/${listingId}/save`);
-        toastRef.current.success(tRef.current('saved_success'));
-      }
+      const response = currentlySaved
+        ? await api.delete(`/v2/listings/${listingId}/save`)
+        : await api.post(`/v2/listings/${listingId}/save`);
+      // A refused request answers { success: false }; it does not throw.
+      if (!response.success) throw new Error(response.error || response.code || 'save refused');
+      toastRef.current.success(tRef.current(currentlySaved ? 'unsaved_success' : 'saved_success'));
     } catch (error) {
       logError('Failed to toggle save listing', error);
       // Revert optimistic update
@@ -1155,6 +1186,20 @@ export function ListingsPage() {
         )
       ) : (
         <>
+          {/* Changing a filter keeps the old results in view, faded, with a
+              note that new ones are coming; it used to look like nothing happened. */}
+          {isRefreshing && (
+            <div
+              data-testid="listings-refreshing"
+              aria-hidden="true" // the live region below says it to screen readers
+              className="pointer-events-none sticky top-24 z-20 flex h-0 justify-center overflow-visible"
+            >
+              <span className="flex h-10 items-center gap-2 rounded-full border border-theme-default bg-theme-elevated px-4 text-sm font-medium text-theme-primary shadow-md">
+                <Spinner size="sm" color="primary" className="block" />
+                {t('results_loading')}
+              </span>
+            </div>
+          )}
           {viewMode === 'map' ? (
             <Suspense
               fallback={
@@ -1210,10 +1255,12 @@ export function ListingsPage() {
           ) : (
             <>
               <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
-                {!isLoading && listings.length > 0 ? t('listings_loaded_count', { count: listings.length }) : ''}
+                {isRefreshing
+                  ? t('results_loading')
+                  : !isLoading && listings.length > 0 ? t('listings_loaded_count', { count: listings.length }) : ''}
               </div>
               <motion.div
-                key={`${searchQuery}-${selectedType}-${selectedCategory}-${sortMode}`}
+                key={resultSet}
                 variants={listingContainerVariants}
                 initial="hidden"
                 animate="visible"
@@ -1227,7 +1274,8 @@ export function ListingsPage() {
                 // and aria-busy. The value carries the current view mode so a
                 // test can assert grid vs list without re-deriving it.
                 data-listings-grid={viewMode}
-                className={viewMode === 'grid' ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3' : 'space-y-4'}
+                aria-busy={isRefreshing}
+                className={`${viewMode === 'grid' ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3' : 'space-y-4'} ${isRefreshing ? 'opacity-50!' : ''}`}
               >
                 {listings.map((listing) => (
                   <motion.div key={listing.id} variants={listingItemVariants}>
@@ -1236,7 +1284,7 @@ export function ListingsPage() {
                       themeColour={(listing.category_slug && themeColours[listing.category_slug]) || listing.category_color}
                       viewMode={viewMode}
                       isSaving={savingIds.has(listing.id)}
-                      onToggleSave={isAuthenticated ? handleToggleSave : undefined}
+                      onToggleSave={canSave ? handleToggleSave : undefined}
                     />
                   </motion.div>
                 ))}
