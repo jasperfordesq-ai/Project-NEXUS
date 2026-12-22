@@ -2775,7 +2775,10 @@ class FederationV2Controller extends BaseApiController
         }
 
         try {
-            // Verify the receiver exists and accepts federated messages
+            // Verify the receiver exists and accepts federated messages.
+            // F-672 (sibling of F-606): a member who has not finished onboarding
+            // is never shown to another community (owner, 28 Oct 2026), so is
+            // answered as not found rather than messaged and named back.
             $receiverRow = DB::selectOne("
                 SELECT u.id, u.first_name, u.last_name, u.profile_type, u.organization_name,
                        u.avatar_url, u.tenant_id, u.preferred_language,
@@ -2785,6 +2788,7 @@ class FederationV2Controller extends BaseApiController
                 JOIN federation_user_settings fus ON fus.user_id = u.id
                 JOIN tenants t ON t.id = u.tenant_id
                 WHERE u.id = ? AND u.tenant_id = ? AND u.status = 'active'
+                  AND u.onboarding_completed = 1
             ", [(int)$receiverId, (int)$receiverTenantId]);
             $receiver = $receiverRow ? (array)$receiverRow : null;
 

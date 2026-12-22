@@ -69,11 +69,16 @@ class FederatedConnectionService
         // required here, because it governs appearing in a SEARCH, and a member
         // met through a shared listing, group or event may legitimately be sent
         // a request without being searchable.
+        //
+        // F-672 (sibling of F-606): a member who has not finished onboarding is
+        // never shown to another community (owner, 28 Oct 2026), so cannot be
+        // sent a request either; the answer is the same as for no such member.
         $receiver = DB::selectOne(
             "SELECT u.id, fus.federation_optin, fus.messaging_enabled_federated, fus.profile_visible_federated
              FROM users u
              JOIN federation_user_settings fus ON fus.user_id = u.id
-             WHERE u.id = ? AND u.tenant_id = ? AND u.status = 'active'",
+             WHERE u.id = ? AND u.tenant_id = ? AND u.status = 'active'
+               AND u.onboarding_completed = 1",
             [$receiverId, $receiverTenantId]
         );
         if (
@@ -569,9 +574,10 @@ class FederatedConnectionService
                         -- F-351: whether the OTHER party still consents to being
                         -- seen from another community. Mirrors the CASE above, so
                         -- it always describes the counterparty, never the caller.
+                        -- F-672: and has finished onboarding (F-606 rule).
                         CASE WHEN fc.requester_user_id = ? AND fc.requester_tenant_id = ?
-                             THEN (rfus.federation_optin = 1 AND rfus.profile_visible_federated = 1)
-                             ELSE (qfus.federation_optin = 1 AND qfus.profile_visible_federated = 1)
+                             THEN (rfus.federation_optin = 1 AND rfus.profile_visible_federated = 1 AND ru.onboarding_completed = 1)
+                             ELSE (qfus.federation_optin = 1 AND qfus.profile_visible_federated = 1 AND qu.onboarding_completed = 1)
                         END as other_federation_visible
                  FROM federation_connections fc
                  LEFT JOIN users qu ON fc.requester_user_id = qu.id AND fc.requester_tenant_id = qu.tenant_id
