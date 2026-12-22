@@ -27,6 +27,7 @@ use App\Services\FederationPartnershipService;
 use App\Services\FederationSearchService;
 use App\Services\MessageService;
 use App\Services\SafeguardingInteractionPolicy;
+use App\Services\SafeguardingTriggerService;
 use App\Services\WalletService;
 use App\Support\Billing\BillingLock;
 use App\Support\Federation\FederatedMemberName;
@@ -4059,6 +4060,55 @@ class FederationV2Controller extends BaseApiController
                     try { \Illuminate\Support\Facades\Cache::forget($idemCacheKey); } catch (\Throwable $e) {}
                 }
                 return $this->respondWithError('RECIPIENT_TRANSACTIONS_DISABLED', __('api.fed_recipient_transactions_disabled'), null, 403);
+            }
+
+            // ── F-523: re-check the block and the safeguarding decision INSIDE
+            // the transaction ──
+            // Both were decided only before this transaction opened, so a block
+            // made by either member, or a contact restriction recorded for
+            // either of them, that committed while the transfer was past its
+            // pre-checks did not stop it. The pre-checks above stay for a fast
+            // answer. Both reads here are plain reads, like the partner-switch
+            // re-check above, so the lock order is unchanged.
+            if (BlockUserService::isBlockedEitherAcrossCommunities($userId, $receiverIdInt)) {
+                DB::rollBack();
+                if ($idemCacheKey !== null) {
+                    try { \Illuminate\Support\Facades\Cache::forget($idemCacheKey); } catch (\Throwable $e) {}
+                }
+                return $this->respondWithError('BLOCKED', __('safeguarding.errors.blocked_interaction'), null, 403);
+            }
+            // The policy reads each member's safeguarding triggers through a
+            // five-minute cache (SafeguardingTriggerService::getActiveTriggers),
+            // so without dropping both cached copies this would simply hand
+            // back the pre-check's answer.
+            SafeguardingTriggerService::invalidateCache($receiverIdInt, $receiverTenantIdInt);
+            SafeguardingTriggerService::invalidateCache($userId, $tenantId);
+            $lockedSafeguardingDecision = app(SafeguardingInteractionPolicy::class)->evaluateCrossTenantContact(
+                $userId,
+                $tenantId,
+                $receiverIdInt,
+                $receiverTenantIdInt,
+                'federated_transaction',
+            );
+            if (! $lockedSafeguardingDecision->isAllowed()) {
+                DB::rollBack();
+                if ($idemCacheKey !== null) {
+                    try { \Illuminate\Support\Facades\Cache::forget($idemCacheKey); } catch (\Throwable $e) {}
+                }
+                $error = MessageService::buildSafeguardingError([
+                    'status' => $lockedSafeguardingDecision->status,
+                    'code' => $lockedSafeguardingDecision->code,
+                    'required_vetting_types' => $lockedSafeguardingDecision->requiredAttestationCodes,
+                    'required_vetting_labels' => $lockedSafeguardingDecision->requiredAttestationLabels,
+                    'can_request_coordinator' => $lockedSafeguardingDecision->canRequestCoordinator,
+                ]);
+
+                return $this->respondWithError(
+                    $lockedSafeguardingDecision->code,
+                    (string) $error['message'],
+                    null,
+                    $lockedSafeguardingDecision->isUnavailable() ? 503 : 403,
+                );
             }
 
             $deducted = DB::update("UPDATE users SET balance = balance - ? WHERE id = ? AND tenant_id = ? AND balance >= ?", [$amount, $userId, $tenantId, $amount]);
