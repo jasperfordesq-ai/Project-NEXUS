@@ -6,6 +6,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Core\ApiErrorCodes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use App\Models\ActivityLog;
@@ -69,7 +70,7 @@ class AdminBlogController extends BaseApiController
                     c.name as category_name
              FROM posts p
              LEFT JOIN users u ON p.author_id = u.id
-             LEFT JOIN categories c ON p.category_id = c.id
+             LEFT JOIN categories c ON p.category_id = c.id AND c.tenant_id = p.tenant_id
              WHERE {$where}
              ORDER BY p.created_at DESC
              LIMIT ? OFFSET ?",
@@ -110,7 +111,7 @@ class AdminBlogController extends BaseApiController
                     c.name as category_name
              FROM posts p
              LEFT JOIN users u ON p.author_id = u.id
-             LEFT JOIN categories c ON p.category_id = c.id
+             LEFT JOIN categories c ON p.category_id = c.id AND c.tenant_id = p.tenant_id
              WHERE p.id = ? AND p.tenant_id = ?",
             [$id, $tenantId]
         );
@@ -178,6 +179,9 @@ class AdminBlogController extends BaseApiController
         $status = in_array($this->input('status', ''), ['draft', 'published'], true) ? $this->input('status') : 'draft';
         $featuredImage = $this->input('featured_image');
         $categoryId = $this->input('category_id') ? (int) $this->input('category_id') : null;
+        if ($categoryId !== null && !$this->categoryBelongsToTenant($categoryId, $tenantId)) {
+            return $this->respondWithError(ApiErrorCodes::VALIDATION_INVALID_VALUE, __('api.category_not_found'), 'category_id', 422);
+        }
 
         // Allow custom slug override
         $customSlug = $this->input('slug');
@@ -319,6 +323,9 @@ class AdminBlogController extends BaseApiController
 
         if (array_key_exists('category_id', $data)) {
             $updates['category_id'] = $data['category_id'] ? (int) $data['category_id'] : null;
+            if ($updates['category_id'] !== null && !$this->categoryBelongsToTenant($updates['category_id'], $tenantId)) {
+                return $this->respondWithError(ApiErrorCodes::VALIDATION_INVALID_VALUE, __('api.category_not_found'), 'category_id', 422);
+            }
         }
 
         if (empty($updates)) {
@@ -617,5 +624,17 @@ class AdminBlogController extends BaseApiController
             ['code' => $code, 'params' => $params],
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
         );
+    }
+
+    /**
+     * A post may only be filed under a category of the same community
+     * (F-664, the F-256 rule for attribute categories).
+     */
+    private function categoryBelongsToTenant(int $categoryId, int $tenantId): bool
+    {
+        return DB::table('categories')
+            ->where('id', $categoryId)
+            ->where('tenant_id', $tenantId)
+            ->exists();
     }
 }

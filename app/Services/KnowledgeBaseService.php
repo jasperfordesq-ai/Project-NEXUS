@@ -42,7 +42,7 @@ class KnowledgeBaseService
 
         $query = DB::table('knowledge_base_articles as a')
             ->leftJoin('users as u', 'a.created_by', '=', 'u.id')
-            ->leftJoin('categories as rc', 'a.category_id', '=', 'rc.id')
+            ->leftJoin('categories as rc', fn ($join) => $join->on('a.category_id', '=', 'rc.id')->on('rc.tenant_id', '=', 'a.tenant_id'))
             ->where('a.tenant_id', $tenantId);
 
         if ($filters['published_only'] ?? true) {
@@ -159,7 +159,7 @@ class KnowledgeBaseService
 
         $article = DB::table('knowledge_base_articles as a')
             ->leftJoin('users as u', 'a.created_by', '=', 'u.id')
-            ->leftJoin('categories as rc', 'a.category_id', '=', 'rc.id')
+            ->leftJoin('categories as rc', fn ($join) => $join->on('a.category_id', '=', 'rc.id')->on('rc.tenant_id', '=', 'a.tenant_id'))
             ->where('a.id', $id)
             ->where('a.tenant_id', $tenantId)
             ->select(
@@ -266,7 +266,7 @@ class KnowledgeBaseService
         $rankSql = 'CASE WHEN a.title LIKE ? THEN 0 ELSE 1 END';
 
         $query = DB::table('knowledge_base_articles as a')
-            ->leftJoin('categories as rc', 'a.category_id', '=', 'rc.id')
+            ->leftJoin('categories as rc', fn ($join) => $join->on('a.category_id', '=', 'rc.id')->on('rc.tenant_id', '=', 'a.tenant_id'))
             ->where('a.tenant_id', $tenantId)
             ->where('a.is_published', true)
             ->where(function ($q) use ($like) {

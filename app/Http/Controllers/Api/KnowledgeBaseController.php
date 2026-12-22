@@ -11,6 +11,7 @@ use App\Services\KnowledgeBaseAttachmentService;
 use App\Support\Authorization\AdminTier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use App\Core\ApiErrorCodes;
 use App\Core\TenantContext;
 
 /**
@@ -195,6 +196,10 @@ class KnowledgeBaseController extends BaseApiController
             return $this->respondWithError('VALIDATION_REQUIRED_FIELD', __('api.title_required'), 'title', 400);
         }
 
+        if (array_key_exists('category_id', $data) && !$this->categoryIsAllowed($data['category_id'], $this->getTenantId())) {
+            return $this->respondWithError(ApiErrorCodes::VALIDATION_INVALID_VALUE, __('api.category_not_found'), 'category_id', 422);
+        }
+
         $articleId = $this->kbService->create($userId, $data);
         $article = $this->kbService->getById($articleId);
 
@@ -234,7 +239,12 @@ class KnowledgeBaseController extends BaseApiController
         }
         if (isset($data['content_type'])) $updateData['content_type'] = $data['content_type'];
         if (array_key_exists('video_url', $data)) $updateData['video_url'] = ! empty($data['video_url']) ? trim($data['video_url']) : null;
-        if (array_key_exists('category_id', $data)) $updateData['category_id'] = $data['category_id'];
+        if (array_key_exists('category_id', $data)) {
+            if (!$this->categoryIsAllowed($data['category_id'], $tenantId)) {
+                return $this->respondWithError(ApiErrorCodes::VALIDATION_INVALID_VALUE, __('api.category_not_found'), 'category_id', 422);
+            }
+            $updateData['category_id'] = $data['category_id'];
+        }
         if (array_key_exists('parent_article_id', $data)) $updateData['parent_article_id'] = $data['parent_article_id'];
         if (isset($data['sort_order'])) $updateData['sort_order'] = (int) $data['sort_order'];
         if (isset($data['is_published'])) $updateData['is_published'] = (bool) $data['is_published'];
@@ -457,5 +467,25 @@ class KnowledgeBaseController extends BaseApiController
         }
 
         return $this->noContent();
+    }
+
+    /**
+     * An article may only be filed under a category of the same community
+     * (F-664, the F-256 rule for attribute categories). No category (null or
+     * empty) is allowed, as before.
+     */
+    private function categoryIsAllowed(mixed $categoryId, int $tenantId): bool
+    {
+        if ($categoryId === null || $categoryId === '') {
+            return true;
+        }
+        if (!is_int($categoryId) && !(is_string($categoryId) && ctype_digit($categoryId))) {
+            return false;
+        }
+
+        return DB::table('categories')
+            ->where('id', (int) $categoryId)
+            ->where('tenant_id', $tenantId)
+            ->exists();
     }
 }

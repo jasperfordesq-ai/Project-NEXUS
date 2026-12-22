@@ -10,6 +10,7 @@ use App\Services\PrerenderContentInvalidator;
 use App\Support\Authorization\AdminTier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use App\Core\ApiErrorCodes;
 use App\Core\TenantContext;
 use App\Helpers\UrlHelper;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -39,7 +40,11 @@ class ResourcePublicController extends BaseApiController
 
         $query = DB::table('resources as r')
             ->leftJoin('users as u', 'r.user_id', '=', 'u.id')
-            ->leftJoin('categories as c', 'r.category_id', '=', 'c.id')
+            ->leftJoin('categories as c', function ($join) {
+                // A category of another community never shows here (F-664).
+                $join->on('r.category_id', '=', 'c.id')
+                     ->on('c.tenant_id', '=', 'r.tenant_id');
+            })
             ->where('r.tenant_id', $tenantId);
 
         if ($this->query('resource_id') !== null) {
@@ -209,6 +214,13 @@ class ResourcePublicController extends BaseApiController
             return $this->respondWithError('VALIDATION_REQUIRED_FIELD', __('api.title_required'), 'title', 400);
         }
 
+        // Checked before the file is stored, so a refusal leaves nothing behind.
+        $categoryId = request()->input('category_id');
+        $categoryId = ($categoryId !== null && $categoryId !== '') ? (int) $categoryId : null;
+        if ($categoryId !== null && !$this->categoryBelongsToTenant($categoryId, $tenantId)) {
+            return $this->respondWithError(ApiErrorCodes::VALIDATION_INVALID_VALUE, __('api.category_not_found'), 'category_id', 422);
+        }
+
         $file = request()->file('file');
         if (!$file || !$file->isValid()) {
             return $this->respondWithError('VALIDATION_REQUIRED_FIELD', __('api.file_required'), 'file', 400);
@@ -278,8 +290,6 @@ class ResourcePublicController extends BaseApiController
         $file->move($uploadDir, $filename);
 
         $description = trim((string) request()->input('description', ''));
-        $categoryId = request()->input('category_id');
-        $categoryId = ($categoryId !== null && $categoryId !== '') ? (int) $categoryId : null;
 
         DB::table('resources')->insert([
             'tenant_id'   => $tenantId,
@@ -420,7 +430,11 @@ class ResourcePublicController extends BaseApiController
 
         if (request()->has('category_id')) {
             $categoryId = request()->input('category_id');
-            $updates['category_id'] = ($categoryId !== null && $categoryId !== '') ? (int) $categoryId : null;
+            $categoryId = ($categoryId !== null && $categoryId !== '') ? (int) $categoryId : null;
+            if ($categoryId !== null && !$this->categoryBelongsToTenant($categoryId, $tenantId)) {
+                return $this->respondWithError(ApiErrorCodes::VALIDATION_INVALID_VALUE, __('api.category_not_found'), 'category_id', 422);
+            }
+            $updates['category_id'] = $categoryId;
         }
 
         if (request()->has('content_body')) {
@@ -503,4 +517,15 @@ class ResourcePublicController extends BaseApiController
         return $this->respondWithData(['deleted' => true, 'id' => $id]);
     }
 
+    /**
+     * A resource may only be filed under a category of the same community
+     * (F-664, the F-256 rule for attribute categories).
+     */
+    private function categoryBelongsToTenant(int $categoryId, int $tenantId): bool
+    {
+        return DB::table('categories')
+            ->where('id', $categoryId)
+            ->where('tenant_id', $tenantId)
+            ->exists();
+    }
 }
