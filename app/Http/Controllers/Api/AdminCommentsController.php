@@ -6,6 +6,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\I18n\LocaleContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -281,20 +282,29 @@ class AdminCommentsController extends BaseApiController
                     )
                     : null;
 
-                Notification::createNotification(
-                    $commentAuthorId,
-                    __('api_controllers_3.admin_bells.comment_hidden'),
-                    $link,
-                    'moderation',
-                    true
-                );
-                \App\Services\NotificationDispatcher::fanOutPush((int) $commentAuthorId, 'moderation', __('api_controllers_3.admin_bells.comment_hidden'), $link);
+                // In the author's language, not the administrator's.
+                LocaleContext::withLocale($this->languageOf($commentAuthorId, $commentTenantId), function () use ($commentAuthorId, $link): void {
+                    Notification::createNotification(
+                        $commentAuthorId,
+                        __('api_controllers_3.admin_bells.comment_hidden'),
+                        $link,
+                        'moderation',
+                        true
+                    );
+                    \App\Services\NotificationDispatcher::fanOutPush($commentAuthorId, 'moderation', __('api_controllers_3.admin_bells.comment_hidden'), $link);
+                });
             }
         } catch (\Throwable $e) {
             Log::warning("AdminCommentsController::hide notification failed: " . $e->getMessage());
         }
 
         return $this->respondWithData(['success' => true, 'message' => __('api.comment_hidden')]);
+    }
+
+    /** The language a member reads their notices in. */
+    private function languageOf(int $userId, int $tenantId): ?string
+    {
+        return DB::table('users')->where('id', $userId)->where('tenant_id', $tenantId)->value('preferred_language');
     }
 
     /**
@@ -340,14 +350,17 @@ class AdminCommentsController extends BaseApiController
             $commentAuthorId = (int) $comment->user_id;
 
             if ($commentAuthorId && $commentAuthorId !== $adminId) {
-                Notification::createNotification(
-                    $commentAuthorId,
-                    __('api_controllers_3.admin_bells.comment_removed'),
-                    null,
-                    'moderation',
-                    true
-                );
-                \App\Services\NotificationDispatcher::fanOutPush((int) $commentAuthorId, 'moderation', __('api_controllers_3.admin_bells.comment_removed'), '/notifications');
+                // In the author's language, not the administrator's.
+                LocaleContext::withLocale($this->languageOf($commentAuthorId, $commentTenantId), function () use ($commentAuthorId): void {
+                    Notification::createNotification(
+                        $commentAuthorId,
+                        __('api_controllers_3.admin_bells.comment_removed'),
+                        null,
+                        'moderation',
+                        true
+                    );
+                    \App\Services\NotificationDispatcher::fanOutPush($commentAuthorId, 'moderation', __('api_controllers_3.admin_bells.comment_removed'), '/notifications');
+                });
 
                 // The bell/push above give no reason or recourse. Send a durable
                 // email with WHY it was removed and HOW to contest (DSA

@@ -69,12 +69,12 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/AdminCommentsController.php:291:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/AdminCommentsController.php:294:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/AdminCommentsController.php",
-            "line": 291,
+            "line": 294,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
-            "recipient_expression": "(int) $commentAuthorId",
+            "recipient_expression": "$commentAuthorId",
             "title_expression": null,
             "body_expression": "__('api_controllers_3.admin_bells.comment_hidden')",
             "type_expression": "moderation",
@@ -82,12 +82,12 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/AdminCommentsController.php:350:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/AdminCommentsController.php:362:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/AdminCommentsController.php",
-            "line": 350,
+            "line": 362,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
-            "recipient_expression": "(int) $commentAuthorId",
+            "recipient_expression": "$commentAuthorId",
             "title_expression": null,
             "body_expression": "__('api_controllers_3.admin_bells.comment_removed')",
             "type_expression": "moderation",
@@ -888,9 +888,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/SocialController.php:941:NotificationDispatcher::notifyModerationAdmins",
+            "id": "app/Http/Controllers/Api/SocialController.php:959:NotificationDispatcher::notifyModerationAdmins",
             "file": "app/Http/Controllers/Api/SocialController.php",
-            "line": 941,
+            "line": 959,
             "transport": "NotificationDispatcher::notifyModerationAdmins",
             "role": "producer",
             "recipient_expression": null,

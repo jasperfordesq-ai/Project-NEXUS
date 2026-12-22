@@ -7,6 +7,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Core\TenantContext;
+use App\I18n\LocaleContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -341,15 +342,19 @@ class AdminFeedController extends BaseApiController
                 [$sourceType, $id, $itemTenantId]
             );
             if ($feedItem && $feedItem->user_id) {
-                Notification::createNotification(
-                    (int) $feedItem->user_id,
-                    __('api_controllers_3.admin_bells.post_hidden'),
-                    null,
-                    'moderation',
-                    false,
-                    $itemTenantId
-                );
-                \App\Services\NotificationDispatcher::fanOutPush((int) ((int) $feedItem->user_id), 'moderation', __('api_controllers_3.admin_bells.post_hidden'), '/feed');
+                $authorId = (int) $feedItem->user_id;
+                // In the author's language, not the administrator's.
+                LocaleContext::withLocale($this->languageOf($authorId, $itemTenantId), function () use ($authorId, $itemTenantId): void {
+                    Notification::createNotification(
+                        $authorId,
+                        __('api_controllers_3.admin_bells.post_hidden'),
+                        null,
+                        'moderation',
+                        false,
+                        $itemTenantId
+                    );
+                    \App\Services\NotificationDispatcher::fanOutPush($authorId, 'moderation', __('api_controllers_3.admin_bells.post_hidden'), '/feed');
+                });
             }
         } catch (\Throwable $e) {
             Log::warning("AdminFeedController::hide notification failed for {$sourceType} #{$id}: " . $e->getMessage());
@@ -427,15 +432,18 @@ class AdminFeedController extends BaseApiController
         // Notify the content creator that their post was removed
         if ($creatorUserId) {
             try {
-                Notification::createNotification(
-                    $creatorUserId,
-                    __('api_controllers_3.admin_bells.post_removed'),
-                    null,
-                    'moderation',
-                    false,
-                    $itemTenantId
-                );
-                \App\Services\NotificationDispatcher::fanOutPush((int) ($creatorUserId), 'moderation', __('api_controllers_3.admin_bells.post_removed'), '/feed');
+                // In the author's language, not the administrator's.
+                LocaleContext::withLocale($this->languageOf($creatorUserId, $itemTenantId), function () use ($creatorUserId, $itemTenantId): void {
+                    Notification::createNotification(
+                        $creatorUserId,
+                        __('api_controllers_3.admin_bells.post_removed'),
+                        null,
+                        'moderation',
+                        false,
+                        $itemTenantId
+                    );
+                    \App\Services\NotificationDispatcher::fanOutPush($creatorUserId, 'moderation', __('api_controllers_3.admin_bells.post_removed'), '/feed');
+                });
 
                 // The bell/push above give no reason or recourse. Send a durable
                 // email with WHY it was removed and HOW to contest (DSA
@@ -464,6 +472,12 @@ class AdminFeedController extends BaseApiController
         }
 
         return $this->respondWithData(['success' => true, 'message' => __('api_controllers_1.admin_feed.item_deleted')]);
+    }
+
+    /** The language a member reads their notices in. */
+    private function languageOf(int $userId, int $tenantId): ?string
+    {
+        return DB::table('users')->where('id', $userId)->where('tenant_id', $tenantId)->value('preferred_language');
     }
 
     /**
