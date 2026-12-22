@@ -56,6 +56,10 @@ class RunAgentsTest extends TestCase
             ]);
         }
 
+        // The command only runs where the community has the feature on (F-691).
+        DB::table('tenants')->where('id', self::TENANT_ID)
+            ->update(['is_active' => 1, 'features' => json_encode(['ai_agents' => true])]);
+
         TenantContext::setById(self::TENANT_ID);
     }
 

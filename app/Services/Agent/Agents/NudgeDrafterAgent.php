@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace App\Services\Agent\Agents;
 
+use App\Support\UserDisplayName;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -39,14 +40,16 @@ final class NudgeDrafterAgent extends BaseAgent
                   ->orWhere('last_login', '<', $cutoff);
             })
             ->whereNotNull('email')
-            ->select(['id', 'name', 'preferred_language', 'last_login'])
+            ->whereNotIn('id', $this->alreadyDrafted('send_nudge', now()->subDays(max(1, $minIdleDays))))
+            ->select(['id', 'first_name', 'profile_type', 'organization_name', 'preferred_language', 'last_login'])
             ->limit($maxProposals)
             ->get();
 
         $created = 0;
         foreach ($candidates as $user) {
             $locale = $user->preferred_language ?: 'en';
-            $name   = (string) ($user->name ?? 'friend');
+            // Never the surname: the name goes to the AI provider and into the draft.
+            $name   = UserDisplayName::publicName($user, 'friend');
 
             $draft = $this->draftMessage($name, $locale);
 

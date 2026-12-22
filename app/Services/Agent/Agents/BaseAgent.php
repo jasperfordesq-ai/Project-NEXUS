@@ -87,6 +87,27 @@ abstract class BaseAgent
     }
 
     /**
+     * Members who already have a draft of this kind that is waiting for staff,
+     * or that was written on or after `$since`. The agents run every hour, so
+     * without this each run drafts the same message again (F-691).
+     */
+    protected function alreadyDrafted(string $type, \DateTimeInterface $since): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('agent_proposals')
+            ->where('tenant_id', $this->tenantId)
+            ->where('proposal_type', $type)
+            ->whereNotNull('subject_user_id')
+            ->where(static function ($q) use ($since): void {
+                $q->where('created_at', '>=', $since)
+                  ->orWhere(static function ($open): void {
+                      $open->where('status', 'pending_review')
+                          ->where(static fn ($e) => $e->whereNull('expires_at')->orWhere('expires_at', '>', now()));
+                  });
+            })
+            ->select('subject_user_id');
+    }
+
+    /**
      * Call the community's chosen AI provider and saved model (admin AI
      * settings page). Tracks tokens.
      *

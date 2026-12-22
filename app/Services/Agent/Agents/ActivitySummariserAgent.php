@@ -37,12 +37,13 @@ final class ActivitySummariserAgent extends BaseAgent
             ->where('tenant_id', $this->tenantId)
             ->where('status', 'active')
             ->whereIn('role', ['admin', 'coordinator', 'broker'])
+            ->whereNotIn('id', $this->alreadyDrafted('send_activity_summary', now()->subDays(7)))
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->all();
 
         if (empty($coordinators)) {
-            return $this->emptyResult('no admin recipients');
+            return $this->emptyResult('no admin recipients without a recent summary');
         }
 
         $narrative = $this->generateNarrative($stats);

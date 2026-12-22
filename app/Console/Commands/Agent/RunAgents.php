@@ -18,7 +18,9 @@ use Illuminate\Support\Facades\Schema;
  * AG61 — KI-Agenten scheduler entry point.
  *
  * Iterates every enabled `agent_definitions` row and invokes AgentRunner.
- * Optional --tenant and --agent flags scope the run.
+ * Optional --tenant and --agent flags scope the run. A community that is
+ * switched off, or whose `ai_agents` feature is off, is skipped: the same
+ * switch the admin screens ask for (F-691).
  */
 class RunAgents extends Command
 {
@@ -61,9 +63,16 @@ class RunAgents extends Command
 
         foreach ($defs as $def) {
             try {
-                TenantContext::setById((int) $def->tenant_id);
+                $loaded = TenantContext::setById((int) $def->tenant_id);
             } catch (\Throwable $e) {
                 $this->warn("Tenant {$def->tenant_id} could not be set: " . $e->getMessage());
+                continue;
+            }
+            if (!$loaded
+                || !DB::table('tenants')->where('id', (int) $def->tenant_id)->where('is_active', 1)->exists()
+                || !TenantContext::hasFeature('ai_agents')
+            ) {
+                $this->line(sprintf('  [tenant=%d] [%s] skipped: AI agents are off here', $def->tenant_id, $def->slug));
                 continue;
             }
 
