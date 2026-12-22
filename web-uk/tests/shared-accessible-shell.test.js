@@ -3858,17 +3858,18 @@ describe('shared accessible frontend shell', () => {
 
     expect(signed.status).toBe(200);
     expect(api.callGamificationApi).toHaveBeenCalledWith('test-token', 'GET', '/leaderboard?type=nexus_score&period=month&limit=40');
-    expect(api.callGamificationApi).toHaveBeenCalledWith('test-token', 'GET', '/seasons/current');
+    // Lifetime XP was shown here as "Your season XP"; the card is gone.
+    expect(api.callGamificationApi).not.toHaveBeenCalledWith('test-token', 'GET', '/seasons/current');
     expect(signed.text).toContain('href="/leaderboard"');
     expect(signed.text).toContain('Back to leaderboard');
     expect(signed.text).toContain('Leaderboard at Project NEXUS Accessible');
     expect(signed.text).toContain('Competitive leaderboard');
     expect(signed.text).toContain('See how members rank across experience points, volunteer hours, credits earned and NEXUS score.');
-    expect(signed.text).toContain('July Sprint');
-    expect(signed.text).toContain('3 days remaining');
-    expect(signed.text).toContain('14 participants');
-    expect(signed.text).toContain('Your season XP: 1,250');
-    expect(signed.text).toContain('View all seasons');
+    expect(signed.text).not.toContain('July Sprint');
+    expect(signed.text).not.toContain('3 days remaining');
+    expect(signed.text).not.toContain('14 participants');
+    expect(signed.text).not.toContain('Your season XP: 1,250');
+    expect(signed.text).not.toContain('View all seasons');
     expect(signed.text).toContain('Filter the leaderboard');
     expect(signed.text).toContain('Metric');
     expect(signed.text).toContain('<option value="nexus_score" selected>NEXUS score</option>');
@@ -3918,6 +3919,15 @@ describe('shared accessible frontend shell', () => {
         };
       }
 
+      if (token === 'test-token' && method === 'GET' && pathValue === '/leaderboard?type=xp&period=season&limit=10') {
+        return {
+          data: [
+            { position: 1, user: { id: 88, name: 'Rowan Hill' }, score: 145, is_current_user: false },
+            { position: 2, user: { id: 77, name: 'Avery Stone' }, score: 90, is_current_user: true }
+          ]
+        };
+      }
+
       if (token === 'test-token' && method === 'GET' && pathValue === '/seasons') {
         return {
           data: [
@@ -3952,17 +3962,19 @@ describe('shared accessible frontend shell', () => {
     expect(signed.text).toContain('Ending soon');
     expect(signed.text).toContain('1 July 2026 to 31 July 2026');
     expect(signed.text).toContain('3 days remaining');
-    expect(signed.text).toContain('14 participants');
-    expect(signed.text).toContain('Your rank:');
-    expect(signed.text).toContain('Season XP');
-    expect(signed.text).toContain('1,250');
-    expect(signed.text).toContain('Season rewards');
-    expect(signed.text).toContain('Rank 1');
-    expect(signed.text).toContain('Season Champion');
+    expect(signed.text).not.toContain('14 participants');
+    expect(signed.text).not.toContain('Your rank:');
+    expect(signed.text).not.toContain('1,250');
+    expect(signed.text).not.toContain('Season rewards');
+    expect(signed.text).not.toContain('Rank 1');
+    expect(signed.text).not.toContain('Season Champion');
+    // Leaders are ranked on the XP earned this season, not the lifetime list.
     expect(signed.text).toContain('Season leaders');
+    expect(signed.text).toContain('Rowan Hill');
+    expect(signed.text).toContain('145');
     expect(signed.text).toContain('Avery Stone');
-    expect(signed.text).toContain('2,100');
-    expect(signed.text).toContain('Morgan Lee');
+    expect(signed.text).not.toContain('2,100');
+    expect(signed.text).not.toContain('Morgan Lee');
     expect(signed.text).toContain('Past seasons');
     expect(signed.text).toContain('June Sprint');
     expect(signed.text).toContain('1 June 2026 to 30 June 2026');

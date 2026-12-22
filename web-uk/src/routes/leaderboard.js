@@ -6,7 +6,6 @@
 const express = require('express');
 const { callGamificationApi, ApiError } = require('../lib/api');
 const { asyncRoute } = require('../lib/routeHelpers');
-const { formatRequestList } = require('../lib/list-format');
 const { getRequestIntlLocale } = require('../lib/request-intl-locale');
 
 const router = express.Router();
@@ -161,31 +160,10 @@ function daysRemainingLabel(count, tc, key) {
   return tc(key, count, { count: formatInteger(count) });
 }
 
-function participantsLabel(count, tc, key) {
-  return tc(key, count, { count: formatInteger(count) });
-}
-
 function dateRangeLabel(startDate, endDate, t) {
   const start = formatDateLabel(startDate);
   const end = formatDateLabel(endDate);
   return start && end ? t('govuk_alpha_gamification.seasons.date_range', { start, end }) : '';
-}
-
-function rewardValueLabel(value) {
-  // Display-only lists: locale list punctuation, not a hardcoded English ', '.
-  if (Array.isArray(value)) {
-    return formatRequestList(value.map(rewardValueLabel));
-  }
-
-  if (value && typeof value === 'object') {
-    return formatRequestList(Object.values(value).map(rewardValueLabel));
-  }
-
-  if (value === null || value === undefined) {
-    return '';
-  }
-
-  return String(value);
 }
 
 function normalizeCompetitiveRows(result, type, t) {
@@ -210,56 +188,13 @@ function normalizeCompetitiveRows(result, type, t) {
   }).filter((row) => row.rank > 0);
 }
 
-function normalizeCompetitiveSeason(result, tc) {
+// Only the season's dates come from here. The same payload carries XP, a place
+// and rewards, but those are lifetime figures and prizes that are not paid as
+// listed, so they are never shown.
+function normalizeCurrentSeason(result, leadersResult, t, tc) {
   const payload = objectFrom(payloadFrom(result));
   const season = objectFrom(payload.season);
-  const userData = objectFrom(payload.user_data);
   const daysRemaining = intFrom(payload.days_remaining);
-  const participants = intFrom(payload.total_participants);
-  const seasonName = textFrom(season.name);
-
-  return {
-    hasSeason: Object.keys(season).length > 0,
-    seasonName,
-    daysRemainingLabel: daysRemainingLabel(daysRemaining, tc, 'govuk_alpha_gamification.competitive.season_days_remaining'),
-    participantsLabel: participantsLabel(participants, tc, 'govuk_alpha_gamification.competitive.season_participants'),
-    xpLabel: formatInteger(userData.xp_earned),
-    hasUserData: Object.keys(userData).length > 0
-  };
-}
-
-function normalizeSeasonTopMembers(rows, t) {
-  return (Array.isArray(rows) ? rows : []).map((row, index) => {
-    const object = objectFrom(row);
-    const fullName = `${textFrom(object.first_name)} ${textFrom(object.last_name)}`.trim();
-    const name = fullName || textFrom(object.name) || t('govuk_alpha_gamification.common.unknown_member');
-
-    return {
-      rank: index + 1,
-      name,
-      xpLabel: formatInteger(object.season_xp ?? object.xp_earned ?? object.xp)
-    };
-  }).filter((member) => member.name);
-}
-
-function normalizeSeasonRewards(rewards, t) {
-  if (!rewards || typeof rewards !== 'object') {
-    return [];
-  }
-
-  return Object.entries(rewards).map(([rank, reward]) => ({
-    rank,
-    rankLabel: t('govuk_alpha_gamification.seasons.reward_row', { rank: Number.isFinite(Number(rank)) ? intFrom(rank) : rank }),
-    rewardLabel: rewardValueLabel(reward)
-  })).filter((reward) => reward.rewardLabel);
-}
-
-function normalizeCurrentSeason(result, t, tc) {
-  const payload = objectFrom(payloadFrom(result));
-  const season = objectFrom(payload.season);
-  const userData = objectFrom(payload.user_data);
-  const daysRemaining = intFrom(payload.days_remaining);
-  const participants = intFrom(payload.total_participants);
   const dateRange = dateRangeLabel(season.start_date, season.end_date, t);
 
   return {
@@ -267,14 +202,8 @@ function normalizeCurrentSeason(result, t, tc) {
     name: textFrom(season.name, t('govuk_alpha_gamification.seasons.current_heading')),
     dateRange,
     daysRemainingLabel: daysRemainingLabel(daysRemaining, tc, 'govuk_alpha_gamification.seasons.days_remaining'),
-    participantsLabel: participantsLabel(participants, tc, 'govuk_alpha_gamification.seasons.participants'),
     endingSoon: boolFrom(payload.is_ending_soon),
-    hasUserData: Object.keys(userData).length > 0,
-    userRank: intFrom(userData.rank),
-    hasUserRank: Object.prototype.hasOwnProperty.call(userData, 'rank') && userData.rank !== null,
-    userXpLabel: formatInteger(userData.xp_earned),
-    rewards: normalizeSeasonRewards(payload.rewards, t),
-    topMembers: normalizeSeasonTopMembers(payload.leaderboard, t)
+    topMembers: normalizeCompetitiveRows(leadersResult, 'xp', t)
   };
 }
 
@@ -408,18 +337,13 @@ router.get('/competitive', asyncRoute(async (req, res) => {
   const limit = boundedLimit(req.query.limit);
 
   let leaderboardPayload;
-  let seasonPayload;
   let loadError = '';
   try {
-    [leaderboardPayload, seasonPayload] = await Promise.all([
-      callGamificationApi(token, 'GET', `/leaderboard?type=${encodeURIComponent(selectedType)}&period=${encodeURIComponent(selectedPeriod)}&limit=${limit}`),
-      callGamificationApi(token, 'GET', '/seasons/current')
-    ]);
+    leaderboardPayload = await callGamificationApi(token, 'GET', `/leaderboard?type=${encodeURIComponent(selectedType)}&period=${encodeURIComponent(selectedPeriod)}&limit=${limit}`);
   } catch (error) {
     if (redirectAuthIfNeeded(error, res)) return undefined;
     loadError = res.locals.t('states.load_error');
     leaderboardPayload = { data: [], meta: { has_more: false, your_position: null } };
-    seasonPayload = { data: { season: null } };
   }
 
   const meta = metaFrom(leaderboardPayload);
@@ -436,7 +360,6 @@ router.get('/competitive', asyncRoute(async (req, res) => {
       period: selectedPeriod,
       types: COMPETITIVE_TYPES.map((value) => ({ value, label: res.locals.t(`govuk_alpha_gamification.competitive.metrics.${value}`) })),
       periods: COMPETITIVE_PERIODS.map((value) => ({ value, label: res.locals.t(`govuk_alpha_gamification.competitive.periods.${value}`) })),
-      season: normalizeCompetitiveSeason(seasonPayload, res.locals.tc),
       yourRank: intFrom(meta.your_position),
       hasYourRank: intFrom(meta.your_position) > 0,
       // At Laravel's 100-row cap a bigger limit returns the same rows again.
@@ -505,17 +428,20 @@ router.get('/seasons', asyncRoute(async (req, res) => {
 
   let currentPayload;
   let seasonsPayload;
+  let leadersPayload;
   let loadError = '';
   try {
-    [currentPayload, seasonsPayload] = await Promise.all([
+    [currentPayload, seasonsPayload, leadersPayload] = await Promise.all([
       callGamificationApi(token, 'GET', '/seasons/current'),
-      callGamificationApi(token, 'GET', '/seasons')
+      callGamificationApi(token, 'GET', '/seasons'),
+      callGamificationApi(token, 'GET', '/leaderboard?type=xp&period=season&limit=10')
     ]);
   } catch (error) {
     if (redirectAuthIfNeeded(error, res)) return undefined;
     loadError = res.locals.t('states.load_error');
     currentPayload = { data: { season: null } };
     seasonsPayload = { data: [] };
+    leadersPayload = { data: [] };
   }
 
   return res.render('leaderboard/seasons', {
@@ -524,7 +450,7 @@ router.get('/seasons', asyncRoute(async (req, res) => {
     communityName: res.locals.tenantName || res.locals.serviceName || 'this community',
     loadError,
     seasons: {
-      current: normalizeCurrentSeason(currentPayload, res.locals.t, res.locals.tc),
+      current: normalizeCurrentSeason(currentPayload, leadersPayload, res.locals.t, res.locals.tc),
       history: normalizeAllSeasons(seasonsPayload, res.locals.t)
     }
   });

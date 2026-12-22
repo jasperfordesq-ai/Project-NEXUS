@@ -28,19 +28,6 @@
   {% set gamificationActiveTab = "competitive" %}
   {% include "partials/gamification-nav.njk" %}
 
-  {% if competitive.season.hasSeason %}
-    <div class="nexus-alpha-card govuk-!-margin-bottom-6">
-      <h2 class="govuk-heading-m govuk-!-margin-bottom-1">{{ t("govuk_alpha_gamification.competitive.season_card_title") }}{% if competitive.season.seasonName %}: {{ competitive.season.seasonName }}{% endif %}</h2>
-      <p class="govuk-body-s nexus-alpha-meta">
-        {{ competitive.season.daysRemainingLabel }} &middot; {{ competitive.season.participantsLabel }}
-      </p>
-      {% if competitive.season.hasUserData %}
-        <p class="govuk-body">{{ t("govuk_alpha_gamification.seasons.your_xp", { xp: competitive.season.xpLabel }) }}</p>
-      {% endif %}
-      <a class="govuk-link" href="{{ urlFor('/leaderboard/seasons') }}">{{ t("govuk_alpha_gamification.competitive.season_view_all") }}</a>
-    </div>
-  {% endif %}
-
   <form method="get" action="{{ urlFor('/leaderboard/competitive') }}" data-alpha-auto-submit class="govuk-!-margin-bottom-6">
     <fieldset class="govuk-fieldset">
       <legend class="govuk-fieldset__legend govuk-fieldset__legend--m">

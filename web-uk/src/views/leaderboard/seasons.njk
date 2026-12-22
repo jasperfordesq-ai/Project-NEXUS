@@ -42,34 +42,8 @@
       </div>
       <p class="govuk-body-s nexus-alpha-meta">
         {% if seasons.current.dateRange %}{{ seasons.current.dateRange }} &middot; {% endif %}
-        {{ seasons.current.daysRemainingLabel }} &middot; {{ seasons.current.participantsLabel }}
+        {{ seasons.current.daysRemainingLabel }}
       </p>
-
-      {% if seasons.current.hasUserData %}
-        <dl class="govuk-summary-list govuk-!-margin-bottom-2">
-          {% if seasons.current.hasUserRank %}
-            <div class="govuk-summary-list__row">
-              <dt class="govuk-summary-list__key">{{ t("govuk_alpha_gamification.seasons.your_rank", { rank: "" }) | trim }}</dt>
-              <dd class="govuk-summary-list__value">{{ seasons.current.userRank }}</dd>
-            </div>
-          {% endif %}
-          <div class="govuk-summary-list__row">
-            <dt class="govuk-summary-list__key">{{ t("govuk_alpha_gamification.seasons.your_xp", { xp: "" }) | trim }}</dt>
-            <dd class="govuk-summary-list__value">{{ seasons.current.userXpLabel }}</dd>
-          </div>
-        </dl>
-      {% endif %}
-
-      <h4 class="govuk-heading-s govuk-!-margin-bottom-1">{{ t("govuk_alpha_gamification.seasons.rewards_heading") }}</h4>
-      {% if seasons.current.rewards.length %}
-        <ul class="govuk-list govuk-list--bullet">
-          {% for reward in seasons.current.rewards %}
-            <li>{{ reward.rankLabel }} - {{ reward.rewardLabel }}</li>
-          {% endfor %}
-        </ul>
-      {% else %}
-        <p class="govuk-body-s nexus-alpha-meta">{{ t("govuk_alpha_gamification.seasons.no_rewards") }}</p>
-      {% endif %}
 
       {% if seasons.current.topMembers.length %}
         <h4 class="govuk-heading-s govuk-!-margin-top-4 govuk-!-margin-bottom-1">{{ t("govuk_alpha_gamification.seasons.top_members") }}</h4>
@@ -87,8 +61,8 @@
             {% for member in seasons.current.topMembers %}
               <tr class="govuk-table__row">
                 <td class="govuk-table__cell govuk-table__cell--numeric">{{ member.rank }}</td>
-                <td class="govuk-table__cell">{{ member.name }}</td>
-                <td class="govuk-table__cell govuk-table__cell--numeric">{{ member.xpLabel }}</td>
+                <td class="govuk-table__cell">{{ member.name }}{% if member.isCurrentUser %} {{ govukTag({ text: t("govuk_alpha_gamification.common.you"), classes: "govuk-tag--blue" }) }}{% endif %}</td>
+                <td class="govuk-table__cell govuk-table__cell--numeric">{{ member.scoreLabel }}</td>
               </tr>
             {% endfor %}
           </tbody>
