@@ -10,6 +10,7 @@ namespace App\Services\TenantProvisioning;
 
 use App\Services\TenantDefaultsSeeder;
 use App\Services\TenantFeatureConfig;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -220,11 +221,34 @@ class TenantProvisioningService
     /**
      * Mark a request approved and run the provisioning pipeline.
      *
+     * Can be run again after an interruption or a failure: the new community's
+     * id is saved together with the community itself, and a second run carries
+     * on with it. Only one run works on a request at a time; a second one (two
+     * quick approvals) leaves the request as it finds it. The lock outlives
+     * ProvisionTenantJob's 120-second limit, so a killed run frees it by itself.
+     *
      * @return array<string, mixed>  the (possibly partial) request row
      *
      * @throws RuntimeException on irrecoverable failure
      */
     public static function approveAndProvision(int $requestId, int $reviewerId): array
+    {
+        $lock = Cache::lock("tenant-provisioning:{$requestId}", 180);
+        if (! $lock->get()) {
+            Log::info('TenantProvisioningService: request is already being provisioned', ['request_id' => $requestId]);
+
+            return self::getRequest($requestId) ?? throw new InvalidArgumentException(__('api.provisioning_request_not_found'));
+        }
+
+        try {
+            return self::provision($requestId, $reviewerId);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private static function provision(int $requestId, int $reviewerId): array
     {
         $request = DB::table(self::TABLE)->where('id', $requestId)->first();
         if (! $request) {
@@ -243,23 +267,44 @@ class TenantProvisioningService
         ]);
 
         $log = self::decodeLog($request->provisioning_log ?? null);
-        $newAdminUserId = null;
-        $tenantId = null;
-        $adminUserId = null;
+        $welcomeAlreadySent = collect($log)->contains(
+            static fn ($entry): bool => ($entry['step'] ?? null) === 'send_welcome_email' && ($entry['status'] ?? null) === 'ok'
+        );
+        // Saved after every step, so a run that is cut off leaves what it did.
+        $saveLog = static function () use (&$log, $requestId): void {
+            DB::table(self::TABLE)->where('id', $requestId)
+                ->update(['provisioning_log' => json_encode($log), 'updated_at' => now()]);
+        };
 
         try {
-            // Step 1 — create tenants row
-            $tenantId = self::createTenantRow((array) $request);
-            $log[] = self::logEntry('create_tenant', 'ok', ['tenant_id' => $tenantId]);
+            // Step 1 — create tenants row (switched off until it has an
+            // administrator), or carry on with the one an earlier run made.
+            $tenantId = (int) ($request->provisioned_tenant_id ?? 0);
+            if ($tenantId > 0 && DB::table('tenants')->where('id', $tenantId)->exists()) {
+                $log[] = self::logEntry('create_tenant', 'resumed', ['tenant_id' => $tenantId]);
+            } else {
+                $tenantId = DB::transaction(static function () use ($request, $requestId): int {
+                    $newTenantId = self::createTenantRow((array) $request);
+                    DB::table(self::TABLE)->where('id', $requestId)->update(['provisioned_tenant_id' => $newTenantId]);
+
+                    return $newTenantId;
+                });
+                $log[] = self::logEntry('create_tenant', 'ok', ['tenant_id' => $tenantId]);
+            }
+            $saveLog();
 
             // Step 2 — seed defaults (categories/attributes/menus/settings/federation)
             self::seedTenantDefaults($tenantId, (array) $request, $reviewerId);
             $log[] = self::logEntry('seed_defaults', 'ok');
+            $saveLog();
 
-            // Step 3 — create admin user
-            [$adminUserId, $wasCreated] = self::createAdminUser($tenantId, (array) $request);
-            $newAdminUserId = $wasCreated ? $adminUserId : null;
+            // Step 3 — create admin user, then switch the community on. An
+            // account from an earlier run still needs its invitation: the
+            // applicant has never been able to set a password for it.
+            [$adminUserId] = self::createAdminUser($tenantId, (array) $request);
+            DB::table('tenants')->where('id', $tenantId)->update(['is_active' => 1, 'updated_at' => now()]);
             $log[] = self::logEntry('create_admin_user', 'ok', ['user_id' => $adminUserId]);
+            $saveLog();
 
             // Step 4 — apply caring-community preset where applicable
             if (in_array($request->tenant_category, ['kiss_cooperative', 'caring_community'], true)) {
@@ -267,12 +312,15 @@ class TenantProvisioningService
                 $log[] = self::logEntry('apply_caring_preset', 'ok');
             }
 
-            // Step 5 — send welcome email (best-effort)
-            try {
-                $welcomeSent = TenantProvisioningMailer::sendWelcome((array) $request, $tenantId, $newAdminUserId);
-                $log[] = self::logEntry('send_welcome_email', $welcomeSent ? 'ok' : 'warn');
-            } catch (Throwable $e) {
-                $log[] = self::logEntry('send_welcome_email', 'warn', ['error' => $e->getMessage()]);
+            // Step 5 — send welcome email (best-effort), once
+            if (! $welcomeAlreadySent) {
+                try {
+                    $welcomeSent = TenantProvisioningMailer::sendWelcome((array) $request, $tenantId, $adminUserId);
+                    $log[] = self::logEntry('send_welcome_email', $welcomeSent ? 'ok' : 'warn');
+                } catch (Throwable $e) {
+                    $log[] = self::logEntry('send_welcome_email', 'warn', ['error' => $e->getMessage()]);
+                }
+                $saveLog();
             }
 
             DB::table(self::TABLE)->where('id', $requestId)->update([
@@ -396,7 +444,8 @@ class TenantProvisioningService
             'configuration'    => json_encode($configuration),
             'contact_email'    => $request['applicant_email'],
             'contact_phone'    => $request['applicant_phone'] ?? null,
-            'is_active'        => 1,
+            // Switched on once it has an administrator (approveAndProvision step 3).
+            'is_active'        => 0,
             'country_code'     => $request['country_code'] ?? 'CH',
             'location_name'    => $request['region_or_canton'] ?? null,
             'created_at'       => $now,
