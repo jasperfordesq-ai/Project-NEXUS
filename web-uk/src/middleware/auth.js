@@ -49,12 +49,9 @@ function sessionEnvelope(result) {
 // prefixed names are mapped back to the plain names on the way IN by
 // `normalizeAuthCookieNames`, which server.js mounts before cookie-parser.
 //
-// 🔴 One-release fallback: a member signed in before this change still holds
-// the plain-named cookies, and is read from them only when NO `__Host-` sign-in
-// cookie is present — so nobody is signed out by the deploy, and a planted plain
-// cookie can never override a real `__Host-` session. The next token refresh
-// (at most ~15 minutes) rewrites them under the new names. Remove the fallback
-// in the release after this one.
+// 🔴 A plain-named sign-in cookie is NEVER read in production: a neighbouring
+// web address can plant one. The one-release fallback of September 2026, which
+// kept members signed in across the rename, is gone. Do not bring it back.
 const HOST_COOKIE_PREFIX = '__Host-';
 const AUTH_COOKIE_NAMES = Object.freeze(['token', 'refresh_token', 'tenant_slug']);
 const SESSION_COOKIE_BASE_NAME = 'nexus.sid';
@@ -69,12 +66,7 @@ function authCookieName(name, nodeEnv = NODE_ENV) {
   return usesHostPrefixedCookies(nodeEnv) ? `${HOST_COOKIE_PREFIX}${name}` : name;
 }
 
-/**
- * The express-session cookie name. No legacy fallback for this one on purpose:
- * the session is not the sign-in (the token cookies are), and a planted session
- * could carry someone else's pending two-factor state. Dropping it at the deploy
- * signs nobody out; at worst a half-filled form is not restored once.
- */
+/** The express-session cookie name. A plain `nexus.sid` is never read either. */
 function sessionCookieName(nodeEnv = NODE_ENV) {
   return usesHostPrefixedCookies(nodeEnv)
     ? `${HOST_COOKIE_PREFIX}${SESSION_COOKIE_BASE_NAME}`
@@ -107,9 +99,9 @@ function cookiePairName(pair) {
  * Mounted BEFORE cookie-parser and express-session (production only).
  *
  * Inbound: `__Host-token=…` is presented to the app as `token=…` (likewise
- * refresh_token and tenant_slug). When any `__Host-` sign-in cookie is present,
- * plain-named sign-in cookies are discarded; otherwise they are kept as the
- * one-release fallback. A plain `nexus.sid` is always discarded.
+ * refresh_token and tenant_slug). Plain-named sign-in cookies, and a plain
+ * `nexus.sid`, are always discarded; the sign-in ones are also cleared from the
+ * browser.
  *
  * Outbound: `res.clearCookie('token')` from anywhere (the error handlers clear
  * the plain names) also clears the `__Host-` cookie, so a sign-out or a 401
@@ -118,17 +110,16 @@ function cookiePairName(pair) {
 function normalizeAuthCookieNames(req, res, next) {
   if (!usesHostPrefixedCookies()) return next();
 
+  const plainNamesSent = new Set();
   const header = req.headers && req.headers.cookie;
   if (typeof header === 'string' && header !== '') {
     const pairs = header.split(';').map((pair) => pair.trim()).filter(Boolean);
-    const names = new Set(pairs.map(cookiePairName));
-    const hasHostSignIn = AUTH_COOKIE_NAMES.some((name) => names.has(`${HOST_COOKIE_PREFIX}${name}`));
     const kept = [];
     for (const pair of pairs) {
       const name = cookiePairName(pair);
       if (name === SESSION_COOKIE_BASE_NAME) continue;
       if (AUTH_COOKIE_NAMES.includes(name)) {
-        if (!hasHostSignIn) kept.push(pair);
+        plainNamesSent.add(name);
         continue;
       }
       const base = name.startsWith(HOST_COOKIE_PREFIX) ? name.slice(HOST_COOKIE_PREFIX.length) : '';
@@ -139,11 +130,15 @@ function normalizeAuthCookieNames(req, res, next) {
       kept.push(pair);
     }
     req.headers.cookie = kept.join('; ');
-    req.legacyAuthCookies = !hasHostSignIn && AUTH_COOKIE_NAMES.some((name) => names.has(name));
   }
 
   if (res && typeof res.clearCookie === 'function' && !res.clearCookie[ORIGINAL_CLEAR_COOKIE]) {
     const originalClearCookie = res.clearCookie;
+    // Before the wrapper below: this must not clear the real `__Host-` cookie.
+    // Unsigned, because cookie-parser (and its secret) has not run yet.
+    for (const name of plainNamesSent) {
+      originalClearCookie.call(res, name, { ...clearingOptions(), signed: false });
+    }
     const hostAwareClearCookie = function clearCookie(name, options) {
       if (AUTH_COOKIE_NAMES.includes(name)) {
         originalClearCookie.call(this, `${HOST_COOKIE_PREFIX}${name}`, clearingOptions());
@@ -176,7 +171,7 @@ function setAuthCookies(res, accessToken, refreshTokenValue, options = {}) {
 }
 
 // Helper to clear auth cookies — both the `__Host-` and the plain names in
-// production, so the one-release fallback cannot resurrect a signed-out session.
+// production, so nothing is left behind in the browser.
 function clearAuthCookies(res) {
   const hostAware = Boolean(res.clearCookie && res.clearCookie[ORIGINAL_CLEAR_COOKIE]);
   for (const name of AUTH_COOKIE_NAMES) {

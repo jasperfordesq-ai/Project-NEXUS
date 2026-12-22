@@ -604,8 +604,8 @@ app.use(express.urlencoded({
 app.use(express.json({ limit: BODY_LIMIT }));
 
 // Sign-in cookies are `__Host-` prefixed in production (F-208); this maps them
-// to the names every route reads and applies the one-release fallback for the
-// old names. It must run before cookie-parser and express-session.
+// to the names every route reads and drops the old, unprotected names. It must
+// run before cookie-parser and express-session.
 app.use(normalizeAuthCookieNames);
 
 // Cookies

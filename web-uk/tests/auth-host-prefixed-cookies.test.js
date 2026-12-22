@@ -9,9 +9,9 @@
  * plant its own signed session cookie and swap a member into another account.
  *
  * In production they are now `__Host-` cookies (Secure, Path=/, no Domain).
- * For one release the old names are still read — but only when no `__Host-`
- * sign-in cookie is present — so nobody is signed out by the change, and a
- * planted old-name cookie can never override a real session.
+ * The old names were still read for one release (25 Sep 2026) so the change
+ * signed nobody out. That release is long past: an old-name cookie is now never
+ * read, and is cleared when a browser still sends one.
  */
 const express = require('express');
 const cookieParser = require('cookie-parser');
@@ -56,7 +56,6 @@ function buildApp(auth) {
     token: req.signedCookies.token || null,
     refresh: req.signedCookies.refresh_token || null,
     tenant: req.signedCookies.tenant_slug || null,
-    legacy: req.legacyAuthCookies === true,
     rawCookieHeader: req.headers.cookie || ''
   }));
   app.get('/sign-out', (_req, res) => {
@@ -104,14 +103,27 @@ describe('sign-in cookies are __Host- prefixed in production (F-208)', () => {
   it('reads the __Host- cookies under the names every route uses', async () => {
     const signIn = await request(app).get('/sign-in?who=member-a');
     const res = await request(app).get('/who').set('Cookie', cookieHeaderFrom(signIn.headers['set-cookie']));
-    expect(res.body).toMatchObject({ token: 'member-a', refresh: 'refresh-member-a', tenant: 'acme', legacy: false });
+    expect(res.body).toMatchObject({ token: 'member-a', refresh: 'refresh-member-a', tenant: 'acme' });
+    expect(res.headers['set-cookie']).toBeUndefined();
   });
 
-  it('still reads the old names when no __Host- cookie exists, so the deploy signs nobody out', async () => {
+  it('does not accept a sign-in made only of old-name cookies, and clears them', async () => {
     const signIn = await request(app).get('/sign-in?who=member-a');
     const legacyHeader = cookieHeaderFrom(signIn.headers['set-cookie'], (name) => name.replace('__Host-', ''));
     const res = await request(app).get('/who').set('Cookie', legacyHeader);
-    expect(res.body).toMatchObject({ token: 'member-a', refresh: 'refresh-member-a', tenant: 'acme', legacy: true });
+    expect(res.body).toMatchObject({ token: null, refresh: null, tenant: null, rawCookieHeader: '' });
+
+    const cleared = res.headers['set-cookie'];
+    expect(cleared.map((line) => line.split('=')[0]).sort()).toEqual(['refresh_token', 'tenant_slug', 'token']);
+    for (const line of cleared) expect(line).toMatch(/Expires=Thu, 01 Jan 1970/);
+  });
+
+  it('does not accept an old-name refresh cookie on its own', async () => {
+    const signIn = await request(app).get('/sign-in?who=member-a');
+    const legacyHeader = cookieHeaderFrom(signIn.headers['set-cookie'], (name) => name.replace('__Host-', ''))
+      .split('; ').filter((pair) => pair.startsWith('refresh_token=')).join('; ');
+    const res = await request(app).get('/who').set('Cookie', legacyHeader);
+    expect(res.body.refresh).toBeNull();
   });
 
   it('never lets a planted old-name cookie override a real __Host- session', async () => {
@@ -121,8 +133,10 @@ describe('sign-in cookies are __Host- prefixed in production (F-208)', () => {
     const planted = cookieHeaderFrom(attacker.headers['set-cookie'], (name) => name.replace('__Host-', ''));
     const header = `${planted}; ${cookieHeaderFrom(victim.headers['set-cookie'])}`;
     const res = await request(app).get('/who').set('Cookie', header);
-    expect(res.body).toMatchObject({ token: 'victim', refresh: 'refresh-victim', legacy: false });
+    expect(res.body).toMatchObject({ token: 'victim', refresh: 'refresh-victim' });
     expect(res.body.rawCookieHeader).not.toContain('attacker');
+    // Clearing the planted cookies must not touch the real session.
+    expect(res.headers['set-cookie'].join('\n')).not.toContain('__Host-');
   });
 
   it('ignores a plain nexus.sid session cookie', async () => {
@@ -160,6 +174,6 @@ describe('outside production the plain names are kept (plain-http development)',
     expect(auth.sessionCookieName()).toBe('nexus.sid');
 
     const res = await request(app).get('/who').set('Cookie', cookieHeaderFrom(signIn.headers['set-cookie']));
-    expect(res.body).toMatchObject({ token: 'dev', legacy: false });
+    expect(res.body).toMatchObject({ token: 'dev' });
   });
 });
