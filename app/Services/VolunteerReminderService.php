@@ -291,8 +291,10 @@ class VolunteerReminderService
                 ->where('tenant_id', $tenantId)
                 ->first(['title', 'location']);
 
-            $opportunityTitle = htmlspecialchars($opportunity->title ?? '', ENT_QUOTES, 'UTF-8');
-            $opportunityLocation = htmlspecialchars($opportunity->location ?? '', ENT_QUOTES, 'UTF-8');
+            // As written: the subject is plain text, and the email template
+            // escapes the preview and the card itself.
+            $subjectTitle = (string) ($opportunity->title ?? '');
+            $opportunityLocation = (string) ($opportunity->location ?? '');
 
             foreach ($signups as $userId) {
                 // Check if reminder was already sent for this shift+user combination
@@ -337,8 +339,8 @@ class VolunteerReminderService
                             } else {
                             try {
                                 // Cron → render in recipient's language and tenant, not leaked worker defaults.
-                                $emailOk = self::withTenantContext($tenantId, function () use ($user, $shift, $opportunityTitle, $opportunityLocation, $userId, $tenantId): bool {
-                                    return LocaleContext::withLocale($user, function () use ($user, $shift, $opportunityTitle, $opportunityLocation, $userId, $tenantId): bool {
+                                $emailOk = self::withTenantContext($tenantId, function () use ($user, $shift, $subjectTitle, $opportunityLocation, $userId, $tenantId): bool {
+                                    return LocaleContext::withLocale($user, function () use ($user, $shift, $subjectTitle, $opportunityLocation, $userId, $tenantId): bool {
                                     $firstName = $user->first_name ?? $user->name ?? __('emails.common.fallback_name');
                                     $shiftTime = $shift->start_time
                                         ? \Carbon\Carbon::parse($shift->start_time)->locale(\App\I18n\FormattingLocale::carbon())->isoFormat('ddd, D MMM YYYY HH:mm')
@@ -348,7 +350,7 @@ class VolunteerReminderService
                                         . '/volunteering/opportunities/' . $shift->opportunity_id;
                                     $communityName = TenantContext::getName();
 
-                                    $infoCard = [__('emails_volunteer.shift_reminder.label_opportunity') => $opportunityTitle];
+                                    $infoCard = [__('emails_volunteer.shift_reminder.label_opportunity') => $subjectTitle];
                                     if ($shiftTime) {
                                         $infoCard[__('emails_volunteer.shift_reminder.label_when')] = $shiftTime;
                                     }
@@ -359,7 +361,7 @@ class VolunteerReminderService
                                     $html = EmailTemplateBuilder::make()
                                         ->theme('info')
                                         ->title(__('emails_volunteer.shift_reminder.title'))
-                                        ->previewText(__('emails_volunteer.shift_reminder.preview', ['title' => $opportunityTitle]))
+                                        ->previewText(__('emails_volunteer.shift_reminder.preview', ['title' => $subjectTitle]))
                                         ->greeting($firstName)
                                         ->paragraph(__('emails_volunteer.shift_reminder.body'))
                                         ->infoCard($infoCard)
@@ -367,7 +369,7 @@ class VolunteerReminderService
                                         ->render();
 
                                     $subject = __('emails_volunteer.shift_reminder.subject', [
-                                        'title'     => $opportunityTitle,
+                                        'title'     => $subjectTitle,
                                         'community' => $communityName,
                                     ]);
 
@@ -508,8 +510,10 @@ class VolunteerReminderService
                     ->get();
 
                 foreach ($shifts as $shift) {
-                    $opportunityTitle    = htmlspecialchars($shift->opportunity_title ?? '', ENT_QUOTES, 'UTF-8');
-                    $opportunityLocation = htmlspecialchars($shift->opportunity_location ?? '', ENT_QUOTES, 'UTF-8');
+                    // As written: the subject is plain text, and the email
+                    // template escapes the preview and the card itself.
+                    $subjectTitle        = (string) ($shift->opportunity_title ?? '');
+                    $opportunityLocation = (string) ($shift->opportunity_location ?? '');
 
                     // Get confirmed volunteers for this shift, plus the set of users
                     // already reminded — loaded once per shift instead of once per
@@ -556,8 +560,8 @@ class VolunteerReminderService
                                     if (self::recipientSuppressed((string) $user->email, (int) $tenantId, (int) $userId, (int) $shift->id)) {
                                         // $emailOk stays true → claim marked handled, no retry storm.
                                     } else {
-                                    $emailOk = self::withTenantContext((int) $tenantId, function () use ($user, $shift, $opportunityTitle, $opportunityLocation, $tenantId, $userId): bool {
-                                        return LocaleContext::withLocale($user, function () use ($user, $shift, $opportunityTitle, $opportunityLocation, $tenantId, $userId): bool {
+                                    $emailOk = self::withTenantContext((int) $tenantId, function () use ($user, $shift, $subjectTitle, $opportunityLocation, $tenantId, $userId): bool {
+                                        return LocaleContext::withLocale($user, function () use ($user, $shift, $subjectTitle, $opportunityLocation, $tenantId, $userId): bool {
                                         $firstName    = $user->first_name ?? $user->name ?? __('emails.common.fallback_name');
                                         $shiftTime    = $shift->start_time
                                             ? \Carbon\Carbon::parse($shift->start_time)->locale(\App\I18n\FormattingLocale::carbon())->isoFormat('ddd, D MMM YYYY HH:mm')
@@ -566,7 +570,7 @@ class VolunteerReminderService
                                             . TenantContext::getSlugPrefix()
                                             . '/volunteering/opportunities/' . $shift->opportunity_id;
 
-                                        $infoCard = [__('emails_volunteer.shift_starting_soon.title') => $opportunityTitle];
+                                        $infoCard = [__('emails_volunteer.shift_starting_soon.title') => $subjectTitle];
                                         if ($shiftTime) {
                                             $infoCard[__('emails_volunteer.shift_reminder.label_when')] = $shiftTime;
                                         }
@@ -577,14 +581,14 @@ class VolunteerReminderService
                                         $html = EmailTemplateBuilder::make()
                                             ->theme('info')
                                             ->title(__('emails_volunteer.shift_starting_soon.title'))
-                                            ->previewText(__('emails_volunteer.shift_starting_soon.preview', ['title' => $opportunityTitle]))
+                                            ->previewText(__('emails_volunteer.shift_starting_soon.preview', ['title' => $subjectTitle]))
                                             ->greeting($firstName)
                                             ->paragraph(__('emails_volunteer.shift_starting_soon.body'))
                                             ->infoCard($infoCard)
                                             ->button(__('emails_volunteer.shift_starting_soon.cta'), $shiftUrl)
                                             ->render();
 
-                                        $subject = __('emails_volunteer.shift_starting_soon.subject', ['title' => $opportunityTitle]);
+                                        $subject = __('emails_volunteer.shift_starting_soon.subject', ['title' => $subjectTitle]);
 
                                         if (!\App\Services\EmailDispatchService::sendRaw($user->email, $subject, $html, null, null, null, 'volunteer_reminder', ['tenant_id' => $tenantId])) {
                                             Log::warning('[VolunteerReminderService] sendPreShiftReminders email failed', [
@@ -688,7 +692,10 @@ class VolunteerReminderService
                         ->where('tenant_id', $tenantId)
                         ->first(['title']);
 
-                    $opportunityTitle = htmlspecialchars($opportunity->title ?? '', ENT_QUOTES, 'UTF-8');
+                    // Raw for the subject and the preview (which the template
+                    // escapes itself), escaped for the paragraph.
+                    $subjectTitle = (string) ($opportunity->title ?? '');
+                    $opportunityTitle = htmlspecialchars($subjectTitle, ENT_QUOTES, 'UTF-8');
 
                     // Get confirmed volunteers
                     $signups = self::confirmedShiftUserIds($tenantId, (int) $shift->id);
@@ -733,8 +740,8 @@ class VolunteerReminderService
                                     if (self::recipientSuppressed((string) $user->email, (int) $tenantId, (int) $userId, (int) $shift->id)) {
                                         // $emailOk stays true → claim marked handled, no retry storm.
                                     } else {
-                                    $emailOk = self::withTenantContext((int) $tenantId, function () use ($user, $shift, $opportunityTitle, $tenantId, $userId): bool {
-                                        return LocaleContext::withLocale($user, function () use ($user, $shift, $opportunityTitle, $tenantId, $userId): bool {
+                                    $emailOk = self::withTenantContext((int) $tenantId, function () use ($user, $shift, $subjectTitle, $opportunityTitle, $tenantId, $userId): bool {
+                                        return LocaleContext::withLocale($user, function () use ($user, $shift, $subjectTitle, $opportunityTitle, $tenantId, $userId): bool {
                                         $firstName  = $user->first_name ?? $user->name ?? __('emails.common.fallback_name');
                                         $logHoursUrl = TenantContext::getFrontendUrl()
                                             . TenantContext::getSlugPrefix()
@@ -743,14 +750,14 @@ class VolunteerReminderService
                                         $html = EmailTemplateBuilder::make()
                                             ->theme('success')
                                             ->title(__('emails_volunteer.post_shift_feedback.title'))
-                                            ->previewText(__('emails_volunteer.post_shift_feedback.preview', ['title' => $opportunityTitle]))
+                                            ->previewText(__('emails_volunteer.post_shift_feedback.preview', ['title' => $subjectTitle]))
                                             ->greeting($firstName)
                                             ->paragraph(__('emails_volunteer.post_shift_feedback.body', ['title' => $opportunityTitle]))
                                             ->paragraph(__('emails_volunteer.post_shift_feedback.log_hours_prompt'))
                                             ->button(__('emails_volunteer.post_shift_feedback.cta'), $logHoursUrl)
                                             ->render();
 
-                                        $subject = __('emails_volunteer.post_shift_feedback.subject', ['title' => $opportunityTitle]);
+                                        $subject = __('emails_volunteer.post_shift_feedback.subject', ['title' => $subjectTitle]);
 
                                         if (!\App\Services\EmailDispatchService::sendRaw($user->email, $subject, $html, null, null, null, 'volunteer_reminder', ['tenant_id' => $tenantId])) {
                                             Log::warning('[VolunteerReminderService] sendPostShiftFeedback email failed', [

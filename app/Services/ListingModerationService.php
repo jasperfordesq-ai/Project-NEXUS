@@ -116,8 +116,9 @@ class ListingModerationService
             Log::warning("ListingModerationService::approve feed_activity failed: " . $e->getMessage());
         }
 
-        // Notify owner — render bell message in owner's locale
-        $title = htmlspecialchars($listing->title, ENT_QUOTES, 'UTF-8');
+        // Notify owner — render bell message in owner's locale. A bell and a
+        // push are plain text: the title goes in as it was written.
+        $title = (string) $listing->title;
         $ownerLang = DB::table('users')
             ->where('id', $listing->user_id)
             ->where('tenant_id', $tenantId)
@@ -176,7 +177,8 @@ class ListingModerationService
             'rejection_reason' => $reason,
         ]);
 
-        // Notify owner (bell) — render message in owner's locale
+        // Notify owner (bell) — render message in owner's locale. The escaped
+        // copies are for the HTML email only.
         $title = htmlspecialchars($listing->title, ENT_QUOTES, 'UTF-8');
         $safeReason = htmlspecialchars($reason, ENT_QUOTES, 'UTF-8');
         $owner = DB::table('users')
@@ -185,10 +187,10 @@ class ListingModerationService
             ->select(['email', 'first_name', 'name', 'preferred_language'])
             ->first();
 
-        LocaleContext::withLocale($owner, function () use ($listing, $title, $safeReason, $listingId) {
+        LocaleContext::withLocale($owner, function () use ($listing, $reason, $listingId) {
             Notification::create([
                 'user_id' => $listing->user_id,
-                'message' => __('emails_listings.listings.rejected.notification', ['title' => $title, 'reason' => $safeReason]),
+                'message' => __('emails_listings.listings.rejected.notification', ['title' => $listing->title, 'reason' => $reason]),
                 'link' => "/listings/{$listingId}",
                 'type' => 'listing_rejected',
                 'created_at' => now(),

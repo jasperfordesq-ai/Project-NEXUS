@@ -202,11 +202,8 @@ class ProcessSavedSearchAlerts extends Command
         LocaleContext::withLocale($recipient, function () use ($search, $newCount, $link, $tenantId): void {
             // The unnamed-search fallback is part of the message, so it belongs
             // inside the recipient's locale too.
-            $searchName = htmlspecialchars(
-                $search->name ?: __('notifications.saved_search_default_name'),
-                ENT_QUOTES,
-                'UTF-8'
-            );
+            // Not escaped: the bell and the push are plain text.
+            $searchName = (string) ($search->name ?: __('notifications.saved_search_default_name'));
 
             $message = $newCount === 1
                 ? __('notifications.saved_search_alert_one', ['search' => $searchName])

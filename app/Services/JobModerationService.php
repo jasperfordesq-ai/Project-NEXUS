@@ -218,7 +218,8 @@ class JobModerationService
                     if ($poster && !empty($poster->email)) {
                         $title = htmlspecialchars((string) $job->title, ENT_QUOTES, 'UTF-8');
                         $safeReason = htmlspecialchars((string) $reason, ENT_QUOTES, 'UTF-8');
-                        $subject = __('emails_misc.jobs.posting_not_approved_subject', ['title' => $title]);
+                        // Plain text: a subject line, and a heading the template escapes itself.
+                        $subject = __('emails_misc.jobs.posting_not_approved_subject', ['title' => $job->title]);
                         $html = \App\Core\EmailTemplateBuilder::make()
                             ->theme('danger')
                             ->title($subject)

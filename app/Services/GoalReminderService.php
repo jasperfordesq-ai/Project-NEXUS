@@ -120,7 +120,10 @@ class GoalReminderService
             try {
                 // Render notification + email in the recipient's language (cron default = 'en').
                 LocaleContext::withLocale($reminder, function () use ($reminder, $tenantId, &$sent) {
-                    $goalTitle = htmlspecialchars($reminder->goal_title ?? __('emails.common.fallback_goal'), ENT_QUOTES, 'UTF-8');
+                    // Raw in the subject line, the bell and the preview (which the template
+                    // escapes itself); escaped in the HTML body.
+                    $plainTitle = (string) ($reminder->goal_title ?? __('emails.common.fallback_goal'));
+                    $goalTitle = htmlspecialchars($plainTitle, ENT_QUOTES, 'UTF-8');
                     $firstName = $reminder->first_name ?? $reminder->user_name ?? __('emails.common.fallback_name');
                     $link = '/goals/' . $reminder->goal_id;
 
@@ -130,14 +133,14 @@ class GoalReminderService
 
                         $html = EmailTemplateBuilder::make()
                             ->title(__('emails_misc.goals.reminder_title'))
-                            ->previewText(__('emails_misc.goals.reminder_preview', ['title' => $goalTitle]))
+                            ->previewText(__('emails_misc.goals.reminder_preview', ['title' => $plainTitle]))
                             ->greeting($firstName)
                             ->paragraph(__('emails_misc.goals.reminder_body'))
                             ->highlight($goalTitle)
                             ->button(__('emails_misc.goals.reminder_cta'), $goalUrl)
                             ->render();
 
-                        $subject = __('emails_misc.goals.reminder_subject', ['title' => $goalTitle]);
+                        $subject = __('emails_misc.goals.reminder_subject', ['title' => $plainTitle]);
                         if (!\App\Services\EmailDispatchService::sendRaw(
                             $reminder->email,
                             $subject,
@@ -159,7 +162,7 @@ class GoalReminderService
 
                     DB::insert(
                         "INSERT INTO notifications (user_id, tenant_id, message, link, type, created_at) VALUES (?, ?, ?, ?, 'goal_reminder', NOW())",
-                        [$reminder->user_id, $tenantId, __('svc_notifications.goal.reminder_bell', ['title' => $goalTitle]), $link]
+                        [$reminder->user_id, $tenantId, __('svc_notifications.goal.reminder_bell', ['title' => $plainTitle]), $link]
                     );
 
                     // Advance next_reminder_at

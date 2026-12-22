@@ -170,7 +170,7 @@ class JobExpiryNotificationService
         </body></html>
         HTML;
 
-        $subject = __('notifications.job_expiry_email_subject', ['title' => $title]);
+        $subject = __('notifications.job_expiry_email_subject', ['title' => $vacancy->title]);
         if (!EmailDispatchService::sendRaw(
             $user->email,
             $subject,
