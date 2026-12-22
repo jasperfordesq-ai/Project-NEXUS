@@ -1747,6 +1747,14 @@ class MarketplacePaymentService
             ->first();
 
         if (!$payment) {
+            if (self::awaitsMarketplacePayment($charge, (string) $piId)) {
+                // The refund overtook the payment message. Refuse it, so Stripe
+                // sends it again once the payment has been recorded.
+                Log::warning('MarketplacePayment webhook: refund arrived before its payment; will retry', [
+                    'payment_intent_id' => $piId,
+                ]);
+                throw new \RuntimeException(__('api.marketplace_successful_payment_not_found'));
+            }
             return; // Not a marketplace payment
         }
 
@@ -1845,6 +1853,33 @@ class MarketplacePaymentService
         ]);
         });
         });
+    }
+
+    /**
+     * Does this charge pay one of our orders that is still waiting for its
+     * payment to be recorded? Only then is asking Stripe to retry useful: an
+     * unrelated charge, or an order that is no longer payable, will never get
+     * a payment row.
+     */
+    private static function awaitsMarketplacePayment(object $charge, string $paymentIntentId): bool
+    {
+        $payable = MarketplaceOrder::withoutGlobalScopes()->where('status', 'pending_payment');
+        if ((clone $payable)->where('payment_intent_id', $paymentIntentId)->exists()) {
+            return true;
+        }
+
+        // A hosted checkout is linked to its PaymentIntent only by the payment
+        // message itself; until then the metadata we stamped identifies it.
+        $orderId = (int) self::stripeMetadataValue($charge, 'nexus_order_id');
+        $tenantId = (int) self::stripeMetadataValue($charge, 'nexus_tenant_id');
+
+        return self::stripeMetadataValue($charge, 'nexus_type') === 'marketplace'
+            && $orderId > 0
+            && $tenantId > 0
+            && $payable->whereKey($orderId)
+                ->where('tenant_id', $tenantId)
+                ->whereNull('payment_intent_id')
+                ->exists();
     }
 
     /**
@@ -2145,6 +2180,7 @@ class MarketplacePaymentService
         // recreate a separate Connect transfer that we explicitly reversed.
         // Reimburse only that recorded seller share, using a durable
         // idempotency key so webhook retries cannot duplicate the transfer.
+        $reimbursementTransferId = null;
         if ($isWon
             && ($existingLedger->reason ?? null) === 'stripe_dispute_hold'
             && (float) ($existingLedger->seller_payout_reversal ?? 0) > 0) {
@@ -2178,7 +2214,7 @@ class MarketplacePaymentService
                     'nexus_type' => 'marketplace_dispute_reimbursement',
                 ],
             ];
-            StripeMoneyOperationService::perform(
+            $reimbursementTransferId = StripeMoneyOperationService::perform(
                 (int) $payment->tenant_id,
                 'marketplace-dispute-transfer-reimbursement-' . hash('sha256', $disputeId),
                 'marketplace_dispute_reimbursement',
@@ -2253,6 +2289,7 @@ class MarketplacePaymentService
             $feeShare,
             $ledgerId,
             $transferWasReversed,
+            $reimbursementTransferId,
             $currency,
         ): void {
             $lockedPayment = MarketplacePayment::withoutGlobalScopes()
@@ -2306,6 +2343,13 @@ class MarketplacePaymentService
                         'updated_at' => now(),
                     ]);
                 } elseif (in_array($ledger->reason, ['stripe_dispute_hold', 'stripe_dispute_inquiry_closed'], true)) {
+                    // The seller's money now sits on the new transfer, so a
+                    // later refund must be taken back from that one. After a
+                    // partial dispute the first transfer may still hold more.
+                    if ($reimbursementTransferId !== null
+                        && $reinstatedPayout >= (float) $lockedPayment->seller_payout) {
+                        $lockedPayment->payout_id = $reimbursementTransferId;
+                    }
                     $lockedPayment->seller_payout = round(
                         (float) $lockedPayment->seller_payout + $reinstatedPayout,
                         2,
