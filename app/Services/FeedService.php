@@ -1614,6 +1614,14 @@ class FeedService
             }
         }
 
+        // F-683: the item this post hangs off must be one the author can see in
+        // their own community, exactly as for a quoted post.
+        $parentId = is_numeric($data['parent_id'] ?? null) ? (int) $data['parent_id'] : 0;
+        $parentType = is_string($data['parent_type'] ?? null) ? $data['parent_type'] : null;
+        if ($parentId !== 0 && !FeedItemTables::canView($parentType ?: 'post', $parentId, $userId)) {
+            return ['error' => __('api.invalid_input')];
+        }
+
         // Allowlist emoji (decorative post emoji) to prevent arbitrary Unicode injection
         $emoji = isset($data['emoji']) ? $data['emoji'] : null;
         if ($emoji !== null && !in_array($emoji, \App\Support\EmojiConstants::POST_DECORATIVE, true)) {
@@ -1651,8 +1659,8 @@ class FeedService
             'emoji'          => $emoji,
             'image_url'      => $image,
             'type'           => 'post',
-            'parent_type'    => $data['parent_type'] ?? null,
-            'parent_id'      => $data['parent_id'] ?? null,
+            'parent_type'    => $parentType,
+            'parent_id'      => $parentId !== 0 ? $parentId : null,
             'visibility'     => $visibility,
             'group_id'       => $groupId,
             'publish_status' => $publishStatus,
