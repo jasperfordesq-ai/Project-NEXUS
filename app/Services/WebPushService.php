@@ -33,6 +33,8 @@ class WebPushService
 
     /**
      * Send a push notification to all subscriptions for a given user.
+     *
+     * @return bool true only when a push company accepted at least one of them
      */
     public function sendToUser($userId, $title, $body, $link = null, $type = 'general', $options = []): bool
     {
@@ -97,15 +99,26 @@ class WebPushService
             }
 
             // Flush and handle expired subscriptions
+            $accepted = false;
             foreach ($webPush->flush() as $report) {
-                if ($report->isSubscriptionExpired()) {
+                if ($report->isSuccess()) {
+                    $accepted = true;
+                } elseif ($report->isSubscriptionExpired()) {
                     DB::table('push_subscriptions')
                         ->where('endpoint', $report->getEndpoint())
                         ->delete();
+                } else {
+                    // The company and its answer only: the full address identifies
+                    // one person's browser, and the reason text can contain it.
+                    Log::warning('WebPushService: browser push not accepted', [
+                        'tenant_id' => $tenantId,
+                        'push_host' => parse_url($report->getEndpoint(), PHP_URL_HOST),
+                        'http_status' => $report->getResponse()?->getStatusCode(),
+                    ]);
                 }
             }
 
-            return true;
+            return $accepted;
         } catch (\Exception $e) {
             Log::error('WebPushService::sendToUser failed', [
                 'user_id' => $userId,
