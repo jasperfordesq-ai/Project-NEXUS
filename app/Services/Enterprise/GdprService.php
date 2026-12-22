@@ -2762,10 +2762,9 @@ class GdprService
 
             // Original step 9 follows (renumbered). Remove from Meilisearch index (outside transaction — external service)
             try {
-                $meiliClient = new \Meilisearch\Client(
-                    env('MEILISEARCH_HOST', 'http://meilisearch:7700'),
-                    env('MEILISEARCH_KEY') ?: null,
-                );
+                // The shared client, with its connect and request timeouts, so
+                // a stuck search engine cannot hold the erasure (E-145 r2-files-02).
+                $meiliClient = \App\Services\SearchService::meilisearchClient();
                 $meiliClient->index('users')->deleteDocument($userId);
 
                 // Also remove user's listings from the search index

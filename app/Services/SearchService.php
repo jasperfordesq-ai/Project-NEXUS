@@ -54,12 +54,55 @@ class SearchService
     // Meilisearch client & availability
     // =========================================================================
 
+    /** Seconds to wait for the search engine to accept a connection (config meilisearch.connect_timeout). */
+    public const DEFAULT_CONNECT_TIMEOUT = 2.0;
+
+    /** Seconds to wait for a whole request to the search engine (config meilisearch.timeout). */
+    public const DEFAULT_REQUEST_TIMEOUT = 5.0;
+
     protected static function client(): MeilisearchClient
+    {
+        return self::meilisearchClient();
+    }
+
+    /**
+     * The Meilisearch client every search-engine call in this service uses —
+     * the availability check, searches, and the index writes listing edits
+     * make — and that erasure uses for its index clean-up.
+     *
+     * It carries explicit connect and request timeouts (E-145 r2-files-02).
+     * Without them the SDK discovers Guzzle with its default of no timeout: a
+     * switched-off engine refuses the connection at once, but a stuck one
+     * (accepting connections, never answering) held every search, listing
+     * edit and erasure clean-up for ever. With them a stuck engine fails like
+     * a switched-off one, into the existing fallbacks.
+     */
+    public static function meilisearchClient(): MeilisearchClient
     {
         return new MeilisearchClient(
             env('MEILISEARCH_HOST', 'http://meilisearch:7700'),
             env('MEILISEARCH_KEY') ?: null,
+            new \GuzzleHttp\Client([
+                'connect_timeout' => self::timeoutSeconds('meilisearch.connect_timeout', self::DEFAULT_CONNECT_TIMEOUT),
+                'timeout'         => self::timeoutSeconds('meilisearch.timeout', self::DEFAULT_REQUEST_TIMEOUT),
+            ]),
         );
+    }
+
+    /**
+     * A timeout in seconds from config/meilisearch.php (env
+     * MEILISEARCH_CONNECT_TIMEOUT / MEILISEARCH_TIMEOUT). Anything that is not
+     * a positive number falls back to the default: 0 means "wait for ever" to
+     * Guzzle, which is the fault this guards against.
+     */
+    private static function timeoutSeconds(string $key, float $default): float
+    {
+        $value = config($key);
+        if (is_numeric($value) && (float) $value > 0) {
+            return (float) $value;
+        }
+
+        return $default;
     }
 
     /**
