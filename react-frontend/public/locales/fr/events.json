@@ -347,7 +347,7 @@
     },
     "attach_polls_label": "Joindre des sondages (optionnel)",
     "attach_polls_placeholder": "Sélectionner des sondages à joindre...",
-    "attach_polls_hint": "Joignez des sondages communautaires existants à cet événement.",
+    "attach_polls_hint": "Choisissez parmi les sondages que vous avez créés.",
     "create_badge": "Configuration de l'événement",
     "edit_badge": "Événement d'édition",
     "create_intro": "Définissez les détails essentiels, le calendrier, l'accès et l'image de couverture afin que les gens puissent décider rapidement si cet événement est pour eux.",

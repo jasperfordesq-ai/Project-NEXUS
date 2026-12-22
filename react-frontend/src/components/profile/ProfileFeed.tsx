@@ -28,8 +28,9 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { api } from '@/lib/api';
 import { applyFeedSyncToItem, dispatchFeedSync, FEED_SYNC_EVENT, type FeedSyncPayload } from '@/lib/feedSync';
 import { logError } from '@/lib/logger';
-import type { FeedItem, PollData } from '@/components/feed/types';
+import type { FeedItem } from '@/components/feed/types';
 import { excludeGamificationMilestones } from '@/components/feed/types';
+import { useFeedPollVote, withPollData } from '@/components/feed/useFeedPollVote';
 import type { ReactionType } from '@/components/social';
 
 interface ProfileFeedProps {
@@ -279,28 +280,10 @@ export function ProfileFeed({ userId, isOwnProfile = false }: ProfileFeedProps) 
     }
   }, []);
 
-  const handleVotePoll = useCallback(async (pollId: number, optionId: number) => {
-    try {
-      const response = await api.post<PollData>(`/v2/feed/polls/${pollId}/vote`, {
-        option_id: optionId,
-      });
-      if (response.success && response.data) {
-        setItems((prev) =>
-          prev.map((fi) =>
-            fi.id === pollId && fi.type === 'poll'
-              ? { ...fi, poll_data: response.data as PollData }
-              : fi
-          )
-        );
-      } else {
-        // Surface a rejected vote instead of silently doing nothing.
-        toastRef.current.error(tRef.current('vote_failed'));
-      }
-    } catch (err) {
-      logError('Failed to vote', err);
-      toastRef.current.error(tRef.current('vote_failed'));
-    }
-  }, []);
+  const handleVotePoll = useFeedPollVote(
+    (pollId, poll) => setItems((prev) => withPollData(prev, pollId, poll)),
+    t('vote_failed'),
+  );
 
   // Delete behaviour mirrors FeedPage: only feed posts have a polymorphic
   // /v2/feed/posts/{id}/delete endpoint. For non-post types (listing, event,

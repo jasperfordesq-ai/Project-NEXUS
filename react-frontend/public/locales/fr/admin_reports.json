@@ -118,6 +118,7 @@
     "content_type_comment": "Commentaire",
     "content_type_event": "Événement",
     "content_type_listing": "Inscription",
+    "content_type_poll": "Sondage",
     "content_type_post": "Poste",
     "content_approved": "Contenu approuvé",
     "content_rejected": "Contenu rejeté",

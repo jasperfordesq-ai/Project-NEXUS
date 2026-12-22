@@ -135,13 +135,13 @@ describe('PollsPage — Translate', () => {
 
   it('translates the question, description and options together, then restores them', async () => {
     render(<PollsPage />);
-    await screen.findByText('¿Vienes el viernes?');
+    await screen.findByRole('heading', { name: '¿Vienes el viernes?' });
 
     fireEvent.click(screen.getByRole('button', { name: /^translate$/i }));
 
-    await screen.findByText('Are you coming on Friday?');
+    await screen.findByRole('heading', { name: 'Are you coming on Friday?' });
     expect(screen.getByText('Open session at the library.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Yes/ })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Yes' })).toBeInTheDocument();
     expect(screen.getByText("I can't")).toBeInTheDocument();
     expect(mockApiPost).toHaveBeenCalledWith('/v2/ugc-translate', expect.objectContaining({
       content_type: 'poll', content_id: 40, source_text: '¿Vienes el viernes?',
@@ -157,9 +157,9 @@ describe('PollsPage — Translate', () => {
     }));
 
     fireEvent.click(screen.getByRole('button', { name: /show original/i }));
-    await screen.findByText('¿Vienes el viernes?');
+    await screen.findByRole('heading', { name: '¿Vienes el viernes?' });
     expect(screen.getByText('Sesión abierta en la biblioteca.')).toBeInTheDocument();
     expect(screen.getByText('No puedo')).toBeInTheDocument();
-    expect(screen.queryByText('Are you coming on Friday?')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Are you coming on Friday?' })).not.toBeInTheDocument();
   });
 });

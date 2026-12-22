@@ -181,6 +181,20 @@ describe('ModerationQueuePage', () => {
     expect(screen.queryByText('Test Post Title')).toBeNull();
   });
 
+  it('names a poll held for review instead of calling it an unknown type', async () => {
+    mockApi.get.mockImplementation((url: string) => {
+      if (url.includes('/stats')) return Promise.resolve({ data: makeStats() });
+      if (url.includes('/settings')) return Promise.resolve({ data: makeSettings() });
+      return Promise.resolve(queueResponse([makeItem({ content_type: 'poll', title: 'Buy now?' })]));
+    });
+    const { ModerationQueuePage } = await import('./ModerationQueuePage');
+    render(<ModerationQueuePage />);
+
+    const row = (await screen.findByText('Buy now?')).closest('[role="row"], tr, li, article') as HTMLElement;
+    expect(row).toHaveTextContent('Poll');
+    expect(screen.getByRole('option', { name: 'Poll' })).toBeInTheDocument();
+  });
+
   it('renders item row when queue returns items', async () => {
     mockApi.get.mockImplementation((url: string) => {
       if (url.includes('/stats')) return Promise.resolve({ data: makeStats() });

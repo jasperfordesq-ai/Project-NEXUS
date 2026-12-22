@@ -15,19 +15,14 @@
   "no_deadline": "Leer lassen für keine Frist",
   "submit": "Umfrage erstellen",
   "vote": "Abstimmen",
-  "votes": "Stimmen",
-  "votes_one": "Stimme",
   "voted": "Sie haben abgestimmt",
-  "results": "Ergebnisse",
   "results_hidden_until_close": "Ergebnisse erscheinen nach Ablauf der Umfrage",
-  "total_votes": "{{count}} Stimmen",
-  "total_votes_one": "{{count}} Stimme",
   "status": {
     "open": "Offen",
     "closed": "Geschlossen"
   },
   "badges": {
-    "ranked": "Gewichtet",
+    "ranked": "Rangwahl",
     "anonymous": "Anonym"
   },
   "tabs": {
@@ -40,11 +35,9 @@
     "title": "Noch keine Umfragen",
     "description": "Erstellen Sie die erste Umfrage und holen Sie die Meinung der Gemeinschaft ein.",
     "description_closed": "Keine geschlossenen Umfragen vorhanden.",
-    "description_mine": "Sie haben noch keine Umfragen erstellt."
+    "description_mine": "Sie haben noch keine Umfragen erstellt.",
+    "description_category": "Hier gibt es keine Umfragen in der Kategorie „{{category}}“."
   },
-  "time_remaining": "Noch {{time}}",
-  "expired": "Abgelaufen",
-  "created_by": "von",
   "delete_poll": "Umfrage löschen",
   "confirm_delete": {
     "title": "Umfrage löschen",
@@ -61,16 +54,25 @@
     "deleted": "Umfrage gelöscht.",
     "delete_failed": "Wir konnten das nicht löschen. Bitte versuchen Sie es noch einmal.",
     "csv_exported": "CSV erfolgreich exportiert.",
-    "export_failed": "Wir konnten die Ergebnisse nicht exportieren. Bitte versuchen Sie es noch einmal."
+    "export_failed": "Wir konnten die Ergebnisse nicht exportieren. Bitte versuchen Sie es noch einmal.",
+    "closed": "Umfrage geschlossen.",
+    "close_failed": "Wir konnten die Umfrage nicht schließen. Bitte versuchen Sie es noch einmal.",
+    "link_copied": "Link kopiert.",
+    "link_copy_failed": "Wir konnten den Link nicht kopieren.",
+    "updated": "Umfrage aktualisiert.",
+    "update_failed": "Wir konnten Ihre Änderungen nicht speichern. Bitte versuchen Sie es noch einmal."
   },
   "errors": {
     "question_required": "Bitte geben Sie eine Frage für Ihre Umfrage ein.",
     "min_options": "Bitte geben Sie mindestens 2 Optionen an.",
     "load_failed": "Wir konnten die Umfragen nicht laden.",
-    "load_more_failed": "Wir konnten nicht mehr laden. Versuchen Sie es gleich noch einmal."
+    "load_more_failed": "Wir konnten nicht mehr laden. Versuchen Sie es gleich noch einmal.",
+    "duplicate_options": "Jede Option muss anders sein.",
+    "end_date_later": "Wählen Sie einen Tag nach dem aktuellen Enddatum.",
+    "end_date_past": "Das Enddatum darf nicht in der Vergangenheit liegen.",
+    "end_date_too_far": "Das Enddatum darf höchstens ein Jahr in der Zukunft liegen."
   },
   "load_more": "Mehr laden",
-  "try_again": "Erneut versuchen",
   "collapse": "Einklappen",
   "expand": "Umfrage erstellen",
   "poll_type": "Umfragetyp",
@@ -79,30 +81,86 @@
   "category_label": "Kategorie (optional)",
   "category_placeholder": "z. B. Community, Veranstaltungen, Feedback",
   "anonymous_voting": "Anonyme Abstimmung",
-  "anonymous_voting_desc": "Wähleridentitäten in Ergebnissen verbergen",
-  "ranked_results_title": "Runde-für-Runde-Ergebnisse",
+  "anonymous_voting_desc": "Die Namen der Abstimmenden in den Ergebnissen verbergen",
+  "ranked_results_title": "Ergebnisse Runde für Runde",
   "round_number": "Runde {{number}}",
   "eliminated_candidate": "Ausgeschieden: {{name}}",
-  "total_ballots": "Gesamtstimmzettel: {{count}}",
   "rank_preferences": "Präferenzen ordnen",
   "all_categories": "Alle Kategorien",
-  "ranked_instructions": "Ziehe Optionen oder verwende die Pfeile, um sie von der höchsten Präferenz (oben) zur niedrigsten Präferenz (unten) zu ordnen.",
-  "view_ranked_results": "Rangwahlergebnisse anzeigen",
+  "ranked_instructions": "Ordnen Sie die Optionen mit den Pfeilen: Ihr Favorit steht oben, Ihre letzte Wahl unten.",
   "winner_label": "Gewinner: {{name}}",
   "submit_rankings": "Rangfolge absenden",
   "loading": "Umfragen werden geladen...",
-  "vote_now": "Jetzt abstimmen",
-  "vote_now_for": "Jetzt abstimmen über: {{question}}",
-  "vote_for_option": "Stimmen Sie für {{option}} in: {{question}}",
   "aria": {
     "export_csv": "Ergebnisse als CSV exportieren",
     "move_rank_down": "{{option}} nach unten verschieben",
-    "move_rank_up": "{{option}} nach oben verschieben"
+    "move_rank_up": "{{option}} nach oben verschieben",
+    "poll_menu": "Weitere Aktionen für: {{question}}"
   },
   "page_meta": {
-    "title": "Abstimmungen"
+    "title": "Umfragen"
   },
   "category_filter_label": "Nach Kategorie filtern",
-  "total_ballots_one": "Gesamtstimmzettel: {{count}}",
-  "total_ballots_other": "Gesamtstimmzettel: {{count}}"
+  "char_count": "{{used}} von {{max}} Zeichen",
+  "clear_end_date": "Enddatum entfernen",
+  "close_now": "Jetzt schließen",
+  "closed_early_on": "Vorzeitig geschlossen am {{date}}",
+  "closed_on": "Geschlossen am {{date}}",
+  "closes_on": "Endet am {{date}} (noch {{time}})",
+  "closing_now": "Wird gerade geschlossen",
+  "confirm_close": {
+    "title": "Diese Umfrage jetzt schließen?",
+    "message": "Die Abstimmung endet und alle können die Ergebnisse sehen. Eine geschlossene Umfrage kann nicht wieder geöffnet werden."
+  },
+  "copy_link": "Link kopieren",
+  "detail": {
+    "back": "Alle Umfragen",
+    "load_failed": "Wir konnten diese Umfrage nicht laden.",
+    "loading": "Umfrage wird geladen...",
+    "not_found_title": "Wir konnten diese Umfrage nicht finden",
+    "not_found_description": "Sie wurde möglicherweise gelöscht oder gehört zu einer Gruppe, in der Sie nicht Mitglied sind."
+  },
+  "edit_date_only": "Es wurde bereits abgestimmt. Daher kann nur noch das Enddatum geändert werden, und zwar nur auf einen späteren Tag.",
+  "edit_poll": "Umfrage bearbeiten",
+  "end_date": "Enddatum",
+  "end_date_help": "Die Abstimmung endet mit Ablauf dieses Tages.",
+  "final_round": "Letzte Runde",
+  "first_choices": "Erstwünsche",
+  "hidden_notice": "Diese Umfrage ist ausgeblendet. Nur die Person, die sie erstellt hat, und die Moderation können sie sehen, und niemand kann abstimmen.",
+  "hide_rounds": "Runden ausblenden",
+  "show_rounds": "Jede Runde anzeigen",
+  "leading_label": "Führt bisher: {{name}}",
+  "tie_label": "Gleichstand zwischen {{names}}",
+  "max_options": "Eine Umfrage kann bis zu {{max}} Optionen haben.",
+  "no_end_date": "Kein Enddatum",
+  "no_votes": "Niemand hat abgestimmt",
+  "option_figures": "{{votes}} ({{percent}})",
+  "poll_type_standard_help": "Jedes Mitglied wählt eine Option. Die Option mit den meisten Stimmen gewinnt.",
+  "poll_type_ranked_help": "Die Mitglieder ordnen die Optionen. Hat keine mehr als die Hälfte, scheidet die letzte aus und ihre Stimmen gehen an die nächste Wahl.",
+  "rank_in": "Präferenzen ordnen für: {{question}}",
+  "rank_moved": "{{option}} ist jetzt auf Platz {{position}} von {{total}}",
+  "report": {
+    "title": "Umfrage melden",
+    "description": "Sagen Sie uns, was mit dieser Umfrage nicht stimmt. Unsere Moderatoren prüfen Ihre Meldung.",
+    "reason_label": "Grund",
+    "reason_placeholder": "Beschreiben Sie das Problem...",
+    "reason_required": "Bitte geben Sie einen Grund an.",
+    "submit": "Meldung senden",
+    "sent": "Meldung gesendet. Danke, dass Sie helfen, unsere Gemeinschaft zu schützen.",
+    "failed": "Wir konnten Ihre Meldung nicht senden. Bitte versuchen Sie es noch einmal."
+  },
+  "rounds_explained": "Eine Option gewinnt mit mehr als der Hälfte der noch gezählten Stimmen. Andernfalls scheidet die letzte aus und ihre Stimmen gehen an die nächste Wahl.",
+  "running_results": "Bisherige Ergebnisse. Bis zum Ende der Umfrage können nur Sie sie sehen.",
+  "save_changes": "Änderungen speichern",
+  "vote_in": "Abstimmen über: {{question}}",
+  "vote_is_final": "Ihre Stimme ist endgültig. Sie können sie später nicht ändern.",
+  "your_choice": "Ihre Wahl",
+  "your_ranking": "Sie haben abgestimmt. Ihre Reihenfolge:",
+  "your_vote": "Sie haben für {{option}} gestimmt",
+  "total_votes_one": "{{count}} Stimme",
+  "total_votes_other": "{{count}} Stimmen",
+  "turnout_one": "{{voted}} von {{count}} Mitglied hat abgestimmt",
+  "turnout_other": "{{voted}} von {{count}} Mitgliedern haben abgestimmt",
+  "exhausted_ballots_one": "Bei {{count}} Stimme war keine weitere Wahl mehr übrig.",
+  "exhausted_ballots_other": "Bei {{count}} Stimmen war keine weitere Wahl mehr übrig."
 }

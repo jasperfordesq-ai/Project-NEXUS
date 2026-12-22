@@ -347,7 +347,7 @@
     },
     "attach_polls_label": "Anexar sondagens (opcional)",
     "attach_polls_placeholder": "Selecionar sondagens para anexar...",
-    "attach_polls_hint": "Anexe sondagens comunitárias existentes a este evento.",
+    "attach_polls_hint": "Escolha entre as sondagens que criou.",
     "create_badge": "Configuração do evento",
     "edit_badge": "Editando evento",
     "create_intro": "Molde os detalhes essenciais, o horário, o acesso e a imagem da capa para que as pessoas possam decidir rapidamente se este evento é para elas.",

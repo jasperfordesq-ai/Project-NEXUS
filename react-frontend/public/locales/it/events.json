@@ -347,7 +347,7 @@
     },
     "attach_polls_label": "Allega sondaggi (opzionale)",
     "attach_polls_placeholder": "Seleziona sondaggi da allegare...",
-    "attach_polls_hint": "Allega sondaggi della comunità esistenti a questo evento.",
+    "attach_polls_hint": "Scegli tra i sondaggi che hai creato.",
     "create_badge": "Configurazione dell'evento",
     "edit_badge": "Evento di modifica",
     "create_intro": "Definisci i dettagli essenziali, i tempi, l'accesso e l'immagine di copertina in modo che le persone possano decidere rapidamente se questo evento è adatto a loro.",

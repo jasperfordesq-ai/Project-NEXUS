@@ -347,7 +347,7 @@ describe('FeedCard', () => {
     expect(screen.getByRole('button', { name: 'Comment' })).toBeInTheDocument();
   });
 
-  it('renders poll with vote buttons when user has not voted', () => {
+  it('renders a ballot when the member has not voted', async () => {
     const item: FeedItem = {
       ...baseFeedItem,
       type: 'poll',
@@ -355,23 +355,25 @@ describe('FeedCard', () => {
         id: 1,
         question: 'Favorite color?',
         options: [
-          { id: 10, text: 'Red', vote_count: 3, percentage: 60 },
-          { id: 11, text: 'Blue', vote_count: 2, percentage: 40 },
+          { id: 10, text: 'Red', vote_count: null, percentage: null },
+          { id: 11, text: 'Blue', vote_count: null, percentage: null },
         ],
         total_votes: 5,
         user_vote_option_id: null,
         is_active: true,
       },
     };
-    render(<FeedCard {...defaultProps} item={item} />);
-    expect(screen.getByText('Red')).toBeInTheDocument();
-    expect(screen.getByText('Blue')).toBeInTheDocument();
+    const onVotePoll = vi.fn();
+    render(<FeedCard {...defaultProps} item={item} isAuthenticated onVotePoll={onVotePoll} />);
+    await userEvent.click(await screen.findByRole('radio', { name: 'Blue' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Vote on: Favorite color?' }));
+    expect(onVotePoll).toHaveBeenCalledWith(1, 11);
     expect(screen.getByText('5 votes')).toBeInTheDocument();
   });
 
   // HELP-10: the feed showed only a poll's question, so a description written
   // in paragraphs with a numbered list never reached anyone reading the feed.
-  it('shows a poll description with the line breaks the author typed', () => {
+  it('shows a poll description with the line breaks the author typed', async () => {
     const description = 'Hi everyone!\n\nThese sessions will cover:\n\n1. Tool tutorials\n2. Live matching';
     const item: FeedItem = {
       ...baseFeedItem,
@@ -391,12 +393,12 @@ describe('FeedCard', () => {
     };
     render(<FeedCard {...defaultProps} item={item} />);
 
-    const shown = screen.getByText(/1\. Tool tutorials/);
+    const shown = await screen.findByText(/1\. Tool tutorials/);
     expect(shown.textContent).toBe(description);
     expect(shown.className).toContain('whitespace-pre-wrap');
   });
 
-  it('renders poll results when user has voted', () => {
+  it('renders poll results when user has voted', async () => {
     const item: FeedItem = {
       ...baseFeedItem,
       type: 'poll',
@@ -413,8 +415,8 @@ describe('FeedCard', () => {
       },
     };
     render(<FeedCard {...defaultProps} item={item} />);
-    expect(screen.getByText('60%')).toBeInTheDocument();
-    expect(screen.getByText('40%')).toBeInTheDocument();
+    expect(await screen.findByText('3 votes (60%)')).toBeInTheDocument();
+    expect(screen.getByText('2 votes (40%)')).toBeInTheDocument();
   });
 
   it('shows singular "1 like" and "1 comment"', () => {

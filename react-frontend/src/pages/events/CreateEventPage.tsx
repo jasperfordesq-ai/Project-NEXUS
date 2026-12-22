@@ -473,37 +473,44 @@ export function CreateEventPage() {
     return () => { cancelled = true; };
   }, []);
 
-  // Load available polls for attachment
+  // Only the member's own polls can be attached: the server refuses anyone else's.
   useEffect(() => {
     let cancelled = false;
+    type OwnPoll = { id: number; question: string; event_id?: number | null };
+    const load = async (query: string) => {
+      const res = await api.get<OwnPoll[]>(`/v2/polls?mine=1&status=all&per_page=100${query}`);
+      if (!res.success || !Array.isArray(res.data)) throw new Error(res.error || 'Polls could not be loaded');
+      return res.data;
+    };
     async function fetchPolls() {
       setIsLoadingPolls(true);
       try {
-        const res = await api.get<{ items?: { id: number; question: string; event_id?: number | null }[] }>(
-          '/v2/polls?status=all&limit=100'
-        );
-        if (!cancelled && res.success && res.data) {
-          const items = Array.isArray(res.data) ? res.data : (res.data.items ?? []);
-          setAvailablePolls(items.map((p) => ({ id: p.id, question: p.question })));
-
-          // If editing, pre-select polls linked to this event
-          if (isEditing && id) {
-            const linked = items.filter((p) => p.event_id === Number(id));
-            loadedPollIdsRef.current = linked.map((p) => String(p.id)).sort();
-            if (linked.length > 0) {
-              setSelectedPollIds(new Set(linked.map((p) => String(p.id))));
-            }
-          }
-        }
-      } catch {
-        // Non-critical — poll attachment is optional
+        // The polls already on this event are asked for by name, so they stay
+        // ticked even when the member has more polls than one page holds.
+        const [linked, recent] = await Promise.all([
+          isEditing && id ? load(`&event_id=${id}`) : [],
+          load(''),
+        ]);
+        if (cancelled) return;
+        const linkedIds = linked.map((p) => String(p.id)).sort();
+        setAvailablePolls([...linked, ...recent.filter((p) => !linkedIds.includes(String(p.id)))]);
+        loadedPollIdsRef.current = linkedIds;
+        setSelectedPollIds(new Set(linkedIds));
+      } catch (err) {
+        // Attaching a poll is optional. Nothing is sent about polls unless the
+        // choice changes, so the event keeps the ones it has.
+        logError('Failed to load polls to attach', err);
       } finally {
         if (!cancelled) setIsLoadingPolls(false);
       }
     }
-    fetchPolls();
+    void fetchPolls();
     return () => { cancelled = true; };
   }, [isEditing, id]);
+
+  function pollChoiceChanged(): boolean {
+    return JSON.stringify(Array.from(selectedPollIds).sort()) !== JSON.stringify(loadedPollIdsRef.current);
+  }
 
   function handleImageSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -787,13 +794,8 @@ export function CreateEventPage() {
         }
       }
 
-      // Attached polls
-      if (selectedPollIds.size > 0) {
-        payload.poll_ids = Array.from(selectedPollIds).map(Number);
-      } else if (isEditing) {
-        // Explicitly send empty array to unlink all polls when editing
-        payload.poll_ids = [];
-      }
+      // Attached polls: sent only when the choice changed. An empty list unlinks them all.
+      if (pollChoiceChanged()) payload.poll_ids = Array.from(selectedPollIds).map(Number);
 
       const revisionPatch: EventRecurrenceRevisionPatch = {
         title: formData.title,
@@ -921,8 +923,7 @@ export function CreateEventPage() {
         toast.error(t('form.revision_image_scope_unsupported'));
         return;
       }
-      const currentPollIds = Array.from(selectedPollIds).sort();
-      if (JSON.stringify(currentPollIds) !== JSON.stringify(loadedPollIdsRef.current)) {
+      if (pollChoiceChanged()) {
         toast.error(t('form.revision_association_scope_unsupported'));
         return;
       }

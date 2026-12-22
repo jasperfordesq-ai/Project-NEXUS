@@ -75,8 +75,9 @@ import { FeedAdCard } from '@/components/feed/FeedAdCard';
 import type { AdItem } from '@/components/feed/FeedAdCard';
 import { FeedEmptyIllustration } from '@/components/illustrations';
 import { vivid } from '@/lib/vivid';
-import type { FeedItem, FeedFilter, PollData } from '@/components/feed/types';
+import type { FeedItem, FeedFilter } from '@/components/feed/types';
 import { getAuthor, excludeGamificationMilestones } from '@/components/feed/types';
+import { useFeedPollVote, withPollData } from '@/components/feed/useFeedPollVote';
 import type { ReactionType } from '@/components/social';
 
 const ComposeHub = lazy(() => import('@/components/compose').then((mod) => ({ default: mod.ComposeHub })));
@@ -854,28 +855,10 @@ export function FeedPage() {
 
   /* ───────── Poll Voting ───────── */
 
-  const handleVotePoll = useCallback(async (pollId: number, optionId: number) => {
-    try {
-      const response = await api.post<PollData>(`/v2/feed/polls/${pollId}/vote`, {
-        option_id: optionId,
-      });
-
-      if (response.success && response.data) {
-        setItems((prev) =>
-          prev.map((fi) =>
-            fi.id === pollId && fi.type === 'poll'
-              ? { ...fi, poll_data: response.data as PollData }
-              : fi
-          )
-        );
-      } else {
-        toastRef.current.error(response.error || tRef.current('toast.vote_failed'));
-      }
-    } catch (err) {
-      logError('Failed to vote', err);
-      toastRef.current.error(tRef.current('toast.vote_failed'));
-    }
-  }, []);
+  const handleVotePoll = useFeedPollVote(
+    (pollId, poll) => setItems((prev) => withPollData(prev, pollId, poll)),
+    t('toast.vote_failed'),
+  );
 
   /* ───────── New-posts banner dismiss ───────── */
 
@@ -1414,9 +1397,9 @@ export function FeedPage() {
             defaultTab={composeDefaultTab}
             editItem={editingItem}
             onEditSuccess={handleEditSuccess}
-            onSuccess={(type) => {
+            onSuccess={(type, id) => {
               if (type === 'poll') {
-                navigate(tenantPath('/polls'));
+                navigate(tenantPath(id ? `/polls/${id}` : '/polls'));
               } else {
                 cursorRef.current = undefined;
                 loadFeed();

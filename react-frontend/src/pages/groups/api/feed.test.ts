@@ -13,7 +13,6 @@ import {
   reactToGroupFeedItem,
   reportGroupFeedItem,
   toggleGroupFeedLike,
-  voteInGroupFeedPoll,
 } from './feed';
 
 vi.mock('@/lib/api', () => ({
@@ -78,15 +77,5 @@ describe('group-feed adapter', () => {
     vi.mocked(api.post).mockResolvedValue({ success: false, code: 'HTTP_409' });
 
     await expect(deleteGroupFeedItem(item)).rejects.toMatchObject({ code: 'CONFLICT' });
-  });
-
-  it('returns a poll update and rejects malformed data', async () => {
-    const poll = { id: 4, question: 'Choose', options: [], total_votes: 1, user_vote_option_id: 2, is_active: true };
-    vi.mocked(api.post)
-      .mockResolvedValueOnce({ success: true, data: poll })
-      .mockResolvedValueOnce({ success: true });
-
-    await expect(voteInGroupFeedPoll(4, 2)).resolves.toEqual(poll);
-    await expect(voteInGroupFeedPoll(4, 2)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
   });
 });

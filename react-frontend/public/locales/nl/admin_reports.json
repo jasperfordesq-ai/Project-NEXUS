@@ -118,6 +118,7 @@
     "content_type_comment": "Opmerking",
     "content_type_event": "Evenement",
     "content_type_listing": "Lijst",
+    "content_type_poll": "Peiling",
     "content_type_post": "Bericht",
     "content_approved": "Inhoud goedgekeurd",
     "content_rejected": "Inhoud afgewezen",

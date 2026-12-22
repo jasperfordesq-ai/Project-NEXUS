@@ -433,6 +433,7 @@ describe('ReportsManagement', () => {
             reason: 'He keeps turning up at my door', target_label: 'Pat Member', target_preview: null,
           }),
           makeReport({ id: 13, content_type: 'message', category: 'scam_or_fraud', reason: 'scam_or_fraud' }),
+          makeReport({ id: 14, content_type: 'poll', category: 'other', reason: 'Rude question' }),
         ],
         isLoading: false, error: null,
         execute: vi.fn(), refetch: vi.fn(), reset: vi.fn(), setData: vi.fn(),
@@ -451,6 +452,7 @@ describe('ReportsManagement', () => {
     expect(screen.getByText('Scam or fraud')).toBeInTheDocument();
     expect(screen.getByText('Meet me alone, do not tell anyone')).toBeInTheDocument();
     expect(screen.getAllByText('Message').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Poll').length).toBeGreaterThan(0);
     expect(screen.queryByText('safeguarding_concern')).not.toBeInTheDocument();
     expect(screen.queryByText('scam_or_fraud')).not.toBeInTheDocument();
     expect(screen.queryByText('Unknown content type')).not.toBeInTheDocument();

@@ -92,12 +92,6 @@ vi.mock('@/components/compose/shared/EmojiPicker', () => ({
   ),
 }));
 
-// Simple CharacterCount mock
-vi.mock('@/components/compose/shared/CharacterCount', () => ({
-  CharacterCount: ({ current, max }: { current: number; max: number }) => (
-    <span data-testid="char-count">{current}/{max}</span>
-  ),
-}));
 
 import { PollTab } from '../PollTab';
 
@@ -120,18 +114,18 @@ describe('PollTab', () => {
 
   it('renders 2 poll option inputs by default', () => {
     render(<PollTab {...defaultProps} />);
-    const optionInputs = screen.getAllByRole('textbox', { name: /poll option/i });
+    const optionInputs = screen.getAllByRole('textbox', { name: /^option \d/i });
     expect(optionInputs).toHaveLength(2);
   });
 
   it('keeps an option input mounted and focused while typing', async () => {
     const user = userEvent.setup();
     render(<PollTab {...defaultProps} />);
-    const optionInput = screen.getByRole('textbox', { name: 'Poll option 1' });
+    const optionInput = screen.getByRole('textbox', { name: 'Option 1' });
 
     await user.type(optionInput, 'Community garden');
 
-    expect(screen.getByRole('textbox', { name: 'Poll option 1' })).toBe(optionInput);
+    expect(screen.getByRole('textbox', { name: 'Option 1' })).toBe(optionInput);
     expect(optionInput).toHaveValue('Community garden');
     expect(optionInput).toHaveFocus();
   });
@@ -153,7 +147,7 @@ describe('PollTab', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('shows error toast when attempting to submit empty question', () => {
+  it('keeps the button off until there is a question', () => {
     render(<PollTab {...defaultProps} />);
 
     // The component disables the Create Poll button when the question is empty
@@ -165,9 +159,10 @@ describe('PollTab', () => {
     expect(createBtn).toBeDisabled();
   });
 
-  it('renders character count component', () => {
+  it('counts the question against the limit the server accepts', () => {
     render(<PollTab {...defaultProps} />);
-    expect(screen.getByTestId('char-count')).toBeInTheDocument();
+    expect(screen.getByText('0 of 255 characters')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /^question/i })).toHaveAttribute('maxlength', '255');
   });
 
   it('renders emoji picker', () => {

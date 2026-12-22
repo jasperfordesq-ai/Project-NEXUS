@@ -100,17 +100,3 @@ export async function reportGroupFeedItem(postId: number, reason: string): Promi
 export async function deleteGroupFeedItem(item: FeedItem): Promise<void> {
   await normalizeRequest(api.post<void>(`/v2/feed/posts/${item.id}/delete`));
 }
-
-export async function voteInGroupFeedPoll(
-  pollId: number,
-  optionId: number,
-): Promise<NonNullable<FeedItem['poll_data']>> {
-  const payload = await normalizeRequest(api.post<NonNullable<FeedItem['poll_data']>>(
-    `/v2/feed/polls/${pollId}/vote`,
-    { option_id: optionId },
-  ));
-  if (!payload || typeof payload !== 'object') {
-    throw normalizeGroupApiError({ code: 'INVALID_RESPONSE' });
-  }
-  return payload;
-}

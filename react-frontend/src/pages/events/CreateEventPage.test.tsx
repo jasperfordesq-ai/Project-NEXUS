@@ -129,11 +129,12 @@ vi.mock('@/components/ui/TimeInput', async () => {
 });
 
 vi.mock('@/components/ui/Select', () => ({
-  Select: ({ label, 'aria-label': ariaLabel, selectedKeys, onChange, children }: {
+  Select: ({ label, 'aria-label': ariaLabel, selectedKeys, onChange, onSelectionChange, children }: {
     label?: React.ReactNode;
     'aria-label'?: string;
     selectedKeys?: Iterable<string>;
     onChange?: (event: { target: { value: string }; currentTarget: { value: string } }) => void;
+    onSelectionChange?: (keys: Set<string>) => void;
     children?: React.ReactNode;
   }) => (
     <label>
@@ -141,7 +142,10 @@ vi.mock('@/components/ui/Select', () => ({
       <select
         aria-label={ariaLabel ?? (typeof label === 'string' ? label : undefined)}
         value={Array.from(selectedKeys ?? [])[0] ?? ''}
-        onChange={(event) => onChange?.({ target: { value: event.target.value }, currentTarget: { value: event.target.value } })}
+        onChange={(event) => {
+          onChange?.({ target: { value: event.target.value }, currentTarget: { value: event.target.value } });
+          onSelectionChange?.(new Set([event.target.value]));
+        }}
       >
         {children}
       </select>
@@ -181,7 +185,7 @@ async function renderCreateEventPage() {
 
   await screen.findByRole('heading', { level: 1, name: "Create new event" });
   await waitFor(() => {
-    expect(mockApi.get).toHaveBeenCalledWith('/v2/polls?status=all&limit=100');
+    expect(mockApi.get).toHaveBeenCalledWith('/v2/polls?mine=1&status=all&per_page=100');
   });
 }
 
@@ -578,6 +582,52 @@ describe('CreateEventPage', () => {
 
       expect(await screen.findByDisplayValue('Listed Event')).toBeInTheDocument();
       expect(screen.getByRole('switch', { name: 'List as a public event' })).toBeChecked();
+    });
+  });
+
+  describe('attached polls', () => {
+    const existing = createCanonicalEventFixture({ id: 5, title: 'Polled Event' });
+
+    async function edit(polls: (endpoint: string) => unknown) {
+      mockApi.get.mockImplementation((endpoint: string) => Promise.resolve(
+        endpoint.startsWith('/v2/polls') ? polls(endpoint)
+          : { success: true, data: endpoint.startsWith('/v2/events/5') ? existing : [] },
+      ));
+      mockApi.put.mockResolvedValue({ success: true, data: existing });
+      await renderEventRoute(<CreateEventPage />, { route: '/test/events/edit/5', path: '/test/events/edit/:id' });
+      await screen.findByDisplayValue('Polled Event');
+    }
+    async function save() {
+      fireEvent.click(screen.getByRole('button', { name: 'Update event' }));
+      await waitFor(() => expect(mockApi.put).toHaveBeenCalled());
+      return mockApi.put.mock.calls[0]?.[1] as Record<string, unknown>;
+    }
+    const twoPolls = (endpoint: string) => ({
+      success: true,
+      data: endpoint.includes('event_id=5')
+        ? [{ id: 9, question: 'Old linked poll?', event_id: 5 }]
+        : [{ id: 30, question: 'Newest poll?', event_id: null }],
+    });
+
+    it('ticks a linked poll that is too old for the first page, and leaves the links alone on save', async () => {
+      await edit(twoPolls);
+
+      expect(await screen.findByRole('combobox', { name: 'Attach Polls (optional)' })).toHaveValue('9');
+      expect(mockApi.get).toHaveBeenCalledWith('/v2/polls?mine=1&status=all&per_page=100&event_id=5');
+      expect(await save()).not.toHaveProperty('poll_ids');
+    });
+
+    it('sends the choice when it changes', async () => {
+      await edit(twoPolls);
+      fireEvent.change(await screen.findByRole('combobox', { name: 'Attach Polls (optional)' }), { target: { value: '30' } });
+
+      expect(await save()).toMatchObject({ poll_ids: [30] });
+    });
+
+    it('never unlinks polls because they could not be loaded', async () => {
+      await edit(() => ({ success: false, error: 'Server error' }));
+
+      expect(await save()).not.toHaveProperty('poll_ids');
     });
   });
 });

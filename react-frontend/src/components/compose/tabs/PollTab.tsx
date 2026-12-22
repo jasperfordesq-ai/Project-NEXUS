@@ -4,272 +4,170 @@
 // See NOTICE file for attribution and acknowledgements.
 
 /**
- * PollTab — poll creation form with question, options, and end date.
- * Now with character count, draft persistence, and emoji picker.
+ * PollTab — writing a poll from the feed. The fields, limits and checks are the
+ * polls page's own; this adds the saved draft, templates and emoji picker.
  */
 
-import { useState, useCallback, useEffect, useRef } from 'react';
-import type { DateInputValue } from '@/components/ui';
-import { DatePicker } from '@/components/ui';
-import { today, getLocalTimeZone } from '@internationalized/date';
-import Plus from 'lucide-react/icons/plus';
-import X from 'lucide-react/icons/x';
+import { useCallback, useEffect, useRef } from 'react';
+import { parseDate } from '@internationalized/date';
 import { useTranslation } from 'react-i18next';
-import { useAuth, useTenant, useToast } from '@/contexts';
+import { useAuth, useTenant } from '@/contexts';
 import { userScopedStorageKey } from '@/lib/userScopedStorage';
 import { useDraftPersistence } from '@/hooks';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { api } from '@/lib/api';
-import { logError } from '@/lib/logger';
 import { resolveAvatarUrl } from '@/lib/helpers';
-import { CharacterCount } from '../shared/CharacterCount';
+import { Avatar } from '@/components/ui/Avatar';
+import { Button } from '@/components/ui/Button';
+import { PollEndDateField, PollFormError, PollSettingsFields, PollWordFields } from '@/pages/polls/PollFields';
+import { PRIMARY_ACTION } from '@/pages/polls/pollStyles';
+import { POLL_LIMITS } from '@/pages/polls/types';
+import { blankPoll, usePollCreate, type PollStart } from '@/pages/polls/usePollCreate';
+import { endDateParam, firstEndDate, optionLabels } from '@/pages/polls/usePollForm';
 import { EmojiPicker } from '../shared/EmojiPicker';
 import { useComposeSubmit } from '../ComposeSubmitContext';
 import type { TabSubmitProps } from '../types';
-import { Button, Input, Avatar } from '@/components/ui';
 
-const MAX_QUESTION_CHARS = 500;
-
+/** Only the question and options are certain: older drafts hold nothing else. */
 interface PollDraft {
   question: string;
   options: string[];
+  description?: string;
+  category?: string;
+  endDate?: string | null;
+  pollType?: PollStart['pollType'];
+  isAnonymous?: boolean;
 }
 
-export function PollTab({ onSuccess, onClose, groupId, templateData }: TabSubmitProps) {
-  const { t } = useTranslation('feed');
+function emptyDraft(): PollDraft {
+  const { endDate, ...blank } = blankPoll();
+  return { ...blank, endDate: endDateParam(endDate) };
+}
+
+function fromDraft(draft: PollDraft): PollStart {
+  const start: PollStart = { ...blankPoll() };
+  if (draft.question) start.question = draft.question;
+  if (Array.isArray(draft.options) && draft.options.length >= POLL_LIMITS.minOptions) {
+    start.options = draft.options.slice(0, POLL_LIMITS.maxOptions);
+  }
+  start.description = draft.description ?? '';
+  start.category = draft.category ?? '';
+  start.pollType = draft.pollType === 'ranked' ? 'ranked' : 'standard';
+  start.isAnonymous = draft.isAnonymous === true;
+  if (draft.endDate === null) start.endDate = null;
+  // A day that has gone by since the draft was saved is replaced by the usual one.
+  else if (draft.endDate && draft.endDate >= firstEndDate().toString()) {
+    try {
+      start.endDate = parseDate(draft.endDate);
+    } catch {
+      // Not a date: keep the usual one.
+    }
+  }
+  return start;
+}
+
+export function PollTab(props: TabSubmitProps) {
   const { user } = useAuth();
   const { tenant } = useTenant();
-  const toast = useToast();
+  // F-109: drafts belong to one member of one community. The key also remounts
+  // the form, so another member never sees the previous one's text.
+  const draftKey = userScopedStorageKey('compose-draft-poll', tenant?.id, user?.id);
+  return <PollTabForm key={draftKey} draftKey={draftKey} {...props} />;
+}
+
+function PollTabForm({ draftKey, onSuccess, onClose, groupId, templateData }: TabSubmitProps & { draftKey: string }) {
+  const { t } = useTranslation('polls');
+  const { user } = useAuth();
   const { register, unregister } = useComposeSubmit();
   const isMobile = useMediaQuery('(max-width: 639px)');
-  const submitRef = useRef<() => void>(() => {});
 
-  const [draft, setDraft, clearDraft] = useDraftPersistence<PollDraft>(
-    // F-109: drafts belong to one member of one community.
-    userScopedStorageKey('compose-draft-poll', tenant?.id, user?.id),
-    { question: '', options: ['', ''] },
-  );
+  const [draft, setDraft, clearDraft] = useDraftPersistence<PollDraft>(draftKey, emptyDraft());
+  const create = usePollCreate({
+    groupId,
+    start: () => fromDraft(draft),
+    onCreated: (pollId) => {
+      clearDraft();
+      onClose();
+      onSuccess('poll', pollId);
+    },
+  });
+  const { form, pollType, isAnonymous, isSending, submit } = create;
+  const { values, update } = form;
 
-  const [expiresAt, setExpiresAt] = useState<DateInputValue | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    setDraft({
+      question: values.question,
+      description: values.description,
+      category: values.category,
+      options: values.options.map((option) => option.label),
+      endDate: endDateParam(values.endDate),
+      pollType,
+      isAnonymous,
+    });
+  }, [values, pollType, isAnonymous, setDraft]);
 
   // Apply template data when selected from TemplatePicker
   useEffect(() => {
-    if (templateData) {
-      setDraft((prev) => ({ ...prev, question: templateData.content }));
-    }
-  }, [templateData, setDraft]);
+    if (templateData) update({ question: templateData.content.slice(0, POLL_LIMITS.question) });
+  }, [templateData, update]);
 
-  const validOptions = draft.options.map((o) => o.trim()).filter((o) => o.length > 0);
-  const canSubmit = draft.question.trim().length > 0 && validOptions.length >= 2;
+  const questionRef = useRef(values.question);
+  questionRef.current = values.question;
+  const addEmoji = useCallback((emoji: string) => {
+    const question = questionRef.current + emoji;
+    if (question.length <= POLL_LIMITS.question) update({ question });
+  }, [update]);
 
-  const setQuestion = useCallback(
-    (q: string) => setDraft((prev) => ({ ...prev, question: q })),
-    [setDraft],
-  );
-
-  const addOption = () => {
-    if (draft.options.length < 6) {
-      setDraft((prev) => ({ ...prev, options: [...prev.options, ''] }));
-    }
-  };
-
-  const updateOption = (index: number, value: string) => {
-    setDraft((prev) => {
-      const updated = [...prev.options];
-      updated[index] = value;
-      return { ...prev, options: updated };
-    });
-  };
-
-  const removeOption = (index: number) => {
-    if (draft.options.length > 2) {
-      setDraft((prev) => ({
-        ...prev,
-        options: prev.options.filter((_, i) => i !== index),
-      }));
-    }
-  };
-
-  const handleEmojiSelect = useCallback(
-    (emoji: string) => {
-      setDraft((prev) => ({ ...prev, question: prev.question + emoji }));
-    },
-    [setDraft],
-  );
-
-  const handleSubmit = async () => {
-    if (!draft.question.trim()) {
-      toast.error(t('compose.poll_question_required'));
-      return;
-    }
-    if (validOptions.length < 2) {
-      toast.error(t('compose.poll_min_options'));
-      return;
-    }
-    if (expiresAt) {
-      const expiry = new Date(expiresAt.toString());
-      if (expiry <= new Date()) {
-        toast.error(t('poll.expiry_past'));
-        return;
-      }
-    }
-
-    setIsSubmitting(true);
-    try {
-      const payload: Record<string, unknown> = {
-        question: draft.question.trim(),
-        options: validOptions,
-      };
-
-      if (expiresAt) {
-        payload.expires_at = expiresAt.toString();
-      }
-      if (groupId) {
-        payload.group_id = groupId;
-      }
-
-      const res = await api.post('/v2/feed/polls', payload);
-      if (res.success) {
-        clearDraft();
-        toast.success(t('compose.poll_created'));
-        onClose();
-        onSuccess('poll');
-      } else {
-        toast.error(t('compose.poll_failed'));
-      }
-    } catch (err) {
-      logError('Failed to create poll', err);
-      toast.error(t('compose.poll_failed'));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-  submitRef.current = handleSubmit;
+  const canSubmit = values.question.trim().length > 0 && optionLabels(values).length >= POLL_LIMITS.minOptions;
 
   // Register submit capabilities for mobile header button
+  const submitRef = useRef(submit);
+  submitRef.current = submit;
+  const buttonLabel = t('submit');
   useEffect(() => {
     register({
       canSubmit,
-      isSubmitting,
-      onSubmit: () => submitRef.current(),
-      buttonLabel: t('compose.create_poll'),
+      isSubmitting: isSending,
+      onSubmit: () => { void submitRef.current(); },
+      buttonLabel,
       gradientClass: 'from-accent-strong to-accent-strong-end',
     });
     return unregister;
-  }, [canSubmit, isSubmitting, register, unregister, t]);
+  }, [canSubmit, isSending, register, unregister, buttonLabel]);
 
   return (
     <div className="space-y-4">
       <div className="flex items-start gap-3">
         <Avatar
-          name={user?.first_name || 'You'}
+          name={user?.first_name ?? ''}
           src={resolveAvatarUrl(user?.avatar)}
           size="sm"
-          className="mt-1"
+          className="mt-1 shrink-0"
           isBordered
+          aria-hidden="true"
         />
-        <div className="flex-1">
-          <Input
-            placeholder={t('compose.poll_question_placeholder')}
-            aria-label={t('compose.poll_question_placeholder')}
-            value={draft.question}
-            onChange={(e) => setQuestion(e.target.value)}
-            classNames={{
-              input: 'bg-transparent text-[var(--text-primary)] text-base',
-              inputWrapper: 'bg-[var(--surface-elevated)] border-[var(--border-default)] hover:border-[var(--color-primary)]/40',
-            }}
-          />
-          <CharacterCount current={draft.question.length} max={MAX_QUESTION_CHARS} />
+        <div className="min-w-0 flex-1 space-y-4">
+          <PollWordFields form={form} />
+          <PollSettingsFields create={create} />
+          <PollEndDateField form={form} />
+          <PollFormError message={form.errors.form} />
         </div>
-      </div>
-
-      <div className="space-y-2 pl-0 sm:pl-11">
-        {draft.options.map((opt, index) => (
-          <div key={`option-${index}`} className="flex items-center gap-2">
-            <div className="w-5 h-5 rounded-full border-2 border-[var(--border-default)] flex-shrink-0 flex items-center justify-center text-[10px] text-[var(--text-subtle)] font-medium">
-              {index + 1}
-            </div>
-            <Input
-              placeholder={t('compose.poll_option_placeholder', { number: index + 1 })}
-              aria-label={`Poll option ${index + 1}`}
-              value={opt}
-              onChange={(e) => updateOption(index, e.target.value)}
-              size="sm"
-              classNames={{
-                input: 'bg-transparent text-[var(--text-primary)] text-base',
-                inputWrapper: 'bg-[var(--surface-elevated)] border-[var(--border-default)] hover:border-[var(--color-primary)]/40',
-              }}
-            />
-            {draft.options.length > 2 && (
-              <Button
-                isIconOnly
-                size="sm"
-                variant="tertiary"
-                className="size-11 min-h-11 text-[var(--text-muted)] hover:text-danger"
-                onPress={() => removeOption(index)}
-                aria-label={`Remove option ${index + 1}`}
-              >
-                <X className="w-4 h-4" />
-              </Button>
-            )}
-          </div>
-        ))}
-
-        {draft.options.length < 6 && (
-          <Button
-            size="sm"
-            variant="secondary"
-            className="bg-[var(--surface-elevated)] text-[var(--color-primary)]"
-            startContent={<Plus className="w-3 h-3" aria-hidden="true" />}
-            onPress={addOption}
-          >
-            {t('compose.add_option')}
-          </Button>
-        )}
-
-        {validOptions.length < 2 && (
-          <p className="text-xs text-[var(--text-muted)] mt-1">
-            {t('poll.min_options_hint')}
-          </p>
-        )}
-
-        <DatePicker
-          label={t('compose.poll_end_date')}
-          value={expiresAt}
-          onChange={setExpiresAt}
-          granularity="day"
-          minValue={today(getLocalTimeZone())}
-          classNames={{
-            inputWrapper: 'bg-[var(--surface-elevated)] border-[var(--border-default)] hover:border-[var(--color-primary)]/40',
-          }}
-          description={t('compose.poll_no_deadline')}
-        />
       </div>
 
       <div className={`flex items-center justify-between pt-1 ${isMobile ? 'sticky bottom-0 bg-[var(--surface-base)] py-3 border-t border-[var(--border-default)]' : ''}`}>
-        <div className="flex items-center gap-1">
-          <EmojiPicker onSelect={handleEmojiSelect} />
-        </div>
+        <EmojiPicker onSelect={addEmoji} />
 
         {!isMobile && (
           <div className="flex items-center gap-2">
-            <Button
-              variant="tertiary"
-              size="sm"
-              onPress={onClose}
-              className="text-[var(--text-muted)]"
-            >
-              {t('compose.cancel')}
+            <Button variant="tertiary" onPress={onClose} isDisabled={isSending} className="min-h-11 text-[var(--text-secondary)]">
+              {t('confirm_delete.cancel')}
             </Button>
-            <Button
-              size="sm"
-              className="bg-gradient-to-r from-accent-strong to-accent-strong-end text-white shadow-lg shadow-accent/20"
-              onPress={handleSubmit}
-              isLoading={isSubmitting}
-              isDisabled={!canSubmit}
-            >
-              {t('compose.create_poll')}
+            <Button className={`min-h-11 ${PRIMARY_ACTION}`} onPress={submit} isLoading={isSending} isDisabled={!canSubmit}>
+              {buttonLabel}
             </Button>
           </div>
         )}

@@ -4,235 +4,237 @@
 // See NOTICE file for attribution and acknowledgements.
 
 /**
- * Admin Polls Management
- * List, search, view, and delete polls with pagination.
+ * Admin Polls — every poll in the community, group polls and hidden ones
+ * included. Staff can open a poll, close it early or delete it.
  */
 
-import { getFormattingLocale, resolveUserDisplayName } from '@/lib/helpers';
-import { useState, useCallback, useEffect } from 'react';import BarChart3 from 'lucide-react/icons/chart-column';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import BarChart3 from 'lucide-react/icons/chart-column';
 import Eye from 'lucide-react/icons/eye';
+import Lock from 'lucide-react/icons/lock';
 import Trash2 from 'lucide-react/icons/trash-2';
 import { useTranslation } from 'react-i18next';
+import { Button, Chip, Select, SelectItem } from '@/components/ui';
+import { useTenant, useToast } from '@/contexts';
 import { usePageTitle } from '@/hooks';
-import { useToast } from '@/contexts';
 import { api } from '@/lib/api';
+import { formatDateValue } from '@/lib/helpers';
+import { logError } from '@/lib/logger';
+import { ConfirmModal } from '../../components/ConfirmModal';
 import { DataTable, type Column } from '../../components/DataTable';
 import { PageHeader } from '../../components/PageHeader';
-import { ConfirmModal } from '../../components/ConfirmModal';
-import { Button, Chip } from '@/components/ui';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Types
-// ─────────────────────────────────────────────────────────────────────────────
+const PAGE_SIZE = 50;
+/** Long enough to finish a word before the list is asked for again. */
+const SEARCH_DELAY = 300;
+const FILTERS = ['all', 'open', 'closed', 'hidden'] as const;
+type Filter = (typeof FILTERS)[number];
 
-interface Poll {
+/** A row of `GET /v2/admin/polls`. */
+interface StaffPoll {
   id: number;
   question: string;
+  status: 'open' | 'closed';
   options_count: number;
   votes_count: number;
-  creator_name: string;
-  status: 'active' | 'ended';
+  group_name: string | null;
+  is_hidden: boolean;
+  is_anonymous: boolean;
+  poll_type: 'standard' | 'ranked';
   created_at: string;
+  creator: { id: number; name: string } | null;
 }
 
-interface RawPoll {
-  id: number;
-  question: string;
-  created_at: string;
-  end_date?: string | null;
-  is_active?: boolean;
-  options?: Array<{ id: number }>;
-  total_votes?: number;
-  user?: {
-    first_name?: string;
-    last_name?: string;
-    name?: string;
-  };
-}
-
-const statusColors: Record<string, 'success' | 'default'> = {
-  active: 'success',
-  ended: 'default',
-};
-
-function normalizePoll(item: RawPoll): Poll {
-  const creatorName = resolveUserDisplayName(item.user);
-  const isEnded = !!item.end_date && new Date(item.end_date).getTime() <= Date.now();
-
-  return {
-    id: item.id,
-    question: item.question,
-    options_count: item.options?.length ?? 0,
-    votes_count: item.total_votes ?? 0,
-    creator_name: creatorName,
-    status: isEnded || item.is_active === false ? 'ended' : 'active',
-    created_at: item.created_at,
-  };
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Component
-// ─────────────────────────────────────────────────────────────────────────────
+const ACTION_BUTTON = 'h-11 w-11 min-w-11 md:h-9 md:w-9 md:min-w-9';
 
 export function PollsAdmin() {
   const { t } = useTranslation('admin_polls');
   usePageTitle(t('polls.page_title'));
   const toast = useToast();
+  const { tenantPath } = useTenant();
+  const latest = useRef({ t, toast });
+  latest.current = { t, toast };
 
-  const [items, setItems] = useState<Poll[]>([]);
+  const [items, setItems] = useState<StaffPoll[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [searchText, setSearchText] = useState('');
   const [search, setSearch] = useState('');
-  const [confirmDelete, setConfirmDelete] = useState<Poll | null>(null);
-  const [actionLoading, setActionLoading] = useState(false);
-  const [detailPoll, setDetailPoll] = useState<Poll | null>(null);
-
-  // ── Load polls ──────────────────────────────────────────────────────────
-
-  const loadItems = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: '50',
-      });
-      if (search) params.set('search', search);
-
-      const res = await api.get(`/v2/admin/polls?${params.toString()}`);
-      if (res.success && res.data) {
-        const items = Array.isArray(res.data)
-          ? (res.data as RawPoll[]).map(normalizePoll)
-          : [];
-        setItems(items);
-        setTotal(res.meta?.total ?? 0);
-      }
-    } catch {
-      toast.error(t('polls.failed_to_load_polls'));
-    } finally {
-      setLoading(false);
-    }
-  }, [page, search, t, toast])
-
+  const [filter, setFilter] = useState<Filter>('all');
+  const [confirming, setConfirming] = useState<{ action: 'close' | 'delete'; poll: StaffPoll } | null>(null);
+  const [isActing, setIsActing] = useState(false);
+  const requestNumber = useRef(0);
 
   useEffect(() => {
-    loadItems();
-  }, [loadItems]);
+    if (searchText.trim() === search) return;
+    const timer = setTimeout(() => {
+      setSearch(searchText.trim());
+      setPage(1);
+    }, SEARCH_DELAY);
+    return () => clearTimeout(timer);
+  }, [searchText, search]);
 
-  // ── Delete handler ──────────────────────────────────────────────────────
-
-  const handleDelete = async () => {
-    if (!confirmDelete) return;
-    setActionLoading(true);
+  const load = useCallback(async () => {
+    // Only the newest request may fill the list: a slow answer to an earlier
+    // search must not replace the one on screen.
+    const request = ++requestNumber.current;
+    const isCurrent = () => request === requestNumber.current;
+    setLoading(true);
+    const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) });
+    if (search) params.set('search', search);
+    if (filter !== 'all') params.set('status', filter);
     try {
-      const res = await api.delete(`/v2/admin/polls/${confirmDelete.id}`);
-      if (res?.success) {
-        toast.success(t('polls.poll_deleted_successfully'));
-        loadItems();
+      const response = await api.get<StaffPoll[]>(`/v2/admin/polls?${params.toString()}`);
+      if (!isCurrent()) return;
+      if (response.success && Array.isArray(response.data)) {
+        const count = response.meta?.total ?? response.data.length;
+        setItems(response.data);
+        setTotal(count);
+        setLoadError(null);
+        // The last row of the last page was deleted.
+        if (response.data.length === 0 && page > 1) setPage(Math.max(1, Math.ceil(count / PAGE_SIZE)));
       } else {
-        toast.error(t('polls.failed_to_delete_poll'));
+        setItems([]);
+        setTotal(0);
+        // admin-i18n-ignore: localized server message — AdminPollsController refusals (lang/*/api.php)
+        setLoadError(response.error || latest.current.t('polls.failed_to_load_polls'));
       }
-    } catch {
-      toast.error(t('polls.an_unexpected_error_occurred'));
-    } finally {
-      setActionLoading(false);
-      setConfirmDelete(null);
+    } catch (err) {
+      if (!isCurrent()) return;
+      logError('Failed to load polls', err);
+      setItems([]);
+      setTotal(0);
+      setLoadError(latest.current.t('polls.failed_to_load_polls'));
     }
+    setLoading(false);
+  }, [page, search, filter]);
+
+  useEffect(() => {
+    void load();
+    return () => { requestNumber.current += 1; };
+  }, [load]);
+
+  const act = async () => {
+    if (!confirming) return;
+    const { action, poll } = confirming;
+    const failed = t(action === 'close' ? 'polls.failed_to_close_poll' : 'polls.failed_to_delete_poll');
+    setIsActing(true);
+    try {
+      const response = action === 'close'
+        ? await api.post(`/v2/admin/polls/${poll.id}/close`, {})
+        : await api.delete(`/v2/admin/polls/${poll.id}`);
+      if (response.success) {
+        toast.success(t(action === 'close' ? 'polls.poll_closed_successfully' : 'polls.poll_deleted_successfully'));
+      } else {
+        // admin-i18n-ignore: localized server message — AdminPollsController refusals (lang/*/api.php)
+        toast.error(response.error || failed);
+      }
+      void load();
+    } catch (err) {
+      logError(`Failed to ${action} poll`, err);
+      toast.error(failed);
+    }
+    setIsActing(false);
+    setConfirming(null);
   };
 
-  // ── Columns ─────────────────────────────────────────────────────────────
-
-  const columns: Column<Poll>[] = [
+  const columns: Column<StaffPoll>[] = [
     {
       key: 'question',
       label: t('polls.col_question'),
-      sortable: true,
-      render: (item) => (
-        <span className="font-medium text-foreground line-clamp-2">
-          {item.question}
-        </span>
-      ),
-    },
-    {
-      key: 'options_count',
-      label: t('polls.col_options'),
-      sortable: true,
-      render: (item) => (
-        <span className="text-sm text-muted">{item.options_count}</span>
-      ),
-    },
-    {
-      key: 'votes_count',
-      label: t('polls.col_votes'),
-      sortable: true,
-      render: (item) => (
-        <span className="text-sm text-muted">{item.votes_count}</span>
-      ),
-    },
-    {
-      key: 'creator_name',
-      label: t('polls.col_creator'),
-      sortable: true,
-      render: (item) => (
-        <span className="text-sm text-muted">
-          {item.creator_name || t('polls.unknown')}
-        </span>
+      isRowHeader: true,
+      render: (poll) => (
+        <div className="min-w-0 max-w-xs whitespace-normal xl:max-w-md">
+          <Link to={tenantPath(`/polls/${poll.id}`)} className="break-words font-medium text-foreground hover:underline">
+            {poll.question}
+          </Link>
+          {(poll.poll_type === 'ranked' || poll.is_anonymous) && (
+            <p className="text-xs text-muted">
+              {[poll.poll_type === 'ranked' && t('polls.ranked'), poll.is_anonymous && t('polls.anonymous')].filter(Boolean).join(' · ')}
+            </p>
+          )}
+        </div>
       ),
     },
     {
       key: 'status',
       label: t('polls.col_status'),
-      sortable: true,
-      render: (item) => (
-        <Chip
-          size="sm"
-          variant="soft"
-          color={statusColors[item.status] || 'default'}
-          className="capitalize"
-        >
-          {t(`polls.status_${item.status}`)}
-        </Chip>
+      render: (poll) => (
+        <div className="flex max-w-40 flex-wrap gap-1">
+          <Chip size="sm" variant="soft" color={poll.status === 'open' ? 'success' : 'default'}>
+            {t(poll.status === 'open' ? 'polls.status_open' : 'polls.status_closed')}
+          </Chip>
+          {poll.is_hidden && <Chip size="sm" variant="soft" color="warning">{t('polls.status_hidden')}</Chip>}
+        </div>
       ),
+    },
+    { key: 'votes_count', label: t('polls.col_votes') },
+    { key: 'options_count', label: t('polls.col_options'), hideBelow: '2xl', hideInCard: true },
+    {
+      key: 'creator',
+      label: t('polls.col_creator'),
+      hideBelow: 'lg',
+      render: (poll) => (
+        <div className="max-w-40 whitespace-normal break-words">{poll.creator?.name || t('polls.unknown')}</div>
+      ),
+    },
+    {
+      key: 'group_name',
+      label: t('polls.col_group'),
+      hideBelow: 'xl',
+      render: (poll) => <div className="max-w-40 whitespace-normal break-words">{poll.group_name ?? '—'}</div>,
     },
     {
       key: 'created_at',
       label: t('polls.col_created'),
-      sortable: true,
-      render: (item) => (
-        <span className="text-sm text-muted">
-          {new Date(item.created_at).toLocaleDateString(getFormattingLocale())}
-        </span>
-      ),
+      hideBelow: 'xl',
+      render: (poll) => formatDateValue(poll.created_at, { dateStyle: 'medium' }),
     },
     {
       key: 'actions',
       label: t('polls.col_actions'),
-      render: (item) => (
+      isActions: true,
+      render: (poll) => (
         <div className="flex gap-1">
           <Button
+            as={Link}
+            to={tenantPath(`/polls/${poll.id}`)}
             isIconOnly
-            size="sm"
             variant="tertiary"
-            onPress={() => setDetailPoll(item)}
-            aria-label={t('polls.label_view_poll_details')}
+            className={ACTION_BUTTON}
+            aria-label={t('polls.label_view_poll', { question: poll.question })}
           >
-            <Eye size={14} />
+            <Eye size={16} aria-hidden="true" />
           </Button>
+          {poll.status === 'open' && (
+            <Button
+              isIconOnly
+              variant="tertiary"
+              className={ACTION_BUTTON}
+              onPress={() => setConfirming({ action: 'close', poll })}
+              aria-label={t('polls.label_close_poll', { question: poll.question })}
+            >
+              <Lock size={16} aria-hidden="true" />
+            </Button>
+          )}
           <Button
             isIconOnly
-            size="sm"
             variant="danger"
-            onPress={() => setConfirmDelete(item)}
-            aria-label={t('polls.label_delete_poll')}
+            className={ACTION_BUTTON}
+            onPress={() => setConfirming({ action: 'delete', poll })}
+            aria-label={t('polls.label_delete_poll', { question: poll.question })}
           >
-            <Trash2 size={14} />
+            <Trash2 size={16} aria-hidden="true" />
           </Button>
         </div>
       ),
     },
   ];
 
-  // ── Render ──────────────────────────────────────────────────────────────
+  const isClosing = confirming?.action === 'close';
 
   return (
     <div>
@@ -250,89 +252,58 @@ export function PollsAdmin() {
         columns={columns}
         data={items}
         isLoading={loading}
+        mobileCards
         searchPlaceholder={t('polls.search_polls_placeholder')}
-        emptyContent={
-          search
-            ? t('polls.no_matching_polls')
-            : t('polls.no_polls_found')
+        searchValue={searchText}
+        onSearch={setSearchText}
+        onRefresh={load}
+        topContent={
+          <Select
+            aria-label={t('polls.filter_status')}
+            size="sm"
+            className="w-full sm:w-52"
+            selectedKeys={[filter]}
+            onSelectionChange={(keys) => {
+              const next = FILTERS.find((key) => key === Array.from(keys)[0]);
+              if (!next) return;
+              setFilter(next);
+              setPage(1);
+            }}
+          >
+            {FILTERS.map((key) => (
+              <SelectItem key={key} id={key}>
+                {t(key === 'all' ? 'polls.filter_all' : `polls.status_${key}`)}
+              </SelectItem>
+            ))}
+          </Select>
         }
-        onSearch={(q) => {
-          setSearch(q);
-          setPage(1);
-        }}
-        onRefresh={loadItems}
+        emptyContent={
+          loadError ? (
+            <div role="alert" className="flex flex-col items-center gap-3 py-4">
+              <p className="text-foreground">{loadError}</p>
+              <Button variant="secondary" onPress={() => void load()}>{t('common.retry')}</Button>
+            </div>
+          ) : t(search || filter !== 'all' ? 'polls.no_matching_polls' : 'polls.no_polls_found')
+        }
         totalItems={total}
         page={page}
-        pageSize={50}
+        pageSize={PAGE_SIZE}
         onPageChange={setPage}
       />
 
-      {/* Delete confirmation */}
-      {confirmDelete && (
+      {confirming && (
         <ConfirmModal
-          isOpen={!!confirmDelete}
-          onClose={() => setConfirmDelete(null)}
-          onConfirm={handleDelete}
-          title={t('polls.delete_poll')}
-          message={t('polls.confirm_delete_poll')}
-          confirmLabel={t('common.delete')}
-          confirmColor="danger"
-          isLoading={actionLoading}
-        />
-      )}
-
-      {/* Detail view modal */}
-      {detailPoll && (
-        <ConfirmModal
-          isOpen={!!detailPoll}
-          onClose={() => setDetailPoll(null)}
-          onConfirm={() => setDetailPoll(null)}
-          title={t('polls.poll_details')}
-          message=""
-          confirmLabel={t('common.close')}
-          confirmColor="primary"
+          isOpen
+          onClose={() => setConfirming(null)}
+          onConfirm={act}
+          title={t(isClosing ? 'polls.close_poll' : 'polls.delete_poll')}
+          message={t(isClosing ? 'polls.confirm_close_poll' : 'polls.confirm_delete_poll')}
+          confirmLabel={isClosing ? t('polls.close_poll') : t('common.delete')}
+          cancelLabel={t('common.cancel')}
+          confirmColor={isClosing ? 'primary' : 'danger'}
+          isLoading={isActing}
         >
-          <div className="space-y-3">
-            <div>
-              <span className="text-sm font-medium text-muted">{t('polls.question')}</span>
-              <p className="text-foreground">{detailPoll.question}</p>
-            </div>
-            <div className="flex gap-6">
-              <div>
-                <span className="text-sm font-medium text-muted">{t('polls.options')}</span>
-                <p className="text-foreground">{detailPoll.options_count}</p>
-              </div>
-              <div>
-                <span className="text-sm font-medium text-muted">{t('polls.votes')}</span>
-                <p className="text-foreground">{detailPoll.votes_count}</p>
-              </div>
-            </div>
-            <div className="flex gap-6">
-              <div>
-                <span className="text-sm font-medium text-muted">{t('polls.creator')}</span>
-                <p className="text-foreground">{detailPoll.creator_name || t('polls.unknown')}</p>
-              </div>
-              <div>
-                <span className="text-sm font-medium text-muted">{t('polls.status')}</span>
-                <p>
-                  <Chip
-                    size="sm"
-                    variant="soft"
-                    color={statusColors[detailPoll.status] || 'default'}
-                    className="capitalize"
-                  >
-                    {t(`polls.status_${detailPoll.status}`)}
-                  </Chip>
-                </p>
-              </div>
-            </div>
-            <div>
-              <span className="text-sm font-medium text-muted">{t('polls.created')}</span>
-              <p className="text-foreground">
-                {new Date(detailPoll.created_at).toLocaleString(getFormattingLocale())}
-              </p>
-            </div>
-          </div>
+          <p className="mt-2 break-words font-medium text-foreground">{confirming.poll.question}</p>
         </ConfirmModal>
       )}
     </div>

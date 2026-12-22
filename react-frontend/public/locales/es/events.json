@@ -347,7 +347,7 @@
     },
     "attach_polls_label": "Adjuntar encuestas (opcional)",
     "attach_polls_placeholder": "Seleccionar encuestas para adjuntar...",
-    "attach_polls_hint": "Adjunte encuestas comunitarias existentes a este evento.",
+    "attach_polls_hint": "Elija entre las encuestas que ha creado.",
     "create_badge": "Configuración del evento",
     "edit_badge": "Evento de edición",
     "create_intro": "Da forma a los detalles esenciales, el horario, el acceso y la imagen de portada para que las personas puedan decidir rápidamente si este evento es para ellos.",

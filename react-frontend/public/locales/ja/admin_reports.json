@@ -118,6 +118,7 @@
     "content_type_comment": "コメント",
     "content_type_event": "イベント",
     "content_type_listing": "リスト",
+    "content_type_poll": "投票",
     "content_type_post": "役職",
     "content_approved": "コンテンツが承認されました",
     "content_rejected": "拒否されたコンテンツ",

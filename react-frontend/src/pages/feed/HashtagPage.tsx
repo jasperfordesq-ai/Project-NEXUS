@@ -29,8 +29,9 @@ import { PublicPageHero } from '@/components/public/PublicPageHero';
 import { EmptyState } from '@/components/feedback';
 import { FeedCard } from '@/components/feed/FeedCard';
 import { FeedSkeleton } from '@/components/feed/FeedSkeleton';
-import type { FeedItem, PollData } from '@/components/feed/types';
+import type { FeedItem } from '@/components/feed/types';
 import { getAuthor, excludeGamificationMilestones } from '@/components/feed/types';
+import { useFeedPollVote, withPollData } from '@/components/feed/useFeedPollVote';
 import { useTranslation } from 'react-i18next';
 import { useAuth, useTenant, useToast } from '@/contexts';
 import { usePageTitle } from '@/hooks';
@@ -294,26 +295,10 @@ export function HashtagPage() {
     }
   }, []);
 
-  const handleVotePoll = useCallback(async (pollId: number, optionId: number) => {
-    try {
-      const response = await api.post<PollData>(`/v2/feed/polls/${pollId}/vote`, { option_id: optionId });
-      if (response.success && response.data) {
-        setItems((prev) =>
-          prev.map((fi) =>
-            fi.id === pollId && fi.type === 'poll'
-              ? { ...fi, poll_data: response.data as PollData }
-              : fi
-          )
-        );
-      } else {
-        // Surface a rejected vote instead of silently doing nothing.
-        toastRef.current.error(tRef.current('toast.vote_failed'));
-      }
-    } catch (err) {
-      logError('Failed to vote', err);
-      toastRef.current.error(tRef.current('toast.vote_failed'));
-    }
-  }, []);
+  const handleVotePoll = useFeedPollVote(
+    (pollId, poll) => setItems((prev) => withPollData(prev, pollId, poll)),
+    t('toast.vote_failed'),
+  );
 
   const openReportModal = useCallback((item: FeedItem) => {
     setReportTarget({ id: item.id, type: item.type });

@@ -31,8 +31,9 @@ import { PageMeta } from '@/components/seo';
 import { PublicPageHero } from '@/components/public/PublicPageHero';
 import { FeedCard } from '@/components/feed/FeedCard';
 import { FeedSkeleton } from '@/components/feed/FeedSkeleton';
-import type { FeedItem, PollData } from '@/components/feed/types';
+import type { FeedItem } from '@/components/feed/types';
 import { getAuthor } from '@/components/feed/types';
+import { useFeedPollVote } from '@/components/feed/useFeedPollVote';
 import { useTranslation } from 'react-i18next';
 import { useAuth, useTenant, useToast } from '@/contexts';
 import { usePageTitle } from '@/hooks';
@@ -234,20 +235,10 @@ export function PostDetailPage() {
     }
   }, [navigate, tenantPath, toast, t]);
 
-  const handleVotePoll = useCallback(async (pollId: number, optionId: number) => {
-    try {
-      const response = await api.post<PollData>(`/v2/feed/polls/${pollId}/vote`, { option_id: optionId });
-      if (response.success && response.data) {
-        setItem((prev) => prev && prev.id === pollId && prev.type === 'poll'
-          ? { ...prev, poll_data: response.data }
-          : prev
-        );
-      }
-    } catch (err) {
-      logError('Failed to vote on poll', err);
-      toast.error(t('toast.vote_failed'));
-    }
-  }, [toast, t]);
+  const handleVotePoll = useFeedPollVote(
+    (pollId, poll) => setItem((prev) => (prev && prev.id === pollId && prev.type === 'poll' ? { ...prev, poll_data: poll } : prev)),
+    t('toast.vote_failed'),
+  );
 
   const handleNotInterested = useCallback(async (feedItem: FeedItem) => {
     try {

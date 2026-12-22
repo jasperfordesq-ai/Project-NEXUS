@@ -45,8 +45,12 @@
     "post_shared": "{{name}} udostępnił/a Twój post"
   },
   "polls": {
-    "vote_received": "{{name}} zagłosował/a w Twojej ankiecie: \"{{title}}\"",
-    "ranking_received": "{{name}} przesłał/a ranking w Twojej ankiecie: \"{{title}}\""
+    "closed_no_votes": "Ankieta „{{title}}” została zamknięta. Nikt nie zagłosował.",
+    "closed_tie": "Ankieta „{{title}}” została zamknięta. Zakończyła się remisem.",
+    "closed_winner": "Ankieta „{{title}}” została zamknięta. Pierwsze miejsce: „{{winner}}”.",
+    "closing_soon": "Ankieta „{{title}}” zostanie zamknięta za mniej niż 24 godziny, a Twojego głosu jeszcze nie ma.",
+    "export_about": "Utworzone przez Ciebie ankiety, oddane przez Ciebie głosy oraz kolejność wskazana w ankietach rankingowych. Głosy innych członków nie są uwzględnione.",
+    "new_votes": "Nowe głosy w Twojej ankiecie „{{title}}”."
   },
   "deliverable": {
     "assigned": "Przypisano Ci element do dostarczenia: \"{{title}}\"",

@@ -466,9 +466,6 @@
       "TS2345": 1,
       "TS2532": 1
     },
-    "src/admin/modules/polls/PollsAdmin.test.tsx": {
-      "TS2532": 1
-    },
     "src/admin/modules/premium/MemberPremiumAdminPage.test.tsx": {
       "TS2345": 2
     },
@@ -682,10 +679,6 @@
     },
     "src/components/compose/tabs/ListingTab.test.tsx": {
       "TS2345": 2,
-      "TS2769": 1
-    },
-    "src/components/compose/tabs/PollTab.test.tsx": {
-      "TS2322": 1,
       "TS2769": 1
     },
     "src/components/compose/tabs/PostTab.test.tsx": {
@@ -1841,7 +1834,7 @@
     }
   },
   "totals": {
-    "fileCount": 543,
-    "errorCount": 1645
+    "fileCount": 541,
+    "errorCount": 1642
   }
 }

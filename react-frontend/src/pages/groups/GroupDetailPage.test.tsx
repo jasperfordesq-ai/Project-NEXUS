@@ -39,7 +39,6 @@ const mockGroupApi = vi.hoisted(() => ({
   updateGroupMemberRole: vi.fn(),
   updateGroupSettings: vi.fn(),
   uploadGroupImage: vi.fn(),
-  voteInGroupFeedPoll: vi.fn(),
 }));
 const mockDiscussionTabRender = vi.hoisted(() => vi.fn());
 const mockMembersTabRender = vi.hoisted(() => vi.fn());

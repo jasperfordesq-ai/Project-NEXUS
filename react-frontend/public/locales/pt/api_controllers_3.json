@@ -45,8 +45,12 @@
     "post_shared": "{{name}} compartilhou a sua publicação"
   },
   "polls": {
-    "vote_received": "{{name}} votou na sua sondagem: \"{{title}}\"",
-    "ranking_received": "{{name}} submeteu uma classificação na sua sondagem: \"{{title}}\""
+    "closed_no_votes": "A sondagem «{{title}}» foi encerrada. Ninguém votou.",
+    "closed_tie": "A sondagem «{{title}}» foi encerrada. Terminou empatada.",
+    "closed_winner": "A sondagem «{{title}}» foi encerrada. «{{winner}}» ficou em primeiro lugar.",
+    "closing_soon": "A sondagem «{{title}}» encerra em menos de 24 horas e ainda não votou.",
+    "export_about": "As sondagens que criou, os votos que registou e a ordem que indicou nas sondagens por preferência. Os votos de outros membros não estão incluídos.",
+    "new_votes": "Novos votos na sua sondagem «{{title}}»."
   },
   "deliverable": {
     "assigned": "Foi-lhe atribuído um entregável: \"{{title}}\"",

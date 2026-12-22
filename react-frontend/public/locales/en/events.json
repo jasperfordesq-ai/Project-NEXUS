@@ -337,7 +337,7 @@
     },
     "attach_polls_label": "Attach Polls (optional)",
     "attach_polls_placeholder": "Select polls to attach...",
-    "attach_polls_hint": "Attach existing community polls to this event.",
+    "attach_polls_hint": "Choose from the polls you have created.",
     "create_badge": "Event setup",
     "edit_badge": "Editing event",
     "create_intro": "Shape the essential details, timing, access, and cover image so people can decide quickly if this event is for them.",

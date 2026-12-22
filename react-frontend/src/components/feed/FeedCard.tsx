@@ -35,7 +35,6 @@ import EyeOff from 'lucide-react/icons/eye-off';
 import VolumeX from 'lucide-react/icons/volume-x';
 import Flag from 'lucide-react/icons/flag';
 import Trash2 from 'lucide-react/icons/trash-2';
-import Check from 'lucide-react/icons/check';
 import Star from 'lucide-react/icons/star';
 import Clock from 'lucide-react/icons/clock';
 import TrendingUp from 'lucide-react/icons/trending-up';
@@ -52,7 +51,7 @@ import ThumbsDown from 'lucide-react/icons/thumbs-down';
 import Landmark from 'lucide-react/icons/landmark';
 import PodcastIcon from 'lucide-react/icons/podcast';
 import { useTranslation } from 'react-i18next';
-import { useTenant, useToast } from '@/contexts';
+import { useTenant } from '@/contexts';
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
 import { dispatchFeedSync } from '@/lib/feedSync';
@@ -80,6 +79,7 @@ const ImageCarousel = lazy(() => import('./ImageCarousel').then((module) => ({ d
 const MediaGrid = lazy(() => import('./MediaGrid').then((module) => ({ default: module.MediaGrid })));
 const VideoPlayer = lazy(() => import('./VideoPlayer').then((module) => ({ default: module.VideoPlayer })));
 const LinkPreviewCard = lazy(() => import('@/components/social/LinkPreviewCard').then((module) => ({ default: module.LinkPreviewCard })));
+const FeedPoll = lazy(() => import('./FeedPoll').then((module) => ({ default: module.FeedPoll })));
 const QuotedPostEmbed = lazy(() => import('./QuotedPostEmbed').then((module) => ({ default: module.QuotedPostEmbed })));
 
 function FeedMediaFallback() {
@@ -88,6 +88,15 @@ function FeedMediaFallback() {
 
 function FeedPreviewFallback() {
   return <div className="h-24 rounded-xl border border-theme-default bg-theme-elevated" aria-hidden="true" />;
+}
+
+function FeedPollFallback() {
+  return (
+    <div className="space-y-3 rounded-2xl border border-theme-default bg-theme-elevated p-5" aria-hidden="true">
+      <Skeleton className="h-6 w-3/4 rounded-lg" />
+      {[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full rounded-xl" />)}
+    </div>
+  );
 }
 
 /* ───────────────────────── Props ───────────────────────── */
@@ -112,7 +121,7 @@ export interface FeedCardProps {
   onEditPost?: (item: FeedItem) => void;
   /** Called when the user marks a post as "not interested" (algorithm feedback). */
   onNotInterested?: (item: FeedItem) => void;
-  onVotePoll: (pollId: number, optionId: number) => void;
+  onVotePoll: (pollId: number, optionId: number) => void | Promise<void>;
   /** Current feed mode — used for "Why shown" explainer (only in ranking mode) */
   feedMode?: 'ranking' | 'recent';
   isAuthenticated: boolean;
@@ -375,7 +384,6 @@ const FeedCardInner = React.memo(function FeedCardInner({
   const { t } = useTranslation('feed');
   const { t: tSocial } = useTranslation('social');
   const { tenantPath } = useTenant();
-  const toast = useToast();
   const [showComments, setShowComments] = useState(defaultShowComments);
   // Native-app comments: phones open a bottom sheet instead of expanding the
   // card inline. Detail pages (defaultShowComments) keep the inline section so
@@ -549,16 +557,6 @@ const FeedCardInner = React.memo(function FeedCardInner({
         .finally(() => setIsLoadingPoll(false));
     }
   }, [item.type, item.id, item.poll_data, pollData, isLoadingPoll, pollLoadError]);
-
-  const handleVote = (optionId: number) => {
-    if (!pollData) return;
-    const pollExpired = pollData.expires_at && new Date(pollData.expires_at) < new Date();
-    if (pollExpired) {
-      toast.error(t('poll.expired'));
-      return;
-    }
-    onVotePoll(item.id, optionId);
-  };
 
   const toggleComments = () => {
     if (useSheetForComments) {
@@ -1212,234 +1210,20 @@ const FeedCardInner = React.memo(function FeedCardInner({
         {item.type === 'poll' && (
           <div className="mb-4">
             {isLoadingPoll ? (
-              <div className="rounded-2xl border border-theme-default bg-theme-elevated overflow-hidden">
-                <div className="h-1 bg-gradient-to-r from-amber-500/40 via-orange-500/40 to-amber-500/40" />
-                <div className="p-5 space-y-3">
-                  <Skeleton className="h-6 w-3/4 rounded-lg" />
-                  {[1, 2, 3].map((i) => (
-                    <Skeleton key={i} className="h-12 w-full rounded-xl" />
-                  ))}
-                </div>
-              </div>
+              <FeedPollFallback />
             ) : pollLoadError ? (
               <div className="rounded-2xl border border-theme-default bg-theme-elevated p-5 text-center">
                 <BarChart3 className="w-8 h-8 mx-auto mb-2 text-theme-subtle" aria-hidden="true" />
                 <p className="text-sm text-theme-muted">{t('poll.load_failed')}</p>
               </div>
             ) : pollData ? (
-              (() => {
-                const now = new Date();
-                const pollExpired = !!(pollData.expires_at && new Date(pollData.expires_at) < now);
-                const hasVoted = pollData.user_vote_option_id !== null;
-                const showResults = hasVoted || pollExpired;
-                const totalVotes = pollData.total_votes ?? 0;
-                // Backend hides per-option counts on OPEN polls for non-creators
-                // (prevents results from influencing remaining voters). In that case
-                // total_votes is null even though the user has voted.
-                const resultsHidden = showResults && pollData.total_votes == null;
-
-                // Identify leading option when results are visible
-                const leadingOptionId = showResults
-                  ? pollData.options.reduce<number | null>((lead, opt) => {
-                      if (opt.percentage == null) return lead;
-                      const leadOpt = pollData.options.find((o) => o.id === lead);
-                      const leadPct = leadOpt?.percentage ?? -1;
-                      return opt.percentage > leadPct ? opt.id : lead;
-                    }, pollData.options[0]?.id ?? null)
-                  : null;
-
-                const timeRemaining = (() => {
-                  if (!pollData.expires_at || pollExpired) return null;
-                  const ms = new Date(pollData.expires_at).getTime() - now.getTime();
-                  const hours = Math.floor(ms / 3600000);
-                  const minutes = Math.floor(ms / 60000);
-                  if (minutes < 60) return t('poll.closes_minutes', { minutes });
-                  if (hours < 24) return t('poll.closes_hours', { hours });
-                  const days = Math.floor(hours / 24);
-                  return t('poll.closes_days', { days });
-                })();
-
-                const pollDetailPath = tenantPath('/polls');
-
-                return (
-                  <div className="rounded-2xl border border-theme-default bg-theme-elevated overflow-hidden shadow-sm">
-                    {/* Gradient accent bar */}
-                    <div className={`h-1 vivid:h-1.5 bg-gradient-to-r ${pollExpired ? 'from-gray-400/30 to-gray-500/30' : 'from-amber-500 via-orange-500 to-amber-500'}`} />
-
-                    {/* Header: pill + status */}
-                    <div className="flex items-center justify-between gap-2 px-5 pt-4">
-                      <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500/15 to-orange-500/15 border border-amber-500/20">
-                          <BarChart3 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-                          <span className="text-[11px] font-semibold uppercase tracking-wide text-theme-warning">
-                            {t('card.type_poll')}
-                          </span>
-                        </div>
-                        {!pollExpired && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-theme-success">
-                            <span className="relative flex h-1.5 w-1.5">
-                              <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-60 animate-ping" />
-                              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                            </span>
-                            {t('poll.live')}
-                          </span>
-                        )}
-                      </div>
-                      {pollExpired ? (
-                        <Chip size="sm" variant="flat" color="default" startContent={<Clock className="w-3 h-3" />} className="h-6 text-[11px]">
-                          {t('poll.closed')}
-                        </Chip>
-                      ) : timeRemaining ? (
-                        <Chip size="sm" variant="flat" color="warning" startContent={<Clock className="w-3 h-3" />} className="h-6 text-[11px]">
-                          {timeRemaining}
-                        </Chip>
-                      ) : null}
-                    </div>
-
-                    {/* Question */}
-                    {pollData.question && (
-                      <h3 className="px-5 pt-3 text-[15px] sm:text-base font-semibold leading-snug text-theme-primary">
-                        {pollData.question}
-                      </h3>
-                    )}
-
-                    {/* Description — keep the author's paragraphs and lists */}
-                    {pollData.description && (
-                      <p className="px-5 pt-1.5 text-sm leading-relaxed text-theme-secondary whitespace-pre-wrap break-words">
-                        {pollData.description}
-                      </p>
-                    )}
-
-                    {/* Options */}
-                    <div className="px-5 pt-3 pb-2 space-y-2">
-                      {pollData.options.map((option) => {
-                        const isVoted = pollData.user_vote_option_id === option.id;
-                        const isLeading = showResults && option.id === leadingOptionId && totalVotes > 0;
-                        const pct = option.percentage ?? 0;
-
-                        if (showResults) {
-                          return (
-                            <div
-                              key={option.id}
-                              className={`relative rounded-xl overflow-hidden border transition-colors ${
-                                isVoted
-                                  ? 'border-amber-500/60 bg-amber-500/5'
-                                  : isLeading
-                                    ? 'border-theme-default bg-[var(--surface-base)]'
-                                    : 'border-[var(--border-subtle)] bg-[var(--surface-base)]'
-                              }`}
-                            >
-                              {/* Animated percentage fill (skipped when results are hidden) */}
-                              {!resultsHidden && (
-                                <div
-                                  className={`absolute inset-y-0 left-0 transition-[width] duration-700 ease-out ${
-                                    isVoted
-                                      ? 'bg-gradient-to-r from-amber-500/25 to-orange-500/20'
-                                      : isLeading
-                                        ? 'bg-[var(--surface-hover)]'
-                                        : 'bg-[var(--surface-hover)]/60'
-                                  }`}
-                                  style={{ width: `${pct}%` }}
-                                  aria-hidden="true"
-                                />
-                              )}
-                              <div className="relative flex items-center justify-between gap-3 px-3.5 py-3">
-                                <div className="flex items-center gap-2 min-w-0">
-                                  {isVoted ? (
-                                    <span className="flex-shrink-0 flex items-center justify-center w-5 h-5 rounded-full bg-amber-700 text-white">
-                                      <Check className="w-3 h-3" aria-hidden="true" />
-                                    </span>
-                                  ) : isLeading && !resultsHidden ? (
-                                    <TrendingUp className="w-4 h-4 flex-shrink-0 text-theme-muted" aria-hidden="true" />
-                                  ) : (
-                                    <span className="flex-shrink-0 w-5 h-5" aria-hidden="true" />
-                                  )}
-                                  <span className={`text-sm leading-snug truncate ${(isVoted || (isLeading && !resultsHidden)) ? 'font-semibold text-theme-primary' : 'text-theme-primary'}`}>
-                                    {option.text}
-                                  </span>
-                                </div>
-                                <div className="flex flex-col items-end shrink-0">
-                                  {option.percentage != null && (
-                                    <span className={`text-sm font-bold tabular-nums ${isVoted ? 'text-amber-600 dark:text-amber-400' : 'text-theme-primary'}`}>
-                                      {option.percentage}%
-                                    </span>
-                                  )}
-                                  {option.vote_count != null && (
-                                    <span className="text-[10px] text-theme-subtle tabular-nums">
-                                      {option.vote_count} {option.vote_count === 1 ? t('card.vote') : t('card.votes')}
-                                    </span>
-                                  )}
-                                  {isVoted && resultsHidden && (
-                                    <span className="text-[10px] font-semibold text-theme-warning uppercase tracking-wide">
-                                      {t('poll.your_vote')}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        }
-
-                        return (
-                          <Button
-                            key={option.id}
-                            onPress={() => handleVote(option.id)}
-                            isDisabled={pollExpired}
-                            variant="bordered"
-                            fullWidth
-                            disableRipple
-                            className="group relative h-auto justify-start rounded-xl border-2 border-theme-default bg-[var(--surface-base)] px-4 py-3 text-left text-sm font-medium text-theme-primary transition-all hover:border-amber-500 hover:bg-amber-500/5 active:scale-[0.99]"
-                          >
-                            <span className="flex w-full items-center justify-between gap-3">
-                              <span className="truncate">{option.text}</span>
-                              <ArrowRight className="w-4 h-4 text-theme-subtle group-hover:text-amber-500 group-hover:translate-x-0.5 transition-all" aria-hidden="true" />
-                            </span>
-                          </Button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Footer: meta + CTA */}
-                    <div className="flex items-center justify-between gap-3 px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--surface-base)]/40">
-                      <div className="flex items-center gap-2 text-xs text-theme-muted min-w-0">
-                        {resultsHidden ? (
-                          <span className="inline-flex items-center gap-1.5 min-w-0">
-                            <EyeOff className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
-                            <span className="truncate">
-                              {t('poll.results_hidden_until_close')}
-                            </span>
-                          </span>
-                        ) : pollData.total_votes == null ? (
-                          <span className="inline-flex items-center gap-1.5 min-w-0">
-                            <EyeOff className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
-                            <span className="truncate">
-                              {t('poll.vote_to_see_results')}
-                            </span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1">
-                            <Users className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span className="tabular-nums font-medium">
-                              {totalVotes} {totalVotes === 1 ? t('card.vote') : t('card.votes')}
-                            </span>
-                          </span>
-                        )}
-                      </div>
-                      <Button
-                        as={Link}
-                        to={pollDetailPath}
-                        size="sm"
-                        variant="flat"
-                        color="warning"
-                        endContent={<ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />}
-                        className="h-8 font-semibold"
-                      >
-                        {t('poll.view_full')}
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })()
+              <Suspense fallback={<FeedPollFallback />}>
+                <FeedPoll
+                  poll={pollData}
+                  isAuthenticated={isAuthenticated}
+                  onVote={(optionId) => onVotePoll(item.id, optionId)}
+                />
+              </Suspense>
             ) : null}
           </div>
         )}

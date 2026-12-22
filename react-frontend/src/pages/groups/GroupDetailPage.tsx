@@ -28,6 +28,7 @@ import { usePageTitle } from '@/hooks';
 import { logError } from '@/lib/logger';
 import { applyFeedSyncToItem, dispatchFeedSync, FEED_SYNC_EVENT, type FeedSyncPayload } from '@/lib/feedSync';
 import type { FeedItem } from '@/components/feed/types';
+import { useFeedPollVote, withPollData } from '@/components/feed/useFeedPollVote';
 import type { ReactionType } from '@/components/social/reactions';
 import type { Event } from '@/types/api';
 
@@ -64,7 +65,6 @@ import {
   sendGroupInvites,
   toggleGroupFeedLike,
   updateGroupMemberRole,
-  voteInGroupFeedPoll,
   emptyGroupFormDraft,
   emptyGroupImageDraft,
   getGroupFormCapabilities,
@@ -627,21 +627,10 @@ function GroupDetailView({ groupId }: GroupDetailViewProps) {
     }
   };
 
-  const handleFeedVotePoll = async (pollId: number, optionId: number) => {
-    try {
-      const pollData = await voteInGroupFeedPoll(pollId, optionId);
-      setFeedItems((prev) =>
-        prev.map((fi) =>
-          fi.id === pollId && fi.type === 'poll'
-            ? { ...fi, poll_data: pollData }
-            : fi
-        )
-      );
-    } catch (err) {
-      logError('Failed to vote', err);
-      toastRef.current.error(tRef.current('toast.vote_failed'));
-    }
-  };
+  const handleFeedVotePoll = useFeedPollVote(
+    (pollId, poll) => setFeedItems((prev) => withPollData(prev, pollId, poll)),
+    t('toast.vote_failed'),
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // Load Discussions

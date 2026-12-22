@@ -180,8 +180,8 @@ describe('getItemDetailPath', () => {
     expect(getItemDetailPath({ ...base, type: 'post' })).toBeNull();
   });
 
-  it('returns null for poll', () => {
-    expect(getItemDetailPath({ ...base, type: 'poll' })).toBeNull();
+  it('returns the page of a poll', () => {
+    expect(getItemDetailPath({ ...base, type: 'poll' })).toBe('/polls/42');
   });
 });
 

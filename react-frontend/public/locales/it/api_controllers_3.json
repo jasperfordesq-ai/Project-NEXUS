@@ -45,8 +45,12 @@
     "post_shared": "{{name}} ha condiviso il tuo post"
   },
   "polls": {
-    "vote_received": "{{name}} ha votato nel tuo sondaggio: \"{{title}}\"",
-    "ranking_received": "{{name}} ha inviato una classifica nel tuo sondaggio: \"{{title}}\""
+    "closed_no_votes": "Il sondaggio «{{title}}» è chiuso. Nessuno ha votato.",
+    "closed_tie": "Il sondaggio «{{title}}» è chiuso. È finito in parità.",
+    "closed_winner": "Il sondaggio «{{title}}» è chiuso. «{{winner}}» è arrivato al primo posto.",
+    "closing_soon": "Il sondaggio «{{title}}» si chiude tra meno di 24 ore e non hai ancora votato.",
+    "export_about": "I sondaggi che hai creato, i voti che hai espresso e l'ordine che hai indicato nei sondaggi a preferenza. I voti degli altri membri non sono inclusi.",
+    "new_votes": "Nuovi voti nel tuo sondaggio «{{title}}»."
   },
   "deliverable": {
     "assigned": "Ti è stato assegnato un deliverable: \"{{title}}\"",

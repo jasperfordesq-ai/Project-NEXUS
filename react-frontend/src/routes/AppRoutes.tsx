@@ -98,6 +98,7 @@ const NexusScorePage = lazyWithRetry(() => import('@/pages/nexus-score/NexusScor
 const GoalsPage = lazyWithRetry(() => import('@/pages/goals/GoalsPage'));
 const GoalDetailPage = lazyWithRetry(() => import('@/pages/goals/GoalDetailPage'));
 const PollsPage = lazyWithRetry(() => import('@/pages/polls/PollsPage'));
+const PollDetailPage = lazyWithRetry(() => import('@/pages/polls/PollDetailPage'));
 const JobsPage = lazyWithRetry(() => import('@/pages/jobs/JobsPage'));
 const JobDetailPage = lazyWithRetry(() => import('@/pages/jobs/JobDetailPage'));
 const CreateJobPage = lazyWithRetry(() => import('@/pages/jobs/CreateJobPage'));
@@ -1362,8 +1363,13 @@ export function AppRoutes() {
               </FeatureErrorBoundary>
             </FeatureGate>
           } />
-          {/* There is no single-poll page; notification emails linked to one. */}
-          <Route path="polls/:id" element={<EmailLinkRedirect target="/polls" keepQuery={false} />} />
+          <Route path="polls/:id" element={
+            <FeatureGate feature="polls" fallback={<ComingSoonPage feature={t('coming_soon.features.polls')} />}>
+              <FeatureErrorBoundary featureName="Polls">
+                <PollDetailPage />
+              </FeatureErrorBoundary>
+            </FeatureGate>
+          } />
 
           {/* Feature-gated: Job Vacancies (create/edit/manage only â€” view routes are public) */}
           <Route path="jobs/create" element={

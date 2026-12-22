@@ -119,6 +119,7 @@ const CONTENT_TYPE_OPTION_KEYS = [
   { key: 'listing', i18nKey: 'reports.content_type_listing' },
   { key: 'event', i18nKey: 'reports.content_type_event' },
   { key: 'comment', i18nKey: 'reports.content_type_comment' },
+  { key: 'poll', i18nKey: 'reports.content_type_poll' },
 ];
 
 const STATUS_COLORS: Record<string, 'warning' | 'danger' | 'success' | 'default' | 'secondary'> = {
@@ -133,6 +134,7 @@ const TYPE_COLORS: Record<string, 'accent' | 'default' | 'success' | 'warning'> 
   listing: 'default',
   event: 'success',
   comment: 'warning',
+  poll: 'default',
 };
 
 // ---------------------------------------------------------------------------

@@ -21,7 +21,7 @@ import { safeHref } from '@/lib/safeHref';
  * Event Detail Page - Single event view with enhanced RSVP, sharing, and organizer check-in
  */
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from '@/lib/motion';
@@ -50,7 +50,6 @@ import ArrowRight from 'lucide-react/icons/arrow-right';
 import CalendarRange from 'lucide-react/icons/calendar-range';
 import Video from 'lucide-react/icons/video';
 import Gift from 'lucide-react/icons/gift';
-import BarChart3 from 'lucide-react/icons/chart-column';
 import Settings from 'lucide-react/icons/settings';
 import Ticket from 'lucide-react/icons/ticket';
 import Download from 'lucide-react/icons/download';
@@ -74,7 +73,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useTenant } from '@/contexts/TenantContext';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { api } from '@/lib/api';
 import {
   eventsApi,
   type Event,
@@ -89,6 +87,8 @@ import { EventReminderPanel } from './EventReminderPanel';
 import { formatDateTime, formatDateValue, getFormattingLocale, resolveAvatarUrl, resolveThumbnailUrl, responsiveThumbnailProps } from '@/lib/helpers';
 import { toJsonLd } from '@/lib/json-ld';
 
+const EventPolls = lazy(() => import('./components/EventPolls').then((module) => ({ default: module.EventPolls })));
+
 type RsvpOption = 'going' | 'interested' | 'not_going';
 
 function eventMutationKey(action: 'archive' | 'cancel' | 'accept-offer', eventId: number): string {
@@ -97,26 +97,6 @@ function eventMutationKey(action: 'archive' | 'cancel' | 'accept-offer', eventId
   }
 
   return `${action}-${eventId}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-interface PollOption {
-  id: number;
-  text: string;
-  label: string;
-  vote_count: number;
-  percentage: number;
-}
-
-interface EventPoll {
-  id: number;
-  question: string;
-  description?: string;
-  status: 'open' | 'closed';
-  total_votes: number;
-  has_voted: boolean;
-  voted_option_id: number | null;
-  options: PollOption[];
-  creator?: { id: number; name: string; avatar_url?: string | null };
 }
 
 function relationshipRsvpStatus(event: Event): RsvpOption | null {
@@ -164,9 +144,6 @@ export function EventDetailPage() {
   const [waitlistPosition, setWaitlistPosition] = useState<number | null>(null);
   const [seriesEvents, setSeriesEvents] = useState<EventSeriesOccurrence[]>([]);
   const [isLoadingSeriesEvents, setIsLoadingSeriesEvents] = useState(false);
-  const [eventPolls, setEventPolls] = useState<EventPoll[]>([]);
-  const [isLoadingPolls, setIsLoadingPolls] = useState(false);
-  const [votingPollId, setVotingPollId] = useState<number | null>(null);
   const [calendarActions, setCalendarActions] = useState<EventCalendarActions | null>(null);
   const [isDownloadingCalendar, setIsDownloadingCalendar] = useState(false);
   // A recurring series' template is what the list links to, but registration,
@@ -392,53 +369,6 @@ export function EventDetailPage() {
     fetchSeriesEvents();
     return () => { cancelled = true; };
   }, [seriesId, eventId]);
-
-  // Fetch polls linked to this event
-  useEffect(() => {
-    if (!id) return;
-
-    let cancelled = false;
-    async function fetchEventPolls() {
-      setIsLoadingPolls(true);
-      try {
-        const res = await api.get<{ items?: EventPoll[] }>(`/v2/polls?event_id=${id}&status=all&limit=50`);
-        if (!cancelled && res.success && res.data) {
-          const items = Array.isArray(res.data) ? res.data : (res.data.items ?? []);
-          setEventPolls(items);
-        }
-      } catch (err) {
-        logError('Failed to load event polls', err);
-      } finally {
-        if (!cancelled) setIsLoadingPolls(false);
-      }
-    }
-
-    fetchEventPolls();
-    return () => { cancelled = true; };
-  }, [id]);
-
-  async function handlePollVote(pollId: number, optionId: number) {
-    try {
-      setVotingPollId(pollId);
-      const res = await api.post<EventPoll>(`/v2/polls/${pollId}/vote`, { option_id: optionId });
-      if (res.success && res.data) {
-        setEventPolls((prev) =>
-          prev.map((p) => (p.id === pollId ? { ...p, ...res.data! } : p))
-        );
-        toastRef.current.success(t('polls.vote_success'));
-      } else {
-        // api.post resolves { success:false } on a 4xx (poll closed, already voted,
-        // invalid option) WITHOUT throwing, so the catch never fired — without this
-        // branch the vote silently did nothing with no feedback at all.
-        toastRef.current.error((res as { error?: string }).error || t('polls.vote_failed'));
-      }
-    } catch (err) {
-      logError('Failed to vote on poll', err);
-      toastRef.current.error(t('polls.vote_failed'));
-    } finally {
-      setVotingPollId(null);
-    }
-  }
 
   async function handleRsvp(newStatus: RsvpOption) {
     if (!event || !isAuthenticated) return;
@@ -1438,95 +1368,10 @@ export function EventDetailPage() {
               )}
 
               {/* Event Polls */}
-              {!isLoadingPolls && eventPolls.length > 0 && (
-                <div className="mb-8">
-                  <h2 className="text-lg font-semibold text-theme-primary mb-4 flex items-center gap-2">
-                    <BarChart3 className="w-5 h-5 text-accent dark:text-accent" aria-hidden="true" />
-                    {t('polls.title')}
-                  </h2>
-                  <div className="space-y-4">
-                    {eventPolls.map((poll) => (
-                      <Card
-                        key={poll.id}
-                        className="bg-theme-elevated border border-theme-default"
-                      >
-                        <CardBody className="p-4 space-y-3">
-                          <div className="flex items-start justify-between gap-2">
-                            <h3 className="text-theme-primary font-medium">{poll.question}</h3>
-                            <Chip
-                              size="sm"
-                              variant="flat"
-                              color={poll.status === 'open' ? 'success' : 'default'}
-                            >
-                              {poll.status === 'open' ? t('polls.status_open') : t('polls.status_closed')}
-                            </Chip>
-                          </div>
-                          {poll.description && (
-                            <p className="text-theme-muted text-sm">{poll.description}</p>
-                          )}
-
-                          {/* Show results if voted or poll is closed */}
-                          {(poll.has_voted || poll.status === 'closed') ? (
-                            <div className="space-y-2">
-                              {poll.options.map((opt) => (
-                                <div key={opt.id} className="space-y-1">
-                                  <div className="flex items-center justify-between text-sm">
-                                    <span className={`text-theme-primary ${poll.voted_option_id === opt.id ? 'font-semibold' : ''}`}>
-                                      {opt.label || opt.text}
-                                      {poll.voted_option_id === opt.id && (
-                                        <CheckCircle2 className="w-3.5 h-3.5 inline ml-1 text-emerald-500" aria-hidden="true" />
-                                      )}
-                                    </span>
-                                    <span className="text-theme-subtle">{opt.percentage}%</span>
-                                  </div>
-                                  <div className="w-full h-2 rounded-full bg-theme-hover overflow-hidden">
-                                    <div
-                                      className="h-full rounded-full bg-gradient-to-r from-accent to-accent-gradient-end transition-all duration-500"
-                                      style={{ width: `${opt.percentage}%` }}
-                                    />
-                                  </div>
-                                </div>
-                              ))}
-                              <p className="text-xs text-theme-subtle mt-2">
-                                {t('polls.total_votes', { count: poll.total_votes })}
-                              </p>
-                            </div>
-                          ) : (
-                            <div className="space-y-2">
-                              {poll.options.map((opt) => (
-                                <Button
-                                  key={opt.id}
-                                  variant="flat"
-                                  className="w-full justify-start bg-theme-hover text-theme-primary hover:bg-accent/20 transition-colors"
-                                  onPress={() => handlePollVote(poll.id, opt.id)}
-                                  isLoading={votingPollId === poll.id}
-                                  isDisabled={votingPollId !== null}
-                                >
-                                  {opt.label || opt.text}
-                                </Button>
-                              ))}
-                            </div>
-                          )}
-
-                          {/* Link to full poll page */}
-                          <Button as={Link} to={tenantPath(`/polls/${poll.id}`)}
-                            variant="light"
-                            size="sm"
-                            className="block text-accent dark:text-accent p-0"
-                          >
-                            {t('polls.view_full')}
-                          </Button>
-                        </CardBody>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {isLoadingPolls && (
-                <div role="status" aria-busy="true" aria-label={t('polls.loading')} className="mb-8 space-y-3">
-                  <Skeleton className="w-48 h-6 rounded-lg" />
-                  <Skeleton className="w-full h-32 rounded-lg" />
-                </div>
+              {id && (
+                <Suspense fallback={null}>
+                  <EventPolls eventId={id} />
+                </Suspense>
               )}
 
               {/* Quick Attendee Preview */}

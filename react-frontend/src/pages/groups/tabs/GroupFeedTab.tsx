@@ -50,7 +50,7 @@ interface GroupFeedTabProps {
   onMuteUser: (userId: number) => void;
   onReportPost: (postId: number) => void;
   onDeletePost: (item: FeedItem) => void;
-  onVotePoll: (pollId: number, optionId: number) => void;
+  onVotePoll: (pollId: number, optionId: number) => void | Promise<void>;
 }
 
 export function GroupFeedTab({

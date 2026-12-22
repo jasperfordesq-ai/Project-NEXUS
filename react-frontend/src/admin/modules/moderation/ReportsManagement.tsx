@@ -49,6 +49,7 @@ export default function ReportsManagement() {
     { label: t('moderation.content_type_user'), value: 'user' },
     { label: t('moderation.content_type_listing'), value: 'listing' },
     { label: t('moderation.content_type_message'), value: 'message' },
+    { label: t('moderation.post_type_poll'), value: 'poll' },
   ];
 
   const STATUS_FILTERS = [
@@ -249,6 +250,7 @@ export default function ReportsManagement() {
     event: t('moderation.content_type_event'),
     group: t('moderation.content_type_group'),
     message: t('moderation.content_type_message'),
+    poll: t('moderation.post_type_poll'),
   };
   const typeLabel = (type: string) => CONTENT_TYPE_LABELS[type] ?? t('moderation.content_type_unknown');
 

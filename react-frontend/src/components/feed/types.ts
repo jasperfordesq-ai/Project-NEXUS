@@ -3,6 +3,8 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
+import type { PollRanking, RankedResult } from '@/pages/polls/types';
+
 export type FeedFilter = 'all' | 'posts' | 'listings' | 'events' | 'polls' | 'goals' | 'jobs' | 'challenges' | 'volunteering' | 'blogs' | 'discussions' | 'saved' | 'following';
 export type PostMode = 'text' | 'poll';
 
@@ -165,6 +167,18 @@ export interface PollData {
   user_vote_option_id: number | null;
   is_active: boolean;
   expires_at?: string | null;
+  status?: 'open' | 'closed';
+  poll_type?: 'standard' | 'ranked';
+  is_anonymous?: boolean;
+  is_creator?: boolean;
+  has_voted?: boolean;
+  user_rankings?: PollRanking[] | null;
+  /** False while an open poll's numbers are withheld from this reader. */
+  results_visible?: boolean;
+  closed_early?: boolean;
+  closed_at?: string | null;
+  eligible_voters?: number | null;
+  ranked_result?: RankedResult | null;
 }
 
 export interface PollOption {
@@ -206,7 +220,7 @@ export function getAuthor(item: FeedItem, fallbackName = '') {
 
 /**
  * Get the detail page path for a feed item, or null if no detail page exists.
- * Posts and polls live exclusively in the feed — no detail page.
+ * Posts live exclusively in the feed — no detail page.
  */
 export function getItemDetailPath(item: FeedItem): string | null {
   switch (item.type) {
@@ -242,8 +256,9 @@ export function getItemDetailPath(item: FeedItem): string | null {
     case 'badge_earned':
     case 'level_up':
       return null;
-    case 'post':
     case 'poll':
+      return `/polls/${item.id}`;
+    case 'post':
       return null;
     default: {
       const _exhaustiveCheck: never = item.type;

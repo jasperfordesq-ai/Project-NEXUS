@@ -250,7 +250,7 @@ All pages use `usePageTitle()`. Member-facing rows are defined and feature/modul
 | Settings | `/settings` | Module: `settings` |
 | Search | `/search` | Feature: `search` |
 | AI Chat | `/chat` | Feature: `ai_chat` |
-| Polls | `/polls` | Feature: `polls` |
+| Polls | `/polls`, `/polls/:id` | Feature: `polls` |
 | Job Vacancies | `/jobs`, `/jobs/:id`, `/jobs/create` | Feature: `job_vacancies` |
 | Ideation | `/ideation`, `/ideation/:id` | Feature: `ideation_challenges` |
 | Skills | `/skills` | — (protected) |

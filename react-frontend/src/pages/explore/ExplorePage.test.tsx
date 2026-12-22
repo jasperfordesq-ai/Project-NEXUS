@@ -657,4 +657,26 @@ describe('ExplorePage — warmth', () => {
     expect(screen.getByText('Offer or request')).toBeInTheDocument();
     expect(screen.queryByText('listing')).toBeNull();
   });
+
+  it('opens the poll itself from its card, not the list of polls', async () => {
+    const fallback = mockApi.get.getMockImplementation();
+    mockApi.get.mockImplementation((url: string, ...rest: unknown[]) => (
+      url === '/v2/explore'
+        ? Promise.resolve({
+          success: true,
+          data: {
+            active_polls: [{
+              id: 31, question: 'Which Saturday suits you?', option_count: 3, vote_count: 4,
+              closes_at: null, created_at: '2026-12-01T10:00:00Z',
+            }],
+          },
+        })
+        : fallback?.(url, ...rest)
+    ));
+    const { default: ExplorePage } = await import('./ExplorePage');
+    render(<ExplorePage />);
+
+    const card = (await screen.findByText('Which Saturday suits you?')).closest('a');
+    expect(card).toHaveAttribute('href', expect.stringMatching(/\/polls\/31$/));
+  });
 });

@@ -337,7 +337,7 @@
     },
     "attach_polls_label": "Umfragen anhängen (optional)",
     "attach_polls_placeholder": "Umfragen zum Anhängen auswählen...",
-    "attach_polls_hint": "Hängen Sie bestehende Gemeinschaftsumfragen an diese Veranstaltung an.",
+    "attach_polls_hint": "Wählen Sie aus den Umfragen, die Sie erstellt haben.",
     "create_badge": "Event-Setup",
     "edit_badge": "Veranstaltung bearbeiten",
     "create_intro": "Gestalten Sie die wesentlichen Details, den Zeitpunkt, den Zugang und das Titelbild, damit die Leute schnell entscheiden können, ob diese Veranstaltung für sie geeignet ist.",

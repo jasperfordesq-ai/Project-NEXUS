@@ -3,249 +3,146 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@/test/test-utils';
-import { createMockContexts } from '@/test/mock-contexts';
-import React from 'react';
+/** What the feed's poll form sends, keeps and says. Its layout is covered in __tests__. */
 
-// ─── API mock ─────────────────────────────────────────────────────────────────
-const { mockApi } = vi.hoisted(() => ({
-  mockApi: {
-    get: vi.fn(),
-    post: vi.fn(),
-    put: vi.fn(),
-    patch: vi.fn(),
-    delete: vi.fn(),
-    download: vi.fn(),
-    upload: vi.fn(),
-  },
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getLocalTimeZone, today } from '@internationalized/date';
+import { render, screen, userEvent, waitFor } from '@/test/test-utils';
+
+const mocks = vi.hoisted(() => ({
+  post: vi.fn(),
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
+  user: { id: 17, first_name: 'Alice', avatar: null },
 }));
 
-vi.mock('@/lib/api', () => ({ api: mockApi, default: mockApi }));
+vi.mock('@/lib/api', () => ({ api: { get: vi.fn(), post: mocks.post } }));
 vi.mock('@/lib/logger', () => ({ logError: vi.fn() }));
-vi.mock(import('@/lib/helpers'), async (importOriginal) => ({
-  ...(await importOriginal()),
-  resolveAvatarUrl: (s: unknown) => (s ? String(s) : null),
-  formatRelativeTime: (s: string) => s,
+vi.mock('@/contexts', () => ({
+  useAuth: () => ({ isAuthenticated: true, user: mocks.user }),
+  useTenant: () => ({ tenant: { id: 2 }, tenantPath: (path: string) => `/test${path}` }),
+  useToast: () => mocks.toast,
 }));
-
-// ─── Context mocks ─────────────────────────────────────────────────────────────
-const mockToast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), showToast: vi.fn() };
-
-vi.mock('@/contexts', () =>
-  createMockContexts({
-    useAuth: () => ({
-      user: { id: 1, name: 'Poll Author', first_name: 'Poll', avatar: null, role: 'user' },
-      isAuthenticated: true,
-      login: vi.fn(), logout: vi.fn(), register: vi.fn(),
-      updateUser: vi.fn(), refreshUser: vi.fn(),
-      status: 'idle' as const, error: null,
-    }),
-    useToast: () => mockToast,
-  })
-);
-vi.mock('@/contexts/ToastContext', async (importOriginal) => {
-  const orig = await importOriginal<typeof import('@/contexts/ToastContext')>();
-  return { ...orig, useToast: () => mockToast };
-});
-
-// ─── Stub hooks ───────────────────────────────────────────────────────────────
-vi.mock('@/hooks', () => ({
-  usePageTitle: vi.fn(),
-  useDraftPersistence: (key: string, initial: { question: string; options: string[] }) => {
-    const React = require('react');
-    const [val, setVal] = React.useState(initial);
-    const clear = vi.fn(() => setVal(initial));
-    return [val, setVal, clear];
-  },
-}));
-
 vi.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => false }));
-
-// ─── Stub ComposeSubmitContext ─────────────────────────────────────────────────
-vi.mock('../ComposeSubmitContext', () => ({
-  useComposeSubmit: () => ({
-    registration: null,
-    register: vi.fn(),
-    unregister: vi.fn(),
-  }),
-}));
-
-// ─── Stub heavy HeroUI + sub-components ──────────────────────────────────────
-vi.mock('@/components/ui', async (importOriginal) => {
-  const orig = await importOriginal<typeof import('@/components/ui')>();
-  return {
-    ...orig,
-    Button: ({ children, onPress, isLoading, isDisabled, startContent, 'aria-label': ariaLabel }: {
-      children?: React.ReactNode; onPress?: () => void; isLoading?: boolean;
-      isDisabled?: boolean; startContent?: React.ReactNode; 'aria-label'?: string;
-    }) =>
-      <button
-        type="button"
-        onClick={() => !isDisabled && onPress?.()}
-        disabled={isDisabled}
-        aria-busy={isLoading}
-        aria-label={ariaLabel ?? (typeof children === 'string' ? children : undefined)}
-      >
-        {startContent}{children}
-      </button>,
-    Input: ({ value, onChange, placeholder, 'aria-label': ariaLabel, onValueChange }: {
-      value?: string; onChange?: React.ChangeEventHandler<HTMLInputElement>;
-      placeholder?: string; 'aria-label'?: string;
-      onValueChange?: (v: string) => void;
-    }) =>
-      <input
-        aria-label={ariaLabel ?? placeholder}
-        placeholder={placeholder}
-        value={value ?? ''}
-        onChange={(e) => { onChange?.(e); onValueChange?.(e.target.value); }}
-      />,
-    Avatar: ({ name, src }: { name?: string; src?: string | null }) =>
-      <img alt={name ?? 'avatar'} src={src ?? ''} data-testid="avatar" />,
-    DatePicker: ({ label, description }: { label?: string; description?: string; [key: string]: unknown }) =>
-      <div data-testid="date-picker" aria-label={label}>{description && <span>{description}</span>}</div>,
-  };
-});
-
-vi.mock('../shared/CharacterCount', () => ({
-  CharacterCount: ({ current, max }: { current: number; max: number }) =>
-    <span data-testid="char-count">{current}/{max}</span>,
-}));
-
 vi.mock('../shared/EmojiPicker', () => ({
-  EmojiPicker: ({ onSelect }: { onSelect: (e: string) => void }) =>
-    <button type="button" data-testid="emoji-picker" onClick={() => onSelect('😊')}>Emoji</button>,
+  EmojiPicker: ({ onSelect }: { onSelect: (emoji: string) => void }) => (
+    <button type="button" onClick={() => onSelect('😊')}>Emoji</button>
+  ),
 }));
 
-// ─── Props factory ────────────────────────────────────────────────────────────
-const makeProps = (overrides = {}) => ({
-  onSuccess: vi.fn(),
-  onClose: vi.fn(),
-  groupId: null,
-  templateData: null,
-  ...overrides,
-});
+import { userScopedStorageKey } from '@/lib/userScopedStorage';
+import { PollTab } from './PollTab';
 
-// ─────────────────────────────────────────────────────────────────────────────
+const DRAFT_KEY = userScopedStorageKey('compose-draft-poll', 2, 17);
+const isoDay = (days: number) => today(getLocalTimeZone()).add({ days }).toString();
+
+function show(props: Partial<React.ComponentProps<typeof PollTab>> = {}) {
+  const onSuccess = vi.fn();
+  const onClose = vi.fn();
+  render(<PollTab onSuccess={onSuccess} onClose={onClose} groupId={null} templateData={null} {...props} />);
+  return { onSuccess, onClose };
+}
+
+async function write(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByRole('textbox', { name: /^question/i }), 'Which day?');
+  await user.type(screen.getByRole('textbox', { name: 'Option 1' }), 'Tuesday');
+  await user.type(screen.getByRole('textbox', { name: 'Option 2' }), 'Friday');
+}
+
+const submitButton = () => screen.getByRole('button', { name: 'Create Poll' });
+
 describe('PollTab', () => {
   beforeEach(() => {
-    vi.resetAllMocks();
-    mockApi.post.mockResolvedValue({ success: true });
+    vi.clearAllMocks();
+    localStorage.clear();
+    mocks.post.mockResolvedValue({ success: true, data: { id: 31 } });
   });
 
-  it('renders question input', async () => {
-    const { PollTab } = await import('./PollTab');
-    render(<PollTab {...makeProps()} />);
-    const questionInput = screen.getByPlaceholderText(/question/i);
-    expect(questionInput).toBeInTheDocument();
-  });
+  it('sends a poll that ends in two weeks unless the member says otherwise', async () => {
+    const user = userEvent.setup();
+    const { onSuccess, onClose } = show();
+    await write(user);
+    await user.click(submitButton());
 
-  it('renders two option inputs by default', async () => {
-    const { PollTab } = await import('./PollTab');
-    render(<PollTab {...makeProps()} />);
-    const optionInputs = screen.getAllByPlaceholderText(/option/i);
-    expect(optionInputs.length).toBe(2);
-  });
-
-  it('renders the character count helper', async () => {
-    const { PollTab } = await import('./PollTab');
-    render(<PollTab {...makeProps()} />);
-    expect(screen.getByTestId('char-count')).toBeInTheDocument();
-  });
-
-  it('shows the emoji picker trigger', async () => {
-    const { PollTab } = await import('./PollTab');
-    render(<PollTab {...makeProps()} />);
-    expect(screen.getByTestId('emoji-picker')).toBeInTheDocument();
-  });
-
-  it('shows the date picker for poll end date', async () => {
-    const { PollTab } = await import('./PollTab');
-    render(<PollTab {...makeProps()} />);
-    expect(screen.getByTestId('date-picker')).toBeInTheDocument();
-  });
-
-  it('renders "Add option" button', async () => {
-    const { PollTab } = await import('./PollTab');
-    render(<PollTab {...makeProps()} />);
-    const addBtn = screen.getAllByRole('button').find((b) => b.textContent?.toLowerCase().includes('add'));
-    expect(addBtn).toBeInTheDocument();
-  });
-
-  it('adds a third option when Add option is clicked', async () => {
-    const { PollTab } = await import('./PollTab');
-    render(<PollTab {...makeProps()} />);
-    const addBtn = screen.getAllByRole('button').find((b) => b.textContent?.toLowerCase().includes('add'))!;
-    fireEvent.click(addBtn);
-    const optionInputs = screen.getAllByPlaceholderText(/option/i);
-    expect(optionInputs.length).toBe(3);
-  });
-
-  it('does not show remove buttons when only 2 options exist', async () => {
-    const { PollTab } = await import('./PollTab');
-    render(<PollTab {...makeProps()} />);
-    const removeButtons = screen.queryAllByRole('button').filter((b) => b.getAttribute('aria-label')?.toLowerCase().includes('remove'));
-    expect(removeButtons.length).toBe(0);
-  });
-
-  it('shows remove button after a 3rd option is added', async () => {
-    const { PollTab } = await import('./PollTab');
-    render(<PollTab {...makeProps()} />);
-    const addBtn = screen.getAllByRole('button').find((b) => b.textContent?.toLowerCase().includes('add'))!;
-    fireEvent.click(addBtn);
-    const removeButtons = screen.getAllByRole('button').filter((b) => b.getAttribute('aria-label')?.toLowerCase().includes('remove'));
-    expect(removeButtons.length).toBeGreaterThan(0);
-  });
-
-  it('renders cancel button on desktop (non-mobile)', async () => {
-    const { PollTab } = await import('./PollTab');
-    render(<PollTab {...makeProps()} />);
-    const cancelBtn = screen.getAllByRole('button').find((b) => b.textContent?.toLowerCase().includes('cancel'));
-    expect(cancelBtn).toBeInTheDocument();
-  });
-
-  it('calls onClose when cancel is clicked', async () => {
-    const onClose = vi.fn();
-    const { PollTab } = await import('./PollTab');
-    render(<PollTab {...makeProps({ onClose })} />);
-    const cancelBtn = screen.getAllByRole('button').find((b) => b.textContent?.toLowerCase().includes('cancel'))!;
-    fireEvent.click(cancelBtn);
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows create poll submit button on desktop', async () => {
-    const { PollTab } = await import('./PollTab');
-    render(<PollTab {...makeProps()} />);
-    const submitBtn = screen.getAllByRole('button').find(
-      (b) => b.textContent?.toLowerCase().includes('poll') || b.textContent?.toLowerCase().includes('create')
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith('poll', 31));
+    expect(onClose).toHaveBeenCalled();
+    expect(mocks.post).toHaveBeenCalledWith(
+      '/v2/polls',
+      expect.objectContaining({
+        question: 'Which day?',
+        options: ['Tuesday', 'Friday'],
+        poll_type: 'standard',
+        is_anonymous: false,
+        expires_at: isoDay(14),
+        group_id: undefined,
+      }),
+      { headers: { 'Idempotency-Key': expect.any(String) } },
     );
-    expect(submitBtn).toBeInTheDocument();
   });
 
-  it('submit button is disabled when question is empty', async () => {
-    const { PollTab } = await import('./PollTab');
-    render(<PollTab {...makeProps()} />);
-    const submitBtn = screen.getAllByRole('button').find(
-      (b) => b.textContent?.toLowerCase().includes('poll') || b.textContent?.toLowerCase().includes('create')
-    );
-    expect(submitBtn).toBeDisabled();
+  it('sends a ranked, anonymous poll to the group it was written in', async () => {
+    const user = userEvent.setup();
+    show({ groupId: 8 });
+    await write(user);
+    await user.click(screen.getByRole('radio', { name: /Ranked Choice/ }));
+    await user.click(screen.getByRole('switch', { name: 'Anonymous Voting' }));
+    await user.click(submitButton());
+
+    await waitFor(() => expect(mocks.post).toHaveBeenCalled());
+    expect(mocks.post.mock.calls[0]?.[1]).toMatchObject({ poll_type: 'ranked', is_anonymous: true, group_id: 8 });
   });
 
-  it('does not call api.post when question is blank (submit button disabled)', async () => {
-    const { PollTab } = await import('./PollTab');
-    render(<PollTab {...makeProps()} />);
-    // Submit button should be disabled — clicking it should not trigger API
-    const submitBtn = screen.getAllByRole('button').find(
-      (b) => b.textContent?.toLowerCase().includes('poll') || b.textContent?.toLowerCase().includes('create')
-    )!;
-    expect(submitBtn).toBeDisabled();
-    fireEvent.click(submitBtn);
-    expect(mockApi.post).not.toHaveBeenCalled();
+  it('accepts a poll that ends today', async () => {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ question: 'Today?', options: ['Yes', 'No'], endDate: isoDay(0) }));
+    const user = userEvent.setup();
+    show();
+    await user.click(submitButton());
+
+    await waitFor(() => expect(mocks.post).toHaveBeenCalled());
+    expect(mocks.post.mock.calls[0]?.[1]).toMatchObject({ expires_at: isoDay(0) });
   });
 
-  it('shows the user avatar', async () => {
-    const { PollTab } = await import('./PollTab');
-    render(<PollTab {...makeProps()} />);
-    expect(screen.getByTestId('avatar')).toBeInTheDocument();
+  it("shows the server's reason for a refusal and keeps what was written", async () => {
+    mocks.post.mockResolvedValue({ success: false, code: 'FORBIDDEN', error: 'Join the group first.' });
+    const user = userEvent.setup();
+    const { onClose } = show();
+    await write(user);
+    await user.click(submitButton());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Join the group first.');
+    expect(screen.getByRole('textbox', { name: /^question/i })).toHaveValue('Which day?');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(submitButton()).toBeEnabled();
+  });
+
+  it('opens a draft saved by an earlier version, and replaces an end date that has gone by', async () => {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ question: 'Old draft?', options: ['A', 'B', 'C'] }));
+    const user = userEvent.setup();
+    show();
+
+    expect(screen.getByRole('textbox', { name: /^question/i })).toHaveValue('Old draft?');
+    expect(screen.getByRole('textbox', { name: 'Option 3' })).toHaveValue('C');
+    await user.click(submitButton());
+    await waitFor(() => expect(mocks.post).toHaveBeenCalled());
+    expect(mocks.post.mock.calls[0]?.[1]).toMatchObject({ expires_at: isoDay(14) });
+  });
+
+  it('allows ten options', async () => {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ question: 'Many?', options: Array.from({ length: 9 }, (_, i) => `O${i}`) }));
+    const user = userEvent.setup();
+    show();
+    await user.click(screen.getByRole('button', { name: 'Add Option' }));
+
+    expect(screen.getByRole('textbox', { name: 'Option 10' })).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Add Option' })).not.toBeInTheDocument();
+  });
+
+  it('puts a template in the question, and an emoji only while there is room', async () => {
+    const user = userEvent.setup();
+    show({ templateData: { content: 'x'.repeat(254) } });
+    const question = screen.getByRole('textbox', { name: /^question/i });
+    expect(question).toHaveValue('x'.repeat(254));
+
+    await user.click(screen.getByRole('button', { name: 'Emoji' }));
+    expect(question).toHaveValue('x'.repeat(254));
   });
 });
