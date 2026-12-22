@@ -260,6 +260,40 @@ final class F664CategoryMustBelongToTheCommunityTest extends TestCase
         $this->assertStringNotContainsString($foreignName, (string) $show->getContent());
     }
 
+    public function test_the_admin_help_article_list_never_shows_another_communitys_category_name(): void
+    {
+        // AdminResourcesController::index joined categories on id alone, so a
+        // row stored before this fix showed another community's category name
+        // to this community's admins.
+        $this->enableFeatures(['knowledge_base', 'resources']);
+        $foreignName = 'F664 foreign admin kb category ' . bin2hex(random_bytes(4));
+        $foreign = $this->category($this->otherTenantId, 'resource', $foreignName);
+        $ownName = 'F664 own admin kb category ' . bin2hex(random_bytes(4));
+        $own = $this->category($this->testTenantId, 'resource', $ownName);
+        $admin = $this->admin();
+        foreach ([$foreign, $own] as $i => $categoryId) {
+            DB::table('knowledge_base_articles')->insert([
+                'tenant_id' => $this->testTenantId,
+                'title' => 'F664 admin list ' . $i . ' ' . bin2hex(random_bytes(4)),
+                'slug' => 'f664-admin-list-' . bin2hex(random_bytes(5)),
+                'content' => '<p>x</p>',
+                'content_type' => 'html',
+                'category_id' => $categoryId,
+                'sort_order' => 0,
+                'is_published' => 1,
+                'created_by' => $admin->id,
+                'views_count' => 0,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        Sanctum::actingAs($admin, ['*']);
+        $list = $this->apiGet('/v2/admin/resources?search=F664%20admin%20list&limit=50')->assertStatus(200);
+        $this->assertStringNotContainsString($foreignName, (string) $list->getContent());
+        $this->assertStringContainsString($ownName, (string) $list->getContent(), 'control: its own category still shows');
+    }
+
     // ---------------------------------------------------------------
 
     /** @param list<string> $features */

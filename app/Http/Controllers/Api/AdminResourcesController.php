@@ -37,7 +37,12 @@ class AdminResourcesController extends BaseApiController
 
         $query = DB::table('knowledge_base_articles as a')
             ->leftJoin('users as u', 'a.created_by', '=', 'u.id')
-            ->leftJoin('categories as rc', 'a.category_id', '=', 'rc.id')
+            // F-664: a category of another community never names a row here,
+            // including rows stored before categories were checked on write.
+            ->leftJoin('categories as rc', function ($join) {
+                $join->on('a.category_id', '=', 'rc.id')
+                    ->on('rc.tenant_id', '=', 'a.tenant_id');
+            })
             ->where('a.tenant_id', $tenantId);
 
         if ($status === 'published') {
