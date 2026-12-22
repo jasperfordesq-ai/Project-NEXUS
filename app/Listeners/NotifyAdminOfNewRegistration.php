@@ -10,6 +10,7 @@ use App\Core\EmailTemplateBuilder;
 use App\Core\TenantContext;
 use App\Events\UserRegistered;
 use App\I18n\LocaleContext;
+use App\Jobs\SendRegistrationNotices;
 use App\Models\Notification;
 use App\Services\EmailDispatchService;
 use App\Services\RegistrationStaffEmailDeliveryLedger;
@@ -159,6 +160,17 @@ class NotifyAdminOfNewRegistration
 
     public function handle(UserRegistered $event): void
     {
+        // The new member does not wait for one email per staff member while
+        // workers run.
+        if (SendRegistrationNotices::handedOver(self::class, $event)) {
+            return;
+        }
+
+        // A silent mail company takes 15 s per person. Stop in time for the
+        // worker's limit: a person not reached stays 'captured', and the
+        // five-minute recovery command alerts them.
+        $deadline = microtime(true) + 60.0;
+
         // Legacy events without captured intent still use the cache done key.
         // For new registrations the durable per-recipient claim is authoritative:
         // a done key must not hide a captured recipient after a partial fanout.
@@ -223,6 +235,9 @@ class NotifyAdminOfNewRegistration
                 $adminEmail = $admin->email ?? null;
                 if (!$adminEmail) {
                     continue;
+                }
+                if ($ledgerManaged && microtime(true) >= $deadline) {
+                    break;
                 }
 
                 try {

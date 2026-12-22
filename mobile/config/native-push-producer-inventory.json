@@ -1096,9 +1096,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Listeners/NotifyAdminOfNewRegistration.php:248:NotificationDispatcher::fanOutPush",
+            "id": "app/Listeners/NotifyAdminOfNewRegistration.php:263:NotificationDispatcher::fanOutPush",
             "file": "app/Listeners/NotifyAdminOfNewRegistration.php",
-            "line": 248,
+            "line": 263,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $admin->id",

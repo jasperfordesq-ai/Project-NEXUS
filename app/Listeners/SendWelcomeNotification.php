@@ -10,6 +10,7 @@ use App\Core\EmailTemplateBuilder;
 use App\Core\TenantContext;
 use App\Events\UserRegistered;
 use App\I18n\LocaleContext;
+use App\Jobs\SendRegistrationNotices;
 use App\Models\Notification;
 use App\Services\EmailDispatchService;
 use Illuminate\Support\Facades\Cache;
@@ -40,6 +41,11 @@ class SendWelcomeNotification
      */
     public function handle(UserRegistered $event): void
     {
+        // The new member does not wait for the mail company while workers run.
+        if (SendRegistrationNotices::handedOver(self::class, $event)) {
+            return;
+        }
+
         // Idempotency guard: suppress duplicate/concurrent deliveries for the
         // same registration so the activation email + verification token are
         // issued exactly once (regression guard for the 2026-04-02 email-bombing class).
