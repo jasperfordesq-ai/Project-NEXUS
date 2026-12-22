@@ -2373,7 +2373,7 @@ class MarketplacePaymentService
                     $escrow->amount = (float) $lockedPayment->seller_payout;
                     $escrow->save();
                 }
-                if ($lockedPayment->paid_out_at !== null) {
+                if ($lockedPayment->paid_out_at !== null && $lockedPayment->status !== 'refunded') {
                     $lockedPayment->payout_status = 'paid';
                 }
             } elseif ($isLost) {

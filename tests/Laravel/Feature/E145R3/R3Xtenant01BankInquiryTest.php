@@ -116,4 +116,24 @@ final class R3Xtenant01BankInquiryTest extends MarketplaceStripeWebhookTestCase
             $this->assertSame('completed', $this->orderStatus($order));
         }
     }
+
+    public function test_an_order_refunded_during_an_inquiry_stays_refunded_when_it_closes(): void
+    {
+        // Refunding the buyer is the usual way to settle a bank enquiry.
+        foreach (['paid_out', 'held'] as $state) {
+            $order = $this->order($state);
+            $this->dispute($order, 'warning_needs_response');
+            $this->assertSame(200, $this->webhook('charge.refunded', $this->refundedCharge($order)));
+            $this->stripe->posts = [];
+
+            $this->dispute($order, 'warning_closed');
+
+            $this->assertSame([], $this->stripe->posts);
+            $this->assertSame('refunded', $this->orderStatus($order));
+            $this->assertSame('refunded', $this->escrow($order)->status);
+            $payment = $this->payment($order);
+            $this->assertSame('failed', $payment->payout_status, 'A payout that was taken back is not paid.');
+            $this->assertSame(0.0, (float) $payment->seller_payout);
+        }
+    }
 }
