@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-23
+
 ### Added
 
 - **Polls: close early, results, reminders, turnout, and a page for each poll.** The person who made a poll, an administrator or a broker can close it early, and it then says so. When a poll closes, its creator and everyone who voted are told the outcome once. Members who have not voted get one reminder, inside the site and app only, the day before a poll closes (at most one a day; polls shorter than two days send none). Each poll shows how many members voted out of those who can. `/polls/{id}` is now a real page on the website, and notifications open it; the phone app and the accessible site open the same poll. New endpoints: `POST /v2/polls/{id}/close` and `POST /v2/admin/polls/{id}/close`. The new command `polls:process-lifecycle` runs every 15 minutes. Polls that had already closed are never announced.
@@ -11803,7 +11805,8 @@ For the people behind the project, see [CONTRIBUTORS.md](CONTRIBUTORS.md) — th
 
 ---
 
-[Unreleased]: https://github.com/jasperfordesq-ai/Project-NEXUS/compare/v3.4.0...HEAD
+[Unreleased]: https://github.com/jasperfordesq-ai/Project-NEXUS/compare/v3.5.0...HEAD
+[3.5.0]: https://github.com/jasperfordesq-ai/Project-NEXUS/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/jasperfordesq-ai/Project-NEXUS/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/jasperfordesq-ai/Project-NEXUS/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/jasperfordesq-ai/Project-NEXUS/compare/v3.1.0...v3.2.0

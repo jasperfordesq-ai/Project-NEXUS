@@ -68,7 +68,7 @@ class MetricsService
         }
 
         $envVersion = getenv('APP_VERSION');
-        return is_string($envVersion) && $envVersion !== '' ? $envVersion : '3.4.0';
+        return is_string($envVersion) && $envVersion !== '' ? $envVersion : '3.5.0';
     }
 
     /**
