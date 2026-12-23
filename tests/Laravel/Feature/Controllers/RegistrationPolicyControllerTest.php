@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use App\Models\User;
+use App\Services\Identity\InviteCodeService;
 
 /**
  * Feature tests for RegistrationPolicyController — verification status, invite codes.
@@ -29,6 +30,67 @@ class RegistrationPolicyControllerTest extends TestCase
         Sanctum::actingAs($user, ['*']);
 
         return $user;
+    }
+
+    private function authenticatedAdmin(): User
+    {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();
+        Sanctum::actingAs($admin, ['*']);
+
+        return $admin;
+    }
+
+    /** @param array<string,mixed> $columns */
+    private function inviteCode(string $code, int $createdBy, array $columns = []): void
+    {
+        DB::table('tenant_invite_codes')->insert($columns + [
+            'tenant_id' => $this->testTenantId,
+            'code' => $code,
+            'created_by' => $createdBy,
+            'max_uses' => 1,
+            'uses_count' => 0,
+            'is_active' => 1,
+            'expires_at' => null,
+        ]);
+    }
+
+    // ------------------------------------------------------------------
+    //  /v2/admin/invite-codes
+    // ------------------------------------------------------------------
+
+    /** "Invite only" with no code that works means nobody can sign up: the Settings page warns about it. */
+    public function test_the_list_says_how_many_invite_codes_still_work(): void
+    {
+        $admin = $this->authenticatedAdmin();
+        DB::table('tenant_invite_codes')->where('tenant_id', $this->testTenantId)->delete();
+        $this->inviteCode('USEDUP22', $admin->id, ['uses_count' => 1]);
+        $this->inviteCode('STOPPED2', $admin->id, ['is_active' => 0]);
+        $this->inviteCode('RANOUT22', $admin->id, ['expires_at' => now()->subDay()]);
+        $otherTenant = (int) DB::table('tenants')->where('id', '!=', $this->testTenantId)->value('id');
+        $this->inviteCode('ELSEWHER', $admin->id, ['tenant_id' => $otherTenant]);
+
+        $this->apiGet('/v2/admin/invite-codes')->assertOk()
+            ->assertJsonPath('data.total', 3)
+            ->assertJsonPath('data.usable', 0);
+
+        $this->inviteCode('GOODCODE', $admin->id, ['max_uses' => 20, 'uses_count' => 3, 'expires_at' => now()->addDay()]);
+
+        $this->apiGet('/v2/admin/invite-codes?limit=1')->assertOk()->assertJsonPath('data.usable', 1);
+    }
+
+    /** A code made "until today" for an open evening must work at the open evening. */
+    public function test_the_expiry_date_is_the_last_day_a_code_works(): void
+    {
+        $this->authenticatedAdmin();
+        $today = now()->toDateString();
+
+        $code = (string) $this->apiPost('/v2/admin/invite-codes', ['expires_at' => $today])->assertOk()->json('data.codes.0');
+
+        $this->assertSame(
+            $today . ' 23:59:59',
+            (string) DB::table('tenant_invite_codes')->where('tenant_id', $this->testTenantId)->where('code', $code)->value('expires_at')
+        );
+        $this->assertTrue(InviteCodeService::validate($this->testTenantId, $code)['valid']);
     }
 
     // ------------------------------------------------------------------

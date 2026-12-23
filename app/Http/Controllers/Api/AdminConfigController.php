@@ -13,6 +13,7 @@ use App\Services\FederationFeatureService;
 use App\Services\FeedRankingService;
 use App\Services\EventConfigurationService;
 use App\Services\GroupConfigurationService;
+use App\Services\Identity\JoiningRuleChangeLog;
 use App\Services\JobConfigurationService;
 use App\Services\ListingConfigurationService;
 use App\Services\ListingRankingService;
@@ -972,6 +973,7 @@ class AdminConfigController extends BaseApiController
             'tenant_id' => $tenantId,
             'tenant' => $directSettings,
             'settings' => $generalSettings,
+            'registration_mode_last_change' => JoiningRuleChangeLog::latest(),
         ]);
     }
 
@@ -1662,6 +1664,7 @@ class AdminConfigController extends BaseApiController
         }
 
         $this->ensureTenantSettingsTable();
+        $joiningRuleBefore = JoiningRuleChangeLog::current();
 
         $directUpdates = [];
         $kvUpdates = [];
@@ -2060,6 +2063,7 @@ class AdminConfigController extends BaseApiController
 
         $this->redisCache->delete('tenant_bootstrap', $tenantId);
         $this->tenantSettingsService->clearCacheForTenant($tenantId);
+        JoiningRuleChangeLog::recordIfChanged($adminId, $joiningRuleBefore);
 
         // A new address moves this community's URL-redirect markers (and its
         // children's, which inherit a domain): republish them all.

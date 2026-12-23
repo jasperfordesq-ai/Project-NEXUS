@@ -17,7 +17,7 @@ import { isPlatformSuperAdminUser } from '@/lib/access';
 import { normaliseCommunityDefaultTheme } from '@/lib/communityLooks';
 import { logError } from '@/lib/logger';
 import { adminSettings } from '../../../api/adminApi';
-import type { AdminSettingsResponse } from '../../../api/types';
+import type { AdminSettingsResponse, JoiningRuleChange } from '../../../api/types';
 import {
   DEFAULT_SETTINGS,
   buildSettingsPayload,
@@ -53,6 +53,8 @@ const POWERED_BY_SLOTS = {
 export interface AdminSettingsFormState {
   form: SettingsForm;
   originalForm: SettingsForm;
+  /** Who last changed "Who can join", or null when nothing is recorded. */
+  lastJoiningChange: JoiningRuleChange | null;
   loading: boolean;
   loadError: boolean;
   saving: boolean;
@@ -102,6 +104,7 @@ export function useAdminSettingsForm(options: AdminSettingsFormOptions = {}): Ad
 
   const [form, setForm] = useState<SettingsForm>(DEFAULT_SETTINGS);
   const [originalForm, setOriginalForm] = useState<SettingsForm>(DEFAULT_SETTINGS);
+  const [lastJoiningChange, setLastJoiningChange] = useState<JoiningRuleChange | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -131,6 +134,7 @@ export function useAdminSettingsForm(options: AdminSettingsFormOptions = {}): Ad
       const loaded = settingsFromResponse(data);
       setForm(loaded);
       setOriginalForm(loaded);
+      setLastJoiningChange(data.registration_mode_last_change ?? null);
     } catch (err) {
       setLoadError(true);
       logError('Settings load error', err);
@@ -348,6 +352,7 @@ export function useAdminSettingsForm(options: AdminSettingsFormOptions = {}): Ad
   return {
     form,
     originalForm,
+    lastJoiningChange,
     loading,
     loadError,
     saving,

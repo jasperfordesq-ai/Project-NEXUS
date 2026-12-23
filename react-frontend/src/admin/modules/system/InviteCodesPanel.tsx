@@ -23,6 +23,7 @@ import Plus from 'lucide-react/icons/plus';
 import Ticket from 'lucide-react/icons/ticket';
 import Trash2 from 'lucide-react/icons/trash-2';
 import {
+  Alert,
   Button,
   Chip,
   Input,
@@ -59,6 +60,8 @@ interface InviteCode {
 interface InviteCodesResponse {
   items: InviteCode[];
   total: number;
+  /** How many codes somebody could join with now, on every page of the list. */
+  usable?: number;
 }
 
 export function InviteCodesPanel() {
@@ -67,6 +70,8 @@ export function InviteCodesPanel() {
 
   const [inviteCodes, setInviteCodes] = useState<InviteCode[]>([]);
   const [inviteCodesTotal, setInviteCodesTotal] = useState(0);
+  // Null until the server has said: a failed load must not raise the warning.
+  const [usableCodes, setUsableCodes] = useState<number | null>(null);
   const [inviteCodesLoading, setInviteCodesLoading] = useState(true);
   const [generateCount, setGenerateCount] = useState(1);
   const [generateMaxUses, setGenerateMaxUses] = useState(1);
@@ -83,6 +88,7 @@ export function InviteCodesPanel() {
       if (res.data) {
         setInviteCodes(res.data.items || []);
         setInviteCodesTotal(res.data.total || 0);
+        setUsableCodes(res.data.usable ?? null);
       }
     } catch {
       /* The list stays empty; making codes still works. */
@@ -159,6 +165,14 @@ export function InviteCodesPanel() {
         </Button>
       </div>
 
+      {usableCodes === 0 && (
+        <Alert
+          color="warning"
+          title={t('system.reg.no_usable_codes_title')}
+          description={t('system.reg.no_usable_codes_body', { button: t('system.reg.generate_codes') })}
+        />
+      )}
+
       {inviteCodesLoading ? (
         <div role="status" aria-busy="true" aria-label={t('common.loading')} className="flex justify-center py-4">
           <Spinner />
@@ -170,7 +184,7 @@ export function InviteCodesPanel() {
           <p className="mt-1 text-xs text-muted">{t('system.reg.no_invite_codes_hint')}</p>
         </div>
       ) : (
-        <Table aria-label={t('system.reg.invite_codes')} removeWrapper>
+        <Table aria-label={t('system.reg.invite_codes')} removeWrapper mobileCards>
           <TableHeader>
             <TableColumn>{t('system.reg.col_code')}</TableColumn>
             <TableColumn>{t('system.reg.col_uses')}</TableColumn>

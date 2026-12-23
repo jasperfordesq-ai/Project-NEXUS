@@ -14,12 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A made-up demonstration timebank, for development computers only.** `php artisan tenant:refill-demo <name>` makes (with `--create`), empties and refills one invented UK community: members, offers and requests, finished exchanges whose time credits add up, events, groups, polls, ideas, posts, reviews, organisations, and the coordinator's and administrator's records. Dates follow the day it is run. It refuses to run on a live site, refuses any community it did not make itself, and refuses its own community once a real account appears in it. It keeps no password in the source and sends no email, push message or notification.
 
 - **Administrators can see where each invitation stands.** For anyone who has never signed in, the member list and the member's page now say whether the "Set your password" button in their email still works and until when, whether it has run out or is waiting to be sent, or whether they have a password and only need to sign in. `GET /v2/admin/users` and `GET /v2/admin/users/{id}` add `invitation` (`state` and `works_until`), which is null once a member has signed in. On a phone or tablet the member list is shown as cards, and it no longer scrolls sideways on any screen.
+- **"Who can join" shows who last changed it.** Every change is recorded with the old and the new choice, whichever page made it (Settings, Registration policy or System configuration), including one made by a manager from the community above or by the platform team. It is shown under the setting and in the activity log. `GET /v2/admin/settings` adds `registration_mode_last_change`.
 
 ### Changed
 
 - **Phone app: the main menu is in a more useful order.** Browse members is now first in the Discover list, then Volunteering, Organisations, Events, Groups and Connections. Before, Browse members was 14th. The "Available areas" count above the list is gone, and the Profile card there shows only while a member still has welcome steps to finish.
 
 - **"Add User" says what its email contains.** It names the "Set your password" button, says it works for 7 days, and says how to send a new one. "Resend Welcome Email" and "Send Password Reset" now say when it was an invitation that was sent.
+- **"Invite only" says what it needs.** The setting says that people need a code, that members an administrator adds do not, and that nobody new can join with Google or single sign-on. It warns "Nobody can sign up right now" when no code works, and no longer promises an invitation link, which never existed. `GET /v2/admin/invite-codes` adds `usable`, the number of codes that work now. The activity log fits a phone or tablet without scrolling sideways.
 
 ### Fixed
 
@@ -28,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Asking for a new link no longer cuts an invitation short.** When someone who had never signed in used "Forgot password?", or an administrator or broker pressed "Send Password Reset", their 7-day invitation was deleted and a 1-hour password reset sent instead. They now get another 7-day invitation, worded as one, and an earlier link keeps working.
 - **Welcome reminders and the offers and requests round-up wait for a member's first sign-in.** They went to invited people who could not open anything they linked to, and buried the one email that let them in.
 - **A first sign-in through the required two-step set-up is recorded as a sign-in.** Those members stayed "never signed in".
+- **An invite code works until the end of its last day.** The day was read as midnight at its start, so a code made "until today" never worked.
 
 ## [3.5.0] - 2026-12-23
 

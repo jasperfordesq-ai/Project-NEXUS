@@ -155,9 +155,18 @@ class InviteCodeService
         );
         $total = $totalRow->cnt ?? 0;
 
+        // Codes somebody could join with now, on the same terms as redeem().
+        $usableRow = DB::selectOne(
+            "SELECT COUNT(*) AS cnt FROM tenant_invite_codes
+             WHERE tenant_id = ? AND is_active = 1 AND uses_count < max_uses
+               AND (expires_at IS NULL OR expires_at > NOW())",
+            [$tenantId]
+        );
+
         return [
             'items' => $rows,
             'total' => (int) $total,
+            'usable' => (int) ($usableRow->cnt ?? 0),
             'limit' => $limit,
             'offset' => $offset,
         ];

@@ -163,7 +163,7 @@ export function ActivityLog() {
       key: 'description',
       label: t('system.col_description'),
       render: (entry) => (
-        <span className="text-sm text-muted line-clamp-2">
+        <span className="text-sm text-muted line-clamp-6">
           {getDescription(entry)}
         </span>
       ),
@@ -218,6 +218,9 @@ export function ActivityLog() {
         page={page}
         pageSize={20}
         onPageChange={setPage}
+        mobileCards
+        cardsBelow="lg"
+        fitToWidth
         emptyContent={
           <div className="flex flex-col items-center gap-2 py-8 text-muted">
             <Activity aria-hidden="true" size={40} />

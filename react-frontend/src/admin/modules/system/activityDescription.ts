@@ -16,6 +16,7 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ActivityLogEntry } from '../../api/types';
+import { joiningRuleNameKey } from './joiningRules';
 
 export const activityDetailKeys: Record<string, string> = {
   blog_post_created: 'system.activity_details.blog_post_created',
@@ -24,6 +25,7 @@ export const activityDetailKeys: Record<string, string> = {
   blog_post_status_changed: 'system.activity_details.blog_post_status_changed',
   blog_posts_bulk_deleted: 'system.activity_details.blog_posts_bulk_deleted',
   blog_posts_bulk_published: 'system.activity_details.blog_posts_bulk_published',
+  registration_mode_changed: 'system.activity_details.registration_mode_changed',
 };
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
@@ -39,6 +41,9 @@ export function describeActivity(entry: ActivityLogEntry, t: Translate): string 
           defaultValue: t('system.activity_status.unknown'),
         });
       }
+    }
+    for (const ruleField of ['old_mode', 'new_mode'] as const) {
+      if (ruleField in params) params[ruleField] = t(joiningRuleNameKey(params[ruleField]));
     }
     return translationKey
       ? t(translationKey, params)

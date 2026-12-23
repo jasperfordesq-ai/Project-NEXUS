@@ -254,9 +254,10 @@ const getStartingBalance = () => screen.getByRole('spinbutton', { name: 'Startin
 
 async function renderPage() {
   const { AdminSettings } = await import('./AdminSettings');
-  render(<AdminSettings />);
+  const page = render(<AdminSettings />);
   await waitFor(() => expect(screen.getByText('Community settings')).toBeInTheDocument());
   await waitFor(() => expect(screen.getByRole('heading', { name: 'Joining and signing in' })).toBeInTheDocument());
+  return page;
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -569,7 +570,8 @@ describe('AdminSettings', () => {
       expect(getRadio(/invite only/i)).toHaveAttribute('aria-checked', 'false');
 
       fireEvent.click(getRadio(/invite only/i));
-      expect(screen.getByText(/Only people with an invitation code or link/)).toBeInTheDocument();
+      expect(screen.getByText(/People need an invite code to sign up\. Members you add yourself don't need one\./)).toBeInTheDocument();
+      expect(screen.queryByText(/code or link/)).toBeNull();
       await userEvent.click(getSaveButton());
       await waitFor(() => expect(mockAdminSettings.update).toHaveBeenCalledWith({ registration_mode: 'invite_only' }));
     });
@@ -579,6 +581,76 @@ describe('AdminSettings', () => {
       await renderPage();
       expect(getRadio(/invite only/i)).toHaveAttribute('aria-checked', 'true');
       expect(isDisabled(getSaveButton())).toBe(true);
+    });
+
+    // Found in December 2026 on a community set to "Invite only" with one
+    // used-up code. Nobody could get in, and nothing on this page said so.
+    describe('while Invite only is chosen', () => {
+      const withCodes = (answer: () => unknown) =>
+        mockApi.get.mockImplementation((url: string) =>
+          Promise.resolve(url.includes('/invite-codes') ? answer() : { success: true, data: BREAKER_HEALTHY }),
+        );
+      const usedUp = { success: true, data: { ...INVITE_CODES, items: [{ ...INVITE_CODES.items[0], uses_count: 5 }], usable: 0 } };
+
+      beforeEach(() => {
+        mockAdminSettings.get.mockResolvedValue(makeSettingsData({ registration_mode: 'invite_only' }));
+      });
+
+      it('warns that nobody can sign up until there is a code that works, and stops warning once one is made', async () => {
+        let answer: unknown = usedUp;
+        withCodes(() => answer);
+        mockApi.post.mockImplementation(() => {
+          answer = { success: true, data: { ...INVITE_CODES, usable: 1 } };
+          return Promise.resolve({ success: true, data: { codes: ['NEWCODE2'], count: 1 } });
+        });
+        await renderPage();
+        const panel = await screen.findByTestId('invite-codes-panel');
+        expect(await within(panel).findByText('Nobody can sign up right now')).toBeInTheDocument();
+        expect(within(panel).getByText(/None of your invite codes work any more, or you haven't made one yet\./)).toBeInTheDocument();
+
+        await userEvent.click(within(panel).getByRole('button', { name: /generate codes/i }));
+        await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^generate$/i }));
+
+        await waitFor(() => expect(within(panel).queryByText('Nobody can sign up right now')).toBeNull());
+      });
+
+      it('gives no warning while a code still works, or when it could not find out', async () => {
+        withCodes(() => ({ success: true, data: { ...INVITE_CODES, usable: 1 } }));
+        const first = await renderPage();
+        expect(await screen.findByText('RIVER-123')).toBeInTheDocument();
+        expect(screen.queryByText('Nobody can sign up right now')).toBeNull();
+        first.unmount();
+
+        withCodes(() => ({ success: false, error: 'offline' }));
+        await renderPage();
+        const panel = await screen.findByTestId('invite-codes-panel');
+        await waitFor(() => expect(within(panel).queryByRole('status')).toBeNull());
+        expect(screen.queryByText('Nobody can sign up right now')).toBeNull();
+      });
+    });
+
+    // Joining audit, November 2026: nobody could say who had chosen Invite only.
+    it.each([
+      ['open', 'Open'],
+      ['closed', 'Closed'],
+      ['open_with_approval', 'Open, with approval'],
+      ['verified_identity', 'Identity check'],
+      ['government_id', 'Government ID check'],
+      ['waitlist', 'Waiting list'],
+      ['something_newer', 'Not known'],
+    ])('says who last changed it, when, and that before it was %s', async (before, name) => {
+      const response = makeSettingsData({ registration_mode: 'invite_only' });
+      const change = { old_mode: before, new_mode: 'invite_only', changed_by: 'Nora Example', changed_at: '2026-12-19T12:20:00+00:00' };
+      mockAdminSettings.get.mockResolvedValue({ ...response, data: { ...response.data, registration_mode_last_change: change } });
+      await renderPage();
+
+      const line = screen.getByText(/^Last changed by Nora Example on .*2026\./);
+      expect(line).toHaveTextContent(`Before that it was “${name}”.`);
+    });
+
+    it('does not mention a last change when none has been recorded', async () => {
+      await renderPage();
+      expect(screen.queryByText(/Last changed by/)).toBeNull();
     });
   });
 

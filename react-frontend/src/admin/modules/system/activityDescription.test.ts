@@ -29,6 +29,16 @@ describe('describeActivity', () => {
     expect(text).toContain('new_status=system.activity_status.published');
   });
 
+  it('names both joining rules when "Who can join" was changed', () => {
+    const changed = (old_mode: string) =>
+      describeActivity({ ...base, description_code: 'registration_mode_changed', description_params: { old_mode, new_mode: 'invite_only' } }, t);
+
+    expect(changed('open')).toBe(
+      'system.activity_details.registration_mode_changed old_mode=admin_settings.reg_mode_open new_mode=admin_settings.reg_mode_invite',
+    );
+    expect(changed('something_newer')).toContain('old_mode=admin_settings.reg_mode_unknown');
+  });
+
   it('names an unknown code rather than showing nothing', () => {
     expect(describeActivity({ ...base, description_code: 'something_new' }, t)).toBe('system.activity_details.unknown code=something_new');
   });

@@ -12,6 +12,7 @@ use App\Services\Identity\IdentityProviderRegistry;
 use App\Services\Identity\IdentityVerificationEventService;
 use App\Services\Identity\IdentityVerificationSessionService;
 use App\Services\Identity\InviteCodeService;
+use App\Services\Identity\JoiningRuleChangeLog;
 use App\Services\Identity\RegistrationOrchestrationService;
 use App\Services\Identity\RegistrationPolicyService;
 use App\Services\Identity\TenantProviderCredentialService;
@@ -64,7 +65,7 @@ class RegistrationPolicyController extends BaseApiController
      */
     public function updatePolicy(): JsonResponse
     {
-        $this->requireGodPlatformAdmin();
+        $adminId = $this->requireGodPlatformAdmin();
         $tenantId = $this->getTenantId();
         $input = $this->getAllInput();
 
@@ -115,7 +116,9 @@ class RegistrationPolicyController extends BaseApiController
         }
 
         try {
+            $joiningRuleBefore = JoiningRuleChangeLog::current();
             $policy = $this->registrationPolicyService->upsertPolicy($tenantId, $input);
+            JoiningRuleChangeLog::recordIfChanged($adminId, $joiningRuleBefore);
             return $this->respondWithData($policy);
         } catch (\InvalidArgumentException $e) {
             return $this->respondWithError('VALIDATION_INVALID_VALUE', $e->getMessage(), null, 422);
@@ -312,6 +315,11 @@ class RegistrationPolicyController extends BaseApiController
 
         if ($expiresAt && !strtotime($expiresAt)) {
             return $this->respondWithError('VALIDATION_INVALID_FORMAT', __('api.reg_invalid_expires_at'), null, 422);
+        }
+        // The form sends a day. The codes work until the end of it: midnight at
+        // its start would mean a code made "until today" never works at all.
+        if ($expiresAt && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $expiresAt) === 1) {
+            $expiresAt .= ' 23:59:59';
         }
 
         $codes = $this->inviteCodeService->generate($tenantId, $adminId, $count, $maxUses, $expiresAt, $note);

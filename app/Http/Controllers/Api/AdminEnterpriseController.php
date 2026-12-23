@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Core\TenantContext;
+use App\Services\Identity\JoiningRuleChangeLog;
 use App\Services\LegalDocumentService;
 
 /**
@@ -1152,6 +1153,7 @@ class AdminEnterpriseController extends BaseApiController
         if ($tierError !== null) {
             return $tierError;
         }
+        $joiningRuleBefore = JoiningRuleChangeLog::current();
 
         try {
             DB::beginTransaction();
@@ -1215,6 +1217,7 @@ class AdminEnterpriseController extends BaseApiController
             // Invalidate cache (outside transaction — non-critical)
             try { app(\App\Services\RedisCache::class)->delete('tenant_bootstrap', $tenantId); } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning('[AdminEnterprise] Cache invalidation failed: ' . $e->getMessage()); }
             try { app(\App\Services\TenantSettingsService::class)->clearCacheForTenant($tenantId); } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning('[AdminEnterprise] Tenant settings cache invalidation failed: ' . $e->getMessage()); }
+            JoiningRuleChangeLog::recordIfChanged($adminId, $joiningRuleBefore);
 
             // Return full merged view by re-reading
             return $this->config();
@@ -1233,7 +1236,7 @@ class AdminEnterpriseController extends BaseApiController
 
     public function resetConfig(): JsonResponse
     {
-        $this->requireAdmin();
+        $adminId = $this->requireAdmin();
         $tenantId = $this->getTenantId();
 
         $keys = $this->input('keys');
@@ -1252,6 +1255,8 @@ class AdminEnterpriseController extends BaseApiController
                 return $tierError;
             }
         }
+
+        $joiningRuleBefore = JoiningRuleChangeLog::current();
 
         try {
             $row = DB::selectOne("SELECT configuration FROM tenants WHERE id = ?", [$tenantId]);
@@ -1308,6 +1313,8 @@ class AdminEnterpriseController extends BaseApiController
             // the deleted rows kept being served for up to five minutes (updateConfig
             // already clears it).
             try { app(\App\Services\TenantSettingsService::class)->clearCacheForTenant($tenantId); } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning('AdminEnterpriseController: ' . $e->getMessage(), ['context' => __METHOD__]); }
+            JoiningRuleChangeLog::recordIfChanged($adminId, $joiningRuleBefore);
+
             return $this->respondWithData(['reset' => true]);
         } catch (\Exception $e) {
             return $this->respondWithError('RESET_FAILED', __('api_controllers_1.admin_enterprise.config_reset_failed'), null, 500);

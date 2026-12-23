@@ -11,7 +11,9 @@ import Lock from 'lucide-react/icons/lock';
 import { Button, Chip, Input, Switch, Textarea, Tooltip } from '@/components/ui';
 import { useAuth, useTenant } from '@/contexts';
 import { isGodUser } from '@/lib/access';
+import { formatServerDate } from '@/lib/serverTime';
 import { InviteCodesPanel } from '../../InviteCodesPanel';
+import { joiningRuleNameKey } from '../../joiningRules';
 import { RegistrationBreakerCard } from '../../RegistrationBreakerCard';
 import { SettingsSection, SettingsRow } from '../SettingsSection';
 import { RegistrationModeField } from '../RegistrationModeField';
@@ -28,7 +30,7 @@ export function JoiningSection({ state }: { state: AdminSettingsFormState }) {
   // Registration policy is god-only (owner, 13 Nov 2026); everyone else gets
   // what they need from it here: invite codes and resuming paused sign-ups.
   const isGod = isGodUser(user);
-  const { form, setField, ctx } = state;
+  const { form, setField, ctx, lastJoiningChange } = state;
   // Email verification and member approval are platform-super-admin-only on
   // the server (F-054). Everyone else sees what is in force, but cannot change it.
   const canChangeGates = ctx.isGod;
@@ -64,7 +66,20 @@ export function JoiningSection({ state }: { state: AdminSettingsFormState }) {
     >
       <SettingsRow
         label={t('admin_settings.reg_mode_label')}
-        help={t(isGod ? 'admin_settings.reg_mode_help' : 'admin_settings.reg_mode_help_codes')}
+        help={
+          <>
+            {t(isGod ? 'admin_settings.reg_mode_help' : 'admin_settings.reg_mode_help_codes')}
+            {lastJoiningChange && (
+              <p className="mt-1">
+                {t('admin_settings.reg_mode_last_change', {
+                  name: lastJoiningChange.changed_by,
+                  date: formatServerDate(lastJoiningChange.changed_at),
+                  mode: t(joiningRuleNameKey(lastJoiningChange.old_mode)),
+                })}
+              </p>
+            )}
+          </>
+        }
       >
         <RegistrationModeField value={form.registration_mode} onChange={(mode) => setField('registration_mode', mode)} />
       </SettingsRow>
