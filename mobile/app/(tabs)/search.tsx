@@ -64,6 +64,8 @@ const TYPE_ICONS: Record<SearchResultType, React.ComponentProps<typeof Ionicons>
   event: 'calendar-outline',
   group: 'people-outline',
   blog_post: 'newspaper-outline',
+  podcast_show: 'mic-outline',
+  podcast_episode: 'headset-outline',
 };
 
 const TYPE_TONES: Record<SearchResultType, string> = {
@@ -72,6 +74,8 @@ const TYPE_TONES: Record<SearchResultType, string> = {
   event: '#F59E0B',
   group: '#8B5CF6',
   blog_post: '#0EA5E9',
+  podcast_show: '#EC4899',
+  podcast_episode: '#F43F5E',
 };
 
 function isSearchResultType(value: unknown): value is SearchResultType {
@@ -97,6 +101,16 @@ function navigateToResult(item: SearchResult): void {
       router.push({ pathname: '/(modals)/blog-post', params: { id: slug } });
       break;
     }
+    case 'podcast_show':
+      if (item.show_slug) {
+        router.push({ pathname: '/(modals)/podcast-show', params: { slug: item.show_slug } });
+      }
+      break;
+    case 'podcast_episode':
+      if (item.show_slug && item.episode_slug) {
+        router.push({ pathname: '/(modals)/podcast-episode', params: { showSlug: item.show_slug, episodeSlug: item.episode_slug } });
+      }
+      break;
   }
 }
 
@@ -252,7 +266,7 @@ function SearchContent() {
   function renderResult({ item }: { item: SearchResult }) {
     const icon = TYPE_ICONS[item.type];
     const typeLabel = t(`types.${item.type}`);
-    const tone = TYPE_TONES[item.type];
+    const tone = TYPE_TONES[item.type] ?? primary;
     return (
       /*
         A card inside a HeroButton gives its `flex-1` title block zero width — the same

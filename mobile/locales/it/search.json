@@ -17,7 +17,9 @@
     "listing": "Annunci",
     "event": "Eventi",
     "group": "Gruppi",
-    "blog_post": "Blog"
+    "blog_post": "Blog",
+    "podcast_show": "Podcast",
+    "podcast_episode": "Episodi"
   },
   "filterAll": "Tutti",
   "errorTitle": "La ricerca non è riuscita",

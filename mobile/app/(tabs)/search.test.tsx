@@ -333,6 +333,26 @@ describe('SearchScreen', () => {
     expect(getByText('Garden help')).toBeTruthy();
   });
 
+  it('renders podcast results and opens the show and episode screens', () => {
+    mockSearchParams = { q: 'garden' };
+    const podcastBase = { ...mockSearchResult, subtitle: null, show_slug: 'garden-talk' };
+    mockUsePaginatedApi.mockReturnValue({
+      ...defaultPaginatedState,
+      items: [
+        { ...podcastBase, id: 5, type: 'podcast_show', title: 'Garden Talk' },
+        { ...podcastBase, id: 6, type: 'podcast_episode', title: 'Spring planting', episode_slug: 'spring-planting' },
+      ],
+    });
+    const { getByLabelText } = render(<SearchScreen />);
+    fireEvent.press(getByLabelText('Garden Talk'));
+    expect(mockRouterPush).toHaveBeenCalledWith({ pathname: '/(modals)/podcast-show', params: { slug: 'garden-talk' } });
+    fireEvent.press(getByLabelText('Spring planting'));
+    expect(mockRouterPush).toHaveBeenCalledWith({
+      pathname: '/(modals)/podcast-episode',
+      params: { showSlug: 'garden-talk', episodeSlug: 'spring-planting' },
+    });
+  });
+
   it('renders the screen title', () => {
     const { getAllByText } = render(<SearchScreen />);
     expect(getAllByText('Search').length).toBeGreaterThan(0);

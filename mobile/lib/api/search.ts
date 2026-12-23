@@ -6,7 +6,9 @@
 import { api } from '@/lib/api/client';
 import { API_V2 } from '@/lib/constants';
 
-export type SearchResultType = 'user' | 'listing' | 'event' | 'group' | 'blog_post';
+export type SearchResultType = 'user' | 'listing' | 'event' | 'group' | 'blog_post' | 'podcast_show' | 'podcast_episode';
+
+const SEARCH_RESULT_TYPES: readonly string[] = ['user', 'listing', 'event', 'group', 'blog_post', 'podcast_show', 'podcast_episode'];
 
 export interface SearchResult {
   id: number;
@@ -16,6 +18,8 @@ export interface SearchResult {
   avatar: string | null;
   url: string | null;
   created_at: string;
+  show_slug?: string;
+  episode_slug?: string;
 }
 
 export interface SearchResponse {
@@ -54,7 +58,9 @@ export async function search(
     ...(type ? { type } : {}),
   });
   return {
-    data: Array.isArray(response?.data) ? response.data : [],
+    data: Array.isArray(response?.data)
+      ? response.data.filter((item) => SEARCH_RESULT_TYPES.includes(item?.type))
+      : [],
     meta: response?.meta ?? { total: 0, has_more: false, cursor: null },
   };
 }

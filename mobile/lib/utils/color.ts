@@ -20,6 +20,10 @@ export function withAlpha(hex: string, alpha: number): string {
     .toString(16)
     .padStart(2, '0');
 
+  if (typeof hex !== 'string') {
+    return `#9ca3af${alphaHex}`;
+  }
+
   // Strip leading # if present
   let raw = hex.replace(/^#/, '');
 
@@ -56,6 +60,7 @@ export function contrastText(bgHex: string): string {
 
 /** WCAG 2.x relative luminance, or null when the string is not a hex colour. */
 function relativeLuminance(hex: string): number | null {
+  if (typeof hex !== 'string') return null;
   let raw = hex.replace(/^#/, '');
 
   if (raw.length === 3) {

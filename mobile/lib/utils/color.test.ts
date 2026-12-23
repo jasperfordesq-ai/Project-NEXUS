@@ -3,7 +3,18 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { contrastRatio, contrastText, readReceiptColor } from './color';
+import { contrastRatio, contrastText, readReceiptColor, withAlpha } from './color';
+
+describe('withAlpha', () => {
+  it('appends the alpha channel to a hex colour', () => {
+    expect(withAlpha('#3B82F6', 0.5)).toBe('#3B82F680');
+  });
+
+  it('returns the grey fallback instead of throwing when the colour is missing', () => {
+    expect(withAlpha(undefined as unknown as string, 0.14)).toBe('#9ca3af24');
+    expect(contrastText(undefined as unknown as string)).toBe('#FFFFFF');
+  });
+});
 
 describe('contrastRatio', () => {
   it('is 21:1 between black and white and 1:1 for the same colour', () => {

@@ -41,6 +41,21 @@ const mockSearchResponse: SearchResponse = {
 describe('search', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
+  it('keeps podcast results and drops result types the app cannot render', async () => {
+    const base = mockSearchResponse.data[0];
+    (api.get as jest.Mock).mockResolvedValue({
+      data: [
+        base,
+        { ...base, id: 2, type: 'podcast_show', show_slug: 'garden-talk' },
+        { ...base, id: 3, type: 'podcast_episode', show_slug: 'garden-talk', episode_slug: 'ep-1' },
+        { ...base, id: 4, type: 'something_new' },
+      ],
+      meta: { total: 4, has_more: false, cursor: null },
+    });
+    const result = await search('garden', null);
+    expect(result.data.map((item) => item.type)).toEqual(['listing', 'podcast_show', 'podcast_episode']);
+  });
+
   it('calls the correct endpoint with query and per_page', async () => {
     (api.get as jest.Mock).mockResolvedValue(mockSearchResponse);
     const result = await search('guitar', null);
