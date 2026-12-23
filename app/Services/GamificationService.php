@@ -29,6 +29,7 @@ use App\Services\BadgeDefinitionService;
 use App\Services\GamificationRealtimeService;
 use App\Support\AfterCommit;
 use App\Support\UserDisplayName;
+use App\Support\Wallet\MemberExchange;
 
 /**
  * GamificationService — Eloquent-based service for gamification.
@@ -1074,10 +1075,20 @@ class GamificationService
                     $q->where('sender_id', $userId)->orWhere('receiver_id', $userId);
                 })
             )->count(),
-            'diversity' => (int) self::realExchangesOnly(Transaction::where('sender_id', $userId))
-                ->distinct('receiver_id')
-                ->count('receiver_id'),
+            'diversity' => self::countPeopleHelped($userId),
         ];
+    }
+
+    /**
+     * How many different members this member has helped, for the "Help N
+     * different people" badges. The one who does the work is the one paid, so
+     * these are the members who paid them.
+     */
+    private static function countPeopleHelped(int $userId): int
+    {
+        return (int) MemberExchange::only(Transaction::where('receiver_id', $userId))
+            ->distinct('sender_id')
+            ->count('sender_id');
     }
 
     private static function checkTimebankingBadges(int $userId): void
@@ -1583,7 +1594,7 @@ class GamificationService
             $stats['earn']        = (int) ($txRow->earned ?? 0);
             $stats['spend']       = (int) ($txRow->spent ?? 0);
         } catch (\Throwable $e) { \Log::warning('GamificationService: stats[transactions] failed', ['error' => $e->getMessage()]); }
-        try { $stats['diversity'] = (int) self::realExchangesOnly(Transaction::where('sender_id', $userId))->distinct('receiver_id')->count('receiver_id'); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[diversity] failed', ['error' => $e->getMessage()]); }
+        try { $stats['diversity'] = self::countPeopleHelped($userId); } catch (\Throwable $e) { \Log::warning('GamificationService: stats[diversity] failed', ['error' => $e->getMessage()]); }
 
         // Batch: reviews table (2 → 1 query)
         try {

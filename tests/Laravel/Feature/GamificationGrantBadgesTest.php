@@ -148,6 +148,47 @@ class GamificationGrantBadgesTest extends TestCase
         $this->assertContains('transaction_1', $keys, 'A real exchange must still award First Exchange');
     }
 
+    /**
+     * "Help 3 different people". The member who did the work is the one PAID,
+     * and the count looked at who a member had paid: somebody helped by three
+     * neighbours was called a Community Helper, and the neighbours who had
+     * helped three people were not.
+     */
+    public function test_community_helper_counts_the_people_a_member_helped(): void
+    {
+        $helper = User::factory()->forTenant($this->testTenantId)->create();
+        $helped = User::factory()->forTenant($this->testTenantId)->create();
+
+        foreach (range(1, 3) as $i) {
+            $neighbour = User::factory()->forTenant($this->testTenantId)->create();
+            $work = ['amount' => 1, 'description' => 'Help with shopping', 'transaction_type' => 'exchange'];
+
+            // Twice for the same neighbour is still one person helped.
+            $this->insertTransaction(['sender_id' => $neighbour->id, 'receiver_id' => $helper->id] + $work);
+            $this->insertTransaction(['sender_id' => $neighbour->id, 'receiver_id' => $helper->id] + $work);
+
+            $this->insertTransaction(['sender_id' => $helped->id, 'receiver_id' => $neighbour->id] + $work);
+            // Work that has not happened, or never did, is not help given.
+            $this->insertTransaction([
+                'sender_id' => $neighbour->id, 'receiver_id' => $helped->id, 'status' => $i === 1 ? 'pending' : 'cancelled',
+            ] + $work);
+        }
+
+        $this->pinTenant();
+
+        // The "0 of 3" beside a badge not earned yet. It is a second way to be
+        // given the badge: awardDueBadges() goes by the same figure.
+        $locked = collect(GamificationService::getLockedBadges($helped->id))->keyBy('key');
+        $this->assertSame(0, $locked['diversity_3']['progress']);
+        GamificationService::awardDueBadges($helped->id);
+        GamificationService::runAllBadgeChecks($helped->id);
+        $this->assertNotContains('diversity_3', $this->badgeKeys($helped->id));
+
+        $this->assertSame(3, GamificationService::getRealExchangeCounts($helper->id)['diversity']);
+        GamificationService::runAllBadgeChecks($helper->id);
+        $this->assertContains('diversity_3', $this->badgeKeys($helper->id));
+    }
+
     public function test_real_exchange_counts_ignore_grants(): void
     {
         $user = User::factory()->forTenant($this->testTenantId)->create();
@@ -175,7 +216,7 @@ class GamificationGrantBadgesTest extends TestCase
         $this->assertSame(3, $counts['earn'], 'Only the real exchange counts as earned');
         $this->assertSame(0, $counts['spend']);
         $this->assertSame(1, $counts['transaction'], 'Grants must not count as transactions');
-        $this->assertSame(0, $counts['diversity']);
+        $this->assertSame(1, $counts['diversity'], 'The one member who paid them is the one person they helped');
     }
 
     public function test_revoke_command_removes_unearned_badges_xp_and_feed_card(): void

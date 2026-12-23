@@ -316,9 +316,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/AdminTimebankingController.php:404:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/AdminTimebankingController.php:407:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/AdminTimebankingController.php",
-            "line": 404,
+            "line": 407,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",
@@ -1824,9 +1824,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/GamificationService.php:532:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/GamificationService.php:533:NotificationDispatcher::fanOutPush",
             "file": "app/Services/GamificationService.php",
-            "line": 532,
+            "line": 533,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",
@@ -1837,9 +1837,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/GamificationService.php:713:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/GamificationService.php:714:NotificationDispatcher::fanOutPush",
             "file": "app/Services/GamificationService.php",
-            "line": 713,
+            "line": 714,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",
