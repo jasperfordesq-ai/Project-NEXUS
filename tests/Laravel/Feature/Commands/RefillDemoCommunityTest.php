@@ -253,6 +253,8 @@ class RefillDemoCommunityTest extends TestCase
         $id = $this->demoId();
         $before = $this->rowCounts($id);
 
+        $openPage = (int) DB::table('groups')->where('tenant_id', $id)->min('id');
+
         // What a demonstration leaves behind.
         $visitor = User::factory()->create(['tenant_id' => $id, 'email' => 'visitor@' . $this->slug . '.test']);
         $challenge = (int) DB::table('ideation_challenges')->where('tenant_id', $id)->value('id');
@@ -266,8 +268,12 @@ class RefillDemoCommunityTest extends TestCase
             File::put($folder . '/photo.txt', 'uploaded during a call');
         }
 
-        $this->assertSame(0, $this->refill(), Artisan::output());
+        $this->assertSame(0, $this->refill());
+        $output = Artisan::output();
 
+        // Everything is new, so a page left open from before is gone, and the command says so.
+        $this->assertDatabaseMissing('groups', ['id' => $openPage]);
+        $this->assertStringContainsString('start again from the front page', $output);
         $this->assertSame($before, $this->rowCounts($id));
         $this->assertDatabaseMissing('challenge_ideas', ['title' => 'Typed on screen']);
         $this->assertTrue(RegistrationPolicyService::getEffectivePolicy($id)['is_closed']);
