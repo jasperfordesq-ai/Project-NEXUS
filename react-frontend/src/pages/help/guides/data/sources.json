@@ -42,7 +42,7 @@
       "react-frontend/src/admin/components/AdminSidebar.tsx",
       "react-frontend/src/admin/modules/system/ActivityLog.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "e42fcc7db501eb8ad5fa75f3fc92359d7c7f5c73"
   },
   "admins/admin_records/admin_consent_records": {
     "sources": [
@@ -304,7 +304,7 @@
       "react-frontend/src/pages/auth/RegisterPage.tsx",
       "routes/api.php"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "e42fcc7db501eb8ad5fa75f3fc92359d7c7f5c73"
   },
   "members/jobs/finding_jobs": {
     "sources": [
@@ -410,7 +410,7 @@
       "react-frontend/src/pages/auth/LoginPage.tsx",
       "react-frontend/src/pages/settings/tabs/ConnectedAccountsTab.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "e42fcc7db501eb8ad5fa75f3fc92359d7c7f5c73"
   },
   "members/volunteering/logging_volunteer_hours": {
     "sources": [

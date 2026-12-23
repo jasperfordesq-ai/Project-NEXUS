@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A group opens for the platform team and for a manager visiting from a community above.** It answered "The group you are looking for does not exist", although the list showed it. They now see what a member who has not joined sees. What is said inside stays closed to both, and the member list stays closed to a visiting manager.
 - **An invite code works until the end of its last day.** The day was read as midnight at its start, so a code made "until today" never worked.
+- **The help guides describe invitations as they work.** "Adding members" told administrators to set a password and switch the welcome email on, and "Inviting people with invite codes" said a blank limit means no limit. Both are rewritten, and the guides for members, brokers and administrators now explain what to do with an invitation, or when it has run out, in all 11 languages and on both sites.
 
 ## [3.5.0] - 2026-12-23
 
