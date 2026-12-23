@@ -231,6 +231,10 @@ class PollService
         return self::visibleTo($viewerId)
             ->where('polls.category', '!=', '')
             ->reorder()
+            // withFeedRow() has already asked for the whole poll and pluck() keeps
+            // that, so without this DISTINCT compared polls and the filter offered
+            // a category once for every poll in it.
+            ->select('polls.category')
             ->distinct()
             ->pluck('polls.category')
             ->sort()

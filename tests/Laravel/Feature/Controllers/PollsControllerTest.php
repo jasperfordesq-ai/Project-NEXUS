@@ -122,6 +122,29 @@ class PollsControllerTest extends TestCase
         $response->assertStatus(200);
     }
 
+    /** The category filter offered "Days out" once for every poll about a day out. */
+    public function test_categories_lists_each_category_once(): void
+    {
+        $user = $this->authenticatedUser();
+        foreach (['Zz days out', 'Aa food', 'Zz days out', 'Zz days out', ''] as $index => $category) {
+            DB::table('polls')->insert([
+                'tenant_id' => $this->testTenantId,
+                'user_id' => $user->id,
+                'question' => "Category question {$index}",
+                'category' => $category,
+                'is_active' => 1,
+                'created_at' => now(),
+            ]);
+        }
+
+        $categories = $this->apiGet('/v2/polls/categories')->assertStatus(200)->json('data');
+
+        $this->assertSame(array_values(array_unique($categories)), $categories);
+        $this->assertContains('Aa food', $categories);
+        $this->assertContains('Zz days out', $categories);
+        $this->assertNotContains('', $categories);
+    }
+
     // ------------------------------------------------------------------
     //  GET /v2/polls/{id}
     // ------------------------------------------------------------------
