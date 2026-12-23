@@ -91,6 +91,19 @@ describe('MemberActionsTab', () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
+  // A member who has never signed in has no password to reset: the server sends
+  // them a new invitation instead, and the message must not call it a reset.
+  it.each([
+    [{ invitation: true }, 'member_detail.invitation_sent_instead'],
+    [{ invitation: false }, 'member_detail.password_reset_sent'],
+  ])('says which email "send password reset" really sent (%j)', async (data, message) => {
+    api.sendPasswordReset.mockResolvedValue({ success: true, data });
+    render(<MemberActionsTab detail={member} onChanged={vi.fn()} reload={vi.fn(async () => undefined)} />);
+    fireEvent.click(screen.getByRole('button', { name: /action_send_password_reset/ }));
+    await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith(message));
+    expect(mockToast.success).toHaveBeenCalledTimes(1);
+  });
+
   it('reset 2FA stays disabled until a 10-character reason is given, then sends it', async () => {
     render(<MemberActionsTab detail={member} onChanged={vi.fn()} reload={vi.fn(async () => undefined)} />);
     const button = screen.getByRole('button', { name: /action_reset_2fa/ });

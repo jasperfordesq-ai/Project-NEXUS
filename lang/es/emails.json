@@ -708,7 +708,12 @@
   },
   "account_invitation": {
     "cta": "Establecer su contraseña",
-    "expiry": "Este enlace caduca en {{days}} días."
+    "expiry": "Este enlace caduca en {{days}} días.",
+    "new_link_subject": "Configura tu cuenta — {{community}}",
+    "new_link_title": "Configura tu cuenta",
+    "new_link_preview": "Tu nuevo enlace para elegir una contraseña",
+    "new_link_body": "Este es tu nuevo enlace. Elige tu contraseña con el botón de abajo y luego inicia sesión con tu dirección de correo electrónico.",
+    "new_link_ignore": "Si no pediste este enlace, puedes ignorar este correo electrónico."
   },
   "policy_publication": {
     "changes": "Qué ha cambiado",

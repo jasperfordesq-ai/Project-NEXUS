@@ -602,6 +602,7 @@
     "reactivate_success": "Mitglied reaktiviert.",
     "verification_sent": "Verifizierungs-E-Mail gesendet.",
     "password_reset_sent": "E-Mail zum Zurücksetzen des Passworts gesendet.",
+    "invitation_sent_instead": "Dieses Mitglied hat sich noch nie angemeldet. Deshalb wurde eine neue Einladung zum Festlegen eines Passworts gesendet. Sie gilt 7 Tage.",
     "reset_2fa_success": "Zwei-Faktor-Authentifizierung zurückgesetzt.",
     "edit_toggle": "Bearbeiten",
     "edit_first_name": "Vorname",

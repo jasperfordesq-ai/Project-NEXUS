@@ -8,12 +8,14 @@
  * Reusable table with sorting, filtering, pagination, and bulk actions.
  * Built on HeroUI Table component.
  *
- * Two opt-in layouts for narrow screens (used by the broker panel):
+ * Opt-in layouts for narrow screens:
  * - `stickyActions` pins the actions column to the right edge, so the buttons
  *   stay visible while a wide table scrolls sideways.
  * - `mobileCards` renders each row as a card below the `md` breakpoint (labels
  *   beside values, actions at the bottom) instead of a table that needs
- *   sideways scrolling on a phone.
+ *   sideways scrolling on a phone. `cardsBelow="lg"` does so on a small
+ *   tablet as well.
+ * - `fitToWidth` lets cells wrap so the table is never wider than the screen.
  * Columns can also `hideBelow` a breakpoint to drop the least useful detail
  * on smaller screens.
  */
@@ -162,8 +164,16 @@ interface DataTableProps<T extends Record<string, any>> {
   emptyContent?: ReactNode;
   /** Pin the actions column to the right edge while the table scrolls sideways. */
   stickyActions?: boolean;
-  /** Below the `md` breakpoint, show each row as a card instead of a table row. */
+  /** Below the `cardsBelow` breakpoint, show each row as a card instead of a table row. */
   mobileCards?: boolean;
+  cardsBelow?: 'md' | 'lg';
+  /**
+   * Share out the width there is: headings and text wrap inside their cell
+   * instead of widening the table until the last columns can only be reached by
+   * scrolling sideways. Pair it with `hideBelow` for screens too narrow for
+   * every column.
+   */
+  fitToWidth?: boolean;
   /**
    * Controlled search text. A page that keeps the search in the URL passes it
    * here so the box shows the term a deep link arrived with. Typing still
@@ -215,14 +225,16 @@ export function DataTable<T extends Record<string, any>>({
   emptyContent,
   stickyActions = false,
   mobileCards = false,
+  cardsBelow = 'md',
+  fitToWidth = false,
   searchValue: controlledSearch,
   onRowClick,
   sortDescriptor: serverSort,
   onSortChange,
 }: DataTableProps<T>) {
   const { t } = useTranslation('admin_nav');
-  const isPhone = useMediaQuery('(max-width: 767px)');
-  const showCards = mobileCards && isPhone;
+  const isNarrow = useMediaQuery(cardsBelow === 'lg' ? '(max-width: 1023px)' : '(max-width: 767px)');
+  const showCards = mobileCards && isNarrow;
   const [internalSearch, setInternalSearch] = useState('');
   // The page owns the text when it passes `searchValue`; otherwise it's local.
   const searchValue = controlledSearch ?? internalSearch;
@@ -505,8 +517,10 @@ export function DataTable<T extends Record<string, any>>({
       classNames={{
         base: 'min-w-0',
         wrapper: 'max-w-full overflow-x-auto border border-divider/70 bg-surface shadow-sm shadow-black/[0.03]',
-        table: 'min-w-max',
-        th: 'whitespace-nowrap bg-surface-secondary/70 text-xs font-semibold uppercase tracking-normal text-muted',
+        table: fitToWidth ? undefined : 'min-w-max',
+        // `!` because the shared table keeps headings on one line. They wrap
+        // between words only, never inside one.
+        th: `${fitToWidth ? '!whitespace-normal !break-normal' : 'whitespace-nowrap'} bg-surface-secondary/70 text-xs font-semibold uppercase tracking-normal text-muted`,
         td: 'align-top text-sm',
       }}
     >

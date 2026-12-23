@@ -216,6 +216,37 @@ class TwoFactorControllerTest extends TestCase
         ]);
     }
 
+    /**
+     * Setting up two-step sign-in when it is required IS the member's first
+     * sign-in: they leave this page signed in. Every other way in records it.
+     * Without it the member stays "never signed in" for the invitation tools
+     * and gets none of the emails that wait for a first sign-in.
+     */
+    public function test_first_sign_in_through_required_setup_is_recorded(): void
+    {
+        $this->authenticatedUser();
+        $user = User::factory()->forTenant(999)->create([
+            'role' => 'god',
+            'is_god' => true,
+            'status' => 'active',
+            'is_approved' => true,
+            'email_verified_at' => now(),
+            'last_login_at' => null,
+        ]);
+        $this->setTwoFactorEnrollmentAllowed(true, 999);
+        $challenge = app(TwoFactorChallengeManager::class)->create((int) $user->id, ['totp_setup'], 999);
+        $secret = (string) $this->apiPost('/v2/auth/2fa/setup', ['two_factor_token' => $challenge])
+            ->assertOk()->json('data.secret');
+        $this->assertNull(DB::table('users')->where('id', $user->id)->value('last_login_at'));
+
+        $this->apiPost('/v2/auth/2fa/verify', [
+            'two_factor_token' => $challenge,
+            'code' => TOTP::createFromSecret($secret)->now(),
+        ])->assertOk()->assertJsonPath('data.login_complete', true);
+
+        $this->assertNotNull(DB::table('users')->where('id', $user->id)->value('last_login_at'));
+    }
+
     public function test_setup_challenge_is_preserved_when_login_token_issuance_fails(): void
     {
         $this->authenticatedUser();

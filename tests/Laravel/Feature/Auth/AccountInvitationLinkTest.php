@@ -8,6 +8,7 @@
 namespace Tests\Laravel\Feature\Auth;
 
 use App\Core\TenantContext;
+use App\Jobs\SendPasswordResetEmail;
 use App\Models\User;
 use App\Services\Auth\PasswordResetTokens;
 use App\Services\EmailDispatchService;
@@ -31,7 +32,10 @@ use Tests\Laravel\TestCase;
  *  - "Resend Welcome Email" gives a member who has never signed in a fresh
  *    set-password link (it used to send only a sign-in link, which led nowhere
  *    for someone with no password);
- *  - the nightly clean-up removes expired links but keeps live invitations.
+ *  - the nightly clean-up removes expired links but keeps live invitations;
+ *  - asking for a new link before the first sign-in gives another 7-day
+ *    invitation. It used to delete the live one and send a 1-hour "password
+ *    reset" to someone who had never had a password.
  */
 class AccountInvitationLinkTest extends TestCase
 {
@@ -214,6 +218,166 @@ class AccountInvitationLinkTest extends TestCase
         $this->assertStringNotContainsString('/password/reset?token=', $this->mailer->bodyFor($email));
     }
 
+    // ------------------------------------------------- asking for a new link
+
+    private function askForANewLink(string $email, bool $accessible = false): void
+    {
+        (new SendPasswordResetEmail($email, $this->testTenantId, $accessible))->handle();
+        TenantContext::setById($this->testTenantId);
+    }
+
+    public function test_asking_for_a_new_link_before_the_first_sign_in_gives_a_7_day_invitation(): void
+    {
+        $email = $this->email('new-link');
+        $this->member($email, ['last_login_at' => null]);
+
+        $this->askForANewLink($email);
+
+        $left = $this->secondsUntilExpiry($email);
+        $this->assertNotNull($left, 'someone who has never signed in must not be given a 1-hour reset link');
+        $this->assertGreaterThan(self::SEVEN_DAYS - 120, $left);
+        $body = $this->mailer->bodyFor($email);
+        $this->assertStringContainsString('Set your password', $body);
+        $this->assertStringContainsString('7 days', $body);
+        $this->assertStringContainsString($email, $body, 'the email must name the address to sign in with');
+        $this->assertStringNotContainsString('1 hour', $body);
+        $this->assertStringNotContainsString('password reset', strtolower($body), 'they have no password to reset');
+        $this->assertSame('Set up your account — Hour Timebank', $this->mailer->sent[0]['subject']);
+
+        // The button works, and the page it opens says "Set up your account".
+        preg_match('~/password/reset\?token=([a-f0-9]{64})~', $body, $link);
+        $this->apiPost('/auth/reset-password/check', ['token' => $link[1]])
+            ->assertOk()->assertJsonPath('data.kind', 'invitation');
+        $this->resetWith($link[1])->assertStatus(200);
+    }
+
+    public function test_asking_for_a_new_link_leaves_the_invitation_already_sent_working(): void
+    {
+        $email = $this->email('keeps-first');
+        $this->member($email, ['last_login_at' => null]);
+        $first = app(PasswordResetTokens::class)->issueInvitation($email, $this->testTenantId);
+
+        $this->askForANewLink($email);
+
+        $this->assertSame(2, DB::table('password_resets')->where('email', $email)->count());
+        // The welcome email is still in their inbox, and its button still works.
+        $this->resetWith($first)->assertStatus(200);
+        $this->assertSame(0, DB::table('password_resets')->where('email', $email)->count(), 'the first one used ends them all');
+    }
+
+    public function test_a_new_link_that_could_not_be_sent_is_not_left_live(): void
+    {
+        $email = 'invite-unsent-' . bin2hex(random_bytes(5)) . '@member.example.org';
+        $this->member($email, ['last_login_at' => null]);
+        $first = app(PasswordResetTokens::class)->issueInvitation($email, $this->testTenantId);
+        $this->mailer->accept = false;
+
+        try {
+            $this->askForANewLink($email);
+            $this->fail('a refused email must throw, so the queue tries again');
+        } catch (\RuntimeException) {
+            // expected
+        }
+
+        $this->assertSame([hash('sha256', $first)], DB::table('password_resets')->where('email', $email)->pluck('token')->all());
+    }
+
+    public function test_a_new_link_is_written_in_the_members_language(): void
+    {
+        $email = $this->email('new-link-ga');
+        // Irish: the test environment loads only English and Irish catalogues.
+        $this->member($email, ['last_login_at' => null, 'preferred_language' => 'ga']);
+
+        $this->askForANewLink($email);
+
+        $this->assertSame('Socraigh do chuntas — Hour Timebank', $this->mailer->sent[0]['subject']);
+        $this->assertStringContainsString('Seo é do nasc nua', $this->mailer->bodyFor($email));
+    }
+
+    public function test_a_new_link_asked_for_on_the_accessible_site_opens_the_accessible_site(): void
+    {
+        DB::table('tenants')->where('id', $this->testTenantId)->update(['accessible_domain' => 'accessible.invite-link.example.org']);
+        $email = $this->email('new-link-acc');
+        $this->member($email, ['last_login_at' => null]);
+
+        $this->askForANewLink($email, true);
+
+        $this->assertStringContainsString('https://accessible.invite-link.example.org/password/reset?token=', $this->mailer->bodyFor($email));
+        $this->assertNotNull($this->secondsUntilExpiry($email));
+    }
+
+    /**
+     * Everyone else keeps the 1-hour reset they always had.
+     *
+     * @dataProvider peopleWhoGetAnOrdinaryReset
+     */
+    public function test_everyone_else_still_gets_the_one_hour_reset(array $account): void
+    {
+        $email = $this->email('ordinary');
+        $this->member($email, $account);
+
+        $this->askForANewLink($email);
+
+        $this->assertSame(1, DB::table('password_resets')->where('email', $email)->whereNull('expires_at')->count());
+        $this->assertStringContainsString('1 hour', $this->mailer->bodyFor($email));
+    }
+
+    /** @return array<string, array{array<string, mixed>}> */
+    public static function peopleWhoGetAnOrdinaryReset(): array
+    {
+        return [
+            'has signed in before' => [['last_login_at' => '2026-10-01 09:00:00']],
+            'still waiting for approval' => [['last_login_at' => null, 'is_approved' => 0]],
+            'suspended' => [['last_login_at' => null, 'status' => 'suspended']],
+        ];
+    }
+
+    // ------------------------------------------------- "Send Password Reset"
+
+    public function test_send_password_reset_for_someone_who_never_signed_in_sends_a_7_day_invitation(): void
+    {
+        $this->admin();
+        $email = $this->email('admin-reset-new');
+        $member = $this->member($email, ['last_login_at' => null]);
+        $first = app(PasswordResetTokens::class)->issueInvitation($email, $this->testTenantId);
+
+        $this->apiPost("/v2/admin/users/{$member->id}/send-password-reset")
+            ->assertStatus(200)
+            ->assertJsonPath('data.invitation', true);
+
+        $this->assertSame(2, DB::table('password_resets')->where('email', $email)->whereNotNull('expires_at')->count(),
+            'the invitation already sent keeps working');
+        $body = $this->mailer->bodyFor($email);
+        $this->assertStringContainsString('7 days', $body);
+        $this->assertStringNotContainsString('1 hour', $body);
+        // They did not ask for it, so it must not tell them to ignore it.
+        $this->assertStringNotContainsString('If you did not ask for this link', $body);
+        $this->resetWith($first)->assertStatus(200);
+    }
+
+    public function test_send_password_reset_says_so_when_it_was_an_ordinary_reset(): void
+    {
+        $this->admin();
+        $email = $this->email('admin-reset-old');
+        $member = $this->member($email, ['last_login_at' => now()->subDay()]);
+
+        $this->apiPost("/v2/admin/users/{$member->id}/send-password-reset")
+            ->assertStatus(200)
+            ->assertJsonPath('data.invitation', false);
+
+        $this->assertStringContainsString('1 hour', $this->mailer->bodyFor($email));
+    }
+
+    public function test_resend_welcome_says_whether_it_carried_a_set_password_link(): void
+    {
+        $this->admin();
+        $new = $this->member($this->email('says-new'), ['last_login_at' => null]);
+        $known = $this->member($this->email('says-known'), ['last_login_at' => now()->subDay()]);
+
+        $this->apiPost("/v2/admin/users/{$new->id}/send-welcome-email")->assertOk()->assertJsonPath('data.invitation', true);
+        $this->apiPost("/v2/admin/users/{$known->id}/send-welcome-email")->assertOk()->assertJsonPath('data.invitation', false);
+    }
+
     // ------------------------------------------------- clean-up
 
     public function test_clean_up_removes_expired_links_but_keeps_a_live_invitation(): void
@@ -277,8 +441,13 @@ class InvitationCapturingEmailDispatch extends EmailDispatchService
     /** @var array<int, array{to:string, subject:string, body:string}> */
     public array $sent = [];
 
+    public bool $accept = true;
+
     public function send(string $to, string $subject, string $body, array $options = []): bool
     {
+        if (!$this->accept) {
+            return false;
+        }
         $this->sent[] = ['to' => $to, 'subject' => $subject, 'body' => $body];
 
         return true;

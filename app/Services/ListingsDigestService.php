@@ -395,8 +395,15 @@ class ListingsDigestService
     }
 
     /**
-     * Active, approved members of the tenant with an email address, in id
-     * order, optionally only those after $afterUserId and at most $limit.
+     * Active, approved members of the tenant with an email address who have
+     * signed in at least once, in id order, optionally only those after
+     * $afterUserId and at most $limit.
+     *
+     * Not before the first sign-in: someone an administrator added cannot open
+     * one link in the round-up until they have chosen a password, and it buries
+     * the invitation that lets them (joining audit, November 2026). Counting
+     * and sending both walk this list, so the number an administrator confirms
+     * is the number sent.
      *
      * @param callable(object, array<string, mixed>): void $fn
      * @return int how many members were visited
@@ -409,6 +416,7 @@ class ListingsDigestService
             ->where('is_approved', 1)
             ->whereNotNull('email')
             ->where('email', '!=', '')
+            ->whereNotNull('last_login_at')
             ->where('id', '>', $afterUserId)
             ->select(['id', 'email', 'first_name', 'last_name', 'profile_type', 'organization_name', 'preferred_language', 'notification_preferences']);
 

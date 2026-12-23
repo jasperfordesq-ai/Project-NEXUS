@@ -13,13 +13,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A made-up demonstration timebank, for development computers only.** `php artisan tenant:refill-demo <name>` makes (with `--create`), empties and refills one invented UK community: members, offers and requests, finished exchanges whose time credits add up, events, groups, polls, ideas, posts, reviews, organisations, and the coordinator's and administrator's records. Dates follow the day it is run. It refuses to run on a live site, refuses any community it did not make itself, and refuses its own community once a real account appears in it. It keeps no password in the source and sends no email, push message or notification.
 
+- **Administrators can see where each invitation stands.** For anyone who has never signed in, the member list and the member's page now say whether the "Set your password" button in their email still works and until when, whether it has run out or is waiting to be sent, or whether they have a password and only need to sign in. `GET /v2/admin/users` and `GET /v2/admin/users/{id}` add `invitation` (`state` and `works_until`), which is null once a member has signed in. On a phone or tablet the member list is shown as cards, and it no longer scrolls sideways on any screen.
+
 ### Changed
 
 - **Phone app: the main menu is in a more useful order.** Browse members is now first in the Discover list, then Volunteering, Organisations, Events, Groups and Connections. Before, Browse members was 14th. The "Available areas" count above the list is gone, and the Profile card there shows only while a member still has welcome steps to finish.
 
+- **"Add User" says what its email contains.** It names the "Set your password" button, says it works for 7 days, and says how to send a new one. "Resend Welcome Email" and "Send Password Reset" now say when it was an invitation that was sent.
+
 ### Fixed
 
 - **Phone app: searching no longer crashes the app.** A search that matched a podcast replaced the whole app with "Something went wrong" (NEXUS-MOBILE-B). The search page also read the wrong fields and sent type names the server refuses, so people and groups had no name in the results, and the People, Listings, Events, Groups and Blog tabs always failed. Podcasts now appear in the results and have their own tab, longer lists load further pages, one typed letter no longer shows "Search failed", and a fault on this page can no longer take down the rest of the app.
+
+- **Asking for a new link no longer cuts an invitation short.** When someone who had never signed in used "Forgot password?", or an administrator or broker pressed "Send Password Reset", their 7-day invitation was deleted and a 1-hour password reset sent instead. They now get another 7-day invitation, worded as one, and an earlier link keeps working.
+- **Welcome reminders and the offers and requests round-up wait for a member's first sign-in.** They went to invited people who could not open anything they linked to, and buried the one email that let them in.
+- **A first sign-in through the required two-step set-up is recorded as a sign-in.** Those members stayed "never signed in".
 
 ## [3.5.0] - 2026-12-23
 

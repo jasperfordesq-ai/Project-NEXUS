@@ -614,6 +614,7 @@
     "reactivate_success": "Miembro reactivado.",
     "verification_sent": "Correo de verificación enviado.",
     "password_reset_sent": "Correo de restablecimiento de contraseña enviado.",
+    "invitation_sent_instead": "Este miembro nunca ha iniciado sesión, así que se le ha enviado una nueva invitación para elegir una contraseña. Funciona durante 7 días.",
     "reset_2fa_success": "Autenticación de dos factores restablecida.",
     "edit_toggle": "Editar",
     "edit_first_name": "Nombre",

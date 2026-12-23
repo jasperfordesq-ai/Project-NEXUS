@@ -708,7 +708,12 @@
   },
   "account_invitation": {
     "cta": "Imposta la password",
-    "expiry": "Questo link scade tra {{days}} giorni."
+    "expiry": "Questo link scade tra {{days}} giorni.",
+    "new_link_subject": "Configura il tuo account — {{community}}",
+    "new_link_title": "Configura il tuo account",
+    "new_link_preview": "Il tuo nuovo link per scegliere una password",
+    "new_link_body": "Ecco il tuo nuovo link. Scegli la tua password con il pulsante qui sotto, poi accedi con il tuo indirizzo email.",
+    "new_link_ignore": "Se non hai richiesto questo link, puoi ignorare questa email."
   },
   "policy_publication": {
     "changes": "Cosa è cambiato",

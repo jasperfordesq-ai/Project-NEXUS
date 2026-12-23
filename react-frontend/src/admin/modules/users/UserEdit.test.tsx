@@ -17,6 +17,8 @@ const { mockAdminUsers, mockAdminTimebanking, mockAdminVetting, mockAdminInsuran
       update: vi.fn(),
       getConsents: vi.fn(),
       sendVerificationEmail: vi.fn(),
+      sendPasswordReset: vi.fn(),
+      sendWelcomeEmail: vi.fn(),
       confirmEmail: vi.fn(),
       recheckUserBadges: vi.fn(),
     },
@@ -393,5 +395,91 @@ describe('UserEdit', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: /mark as confirmed/i }));
 
     await waitFor(() => expect(mockToast.error).toHaveBeenCalled());
+  });
+
+  // A member who has never chosen a password has none to reset: the server sends
+  // them a new 7-day invitation instead, and the screen says so.
+  it.each([
+    [{ invitation: true }, 'This member has never signed in, so they were sent a new invitation to choose a password. It works for 7 days.'],
+    [{ invitation: false }, 'Password reset email sent'],
+  ])('says which email "Send Password Reset" really sent (%j)', async (data, message) => {
+    mockAdminUsers.sendPasswordReset.mockResolvedValue({ success: true, data });
+    const { UserEdit } = await import('./UserEdit');
+    render(<UserEdit />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /send password reset/i }));
+    await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith(message));
+  });
+
+  it.each([
+    [{ invitation: true }, 'Welcome email sent. Its button for choosing a password works for 7 days.'],
+    [{ invitation: false }, 'Welcome email sent'],
+  ])('says whether the welcome email had a "Set your password" button (%j)', async (data, message) => {
+    mockAdminUsers.sendWelcomeEmail.mockResolvedValue({ success: true, data });
+    const { UserEdit } = await import('./UserEdit');
+    render(<UserEdit />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /resend welcome email/i }));
+    await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith(message));
+  });
+
+  it.each([
+    [{ state: 'invited', works_until: '2026-12-30T12:00:00+00:00' }, /has been invited but hasn't signed in yet\. The button in their email works until .*2026/],
+    [{ state: 'waiting', works_until: null }, /invitation is waiting to be sent/],
+    [{ state: 'has_password', works_until: null }, /has a password but hasn't signed in yet/],
+    [{ state: 'ran_out', works_until: null }, /invitation ran out.*“Resend Welcome Email” sends a new one that works for 7 days/],
+    [{ state: 'none', works_until: null }, /has never signed in\. “Resend Welcome Email” sends them a button to choose a password/],
+  ])('says beside those buttons where the invitation stands (%j)', async (invitation, line) => {
+    mockAdminUsers.get.mockResolvedValue({ success: true, data: makeUser({ invitation }) });
+    const { UserEdit } = await import('./UserEdit');
+    render(<UserEdit />);
+
+    expect(await screen.findByText(line)).toBeInTheDocument();
+  });
+
+  it('says nothing about an invitation to someone who has signed in', async () => {
+    mockAdminUsers.get.mockResolvedValue({ success: true, data: makeUser({ invitation: null }) });
+    const { UserEdit } = await import('./UserEdit');
+    render(<UserEdit />);
+
+    await screen.findByRole('button', { name: /resend welcome email/i });
+    expect(screen.queryByText(/signed in yet|never signed in|invitation/i)).not.toBeInTheDocument();
+  });
+
+  it('updates that line after sending a new invitation, without losing what is being typed', async () => {
+    mockAdminUsers.get.mockResolvedValue({ success: true, data: makeUser({ invitation: { state: 'ran_out', works_until: null } }) });
+    mockAdminUsers.sendWelcomeEmail.mockResolvedValue({ success: true, data: { invitation: true } });
+    const { UserEdit } = await import('./UserEdit');
+    render(<UserEdit />);
+
+    await screen.findByText(/invitation ran out/);
+    const firstName = screen.getByLabelText(/first name/i);
+    await userEvent.clear(firstName);
+    await userEvent.type(firstName, 'Nora');
+    mockAdminUsers.get.mockResolvedValue({ success: true, data: makeUser({ invitation: { state: 'invited', works_until: '2026-12-30T12:00:00+00:00' } }) });
+    await userEvent.click(screen.getByRole('button', { name: /resend welcome email/i }));
+
+    expect(await screen.findByText(/works until .*2026/)).toBeInTheDocument();
+    expect(screen.queryByText(/invitation ran out/)).not.toBeInTheDocument();
+    expect(firstName).toHaveValue('Nora');
+  });
+
+  // Members an administrator added get no second email to confirm their address
+  // (owner decision, 8 Oct 2026). This box used to ask for one to be sent.
+  it.each(['invited', 'waiting', 'ran_out'])('does not suggest a verification email while an invitation does the job (%s)', async (state) => {
+    mockAdminUsers.get.mockResolvedValue({ success: true, data: makeUser({ email_verified_at: null, invitation: { state, works_until: null } }) });
+    const { UserEdit } = await import('./UserEdit');
+    render(<UserEdit />);
+
+    expect(await screen.findByText(/Choosing a password from their invitation also confirms this address/)).toBeInTheDocument();
+    expect(screen.queryByText(/Resend the verification email so they can finish/)).not.toBeInTheDocument();
+  });
+
+  it('still suggests a verification email for someone who signed up by themselves', async () => {
+    mockAdminUsers.get.mockResolvedValue({ success: true, data: makeUser({ email_verified_at: null, invitation: { state: 'none', works_until: null } }) });
+    const { UserEdit } = await import('./UserEdit');
+    render(<UserEdit />);
+
+    expect(await screen.findByText(/Resend the verification email so they can finish/)).toBeInTheDocument();
   });
 });

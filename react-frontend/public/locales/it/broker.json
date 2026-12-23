@@ -614,6 +614,7 @@
     "reactivate_success": "Membro riattivato.",
     "verification_sent": "Email di verifica inviata.",
     "password_reset_sent": "Email di reset password inviata.",
+    "invitation_sent_instead": "Questo membro non ha mai effettuato l'accesso, quindi gli è stato inviato un nuovo invito per scegliere la password. È valido per 7 giorni.",
     "reset_2fa_success": "Autenticazione a due fattori reimpostata.",
     "edit_toggle": "Modifica",
     "edit_first_name": "Nome",

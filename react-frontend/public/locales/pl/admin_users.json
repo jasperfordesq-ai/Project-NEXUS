@@ -114,6 +114,12 @@
     "invite_all_confirm": "Wyślij wiadomości",
     "invite_failed": "Nie udało się dodać zaproszeń do kolejki. Spróbuj ponownie.",
     "invite_rate_limited": "Zbyt wiele żądań z rzędu. Odczekaj minutę i spróbuj ponownie.",
+    "invitation_invited": "Zaproszenie wysłane, jeszcze bez logowania",
+    "invitation_works_until": "Przycisk działa do {{date}}",
+    "invitation_waiting": "Zaproszenie czeka na wysłanie",
+    "invitation_has_password": "Ma hasło, jeszcze bez logowania",
+    "invitation_ran_out": "Zaproszenie wygasło",
+    "invitation_none": "Brak logowania",
     "bulk_approve_title": "Zatwierdź wybranych użytkowników",
     "bulk_approve_result_approved_one": "Zatwierdzono {{countFormatted}} członka.",
     "bulk_approve_result_approved_few": "Zatwierdzono {{countFormatted}} członków.",
@@ -229,7 +235,7 @@
     "role_newsletter_admin": "Administrator biuletynu",
     "role_tenant_admin": "Administrator najemcy",
     "send_welcome_email": "Wyślij e-mail powitalny",
-    "send_welcome_email_description": "Wyślij wiadomość powitalną zawierającą instrukcje logowania do nowego użytkownika",
+    "send_welcome_email_description": "Ta osoba otrzyma wiadomość z adresem do logowania i przyciskiem „Ustaw hasło”. Przycisk działa przez 7 dni. Potem otwórz członka i naciśnij „{{button}}”, aby wysłać nowy.",
     "validation_email_invalid": "Proszę podać prawidłowy adres e-mail (e.g., name@example.com)",
     "validation_email_required": "Adres e-mail jest wymagany",
     "validation_first_name_required": "Imię jest wymagane",
@@ -298,6 +304,7 @@
       "balance_amount": "Użyj wartości ujemnych, aby odliczyć kredyty czasowe od tego członka",
       "cannot_modify_self": "Z poziomu tego panelu nie można modyfikować własnego konta",
       "email_activation_unverified": "Ten członek nie ukończył jeszcze aktywacji przez link e-mail. Wyślij ponownie e-mail weryfikacyjny, aby mógł dokończyć aktywację konta.",
+      "email_activation_by_invitation": "Jeszcze niepotwierdzony. Wybranie hasła z zaproszenia potwierdza też ten adres, więc osobna wiadomość nie jest potrzebna.",
       "email_activation_verified": "Ten członek ukończył aktywację e-mail i może przejść bramkę weryfikacji e-mail podczas logowania.",
       "global_super_admin": "Zapewnia pełny dostęp wszystkim dzierżawcom na platformie",
       "municipal_announcer": "Posty tego użytkownika będą oznaczone oficjalną plakietką i będą przypięte na górze kanału",
@@ -433,6 +440,7 @@
       "global_super_admin_revoked": "Globalny superadministrator został odwołany",
       "impersonate_failed": "Podszywanie się nie powiodło się",
       "impersonate_success": "Podszywanie się pomyślnie",
+      "invitation_sent_instead": "Ten członek nigdy się nie logował, dlatego wysłano mu nowe zaproszenie do wybrania hasła. Działa przez 7 dni.",
       "password_failed": "Hasło nie powiodło się",
       "password_reset_failed": "Resetowanie hasła nie powiodło się",
       "password_reset_sent": "Wysłano wiadomość e-mail dotyczącą resetowania hasła",
@@ -451,6 +459,7 @@
       "verification_email_sent": "E-mail weryfikacyjny wysłany",
       "welcome_email_failed": "Nie udało się wysłać wiadomości powitalnej",
       "welcome_email_sent": "Wiadomość powitalna została wysłana",
+      "welcome_email_with_link_sent": "Wysłano wiadomość powitalną. Przycisk do wybrania hasła działa przez 7 dni.",
       "email_marked_confirmed": "Adres e-mail oznaczony jako potwierdzony",
       "mark_email_confirmed_failed": "Nie udało się oznaczyć adresu e-mail jako potwierdzonego"
     },
@@ -494,6 +503,13 @@
       "type_personal_accident": "Ubezpieczenie osobiste od następstw nieszczęśliwych wypadków",
       "type_other": "Inne",
       "type_unknown": "Nieznany rodzaj ubezpieczenia"
+    },
+    "invitation": {
+      "has_password": "Ten członek ma hasło, ale jeszcze się nie zalogował.",
+      "invited": "Ten członek dostał zaproszenie, ale jeszcze się nie zalogował. Przycisk w wiadomości działa do {{date}}.",
+      "none": "Ten członek nigdy się nie zalogował. „{{button}}” wysyła mu przycisk do wybrania hasła, który działa przez 7 dni.",
+      "ran_out": "Zaproszenie tego członka wygasło, zanim zostało użyte. „{{button}}” wysyła nowe, które działa przez 7 dni.",
+      "waiting": "Zaproszenie dla tego członka czeka na wysłanie."
     }
   },
   "aria": {

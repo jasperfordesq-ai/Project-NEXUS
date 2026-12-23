@@ -614,6 +614,7 @@
     "reactivate_success": "Membro reativado.",
     "verification_sent": "E-mail de verificação enviado.",
     "password_reset_sent": "E-mail de redefinição de senha enviado.",
+    "invitation_sent_instead": "Este membro nunca entrou. Por isso, enviamos um novo convite para escolher uma senha. O convite vale por 7 dias.",
     "reset_2fa_success": "Autenticação de dois fatores reposta.",
     "edit_toggle": "Editar",
     "edit_first_name": "Primeiro nome",

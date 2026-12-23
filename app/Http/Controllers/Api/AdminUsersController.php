@@ -14,6 +14,8 @@ use App\Models\User;
 use App\Models\Notification;
 use App\Models\ActivityLog;
 use App\Services\AuditLogService;
+use App\Services\Auth\AccountSetupLinkMailer;
+use App\Services\Auth\InvitationStates;
 use App\Services\Auth\PasswordResetTokens;
 use App\Services\Auth\WelcomeInvitationMailer;
 use App\Services\EmailDispatchService;
@@ -198,10 +200,20 @@ class AdminUsersController extends BaseApiController
             array_merge($params, [$limit, $offset])
         );
 
-        $formatted = array_map(function ($row) {
-            $status = ($row->deleted_at ?? null) !== null || ($row->anonymized_at ?? null) !== null
-                ? 'deleted'
-                : $this->formatAdminUserStatus($row->status ?? null, $row->is_approved ?? null);
+        $statusOf = fn (object $row): string => ($row->deleted_at ?? null) !== null || ($row->anonymized_at ?? null) !== null
+            ? 'deleted'
+            : $this->formatAdminUserStatus($row->status ?? null, $row->is_approved ?? null);
+
+        $neverSignedIn = [];
+        foreach ($users as $row) {
+            if ($statusOf($row) === 'active' && $row->last_login_at === null) {
+                $neverSignedIn[(int) $row->id] = (string) $row->email;
+            }
+        }
+        $invitations = app(InvitationStates::class)->forNeverSignedIn($tenantId, $neverSignedIn);
+
+        $formatted = array_map(function ($row) use ($statusOf, $invitations) {
+            $status = $statusOf($row);
 
             return [
                 'id' => (int) $row->id,
@@ -225,6 +237,8 @@ class AdminUsersController extends BaseApiController
                 'created_at' => $row->created_at,
                 'last_active_at' => $row->last_active_at ?? null,
                 'last_login_at' => $row->last_login_at ?? null,
+                // Null once they have signed in, or while they could not.
+                'invitation' => $invitations[(int) $row->id] ?? null,
                 'onboarding_completed' => (bool) ($row->onboarding_completed ?? false),
             ];
         }, $users);
@@ -241,7 +255,7 @@ class AdminUsersController extends BaseApiController
         $user = DB::selectOne(
             "SELECT u.id, u.first_name, u.last_name, u.email, u.avatar_url, u.location, u.bio, u.tagline, u.phone,
                     u.role, u.status, u.is_approved, u.is_super_admin, u.is_god, u.is_tenant_super_admin, u.balance, u.profile_type,
-                    u.organization_name, u.insurance_status, u.created_at, u.last_active_at,
+                    u.organization_name, u.insurance_status, u.created_at, u.last_active_at, u.last_login_at,
                     u.email_verified_at, u.is_verified, u.date_of_birth,
                     u.tenant_id, t.name as tenant_name
              FROM users u
@@ -300,6 +314,10 @@ class AdminUsersController extends BaseApiController
             'insurance_status' => $user->insurance_status ?? 'none',
             'created_at' => $user->created_at,
             'last_active_at' => $user->last_active_at ?? null,
+            // As in the member list: null once they have signed in.
+            'invitation' => $status === 'active' && $user->last_login_at === null
+                ? app(InvitationStates::class)->forNeverSignedIn($tenantId, [$id => (string) $user->email])[$id]
+                : null,
             'roles' => $roles,
         ]);
     }
@@ -2269,6 +2287,20 @@ class AdminUsersController extends BaseApiController
         }
 
         try {
+            // Someone who has never signed in has no password to reset. A 1-hour
+            // link would also have deleted the 7-day invitation already in their
+            // inbox: send another invitation instead, and say so, because the
+            // administrator will tell the member what to look for.
+            if (AccountSetupLinkMailer::isFor($user)) {
+                if (!app(AccountSetupLinkMailer::class)->send($user, false)) {
+                    throw new \RuntimeException('Invitation email send returned false');
+                }
+
+                ActivityLog::log($adminId, 'admin_send_password_reset', "Sent a new set-password invitation to user #{$id} ({$user['email']})");
+
+                return $this->respondWithData(['sent' => true, 'id' => $id, 'invitation' => true]);
+            }
+
             $token = bin2hex(random_bytes(32));
             // Must use SHA-256 (not bcrypt) — PasswordResetController::findResetTokenCandidate()
             // looks up by hashed token column using hash('sha256', $token).
@@ -2304,7 +2336,7 @@ class AdminUsersController extends BaseApiController
 
             ActivityLog::log($adminId, 'admin_send_password_reset', "Sent password reset email to user #{$id} ({$user['email']})");
 
-            return $this->respondWithData(['sent' => true, 'id' => $id]);
+            return $this->respondWithData(['sent' => true, 'id' => $id, 'invitation' => false]);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning("[AdminUsers] Failed to send password reset email for user #{$id}: " . $e->getMessage());
             return $this->respondWithError('SERVER_ERROR', __('api.create_failed', ['resource' => 'password reset email']), null, 500);
@@ -2405,7 +2437,7 @@ class AdminUsersController extends BaseApiController
                 "Resent welcome email to user #{$id} ({$user['email']})" . ($needsPasswordLink ? ' with a set-password link' : '')
             );
 
-            return $this->respondWithData(['sent' => true, 'id' => $id]);
+            return $this->respondWithData(['sent' => true, 'id' => $id, 'invitation' => $needsPasswordLink]);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning("[AdminUsers] Failed to send welcome email for user #{$id}: " . $e->getMessage());
             return $this->respondWithError('SERVER_ERROR', __('api.create_failed', ['resource' => 'welcome email']), null, 500);

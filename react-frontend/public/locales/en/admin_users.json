@@ -108,6 +108,12 @@
     "invite_all_confirm": "Send the emails",
     "invite_failed": "The invitations could not be queued. Please try again.",
     "invite_rate_limited": "Too many requests in a row. Wait a minute and try again.",
+    "invitation_invited": "Invited, not signed in yet",
+    "invitation_works_until": "Button works until {{date}}",
+    "invitation_waiting": "Invitation waiting to be sent",
+    "invitation_has_password": "Has a password, not signed in yet",
+    "invitation_ran_out": "Invitation ran out",
+    "invitation_none": "Never signed in",
     "bulk_approve_title": "Approve selected users",
     "bulk_approve_result_approved_one": "{{countFormatted}} member approved.",
     "bulk_approve_result_approved_other": "{{countFormatted}} members approved.",
@@ -219,7 +225,7 @@
     "role_newsletter_admin": "Newsletter Admin",
     "role_tenant_admin": "Tenant Admin",
     "send_welcome_email": "Send Welcome Email",
-    "send_welcome_email_description": "Send a welcome email with login instructions to the new user",
+    "send_welcome_email_description": "They get an email with the address they sign in with and a “Set your password” button. The button works for 7 days. After that, open the member and press “{{button}}” to send a new one.",
     "validation_email_invalid": "Please enter a valid email address (e.g., name@example.com)",
     "validation_email_required": "Email is required",
     "validation_first_name_required": "First name is required",
@@ -303,6 +309,7 @@
       "balance_amount": "Use negative values to deduct time credits from this member",
       "cannot_modify_self": "You cannot modify your own account from this panel",
       "email_activation_unverified": "This member has not completed the email activation link yet. Resend the verification email so they can finish activating their account.",
+      "email_activation_by_invitation": "Not confirmed yet. Choosing a password from their invitation also confirms this address, so they don't need a separate email.",
       "email_activation_verified": "This member has completed email activation and can pass the email-verification login gate.",
       "global_super_admin": "Grants full access across all tenants on the platform",
       "municipal_announcer": "Posts by this user will display an Official badge and be pinned to the top of the feed",
@@ -438,6 +445,7 @@
       "global_super_admin_revoked": "Global super admin revoked",
       "impersonate_failed": "Impersonate Failed",
       "impersonate_success": "Impersonate successfully",
+      "invitation_sent_instead": "This member has never signed in, so they were sent a new invitation to choose a password. It works for 7 days.",
       "password_failed": "Password Failed",
       "password_reset_failed": "Password reset failed",
       "password_reset_sent": "Password reset email sent",
@@ -456,6 +464,7 @@
       "verification_email_sent": "Verification email sent",
       "welcome_email_failed": "Failed to send welcome email",
       "welcome_email_sent": "Welcome email sent",
+      "welcome_email_with_link_sent": "Welcome email sent. Its button for choosing a password works for 7 days.",
       "email_marked_confirmed": "Email marked as confirmed",
       "mark_email_confirmed_failed": "Could not mark the email as confirmed"
     },
@@ -482,6 +491,13 @@
       "decision_confirmed": "Attestation confirmed",
       "decision_revoked": "Attestation revoked",
       "decision_not_confirmed": "Attestation not confirmed"
+    },
+    "invitation": {
+      "has_password": "This member has a password but hasn't signed in yet.",
+      "invited": "This member has been invited but hasn't signed in yet. The button in their email works until {{date}}.",
+      "none": "This member has never signed in. “{{button}}” sends them a button to choose a password, which works for 7 days.",
+      "ran_out": "This member's invitation ran out before they used it. “{{button}}” sends a new one that works for 7 days.",
+      "waiting": "This member's invitation is waiting to be sent."
     }
   },
   "aria": {

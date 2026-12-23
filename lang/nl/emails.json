@@ -708,7 +708,12 @@
   },
   "account_invitation": {
     "cta": "Wachtwoord instellen",
-    "expiry": "Deze link verloopt over {{days}} dagen."
+    "expiry": "Deze link verloopt over {{days}} dagen.",
+    "new_link_subject": "Stel je account in — {{community}}",
+    "new_link_title": "Stel je account in",
+    "new_link_preview": "Je nieuwe link om een wachtwoord te kiezen",
+    "new_link_body": "Hier is je nieuwe link. Kies je wachtwoord met de knop hieronder en log daarna in met je e-mailadres.",
+    "new_link_ignore": "Heb je niet om deze link gevraagd? Dan kun je deze e-mail negeren."
   },
   "policy_publication": {
     "changes": "Wat er is veranderd",

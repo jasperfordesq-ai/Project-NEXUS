@@ -41,6 +41,7 @@ import { canImpersonateTarget } from '@/lib/access';
 import { useTenant,
   useToast } from '@/contexts';
 import { formatNumber, resolveAvatarUrl, getFormattingLocale } from '@/lib/helpers';
+import { formatServerDate } from '@/lib/serverTime';
 import { useAdminPageMeta } from '../../AdminMetaContext';
 import { adminUsers,
   adminMemberInvitations,
@@ -477,6 +478,7 @@ export function UserList() {
     if (res.success && res.data) {
       setInviteAll(null);
       reportInvitations(res.data);
+      void loadUsers();
       void loadInviteCount();
       return;
     }
@@ -687,7 +689,7 @@ export function UserList() {
             size="sm"
             className="ring-2 ring-surface"
           />
-          <div>
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             {user.status === 'deleted' ? (
               <span className="font-medium text-foreground">{user.name}</span>
             ) : (
@@ -707,8 +709,9 @@ export function UserList() {
       key: 'role',
       label: t('users.col_role'),
       sortable: true,
+      hideBelow: 'xl',
       render: (user) => (
-        <div className="flex items-center gap-1">
+        <div className="flex max-w-28 flex-wrap items-center gap-1">
           <Chip
             size="sm"
             variant="soft"
@@ -728,7 +731,21 @@ export function UserList() {
       key: 'status',
       label: t('users.col_status'),
       sortable: true,
-      render: (user) => <StatusBadge status={user.status} />,
+      render: (user) => (
+        <>
+          <StatusBadge status={user.status} />
+          {user.invitation && (
+            <div className="mt-1 max-w-44 text-xs leading-4 text-muted">
+              <p className={user.invitation.state === 'ran_out' ? 'font-medium text-foreground' : undefined}>
+                {t(`users.invitation_${user.invitation.state}`)}
+              </p>
+              {user.invitation.works_until && (
+                <p>{t('users.invitation_works_until', { date: formatServerDate(user.invitation.works_until) })}</p>
+              )}
+            </div>
+          )}
+        </>
+      ),
     },
     {
       key: 'email_verified_at',
@@ -758,14 +775,18 @@ export function UserList() {
       key: 'balance',
       label: t('users.col_balance'),
       sortable: true,
-      render: (user) => <span>{formatNumber(user.balance ?? 0, { style: 'unit', unit: 'hour', unitDisplay: 'narrow' })}</span>,
+      hideBelow: 'xl',
+      render: (user) => (
+        <span className="whitespace-nowrap">{formatNumber(user.balance ?? 0, { style: 'unit', unit: 'hour', unitDisplay: 'narrow' })}</span>
+      ),
     },
     {
       key: 'created_at',
       label: t('users.col_joined'),
       sortable: true,
+      hideBelow: 'xl',
       render: (user) => (
-        <span className="text-sm text-muted">
+        <span className="whitespace-nowrap text-sm text-muted">
           {new Date(user.created_at).toLocaleDateString(getFormattingLocale())}
         </span>
       ),
@@ -793,7 +814,7 @@ export function UserList() {
         title={t('users.title')}
         description={t('users.description')}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Dropdown>
               <DropdownTrigger>
                 <Button
@@ -962,6 +983,7 @@ export function UserList() {
                 if (res.success && res.data) {
                   reportInvitations(res.data);
                   setSelectedIds(new Set());
+                  void loadUsers();
                   if (onNeverLoggedInTab) void loadInviteCount();
                 } else {
                   toast.error(inviteErrorMessage(res.code));
@@ -1014,7 +1036,11 @@ export function UserList() {
         pageSize={20}
         onPageChange={setPage}
         selectable={!onDeletedTab}
+        selectedKeys={selectedIds}
         onSelectionChange={setSelectedIds}
+        mobileCards
+        cardsBelow="lg"
+        fitToWidth
       />
 
       {/* Confirm Action Modal */}

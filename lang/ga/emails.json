@@ -708,7 +708,12 @@
   },
   "account_invitation": {
     "cta": "Socraigh do phasfhocal",
-    "expiry": "Éagann an nasc seo i gceann {{days}} lá."
+    "expiry": "Éagann an nasc seo i gceann {{days}} lá.",
+    "new_link_subject": "Socraigh do chuntas — {{community}}",
+    "new_link_title": "Socraigh do chuntas",
+    "new_link_preview": "Do nasc nua chun pasfhocal a roghnú",
+    "new_link_body": "Seo é do nasc nua. Roghnaigh do phasfhocal leis an gcnaipe thíos, ansin sínigh isteach le do sheoladh ríomhphoist.",
+    "new_link_ignore": "Murar iarr tú an nasc seo, is féidir leat neamhaird a dhéanamh den ríomhphost seo."
   },
   "policy_publication": {
     "changes": "Cad atá athraithe",

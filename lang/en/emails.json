@@ -717,6 +717,11 @@
   },
   "account_invitation": {
     "cta": "Set your password",
-    "expiry": "This link expires in {{days}} days."
+    "expiry": "This link expires in {{days}} days.",
+    "new_link_subject": "Set up your account — {{community}}",
+    "new_link_title": "Set up your account",
+    "new_link_preview": "Your new link to choose a password",
+    "new_link_body": "Here is your new link. Choose your password with the button below, then sign in with your email address.",
+    "new_link_ignore": "If you did not ask for this link, you can ignore this email."
   }
 }

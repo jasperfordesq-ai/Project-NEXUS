@@ -950,6 +950,9 @@ class AdminUsersControllerTest extends TestCase
             'email' => 'admin-reset-preserve-' . uniqid('', true) . '@example.test',
             'status' => 'active',
             'is_approved' => true,
+            // Someone with a password: before the first sign-in it is an
+            // invitation, not a reset (AccountInvitationLinkTest).
+            'last_login_at' => now()->subDay(),
             'password_hash' => Hash::make('old-password-123'),
         ]);
         $oldToken = hash('sha256', 'previous-admin-reset-token');
@@ -984,6 +987,9 @@ class AdminUsersControllerTest extends TestCase
             'email' => 'admin-reset-rotate-' . uniqid('', true) . '@example.test',
             'status' => 'active',
             'is_approved' => true,
+            // Someone with a password: before the first sign-in it is an
+            // invitation, not a reset (AccountInvitationLinkTest).
+            'last_login_at' => now()->subDay(),
             'password_hash' => Hash::make('old-password-123'),
         ]);
         $oldToken = hash('sha256', 'previous-admin-reset-token');

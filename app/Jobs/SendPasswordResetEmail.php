@@ -13,6 +13,7 @@ use App\Core\EmailTemplateBuilder;
 use App\Core\Env;
 use App\Core\TenantContext;
 use App\I18n\LocaleContext;
+use App\Services\Auth\AccountSetupLinkMailer;
 use App\Services\EmailDispatchService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -97,6 +98,15 @@ final class SendPasswordResetEmail implements ShouldQueue
             return;
         }
 
+        // Someone who has never signed in has no password to reset: they get
+        // another 7-day invitation, and the one already in their inbox keeps
+        // working. See AccountSetupLinkMailer.
+        if (AccountSetupLinkMailer::isFor($user)) {
+            $this->sendNewInvitationLink($user, $masked);
+
+            return;
+        }
+
         // Generate a secure random token (256-bit entropy, hex-encoded)
         $token = bin2hex(random_bytes(32));
 
@@ -156,25 +166,10 @@ final class SendPasswordResetEmail implements ShouldQueue
                 return EmailDispatchService::sendRaw($email, $subject, $html, null, null, null, 'password_reset', ['tenant_id' => $userTenantId]);
             });
             if (!$resetEmailSent) {
-                // A demo or erased account (e.g. @partner-demo.example.test)
-                // has an address that can never receive mail, and the
-                // dispatcher refuses it by design. That refusal is permanent:
-                // retrying three times and raising an error only buried real
-                // failures under noise (Sentry NEXUS-PHP-6J, 16 Dec 2026).
-                // Record it and stop; no token is stored.
-                if (EmailDispatchService::isUnroutableRecipient($email)) {
-                    Log::warning('[PasswordReset] reset requested for an account whose address cannot receive mail', [
-                        'email_masked' => $masked,
-                        'user_id' => $user['id'] ?? null,
-                        'tenant_id' => $userTenantId,
-                    ]);
-                    return;
-                }
+                // No token is stored either way.
+                $this->stopOrRetryAfterRefusal($user, $email, $masked);
 
-                // A normal return marks a queued job successful. Throw so
-                // Horizon applies this job's three-attempt policy instead of
-                // silently discarding a transient provider refusal.
-                throw new \RuntimeException('Password reset email dispatch failed.');
+                return;
             }
 
             // Rotate reset tokens only after the dispatcher accepts the new
@@ -211,6 +206,66 @@ final class SendPasswordResetEmail implements ShouldQueue
         } finally {
             TenantContext::reset();
         }
+    }
+
+    /**
+     * @param array<string,mixed> $user
+     */
+    private function sendNewInvitationLink(array $user, string $masked): void
+    {
+        $userTenantId = (int) $user['tenant_id'];
+        $accessibleBase = $this->accessibleExperience
+            ? TenantContext::runForTenant($userTenantId, fn (): ?string => $this->accessibleResetBase())
+            : null;
+
+        try {
+            if (!app(AccountSetupLinkMailer::class)->send($user, true, $accessibleBase)) {
+                $this->stopOrRetryAfterRefusal($user, (string) $user['email'], $masked);
+
+                return;
+            }
+        } catch (\Throwable $e) {
+            Log::warning('[PasswordReset] New invitation link failed for ' . $masked . ': ' . $e->getMessage(), [
+                'user_id' => $user['id'] ?? null,
+                'tenant_id' => $userTenantId,
+            ]);
+            throw $e;
+        }
+
+        Log::info('[PasswordReset] new invitation link dispatched', [
+            'email_masked' => $masked,
+            'user_id' => $user['id'] ?? null,
+            'tenant_id' => $userTenantId,
+        ]);
+    }
+
+    /**
+     * The dispatcher refused the email: give up for good, or let the queue try
+     * again.
+     *
+     * A demo or erased account (e.g. @partner-demo.example.test) has an address
+     * that can never receive mail, and the dispatcher refuses it by design.
+     * That refusal is permanent: retrying three times and raising an error only
+     * buried real failures under noise (Sentry NEXUS-PHP-6J, 16 Dec 2026).
+     * Record it and stop.
+     *
+     * Anything else throws. A normal return marks a queued job successful, so
+     * Horizon would silently discard a transient provider refusal instead of
+     * applying this job's three-attempt policy.
+     *
+     * @param array<string,mixed> $user
+     */
+    private function stopOrRetryAfterRefusal(array $user, string $email, string $masked): void
+    {
+        if (!EmailDispatchService::isUnroutableRecipient($email)) {
+            throw new \RuntimeException('Password reset email dispatch failed.');
+        }
+
+        Log::warning('[PasswordReset] reset requested for an account whose address cannot receive mail', [
+            'email_masked' => $masked,
+            'user_id' => $user['id'] ?? null,
+            'tenant_id' => isset($user['tenant_id']) ? (int) $user['tenant_id'] : null,
+        ]);
     }
 
     /** Only registered tenant domains or the configured platform host may be used. */

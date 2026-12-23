@@ -76,6 +76,7 @@ class ListingsDigestServiceTest extends TestCase
             'status' => 'active',
             'is_approved' => 1,
             'email_verified_at' => now(),
+            'last_login_at' => now(),
             'preferred_language' => 'en',
             'notification_preferences' => json_encode($prefs),
             'created_at' => now(),
@@ -202,6 +203,29 @@ class ListingsDigestServiceTest extends TestCase
         $this->digest->sendAllBatch($this->testTenantId, 0, 100000, $this->now);
 
         $this->assertCount(0, $this->mailTo($off));
+    }
+
+    /**
+     * An invited person who has not chosen a password yet cannot open a single
+     * link in the round-up, and it buries the one email they do need.
+     */
+    public function test_someone_who_has_never_signed_in_gets_no_round_up_and_is_not_counted(): void
+    {
+        $poster = $this->member('Mary');
+        $invited = $this->member('Ingrid');
+        DB::table('users')->where('id', $invited)->update(['last_login_at' => null]);
+        $this->listing($poster, 'offer', 'RoundUp offer', $this->now->subDay());
+
+        $before = $this->digest->countRecipients($this->testTenantId);
+        $this->digest->sendDueForTenant($this->testTenantId, $this->now);
+        $this->digest->sendAllBatch($this->testTenantId, 0, 100000, $this->now);
+        $this->assertCount(0, $this->mailTo($invited));
+
+        // The number an administrator sees before sending is the number sent.
+        DB::table('users')->where('id', $invited)->update(['last_login_at' => now()]);
+        $this->assertSame($before + 1, $this->digest->countRecipients($this->testTenantId));
+        $this->digest->sendDueForTenant($this->testTenantId, $this->now);
+        $this->assertCount(1, $this->mailTo($invited), 'the round-up starts once they have signed in');
     }
 
     public function test_community_off_sends_nothing_automatically_but_members_can_opt_in(): void

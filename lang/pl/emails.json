@@ -708,7 +708,12 @@
   },
   "account_invitation": {
     "cta": "Ustaw hasło",
-    "expiry": "Ten link wygasa po {{days}} dniach."
+    "expiry": "Ten link wygasa po {{days}} dniach.",
+    "new_link_subject": "Skonfiguruj konto — {{community}}",
+    "new_link_title": "Skonfiguruj konto",
+    "new_link_preview": "Nowy link do wyboru hasła",
+    "new_link_body": "Oto Twój nowy link. Wybierz hasło za pomocą przycisku poniżej, a następnie zaloguj się swoim adresem e-mail.",
+    "new_link_ignore": "Jeśli ta prośba o link nie pochodzi od Ciebie, możesz zignorować tę wiadomość."
   },
   "policy_publication": {
     "changes": "Co się zmieniło",

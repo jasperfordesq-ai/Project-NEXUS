@@ -108,6 +108,12 @@
     "invite_all_confirm": "E-Mails senden",
     "invite_failed": "Die Einladungen konnten nicht in die Warteschlange gestellt werden. Bitte versuchen Sie es erneut.",
     "invite_rate_limited": "Zu viele Anfragen hintereinander. Warten Sie eine Minute und versuchen Sie es erneut.",
+    "invitation_invited": "Eingeladen, noch nicht angemeldet",
+    "invitation_works_until": "Schaltfläche funktioniert bis {{date}}",
+    "invitation_waiting": "Einladung wartet auf den Versand",
+    "invitation_has_password": "Hat ein Passwort, noch nicht angemeldet",
+    "invitation_ran_out": "Einladung abgelaufen",
+    "invitation_none": "Noch nie angemeldet",
     "bulk_approve_title": "Genehmigen Sie ausgewählte Benutzer",
     "bulk_approve_result_approved_one": "{{countFormatted}} Mitglied freigegeben.",
     "bulk_approve_result_approved_other": "{{countFormatted}} Mitglieder freigegeben.",
@@ -217,7 +223,7 @@
     "role_newsletter_admin": "Newsletter-Administrator",
     "role_tenant_admin": "Mieteradministrator",
     "send_welcome_email": "Senden Sie eine Willkommens-E-Mail",
-    "send_welcome_email_description": "Senden Sie dem neuen Benutzer eine Willkommens-E-Mail mit Anmeldeanweisungen",
+    "send_welcome_email_description": "Die Person erhält eine E-Mail mit ihrer Anmeldeadresse und der Schaltfläche „Passwort festlegen“. Die Schaltfläche funktioniert 7 Tage lang. Öffnen Sie danach das Mitglied und drücken Sie „{{button}}“, um eine neue zu senden.",
     "validation_email_invalid": "Bitte geben Sie eine gültige E-Mail-Adresse ein (e.g., name@example.com)",
     "validation_email_required": "E-Mail ist erforderlich",
     "validation_first_name_required": "Der Vorname ist erforderlich",
@@ -286,6 +292,7 @@
       "balance_amount": "Verwenden Sie negative Werte, um Zeitguthaben von diesem Mitglied abzuziehen",
       "cannot_modify_self": "In diesem Bereich können Sie Ihr eigenes Konto nicht ändern",
       "email_activation_unverified": "Dieses Mitglied hat den Aktivierungslink für die E-Mail noch nicht abgeschlossen. Senden Sie die Bestätigungs-E-Mail erneut, damit das Konto aktiviert werden kann.",
+      "email_activation_by_invitation": "Noch nicht bestätigt. Wenn das Mitglied über die Einladung ein Passwort festlegt, wird auch diese Adresse bestätigt. Eine gesonderte E-Mail ist nicht nötig.",
       "email_activation_verified": "Dieses Mitglied hat die E-Mail-Aktivierung abgeschlossen und kann die E-Mail-Verifizierungsprüfung beim Anmelden bestehen.",
       "global_super_admin": "Gewährt vollen Zugriff für alle Mandanten auf der Plattform",
       "municipal_announcer": "Beiträge dieses Benutzers werden mit einem offiziellen Abzeichen angezeigt und oben im Feed angeheftet",
@@ -421,6 +428,7 @@
       "global_super_admin_revoked": "Globaler Superadministrator widerrufen",
       "impersonate_failed": "Identitätswechsel fehlgeschlagen",
       "impersonate_success": "Erfolgreich imitieren",
+      "invitation_sent_instead": "Dieses Mitglied hat sich noch nie angemeldet. Deshalb wurde eine neue Einladung zum Festlegen eines Passworts gesendet. Sie gilt 7 Tage.",
       "password_failed": "Passwort fehlgeschlagen",
       "password_reset_failed": "Das Zurücksetzen des Passworts ist fehlgeschlagen",
       "password_reset_sent": "E-Mail zum Zurücksetzen des Passworts gesendet",
@@ -439,6 +447,7 @@
       "verification_email_sent": "Bestätigungs-E-Mail gesendet",
       "welcome_email_failed": "Willkommens-E-Mail konnte nicht gesendet werden",
       "welcome_email_sent": "Willkommens-E-Mail gesendet",
+      "welcome_email_with_link_sent": "Willkommens-E-Mail gesendet. Die Schaltfläche darin zum Festlegen eines Passworts funktioniert 7 Tage lang.",
       "email_marked_confirmed": "E-Mail-Adresse als bestätigt markiert",
       "mark_email_confirmed_failed": "Die E-Mail-Adresse konnte nicht als bestätigt markiert werden"
     },
@@ -482,6 +491,13 @@
       "type_personal_accident": "Persönlicher Unfall",
       "type_other": "Andere",
       "type_unknown": "Unbekannte Versicherungsart"
+    },
+    "invitation": {
+      "has_password": "Dieses Mitglied hat ein Passwort, hat sich aber noch nicht angemeldet.",
+      "invited": "Dieses Mitglied wurde eingeladen, hat sich aber noch nicht angemeldet. Die Schaltfläche in der E-Mail funktioniert bis {{date}}.",
+      "none": "Dieses Mitglied hat sich noch nie angemeldet. „{{button}}“ sendet eine Schaltfläche zum Festlegen eines Passworts, die 7 Tage lang funktioniert.",
+      "ran_out": "Die Einladung dieses Mitglieds ist abgelaufen, bevor sie benutzt wurde. „{{button}}“ sendet eine neue, die 7 Tage lang funktioniert.",
+      "waiting": "Die Einladung dieses Mitglieds wartet auf den Versand."
     }
   },
   "aria": {

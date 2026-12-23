@@ -602,6 +602,7 @@
     "reactivate_success": "Lid heractiveerd.",
     "verification_sent": "Verificatie-e-mail verzonden.",
     "password_reset_sent": "Wachtwoordreset-e-mail verzonden.",
+    "invitation_sent_instead": "Dit lid heeft nog nooit ingelogd en heeft daarom een nieuwe uitnodiging gekregen om een wachtwoord te kiezen. Die werkt 7 dagen.",
     "reset_2fa_success": "Tweestapsverificatie gereset.",
     "edit_toggle": "Bewerken",
     "edit_first_name": "Voornaam",

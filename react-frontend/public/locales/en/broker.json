@@ -602,6 +602,7 @@
     "reactivate_success": "Member reactivated.",
     "verification_sent": "Verification email sent.",
     "password_reset_sent": "Password reset email sent.",
+    "invitation_sent_instead": "This member has never signed in, so they were sent a new invitation to choose a password. It works for 7 days.",
     "reset_2fa_success": "Two-factor authentication reset.",
     "edit_toggle": "Edit",
     "edit_first_name": "First name",

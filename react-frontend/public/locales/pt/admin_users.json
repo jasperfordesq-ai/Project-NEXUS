@@ -111,6 +111,12 @@
     "invite_all_confirm": "Enviar os e-mails",
     "invite_failed": "Não foi possível colocar os convites na fila. Tente novamente.",
     "invite_rate_limited": "Muitos pedidos seguidos. Aguarde um minuto e tente novamente.",
+    "invitation_invited": "Convite enviado, ainda não entrou",
+    "invitation_works_until": "O botão funciona até {{date}}",
+    "invitation_waiting": "Convite à espera de envio",
+    "invitation_has_password": "Tem senha, ainda não entrou",
+    "invitation_ran_out": "Convite expirado",
+    "invitation_none": "Nunca entrou",
     "bulk_approve_title": "Aprovar usuários selecionados",
     "bulk_approve_result_approved_one": "{{countFormatted}} membro aprovado.",
     "bulk_approve_result_approved_many": "{{countFormatted}} membros aprovados.",
@@ -225,7 +231,7 @@
     "role_newsletter_admin": "Administrador do boletim informativo",
     "role_tenant_admin": "Administrador de locatário",
     "send_welcome_email": "Enviar e-mail de boas-vindas",
-    "send_welcome_email_description": "Envie um e-mail de boas-vindas com instruções de login para o novo usuário",
+    "send_welcome_email_description": "A pessoa recebe um e-mail com o endereço que usa para entrar e um botão “Definir a sua palavra-passe”. O botão funciona por 7 dias. Depois disso, abra o membro e pressione “{{button}}” para enviar um novo.",
     "validation_email_invalid": "Por favor insira um endereço de e-mail válido (e.g., name@example.com)",
     "validation_email_required": "O e-mail é obrigatório",
     "validation_first_name_required": "O primeiro nome é obrigatório",
@@ -292,6 +298,7 @@
       "balance_amount": "Use valores negativos para deduzir créditos de tempo deste membro",
       "cannot_modify_self": "Você não pode modificar sua própria conta neste painel",
       "email_activation_unverified": "Este membro ainda não concluiu o link de ativação por email. Reenvie o email de verificação para que possa terminar de ativar a conta.",
+      "email_activation_by_invitation": "Ainda não confirmado. Escolher uma senha a partir do convite também confirma este endereço, por isso não é preciso outro e-mail.",
       "email_activation_verified": "Este membro concluiu a ativação por email e pode passar pela verificação de email ao fazer login.",
       "global_super_admin": "Concede acesso total a todos os locatários da plataforma",
       "municipal_announcer": "As postagens deste usuário exibirão um selo oficial e serão fixadas na parte superior do feed",
@@ -427,6 +434,7 @@
       "global_super_admin_revoked": "Superadministrador global revogado",
       "impersonate_failed": "Falha na representação",
       "impersonate_success": "Personificar com sucesso",
+      "invitation_sent_instead": "Este membro nunca entrou. Por isso, enviamos um novo convite para escolher uma senha. O convite vale por 7 dias.",
       "password_failed": "Falha na senha",
       "password_reset_failed": "Falha na redefinição de senha",
       "password_reset_sent": "E-mail de redefinição de senha enviado",
@@ -445,6 +453,7 @@
       "verification_email_sent": "Email de verificação enviado",
       "welcome_email_failed": "Falha ao enviar e-mail de boas-vindas",
       "welcome_email_sent": "E-mail de boas-vindas enviado",
+      "welcome_email_with_link_sent": "E-mail de boas-vindas enviado. O botão para escolher uma senha funciona por 7 dias.",
       "email_marked_confirmed": "Email marcado como confirmado",
       "mark_email_confirmed_failed": "Não foi possível marcar o email como confirmado"
     },
@@ -488,6 +497,13 @@
       "type_personal_accident": "Acidente pessoal",
       "type_other": "Outro",
       "type_unknown": "Tipo de seguro desconhecido"
+    },
+    "invitation": {
+      "has_password": "Este membro tem uma senha, mas ainda não entrou.",
+      "invited": "Este membro foi convidado, mas ainda não entrou. O botão no e-mail funciona até {{date}}.",
+      "none": "Este membro nunca entrou. “{{button}}” envia um botão para escolher uma senha, que funciona por 7 dias.",
+      "ran_out": "O convite deste membro expirou antes de ser usado. “{{button}}” envia um novo, que funciona por 7 dias.",
+      "waiting": "O convite deste membro está à espera de ser enviado."
     }
   },
   "aria": {

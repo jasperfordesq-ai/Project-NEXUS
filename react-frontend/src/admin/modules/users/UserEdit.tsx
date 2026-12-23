@@ -20,6 +20,7 @@ import Landmark from 'lucide-react/icons/landmark';
 import { usePageTitle } from '@/hooks';
 import { useAuth, useTenant, useToast } from '@/contexts';
 import { formatNumber, resolveAvatarUrl, getFormattingLocale } from '@/lib/helpers';
+import { formatServerDate } from '@/lib/serverTime';
 import { api } from '@/lib/api';
 import { adminUsers, adminTimebanking, adminVetting, adminInsurance } from '../../api/adminApi';
 import { PageHeader } from '../../components/PageHeader';
@@ -399,6 +400,15 @@ export function UserEdit() {
     }
   }
 
+  // Only this part is refreshed: reloading the whole member would throw away
+  // changes the administrator has typed and not saved yet.
+  async function refreshInvitation() {
+    const res = await adminUsers.get(Number(id));
+    if (!res.success || !res.data) return;
+    const { invitation } = res.data as AdminUserDetail;
+    setUser((prev) => (prev ? { ...prev, invitation } : prev));
+  }
+
   async function handleSetPassword() {
     if (!id || !newPassword.trim()) return;
     if (newPassword.length < 8) { toast.error(t('validation.password_min')); return; }
@@ -409,6 +419,7 @@ export function UserEdit() {
         toast.success(t('toasts.password_updated'));
         setPasswordModalOpen(false);
         setNewPassword('');
+        void refreshInvitation();
       } else {
         toast.error(t('toasts.password_failed'));
       }
@@ -425,7 +436,9 @@ export function UserEdit() {
     try {
       const res = await adminUsers.sendPasswordReset(Number(id));
       if (res.success) {
-        toast.success(t('toasts.password_reset_sent'));
+        // A member who has never signed in is sent a new invitation instead.
+        toast.success(t(res.data?.invitation ? 'toasts.invitation_sent_instead' : 'toasts.password_reset_sent'));
+        void refreshInvitation();
       } else {
         toast.error(t('toasts.password_reset_failed'));
       }
@@ -442,7 +455,8 @@ export function UserEdit() {
     try {
       const res = await adminUsers.sendWelcomeEmail(Number(id));
       if (res.success) {
-        toast.success(t('toasts.welcome_email_sent'));
+        toast.success(t(res.data?.invitation ? 'toasts.welcome_email_with_link_sent' : 'toasts.welcome_email_sent'));
+        void refreshInvitation();
       } else {
         toast.error(t('toasts.welcome_email_failed'));
       }
@@ -531,6 +545,9 @@ export function UserEdit() {
 
   const canImpersonate = isSuperAdmin && !user.is_super_admin && !user.is_god && user.id !== currentUser?.id;
   const emailActivated = Boolean(user.email_verified_at);
+  // An invited member confirms the address by choosing a password from the
+  // invitation, and is not to be sent a second email for it (owner, 8 Oct 2026).
+  const confirmsByInvitation = ['invited', 'waiting', 'ran_out'].includes(user.invitation?.state ?? '');
   const emailActivatedDate = user.email_verified_at
     ? new Date(user.email_verified_at).toLocaleString(getFormattingLocale())
     : null;
@@ -683,7 +700,7 @@ export function UserEdit() {
                 <p className="mt-1 text-sm text-muted">
                   {emailActivated
                     ? t('descriptions.email_activation_verified')
-                    : t('descriptions.email_activation_unverified')}
+                    : t(confirmsByInvitation ? 'descriptions.email_activation_by_invitation' : 'descriptions.email_activation_unverified')}
                 </p>
                 {emailActivatedDate && (
                   <p className="mt-1 text-xs text-muted">
@@ -845,6 +862,14 @@ export function UserEdit() {
                 {t('actions.resend_welcome_email')}
               </Button>
             </div>
+            {user.invitation && (
+              <p className="mt-3 text-sm text-muted">
+                {t(`invitation.${user.invitation.state}`, {
+                  button: t('actions.resend_welcome_email'),
+                  date: formatServerDate(user.invitation.works_until),
+                })}
+              </p>
+            )}
           </CardBody>
         </Card>
 

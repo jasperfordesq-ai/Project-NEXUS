@@ -117,6 +117,12 @@
     "invite_all_confirm": "Seol na ríomhphoist",
     "invite_failed": "Níorbh fhéidir na cuirí a chur sa scuaine. Bain triail eile as.",
     "invite_rate_limited": "An iomarca iarratas i ndiaidh a chéile. Fan nóiméad agus bain triail eile as.",
+    "invitation_invited": "Fuair cuireadh, níor shínigh isteach fós",
+    "invitation_works_until": "Oibríonn an cnaipe go dtí {{date}}",
+    "invitation_waiting": "Cuireadh ag fanacht le seoladh",
+    "invitation_has_password": "Tá pasfhocal acu, níor shínigh isteach fós",
+    "invitation_ran_out": "Chuaigh an cuireadh as feidhm",
+    "invitation_none": "Níor shínigh isteach riamh",
     "bulk_approve_title": "Ceadaigh úsáideoirí roghnaithe",
     "bulk_approve_result_approved_one": "Ceadaíodh {{countFormatted}} bhall.",
     "bulk_approve_result_approved_two": "Ceadaíodh {{countFormatted}} bhall.",
@@ -236,7 +242,7 @@
     "role_newsletter_admin": "Riarachán Nuachtlitir",
     "role_tenant_admin": "Riarachán Tionónta",
     "send_welcome_email": "Seol Ríomhphost Fáilte",
-    "send_welcome_email_description": "Seol ríomhphost fáilte le treoracha logáil isteach chuig an úsáideoir nua",
+    "send_welcome_email_description": "Gheobhaidh siad ríomhphost leis an seoladh lena síníonn siad isteach agus cnaipe “Socraigh do phasfhocal”. Oibríonn an cnaipe ar feadh 7 lá. Ina dhiaidh sin, oscail an ball agus brúigh “{{button}}” chun ceann nua a sheoladh.",
     "validation_email_invalid": "Cuir isteach seoladh ríomhphoist bailí (e.g., name@example.com)",
     "validation_email_required": "Tá ríomhphost ag teastáil",
     "validation_first_name_required": "Céad ainm ag teastáil",
@@ -304,6 +310,7 @@
       "balance_amount": "Úsáid luachanna diúltacha chun creidmheasanna ama a asbhaint ón mball seo",
       "cannot_modify_self": "Ní féidir leat do chuntas féin a mhionathrú ón bpainéal seo",
       "email_activation_unverified": "Níor chríochnaigh an ball seo an nasc gníomhachtaithe ríomhphoist fós. Seol an ríomhphost fíorúcháin arís ionas gur féidir leo a gcuntas a ghníomhachtú.",
+      "email_activation_by_invitation": "Níl sé deimhnithe fós. Nuair a roghnaíonn siad pasfhocal óna gcuireadh, deimhnítear an seoladh seo freisin, agus mar sin níl ríomhphost ar leith ag teastáil uathu.",
       "email_activation_verified": "Tá gníomhachtú ríomhphoist críochnaithe ag an mball seo agus is féidir leo geata logála isteach an fhíorúcháin ríomhphoist a rith.",
       "global_super_admin": "Tugann sé rochtain iomlán do gach tionónta ar an ardán",
       "municipal_announcer": "Taispeánfaidh postálacha ón úsáideoir seo suaitheantas Oifigiúil agus pinneofar iad ar bharr an fhotha",
@@ -439,6 +446,7 @@
       "global_super_admin_revoked": "Cúlghaireadh sár-riarthóir domhanda",
       "impersonate_failed": "Theip ar logáil isteach mar an úsáideoir",
       "impersonate_success": "Logáladh isteach mar an úsáideoir",
+      "invitation_sent_instead": "Níor shínigh an ball seo isteach riamh, mar sin seoladh cuireadh nua chucu chun pasfhocal a roghnú. Oibreoidh sé ar feadh 7 lá.",
       "password_failed": "Theip ar an bPasfhocal",
       "password_reset_failed": "Theip ar athshocrú pasfhocail",
       "password_reset_sent": "Seoladh ríomhphost um athshocrú pasfhocail",
@@ -457,6 +465,7 @@
       "verification_email_sent": "Ríomhphost fíorúcháin seolta",
       "welcome_email_failed": "Theip ar ríomhphost fáilte a sheoladh",
       "welcome_email_sent": "Seoladh ríomhphost fáilte",
+      "welcome_email_with_link_sent": "Seoladh an ríomhphost fáilte. Oibreoidh an cnaipe ann chun pasfhocal a roghnú ar feadh 7 lá.",
       "email_marked_confirmed": "Ríomhphost marcáilte mar dheimhnithe",
       "mark_email_confirmed_failed": "Níorbh fhéidir an ríomhphost a mharcáil mar dheimhnithe"
     },
@@ -500,6 +509,13 @@
       "type_personal_accident": "Tinneas pearsanta",
       "type_other": "Eile",
       "type_unknown": "Cineál árachais anaithnid"
+    },
+    "invitation": {
+      "has_password": "Tá pasfhocal ag an mball seo ach níor shínigh siad isteach fós.",
+      "invited": "Fuair an ball seo cuireadh ach níor shínigh siad isteach fós. Oibríonn an cnaipe ina ríomhphost go dtí {{date}}.",
+      "none": "Níor shínigh an ball seo isteach riamh. Seolann “{{button}}” cnaipe chucu chun pasfhocal a roghnú, a oibríonn ar feadh 7 lá.",
+      "ran_out": "Chuaigh cuireadh an bhaill seo as feidhm sular úsáid siad é. Seolann “{{button}}” ceann nua a oibríonn ar feadh 7 lá.",
+      "waiting": "Tá cuireadh an bhaill seo ag fanacht le seoladh."
     }
   },
   "aria": {

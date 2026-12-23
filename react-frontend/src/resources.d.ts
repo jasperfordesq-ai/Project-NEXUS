@@ -11209,6 +11209,8 @@ export default interface Resources {
       "landing_builder_title": "Landing Page Builder",
       "landing_card_number": "Card {{number}}",
       "landing_clear_block_changes": "Go back to the standard wording for this block",
+      "landing_closed_hidden_hint": "This community isn't taking new members right now, so visitors don't see this block while its button leads to /register.",
+      "landing_closed_log_in_hint": "This community isn't taking new members right now, so visitors see “{{button}}” instead of a button that leads to /register.",
       "landing_default_cta_learn_more": "Learn more",
       "landing_discarded": "Your unsaved changes were discarded.",
       "landing_drag_to_reorder": "Drag {{block}} to a new position",
@@ -11240,6 +11242,8 @@ export default interface Resources {
       "landing_intro_live_link": "“Open the live page” shows what is saved right now, not your unsaved edits.",
       "landing_intro_save": "Nothing changes for visitors until you press Save.",
       "landing_intro_title": "How this page works",
+      "landing_invite_only_code_hint": "This community is invite only, so this button says “{{button}}” and a “{{second}}” button appears beside it.",
+      "landing_invite_only_log_in_hint": "This community is invite only, so visitors see “{{button}}” instead of a button that leads to /register.",
       "landing_items_back_to_standard": "Go back to the standard items",
       "landing_items_back_to_standard_confirm_body": "Your own items in this block will be removed from the draft and the standard items will show again. Nothing is saved until you press Save.",
       "landing_items_back_to_standard_confirm_title": "Go back to the standard items?",
@@ -30562,15 +30566,21 @@ export default interface Resources {
       "platform_team_only_tooltip": "Only the platform team can change this.",
       "preview_dark": "On a dark background",
       "preview_light": "On a light background",
+      "reg_mode_approval": "Open, with approval",
       "reg_mode_closed": "Closed",
       "reg_mode_closed_desc": "No new accounts can be created. Existing members can still sign in.",
+      "reg_mode_government_id": "Government ID check",
       "reg_mode_help": "Applies to new sign-ups straight away. Invite codes appear just below when you choose Invite only. For waiting lists and identity checks, press More joining rules.",
       "reg_mode_help_codes": "Applies to new sign-ups straight away. Invite codes appear just below when you choose Invite only.",
+      "reg_mode_identity": "Identity check",
       "reg_mode_invite": "Invite only",
-      "reg_mode_invite_desc": "Only people with an invitation code or link can create an account.",
+      "reg_mode_invite_desc": "People need an invite code to sign up. Members you add yourself don't need one. New people can't join with Google or single sign-on.",
       "reg_mode_label": "Who can join",
+      "reg_mode_last_change": "Last changed by {{name}} on {{date}}. Before that it was “{{mode}}”.",
       "reg_mode_open": "Open",
       "reg_mode_open_desc": "Anyone can create an account. Email verification and approval rules still apply.",
+      "reg_mode_unknown": "Not known",
+      "reg_mode_waitlist": "Waiting list",
       "removal_pending": "Removal pending. Save to apply.",
       "remove_dark_image": "Remove dark mode image",
       "remove_header_logo": "Remove header logo",
@@ -30901,6 +30911,7 @@ export default interface Resources {
         "listing_moderation_reject": "Listing Rejected",
         "listing_renewed": "Listing Renewed",
         "password_reset": "Password Reset",
+        "registration_mode_changed": "Change Who Can Join",
         "resolve_report": "Resolve Report",
         "safeguarding_assignment_created": "Safeguarding Assignment Created",
         "safeguarding_assignment_revoked": "Safeguarding Assignment Revoked",
@@ -30931,6 +30942,7 @@ export default interface Resources {
         "blog_post_updated": "Updated blog post #{{id}}: {{title}}",
         "blog_posts_bulk_deleted": "Blog posts deleted in bulk: {{count}}",
         "blog_posts_bulk_published": "Blog posts published in bulk: {{count}}",
+        "registration_mode_changed": "Changed “Who can join” from “{{old_mode}}” to “{{new_mode}}”.",
         "unknown": "Activity detail: {{code}}"
       },
       "activity_log_desc": "View a log of all admin actions taken on this platform",
@@ -31659,7 +31671,7 @@ export default interface Resources {
         "exhausted": "Exhausted",
         "expired": "Expired",
         "expiry_date": "Expiry Date",
-        "expiry_desc": "Codes expire at midnight on this date. Leave empty for no expiry.",
+        "expiry_desc": "The last day the codes work. Leave empty if they should not run out.",
         "fallback_admin": "Fallback Admin",
         "fallback_admin_desc": "Require admin approval after passing identity verification",
         "fallback_native": "Fallback Native",
@@ -31684,7 +31696,7 @@ export default interface Resources {
         "info_verified": "Registration requires identity verification",
         "info_waitlist": "Registrations are added to a waitlist for admin review",
         "invite_codes": "Invite Codes",
-        "invite_codes_desc": "Generate and manage invite codes for controlled registration",
+        "invite_codes_desc": "People type a code when they sign up. Send it to them yourself: the platform doesn't email codes.",
         "level_document": "Level Document",
         "level_document_desc": "Verify identity using a government-issued document",
         "level_document_selfie": "Document + Selfie",
@@ -31719,6 +31731,8 @@ export default interface Resources {
         "no_invite_codes_hint": "No invite codes have been generated yet. Generate some above.",
         "no_providers_warning": "No identity providers are configured. Add credentials above.",
         "no_providers_yet": "No providers yet",
+        "no_usable_codes_body": "None of your invite codes work any more, or you haven't made one yet. Press “{{button}}” to make one, or add people yourself on the Users page.",
+        "no_usable_codes_title": "Nobody can sign up right now",
         "not_configured": "Not Configured",
         "note_desc": "Internal note to help you remember what this credential is for",
         "note_optional": "Note (optional)",
@@ -32588,6 +32602,7 @@ export default interface Resources {
       "descriptions": {
         "balance_amount": "Use negative values to deduct time credits from this member",
         "cannot_modify_self": "You cannot modify your own account from this panel",
+        "email_activation_by_invitation": "Not confirmed yet. Choosing a password from their invitation also confirms this address, so they don't need a separate email.",
         "email_activation_unverified": "This member has not completed the email activation link yet. Resend the verification email so they can finish activating their account.",
         "email_activation_verified": "This member has completed email activation and can pass the email-verification login gate.",
         "global_super_admin": "Grants full access across all tenants on the platform",
@@ -32643,6 +32658,13 @@ export default interface Resources {
         "type_professional_indemnity": "Professional indemnity",
         "type_public_liability": "Public liability",
         "type_unknown": "Unknown insurance type"
+      },
+      "invitation": {
+        "has_password": "This member has a password but hasn't signed in yet.",
+        "invited": "This member has been invited but hasn't signed in yet. The button in their email works until {{date}}.",
+        "none": "This member has never signed in. “{{button}}” sends them a button to choose a password, which works for 7 days.",
+        "ran_out": "This member's invitation ran out before they used it. “{{button}}” sends a new one that works for 7 days.",
+        "waiting": "This member's invitation is waiting to be sent."
       },
       "loading": {
         "compliance": "Loading Compliance",
@@ -32742,6 +32764,7 @@ export default interface Resources {
         "global_super_admin_revoked": "Global super admin revoked",
         "impersonate_failed": "Impersonate Failed",
         "impersonate_success": "Impersonate successfully",
+        "invitation_sent_instead": "This member has never signed in, so they were sent a new invitation to choose a password. It works for 7 days.",
         "mark_email_confirmed_failed": "Could not mark the email as confirmed",
         "password_failed": "Password Failed",
         "password_reset_failed": "Password reset failed",
@@ -32760,7 +32783,8 @@ export default interface Resources {
         "verification_email_failed": "Failed to send verification email",
         "verification_email_sent": "Verification email sent",
         "welcome_email_failed": "Failed to send welcome email",
-        "welcome_email_sent": "Welcome email sent"
+        "welcome_email_sent": "Welcome email sent",
+        "welcome_email_with_link_sent": "Welcome email sent. Its button for choosing a password works for 7 days."
       },
       "validation": {
         "email_invalid": "Please enter a valid email address (e.g., name@example.com)",
@@ -32860,6 +32884,12 @@ export default interface Resources {
       "impersonate_started": "Impersonate Started",
       "impersonate_success": "Impersonate successfully",
       "import_csv": "Import CSV",
+      "invitation_has_password": "Has a password, not signed in yet",
+      "invitation_invited": "Invited, not signed in yet",
+      "invitation_none": "Never signed in",
+      "invitation_ran_out": "Invitation ran out",
+      "invitation_waiting": "Invitation waiting to be sent",
+      "invitation_works_until": "Button works until {{date}}",
       "invite_all_button": "Invite everyone who has never signed in",
       "invite_all_confirm": "Send the emails",
       "invite_all_count_changed": "The number has changed since you last looked. Check it and confirm again.",
@@ -32937,7 +32967,7 @@ export default interface Resources {
       "role_unknown": "Unknown role",
       "search_placeholder": "Search users...",
       "send_welcome_email": "Send Welcome Email",
-      "send_welcome_email_description": "Send a welcome email with login instructions to the new user",
+      "send_welcome_email_description": "They get an email with the address they sign in with and a “Set your password” button. The button works for 7 days. After that, open the member and press “{{button}}” to send a new one.",
       "smart_search_clear": "Clear search",
       "smart_search_description": "Try names, emails, phone numbers, role:admin, pending, never logged in, or id:42.",
       "smart_search_label": "Smart user search",
@@ -34669,6 +34699,11 @@ export default interface Resources {
       "email_address_label": "Email address",
       "email_label": "Email",
       "email_placeholder": "you@example.com",
+      "first_have_password": "Already have a password?",
+      "first_send_button": "Send me a link",
+      "first_subtitle": "If you were invited, or someone added you as a member, enter your email address. We'll send you a link to choose your password.",
+      "first_success_subtitle": "If that email address has an account here, we've sent it a link to choose a password.",
+      "first_title": "Choose your password",
       "generic_error": "We couldn't do that just now. Please try again, and get in touch if it keeps happening.",
       "help_text": "Didn't receive the email? Check your spam folder or try again.",
       "page_subtitle": "Enter your email and we'll send you instructions to reset your password.",
@@ -34696,8 +34731,11 @@ export default interface Resources {
       "email_label": "Email",
       "email_placeholder": "you@example.com",
       "failed": "We couldn't sign you in. Please check your details and try again.",
+      "first_time_question": "First time signing in?",
       "forgot_password": "Forgot password?",
       "hide_password": "Hide password",
+      "invite_code_link": "Create your account",
+      "invite_code_question": "Do you have an invite code?",
       "no_account": "Don't have an account?",
       "or": "or",
       "passkey_hint": "A passkey lets you sign in with your fingerprint, face or screen lock instead of a password. If an older passkey doesn't appear, use Forgot password, sign in, and replace it in Settings.",
@@ -34830,10 +34868,15 @@ export default interface Resources {
       "have_account": "Already have an account?",
       "hide_password": "Hide password",
       "honeypot_label": "Website",
-      "invite_code_description": "If you received an invite code from your community, enter it here.",
+      "invite_code_check_failed": "We couldn't check that code just now. Please wait a minute, then try again.",
+      "invite_code_description": "This community is invite only, so you need a code to sign up. If you don't have one, ask a coordinator for this community.",
       "invite_code_invalid": "That invite code isn't working. It may have run out — ask the person who invited you for a new one.",
       "invite_code_label": "Invite Code",
+      "invite_code_needed": "Enter your invite code to carry on.",
       "invite_code_placeholder": "Enter your invite code",
+      "invited_body": "If it has a “Set your password” button, you already have an account, so there's no need to sign up.",
+      "invited_body_code": "If it has a “Set your password” button, you already have an account. You don't need this form or a code.",
+      "invited_title": "Did you get an invitation email?",
       "joining": "Joining {{name}}",
       "last_name_label": "Last Name",
       "last_name_placeholder": "Your last name",
@@ -36280,6 +36323,7 @@ export default interface Resources {
       "exchanges_empty_title": "No exchanges yet",
       "insurance_none": "No insurance certificates.",
       "insurance_title": "Insurance certificates",
+      "invitation_sent_instead": "This member has never signed in, so they were sent a new invitation to choose a password. It works for 7 days.",
       "label_balance": "Balance",
       "label_contact_attestation": "Contact attestation",
       "label_insurance": "Insurance",
@@ -40604,6 +40648,8 @@ export default interface Resources {
       "provider_unavailable": "Not available for this community",
       "refused_email_unverified": "Please confirm your email address first, using the link we sent you, then sign in again.",
       "refused_no_account": "There's no account here for the account you used. Sign up first — you can use the same button on the sign-up page.",
+      "refused_no_account_closed": "There's no account here for the account you used, and this community isn't taking new members right now.",
+      "refused_no_account_invite_only": "There's no account here for the account you used. This community is invite only, so you need an invite code to sign up.",
       "refused_registration_closed": "This community isn't taking new sign-ups at the moment.",
       "refused_suspended": "This account can't sign in at the moment. Please contact your community.",
       "refused_title": "We couldn't sign you in",
@@ -50826,8 +50872,8 @@ export default interface Resources {
       "admin_members": {
         "articles": {
           "admin_add_members": {
-            "body": "You can create accounts for people, for example at a sign-up event or for someone who is not online.\n\n## Adding one person\n\n1. Open **Users** and press **Add User**.\n2. Fill in **First Name**, **Last Name** and **Email**. **Phone** is optional.\n3. Choose a **Role** and a **Status**. Choose **Active** so they can sign in straight away.\n4. Set a **Password** for their first sign-in.\n5. Switch on **Send Welcome Email** if you want them to receive sign-in instructions.\n6. Press **Create User**.\n\nYou see **User created successfully**. If your community gives new members a starting balance, they receive it.\n\n## Adding many people from a spreadsheet\n\n1. On the **Users** page, press **Import CSV**.\n2. Press **Download Template** to get a file in the right layout.\n3. Fill in the template and save it as a CSV file.\n4. Choose the file under **CSV File**.\n5. Choose a **Default Role**.\n6. Press **Import**.\n\nWhen it finishes, you see how many rows were imported and skipped, and any errors.\n\n> Only add people who have agreed to join. Tell them how you will use their details.",
-            "summary": "Create an account for someone, or add many people at once from a spreadsheet.",
+            "body": "You can create accounts for people, for example at a sign-up event or for someone who is not online. They get an email inviting them to choose a password. They do not need an invite code.\n\n## Adding one person\n\n1. Open **Users** and press **Add User**.\n2. Fill in **First Name**, **Last Name** and **Email**. **Phone** is optional.\n3. Choose a **Role** and a **Status**. Choose **Active** so they can sign in straight away.\n4. Leave **Send Welcome Email** switched on.\n5. Press **Create User**.\n\nYou see **User created successfully**. If your community gives new members a starting balance, they receive it.\n\nThe email says which address to sign in with. It also has a \"Set your password\" button, which works for 7 days.\n\nIf you would rather give the person a password yourself, switch **Send Welcome Email** off and type one in the **Password** box that appears. The platform does not send it, so tell them privately.\n\n## Adding many people from a spreadsheet\n\n1. On the **Users** page, press **Import CSV**.\n2. Press **Download the template** and fill it in, with one person on each row. Save it as a CSV file.\n3. Press **Choose a CSV file** and pick your file.\n4. Press **Check file**. If anything is wrong, nothing is imported and you see what to fix.\n5. Leave **Email each new member a link to set their password** ticked to invite everyone.\n6. Press the import button.\n\nThe emails go out in the background, about one a second. The links work for 7 days.\n\n## When someone has not used their invitation\n\nOn the **Users** page, the **Status** column shows what happened to an invitation, for example **Invited, not signed in yet** or **Invitation ran out**.\n\nTo send one person a new invitation, press the three-dot button on their row, then **Edit**. Under **Account Actions**, press **Resend Welcome Email**. To invite several people, tick their rows and press **Send invitation**. On the **Never Logged in** tab you can also press **Invite everyone who has never signed in**.\n\nEvery new invitation works for 7 days.\n\n> Only add people who have agreed to join. Tell them how you will use their details.",
+            "summary": "Create an account for someone and invite them by email, or add many people at once from a spreadsheet.",
             "title": "Adding members yourself"
           },
           "admin_approve_members": {
@@ -50856,7 +50902,7 @@ export default interface Resources {
             "title": "Deleting a member's account"
           },
           "admin_find_member": {
-            "body": "All your members are listed on the **Users** page. In the admin menu, open **Users** and press **All Users**.\n\n## Searching\n\nType into the search box. You can search by name, email, phone number or member number. You can also type words such as \"pending\" or \"never logged in\", or \"role:admin\" to list your admins.\n\n## Tabs\n\nThe tabs across the top filter the list:\n\n- **All Users**\n- **Pending**: waiting for approval.\n- **Active**\n- **Suspended**\n- **Banned**\n- **Never Logged in**\n- **Onboarding Incomplete**: they have not finished the welcome steps.\n\n## What the list shows\n\nEach row shows the member's **Role**, **Status**, **Balance**, **Email activation** and the date they **Joined**.\n\n## Opening a member\n\nPress the three-dot button at the end of a row to see what you can do. Press **Edit** to open the member's full details. There you can change their details and role, correct their balance and help them sign in.",
+            "body": "All your members are listed on the **Users** page. In the admin menu, open **Users** and press **All Users**.\n\n## Searching\n\nType into the search box. You can search by name, email, phone number or member number. You can also type words such as \"pending\" or \"never logged in\", or \"role:admin\" to list your admins.\n\n## Tabs\n\nThe tabs across the top filter the list:\n\n- **All Users**\n- **Pending**: waiting for approval.\n- **Active**\n- **Suspended**\n- **Banned**\n- **Never Logged in**\n- **Onboarding Incomplete**: they have not finished the welcome steps.\n\n## What the list shows\n\nEach row shows the member's **Role**, **Status**, **Balance**, **Email activation** and the date they **Joined**. For someone who has never signed in, the **Status** also shows whether their invitation still works. On a smaller screen, some columns are hidden.\n\n## Opening a member\n\nPress the three-dot button at the end of a row to see what you can do. Press **Edit** to open the member's full details. There you can change their details and role, correct their balance and help them sign in.",
             "summary": "Search for any member by name, email, phone or status, and open their details.",
             "title": "Finding a member"
           },
@@ -50871,7 +50917,7 @@ export default interface Resources {
             "title": "Setting up the welcome steps for new members"
           },
           "admin_sign_in_help": {
-            "body": "Most sign-in problems can be solved from the member's details page.\n\n1. Open **Users** and find the member.\n2. Press the three-dot button on their row, then **Edit**.\n3. Scroll to **Account Actions**.\n\n## Your options\n\n- **Send Password Reset**: emails the member a link to choose a new password. This is usually the best choice.\n- **Set Password**: lets you type a new password for them. Tell them the password in a private way and ask them to change it.\n- **Resend Welcome Email**: sends the welcome email again.\n\nIf the member never confirmed their email address, look at the **Email activation** area on the same page. Press **Resend verification email** to send the link again.\n\n## Lost access to two-factor sign-in\n\nIf the member used an authenticator app and has lost their phone, you can reset it.\n\n1. On the **Users** page, press the three-dot button on their row.\n2. Press **Reset 2FA**. This only appears if they use two-factor sign-in.\n3. Write a reason, including how you checked that you are really talking to the account holder.\n4. Confirm.\n\n> Always check a person's identity before resetting their sign-in. Someone may be pretending to be them.",
+            "body": "Most sign-in problems can be solved from the member's details page.\n\n1. Open **Users** and find the member.\n2. Press the three-dot button on their row, then **Edit**.\n3. Scroll to **Account Actions**.\n\n## Your options\n\n- **Send Password Reset**: emails the member a link to choose a new password. This is usually the best choice. A member who has never signed in gets a new invitation instead.\n- **Set Password**: lets you type a new password for them. Tell them the password in a private way and ask them to change it.\n- **Resend Welcome Email**: sends the welcome email again. For a member who has never signed in, it has a button to choose a password, which works for 7 days.\n\nIf the member never confirmed their email address, look at the **Email activation** area on the same page. Press **Resend verification email** to send the link again.\n\n## Lost access to two-factor sign-in\n\nIf the member used an authenticator app and has lost their phone, you can reset it.\n\n1. On the **Users** page, press the three-dot button on their row.\n2. Press **Reset 2FA**. This only appears if they use two-factor sign-in.\n3. Write a reason, including how you checked that you are really talking to the account holder.\n4. Confirm.\n\n> Always check a person's identity before resetting their sign-in. Someone may be pretending to be them.",
             "summary": "Send a password reset, resend emails or reset two-factor sign-in for a member.",
             "title": "Helping a member who cannot sign in"
           },
@@ -50975,7 +51021,7 @@ export default interface Resources {
             "title": "Changing how a feature works"
           },
           "admin_invite_codes": {
-            "body": "Invite codes let you control exactly who joins. Each code can be used a set number of times.\n\n## Switch on invite-only joining\n\n1. Open **Platform Operations** in the admin menu and press **Settings**.\n2. In the **Joining and signing in** card, under **Who can join**, choose **Invite only**.\n3. Press **Save all changes**.\n\nAn **Invite Codes** area appears just below **Who can join**.\n\n## Create codes\n\n1. In **Invite Codes**, press **Generate Codes**.\n2. Choose the **Number of Codes** you want.\n3. Set **Max Uses per Code**. Leave it blank for no limit.\n4. Choose an **Expiry Date** if you want. Codes stop working at midnight on that date.\n5. Add a **Note (optional)** to remind you who the codes are for.\n6. Press **Generate**.\n\nThe new codes appear on screen. Press **Copy All Codes** to copy them, then send them to the people you are inviting. Press **Done** to close.\n\n## Managing codes\n\nThe list shows each code and its **Status**, such as **Active**, **Expired**, **Exhausted** (used up) or **Deactivated**. To stop a code working, press the deactivate button next to it.\n\n> Share codes privately, for example by email. Anyone who has a working code can join.",
+            "body": "Invite codes let you control exactly who joins. Each code can be used a set number of times. You make the codes here and send them yourself: the platform does not email them. Members you add yourself do not need one.\n\n## Switch on invite-only joining\n\n1. Open **Platform Operations** in the admin menu and press **Settings**.\n2. In the **Joining and signing in** card, under **Who can join**, choose **Invite only**.\n3. Press **Save all changes**.\n\nAn **Invite Codes** area appears just below **Who can join**. Nobody can sign up until there is a code that works, so make one straight away. If you see **Nobody can sign up right now** here, make a new code.\n\n## Create codes\n\n1. In **Invite Codes**, press **Generate Codes**.\n2. Choose the **Number of Codes** you want.\n3. Set **Max Uses per Code**: how many people can join with each code, from 1 to 1,000.\n4. Choose an **Expiry Date** if you want. It is the last day the codes work.\n5. Add a **Note (optional)** to remind you who the codes are for.\n6. Press **Generate**.\n\nThe new codes appear on screen. Press **Copy All Codes** to copy them, then send them to the people you are inviting. They type the code in the **Invite Code** box when they sign up. Press **Done** to close.\n\n## Managing codes\n\nThe list shows each code and its **Status**, such as **Active**, **Expired**, **Exhausted** (used up) or **Deactivated**. To stop a code working, press the deactivate button next to it.\n\n> Share codes privately, for example by email. Anyone who has a working code can join.",
             "summary": "Create invite codes so only the people you choose can join your community.",
             "title": "Inviting people with invite codes"
           },
@@ -51000,7 +51046,7 @@ export default interface Resources {
             "title": "Adding your logo"
           },
           "admin_registration_policy": {
-            "body": "You decide who can join on the **Community settings** page.\n\n1. Open **Platform Operations** in the admin menu and press **Settings**.\n2. In the **Joining and signing in** card, find **Who can join**.\n3. Choose **Open**, **Invite only** or **Closed**.\n4. Press **Save all changes**.\n\nThe change applies straight away to anyone who signs up after it.\n\n## The choices\n\n- **Open**: anyone can create an account.\n- **Invite only**: people need an invite code. See \"Inviting people with invite codes\".\n- **Closed**: no new accounts. Existing members can still sign in.\n\n## Settings only the platform team can change\n\nNew members confirm their email address, then wait for an admin or broker to approve them. Both are on unless the platform team has switched them off. On the **Community settings** page these switches show **Set by the platform team**. Waiting lists and identity checks are also set up by the platform team. Ask them if your community needs one.\n\n## If sign-ups pause by themselves\n\nIf an unusual number of new accounts arrive in one hour, sign-ups pause to keep spam out. The **New sign-ups** panel in the same card shows this. Press **Start sign-ups again** once you are sure the new accounts are genuine.",
+            "body": "You decide who can join on the **Community settings** page.\n\n1. Open **Platform Operations** in the admin menu and press **Settings**.\n2. In the **Joining and signing in** card, find **Who can join**.\n3. Choose **Open**, **Invite only** or **Closed**.\n4. Press **Save all changes**.\n\nThe change applies straight away to anyone who signs up after it. The page then shows who last changed it, when, and what it was before.\n\n## The choices\n\n- **Open**: anyone can create an account.\n- **Invite only**: people need an invite code, so nobody can sign up until you have made one. Members you add yourself do not need a code. See \"Inviting people with invite codes\".\n- **Closed**: no new accounts. Existing members can still sign in.\n\nWith **Invite only** or **Closed**, your home page and menu no longer offer **Sign Up** to visitors.\n\n## Settings only the platform team can change\n\nNew members confirm their email address, then wait for an admin or broker to approve them. Both are on unless the platform team has switched them off. On the **Community settings** page these switches show **Set by the platform team**. Waiting lists and identity checks are also set up by the platform team. Ask them if your community needs one.\n\n## If sign-ups pause by themselves\n\nIf an unusual number of new accounts arrive in one hour, sign-ups pause to keep spam out. The **New sign-ups** panel in the same card shows this. Press **Start sign-ups again** once you are sure the new accounts are genuine.",
             "summary": "Decide whether anyone can join, only people with an invite code, or nobody for now.",
             "title": "Choosing how new people can join"
           },
@@ -51144,7 +51190,7 @@ export default interface Resources {
       "broker_members": {
         "articles": {
           "broker_account_help": {
-            "body": "Many requests for help are about signing in. You can fix most of them from the member's record.\n\n1. Open [Members](/broker/members).\n2. Press the three-dot menu on the member's row and choose **View details**.\n3. Open the **Actions** tab.\n\n## \"I never got the email to confirm my address\"\n\nPress **Resend verification**. Ask the member to check their spam or junk folder too.\n\n## \"I forgot my password\"\n\nPress **Send password reset**. The member gets an email with a link to choose a new password. You never see or set their password.\n\n## \"I lost the phone I use for two-factor sign-in\"\n\nTwo-factor sign-in asks for a code from a phone app as well as a password.\n\n1. First, make sure the person asking really is the account holder. Follow your community's process for this.\n2. In the box above the button, write an incident reference and how you checked their identity. You need at least 10 characters.\n3. Press **Reset 2FA**.\n\nThe member is signed out everywhere and told by email and notification. They can then sign in with their password and set up two-factor again.\n\n> Before a reset, the app asks you for a code from your own authenticator app, unless you entered one in the last few minutes.",
+            "body": "Many requests for help are about signing in. You can fix most of them from the member's record.\n\n1. Open [Members](/broker/members).\n2. Press the three-dot menu on the member's row and choose **View details**.\n3. Open the **Actions** tab.\n\n## \"I never got the email to confirm my address\"\n\nPress **Resend verification**. Ask the member to check their spam or junk folder too.\n\n## \"I forgot my password\"\n\nPress **Send password reset**. The member gets an email with a link to choose a new password. You never see or set their password. If they were invited and have never signed in, they get a new invitation instead. Its button works for 7 days.\n\n## \"I lost the phone I use for two-factor sign-in\"\n\nTwo-factor sign-in asks for a code from a phone app as well as a password.\n\n1. First, make sure the person asking really is the account holder. Follow your community's process for this.\n2. In the box above the button, write an incident reference and how you checked their identity. You need at least 10 characters.\n3. Press **Reset 2FA**.\n\nThe member is signed out everywhere and told by email and notification. They can then sign in with their password and set up two-factor again.\n\n> Before a reset, the app asks you for a code from your own authenticator app, unless you entered one in the last few minutes.",
             "summary": "Resend a verification email, send a password reset, or reset two-factor sign-in for a member.",
             "title": "Helping a member who cannot get into their account"
           },
@@ -51811,7 +51857,7 @@ export default interface Resources {
             "title": "How do time credits work?"
           },
           "joining_your_community": {
-            "body": "You join by creating an account on your community's website. Open [Create your account](/register).\n\nOn a computer you see one form. On a phone the same form is split into four short steps: **Community**, **Details**, **Account** and **Terms**.\n\n1. If you are asked, choose your **Community**.\n2. Choose a **Profile Type**: **Individual**, or **Organisation** if you are joining for a group or charity.\n3. Enter your **First Name**, **Last Name**, **Location** and **Phone Number**.\n4. Enter your **Email** and choose a **Password**. Type it again in **Confirm Password**.\n5. If your community gave you an invite code, enter it in **Invite Code**.\n6. Read and accept the terms. Ticking this box also confirms that you are 18 or older.\n7. Press **Create Account**.\n\n## About your details\n\n- Your phone number must start with + and your country code. Only the staff who run your community, such as administrators and coordinators (also called brokers), can see it.\n- For **Location**, your town or city is enough. Other members can see what you type here, so do not enter your home address.\n- Your password must be at least 12 characters long. A phrase of three or four words is easy to remember and hard to guess.\n\n## If you cannot sign up\n\nSome communities only accept people with an invite code, keep a waiting list, or are not taking new members right now. The sign-up page tells you if this applies. You can [contact the community](/contact) to ask about joining.",
+            "body": "You join by creating an account on your community's website. Open [Create your account](/register).\n\n> Has someone added you already? If you were sent an email with a \"Set your password\" button, you already have an account. Press that button instead of signing up. If it no longer works, press **Choose your password** on the [sign-in page](/login).\n\nOn a computer you see one form. On a phone the same form is split into four short steps: **Community**, **Details**, **Account** and **Terms**.\n\n1. If you are asked, choose your **Community**.\n2. Choose a **Profile Type**: **Individual**, or **Organisation** if you are joining for a group or charity.\n3. Enter your **First Name**, **Last Name**, **Location** and **Phone Number**.\n4. Enter your **Email** and choose a **Password**. Type it again in **Confirm Password**.\n5. If your community gave you an invite code, enter it in **Invite Code**.\n6. Read and accept the terms. Ticking this box also confirms that you are 18 or older.\n7. Press **Create Account**.\n\n## About your details\n\n- Your phone number must start with + and your country code. Only the staff who run your community, such as administrators and coordinators (also called brokers), can see it.\n- For **Location**, your town or city is enough. Other members can see what you type here, so do not enter your home address.\n- Your password must be at least 12 characters long. A phrase of three or four words is easy to remember and hard to guess.\n\n## If you cannot sign up\n\nSome communities only accept people with an invite code, keep a waiting list, or are not taking new members right now. The sign-up page tells you if this applies. You can [contact the community](/contact) to ask about joining.",
             "summary": "Create an account with your name, email address and a password. Some communities also ask for an invite code.",
             "title": "How do I join?"
           },
@@ -52443,7 +52489,7 @@ export default interface Resources {
             "title": "How do I change my password?"
           },
           "forgotten_password": {
-            "body": "You can choose a new password using a link we email to you.\n\n1. On the [sign-in page](/login), press **Forgot password?**. Or open [Reset your password](/password/forgot).\n2. Enter your **Email address**.\n3. Press **Send reset instructions**.\n4. Open the email and press the link.\n5. Enter your **New Password**, then type it again to confirm it.\n6. Press **Reset Password**.\n7. Sign in with your new password.\n\n## Good to know\n\n- The link works for one hour. If it has expired, press **Request new link**.\n- For your security, the page always says an email has been sent, even if that address is not registered. If nothing arrives, check your junk or spam folder, and check you used the email address you signed up with.\n- Your new password must be at least 12 characters long. It cannot be one of your recent passwords.\n- After a reset, you are signed out on all your devices. Sign in again with your new password.\n\n> If you ask for several links in a short time, you may need to wait up to an hour before you can ask again.",
+            "body": "You can choose a new password using a link we email to you.\n\n1. On the [sign-in page](/login), press **Forgot password?**. Or open [Reset your password](/password/forgot).\n2. Enter your **Email address**.\n3. Press **Send reset instructions**.\n4. Open the email and press the link.\n5. Enter your **New Password**, then type it again to confirm it.\n6. Press **Reset Password**.\n7. Sign in with your new password.\n\n## Good to know\n\n- The link works for one hour. If it has expired, press **Request new link**.\n- If you were invited and have never signed in, you get a new invitation instead. Its button works for 7 days.\n- For your security, the page always says an email has been sent, even if that address is not registered. If nothing arrives, check your junk or spam folder, and check you used the email address you signed up with.\n- Your new password must be at least 12 characters long. It cannot be one of your recent passwords.\n- After a reset, you are signed out on all your devices. Sign in again with your new password.\n\n> If you ask for several links in a short time, you may need to wait up to an hour before you can ask again.",
             "summary": "Ask for a reset link by email, then choose a new password. The link works for one hour.",
             "title": "I forgot my password"
           },
@@ -52453,7 +52499,7 @@ export default interface Resources {
             "title": "Signing in with a passkey"
           },
           "signing_in": {
-            "body": "1. Open [Sign in](/login).\n2. If you are asked, choose your **Community**.\n3. Enter your **Email** and **Password**. To check what you typed, press the eye button in the password box.\n4. Press **Sign In**.\n\n## Other ways to sign in\n\n- **Passkey**: if your community offers passkeys and you have set one up, press **Sign in with a passkey**.\n- Google or Facebook: if your community allows it, you see **Continue with Google** or **Continue with Facebook**. You can connect or disconnect these accounts in [Settings](/settings), on the **Connected** tab. You cannot disconnect your only way of signing in.\n- An organisation account: some communities let you sign in with an account from a partner organisation. You see a button with that organisation's name.\n\n## If you use two-step verification\n\nAfter your password, you are asked for the six-digit code from your authenticator app. Enter it in **Authentication Code** and press **Verify**. You can tick the box to trust the device for a number of days, so you are not asked every time.\n\n## Signing out\n\nOpen the menu under your name and press **Log Out**. On a phone, press **Menu**, then **Log Out**. Always sign out when you use a shared or public computer.\n\n> After too many wrong attempts, signing in is paused for a short time. Wait, then try again, or reset your password.",
+            "body": "1. Open [Sign in](/login).\n2. If you are asked, choose your **Community**.\n3. Enter your **Email** and **Password**. To check what you typed, press the eye button in the password box.\n4. Press **Sign In**.\n\n## Signing in for the first time\n\nIf someone in your community set up your account, choose a password first. Press the \"Set your password\" button in the email you were sent. It works for 7 days. If it has run out, or you cannot find the email, press **Choose your password** on the [sign-in page](/login) and enter your email address.\n\n## Other ways to sign in\n\n- **Passkey**: if your community offers passkeys and you have set one up, press **Sign in with a passkey**.\n- Google or Facebook: if your community allows it, you see **Continue with Google** or **Continue with Facebook**. You can connect or disconnect these accounts in [Settings](/settings), on the **Connected** tab. You cannot disconnect your only way of signing in.\n- An organisation account: some communities let you sign in with an account from a partner organisation. You see a button with that organisation's name.\n\n## If you use two-step verification\n\nAfter your password, you are asked for the six-digit code from your authenticator app. Enter it in **Authentication Code** and press **Verify**. You can tick the box to trust the device for a number of days, so you are not asked every time.\n\n## Signing out\n\nOpen the menu under your name and press **Log Out**. On a phone, press **Menu**, then **Log Out**. Always sign out when you use a shared or public computer.\n\n> After too many wrong attempts, signing in is paused for a short time. Wait, then try again, or reset your password.",
             "summary": "Sign in with your email address and password, or with a passkey or another account if your community allows it.",
             "title": "How do I sign in?"
           },
@@ -52474,7 +52520,7 @@ export default interface Resources {
       "troubleshooting": {
         "articles": {
           "cant_sign_in": {
-            "body": "Find the message or problem you have, then follow the advice.\n\n## Wrong email or password\n\nCheck you are using the email address you signed up with, and that Caps Lock is off. Press the eye button to see what you typed. If you still cannot get in, press **Forgot password?** and set a new password.\n\n## Too many attempts\n\nIf you see **Too many attempts**, wait a few minutes, then try again.\n\n## Your email is not confirmed\n\nPress **Resend verification email**, then open the link in the new email. Check your junk or spam folder too.\n\n## Waiting for approval\n\nIf you see **You're registered and waiting for approval**, a coordinator still needs to approve your account. You get an email when this happens. If you have been waiting a while, press **Contact the community**.\n\n## Identity check not finished\n\nIf you see that your identity verification is still in progress, press **Continue verification** to finish it.\n\n## Two-step verification problems\n\nLost your phone? Press **Use backup code instead** and enter one of your backup codes. If you have none left, contact your coordinator.\n\n## Adults only\n\nIf you see **This platform is for adults aged 18 and over**, the account belongs to someone under 18. If this is a mistake, [contact the community](/contact).\n\n## Wrong community\n\nIf you belong to more than one community, check you chose the right **Community** on the sign-in page.",
+            "body": "Find the message or problem you have, then follow the advice.\n\n## Wrong email or password\n\nCheck you are using the email address you signed up with, and that Caps Lock is off. Press the eye button to see what you typed. If you still cannot get in, press **Forgot password?** and set a new password.\n\n## You were invited but have never signed in\n\nChoose a password first. Press the \"Set your password\" button in the email you were sent. It works for 7 days. If it has run out, press **Choose your password** on the [sign-in page](/login) and enter your email address. We send you a new one.\n\n## Too many attempts\n\nIf you see **Too many attempts**, wait a few minutes, then try again.\n\n## Your email is not confirmed\n\nPress **Resend verification email**, then open the link in the new email. Check your junk or spam folder too.\n\n## Waiting for approval\n\nIf you see **You're registered and waiting for approval**, a coordinator still needs to approve your account. You get an email when this happens. If you have been waiting a while, press **Contact the community**.\n\n## Identity check not finished\n\nIf you see that your identity verification is still in progress, press **Continue verification** to finish it.\n\n## Two-step verification problems\n\nLost your phone? Press **Use backup code instead** and enter one of your backup codes. If you have none left, contact your coordinator.\n\n## Adults only\n\nIf you see **This platform is for adults aged 18 and over**, the account belongs to someone under 18. If this is a mistake, [contact the community](/contact).\n\n## Wrong community\n\nIf you belong to more than one community, check you chose the right **Community** on the sign-in page.",
             "summary": "The most common reasons you cannot sign in, and what to do about each one.",
             "title": "I can't sign in"
           },
@@ -60905,13 +60951,17 @@ export default interface Resources {
         "title": "Where would you like to start?"
       },
       "badge": "The Future of Time Banking",
+      "closed_note": "This community isn't taking new members right now.",
       "cta_dashboard": "Go to Dashboard",
       "cta_feed": "Go to Feed",
       "cta_get_started": "Get Started Free",
+      "cta_have_invite_code": "I have an invite code",
       "cta_learn_more": "Learn More",
       "cta_section": {
         "button": "Create Your Free Account",
         "description": "Join a growing community already exchanging skills and building meaningful connections.",
+        "invite_only_description": "This community is invite only. If someone here gave you a code, you can use it to create your account.",
+        "invite_only_title": "Do you have an invite code?",
         "title": "Ready to get started?"
       },
       "features": {
@@ -60931,6 +60981,14 @@ export default interface Resources {
       "headline_1": "Exchange Skills,",
       "headline_2": "Build Community",
       "how_it_works": {
+        "by_invitation": {
+          "description": "This community invites its members. Once you're in, create your profile and list the skills you can offer.",
+          "title": "Join by Invitation"
+        },
+        "members_only": {
+          "description": "Create your profile in minutes and list the skills you can offer.",
+          "title": "Set Up Your Profile"
+        },
         "steps": {
           "0": {
             "description": "Create your profile in minutes and list the skills you can offer.",
@@ -60952,6 +61010,7 @@ export default interface Resources {
         "subtitle": "Get started in four simple steps",
         "title": "How It Works"
       },
+      "invite_only_note": "This community is invite only.",
       "meta_description": "Exchange skills using time credits — every hour is valued equally. Join a community where neighbours share help, build trust, and strengthen local connections.",
       "meta_keywords": "time banking, skill exchange, community, volunteer, time credits",
       "meta_title": "Community Timebanking Platform",

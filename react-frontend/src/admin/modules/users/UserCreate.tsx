@@ -229,7 +229,7 @@ export function UserCreate() {
               <div>
                 <p className="text-sm font-medium text-foreground">{t('users.send_welcome_email')}</p>
                 <p className="text-xs text-muted">
-                  {t('users.send_welcome_email_description')}
+                  {t('users.send_welcome_email_description', { button: t('user_edit.actions.resend_welcome_email') })}
                 </p>
               </div>
               <Switch

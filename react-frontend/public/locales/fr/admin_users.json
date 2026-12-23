@@ -111,6 +111,12 @@
     "invite_all_confirm": "Envoyer les e-mails",
     "invite_failed": "Les invitations n'ont pas pu être mises en file d'attente. Veuillez réessayer.",
     "invite_rate_limited": "Trop de demandes d'affilée. Attendez une minute et réessayez.",
+    "invitation_invited": "Invitation envoyée, pas encore de connexion",
+    "invitation_works_until": "Le bouton fonctionne jusqu’au {{date}}",
+    "invitation_waiting": "Invitation en attente d’envoi",
+    "invitation_has_password": "Mot de passe défini, pas encore de connexion",
+    "invitation_ran_out": "Invitation expirée",
+    "invitation_none": "Jamais connecté",
     "bulk_approve_title": "Approuver les utilisateurs sélectionnés",
     "bulk_approve_result_approved_one": "{{countFormatted}} membre approuvé.",
     "bulk_approve_result_approved_many": "{{countFormatted}} membres approuvés.",
@@ -225,7 +231,7 @@
     "role_newsletter_admin": "Administrateur de la newsletter",
     "role_tenant_admin": "Administrateur des locataires",
     "send_welcome_email": "Envoyer un e-mail de bienvenue",
-    "send_welcome_email_description": "Envoyer un e-mail de bienvenue avec les instructions de connexion au nouvel utilisateur",
+    "send_welcome_email_description": "La personne reçoit un e-mail avec son adresse de connexion et un bouton « Définir votre mot de passe ». Le bouton fonctionne pendant 7 jours. Ensuite, ouvrez la fiche du membre et appuyez sur « {{button}} » pour en envoyer un nouveau.",
     "validation_email_invalid": "S'il vous plaît, mettez une adresse email valide (e.g., name@example.com)",
     "validation_email_required": "L'e-mail est requis",
     "validation_first_name_required": "Le prénom est obligatoire",
@@ -292,6 +298,7 @@
       "balance_amount": "Utiliser des valeurs négatives pour déduire les crédits de temps de ce membre",
       "cannot_modify_self": "Vous ne pouvez pas modifier votre propre compte depuis ce panneau",
       "email_activation_unverified": "Ce membre n’a pas encore terminé le lien d’activation de l’e-mail. Renvoyez l’e-mail de vérification afin qu’il puisse terminer l’activation de son compte.",
+      "email_activation_by_invitation": "Pas encore confirmée. Choisir un mot de passe à partir de l’invitation confirme aussi cette adresse : aucun autre e-mail n’est nécessaire.",
       "email_activation_verified": "Ce membre a terminé l’activation de l’e-mail et peut franchir le contrôle de vérification à la connexion.",
       "global_super_admin": "Accorde un accès complet à tous les locataires de la plateforme",
       "municipal_announcer": "Les publications de cet utilisateur afficheront un badge officiel et seront épinglées en haut du flux.",
@@ -427,6 +434,7 @@
       "global_super_admin_revoked": "Super administrateur global révoqué",
       "impersonate_failed": "Échec de l'usurpation d'identité",
       "impersonate_success": "Usurper l'identité avec succès",
+      "invitation_sent_instead": "Ce membre ne s’est jamais connecté : une nouvelle invitation à choisir un mot de passe lui a été envoyée. Elle est valable 7 jours.",
       "password_failed": "Échec du mot de passe",
       "password_reset_failed": "Échec de la réinitialisation du mot de passe",
       "password_reset_sent": "E-mail de réinitialisation du mot de passe envoyé",
@@ -445,6 +453,7 @@
       "verification_email_sent": "E-mail de vérification envoyé",
       "welcome_email_failed": "Échec de l'envoi de l'e-mail de bienvenue",
       "welcome_email_sent": "E-mail de bienvenue envoyé",
+      "welcome_email_with_link_sent": "E-mail de bienvenue envoyé. Son bouton pour choisir un mot de passe fonctionne pendant 7 jours.",
       "email_marked_confirmed": "Adresse e-mail marquée comme confirmée",
       "mark_email_confirmed_failed": "Impossible de marquer l’adresse e-mail comme confirmée"
     },
@@ -488,6 +497,13 @@
       "type_personal_accident": "Accident personnel",
       "type_other": "Autre",
       "type_unknown": "Type d'assurance inconnu"
+    },
+    "invitation": {
+      "has_password": "Ce membre a un mot de passe mais ne s’est pas encore connecté.",
+      "invited": "Ce membre a été invité mais ne s’est pas encore connecté. Le bouton de son e-mail fonctionne jusqu’au {{date}}.",
+      "none": "Ce membre ne s’est jamais connecté. « {{button}} » lui envoie un bouton pour choisir un mot de passe, qui fonctionne pendant 7 jours.",
+      "ran_out": "L’invitation de ce membre a expiré avant d’être utilisée. « {{button}} » en envoie une nouvelle, qui fonctionne pendant 7 jours.",
+      "waiting": "L’invitation de ce membre est en attente d’envoi."
     }
   },
   "aria": {

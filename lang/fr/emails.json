@@ -708,7 +708,12 @@
   },
   "account_invitation": {
     "cta": "Définir votre mot de passe",
-    "expiry": "Ce lien expire dans {{days}} jours."
+    "expiry": "Ce lien expire dans {{days}} jours.",
+    "new_link_subject": "Configurez votre compte — {{community}}",
+    "new_link_title": "Configurez votre compte",
+    "new_link_preview": "Votre nouveau lien pour choisir un mot de passe",
+    "new_link_body": "Voici votre nouveau lien. Choisissez votre mot de passe avec le bouton ci-dessous, puis connectez-vous avec votre adresse e-mail.",
+    "new_link_ignore": "Si vous n'avez pas demandé ce lien, vous pouvez ignorer cet e-mail."
   },
   "policy_publication": {
     "changes": "Ce qui a changé",

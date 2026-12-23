@@ -243,6 +243,14 @@ describe('UserCreate', () => {
     expect(mockNavigate).toHaveBeenCalledWith(expect.stringContaining('/admin/users'));
   });
 
+  it('says what the welcome email contains and how long its button works', () => {
+    render(<UserCreate />);
+
+    const description = screen.getByText(/“Set your password” button/);
+    expect(description).toHaveTextContent('The button works for 7 days.');
+    expect(description).toHaveTextContent('press “Resend Welcome Email” to send a new one');
+  });
+
   it('warns that the address is treated as confirmed only when the admin sets the password', async () => {
     render(<UserCreate />);
     const note = /treated as confirmed/i;

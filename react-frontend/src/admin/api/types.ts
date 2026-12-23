@@ -140,6 +140,13 @@ export interface ActivityLogEntry {
 // User Management
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Where a member who has never signed in stands with their invitation (InvitationStates.php). */
+export interface MemberInvitation {
+  state: 'invited' | 'waiting' | 'has_password' | 'ran_out' | 'none';
+  /** ISO 8601: when the button in their email stops working. */
+  works_until: string | null;
+}
+
 export interface AdminUser {
   id: number;
   name: string;
@@ -168,6 +175,8 @@ export interface AdminUser {
   created_at: string;
   last_active_at?: string | null;
   last_login_at?: string | null;
+  /** Null once they have signed in, or while they could not. */
+  invitation?: MemberInvitation | null;
   onboarding_completed?: boolean;
 }
 
@@ -2323,8 +2332,18 @@ export interface InsuranceStats {
 // Admin Settings Response
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** The latest change of "Who can join" (JoiningRuleChangeLog.php). */
+export interface JoiningRuleChange {
+  old_mode: string;
+  new_mode: string;
+  changed_by: string;
+  /** ISO 8601. */
+  changed_at: string;
+}
+
 export interface AdminSettingsResponse {
   tenant_id: number;
+  registration_mode_last_change?: JoiningRuleChange | null;
   tenant: {
     name: string;
     description: string;

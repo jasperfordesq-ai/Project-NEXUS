@@ -614,6 +614,7 @@
     "reactivate_success": "Membre réactivé.",
     "verification_sent": "E-mail de vérification envoyé.",
     "password_reset_sent": "E-mail de réinitialisation du mot de passe envoyé.",
+    "invitation_sent_instead": "Ce membre ne s’est jamais connecté : une nouvelle invitation à choisir un mot de passe lui a été envoyée. Elle est valable 7 jours.",
     "reset_2fa_success": "Authentification à deux facteurs réinitialisée.",
     "edit_toggle": "Modifier",
     "edit_first_name": "Prénom",

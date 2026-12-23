@@ -111,6 +111,12 @@
     "invite_all_confirm": "Enviar los correos",
     "invite_failed": "No se han podido poner en cola las invitaciones. Inténtalo de nuevo.",
     "invite_rate_limited": "Demasiadas solicitudes seguidas. Espera un minuto e inténtalo de nuevo.",
+    "invitation_invited": "Invitación enviada, aún no ha iniciado sesión",
+    "invitation_works_until": "El botón funciona hasta el {{date}}",
+    "invitation_waiting": "Invitación pendiente de envío",
+    "invitation_has_password": "Tiene contraseña, aún no ha iniciado sesión",
+    "invitation_ran_out": "Invitación caducada",
+    "invitation_none": "Nunca ha iniciado sesión",
     "bulk_approve_title": "Aprobar usuarios seleccionados",
     "bulk_approve_result_approved_one": "{{countFormatted}} miembro aprobado.",
     "bulk_approve_result_approved_many": "{{countFormatted}} miembros aprobados.",
@@ -225,7 +231,7 @@
     "role_newsletter_admin": "Administrador de boletines",
     "role_tenant_admin": "Administrador de inquilinos",
     "send_welcome_email": "Enviar correo electrónico de bienvenida",
-    "send_welcome_email_description": "Enviar un correo electrónico de bienvenida con instrucciones de inicio de sesión al nuevo usuario",
+    "send_welcome_email_description": "La persona recibe un correo con la dirección con la que inicia sesión y un botón «Establecer su contraseña». El botón funciona durante 7 días. Después, abra el miembro y pulse «{{button}}» para enviar uno nuevo.",
     "validation_email_invalid": "Por favor, introduce una dirección de correo electrónico válida (e.g., name@example.com)",
     "validation_email_required": "Se requiere correo electrónico",
     "validation_first_name_required": "El nombre es obligatorio",
@@ -292,6 +298,7 @@
       "balance_amount": "Utilice valores negativos para deducir créditos de tiempo de este miembro",
       "cannot_modify_self": "No puedes modificar tu propia cuenta desde este panel",
       "email_activation_unverified": "Este miembro aún no ha completado el enlace de activación del correo electrónico. Reenvíe el correo de verificación para que pueda terminar de activar su cuenta.",
+      "email_activation_by_invitation": "Aún sin confirmar. Elegir una contraseña desde la invitación también confirma esta dirección, así que no hace falta otro correo.",
       "email_activation_verified": "Este miembro completó la activación del correo electrónico y puede superar la verificación de email al iniciar sesión.",
       "global_super_admin": "Otorga acceso completo a todos los inquilinos de la plataforma.",
       "municipal_announcer": "Las publicaciones de este usuario mostrarán una insignia oficial y se fijarán en la parte superior del feed.",
@@ -427,6 +434,7 @@
       "global_super_admin_revoked": "Superadministrador global revocado",
       "impersonate_failed": "Suplantación fallida",
       "impersonate_success": "Suplantar con éxito",
+      "invitation_sent_instead": "Este miembro nunca ha iniciado sesión, así que se le ha enviado una nueva invitación para elegir una contraseña. Funciona durante 7 días.",
       "password_failed": "Error de contraseña",
       "password_reset_failed": "Error al restablecer la contraseña",
       "password_reset_sent": "Correo electrónico de restablecimiento de contraseña enviado",
@@ -445,6 +453,7 @@
       "verification_email_sent": "Correo de verificación enviado",
       "welcome_email_failed": "No se pudo enviar el correo electrónico de bienvenida",
       "welcome_email_sent": "Correo electrónico de bienvenida enviado",
+      "welcome_email_with_link_sent": "Correo de bienvenida enviado. Su botón para elegir una contraseña funciona durante 7 días.",
       "email_marked_confirmed": "Correo electrónico marcado como confirmado",
       "mark_email_confirmed_failed": "No se pudo marcar el correo electrónico como confirmado"
     },
@@ -488,6 +497,13 @@
       "type_personal_accident": "Accidente personal",
       "type_other": "Otros",
       "type_unknown": "Tipo de seguro desconocido"
+    },
+    "invitation": {
+      "has_password": "Este miembro tiene una contraseña, pero aún no ha iniciado sesión.",
+      "invited": "Este miembro ha sido invitado, pero aún no ha iniciado sesión. El botón de su correo funciona hasta el {{date}}.",
+      "none": "Este miembro nunca ha iniciado sesión. «{{button}}» le envía un botón para elegir una contraseña, que funciona durante 7 días.",
+      "ran_out": "La invitación de este miembro caducó antes de que la usara. «{{button}}» envía una nueva, que funciona durante 7 días.",
+      "waiting": "La invitación de este miembro está pendiente de envío."
     }
   },
   "aria": {

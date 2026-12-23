@@ -401,6 +401,17 @@ class TwoFactorController extends BaseApiController
             if (!$this->challengeManager->consume($setupToken)) {
                 $this->rejectSetupChallenge();
             }
+
+            // The member leaves this page signed in, so this is a sign-in like
+            // any other and is recorded like one (AuthController, TotpController,
+            // WebAuthnController, SocialAuthService). Without it, someone whose
+            // first sign-in went through required two-step set-up stayed "never
+            // signed in": still offered an invitation, and left out of every
+            // email that waits for a first sign-in.
+            DB::table('users')
+                ->where('id', $userId)
+                ->where('tenant_id', $tenantId)
+                ->update(['last_login_at' => now()]);
         }
 
         $payload = ['backup_codes' => $result['backup_codes'] ?? []];

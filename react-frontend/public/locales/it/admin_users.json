@@ -111,6 +111,12 @@
     "invite_all_confirm": "Invia le email",
     "invite_failed": "Non è stato possibile mettere in coda gli inviti. Riprova.",
     "invite_rate_limited": "Troppe richieste di seguito. Attendi un minuto e riprova.",
+    "invitation_invited": "Invito inviato, nessun accesso finora",
+    "invitation_works_until": "Il pulsante funziona fino al {{date}}",
+    "invitation_waiting": "Invito in attesa di invio",
+    "invitation_has_password": "Ha una password, nessun accesso finora",
+    "invitation_ran_out": "Invito scaduto",
+    "invitation_none": "Mai effettuato l'accesso",
     "bulk_approve_title": "Approva gli utenti selezionati",
     "bulk_approve_result_approved_one": "{{countFormatted}} membro approvato.",
     "bulk_approve_result_approved_many": "{{countFormatted}} membri approvati.",
@@ -224,7 +230,7 @@
     "role_newsletter_admin": "Amministrazione newsletter",
     "role_tenant_admin": "Amministratore inquilino",
     "send_welcome_email": "Invia e-mail di benvenuto",
-    "send_welcome_email_description": "Invia un'e-mail di benvenuto con le istruzioni di accesso al nuovo utente",
+    "send_welcome_email_description": "La persona riceve un’email con l’indirizzo con cui accede e un pulsante “Imposta la password”. Il pulsante funziona per 7 giorni. Dopo, apri il membro e premi “{{button}}” per inviarne uno nuovo.",
     "validation_email_invalid": "Si prega di inserire un indirizzo email valido (e.g., name@example.com)",
     "validation_email_required": "L'e-mail è obbligatoria",
     "validation_first_name_required": "Il nome è obbligatorio",
@@ -292,6 +298,7 @@
       "balance_amount": "Utilizzare valori negativi per detrarre crediti di tempo da questo membro",
       "cannot_modify_self": "Non puoi modificare il tuo account da questo pannello",
       "email_activation_unverified": "Questo membro non ha ancora completato il link di attivazione email. Invia di nuovo l’email di verifica così potrà completare l’attivazione dell’account.",
+      "email_activation_by_invitation": "Non ancora confermato. Scegliere la password dall’invito conferma anche questo indirizzo, quindi non serve un’altra email.",
       "email_activation_verified": "Questo membro ha completato l’attivazione email e può superare il controllo di verifica email all’accesso.",
       "global_super_admin": "Garantisce l'accesso completo a tutti i tenant sulla piattaforma",
       "municipal_announcer": "I post di questo utente visualizzeranno un badge ufficiale e verranno fissati nella parte superiore del feed",
@@ -427,6 +434,7 @@
       "global_super_admin_revoked": "Super amministratore globale revocato",
       "impersonate_failed": "Rappresentazione non riuscita",
       "impersonate_success": "Impersonare con successo",
+      "invitation_sent_instead": "Questo membro non ha mai effettuato l'accesso, quindi gli è stato inviato un nuovo invito per scegliere la password. È valido per 7 giorni.",
       "password_failed": "Password non riuscita",
       "password_reset_failed": "La reimpostazione della password non è riuscita",
       "password_reset_sent": "E-mail di reimpostazione della password inviata",
@@ -445,6 +453,7 @@
       "verification_email_sent": "Email di verifica inviata",
       "welcome_email_failed": "Impossibile inviare l'e-mail di benvenuto",
       "welcome_email_sent": "Email di benvenuto inviata",
+      "welcome_email_with_link_sent": "Email di benvenuto inviata. Il pulsante per scegliere la password funziona per 7 giorni.",
       "email_marked_confirmed": "Email segnata come confermata",
       "mark_email_confirmed_failed": "Impossibile segnare l’email come confermata"
     },
@@ -488,6 +497,13 @@
       "type_personal_accident": "Infortunio personale",
       "type_other": "Altro",
       "type_unknown": "Tipo di assicurazione sconosciuto"
+    },
+    "invitation": {
+      "has_password": "Questo membro ha una password ma non ha ancora effettuato l’accesso.",
+      "invited": "Questo membro è stato invitato ma non ha ancora effettuato l’accesso. Il pulsante nella sua email funziona fino al {{date}}.",
+      "none": "Questo membro non ha mai effettuato l’accesso. “{{button}}” gli invia un pulsante per scegliere la password, che funziona per 7 giorni.",
+      "ran_out": "L’invito di questo membro è scaduto prima di essere usato. “{{button}}” ne invia uno nuovo, che funziona per 7 giorni.",
+      "waiting": "L’invito di questo membro è in attesa di invio."
     }
   },
   "aria": {

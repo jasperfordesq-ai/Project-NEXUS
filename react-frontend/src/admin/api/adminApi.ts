@@ -261,14 +261,17 @@ export const adminUsers = {
   setPassword: (userId: number, password: string) =>
     api.post<{ success: boolean }>(`/v2/admin/users/${userId}/password`, { password }),
 
+  // `invitation`: the member had never signed in, so they were sent a 7-day
+  // invitation to choose a password instead of a 1-hour reset link.
   sendPasswordReset: (userId: number) =>
-    api.post<{ success: boolean }>(`/v2/admin/users/${userId}/send-password-reset`),
+    api.post<{ sent: boolean; id: number; invitation: boolean }>(`/v2/admin/users/${userId}/send-password-reset`),
 
   sendVerificationEmail: (userId: number) =>
     api.post<{ sent: boolean; already_verified?: boolean; id: number }>(`/v2/admin/users/${userId}/send-verification-email`),
 
+  // `invitation`: the email carried a "Set your password" button (7 days).
   sendWelcomeEmail: (userId: number) =>
-    api.post<{ success: boolean }>(`/v2/admin/users/${userId}/send-welcome-email`),
+    api.post<{ sent: boolean; id: number; invitation: boolean }>(`/v2/admin/users/${userId}/send-welcome-email`),
 
   // Same export as Reports → Member reports (every member of this community;
   // formula cells neutralised server-side).

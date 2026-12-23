@@ -68,6 +68,9 @@ class PasswordResetControllerTest extends TestCase
             'email' => $email,
             'status' => 'active',
             'is_approved' => true,
+            // Someone with a password: before the first sign-in it is an
+            // invitation, not a reset (AccountInvitationLinkTest).
+            'last_login_at' => now()->subDay(),
             'password_hash' => Hash::make('old-password-123'),
         ]);
 
@@ -105,6 +108,9 @@ class PasswordResetControllerTest extends TestCase
             'email' => $email,
             'status' => 'active',
             'is_approved' => true,
+            // Someone with a password: before the first sign-in it is an
+            // invitation, not a reset (AccountInvitationLinkTest).
+            'last_login_at' => now()->subDay(),
             'password_hash' => Hash::make('old-password-123'),
         ]);
 

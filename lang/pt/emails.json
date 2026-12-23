@@ -708,7 +708,12 @@
   },
   "account_invitation": {
     "cta": "Definir a sua palavra-passe",
-    "expiry": "Este link expira em {{days}} dias."
+    "expiry": "Este link expira em {{days}} dias.",
+    "new_link_subject": "Configure a sua conta — {{community}}",
+    "new_link_title": "Configure a sua conta",
+    "new_link_preview": "O seu novo link para escolher uma senha",
+    "new_link_body": "Aqui está o seu novo link. Escolha a sua senha com o botão abaixo e depois inicie sessão com o seu endereço de e-mail.",
+    "new_link_ignore": "Se não pediu este link, pode ignorar este e-mail."
   },
   "policy_publication": {
     "changes": "O que mudou",

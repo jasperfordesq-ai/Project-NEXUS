@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\Log;
  * - Day 5: "Make Your First Connection" — encourages member-to-member engagement
  * - Day 7: "Your First Week" — summary of platform capabilities, sent regardless of onboarding status
  *
+ * Nobody gets any of them before their first sign-in: see sendForTenant().
+ *
  * Dedup is handled via a 30-day Redis/cache key so emails are sent at most once per user per day.
  * Runs daily at 08:00 via the Laravel scheduler.
  */
@@ -90,6 +92,12 @@ class OnboardingNurtureService
                     ->where('tenant_id', $tenantId)
                     ->where('status', 'active')
                     ->whereNotNull('email')
+                    // Someone an administrator added has one email that
+                    // matters: "Set your password". These emails say "complete
+                    // your profile" and link to pages that person cannot open
+                    // yet, and they buried the one that did (joining audit,
+                    // November 2026).
+                    ->whereNotNull('last_login_at')
                     ->whereBetween('created_at', [$windowStart, $windowEnd])
                     ->select(['id', 'email', 'first_name', 'name', 'onboarding_completed', 'preferred_language'])
                     ->get();

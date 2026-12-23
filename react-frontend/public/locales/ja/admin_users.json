@@ -108,6 +108,12 @@
     "invite_all_confirm": "メールを送信",
     "invite_failed": "招待を送信待ちに追加できませんでした。もう一度お試しください。",
     "invite_rate_limited": "連続したリクエストが多すぎます。1分待ってからもう一度お試しください。",
+    "invitation_invited": "招待済み、まだサインインしていません",
+    "invitation_works_until": "ボタンは{{date}}まで有効",
+    "invitation_waiting": "招待メールの送信待ち",
+    "invitation_has_password": "パスワードあり、まだサインインしていません",
+    "invitation_ran_out": "招待の有効期限が切れました",
+    "invitation_none": "一度もサインインしていません",
     "bulk_approve_title": "選択したユーザーを承認する",
     "bulk_approve_result_approved_other": "{{countFormatted}}人のメンバーを承認しました。",
     "bulk_approve_result_approved_one": "{{countFormatted}}人のメンバーを承認しました。",
@@ -219,7 +225,7 @@
     "role_newsletter_admin": "ニュースレター管理者",
     "role_tenant_admin": "テナント管理者",
     "send_welcome_email": "ウェルカムメールを送信する",
-    "send_welcome_email_description": "ログイン手順を記載したウェルカムメールを新規ユーザーに送信します",
+    "send_welcome_email_description": "サインインに使うメールアドレスと「パスワードを設定する」ボタンを記載したメールが届きます。ボタンは7日間有効です。期限が過ぎたら、メンバーを開いて「{{button}}」を押すと新しいボタンを送信できます。",
     "validation_email_invalid": "有効なメールアドレスを入力してください (e.g., name@example.com)",
     "validation_email_required": "メールアドレスは必須です",
     "validation_first_name_required": "名は必須です",
@@ -286,6 +292,7 @@
       "balance_amount": "このメンバーから時間クレジットを差し引くには、負の値を使用してください",
       "cannot_modify_self": "このパネルから自分のアカウントを変更することはできません",
       "email_activation_unverified": "このメンバーはまだメールの有効化リンクを完了していません。アカウントの有効化を完了できるよう、確認メールを再送信してください。",
+      "email_activation_by_invitation": "まだ確認されていません。招待メールからパスワードを設定すると、このアドレスも確認されます。別の確認メールは必要ありません。",
       "email_activation_verified": "このメンバーはメールの有効化を完了しており、ログイン時のメール確認を通過できます。",
       "global_super_admin": "プラットフォーム上のすべてのテナントにフルアクセスを付与します",
       "municipal_announcer": "このユーザーによる投稿には公式バッジが表示され、フィードの上部に固定されます",
@@ -421,6 +428,7 @@
       "global_super_admin_revoked": "グローバルスーパー管理者が取り消されました",
       "impersonate_failed": "偽装が失敗しました",
       "impersonate_success": "正常に偽装する",
+      "invitation_sent_instead": "このメンバーは一度もサインインしていないため、パスワードを設定するための新しい招待メールを送信しました。7日間有効です。",
       "password_failed": "パスワードが失敗しました",
       "password_reset_failed": "パスワードのリセットに失敗しました",
       "password_reset_sent": "パスワードリセットメールを送信しました",
@@ -439,6 +447,7 @@
       "verification_email_sent": "確認メールを送信しました",
       "welcome_email_failed": "ウェルカムメールの送信に失敗しました",
       "welcome_email_sent": "ウェルカムメールが送信されました",
+      "welcome_email_with_link_sent": "ウェルカムメールを送信しました。メール内のパスワード設定ボタンは7日間有効です。",
       "email_marked_confirmed": "メールアドレスを確認済みにしました",
       "mark_email_confirmed_failed": "メールアドレスを確認済みにできませんでした"
     },
@@ -482,6 +491,13 @@
       "type_personal_accident": "個人事故",
       "type_other": "その他",
       "type_unknown": "不明な保険タイプ"
+    },
+    "invitation": {
+      "has_password": "このメンバーにはパスワードがありますが、まだサインインしていません。",
+      "invited": "このメンバーは招待済みですが、まだサインインしていません。メールのボタンは{{date}}まで有効です。",
+      "none": "このメンバーは一度もサインインしていません。「{{button}}」を押すと、パスワードを設定するボタン（7日間有効）を送信できます。",
+      "ran_out": "このメンバーへの招待は、使われないまま有効期限が切れました。「{{button}}」を押すと、7日間有効な新しい招待を送信できます。",
+      "waiting": "このメンバーへの招待メールは送信待ちです。"
     }
   },
   "aria": {

@@ -708,7 +708,12 @@
   },
   "account_invitation": {
     "cta": "Passwort festlegen",
-    "expiry": "Dieser Link läuft in {{days}} Tagen ab."
+    "expiry": "Dieser Link läuft in {{days}} Tagen ab.",
+    "new_link_subject": "Richten Sie Ihr Konto ein — {{community}}",
+    "new_link_title": "Richten Sie Ihr Konto ein",
+    "new_link_preview": "Ihr neuer Link zum Festlegen eines Passworts",
+    "new_link_body": "Hier ist Ihr neuer Link. Wählen Sie mit der Schaltfläche unten Ihr Passwort und melden Sie sich dann mit Ihrer E-Mail-Adresse an.",
+    "new_link_ignore": "Falls Sie diesen Link nicht angefordert haben, können Sie diese E-Mail ignorieren."
   },
   "policy_publication": {
     "changes": "Was sich geändert hat",

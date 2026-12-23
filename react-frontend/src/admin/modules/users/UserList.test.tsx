@@ -381,6 +381,32 @@ describe('UserList', () => {
     });
   });
 
+  // Joining audit, November 2026: invited members had not used the button in
+  // their email before it ran out, and nothing on this list said so.
+  it.each([
+    [{ state: 'invited', works_until: '2026-12-30T12:00:00+00:00' }, ['Invited, not signed in yet', /^Button works until .*2026/]],
+    [{ state: 'waiting', works_until: null }, ['Invitation waiting to be sent']],
+    [{ state: 'has_password', works_until: null }, ['Has a password, not signed in yet']],
+    [{ state: 'ran_out', works_until: null }, ['Invitation ran out']],
+    [{ state: 'none', works_until: null }, ['Never signed in']],
+  ])('says under the status where someone who has never signed in stands: %o', async (invitation, lines) => {
+    mockAdminUsers.list.mockResolvedValue({ success: true, data: [makeUser({ invitation })] });
+    const { UserList } = await import('./UserList');
+    render(<UserList />);
+
+    const status = within(await screen.findByTestId('cell-status'));
+    expect(status.getByTestId('status-badge')).toHaveTextContent('active');
+    for (const line of lines) expect(status.getByText(line)).toBeInTheDocument();
+  });
+
+  it('says nothing under the status of a member who has signed in', async () => {
+    mockAdminUsers.list.mockResolvedValue({ success: true, data: [makeUser({ invitation: null })] });
+    const { UserList } = await import('./UserList');
+    render(<UserList />);
+
+    expect(await screen.findByTestId('cell-status')).toHaveTextContent(/^active$/);
+  });
+
   it('renders email activation status for verified and unverified users', async () => {
     mockAdminUsers.list.mockResolvedValue({
       success: true,

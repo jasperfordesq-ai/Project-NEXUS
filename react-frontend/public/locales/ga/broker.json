@@ -638,6 +638,7 @@
     "reactivate_success": "Athghníomhachtaíodh an ball.",
     "verification_sent": "Seoladh an ríomhphost deimhnithe.",
     "password_reset_sent": "Seoladh an ríomhphost athshocraithe pasfhocail.",
+    "invitation_sent_instead": "Níor shínigh an ball seo isteach riamh, mar sin seoladh cuireadh nua chucu chun pasfhocal a roghnú. Oibreoidh sé ar feadh 7 lá.",
     "reset_2fa_success": "Athshocraíodh an fíordheimhniú défhachtóireach.",
     "edit_toggle": "Cuir in eagar",
     "edit_first_name": "Céadainm",

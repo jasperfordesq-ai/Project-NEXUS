@@ -45,17 +45,17 @@ export function MemberActionsTab({ detail, onChanged, reload }: MemberActionsTab
   const [balanceOpen, setBalanceOpen] = useState(false);
 
   // Generic action runner — refreshes the detail + parent list on success.
-  const run = useCallback(async (
+  const run = useCallback(async <T,>(
     key: string,
-    fn: () => Promise<{ success?: boolean; error?: string }>,
-    successKey: string,
+    fn: () => Promise<{ success?: boolean; error?: string; data?: T }>,
+    successKey: string | ((data?: T) => string),
     refetch = true,
   ) => {
     setBusy(key);
     try {
       const res = await fn();
       if (res?.success) {
-        toast.success(t(successKey));
+        toast.success(t(typeof successKey === 'function' ? successKey(res.data) : successKey));
         onChanged();
         if (refetch) await reload();
       } else {
@@ -125,7 +125,13 @@ export function MemberActionsTab({ detail, onChanged, reload }: MemberActionsTab
             {t('member_detail.action_resend_verification')}
           </Button>
           <Button size="sm" variant="tertiary" startContent={<KeyRound size={14} />} isLoading={busy === 'pwd'}
-            onPress={() => run('pwd', () => adminUsers.sendPasswordReset(detail.id), 'member_detail.password_reset_sent', false)}>
+            onPress={() => run(
+              'pwd',
+              () => adminUsers.sendPasswordReset(detail.id),
+              // A member who has never signed in is sent a new invitation instead.
+              (sent) => (sent?.invitation ? 'member_detail.invitation_sent_instead' : 'member_detail.password_reset_sent'),
+              false,
+            )}>
             {t('member_detail.action_send_password_reset')}
           </Button>
           <Input

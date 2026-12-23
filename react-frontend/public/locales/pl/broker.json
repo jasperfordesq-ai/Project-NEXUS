@@ -626,6 +626,7 @@
     "reactivate_success": "Członek reaktywowany.",
     "verification_sent": "Wysłano e-mail weryfikacyjny.",
     "password_reset_sent": "Wysłano e-mail z resetem hasła.",
+    "invitation_sent_instead": "Ten członek nigdy się nie logował, dlatego wysłano mu nowe zaproszenie do wybrania hasła. Działa przez 7 dni.",
     "reset_2fa_success": "Zresetowano uwierzytelnianie dwuskładnikowe.",
     "edit_toggle": "Edytuj",
     "edit_first_name": "Imię",

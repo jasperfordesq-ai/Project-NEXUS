@@ -708,7 +708,12 @@
   },
   "account_invitation": {
     "cta": "パスワードを設定する",
-    "expiry": "このリンクは {{days}} 日後に期限切れとなります。"
+    "expiry": "このリンクは {{days}} 日後に期限切れとなります。",
+    "new_link_subject": "アカウントを設定してください — {{community}}",
+    "new_link_title": "アカウントを設定",
+    "new_link_preview": "パスワードを決めるための新しいリンクです",
+    "new_link_body": "新しいリンクをお送りします。下のボタンからパスワードを決めて、メールアドレスでログインしてください。",
+    "new_link_ignore": "このリンクを依頼した覚えがない場合は、このメールを無視していただいて構いません。"
   },
   "policy_publication": {
     "changes": "変更内容",

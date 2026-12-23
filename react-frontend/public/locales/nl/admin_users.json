@@ -108,6 +108,12 @@
     "invite_all_confirm": "E-mails versturen",
     "invite_failed": "De uitnodigingen konden niet in de wachtrij worden gezet. Probeer het opnieuw.",
     "invite_rate_limited": "Te veel verzoeken achter elkaar. Wacht een minuut en probeer het opnieuw.",
+    "invitation_invited": "Uitgenodigd, nog niet ingelogd",
+    "invitation_works_until": "Knop werkt tot {{date}}",
+    "invitation_waiting": "Uitnodiging wacht op verzending",
+    "invitation_has_password": "Heeft een wachtwoord, nog niet ingelogd",
+    "invitation_ran_out": "Uitnodiging verlopen",
+    "invitation_none": "Nog nooit ingelogd",
     "bulk_approve_title": "Geselecteerde gebruikers goedkeuren",
     "bulk_approve_result_approved_one": "{{countFormatted}} lid goedgekeurd.",
     "bulk_approve_result_approved_other": "{{countFormatted}} leden goedgekeurd.",
@@ -218,7 +224,7 @@
     "role_newsletter_admin": "Nieuwsbrief beheerder",
     "role_tenant_admin": "Huurder beheerder",
     "send_welcome_email": "Welkomstmail verzenden",
-    "send_welcome_email_description": "Stuur een welkomstmail met inloginstructies naar de nieuwe gebruiker",
+    "send_welcome_email_description": "De persoon krijgt een e-mail met het adres om mee in te loggen en een knop “Wachtwoord instellen”. De knop werkt 7 dagen. Open daarna het lid en druk op “{{button}}” om een nieuwe te sturen.",
     "validation_email_invalid": "Voer een geldig e-mailadres in (e.g., name@example.com)",
     "validation_email_required": "E-mail is vereist",
     "validation_first_name_required": "Voornaam is vereist",
@@ -286,6 +292,7 @@
       "balance_amount": "Gebruik negatieve waarden om tijdskredieten van dit lid af te trekken",
       "cannot_modify_self": "U kunt uw eigen account niet vanuit dit paneel wijzigen",
       "email_activation_unverified": "Dit lid heeft de activatielink voor e-mail nog niet voltooid. Verzend de verificatie-e-mail opnieuw zodat het account kan worden geactiveerd.",
+      "email_activation_by_invitation": "Nog niet bevestigd. Wie via de uitnodiging een wachtwoord kiest, bevestigt ook dit adres. Een aparte e-mail is niet nodig.",
       "email_activation_verified": "Dit lid heeft e-mailactivatie voltooid en kan de e-mailverificatie bij het aanmelden passeren.",
       "global_super_admin": "Verleent volledige toegang aan alle tenants op het platform",
       "municipal_announcer": "Bij berichten van deze gebruiker wordt een officiële badge weergegeven en bovenaan de feed vastgezet",
@@ -421,6 +428,7 @@
       "global_super_admin_revoked": "Globale superbeheerder ingetrokken",
       "impersonate_failed": "Imiteren is mislukt",
       "impersonate_success": "Succesvol nabootsen",
+      "invitation_sent_instead": "Dit lid heeft nog nooit ingelogd en heeft daarom een nieuwe uitnodiging gekregen om een wachtwoord te kiezen. Die werkt 7 dagen.",
       "password_failed": "Wachtwoord mislukt",
       "password_reset_failed": "Wachtwoord opnieuw instellen mislukt",
       "password_reset_sent": "E-mail voor wachtwoordherstel verzonden",
@@ -439,6 +447,7 @@
       "verification_email_sent": "Verificatie-e-mail verzonden",
       "welcome_email_failed": "Kan geen welkomstmail verzenden",
       "welcome_email_sent": "Welkomstmail verzonden",
+      "welcome_email_with_link_sent": "Welkomstmail verzonden. De knop om een wachtwoord te kiezen werkt 7 dagen.",
       "email_marked_confirmed": "E-mailadres gemarkeerd als bevestigd",
       "mark_email_confirmed_failed": "Kon het e-mailadres niet markeren als bevestigd"
     },
@@ -482,6 +491,13 @@
       "type_personal_accident": "Ongevallenverzekering",
       "type_other": "Overig",
       "type_unknown": "Onbekend type verzekering"
+    },
+    "invitation": {
+      "has_password": "Dit lid heeft een wachtwoord, maar heeft nog niet ingelogd.",
+      "invited": "Dit lid is uitgenodigd, maar heeft nog niet ingelogd. De knop in de e-mail werkt tot {{date}}.",
+      "none": "Dit lid heeft nog nooit ingelogd. “{{button}}” stuurt een knop om een wachtwoord te kiezen, die 7 dagen werkt.",
+      "ran_out": "De uitnodiging van dit lid is verlopen voordat die werd gebruikt. “{{button}}” stuurt een nieuwe, die 7 dagen werkt.",
+      "waiting": "De uitnodiging van dit lid wacht op verzending."
     }
   },
   "aria": {

@@ -602,6 +602,7 @@
     "reactivate_success": "メンバーを再有効化しました。",
     "verification_sent": "確認メールを送信しました。",
     "password_reset_sent": "パスワードリセットメールを送信しました。",
+    "invitation_sent_instead": "このメンバーは一度もサインインしていないため、パスワードを設定するための新しい招待メールを送信しました。7日間有効です。",
     "reset_2fa_success": "二要素認証をリセットしました。",
     "edit_toggle": "編集",
     "edit_first_name": "名",

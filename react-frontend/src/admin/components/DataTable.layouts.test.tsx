@@ -14,8 +14,13 @@ import { render, screen, within } from '@/test/test-utils';
 import userEvent from '@testing-library/user-event';
 import { createMockContexts } from '@/test/mock-contexts';
 
-const isPhone = vi.hoisted(() => ({ value: false }));
-vi.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => isPhone.value }));
+const isPhone = vi.hoisted(() => ({ value: false, asked: '' }));
+vi.mock('@/hooks/useMediaQuery', () => ({
+  useMediaQuery: (query: string) => {
+    isPhone.asked = query;
+    return isPhone.value;
+  },
+}));
 vi.mock('@/contexts', () => createMockContexts());
 
 import { DataTable, type Column } from './DataTable';
@@ -64,6 +69,23 @@ describe('DataTable narrow-screen layouts', () => {
     isPhone.value = true;
     render(<DataTable columns={columns} data={ROWS} searchable={false} />);
     expect(screen.queryByTestId('data-table-cards')).not.toBeInTheDocument();
+  });
+
+  it('can use the cards on a small tablet too, where a side menu leaves little room for a table', () => {
+    render(<DataTable columns={columns} data={ROWS} mobileCards searchable={false} />);
+    expect(isPhone.asked).toBe('(max-width: 767px)');
+
+    render(<DataTable columns={columns} data={ROWS} mobileCards cardsBelow="lg" searchable={false} />);
+    expect(isPhone.asked).toBe('(max-width: 1023px)');
+  });
+
+  it('can share out the width there is, instead of growing past the screen', () => {
+    const { rerender } = render(<DataTable columns={columns} data={ROWS} searchable={false} />);
+    expect(screen.getByRole('grid').className).toContain('min-w-max');
+
+    rerender(<DataTable columns={columns} data={ROWS} fitToWidth searchable={false} />);
+    expect(screen.getByRole('grid').className).not.toContain('min-w-max');
+    expect(screen.getByRole('columnheader', { name: 'Requirement' }).className).toContain('!whitespace-normal');
   });
 
   it('lets a phone user select cards for a bulk action', async () => {

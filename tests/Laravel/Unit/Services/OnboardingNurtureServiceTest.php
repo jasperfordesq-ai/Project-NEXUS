@@ -78,6 +78,7 @@ class OnboardingNurtureServiceTest extends TestCase
             'role'                => 'member',
             'is_approved'         => 1,
             'onboarding_completed'=> 0,
+            'last_login_at'       => now()->subDay(),
             'preferred_language'  => 'en',
             'created_at'          => now()->subDays($daysAgo),
             'updated_at'          => now(),
@@ -232,6 +233,32 @@ class OnboardingNurtureServiceTest extends TestCase
 
         $this->assertSame(0, $this->emailLogAttempts($email),
             'Inactive users must not receive nurture emails');
+    }
+
+    // ── Never signed in: no reminder of any kind ─────────────────────────────
+
+    /**
+     * Someone an administrator added has been sent one email: "Set your
+     * password". These reminders say "complete your profile", link to a page
+     * they cannot open yet, and buried that one email under them (joining
+     * audit, November 2026). They start once the member has signed in.
+     *
+     * @dataProvider nurtureDays
+     */
+    public function test_someone_who_has_never_signed_in_gets_no_reminder(int $day): void
+    {
+        [, $email] = $this->insertUserAtDay($day, ['onboarding_completed' => 0, 'last_login_at' => null]);
+
+        OnboardingNurtureService::sendDueNurtureEmails();
+
+        $this->assertSame(0, $this->emailLogAttempts($email),
+            "Day-{$day} must not be sent to someone who has never signed in");
+    }
+
+    /** @return array<string, array{int}> */
+    public static function nurtureDays(): array
+    {
+        return ['day 2' => [2], 'day 5' => [5], 'day 7' => [7]];
     }
 
     // ── Outside window: registered too long ago ───────────────────────────────
