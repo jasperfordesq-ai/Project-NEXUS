@@ -117,8 +117,8 @@ class PurgeTenant extends Command
 
         $this->newLine();
         if (!$dryRun && !($report['complete'] ?? true)) {
-            // F-690: protected history rows stay; the table names and counts are in the warnings above.
-            $this->warn('Purge INCOMPLETE — some rows could not be deleted (listed above).');
+            // F-690, F-712: protected history rows and some files can stay; the warnings above name them.
+            $this->warn('Purge INCOMPLETE — some rows or files could not be deleted (listed above).');
             return self::SUCCESS;
         }
         $this->info($dryRun ? 'Dry run complete — re-run without --dry-run to purge.' : 'Purge complete.');

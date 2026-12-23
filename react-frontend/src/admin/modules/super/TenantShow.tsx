@@ -118,6 +118,7 @@ export function TenantShow() {
   const purgeModal = useDisclosure();
   const [purgePreview, setPurgePreview] = useState<TenantPurgePreview | null>(null);
   const [purgePreviewLoading, setPurgePreviewLoading] = useState(false);
+  const purgeFiles = (purgePreview?.external.files as { count?: unknown } | null | undefined)?.count;
   const [purgeConfirmText, setPurgeConfirmText] = useState('');
   const [purging, setPurging] = useState(false);
 
@@ -1087,10 +1088,21 @@ export function TenantShow() {
                 <ul className="list-disc pl-5 text-muted space-y-1">
                   <li>{t('super.purge_rows', { rows: purgePreview.totals.rows, tables: purgePreview.totals.tables_touched })}</li>
                   <li>{t('super.purge_members', { n: purgePreview.members_to_delete })}</li>
+                  {typeof purgeFiles === 'number' && purgeFiles > 0 && (
+                    <li>{t('super.purge_files', { n: purgeFiles })}</li>
+                  )}
                   {purgePreview.superadmins_reassigned > 0 && (
                     <li>{t('super.purge_superadmins', { n: purgePreview.superadmins_reassigned })}</li>
                   )}
                 </ul>
+                {purgePreview.warnings.length > 0 && (
+                  <div className="rounded-md bg-danger/10 p-2 text-xs text-danger">
+                    <p className="font-medium">{t('super.purge_warnings')}</p>
+                    <ul className="list-disc pl-4 mt-1 space-y-1">
+                      {purgePreview.warnings.map((w, i) => <li key={i} className="break-words">{w}</li>)}
+                    </ul>
+                  </div>
+                )}
                 {purgePreview.manual_followups.length > 0 && (
                   <div className="rounded-md bg-warning/10 p-2 text-xs text-warning">
                     <p className="font-medium">{t('super.purge_manual_followups')}</p>

@@ -243,6 +243,9 @@ services:
       - .:/var/www/html:cached
       - nexus-vendor:/var/www/html/vendor
       - nexus-storage:/var/www/html/storage
+      # The same uploads as the app: jobs delete members' files.
+      - nexus-uploads:/var/www/html/uploads
+      - nexus-httpdocs-uploads:/var/www/html/httpdocs/uploads
     environment:
       - DB_TYPE=mysql
       - DB_HOST=db

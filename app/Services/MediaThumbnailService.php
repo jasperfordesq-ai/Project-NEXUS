@@ -176,6 +176,29 @@ final class MediaThumbnailService
         return $thumbPath;
     }
 
+    /**
+     * Deletes every resized copy. Each is made again when somebody next asks for
+     * it. A copy is named by a hash, so those of one picture, or of one community,
+     * cannot be picked out.
+     *
+     * @return bool whether none is left
+     */
+    public function clear(): bool
+    {
+        $folder = storage_path('app/public/thumbnails');
+        if (!is_dir($folder)) {
+            return true;
+        }
+        $left = 0;
+        foreach (File::allFiles($folder, true) as $file) {
+            if (!@unlink($file->getPathname()) && is_file($file->getPathname())) {
+                $left++;
+            }
+        }
+
+        return $left === 0;
+    }
+
     public function createThumbnail(string $sourcePath, string $thumbPath, int $width, int $height, string $fit, ?string $format = null): void
     {
         $format ??= $this->format();

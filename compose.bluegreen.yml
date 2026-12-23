@@ -146,6 +146,9 @@ services:
         reservations:
           memory: 128M
     volumes:
+      # The same uploads the web app serves. Jobs delete members' files, and
+      # without this they work on the image's own empty folder and report success.
+      - nexus-php-uploads:/var/www/html/httpdocs/uploads
       - nexus-php-logs:/var/log
       - nexus-php-storage:/var/www/html/storage
       # Workers and the web app must inspect and mutate the same snapshots.

@@ -14,8 +14,8 @@ use App\Services\StripeSubscriptionService;
 use App\Services\SuperAdminAuditService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Number;
 
 /**
  * TenantPurgeService — the inverse of {@see TenantProvisioningService}.
@@ -40,8 +40,9 @@ use Illuminate\Support\Facades\Log;
  *     F-354 for why this needs its own pass.
  *   - The `tenants` row itself.
  *   - External state: Stripe subscriptions + customer, the tenant's documents in
- *     the shared Meilisearch indices, Redis cache keys, and the on-disk upload
- *     directory.
+ *     the shared Meilisearch indices, and Redis cache keys.
+ *   - Every file its members put on the server. {@see TenantFiles} makes the list
+ *     and says which places it knows (E-153 F-712).
  *
  * What it deliberately does NOT do (surfaced as manual follow-ups):
  *   - Remove the custom domain / Plesk vhost / DNS / SSL (managed outside Laravel).
@@ -58,6 +59,9 @@ use Illuminate\Support\Facades\Log;
  *     false and `rows_left` names each table with its row count (F-690).
  *   - 🔴 Delete another community's rows. A member who was moved here keeps
  *     records in the community they came from; those rows are left alone.
+ *   - 🔴 Delete a picture somebody who stays still uses, or empty a folder another
+ *     community uses or has used (F-714). Such a folder is reported: `complete` is
+ *     false and `files_left` names it, as it does any file that could not go.
  *
  * The whole operation is idempotent and re-runnable: re-purging a partially-purged
  * tenant simply deletes whatever remains.
@@ -66,6 +70,9 @@ class TenantPurgeService
 {
     /** Rows deleted per statement — keeps locks/transaction size bounded on huge tables. */
     private const CHUNK = 5000;
+
+    /** Left-over files named one by one in the audit log and the warnings. */
+    private const FILES_NAMED = 50;
 
     /**
      * Purge a tenant. With ['dry_run' => true] nothing is deleted and the returned
@@ -84,7 +91,7 @@ class TenantPurgeService
      *     members_to_delete?: int, members_deleted?: int, superadmins_reassigned?: int,
      *     external?: array<string,mixed>, warnings?: array<int,string>,
      *     manual_followups?: array<int,string>,
-     *     complete?: bool, rows_left?: array<string,int>
+     *     complete?: bool, rows_left?: array<string,int>, files_left?: list<string>
      * }
      */
     public static function purge(int $tenantId, array $opts = []): array
@@ -132,7 +139,20 @@ class TenantPurgeService
         // before payments, search entries and files are removed for good.
         $parentId = (int) ($tenant->parent_id ?? 1) ?: 1;
         $blockers = self::blockers($tenantId, $parentId);
-        if (!$dryRun && $blockers !== []) {
+        // The file list is made here too, from rows that will soon be gone. A
+        // deletion cannot be ordered again once the community's row has been
+        // deleted, so it must not start if its files cannot be found.
+        $files = null;
+        try {
+            $files = TenantFiles::of($tenant);
+            if ($files->blocker() !== null) {
+                $blockers[] = $files->blocker();
+            }
+        } catch (\Throwable $e) {
+            Log::error('TenantPurgeService: the list of uploaded files could not be made', ['tenant_id' => $tenantId, 'error' => $e->getMessage()]);
+            $blockers[] = 'The list of its uploaded files could not be made: ' . $e->getMessage();
+        }
+        if (!$dryRun && ($blockers !== [] || $files === null)) {
             return [
                 'success' => false,
                 'error'   => 'Nothing was deleted. ' . implode(' ', $blockers),
@@ -182,7 +202,10 @@ class TenantPurgeService
             $report['members_to_delete']       = max(0, $totalUsers - $platformSas);
             $report['superadmins_reassigned']  = $platformSas;
 
-            $report['external']  = self::previewExternal($tenant, $slug);
+            $report['external']  = self::previewExternal($tenant, $files);
+            foreach ($files?->problems() ?? [] as $place => $why) {
+                $report['warnings'][] = "Files will be left in {$place}: {$why}.";
+            }
             $report['totals']    = ['tables_touched' => $touched, 'rows' => $totalRows];
             $report['manual_followups'] = self::manualFollowups($tenant);
             $report['success']   = true;
@@ -197,7 +220,7 @@ class TenantPurgeService
         self::purgeStripe($tenant, $report);
         self::purgeSearch($tenantId, $report);
         self::purgeRedis($tenantId, $report);
-        self::purgeUploads($slug, $report);
+        self::purgeUploads($files, $report);
 
         // 2. 🔴 F-354. Step 4 below disables FOREIGN_KEY_CHECKS, and with them
         //     off ON DELETE CASCADE never fires — so every table that has no
@@ -292,9 +315,12 @@ class TenantPurgeService
         $report['totals'] = ['tables_touched' => count($report['tables']), 'rows' => $totalRows];
         $report['manual_followups'] = self::manualFollowups($tenant);
 
-        // F-690: say plainly when the deletion was not total.
-        $report['complete']  = $rowsLeft === [];
-        $report['rows_left'] = $rowsLeft;
+        // F-690: say plainly when the deletion was not total. F-712: files count
+        // too, and are looked up again rather than taken from the step above.
+        $filesLeft = $files->left();
+        $report['complete']   = $rowsLeft === [] && $filesLeft === [];
+        $report['rows_left']  = $rowsLeft;
+        $report['files_left'] = $filesLeft;
         $leftText = '';
         if ($rowsLeft !== []) {
             $parts = [];
@@ -303,6 +329,15 @@ class TenantPurgeService
             }
             $leftText = ' INCOMPLETE: ' . array_sum($rowsLeft) . ' rows could not be deleted and remain in: ' . implode(', ', $parts) . '.';
             $report['warnings'][] = trim($leftText);
+        }
+        if ($filesLeft !== []) {
+            $filesText = 'INCOMPLETE: files remain in: ' . implode(', ', array_slice($filesLeft, 0, self::FILES_NAMED))
+                . (count($filesLeft) > self::FILES_NAMED ? ' and ' . (count($filesLeft) - self::FILES_NAMED) . ' more places' : '') . '.';
+            $leftText .= ' ' . $filesText;
+            $report['warnings'][] = $filesText;
+            foreach ($files->problems() as $place => $why) {
+                $report['warnings'][] = "Files were left in {$place}: {$why}.";
+            }
         }
 
         // 5. Audit + cache invalidation.
@@ -315,7 +350,12 @@ class TenantPurgeService
             $tenantId,
             (string) $tenant->name,
             ['is_active' => $tenant->is_active, 'slug' => $slug],
-            ['stage' => $rowsLeft === [] ? 'completed' : 'incomplete', 'rows_left' => $rowsLeft, 'rows_deleted' => $totalRows, 'members_deleted' => $membersDeleted, 'tables' => count($report['tables'])],
+            [
+                'stage' => $report['complete'] ? 'completed' : 'incomplete',
+                'rows_left' => $rowsLeft, 'files_left' => array_slice($filesLeft, 0, self::FILES_NAMED),
+                'rows_deleted' => $totalRows, 'members_deleted' => $membersDeleted, 'tables' => count($report['tables']),
+                'files_deleted' => $report['external']['files']['count'] ?? 0,
+            ],
             "Permanently purged tenant '{$tenant->name}' ({$slug}) — {$totalRows} rows across " . count($report['tables']) . ' tables, ' . $membersDeleted . ' members deleted.' . $leftText,
             $actor
         );
@@ -812,8 +852,9 @@ class TenantPurgeService
      * Query scope matching PLATFORM super-admins (cross-tenant). Deliberately
      * excludes is_tenant_super_admin — those are scoped to this tenant and are
      * removed with it. Mirrors isPlatformSuperAdminUser() on the frontend.
+     * TenantFiles asks too: these people stay, and so do their pictures.
      */
-    private static function platformSuperAdminScope(): \Closure
+    public static function platformSuperAdminScope(): \Closure
     {
         return function ($q) {
             $q->where('is_super_admin', 1)
@@ -856,30 +897,11 @@ class TenantPurgeService
         }
     }
 
-    private static function purgeUploads(string $slug, array &$report): void
+    private static function purgeUploads(TenantFiles $files, array &$report): void
     {
-        // Defensive: never let a malformed slug escape the tenant uploads root.
-        if ($slug === '' || str_contains($slug, '/') || str_contains($slug, '\\') || str_contains($slug, '..')) {
-            $report['warnings'][] = "Refused to delete upload directory for unsafe slug '{$slug}'.";
-            $report['external']['uploads'] = 'skipped (unsafe slug)';
-            return;
-        }
-
-        $dir = base_path('httpdocs/uploads/tenants/' . $slug);
-        if (!is_dir($dir)) {
-            $report['external']['uploads'] = 'no upload directory';
-            return;
-        }
-        try {
-            $ok = File::deleteDirectory($dir);
-            $report['external']['uploads'] = $ok ? "deleted {$dir}" : "FAILED to delete {$dir}";
-            if (!$ok) {
-                $report['warnings'][] = "Upload directory not fully removed: {$dir}";
-            }
-        } catch (\Throwable $e) {
-            $report['warnings'][] = 'Upload directory delete failed: ' . $e->getMessage();
-            $report['external']['uploads'] = 'FAILED';
-        }
+        $gone = $files->delete();
+        $report['external']['uploads'] = $gone['count'] === 0 ? 'no uploaded files found' : 'deleted ' . self::describeFiles($gone);
+        $report['external']['files'] = $gone;
     }
 
     /**
@@ -887,16 +909,29 @@ class TenantPurgeService
      *
      * @return array<string,mixed>
      */
-    private static function previewExternal(object $tenant, string $slug): array
+    private static function previewExternal(object $tenant, ?TenantFiles $files): array
     {
-        $dir = base_path('httpdocs/uploads/tenants/' . $slug);
+        $found = $files?->summary();
+
         return [
             'stripe'      => empty($tenant->stripe_customer_id)
                 ? 'no Stripe customer on record'
                 : "will cancel subscriptions + detach customer {$tenant->stripe_customer_id}",
             'meilisearch' => 'will remove tenant documents from shared indices',
-            'uploads'     => is_dir($dir) ? "will delete {$dir}" : 'no upload directory',
+            'uploads'     => match (true) {
+                $found === null        => 'unknown, see the warnings',
+                $found['count'] === 0  => 'no uploaded files found',
+                default                => 'will delete ' . self::describeFiles($found),
+            },
+            'files'       => $found,
         ];
+    }
+
+    /** @param array{count: int, bytes: int, places: array<string, int>, kept: int} $files */
+    private static function describeFiles(array $files): string
+    {
+        return "{$files['count']} files (" . Number::fileSize($files['bytes'], precision: 1) . ') in ' . count($files['places']) . ' places'
+            . ($files['kept'] > 0 ? "; {$files['kept']} pictures stay, because somebody who is not deleted still uses them" : '');
     }
 
     /**

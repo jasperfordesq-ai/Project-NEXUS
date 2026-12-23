@@ -82,6 +82,8 @@ class PurgeTenantJob implements ShouldQueue
                 'totals'         => $report['totals'] ?? null,
                 'complete'       => $report['complete'] ?? null,
                 'rows_left'      => $report['rows_left'] ?? [],
+                'files_deleted'  => $report['external']['files']['count'] ?? 0,
+                'files_left'     => $report['files_left'] ?? [],
                 'warnings'       => $report['warnings'] ?? [],
             ]);
         } catch (Throwable $e) {
