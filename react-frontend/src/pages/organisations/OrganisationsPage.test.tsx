@@ -223,7 +223,7 @@ describe('OrganisationsPage', () => {
           created_at: '2026-01-01',
         },
       ],
-      meta: { cursor: null, has_more: false },
+      meta: { per_page: 20, cursor: null, has_more: false },
     });
     render(<OrganisationsPage />);
 
