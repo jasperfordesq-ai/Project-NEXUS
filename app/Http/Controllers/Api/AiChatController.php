@@ -24,6 +24,7 @@ use App\Services\AI\AiTurnTraceService;
 use App\Services\AI\AiUserMemoryService;
 use App\Services\AI\Tools\ToolRegistry;
 use App\Services\AiSupportContextService;
+use App\Support\Wallet\MemberExchange;
 
 /**
  * AiChatController -- AI chat endpoints (chat, stream, history, conversations,
@@ -1918,7 +1919,7 @@ EOT;
 
         try {
             $result = DB::selectOne(
-                "SELECT COUNT(*) as count, COALESCE(SUM(amount), 0) as total_hours FROM transactions WHERE tenant_id = ? AND transaction_type <> 'opening_balance' AND created_at >= DATE_FORMAT(NOW(), '%Y-%m-01')",
+                'SELECT COUNT(*) as count, COALESCE(SUM(amount), 0) as total_hours FROM transactions WHERE tenant_id = ? AND ' . MemberExchange::sql() . " AND created_at >= DATE_FORMAT(NOW(), '%Y-%m-01')",
                 [$tenantId]
             );
             $exchangesThisMonth = (int) ($result->count ?? 0);

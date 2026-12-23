@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Support\UserDisplayName;
 use App\Support\Matching\MatchReasonText;
+use App\Support\Wallet\MemberExchange;
 
 /**
  * ExploreService — Aggregates discovery data for the Explore/Discover page.
@@ -748,7 +749,7 @@ class ExploreService
 
         try {
             $row = DB::selectOne(
-                "SELECT COUNT(*) AS cnt FROM transactions WHERE tenant_id = ? AND status = 'completed' AND transaction_type <> 'opening_balance' AND created_at >= DATE_FORMAT(NOW(), '%Y-%m-01')",
+                'SELECT COUNT(*) AS cnt FROM transactions WHERE tenant_id = ? AND ' . MemberExchange::sql() . " AND created_at >= DATE_FORMAT(NOW(), '%Y-%m-01')",
                 [$tenantId]
             );
             $exchangesThisMonth = (int) ($row->cnt ?? 0);
@@ -762,7 +763,7 @@ class ExploreService
 
         try {
             $row = DB::selectOne(
-                "SELECT COALESCE(SUM(amount), 0) AS total FROM transactions WHERE tenant_id = ? AND status = 'completed' AND transaction_type <> 'opening_balance'",
+                'SELECT COALESCE(SUM(amount), 0) AS total FROM transactions WHERE tenant_id = ? AND ' . MemberExchange::sql(),
                 [$tenantId]
             );
             $hoursExchanged = round((float) ($row->total ?? 0), 1);

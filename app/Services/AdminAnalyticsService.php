@@ -9,15 +9,15 @@ namespace App\Services;
 use App\Core\TenantContext;
 use App\Models\Transaction;
 use App\Models\User;
-use App\Support\Wallet\OpeningBalance;
+use App\Support\Wallet\MemberExchange;
 use Illuminate\Support\Facades\DB;
 
 /**
  * AdminAnalyticsService — Laravel DI-based service for admin dashboard analytics.
  *
  * All queries are tenant-scoped via explicit tenant_id parameter or HasTenantScope trait.
- * Transaction figures ignore opening_balance rows: hours brought from another
- * timebank (member import) were not exchanged here.
+ * Transaction figures count exchanges only (MemberExchange), like the admin
+ * dashboard.
  */
 class AdminAnalyticsService
 {
@@ -37,15 +37,13 @@ class AdminAnalyticsService
             ->where('tenant_id', $tenantId)
             ->sum('balance');
 
-        $txnVolume30d = (float) $this->transaction->newQuery()
+        $txnVolume30d = (float) MemberExchange::only($this->transaction->newQuery())
             ->where('tenant_id', $tenantId)
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
             ->where('created_at', '>=', $thirtyDaysAgo)
             ->sum('amount');
 
-        $txnCount30d = (int) $this->transaction->newQuery()
+        $txnCount30d = (int) MemberExchange::only($this->transaction->newQuery())
             ->where('tenant_id', $tenantId)
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
             ->where('created_at', '>=', $thirtyDaysAgo)
             ->count();
 
@@ -54,9 +52,8 @@ class AdminAnalyticsService
             ->where('created_at', '>=', $thirtyDaysAgo)
             ->count();
 
-        $avgTxnSize = (float) $this->transaction->newQuery()
+        $avgTxnSize = (float) MemberExchange::only($this->transaction->newQuery())
             ->where('tenant_id', $tenantId)
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
             ->avg('amount');
 
         return [
@@ -106,33 +103,31 @@ class AdminAnalyticsService
             ->where('tenant_id', $tenantId)
             ->sum('balance');
 
-        $txnVolume30d = (float) DB::table('transactions')
+        $txnVolume30d = (float) MemberExchange::only(DB::table('transactions'))
             ->where('tenant_id', $tenantId)
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
             ->where('created_at', '>=', $thirtyDaysAgo)
             ->sum('amount');
 
-        $txnCount30d = (int) DB::table('transactions')
+        $txnCount30d = (int) MemberExchange::only(DB::table('transactions'))
             ->where('tenant_id', $tenantId)
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
             ->where('created_at', '>=', $thirtyDaysAgo)
             ->count();
 
         // Active traders (unique senders + receivers in last 30 days)
         // Uses SQL UNION + COUNT(DISTINCT) instead of loading all IDs into PHP memory
+        $exchange = MemberExchange::sql();
         $activeTradersRow = DB::selectOne(
             "SELECT COUNT(DISTINCT user_id) as cnt FROM (
-                SELECT sender_id as user_id FROM transactions WHERE tenant_id = ? AND transaction_type <> 'opening_balance' AND created_at >= ?
+                SELECT sender_id as user_id FROM transactions WHERE tenant_id = ? AND {$exchange} AND created_at >= ?
                 UNION
-                SELECT receiver_id as user_id FROM transactions WHERE tenant_id = ? AND transaction_type <> 'opening_balance' AND created_at >= ?
+                SELECT receiver_id as user_id FROM transactions WHERE tenant_id = ? AND {$exchange} AND created_at >= ?
             ) as active_users",
             [$tenantId, $thirtyDaysAgo, $tenantId, $thirtyDaysAgo]
         );
         $activeTraders = (int) ($activeTradersRow->cnt ?? 0);
 
-        $avgTxnSize = (float) DB::table('transactions')
+        $avgTxnSize = (float) MemberExchange::only(DB::table('transactions'))
             ->where('tenant_id', $tenantId)
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
             ->avg('amount');
 
         $newUsers30d = (int) DB::table('users')
@@ -168,9 +163,8 @@ class AdminAnalyticsService
     {
         $tenantId = TenantContext::getId();
 
-        return DB::table('transactions')
+        return MemberExchange::only(DB::table('transactions'))
             ->where('tenant_id', $tenantId)
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
             ->where('created_at', '>=', now()->subMonths($months))
             ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month")
             ->selectRaw('COUNT(*) as transaction_count')
@@ -191,9 +185,8 @@ class AdminAnalyticsService
     {
         $tenantId = TenantContext::getId();
 
-        return DB::table('transactions')
+        return MemberExchange::only(DB::table('transactions'))
             ->where('tenant_id', $tenantId)
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
             ->where('created_at', '>=', now()->subWeeks($weeks))
             ->selectRaw('YEARWEEK(created_at, 1) as week')
             ->selectRaw('MIN(DATE(created_at)) as week_start')
@@ -213,10 +206,9 @@ class AdminAnalyticsService
     {
         $tenantId = TenantContext::getId();
 
-        return DB::table('transactions as t')
+        return MemberExchange::only(DB::table('transactions as t'), 't.')
             ->join('users as u', 't.receiver_id', '=', 'u.id')
             ->where('t.tenant_id', $tenantId)
-            ->where('t.transaction_type', '!=', OpeningBalance::TYPE)
             ->where('t.created_at', '>=', now()->subDays($days))
             ->select(
                 'u.id',
@@ -245,10 +237,9 @@ class AdminAnalyticsService
     {
         $tenantId = TenantContext::getId();
 
-        return DB::table('transactions as t')
+        return MemberExchange::only(DB::table('transactions as t'), 't.')
             ->join('users as u', 't.sender_id', '=', 'u.id')
             ->where('t.tenant_id', $tenantId)
-            ->where('t.transaction_type', '!=', OpeningBalance::TYPE)
             ->where('t.created_at', '>=', now()->subDays($days))
             ->select(
                 'u.id',

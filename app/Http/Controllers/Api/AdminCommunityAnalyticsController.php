@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use App\Core\TenantContext;
 use App\Services\AdminAnalyticsService;
 use App\Support\UserDisplayName;
+use App\Support\Wallet\MemberExchange;
 
 /**
  * AdminCommunityAnalyticsController -- Admin community-level analytics and export.
@@ -350,16 +351,17 @@ class AdminCommunityAnalyticsController extends BaseApiController
     private function getActiveTradersByMonth(int $tenantId, int $months): array
     {
         $result = [];
+        $exchange = MemberExchange::sql();
         try {
             $rows = DB::select(
                 "SELECT month, COUNT(DISTINCT user_id) as active_traders FROM (
                     SELECT DATE_FORMAT(created_at, '%Y-%m') as month, sender_id as user_id
                     FROM transactions
-                    WHERE tenant_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL ? MONTH)
+                    WHERE tenant_id = ? AND {$exchange} AND created_at >= DATE_SUB(NOW(), INTERVAL ? MONTH)
                     UNION ALL
                     SELECT DATE_FORMAT(created_at, '%Y-%m') as month, receiver_id as user_id
                     FROM transactions
-                    WHERE tenant_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL ? MONTH)
+                    WHERE tenant_id = ? AND {$exchange} AND created_at >= DATE_SUB(NOW(), INTERVAL ? MONTH)
                 ) as traders
                 GROUP BY month
                 ORDER BY month ASC",

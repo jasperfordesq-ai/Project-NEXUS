@@ -145,8 +145,8 @@ function normalizeImpact(result) {
     hasValues: Object.keys(impact).length > 0,
     totalMembers: formatInteger(impact.total_members),
     totalExchanges: formatInteger(impact.total_exchanges),
-    totalVolunteerHours: formatDecimal(impact.total_volunteer_hours),
-    totalListings: formatInteger(impact.total_listings),
+    totalHoursExchanged: formatDecimal(impact.total_hours_exchanged),
+    activeListings: formatInteger(impact.active_listings),
     totalConnections: formatInteger(impact.total_connections),
     totalBadgesAwarded: formatInteger(impact.total_badges_awarded)
   };

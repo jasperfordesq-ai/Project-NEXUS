@@ -43,6 +43,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **An organisation nobody has rated yet no longer shows a stray "0".**
 - **The activity log has words for two safeguarding actions.** "Support needs marked as seen" and "Standard safeguarding questions applied" both said "Unknown action".
 - **Accessible site: four small corrections.** The offers and requests pages show the community's name above the heading, not its web name. An offer is introduced by a proper sentence in every language ("This is an offer", not "This is a Offer"). The closing dates of a community idea are written out, in the community's own time zone. An event's description no longer starts with a wide gap or has its line breaks doubled.
+- **"Hours exchanged" is the same figure everywhere, without the free credits new members start with.** The front page, Explore, the Timebanking dashboard, the Hours report and its downloads, the community analytics page and the figures given to the newsletter assistant each had their own list of what to leave out, and most forgot starting credits: a community that had exchanged 202 hours was shown 407. Some also counted administrator grants, donations, and exchanges still waiting or cancelled. They now all use the definition the admin dashboard already had. "Active traders" and the member report's trading rate no longer count somebody who only has their starting credits.
+- **Accessible site: your own home page and profile show your hours, groups and events.** They always said 0.0 hours, 0 groups and 0 events, because the server only sent those figures for other members.
+- **Accessible site: the leaderboard's community figures are what they say they are.** "Hours exchanged" showed volunteering hours, "Exchanges completed" counted starting credits and donations, and "Active listings" counted finished ones.
+- **"Community Helper", "Diverse Giver" and "Community Pillar" count the people a member has helped.** They counted the people a member had paid, so being helped by three neighbours earned the badge for helping three people. Badges already given are kept.
 
 ## [3.5.0] - 2026-12-23
 

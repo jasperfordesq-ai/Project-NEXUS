@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Models\UserBadge;
 use App\Models\VolLog;
 use App\Support\Members\MemberProfileVisibility;
+use App\Support\Wallet\MemberExchange;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -55,12 +56,16 @@ class CommunityDashboardService
 
             $totalListings = (int) Listing::where('tenant_id', $tenantId)->count();
 
+            // Still open to members: not completed, withdrawn or awaiting approval.
+            $activeListings = (int) Listing::where('tenant_id', $tenantId)
+                ->where('status', 'active')->count();
+
             $totalConnections = (int) Connection::where('tenant_id', $tenantId)
                 ->where('status', 'accepted')->count();
 
-            // Transactions may be sparse — include but don't rely on them
-            $totalExchanges = (int) Transaction::where('tenant_id', $tenantId)
-                ->where('status', 'completed')->count();
+            // The same exchanges, and the same hours, as the admin dashboard.
+            $totalExchanges = (int) MemberExchange::only(Transaction::where('tenant_id', $tenantId))->count();
+            $totalHoursExchanged = (float) MemberExchange::only(Transaction::where('tenant_id', $tenantId))->sum('amount');
 
             $totalReviews = (int) Review::where('tenant_id', $tenantId)->count();
 
@@ -70,8 +75,10 @@ class CommunityDashboardService
                 'total_badges_awarded' => $totalBadges,
                 'total_volunteer_hours' => round($totalVolunteerHours, 1),
                 'total_listings' => $totalListings,
+                'active_listings' => $activeListings,
                 'total_connections' => $totalConnections,
                 'total_exchanges' => $totalExchanges,
+                'total_hours_exchanged' => round($totalHoursExchanged, 1),
                 'total_reviews' => $totalReviews,
                 'this_month' => $currentMonth,
                 'last_month' => $lastMonth,
@@ -81,8 +88,9 @@ class CommunityDashboardService
             Log::error('CommunityDashboardService::getCommunityImpact failed: ' . $e->getMessage());
             return [
                 'total_members' => 0, 'total_xp' => 0, 'total_badges_awarded' => 0,
-                'total_volunteer_hours' => 0, 'total_listings' => 0,
-                'total_connections' => 0, 'total_exchanges' => 0, 'total_reviews' => 0,
+                'total_volunteer_hours' => 0, 'total_listings' => 0, 'active_listings' => 0,
+                'total_connections' => 0, 'total_exchanges' => 0, 'total_hours_exchanged' => 0,
+                'total_reviews' => 0,
                 'this_month' => [], 'last_month' => [], 'trends' => [],
             ];
         }

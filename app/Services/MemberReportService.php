@@ -9,6 +9,7 @@ namespace App\Services;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Support\UserDisplayName;
+use App\Support\Wallet\MemberExchange;
 
 /**
  * MemberReportService — Comprehensive member reporting for admin dashboards.
@@ -188,11 +189,12 @@ class MemberReportService
             ->where('last_login_at', '>=', $cutoff)
             ->count();
 
+        $exchange = MemberExchange::sql();
         $traders = (int) DB::selectOne(
             "SELECT COUNT(DISTINCT user_id) as cnt FROM (
-                SELECT sender_id as user_id FROM transactions WHERE tenant_id = ? AND created_at >= ? AND status = 'completed' AND transaction_type <> 'opening_balance'
+                SELECT sender_id as user_id FROM transactions WHERE tenant_id = ? AND created_at >= ? AND {$exchange}
                 UNION
-                SELECT receiver_id as user_id FROM transactions WHERE tenant_id = ? AND created_at >= ? AND status = 'completed' AND transaction_type <> 'opening_balance'
+                SELECT receiver_id as user_id FROM transactions WHERE tenant_id = ? AND created_at >= ? AND {$exchange}
             ) t",
             [$tenantId, $cutoff, $tenantId, $cutoff]
         )->cnt;

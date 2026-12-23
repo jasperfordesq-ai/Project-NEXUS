@@ -1016,9 +1016,7 @@ describe('shared accessible frontend shell', () => {
     api.getProfile.mockResolvedValue({
       id: 101,
       first_name: 'Ada',
-      total_hours_given: 12.25,
-      total_hours_received: 4,
-      stats: { listings_count: 3 }
+      stats: { listings_count: 3, total_hours_given: 12.25, total_hours_received: 4 }
     });
     api.getBalance.mockResolvedValue({ balance: 8.5 });
     api.getOnboardingStatus.mockResolvedValue({ data: { onboarding_completed: true } });
@@ -2375,9 +2373,7 @@ describe('shared accessible frontend shell', () => {
       location: 'Belfast',
       created_at: '2024-06-01T10:00:00Z',
       id_verified: true,
-      total_hours_given: 12.25,
-      total_hours_received: 4,
-      stats: { listings_count: 1, average_rating: 4.5 },
+      stats: { listings_count: 1, average_rating: 4.5, total_hours_given: 12.25, total_hours_received: 4 },
       skills: [{ skill_name: 'Bike repair', is_offering: true }]
     });
     api.getListings.mockResolvedValueOnce({
@@ -2438,9 +2434,7 @@ describe('shared accessible frontend shell', () => {
       profile_type: 'individual',
       bio: 'Community computing',
       location: 'Belfast',
-      total_hours_given: 12.25,
-      total_hours_received: 4,
-      stats: { listings_count: 3 },
+      stats: { listings_count: 3, total_hours_given: 12.25, total_hours_received: 4 },
       skills: [{ skill_name: 'Mathematics', is_offering: true }]
     });
 
@@ -3753,7 +3747,9 @@ describe('shared accessible frontend shell', () => {
           data: {
             total_members: 120,
             total_exchanges: 34,
+            total_hours_exchanged: 41.5,
             total_volunteer_hours: 56.5,
+            active_listings: 12,
             total_listings: 18,
             total_connections: 45,
             total_badges_awarded: 27
@@ -3787,10 +3783,20 @@ describe('shared accessible frontend shell', () => {
     expect(signed.text).toContain('Aggregate activity across this timebank community.');
     expect(signed.text).toContain('Total members');
     expect(signed.text).toContain('120');
-    expect(signed.text).toContain('Exchanges completed');
-    expect(signed.text).toContain('34');
-    expect(signed.text).toContain('Hours exchanged');
-    expect(signed.text).toContain('56.5');
+    // Each box holds the figure its label names: hours exchanged is not the
+    // volunteering hours, and active listings is not every listing ever posted.
+    const impactBoxes = Object.fromEntries(
+      [...signed.text.matchAll(/<div class="nexus-alpha-stat">\s*<dt>([^<]*)<\/dt>\s*<dd>([^<]*)<\/dd>/g)]
+        .map((match) => [match[1].trim(), match[2].trim()])
+    );
+    expect(impactBoxes).toEqual({
+      'Total members': '120',
+      'Exchanges completed': '34',
+      'Hours exchanged': '41.5',
+      'Active listings': '12',
+      'Connections made': '45',
+      'Badges awarded': '27'
+    });
     expect(signed.text).toContain('Filter leaderboard');
     expect(signed.text).toContain('Ranked by');
     expect(signed.text).toContain('<option value="credits_earned" selected>Time credits earned</option>');

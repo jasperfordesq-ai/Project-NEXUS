@@ -10,10 +10,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
-use App\Services\SocialValueService;
 use App\Services\UserInsightsService;
 use App\Support\Members\PendingApproval;
 use App\Support\UserDisplayName;
+use App\Support\Wallet\MemberExchange;
 
 /**
  * AdminDashboardController -- Admin analytics dashboard endpoints.
@@ -28,20 +28,6 @@ class AdminDashboardController extends BaseApiController
     public function __construct(
         private readonly UserInsightsService $userInsightsService,
     ) {}
-
-    /**
-     * Transaction types that are not a member giving another member their time.
-     * Opening balances, admin grants and the community fund are credits the
-     * system issued; donations are gifts of credit, not hours worked; reversals
-     * and refunds undo an earlier row. SocialValueService owns the first list so
-     * the dashboard and the social-value report can never disagree about what
-     * counts as an exchange.
-     */
-    private const NON_EXCHANGE_TYPES = [
-        ...SocialValueService::EXCLUDED_TRANSACTION_TYPES,
-        'exchange_reversal',
-        'marketplace_refund',
-    ];
 
     /** Days of inactivity after which a member stops counting as "active". */
     private const ACTIVE_WINDOW_DAYS = 30;
@@ -217,28 +203,15 @@ class AdminDashboardController extends BaseApiController
     }
 
     /**
-     * The one definition of "an exchange" for every figure on this dashboard:
-     * a completed transaction of an exchange type between two different real
-     * members. System-issued credit has no real sender -- StartingBalanceService
-     * writes sender_id = 0, WalletService::mintToMember and admin adjustments
-     * write NULL, and the legacy welcome bonus was a self-transfer -- so the
-     * structural checks catch an import even when its type was left at the
-     * column default of 'transfer'.
+     * This community's exchanges, as every figure on this dashboard counts them.
+     * What an exchange is belongs to MemberExchange, which every other page
+     * showing hours exchanged asks too.
      *
      * @return array{0: string, 1: array<int, mixed>}
      */
     private function exchangeWhere(int $tenantId): array
     {
-        $placeholders = implode(',', array_fill(0, count(self::NON_EXCHANGE_TYPES), '?'));
-
-        return [
-            "tenant_id = ? AND status = 'completed'
-             AND transaction_type NOT IN ({$placeholders})
-             AND sender_id IS NOT NULL AND sender_id <> 0
-             AND receiver_id IS NOT NULL AND receiver_id <> 0
-             AND sender_id <> receiver_id",
-            [$tenantId, ...self::NON_EXCHANGE_TYPES],
-        ];
+        return ['tenant_id = ? AND ' . MemberExchange::sql(), [$tenantId]];
     }
 
     /**

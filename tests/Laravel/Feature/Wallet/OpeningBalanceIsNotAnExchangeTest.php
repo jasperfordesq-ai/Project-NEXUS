@@ -36,8 +36,8 @@ use Tests\Laravel\TestCase;
 
 /**
  * Hours a member brought from another timebank were exchanged elsewhere.
- * Every "hours exchanged" / impact / funnel / review figure must ignore them,
- * while existing starting_balance handling stays exactly as it was.
+ * Every "hours exchanged" / impact / funnel / review figure must ignore them.
+ * The credits a new member starts with are HoursExchangedIsOneFigureTest's.
  *
  * Each test records a figure, imports a 40-hour member, and asserts the figure
  * has not moved. Several figures are cached, so the cache is flushed before

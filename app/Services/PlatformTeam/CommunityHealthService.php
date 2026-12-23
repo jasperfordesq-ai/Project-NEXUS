@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace App\Services\PlatformTeam;
 
-use App\Services\SocialValueService;
+use App\Support\Wallet\MemberExchange;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -23,8 +23,9 @@ use Illuminate\Support\Facades\Log;
  * community has gone quiet.
  *
  * The definitions are the community admin dashboard's
- * (App\Http\Controllers\Api\AdminDashboardController::stats() and
- * exchangeWhere()), copied rather than shared because they are private there.
+ * (App\Http\Controllers\Api\AdminDashboardController::stats()). What counts as
+ * an exchange is shared (MemberExchange); the rest is copied, because it is
+ * private there.
  * CommunityHealthTest::test_it_agrees_with_the_community_admin_dashboard pins
  * the two to the same numbers for the same community, so one cannot change
  * alone. Two additions that the dashboard does not need:
@@ -49,13 +50,6 @@ use Illuminate\Support\Facades\Log;
 final class CommunityHealthService
 {
     public const ACTIVE_WINDOW_DAYS = 30;
-
-    /** As AdminDashboardController::NON_EXCHANGE_TYPES. */
-    private const NON_EXCHANGE_TYPES = [
-        ...SocialValueService::EXCLUDED_TRANSACTION_TYPES,
-        'exchange_reversal',
-        'marketplace_refund',
-    ];
 
     /** The figures summed into `totals`, in the order the page shows them. */
     private const COUNTED = [
@@ -230,19 +224,10 @@ final class CommunityHealthService
             });
     }
 
-    /**
-     * An exchange, as AdminDashboardController::exchangeWhere() defines one:
-     * completed, of an exchange type, between two different real members.
-     * Counted once, under the transaction's own community.
-     */
+    /** An exchange (MemberExchange), counted once, under the transaction's own community. */
     private function exchanges(): Builder
     {
-        return DB::table('transactions')
-            ->where('status', 'completed')
-            ->whereNotIn('transaction_type', self::NON_EXCHANGE_TYPES)
-            ->whereNotNull('sender_id')->where('sender_id', '<>', 0)
-            ->whereNotNull('receiver_id')->where('receiver_id', '<>', 0)
-            ->whereColumn('sender_id', '<>', 'receiver_id');
+        return MemberExchange::only(DB::table('transactions'));
     }
 
     /** @return array<int, int> community id => count */

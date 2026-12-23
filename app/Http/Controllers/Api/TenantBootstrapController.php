@@ -23,7 +23,7 @@ use App\Services\BrokerControlConfigService;
 use App\Services\AuthenticationConfigurationService;
 use App\Support\Billing\BillingLock;
 use App\Support\Billing\JoiningGate;
-use App\Support\Wallet\OpeningBalance;
+use App\Support\Wallet\MemberExchange;
 
 /**
  * TenantBootstrapController -- Tenant configuration bootstrap for SPA init.
@@ -346,11 +346,9 @@ class TenantBootstrapController extends BaseApiController
         }
 
         $membersQuery = DB::table('users')->where('status', 'active');
-        // Hours a member brought in from another timebank (admin member import)
-        // were exchanged elsewhere, so they are not "hours exchanged" here.
-        $hoursQuery = DB::table('transactions')
-            ->where('status', 'completed')
-            ->where('transaction_type', '!=', OpeningBalance::TYPE);
+        // The credits a new member starts with, and hours brought in from another
+        // timebank, are not hours exchanged here.
+        $hoursQuery = MemberExchange::only(DB::table('transactions'));
         $listingsQuery = DB::table('listings')->where('status', 'active');
 
         if ($scopedTenantId !== null) {
