@@ -42,7 +42,8 @@ class FeedSidebarController extends BaseApiController
             $cacheKey = "community_stats:{$tenantId}";
 
             $stats = Cache::remember($cacheKey, 120, function () use ($tenantId) {
-                $members = (int) DB::table('users')->where('tenant_id', $tenantId)->count();
+                // Active members only, like the front page: not people waiting to be approved.
+                $members = (int) DB::table('users')->where('tenant_id', $tenantId)->where('status', 'active')->count();
                 $listings = (int) DB::table('listings')
                     ->where('tenant_id', $tenantId)
                     ->where('status', 'active')
@@ -323,7 +324,7 @@ class FeedSidebarController extends BaseApiController
 
             $data['community_stats'] = Cache::remember($cacheKey, 120, function () use ($tenantId) {
                 $stats = [
-                    'members'  => (int) DB::table('users')->where('tenant_id', $tenantId)->count(),
+                    'members'  => (int) DB::table('users')->where('tenant_id', $tenantId)->where('status', 'active')->count(),
                     'listings' => (int) DB::table('listings')->where('tenant_id', $tenantId)->where('status', 'active')->count(),
                 ];
                 try { $stats['events'] = (int) DB::table('events')->where('tenant_id', $tenantId)->count(); } catch (\Exception $e) { $stats['events'] = 0; }

@@ -50,6 +50,25 @@ class FeedSidebarControllerTest extends TestCase
         $response->assertStatus(200);
     }
 
+    /**
+     * The panel beside the feed counted people still waiting to be approved, so
+     * it disagreed with the front page and the members page.
+     */
+    public function test_member_count_leaves_out_people_who_are_not_active_members(): void
+    {
+        $this->authenticatedUser();
+        foreach (['pending', 'suspended', 'inactive'] as $status) {
+            User::factory()->forTenant($this->testTenantId)->create(['status' => $status]);
+        }
+        $active = User::withoutGlobalScopes()
+            ->where('tenant_id', $this->testTenantId)
+            ->where('status', 'active')
+            ->count();
+
+        $this->assertSame($active, $this->apiGet('/v2/community/stats')->json('data.members'));
+        $this->assertSame($active, $this->apiGet('/v2/feed/sidebar')->json('data.community_stats.members'));
+    }
+
     // ------------------------------------------------------------------
     //  GET /v2/members/suggested
     // ------------------------------------------------------------------
