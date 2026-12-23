@@ -8,6 +8,9 @@ const { callIdeationApi, ApiError } = require('../lib/api');
 const { getRequestProfile } = require('../lib/request-profile');
 const { resolveBackendMediaUrl } = require('../lib/accessible-shell');
 const { translateForRequest } = require('../lib/request-translator');
+const { parseApiInstant } = require('../lib/api-instant');
+const { formatLocaleDate } = require('../lib/localization');
+const { communityTimeZone } = require('../lib/poll-view');
 const { asyncRoute } = require('../lib/routeHelpers');
 const { isValidationFailureStatus } = require('../lib/validation-status');
 
@@ -159,6 +162,20 @@ function normalizeChallenge(item) {
     isOpenForIdeas: ['open', 'voting'].includes(trimmed(row.status).toLowerCase()),
     isOpenForVotes: ['open', 'voting'].includes(trimmed(row.status).toLowerCase())
   };
+}
+
+/**
+ * A closing date in words. The API sends the moment in UTC ("2027-01-06 20:00:00") and stops taking
+ * ideas or votes at that moment, so it is shown as the time it will be in the community, as polls are.
+ * A day with no time of day stays a day.
+ */
+function deadlineLabel(value, req, res) {
+  const locale = res.locals.locale || (res.locals.t && res.locals.t.locale) || 'en';
+  const dayOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const label = dayOnly
+    ? formatLocaleDate(`${value}T00:00:00Z`, locale, { month: 'long', timeZone: 'UTC' })
+    : formatLocaleDate(parseApiInstant(value), locale, { month: 'long', hour: '2-digit', minute: '2-digit', timeZone: communityTimeZone(req, res) });
+  return label || value;
 }
 
 function normalizeChallengeForm(item) {
@@ -962,6 +979,8 @@ router.get('/:id(\\d+)', asyncRoute(async (req, res) => {
     title: challenge.title,
     activeNav: 'explore',
     challenge,
+    submissionDeadlineLabel: deadlineLabel(challenge.submissionDeadline, req, res),
+    votingDeadlineLabel: deadlineLabel(challenge.votingDeadline, req, res),
     ideas,
     ideaForm,
     status,

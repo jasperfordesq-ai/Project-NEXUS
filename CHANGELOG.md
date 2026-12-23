@@ -36,6 +36,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A group opens for the platform team and for a manager visiting from a community above.** It answered "The group you are looking for does not exist", although the list showed it. They now see what a member who has not joined sees. What is said inside stays closed to both, and the member list stays closed to a visiting manager.
 - **An invite code works until the end of its last day.** The day was read as midnight at its start, so a code made "until today" never worked.
 - **The help guides describe invitations as they work.** "Adding members" told administrators to set a password and switch the welcome email on, and "Inviting people with invite codes" said a blank limit means no limit. Both are rewritten, and the guides for members, brokers and administrators now explain what to do with an invitation, or when it has run out, in all 11 languages and on both sites.
+- **Coordinators see whose insurance certificate each one is.** Every row of the insurance page said "Unknown member" and searching for a member's name found nothing. The names are back, with who checked each certificate, and the search finds a member by name, organisation or email again.
+- **The skills directory counts the skills listed.** It always said 0. Each category also says how many members have a skill in it.
+- **The polls category filter offers each category once.** A category was listed once for every poll in it.
+- **The member count beside the feed is active members only.** It included people still waiting to be approved, so it disagreed with the front page.
+- **An organisation nobody has rated yet no longer shows a stray "0".**
+- **The activity log has words for two safeguarding actions.** "Support needs marked as seen" and "Standard safeguarding questions applied" both said "Unknown action".
+- **Accessible site: four small corrections.** The offers and requests pages show the community's name above the heading, not its web name. An offer is introduced by a proper sentence in every language ("This is an offer", not "This is a Offer"). The closing dates of a community idea are written out, in the community's own time zone. An event's description no longer starts with a wide gap or has its line breaks doubled.
 
 ## [3.5.0] - 2026-12-23
 

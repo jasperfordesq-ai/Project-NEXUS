@@ -83,13 +83,13 @@
       {% if challenge.submissionDeadline %}
         <div class="govuk-summary-list__row">
           <dt class="govuk-summary-list__key">{{ t("govuk_alpha_ideation.detail.submission_deadline") }}</dt>
-          <dd class="govuk-summary-list__value">{{ challenge.submissionDeadline }}</dd>
+          <dd class="govuk-summary-list__value">{{ submissionDeadlineLabel }}</dd>
         </div>
       {% endif %}
       {% if challenge.votingDeadline %}
         <div class="govuk-summary-list__row">
           <dt class="govuk-summary-list__key">{{ t("govuk_alpha_ideation.detail.voting_deadline") }}</dt>
-          <dd class="govuk-summary-list__value">{{ challenge.votingDeadline }}</dd>
+          <dd class="govuk-summary-list__value">{{ votingDeadlineLabel }}</dd>
         </div>
       {% endif %}
       {% if challenge.maxIdeasPerUser %}

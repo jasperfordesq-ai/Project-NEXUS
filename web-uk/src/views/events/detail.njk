@@ -257,9 +257,8 @@
 
       {% if event.description %}
         <h2 class="govuk-heading-l">{{ t("events.description_title") }}</h2>
-        <div class="govuk-body app-formatted-text" dir="auto">
-          {{ event.description | nl2br | safe }}
-        </div>
+        {# One line on purpose: this class keeps every space and line break it is given. #}
+        <div class="govuk-body app-formatted-text" dir="auto">{{ event.description }}</div>
       {% endif %}
 
       {{ ugcTranslation(contentTranslation, "/events/" + (event.id | string) + "/translate-content", "/events/" + (event.id | string), translationAvailable, translationFailed) }}
