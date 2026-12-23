@@ -72,6 +72,13 @@
         "platform": {
             "php": "8.2.35"
         },
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "GHSA-84qc-g7hh-cwgg": "openspout 3.4.0 to 5.16.0, no CVE number yet: its ODS and XLSX readers can run out of memory on a crafted file. The platform never reads spreadsheets with it: the only use, app/Services/ReportExportService.php, writes XLSX files, and OpenSpoutReaderNotUsedTest fails if a reader is ever used. No fixed version runs on PHP 8.2: upstream will not fix 3.x or 4.x, and 5.16.1 needs PHP 8.4. Added 2026-12-23, review by 2027-03-23 (E-149). Remove this entry and require ^5.16.1 once the platform runs PHP 8.4 or later."
+                }
+            }
+        },
         "allow-plugins": {
             "php-http/discovery": true
         }

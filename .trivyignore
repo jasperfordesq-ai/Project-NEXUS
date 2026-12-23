@@ -177,6 +177,54 @@ GHSA-6q48-6c7w-9gw2
 CVE-2026-97687
 CVE-2026-97689
 
+# ── docutils CVE-2026-144963 (HIGH) — same mockery docs file ─────────────────
+# GHSA-c3cf-rq9c-2hg9: TeX injection through image addresses in docutils' LaTeX
+# writer, fixed in 0.23.1. vendor/mockery/mockery/docs/requirements.txt pins
+# docutils==0.20.1 (verified in vendor/ on 2026-12-23). Same false-positive class
+# as the urllib3 and certifi entries above: a Python docs build file inside a PHP
+# test library. Nothing installs it, no Dockerfile installs Python, and mockery
+# is in packages-dev only, which the production build leaves out (--no-dev).
+# Started blocking 2026-12-23 (run 51280307503) with no file change.
+# (added 2026-12-23, E-149)
+CVE-2026-144963
+
+# ── openspout 4.28.5 GHSA-84qc-g7hh-cwgg (HIGH) — its readers are never used ──
+# The ODS and XLSX readers can run out of memory on a crafted file. The platform
+# only writes spreadsheets with this library, and no fixed version runs on PHP
+# 8.2 (5.16.1 needs PHP 8.4). The full reason is in composer.json,
+# config.policy.advisories.ignore-id, which the Composer Audit step reads.
+# On 2026-12-23 Trivy did not report it yet. It reads the same composer.lock, so
+# this entry is here for the day its database catches up. If the advisory gets a
+# CVE number, Trivy will use that instead: check it is the same advisory, then
+# add the number here with the same date. (added 2026-12-23, E-149)
+GHSA-84qc-g7hh-cwgg exp:2027-03-23
+
+# ── domutils 3.2.2 CVE-2026-145164 / CVE-2026-145165 (HIGH) — phone app only ──
+# GHSA-67qx-9g9r-35qr (getFeed()) and GHSA-42h4-gpjh-8xhf (removeSubsets()),
+# fixed in 4.1.0; no 3.x release is fixed. Both were accepted for npm audit on
+# 2026-12-23 (E-148) under their GHSA ids. Trivy's database listed them hours
+# later under the CVE ids, and this scan went red (run 51280307503) with no
+# lockfile change.
+#
+# Reachability: the only copy is mobile/node_modules/domutils, and neither
+# function can run in the app.
+#   - getFeed() is called only by htmlparser2's parseFeed(), which nothing calls.
+#   - removeSubsets() is called only by css-select. Only react-native-svg/css
+#     loads that, for a QR code logo the app does not set, and react-native-svg
+#     gives css-select its own removeSubsets().
+# The app's HTML renderer calls only textContent(), on knowledge base articles
+# written by administrators, on the member's own phone.
+#
+# Not forced to 4.x: tested on 2026-12-23 with 4.1.2. It is ESM-only and dropped
+# helpers that css-select 5 needs (isTag and others): the app's ArticleBody test
+# fails to load and css-select throws "adapter.isTag is not a function".
+#
+# Mirrored in .npm-audit-exceptions.json with the same date. Remove when
+# @native-html/transient-render-engine, htmlparser2 and css-select as used here
+# accept domutils 4.1. (added 2026-12-23, E-149)
+CVE-2026-145164 exp:2027-03-23
+CVE-2026-145165 exp:2027-03-23
+
 # ── image-size 1.2.1 DoS (HIGH ×2) — no fixed release exists at all ──────────
 # CVE-2025-71329 (crafted image buffer with zero-valued size) and CVE-2025-71330
 # (crafted ICNS buffer). Trivy reports NO fixed version for either — 1.2.1 is

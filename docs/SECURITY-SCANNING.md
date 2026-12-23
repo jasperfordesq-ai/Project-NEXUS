@@ -20,6 +20,7 @@ Do **not** open a public issue for an unpatched vulnerability. Use the private d
 | `owasp-suppressions.xml` | OWASP Dependency-Check suppressions with documented reasons. |
 | `.trivyignore` | Trivy suppressions with documented reasons. |
 | `.npm-audit-exceptions.json` | npm-audit exceptions (advisory id, scope, reason, added and expiry dates) consumed by `scripts/npm-audit-gate.mjs`. |
+| `composer.json`, `config.policy.advisories.ignore-id` | Accepted Composer advisories, each with a reason and a review date. Read by `composer audit`. |
 | `.semgrepignore` | Semgrep path exclusions (dead/legacy code). |
 | `composer.lock`, `package-lock.json`, `react-frontend/package-lock.json`, `e2e/package-lock.json`, `mobile/package-lock.json` | Dependency state that scanners evaluate. |
 
@@ -31,7 +32,7 @@ The `security-scan.yml` workflow runs the following tools in order. The CI defin
 
 | # | Tool (step name) | What it covers | Blocking? |
 | --- | --- | --- | --- |
-| 1 | `composer audit --locked` | PHP CVEs in `composer.lock` | Yes |
+| 1 | `composer audit --locked` | PHP CVEs in `composer.lock` | Yes, respects the accepted advisories in `composer.json` |
 | 2 | Trivy filesystem (table) | Filesystem CVEs at CRITICAL/HIGH | Yes, respects `.trivyignore` |
 | 3 | Trivy filesystem (SARIF) | Same — uploads to GitHub Security tab | No (visibility only) |
 | 4 | Semgrep (SAST) | PHP/JS/TS injection, secret patterns, security anti-patterns | No (SARIF upload only; the step is `continue-on-error`) |
@@ -104,8 +105,8 @@ composer audit --locked --no-interaction
 ```
 
 - Checks `composer.lock` against the PHP Security Advisories database.
-- A clean run prints nothing and exits 0.
-- Any output names a package, a CVE or advisory ID, and a severity. Resolve by upgrading the affected package or, if the path is unreachable, by adding a suppression (see below).
+- A clean run exits 0. Advisories accepted in `composer.json` are still listed, marked as ignored, with their reason.
+- Any other finding names a package, a CVE or advisory ID, and a severity. Resolve by upgrading the affected package or, if the path is unreachable, by adding a suppression (see below).
 
 ### npm (production dependencies only)
 
@@ -201,6 +202,12 @@ CVE-2099-12345
 
 Group related entries under a shared comment block when multiple CVEs share the same reason.
 
+To have the review date enforced, add it after the ID. From the start of that day (UTC), Trivy reports the finding again:
+
+```
+CVE-2099-12345 exp:2026-09-23
+```
+
 ### OWASP Dependency-Check suppression format (`owasp-suppressions.xml`)
 
 ```xml
@@ -241,10 +248,31 @@ The `until` date enforces expiry — OWASP Dependency-Check will re-surface the 
 
 The gate enforces `expires`: once that date passes, the advisory blocks again unless a reviewer renews the exception with a current reachability reason. Remove an entry as soon as an in-range fix ships.
 
+### Composer exception format (`composer.json`)
+
+```json
+{
+  "config": {
+    "policy": {
+      "advisories": {
+        "ignore-id": {
+          "GHSA-xxxx-xxxx-xxxx": "example/lib below 5.0: its file reader can exhaust memory. The platform only uses the writer. Added 2026-12-23, review by 2027-03-23. Remove once the platform can run 5.0."
+        }
+      }
+    }
+  }
+}
+```
+
+- Composer cannot enforce a review date, so write it in the reason and record it where it will be followed up.
+- The entry also lets `composer update` keep the affected version. Without it, Composer refuses an update that includes the package.
+- When the reason is that the platform never uses the vulnerable part, add a test that fails if it starts to. `tests/Laravel/Unit/Support/OpenSpoutReaderNotUsedTest.php` is the example.
+
 ### Suppression hygiene rules
 
 - Do not include secrets, private contacts, live IP addresses, or credential paths in suppression files.
 - Explain why the finding is not reachable, not just that it has been reviewed.
+- Record an accepted npm or Composer advisory in `.trivyignore` as well, with the same date. Trivy reads the same lock files, but it can list the advisory hours later, and under its CVE number once there is one. On 2026-12-23 the workflow turned red a few hours after an exception had been recorded for npm only.
 - Review suppressions when a dependency moves from development tooling into production runtime.
 - Prefer upgrading security-sensitive packages even when exposure is low.
 - When a suppression expires or a fixed version ships, remove the suppression and upgrade.
