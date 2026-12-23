@@ -5,7 +5,7 @@
 # PHP 8.1 with all required extensions
 # =============================================================================
 
-FROM php:8.2.37-apache
+FROM php:8.6.1-apache
 
 # Build arguments
 ARG DEBIAN_FRONTEND=noninteractive
