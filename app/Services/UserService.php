@@ -1522,7 +1522,8 @@ class UserService
     }
 
     /**
-     * Get user stats (own profile).
+     * Get user stats (own profile). The accessible site shows the hours, groups
+     * and events on the member's own home page and profile.
      */
     private static function getUserStats(int $userId): array
     {
@@ -1532,6 +1533,19 @@ class UserService
             ->where('receiver_id', $userId)
             ->where('tenant_id', $tenantId)
             ->avg('rating');
+
+        $hourRows = DB::table('transactions')
+            ->selectRaw("
+                SUM(CASE WHEN sender_id = ? THEN amount ELSE 0 END) as given,
+                SUM(CASE WHEN receiver_id = ? THEN amount ELSE 0 END) as received
+            ", [$userId, $userId])
+            ->where('tenant_id', $tenantId)
+            ->where('status', 'completed')
+            ->where('transaction_type', '!=', OpeningBalance::TYPE)
+            ->where(function ($q) use ($userId) {
+                $q->where('sender_id', $userId)->orWhere('receiver_id', $userId);
+            })
+            ->first();
 
         return [
             'listings_count'     => DB::table('listings')
@@ -1558,48 +1572,31 @@ class UserService
                 ->where('tenant_id', $tenantId)
                 ->count(),
             'average_rating'     => $avgRating ? round((float) $avgRating, 1) : null,
+            'total_hours_given'    => round((float) ($hourRows->given    ?? 0), 1),
+            'total_hours_received' => round((float) ($hourRows->received ?? 0), 1),
+            // group_members has no tenant_id column — scope through groups.tenant_id
+            'groups_count'       => (int) DB::table('group_members')
+                ->join('groups', 'group_members.group_id', '=', 'groups.id')
+                ->where('group_members.user_id', $userId)
+                ->where('group_members.status', 'active')
+                ->where('groups.tenant_id', $tenantId)
+                ->count(),
+            'events_attended'    => (int) DB::table('event_rsvps')
+                ->where('user_id', $userId)
+                ->where('tenant_id', $tenantId)
+                ->where('status', 'going')
+                ->count(),
         ];
     }
 
     /**
-     * Get public stats (includes hours, groups, events).
+     * Get public stats: the member's own figures, without the count of ledger
+     * rows, which is only for them.
      */
     private static function getPublicStats(int $userId): array
     {
-        $tenantId = TenantContext::getId();
-
         $stats = self::getUserStats($userId);
         unset($stats['transactions_count']);
-
-        $hourRows = DB::table('transactions')
-            ->selectRaw("
-                SUM(CASE WHEN sender_id = ? THEN amount ELSE 0 END) as given,
-                SUM(CASE WHEN receiver_id = ? THEN amount ELSE 0 END) as received
-            ", [$userId, $userId])
-            ->where('tenant_id', $tenantId)
-            ->where('status', 'completed')
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
-            ->where(function ($q) use ($userId) {
-                $q->where('sender_id', $userId)->orWhere('receiver_id', $userId);
-            })
-            ->first();
-
-        $stats['total_hours_given']    = round((float) ($hourRows->given    ?? 0), 1);
-        $stats['total_hours_received'] = round((float) ($hourRows->received ?? 0), 1);
-
-        // group_members has no tenant_id column — scope through groups.tenant_id
-        $stats['groups_count'] = (int) DB::table('group_members')
-            ->join('groups', 'group_members.group_id', '=', 'groups.id')
-            ->where('group_members.user_id', $userId)
-            ->where('group_members.status', 'active')
-            ->where('groups.tenant_id', $tenantId)
-            ->count();
-
-        $stats['events_attended'] = (int) DB::table('event_rsvps')
-            ->where('user_id', $userId)
-            ->where('tenant_id', $tenantId)
-            ->where('status', 'going')
-            ->count();
 
         return $stats;
     }

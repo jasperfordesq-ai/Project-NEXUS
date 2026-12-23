@@ -90,17 +90,21 @@ function mount(routes, { signedIn = true, tenant = { id: 2, slug: 'test' } } = {
   return app;
 }
 
+// As GET /v2/users/me sends it: the figures are inside `stats` and nowhere else
+// (tests/Laravel/Feature/Controllers/OwnProfileFiguresTest.php).
 const ownProfile = {
   data: {
     id: 42,
     first_name: 'Ada',
     last_name: 'Lovelace',
     name: 'Ada Lovelace',
-    total_hours_given: 3.5,
-    total_hours_received: 2,
-    groups_count: 4,
-    events_attended: 7,
-    stats: { listings_count: 5, groups_count: 4, events_attended: 7 },
+    stats: {
+      listings_count: 5,
+      total_hours_given: 3.5,
+      total_hours_received: 2,
+      groups_count: 4,
+      events_attended: 7,
+    },
   },
 };
 
@@ -133,6 +137,8 @@ describe('own profile activity figures link to your own records', () => {
       expect(item).toMatch(new RegExp(`<dt><a class="govuk-link" href="${href.replace(/[?]/g, '\\?')}">`));
       expect(item).toContain('<span class="govuk-visually-hidden">');
     }
+    expect(statItem(res.text, 'hours-given')).toContain('<dd>3.5</dd>');
+    expect(statItem(res.text, 'hours-received')).toContain('<dd>2.0</dd>');
     expect(statItem(res.text, 'groups')).toContain('<dd>4</dd>');
     expect(statItem(res.text, 'events')).toContain('<dd>7</dd>');
     expect(statItem(res.text, 'listings')).toContain('<dd>5</dd>');
