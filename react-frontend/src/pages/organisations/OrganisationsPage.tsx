@@ -367,7 +367,7 @@ function OrganisationCard({ organisation }: OrganisationCardProps) {
               {t('organisations.hours_logged', { hours: organisation.total_hours })}
             </span>
           )}
-          {organisation.average_rating && organisation.average_rating > 0 && (
+          {organisation.average_rating !== null && organisation.average_rating > 0 && (
             <span className="flex items-center gap-1">
               <Star className="w-3 h-3 text-amber-400 fill-amber-400" aria-hidden="true" />
               {organisation.average_rating.toFixed(1)}

@@ -92,6 +92,17 @@ describe('ActivityLog', () => {
     expect(screen.getByText('Delete Listing')).toBeInTheDocument();
   });
 
+  it.each([
+    ['safeguarding_flag_reviewed', 'Support Needs Marked as Seen'],
+    ['safeguarding_preset_applied', 'Standard Safeguarding Questions Applied'],
+  ])('has words for %s, not "Unknown action"', async (action, label) => {
+    mockGetActivityLog.mockResolvedValue({ success: true, data: [{ ...MOCK_ENTRIES[0], action }], meta: { total: 1 } });
+    render(<ActivityLog />);
+
+    expect(await screen.findByText(label)).toBeInTheDocument();
+    expect(screen.queryByText('Unknown action')).not.toBeInTheDocument();
+  });
+
   it('renders IP addresses', async () => {
     render(<ActivityLog />);
     await waitFor(() => screen.getByText('Alice Admin'));

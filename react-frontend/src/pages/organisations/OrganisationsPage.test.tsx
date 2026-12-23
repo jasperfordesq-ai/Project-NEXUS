@@ -204,6 +204,34 @@ describe('OrganisationsPage', () => {
     expect(screen.getByText('Website')).toBeInTheDocument();
   });
 
+  it('shows no stray "0" for an organisation nobody has rated yet', async () => {
+    // The server sends 0, not null, when there are no reviews.
+    vi.mocked(api.get).mockResolvedValue({
+      success: true,
+      data: [
+        {
+          id: 1,
+          name: 'Brand New Shed',
+          description: null,
+          logo_url: null,
+          website: null,
+          contact_email: null,
+          opportunity_count: 0,
+          total_hours: 0,
+          volunteer_count: 0,
+          average_rating: 0,
+          created_at: '2026-01-01',
+        },
+      ],
+      meta: { cursor: null, has_more: false },
+    });
+    render(<OrganisationsPage />);
+
+    const card = (await screen.findByText('Brand New Shed')).closest('a');
+    expect(card).not.toBeNull();
+    expect(card?.textContent).not.toContain('0');
+  });
+
   it('shows error state when API fails', async () => {
     vi.mocked(api.get).mockRejectedValue(new Error('Network error'));
     render(<OrganisationsPage />);

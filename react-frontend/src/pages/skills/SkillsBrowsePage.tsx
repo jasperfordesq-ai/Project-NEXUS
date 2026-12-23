@@ -416,10 +416,10 @@ export function SkillsBrowsePage() {
                               {category.name}
                             </h3>
                             <div className="flex items-center gap-3 mt-0.5">
-                              {category.skills_count !== undefined && category.skills_count > 0 && (
+                              {category.members_count !== undefined && category.members_count > 0 && (
                                 <span className="text-xs text-theme-subtle flex items-center gap-1">
                                   <Users className="w-3 h-3" aria-hidden="true" />
-                                  {category.skills_count} {t('skills.members_with_skills')}
+                                  {t('skills.members_with_skills', { count: category.members_count })}
                                 </span>
                               )}
                               {category.children && category.children.length > 0 && (

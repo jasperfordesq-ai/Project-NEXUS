@@ -90,6 +90,58 @@ class SkillsControllerTest extends TestCase
         $this->assertStringContainsString($name, $body, 'Seeded category name should appear in response');
     }
 
+    /**
+     * The skills directory always said "0 Skills Listed": the page reads
+     * `skills_count`, which was never sent.
+     */
+    public function test_each_category_says_how_many_skills_and_members_it_has(): void
+    {
+        $parent = $this->skillCategory('Workshop');
+        $child = $this->skillCategory('Woodwork', $parent);
+        $empty = $this->skillCategory('Nobody here');
+        [$ann, $bob] = User::factory()->count(2)->forTenant($this->testTenantId)->create(['status' => 'active'])->all();
+        $waiting = User::factory()->forTenant($this->testTenantId)->create(['status' => 'pending']);
+        $elsewhere = User::factory()->forTenant(999)->create(['status' => 'active']);
+        // Two different skills between two members, one of them spelt in another case.
+        $this->giveSkill($ann, $parent, 'Bike repair');
+        $this->giveSkill($bob, $parent, 'bike repair');
+        $this->giveSkill($ann, $parent, 'Soldering');
+        $this->giveSkill($waiting, $parent, 'Soldering');
+        $this->giveSkill($elsewhere, $parent, 'Welding', 999);
+        $this->giveSkill($bob, $child, 'Carving');
+
+        $tree = collect($this->apiGet('/v2/skills/categories')->assertStatus(200)->json('data'))->keyBy('id');
+
+        $this->assertSame([2, 2], [$tree[$parent]['skills_count'], $tree[$parent]['members_count']]);
+        $this->assertSame([1, 1], [$tree[$parent]['children'][0]['skills_count'], $tree[$parent]['children'][0]['members_count']]);
+        $this->assertSame([0, 0], [$tree[$empty]['skills_count'], $tree[$empty]['members_count']]);
+        // The number is the length of the list the page opens under the category (members only).
+        $this->authenticatedUser();
+        $this->assertCount(2, $this->apiGet("/v2/skills/categories/{$parent}")->json('data.skills'));
+    }
+
+    private function skillCategory(string $name, ?int $parentId = null): int
+    {
+        return (int) DB::table('skill_categories')->insertGetId([
+            'tenant_id' => $this->testTenantId,
+            'name' => $name,
+            'slug' => strtolower(str_replace(' ', '-', $name)) . '-' . uniqid(),
+            'parent_id' => $parentId,
+            'is_active' => 1,
+            'created_at' => now(),
+        ]);
+    }
+
+    private function giveSkill(User $user, int $categoryId, string $skill, ?int $tenantId = null): void
+    {
+        DB::table('user_skills')->insert([
+            'user_id' => $user->id,
+            'tenant_id' => $tenantId ?? $this->testTenantId,
+            'category_id' => $categoryId,
+            'skill_name' => $skill,
+        ]);
+    }
+
     // ================================================================
     // SEARCH — Public endpoint
     // ================================================================

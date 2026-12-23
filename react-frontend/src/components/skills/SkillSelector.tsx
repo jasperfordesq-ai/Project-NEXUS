@@ -36,7 +36,10 @@ export interface SkillCategory {
   name: string;
   slug: string;
   icon?: string;
+  /** Different skills listed in the category itself, not in its sub-categories. */
   skills_count?: number;
+  /** Active members who have one of them. */
+  members_count?: number;
   children?: SkillCategory[];
 }
 

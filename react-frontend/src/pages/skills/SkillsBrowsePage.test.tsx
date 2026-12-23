@@ -133,6 +133,31 @@ describe('SkillsBrowsePage', () => {
     expect(tiles.map((tile) => tile.getAttribute('data-colour'))).toEqual(paletteFor(null).slice(0, 2));
   });
 
+  it('adds up the skills listed, and says how many members each category has', async () => {
+    mockApiGet.mockResolvedValue({
+      success: true,
+      data: [
+        {
+          id: 1,
+          name: 'Technology',
+          skills_count: 5,
+          members_count: 11,
+          children: [{ id: 3, name: 'Phones', skills_count: 2, members_count: 2, children: [] }],
+        },
+        { id: 2, name: 'Transport', skills_count: 3, members_count: 1, children: [] },
+        { id: 4, name: 'Nobody yet', skills_count: 0, members_count: 0, children: [] },
+      ],
+    });
+    render(<SkillsBrowsePage />);
+    await screen.findByText('Technology');
+
+    expect(screen.getByText('Skills Listed').parentElement).toHaveTextContent('10');
+    // Members, not skills: this line used to take the number of skills.
+    expect(screen.getByText('11 skilled members')).toBeInTheDocument();
+    expect(screen.getByText('1 skilled member')).toBeInTheDocument();
+    expect(screen.queryByText(/^0 skilled/)).not.toBeInTheDocument();
+  });
+
   it('never gives two skill categories the same colour until the palette runs out', async () => {
     const { paletteFor } = await import('@/lib/categoryColours');
     const palette = paletteFor(null);

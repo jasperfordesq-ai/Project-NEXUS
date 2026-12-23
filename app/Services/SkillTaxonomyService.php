@@ -83,7 +83,7 @@ class SkillTaxonomyService
                 ->all();
         }
 
-        return $this->buildTree($rows);
+        return $this->buildTree($this->withCounts($rows, (int) $tenantId));
     }
 
     /**
@@ -593,6 +593,35 @@ class SkillTaxonomyService
     // =========================================================================
     // HELPERS
     // =========================================================================
+
+    /**
+     * How much each category holds. `skills_count` is the length of the list
+     * getCategorySkills() gives for it, so the directory's number and the list
+     * it opens agree; `members_count` is the active members with a skill in it.
+     *
+     * @param list<array<string, mixed>> $rows
+     * @return list<array<string, mixed>>
+     */
+    private function withCounts(array $rows, int $tenantId): array
+    {
+        $counts = DB::table('user_skills as us')
+            ->leftJoin('users as u', function ($join) use ($tenantId): void {
+                $join->on('u.id', '=', 'us.user_id')
+                    ->where('u.tenant_id', '=', $tenantId)
+                    ->where('u.status', '=', 'active');
+            })
+            ->where('us.tenant_id', $tenantId)
+            ->whereNotNull('us.category_id')
+            ->groupBy('us.category_id')
+            ->selectRaw('us.category_id, COUNT(DISTINCT us.skill_name) AS skills_count, COUNT(DISTINCT u.id) AS members_count')
+            ->get()
+            ->keyBy('category_id');
+
+        return array_map(static fn (array $row): array => $row + [
+            'skills_count' => (int) ($counts->get($row['id'])->skills_count ?? 0),
+            'members_count' => (int) ($counts->get($row['id'])->members_count ?? 0),
+        ], $rows);
+    }
 
     private function buildTree(array $rows, ?int $parentId = null): array
     {
