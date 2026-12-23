@@ -16,7 +16,13 @@
 # image shipped 20. This aligns the image with what is actually tested.
 #
 # Node 22 is the active LTS ("Jod"), supported to 2027-04.
-ARG NODE_IMAGE=node:22.23.4-alpine
+#
+# The version is written on a plain FROM line, and NODE_IMAGE names that stage,
+# because Dependabot does not read an image name held in an ARG: until 2026-12-23
+# it found nothing to watch in this folder (F-703).
+ARG NODE_IMAGE=pinned-node
+
+FROM node:22.24.0-alpine AS pinned-node
 
 # -----------------------------------------------------------------------------
 # Base stage - shared between dev and prod

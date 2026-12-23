@@ -24,15 +24,19 @@ describe('production container source contract', () => {
     // Node 22 ("Jod") is the active LTS, supported to 2027-04.
     const MINIMUM_NODE_MAJOR = 22;
 
-    // An exact release (node:22.23.4-alpine) is allowed: the deploy never pulls,
+    // An exact release (node:22.24.0-alpine) is allowed: the deploy never pulls,
     // so a bare major tag stayed on whatever 22.x the server first fetched
     // (22.22.0 missed the 21 Oct 2026 security release, F-604).
-    const baseImage = dockerfile.match(/^ARG NODE_IMAGE=node:(\d+)(?:\.\d+\.\d+)?-alpine$/m);
+    const baseImage = dockerfile.match(/^FROM node:(\d+)(?:\.\d+\.\d+)?-alpine AS pinned-node$/m);
     expect(baseImage).not.toBeNull();
     expect(Number(baseImage[1])).toBeGreaterThanOrEqual(MINIMUM_NODE_MAJOR);
 
     expect(dockerfile.match(/^FROM \$\{NODE_IMAGE\}/gm)).toHaveLength(2);
-    expect(dockerfile).not.toMatch(/^FROM node:/m);
+    // One literal FROM: Dependabot cannot read an image name held in an ARG
+    // (F-703), and both stages must follow NODE_IMAGE so that a release build
+    // can still swap in an approved digest with --build-arg.
+    expect(dockerfile).toMatch(/^ARG NODE_IMAGE=pinned-node$/m);
+    expect(dockerfile.match(/^FROM node:/gm)).toHaveLength(1);
   });
 
   it('declares an engines floor that matches the image it actually ships', () => {
@@ -42,7 +46,7 @@ describe('production container source contract', () => {
     const pkg = JSON.parse(
       fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')
     );
-    const imageMajor = Number(dockerfile.match(/^ARG NODE_IMAGE=node:(\d+)(?:\.\d+\.\d+)?-alpine$/m)[1]);
+    const imageMajor = Number(dockerfile.match(/^FROM node:(\d+)(?:\.\d+\.\d+)?-alpine AS pinned-node$/m)[1]);
     const enginesMajor = Number(pkg.engines.node.match(/(\d+)/)[1]);
 
     expect(enginesMajor).toBe(imageMajor);

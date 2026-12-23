@@ -18,6 +18,11 @@ updates:
   # PHP2Shell fix (F-602). A new PHP minor, Node major or nginx line is a
   # deliberate upgrade, not a weekly PR (odd nginx minors are mainline, which
   # production does not follow).
+  #
+  # This must stay the ONLY docker entry for these folders. Until 2026-12-23 two
+  # older entries with no ignore list also covered / and /web-uk; those were the
+  # ones Dependabot ran, so it offered PHP 8.6, never an 8.2 release, and did not
+  # look in /react-frontend at all (F-703).
   - package-ecosystem: docker
     directories: ['/', '/react-frontend', '/web-uk']
     schedule:
@@ -119,26 +124,11 @@ updates:
       day: monday
     open-pull-requests-limit: 5
 
-  # Docker entries are per-directory: each one only sees Dockerfiles directly in
-  # the directory it names, so the root entry below does NOT cover the sibling
-  # images. aspnet-backend/ holds Dockerfile and Dockerfile.local-rebuild;
-  # web-uk/ holds Dockerfile.
-  - package-ecosystem: docker
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
-
+  # The paused ASP.NET edition's images (Dockerfile, Dockerfile.local-rebuild).
+  # Every other Docker folder belongs to the rule near the top of this file:
+  # never add a second docker entry for a folder that one already names.
   - package-ecosystem: docker
     directory: /aspnet-backend
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
-
-  - package-ecosystem: docker
-    directory: /web-uk
     schedule:
       interval: weekly
       day: monday
