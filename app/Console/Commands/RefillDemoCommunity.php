@@ -28,8 +28,8 @@ use RuntimeException;
  * Empties the made-up community used for live demonstrations and fills it
  * again, so it looks lived in and up to date on the day.
  *
- *   php artisan tenant:refill-demo larkbridge --create   the first time
- *   php artisan tenant:refill-demo larkbridge            after that
+ *   php artisan tenant:refill-demo nexus-demo --create   the first time
+ *   php artisan tenant:refill-demo nexus-demo            after that
  *
  * 🔴 It touches one community, and only one it made itself: see
  * {@see DemoCommunityGuard}. It runs on development machines only, because it
@@ -43,7 +43,7 @@ class RefillDemoCommunity extends Command
     use RefusesUnsafeSeeding;
 
     protected $signature = 'tenant:refill-demo
-        {slug : The web name of the demo community, for example larkbridge}
+        {slug : The web name of the demo community, for example nexus-demo}
         {--create : Make the community if there is none with that name}
         {--parent=1 : With --create, the id of the community it sits under}
         {--clear-only : Empty it and leave it empty}
@@ -140,7 +140,7 @@ class RefillDemoCommunity extends Command
     {
         // Made switched off, so that nothing is queued for it; setUp() switches it on.
         $made = TenantHierarchyService::createTenant(
-            ['name' => DemoCommunityPeople::TOWN . ' Timebank', 'slug' => $slug, 'is_active' => 0, 'robots_directive' => 'noindex, nofollow'],
+            ['name' => DemoCommunityPeople::NAME, 'slug' => $slug, 'is_active' => 0, 'robots_directive' => 'noindex, nofollow'],
             (int) $this->option('parent'),
         );
         if (! $made['success']) {

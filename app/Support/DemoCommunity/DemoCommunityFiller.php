@@ -101,13 +101,13 @@ final class DemoCommunityFiller
     /** The community's name, colours, switches and settings, and what every new community starts with. */
     public function setUp(): void
     {
-        $name = DemoCommunityPeople::TOWN . ' Timebank';
+        $name = DemoCommunityPeople::NAME;
 
         DB::table('tenants')->where('id', $this->tenantId)->update([
             'name' => $name,
             'tagline' => 'Neighbours helping neighbours (a demonstration)',
-            'description' => $name . ' brings neighbours together to swap skills, favours and company. One hour of help earns one time credit, whatever you do with it. This is a demonstration: the town, the people and everything they say are made up.',
-            'meta_title' => $name . ' (demonstration)',
+            'description' => $name . ' brings the people of ' . DemoCommunityPeople::TOWN . ' together to swap skills, favours and company. One hour of help earns one time credit, whatever you do with it. This is a demonstration: the town, the people and everything they say are made up.',
+            'meta_title' => $name,
             'meta_description' => 'A demonstration community. The town, the people and everything they say are made up.',
             'contact_email' => $this->email('hello'),
             'contact_phone' => '01632 960100',

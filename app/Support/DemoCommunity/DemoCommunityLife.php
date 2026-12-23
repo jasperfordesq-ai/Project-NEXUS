@@ -69,7 +69,7 @@ final class DemoCommunityLife
     public static function groups(): array
     {
         return [
-            'gardeners' => ['Larkbridge Gardeners', 'interest-group', false, 'desmond', 330, 'Nether End allotments', 'Swap cuttings, borrow tools and get a straight answer about slugs. Window boxes count.', ['harpreet', 'graham', 'nerys', 'winifred', 'maureen', 'arthur', 'rosalind', 'linda', 'stuart', 'sunita', 'philippa'], [], true, ['Tool shed rota', 'If you borrow something from the shed, please write it in the book by the door. The good spade has been on holiday long enough.'], [
+            'gardeners' => [DemoCommunityPeople::TOWN . ' Gardeners', 'interest-group', false, 'desmond', 330, 'Nether End allotments', 'Swap cuttings, borrow tools and get a straight answer about slugs. Window boxes count.', ['harpreet', 'graham', 'nerys', 'winifred', 'maureen', 'arthur', 'rosalind', 'linda', 'stuart', 'sunita', 'philippa'], [], true, ['Tool shed rota', 'If you borrow something from the shed, please write it in the book by the door. The good spade has been on holiday long enough.'], [
                 ['nerys', 14, 'What will grow in deep shade?', 'My front step gets about an hour of sun. I would like something green that does not sulk.', [['desmond', 'Ferns. They will thank you for it.'], ['winifred', 'Ivy if you are brave. Ferns if you are sensible.'], ['nerys', 'Ferns it is. Thank you both.']]],
                 ['graham', 41, 'Spare compost', 'There is a heap by plot fourteen that is ready to use. Bring your own bags.', [['harpreet', 'I will take two bags for the raised beds, please.'], ['graham', 'Take four. It is a big heap.']]],
             ]],
@@ -194,7 +194,7 @@ final class DemoCommunityLife
     public static function organisations(): array
     {
         return [
-            'hall' => ['Larkbridge Community Hall', 'A hall, a kitchen and a garden, run by the people who use them. Home to the coffee morning, the repair café and a great deal of tea.', 'hall', 'philippa', 'Open every day except Sunday', 340, 'active', [
+            'hall' => [self::HALL, 'A hall, a kitchen and a garden, run by the people who use them. Home to the coffee morning, the repair café and a great deal of tea.', 'hall', 'philippa', 'Open every day except Sunday', 340, 'active', [
                 ['Welcome desk at the coffee morning', 'Say hello, find people a chair and point them at the cake. Perfect if you like meeting people.', self::HALL, 'Friendly face', -200, [['kathleen', 'approved', 'I would love to. I am there every week anyway.'], ['rosalind', 'approved', 'Happy to help whenever I am free.'], ['pauline', 'pending', 'Could I try this? People were so kind to me on my first day.']], [['Tuesday', 0, '10:00', 2.0, 2], ['Tuesday', 1, '10:00', 2.0, 2]]],
                 ['Front of house at the monthly social', 'Doors, coats, chairs and the raffle.', self::HALL, 'Organising', -90, [['beverley', 'approved', 'I will bring a list.'], ['stuart', 'approved', 'I can do chairs.']], [['Friday', 1, '18:00', 4.0, 4]]],
             ], [
@@ -203,13 +203,13 @@ final class DemoCommunityLife
             ], [['maureen', 5, 'The warmest room in town, and I do not mean the radiators.'], ['imran', 5, 'Easy to book, spotless and always friendly.']]],
             'lunch' => ['Wednesday Lunch Club', 'A hot lunch and good company every Wednesday for anyone who would rather not eat alone. Pay what you can.', 'lunch', 'bronwen', 'Every Wednesday, 12 to 2', 300, 'active', [
                 ['Kitchen helper', 'Peeling, chopping, stirring and washing up. We start at ten and we are done by three.', 'The kitchen, ' . self::HALL, 'Cooking', -150, [['harpreet', 'approved', 'Point me at the onions.'], ['noor', 'pending', 'I would like to help and to practise my English.']], [['Wednesday', 0, '10:00', 5.0, 3], ['Wednesday', 1, '10:00', 5.0, 3]]],
-                ['Driver for lunch club guests', 'Collect two or three guests, bring them to lunch and take them home again.', 'Larkbridge', 'Driving', -120, [['yusuf', 'approved', 'I know most of them already.']], []],
+                ['Driver for lunch club guests', 'Collect two or three guests, bring them to lunch and take them home again.', DemoCommunityPeople::TOWN, 'Driving', -120, [['yusuf', 'approved', 'I know most of them already.']], []],
             ], [
                 ['harpreet', 0, 5.0, 55, 'Curry for thirty', 'approved'], ['harpreet', 0, 5.0, 27, 'Soup and puddings', 'approved'], ['harpreet', 0, 5.0, 6, 'Pie day', 'pending'],
                 ['yusuf', 1, 3.0, 55, 'Two trips each way', 'approved'], ['yusuf', 1, 3.0, 34, 'Two trips each way', 'approved'], ['yusuf', 1, 3.0, 13, 'Three guests, one walking frame', 'approved'],
             ], [['arthur', 5, 'Best lunch of the week and the company is better still.'], ['winifred', 5, 'I came for the soup and stayed for the gossip.']]],
             'library' => ['Friends of the Old Library', 'We keep the Old Library open, warm and full of books, and we take books to people who cannot come in.', 'library', 'gillian', 'First Monday of the month, 2 pm', 260, 'active', [
-                ['Take library books to people at home', 'Choose the books with them, deliver them and stay for a chat. About an hour a fortnight.', 'Larkbridge', 'Books, listening', -110, [['owen', 'approved', 'I can read them aloud as well.'], ['janice', 'approved', 'I would like to do this near Hollin Park.']], []],
+                ['Take library books to people at home', 'Choose the books with them, deliver them and stay for a chat. About an hour a fortnight.', DemoCommunityPeople::TOWN, 'Books, listening', -110, [['owen', 'approved', 'I can read them aloud as well.'], ['janice', 'approved', 'I would like to do this near Hollin Park.']], []],
                 ['Saturday shelving', 'Two quiet hours putting things back in the right order.', 'The Old Library, Old Town', 'Knowing the alphabet', -60, [['hector', 'approved', 'I find it restful.']], [['Saturday', 0, '10:00', 2.0, 2], ['Saturday', 1, '10:00', 2.0, 2]]],
             ], [
                 ['owen', 0, 1.5, 40, 'Two visits', 'approved'], ['owen', 0, 1.5, 12, 'Two visits', 'approved'], ['janice', 0, 1.0, 18, 'One visit', 'approved'], ['hector', 1, 2.0, 30, 'Fiction, A to M', 'approved'], ['hector', 1, 2.0, 5, 'Fiction, N to Z', 'pending'],
@@ -225,7 +225,7 @@ final class DemoCommunityLife
             ], [
                 ['desmond', 0, 2.0, 48, 'Two plots watered and weeded', 'approved'], ['desmond', 0, 1.5, 20, 'Leaves cleared and beds covered', 'approved'],
             ], [['stuart', 5, 'Friendly, tidy and generous with the spare beans.']]],
-            'radio' => ['Larkbridge Community Radio', 'A small online station run by volunteers. Local news, local music and the shipping forecast, for no particular reason.', 'radio', 'owen', null, 3, 'pending', [], [], []],
+            'radio' => [DemoCommunityPeople::TOWN . ' Community Radio', 'A small online station run by volunteers. Local news, local music and the shipping forecast, for no particular reason.', 'radio', 'owen', null, 3, 'pending', [], [], []],
         ];
     }
 

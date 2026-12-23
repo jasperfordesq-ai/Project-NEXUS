@@ -21,7 +21,11 @@ namespace App\Support\DemoCommunity;
  */
 final class DemoCommunityPeople
 {
-    public const TOWN = 'Larkbridge';
+    /** What the community is called. */
+    public const NAME = 'NEXUS Demo Timebank';
+
+    /** The invented town it is in. Every address, hall and story uses this. */
+    public const TOWN = 'Brambleford';
 
     /** The three accounts a presenter signs in as. Only these get a password. */
     public const PRESENTERS = ['member' => 'rosalind', 'coordinator' => 'bernadette', 'administrator' => 'philippa'];
@@ -58,7 +62,7 @@ final class DemoCommunityPeople
             'harpreet' => ['Harpreet', 'Dhanda', 330, 'Station Quarter', 'It is easier than it looks', 'I run cookery evenings and like showing people that a proper curry is easier than they think.', ['Cooking'], ['Gardening', 'Carpentry'], 'Thursdays and Fridays'],
             'sunita' => ['Sunita', 'Parekh', 315, 'Millside', 'Gentle yoga, chair or mat', 'Yoga teacher. I run the chair yoga class and visit people at home when they cannot get out.', ['Yoga', 'Relaxation'], ['Sewing', 'Web pages'], 'Mornings'],
             'ronald' => ['Ronald', 'Ackerley', 300, 'Nether End', 'If it ticks, I can mend it', 'Clocks, radios and record players. I like the quiet jobs.', ['Clock repair', 'Radios'], ['Cooking', 'Lifts'], 'Any time'],
-            'zofia' => ['Zofia', 'Nowicka', 290, 'Canal Row', 'Polish lessons and pierogi', 'I came to Larkbridge for a year and never left. I teach Polish, from first words upwards.', ['Polish', 'Cooking'], ['Forms and letters', 'Bicycle repair'], 'Evenings'],
+            'zofia' => ['Zofia', 'Nowicka', 290, 'Canal Row', 'Polish lessons and pierogi', 'I came to ' . self::TOWN . ' for a year and never left. I teach Polish, from first words upwards.', ['Polish', 'Cooking'], ['Forms and letters', 'Bicycle repair'], 'Evenings'],
             'delroy' => ['Delroy', 'Pinnock', 275, 'Hollin Park', 'Paint on my shoes since I was twenty', 'Decorator. I would rather paint with you than for you, so that you can do the next room yourself.', ['Decorating', 'Wallpapering'], ['Computer help', 'Haircuts'], 'Weekdays'],
             'beverley' => ['Beverley', 'Ormerod', 260, 'Old Town', 'Good at lists', 'I sort out cupboards, sheds and garages. I also run the book swap.', ['Decluttering', 'Organising'], ['Van and lifting', 'Clock repair'], 'Weekday mornings'],
             'imran' => ['Imran', 'Chaudry', 245, 'Station Quarter', 'CVs and interview practice', 'I have read a great many job applications and I know what makes one stand out.', ['CV help', 'Interview practice'], ['Baking', 'Budgeting'], 'Evenings'],
@@ -121,7 +125,7 @@ final class DemoCommunityPeople
             'forms' => ['offer', 'gillian', $office, 'Help with forms and letters', 'Application forms, letters to the council, complaints and thank-yous. We sit down together and get it done. What you tell me stays with me.', 1.0, $either, 296, ['forms', 'letters', 'writing']],
             'bread' => ['offer', 'bronwen', $learn, 'Learn to bake a simple loaf', 'Come to my kitchen and go home with a loaf and the recipe. No special equipment and no experience needed.', 2.0, $person, 292, ['baking', 'bread', 'cooking']],
             'guitar' => ['offer', 'kwame', $learn, 'Guitar and bass for beginners', 'Three chords and a song in the first hour. I have a spare guitar you can borrow.', 1.0, $person, 288, ['guitar', 'bass', 'music']],
-            'walking' => ['offer', 'rhiannon', $well, 'Company for a walk, at your pace', 'Getting back on your feet, or would just like some company? I know every flat path in Larkbridge and every bench on the way.', 1.5, $person, 282, ['walking', 'company', 'fresh air']],
+            'walking' => ['offer', 'rhiannon', $well, 'Company for a walk, at your pace', 'Getting back on your feet, or would just like some company? I know every flat path in ' . self::TOWN . ' and every bench on the way.', 1.5, $person, 282, ['walking', 'company', 'fresh air']],
             'chess' => ['offer', 'arthur', $learn, 'Chess for beginners and the out of practice', 'I have a board, a sunny window and all afternoon. I will teach you the moves or give you a proper game.', 1.0, $person, 272, ['chess', 'games']],
             'french' => ['offer', 'fatima', $learn, 'French or Arabic conversation', 'We talk about ordinary things: food, weather, what you did today. I correct you gently. Online is fine too.', 1.0, $either, 266, ['french', 'arabic', 'languages']],
             'haircuts' => ['offer', 'folasade', $well, 'Haircuts at home', 'A tidy, a trim or a change of style, in your own chair. I bring everything, including the dustpan.', 1.0, $person, 262, ['hair', 'home visits']],
@@ -336,7 +340,7 @@ final class DemoCommunityPeople
 
         // Regular arrangements. The most recent one carries the review.
         $regular = [
-            ['arthur_dog', 'linda', 1.0, [235, 207, 179, 151, 123, 95, 67, 39, 11], '5 Biscuit sits by the door on the right day. I do not know how he knows.', '5 Biscuit is the best behaved dog in Larkbridge.'],
+            ['arthur_dog', 'linda', 1.0, [235, 207, 179, 151, 123, 95, 67, 39, 11], '5 Biscuit sits by the door on the right day. I do not know how he knows.', '5 Biscuit is the best behaved dog in ' . self::TOWN . '.'],
             ['arthur_garden', 'desmond', 1.5, [230, 182, 135, 82, 31], '5 Tidy path, tidy beds and a good argument about roses.', '5 Arthur makes the tea and I do the weeding. It suits us both.'],
             ['yoga', 'gillian', 1.0, [196, 161, 126, 94, 59, 27], '5 My shoulders are grateful and so am I.'],
             ['gardening', 'maureen', 2.0, [205, 100, 15], '5 He comes, he prunes, he takes a slice of cake. The garden has never looked better.'],
@@ -390,7 +394,7 @@ final class DemoCommunityPeople
     {
         return [
             ['desmond', 'winifred', 2.0, 80, 'A couple of my spare hours to get you started. Welcome!'],
-            ['harpreet', 'noor', 1.0, 35, 'Welcome to Larkbridge. Spend it on something nice.'],
+            ['harpreet', 'noor', 1.0, 35, 'Welcome to ' . self::TOWN . '. Spend it on something nice.'],
             ['delroy', 'pauline', 1.0, 20, 'For your curtain pole, or anything else.'],
         ];
     }

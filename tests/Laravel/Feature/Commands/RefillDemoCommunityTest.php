@@ -15,6 +15,7 @@ use App\Services\Identity\RegistrationPolicyService;
 use App\Services\SafeguardingInteractionPolicy;
 use App\Services\TenantHierarchyService;
 use App\Support\Authorization\ManagerDelegate;
+use App\Support\DemoCommunity\DemoCommunityPeople;
 use App\Support\DemoCommunity\DemoCommunitySweeper;
 use App\Support\SafeguardingInteractionDecision;
 use Carbon\CarbonImmutable;
@@ -270,7 +271,7 @@ class RefillDemoCommunityTest extends TestCase
         $this->assertSame($before, $this->rowCounts($id));
         $this->assertDatabaseMissing('challenge_ideas', ['title' => 'Typed on screen']);
         $this->assertTrue(RegistrationPolicyService::getEffectivePolicy($id)['is_closed']);
-        $this->assertDatabaseHas('tenants', ['id' => $id, 'name' => 'Larkbridge Timebank']);
+        $this->assertDatabaseHas('tenants', ['id' => $id, 'name' => 'NEXUS Demo Timebank']);
         $this->assertFalse($this->features($id)['caring_community']);
         foreach ($this->uploads($id, $this->slug) as $folder) {
             $this->assertFileDoesNotExist($folder . '/photo.txt');
@@ -293,6 +294,29 @@ class RefillDemoCommunityTest extends TestCase
     }
 
     // ------------------------------------------------------------ what it holds
+
+    public function test_everything_that_names_the_town_uses_the_same_name(): void
+    {
+        $this->fill();
+        $id = $this->demoId();
+        $town = DemoCommunityPeople::TOWN;
+
+        foreach ([
+            ['tenants', 'location_name', $town],
+            ['groups', 'name', "{$town} Gardeners"],
+            ['vol_organizations', 'name', "{$town} Community Hall"],
+            ['vol_organizations', 'name', "{$town} Community Radio"],
+            ['vol_opportunities', 'location', $town],
+            ['users', 'bio', "%{$town}%"],
+            ['listings', 'description', "%{$town}%"],
+            ['reviews', 'comment', "%{$town}%"],
+            ['transactions', 'description', "%{$town}%"],
+        ] as [$table, $column, $text]) {
+            $rows = DB::table($table)->where($table === 'tenants' ? 'id' : 'tenant_id', $id)->where($column, 'like', $text);
+            $this->assertTrue($rows->exists(), "{$table}.{$column} should say {$text}");
+        }
+        $this->assertSame(0, DB::table('users')->where('tenant_id', $id)->where('location', 'not like', "%, {$town}")->count(), 'Everybody lives in the town.');
+    }
 
     public function test_it_reads_like_a_lived_in_timebank(): void
     {
