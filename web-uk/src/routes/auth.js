@@ -737,6 +737,10 @@ function validateRegistrationInput(req, tenantSlug, requiresInviteCode) {
   const organizationName = String(body.organization_name || '').trim();
   const inviteCode = String(body.invite_code || '').trim();
 
+  // The first thing the form asks for, so the first thing listed when missing.
+  if (requiresInviteCode && !inviteCode) {
+    add('invite_code', translate(req, 'auth.register_invite_required'));
+  }
   if (!tenantSlug) add('tenant_slug');
   if (!firstName || firstName.length > 100) add('first_name');
   if (!lastName || lastName.length > 100) add('last_name');
@@ -757,9 +761,6 @@ function validateRegistrationInput(req, tenantSlug, requiresInviteCode) {
   }
   if (!checkboxValue(body.terms_accepted)) {
     add('terms_accepted', translate(req, 'auth.register_terms_required'));
-  }
-  if (requiresInviteCode && !inviteCode) {
-    add('invite_code', translate(req, 'auth.register_invite_required'));
   }
 
   const rawLatitude = String(body.latitude ?? '').trim();
@@ -998,16 +999,30 @@ router.post('/logout', asyncRoute(async (req, res) => {
   return redirectTo(res, signedOutByTimeout ? '/login?status=auth-required' : '/login?status=signed-out');
 }));
 
-// Forgot password
+// Forgot password, and with `?first=1` a first password: an administrator added
+// this person, and their invitation ran out or got lost. The request to Laravel
+// is the same one, and Laravel decides which email to send
+// (App\Services\Auth\AccountSetupLinkMailer), so this site never learns, and
+// never says, whether an address has an account.
+function forgotPasswordPath(firstPassword, status = '') {
+  const query = new URLSearchParams();
+  if (status) query.set('status', status);
+  if (firstPassword) query.set('first', '1');
+  const search = query.toString();
+  return `/login/forgot-password${search ? `?${search}` : ''}`;
+}
+
 function renderForgotPassword(req, res) {
   const status = req.query.status || '';
+  const firstPassword = req.query.first === '1';
   const invalidEmail = status === 'forgot-invalid';
   const errorKey = status === 'forgot-rate-limited'
     ? 'auth.forgot_rate_limited'
     : (invalidEmail ? 'auth.forgot_invalid' : '');
   res.render('forgot-password', {
-    title: translate(req, 'auth.forgot_title'),
+    title: translate(req, firstPassword ? 'auth.first_title' : 'auth.forgot_title'),
     csrfToken: req.csrfToken ? req.csrfToken() : '',
+    firstPassword,
     forgotSent: status === 'forgot-sent',
     errors: errorKey ? [{ text: translate(req, errorKey), href: '#email' }] : [],
     fieldErrors: invalidEmail ? { email: translate(req, errorKey) } : {},
@@ -1019,6 +1034,7 @@ router.get('/login/forgot-password', renderForgotPassword);
 
 async function handleForgotPasswordPost(req, res) {
   const { email } = req.body;
+  const firstPassword = req.body.first === '1';
   const tenantSlug = tenantSlugForRequest(req);
   const formAction = '/login/forgot-password';
 
@@ -1045,7 +1061,8 @@ async function handleForgotPasswordPost(req, res) {
 
   if (errors.length > 0) {
     return res.render('forgot-password', {
-      title: translate(req, 'auth.forgot_title'),
+      title: translate(req, firstPassword ? 'auth.first_title' : 'auth.forgot_title'),
+      firstPassword,
       errors,
       fieldErrors,
       values: { email, tenant_slug: tenantSlug },
@@ -1065,13 +1082,13 @@ async function handleForgotPasswordPost(req, res) {
     // Laravel rate-limits this per client address and per submitted email
     // regardless of whether an account exists, so this is enumeration-safe.
     if (isRateLimitError(error)) {
-      return redirectTo(res, '/login/forgot-password?status=forgot-rate-limited');
+      return redirectTo(res, forgotPasswordPath(firstPassword, 'forgot-rate-limited'));
     }
     // For other errors, fall through to show success message (security: don't reveal if email exists)
   }
 
   // Always show success message (security: don't reveal if email exists)
-  return redirectTo(res, '/login/forgot-password?status=forgot-sent');
+  return redirectTo(res, forgotPasswordPath(firstPassword, 'forgot-sent'));
 }
 
 router.post('/login/forgot-password', asyncRoute(handleForgotPasswordPost));

@@ -101,7 +101,8 @@ vi.mock('react-i18next', async (importOriginal) => {
 });
 
 // ─── Auth mock factory — helps avoid inline arrows in dep arrays ──────────────
-const { mockAuth } = vi.hoisted(() => ({
+const { mockAuth, mockTenant } = vi.hoisted(() => ({
+  mockTenant: { id: 2, name: 'Test', slug: 'test', joining: undefined as string | undefined },
   mockAuth: {
     isAuthenticated: false as boolean,
     user: null as null | { id: number; name: string },
@@ -119,7 +120,7 @@ vi.mock('@/contexts', () =>
   createMockContexts({
     useAuth: () => mockAuth,
     useTenant: () => ({
-      tenant: { id: 2, name: 'Test', slug: 'test' },
+      tenant: mockTenant,
       tenantPath: (p: string) => `/test${p}`,
       hasFeature: vi.fn(() => true),
       hasModule: vi.fn(() => true),
@@ -133,6 +134,7 @@ describe('CtaSection', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     mockAuth.isAuthenticated = false;
+    mockTenant.joining = undefined;
   });
 
   it('renders the section for unauthenticated visitors', async () => {
@@ -211,5 +213,44 @@ describe('CtaSection', () => {
     render(<CtaSection />);
     const section = screen.getByRole('region');
     expect(section).toHaveAttribute('aria-labelledby', 'cta-heading');
+  });
+
+  // ── Joining: the closing "join us" must not lead people to a form they
+  //    cannot finish.
+  it('invite only: asks for a code instead of inviting everyone to sign up', async () => {
+    mockTenant.joining = 'invite_only';
+    const { CtaSection } = await import('./CtaSection');
+    render(<CtaSection />);
+
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('home.cta_section.invite_only_title');
+    expect(screen.getByText('home.cta_section.invite_only_description')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'home.cta_have_invite_code' })).toHaveAttribute('href', '/test/register');
+    expect(screen.getByRole('link', { name: 'auth.log_in' })).toHaveAttribute('href', '/test/login');
+    expect(screen.queryByText('Get Started')).not.toBeInTheDocument();
+  });
+
+  it("invite only: keeps the community's own words but not its sign-up button", async () => {
+    mockTenant.joining = 'invite_only';
+    const { CtaSection } = await import('./CtaSection');
+    render(<CtaSection content={{ title: 'Come along', description: 'We meet on Tuesdays.', button_text: 'Sign Up Now' }} />);
+
+    expect(screen.getByText('Come along')).toBeInTheDocument();
+    expect(screen.getByText('We meet on Tuesdays.')).toBeInTheDocument();
+    expect(screen.queryByText('Sign Up Now')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'home.cta_have_invite_code' })).toBeInTheDocument();
+  });
+
+  it('closed: is not shown, because nobody can take up the invitation', async () => {
+    mockTenant.joining = 'closed';
+    const { CtaSection } = await import('./CtaSection');
+    const { container } = render(<CtaSection content={{ title: 'Join us', button_link: '/register' }} />);
+    expect(container.querySelector('section')).toBeNull();
+  });
+
+  it('closed: still shows an invitation that leads somewhere else', async () => {
+    mockTenant.joining = 'closed';
+    const { CtaSection } = await import('./CtaSection');
+    render(<CtaSection content={{ title: 'Read our story', button_text: 'Our blog', button_link: '/blog' }} />);
+    expect(screen.getByRole('link', { name: 'Our blog' })).toHaveAttribute('href', '/test/blog');
   });
 });

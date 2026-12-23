@@ -2239,6 +2239,8 @@
     "terms_required": "Tick the box to confirm you agree to the Terms and Privacy Policy and are 18 or older.",
     "refused_title": "We couldn't sign you in",
     "refused_no_account": "There's no account here for the account you used. Sign up first — you can use the same button on the sign-up page.",
+    "refused_no_account_invite_only": "There's no account here for the account you used. This community is invite only, so you need an invite code to sign up.",
+    "refused_no_account_closed": "There's no account here for the account you used, and this community isn't taking new members right now.",
     "sign_up_instead": "Sign up",
     "refused_registration_closed": "This community isn't taking new sign-ups at the moment.",
     "refused_suspended": "This account can't sign in at the moment. Please contact your community.",

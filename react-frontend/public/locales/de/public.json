@@ -709,6 +709,9 @@
     "cta_feed": "Zum Feed",
     "cta_get_started": "Kostenlos starten",
     "cta_learn_more": "Mehr erfahren",
+    "cta_have_invite_code": "Ich habe einen Einladungscode",
+    "invite_only_note": "Diese Community ist nur mit Einladung zugänglich.",
+    "closed_note": "Diese Community nimmt im Moment keine neuen Mitglieder auf.",
     "features": {
       "0": {
         "title": "Zeitguthaben",
@@ -779,6 +782,14 @@
           "title": "Guthaben verdienen",
           "description": "Erhalten Sie ein Zeitguthaben für jede Stunde, die Sie geben. Geben Sie es frei aus."
         }
+      },
+      "by_invitation": {
+        "title": "Mit Einladung beitreten",
+        "description": "Diese Community lädt ihre Mitglieder ein. Sobald Sie dabei sind, erstellen Sie Ihr Profil und listen Sie die Fähigkeiten auf, die Sie anbieten können."
+      },
+      "members_only": {
+        "title": "Profil einrichten",
+        "description": "Erstellen Sie Ihr Profil in wenigen Minuten und listen Sie die Fähigkeiten auf, die Sie anbieten können."
       }
     },
     "why_timebanking": {
@@ -802,7 +813,9 @@
     "cta_section": {
       "title": "Bereit loszulegen?",
       "description": "Treten Sie einer wachsenden Community bei, die bereits Fähigkeiten austauscht und sinnvolle Verbindungen aufbaut.",
-      "button": "Erstellen Sie Ihr kostenloses Konto"
+      "button": "Erstellen Sie Ihr kostenloses Konto",
+      "invite_only_title": "Haben Sie einen Einladungscode?",
+      "invite_only_description": "Diese Community ist nur mit Einladung zugänglich. Wenn Ihnen jemand von hier einen Code gegeben hat, können Sie damit Ihr Konto erstellen."
     }
   },
   "about": {

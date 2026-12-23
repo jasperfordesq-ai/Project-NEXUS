@@ -2275,6 +2275,8 @@
     "terms_required": "Cuir tic sa bhosca chun a dhearbhú go n-aontaíonn tú leis na Téarmaí Seirbhíse agus leis an mBeartas Príobháideachta agus go bhfuil tú 18 mbliana d'aois nó níos sine.",
     "refused_title": "Níorbh fhéidir linn tú a shíniú isteach",
     "refused_no_account": "Níl cuntas anseo don chuntas a d'úsáid tú. Cláraigh ar dtús — is féidir leat an cnaipe céanna a úsáid ar an leathanach clárúcháin.",
+    "refused_no_account_invite_only": "Níl cuntas anseo don chuntas a d'úsáid tú. Is le cuireadh amháin a ghlactar le baill sa phobal seo, mar sin teastaíonn cód cuiridh uait chun clárú.",
+    "refused_no_account_closed": "Níl cuntas anseo don chuntas a d'úsáid tú, agus níl an pobal seo ag glacadh le baill nua faoi láthair.",
     "sign_up_instead": "Cláraigh",
     "refused_registration_closed": "Níl an pobal seo ag glacadh le clárúcháin nua faoi láthair.",
     "refused_suspended": "Ní féidir leis an gcuntas seo síniú isteach faoi láthair. Déan teagmháil le do phobal.",

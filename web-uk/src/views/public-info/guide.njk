@@ -65,7 +65,7 @@
             <a class="govuk-button govuk-button--secondary" href="{{ urlFor('/wallet') }}" role="button" draggable="false" data-module="govuk-button">{{ t("guide.go_to_wallet") }}</a>
           {% endif %}
         {% else %}
-          <a class="govuk-button" href="{{ urlFor('/register') }}" role="button" draggable="false" data-module="govuk-button">{{ t("guide.create_account") }}</a>
+          {% if joining | default("open") == "open" %}<a class="govuk-button" href="{{ urlFor('/register') }}" role="button" draggable="false" data-module="govuk-button">{{ t("guide.create_account") }}</a>{% endif %}
           {% if listingsEnabled %}
             <a class="govuk-button govuk-button--secondary" href="{{ urlFor('/listings') }}" role="button" draggable="false" data-module="govuk-button">{{ t("guide.browse_listings") }}</a>
           {% endif %}

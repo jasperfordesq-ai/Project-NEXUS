@@ -20,6 +20,7 @@ vi.mock('@/lib/logger', () => ({ logError: vi.fn() }));
 
 // ─── Mock contexts ────────────────────────────────────────────────────────────
 const mockToast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() };
+let mockJoining: 'open' | 'invite_only' | 'closed' | undefined;
 
 vi.mock('@/contexts', () =>
   createMockContexts({
@@ -27,7 +28,7 @@ vi.mock('@/contexts', () =>
     // The shared default has no `branding`, which the hero form reads for the
     // standard introduction, so this override widens the shape.
     useTenant: (() => ({
-      tenant: { id: 2, name: 'Test Timebank', slug: 'test' },
+      tenant: { id: 2, name: 'Test Timebank', slug: 'test', joining: mockJoining },
       tenantPath: (p: string) => `/test${p}`,
       branding: { name: 'Test Timebank' },
       hasFeature: vi.fn((_key: string) => true),
@@ -116,6 +117,7 @@ const lastSavedPayload = () => mockAdminLandingPage.update.mock.calls[mockAdminL
 describe('LandingPageBuilder', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mockJoining = undefined;
     mockAdminLandingPage.get.mockResolvedValue(respond(null));
     mockAdminLandingPage.update.mockResolvedValue({ success: true });
   });
@@ -279,6 +281,69 @@ describe('LandingPageBuilder', () => {
     fireEvent.click(saveButton());
     await waitFor(() => expect(mockToast.error).toHaveBeenCalled());
     expect(saveButton()).not.toHaveAttribute('data-disabled');
+  });
+
+  // The public page stops sending visitors to a sign-up form they cannot finish,
+  // so the wording typed here is not always the wording they see.
+  describe('when people cannot sign up by themselves', () => {
+    it.each([
+      ['invite_only', 'This community is invite only'],
+      ['closed', "This community isn't taking new members right now"],
+    ] as const)('says that a community that is %s shows "Log In" in the welcome banner', async (joining, reason) => {
+      mockJoining = joining;
+      await renderBuilder();
+      const hint = `${reason}, so visitors see “Log In” instead of a button that leads to /register.`;
+      expect(await screen.findByText(hint)).toBeInTheDocument();
+
+      // A button that leads anywhere else is shown as typed.
+      fireEvent.change(screen.getAllByLabelText('Button link')[0]!, { target: { value: '/contact' } });
+      expect(screen.queryByText(hint)).toBeNull();
+      fireEvent.change(screen.getAllByLabelText('Button link')[1]!, { target: { value: '/register' } });
+      expect(screen.getByText(hint)).toBeInTheDocument();
+    });
+
+    it('names the two buttons and the standard wording of the final invitation when it is invite only', async () => {
+      mockJoining = 'invite_only';
+      await renderBuilder();
+      selectBlock('Final invitation');
+      const hint = 'This community is invite only, so this button says “I have an invite code” and a “Log In” button appears beside it.';
+      expect(await screen.findByText(hint)).toBeInTheDocument();
+      expect(screen.getByLabelText('Title')).toHaveAttribute('placeholder', 'Do you have an invite code?');
+
+      fireEvent.change(screen.getByLabelText('Button link'), { target: { value: '/contact' } });
+      expect(screen.queryByText(hint)).toBeNull();
+      expect(screen.getByLabelText('Title')).toHaveAttribute('placeholder', 'Ready to get started?');
+    });
+
+    it('says the final invitation is not shown at all while sign-up is closed', async () => {
+      mockJoining = 'closed';
+      await renderBuilder();
+      selectBlock('Final invitation');
+      expect(
+        await screen.findByText("This community isn't taking new members right now, so visitors don't see this block while its button leads to /register."),
+      ).toBeInTheDocument();
+    });
+
+    it.each([
+      ['invite_only', 'Join by Invitation'],
+      ['closed', 'Set Up Your Profile'],
+    ] as const)('%s: lists the first standard step visitors really see', async (joining, step) => {
+      mockJoining = joining;
+      await renderBuilder();
+      selectBlock('How it works');
+      expect(screen.getByText(step)).toBeInTheDocument();
+      expect(screen.queryByText('Sign Up Free')).toBeNull();
+    });
+
+    it('says nothing about it where anyone can sign up', async () => {
+      mockJoining = 'open';
+      await renderBuilder();
+      expect(screen.queryByText(/leads to \/register/)).toBeNull();
+      selectBlock('Final invitation');
+      expect(screen.queryByText(/I have an invite code/)).toBeNull();
+      selectBlock('How it works');
+      expect(screen.getByText('Sign Up Free')).toBeInTheDocument();
+    });
   });
 
   it('the whole-page preview lists only the shown blocks in order', async () => {

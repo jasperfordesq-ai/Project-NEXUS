@@ -49,6 +49,7 @@ import { useMenuContext } from '@/contexts/MenuContextCore';
 import { resolveAvatarUrl, resolveUserDisplayName } from '@/lib/helpers';
 import { canCreateEvents, hasAdminPanelAccess, hasBrokerPanelAccess } from '@/lib/access';
 import { accessibleFrontendPathFor, buildAccessibleFrontendUrl } from '@/lib/accessible-frontend';
+import { joiningOf } from '@/lib/joining';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { DesktopMenuItems } from '@/components/navigation';
 import { SearchOverlay } from '@/components/layout/SearchOverlay';
@@ -1081,13 +1082,22 @@ export function Navbar({ onMobileMenuOpen, externalSearchOpen, onSearchOpenChang
                 <>
                   {/* Both guest actions stay visible at every width — the brand
                       section truncates first (min-w-0 flex-1), so Log in must
-                      not disappear on portrait phones. */}
-                  <Button as={Link} to={tenantPath('/login')} variant="light" size="sm" className="text-theme-secondary hover:text-theme-primary min-w-0 shrink-0 whitespace-nowrap px-2 sm:px-3">
-                    {t('auth.log_in')}
-                  </Button>
-                  <Button as={Link} to={tenantPath('/register')} size="sm" color="primary" className="font-medium min-w-0 shrink-0 whitespace-nowrap px-2 sm:px-3">
-                    {t('auth.sign_up')}
-                  </Button>
+                      not disappear on portrait phones. Where people cannot sign
+                      up by themselves, Log In is the only one, and the main one. */}
+                  {joiningOf(tenant) === 'open' ? (
+                    <>
+                      <Button as={Link} to={tenantPath('/login')} variant="light" size="sm" className="text-theme-secondary hover:text-theme-primary min-w-0 shrink-0 whitespace-nowrap px-2 sm:px-3">
+                        {t('auth.log_in')}
+                      </Button>
+                      <Button as={Link} to={tenantPath('/register')} size="sm" color="primary" className="font-medium min-w-0 shrink-0 whitespace-nowrap px-2 sm:px-3">
+                        {t('auth.sign_up')}
+                      </Button>
+                    </>
+                  ) : (
+                    <Button as={Link} to={tenantPath('/login')} size="sm" color="primary" className="font-medium min-w-0 shrink-0 whitespace-nowrap px-2 sm:px-3">
+                      {t('auth.log_in')}
+                    </Button>
+                  )}
                 </>
               )}
             </div>

@@ -76,13 +76,27 @@ describe('Laravel-first auth localization', () => {
       'auth.password_label',
       'auth.login_action',
       'auth.forgot_link',
-      'auth.need_account',
+      'auth.first_time_question',
+      'auth.first_title',
       'auth.two_factor_title',
       'auth.two_factor_description',
       'auth.two_factor_code_label',
       'auth.two_factor_code_hint',
       'auth.two_factor_submit',
       'auth.back_to_sign_in'
+    ]],
+    // Included by the sign-in page and by the first-password page.
+    ['partials/register-prompt.njk', [
+      'auth.need_account',
+      'auth.invite_code_question',
+      'auth.invite_code_link',
+      'auth.register_not_taking_members'
+    ]],
+    ['partials/invited-by-email.njk', [
+      'auth.invited_title',
+      'auth.invited_body',
+      'auth.invited_body_code',
+      'auth.first_title'
     ]],
     ['register.njk', [
       'states.error_title',
@@ -107,6 +121,10 @@ describe('Laravel-first auth localization', () => {
       'auth.forgot_sent_title',
       'auth.forgot_sent_detail',
       'auth.forgot_resend',
+      'auth.first_title',
+      'auth.first_description',
+      'auth.first_submit',
+      'auth.first_sent_detail',
       'auth.back_to_sign_in'
     ]],
     ['reset-password.njk', [

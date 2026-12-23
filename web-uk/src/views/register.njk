@@ -32,6 +32,7 @@
         <p class="govuk-body">
           <a class="govuk-link" href="{{ urlFor('/login') }}">{{ t("auth.registration_closed_login") }}</a>
         </p>
+        {% include "partials/invited-by-email.njk" %}
       {% elif registrationClosed %}
         <div class="govuk-notification-banner" data-module="govuk-notification-banner" role="region" aria-labelledby="registration-closed-title">
           <div class="govuk-notification-banner__header">
@@ -44,8 +45,10 @@
             </p>
           </div>
         </div>
+        {% include "partials/invited-by-email.njk" %}
       {% else %}
         <p class="govuk-body-l">{{ t("auth.register_description", { community: tenantName or tenantSlug or serviceName }) }}</p>
+        {% include "partials/invited-by-email.njk" %}
 
         <form method="post" action="{{ urlFor('/register') }}" novalidate data-loading="{{ t('auth.register_action') }}">
           <input type="hidden" name="_csrf" value="{{ csrfToken }}">
@@ -57,6 +60,20 @@
           </div>
           <input type="hidden" name="form_started_at" value="{{ formStartedAt }}">
           {% if values.return_to %}<input type="hidden" name="return_to" value="{{ values.return_to }}">{% endif %}
+
+          {# First, so nobody fills in a page of answers only to be asked for a code. #}
+          {% if requiresInviteCode %}
+            {{ govukInput({
+              label: { text: t("auth.invite_code_label"), classes: "govuk-label--m" },
+              hint: { text: t("auth.invite_code_hint") },
+              id: "invite_code",
+              name: "invite_code",
+              value: values.invite_code,
+              errorMessage: { visuallyHiddenText: t("states.error_prefix") | replace(":", "") | trim, text: fieldErrors.invite_code } if fieldErrors.invite_code else undefined,
+              attributes: { autocomplete: "off" },
+              classes: "govuk-input--width-10"
+            }) }}
+          {% endif %}
 
           {{ govukRadios({
             idPrefix: "profile_type",
@@ -94,19 +111,6 @@
             errorMessage: { visuallyHiddenText: t("states.error_prefix") | replace(":", "") | trim, text: fieldErrors.organization_name } if fieldErrors.organization_name else undefined,
             attributes: { maxlength: "255" }
           }) }}
-
-          {% if requiresInviteCode %}
-            {{ govukInput({
-              label: { text: t("auth.invite_code_label"), classes: "govuk-label--m" },
-              hint: { text: t("auth.invite_code_hint") },
-              id: "invite_code",
-              name: "invite_code",
-              value: values.invite_code,
-              errorMessage: { visuallyHiddenText: t("states.error_prefix") | replace(":", "") | trim, text: fieldErrors.invite_code } if fieldErrors.invite_code else undefined,
-              attributes: { autocomplete: "off" },
-              classes: "govuk-input--width-10"
-            }) }}
-          {% endif %}
 
           {{ govukInput({
             label: { text: t("auth.first_name_label"), classes: "govuk-label--m" },

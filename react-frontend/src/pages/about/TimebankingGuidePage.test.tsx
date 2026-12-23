@@ -201,6 +201,13 @@ describe('TimebankingGuidePage', () => {
       expect(linksTo('/riverside/listings')).toHaveLength(0);
     });
 
+    it.each(['invite_only', 'closed'])('%s: does not invite visitors to join', (joining) => {
+      const community = someCommunity();
+      mockUseTenant.mockReturnValue({ ...community, tenant: { ...community.tenant, joining } });
+      render(<TimebankingGuidePage />);
+      expect(linksTo('/riverside/register')).toHaveLength(0);
+    });
+
     // A member reloading the page must not be asked to join while the sign-in
     // check is still running.
     it('does not invite anyone to join while the sign-in check is running', () => {

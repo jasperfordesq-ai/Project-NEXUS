@@ -358,3 +358,212 @@ describe('RegisterPage — keeping the page the member was going to', () => {
     }
   });
 });
+
+/**
+ * Joining audit, November 2026: people who had been invited opened this form,
+ * were asked for a code nobody had given them, and saw a grey button that did
+ * not say why. They already had an account, because an administrator had added
+ * them.
+ */
+describe('RegisterPage — an invite only community', () => {
+  const originalWidth = window.innerWidth;
+  const setWidth = (width: number) => {
+    Object.defineProperty(window, 'innerWidth', { value: width, configurable: true, writable: true });
+  };
+  const communityIs = (mode: 'open' | 'invite_only' | 'closed') => {
+    apiMocks.get.mockImplementation((url: string) => Promise.resolve(url === '/v2/auth/registration-info'
+      ? {
+          success: true,
+          data: {
+            registration_mode: mode,
+            requires_invite_code: mode === 'invite_only',
+            is_closed: mode === 'closed',
+            can_register: mode !== 'closed',
+          },
+        }
+      : { success: true, data: [{ id: 2, name: 'Test Tenant', slug: 'test' }] }));
+  };
+  const codeCheckAnswers = (answer: () => Promise<unknown>) => {
+    apiMocks.post.mockImplementation((url: string) => (
+      url === '/v2/auth/validate-invite' ? answer() : Promise.resolve({ success: true })
+    ));
+  };
+  const codeWorks = () => codeCheckAnswers(() => Promise.resolve({ success: true, data: { valid: true, reason: null } }));
+  const codeChecks = () => apiMocks.post.mock.calls.filter(([url]) => url === '/v2/auth/validate-invite');
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(tokenManager.getSessionGeneration).mockReturnValue('test-session');
+    vi.mocked(tokenManager.runIfSessionCurrent).mockImplementation(async (_expected, commit) => commit());
+    communityIs('invite_only');
+    codeWorks();
+  });
+  afterEach(() => {
+    setWidth(originalWidth);
+    vi.unstubAllGlobals();
+  });
+
+  it('tells someone who was emailed an invitation that they already have an account', async () => {
+    render(<RegisterPage />);
+
+    expect(await screen.findByText('Did you get an invitation email?')).toBeInTheDocument();
+    expect(screen.getByText(/you already have an account\. You don't need this form or a code/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Choose your password' })).toHaveAttribute('href', '/test/password/forgot?first=1');
+  });
+
+  it.each(['open', 'closed'] as const)('%s community: says so there too, without talking about codes', async (mode) => {
+    communityIs(mode);
+    render(<RegisterPage />);
+
+    expect(await screen.findByText('Did you get an invitation email?')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Choose your password' })).toHaveAttribute('href', '/test/password/forgot?first=1');
+    expect(screen.queryByText(/a code/)).not.toBeInTheDocument();
+  });
+
+  it('says a code is needed, instead of "if you received one"', async () => {
+    render(<RegisterPage />);
+
+    expect(await screen.findByText(/This community is invite only, so you need a code to sign up/)).toBeInTheDocument();
+    expect(screen.queryByText(/If you received an invite code/)).not.toBeInTheDocument();
+  });
+
+  it('says why the button is grey until the code has been accepted', async () => {
+    const user = userEvent.setup();
+    render(<RegisterPage />);
+
+    const why = 'Enter your invite code to carry on.';
+    expect(await screen.findByText(why)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/^invite code/i), 'GOODCODE');
+    await user.tab();
+    await waitFor(() => expect(screen.queryByText(why)).not.toBeInTheDocument());
+  });
+
+  it('checks the code again when another community is picked, because a code belongs to one', async () => {
+    const { useTenant } = await import('@/contexts/TenantContext');
+    vi.mocked(useTenant).mockReturnValue({
+      tenant: null,
+      branding: { name: 'Project NEXUS', logo_url: null },
+      tenantSlug: null,
+      tenantPath: (p: string) => p,
+      isLoading: false,
+      hasFeature: () => true,
+      hasModule: () => true,
+    } as unknown as ReturnType<typeof useTenant>);
+    try {
+      apiMocks.get.mockImplementation((url: string) => Promise.resolve(url === '/v2/auth/registration-info'
+        ? { success: true, data: { registration_mode: 'invite_only', requires_invite_code: true, can_register: true } }
+        : { success: true, data: [{ id: 2, name: 'Riverside', slug: 'riverside' }, { id: 3, name: 'Hillside', slug: 'hillside' }] }));
+      const user = userEvent.setup();
+      const { container } = render(<RegisterPage />);
+      const pick = async (id: string) => {
+        const picker = await waitFor(() => {
+          const select = Array.from(container.querySelectorAll('select')).find((s) => s.textContent?.includes('Hillside'));
+          expect(select).toBeDefined();
+          return select as HTMLSelectElement;
+        });
+        await user.selectOptions(picker, id);
+      };
+
+      await pick('2');
+      await user.type(await screen.findByLabelText(/^invite code/i), 'GOODCODE');
+      await user.tab();
+      await waitFor(() => expect(codeChecks()).toHaveLength(1));
+
+      await pick('3');
+      await user.click(await screen.findByLabelText(/^invite code/i));
+      await user.tab();
+      await waitFor(() => expect(codeChecks()).toHaveLength(2));
+    } finally {
+      vi.mocked(useTenant).mockReset();
+      vi.mocked(useTenant).mockReturnValue({
+        tenant: { id: 2, name: 'Test Tenant', slug: 'test' },
+        branding: { name: 'Test Community', logo_url: null },
+        tenantSlug: 'test',
+        tenantPath: (p: string) => `/test${p}`,
+        isLoading: false,
+        hasFeature: () => true,
+        hasModule: () => true,
+      } as unknown as ReturnType<typeof useTenant>);
+    }
+  });
+
+  it('does not offer Google or single sign-on, which cannot carry a code', async () => {
+    const fetchMock = vi.fn((url: string) => Promise.resolve({
+      ok: true,
+      json: () => Promise.resolve(url.includes('/sso/')
+        ? { success: true, providers: [{ key: 'council', display_name: 'the Council', preset: 'entra' }] }
+        : { success: true, providers: ['google'] }),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { unmount } = render(<RegisterPage />);
+    await screen.findByText('Did you get an invitation email?');
+    await waitFor(() => expect(screen.getByLabelText(/^invite code/i)).toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: /google/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /the Council/ })).not.toBeInTheDocument();
+    unmount();
+
+    // The same page where anyone may join still has them.
+    communityIs('open');
+    render(<RegisterPage />);
+    expect(await screen.findByRole('button', { name: /google/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /the Council/ })).toBeInTheDocument();
+  });
+
+  describe('on a phone, one step at a time', () => {
+    beforeEach(() => { setWidth(375); });
+
+    const continueButton = () => screen.findByRole('button', { name: /^continue$/i });
+
+    it('lets you press Continue as soon as a code is typed, checks it, and moves on', async () => {
+      const user = userEvent.setup();
+      render(<RegisterPage />);
+
+      expect(await continueButton()).toBeDisabled();
+      await user.type(screen.getByLabelText(/^invite code/i), 'goodcode');
+      expect(await continueButton()).toBeEnabled();
+      await user.click(await continueButton());
+
+      expect(await screen.findByLabelText(/first name/i)).toBeInTheDocument();
+      expect(apiMocks.post).toHaveBeenCalledWith('/v2/auth/validate-invite', { code: 'GOODCODE' }, { skipAuth: true });
+      // Pressing Continue also leaves the box, which checks the code too. The
+      // server allows ten checks a minute, so one press must not use two.
+      expect(codeChecks()).toHaveLength(1);
+    });
+
+    it('stays put and says so when the code does not work', async () => {
+      codeCheckAnswers(() => Promise.resolve({ success: true, data: { valid: false, reason: 'expired' } }));
+      const user = userEvent.setup();
+      render(<RegisterPage />);
+
+      await user.type(await screen.findByLabelText(/^invite code/i), 'OLDCODE1');
+      await user.click(await continueButton());
+
+      expect(await screen.findByText(/That invite code isn't working/)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/first name/i)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['the server says "too many checks"', () => Promise.resolve({ success: false, code: 'RATE_LIMIT_EXCEEDED', error: 'x' })],
+      ['the connection drops', () => Promise.reject(new Error('offline'))],
+    ])('says the code could not be checked when %s', async (_why, answer) => {
+      codeCheckAnswers(answer);
+      const user = userEvent.setup();
+      render(<RegisterPage />);
+
+      await user.type(await screen.findByLabelText(/^invite code/i), 'GOODCODE');
+      await user.click(await continueButton());
+
+      expect(await screen.findByText("We couldn't check that code just now. Please wait a minute, then try again.")).toBeInTheDocument();
+      // The code itself may be fine: do not call it wrong, and let them try again.
+      expect(screen.queryByText(/That invite code isn't working/)).not.toBeInTheDocument();
+      expect(codeChecks()).toHaveLength(1);
+
+      codeWorks();
+      await user.click(await continueButton());
+      expect(await screen.findByLabelText(/first name/i)).toBeInTheDocument();
+      expect(codeChecks()).toHaveLength(2);
+    });
+  });
+});

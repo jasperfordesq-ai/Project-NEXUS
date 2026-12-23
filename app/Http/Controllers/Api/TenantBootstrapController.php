@@ -7,6 +7,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Services\GroupConfigurationService;
+use App\Services\Identity\RegistrationPolicyService;
 use App\Services\JobConfigurationService;
 use App\Services\ListingConfigurationService;
 use App\Services\PoweredByBadgeService;
@@ -15,11 +16,13 @@ use App\Services\VolunteeringConfigurationService;
 use App\Services\TenantFeatureConfig;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use App\Core\TenantContext;
 use App\Helpers\UrlHelper;
 use App\Services\BrokerControlConfigService;
 use App\Services\AuthenticationConfigurationService;
 use App\Support\Billing\BillingLock;
+use App\Support\Billing\JoiningGate;
 use App\Support\Wallet\OpeningBalance;
 
 /**
@@ -90,12 +93,12 @@ class TenantBootstrapController extends BaseApiController
             // Try cache first
             $cached = $this->redisCache->get(self::CACHE_KEY, $tenantId);
             if ($cached !== null) {
-                return $this->withPublicCache($this->respondWithData($this->withBillingFlag($cached, (int) $tenantId)), self::CACHE_TTL, 300);
+                return $this->withPublicCache($this->respondWithData($this->withLiveFacts($cached, (int) $tenantId)), self::CACHE_TTL, 300);
             }
 
             $data = $this->buildBootstrapData($slugTenant);
             $this->redisCache->set(self::CACHE_KEY, $data, self::CACHE_TTL, $tenantId);
-            return $this->withPublicCache($this->respondWithData($this->withBillingFlag($data, (int) $tenantId)), self::CACHE_TTL, 300);
+            return $this->withPublicCache($this->respondWithData($this->withLiveFacts($data, (int) $tenantId)), self::CACHE_TTL, 300);
         }
 
         // Host-based resolution takes priority — TenantContext was resolved from
@@ -151,12 +154,12 @@ class TenantBootstrapController extends BaseApiController
 
                         $cached = $this->redisCache->get(self::CACHE_KEY, $tenantId);
                         if ($cached !== null) {
-                            return $this->withPublicCache($this->respondWithData($this->withBillingFlag($cached, (int) $tenantId)), self::CACHE_TTL, 300);
+                            return $this->withPublicCache($this->respondWithData($this->withLiveFacts($cached, (int) $tenantId)), self::CACHE_TTL, 300);
                         }
 
                         $data = $this->buildBootstrapData($originTenant);
                         $this->redisCache->set(self::CACHE_KEY, $data, self::CACHE_TTL, $tenantId);
-                        return $this->withPublicCache($this->respondWithData($this->withBillingFlag($data, (int) $tenantId)), self::CACHE_TTL, 300);
+                        return $this->withPublicCache($this->respondWithData($this->withLiveFacts($data, (int) $tenantId)), self::CACHE_TTL, 300);
                     }
                 }
             }
@@ -164,7 +167,7 @@ class TenantBootstrapController extends BaseApiController
 
         $cached = $this->redisCache->get(self::CACHE_KEY, $tenantId);
         if ($cached !== null) {
-            return $this->withPublicCache($this->respondWithData($this->withBillingFlag($cached, (int) $tenantId)), self::CACHE_TTL, 300);
+            return $this->withPublicCache($this->respondWithData($this->withLiveFacts($cached, (int) $tenantId)), self::CACHE_TTL, 300);
         }
 
         $tenant = TenantContext::get();
@@ -182,7 +185,7 @@ class TenantBootstrapController extends BaseApiController
         $data = $this->buildBootstrapData($tenant);
         $this->redisCache->set(self::CACHE_KEY, $data, self::CACHE_TTL, $tenantId);
 
-        return $this->withPublicCache($this->respondWithData($this->withBillingFlag($data, (int) $tenantId)), self::CACHE_TTL, 300);
+        return $this->withPublicCache($this->respondWithData($this->withLiveFacts($data, (int) $tenantId)), self::CACHE_TTL, 300);
     }
 
     /**
@@ -400,28 +403,62 @@ class TenantBootstrapController extends BaseApiController
     // ========================================================================
 
     /**
-     * Add the "paused for non-payment" flag to a bootstrap payload.
+     * Add the two answers that must not wait for the cached payload to run out:
+     * is this community paused for non-payment, and can a new person join it?
      *
      * Added AFTER the cached payload is read, on every return of bootstrap(),
-     * so the Redis copy never holds it and a pause or a restore needs no
-     * bootstrap cache clearing. The response is still cached publicly (see
-     * withPublicCache), so the website can take up to CACHE_TTL to show the
-     * paused page; the API itself closes within BillingLock::CACHE_TTL.
+     * so the Redis copy never holds them and a change needs no bootstrap cache
+     * clearing. The response is still cached publicly (see withPublicCache), so
+     * a website can take up to CACHE_TTL to show the change; the API itself
+     * closes within BillingLock::CACHE_TTL, and the sign-up page asks again
+     * (GET /v2/auth/registration-info).
      *
-     * Only the fact is public. Why, and since when, is for the community's
-     * admins: GET /v2/admin/billing/standing.
+     * Only the facts are public. Why, and since when, is for the community's
+     * admins: GET /v2/admin/billing/standing and GET /v2/admin/settings.
      *
      * @param array<string, mixed> $data
      * @return array<string, mixed>
      */
-    private function withBillingFlag(array $data, int $tenantId): array
+    private function withLiveFacts(array $data, int $tenantId): array
     {
         // Fail open, and say so in the log: every page of every community's
         // website starts here, so a payment check that cannot run must not be
         // able to take them all down. The API lock decides for itself.
         $data['billing_paused'] = BillingLock::isLockedFailOpen($tenantId, 'TenantBootstrapController');
+        $data['joining'] = $this->whoCanJoin($tenantId);
 
         return $data;
+    }
+
+    /**
+     * Can a new person join: `open`, `invite_only` or `closed`?
+     *
+     * The home page, the menu and the sign-in page lead visitors to "Sign Up"
+     * only when this is `open`. A community that approves new members, checks
+     * their identity or keeps a waiting list is open: anyone may apply. One
+     * with no room left (JoiningGate) is closed, and does not say why.
+     *
+     * @return 'open'|'invite_only'|'closed'
+     */
+    private function whoCanJoin(int $tenantId): string
+    {
+        try {
+            $mode = RegistrationPolicyService::getEffectivePolicy($tenantId)['registration_mode'] ?? 'open';
+            if ($mode === 'closed' || JoiningGate::closedBy($tenantId) !== null) {
+                return 'closed';
+            }
+
+            return $mode === 'invite_only' ? 'invite_only' : 'open';
+        } catch (\Throwable $e) {
+            // `open` is what every page showed before this existed, and the
+            // sign-up itself still refuses whoever may not join.
+            Log::error('[TenantBootstrap] could not read who can join; showing the site as open', [
+                'tenant_id' => $tenantId,
+                'error' => $e->getMessage(),
+            ]);
+
+            return 'open';
+        }
     }
 
     /**
@@ -651,6 +688,7 @@ class TenantBootstrapController extends BaseApiController
      * Public-safe setting keys that may be exposed in the bootstrap payload.
      * Admin-only settings (maintenance_mode, admin_approval, registration_mode,
      * email_verification, max_upload_size_mb, etc.) are deliberately excluded.
+     * What a visitor may know about joining is `joining` (see whoCanJoin()).
      */
     private const PUBLIC_GENERAL_SETTINGS = [
         // `region` drives date and number formatting in every client. Its

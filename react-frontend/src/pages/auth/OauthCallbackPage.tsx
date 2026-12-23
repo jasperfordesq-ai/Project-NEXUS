@@ -33,6 +33,7 @@ import { useTenant } from '@/contexts/TenantContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { consumeAuthReturn } from '@/lib/auth-return';
+import { joiningOf } from '@/lib/joining';
 import { PendingApprovalNotice } from '@/components/auth/PendingApprovalNotice';
 
 interface OAuthExchangeResponse {
@@ -69,6 +70,12 @@ const REFUSAL_MESSAGES = {
   identity_check_pending: { ns: 'auth', key: 'login.pending_verification' },
   identity_check_failed: { ns: 'auth', key: 'login.verification_failed' },
   under_18: { ns: 'auth', key: 'login.under_minimum_age' },
+} as const;
+
+/** `no_account`, where people cannot sign up by themselves. */
+const NO_ACCOUNT_MESSAGES = {
+  invite_only: { ns: 'common', key: 'oauth.refused_no_account_invite_only' },
+  closed: { ns: 'common', key: 'oauth.refused_no_account_closed' },
 } as const;
 
 type RefusalReason = keyof typeof REFUSAL_MESSAGES;
@@ -284,7 +291,7 @@ export function OauthCallbackPage() {
   const errCode = params.get('error');
   const isLink = params.get('intent') === 'link';
   usePageTitle(t(isLink ? 'oauth.callback_linking' : 'oauth.callback_signing_in'));
-  const { tenantPath } = useTenant();
+  const { tenant, tenantPath } = useTenant();
   const { beginTwoFactorChallenge } = useAuth();
   const navigate = useNavigate();
   const [view, setView] = useState<CallbackView>(WORKING);
@@ -387,7 +394,12 @@ export function OauthCallbackPage() {
   }
 
   if (view.kind === 'refused') {
-    const message = REFUSAL_MESSAGES[view.reason];
+    const joining = joiningOf(tenant);
+    // "Use the same button on the sign-up page" is only true where anyone can
+    // sign up: a provider cannot carry an invite code.
+    const message = view.reason === 'no_account' && joining !== 'open'
+      ? NO_ACCOUNT_MESSAGES[joining]
+      : REFUSAL_MESSAGES[view.reason];
     return (
       <>
         <PageMeta title={t('oauth.refused_title')} noIndex />
@@ -396,7 +408,7 @@ export function OauthCallbackPage() {
             <h1 className="text-xl font-bold text-theme-primary mb-3">{t('oauth.refused_title')}</h1>
             <p className="text-theme-muted text-sm mb-6">{message ? say(message) : null}</p>
             <div className="flex flex-wrap gap-2">
-              {view.reason === 'no_account' && (
+              {view.reason === 'no_account' && joining !== 'closed' && (
                 <Button as={Link} to={tenantPath('/register')} variant="primary">
                   {t('oauth.sign_up_instead')}
                 </Button>

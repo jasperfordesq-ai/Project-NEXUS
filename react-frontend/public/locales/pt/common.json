@@ -2251,6 +2251,8 @@
     "terms_required": "Marque a caixa para confirmar que concorda com os Termos de Serviço e a Política de Privacidade e que tem 18 anos de idade ou mais.",
     "refused_title": "Não foi possível fazer seu login",
     "refused_no_account": "Ainda não há uma conta aqui para a conta que você usou. Cadastre-se primeiro — você pode usar o mesmo botão na página de cadastro.",
+    "refused_no_account_invite_only": "Ainda não há uma conta aqui para a conta que você usou. Só é possível entrar nesta comunidade por convite: para se cadastrar, você precisa de um código de convite.",
+    "refused_no_account_closed": "Não há uma conta aqui para a conta que você usou, e esta comunidade não está aceitando novos membros no momento.",
     "sign_up_instead": "Cadastrar-se",
     "refused_registration_closed": "Esta comunidade não está aceitando novos cadastros no momento.",
     "refused_suspended": "Esta conta não pode entrar no momento. Entre em contato com sua comunidade.",

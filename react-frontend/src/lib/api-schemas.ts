@@ -193,6 +193,7 @@ export const tenantBootstrapSchema = z.object({
   name: z.string(),
   slug: z.string(),
   billing_paused: z.boolean().optional(),
+  joining: z.enum(['open', 'invite_only', 'closed']).optional(),
   currency: z.string().regex(/^[A-Z]{3}$/).optional(),
   tagline: z.string().optional(),
   features: z.record(z.string(), z.boolean()).optional(),

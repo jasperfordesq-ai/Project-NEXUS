@@ -830,6 +830,16 @@ function resolveFeedbackUrl({ tenantSlug, tenant, urlFor }) {
   return urlFor('/contact');
 }
 
+/**
+ * Who can join this community without anybody's help: 'open', 'invite_only' or
+ * 'closed', as the server works it out (TenantBootstrapController::whoCanJoin).
+ * Pages use it so a visitor is never sent to a sign-up form they cannot finish.
+ * Anything we do not recognise is 'open': never hide sign-up by mistake.
+ */
+function joiningOf(tenant) {
+  return ['invite_only', 'closed'].includes(tenant?.joining) ? tenant.joining : 'open';
+}
+
 function buildShellLocals(req, isAuthenticated) {
   const routedTenant = req.accessibleRouting?.tenant && typeof req.accessibleRouting.tenant === 'object'
     ? req.accessibleRouting.tenant
@@ -939,6 +949,7 @@ function buildShellLocals(req, isAuthenticated) {
     // because res.render() locals override res.locals.
     communityName: tenantName,
     tenantSlug,
+    joining: joiningOf(routedTenant),
     tenantLogoUrl,
     tenantLogoShape: normalizeLogoShape(branding.logo_shape),
     headerThemeStyle,

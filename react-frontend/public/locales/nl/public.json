@@ -709,6 +709,9 @@
     "cta_feed": "Ga naar Feed",
     "cta_get_started": "Begin Gratis",
     "cta_learn_more": "Leer Meer",
+    "cta_have_invite_code": "Ik heb een uitnodigingscode",
+    "invite_only_note": "Deze community is alleen op uitnodiging toegankelijk.",
+    "closed_note": "Deze community neemt op dit moment geen nieuwe leden aan.",
     "features": {
       "0": {
         "title": "Tijdcredits",
@@ -779,6 +782,14 @@
           "title": "Verdien Credits",
           "description": "Krijg één tijdcredit voor elk uur dat je geeft. Besteed ze vrijelijk."
         }
+      },
+      "by_invitation": {
+        "title": "Doe Mee op Uitnodiging",
+        "description": "Deze community nodigt haar leden uit. Zodra je binnen bent, maak je je profiel aan en vermeld je de vaardigheden die je kunt aanbieden."
+      },
+      "members_only": {
+        "title": "Stel je Profiel In",
+        "description": "Maak je profiel in enkele minuten aan en vermeld de vaardigheden die je kunt aanbieden."
       }
     },
     "why_timebanking": {
@@ -802,7 +813,9 @@
     "cta_section": {
       "title": "Klaar om te beginnen?",
       "description": "Sluit je aan bij een groeiende gemeenschap die al vaardigheden uitwisselt en betekenisvolle verbindingen opbouwt.",
-      "button": "Maak Je Gratis Account Aan"
+      "button": "Maak Je Gratis Account Aan",
+      "invite_only_title": "Heb je een uitnodigingscode?",
+      "invite_only_description": "Deze community is alleen op uitnodiging toegankelijk. Heeft iemand hier je een code gegeven? Dan kun je daarmee je account aanmaken."
     }
   },
   "about": {

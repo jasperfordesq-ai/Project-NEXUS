@@ -424,6 +424,15 @@ describe('Navbar', () => {
       expect(screen.getByText('Sign Up')).toBeInTheDocument();
     });
 
+    // "Sign Up" was the highlighted button, and led people who had been
+    // invited to a form they could not use.
+    it.each(['invite_only', 'closed'])('%s: offers Log In only', (joining) => {
+      setupDefaultMocks({ tenant: { tenant: { id: 2, name: 'Test Tenant', slug: 'test-tenant', joining } } });
+      render(<Navbar />);
+      expect(screen.getByRole('link', { name: 'Log In' })).toHaveAttribute('href', '/login');
+      expect(screen.queryByText('Sign Up')).not.toBeInTheDocument();
+    });
+
     it('does NOT show user avatar when not authenticated', () => {
       render(<Navbar />);
       // When unauthenticated, there should be no Create new button (authenticated-only)

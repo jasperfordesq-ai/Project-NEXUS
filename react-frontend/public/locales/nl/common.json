@@ -2239,6 +2239,8 @@
     "terms_required": "Vink het vakje aan om te bevestigen dat je akkoord gaat met de Servicevoorwaarden en het Privacybeleid en dat je 18 jaar of ouder bent.",
     "refused_title": "We konden je niet laten inloggen",
     "refused_no_account": "Er is hier nog geen account voor het account dat je gebruikte. Meld je eerst aan — op de aanmeldpagina kun je dezelfde knop gebruiken.",
+    "refused_no_account_invite_only": "Er is hier nog geen account voor het account dat je gebruikte. Deze community is alleen op uitnodiging toegankelijk: je hebt een uitnodigingscode nodig om je te registreren.",
+    "refused_no_account_closed": "Er is hier geen account voor het account dat je gebruikte, en deze community neemt op dit moment geen nieuwe leden aan.",
     "sign_up_instead": "Aanmelden",
     "refused_registration_closed": "Deze community neemt op dit moment geen nieuwe aanmeldingen aan.",
     "refused_suspended": "Dit account kan op dit moment niet inloggen. Neem contact op met je community.",

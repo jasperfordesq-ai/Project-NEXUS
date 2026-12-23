@@ -130,9 +130,11 @@ vi.mock('@/contexts', () => ({
   usePresenceOptional: vi.fn(() => null),
 }));
 
+// Who can join changes per test.
+const tenantNow = vi.hoisted(() => ({ id: 2, name: 'Test', slug: 'test', joining: undefined as string | undefined }));
 vi.mock('@/contexts/TenantContext', () => ({
   useTenant: vi.fn(() => ({
-    tenant: { id: 2, name: 'Test', slug: 'test' },
+    tenant: tenantNow,
     tenantPath: (p: string) => `/test${p}`,
     hasFeature: vi.fn(() => true),
     hasModule: vi.fn(() => true),
@@ -769,6 +771,29 @@ describe('OauthCallbackPage — refusal reasons (E-121)', () => {
     startWith(refused('no_account'));
 
     expect(await screen.findByRole('link', { name: /oauth\.sign_up_instead/ })).toHaveAttribute('href', '/test/register');
+  });
+
+  // Google and single sign-on cannot carry an invite code, so "use the same
+  // button on the sign-up page" is a dead end in an invite only community.
+  describe('where people cannot sign up by themselves', () => {
+    afterEach(() => { tenantNow.joining = undefined; });
+
+    it('invite only: says a code is needed', async () => {
+      tenantNow.joining = 'invite_only';
+      startWith(refused('no_account'));
+
+      expect(await screen.findByText('oauth.refused_no_account_invite_only')).toBeInTheDocument();
+      expect(screen.queryByText('oauth.refused_no_account')).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /oauth\.sign_up_instead/ })).toHaveAttribute('href', '/test/register');
+    });
+
+    it('closed: does not send anyone to a sign-up page that is closed', async () => {
+      tenantNow.joining = 'closed';
+      startWith(refused('no_account'));
+
+      expect(await screen.findByText('oauth.refused_no_account_closed')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /oauth\.sign_up_instead/ })).not.toBeInTheDocument();
+    });
   });
 
   it('never shows text from the server, and treats an unknown reason as a plain failure', async () => {

@@ -709,6 +709,9 @@
     "cta_feed": "Aller au fil d'actualité",
     "cta_get_started": "Commencer gratuitement",
     "cta_learn_more": "En savoir plus",
+    "cta_have_invite_code": "J’ai un code d’invitation",
+    "invite_only_note": "Cette communauté est accessible uniquement sur invitation.",
+    "closed_note": "Cette communauté n’accueille pas de nouveaux membres pour le moment.",
     "features": {
       "0": {
         "title": "Crédits-temps",
@@ -783,6 +786,14 @@
           "title": "Gagnez des crédits",
           "description": "Obtenez un crédit-temps pour chaque heure que vous donnez. Dépensez-les librement."
         }
+      },
+      "by_invitation": {
+        "title": "Rejoignez-nous sur invitation",
+        "description": "Cette communauté invite ses membres. Une fois parmi nous, créez votre profil et listez les compétences que vous pouvez offrir."
+      },
+      "members_only": {
+        "title": "Configurez votre profil",
+        "description": "Créez votre profil en quelques minutes et listez les compétences que vous pouvez offrir."
       }
     },
     "why_timebanking": {
@@ -806,7 +817,9 @@
     "cta_section": {
       "title": "Prêt à commencer ?",
       "description": "Rejoignez une communauté grandissante qui échange déjà des compétences et établit des liens significatifs.",
-      "button": "Créez votre compte gratuit"
+      "button": "Créez votre compte gratuit",
+      "invite_only_title": "Avez-vous un code d’invitation ?",
+      "invite_only_description": "Cette communauté est accessible uniquement sur invitation. Si quelqu’un d’ici vous a donné un code, vous pouvez l’utiliser pour créer votre compte."
     }
   },
   "about": {

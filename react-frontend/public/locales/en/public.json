@@ -709,6 +709,9 @@
     "cta_feed": "Go to Feed",
     "cta_get_started": "Get Started Free",
     "cta_learn_more": "Learn More",
+    "cta_have_invite_code": "I have an invite code",
+    "invite_only_note": "This community is invite only.",
+    "closed_note": "This community isn't taking new members right now.",
     "features": {
       "0": {
         "title": "Time Credits",
@@ -779,6 +782,14 @@
           "title": "Earn Credits",
           "description": "Get one time credit for every hour you give. Spend them freely."
         }
+      },
+      "by_invitation": {
+        "title": "Join by Invitation",
+        "description": "This community invites its members. Once you're in, create your profile and list the skills you can offer."
+      },
+      "members_only": {
+        "title": "Set Up Your Profile",
+        "description": "Create your profile in minutes and list the skills you can offer."
       }
     },
     "why_timebanking": {
@@ -802,7 +813,9 @@
     "cta_section": {
       "title": "Ready to get started?",
       "description": "Join a growing community already exchanging skills and building meaningful connections.",
-      "button": "Create Your Free Account"
+      "button": "Create Your Free Account",
+      "invite_only_title": "Do you have an invite code?",
+      "invite_only_description": "This community is invite only. If someone here gave you a code, you can use it to create your account."
     }
   },
   "about": {

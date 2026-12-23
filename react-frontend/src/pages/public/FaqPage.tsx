@@ -73,6 +73,7 @@ import { showsSignInLock } from '@/components/navigation/signInRequired';
 import { CommunityFaqs, communityFaqText, useCommunityFaqs } from '@/components/help/CommunityFaqs';
 import { FaqSection } from '@/components/help/FaqSection';
 import { categoryColour } from '@/lib/categoryColours';
+import { joiningOf } from '@/lib/joining';
 import { toJsonLd } from '@/lib/json-ld';
 import { foldText, matchesEveryWord, queryWords } from '@/pages/help/guides/searchText';
 
@@ -345,7 +346,7 @@ function Answer({ blocks, lockFor }: { blocks: Block[]; lockFor: (to: string) =>
 
 export function FaqPage() {
   const { t } = useTranslation('public');
-  const { tenantPath, hasModule, hasFeature, branding } = useTenant();
+  const { tenant, tenantPath, hasModule, hasFeature, branding } = useTenant();
   const { isAuthenticated, isLoading } = useAuth();
   const palette = useSitePalette();
   usePageTitle(t('faq.title'));
@@ -355,8 +356,9 @@ export function FaqPage() {
   const communityGroups = useCommunityFaqs();
 
   // Only for someone we know is signed out. While the sign-in check is still
-  // running a member reloading the page would otherwise be asked to join.
-  const invitesToJoin = !isAuthenticated && !isLoading;
+  // running a member reloading the page would otherwise be asked to join. And
+  // only where anyone can sign up: elsewhere the button leads nowhere.
+  const invitesToJoin = !isAuthenticated && !isLoading && joiningOf(tenant) === 'open';
 
   // The questions this community is shown, in this language.
   const groups: Group[] = useMemo(

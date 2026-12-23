@@ -1,0 +1,24 @@
+{# Copyright © 2024–2026 Jasper Ford #}
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{# Author: Jasper Ford #}
+{# See NOTICE file for attribution and acknowledgements. #}
+
+{# On the sign-up page, for someone an administrator has already added. Their
+   invitation email has a "Set your password" button, so they have an account
+   and the form can only turn them away: their address is taken, and an invite
+   only community also asks for a code they were never given (joining audit, Nov 2026).
+   Everyone who opens the page sees the same words, so they give nothing away
+   about which addresses have an account. #}
+{% set choosePasswordHref = urlFor('/login/forgot-password?first=1') %}
+{% if requiresInviteCode and not registrationClosed and not notTakingMembers %}
+  <div class="govuk-inset-text">
+    <h2 class="govuk-heading-s govuk-!-margin-bottom-1">{{ t("auth.invited_title") }}</h2>
+    <p class="govuk-body">{{ t("auth.invited_body_code") }}</p>
+    <p class="govuk-body govuk-!-margin-bottom-0"><a class="govuk-link" href="{{ choosePasswordHref }}">{{ t("auth.first_title") }}</a></p>
+  </div>
+{% else %}
+  <p class="govuk-body">
+    {{ t("auth.invited_title") }} {{ t("auth.invited_body") }}
+    <a class="govuk-link" href="{{ choosePasswordHref }}">{{ t("auth.first_title") }}</a>
+  </p>
+{% endif %}

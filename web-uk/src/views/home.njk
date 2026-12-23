@@ -38,9 +38,20 @@
           {{ govukButton({ text: t("home.profile_action"), href: urlFor("/profile"), classes: "govuk-button--secondary" }) }}
         {% else %}
           {{ govukButton({ text: t("auth.login_action"), href: urlFor("/login") }) }}
-          {{ govukButton({ text: t("home.secondary_guest"), href: urlFor("/register"), classes: "govuk-button--secondary" }) }}
+          {% if joining | default("open") == "open" %}
+            {{ govukButton({ text: t("home.secondary_guest"), href: urlFor("/register"), classes: "govuk-button--secondary" }) }}
+          {% endif %}
         {% endif %}
       </div>
+      {# Why there is no "Register" above, and the way in with a code. #}
+      {% if not isAuthenticated and joining == "invite_only" %}
+        <p class="govuk-body govuk-!-margin-bottom-6">
+          {{ t("home.invite_only_note") }}
+          <a class="govuk-link" href="{{ urlFor('/register') }}">{{ t("home.have_invite_code") }}</a>
+        </p>
+      {% elif not isAuthenticated and joining == "closed" %}
+        <p class="govuk-body govuk-!-margin-bottom-6">{{ t("auth.register_not_taking_members") }}</p>
+      {% endif %}
     </div>
     <div class="govuk-grid-column-one-third">
       {# Inset text, not a confirmation panel: GOV.UK keeps the panel for
@@ -153,8 +164,9 @@
   </div>
 
   {# The community's closing message from the landing page editor: an
-     invitation to join, so members who are signed in do not see it. #}
-  {% if landingClosing and not isAuthenticated %}
+     invitation to join, so members who are signed in do not see it, and
+     nobody does while the community is taking no one new. #}
+  {% if landingClosing and not isAuthenticated and joining != "closed" %}
     <div class="govuk-grid-row govuk-!-margin-top-8">
       <div class="govuk-grid-column-two-thirds">
         {% if landingClosing.title %}
@@ -163,7 +175,7 @@
         {% if landingClosing.description %}
           <p class="govuk-body-l" dir="auto">{{ landingClosing.description }}</p>
         {% endif %}
-        {{ govukButton({ text: t("home.secondary_guest"), href: urlFor("/register") }) }}
+        {{ govukButton({ text: t("home.have_invite_code") if joining == "invite_only" else t("home.secondary_guest"), href: urlFor("/register") }) }}
       </div>
     </div>
   {% endif %}

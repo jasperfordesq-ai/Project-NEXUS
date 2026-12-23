@@ -2251,6 +2251,8 @@
     "terms_required": "Spunta la casella per confermare che accetti i Termini di servizio e l'Informativa sulla privacy e che hai almeno 18 anni.",
     "refused_title": "Non è stato possibile farti accedere",
     "refused_no_account": "Non c'è ancora un account qui per l'account che hai usato. Registrati prima: puoi usare lo stesso pulsante nella pagina di registrazione.",
+    "refused_no_account_invite_only": "Non c'è ancora un account qui per l'account che hai usato. A questa comunità si accede solo su invito: per registrarti ti serve un codice di invito.",
+    "refused_no_account_closed": "Non c'è un account qui per l'account che hai usato, e questa comunità al momento non accoglie nuovi membri.",
     "sign_up_instead": "Registrati",
     "refused_registration_closed": "Questa comunità al momento non accetta nuove iscrizioni.",
     "refused_suspended": "Questo account non può accedere al momento. Contatta la tua comunità.",

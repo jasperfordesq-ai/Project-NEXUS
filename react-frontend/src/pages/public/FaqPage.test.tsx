@@ -39,7 +39,7 @@ const mockHasModule = vi.fn((_module: string) => true);
 const mockHasFeature = vi.fn((_feature: string) => true);
 
 const mockTenant = {
-  tenant: { id: 2, name: 'Test Tenant', slug: 'test' },
+  tenant: { id: 2, name: 'Test Tenant', slug: 'test', joining: undefined as string | undefined },
   branding: { name: 'Test Community', logo_url: null, tagline: 'A test community' },
   tenantPath: (p: string) => `/test${p}`,
   hasFeature: mockHasFeature,
@@ -144,6 +144,16 @@ describe('FaqPage', () => {
     it('invites a visitor to join', () => {
       render(<FaqPage />);
       expect(screen.getByRole('link', { name: 'Join us' })).toHaveAttribute('href', '/test/register');
+    });
+
+    it.each(['invite_only', 'closed'])('%s: does not ask visitors to join', (joining) => {
+      mockTenant.tenant.joining = joining;
+      try {
+        render(<FaqPage />);
+        expect(screen.queryByRole('link', { name: 'Join us' })).not.toBeInTheDocument();
+      } finally {
+        mockTenant.tenant.joining = undefined;
+      }
     });
 
     it('does not ask a member to join', () => {

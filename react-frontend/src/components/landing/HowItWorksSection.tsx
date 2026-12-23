@@ -10,6 +10,8 @@ import Search from 'lucide-react/icons/search';
 import Handshake from 'lucide-react/icons/handshake';
 import Coins from 'lucide-react/icons/coins';
 import { useTranslation } from 'react-i18next';
+import { useTenant } from '@/contexts';
+import { FIRST_STEP, joiningOf } from '@/lib/joining';
 import { getIcon } from './iconMap';
 import type { LucideIcon } from 'lucide-react';
 import type { HowItWorksContent } from '@/types';
@@ -35,6 +37,8 @@ interface HowItWorksSectionProps {
 
 export function HowItWorksSection({ content }: HowItWorksSectionProps) {
   const { t } = useTranslation('public');
+  const { tenant } = useTenant();
+  const firstStep = FIRST_STEP[joiningOf(tenant)];
 
   const title = content?.title || t('home.how_it_works.title');
   const subtitle = content?.subtitle || t('home.how_it_works.subtitle');
@@ -53,8 +57,8 @@ export function HowItWorksSection({ content }: HowItWorksSectionProps) {
       : [
           {
             Icon: UserPlus,
-            title: t('home.how_it_works.steps.0.title'),
-            description: t('home.how_it_works.steps.0.description'),
+            title: t(`home.how_it_works.${firstStep}.title`),
+            description: t(`home.how_it_works.${firstStep}.description`),
             color: 'from-accent to-blue-500',
           },
           {

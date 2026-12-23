@@ -2251,6 +2251,8 @@
     "terms_required": "Cochez la case pour confirmer que vous acceptez les Conditions d’utilisation et la Politique de confidentialité et que vous avez 18 ans ou plus.",
     "refused_title": "Nous n’avons pas pu vous connecter",
     "refused_no_account": "Il n’existe pas encore de compte ici pour le compte que vous avez utilisé. Inscrivez-vous d’abord : vous pouvez utiliser le même bouton sur la page d’inscription.",
+    "refused_no_account_invite_only": "Il n’existe pas encore de compte ici pour le compte que vous avez utilisé. Cette communauté est accessible uniquement sur invitation : il vous faut un code d’invitation pour vous inscrire.",
+    "refused_no_account_closed": "Il n’existe pas de compte ici pour le compte que vous avez utilisé, et cette communauté n’accueille pas de nouveaux membres pour le moment.",
     "sign_up_instead": "S’inscrire",
     "refused_registration_closed": "Cette communauté n’accepte pas de nouvelles inscriptions pour le moment.",
     "refused_suspended": "Ce compte ne peut pas se connecter pour le moment. Veuillez contacter votre communauté.",

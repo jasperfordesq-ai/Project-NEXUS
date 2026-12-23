@@ -61,6 +61,7 @@ import { useSitePalette } from '@/contexts/SiteAccentContext';
 import { usePageTitle } from '@/hooks';
 import { api } from '@/lib/api';
 import { categoryColour } from '@/lib/categoryColours';
+import { joiningOf } from '@/lib/joining';
 import { logError } from '@/lib/logger';
 import contributors from '@/data/contributors.json';
 import { PROJECT_NEXUS_REPO_URL } from '@/config/externalLinks';
@@ -146,8 +147,9 @@ export function AboutPage() {
   }, [loadStats]);
 
   // Only for someone we know is signed out. While the sign-in check is still
-  // running a member reloading the page would otherwise be asked to join.
-  const invitesToJoin = !isAuthenticated && !isLoading;
+  // running a member reloading the page would otherwise be asked to join. And
+  // only where anyone can sign up: elsewhere the button leads nowhere.
+  const invitesToJoin = !isAuthenticated && !isLoading && joiningOf(tenant) === 'open';
 
   // The community's own words; the standard sentence when it has written none.
   const ownWords = typeof tenant?.description === 'string' ? tenant.description.trim() : '';

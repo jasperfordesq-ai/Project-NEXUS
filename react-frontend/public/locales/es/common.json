@@ -2251,6 +2251,8 @@
     "terms_required": "Marca la casilla para confirmar que aceptas los Términos de servicio y la Política de privacidad y que tienes 18 años o más.",
     "refused_title": "No pudimos iniciar tu sesión",
     "refused_no_account": "No hay ninguna cuenta aquí para la cuenta que usaste. Regístrate primero: puedes usar el mismo botón en la página de registro.",
+    "refused_no_account_invite_only": "No hay ninguna cuenta aquí para la cuenta que usaste. A esta comunidad solo se entra con invitación: necesitas un código de invitación para registrarte.",
+    "refused_no_account_closed": "No hay ninguna cuenta aquí para la cuenta que usaste, y esta comunidad no admite nuevos miembros por ahora.",
     "sign_up_instead": "Registrarse",
     "refused_registration_closed": "Esta comunidad no acepta nuevos registros en este momento.",
     "refused_suspended": "Esta cuenta no puede iniciar sesión en este momento. Ponte en contacto con tu comunidad.",

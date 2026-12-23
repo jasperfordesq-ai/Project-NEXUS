@@ -24,7 +24,7 @@
       {% else %}
         <p class="govuk-body-l">{{ t("about.description", { name: communityName }) }}</p>
       {% endif %}
-      {% if not isAuthenticated %}
+      {% if not isAuthenticated and joining | default("open") == "open" %}
         <a class="govuk-button" data-module="govuk-button" href="{{ urlFor('/register') }}" role="button" draggable="false">{{ t("about.cta.join") }}</a>
       {% endif %}
     </div>
@@ -80,7 +80,7 @@
       <div class="govuk-button-group">
         {% if isAuthenticated %}
           <a class="govuk-button" data-module="govuk-button" href="{{ urlFor('/dashboard') }}" role="button" draggable="false">{{ t("about.cta.dashboard") }}</a>
-        {% else %}
+        {% elif joining | default("open") == "open" %}
           <a class="govuk-button govuk-button--secondary" data-module="govuk-button" href="{{ urlFor('/register') }}" role="button" draggable="false">{{ t("about.cta.join") }}</a>
         {% endif %}
         <a class="govuk-link" href="{{ urlFor('/contact') }}">{{ t("about.cta.contact_us") }}</a>

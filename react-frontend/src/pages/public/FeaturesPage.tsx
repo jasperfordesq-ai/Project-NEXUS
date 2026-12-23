@@ -35,19 +35,21 @@ import { PageMeta } from '@/components/seo';
 import { PublicPageHero } from '@/components/public/PublicPageHero';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useAuth, useTenant } from '@/contexts';
+import { joiningOf } from '@/lib/joining';
 import { FeatureHighlights } from './features/FeatureHighlights';
 import { FeatureCatalogue } from './features/FeatureCatalogue';
 import { TechnicalNotes } from './features/TechnicalNotes';
 
 export function FeaturesPage() {
   const { t } = useTranslation('public');
-  const { tenantPath, branding } = useTenant();
+  const { tenant, tenantPath, branding } = useTenant();
   const { isAuthenticated, isLoading } = useAuth();
   usePageTitle(t('features_page.title'));
 
   // Only for someone we know is signed out. While the sign-in check is still
-  // running a member reloading the page would otherwise be asked to join.
-  const invitesToJoin = !isAuthenticated && !isLoading;
+  // running a member reloading the page would otherwise be asked to join. And
+  // only where anyone can sign up: elsewhere the button leads nowhere.
+  const invitesToJoin = !isAuthenticated && !isLoading && joiningOf(tenant) === 'open';
 
   return (
     <div className="mx-auto max-w-6xl space-y-10 px-4 py-4 sm:px-6 lg:px-8">

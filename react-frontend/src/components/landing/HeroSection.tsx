@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useTenant, useAuth } from '@/contexts';
 import type { HeroContent } from '@/types';
 import { CommunityPhoto, useCommunityPhotoUrl } from '@/components/branding/CommunityPhoto';
+import { joiningOf, leadsToSignUp } from '@/lib/joining';
 
 const fadeInUp = {
   initial: { opacity: 0, y: 30 },
@@ -52,7 +53,8 @@ const scrollToSection = () => {
 
 export function HeroSection({ content, photoPlaceholder }: HeroSectionProps) {
   const { t } = useTranslation('public');
-  const { branding, tenantPath, hasModule } = useTenant();
+  const { t: tCommon } = useTranslation('common');
+  const { tenant, branding, tenantPath, hasModule } = useTenant();
   const { isAuthenticated } = useAuth();
 
   const hasCommunityPhoto = useCommunityPhotoUrl() !== null;
@@ -64,6 +66,18 @@ export function HeroSection({ content, photoPlaceholder }: HeroSectionProps) {
   const ctaPrimaryLink = content?.cta_primary_link || '/register';
   const ctaSecondaryText = content?.cta_secondary_text || t('home.cta_learn_more');
   const ctaSecondaryLink = content?.cta_secondary_link || '/about';
+  // Where people cannot sign up by themselves, a button that leads to the
+  // sign-up form becomes "Log In": the members it reaches already have an
+  // account. A button the community pointed anywhere else is left alone.
+  const joining = joiningOf(tenant);
+  const usable = (button: { link: string; text: string }) =>
+    joining !== 'open' && leadsToSignUp(button.link)
+      ? { link: '/login', text: tCommon('auth.log_in') }
+      : button;
+  const primary = usable({ link: ctaPrimaryLink, text: ctaPrimaryText });
+  const secondary = usable({ link: ctaSecondaryLink, text: ctaSecondaryText });
+  // A community that pointed both buttons at sign-up needs only one "Log In".
+  const sameButtonTwice = joining !== 'open' && primary.link === secondary.link;
   /**
    * 🔴 The signed-in call to action must respect the community's module switches.
    *
@@ -138,25 +152,46 @@ export function HeroSection({ content, photoPlaceholder }: HeroSectionProps) {
               <>
                 <Button
                   as={Link}
-                  to={tenantPath(ctaPrimaryLink)}
+                  to={tenantPath(primary.link)}
                   size="lg"
                   className="w-full sm:w-auto bg-gradient-to-r from-accent-strong to-accent-strong-end text-white font-semibold px-8 shadow-lg shadow-accent/25 hover:shadow-accent/50 transition-shadow"
                   endContent={<ArrowRight className="w-5 h-5" aria-hidden="true" />}
                 >
-                  {ctaPrimaryText}
+                  {primary.text}
                 </Button>
-                <Button
-                  as={Link}
-                  to={tenantPath(ctaSecondaryLink)}
-                  size="lg"
-                  variant="bordered"
-                  className="w-full sm:w-auto border-theme-default text-theme-primary hover:bg-theme-hover"
-                >
-                  {ctaSecondaryText}
-                </Button>
+                {!sameButtonTwice && (
+                  <Button
+                    as={Link}
+                    to={tenantPath(secondary.link)}
+                    size="lg"
+                    variant="bordered"
+                    className="w-full sm:w-auto border-theme-default text-theme-primary hover:bg-theme-hover"
+                  >
+                    {secondary.text}
+                  </Button>
+                )}
               </>
             )}
           </motion.div>
+
+          {/* Why there is no "Sign up" here, and the way in for someone who has
+              a code. */}
+          {!isAuthenticated && joining !== 'open' && (
+            <motion.p variants={fadeInUp} className="mt-6 text-sm sm:text-base text-theme-muted">
+              {t(joining === 'invite_only' ? 'home.invite_only_note' : 'home.closed_note')}
+              {joining === 'invite_only' && (
+                <>
+                  {' '}
+                  <Link
+                    to={tenantPath('/register')}
+                    className="font-medium text-accent underline underline-offset-4"
+                  >
+                    {t('home.cta_have_invite_code')}
+                  </Link>
+                </>
+              )}
+            </motion.p>
+          )}
 
           {/* The community's own photo, when it has uploaded one (warmth plan
               P11): the front page was text and buttons only, with nothing of

@@ -1421,6 +1421,12 @@ export interface TenantConfig {
    * the reason is for admins, from GET /v2/admin/billing/standing.
    */
   billing_paused?: boolean;
+  /**
+   * Who can join without anybody's help: anyone, only people with an invite
+   * code, or nobody. Read it through joiningOf() in lib/joining.ts, which
+   * treats a missing or unknown answer as open.
+   */
+  joining?: 'open' | 'invite_only' | 'closed';
   /** Uppercase ISO 4217 payment currency resolved by the tenant bootstrap. */
   currency?: string;
   tagline?: string;

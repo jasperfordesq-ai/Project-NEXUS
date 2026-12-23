@@ -79,6 +79,7 @@ import { useTenant, useAuth } from '@/contexts';
 import { useSitePalette } from '@/contexts/SiteAccentContext';
 import { usePageTitle } from '@/hooks';
 import { categoryColour } from '@/lib/categoryColours';
+import { joiningOf } from '@/lib/joining';
 import { RelatedPages } from './RelatedPages';
 
 /* ─────────────── Data ─────────────── */
@@ -158,8 +159,9 @@ export function TimebankingGuidePage() {
   const isHourTimebank = tenant?.slug === 'hour-timebank';
 
   // Only for someone we know is signed out. While the sign-in check is still
-  // running a member reloading the page would otherwise be asked to join.
-  const invitesToJoin = !isAuthenticated && !isLoading;
+  // running a member reloading the page would otherwise be asked to join. And
+  // only where anyone can sign up: elsewhere the button leads nowhere.
+  const invitesToJoin = !isAuthenticated && !isLoading && joiningOf(tenant) === 'open';
   const browsesOffers = isAuthenticated && hasModule('listings');
 
   return (

@@ -279,10 +279,10 @@
               <h3 class="govuk-notification-banner__title" id="listing-auth-required-title">{{ t("states.auth_required") }}</h3>
             </div>
             <div class="govuk-notification-banner__content">
-              <p class="govuk-body">{{ t("listings.auth_required_detail") }}</p>
+              {% if joining | default("open") == "open" %}<p class="govuk-body">{{ t("listings.auth_required_detail") }}</p>{% endif %}
               <div class="govuk-button-group">
                 <a class="govuk-button" href="{{ urlFor('/login') }}" role="button" draggable="false" data-module="govuk-button">{{ t("nav.login") }}</a>
-                <a class="govuk-button govuk-button--secondary" href="{{ urlFor('/register') }}" role="button" draggable="false" data-module="govuk-button">{{ t("nav.register") }}</a>
+                {% if joining | default("open") == "open" %}<a class="govuk-button govuk-button--secondary" href="{{ urlFor('/register') }}" role="button" draggable="false" data-module="govuk-button">{{ t("nav.register") }}</a>{% endif %}
               </div>
             </div>
           </div>

@@ -28,6 +28,7 @@ import Pencil from 'lucide-react/icons/pencil';
 import { Button, Input, Textarea, Separator, useConfirm } from '@/components/ui';
 import { useTenant } from '@/contexts';
 import { getIcon } from '@/components/landing';
+import { FIRST_STEP, joiningOf, leadsToSignUp } from '@/lib/joining';
 import type {
   AudienceCard,
   AudienceCardsContent,
@@ -135,6 +136,32 @@ function LinkField({
       isInvalid={invalid}
       errorMessage={invalid ? t('content.landing_link_invalid') : undefined}
     />
+  );
+}
+
+/**
+ * Where people cannot sign up by themselves, the public page replaces a button
+ * that leads to the sign-up form (`@/lib/joining`). Say so here, or the wording
+ * typed for that button looks as if it was not saved.
+ */
+function JoiningHint({ block, links }: { block: 'hero' | 'cta'; links: string[] }) {
+  const { t } = useTranslation('admin_content');
+  const { t: tPublic } = useTranslation('public');
+  const { t: tCommon } = useTranslation('common');
+  const { tenant } = useTenant();
+  const joining = joiningOf(tenant);
+  if (joining === 'open' || !links.some(leadsToSignUp)) return null;
+
+  const logIn = tCommon('auth.log_in');
+  const closed = joining === 'closed';
+  return (
+    <p className="text-sm text-foreground">
+      {block === 'hero'
+        ? t(closed ? 'content.landing_closed_log_in_hint' : 'content.landing_invite_only_log_in_hint', { button: logIn })
+        : closed
+          ? t('content.landing_closed_hidden_hint')
+          : t('content.landing_invite_only_code_hint', { button: tPublic('home.cta_have_invite_code'), second: logIn })}
+    </p>
   );
 }
 
@@ -347,6 +374,7 @@ export function HeroEditor({ content, onChange }: { content: HeroContent; onChan
         multiline
       />
       <Separator />
+      <JoiningHint block="hero" links={[content.cta_primary_link || '/register', content.cta_secondary_link || '/about']} />
       <div>
         <p className="text-sm font-semibold text-foreground">{t('content.landing_primary_cta')}</p>
         <p className="text-xs text-muted">{t('content.landing_primary_cta_hint')}</p>
@@ -572,11 +600,16 @@ export function HowItWorksEditor({
 }) {
   const { t } = useTranslation('admin_content');
   const { t: tPublic } = useTranslation('public');
-  const standardSteps: HowItWorksStep[] = [0, 1, 2, 3].map((i) => ({
-    icon: DEFAULT_STEP_ICONS[i],
-    title: tPublic(`home.how_it_works.steps.${i}.title`),
-    description: tPublic(`home.how_it_works.steps.${i}.description`),
-  }));
+  const { tenant } = useTenant();
+  const standardSteps: HowItWorksStep[] = [0, 1, 2, 3].map((i) => {
+    // The first one depends on who can join, as it does on the public page.
+    const step = i === 0 ? FIRST_STEP[joiningOf(tenant)] : `steps.${i}`;
+    return {
+      icon: DEFAULT_STEP_ICONS[i],
+      title: tPublic(`home.how_it_works.${step}.title`),
+      description: tPublic(`home.how_it_works.${step}.description`),
+    };
+  });
 
   return (
     <div className="flex flex-col gap-4">
@@ -716,7 +749,10 @@ export function CoreValuesEditor({
 export function CtaEditor({ content, onChange }: { content: CtaContent; onChange: (c: CtaContent) => void }) {
   const { t } = useTranslation('admin_content');
   const { t: tPublic } = useTranslation('public');
+  const { tenant } = useTenant();
   const set = (field: keyof CtaContent) => (value: string) => onChange({ ...content, [field]: value });
+  const buttonLink = content.button_link || '/register';
+  const needsCode = joiningOf(tenant) === 'invite_only' && leadsToSignUp(buttonLink);
 
   return (
     <div className="flex flex-col gap-4">
@@ -724,15 +760,16 @@ export function CtaEditor({ content, onChange }: { content: CtaContent; onChange
         label={t('content.landing_label_title')}
         value={content.title ?? ''}
         onChange={set('title')}
-        standard={tPublic('home.cta_section.title')}
+        standard={tPublic(needsCode ? 'home.cta_section.invite_only_title' : 'home.cta_section.title')}
       />
       <TextWithDefault
         label={t('content.landing_label_description')}
         value={content.description ?? ''}
         onChange={set('description')}
-        standard={tPublic('home.cta_section.description')}
+        standard={tPublic(needsCode ? 'home.cta_section.invite_only_description' : 'home.cta_section.description')}
         multiline
       />
+      <JoiningHint block="cta" links={[buttonLink]} />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <TextWithDefault
           label={t('content.landing_label_button_text')}

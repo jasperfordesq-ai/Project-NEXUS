@@ -5,10 +5,16 @@
 
 /**
  * Forgot Password Page - Request password reset
+ *
+ * With `?first=1` it speaks to someone who has never chosen a password: an
+ * administrator added them and their invitation ran out or got lost. The
+ * request is the same one, and the server decides which email to send
+ * (App\Services\Auth\AccountSetupLinkMailer), so the page never learns, and
+ * never says, whether an address has an account.
  */
 
 import { useState, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from '@/lib/motion';import Mail from 'lucide-react/icons/mail';
 import ArrowLeft from 'lucide-react/icons/arrow-left';
 import CheckCircle from 'lucide-react/icons/circle-check-big';
@@ -20,11 +26,16 @@ import { PageMeta } from '@/components/seo/PageMeta';
 import { useTenant } from '@/contexts/TenantContext';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { api } from '@/lib/api';
+import { joiningOf } from '@/lib/joining';
 
 export function ForgotPasswordPage() {
   const { t } = useTranslation('auth');
-  usePageTitle(t('page_meta.forgot_password.title'));
-  const { branding, tenantPath } = useTenant();
+  const [searchParams] = useSearchParams();
+  const isFirstTime = searchParams.get('first') === '1';
+  const pageTitle = isFirstTime ? t('forgot_password.first_title') : t('page_meta.forgot_password.title');
+  usePageTitle(pageTitle);
+  const { tenant, branding, tenantPath } = useTenant();
+  const joining = joiningOf(tenant);
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -68,7 +79,7 @@ export function ForgotPasswordPage() {
   if (isSubmitted) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
-        <PageMeta title={t('page_meta.forgot_password.title')} noIndex />
+        <PageMeta title={pageTitle} noIndex />
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -80,7 +91,7 @@ export function ForgotPasswordPage() {
             </div>
             <h1 className="text-2xl font-bold text-theme-primary mb-2">{t('forgot_password.success_title')}</h1>
             <p className="text-theme-muted mb-6">
-              {t('forgot_password.success_subtitle')}
+              {t(isFirstTime ? 'forgot_password.first_success_subtitle' : 'forgot_password.success_subtitle')}
             </p>
             <p className="text-theme-subtle text-sm mb-6">
               {t('forgot_password.help_text')}
@@ -109,7 +120,7 @@ export function ForgotPasswordPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
-      <PageMeta title={t('page_meta.forgot_password.title')} noIndex />
+      <PageMeta title={pageTitle} noIndex />
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -127,9 +138,11 @@ export function ForgotPasswordPage() {
         <GlassCard className="p-5 sm:p-8">
           {/* Header */}
           <div className="text-center mb-8">
-            <h1 className="text-2xl font-bold text-theme-primary mb-2">{t('forgot_password.page_title')}</h1>
+            <h1 className="text-2xl font-bold text-theme-primary mb-2">
+              {t(isFirstTime ? 'forgot_password.first_title' : 'forgot_password.page_title')}
+            </h1>
             <p className="text-theme-muted">
-              {t('forgot_password.page_subtitle')}
+              {t(isFirstTime ? 'forgot_password.first_subtitle' : 'forgot_password.page_subtitle')}
             </p>
           </div>
 
@@ -143,7 +156,7 @@ export function ForgotPasswordPage() {
           )}
 
           {/* Form */}
-          <form onSubmit={handleSubmit} aria-label={t('forgot_password.title')} className="space-y-6">
+          <form onSubmit={handleSubmit} aria-label={isFirstTime ? pageTitle : t('forgot_password.title')} className="space-y-6">
             <Input
               type="email"
               label={t('forgot_password.email_address_label')}
@@ -166,16 +179,27 @@ export function ForgotPasswordPage() {
               isLoading={isLoading}
               isDisabled={!email.trim()}
             >
-              {t('forgot_password.send_button')}
+              {t(isFirstTime ? 'forgot_password.first_send_button' : 'forgot_password.send_button')}
             </Button>
           </form>
 
           {/* Footer */}
-          <div className="mt-6 text-center text-sm text-theme-subtle">
-            {t('forgot_password.remember_password')}{' '}
-            <Link to={tenantPath('/login')} className="text-accent dark:text-accent hover:underline">
-              {t('forgot_password.sign_in_link')}
-            </Link>
+          <div className="mt-6 space-y-2 text-center text-sm text-theme-subtle">
+            <p>
+              {t(isFirstTime ? 'forgot_password.first_have_password' : 'forgot_password.remember_password')}{' '}
+              <Link to={tenantPath('/login')} className="font-medium text-accent underline underline-offset-4">
+                {t('forgot_password.sign_in_link')}
+              </Link>
+            </p>
+            {/* Someone new can end up here too: "first time" is true of them. */}
+            {isFirstTime && joining !== 'closed' && (
+              <p>
+                {t(joining === 'invite_only' ? 'login.invite_code_question' : 'login.no_account')}{' '}
+                <Link to={tenantPath('/register')} className="font-medium text-accent underline underline-offset-4">
+                  {t(joining === 'invite_only' ? 'login.invite_code_link' : 'login.create_account_link')}
+                </Link>
+              </p>
+            )}
           </div>
         </GlassCard>
 

@@ -25,7 +25,7 @@
             <p class="govuk-body">{{ t("members.auth_required_detail", { community: communityName }) }}</p>
             <div class="nexus-alpha-actions">
               {{ govukButton({ text: t("nav.login"), href: urlFor('/login') }) }}
-              {{ govukButton({ text: t("nav.register"), href: urlFor('/register'), classes: "govuk-button--secondary" }) }}
+              {% if joining | default("open") == "open" %}{{ govukButton({ text: t("nav.register"), href: urlFor('/register'), classes: "govuk-button--secondary" }) }}{% endif %}
             </div>
           </div>
         </div>

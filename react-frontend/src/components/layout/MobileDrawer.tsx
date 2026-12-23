@@ -40,6 +40,7 @@ import { useCookieConsent } from '@/contexts/CookieConsentContext';
 import { resolveAvatarUrl, resolveUserDisplayName } from '@/lib/helpers';
 import { hasAdminPanelAccess, hasBrokerPanelAccess } from '@/lib/access';
 import { accessibleFrontendPathFor, buildAccessibleFrontendUrl } from '@/lib/accessible-frontend';
+import { joiningOf } from '@/lib/joining';
 import { isOnPanelPath } from '@/lib/panelPath';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ThemePicker } from '@/components/layout/ThemePicker';
@@ -615,8 +616,9 @@ export function MobileDrawer({ isOpen, onClose, onSearchOpen }: MobileDrawerProp
               </div>
             )}
 
-            {/* Auth buttons for guests */}
-            {!isAuthenticated && (
+            {/* Auth buttons for guests. Where people cannot sign up by
+                themselves, Log In is the only one, and the main one. */}
+            {!isAuthenticated && joiningOf(tenant) === 'open' && (
               <div className="px-4 py-3 border-t border-[var(--border-default)] space-y-2">
                 <Button
                   variant="flat"
@@ -631,6 +633,17 @@ export function MobileDrawer({ isOpen, onClose, onSearchOpen }: MobileDrawerProp
                   onPress={() => { onClose(); navigate(tenantPath('/register')); }}
                 >
                   {t('auth.sign_up')}
+                </Button>
+              </div>
+            )}
+            {!isAuthenticated && joiningOf(tenant) !== 'open' && (
+              <div className="px-4 py-3 border-t border-[var(--border-default)]">
+                <Button
+                  color="primary"
+                  className="w-full min-h-[48px] text-base font-medium"
+                  onPress={() => { onClose(); navigate(tenantPath('/login')); }}
+                >
+                  {t('auth.log_in')}
                 </Button>
               </div>
             )}

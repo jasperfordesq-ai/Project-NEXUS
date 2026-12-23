@@ -25,6 +25,7 @@ const state = vi.hoisted(() => ({
   languages: ['en', 'ga'] as string[],
   isAuthenticated: false,
   isLoading: false,
+  joining: undefined as string | undefined,
 }));
 
 function isOn(key: string): boolean {
@@ -37,7 +38,7 @@ vi.mock('@/contexts', () =>
   // of the real contexts.
   createMockContexts({
     useTenant: (() => ({
-      tenant: { id: 2, name: 'Test', slug: 'test' },
+      tenant: { id: 2, name: 'Test', slug: 'test', joining: state.joining },
       branding: { name: 'Test Timebank' },
       tenantPath: (p: string) => `/test${p}`,
       supportedLanguages: state.languages,
@@ -80,6 +81,7 @@ describe('FeaturesPage', () => {
     state.languages = ['en', 'ga'];
     state.isAuthenticated = false;
     state.isLoading = false;
+    state.joining = undefined;
   });
 
   // ── The opening ────────────────────────────────────────────────────────────
@@ -94,6 +96,12 @@ describe('FeaturesPage', () => {
   it('invites a signed-out visitor to join', async () => {
     await renderPage();
     expect(link('/test/register')).toBeTruthy();
+  });
+
+  it.each(['invite_only', 'closed'])('%s: does not ask visitors to join', async (joining) => {
+    state.joining = joining;
+    await renderPage();
+    expect(link('/test/register')).toBeNull();
   });
 
   it('does not ask a signed-in member to join', async () => {

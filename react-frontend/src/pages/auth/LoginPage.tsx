@@ -49,6 +49,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { api, tokenManager } from '@/lib/api';
 import { logError } from '@/lib/logger';
 import { ACCOUNT_UNDER_MINIMUM_AGE } from '@/lib/minimum-age';
+import { joiningOf } from '@/lib/joining';
 import { isSharedPlatformHost } from '@/lib/tenant-routing';
 
 interface Tenant {
@@ -162,6 +163,7 @@ export function LoginPage() {
   );
   const from = resolveAuthReturn(location.state, location.search, defaultDestination);
   const explicitDestination = explicitAuthReturn(location.state, location.search);
+  const joining = joiningOf(tenant);
 
   // Keep the destination for sign-ins that finish elsewhere (Google / SSO
   // callback, mandatory two-step setup).
@@ -786,13 +788,25 @@ export function LoginPage() {
                         input: 'text-theme-primary placeholder:text-theme-subtle',
                       }} />
 
-                    <div className="flex items-center justify-end">
+                    {/* The second line is for a member an administrator added,
+                        whose invitation ran out or got lost: they never had a
+                        password to forget. */}
+                    <div className="flex flex-col items-end gap-2 text-end text-sm">
                       <Link
                         to={tenantPath('/password/forgot')}
-                        className="text-sm text-accent dark:text-accent hover:text-accent dark:hover:text-accent transition-colors"
+                        className="text-accent dark:text-accent hover:text-accent dark:hover:text-accent transition-colors"
                       >
                         {t('login.forgot_password')}
                       </Link>
+                      <p className="text-theme-muted">
+                        <span>{t('login.first_time_question')}</span>{' '}
+                        <Link
+                          to={tenantPath('/password/forgot?first=1')}
+                          className="font-medium text-accent underline underline-offset-4"
+                        >
+                          {t('forgot_password.first_title')}
+                        </Link>
+                      </p>
                     </div>
 
                     <Button
@@ -844,15 +858,19 @@ export function LoginPage() {
                   {/* Divider */}
                   <Separator className="my-6 bg-[var(--border-default)]" />
 
-                  {/* Register Link */}
+                  {/* Register Link: only for those who could use it. */}
                   <p className="text-center text-theme-muted text-sm">
-                    {t('login.no_account')}{' '}
-                    <Link
-                      to={buildReturnTarget(tenantPath('/register'), explicitDestination).to}
-                      className="text-accent dark:text-accent hover:text-accent dark:hover:text-accent font-medium transition-colors"
-                    >
-                      {t('login.create_account_link')}
-                    </Link>
+                    {joining === 'closed' ? t('register.registration_closed_title') : (
+                      <>
+                        <span>{t(joining === 'invite_only' ? 'login.invite_code_question' : 'login.no_account')}</span>{' '}
+                        <Link
+                          to={buildReturnTarget(tenantPath('/register'), explicitDestination).to}
+                          className="text-accent dark:text-accent hover:text-accent dark:hover:text-accent font-medium transition-colors"
+                        >
+                          {t(joining === 'invite_only' ? 'login.invite_code_link' : 'login.create_account_link')}
+                        </Link>
+                      </>
+                    )}
                   </p>
                 </motion.div>
               ) : (

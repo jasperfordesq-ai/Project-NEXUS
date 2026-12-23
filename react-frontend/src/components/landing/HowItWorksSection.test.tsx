@@ -3,14 +3,16 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@/test/test-utils';
 import { HowItWorksSection } from './HowItWorksSection';
 import type { HowItWorksContent } from '@/types';
 
+const mockTenant = vi.hoisted(() => ({ id: 2, name: 'Test Tenant', slug: 'test', joining: undefined as string | undefined }));
+
 vi.mock('@/contexts', () => ({
   useAuth: () => ({ user: null, isAuthenticated: false, login: vi.fn(), logout: vi.fn(), register: vi.fn(), updateUser: vi.fn(), refreshUser: vi.fn(), status: 'idle', error: null }),
-  useTenant: () => ({ tenant: { id: 2, name: 'Test Tenant', slug: 'test' }, tenantPath: (p: string) => `/test${p}`, hasFeature: vi.fn(() => true), hasModule: vi.fn(() => true) }),
+  useTenant: () => ({ tenant: mockTenant, tenantPath: (p: string) => `/test${p}`, hasFeature: vi.fn(() => true), hasModule: vi.fn(() => true) }),
   useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() }),
   useTheme: () => ({ resolvedTheme: 'light', theme: 'system', toggleTheme: vi.fn(), setTheme: vi.fn() }),
   useNotifications: () => ({ unreadCount: 0, counts: {}, notifications: [], markAsRead: vi.fn(), markAllAsRead: vi.fn(), hasMore: false, loadMore: vi.fn(), isLoading: false, refresh: vi.fn() }),
@@ -118,5 +120,39 @@ describe('HowItWorksSection — with custom content prop', () => {
     // Empty steps → use default 4
     const stepHeadings = screen.getAllByRole('heading', { level: 3 });
     expect(stepHeadings).toHaveLength(4);
+  });
+});
+
+describe('HowItWorksSection — a community people join by invitation', () => {
+  afterEach(() => { mockTenant.joining = undefined; });
+
+  it('invite only: the first step is an invitation, not "Sign Up"', () => {
+    mockTenant.joining = 'invite_only';
+    render(<HowItWorksSection />);
+
+    expect(screen.queryByText('Sign Up Free')).not.toBeInTheDocument();
+    expect(screen.getByText('Join by Invitation')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(4);
+  });
+
+  // It may be closed because it is full, so "this community invites its
+  // members" would not be true, and it would contradict the line at the top of
+  // the page that says nobody new can join.
+  it('closed: the first step is about members, with no way in on offer', () => {
+    mockTenant.joining = 'closed';
+    render(<HowItWorksSection />);
+
+    expect(screen.queryByText('Sign Up Free')).not.toBeInTheDocument();
+    expect(screen.queryByText('Join by Invitation')).not.toBeInTheDocument();
+    expect(screen.getByText('Set Up Your Profile')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(4);
+  });
+
+  it("leaves a community's own steps exactly as it wrote them", () => {
+    mockTenant.joining = 'invite_only';
+    render(<HowItWorksSection content={{ steps: [{ icon: 'user-plus', title: 'Ask a neighbour', description: 'They will know.' }] }} />);
+
+    expect(screen.getByText('Ask a neighbour')).toBeInTheDocument();
+    expect(screen.queryByText('Join by Invitation')).not.toBeInTheDocument();
   });
 });

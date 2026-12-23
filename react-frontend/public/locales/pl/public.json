@@ -709,6 +709,9 @@
     "cta_feed": "Przejdź do kanału",
     "cta_get_started": "Rozpocznij za darmo",
     "cta_learn_more": "Dowiedz się więcej",
+    "cta_have_invite_code": "Mam kod zaproszenia",
+    "invite_only_note": "Do tej społeczności można dołączyć tylko z zaproszeniem.",
+    "closed_note": "Ta społeczność nie przyjmuje teraz nowych członków.",
     "features": {
       "0": {
         "title": "Kredyty Czasowe",
@@ -787,6 +790,14 @@
           "title": "Zarabiaj Kredyty",
           "description": "Zdobądź jeden kredyt czasowy za każdą godzinę, którą poświęcisz. Wydawaj je swobodnie."
         }
+      },
+      "by_invitation": {
+        "title": "Dołącz z zaproszeniem",
+        "description": "Ta społeczność zaprasza swoich członków. Gdy już dołączysz, utwórz swój profil i wymień umiejętności, które możesz zaoferować."
+      },
+      "members_only": {
+        "title": "Uzupełnij swój profil",
+        "description": "Utwórz swój profil w kilka minut i wymień umiejętności, które możesz zaoferować."
       }
     },
     "why_timebanking": {
@@ -810,7 +821,9 @@
     "cta_section": {
       "title": "Gotowy, aby zacząć?",
       "description": "Dołącz do rosnącej społeczności, która już wymienia umiejętności i buduje znaczące połączenia.",
-      "button": "Utwórz swoje darmowe konto"
+      "button": "Utwórz swoje darmowe konto",
+      "invite_only_title": "Masz kod zaproszenia?",
+      "invite_only_description": "Do tej społeczności można dołączyć tylko z zaproszeniem. Jeśli ktoś stąd dał Ci kod, możesz go użyć, aby utworzyć konto."
     }
   },
   "about": {

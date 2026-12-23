@@ -431,6 +431,14 @@ describe('MobileDrawer', () => {
       expect(screen.getByText('Sign Up')).toBeInTheDocument();
     });
 
+    it.each(['invite_only', 'closed'])('%s: offers Log In only', (joining) => {
+      setupDefaultMocks({ tenant: { tenant: { id: 2, name: 'Test Tenant', slug: 'test-tenant', joining } } });
+      render(<MobileDrawer {...defaultProps} />);
+      expect(screen.queryByText('Sign Up')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByText('Log In'));
+      expect(mockNavigate).toHaveBeenCalledWith('/login');
+    });
+
     it('does NOT show user info when not authenticated', () => {
       render(<MobileDrawer {...defaultProps} />);
       expect(screen.queryByText('Credits')).not.toBeInTheDocument();

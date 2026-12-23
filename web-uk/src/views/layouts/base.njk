@@ -253,9 +253,11 @@
                   <li class="govuk-service-navigation__item {% if (activeNav or alphaActiveNav) == 'login' %}govuk-service-navigation__item--active{% endif %}">
                     <a class="govuk-service-navigation__link" href="{{ urlFor('/login') }}" {% if (activeNav or alphaActiveNav) == 'login' %}aria-current="page"{% endif %}>{% if (activeNav or alphaActiveNav) == 'login' %}<strong class="govuk-service-navigation__active-fallback">{{ shellLogin }}</strong>{% else %}{{ shellLogin }}{% endif %}</a>
                   </li>
+                  {% if joining | default("open") == "open" %}
                   <li class="govuk-service-navigation__item {% if (activeNav or alphaActiveNav) == 'register' %}govuk-service-navigation__item--active{% endif %}">
                     <a class="govuk-service-navigation__link" href="{{ urlFor('/register') }}" {% if (activeNav or alphaActiveNav) == 'register' %}aria-current="page"{% endif %}>{% if (activeNav or alphaActiveNav) == 'register' %}<strong class="govuk-service-navigation__active-fallback">{{ shellRegister }}</strong>{% else %}{{ shellRegister }}{% endif %}</a>
                   </li>
+                  {% endif %}
                 {% endif %}
               </ul>
             </nav>

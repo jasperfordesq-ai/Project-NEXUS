@@ -246,7 +246,7 @@
         <p class="govuk-body">{{ t("govuk_alpha.volunteering.auth_required_detail") }}</p>
         <div class="govuk-button-group">
           <a class="govuk-button" href="{{ urlFor('/login') }}" role="button" draggable="false" data-module="govuk-button">{{ t("govuk_alpha.nav.login") }}</a>
-          <a class="govuk-link" href="{{ urlFor('/register') }}">{{ t("govuk_alpha.nav.register") }}</a>
+          {% if joining | default("open") == "open" %}<a class="govuk-link" href="{{ urlFor('/register') }}">{{ t("govuk_alpha.nav.register") }}</a>{% endif %}
         </div>
       </div>
     </div>

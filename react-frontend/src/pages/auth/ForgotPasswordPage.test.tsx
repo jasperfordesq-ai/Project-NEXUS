@@ -7,7 +7,7 @@
  * Tests for ForgotPasswordPage
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@/test/test-utils';
 
 vi.mock('@/lib/api', () => ({
@@ -39,9 +39,10 @@ vi.mock('@/contexts', () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() }),
 }));
 
+const tenantNow = vi.hoisted(() => ({ id: 2, name: 'Test Tenant', slug: 'test', joining: undefined as string | undefined }));
 vi.mock('@/contexts/TenantContext', () => ({
   useTenant: vi.fn(() => ({
-    tenant: { id: 2, name: 'Test Tenant', slug: 'test' },
+    tenant: tenantNow,
     branding: { name: 'Test Community', logo_url: null },
     tenantPath: (p: string) => `/test${p}`,
     hasFeature: vi.fn(() => true),
@@ -105,5 +106,67 @@ describe('ForgotPasswordPage', () => {
 
     resolvePost({ success: true });
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+  });
+});
+
+/**
+ * The same page for someone who has never chosen a password: an administrator
+ * added them, and their invitation ran out or got lost.
+ * "Reset your password" means nothing to a person who never had one.
+ */
+describe('ForgotPasswordPage — choosing a password for the first time (?first=1)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.history.pushState({}, '', '/test/password/forgot?first=1');
+  });
+  afterEach(() => {
+    tenantNow.joining = undefined;
+    window.history.pushState({}, '', '/');
+  });
+
+  it('speaks to someone who was invited, not to someone who forgot', () => {
+    render(<ForgotPasswordPage />);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Choose your password' })).toBeInTheDocument();
+    expect(screen.getByText(/If you were invited, or someone added you as a member/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send me a link' })).toBeInTheDocument();
+    expect(screen.queryByText('Reset your password')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Remember your password/)).not.toBeInTheDocument();
+  });
+
+  it('never says whether the address has an account', async () => {
+    vi.mocked(api.post).mockResolvedValue({ success: true });
+    render(<ForgotPasswordPage />);
+    fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'nora@example.org' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send me a link' }));
+
+    expect(await screen.findByText(/^If that email address has an account here/)).toBeInTheDocument();
+    expect(screen.queryByText(/reset your password/i)).not.toBeInTheDocument();
+    // The same request as "Forgot password?": the server decides which email to send.
+    expect(api.post).toHaveBeenCalledWith('/auth/forgot-password', { email: 'nora@example.org' });
+  });
+
+  it('open community: sends someone without an account to sign up', () => {
+    render(<ForgotPasswordPage />);
+    expect(screen.getByRole('link', { name: 'Create one' })).toHaveAttribute('href', '/test/register');
+  });
+
+  // Both sit in a sentence, where colour alone does not show that they are links.
+  it.each(['Sign in', 'Create one'])('underlines "%s"', (name) => {
+    render(<ForgotPasswordPage />);
+    expect(screen.getByRole('link', { name })).toHaveClass('underline');
+  });
+
+  it('invite only: sends someone with a code to sign up', () => {
+    tenantNow.joining = 'invite_only';
+    render(<ForgotPasswordPage />);
+    expect(screen.queryByRole('link', { name: 'Create one' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Create your account' })).toHaveAttribute('href', '/test/register');
+  });
+
+  it('closed: sends nobody to a sign-up page they cannot use', () => {
+    tenantNow.joining = 'closed';
+    render(<ForgotPasswordPage />);
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).not.toContain('/test/register');
   });
 });

@@ -61,7 +61,7 @@ const authDefaults = {
 let authOverrides: Partial<typeof authDefaults> = {};
 let conditionalAutofillEnabled = true;
 let passkeyAuthenticationEnabled = true;
-let tenantContextTenant: { id: number; name: string; slug: string; tagline: null } | null = { id: 2, name: 'Test Tenant', slug: 'test', tagline: null };
+let tenantContextTenant: { id: number; name: string; slug: string; tagline: null; joining?: string } | null = { id: 2, name: 'Test Tenant', slug: 'test', tagline: null };
 let tenantContextSlug: string | null = 'test';
 // Which pages the community has switched off. Anything not listed is on.
 let modulesOff: string[] = [];
@@ -839,5 +839,62 @@ describe('LoginPage — awaiting-approval sign-in outcome', () => {
 
     expect(screen.queryByText(PENDING_HEADLINE)).not.toBeInTheDocument();
     expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+});
+
+/**
+ * The sign-in page is where a member whose invitation ran out ends up. It said
+ * nothing to someone who had never chosen a password, and it offered "Create
+ * one" to people who could not create anything (joining audit, November 2026).
+ */
+describe('LoginPage — someone who has just been invited', () => {
+  const joiningIs = (joining?: string) => {
+    tenantContextTenant = { id: 2, name: 'Test Tenant', slug: 'test', tagline: null, joining };
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    authOverrides = {};
+    tenantContextSlug = 'test';
+    joiningIs();
+    vi.mocked(tokenManager.getSessionGeneration).mockReturnValue('test-session');
+    vi.mocked(tokenManager.runIfSessionCurrent).mockImplementation(async (_expected, commit) => commit());
+    vi.mocked(api.get).mockResolvedValue({ success: true, data: [] });
+    mockIsBiometricAvailable.mockResolvedValue(false);
+    mockIsConditionalMediationAvailable.mockResolvedValue(false);
+  });
+  afterEach(() => { cleanup(); });
+
+  it('offers a way to choose a password beside "Forgot password?"', async () => {
+    render(<LoginPage />);
+
+    expect(await screen.findByText('First time signing in?')).toBeInTheDocument();
+    const choose = screen.getByRole('link', { name: 'Choose your password' });
+    expect(choose).toHaveAttribute('href', '/test/password/forgot?first=1');
+    // It sits in a sentence, where colour alone does not show it is a link.
+    expect(choose).toHaveClass('underline');
+    expect(screen.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute('href', '/test/password/forgot');
+  });
+
+  it('open community: still offers everyone an account', async () => {
+    render(<LoginPage />);
+    expect(await screen.findByRole('link', { name: 'Create one' })).toHaveAttribute('href', '/test/register');
+  });
+
+  it('invite only: offers an account to someone with a code, not to everyone', async () => {
+    joiningIs('invite_only');
+    render(<LoginPage />);
+
+    expect(await screen.findByText('Do you have an invite code?')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Create your account' })).toHaveAttribute('href', '/test/register');
+    expect(screen.queryByText("Don't have an account?")).not.toBeInTheDocument();
+  });
+
+  it('closed: says so, and offers no account', async () => {
+    joiningIs('closed');
+    render(<LoginPage />);
+
+    expect(await screen.findByText("This community isn't taking new members right now")).toBeInTheDocument();
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).not.toContain('/test/register');
   });
 });

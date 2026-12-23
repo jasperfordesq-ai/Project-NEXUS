@@ -709,6 +709,9 @@
     "cta_feed": "Téigh chuig an bhFotha",
     "cta_get_started": "Tosaigh Saor in Aisce",
     "cta_learn_more": "Foghlaim Tuilleadh",
+    "cta_have_invite_code": "Tá cód cuiridh agam",
+    "invite_only_note": "Is le cuireadh amháin a ghlactar le baill sa phobal seo.",
+    "closed_note": "Níl an pobal seo ag glacadh le baill nua faoi láthair.",
     "features": {
       "0": {
         "title": "Creidmheasanna Ama",
@@ -791,6 +794,14 @@
           "title": "Tuill Creidmheasanna",
           "description": "Faigh creidmheas ama amháin do gach uair a thugann tú. Caith iad mar is mian leat."
         }
+      },
+      "by_invitation": {
+        "title": "Glac Páirt le Cuireadh",
+        "description": "Tugann an pobal seo cuireadh dá bhaill. Nuair a bheidh tú istigh, cruthaigh do phróifíl agus luaigh na scileanna is féidir leat a thairiscint."
+      },
+      "members_only": {
+        "title": "Socraigh do Phróifíl",
+        "description": "Cruthaigh do phróifíl i gceann cúpla nóiméad agus luaigh na scileanna is féidir leat a thairiscint."
       }
     },
     "why_timebanking": {
@@ -814,7 +825,9 @@
     "cta_section": {
       "title": "Réidh le tosú?",
       "description": "Glac páirt i bpobal atá ag dul i méid agus atá ag malartú scileanna cheana féin agus ag tógáil naisc bhríocha.",
-      "button": "Cruthaigh Do Chuntas Saor in Aisce"
+      "button": "Cruthaigh Do Chuntas Saor in Aisce",
+      "invite_only_title": "An bhfuil cód cuiridh agat?",
+      "invite_only_description": "Is le cuireadh amháin a ghlactar le baill sa phobal seo. Má thug duine anseo cód duit, is féidir leat é a úsáid chun do chuntas a chruthú."
     }
   },
   "about": {

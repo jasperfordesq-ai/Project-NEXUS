@@ -290,3 +290,67 @@ describe('HeroSection — authenticated user', () => {
     });
   });
 });
+
+/**
+ * Nobody can press "Get started" and then find out they cannot join (joining
+ * audit, November 2026).
+ */
+describe('HeroSection — a community where nobody new can sign up by themselves', () => {
+  const inCommunity = async (joining: string, isAuthenticated = false) => {
+    const { useAuth, useTenant } = await import('@/contexts');
+    vi.mocked(useAuth).mockReturnValue({ isAuthenticated } as ReturnType<typeof useAuth>);
+    vi.mocked(useTenant).mockReturnValue({
+      tenant: { id: 2, name: 'Test Tenant', slug: 'test', joining },
+      branding: { name: 'Test Community', logo_url: null },
+      tenantPath: (p: string) => `/test${p}`,
+      hasFeature: () => true,
+      hasModule: () => true,
+    } as unknown as ReturnType<typeof useTenant>);
+  };
+  const hrefs = () => screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+
+  it('invite only: leads with signing in, says why, and still lets someone with a code in', async () => {
+    await inCommunity('invite_only');
+    render(<HeroSection />);
+
+    expect(screen.getByRole('link', { name: 'Log In' })).toHaveAttribute('href', '/test/login');
+    expect(screen.queryByText('Get Started Free')).not.toBeInTheDocument();
+    expect(screen.getByText('This community is invite only.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'I have an invite code' })).toHaveAttribute('href', '/test/register');
+    // Someone who can do neither can still find out what this is.
+    expect(hrefs()).toContain('/test/about');
+  });
+
+  it('closed: leads with signing in and never mentions signing up', async () => {
+    await inCommunity('closed');
+    render(<HeroSection />);
+
+    expect(screen.getByRole('link', { name: 'Log In' })).toHaveAttribute('href', '/test/login');
+    expect(screen.getByText("This community isn't taking new members right now.")).toBeInTheDocument();
+    expect(hrefs()).not.toContain('/test/register');
+  });
+
+  it("replaces the community's own sign-up button too, words and all", async () => {
+    await inCommunity('closed');
+    render(<HeroSection content={{ cta_primary_text: 'Join us today', cta_primary_link: '/register' }} />);
+
+    expect(screen.queryByText('Join us today')).not.toBeInTheDocument();
+    expect(hrefs()).not.toContain('/test/register');
+  });
+
+  it('keeps a button the community pointed somewhere else', async () => {
+    await inCommunity('invite_only');
+    render(<HeroSection content={{ cta_primary_text: 'Read our story', cta_primary_link: '/blog' }} />);
+
+    expect(screen.getByRole('link', { name: 'Read our story' })).toHaveAttribute('href', '/test/blog');
+    expect(screen.getByRole('link', { name: 'I have an invite code' })).toBeInTheDocument();
+  });
+
+  it('says nothing about joining to a member who is signed in', async () => {
+    await inCommunity('invite_only', true);
+    render(<HeroSection />);
+
+    expect(screen.queryByText('This community is invite only.')).not.toBeInTheDocument();
+    expect(screen.queryByText('I have an invite code')).not.toBeInTheDocument();
+  });
+});

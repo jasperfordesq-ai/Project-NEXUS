@@ -1,0 +1,20 @@
+{# Copyright © 2024–2026 Jasper Ford #}
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{# Author: Jasper Ford #}
+{# See NOTICE file for attribution and acknowledgements. #}
+
+{# The way in for a visitor who has no account: register, use an invite code,
+   or be told that the community is not taking anyone new. `returnTo` is the
+   page they were going to, when there is one. #}
+{% set registerHref = urlFor('/register' + ('?return_to=' + (returnTo | urlencode) if returnTo else '')) %}
+{% if joining == "invite_only" %}
+  <p class="govuk-body govuk-!-margin-top-6">
+    <a href="{{ registerHref }}" class="govuk-link">{{ t("auth.invite_code_question") }} {{ t("auth.invite_code_link") }}</a>
+  </p>
+{% elif joining == "closed" %}
+  <p class="govuk-body govuk-!-margin-top-6">{{ t("auth.register_not_taking_members") }}</p>
+{% else %}
+  <p class="govuk-body govuk-!-margin-top-6">
+    <a href="{{ registerHref }}" class="govuk-link">{{ t("auth.need_account") }}</a>
+  </p>
+{% endif %}

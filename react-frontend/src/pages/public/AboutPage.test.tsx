@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
   statsFail: false,
   isAuthenticated: false,
   isLoading: false,
+  joining: undefined as string | undefined,
 }));
 
 vi.mock('@/lib/api', () => ({
@@ -40,7 +41,7 @@ vi.mock('@/contexts', () =>
   // of the real contexts.
   createMockContexts({
     useTenant: (() => ({
-      tenant: { id: 2, name: 'Test', slug: 'test', description: state.description, contact: state.contact },
+      tenant: { id: 2, name: 'Test', slug: 'test', description: state.description, contact: state.contact, joining: state.joining },
       branding: { name: 'Test Timebank' },
       tenantPath: (p: string) => `/test${p}`,
       hasFeature: () => true,
@@ -74,6 +75,7 @@ describe('AboutPage', () => {
     state.statsFail = false;
     state.isAuthenticated = false;
     state.isLoading = false;
+    state.joining = undefined;
   });
 
   // ── The opening ────────────────────────────────────────────────────────────
@@ -106,6 +108,13 @@ describe('AboutPage', () => {
     await renderPage();
     expect(link('/test/register')).toBeTruthy();
     expect(link('/test/dashboard')).toBeNull();
+  });
+
+  it.each(['invite_only', 'closed'])('%s: does not ask visitors to join', async (joining) => {
+    state.joining = joining;
+    await renderPage();
+    expect(link('/test/register')).toBeNull();
+    expect(link('/test/contact')).toBeTruthy();
   });
 
   it('offers a signed-in member their dashboard instead of the join button', async () => {

@@ -35,10 +35,10 @@
           </div>
           <div class="govuk-notification-banner__content">
             <p class="govuk-notification-banner__heading">{{ t("states.auth_required") }}</p>
-            <p class="govuk-body">{{ t("feed.auth_required_detail", { community: communityName }) }}</p>
+            {% if joining | default("open") == "open" %}<p class="govuk-body">{{ t("feed.auth_required_detail", { community: communityName }) }}</p>{% endif %}
             <div class="govuk-button-group">
               {{ govukButton({ text: t("nav.login"), href: urlFor('/login') }) }}
-              {{ govukButton({ text: t("nav.register"), href: urlFor('/register'), classes: "govuk-button--secondary" }) }}
+              {% if joining | default("open") == "open" %}{{ govukButton({ text: t("nav.register"), href: urlFor('/register'), classes: "govuk-button--secondary" }) }}{% endif %}
             </div>
           </div>
         </div>

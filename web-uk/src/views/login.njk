@@ -192,8 +192,13 @@
             }
           }) }}
 
-          <p class="govuk-body govuk-!-margin-bottom-6">
+          <p class="govuk-body govuk-!-margin-bottom-2">
             <a href="{{ urlFor('/login/forgot-password') }}" class="govuk-link">{{ t("auth.forgot_link") }}</a>
+          </p>
+          {# For a member an administrator added, whose invitation ran out or got
+             lost: they never had a password to forget. #}
+          <p class="govuk-body govuk-!-margin-bottom-6">
+            <a href="{{ urlFor('/login/forgot-password?first=1') }}" class="govuk-link">{{ t("auth.first_time_question") }} {{ t("auth.first_title") }}</a>
           </p>
 
           {% if tenantSlug %}
@@ -225,9 +230,7 @@
           }) }}
         </form>
 
-        <p class="govuk-body govuk-!-margin-top-6">
-          <a href="{{ urlFor('/register' + ('?return_to=' + (returnTo | urlencode) if returnTo else '')) }}" class="govuk-link">{{ t("auth.need_account") }}</a>
-        </p>
+        {% include "partials/register-prompt.njk" %}
       {% endif %}
 
     </div>

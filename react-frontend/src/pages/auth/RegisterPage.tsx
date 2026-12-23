@@ -17,6 +17,7 @@
 
 import { lazy, Suspense, useState, useEffect, useRef, useCallback, type FormEvent } from 'react';
 import { CommunityWelcome } from '@/components/auth/CommunityWelcome';
+import { InvitedByEmail } from '@/components/auth/InvitedByEmail';
 import { RegistrationPending } from '@/components/auth/RegistrationPending';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { buildReturnTarget, clearAuthReturn, explicitAuthReturn, rememberAuthReturn, resolveAuthReturn } from '@/lib/auth-return';
@@ -92,6 +93,9 @@ type RegistrationInfoStatus = 'idle' | 'loading' | 'ready' | 'unavailable';
 const STEP_KEYS = ['community', 'details', 'account', 'terms'] as const;
 
 const STEPS = STEP_KEYS.map((key, index) => ({ id: index + 1, key }));
+
+/** Shorter than this is still being typed; codes are eight characters. */
+const MIN_INVITE_CODE_LENGTH = 4;
 
 // E.164 phone validation.
 const isPhoneValid = (value: string) => {
@@ -170,6 +174,9 @@ export function RegisterPage() {
   const [inviteCode, setInviteCode] = useState('');
   const [inviteCodeValid, setInviteCodeValid] = useState<boolean | null>(null);
   const [inviteCodeChecking, setInviteCodeChecking] = useState(false);
+  // The server did not answer, or said "too many checks": the code may be fine.
+  const [inviteCodeCheckFailed, setInviteCodeCheckFailed] = useState(false);
+  const inviteCodeCheck = useRef<{ answer: Promise<boolean> } | null>(null);
   const [requiresInviteCode, setRequiresInviteCode] = useState(false);
   const [registrationClosed, setRegistrationClosed] = useState(false);
   const [registrationInfoStatus, setRegistrationInfoStatus] = useState<RegistrationInfoStatus>(
@@ -229,6 +236,14 @@ export function RegisterPage() {
     return () => { cancelled = true; };
   }, [tenantSlug, searchParams, tenant?.id]);
 
+  /** What we knew, or were asking, was about another code or another community. */
+  const forgetInviteCodeCheck = useCallback(() => {
+    inviteCodeCheck.current = null;
+    setInviteCodeChecking(false);
+    setInviteCodeValid(null);
+    setInviteCodeCheckFailed(false);
+  }, []);
+
   // Fetch registration info when tenant is resolved (to know if invite code is required)
   useEffect(() => {
     const effectiveTenantId = selectedTenantId || (tenant?.id ? String(tenant.id) : '');
@@ -240,7 +255,7 @@ export function RegisterPage() {
     let cancelled = false;
     const fetchRegInfo = async () => {
       setRequiresInviteCode(false);
-      setInviteCodeValid(null);
+      forgetInviteCodeCheck();
       setRegistrationClosed(false);
       setRegistrationInfoStatus('loading');
       try {
@@ -265,7 +280,7 @@ export function RegisterPage() {
     };
     fetchRegInfo();
     return () => { cancelled = true; };
-  }, [selectedTenantId, tenant?.id]);
+  }, [selectedTenantId, tenant?.id, forgetInviteCodeCheck]);
 
   // Handle tenant selection
   const handleTenantChange = useCallback((keys: unknown) => {
@@ -320,31 +335,54 @@ export function RegisterPage() {
     }
   }, [firstName, lastName, email, password, passwordConfirm, location, phone]); // eslint-disable-line react-hooks/exhaustive-deps -- clear validation error on input change; error/clearError excluded to avoid loop
 
-  // Validate invite code (debounced on blur)
-  const validateInviteCode = useCallback(async () => {
-    if (!inviteCode.trim() || inviteCode.trim().length < 4) {
-      setInviteCodeValid(null);
-      return;
-    }
-    setInviteCodeChecking(true);
-    try {
-      const res = await api.post<{ valid: boolean; reason: string | null }>('/v2/auth/validate-invite', { code: inviteCode.trim().toUpperCase() }, { skipAuth: true });
-      if (res.success && res.data) {
-        setInviteCodeValid(res.data.valid);
+  const handleInviteCodeChange = useCallback((value: string) => {
+    setInviteCode(value.toUpperCase());
+    forgetInviteCodeCheck();
+  }, [forgetInviteCodeCheck]);
+
+  const typedInviteCode = inviteCode.trim().toUpperCase();
+  const inviteCodeTyped = typedInviteCode.length >= MIN_INVITE_CODE_LENGTH;
+
+  /**
+   * Is this code good? Asked when the box loses focus, and again by "Continue".
+   * On a phone those are one tap, so the answer is kept until the code is
+   * edited and both share it: the server allows ten checks a minute.
+   */
+  const validateInviteCode = useCallback((): Promise<boolean> => {
+    if (!inviteCodeTyped) return Promise.resolve(false);
+    // Once the page has said the check failed, this is them trying again.
+    if (inviteCodeCheck.current && !inviteCodeCheckFailed) return inviteCodeCheck.current.answer;
+
+    const ask = async (): Promise<boolean> => {
+      setInviteCodeChecking(true);
+      setInviteCodeCheckFailed(false);
+      let valid: boolean | null = null;
+      try {
+        const res = await api.post<{ valid: boolean; reason: string | null }>('/v2/auth/validate-invite', { code: typedInviteCode }, { skipAuth: true });
+        if (res.success && res.data) valid = res.data.valid;
+      } catch (err) {
+        logError('[RegisterPage] Failed to check invite code', err);
       }
-    } catch {
-      setInviteCodeValid(null);
-    } finally {
+      if (inviteCodeCheck.current !== check) return false; // edited since
       setInviteCodeChecking(false);
-    }
-  }, [inviteCode]);
+      setInviteCodeValid(valid);
+      setInviteCodeCheckFailed(valid === null);
+      return valid === true;
+    };
+    const check = { answer: Promise.resolve(false) };
+    inviteCodeCheck.current = check;
+    check.answer = ask();
+    return check.answer;
+  }, [inviteCodeTyped, inviteCodeCheckFailed, typedInviteCode]);
 
   // Validation for each step
   // tenant?.id means TenantContext already resolved the tenant (custom domain or slug route)
   const tenantSelected = !!tenant?.id || tenants.length === 0 || tenants.length === 1 || !!selectedTenantId;
   const registrationPolicyTenantResolved = !!selectedTenantId || !!tenant?.id;
   const registrationPolicyReady = !registrationPolicyTenantResolved || registrationInfoStatus === 'ready';
-  const isStep1Valid = registrationPolicyReady && !registrationClosed && tenantSelected && (!requiresInviteCode || inviteCodeValid === true);
+  // A typed code is enough to press "Continue", which checks it (handleNext).
+  // The button used to stay grey, without a word, until the check had passed.
+  const isStep1Valid = registrationPolicyReady && !registrationClosed && tenantSelected && (!requiresInviteCode || (inviteCodeTyped && inviteCodeValid !== false));
   // Verified-location is encouraged but NOT a hard client-side gate. If
   // Google Places fails to load (ad-blocker, slow network, maps disabled
   // for tenant) lat/lng stay undefined — we still let the user submit and
@@ -382,11 +420,12 @@ export function RegisterPage() {
     }
   }, [currentStep, isStep1Valid, isStep2Valid, isStep3Valid, isStep4Valid]);
 
-  const handleNext = useCallback(() => {
-    if (currentStep < 4 && canProceed()) {
-      setCurrentStep(currentStep + 1);
-    }
-  }, [currentStep, canProceed]);
+  const handleNext = useCallback(async () => {
+    if (currentStep >= 4 || !canProceed()) return;
+    // The message under the box says what is wrong when this is false.
+    if (currentStep === 1 && requiresInviteCode && !(await validateInviteCode())) return;
+    setCurrentStep(currentStep + 1);
+  }, [currentStep, canProceed, requiresInviteCode, validateInviteCode]);
 
   const handleBack = useCallback(() => {
     if (currentStep > 1) {
@@ -524,6 +563,16 @@ export function RegisterPage() {
     registrationClosed || registrationPolicyUnavailable || registrationPolicyLoading
       ? null
       : t('register.subtitle_with_name', { name: tenant?.name || 'NEXUS' });
+
+  const inviteCodeProblem = inviteCodeValid === false
+    ? t('register.invite_code_invalid')
+    : inviteCodeCheckFailed
+      ? t('register.invite_code_check_failed')
+      : '';
+  /** Why the button above is grey, when it is the invite code's doing. */
+  const renderInviteCodeNeeded = (needed: boolean) => (
+    needed && <p className="text-center text-sm text-theme-muted">{t('register.invite_code_needed')}</p>
+  );
 
   // Render step content
   const renderStepContent = (step: number) => {
@@ -672,11 +721,8 @@ export function RegisterPage() {
                 label={t('register.invite_code_label')}
                 placeholder={t('register.invite_code_placeholder')}
                 value={inviteCode}
-                onChange={(e) => {
-                  setInviteCode(e.target.value.toUpperCase());
-                  setInviteCodeValid(null);
-                }}
-                onBlur={validateInviteCode}
+                onChange={(e) => handleInviteCodeChange(e.target.value)}
+                onBlur={() => void validateInviteCode()}
                 startContent={<Ticket className="w-4 h-4 text-theme-subtle" aria-hidden="true" />}
                 endContent={
                   inviteCodeChecking ? (
@@ -688,9 +734,9 @@ export function RegisterPage() {
                   ) : null
                 }
                 isRequired
-                isInvalid={inviteCodeValid === false}
-                errorMessage={inviteCodeValid === false ? t('register.invite_code_invalid') : ''}
-                description={inviteCodeValid !== false ? t('register.invite_code_description') : undefined}
+                isInvalid={inviteCodeProblem !== ''}
+                errorMessage={inviteCodeProblem}
+                description={inviteCodeProblem === '' ? t('register.invite_code_description') : undefined}
                 classNames={{
                   inputWrapper:
                     'glass-card backdrop-blur-lg border-glass-border hover:border-glass-border-hover',
@@ -1116,7 +1162,11 @@ export function RegisterPage() {
       const oauthTenantId = selectedTenantId || (tenant?.id ? String(tenant.id) : '');
       return (
         <form onSubmit={handleSubmit} aria-label={t('register.title')} className="space-y-4">
-          {oauthTenantId && (
+          {requiresInviteCode && <InvitedByEmail needsCode />}
+          {/* Not where a code is needed: a provider cannot carry one, so the
+              server turns a new person away (SocialAuthService, SsoOidcService).
+              A member who uses one signs in with it on the sign-in page. */}
+          {oauthTenantId && !requiresInviteCode && (
             <div className="space-y-3">
               <SsoButtons tenantId={oauthTenantId} />
               <OAuthButtons intent="register" tenantId={oauthTenantId} consent={providerSignUpConsent} />
@@ -1146,6 +1196,7 @@ export function RegisterPage() {
           >
             {t('register.submit')}
           </Button>
+          {renderInviteCodeNeeded(requiresInviteCode && inviteCodeValid !== true)}
         </form>
       );
     }
@@ -1154,7 +1205,8 @@ export function RegisterPage() {
     const oauthTenantIdMobile = selectedTenantId || (tenant?.id ? String(tenant.id) : '');
     return (
       <form onSubmit={handleSubmit} aria-label={t('register.title')} className="space-y-4">
-        {currentStep === 1 && oauthTenantIdMobile && (
+        {currentStep === 1 && requiresInviteCode && <InvitedByEmail needsCode />}
+        {currentStep === 1 && oauthTenantIdMobile && !requiresInviteCode && (
           <div className="space-y-3">
             <SsoButtons tenantId={oauthTenantIdMobile} />
             <OAuthButtons intent="register" tenantId={oauthTenantIdMobile} consent={providerSignUpConsent} />
@@ -1241,7 +1293,7 @@ export function RegisterPage() {
           {currentStep < 4 ? (
             <Button
               type="button"
-              onPress={handleNext}
+              onPress={() => void handleNext()}
               isDisabled={!canProceed()}
               color="primary"
               className={`${currentStep === 1 ? 'w-full' : 'flex-1'} font-medium`}
@@ -1262,6 +1314,7 @@ export function RegisterPage() {
             </Button>
           )}
         </div>
+        {renderInviteCodeNeeded(currentStep === 1 && requiresInviteCode && !inviteCodeTyped)}
       </form>
     );
   };
@@ -1342,6 +1395,8 @@ export function RegisterPage() {
               {t('register.sign_in_link')}
             </Link>
           </p>
+          {/* Where a code is needed, the form itself opens with this. */}
+          {!requiresInviteCode && !registrationPolicyLoading && <InvitedByEmail />}
         </GlassCard>
 
         {/* Back to home link */}
