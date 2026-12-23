@@ -79,6 +79,92 @@ class AdminInsuranceCertificateControllerTest extends TestCase
         $response->assertStatus(403);
     }
 
+    /**
+     * Every row on the coordinator's insurance page said "Unknown member": the
+     * list stopped sending names when the service was rewritten in March 2026.
+     */
+    public function test_list_says_whose_certificate_it_is_and_who_checked_it(): void
+    {
+        $member = User::factory()->forTenant($this->testTenantId)->create([
+            'first_name' => 'Ivy',
+            'last_name' => 'Policyholder',
+            'email' => 'ivy.policyholder@example.test',
+            'avatar_url' => '/uploads/ivy.jpg',
+        ]);
+        $checker = User::factory()->forTenant($this->testTenantId)->admin()->create([
+            'first_name' => 'Vera',
+            'last_name' => 'Checker',
+        ]);
+        $checked = $this->createCertificateForUser($member, ['status' => 'verified', 'verified_by' => $checker->id]);
+        $waiting = $this->createCertificateForUser($member);
+        Sanctum::actingAs(User::factory()->forTenant($this->testTenantId)->create(['role' => 'coordinator']));
+
+        $rows = collect($this->apiGet('/v2/admin/insurance?per_page=100')->assertStatus(200)->json('data'))->keyBy('id');
+
+        foreach ([$checked, $waiting] as $id) {
+            $this->assertSame('Ivy', $rows[$id]['first_name'] ?? null);
+            $this->assertSame('Policyholder', $rows[$id]['last_name'] ?? null);
+            $this->assertSame('ivy.policyholder@example.test', $rows[$id]['email'] ?? null);
+            $this->assertSame('/uploads/ivy.jpg', $rows[$id]['avatar_url'] ?? null);
+        }
+        $this->assertSame('Vera', $rows[$checked]['verifier_first_name'] ?? null);
+        $this->assertSame('Checker', $rows[$checked]['verifier_last_name'] ?? null);
+        $this->assertNull($rows[$waiting]['verifier_first_name']);
+    }
+
+    /** An organisation account is known by its trading name, not its contact person. */
+    public function test_list_sends_an_organisations_own_name(): void
+    {
+        $id = $this->createCertificateForUser(User::factory()->forTenant($this->testTenantId)->create([
+            'profile_type' => 'organisation',
+            'organization_name' => 'Riverside Repair Shed',
+        ]));
+        Sanctum::actingAs(User::factory()->forTenant($this->testTenantId)->admin()->create());
+
+        $row = collect($this->apiGet('/v2/admin/insurance?per_page=100')->json('data'))->firstWhere('id', $id);
+
+        $this->assertSame('organisation', $row['profile_type'] ?? null);
+        $this->assertSame('Riverside Repair Shed', $row['organization_name'] ?? null);
+    }
+
+    /** The search box on that page says "Search by member name". */
+    public function test_list_search_finds_a_member_by_first_name_surname_or_both(): void
+    {
+        $member = User::factory()->forTenant($this->testTenantId)->create([
+            'first_name' => 'Quillon',
+            'last_name' => 'Zephyrstone',
+        ]);
+        $wanted = $this->createCertificateForUser($member);
+        $other = $this->createCertificateForUser(User::factory()->forTenant($this->testTenantId)->create());
+        Sanctum::actingAs(User::factory()->forTenant($this->testTenantId)->admin()->create());
+
+        foreach (['Quillon', 'zephyrstone', 'Quillon Zephyrstone'] as $search) {
+            $response = $this->apiGet('/v2/admin/insurance?per_page=100&search=' . urlencode($search));
+
+            $this->assertSame([$wanted], collect($response->json('data'))->pluck('id')->all(), $search);
+            $this->assertSame(1, $response->json('meta.total'), $search);
+        }
+        $ids = collect($this->apiGet('/v2/admin/insurance?per_page=100&search=Audit+Insurance')->json('data'))->pluck('id');
+        $this->assertTrue($ids->contains($wanted) && $ids->contains($other), 'searching by insurer still works');
+    }
+
+    /** A row that points at another community's account must not reveal who that is. */
+    public function test_list_never_names_somebody_from_another_community(): void
+    {
+        $id = $this->createCertificateForUser(User::factory()->forTenant(999)->create([
+            'first_name' => 'Elsewhere',
+            'last_name' => 'Person',
+        ]));
+        Sanctum::actingAs(User::factory()->forTenant($this->testTenantId)->admin()->create());
+
+        $row = collect($this->apiGet('/v2/admin/insurance?per_page=100')->json('data'))->firstWhere('id', $id);
+
+        $this->assertNotNull($row, 'the record itself is still listed');
+        $this->assertNull($row['first_name']);
+        $this->assertNull($row['email']);
+        $this->assertSame([], $this->apiGet('/v2/admin/insurance?search=Elsewhere')->json('data'));
+    }
+
     // ================================================================
     // SHOW — GET /v2/admin/insurance/{id}
     // ================================================================

@@ -59,6 +59,9 @@ class InsuranceCertificateService
     /**
      * Get all certificates with filters and pagination (admin).
      *
+     * For staff only: each row names its member and whoever checked it, surname
+     * included. Both must be accounts of this community, or the name is null.
+     *
      * @return array{data: array, pagination: array{total: int, page: int, per_page: int}}
      */
     public function getAll(array $filters = []): array
@@ -68,6 +71,14 @@ class InsuranceCertificateService
         $perPage = max(1, min(100, (int) ($filters['per_page'] ?? 25)));
 
         $query = DB::table('insurance_certificates')
+            ->leftJoin('users as member', function ($join) use ($tenantId): void {
+                $join->on('member.id', '=', 'insurance_certificates.user_id')
+                    ->where('member.tenant_id', '=', $tenantId);
+            })
+            ->leftJoin('users as verifier', function ($join) use ($tenantId): void {
+                $join->on('verifier.id', '=', 'insurance_certificates.verified_by')
+                    ->where('verifier.tenant_id', '=', $tenantId);
+            })
             ->where('insurance_certificates.tenant_id', $tenantId);
 
         if (!empty($filters['status'])) {
@@ -92,7 +103,10 @@ class InsuranceCertificateService
             $search = '%' . $filters['search'] . '%';
             $query->where(function ($q) use ($search) {
                 $q->where('insurance_certificates.provider_name', 'LIKE', $search)
-                  ->orWhere('insurance_certificates.insurance_type', 'LIKE', $search);
+                  ->orWhere('insurance_certificates.insurance_type', 'LIKE', $search)
+                  ->orWhereRaw("CONCAT_WS(' ', member.first_name, member.last_name) LIKE ?", [$search])
+                  ->orWhere('member.organization_name', 'LIKE', $search)
+                  ->orWhere('member.email', 'LIKE', $search);
             });
         }
 
@@ -119,7 +133,13 @@ class InsuranceCertificateService
 
         $total = $query->count();
 
-        $data = $query->select($this->safeColumns('insurance_certificates.'))
+        $data = $query->select([
+                ...$this->safeColumns('insurance_certificates.'),
+                'member.first_name', 'member.last_name', 'member.profile_type', 'member.organization_name',
+                'member.email', 'member.avatar_url',
+                'verifier.first_name as verifier_first_name', 'verifier.last_name as verifier_last_name',
+                'verifier.profile_type as verifier_profile_type', 'verifier.organization_name as verifier_organization_name',
+            ])
             ->orderByDesc('insurance_certificates.created_at')
             ->offset(($page - 1) * $perPage)
             ->limit($perPage)
