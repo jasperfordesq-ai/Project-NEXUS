@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import { RefreshControl } from 'react-native';
+import { Linking, RefreshControl } from 'react-native';
 
 jest.mock('@/lib/observability/report', () => ({ reportException: jest.fn() }));
 
@@ -143,10 +143,11 @@ jest.mock('@/lib/api/notifications', () => ({
 jest.mock('@/components/ui/Avatar', () => 'View');
 jest.mock('@/components/ui/LoadingSpinner', () => () => null);
 
+const mockToastShow = jest.fn();
 jest.mock('@/components/ui/AppToast', () => {
   // Stable references so screens that put `show` in a useCallback/useEffect
   // dependency array don't re-run their effects on every render.
-  const show = jest.fn();
+  const show = (...args: unknown[]) => mockToastShow(...args);
   const hide = jest.fn();
   return { useAppToast: () => ({ show, hide, isToastVisible: false }) };
 });
@@ -452,6 +453,23 @@ describe('NotificationsScreen', () => {
 
     await waitFor(() => expect(markRead).toHaveBeenCalledWith(1));
     expect(navigateToLink).toHaveBeenCalledWith('/messages/1');
+  });
+
+  it('opens a staff page on the website, and says so when the phone cannot', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('no browser'));
+    jest.mocked(navigateToLink).mockClear();
+    mockUsePaginatedApi.mockReturnValue(pageState([{ ...mockNotification, link: '/admin/users' }]));
+
+    const { getByLabelText } = render(<NotificationsScreen />);
+    const card = getByLabelText('Unread: New message from Alice. Alice sent you a message about your listing.');
+    fireEvent.press(card);
+    await waitFor(() => expect(openURL).toHaveBeenCalledWith('https://app.project-nexus.net/hour-timebank/admin/users'));
+    expect(mockToastShow).not.toHaveBeenCalled();
+
+    fireEvent.press(card);
+    await waitFor(() => expect(mockToastShow).toHaveBeenCalledWith(expect.objectContaining({ description: 'common:errors.linkOpenFailed' })));
+    expect(navigateToLink).not.toHaveBeenCalled();
+    openURL.mockRestore();
   });
 
   it('renders grouped notifications and marks the group as read', async () => {

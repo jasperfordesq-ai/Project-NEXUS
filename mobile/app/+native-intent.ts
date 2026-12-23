@@ -11,7 +11,7 @@ type RedirectEvent = {
   initial: boolean;
 };
 
-const KNOWN_SECTIONS = new Set([
+export const KNOWN_SECTIONS = new Set([
   'exchanges',
   'listings',
   'events',

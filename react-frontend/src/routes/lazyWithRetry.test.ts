@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ATTEMPT_SERIES_RESET_MS,
   MAX_RECOVERY_ATTEMPTS,
+  RELOAD_GRACE_MS,
+  handlePreloadErrorEvent,
   importWithChunkRecovery,
   isChunkLoadError,
   requestStaleChunkRecovery,
@@ -198,5 +200,56 @@ describe('dynamic import chunk recovery', () => {
       reload, purge, schedule, now: () => 2_000,
     })).toBe(true);
     expect(purge).toHaveBeenCalledTimes(1);
+  });
+
+  describe('together with Vite’s own preload handling', () => {
+    /** What Vite's built `__vitePreload` helper does when a chunk fails to load. */
+    function vitePreload<T>(error: Error, onEvent: (event: Event) => void): Promise<T> {
+      return Promise.reject(error).catch((reason: unknown) => {
+        const event = new Event('vite:preloadError', { cancelable: true });
+        (event as Event & { payload?: unknown }).payload = reason;
+        onEvent(event);
+        if (!event.defaultPrevented) throw reason;
+        return undefined as T;
+      });
+    }
+
+    it('never hands React an empty module, and spends one reload per failure', async () => {
+      // REGRESSION (Sentry NEXUS-REACT-17, 2026-12-23): the listener called
+      // preventDefault(), so Vite resolved the import with `undefined` and
+      // React.lazy crashed reading `.default` while the reload was starting.
+      vi.useFakeTimers();
+      try {
+        const { calls, reload, purge, schedule } = makeHarness();
+        const error = new Error('Failed to fetch dynamically imported module');
+        const settled = vi.fn();
+        const outcome = importWithChunkRecovery(() => vitePreload(error, (event) => {
+          handlePreloadErrorEvent(event, { reload, purge, schedule });
+        })).then((value) => settled('resolved', value), (reason) => settled('rejected', reason));
+
+        // Still waiting on the reload: the loading state stays, no crash screen.
+        await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
+        expect(settled).not.toHaveBeenCalled();
+        expect(calls).toEqual(['reload']);
+        const stored = sessionStorage.getItem(`chunk_reload_${window.location.pathname}`);
+        expect(JSON.parse(stored ?? '{}')).toMatchObject({ attempts: 1 });
+
+        // The reload never came: the real error reaches the boundary.
+        await vi.advanceTimersByTimeAsync(1);
+        await outcome;
+        expect(settled).toHaveBeenCalledWith('rejected', error);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('leaves an ordinary import error alone', async () => {
+      const { reload, purge, schedule } = makeHarness();
+      const error = new Error('module threw while starting');
+      await expect(importWithChunkRecovery(() => vitePreload(error, (event) => {
+        handlePreloadErrorEvent(event, { reload, purge, schedule });
+      }))).rejects.toBe(error);
+      expect(reload).not.toHaveBeenCalled();
+    });
   });
 });

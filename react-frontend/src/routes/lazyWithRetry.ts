@@ -181,12 +181,44 @@ export function requestStaleChunkRecovery(
   return true;
 }
 
-/** Load any dynamic module using the same recovery policy as React.lazy. */
+/** How long a failed import waits for the reload it asked for. */
+export const RELOAD_GRACE_MS = 10_000;
+
+/** Failures the `vite:preloadError` listener has already requested a reload for. */
+const reloadRequestedFor = new WeakSet<object>();
+
+/**
+ * Listener for Vite's `vite:preloadError`, which covers every dynamic import,
+ * including raw `React.lazy()` calls that do not use {@link lazyWithRetry}.
+ *
+ * 🔴 Never call `event.preventDefault()` here. Vite then swallows the error and
+ * resolves the import with `undefined`, so React.lazy crashes reading `.default`
+ * while the reload is starting (Sentry NEXUS-REACT-17, 2026-12-23).
+ */
+export function handlePreloadErrorEvent(event: Event, options: StaleChunkRecoveryOptions = {}): void {
+  const { payload } = event as Event & { payload?: unknown };
+  if (requestStaleChunkRecovery(payload, options)) {
+    // isChunkLoadError() has established that the payload is an Error.
+    reloadRequestedFor.add(payload as Error);
+  }
+}
+
+/**
+ * Load any dynamic module using the same recovery policy as React.lazy.
+ *
+ * While a reload is on its way the import stays pending, so the member keeps the
+ * loading state instead of seeing the crash screen. If the reload never happens
+ * the real error is thrown.
+ */
 export async function importWithChunkRecovery<T>(importFn: () => Promise<T>): Promise<T> {
   try {
     return await importFn();
   } catch (error) {
-    requestStaleChunkRecovery(error);
+    // Vite's listener saw this same error first: do not spend a second attempt.
+    const alreadyRequested = error instanceof Error && reloadRequestedFor.has(error);
+    if (alreadyRequested || requestStaleChunkRecovery(error)) {
+      await new Promise<void>((resolve) => { window.setTimeout(resolve, RELOAD_GRACE_MS); });
+    }
     throw error;
   }
 }

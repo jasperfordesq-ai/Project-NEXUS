@@ -44,6 +44,8 @@ import EmptyState from '@/components/ui/EmptyState';
 import { ListSkeleton } from '@/components/ui/Skeleton';
 import NativePressable from '@/components/ui/NativePressable';
 import { navigateToLink } from '@/lib/utils/navigateToLink';
+import { openExternalUrl } from '@/lib/utils/openExternalUrl';
+import { staffWebUrl } from '@/lib/utils/staffWebLink';
 import { formatRelativeTime } from '@/lib/utils/formatRelativeTime';
 import { describeApiError } from '@/lib/api/describeApiError';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
@@ -86,6 +88,7 @@ function NotificationsScreen() {
   const primary = usePrimaryColor();
   const theme = useTheme();
   const { show: showToast } = useAppToast();
+  const { tenant } = useTenant();
   const { confirm, confirmDialog } = useConfirm();
   const [markingAll, setMarkingAll] = useState(false);
   const [actingId, setActingId] = useState<number | null>(null);
@@ -184,7 +187,21 @@ function NotificationsScreen() {
         })
         .finally(() => { mutationInFlight.current = false; });
     }
-    navigateToLink(item.link ?? null);
+    openNotificationLink(item.link ?? null);
+  }
+
+  /** Staff pages exist only on the website, so they open there; everything else opens here. */
+  function openNotificationLink(link: string | null) {
+    const staffUrl = staffWebUrl(link, tenant?.slug);
+    if (!staffUrl) {
+      navigateToLink(link);
+      return;
+    }
+    void openExternalUrl(staffUrl).then((outcome) => {
+      if (outcome !== 'opened' && isMountedRef.current) {
+        showToast({ title: t('common:errors.alertTitle'), description: t('common:errors.linkOpenFailed'), variant: 'warning' });
+      }
+    });
   }
 
   async function handleMarkRead(item: Notification) {
@@ -364,7 +381,7 @@ function NotificationsScreen() {
                 ? `${entry.title} — ${entry.message}`
                 : entry.message,
               meta: entry.created_at ? formatRelativeTime(entry.created_at) : undefined,
-              onPress: entry.link ? () => navigateToLink(entry.link ?? null) : undefined,
+              onPress: entry.link ? () => openNotificationLink(entry.link ?? null) : undefined,
             }))
           : (item.actors ?? []).map((actor) => ({
               key: `a-${actor.id}`,

@@ -1016,6 +1016,8 @@ class ListingsController extends BaseApiController
             $this->auditStaffListingEdit($listing, $userId, 'image_added');
 
             return $this->respondWithData(['image_url' => $imageUrl]);
+        } catch (\App\Exceptions\ImageRefusedException $e) {
+            return $this->respondWithError('VALIDATION_ERROR', $e->userMessage(), 'image', 422);
         } catch (\Exception $e) {
             \Log::error('Listing image upload failed', ['error' => $e->getMessage()]);
             return $this->respondWithError('UPLOAD_FAILED', __('api.listing_image_upload_failed'), 'image', 500);

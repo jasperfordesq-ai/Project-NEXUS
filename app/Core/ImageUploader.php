@@ -7,6 +7,7 @@
 namespace App\Core;
 
 use App\Admin\WebPConverter;
+use App\Exceptions\ImageRefusedException;
 
 /**
  * Image upload handler with resizing, cropping, and WebP conversion.
@@ -15,6 +16,14 @@ use App\Admin\WebPConverter;
 class ImageUploader
 {
     private static $allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    /** Name endings other programs give an ordinary photo, and no ending at all. */
+    private const ALTERNATIVE_EXTENSIONS = ['', 'jfif', 'jif', 'jpe', 'pjpeg', 'pjp'];
+    private const EXTENSION_FOR_TYPE = [
+        'image/jpeg' => 'jpg',
+        'image/png'  => 'png',
+        'image/webp' => 'webp',
+        'image/gif'  => 'gif',
+    ];
     private static $maxSize = 8 * 1024 * 1024; // 8MB
     private static $autoConvertWebP = true;
     private static $maxDimension = 1920;
@@ -29,7 +38,8 @@ class ImageUploader
      * @param string $directory Subfolder under uploads (e.g. 'listings', 'profiles')
      * @param array  $options   ['crop' => true, 'width' => 200, 'height' => 200]
      * @return string|null Public path to the uploaded file, or null on empty input
-     * @throws \Exception On upload error or validation failure
+     * @throws ImageRefusedException When the picture itself is not acceptable
+     * @throws \Exception On upload error or a failure to store it
      */
     public static function upload($file, $directory = 'listings', $options = []): ?string
     {
@@ -42,31 +52,36 @@ class ImageUploader
         // Validation - Extension whitelist
         $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
         $extension = \strtolower(\pathinfo($file['name'], PATHINFO_EXTENSION));
-        if (!\in_array($extension, $allowedExtensions)) {
-            throw new \Exception("Invalid file extension. Only JPG, PNG, GIF, WEBP allowed.");
+        $useDetectedType = \in_array($extension, self::ALTERNATIVE_EXTENSIONS, true);
+        if (!$useDetectedType && !\in_array($extension, $allowedExtensions, true)) {
+            throw new ImageRefusedException(ImageRefusedException::TYPE, "Invalid file extension. Only JPG, PNG, GIF, WEBP allowed.");
         }
 
         // Validation - MIME type check using file content
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
         $detectedMime = $finfo->file($file['tmp_name']);
         if (!in_array($detectedMime, self::$allowedTypes)) {
-            throw new \Exception("Invalid file type. File content does not match allowed image types.");
+            throw new ImageRefusedException(ImageRefusedException::TYPE, "Invalid file type. File content does not match allowed image types.");
+        }
+        // Stored under the usual ending for its content, never the one it came with.
+        if ($useDetectedType) {
+            $extension = self::EXTENSION_FOR_TYPE[$detectedMime];
         }
 
         // Validation - Verify it's actually an image
         $imageInfo = @\getimagesize($file['tmp_name']);
         if ($imageInfo === false) {
-            throw new \Exception("File is not a valid image.");
+            throw new ImageRefusedException(ImageRefusedException::TYPE, "File is not a valid image.");
         }
 
         // Decompression bomb protection — reject images with extreme pixel counts
         $pixelCount = ($imageInfo[0] ?? 0) * ($imageInfo[1] ?? 0);
         if ($pixelCount > self::MAX_PIXELS) {
-            throw new \Exception("Image dimensions too large ({$imageInfo[0]}x{$imageInfo[1]}). Maximum 25 megapixels allowed.");
+            throw new ImageRefusedException(ImageRefusedException::DIMENSIONS, "Image dimensions too large ({$imageInfo[0]}x{$imageInfo[1]}). Maximum 25 megapixels allowed.");
         }
 
         if ($file['size'] > self::$maxSize) {
-            throw new \Exception("File too large. Max 8MB.");
+            throw new ImageRefusedException(ImageRefusedException::SIZE, "File too large. Max 8MB.");
         }
 
         // Generate secure filename
