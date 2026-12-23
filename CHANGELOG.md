@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A made-up demonstration timebank, for development computers only.** `php artisan tenant:refill-demo <name>` makes (with `--create`), empties and refills one invented UK community: members, offers and requests, finished exchanges whose time credits add up, events, groups, polls, ideas, posts, reviews, organisations, and the coordinator's and administrator's records. Dates follow the day it is run. It refuses to run on a live site, refuses any community it did not make itself, and refuses its own community once a real account appears in it. It keeps no password in the source and sends no email, push message or notification.
+
 ### Changed
 
 - **Phone app: the main menu is in a more useful order.** Browse members is now first in the Discover list, then Volunteering, Organisations, Events, Groups and Connections. Before, Browse members was 14th. The "Available areas" count above the list is gone, and the Profile card there shows only while a member still has welcome steps to finish.
