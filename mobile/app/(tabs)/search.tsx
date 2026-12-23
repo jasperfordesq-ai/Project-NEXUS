@@ -25,9 +25,14 @@ import {
   search,
   type SavedSearch,
   type SearchResult,
-  type SearchResultType,
   type SearchResponse,
 } from '@/lib/api/search';
+import {
+  parseSearchFilterType,
+  savedSearchType,
+  type SearchFilterType,
+  type SearchResultType,
+} from '@/lib/searchTypes';
 import { useApi } from '@/lib/hooks/useApi';
 import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
 import { useDebounce } from '@/lib/hooks/useDebounce';
@@ -36,6 +41,7 @@ import { useAuth } from '@/lib/hooks/useAuth';
 import { useTheme, type Theme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
 import { describeApiError } from '@/lib/api/describeApiError';
+import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import AppTopBar from '@/components/ui/AppTopBar';
 import { useAppToast } from '@/components/ui/AppToast';
 import Avatar from '@/components/ui/Avatar';
@@ -48,7 +54,10 @@ import SearchInput from '@/components/ui/SearchInput';
 import { SkeletonBox } from '@/components/ui/Skeleton';
 import { withRouteGate } from '@/components/withRouteGate';
 
-type FilterOption = SearchResultType | 'all';
+type FilterOption = SearchFilterType | 'all';
+
+/** The server refuses a shorter search, which showed as "Search failed" after one letter. */
+const MIN_QUERY_LENGTH = 2;
 
 function extractSearchPage(response: SearchResponse) {
   return {
@@ -64,6 +73,8 @@ const TYPE_ICONS: Record<SearchResultType, React.ComponentProps<typeof Ionicons>
   event: 'calendar-outline',
   group: 'people-outline',
   blog_post: 'newspaper-outline',
+  podcast_show: 'mic-outline',
+  podcast_episode: 'mic-outline',
 };
 
 const TYPE_TONES: Record<SearchResultType, string> = {
@@ -72,10 +83,13 @@ const TYPE_TONES: Record<SearchResultType, string> = {
   event: '#F59E0B',
   group: '#8B5CF6',
   blog_post: '#0EA5E9',
+  podcast_show: '#EC4899',
+  podcast_episode: '#EC4899',
 };
 
-function isSearchResultType(value: unknown): value is SearchResultType {
-  return value === 'user' || value === 'listing' || value === 'event' || value === 'group' || value === 'blog_post';
+/** The tab a result belongs to; its label names the result too. */
+function filterForResult(type: SearchResultType): SearchFilterType {
+  return type === 'podcast_show' || type === 'podcast_episode' ? 'podcast' : type;
 }
 
 function navigateToResult(item: SearchResult): void {
@@ -97,6 +111,15 @@ function navigateToResult(item: SearchResult): void {
       router.push({ pathname: '/(modals)/blog-post', params: { id: slug } });
       break;
     }
+    case 'podcast_show':
+      router.push({ pathname: '/(modals)/podcast-show', params: { slug: item.show_slug ?? '' } });
+      break;
+    case 'podcast_episode':
+      router.push({
+        pathname: '/(modals)/podcast-episode',
+        params: { showSlug: item.show_slug ?? '', episodeSlug: item.episode_slug ?? '' },
+      });
+      break;
   }
 }
 
@@ -127,18 +150,25 @@ function SearchResultSkeleton() {
 function SearchScreen() {
   const { tenant } = useTenant();
   const { user } = useAuth();
-  return <SearchContent key={`${tenant?.id ?? tenant?.slug ?? 'no-tenant'}:${user?.id ?? 'no-user'}`} />;
+  // The boundary keeps a crash inside this page: without it the whole app was replaced by
+  // the app-level "Something went wrong" screen.
+  return (
+    <ModalErrorBoundary>
+      <SearchContent key={`${tenant?.id ?? tenant?.slug ?? 'no-tenant'}:${user?.id ?? 'no-user'}`} />
+    </ModalErrorBoundary>
+  );
 }
 
 function SearchContent() {
   const largeText = useWindowDimensions().fontScale > 1.3;
   const { t } = useTranslation(['search', 'common']);
+  const { hasFeature } = useTenant();
   const params = useLocalSearchParams<{ q?: string; type?: string }>();
   const primary = usePrimaryColor();
   const theme = useTheme();
   const { show: showToast } = useAppToast();
   const { confirm, confirmDialog } = useConfirm();
-  const initialType = isSearchResultType(params.type) ? params.type : 'all';
+  const initialType = parseSearchFilterType(params.type) ?? 'all';
   const [query, setQuery] = useState(typeof params.q === 'string' ? params.q : '');
   const [activeFilter, setActiveFilter] = useState<FilterOption>(initialType);
   const [showSaveSearch, setShowSaveSearch] = useState(false);
@@ -152,6 +182,7 @@ function SearchContent() {
     return () => { mounted.current = false; };
   }, []);
   const debouncedQuery = useDebounce(query, 400);
+  const canSearch = debouncedQuery.trim().length >= MIN_QUERY_LENGTH;
 
   const activeType = activeFilter === 'all' ? undefined : activeFilter;
   const requestedCursor = useRef<string | null>(null);
@@ -159,12 +190,12 @@ function SearchContent() {
   const fetchSearch = useCallback(
     (cursor: string | null) => {
       requestedCursor.current = cursor;
-      if (!debouncedQuery.trim()) {
+      if (!canSearch) {
         return Promise.resolve({ data: [], meta: { total: 0, has_more: false, cursor: null } } as SearchResponse);
       }
       return search(debouncedQuery, cursor, activeType);
     },
-    [debouncedQuery, activeType],
+    [debouncedQuery, canSearch, activeType],
   );
 
   const { items: results, isLoading, isLoadingMore, error, errorStatus, hasMore, loadMore, refresh } =
@@ -177,7 +208,11 @@ function SearchContent() {
   const savedSearchesQuery = useApi(() => getSavedSearches(), [], { clearOnRefusal: true });
   const savedSearches = savedSearchesQuery.data?.data ?? [];
 
-  const filters: FilterOption[] = ['all', 'user', 'listing', 'event', 'group', 'blog_post'];
+  const filters: FilterOption[] = [
+    'all', 'user', 'listing', 'event', 'group',
+    ...(hasFeature('podcasts') ? ['podcast' as const] : []),
+    ...(hasFeature('blog') ? ['blog_post' as const] : []),
+  ];
 
   function filterLabel(f: FilterOption): string {
     if (f === 'all') return t('filterAll');
@@ -196,7 +231,7 @@ function SearchContent() {
         name: trimmedName,
         query_params: {
           q: trimmedQuery,
-          ...(activeFilter !== 'all' ? { type: activeFilter } : {}),
+          ...(activeFilter !== 'all' ? { type: savedSearchType(activeFilter) } : {}),
         },
       });
       if (!mounted.current) return;
@@ -213,7 +248,7 @@ function SearchContent() {
 
   async function handleRunSavedSearch(item: SavedSearch) {
     const savedQuery = item.query_params.q ?? '';
-    const savedType = isSearchResultType(item.query_params.type) ? item.query_params.type : 'all';
+    const savedType = parseSearchFilterType(item.query_params.type) ?? 'all';
     setQuery(savedQuery);
     setActiveFilter(savedType);
     try {
@@ -251,7 +286,7 @@ function SearchContent() {
 
   function renderResult({ item }: { item: SearchResult }) {
     const icon = TYPE_ICONS[item.type];
-    const typeLabel = t(`types.${item.type}`);
+    const typeLabel = t(`types.${filterForResult(item.type)}`);
     const tone = TYPE_TONES[item.type];
     return (
       /*
@@ -300,7 +335,7 @@ function SearchContent() {
   }
 
   function renderEmpty() {
-    if (isLoading && debouncedQuery.trim().length > 0 && results.length === 0) {
+    if (isLoading && canSearch && results.length === 0) {
       return (
         <>
           <SearchResultSkeleton />
@@ -310,7 +345,7 @@ function SearchContent() {
         </>
       );
     }
-    if (debouncedQuery.trim().length === 0) {
+    if (!canSearch) {
       return (
         <View className="px-4 py-8">
           <EmptyState
@@ -378,7 +413,7 @@ function SearchContent() {
             filters={filters}
             filterLabel={filterLabel}
             resultCount={error && results.length === 0 ? null : results.length}
-            hasQuery={debouncedQuery.trim().length > 0}
+            hasQuery={canSearch}
             primary={primary}
             theme={theme}
             t={t}
@@ -516,7 +551,7 @@ function SearchHeader({
           <Tabs.List>
             <Tabs.Indicator />
             {filters.map((filter) => {
-              const icon = filter === 'all' ? 'apps-outline' : TYPE_ICONS[filter];
+              const icon = filter === 'all' ? 'apps-outline' : TYPE_ICONS[filter === 'podcast' ? 'podcast_show' : filter];
               return (
                 <Tabs.Trigger key={filter} value={filter}>
                   <Ionicons name={icon} size={15} color={activeFilter === filter ? primary : theme.textMuted} />

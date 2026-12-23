@@ -17,7 +17,8 @@
     "listing": "Anúncios",
     "event": "Eventos",
     "group": "Grupos",
-    "blog_post": "Blog"
+    "blog_post": "Blog",
+    "podcast": "Podcasts"
   },
   "filterAll": "Todos",
   "errorTitle": "Pesquisa falhou",

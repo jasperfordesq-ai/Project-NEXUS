@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Phone app: the main menu is in a more useful order.** Browse members is now first in the Discover list, then Volunteering, Organisations, Events, Groups and Connections. Before, Browse members was 14th.
+
+### Fixed
+
+- **Phone app: searching no longer crashes the app.** A search that matched a podcast replaced the whole app with "Something went wrong" (NEXUS-MOBILE-B). The search page also read the wrong fields and sent type names the server refuses, so people and groups had no name in the results, and the People, Listings, Events, Groups and Blog tabs always failed. Podcasts now appear in the results and have their own tab, longer lists load further pages, one typed letter no longer shows "Search failed", and a fault on this page can no longer take down the rest of the app.
+
 ## [3.5.0] - 2026-12-23
 
 ### Added

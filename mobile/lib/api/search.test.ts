@@ -32,7 +32,6 @@ const mockSearchResponse: SearchResponse = {
       subtitle: 'Music tuition',
       avatar: null,
       url: '/listings/1',
-      created_at: '2026-01-01T00:00:00Z',
     },
   ],
   meta: { total: 1, has_more: false, cursor: null },
@@ -72,7 +71,7 @@ describe('search', () => {
     expect(api.get).toHaveBeenCalledWith('/api/v2/search', {
       q: 'meeting',
       per_page: '20',
-      type: 'event',
+      type: 'events',
     });
   });
 
@@ -90,8 +89,63 @@ describe('search', () => {
       q: 'alice',
       per_page: '20',
       cursor: 'cursor-1',
-      type: 'user',
+      type: 'users',
     });
+  });
+});
+
+/** Trimmed copies of what GET /api/v2/search really returns (captured 23 Dec 2026). */
+const serverItems = [
+  { id: 532, type: 'listing', listing_type: 'offer', title: 'Shelf assembly', description: '<p>I can put up shelves</p>', category_name: 'Home and Garden', created_at: 1787490209 },
+  { id: 990038, type: 'user', first_name: 'Jane', name: 'Jane', avatar_url: '/uploads/jane.jpg', bio: '<p>Hello &amp; welcome</p>', tagline: '<p>Hello &amp; welcome</p>' },
+  { id: 166, type: 'event', title: 'Welcome Event', description: 'An event', location: 'Community Centre' },
+  { id: 979, type: 'group', name: 'Gardeners', description: 'We garden' },
+  { id: 4, type: 'podcast_show', podcast_kind: 'show', show_slug: 'e088-show', title: 'E088 Show', summary: null },
+  { id: 5, type: 'podcast_episode', podcast_kind: 'episode', show_slug: 'time-stories', show_title: 'Time Stories', episode_slug: 'first-hour', title: 'First hour', summary: null },
+];
+
+describe('search against the real server contract', () => {
+  beforeEach(() => { jest.clearAllMocks(); });
+
+  it('gives every row a title and a type the screen can draw', async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: serverItems, meta: { base_url: 'x', pagination: { cursor: null, per_page: 20, has_more: false }, search: { query: 'a', total: 6, type: 'all' } } });
+    const { data, meta } = await search('garden', null);
+    expect(data.map((r) => [r.type, r.title, r.subtitle])).toEqual([
+      ['listing', 'Shelf assembly', 'Home and Garden'],
+      ['user', 'Jane', 'Hello & welcome'],
+      ['event', 'Welcome Event', 'Community Centre'],
+      ['group', 'Gardeners', 'We garden'],
+      ['podcast_show', 'E088 Show', null],
+      ['podcast_episode', 'First hour', 'Time Stories'],
+    ]);
+    expect(data[1].avatar).toBe('/uploads/jane.jpg');
+    expect(data[5]).toMatchObject({ show_slug: 'time-stories', episode_slug: 'first-hour' });
+    expect(meta).toEqual({ total: 6, has_more: false, cursor: null });
+  });
+
+  it('drops a kind of result this version of the app does not know', async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: [{ id: 1, type: 'hologram', title: 'Future' }, null, serverItems[0]], meta: {} });
+    expect((await search('garden', null)).data.map((r) => r.type)).toEqual(['listing']);
+  });
+
+  it('reads the next page from meta.pagination', async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: [serverItems[0]], meta: { pagination: { cursor: 'bzoyMA==', has_more: true }, search: { total: 20 } } });
+    expect((await search('garden', null, 'listing')).meta).toEqual({ total: 20, has_more: true, cursor: 'bzoyMA==' });
+  });
+
+  it.each([['user', 'users'], ['listing', 'listings'], ['event', 'events'], ['group', 'groups'], ['podcast', 'podcasts']] as const)(
+    'asks for %s with the name the server accepts (%s)', async (filter, sent) => {
+      (api.get as jest.Mock).mockResolvedValue({ data: [], meta: {} });
+      await search('garden', null, filter);
+      expect(api.get).toHaveBeenCalledWith('/api/v2/search', { q: 'garden', per_page: '20', type: sent });
+    });
+
+  it('searches stories through the blog endpoint, which /v2/search does not cover', async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: [{ id: 8, title: 'Our year', slug: 'our-year', excerpt: '<p>Good</p>' }], meta: { has_more: true, cursor: 'c2' } });
+    const result = await search('year', 'c1', 'blog_post');
+    expect(api.get).toHaveBeenCalledWith('/api/v2/blog', { cursor: 'c1', search: 'year' });
+    expect(result.data[0]).toMatchObject({ id: 8, type: 'blog_post', title: 'Our year', subtitle: 'Good', url: '/blog/our-year' });
+    expect(result.meta).toMatchObject({ has_more: true, cursor: 'c2' });
   });
 });
 

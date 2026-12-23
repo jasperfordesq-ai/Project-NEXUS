@@ -17,7 +17,8 @@
     "listing": "Listings",
     "event": "Events",
     "group": "Groups",
-    "blog_post": "Blog"
+    "blog_post": "Blog",
+    "podcast": "Podcasts"
   },
   "filterAll": "All",
   "errorTitle": "Search failed",

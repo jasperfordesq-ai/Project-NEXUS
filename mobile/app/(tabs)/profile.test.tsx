@@ -363,6 +363,20 @@ describe('MoreScreen (More tab)', () => {
     expect(getByText('AI Assistant')).toBeTruthy();
   });
 
+  it('puts Browse members first, then Volunteering, then Organisations', () => {
+    const { getAllByRole, getByLabelText, toJSON } = render(<MoreScreen />);
+    expect(getAllByRole('header').length).toBeGreaterThan(0);
+    expect(getByLabelText('Browse Members')).toBeTruthy();
+    const tree = JSON.stringify(toJSON());
+    const at = (label: string) => tree.indexOf(`"accessibilityLabel":"${label}"`);
+    const order = ['Browse Members', 'Volunteering', 'Organisations', 'Events', 'Groups'].map(at);
+    expect(order.every((position) => position > -1)).toBe(true);
+    expect(order).toEqual([...order].sort((x, y) => x - y));
+    // Nothing else on the list comes before Browse members.
+    expect(at('Search')).toBeGreaterThan(order[4]);
+    expect(at('Discover')).toBeGreaterThan(order[4]);
+  });
+
   it('keeps only Browse marketplace in Discover and removes Marketplace shortcut clutter', () => {
     const { getByText, queryByLabelText, queryByText } = render(<MoreScreen />);
 

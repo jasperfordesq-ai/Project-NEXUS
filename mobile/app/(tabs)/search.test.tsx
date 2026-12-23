@@ -52,6 +52,7 @@ jest.mock('react-i18next', () => ({
         'types.event': 'Events',
         'types.group': 'Groups',
         'types.blog_post': 'Blog',
+        'types.podcast': 'Podcasts',
         'saved.title': 'Saved searches',
         'saved.subtitle': 'Save useful searches and run them again later.',
         'saved.saveThis': 'Save search',
@@ -387,7 +388,7 @@ describe('SearchScreen', () => {
     await waitFor(() => {
       expect(mockSaveSearch).toHaveBeenCalledWith({
         name: 'Garden events',
-        query_params: { q: 'gardening', type: 'event' },
+        query_params: { q: 'gardening', type: 'events' },
       });
     });
   });
@@ -405,7 +406,7 @@ describe('SearchScreen', () => {
     fireEvent(screen.getByPlaceholderText('Search name'), 'submitEditing');
     expect(mockSaveSearch).toHaveBeenCalledTimes(1);
     expect(screen.getByPlaceholderText('Search name').props.editable).toBe(false);
-    expect(mockSaveSearch).toHaveBeenCalledWith({ name: 'New search', query_params: { q: 'cooking', type: 'event' } });
+    expect(mockSaveSearch).toHaveBeenCalledWith({ name: 'New search', query_params: { q: 'cooking', type: 'events' } });
     await act(async () => finish({ data: {} }));
     mockDebouncedQuery = undefined;
   });
@@ -486,5 +487,40 @@ describe('SearchScreen', () => {
 
     const { getByText } = render(<SearchScreen />);
     expect(getByText('Search your community')).toBeTruthy();
+  });
+
+  it.each([
+    ['podcast_show', { show_slug: 'time-stories' }, { pathname: '/(modals)/podcast-show', params: { slug: 'time-stories' } }],
+    ['podcast_episode', { show_slug: 'time-stories', episode_slug: 'first-hour' }, { pathname: '/(modals)/podcast-episode', params: { showSlug: 'time-stories', episodeSlug: 'first-hour' } }],
+  ])('draws and opens a %s result instead of crashing the app', (type, slugs, route) => {
+    mockSearchParams = { q: 'garden' };
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [{ ...mockSearchResult, type, title: 'Time stories', ...slugs }] });
+    const screen = render(<SearchScreen />);
+    fireEvent.press(screen.getByText('Time stories'));
+    expect(mockRouterPush).toHaveBeenCalledWith(route);
+  });
+
+  it('waits for a second letter, because the server refuses one', async () => {
+    mockSearchParams = { q: 'g' };
+    const screen = render(<SearchScreen />);
+    const fetchSearch = mockUsePaginatedApi.mock.calls[0][0];
+    await expect(fetchSearch(null)).resolves.toMatchObject({ data: [] });
+    expect(jest.requireMock('@/lib/api/search').search).not.toHaveBeenCalled();
+    expect(screen.getByText('Search your community')).toBeTruthy();
+  });
+
+  it("opens the right tab for the website's plural type names", () => {
+    mockSearchParams = { q: 'gardening', type: 'events' };
+    render(<SearchScreen />);
+    expect(mockUsePaginatedApi.mock.calls.at(-1)?.[2]).toEqual(['gardening', 'event']);
+  });
+
+  it('keeps a crash inside the search page, with a way back', () => {
+    const quiet = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockUsePaginatedApi.mockImplementation(() => { throw new Error('boom'); });
+    const ModalSearch = jest.requireActual('../(modals)/search').default;
+    const screen = render(<ModalSearch />);
+    expect(screen.getByTestId('modal-error-report')).toBeTruthy();
+    quiet.mockRestore();
   });
 });

@@ -53,27 +53,31 @@ const MY_SPACE: MenuItem[] = [
 ];
 
 const DISCOVER: MenuItem[] = [
-  { labelKey: 'discover', descriptionKey: 'navDescriptions.discover', icon: 'compass-outline', route: '/(tabs)/explore', tone: '#0ea5e9' },
-  { labelKey: 'search', descriptionKey: 'navDescriptions.search', icon: 'search-outline', route: '/(modals)/search', tone: '#64748b', featureGate: 'search' },
-  { labelKey: 'listings', descriptionKey: 'navDescriptions.listings', icon: 'storefront-outline', route: '/(tabs)/exchanges', tone: '#0f766e', moduleGate: 'listings' },
-  { labelKey: 'jobs', descriptionKey: 'navDescriptions.jobs', icon: 'briefcase-outline', route: '/(modals)/jobs', tone: '#2563eb', featureGate: 'job_vacancies' },
-  { labelKey: 'events', descriptionKey: 'navDescriptions.events', icon: 'calendar-outline', route: '/(tabs)/events', tone: '#f43f5e', featureGate: 'events' },
-  { labelKey: 'groups', descriptionKey: 'navDescriptions.groups', icon: 'people-outline', route: '/(modals)/groups', tone: '#06b6d4', featureGate: 'groups' },
-  { labelKey: 'groupExchanges', descriptionKey: 'navDescriptions.groupExchanges', icon: 'swap-horizontal-outline', route: '/(modals)/group-exchanges' as Href, tone: '#6366f1', featureGate: 'group_exchanges' },
-  { labelKey: 'polls', descriptionKey: 'navDescriptions.polls', icon: 'stats-chart-outline', route: '/(modals)/polls' as Href, tone: '#7c3aed', featureGate: 'polls' },
-  { labelKey: 'ideation', descriptionKey: 'navDescriptions.ideation', icon: 'bulb-outline', route: '/(modals)/ideation' as Href, tone: '#f59e0b', featureGate: 'ideation_challenges' },
-  { labelKey: 'courses:title', descriptionKey: 'courses:subtitle', icon: 'school-outline', route: '/(modals)/courses' as Href, tone: '#2563eb', featureGate: 'courses' },
-  { labelKey: 'podcasts:title', descriptionKey: 'podcasts:subtitle', icon: 'mic-outline', route: '/(modals)/podcasts' as Href, tone: '#7c3aed', featureGate: 'podcasts' },
-  { labelKey: 'clubs:title', descriptionKey: 'clubs:subtitle', icon: 'people-circle-outline', route: '/(modals)/clubs' as Href, tone: '#0f766e' },
-  { labelKey: 'venues:directory.title', descriptionKey: 'venues:directory.intro', icon: 'location-outline', route: '/(modals)/venues' as Href, tone: '#ea580c', featureGate: 'partner_venues' },
+  // People and taking part come first (owner, 23 Dec 2026): members, volunteering, organisations.
   { labelKey: 'browseMembers', descriptionKey: 'navDescriptions.browseMembers', icon: 'people-outline', route: '/(modals)/members', tone: '#14b8a6', featureGate: 'connections' },
-  { labelKey: 'connections', descriptionKey: 'navDescriptions.connections', icon: 'person-add-outline', route: '/(modals)/connections' as Href, tone: '#6366f1', featureGate: 'connections' },
   { labelKey: 'volunteering', descriptionKey: 'navDescriptions.volunteering', icon: 'heart-outline', route: '/(modals)/volunteering', tone: '#e11d48', featureGate: 'volunteering' },
   { labelKey: 'organisations', descriptionKey: 'navDescriptions.organisations', icon: 'business-outline', route: '/(modals)/organisations', tone: '#6366f1', featureGate: 'organisations' },
-  { labelKey: 'support.title', descriptionKey: 'navDescriptions.support', icon: 'help-circle-outline', route: '/(modals)/support' as Href, tone: '#0ea5e9' },
-  { labelKey: 'skills', descriptionKey: 'navDescriptions.skills', icon: 'ribbon-outline', route: '/(modals)/skills' as Href, tone: '#10b981' },
-  { labelKey: 'aiChat', descriptionKey: 'navDescriptions.aiChat', icon: 'sparkles-outline', route: '/(modals)/chat', tone: '#a855f7', featureGate: 'ai_chat' },
+  { labelKey: 'events', descriptionKey: 'navDescriptions.events', icon: 'calendar-outline', route: '/(tabs)/events', tone: '#f43f5e', featureGate: 'events' },
+  { labelKey: 'groups', descriptionKey: 'navDescriptions.groups', icon: 'people-outline', route: '/(modals)/groups', tone: '#06b6d4', featureGate: 'groups' },
+  { labelKey: 'connections', descriptionKey: 'navDescriptions.connections', icon: 'person-add-outline', route: '/(modals)/connections' as Href, tone: '#6366f1', featureGate: 'connections' },
+  // Finding things, and giving or getting help.
+  { labelKey: 'search', descriptionKey: 'navDescriptions.search', icon: 'search-outline', route: '/(modals)/search', tone: '#64748b', featureGate: 'search' },
+  { labelKey: 'discover', descriptionKey: 'navDescriptions.discover', icon: 'compass-outline', route: '/(tabs)/explore', tone: '#0ea5e9' },
+  { labelKey: 'listings', descriptionKey: 'navDescriptions.listings', icon: 'storefront-outline', route: '/(tabs)/exchanges', tone: '#0f766e', moduleGate: 'listings' },
   { labelKey: 'marketplaceBrowse', descriptionKey: 'navDescriptions.marketplaceBrowse', icon: 'bag-handle-outline', route: '/(modals)/marketplace' as Href, tone: '#0ea5e9', featureGate: 'marketplace' },
+  { labelKey: 'jobs', descriptionKey: 'navDescriptions.jobs', icon: 'briefcase-outline', route: '/(modals)/jobs', tone: '#2563eb', featureGate: 'job_vacancies' },
+  { labelKey: 'groupExchanges', descriptionKey: 'navDescriptions.groupExchanges', icon: 'swap-horizontal-outline', route: '/(modals)/group-exchanges' as Href, tone: '#6366f1', featureGate: 'group_exchanges' },
+  { labelKey: 'skills', descriptionKey: 'navDescriptions.skills', icon: 'ribbon-outline', route: '/(modals)/skills' as Href, tone: '#10b981' },
+  // Local places, having a say, and learning.
+  { labelKey: 'clubs:title', descriptionKey: 'clubs:subtitle', icon: 'people-circle-outline', route: '/(modals)/clubs' as Href, tone: '#0f766e' },
+  { labelKey: 'venues:directory.title', descriptionKey: 'venues:directory.intro', icon: 'location-outline', route: '/(modals)/venues' as Href, tone: '#ea580c', featureGate: 'partner_venues' },
+  { labelKey: 'ideation', descriptionKey: 'navDescriptions.ideation', icon: 'bulb-outline', route: '/(modals)/ideation' as Href, tone: '#f59e0b', featureGate: 'ideation_challenges' },
+  { labelKey: 'polls', descriptionKey: 'navDescriptions.polls', icon: 'stats-chart-outline', route: '/(modals)/polls' as Href, tone: '#7c3aed', featureGate: 'polls' },
+  { labelKey: 'courses:title', descriptionKey: 'courses:subtitle', icon: 'school-outline', route: '/(modals)/courses' as Href, tone: '#2563eb', featureGate: 'courses' },
+  { labelKey: 'podcasts:title', descriptionKey: 'podcasts:subtitle', icon: 'mic-outline', route: '/(modals)/podcasts' as Href, tone: '#7c3aed', featureGate: 'podcasts' },
+  // Help with the app.
+  { labelKey: 'aiChat', descriptionKey: 'navDescriptions.aiChat', icon: 'sparkles-outline', route: '/(modals)/chat', tone: '#a855f7', featureGate: 'ai_chat' },
+  { labelKey: 'support.title', descriptionKey: 'navDescriptions.support', icon: 'help-circle-outline', route: '/(modals)/support' as Href, tone: '#0ea5e9' },
 ];
 
 const FEDERATION: MenuItem[] = [
