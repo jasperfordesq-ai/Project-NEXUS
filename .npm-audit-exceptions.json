@@ -16,6 +16,22 @@
       "reason": "plist <5.0.1 uncontrolled recursion in its binary property-list parser (published December 2026, after E-145 began). The only copy is mobile/node_modules/plist@3.1.1, reached as expo-sharing -> @expo/config-plugins -> xcode@4.0.0 -> simple-plist@1.3.1 -> plist ^3.0.5. It runs only at build time (expo prebuild / EAS), parsing the project's own Info.plist and Xcode project files: not in the app bundle, not on any server, never sees member input. No fixed chain exists: the latest @expo/config-plugins (58.0.14) still requires xcode ^4.0.0, the latest xcode (4.0.0) requires simple-plist ^1.3.1, and the latest simple-plist (1.3.1) requires plist ^3.0.5, so npm's suggested expo 58 upgrade does not remove it. plist 5.x is ESM-only (no require export), so forcing it under simple-plist (CommonJS) would break prebuild. Remove when simple-plist or xcode moves to plist 5 (E-145, owner item O-337).",
       "added": "2026-12-21",
       "expires": "2027-03-21"
+    },
+    {
+      "id": "GHSA-42h4-gpjh-8xhf",
+      "scope": "mobile",
+      "package": "domutils",
+      "reason": "domutils <=4.0.2 (published 22-23 December 2026). The only copy is mobile/node_modules/domutils@3.2.2, required as ^3.x by @native-html/transient-render-engine@12.0.1, htmlparser2@10.1.0 and css-select@5.2.2 (react-native-svg). No 3.x release is fixed: the fix is in 4.1.x, which is ESM-only, so forcing it under these CommonJS packages could break HTML rendering in the app. Checked 23 Dec 2026: removeSubsets() is called only by css-select, which only react-native-svg's separate css entry (react-native-svg/css) loads. The app imports plain shapes from react-native-svg and never that entry; react-native-qrcode-svg loads it but uses it only for its logoSVG option, which the app does not set. The HTML renderer calls only textContent(). Phone app only: it runs on the member's own device, not on any server. The server-side copy (web-uk) is fixed at 4.1.2. Remove when these packages move to domutils 4.1.",
+      "added": "2026-12-23",
+      "expires": "2027-03-23"
+    },
+    {
+      "id": "GHSA-67qx-9g9r-35qr",
+      "scope": "mobile",
+      "package": "domutils",
+      "reason": "domutils <=4.0.2 (published 22-23 December 2026). The only copy is mobile/node_modules/domutils@3.2.2, required as ^3.x by @native-html/transient-render-engine@12.0.1, htmlparser2@10.1.0 and css-select@5.2.2 (react-native-svg). No 3.x release is fixed: the fix is in 4.1.x, which is ESM-only, so forcing it under these CommonJS packages could break HTML rendering in the app. Checked 23 Dec 2026: getFeed() is called only by htmlparser2's parseFeed(), which nothing in the app or its HTML renderer calls. The HTML renderer calls only textContent(). Phone app only: it runs on the member's own device, not on any server. The server-side copy (web-uk) is fixed at 4.1.2. Remove when these packages move to domutils 4.1.",
+      "added": "2026-12-23",
+      "expires": "2027-03-23"
     }
   ]
 }

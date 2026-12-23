@@ -60,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **Third-party packages updated after new security notices.** `es-toolkit` 1.44.0 to 1.54.0 on the website (GHSA-mc5p-3gj7-h877); `domutils` 4.0.2 to 4.1.2 and `sanitize-html` 2.18.1 to 2.19.0 on the accessible site (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr, GHSA-8g6g-w2rq-xcmc). The phone app keeps `domutils` 3.2.2, which has no fixed release in its line; it never calls the affected functions, and the two notices are recorded as dated exceptions.
 - **Polls made inside a private group stay inside it (F-697, F-698).** Explore showed them to the whole community, and removing a poll from the feed opened it to any member who had its address. The group is now stored on the poll and checked everywhere a poll is read, and category names from private groups are no longer listed.
 - **A poll hidden by a moderator is hidden everywhere and cannot be voted on (F-699).** A poll that matches the spam patterns is held for review, as feed posts already were.
 - **Only someone who can manage an event can attach a poll to it (F-700).**
