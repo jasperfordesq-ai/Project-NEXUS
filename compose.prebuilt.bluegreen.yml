@@ -1,0 +1,19 @@
+# Used for ONE command, when GitHub built the images (--prebuilt-images):
+#
+#   docker compose -f compose.bluegreen.yml … -f compose.prebuilt.bluegreen.yml build frontend
+#
+# It swaps the website's build for the small step that puts this server's own
+# settings into the downloaded website. The settings themselves are not repeated
+# here: they come from `args:` in compose.bluegreen.yml, so both ways of making
+# the website use the same list and the same defaults.
+#
+# Never used to start containers. See finish_prebuilt_website() in
+# scripts/deploy/lib/prebuilt-images.sh.
+
+services:
+  frontend:
+    build:
+      context: ./scripts/deploy/website-settings
+      dockerfile: Dockerfile
+      args:
+        NEXUS_PREBUILT_FRONTEND: ${NEXUS_PREBUILT_FRONTEND:?set by finish_prebuilt_website}

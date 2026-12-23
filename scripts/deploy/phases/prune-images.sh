@@ -5,6 +5,7 @@ set -eo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SCRIPT_DIR/../lib/common.sh"
+. "$SCRIPT_DIR/../lib/prebuilt-images.sh"
 
 # Repos produced by every blue-green build. Their old builds are tagged by commit
 # SHA, so they are NOT dangling and `docker image prune` never reclaims them — they
@@ -42,6 +43,24 @@ prune_dangling_images() {
     log_ok "Dangling images removed -- $reclaimed"
 }
 
+# An image GitHub built arrives under its fingerprint and is then given the
+# usual nexus-* name. 🔴 Docker never clears the fingerprint name by itself: it
+# does not count as "dangling", so without this every update would leave its
+# images behind for good. Removing a name leaves the image alone while another
+# name or a container still uses it.
+prune_download_names() {
+    local names
+    names="$(
+        docker images "$PREBUILT_REPOSITORY" --digests --format '{{.Repository}}@{{.Digest}}'
+        docker images "$PREBUILT_WEBSITE_IMAGE" --format '{{.Repository}}:{{.Tag}}'
+    )"
+    names="$(grep -v '<none>' <<< "$names" || true)"
+    [ -n "$names" ] || return 0
+    echo "$names" | xargs -r -n 1 docker rmi >/dev/null 2>&1 || true
+    log_ok "Cleared the names used to download images from GitHub"
+}
+
 log_step "=== Docker Image Cleanup ==="
+prune_download_names
 prune_release_images
 prune_dangling_images

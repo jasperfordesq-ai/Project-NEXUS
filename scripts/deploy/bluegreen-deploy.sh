@@ -5,7 +5,9 @@
 # See NOTICE file for attribution and acknowledgements.
 #
 # Zero-downtime blue/green deploy orchestrator for the production VM.
-# This script intentionally does not use GitHub Actions or GitHub CLI.
+# This script never calls GitHub Actions or the GitHub CLI itself.
+# scripts/deploy.sh does that from the dev machine and passes the images GitHub
+# built in as --prebuilt-images; without that flag everything is built here.
 
 set -euo pipefail
 
@@ -17,6 +19,7 @@ export DEPLOY_DIR
 . "$SELF_DIR/lib/state.sh"
 . "$SELF_DIR/lib/lock.sh"
 . "$SELF_DIR/lib/db-backup.sh"
+. "$SELF_DIR/lib/prebuilt-images.sh"
 
 mkdir -p "$LOG_DIR"
 TIMESTAMP="$(date +%Y-%m-%d_%H-%M-%S)"
@@ -115,6 +118,7 @@ usage() {
 Usage:
   sudo bash scripts/deploy/bluegreen-deploy.sh deploy
   sudo bash scripts/deploy/bluegreen-deploy.sh deploy --detach
+  sudo bash scripts/deploy/bluegreen-deploy.sh deploy --prebuilt-images <list>
   sudo bash scripts/deploy/bluegreen-deploy.sh deploy --migrate
   sudo bash scripts/deploy/bluegreen-deploy.sh deploy --skip-prerender
   sudo bash scripts/deploy/bluegreen-deploy.sh deploy --force-prerender
@@ -124,6 +128,12 @@ Usage:
   sudo bash scripts/deploy/bluegreen-deploy.sh logs -f
   sudo bash scripts/deploy/bluegreen-deploy.sh monitor
   sudo bash scripts/deploy/bluegreen-deploy.sh confirm-webuk-live [hostname]
+
+--prebuilt-images:
+  Download images GitHub built instead of building them here. The list is
+  app@sha256:...,frontend@sha256:...,webuk@sha256:... and scripts/deploy.sh
+  supplies it. Without it the images are built on this server, which is refused
+  when less than 5,000 MB of memory is free.
 
 confirm-webuk-live:
   Run straight after the Apache reload that switches a hostname to web-uk.
@@ -165,6 +175,17 @@ parse_flags() {
             # the live-marker guard below cannot tell a routine flagless deploy from
             # a deliberate retreat to Blade.
             --without-webuk) DEPLOY_WEBUK=0; WEBUK_EXPLICITLY_DISABLED=1 ;;
+            # An empty list must never read as "not given": that would quietly
+            # build here, which is the thing a small server cannot survive.
+            --prebuilt-images)
+                PREBUILT_REQUESTED=1
+                PREBUILT_IMAGES="${2:-}"
+                if [ -z "$PREBUILT_IMAGES" ]; then
+                    log_err "--prebuilt-images was given without a list of images."
+                    exit 2
+                fi
+                shift
+                ;;
             --skip-prerender) SKIP_PRERENDER=1 ;;
             --force-prerender) FORCE_PRERENDER=1 ;;
             --prerender-tenant) PRERENDER_TENANT="${2:-}"; shift ;;
@@ -423,6 +444,7 @@ detach_if_requested() {
     fi
     [ "$DEPLOY_WEBUK" = "1" ] && child_args+=("--with-webuk")
     [ "$WEBUK_EXPLICITLY_DISABLED" = "1" ] && child_args+=("--without-webuk")
+    prebuilt_enabled && child_args+=("--prebuilt-images" "$PREBUILT_IMAGES")
     [ "$SKIP_PRERENDER" = "1" ] && child_args+=("--skip-prerender")
     [ "$FORCE_PRERENDER" = "1" ] && child_args+=("--force-prerender")
     [ -n "$PRERENDER_TENANT" ] && child_args+=("--prerender-tenant" "$PRERENDER_TENANT")
@@ -515,6 +537,12 @@ compose_files_for_release() {
         printf -- "-f
 %s/%s
 " "$release_dir" "$WEBUK_COMPOSE_OVERLAY"
+    fi
+    # One more file for a single command, set only by finish_prebuilt_website().
+    if [ -n "${NEXUS_EXTRA_COMPOSE_FILE:-}" ]; then
+        printf -- "-f
+%s/%s
+" "$release_dir" "$NEXUS_EXTRA_COMPOSE_FILE"
     fi
 }
 
@@ -1078,6 +1106,26 @@ deploy_candidate() {
     export NEXUS_ENV_FILE="$DEPLOY_DIR/.env"
     export BUILD_COMMIT="${commit:0:12}"
 
+    local -a services=(app frontend)
+    if webuk_enabled; then
+        services+=(webuk)
+        log_info "web-uk ENABLED for this deploy: port=$(webuk_port_for_color "$color")"
+    fi
+
+    # Where the images come from is said out loud, both ways, and settled BEFORE
+    # the spare colour is taken down: a failed download then leaves the previous
+    # version still there to roll back to.
+    if prebuilt_enabled; then
+        log_info "Images: built by GitHub, downloaded here"
+        if ! fetch_prebuilt_images "$release_dir" "$commit" "${services[@]}"; then
+            log_err "The images GitHub built could not be used. The live site and the previous version are unchanged."
+            exit 1
+        fi
+    else
+        log_info "Images: built on this server"
+        require_memory_to_build_here || exit 1
+    fi
+
     free_target_color_ports "$color" "$release_dir"
 
     # Stage CHANGELOG.md into react-frontend/ so it's inside the Docker build
@@ -1089,13 +1137,9 @@ deploy_candidate() {
         log_info "Staged CHANGELOG.md into react-frontend/ for in-app /changelog"
     fi
 
-    local -a services=(app frontend)
-    if webuk_enabled; then
-        services+=(webuk)
-        log_info "web-uk ENABLED for this deploy: port=$(webuk_port_for_color "$color")"
+    if ! prebuilt_enabled; then
+        compose_for_release "$release_dir" build --no-cache "${services[@]}"
     fi
-
-    compose_for_release "$release_dir" build --no-cache "${services[@]}"
     compose_for_release "$release_dir" up -d --no-build "${services[@]}"
     wait_for_color "$color"
     optimize_candidate_laravel "$color"
@@ -1957,8 +2001,8 @@ case "${1:-}" in
     # deliberately NOT inside parse_flags: that function is sourced in isolation by
     # scripts/test/test-bluegreen-webuk-contract.sh, and calling an undefined
     # function there printed an error the test happily ignored.
-    deploy) parse_flags "$@"; enforce_webuk_live_marker; detach_if_requested deploy "$@"; cmd_deploy ;;
-    rollback) parse_flags "$@"; enforce_webuk_live_marker; detach_if_requested rollback "$@"; cmd_rollback ;;
+    deploy) parse_flags "$@"; enforce_webuk_live_marker; check_image_source; detach_if_requested deploy "$@"; cmd_deploy ;;
+    rollback) parse_flags "$@"; enforce_webuk_live_marker; check_image_source rollback; detach_if_requested rollback "$@"; cmd_rollback ;;
     status) cmd_status ;;
     # Run this immediately after the Apache reload that cuts a hostname over.
     # It probes the public host and records web-uk as live ONLY if web-uk really

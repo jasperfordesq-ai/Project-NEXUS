@@ -1036,7 +1036,16 @@ Full deployment guide: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 | **Legacy Wrapper** | `scripts/safe-deploy.sh` (compatibility shim only; production delegates to blue-green) |
 | **Method** | Zero-downtime blue/green switch via Apache route file |
 
-**Preferred: gated deploy from the dev machine.** Run `bash scripts/deploy.sh` — it runs the larastan/PHPStan static-analysis gate first (catches the job-offers class of bug; only NEW findings beyond `phpstan-baseline.neon` block — override a false alarm with `ALLOW_PHPSTAN_FAIL=1`), pushes, **then blocks until GitHub confirms the pushed commit is fully checked**, runs the blue/green deploy below, and finally **watches production error rates for 30 minutes after the traffic switch** and, once the server's detached post-deploy render has published (`scripts/wait-for-prerender-publish.sh`, bounded), **probes every host as a crawler** (`scripts/check-prerender-delivery.mjs`, non-blocking but loud — until 2026-09-16 it fired seconds after the switch and cried BLANK on snapshots the render had not yet replaced) (`scripts/postdeploy-watch.mjs` — Sentry counts scoped to the new release tag; on a spike it alarms and prints the rollback command, never rolls back itself; skip with `SKIP_POSTDEPLOY_WATCH=1`). The watch needs a Sentry token with `org:read, project:read, event:read` in `.secrets.local/sentry.env` as `SENTRY_AUTH_TOKEN_MONITOR`; without one it reports UNVERIFIED rather than pretending health. The static gate runs locally in the `nexus-php-app` container, so it adds only a couple of minutes and can't break the server-side deploy. The raw steps below still work as a fallback — but they bypass the check gate and the watch.
+**Preferred: gated deploy from the dev machine.** Run `bash scripts/deploy.sh` — it runs the larastan/PHPStan static-analysis gate first (catches the job-offers class of bug; only NEW findings beyond `phpstan-baseline.neon` block — override a false alarm with `ALLOW_PHPSTAN_FAIL=1`), pushes, **asks GitHub to build the images for that commit** (see the next section), **then blocks until GitHub confirms the pushed commit is fully checked**, runs the blue/green deploy below, and finally **watches production error rates for 30 minutes after the traffic switch** and, once the server's detached post-deploy render has published (`scripts/wait-for-prerender-publish.sh`, bounded), **probes every host as a crawler** (`scripts/check-prerender-delivery.mjs`, non-blocking but loud — until 2026-09-16 it fired seconds after the switch and cried BLANK on snapshots the render had not yet replaced) (`scripts/postdeploy-watch.mjs` — Sentry counts scoped to the new release tag; on a spike it alarms and prints the rollback command, never rolls back itself; skip with `SKIP_POSTDEPLOY_WATCH=1`). The watch needs a Sentry token with `org:read, project:read, event:read` in `.secrets.local/sentry.env` as `SENTRY_AUTH_TOKEN_MONITOR`; without one it reports UNVERIFIED rather than pretending health. The static gate runs locally in the `nexus-php-app` container, so it adds only a couple of minutes and can't break the server-side deploy. The raw steps below still work as a fallback — but they bypass the check gate and the watch.
+
+### 🔴 GitHub builds the images; the server only downloads them (since 22 Dec 2026)
+
+Building the website on the server took it to 8.3 GB of memory in use, against 5.2 GB in a typical hour, and the owner needs a smaller server. Full guide: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#where-the-images-are-built).
+
+- `scripts/deploy.sh` starts `.github/workflows/deploy-images.yml` for the pinned commit and passes the image digests to the engine as `--prebuilt-images`. The workflow is separate from `ci.yml` on purpose: a new job there makes the deploy check refuse.
+- 🔴 **Never add a fallback that builds on the server when a download fails.** On a small server that fallback is an outage. `--build-on-server` is the older way and has to be typed; the server refuses it when less than 5,000 MB of memory is free. (A fork pushed to another repository still builds on its own server.)
+- 🔴 **The images are public.** Never put a value from a server's `.env` or an untracked file in one. The website is built with stand-ins, and the server fills in its own `.env` values (`scripts/deploy/website-settings/`).
+- A new `VITE_` setting goes in three places: `args:` in `compose.bluegreen.yml`, `react-frontend/Dockerfile.bluegreen`, and `scripts/deploy/website-settings/Dockerfile`. `scripts/test/test-website-settings-fill.sh` fails until they agree. After changing a setting in the server's `.env`, deploy a NEW commit: browsers keep the website's files for a year by name, and the names change with the commit.
 
 ### 🔴 A green tick is NOT proof the code was checked
 
@@ -1081,14 +1090,14 @@ sudo bash scripts/deploy/bluegreen-deploy.sh logs -f           # Follow blue-gre
 sudo bash scripts/deploy/bluegreen-deploy.sh monitor           # Live monitor dashboard
 ```
 
-> **ALWAYS use `--detach` for deploys.** Docker builds take 10+ minutes. Without `--detach`, SSH will timeout mid-build.
+> **ALWAYS use `--detach` for deploys.** Building the images on the server, as Step 2 above does, takes 10+ minutes. Without `--detach`, SSH will timeout part-way.
 >
-> **How it works on production:** `bluegreen-deploy.sh` builds and tests the inactive color while the active color keeps serving live traffic. The Apache route file is atomically swapped after smoke checks pass: **zero downtime, no maintenance window.**
+> **How it works on production:** `bluegreen-deploy.sh` prepares and tests the inactive color while the active color keeps serving live traffic. The Apache route file is atomically swapped after smoke checks pass: **zero downtime, no maintenance window.**
 
 ### 🔴 Critical Deploy Rules
 
-1. **Blue-green builds the inactive color** — the live color keeps serving; no maintenance window required
-2. **Never build React locally and upload `dist/`** — always rebuild on server inside the container image
+1. **Blue-green prepares the inactive color** — the live color keeps serving; no maintenance window required
+2. **Never build React locally and upload `dist/`, and never publish images from a workstation** — the website is built inside its container image, by GitHub or on the server
 3. **Cloudflare cache purge after every deploy** — automated, fires after traffic switch + smoke tests pass
 4. **Do not use `safe-deploy.sh quick/full` as the normal production command** — those modes are legacy maintenance-mode fallback paths only
 

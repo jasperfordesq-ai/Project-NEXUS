@@ -1,6 +1,6 @@
 # Project NEXUS Deployment
 
-Last reviewed: 2026-07-30
+Last reviewed: 2026-12-22
 
 This is the maintained production deployment guide for Project NEXUS.
 
@@ -8,7 +8,7 @@ Deployment requires explicit owner approval. Do not deploy merely because a code
 
 ## Production Model
 
-Production runs on Apache with Docker blue/green app stacks. The live color keeps serving traffic while the inactive color is built, migrated, smoke-tested, and switched into service by the Apache route file.
+Production runs on Apache with Docker blue/green app stacks. The live color keeps serving traffic while the inactive color is prepared, migrated, smoke-tested, and switched into service by the Apache route file. GitHub builds the images and the server downloads them: see [Where the images are built](#where-the-images-are-built).
 
 Queue and scheduler containers are color-scoped alongside the app. During cutover the deploy engine starts the new color's workers, disables the old containers' restart policies, asks Horizon to terminate from the container's process-owning user, and waits for an orderly stop. If Horizon cannot signal its master process, deployment falls back to Docker's graceful stop timeout rather than leaving both colors consuming the same queues. The scheduler receives `schedule:interrupt` before its container stops.
 
@@ -18,7 +18,7 @@ The canonical deploy engine is:
 sudo bash scripts/deploy/bluegreen-deploy.sh deploy --detach
 ```
 
-Use `--detach` for production deploys so long Docker builds do not depend on an open SSH session.
+Use `--detach` for production deploys so they do not depend on an open SSH session.
 
 ## Public Hosts
 
@@ -100,7 +100,27 @@ The preferred local entry point is:
 bash scripts/deploy.sh
 ```
 
-That script runs the local static-analysis gate, pushes `main`, and starts the blue/green deploy. It reads production connection details from ignored local secrets, not from committed files.
+That script runs the local static-analysis gate, pushes `main`, asks GitHub to build the images for that exact commit, waits until the commit is fully checked and the images are ready, and starts the blue/green deploy. It reads production connection details from ignored local secrets, not from committed files.
+
+## Where The Images Are Built
+
+GitHub builds the three images a deploy needs (`app`, `frontend` and `webuk`), and the server only downloads them. Building them on the server takes a lot of memory: measured from 23 November to 22 December 2026, the production server peaked at 5.2 GB in use in a typical hour, and at up to 8.3 GB in an hour with a deploy.
+
+| Step | Where | What happens |
+| --- | --- | --- |
+| 1 | `scripts/deploy.sh` | Pushes, then starts the **Deploy Images** workflow (`.github/workflows/deploy-images.yml`) for the pinned commit. The normal checks run at the same time. |
+| 2 | GitHub | `scripts/ci/build-deploy-images.sh` builds from a clean checkout with the same compose files the server uses, checks the result, and publishes it to the public package `ghcr.io/jasperfordesq-ai/project-nexus`. |
+| 3 | `scripts/deploy.sh` | Checks the images can be downloaded without signing in, and sends their digests to the server: `--prebuilt-images app@sha256:…,frontend@sha256:…,webuk@sha256:…`. |
+| 4 | Server | Downloads all three by digest and refuses any that is not labelled as that piece of that commit. |
+| 5 | Server | Puts this installation's own settings into the website (`scripts/deploy/website-settings/`). Only then does it touch the inactive color, and from there the deploy is the same whichever way the images were made. |
+
+- **Nothing from a server's `.env` is in a published image.** They hold only the public code. The website is built with stand-ins such as `@@NEXUS:<commit>:VITE_SENTRY_DSN@@`, and the server replaces them with its own values. A blank setting stops the deploy before the inactive color is touched. A new `VITE_` setting must be added in three places: `args:` in `compose.bluegreen.yml`, `react-frontend/Dockerfile.bluegreen`, and `scripts/deploy/website-settings/Dockerfile`; `scripts/test/test-website-settings-fill.sh` fails until they agree.
+- **After changing a website setting in the server's `.env`, deploy a new commit.** The names of the website's files change with the commit, and browsers keep a file for a year by its name. Deploying the same commit again would leave some visitors on the old value, and the engine warns about that. `--build-on-server` does not have this limit.
+- **It never falls back by itself.** If GitHub cannot provide the images, the deploy stops and the live site is untouched. Run the script again: finished images are kept and reused.
+- **The older way still works, when asked for.** `bash scripts/deploy.sh --build-on-server` builds on the server. So does running the engine directly with no `--prebuilt-images`. Both refuse when less than 5,000 MB of memory is free, because the live site runs on the same server. The refusal prints the command that builds anyway, with the flags and the commit for that server.
+- **A rollback downloads and builds nothing.** It switches back to the color already on the server.
+- **The package has to be public, which is set once, by hand.** If GitHub created it as private, `scripts/deploy.sh` stops and says so. Open the package's settings on GitHub, then Danger Zone, Change visibility, Public.
+- **Running your own copy?** Nothing changes. When the code is pushed to any other repository, `scripts/deploy.sh` builds on your own server, as it did before.
 
 ## Direct Production Commands
 
@@ -270,7 +290,7 @@ can be run by hand from the Actions tab meanwhile.
 
 ## Rules
 
-- Do not build React locally and upload `dist/`; production builds inside the deployed container image.
+- Do not build React locally and upload `dist/`, and do not publish images from a workstation. The website is built inside its container image, by GitHub or on the server.
 - Do not use legacy maintenance-mode deploy paths as the normal production route.
 - Do not deploy without an explicit deployment instruction.
 - After a deploy, verify the active color, health endpoints, `X-Build` header, and that only the active color's queue and scheduler containers are running.

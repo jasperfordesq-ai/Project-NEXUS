@@ -16,6 +16,11 @@
 #      with ALLOW_UNVERIFIED_DEPLOY=1 in a genuine emergency.
 #   4. Runs the zero-downtime blue/green deploy on the server (detached).
 #
+# GitHub also BUILDS the images, between steps 2 and 4, while it checks the
+# commit; the server only downloads them (scripts/deploy/github-images.mjs).
+# --build-on-server is the older way. It needs 5,000 MB of free memory on the
+# server, and this repository only uses it when it is typed.
+#
 # Step 3 exists because steps 2 and 4 used to run back to back. Pushing is what
 # STARTS the CI run, so the deploy and the checks began together and the deploy
 # always won — nothing ever read the result. It also rejects a green tick that
@@ -23,8 +28,9 @@
 #
 # The static gate runs locally in the nexus-php-app container, so it adds only a
 # couple of minutes and CANNOT break the server-side deploy machinery. If you
-# ever need to bypass everything, the underlying command still works:
-#   ssh ... "cd /opt/nexus-php && sudo bash scripts/deploy/bluegreen-deploy.sh deploy --detach"
+# ever need to bypass everything, the underlying command still works (it builds
+# the images on the server):
+#   ssh ... "cd /opt/nexus-php && sudo bash scripts/deploy/bluegreen-deploy.sh deploy --detach --with-webuk"
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -80,24 +86,29 @@ node scripts/unreleased-summary.mjs --quiet 2>/dev/null || true
 # server-side rule, not a new policy.
 WEBUK_FLAG=" --with-webuk"
 WEBUK_FLAG_EXPLICIT=0
+BUILD_ON_SERVER=0
 for arg in "$@"; do
     case "$arg" in
         --with-webuk) WEBUK_FLAG=" --with-webuk"; WEBUK_FLAG_EXPLICIT=1 ;;
         --without-webuk) WEBUK_FLAG=" --without-webuk"; WEBUK_FLAG_EXPLICIT=1 ;;
+        --build-on-server) BUILD_ON_SERVER=1 ;;
         -h|--help)
-            echo "Usage: bash scripts/deploy.sh [--with-webuk | --without-webuk]"
+            echo "Usage: bash scripts/deploy.sh [--with-webuk | --without-webuk] [--build-on-server]"
             echo ""
             echo "  --with-webuk     include the web-uk accessible frontend (THE DEFAULT)"
             echo "  --without-webuk  deliberately exclude it — this takes every accessible"
             echo "                   hostname OFFLINE, because the Blade frontend they used"
             echo "                   to fall back to was deleted on 2026-08-14"
+            echo "  --build-on-server  build the images on the server, as before December 2026,"
+            echo "                   instead of downloading the ones GitHub builds. Refused when"
+            echo "                   the server has less than 5,000 MB of memory free"
             exit 0
             ;;
         *)
             echo "===> Unrecognised argument: $arg"
             echo "===> Nothing has been pushed or deployed."
             echo "===>"
-            echo "===> Known arguments: --with-webuk, --without-webuk"
+            echo "===> Known arguments: --with-webuk, --without-webuk, --build-on-server"
             echo "===> (a mistyped flag used to be ignored, and the deploy would"
             echo "===>  quietly proceed without web-uk while reporting success)"
             exit 2
@@ -121,6 +132,17 @@ if [ -n "${NEXUS_DEPLOY_WEBUK:-}" ] && [ "$WEBUK_FLAG_EXPLICIT" = "0" ]; then
     exit 2
 fi
 
+# Only this repository can publish to the image store the server downloads from.
+# A copy of the project that is pushed somewhere else builds on its own server,
+# as it always has.
+IMAGES_NOTE="built by GitHub; the server only downloads them"
+if [ "$BUILD_ON_SERVER" = "1" ]; then
+    IMAGES_NOTE="built on the server (--build-on-server)"
+elif ! grep -qiE 'github\.com[:/]jasperfordesq-ai/project-nexus(\.git)?/?$' <<< "$(git remote get-url origin)"; then
+    BUILD_ON_SERVER=1
+    IMAGES_NOTE="built on the server (this copy is not pushed to jasperfordesq-ai/Project-NEXUS)"
+fi
+
 echo "===> [1/4] Pre-deploy static-analysis gate"
 if ! bash scripts/predeploy-check.sh; then
     echo "===> Deploy ABORTED. Fix the errors above, or re-run as: ALLOW_PHPSTAN_FAIL=1 bash scripts/deploy.sh"
@@ -141,6 +163,27 @@ if ! [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]; then
     exit 1
 fi
 
+# GitHub builds the images for that commit while it checks it, and the server
+# only downloads them. Building on the server has taken it to 8.3 GB of memory in
+# use, against 5.2 GB in a typical hour, so an 8 GB server could not do it safely.
+# 🔴 If GitHub cannot provide them, STOP. Never build on the server instead
+# without being told to: that is the outage, and nobody would have asked for it.
+IMAGES_FLAG=""
+images_failed() {
+    echo ""
+    echo "===> Deploy ABORTED — GitHub did not provide the images for this commit."
+    echo "===> Nothing was deployed. Your code IS pushed to origin/main."
+    echo "===> To try again, run this script again: finished images are kept and reused."
+    echo "===> The older way builds them on the server, which needs 5,000 MB of free memory there:"
+    echo "===>     bash scripts/deploy.sh --build-on-server"
+    exit 1
+}
+if [ "$BUILD_ON_SERVER" = "0" ]; then
+    echo "===>       Asking GitHub to build the images for this commit"
+    IMAGES_RUN="$(node scripts/deploy/github-images.mjs start --commit "$DEPLOY_SHA")" || images_failed
+    [[ "$IMAGES_RUN" =~ ^[0-9]+$ ]] || images_failed
+fi
+
 echo "===> [3/4] Confirming GitHub has fully checked this commit (${DEPLOY_SHA:0:9})"
 if [ "${ALLOW_UNVERIFIED_DEPLOY:-0}" = "1" ]; then
     echo ""
@@ -159,12 +202,23 @@ else
     fi
 fi
 
+if [ "$BUILD_ON_SERVER" = "0" ]; then
+    echo "===>       Waiting for GitHub to finish building the images"
+    IMAGES="$(node scripts/deploy/github-images.mjs wait --commit "$DEPLOY_SHA" --run "$IMAGES_RUN")" || images_failed
+    # This becomes part of a command run as root on the server, so it must be
+    # the list and nothing else.
+    IMAGE='(app|frontend|webuk)@sha256:[0-9a-f]{64}'
+    [[ "$IMAGES" =~ ^$IMAGE(,$IMAGE)*$ ]] || images_failed
+    IMAGES_FLAG=" --prebuilt-images $IMAGES"
+fi
+
 echo "===> [4/5] Blue/green deploy (zero-downtime, detached)"
 if [ "$WEBUK_FLAG_EXPLICIT" = "1" ]; then
     echo "===>       web-uk:$WEBUK_FLAG"
 else
     echo "===>       web-uk:$WEBUK_FLAG (default — no flag was given)"
 fi
+echo "===>       images: $IMAGES_NOTE"
 if [ "$WEBUK_FLAG" = " --without-webuk" ]; then
     echo "===>"
     echo "===> ⚠  --without-webuk WILL TAKE THE ACCESSIBLE HOSTNAMES OFFLINE."
@@ -205,7 +259,7 @@ export NEXUS_DELIVERY_ORIGINS
 # release it builds is that commit too (not a second re-fetch of origin/main).
 # DEPLOY_SHA was validated as 40 hex characters above, so it is safe to embed.
 ssh -i "$SSH_KEY" -o RequestTTY=force "$SSH_HOST" \
-    "cd /opt/nexus-php && sudo env GIT_TERMINAL_PROMPT=0 git fetch origin main && sudo git merge-base --is-ancestor $DEPLOY_SHA origin/main && sudo git reset --hard $DEPLOY_SHA && sudo env NEXUS_DEPLOY_SHA=$DEPLOY_SHA bash scripts/deploy/bluegreen-deploy.sh deploy --detach$WEBUK_FLAG"
+    "cd /opt/nexus-php && sudo env GIT_TERMINAL_PROMPT=0 git fetch origin main && sudo git merge-base --is-ancestor $DEPLOY_SHA origin/main && sudo git reset --hard $DEPLOY_SHA && sudo env NEXUS_DEPLOY_SHA=$DEPLOY_SHA bash scripts/deploy/bluegreen-deploy.sh deploy --detach$WEBUK_FLAG$IMAGES_FLAG"
 
 DEPLOY_SSH_STATUS=$?
 if [ "$DEPLOY_SSH_STATUS" -ne 0 ]; then

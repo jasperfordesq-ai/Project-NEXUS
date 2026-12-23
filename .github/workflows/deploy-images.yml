@@ -1,0 +1,81 @@
+# Builds the three images one deploy needs, so the production server only has to
+# download them. Building them there has taken it to 8.3 GB of memory in use,
+# against 5.2 GB in a typical hour, which a small server does not have.
+#
+# scripts/deploy.sh starts this for the exact commit being deployed and passes
+# the result to the server. Nothing else starts it, and it deploys nothing.
+#
+# The images are public, like the code in them. Nothing from the server's .env is
+# in them: the website is built with stand-ins, and the server puts its own
+# settings in after downloading. See docs/DEPLOYMENT.md.
+#
+# 🔴 Keep this a workflow of its own. scripts/predeploy-ci-verify.mjs refuses a
+# deploy when ci.yml or platform-contracts.yml gains a job it does not know.
+
+name: Deploy Images
+run-name: Deploy images for ${{ inputs.commit }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The full commit id to build. It must be on main.
+        required: true
+        type: string
+
+permissions: {}
+
+# Never cancel: a deploy may be waiting for this exact run.
+concurrency:
+  group: deploy-images-${{ inputs.commit }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and publish the deploy images
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    env:
+      COMMIT: ${{ inputs.commit }}
+    steps:
+      - name: Refuse anything that is not a commit on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Not a full commit id."; exit 1; }
+          where="$(gh api "repos/$GITHUB_REPOSITORY/compare/$COMMIT...main" --jq .status)"
+          case "$where" in
+            ahead|identical) echo "$COMMIT is on main." ;;
+            *) echo "::error::$COMMIT is not on main ($where)."; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+
+      - name: Use the Docker Hub mirror (mirror.gcr.io, falls back to Docker Hub)
+        uses: ./.github/actions/docker-hub-mirror
+
+      - name: Build
+        run: bash scripts/ci/build-deploy-images.sh build "$COMMIT"
+
+      # Signed in only now, so nothing that runs during the build can publish.
+      - name: Sign in to the image store
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Publish
+        run: bash scripts/ci/build-deploy-images.sh publish "$COMMIT" deploy-images.json
+
+      - name: Keep the result for scripts/deploy.sh
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: deploy-images
+          path: deploy-images.json
+          if-no-files-found: error
+          retention-days: 90

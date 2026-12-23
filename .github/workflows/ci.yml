@@ -1139,6 +1139,29 @@ jobs:
       - name: "BLOCKING: Deploy builds the pinned, checked commit"
         run: bash scripts/test/test-deploy-pinned-sha.sh
 
+      # GitHub builds the images and the server only downloads them (22 Dec
+      # 2026), so that a deploy needs no more memory than the running site.
+      # Pins both ends and the hand-over: what deploy.sh asks for and sends,
+      # what the server accepts, and that neither ever falls back to building
+      # on the server by itself. Stand-in docker/ssh/git only.
+      - name: "BLOCKING: The server downloads the images GitHub built, and never builds unasked"
+        run: |
+          bash scripts/test/test-prebuilt-images-server.sh
+          bash scripts/test/test-deploy-uses-github-images.sh
+          node --test scripts/test/github-images.test.mjs
+
+      # The published website holds stand-ins instead of this platform's keys;
+      # the server puts its own in. Builds a tiny image for real, with both the
+      # builder the server uses and the newer one.
+      - name: "BLOCKING: The server's own settings go into the downloaded website"
+        run: bash scripts/test/test-website-settings-fill.sh
+
+      # This test existed but nothing ran it. The accessible site has nothing
+      # behind it, so a deploy that leaves it out takes every accessible
+      # address down.
+      - name: "BLOCKING: The accessible site stays in every deploy"
+        run: bash scripts/test/test-bluegreen-webuk-contract.sh
+
       # E-035 F-203: the production database password never appears on a
       # command line. Fake ssh/scp/sudo/docker on PATH; refuses to run otherwise.
       - name: "BLOCKING: Remote DB scripts never put the password on a command line"
