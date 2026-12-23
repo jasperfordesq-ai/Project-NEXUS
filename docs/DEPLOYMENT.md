@@ -119,7 +119,7 @@ GitHub builds the three images a deploy needs (`app`, `frontend` and `webuk`), a
 - **It never falls back by itself.** If GitHub cannot provide the images, the deploy stops and the live site is untouched. Run the script again: finished images are kept and reused.
 - **The older way still works, when asked for.** `bash scripts/deploy.sh --build-on-server` builds on the server. So does running the engine directly with no `--prebuilt-images`. Both refuse when less than 5,000 MB of memory is free, because the live site runs on the same server. The refusal prints the command that builds anyway, with the flags and the commit for that server.
 - **A rollback downloads and builds nothing.** It switches back to the color already on the server.
-- **The package has to be public, which is set once, by hand.** If GitHub created it as private, `scripts/deploy.sh` stops and says so. Open the package's settings on GitHub, then Danger Zone, Change visibility, Public.
+- **The package has to be public.** For this repository GitHub made it public by itself on the first run (23 December 2026). If GitHub creates it as private, in a fork for example, `scripts/deploy.sh` stops and says so. Open the package's settings on GitHub, then Danger Zone, Change visibility, Public. That is done once, by hand.
 - **Running your own copy?** Nothing changes. When the code is pushed to any other repository, `scripts/deploy.sh` builds on your own server, as it did before.
 
 ## Direct Production Commands
