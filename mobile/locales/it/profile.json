@@ -390,9 +390,7 @@
   "account": "Account",
   "actions": "Azioni",
   "quickStats": {
-    "network": "Aree disponibili",
     "profile": "Profilo",
-    "profileComplete": "Completo",
     "profileIncomplete": "Da completare"
   },
   "navDescriptions": {

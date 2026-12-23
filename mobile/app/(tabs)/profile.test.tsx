@@ -103,9 +103,7 @@ jest.mock('react-i18next', () => ({
         'discover': 'Discover',
         'account': 'Account',
         'quickStats.profile': 'Profile',
-        'quickStats.profileComplete': 'Complete',
         'quickStats.profileIncomplete': 'To finish',
-        'quickStats.network': 'Available areas',
         'navDescriptions.myProfile': 'View your public profile and federation visibility.',
         'navDescriptions.wallet': 'Review your balance, transactions, and time credit history.',
         'navDescriptions.messages': 'Open conversations and federation messages.',
@@ -291,23 +289,24 @@ describe('MoreScreen (More tab)', () => {
       expect(router.push).toHaveBeenCalledWith('/(modals)/onboarding');
     });
 
-    it('is not a button while the community has the steps switched off', () => {
+    it('is not shown while the community has the steps switched off', () => {
       mockUseAuth.mockReturnValue(unfinished);
       mockTenant = { settings: { onboarding_enabled: false } };
 
-      const { queryByTestId, getByText } = render(<MoreScreen />);
+      const { queryByTestId, queryByText } = render(<MoreScreen />);
 
       expect(queryByTestId('profile-finish-welcome-steps')).toBeNull();
-      expect(getByText('To finish')).toBeTruthy();
+      expect(queryByText('To finish')).toBeNull();
     });
 
-    it('is not a button for a member who has finished', () => {
+    it('is not shown to a member who has finished, and neither is a count of menu items', () => {
       mockUseAuth.mockReturnValue({ ...defaultAuthState, user: { ...defaultAuthState.user, onboarding_completed: true } });
 
-      const { queryByTestId, getByText } = render(<MoreScreen />);
+      const { queryByTestId, queryByText } = render(<MoreScreen />);
 
       expect(queryByTestId('profile-finish-welcome-steps')).toBeNull();
-      expect(getByText('Complete')).toBeTruthy();
+      expect(queryByText('quickStats.profileComplete')).toBeNull();
+      expect(queryByText('quickStats.network')).toBeNull();
     });
   });
 

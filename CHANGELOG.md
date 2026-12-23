@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Phone app: the main menu is in a more useful order.** Browse members is now first in the Discover list, then Volunteering, Organisations, Events, Groups and Connections. Before, Browse members was 14th.
+- **Phone app: the main menu is in a more useful order.** Browse members is now first in the Discover list, then Volunteering, Organisations, Events, Groups and Connections. Before, Browse members was 14th. The "Available areas" count above the list is gone, and the Profile card there shows only while a member still has welcome steps to finish.
 
 ### Fixed
 

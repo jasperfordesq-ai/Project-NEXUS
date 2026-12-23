@@ -390,9 +390,7 @@
   "account": "Cuntas",
   "actions": "Gníomhartha",
   "quickStats": {
-    "network": "Réimsí ar fáil",
     "profile": "Próifíl",
-    "profileComplete": "Iomlán",
     "profileIncomplete": "Le críochnú"
   },
   "navDescriptions": {

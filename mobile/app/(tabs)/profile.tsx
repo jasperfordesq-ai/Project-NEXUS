@@ -223,26 +223,17 @@ export default function MoreScreen() {
           </HeroCard.Body>
         </HeroCard>
 
-        {/*
-          🔴 Only statuses the app can actually stand behind. This strip used to read
-          "Trust status: Active" and "Account: Ready" from literal strings — no backend
-          value fed either, so a member could take decoration for an assurance about
-          verification or setup (audit 2026-09-05, F03). Profile completion is real
-          (`user.onboarding_completed`); the second card is an honest count of the
-          areas this community makes available, labelled as exactly that.
-        */}
-        <View className="mb-4 flex-row gap-3">
-          <MetricCard
-            icon={user?.onboarding_completed === false ? 'person-outline' : 'checkmark-circle-outline'}
-            label={t('quickStats.profile')}
-            value={user?.onboarding_completed === false ? t('quickStats.profileIncomplete') : t('quickStats.profileComplete')}
-            tone={user?.onboarding_completed === false ? '#f59e0b' : '#22c55e'}
-            theme={theme}
-            testID={canFinishWelcomeSteps ? 'profile-finish-welcome-steps' : undefined}
-            onPress={canFinishWelcomeSteps ? () => navigate('/(modals)/onboarding') : undefined}
-          />
-          <MetricCard icon="apps-outline" label={t('quickStats.network')} value={visibleDiscover.length.toString()} tone="#0ea5e9" theme={theme} />
-        </View>
+        {/* Only while there is something to finish: for everyone else it was space above the menu. */}
+        {canFinishWelcomeSteps ? (
+          <View className="mb-4 flex-row">
+            <WelcomeStepsCard
+              label={t('quickStats.profile')}
+              value={t('quickStats.profileIncomplete')}
+              theme={theme}
+              onPress={() => navigate('/(modals)/onboarding')}
+            />
+          </View>
+        ) : null}
 
         <MenuSection title={t('discover')} items={visibleDiscover} onNavigate={navigate} theme={theme} />
         <CollapsibleMenuSections sections={collapsibleSections} onNavigate={navigate} theme={theme} />
@@ -266,39 +257,32 @@ export default function MoreScreen() {
   );
 }
 
-function MetricCard({ icon, label, value, tone, theme, onPress, testID }: {
-  icon: IoniconName;
+/** The way back to the welcome steps for a member who has not finished them. */
+function WelcomeStepsCard({ label, value, theme, onPress }: {
   label: string;
   value: string;
-  tone: string;
   theme: Theme;
-  /** When given, the whole card is a button, announced as "label: value". */
-  onPress?: () => void;
-  testID?: string;
+  onPress: () => void;
 }) {
-  const card = (
-    <HeroCard className="flex-1 rounded-panel p-0">
-      <HeroCard.Body className="items-center gap-1 px-2 py-3">
-        <View className="size-9 items-center justify-center rounded-2xl" style={{ backgroundColor: withAlpha(tone, 0.14) }}>
-          <Ionicons name={icon} size={17} color={tone} />
-        </View>
-        <Text className="text-base font-bold" style={{ color: theme.text }} numberOfLines={1}>{value}</Text>
-        <Text className="text-center text-[11px] leading-4" style={{ color: theme.textSecondary }} numberOfLines={2}>{label}</Text>
-      </HeroCard.Body>
-    </HeroCard>
-  );
-  if (!onPress) return card;
-
+  const tone = '#f59e0b';
   return (
     <NativePressable
-      testID={testID}
+      testID="profile-finish-welcome-steps"
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${value}`}
       onPress={onPress}
       className="flex-1"
       feedback="highlight"
     >
-      {card}
+      <HeroCard className="flex-1 rounded-panel p-0">
+        <HeroCard.Body className="items-center gap-1 px-2 py-3">
+          <View className="size-9 items-center justify-center rounded-2xl" style={{ backgroundColor: withAlpha(tone, 0.14) }}>
+            <Ionicons name="person-outline" size={17} color={tone} />
+          </View>
+          <Text className="text-base font-bold" style={{ color: theme.text }} numberOfLines={1}>{value}</Text>
+          <Text className="text-center text-[11px] leading-4" style={{ color: theme.textSecondary }} numberOfLines={2}>{label}</Text>
+        </HeroCard.Body>
+      </HeroCard>
     </NativePressable>
   );
 }
