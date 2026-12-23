@@ -145,9 +145,8 @@ for kit in 0 1; do
     got="$(MSYS_NO_PATHCONV=1 docker run --rm --network none --entrypoint cat "nexus-react-prod:$TAG" /usr/share/nginx/html/assets/site.js 2>&1)"
     same "$label: the finished website has this server's settings" "${expected%$'\n'}" "$got"
 done
-same "the finished website still starts the same way" \
-    "$(docker image inspect --format '{{json .Config.Entrypoint}} {{json .Config.Cmd}}' "$BASE" 2>/dev/null || docker image inspect --format '{{json .Config.Entrypoint}} {{json .Config.Cmd}}' "nexus-react-prebuilt:$TAG")" \
-    "$(docker image inspect --format '{{json .Config.Entrypoint}} {{json .Config.Cmd}}' "nexus-react-prod:$TAG")"
+starts_with() { docker image inspect --format '{{json .Config.Entrypoint}} {{json .Config.Cmd}}' "$1"; }
+same "the finished website still starts the same way" "$(starts_with "nexus-react-prebuilt:$TAG")" "$(starts_with "nexus-react-prod:$TAG")"
 
 
 echo "== 4. GitHub tries the same step before it publishes anything =="
