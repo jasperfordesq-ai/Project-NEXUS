@@ -17,7 +17,9 @@
     "listing": "Fógraí",
     "event": "Imeachtaí",
     "group": "Grúpaí",
-    "blog_post": "Blag"
+    "blog_post": "Blag",
+    "podcast_show": "Podchraoltaí",
+    "podcast_episode": "Eipeasóidí"
   },
   "filterAll": "Gach ceann",
   "errorTitle": "Theip ar an gcuardach",
