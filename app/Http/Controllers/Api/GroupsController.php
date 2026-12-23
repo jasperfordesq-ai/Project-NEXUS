@@ -551,9 +551,10 @@ class GroupsController extends BaseApiController
 
         // A group roster reveals a membership relationship. Login alone is not
         // enough: only an active member, the group owner, or an admin may list it.
+        // A manager looking round from another community is not an admin here.
         $canViewRoster = (int) ($group['owner_id'] ?? 0) === $userId
             || $this->groupService->isActiveMember($id, $userId)
-            || $this->callerIsAdminTier();
+            || ($this->callerIsAdminTier() && ! \App\Support\Authorization\CrossTenantEntry::isVisitingNow());
         if (!$canViewRoster) {
             return $this->respondWithError('FORBIDDEN', __('api.forbidden'), null, 403);
         }

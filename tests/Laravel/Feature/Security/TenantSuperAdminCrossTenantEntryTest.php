@@ -10,6 +10,7 @@ namespace Tests\Laravel\Feature\Security;
 
 use App\Core\TenantContext;
 use App\Models\User;
+use App\Services\GroupAccessService;
 use App\Services\TokenService;
 use App\Services\TwoFactorPolicy;
 use App\Support\Authorization\CrossTenantEntry;
@@ -359,6 +360,73 @@ final class TenantSuperAdminCrossTenantEntryTest extends TestCase
         $this->jwt('GET', '/api/v2/listings/' . $listing->id, $this->member(self::CHILD), ['X-Tenant-ID' => (string) self::CHILD])
             ->assertStatus(200);
         self::assertSame($before + 1, (int) DB::table('listings')->where('id', $listing->id)->value('view_count'));
+    }
+
+    /**
+     * The groups list let a visitor in, but opening a group answered "not
+     * found": the group rule looked the visitor up among this community's own
+     * accounts (seen by the owner, 23 Dec 2026). A visitor sees what a member
+     * who has not joined sees, which is the group and not what is said inside
+     * or who belongs to it. The platform team may list the members of any group.
+     */
+    public function test_a_visitor_opens_a_group_just_as_a_member_who_has_not_joined_does(): void
+    {
+        $owner = $this->member(self::CHILD);
+        $groups = [];
+        foreach (['public' => 'active', 'private' => 'active', 'secret' => 'active', 'archived' => 'archived'] as $kind => $status) {
+            $groups[$kind] = (int) DB::table('groups')->insertGetId([
+                'tenant_id' => self::CHILD,
+                'owner_id' => $owner->id,
+                'name' => "A {$kind} group",
+                'description' => 'Opened by somebody looking round',
+                'visibility' => $kind === 'archived' ? 'public' : $kind,
+                'status' => $status,
+                'created_at' => now(),
+            ]);
+        }
+        $pages = ['public' => 200, 'private' => 200, 'secret' => 404, 'archived' => 404, 'public/discussions' => 403];
+
+        foreach ([
+            'control: a member who has not joined' => [$this->member(self::CHILD), 403],
+            'a manager from the community above' => [$this->tenantSuperAdmin(self::HUB), 403],
+            'the platform team' => [$this->user(self::HUB, ['role' => 'admin', 'is_super_admin' => 1, 'is_god' => 1]), 200],
+        ] as $who => [$viewer, $memberList]) {
+            foreach ($pages + ['public/members' => $memberList] as $page => $expected) {
+                [$kind, $part] = array_pad(explode('/', $page, 2), 2, '');
+                $response = $this->jwt('GET', '/api/v2/groups/' . $groups[$kind] . ($part === '' ? '' : "/{$part}"), $viewer, ['X-Tenant-ID' => (string) self::CHILD]);
+                self::assertSame($expected, $response->status(), "{$who}, {$page}");
+            }
+
+            $seen = $this->jwt('GET', '/api/v2/groups/' . $groups['public'], $viewer, ['X-Tenant-ID' => (string) self::CHILD]);
+            self::assertSame($groups['public'], (int) $seen->json('data.id'), $who);
+            self::assertSame('none', $seen->json('data.viewer_membership.status'), $who);
+            self::assertFalse($seen->json('data.viewer_membership.is_admin'), $who);
+        }
+    }
+
+    public function test_looking_round_a_group_opens_nothing_but_its_front_page(): void
+    {
+        $owner = $this->member(self::CHILD);
+        $group = (int) DB::table('groups')->insertGetId([
+            'tenant_id' => self::CHILD, 'owner_id' => $owner->id, 'name' => 'A public group',
+            'description' => 'Opened by somebody looking round', 'visibility' => 'public', 'status' => 'active', 'created_at' => now(),
+        ]);
+        TenantContext::setById(self::CHILD);
+
+        foreach ([
+            'a manager from the community above' => [$this->tenantSuperAdmin(self::HUB), true],
+            'the platform team' => [$this->user(self::HUB, ['role' => 'admin', 'is_super_admin' => 1, 'is_god' => 1]), true],
+            'a manager who is no longer active' => [$this->user(self::HUB, ['role' => 'admin', 'is_tenant_super_admin' => 1, 'status' => 'suspended']), false],
+            'an ordinary administrator from above' => [$this->user(self::HUB, ['role' => 'admin']), false],
+            'a manager from beside' => [$this->tenantSuperAdmin(self::SIBLING), false],
+            'a member from above' => [$this->member(self::HUB), false],
+        ] as $who => [$account, $maySee]) {
+            $id = (int) $account->id;
+            self::assertSame($maySee, GroupAccessService::canViewOverview($group, $id), "{$who}: see the group");
+            foreach (['canViewMemberContent', 'canJoin', 'canWriteContent', 'canManage', 'canManageMembers', 'canExport'] as $rule) {
+                self::assertFalse(GroupAccessService::{$rule}($group, $id), "{$who}: {$rule}");
+            }
+        }
     }
 
     public function test_looking_around_never_makes_the_visitor_an_actor_here(): void

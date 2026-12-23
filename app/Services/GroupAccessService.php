@@ -12,6 +12,8 @@ use App\Core\TenantContext;
 use App\Enums\GroupStatus;
 use App\Models\Group;
 use App\Models\User;
+use App\Scopes\TenantScope;
+use App\Support\Authorization\CrossTenantEntry;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -20,15 +22,23 @@ use Illuminate\Support\Facades\DB;
  * Overview access is intentionally distinct from member-content access:
  * authenticated same-tenant users may see an active group's privacy-safe
  * overview, while every child resource requires active membership or an
- * explicit administrative role.
+ * explicit administrative role. An account looking round from another
+ * community sees that overview too, and nothing else.
  */
 final class GroupAccessService
 {
     public static function canViewOverview(int $groupId, int|null $userId): bool
     {
         $group = self::findGroup($groupId);
-        if ($group === null || ! self::isSameTenantUser($userId)) {
+        if ($group === null) {
             return false;
+        }
+
+        if (! self::isSameTenantUser($userId)) {
+            // What a member who has not joined sees, and no more.
+            return $group->status === GroupStatus::Active
+                && (string) $group->visibility !== 'secret'
+                && self::isLookingRound($userId);
         }
 
         if (self::isTenantAdmin((int) $userId)) {
@@ -193,6 +203,24 @@ final class GroupAccessService
     private static function isSameTenantUser(int|null $userId): bool
     {
         return $userId !== null && User::query()->whereKey($userId)->exists();
+    }
+
+    /**
+     * An account of another community that may look round this one: the
+     * platform team, or a manager from a community above (E-107: it may see
+     * everything a member can see, and is never a member).
+     *
+     * 🔴 For viewing a group only. Its account is not in this community, so
+     * never use this to let anyone join, write or manage.
+     */
+    private static function isLookingRound(int|null $userId): bool
+    {
+        $account = $userId === null ? null : User::withoutGlobalScope(TenantScope::class)
+            ->select(CrossTenantEntry::USER_COLUMNS)
+            ->where('status', 'active')
+            ->find($userId);
+
+        return CrossTenantEntry::mayEnter($account, (int) TenantContext::getId());
     }
 
     private static function isOwner(Group $group, int $userId): bool

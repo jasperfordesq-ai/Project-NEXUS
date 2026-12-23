@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Asking for a new link no longer cuts an invitation short.** When someone who had never signed in used "Forgot password?", or an administrator or broker pressed "Send Password Reset", their 7-day invitation was deleted and a 1-hour password reset sent instead. They now get another 7-day invitation, worded as one, and an earlier link keeps working.
 - **Welcome reminders and the offers and requests round-up wait for a member's first sign-in.** They went to invited people who could not open anything they linked to, and buried the one email that let them in.
 - **A first sign-in through the required two-step set-up is recorded as a sign-in.** Those members stayed "never signed in".
+
+- **A group opens for the platform team and for a manager visiting from a community above.** It answered "The group you are looking for does not exist", although the list showed it. They now see what a member who has not joined sees. What is said inside stays closed to both, and the member list stays closed to a visiting manager.
 - **An invite code works until the end of its last day.** The day was read as midnight at its start, so a code made "until today" never worked.
 
 ## [3.5.0] - 2026-12-23

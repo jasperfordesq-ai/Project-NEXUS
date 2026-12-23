@@ -85,7 +85,10 @@ the rule above.
   Looking around leaves no trace: view and download counters skip a visitor
   (`CrossTenantEntry::isVisitingNow()`), it never shows as online, and a read
   never creates its delegate (`actorMayActIn()` admits management requests
-  only). Tenant
+  only). A group opens for a visitor as it does for a member who has not joined
+  it: its front page, not its member list or what is said inside
+  (`GroupAccessService::canViewOverview()`). A god or global super admin may also
+  list its members. Tenant
   admins, brokers and members are always pinned to their home tenant. Admin controllers that load "the acting admin" now load that account
   by id and check it with `CrossTenantEntry`/`TenantAdminScope`; the members and
   records being administered stay confined to the request's tenant.
