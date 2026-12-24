@@ -16,6 +16,9 @@ class ChallengeTag extends Model
 
     protected $table = 'challenge_tags';
 
+    /** The table has no `updated_at` column. */
+    public const UPDATED_AT = null;
+
     protected $fillable = [
         'tenant_id', 'name', 'slug', 'tag_type',
     ];

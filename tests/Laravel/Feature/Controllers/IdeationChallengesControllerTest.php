@@ -512,6 +512,97 @@ public function test_ideas_requires_auth(): void
     }
 
     // ------------------------------------------------------------------
+    //  POST, PUT, DELETE /v2/ideation-categories and POST, DELETE /v2/ideation-tags
+    //
+    //  Both tables have `created_at` but no `updated_at`. Eloquent wrote the
+    //  missing column on every save, so until 24 Dec 2026 none of these
+    //  addresses could create or change anything.
+    // ------------------------------------------------------------------
+
+    private function authenticatedAdmin(): User
+    {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create([
+            'status' => 'active',
+            'is_approved' => true,
+        ]);
+
+        Sanctum::actingAs($admin, ['*']);
+
+        return $admin;
+    }
+
+    public function test_an_admin_can_create_a_category_and_members_see_it_in_the_list(): void
+    {
+        $this->authenticatedAdmin();
+
+        $response = $this->apiPost('/v2/ideation-categories', [
+            'name' => 'Green spaces zq24',
+            'icon' => 'Leaf',
+            'color' => 'green',
+            'sort_order' => 3,
+        ]);
+
+        $response->assertStatus(201);
+        $response->assertJsonPath('data.name', 'Green spaces zq24');
+        $response->assertJsonPath('data.slug', 'green-spaces-zq24');
+        $this->assertDatabaseHas('challenge_categories', [
+            'id' => $response->json('data.id'),
+            'tenant_id' => $this->testTenantId,
+            'name' => 'Green spaces zq24',
+            'icon' => 'Leaf',
+            'color' => 'green',
+            'sort_order' => 3,
+        ]);
+
+        $this->authenticatedUser();
+        $listed = array_column($this->apiGet('/v2/ideation-categories')->assertOk()->json('data'), 'name', 'id');
+        $this->assertSame('Green spaces zq24', $listed[$response->json('data.id')] ?? null);
+    }
+
+    public function test_an_admin_can_change_a_category(): void
+    {
+        $this->authenticatedAdmin();
+        $id = DB::table('challenge_categories')->insertGetId([
+            'tenant_id' => $this->testTenantId, 'name' => 'Old name zq24', 'slug' => 'old-name-zq24', 'sort_order' => 1,
+        ]);
+
+        $response = $this->apiPut("/v2/ideation-categories/{$id}", ['name' => 'New name zq24', 'sort_order' => 7]);
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('data.name', 'New name zq24');
+        $this->assertDatabaseHas('challenge_categories', [
+            'id' => $id, 'name' => 'New name zq24', 'slug' => 'new-name-zq24', 'sort_order' => 7,
+        ]);
+    }
+
+    public function test_an_admin_can_delete_a_category_they_created(): void
+    {
+        $this->authenticatedAdmin();
+        $id = $this->apiPost('/v2/ideation-categories', ['name' => 'Short lived zq24'])->assertStatus(201)->json('data.id');
+
+        $this->apiDelete("/v2/ideation-categories/{$id}")->assertStatus(204);
+
+        $this->assertDatabaseMissing('challenge_categories', ['id' => $id]);
+    }
+
+    public function test_an_admin_can_create_a_tag_and_delete_it_again(): void
+    {
+        $this->authenticatedAdmin();
+
+        $response = $this->apiPost('/v2/ideation-tags', ['name' => 'Repair zq24', 'tag_type' => 'skill']);
+
+        $response->assertStatus(201);
+        $response->assertJsonPath('data.slug', 'repair-zq24');
+        $id = $response->json('data.id');
+        $this->assertDatabaseHas('challenge_tags', [
+            'id' => $id, 'tenant_id' => $this->testTenantId, 'name' => 'Repair zq24', 'tag_type' => 'skill',
+        ]);
+
+        $this->apiDelete("/v2/ideation-tags/{$id}")->assertStatus(204);
+        $this->assertDatabaseMissing('challenge_tags', ['id' => $id]);
+    }
+
+    // ------------------------------------------------------------------
     //  GET /v2/ideation-tags/popular
     // ------------------------------------------------------------------
 

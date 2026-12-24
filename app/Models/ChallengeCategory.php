@@ -16,6 +16,9 @@ class ChallengeCategory extends Model
 
     protected $table = 'challenge_categories';
 
+    /** The table has no `updated_at` column. */
+    public const UPDATED_AT = null;
+
     protected $fillable = [
         'tenant_id', 'name', 'slug', 'icon', 'color', 'sort_order',
     ];

@@ -55,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A card donation larger than a donation record can hold is refused with a message** instead of a server error.
 - **Group posts and group webhooks that are due try again when two workers meet** in the database, instead of waiting for the next run.
 - **The accessible site's Features page names the current version.** It still said 3.2.0.
+- **Categories and tags for Community Ideas can be created and changed through the API.** The server wrote a column that their tables do not have, so `POST` and `PUT /v2/ideation-categories` and `POST /v2/ideation-tags` always failed. No screen offers them yet.
 
 ### Security
 
