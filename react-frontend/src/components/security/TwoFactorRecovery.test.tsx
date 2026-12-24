@@ -22,6 +22,15 @@ describe('TwoFactorRecovery', () => {
     fireEvent.click(screen.getByRole('button', { name: 'mfa_recovery.saved' }));
     expect(screen.queryByText('ABCD-1234')).not.toBeInTheDocument();
   });
+  // Arabic reads right to left. Without its own direction a code such as 2345-ABCD is
+  // drawn as ABCD-2345, and a member who writes that down is refused when they need it.
+  it('keeps each replacement code in reading order on an Arabic page', async () => {
+    post.mockResolvedValue({ success: true, data: { backup_codes: ['2345-ABCD'] } });
+    render(<TwoFactorRecovery />);
+    fireEvent.change(screen.getByLabelText('mfa_recovery.code'), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'mfa_recovery.replace' }));
+    expect(await screen.findByText('2345-ABCD')).toHaveAttribute('dir', 'ltr');
+  });
   it('shows failure without claiming codes were replaced and allows retry', async () => {
     post.mockResolvedValue({ success: false });
     render(<TwoFactorRecovery />);

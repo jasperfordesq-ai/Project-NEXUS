@@ -23,6 +23,7 @@ type Listener<T> = (event: T) => void;
 const fakePusher = vi.hoisted(() => {
   const userMessageListeners = new Set<Listener<unknown>>();
   const readListeners = new Set<Listener<unknown>>();
+  const transactionListeners = new Set<Listener<unknown>>();
   const register = (set: Set<Listener<unknown>>) => (cb: Listener<unknown>) => {
     set.add(cb);
     return () => { set.delete(cb); };
@@ -33,10 +34,11 @@ const fakePusher = vi.hoisted(() => {
       isNotificationChannelReady: true,
       onNotification: register(new Set<Listener<unknown>>()),
       onUserMessage: register(userMessageListeners),
-      onTransaction: register(new Set<Listener<unknown>>()),
+      onTransaction: register(transactionListeners),
       onMessageRead: register(readListeners),
     },
     emitUserMessage: (event: unknown) => userMessageListeners.forEach((cb) => cb(event)),
+    emitTransaction: (event: unknown) => transactionListeners.forEach((cb) => cb(event)),
     emitMessageRead: (event: unknown) => readListeners.forEach((cb) => cb(event)),
   };
 });
@@ -77,7 +79,11 @@ vi.mock('@/lib/api', () => ({
 vi.mock('@/lib/logger', () => ({ logError: vi.fn() }));
 
 vi.mock('i18next', () => ({
-  default: { t: (key: string) => key },
+  default: {
+    // The amount line starts with the sign, as it does in every language.
+    t: (key: string, values?: { sign?: string; amount?: number }) =>
+      values?.sign ? `${values.sign}${values.amount} credits` : key,
+  },
 }));
 
 import { NotificationsProvider, useNotifications } from './NotificationsContext';
@@ -105,6 +111,25 @@ async function renderCounts() {
 describe('NotificationsContext realtime', () => {
   beforeEach(() => {
     toastSpy.info.mockClear();
+  });
+
+  // \u200E is an invisible mark: without it Arabic draws "-2" as "2-".
+  it.each([
+    ['rtl', 'credit', '\u200E+2 credits'],
+    ['rtl', 'debit', '\u200E-2 credits'],
+    ['ltr', 'credit', '+2 credits'],
+    ['ltr', 'debit', '-2 credits'],
+  ])('keeps the sign in front of the hours in the pop-up (%s page, %s)', async (dir, type, shown) => {
+    const pageDirection = document.documentElement.dir;
+    document.documentElement.dir = dir;
+    try {
+      toastSpy.success.mockClear();
+      await renderCounts();
+      act(() => fakePusher.emitTransaction({ type, amount: 2 }));
+      expect(toastSpy.success).toHaveBeenCalledWith('realtime.transaction_complete', shown);
+    } finally {
+      document.documentElement.dir = pageDirection;
+    }
   });
 
   it('toasts the message body when the event carries the full message object', async () => {

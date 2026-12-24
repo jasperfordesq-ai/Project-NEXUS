@@ -63,6 +63,20 @@ describe('SupportActivityModal', () => {
     expect(screen.getByText('Hello from the garden group')).toBeInTheDocument();
   });
 
+  // \u200E is an invisible mark: without it Arabic draws "-9.5" as "9.5-".
+  it('keeps the minus sign in front of the net balance on an Arabic page', async () => {
+    const pageDirection = document.documentElement.dir;
+    document.documentElement.dir = 'rtl';
+    try {
+      mockedGet.mockResolvedValue({ success: true, data: fullSummary } as never);
+      renderModal();
+      expect(await screen.findByText('\u200E-9.5')).toBeInTheDocument();
+      expect(screen.getByText('12.5')).toBeInTheDocument();
+    } finally {
+      document.documentElement.dir = pageDirection;
+    }
+  });
+
   /**
    * 🔴 Read-only is the contract: seeing is `assist`, doing is a different
    * tier. If an action button ever appears in this modal, the tier boundary

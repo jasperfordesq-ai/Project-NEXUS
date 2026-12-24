@@ -45,7 +45,7 @@ export function TwoFactorRecovery({ onCodesChanged }: { onCodesChanged?: (count:
     {error && <p role="alert">{error}</p>}
     {codes.length ? <>
       <p role="status">{t('mfa_recovery.save')}</p>
-      <ul className="grid grid-cols-2 gap-2 font-mono">{codes.map(value => <li key={value}>{value}</li>)}</ul>
+      <ul className="grid grid-cols-2 gap-2 font-mono">{codes.map(value => <li key={value}><bdi dir="ltr">{value}</bdi></li>)}</ul>
       <Button onPress={() => setCodes([])}>{t('mfa_recovery.saved')}</Button>
     </> : <form className="space-y-3" onSubmit={event => { event.preventDefault(); void replaceCodes(); }}>
       <p className="text-sm">{t('mfa_recovery.warning')}</p>

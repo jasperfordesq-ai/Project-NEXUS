@@ -199,7 +199,8 @@ export default function TwoFactorSetupPage() {
           className="grid grid-cols-2 gap-2 rounded-md border border-theme-default bg-theme-elevated p-4 font-mono select-all"
           aria-label={t('mandatory_setup.recovery_title')}
         >
-          {completion.backup_codes.map(value => <li key={value}>{value}</li>)}
+          {/* Without its own direction, 2345-ABCD is drawn as ABCD-2345 in Arabic. */}
+          {completion.backup_codes.map(value => <li key={value}><bdi dir="ltr">{value}</bdi></li>)}
         </ul>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onPress={() => void copyCodes()}>

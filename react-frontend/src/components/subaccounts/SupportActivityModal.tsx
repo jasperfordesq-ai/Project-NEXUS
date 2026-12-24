@@ -35,6 +35,7 @@ import {
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
 import { formatRelativeTime } from '@/lib/helpers';
+import { keepSignInFront } from '@/lib/keepSignInFront';
 
 interface HoursSummary {
   hours_given: number;
@@ -175,7 +176,7 @@ export function SupportActivityModal({
                       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                         {stat(t('support_activity.hours_given'), hours.hours_given)}
                         {stat(t('support_activity.hours_received'), hours.hours_received)}
-                        {stat(t('support_activity.net_balance'), hours.net_balance)}
+                        {stat(t('support_activity.net_balance'), keepSignInFront(hours.net_balance))}
                       </div>
                     </section>
                   )}

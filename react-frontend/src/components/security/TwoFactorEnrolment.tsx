@@ -218,7 +218,8 @@ function BackupCodesBody({ enrolment }: { enrolment: TwoFactorEnrolmentControlle
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-4 rounded-lg bg-theme-elevated">
         {enrolment.backupCodes.map((code) => (
           <p key={code} className="font-mono text-sm text-theme-primary text-center py-1">
-            {code}
+            {/* Without its own direction, 2345-ABCD is drawn as ABCD-2345 in Arabic. */}
+            <bdi dir="ltr">{code}</bdi>
           </p>
         ))}
       </div>

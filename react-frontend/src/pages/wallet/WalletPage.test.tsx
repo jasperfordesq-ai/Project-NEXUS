@@ -215,6 +215,34 @@ describe('WalletPage', () => {
     ) as never);
   }
 
+  // \u200E is an invisible mark: without it Arabic draws "+2h" as "2h+".
+  it('keeps the plus and minus signs in front of every amount on an Arabic page', async () => {
+    const pageDirection = document.documentElement.dir;
+    document.documentElement.dir = 'rtl';
+    try {
+      vi.mocked(api.get).mockImplementation((url: string) => Promise.resolve(
+        String(url).includes('/transactions')
+          ? { success: true, data: ['credit', 'debit'].map((type, i) => ({
+            id: i + 1, type, amount: 1.5, status: 'completed',
+            description: `Row ${type}`, created_at: '2026-08-23T09:00:00Z',
+            other_user: { id: 5, name: 'Bob Smith', avatar_url: null },
+          })) }
+          : { success: true, data: { balance: 23, total_earned: 3, total_spent: 5, pending_in: 7, pending_out: 4 } },
+      ) as never);
+
+      render(<WalletPage />);
+
+      expect(await screen.findByText('\u200E+3h')).toBeInTheDocument();
+      expect(screen.getByText('\u200E-5h')).toBeInTheDocument();
+      expect(screen.getByText('\u200E+7h pending')).toBeInTheDocument();
+      expect(screen.getByText('\u200E+7h \u200E-4h')).toBeInTheDocument();
+      expect(await screen.findByText('\u200E+1.5h')).toBeInTheDocument();
+      expect(screen.getByText('\u200E-1.5h')).toBeInTheDocument();
+    } finally {
+      document.documentElement.dir = pageDirection;
+    }
+  });
+
   async function openStatementDialog() {
     const exportButton = await screen.findByRole('button', { name: /export/i });
     await waitFor(() => expect(exportButton).not.toBeDisabled());

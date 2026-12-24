@@ -123,6 +123,27 @@ describe('ActivityDashboardPage', () => {
     expect(threes.length).toBeGreaterThanOrEqual(1);
   });
 
+  // \u200E is an invisible mark: without it Arabic draws "+2" as "2+".
+  it('keeps the sign in front of the net balance on an Arabic page', async () => {
+    const pageDirection = document.documentElement.dir;
+    document.documentElement.dir = 'rtl';
+    try {
+      mockApiGet.mockResolvedValueOnce({ success: true, data: mockDashboardData });
+      const { unmount } = render(<ActivityDashboardPage />);
+      expect(await screen.findByText(/^\u200E\+2/)).toBeInTheDocument();
+      unmount();
+
+      mockApiGet.mockResolvedValueOnce({
+        success: true,
+        data: { ...mockDashboardData, hours_summary: { ...mockDashboardData.hours_summary, net_balance: -2.5 } },
+      });
+      render(<ActivityDashboardPage />);
+      expect(await screen.findByText(/^\u200E-2\.5/)).toBeInTheDocument();
+    } finally {
+      document.documentElement.dir = pageDirection;
+    }
+  });
+
   it('renders activity timeline items', async () => {
     mockApiGet.mockResolvedValue({ success: true, data: mockDashboardData });
     render(<ActivityDashboardPage />);

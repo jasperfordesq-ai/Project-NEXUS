@@ -165,6 +165,14 @@ it('warns that the codes are shown only once', async () => {
   expect(screen.getByText('These codes are shown once. You will not see them again.')).toBeInTheDocument();
 });
 
+// Arabic reads right to left. Without its own direction a code such as 2345-ABCD is
+// drawn as ABCD-2345, and a member who writes that down is refused when they need it.
+it('keeps each recovery code in reading order on an Arabic page', async () => {
+  await reachRecoveryCodes(['2345-ABCD', 'WXYZ-6789']);
+  expect(screen.getByText('2345-ABCD')).toHaveAttribute('dir', 'ltr');
+  expect(screen.getByText('WXYZ-6789')).toHaveAttribute('dir', 'ltr');
+});
+
 it('saves the codes to a text file built in memory, without any request', async () => {
   // jsdom's Blob has no .text(), so capture what the file is built from instead —
   // which is also the thing worth asserting on: the bytes never leave the page.

@@ -264,6 +264,20 @@ describe('SecurityStep (onboarding "Protect your account")', () => {
     expect(onProtected).toHaveBeenCalledTimes(1);
   });
 
+  // Arabic reads right to left. Without its own direction a code such as 2345-ABCD is
+  // drawn as ABCD-2345, and a member who writes that down is refused when they need it.
+  it('keeps each first backup code in reading order on an Arabic page', async () => {
+    const user = userEvent.setup();
+    serverWith(() => ({ success: true, data: { backup_codes: ['2345-ABCD', 'WXYZ-6789'] } }));
+    renderStep();
+
+    await user.type(await reachCodeScreen(user), '123456');
+    await user.click(screen.getByRole('button', { name: 'Verify & Enable' }));
+
+    expect(await screen.findByText('2345-ABCD')).toHaveAttribute('dir', 'ltr');
+    expect(screen.getByText('WXYZ-6789')).toHaveAttribute('dir', 'ltr');
+  });
+
   it('skips itself when the community does not allow setting it up', async () => {
     mockGet.mockResolvedValue(statusResponse({ enrollment_allowed: false }));
     const { onUnavailable } = renderStep();

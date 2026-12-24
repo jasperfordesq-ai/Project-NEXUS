@@ -116,6 +116,28 @@ describe('OrgWalletTab', () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
+  // \u200E is an invisible mark: without it Arabic draws "+5" as "5+".
+  it('keeps the plus and minus signs in front of the amounts on an Arabic page', async () => {
+    const pageDirection = document.documentElement.dir;
+    document.documentElement.dir = 'rtl';
+    try {
+      const row = { balance_after: 100, created_at: '2026-12-01T10:00:00Z', vol_log_id: null, user: null };
+      vi.mocked(api.get).mockResolvedValue({
+        success: true,
+        data: [
+          { ...row, id: 1, type: 'deposit', amount: 5, description: 'Top-up' },
+          { ...row, id: 2, type: 'volunteer_payment', amount: -2.5, description: 'Payment' },
+        ],
+        meta: { cursor: null, has_more: false },
+      } as never);
+      render(<OrgWalletTab {...baseProps} />);
+      expect(await screen.findByText('\u200E+5')).toBeInTheDocument();
+      expect(screen.getByText('\u200E-2.5')).toBeInTheDocument();
+    } finally {
+      document.documentElement.dir = pageDirection;
+    }
+  });
+
   it('explains that volunteers are paid automatically (no auto-pay toggle)', async () => {
     render(<OrgWalletTab {...baseProps} />);
     expect(await screen.findByText('Volunteers are paid automatically')).toBeInTheDocument();

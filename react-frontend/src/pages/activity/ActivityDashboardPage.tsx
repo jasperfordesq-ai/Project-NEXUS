@@ -40,6 +40,7 @@ import { PublicPageHero } from '@/components/public/PublicPageHero';
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
 import { formatRelativeTime } from '@/lib/helpers';
+import { keepSignInFront } from '@/lib/keepSignInFront';
 
 import { LoadError } from '@/components/feedback/LoadError';
 // ─────────────────────────────────────────────────────────────────────────────
@@ -410,7 +411,7 @@ export function ActivityDashboardPage() {
                   {t('net_balance')}
                 </span>
                 <span className={`font-semibold ${hours_summary.net_balance >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
-                  {hours_summary.net_balance >= 0 ? '+' : ''}{hours_summary.net_balance}{t('hours_suffix')}
+                  {keepSignInFront(`${hours_summary.net_balance >= 0 ? '+' : ''}${hours_summary.net_balance}${t('hours_suffix')}`)}
                 </span>
               </div>
             </div>

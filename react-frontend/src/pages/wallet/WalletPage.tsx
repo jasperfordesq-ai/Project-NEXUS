@@ -40,6 +40,7 @@ import { StatementDownloadModal } from '@/components/wallet/StatementDownloadMod
 import { useTenant, useToast } from '@/contexts';
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
+import { keepSignInFront } from '@/lib/keepSignInFront';
 import { usePageTitle } from '@/hooks';
 import type { WalletBalance, Transaction } from '@/types/api';
 
@@ -338,7 +339,7 @@ export function WalletPage() {
                   className="bg-amber-500/10 text-amber-700 dark:text-amber-300"
                   startContent={<Clock className="h-3.5 w-3.5" aria-hidden="true" />}
                 >
-                  {(balance?.pending_in || balance?.pending_incoming) ? t('pending_in', { count: balance?.pending_in ?? balance?.pending_incoming ?? 0 }) : t('no_pending')}
+                  {(balance?.pending_in || balance?.pending_incoming) ? keepSignInFront(t('pending_in', { count: balance?.pending_in ?? balance?.pending_incoming ?? 0 })) : t('no_pending')}
                 </Chip>
               </div>
             </div>
@@ -399,14 +400,14 @@ export function WalletPage() {
         <StatCard
           icon={<ArrowDownLeft className="w-5 h-5" aria-hidden="true" />}
           label={t('stats.earned')}
-          value={t('signed_hours_value', { sign: '+', count: stats.earned })}
+          value={keepSignInFront(t('signed_hours_value', { sign: '+', count: stats.earned }))}
           color="emerald"
           isLoading={isLoading}
         />
         <StatCard
           icon={<ArrowUpRight className="w-5 h-5" aria-hidden="true" />}
           label={t('stats.spent')}
-          value={t('signed_hours_value', { sign: '-', count: stats.spent })}
+          value={keepSignInFront(t('signed_hours_value', { sign: '-', count: stats.spent }))}
           color="rose"
           isLoading={isLoading}
         />
@@ -417,7 +418,7 @@ export function WalletPage() {
           // string: "+7h -4h" is identical in every language, and a locale file full of
           // byte-identical English is exactly what the untranslated-drift gate exists to
           // stop. The signs are punctuation, not language.
-          value={`+${t('hours_value', { count: stats.pendingIn })} -${t('hours_value', { count: stats.pendingOut })}`}
+          value={`${keepSignInFront(`+${t('hours_value', { count: stats.pendingIn })}`)} ${keepSignInFront(`-${t('hours_value', { count: stats.pendingOut })}`)}`}
           color="amber"
           isLoading={isLoading}
         />
@@ -654,7 +655,7 @@ function TransactionCard({ transaction }: TransactionCardProps) {
         </div>
 
         <div className={`col-span-2 max-w-full justify-self-end break-words text-right text-lg font-bold leading-tight [overflow-wrap:anywhere] sm:col-span-1 sm:text-xl ${isCredit ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
-          {t('signed_hours_value', { sign: isCredit ? '+' : '-', count: transaction.amount })}
+          {keepSignInFront(t('signed_hours_value', { sign: isCredit ? '+' : '-', count: transaction.amount }))}
         </div>
       </div>
     </article>

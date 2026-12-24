@@ -39,6 +39,7 @@ import { EmptyState } from '@/components/feedback';
 import { useToast } from '@/contexts';
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
+import { keepSignInFront } from '@/lib/keepSignInFront';
 
 /* ───────────────────────── Types ───────────────────────── */
 
@@ -371,7 +372,7 @@ export function OrgWalletTab({ orgId, balance, onBalanceChange }: OrgWalletTabPr
                           {t(`org_wallet.types.${tx.type}`)}
                         </Chip>
                         <span className={`font-bold text-lg ${getAmountColor(tx.amount)}`}>
-                          {formatAmount(tx.amount)}
+                          {keepSignInFront(formatAmount(tx.amount))}
                         </span>
                       </div>
                       {tx.description && (

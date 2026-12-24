@@ -22,6 +22,7 @@ import {
 import i18n from 'i18next';
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
+import { keepSignInFront } from '@/lib/keepSignInFront';
 import type { Notification } from '@/types';
 import { useAuth } from './AuthContext';
 import { useTenant } from './TenantContext';
@@ -233,11 +234,11 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     void refreshCountsRef.current();
     toastRef.current.success(
       i18n.t('realtime.transaction_complete', { ns: 'notifications' }),
-      i18n.t('realtime.transaction_amount', {
+      keepSignInFront(i18n.t('realtime.transaction_amount', {
         ns: 'notifications',
         sign: data.type === 'credit' ? '+' : '-',
         amount: data.amount,
-      })
+      }))
     );
   }, [walletEnabled]);
 
