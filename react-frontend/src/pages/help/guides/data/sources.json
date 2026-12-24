@@ -10,7 +10,7 @@
       "react-frontend/src/admin/modules/super/BranchPayments.tsx",
       "react-frontend/src/admin/modules/super/BranchPlans.tsx"
     ],
-    "verified": "8b82d333c93ea04dfa588d50949ec5eec1b881bc"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "admins/admin_billing/admin_billing_platform_team": {
     "sources": [
@@ -23,7 +23,7 @@
       "react-frontend/src/admin/modules/billing/RecordPaymentDialog.tsx",
       "react-frontend/src/platform-team/components/PlatformTeamSidebar.tsx"
     ],
-    "verified": "8b82d333c93ea04dfa588d50949ec5eec1b881bc"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "admins/admin_billing/admin_billing_your_community": {
     "sources": [
@@ -33,7 +33,7 @@
       "react-frontend/src/admin/components/BillingPausedBanner.tsx",
       "react-frontend/src/admin/modules/billing/BillingPage.tsx"
     ],
-    "verified": "8b82d333c93ea04dfa588d50949ec5eec1b881bc"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "admins/admin_records/admin_activity_log": {
     "sources": [
@@ -42,7 +42,7 @@
       "react-frontend/src/admin/components/AdminSidebar.tsx",
       "react-frontend/src/admin/modules/system/ActivityLog.tsx"
     ],
-    "verified": "e42fcc7db501eb8ad5fa75f3fc92359d7c7f5c73"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "admins/admin_records/admin_consent_records": {
     "sources": [
@@ -52,7 +52,7 @@
       "react-frontend/src/admin/modules/enterprise/GdprConsents.tsx",
       "routes/api.php"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "admins/admin_records/admin_data_retention": {
     "sources": [
@@ -61,7 +61,7 @@
       "react-frontend/public/locales/en/admin_system.json",
       "react-frontend/src/admin/modules/system/RetentionPolicies.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "admins/admin_records/admin_gdpr_audit_log": {
     "sources": [
@@ -70,7 +70,7 @@
       "react-frontend/public/locales/en/admin_enterprise.json",
       "react-frontend/src/admin/modules/enterprise/GdprAuditLog.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "admins/admin_safeguarding/admin_wellbeing_alerts": {
     "sources": [
@@ -83,7 +83,7 @@
       "react-frontend/src/admin/modules/volunteering/WellbeingAlertsPanel.tsx",
       "react-frontend/src/admin/modules/volunteering/WellbeingSettingsCard.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "brokers/broker_exchanges/broker_approve_exchange": {
     "sources": [
@@ -95,7 +95,7 @@
       "react-frontend/src/broker/pages/ExchangesPage.tsx",
       "react-frontend/src/pages/exchanges/ExchangeDetailPage.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "brokers/broker_exchanges/broker_insurance": {
     "sources": [
@@ -106,7 +106,7 @@
       "react-frontend/src/broker/pages/InsuranceCertificatesPage.tsx",
       "react-frontend/src/pages/settings/SettingsPage.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "brokers/broker_exchanges/broker_match_approvals": {
     "sources": [
@@ -123,7 +123,7 @@
       "react-frontend/src/broker/routes.tsx",
       "react-frontend/src/pages/settings/tabs/SafeguardingTab.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "brokers/broker_group_activities/broker_group_exchange_basics": {
     "sources": [
@@ -135,7 +135,7 @@
       "react-frontend/src/routes/AppRoutes.tsx",
       "routes/api.php"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "brokers/broker_members/broker_approve_new_members": {
     "sources": [
@@ -145,7 +145,7 @@
       "react-frontend/src/broker/pages/MembersPage.tsx",
       "react-frontend/src/broker/pages/OnboardingPage.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "brokers/broker_moderation/broker_feed_posts": {
     "sources": [
@@ -155,7 +155,7 @@
       "react-frontend/src/admin/modules/moderation/FeedModeration.tsx",
       "react-frontend/src/broker/pages/FeedModerationPage.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "brokers/broker_role/broker_can_and_cannot": {
     "sources": [
@@ -172,7 +172,7 @@
       "react-frontend/src/broker/components/MemberDetailModal.tsx",
       "react-frontend/src/broker/pages/BrokerConfigurationPage.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "brokers/broker_role/broker_what_is_a_broker": {
     "sources": [
@@ -185,7 +185,7 @@
       "react-frontend/src/broker/pages/BrokerConfigurationPage.tsx",
       "react-frontend/src/lib/access.ts"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "brokers/broker_safeguarding/broker_message_review": {
     "sources": [
@@ -198,7 +198,7 @@
       "react-frontend/src/broker/pages/MessageReviewPage.tsx",
       "react-frontend/src/pages/messages/ConversationPage.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "brokers/broker_safeguarding/broker_review_message": {
     "sources": [
@@ -209,7 +209,7 @@
       "react-frontend/src/broker/pages/MessageDetailPage.tsx",
       "react-frontend/src/broker/pages/MessageReviewPage.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "brokers/broker_safeguarding/broker_wellbeing_alerts": {
     "sources": [
@@ -229,7 +229,7 @@
       "react-frontend/src/pages/settings/SettingsPage.tsx",
       "routes/api.php"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "members/account_profile/saved_items": {
     "sources": [
@@ -237,7 +237,7 @@
       "react-frontend/public/locales/en/social.json",
       "react-frontend/src/pages/bookmarks/BookmarksPage.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "members/ai_assistant/ai_assistant_allowance": {
     "sources": [
@@ -245,7 +245,7 @@
       "app/Models/AiUserLimit.php",
       "react-frontend/src/pages/chat/AiChatPage.tsx"
     ],
-    "verified": "81d9d9d7fa95d09b0405077df3f6fbf88e4a241f"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "members/caring_community/caring_data_export": {
     "sources": [
@@ -282,7 +282,7 @@
       "lang/en/api.php",
       "react-frontend/public/locales/en/events.json"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "members/finding_people/matches": {
     "sources": [
@@ -304,7 +304,7 @@
       "react-frontend/src/pages/auth/RegisterPage.tsx",
       "routes/api.php"
     ],
-    "verified": "e42fcc7db501eb8ad5fa75f3fc92359d7c7f5c73"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "members/jobs/finding_jobs": {
     "sources": [
@@ -328,14 +328,14 @@
       "react-frontend/src/components/marketplace/BuyNowButton.tsx",
       "react-frontend/src/pages/marketplace/MarketplaceListingPage.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "members/marketplace/marketplace_listing_limits": {
     "sources": [
       "app/Http/Controllers/Api/MarketplaceListingController.php",
       "app/Services/MarketplaceListingService.php"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "members/marketplace/marketplace_orders": {
     "sources": [
@@ -346,7 +346,7 @@
       "react-frontend/src/pages/marketplace/BuyerOrdersPage.tsx",
       "react-frontend/src/pages/marketplace/SellerOrdersPage.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "members/privacy_safety/contact_details_private": {
     "sources": [
@@ -356,7 +356,7 @@
       "react-frontend/src/broker/components/MemberDetailModal.tsx",
       "routes/api.php"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "members/privacy_safety/muting_members": {
     "sources": [
@@ -366,7 +366,7 @@
       "app/Services/NotificationDispatcher.php",
       "react-frontend/public/locales/en/feed.json"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "members/privacy_safety/safeguarding_preferences": {
     "sources": [
@@ -383,7 +383,7 @@
       "react-frontend/src/pages/onboarding/SafeguardingStep.tsx",
       "react-frontend/src/pages/settings/tabs/SafeguardingTab.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "members/recognition/recognition_badges": {
     "sources": [
@@ -392,14 +392,14 @@
       "react-frontend/src/pages/members/MembersPage.tsx",
       "react-frontend/src/pages/profile/ProfilePage.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "members/recognition/venue_visit_xp": {
     "sources": [
       "app/Services/GamificationService.php",
       "app/Services/PartnerVenueVisitService.php"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "members/security_signin/signing_in": {
     "sources": [
@@ -410,7 +410,7 @@
       "react-frontend/src/pages/auth/LoginPage.tsx",
       "react-frontend/src/pages/settings/tabs/ConnectedAccountsTab.tsx"
     ],
-    "verified": "e42fcc7db501eb8ad5fa75f3fc92359d7c7f5c73"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "members/volunteering/logging_volunteer_hours": {
     "sources": [
@@ -419,7 +419,7 @@
       "lang/en/api.php",
       "react-frontend/src/pages/volunteering/VolunteeringPage.tsx"
     ],
-    "verified": "77e0f74c0fde9e8dde2ddb4e2495883cd313f322"
+    "verified": "11eaf32da2d95d7f0627b161e089e79a9334826f"
   },
   "members/volunteering/volunteer_training_and_incidents": {
     "sources": [
