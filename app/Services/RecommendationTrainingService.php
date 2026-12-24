@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\Wallet\MemberExchange;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -47,22 +48,22 @@ class RecommendationTrainingService
     }
 
     /**
-     * The members most like each member, in credits, active listings, average
+     * The members most like each member, in credits spent and earned, active listings, average
      * rating and the community's most common skills.
      *
      * @return array<int, list<int>> member ids by member id
      */
     private function memberLists(int $tenantId): array
     {
-        // Nothing fills giver_id today, so credits_out is 0 for transfers made
-        // now; sender_id is the column that is filled. Kept as it was, so that
-        // moving this into the schedule changed nobody's list.
+        // Exchanges only: free starting credits have a sender too, and would make
+        // whoever issued them look like the biggest spender.
+        $exchange = MemberExchange::sql('t.');
         $members = DB::select(
             "SELECT u.id, u.skills,
                     COALESCE((SELECT SUM(t.amount) FROM transactions t
-                              WHERE t.giver_id = u.id AND t.tenant_id = u.tenant_id AND t.status = 'completed'), 0) AS credits_out,
+                              WHERE t.sender_id = u.id AND t.tenant_id = u.tenant_id AND {$exchange}), 0) AS credits_out,
                     COALESCE((SELECT SUM(t.amount) FROM transactions t
-                              WHERE t.receiver_id = u.id AND t.tenant_id = u.tenant_id AND t.status = 'completed'), 0) AS credits_in,
+                              WHERE t.receiver_id = u.id AND t.tenant_id = u.tenant_id AND {$exchange}), 0) AS credits_in,
                     (SELECT COUNT(*) FROM listings l
                      WHERE l.user_id = u.id AND l.tenant_id = u.tenant_id AND l.status = 'active') AS listings,
                     COALESCE((SELECT AVG(r.rating) FROM reviews r

@@ -113,6 +113,7 @@ class TrainRecommendationsTest extends TestCase
         $elsewhere = $this->community();
         $this->credits(from: $nora, to: $tess, amount: 90, status: 'pending');
         $this->credits(from: $nora, to: $tess, amount: 90, community: $elsewhere);
+        $this->credits(from: $tess, to: $nora, amount: 90, type: 'starting_balance');
         $this->listing($tess, status: 'closed');
         $this->listing($tess, community: $elsewhere);
         $this->review($tess, rating: 1, community: $elsewhere);
@@ -331,8 +332,10 @@ class TrainRecommendationsTest extends TestCase
     private function memberWith(int $creditsIn, int $creditsOut, int $listings, ?int $rating): int
     {
         $member = $this->member();
-        $this->credits(from: null, to: $member, amount: $creditsIn);
-        $this->credits(from: $member, to: null, amount: $creditsOut);
+        // Somebody who is not compared, so that only the member's figures change.
+        $other = $this->member(status: 'suspended');
+        $this->credits(from: $other, to: $member, amount: $creditsIn);
+        $this->credits(from: $member, to: $other, amount: $creditsOut);
         for ($i = 0; $i < $listings; $i++) {
             $this->listing($member);
         }
@@ -351,11 +354,18 @@ class TrainRecommendationsTest extends TestCase
         ]);
     }
 
-    private function credits(?int $from, ?int $to, int $amount, string $status = 'completed', ?int $community = null): void
+    private function credits(
+        int $from,
+        int $to,
+        int $amount,
+        string $status = 'completed',
+        ?int $community = null,
+        string $type = 'exchange',
+    ): void
     {
         DB::table('transactions')->insert([
             'tenant_id' => $community ?? $this->community,
-            'sender_id' => $from, 'giver_id' => $from, 'receiver_id' => $to,
+            'sender_id' => $from, 'receiver_id' => $to, 'transaction_type' => $type,
             'amount' => $amount, 'status' => $status, 'created_at' => now(),
         ]);
     }
