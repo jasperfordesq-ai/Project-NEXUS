@@ -978,7 +978,11 @@ class UserService
             return $avatarUrl;
         } catch (\Throwable $e) {
             Log::warning('Avatar upload failed', ['user_id' => $userId, 'error' => $e->getMessage()]);
-            self::setError('UPLOAD_FAILED', self::memberSafeUploadMessage($e->getMessage()));
+            // F-039 (E-024): never the raw message, it can hold database details.
+            // Only a refusal of the picture itself has a reason for the member.
+            self::setError('UPLOAD_FAILED', $e instanceof \App\Exceptions\ImageRefusedException
+                ? $e->userMessage()
+                : __('api.generic_error'));
             return null;
         }
     }
@@ -1352,37 +1356,6 @@ class UserService
     /**
      * Record an error for the current operation.
      */
-    /**
-     * ImageUploader validation failures a member can act on. Everything else it
-     * throws (upload-error codes, a directory path, save failures) and every
-     * database error is replaced with a generic message.
-     */
-    private const MEMBER_SAFE_UPLOAD_MESSAGE_PREFIXES = [
-        'Invalid file extension.',
-        'Invalid file type.',
-        'File is not a valid image.',
-        'Image dimensions too large',
-        'File too large.',
-    ];
-
-    /**
-     * F-039 (E-024): the catch blocks in this service used to return
-     * `$e->getMessage()` to the API, so a write the database refused answered
-     * with `SQLSTATE[...] (Connection: mysql, Host: db, Port: 3306, Database:
-     * ..., SQL: update `users` set ...)`. The detail is still logged; the
-     * member gets a fixed message. ProfileErrorDisclosureTest pins this.
-     */
-    private static function memberSafeUploadMessage(string $message): string
-    {
-        foreach (self::MEMBER_SAFE_UPLOAD_MESSAGE_PREFIXES as $prefix) {
-            if (str_starts_with($message, $prefix)) {
-                return $message;
-            }
-        }
-
-        return __('api.generic_error');
-    }
-
     protected static function setError(string $code, string $message): void
     {
         self::$errors[] = ['code' => $code, 'message' => $message];

@@ -613,6 +613,23 @@ describe('SettingsPage', () => {
     await waitFor(() => expect(error).toHaveBeenCalledWith('toasts.delete_failed', 'That password is not correct.'));
   });
 
+  it('shows the server reason when a profile photo is refused', async () => {
+    vi.mocked(api.upload).mockResolvedValueOnce({
+      success: false,
+      error: 'Please choose another file.',
+      code: 'UPLOAD_FAILED',
+    });
+    const user = userEvent.setup();
+    render(<SettingsPage />, { wrapper: Wrapper });
+    await user.upload(
+      await screen.findByLabelText('profile.upload_photo_aria'),
+      new File(['photo'], 'me.png', { type: 'image/png' }),
+    );
+
+    const { error } = vi.mocked(useToast)();
+    await waitFor(() => expect(error).toHaveBeenCalledWith('toasts.upload_failed', 'Please choose another file.'));
+  });
+
   it('shows the server reason when turning off marketing email is refused', async () => {
     const loadSettings = vi.mocked(api.get).getMockImplementation();
     vi.mocked(api.get).mockImplementation((url: string, options?: Parameters<typeof api.get>[1]) => {

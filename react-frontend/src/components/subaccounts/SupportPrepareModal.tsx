@@ -269,10 +269,15 @@ export function SupportPrepareModal({
         const photo = new FormData();
         photo.append('image', extras.imageFile);
         photo.append('image_alt', payload.image_alt?.trim() ?? '');
-        await api.upload(
+        // A refusal comes back as an answer; only an unexpected fault throws.
+        const uploaded = await api.upload(
           `/v2/users/me/sub-accounts/${supportedUserId}/listings/${newId}/image`,
           photo,
         );
+        if (!uploaded.success) {
+          logError('Proxy listing image refused', uploaded);
+          toast.warning(t('support_actions.photo_upload_failed'), uploaded.error);
+        }
       } catch (imgErr) {
         // The listing exists and is theirs; only the photo failed. Warn rather
         // than reporting the whole action as failed.

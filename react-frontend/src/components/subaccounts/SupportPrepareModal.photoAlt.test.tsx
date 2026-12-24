@@ -16,14 +16,15 @@ import { render, screen, waitFor, fireEvent } from '@/test/test-utils';
 import { createMockContexts } from '@/test/mock-contexts';
 import type { ListingSubmitPayload } from '@/components/listings/ListingForm';
 
-const { mockApi, photo } = vi.hoisted(() => ({
+const { mockApi, mockToast, photo } = vi.hoisted(() => ({
+  mockToast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
   mockApi: { get: vi.fn(), post: vi.fn(), upload: vi.fn() },
   photo: new File(['garden'], 'IMG_4410.jpg', { type: 'image/jpeg' }),
 }));
 
 vi.mock('@/lib/api', () => ({ default: mockApi, api: mockApi }));
 vi.mock('@/lib/logger', () => ({ logError: vi.fn() }));
-vi.mock('@/contexts', () => createMockContexts());
+vi.mock('@/contexts', () => createMockContexts({ useToast: () => mockToast }));
 
 // The listing form itself is tested elsewhere; here it just hands the modal
 // what a supporter typed: a listing, a photo, and the photo's description.
@@ -79,6 +80,19 @@ describe('SupportPrepareModal — the listing photo description', () => {
     expect(url).toBe('/v2/users/me/sub-accounts/42/listings/55/image');
     expect(form.get('image')).toBeInstanceOf(File);
     expect(form.get('image_alt')).toBe('A vegetable patch with ripe tomatoes');
+  });
+
+  it('represent: says that a refused photo is missing, and why', async () => {
+    mockApi.post.mockResolvedValue({ success: true, data: { id: 55 } } as never);
+    mockApi.upload.mockResolvedValue({ success: false, error: 'Please choose another file.' } as never);
+    renderListing('represent');
+
+    fireEvent.click(screen.getByRole('button', { name: 'submit listing' }));
+
+    await waitFor(() => expect(mockToast.warning).toHaveBeenCalledWith(
+      'The listing was posted, but the photo could not be added.',
+      'Please choose another file.',
+    ));
   });
 
   it('co_decide: the description does not travel without its photo', async () => {

@@ -1376,6 +1376,9 @@ class SubAccountService
                 $updates['image_alt'] = $imageAlt;
             }
             ListingService::update($listingId, $updates);
+        } catch (\App\Exceptions\ImageRefusedException $e) {
+            $this->errors[] = ['code' => 'VALIDATION_ERROR', 'message' => $e->userMessage()];
+            return null;
         } catch (\Throwable $e) {
             Log::error('Proxy listing image upload failed', [
                 'listing_id' => $listingId,

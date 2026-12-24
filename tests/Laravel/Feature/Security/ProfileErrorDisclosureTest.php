@@ -78,7 +78,7 @@ class ProfileErrorDisclosureTest extends TestCase
 
         $response->assertStatus(400);
         $this->assertSame('UPLOAD_FAILED', $response->json('errors.0.code'));
-        $this->assertStringStartsWith('Invalid file', (string) $response->json('errors.0.message'));
+        $this->assertSame(__('api.listing_image_invalid_type'), $response->json('errors.0.message'));
         $this->assertNoInternals($response->getContent());
     }
 }

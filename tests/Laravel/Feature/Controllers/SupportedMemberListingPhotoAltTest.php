@@ -99,6 +99,19 @@ class SupportedMemberListingPhotoAltTest extends TestCase
         $this->assertNull($row->image_alt);
     }
 
+    public function test_a_damaged_photo_is_refused_with_the_reason(): void
+    {
+        [, $member, $listingId] = $this->supportedListing();
+        ob_start();
+        imagepng(imagecreatetruecolor(40, 30));
+        $damaged = UploadedFile::fake()->createWithContent('garden.png', substr((string) ob_get_clean(), 0, 50));
+
+        $response = $this->upload($member->id, $listingId, ['image' => $damaged]);
+
+        $response->assertStatus(422);
+        $this->assertSame(__('api.image_metadata_strip_failed'), $response->json('errors.0.message'));
+    }
+
     public function test_leaving_the_field_out_keeps_the_description_saved_with_the_listing(): void
     {
         [, $member, $listingId] = $this->supportedListing();

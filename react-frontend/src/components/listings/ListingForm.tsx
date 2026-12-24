@@ -602,7 +602,12 @@ export function ListingForm({
       // Upload image if selected
       if (imageFile && savedId) {
         try {
-          await api.upload(`/v2/listings/${savedId}/image`, imageFile, 'image');
+          // A refusal comes back as an answer; only an unexpected fault throws.
+          const uploaded = await api.upload(`/v2/listings/${savedId}/image`, imageFile, 'image');
+          if (!uploaded.success) {
+            logError('Listing image refused', uploaded);
+            toast.warning(t('form.image_upload_failed'), uploaded.error);
+          }
         } catch (imgErr) {
           logError('Failed to upload listing image', imgErr);
           toast.warning(t('form.image_upload_failed'));

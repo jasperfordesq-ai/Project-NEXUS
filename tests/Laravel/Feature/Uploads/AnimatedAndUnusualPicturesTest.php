@@ -107,6 +107,14 @@ final class AnimatedAndUnusualPicturesTest extends TestCase
         self::assertSame(__('api.image_metadata_strip_failed'), $response->json('errors.0.message'));
     }
 
+    public function test_a_damaged_profile_photo_is_refused_with_the_reason_in_the_readers_language(): void
+    {
+        $response = $this->sendProfilePhoto(self::damagedPng(40, 30), 'holiday.png', ['Accept-Language' => 'de']);
+
+        $response->assertStatus(400);
+        self::assertSame(__('api.image_metadata_strip_failed', [], 'de'), $response->json('errors.0.message'));
+    }
+
     /** @return array<string, array{string, array<string, int|bool>}> */
     public static function waysToStoreAPicture(): array
     {
@@ -175,11 +183,12 @@ final class AnimatedAndUnusualPicturesTest extends TestCase
         return $this->send("/api/v2/listings/{$listing->id}/image", 'image', $bytes, $name);
     }
 
-    private function sendProfilePhoto(string $bytes, string $name): TestResponse
+    /** @param array<string, string> $headers */
+    private function sendProfilePhoto(string $bytes, string $name, array $headers = []): TestResponse
     {
         $this->signIn();
 
-        return $this->send('/api/v2/users/me/avatar', 'avatar', $bytes, $name);
+        return $this->send('/api/v2/users/me/avatar', 'avatar', $bytes, $name, $headers);
     }
 
     private function signIn(): User
@@ -190,14 +199,15 @@ final class AnimatedAndUnusualPicturesTest extends TestCase
         return $member;
     }
 
-    private function send(string $address, string $field, string $bytes, string $name): TestResponse
+    /** @param array<string, string> $headers */
+    private function send(string $address, string $field, string $bytes, string $name, array $headers = []): TestResponse
     {
         $file = new UploadedFile($this->upload($bytes), $name, null, null, true);
 
         return $this->call('POST', $address, [], [], [$field => $file], $this->transformHeadersToServerVars([
             'X-Tenant-ID' => (string) $this->testTenantId,
             'Accept' => 'application/json',
-        ]));
+        ] + $headers));
     }
 
     private function stored(TestResponse $response, string $key): string

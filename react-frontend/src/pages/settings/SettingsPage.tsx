@@ -802,7 +802,7 @@ export function SettingsPage() {
         toast.success(t('toasts.avatar_updated'), t('toasts.avatar_updated_desc'));
       } else {
         logError('Failed to upload avatar', response);
-        toast.error(t('toasts.upload_failed'), t('toasts.avatar_upload_failed_desc'));
+        toast.error(t('toasts.upload_failed'), response.error || t('toasts.avatar_upload_failed_desc'));
       }
     } catch (error) {
       logError('Failed to upload avatar', error);
