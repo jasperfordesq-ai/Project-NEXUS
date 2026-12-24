@@ -57,6 +57,7 @@ import { OAuthButtons } from '@/components/auth/OAuthButtons';
 import { SsoButtons } from '@/components/auth/SsoButtons';
 import { PageMeta } from '@/components/seo/PageMeta';
 import { api, tokenManager } from '@/lib/api';
+import type { Joining } from '@/lib/joining';
 import { logError } from '@/lib/logger';
 import { usePasswordCheck } from '@/hooks/usePasswordCheck';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
@@ -84,6 +85,8 @@ interface RegistrationInfo {
   is_waitlist?: boolean;
   is_closed?: boolean;
   can_register?: boolean;
+  /** `closed` also when there is no room left; `can_register` stays true then. */
+  joining?: Joining;
   message?: string | null;
 }
 
@@ -266,7 +269,8 @@ export function RegisterPage() {
           setRegistrationClosed(
             res.data.is_closed === true ||
             res.data.registration_mode === 'closed' ||
-            res.data.can_register === false
+            res.data.can_register === false ||
+            res.data.joining === 'closed'
           );
           setRegistrationInfoStatus('ready');
         } else {

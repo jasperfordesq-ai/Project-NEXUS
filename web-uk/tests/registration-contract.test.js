@@ -158,6 +158,21 @@ describe('Laravel registration contract', () => {
     expect(closed.body.locals.title).toBe(createTranslator('en')('auth.registration_closed_title'));
   });
 
+  // `can_register` stays true for older phone apps; only `joining` knows there is no room left.
+  it.each(['open', 'invite_only'])('says so before the form when a community has no room left (%s)', async (mode) => {
+    const full = { data: { ...OPEN_POLICY.data, registration_mode: mode, requires_invite_code: mode === 'invite_only', joining: 'closed' } };
+    api.getRegistrationInfo.mockResolvedValue(full);
+
+    const shown = await request(createApp()).get('/acme/accessible/register');
+    expect(shown.body.locals.notTakingMembers).toBe(true);
+    expect(shown.body.locals.registrationClosed).toBe(false);
+    expect(shown.body.locals.title).toBe(createTranslator('en')('auth.registration_closed_title'));
+
+    const sent = await request(createApp()).post('/acme/accessible/register').type('form').send(completeBody());
+    expect(sent.headers.location).toBe('/acme/accessible/register?status=register-not-taking-members');
+    expect(api.register).not.toHaveBeenCalled();
+  });
+
   it('fails closed when registration policy cannot be loaded', async () => {
     api.getRegistrationInfo.mockRejectedValueOnce(new api.ApiOfflineError());
 

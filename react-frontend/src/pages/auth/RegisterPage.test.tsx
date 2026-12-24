@@ -242,6 +242,31 @@ describe('RegisterPage', () => {
     expect(screen.queryByRole('button', { name: /create account/i })).not.toBeInTheDocument();
   });
 
+  it.each(['open', 'invite_only'])('says so instead of showing the form when a community has no room left (%s)', async (mode) => {
+    apiMocks.get.mockImplementation((url: string) => Promise.resolve(
+      url === '/v2/auth/registration-info'
+        ? {
+            success: true,
+            data: {
+              registration_mode: mode,
+              requires_invite_code: mode === 'invite_only',
+              is_closed: false,
+              // Stays true for older phone apps; only `joining` knows there is no room.
+              can_register: true,
+              joining: 'closed',
+            },
+          }
+        : { success: true, data: [{ id: 2, name: 'Test Tenant', slug: 'test' }] }
+    ));
+
+    render(<RegisterPage />);
+
+    expect(await screen.findByRole('heading', { level: 1, name: /isn't taking new members right now/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /create account/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/first name/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/invite code/i)).not.toBeInTheDocument();
+  });
+
   it('withholds the registration form when registration status cannot be checked', async () => {
     apiMocks.get.mockImplementation((url: string) => {
       if (url === '/v2/auth/registration-info') {

@@ -681,6 +681,14 @@ function isRegistrationClosed(policy) {
     || policy.can_register === false;
 }
 
+/**
+ * No room left for new members, though the setting itself is not "closed".
+ * `can_register` stays true then, for older phone apps; only `joining` says it.
+ */
+function hasNoRoom(policy) {
+  return policy.joining === 'closed' && !isRegistrationClosed(policy);
+}
+
 async function policyForTenant(tenantSlug) {
   return registrationPolicy(await getRegistrationInfo(tenantSlug));
 }
@@ -805,7 +813,8 @@ router.get('/register', asyncRoute(async (req, res) => {
   }
 
   // At its plan's member number the community takes nobody new, invited or not.
-  const notTakingMembers = status === 'register-not-taking-members';
+  const notTakingMembers = status === 'register-not-taking-members'
+    || (status !== 'register-closed' && hasNoRoom(policy));
   const registrationClosed = !notTakingMembers && (status === 'register-closed' || isRegistrationClosed(policy));
   const requiresInviteCode = policy.requires_invite_code === true
     || policy.registration_mode === 'invite_only'
@@ -864,6 +873,10 @@ router.post('/register', asyncRoute(async (req, res) => {
   if (isRegistrationClosed(policy)) {
     rememberRegistrationAttempt(req, values);
     return redirectTo(res, '/register?status=register-closed');
+  }
+  if (hasNoRoom(policy)) {
+    rememberRegistrationAttempt(req, values);
+    return redirectTo(res, '/register?status=register-not-taking-members');
   }
 
   // Bot honeypot — `website` is a hidden field in register.njk that real

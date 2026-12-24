@@ -378,6 +378,18 @@ describe('the sign-up page', () => {
     expect(main).not.toContain(words('auth.invited_body_code'));
   });
 
+  it('says there is no room before anyone fills in the form, and says it once', async () => {
+    const info = registrationInfo('open').data;
+    api.getRegistrationInfo.mockResolvedValue({ data: { ...info, can_register: true, joining: 'closed' } });
+    for (const pathname of ['/register', '/register?status=register-not-taking-members']) {
+      const main = mainOf(await page('open', pathname));
+      expect(main.split(words('auth.register_not_taking_members')).length - 1).toBe(1);
+      expect(main).toContain(words('auth.register_not_taking_members_next'));
+      expect(main).not.toContain('name="first_name"');
+      expect(main).toContain('href="/open/accessible/login"');
+    }
+  });
+
   it('has it too where the community has no room for new members', async () => {
     const main = mainOf(await page('open', '/register?status=register-not-taking-members'));
     expect(main).toContain(words('auth.invited_body'));

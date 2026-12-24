@@ -27,7 +27,10 @@
       <h1 class="govuk-heading-xl">{{ title }}</h1>
 
       {% if notTakingMembers %}
-        {# The reason is in the error summary above; say it once. #}
+        {# After a refused sign-up the reason is in the error summary above; say it once. #}
+        {% if not (errors and errors.length) %}
+          <p class="govuk-body-l">{{ t("auth.register_not_taking_members") }}</p>
+        {% endif %}
         <p class="govuk-body">{{ t("auth.register_not_taking_members_next") }}</p>
         <p class="govuk-body">
           <a class="govuk-link" href="{{ urlFor('/login') }}">{{ t("auth.registration_closed_login") }}</a>
