@@ -133,7 +133,7 @@
         "last_30d": "Últimos 30 dias",
         "last_90d": "Últimos 90 dias",
         "last_12m": "Últimos 12 meses",
-        "all_time": "Todo o tempo"
+        "all_time": "Desde o início"
       },
       "actions": {
         "refresh_cache": "Atualizar cache",

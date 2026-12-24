@@ -133,7 +133,7 @@
         "last_30d": "Ostatnie 30 dni",
         "last_90d": "Ostatnie 90 dni",
         "last_12m": "Ostatnie 12 miesięcy",
-        "all_time": "Cały czas"
+        "all_time": "Od początku"
       },
       "actions": {
         "refresh_cache": "Odśwież pamięć podręczną",

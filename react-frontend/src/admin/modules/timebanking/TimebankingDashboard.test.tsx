@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@/test/test-utils';
+import { render, screen, waitFor, within } from '@/test/test-utils';
 import userEvent from '@testing-library/user-event';
 import { createMockContexts } from '@/test/mock-contexts';
 
@@ -65,6 +65,18 @@ describe('TimebankingDashboard', () => {
     });
     expect(screen.getByText('Top Spender')).toBeInTheDocument();
     expect(screen.getByText('Second Earner')).toBeInTheDocument();
+  });
+
+  it('says that the top earners and spenders cover all time', async () => {
+    vi.mocked(adminTimebanking.getStats).mockResolvedValue({ success: true, data: MOCK_STATS });
+    render(<TimebankingDashboard />);
+    await screen.findByText('Top Earner');
+
+    for (const title of ['Top Earners', 'Top Spenders']) {
+      const card = screen.getByRole('heading', { name: title }).closest<HTMLElement>('[data-slot="card"]');
+      expect(card).not.toBeNull();
+      expect(within(card as HTMLElement).getByText('All time')).toBeInTheDocument();
+    }
   });
 
   it('shows "no transaction data" message when earners array is empty', async () => {

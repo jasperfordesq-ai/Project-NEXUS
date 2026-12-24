@@ -33,6 +33,9 @@ import { formatNumber } from '@/lib/helpers';
 export function TimebankingDashboard() {
   const { t: tNav } = useTranslation('admin_nav');
   const { t } = useTranslation('admin_timebanking');
+  const { t: tAnalytics } = useTranslation('admin_analytics');
+  // Community Analytics has lists with the same names over the last 30 days.
+  const topListPeriod = tAnalytics('analytics.regional.periods.all_time');
   useAdminPageMeta({ title: tNav('timebanking') });
   const { tenantPath } = useTenant();
 
@@ -112,6 +115,7 @@ export function TimebankingDashboard() {
           <CardHeader className="flex items-center gap-2 px-4 pt-4 pb-0">
             <TrendingUp size={18} className="text-success" aria-hidden="true" />
             <h3 className="font-semibold">{t('timebanking.top_earners')}</h3>
+            <span className="text-sm text-muted">{topListPeriod}</span>
           </CardHeader>
           <CardBody className="px-4 pb-4">
             {loading ? (
@@ -155,6 +159,7 @@ export function TimebankingDashboard() {
           <CardHeader className="flex items-center gap-2 px-4 pt-4 pb-0">
             <Wallet size={18} className="text-warning" aria-hidden="true" />
             <h3 className="font-semibold">{t('timebanking.top_spenders')}</h3>
+            <span className="text-sm text-muted">{topListPeriod}</span>
           </CardHeader>
           <CardBody className="px-4 pb-4">
             {loading ? (

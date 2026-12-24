@@ -133,7 +133,7 @@
         "last_30d": "過去 30 日間",
         "last_90d": "過去90日間",
         "last_12m": "過去 12 か月",
-        "all_time": "ずっと"
+        "all_time": "全期間"
       },
       "actions": {
         "refresh_cache": "キャッシュを更新する",

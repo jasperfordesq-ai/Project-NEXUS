@@ -133,7 +133,7 @@
         "last_30d": "Laatste 30 dagen",
         "last_90d": "Laatste 90 dagen",
         "last_12m": "Laatste 12 maanden",
-        "all_time": "Altijd"
+        "all_time": "Sinds het begin"
       },
       "actions": {
         "refresh_cache": "Cache vernieuwen",
