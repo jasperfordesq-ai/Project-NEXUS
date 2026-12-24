@@ -99,6 +99,11 @@ class InsuranceCertificateService
             $query->where('insurance_certificates.insurance_type', $filters['insurance_type']);
         }
 
+        // One member's certificates, for "Manage" on their page in the admin area.
+        if (!empty($filters['user_id'])) {
+            $query->where('insurance_certificates.user_id', (int) $filters['user_id']);
+        }
+
         if (!empty($filters['search'])) {
             $search = '%' . $filters['search'] . '%';
             $query->where(function ($q) use ($search) {

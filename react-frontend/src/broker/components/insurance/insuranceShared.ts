@@ -6,15 +6,17 @@
 /**
  * Shared vocabulary for the Insurance Certificates page and its modals:
  * type keys, the form shape the create and edit modals both fill, date
- * conversion for the DatePicker, tenant-currency formatting and the one
+ * conversion for the DatePicker, translated type labels and the one
  * page-fetch helper the list and the CSV export both page through.
+ *
+ * No policy number, cover amount, notes or file, on purpose: the server has
+ * not kept those since 14 July 2026, so a box for one would throw away
+ * whatever a coordinator typed into it.
  */
 
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { parseDate, type DateValue } from '@internationalized/date';
-import { useTenant } from '@/contexts';
-import { formatCurrency, getFormattingLocale } from '@/lib/helpers';
 import { adminInsurance } from '@/admin/api/adminApi';
 import type { InsuranceCertificate } from '@/admin/api/types';
 import type { CsvPage } from '@/broker/useCsvExport';
@@ -44,23 +46,17 @@ export interface InsuranceFormValues {
   user_id: string;
   insurance_type: InsuranceCertificate['insurance_type'];
   provider_name: string;
-  policy_number: string;
-  coverage_amount: string;
   /** ISO date (YYYY-MM-DD) or ''. */
   start_date: string;
   expiry_date: string;
-  notes: string;
 }
 
 export const EMPTY_INSURANCE_FORM: InsuranceFormValues = {
   user_id: '',
   insurance_type: 'public_liability',
   provider_name: '',
-  policy_number: '',
-  coverage_amount: '',
   start_date: '',
   expiry_date: '',
-  notes: '',
 };
 
 /** Pre-fill the form from an existing certificate (edit). */
@@ -69,11 +65,8 @@ export function insuranceFormFromCertificate(item: InsuranceCertificate): Insura
     user_id: String(item.user_id),
     insurance_type: item.insurance_type,
     provider_name: item.provider_name || '',
-    policy_number: item.policy_number || '',
-    coverage_amount: item.coverage_amount ? String(item.coverage_amount) : '',
     start_date: isoDateOnly(item.start_date),
     expiry_date: isoDateOnly(item.expiry_date),
-    notes: item.notes || '',
   };
 }
 
@@ -100,41 +93,9 @@ export function fromDateValue(value: DateValue | null): string {
   return value ? value.toString().slice(0, 10) : '';
 }
 
-// The tenant's payment currency is an ISO 4217 code resolved by the tenant
-// bootstrap; the platform default (and the page's old hard-coded symbol) is EUR.
-const DEFAULT_CURRENCY = 'EUR';
-
-/** "£" for GBP, "€" for EUR, … — falls back to the code itself for an unknown one. */
-export function currencySymbol(currency: string): string {
-  try {
-    const part = new Intl.NumberFormat(getFormattingLocale(), { style: 'currency', currency })
-      .formatToParts(0)
-      .find((p) => p.type === 'currency');
-    return part?.value ?? currency;
-  } catch {
-    return currency;
-  }
-}
-
-/** Tenant-currency formatting and translated type labels, shared by page and modals. */
+/** Translated type labels, shared by page and modals. */
 export function useInsuranceFormatting() {
   const { t } = useTranslation('broker');
-  const { tenant } = useTenant();
-  const currency = (tenant?.currency || DEFAULT_CURRENCY).toUpperCase();
-  const symbol = currencySymbol(currency);
-
-  const formatCoverage = useCallback(
-    (amount: number | string | null | undefined): string => {
-      const value = Number(amount);
-      if (!Number.isFinite(value)) return '—';
-      try {
-        return formatCurrency(value, currency);
-      } catch {
-        return `${symbol}${value.toLocaleString(getFormattingLocale())}`;
-      }
-    },
-    [currency, symbol],
-  );
 
   const formatInsuranceType = useCallback(
     (type: string | null | undefined): string => {
@@ -145,7 +106,7 @@ export function useInsuranceFormatting() {
     [t],
   );
 
-  return { currency, symbol, formatCoverage, formatInsuranceType };
+  return { formatInsuranceType };
 }
 
 /** Query the list endpoint accepts; `user_id` and `per_page` are honoured server-side. */
@@ -153,7 +114,7 @@ export interface InsuranceListParams {
   status?: string;
   expiring_soon?: boolean;
   search?: string;
-  user_id?: string;
+  user_id?: number;
 }
 
 export const INSURANCE_EXPORT_PAGE_SIZE = 100;
@@ -168,9 +129,7 @@ export async function fetchInsurancePage(
   page: number,
   perPage = INSURANCE_EXPORT_PAGE_SIZE,
 ): Promise<CsvPage<InsuranceCertificate> & { total: number | null }> {
-  const res = await adminInsurance.list(
-    { ...params, page, per_page: perPage } as Parameters<typeof adminInsurance.list>[0],
-  );
+  const res = await adminInsurance.list({ ...params, page, per_page: perPage });
   if (!res.success || !Array.isArray(res.data)) {
     throw new Error('insurance list failed');
   }

@@ -40,6 +40,7 @@ class AdminInsuranceCertificateController extends BaseApiController
             $filters = [
                 'status' => $this->query('status'),
                 'insurance_type' => $this->query('insurance_type'),
+                'user_id' => $this->queryInt('user_id'),
                 'search' => $this->query('search'),
                 'expiring_soon' => $this->queryBool('expiring_soon'),
                 'expired' => $this->queryBool('expired'),

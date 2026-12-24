@@ -3317,7 +3317,7 @@ export const adminVetting = {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const adminInsurance = {
-  list: (params: { status?: string; insurance_type?: string; search?: string; page?: number; expiring_soon?: boolean } = {}) =>
+  list: (params: { status?: string; insurance_type?: string; search?: string; user_id?: number; page?: number; per_page?: number; expiring_soon?: boolean } = {}) =>
     api.get<PaginatedResponse<InsuranceCertificate>>(
       `/v2/admin/insurance${buildQuery(params)}`
     ),

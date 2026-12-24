@@ -4,16 +4,14 @@
 // See NOTICE file for attribution and acknowledgements.
 
 /**
- * Read-only view of one certificate: who it covers, the policy facts in the
- * tenant's currency, who verified it and when, the uploaded file and notes.
+ * Read-only view of one certificate: who it covers, its type, provider and
+ * dates, and who verified it and when.
  */
 
 import { useTranslation } from 'react-i18next';
-import ExternalLink from 'lucide-react/icons/external-link';
 import FileCheck from 'lucide-react/icons/file-check';
-import FileText from 'lucide-react/icons/file-text';
 import { Avatar, Button, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui';
-import { resolveAssetUrl, resolveAvatarUrl, resolveUserDisplayName, resolveUserDisplayNameFromPrefix } from '@/lib/helpers';
+import { resolveAvatarUrl, resolveUserDisplayName, resolveUserDisplayNameFromPrefix } from '@/lib/helpers';
 import { formatServerDate, formatServerDateTime } from '@/lib/serverTime';
 import type { InsuranceCertificate } from '@/admin/api/types';
 import { BrokerStatusChip } from '../BrokerStatusChip';
@@ -26,7 +24,7 @@ interface InsuranceCertificateViewModalProps {
 
 export function InsuranceCertificateViewModal({ item, onClose }: InsuranceCertificateViewModalProps) {
   const { t } = useTranslation('broker');
-  const { formatCoverage, formatInsuranceType } = useInsuranceFormatting();
+  const { formatInsuranceType } = useInsuranceFormatting();
 
   if (!item) return null;
 
@@ -63,14 +61,6 @@ export function InsuranceCertificateViewModal({ item, onClose }: InsuranceCertif
               <p className="font-medium">{item.provider_name || '—'}</p>
             </div>
             <div>
-              <p className="text-muted">{t('insurance.label_policy_number')}</p>
-              <p className="font-mono font-medium tabular-nums">{item.policy_number || '—'}</p>
-            </div>
-            <div>
-              <p className="text-muted">{t('insurance.label_coverage_amount')}</p>
-              <p className="font-medium tabular-nums">{item.coverage_amount ? formatCoverage(item.coverage_amount) : '—'}</p>
-            </div>
-            <div>
               <p className="text-muted">{t('insurance.label_start_date')}</p>
               <p className="font-medium tabular-nums">{item.start_date ? formatServerDate(item.start_date) : '—'}</p>
             </div>
@@ -95,27 +85,6 @@ export function InsuranceCertificateViewModal({ item, onClose }: InsuranceCertif
               <p className="font-medium tabular-nums">{formatServerDateTime(item.created_at)}</p>
             </div>
           </div>
-          {item.certificate_file_path && (
-            <div className="mt-4">
-              <p className="mb-1 text-sm text-muted">{t('insurance.label_certificate_file')}</p>
-              <a
-                href={resolveAssetUrl(item.certificate_file_path)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-soft-foreground hover:underline dark:bg-accent-soft"
-              >
-                <FileText size={16} aria-hidden="true" />
-                {t('insurance.view_certificate_file')}
-                <ExternalLink size={14} aria-hidden="true" />
-              </a>
-            </div>
-          )}
-          {item.notes && (
-            <div className="mt-4">
-              <p className="mb-1 text-sm text-muted">{t('insurance.label_notes')}</p>
-              <p className="rounded-lg bg-surface-secondary p-3 text-sm">{item.notes}</p>
-            </div>
-          )}
         </ModalBody>
         <ModalFooter>
           <Button variant="tertiary" onPress={onClose}>

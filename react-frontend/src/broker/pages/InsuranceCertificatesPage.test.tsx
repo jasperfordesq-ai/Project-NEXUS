@@ -23,7 +23,7 @@ const { mockAdminInsurance, mockAdminUsers, mockAdminBroker, capturedColumns, mo
   },
   mockAdminUsers: { list: vi.fn(), get: vi.fn() },
   mockAdminBroker: { getConfiguration: vi.fn() },
-  capturedColumns: { current: [] as Array<{ key: string; sortable?: boolean }> },
+  capturedColumns: { current: [] as Array<{ key: string; label: string; sortable?: boolean }> },
   mockCsvRun: vi.fn(),
 }));
 
@@ -79,8 +79,7 @@ vi.mock('@/contexts', () =>
   createMockContexts({
     useToast: () => mockToast,
     useTenant: () => ({
-      // The tenant's payment currency (ISO 4217) — the page must not hard-code €.
-      tenant: { id: 2, name: 'Test', slug: 'test', currency: 'GBP' },
+      tenant: { id: 2, name: 'Test', slug: 'test' },
       tenantPath: (p: string) => `/test${p}`,
       hasFeature: vi.fn(() => true),
       hasModule: vi.fn(() => true),
@@ -94,7 +93,7 @@ vi.mock('@/hooks', () => ({ usePageTitle: vi.fn() }));
 // DataTable stub renders each column's cell so status / expiry-countdown chips
 // are assertable, plus the row-count marker the older tests relied on and the
 // emptyContent slot when there are no rows.
-type StubColumn = { key: string; sortable?: boolean; render?: (item: never) => React.ReactNode };
+type StubColumn = { key: string; label: string; sortable?: boolean; render?: (item: never) => React.ReactNode };
 
 const makeAdminComponentMocks = () => ({
   DataTable: ({
@@ -161,6 +160,8 @@ const makeStats = () => ({
   expiring_soon: 2,
 });
 
+// What the list endpoint sends. It leaves out the policy number, cover amount,
+// notes and file: the server has not kept those since 14 July 2026.
 const makeCertificate = (overrides = {}) => ({
   id: 1,
   user_id: 10,
@@ -171,17 +172,13 @@ const makeCertificate = (overrides = {}) => ({
   insurance_type: 'public_liability',
   status: 'pending',
   provider_name: 'Test Insurance Ltd',
-  policy_number: 'POL-001',
-  coverage_amount: 1000000,
   start_date: '2025-01-01',
   // Far enough out that no urgency chip renders by default.
   expiry_date: daysFromNow(300),
-  certificate_file_path: null,
   verified_by: null,
   verifier_first_name: null,
   verifier_last_name: null,
   verified_at: null,
-  notes: null,
   created_at: '2025-01-01T00:00:00Z',
   updated_at: null,
   ...overrides,
@@ -265,7 +262,7 @@ describe('InsuranceCertificatesPage', () => {
       expect(table).toBeInTheDocument();
       expect(table.textContent).toContain('1 rows');
       expect(within(table).getByText('Carol Cert')).toBeInTheDocument();
-      expect(within(table).getByText('POL-001')).toBeInTheDocument();
+      expect(within(table).getByText('Test Insurance Ltd')).toBeInTheDocument();
     });
   });
 
@@ -422,8 +419,7 @@ describe('InsuranceCertificatesPage', () => {
     const request = mockCsvRun.mock.calls[0]![0] as CsvExportRequest<Record<string, unknown>>;
     expect(request.filename).toBe('insurance-certificates_verified');
     expect(request.columns.map((c) => c.label)).toEqual([
-      'Member', 'Email', 'Provider', 'Policy Number', 'Coverage Amount',
-      'Valid from', 'Valid to', 'Status', 'Verified by', 'Verified at',
+      'Member', 'Email', 'Provider', 'Valid from', 'Valid to', 'Status', 'Verified by', 'Verified at',
     ]);
 
     mockAdminInsurance.list.mockClear();
@@ -434,7 +430,7 @@ describe('InsuranceCertificatesPage', () => {
 
     const row = page.rows[0]!;
     expect(request.columns[0]!.value(row)).toBe('Carol Cert');
-    expect(request.columns[5]!.value(row)).toBe('2025-01-01');
+    expect(request.columns[3]!.value(row)).toBe('2025-01-01');
   });
 
   // ─── Reject keeps the typed reason on failure ───────────────────────────────
@@ -464,40 +460,57 @@ describe('InsuranceCertificatesPage', () => {
     expect(mockToast.success).toHaveBeenCalled();
   });
 
-  // ─── Tenant currency ───────────────────────────────────────────────────────
+  // ─── Only what the server keeps ────────────────────────────────────────────
 
-  it('formats the coverage amount in the tenant currency, not a hard-coded €', async () => {
+  it('never shows or asks for a policy number, cover amount, notes or file', async () => {
     const user = userEvent.setup();
     const { InsuranceCertificates } = await import('./InsuranceCertificatesPage');
     render(<InsuranceCertificates />);
 
     await screen.findByText('Carol Cert');
-    await user.click(screen.getByRole('button', { name: 'View certificate details' }));
+    expect(capturedColumns.current.map((c) => c.label)).toEqual([
+      'Member', 'Type', 'Status', 'Provider', 'Expiry Date', 'Actions',
+    ]);
+    expect(screen.getByLabelText('Search insurance certificates')).toHaveAttribute(
+      'placeholder',
+      'Search by member name or provider...',
+    );
 
-    const dialog = await screen.findByRole('dialog');
-    expect(await within(dialog).findByText('£1,000,000.00')).toBeInTheDocument();
-    expect(within(dialog).queryByText(/€/)).toBeNull();
+    // Whatever was typed in one of these boxes was thrown away on saving.
+    const notKept = /policy number|coverage|notes|certificate file/i;
+    for (const [button, stillThere] of [
+      ['View certificate details', 'Provider'],
+      ['Edit certificate', 'Provider Name'],
+      ['Add Certificate', 'Provider Name'],
+    ] as const) {
+      await user.click(screen.getAllByRole('button', { name: button })[0]!);
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByText(stillThere)).toBeInTheDocument();
+      expect(within(dialog).queryAllByText(notKept)).toHaveLength(0);
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    }
   });
 
-  it('prefixes the coverage field with the tenant currency symbol', async () => {
+  it('a new certificate picks its member from the shared search', async () => {
     const user = userEvent.setup();
     const { InsuranceCertificates } = await import('./InsuranceCertificatesPage');
     render(<InsuranceCertificates />);
 
     await screen.findByText('Carol Cert');
-    const [addButton] = screen.getAllByRole('button', { name: 'Add Certificate' });
-    if (!addButton) throw new Error('No Add Certificate button rendered');
-    await user.click(addButton);
+    await user.click(screen.getAllByRole('button', { name: 'Add Certificate' })[0]!);
 
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('£')).toBeInTheDocument();
-    expect(within(dialog).queryByText('€')).toBeNull();
     // Create mode: the shared member picker, not a hand-built search.
-    expect(within(dialog).getByTestId('member-picker')).toBeInTheDocument();
+    expect(within(await screen.findByRole('dialog')).getByTestId('member-picker')).toBeInTheDocument();
   });
 
   it('the edit form shows the certificate holder read-only and saves through update', async () => {
     mockAdminInsurance.update.mockResolvedValue({ success: true });
+    mockAdminInsurance.list.mockResolvedValue({
+      success: true,
+      data: [makeCertificate({ expiry_date: '2031-05-20' })],
+      meta: { total: 1 },
+    });
     const user = userEvent.setup();
     const { InsuranceCertificates } = await import('./InsuranceCertificatesPage');
     render(<InsuranceCertificates />);
@@ -508,15 +521,16 @@ describe('InsuranceCertificatesPage', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('carol@example.com')).toBeInTheDocument();
     expect(within(dialog).queryByTestId('member-picker')).toBeNull();
-    expect(within(dialog).getByDisplayValue('POL-001')).toBeInTheDocument();
+    expect(within(dialog).getByDisplayValue('Test Insurance Ltd')).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
     await waitFor(() => {
-      expect(mockAdminInsurance.update).toHaveBeenCalledWith(1, expect.objectContaining({
-        policy_number: 'POL-001',
+      expect(mockAdminInsurance.update).toHaveBeenCalledWith(1, {
+        insurance_type: 'public_liability',
+        provider_name: 'Test Insurance Ltd',
         start_date: '2025-01-01',
-        notes: null,
-      }));
+        expiry_date: '2031-05-20',
+      });
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
@@ -543,11 +557,65 @@ describe('InsuranceCertificatesPage', () => {
 
     expect(await screen.findByText('Showing certificates for Carol Cert')).toBeInTheDocument();
     await waitFor(() => {
-      expect(mockAdminInsurance.list).toHaveBeenCalledWith(expect.objectContaining({ user_id: '10' }));
+      expect(mockAdminInsurance.list).toHaveBeenCalledWith(expect.objectContaining({ user_id: 10 }));
     });
 
     await user.click(screen.getByRole('button', { name: 'Clear filter' }));
-    expect(mockSetSearchParams).toHaveBeenCalled();
+    // Clearing drops the member and keeps the tab.
+    const update = mockSetSearchParams.mock.lastCall![0] as (prev: URLSearchParams) => URLSearchParams;
+    expect(update(new URLSearchParams('user_id=10&status=verified')).toString()).toBe('status=verified');
+  });
+
+  it('lists everybody again once the member filter is cleared', async () => {
+    searchParamsHolder.current = new URLSearchParams('user_id=10');
+    const { InsuranceCertificates } = await import('./InsuranceCertificatesPage');
+    const { rerender } = render(<InsuranceCertificates />);
+    await screen.findByText('Showing certificates for Carol Cert');
+
+    mockAdminInsurance.list.mockClear();
+    searchParamsHolder.current = new URLSearchParams();
+    rerender(<InsuranceCertificates />);
+
+    await waitFor(() => expect(mockAdminInsurance.list).toHaveBeenCalled());
+    expect(mockAdminInsurance.list.mock.lastCall![0]).not.toHaveProperty('user_id');
+    expect(screen.queryByText(/Showing certificates for/)).toBeNull();
+  });
+
+  it('exports only that member, and puts them in the file name', async () => {
+    searchParamsHolder.current = new URLSearchParams('user_id=10');
+    const user = userEvent.setup();
+    const { InsuranceCertificates } = await import('./InsuranceCertificatesPage');
+    render(<InsuranceCertificates />);
+
+    await screen.findByText('Carol Cert');
+    await user.click(screen.getByRole('button', { name: 'Export CSV' }));
+
+    const request = mockCsvRun.mock.lastCall![0] as CsvExportRequest<Record<string, unknown>>;
+    expect(request.filename).toBe('insurance-certificates_all_member-10');
+    mockAdminInsurance.list.mockClear();
+    await request.fetchPage(2);
+    expect(mockAdminInsurance.list).toHaveBeenCalledWith({ user_id: 10, page: 2, per_page: 100 });
+  });
+
+  it('keeps to that member on the Rejected / Revoked tab, which asks for two lists', async () => {
+    searchParamsHolder.current = new URLSearchParams('user_id=10&status=rejected_revoked');
+    const { InsuranceCertificates } = await import('./InsuranceCertificatesPage');
+    render(<InsuranceCertificates />);
+
+    await waitFor(() => {
+      expect(mockAdminInsurance.list).toHaveBeenCalledWith(expect.objectContaining({ status: 'rejected', user_id: 10 }));
+      expect(mockAdminInsurance.list).toHaveBeenCalledWith(expect.objectContaining({ status: 'revoked', user_id: 10 }));
+    });
+  });
+
+  it('ignores a member number that is not a number, in the request as in the banner', async () => {
+    searchParamsHolder.current = new URLSearchParams('user_id=ten');
+    const { InsuranceCertificates } = await import('./InsuranceCertificatesPage');
+    render(<InsuranceCertificates />);
+
+    await screen.findByText('Carol Cert');
+    expect(screen.queryByText(/Showing certificates for/)).toBeNull();
+    expect(mockAdminInsurance.list.mock.lastCall![0]).not.toHaveProperty('user_id');
   });
 
   it('names the member by number when their record cannot be loaded', async () => {

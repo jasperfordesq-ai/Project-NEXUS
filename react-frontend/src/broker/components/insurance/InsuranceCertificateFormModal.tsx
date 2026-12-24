@@ -22,7 +22,6 @@ import { InsuranceCertificateForm } from './InsuranceCertificateForm';
 import {
   EMPTY_INSURANCE_FORM,
   insuranceFormFromCertificate,
-  useInsuranceFormatting,
   type InsuranceFormValues,
 } from './insuranceShared';
 
@@ -42,11 +41,8 @@ export function buildCreatePayload(values: InsuranceFormValues): Partial<Insuran
     insurance_type: values.insurance_type,
   };
   if (values.provider_name) payload.provider_name = values.provider_name;
-  if (values.policy_number) payload.policy_number = values.policy_number;
-  if (values.coverage_amount) payload.coverage_amount = Number(values.coverage_amount);
   if (values.start_date) payload.start_date = values.start_date;
   if (values.expiry_date) payload.expiry_date = values.expiry_date;
-  if (values.notes) payload.notes = values.notes;
   return payload as Partial<InsuranceCertificate>;
 }
 
@@ -55,11 +51,8 @@ export function buildUpdatePayload(values: InsuranceFormValues): Partial<Insuran
   return {
     insurance_type: values.insurance_type,
     provider_name: values.provider_name || null,
-    policy_number: values.policy_number || null,
-    coverage_amount: values.coverage_amount ? Number(values.coverage_amount) : null,
     start_date: values.start_date || null,
     expiry_date: values.expiry_date || null,
-    notes: values.notes || null,
   };
 }
 
@@ -71,7 +64,6 @@ export function InsuranceCertificateFormModal({
 }: InsuranceCertificateFormModalProps) {
   const { t } = useTranslation('broker');
   const toast = useToast();
-  const { symbol } = useInsuranceFormatting();
   const [values, setValues] = useState<InsuranceFormValues>(EMPTY_INSURANCE_FORM);
   const [saving, setSaving] = useState(false);
 
@@ -129,7 +121,6 @@ export function InsuranceCertificateFormModal({
           <InsuranceCertificateForm
             values={values}
             onChange={(patch) => setValues((prev) => ({ ...prev, ...patch }))}
-            symbol={symbol}
             member={certificate}
             isDisabled={saving}
           />

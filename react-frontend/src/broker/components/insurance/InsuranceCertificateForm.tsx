@@ -11,7 +11,7 @@
  */
 
 import { useTranslation } from 'react-i18next';
-import { Avatar, DatePicker, Input, Select, SelectItem, Textarea } from '@/components/ui';
+import { Avatar, DatePicker, Input, Select, SelectItem } from '@/components/ui';
 import { MemberSearchPicker } from '@/admin/components';
 import { resolveAvatarUrl, resolveUserDisplayName } from '@/lib/helpers';
 import type { InsuranceCertificate } from '@/admin/api/types';
@@ -29,8 +29,6 @@ export type InsuranceFormMember = Pick<InsuranceCertificate, 'first_name' | 'las
 interface InsuranceCertificateFormProps {
   values: InsuranceFormValues;
   onChange: (patch: Partial<InsuranceFormValues>) => void;
-  /** Tenant currency symbol shown before the coverage amount. */
-  symbol: string;
   /** When set the member is fixed and shown read-only; otherwise the picker renders. */
   member?: InsuranceFormMember | null;
   isDisabled?: boolean;
@@ -39,7 +37,6 @@ interface InsuranceCertificateFormProps {
 export function InsuranceCertificateForm({
   values,
   onChange,
-  symbol,
   member = null,
   isDisabled = false,
 }: InsuranceCertificateFormProps) {
@@ -95,26 +92,6 @@ export function InsuranceCertificateForm({
         variant="secondary"
         isDisabled={isDisabled}
       />
-      <Input
-        label={t('insurance.field_policy_number')}
-        placeholder={t('insurance.field_policy_number_placeholder')}
-        value={values.policy_number}
-        onValueChange={(policy_number) => onChange({ policy_number })}
-        variant="secondary"
-        isDisabled={isDisabled}
-      />
-      {/* The tenant's own currency — hard-coding a symbol was wrong for
-          every community outside the eurozone. */}
-      <Input
-        label={t('insurance.field_coverage_amount')}
-        placeholder={t('insurance.field_coverage_amount_placeholder')}
-        value={values.coverage_amount}
-        onValueChange={(coverage_amount) => onChange({ coverage_amount })}
-        variant="secondary"
-        type="number"
-        startContent={<span className="text-sm text-muted">{symbol}</span>}
-        isDisabled={isDisabled}
-      />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <DatePicker
           label={t('insurance.field_start_date')}
@@ -133,15 +110,6 @@ export function InsuranceCertificateForm({
           isDisabled={isDisabled}
         />
       </div>
-      <Textarea
-        label={t('insurance.field_notes')}
-        placeholder={t('insurance.field_notes_placeholder')}
-        value={values.notes}
-        onValueChange={(notes) => onChange({ notes })}
-        variant="secondary"
-        minRows={3}
-        isDisabled={isDisabled}
-      />
     </>
   );
 }

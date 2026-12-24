@@ -238,9 +238,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/AdminInsuranceCertificateController.php:277:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/AdminInsuranceCertificateController.php:278:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/AdminInsuranceCertificateController.php",
-            "line": 277,
+            "line": 278,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",
@@ -251,9 +251,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/AdminInsuranceCertificateController.php:336:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/AdminInsuranceCertificateController.php:337:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/AdminInsuranceCertificateController.php",
-            "line": 336,
+            "line": 337,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",

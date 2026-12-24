@@ -304,7 +304,6 @@
     "brokers/broker_exchanges/broker_exchange_problems: Report a problem",
     "brokers/broker_exchanges/broker_insurance: Datę rozpoczęcia",
     "brokers/broker_exchanges/broker_insurance: Datę ważności",
-    "brokers/broker_exchanges/broker_insurance: Kwotę ochrony",
     "brokers/broker_exchanges/broker_insurance: Nazwę dostawcy",
     "brokers/broker_exchanges/broker_insurance: Ustawieniach",
     "brokers/broker_exchanges/broker_risk_tags: Kategorię ryzyka",

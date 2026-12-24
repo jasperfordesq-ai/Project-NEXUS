@@ -289,11 +289,11 @@ export function InsuranceCertificates() {
     if (debouncedSearch.trim()) {
       params.search = debouncedSearch.trim();
     }
-    if (userIdFilter) {
-      params.user_id = userIdFilter;
+    if (memberFilterId !== null) {
+      params.user_id = memberFilterId;
     }
     return params;
-  }, [statusFilter, debouncedSearch, userIdFilter]);
+  }, [statusFilter, debouncedSearch, memberFilterId]);
   const mergedStatuses = MERGED_TAB_STATUSES[statusFilter];
 
   const loadStats = useCallback(async (opts: { quiet?: boolean } = {}) => {
@@ -398,13 +398,11 @@ export function InsuranceCertificates() {
 
   const handleExport = () =>
     csv.run<InsuranceCertificate>({
-      filename: `insurance-certificates_${statusFilter}`,
+      filename: ['insurance-certificates', statusFilter, memberFilterId ? `member-${memberFilterId}` : null].filter(Boolean).join('_'),
       columns: [
         { label: t('insurance.col_member'), value: (r) => resolveUserDisplayName(r) },
         { label: t('insurance.csv_member_email'), value: (r) => r.email },
         { label: t('insurance.col_provider'), value: (r) => r.provider_name },
-        { label: t('insurance.col_policy'), value: (r) => r.policy_number },
-        { label: t('insurance.label_coverage_amount'), value: (r) => r.coverage_amount },
         { label: t('insurance.csv_valid_from'), value: (r) => isoDateOnly(r.start_date) },
         { label: t('insurance.csv_valid_to'), value: (r) => isoDateOnly(r.expiry_date) },
         { label: t('insurance.col_status'), value: (r) => r.status },
@@ -506,15 +504,6 @@ export function InsuranceCertificates() {
       ),
     },
     {
-      key: 'policy_number',
-      label: t('insurance.col_policy'),
-      render: (item) => (
-        <span className="font-mono text-sm tabular-nums text-muted">
-          {item.policy_number || '—'}
-        </span>
-      ),
-    },
-    {
       key: 'expiry_date',
       label: t('insurance.col_expiry'),
       sortable: true,
@@ -582,7 +571,7 @@ export function InsuranceCertificates() {
   ];
 
   const isReviewQueue = REVIEW_QUEUE_STATUSES.has(statusFilter);
-  const hasActiveNarrowing = Boolean(debouncedSearch.trim()) || statusFilter !== 'all' || Boolean(userIdFilter);
+  const hasActiveNarrowing = Boolean(debouncedSearch.trim()) || statusFilter !== 'all' || memberFilterId !== null;
   const pendingReviewCount = stats?.pending_review ?? stats?.pending ?? 0;
   const legacyStatus = (LEGACY_STATUSES as readonly string[]).includes(statusFilter)
     ? (statusFilter as LegacyStatus)

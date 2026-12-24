@@ -165,6 +165,76 @@ class AdminInsuranceCertificateControllerTest extends TestCase
         $this->assertSame([], $this->apiGet('/v2/admin/insurance?search=Elsewhere')->json('data'));
     }
 
+    /**
+     * "Manage" on a member's page in the admin area opens this list with that
+     * member's id. The page named the member in a banner, but nothing here read
+     * the id, so the certificates under the banner were everybody's.
+     */
+    public function test_list_shows_only_the_member_asked_for(): void
+    {
+        $member = User::factory()->forTenant($this->testTenantId)->create();
+        $verified = $this->createCertificateForUser($member, ['status' => 'verified']);
+        $waiting = $this->createCertificateForUser($member);
+        $somebodyElses = $this->createCertificateForUser(User::factory()->forTenant($this->testTenantId)->create());
+        Sanctum::actingAs(User::factory()->forTenant($this->testTenantId)->create(['role' => 'coordinator']));
+
+        $theirs = $this->apiGet('/v2/admin/insurance?per_page=100&user_id=' . $member->id)->assertStatus(200);
+
+        $this->assertEqualsCanonicalizing([$verified, $waiting], array_column($theirs->json('data'), 'id'));
+        $this->assertSame(2, $theirs->json('meta.total'));
+
+        // A tab narrows within that member, not across the community again.
+        $tab = $this->apiGet('/v2/admin/insurance?per_page=100&status=verified&user_id=' . $member->id);
+        $this->assertSame([$verified], array_column($tab->json('data'), 'id'));
+
+        // "Clear filter" asks for nobody in particular: everybody is back.
+        $everybody = array_column($this->apiGet('/v2/admin/insurance?per_page=100')->json('data'), 'id');
+        $this->assertContains($somebodyElses, $everybody);
+        $this->assertContains($verified, $everybody);
+    }
+
+    /** The table asks for one page at a time, and Export CSV reads the pages to the end. */
+    public function test_list_pages_through_one_members_certificates(): void
+    {
+        $member = User::factory()->forTenant($this->testTenantId)->create();
+        $other = User::factory()->forTenant($this->testTenantId)->create();
+        $newestFirst = [];
+        foreach (range(1, 12) as $minutesAgo) {
+            $newestFirst[] = $this->createCertificateForUser($member, ['created_at' => now()->subMinutes($minutesAgo)]);
+            $this->createCertificateForUser($other, ['created_at' => now()->subMinutes($minutesAgo)]);
+        }
+        Sanctum::actingAs(User::factory()->forTenant($this->testTenantId)->admin()->create());
+
+        $first = $this->apiGet('/v2/admin/insurance?per_page=10&page=1&user_id=' . $member->id)->assertStatus(200);
+        $second = $this->apiGet('/v2/admin/insurance?per_page=10&page=2&user_id=' . $member->id)->assertStatus(200);
+
+        $this->assertSame($newestFirst, array_column([...$first->json('data'), ...$second->json('data')], 'id'));
+        $this->assertSame([12, 2, true], [$first->json('meta.total'), $first->json('meta.total_pages'), $first->json('meta.has_more')]);
+        $this->assertFalse($second->json('meta.has_more'));
+    }
+
+    /**
+     * Asking for a member of another community finds nothing: not their
+     * certificates, and not this community's list instead.
+     */
+    public function test_list_for_a_member_of_another_community_is_empty(): void
+    {
+        $outsider = User::factory()->forTenant(999)->create();
+        $this->createCertificateForUser($outsider, ['tenant_id' => 999]);
+        $local = User::factory()->forTenant($this->testTenantId)->create();
+        $localCertificate = $this->createCertificateForUser($local);
+        Sanctum::actingAs(User::factory()->forTenant($this->testTenantId)->admin()->create());
+
+        $response = $this->apiGet('/v2/admin/insurance?per_page=100&user_id=' . $outsider->id)->assertStatus(200);
+
+        $this->assertSame([], $response->json('data'));
+        $this->assertSame(0, $response->json('meta.total'));
+        // list() answers a failed query with an empty list too, so show that
+        // the same question about a member of this community does find them.
+        $ids = array_column($this->apiGet('/v2/admin/insurance?per_page=100&user_id=' . $local->id)->json('data'), 'id');
+        $this->assertSame([$localCertificate], $ids);
+    }
+
     // ================================================================
     // SHOW — GET /v2/admin/insurance/{id}
     // ================================================================

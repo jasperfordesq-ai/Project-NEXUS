@@ -19,7 +19,6 @@ export {
   isoDateOnly,
   toDateValue,
   fromDateValue,
-  currencySymbol,
   useInsuranceFormatting,
   fetchInsurancePage,
   type InsuranceFormValues,
