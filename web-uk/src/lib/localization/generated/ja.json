@@ -1429,7 +1429,7 @@
                     "name_label": "名前",
                     "email_label": "電子メール",
                     "subject_label": "件名",
-                    "subject_placeholder": "これは何についてですか%",
+                    "subject_placeholder": "これは何についてですか？",
                     "subjects": {
                         "general": "一般的なお問い合わせ",
                         "account": "アカウントヘルプ",
@@ -1439,7 +1439,7 @@
                     },
                     "message_label": "メッセージ",
                     "submit": "メッセージを送信する",
-                    "login_prompt_before": "すでにアカウントをお持ちですか%",
+                    "login_prompt_before": "すでにアカウントをお持ちですか？",
                     "login_link": "ログイン",
                     "login_prompt_after": "より迅速なサポートを実現します。"
                 },
@@ -1608,7 +1608,7 @@
                 "location_label": "町、市または地域",
                 "location_hint": "お住まいの市区町村や地域を、ご自身の言葉で入力してください。",
                 "newsletter_label": "コミュニティの最新情報を電子メールで送信する",
-                "profile_type_label": "個人として登録していますか、それとも組織として登録していますか%",
+                "profile_type_label": "個人として登録していますか、それとも組織として登録していますか？",
                 "profile_type_hint": "組織とは、慈善団体、コミュニティ グループ、企業、またはその他の法人です。",
                 "profile_type_individual": "個人",
                 "profile_type_organisation": "組織",
@@ -1707,13 +1707,13 @@
                 "edit_post": "この投稿を編集する",
                 "edit_post_label": "投稿を編集する",
                 "delete_post": "この投稿を削除",
-                "delete_post_confirm": "この投稿を削除してもよろしいですか%これを元に戻すことはできません。",
+                "delete_post_confirm": "この投稿を削除してもよろしいですか？これを元に戻すことはできません。",
                 "delete_post_button": "はい、この投稿を削除します",
                 "reply_label": "返信を書く",
                 "edit_comment": "このコメントを編集する",
                 "edit_comment_label": "コメントを編集する",
                 "delete_comment": "このコメントを削除",
-                "delete_comment_confirm": "このコメントを削除してもよろしいですか%これを元に戻すことはできません。",
+                "delete_comment_confirm": "このコメントを削除してもよろしいですか？これを元に戻すことはできません。",
                 "delete_comment_button": "はい、このコメントを削除します",
                 "poll_vote_legend": "投票してください",
                 "poll_vote_submit": "投票する",
@@ -1866,7 +1866,7 @@
                     "category_none": "カテゴリを選択してください",
                     "hours_label": "推定時間",
                     "hours_hint": "これに相当するおおよその時間クレジット (たとえば、1 または 2.5)。",
-                    "service_type_legend": "これはどのように配送されますか%",
+                    "service_type_legend": "これはどのように配送されますか？",
                     "service_type_hint": "これが対面で行われるか、リモートで行われるか、あるいはそのいずれかで行われるかをメンバーに伝えます。",
                     "location_label": "場所",
                     "location_hint": "これが行われる場所。完全にリモートの場合は空白のままにします。",
@@ -2753,7 +2753,7 @@
                 "accessibility_link": "アクセシビリティのニーズを管理する",
                 "accessibility_description": "主催者がサポートできるよう、アクセシビリティのニーズについて主催者に伝えてください。この情報はお客様が管理し、いつでも変更または削除できます。",
                 "accessibility_private_description": "アクセシビリティに関するニーズや、役立つ配慮を非公開のメモとして記録できます。主催者やコーディネーターは、緊急連絡先を含めてこの内容を見ることができません。知っておいてほしいことは、主催者に直接お伝えください。内容はいつでも変更・削除できます。",
-                "need_types_legend": "あなたは次のうちどれに当てはまりますか%",
+                "need_types_legend": "あなたは次のうちどれに当てはまりますか？",
                 "need_types_hint": "該当するものをすべて選択してください。保存したニーズを削除するには、すべて選択を解除したままにしておきます。",
                 "need_type_labels": {
                     "mobility": "モビリティ",
@@ -5776,7 +5776,7 @@
                         ]
                     }
                 },
-                "contact_cta_title": "回答されていない質問がありますか%",
+                "contact_cta_title": "回答されていない質問がありますか？",
                 "contact_cta_body": "ご連絡いただければ、コーディネーターが折り返しご連絡させていただきます。ほとんどのメッセージは 1 営業日以内に返信されます。",
                 "contact_cta_button": "お問い合わせ",
                 "community_guidelines_link": "コミュニティガイドラインを読む"
@@ -5829,7 +5829,7 @@
                 "all_categories": "すべてのカテゴリー",
                 "empty": "利用可能なヘルプ トピックはまだありません。",
                 "no_results": "検索に一致するヘルプ トピックはありません。別の言葉を試すか、お問い合わせください。",
-                "contact_cta_title": "まだ助けが必要ですか%",
+                "contact_cta_title": "まだ助けが必要ですか？",
                 "contact_cta_body": "ここで答えが見つからない場合は、ご連絡ください。お手伝いいたします。",
                 "contact_cta_button": "お問い合わせ"
             },

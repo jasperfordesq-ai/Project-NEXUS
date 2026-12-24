@@ -11,7 +11,10 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findDamage } from '../check-i18n-question-mark-damage.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { findDamage, scanGeneratedCopies } from '../check-i18n-question-mark-damage.mjs';
 
 const damaged = [
   ['ar', '????? ?????? ??????????', 'Email activation'],
@@ -54,9 +57,60 @@ const intact = [
   ['fr', 'Supprimer « {{title}} » ? Cette action est irréversible.', 'Delete “{{title}}”? This cannot be undone.'],
 ];
 
+// The other way round: a question mark that became "%". All but the last were
+// found on 2026-12-24 in lang/<locale>/govuk_alpha.php, where a bulk
+// translation had put them on 2026-06-13.
+const percentForQuestionMark = [
+  ['de', 'Passwort vergessen%', 'Forgot your password?'],
+  ['fr', 'Comment est-ce livré%', 'How is this delivered?'],
+  ['es', '¿Qué hiciste%', 'What did you do?'],
+  ['it', 'Sei sicuro di voler eliminare questo post% Questa operazione non può essere annullata.',
+    'Are you sure you want to delete this post? This cannot be undone.'],
+  ['ja', 'この投稿を削除してもよろしいですか%これを元に戻すことはできません。',
+    'Are you sure you want to delete this post? This cannot be undone.'],
+  // The English is a heading, so counting question marks shows nothing missing.
+  ['de', 'Wer kann Ihr vollständiges Profil sehen%', 'Who can see your full profile'],
+  // After a placeholder it looks just like ":percent%".
+  ['pl', 'Masz pytanie dotyczące :name% Chcielibyśmy usłyszeć od ciebie.',
+    "Have a question about :name? We'd love to hear from you."],
+  // Made up: French puts a space before the mark, so no letter touches it.
+  ['fr', 'Supprimer « :title » %', 'Delete “:title”?'],
+];
+
+const realPercentages = [
+  ['de', ':percent% Übereinstimmung', ':percent% match'],
+  ['it', 'Classificato tra i migliori :percentile% dei membri', 'Ranked in the top :percentile per cent of members'],
+  // A plural form that English does not have.
+  ['ar', '{{count}}% تطابق', undefined],
+  ['de', 'Bindung %', 'Retention %'],
+  ['de', '%', '%'],
+  // Japanese writes no space, so here a letter does touch a real one.
+  ['ja', '全体の%', '% of total'],
+  ['ja', '最大時間差（%）', 'Max Hour Variance Percent'],
+  // Made up: a number, in a statement where the English asks a question…
+  ['ja', '合格するには80%以上が必要です。', 'What score do I need to pass?'],
+  // …a question that still has its mark, the full-width one…
+  ['ja', '割引（%）を設定しますか？', 'Do you want to set a discount?'],
+  // …and a link whose translated subject is a word longer.
+  ['fr', 'mailto:feedback@project-nexus.ie?subject=Avis%20sur%20NEXUS%20Beta',
+    'mailto:feedback@project-nexus.ie?subject=NEXUS%20Beta%20feedback'],
+];
+
 for (const [locale, value, english] of damaged) {
   test(`flags damaged ${locale}: ${value}`, () => {
     assert.notDeepEqual(findDamage(value, english, locale), [], `expected damage in ${JSON.stringify(value)}`);
+  });
+}
+
+for (const [locale, value, english] of percentForQuestionMark) {
+  test(`flags a question mark that became "%" in ${locale}: ${value}`, () => {
+    assert.notDeepEqual(findDamage(value, english, locale), [], `expected damage in ${JSON.stringify(value)}`);
+  });
+}
+
+for (const [locale, value, english] of realPercentages) {
+  test(`leaves a real percentage in ${locale}: ${value}`, () => {
+    assert.deepEqual(findDamage(value, english, locale), []);
   });
 }
 
@@ -65,6 +119,24 @@ for (const [locale, value, english] of intact) {
     assert.deepEqual(findDamage(value, english, locale), []);
   });
 }
+
+// A corrected lang/ file whose copy was never refreshed still shows members the
+// damage, because the accessible site reads the copy.
+test('finds damage left in the accessible site\'s generated copies', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-question-marks-'));
+  const write = (locale, auth) => fs.writeFileSync(
+    path.join(dir, `${locale}.json`),
+    JSON.stringify({ _meta: { schema: 1, locale }, namespaces: { govuk_alpha: { auth } } }),
+  );
+  try {
+    write('en', { forgot_link: 'Forgot your password?', invited_title: 'Did you get an invitation email?' });
+    write('de', { forgot_link: 'Passwort vergessen%', invited_title: 'Haben Sie eine Einladungs-E-Mail erhalten?' });
+    const found = scanGeneratedCopies(dir).map(({ file, key }) => `${path.basename(file)} ${key}`);
+    assert.deepEqual(found, ['de.json namespaces.govuk_alpha.auth.forgot_link']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test('values without a question mark are never inspected', () => {
   assert.deepEqual(findDamage('Vereinigtes Königreich', 'United Kingdom', 'de'), []);

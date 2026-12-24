@@ -5,7 +5,8 @@
 
 /**
  * Reject translation values whose non-ASCII characters were replaced by a
- * literal "?" on the way into the file.
+ * literal "?" on the way into the file, and values whose own question marks
+ * were replaced by "%".
  *
  * Translations written through a non-UTF-8 pipe lose every character the pipe
  * cannot encode, and each becomes "?": Arabic and Japanese values turn into
@@ -19,6 +20,11 @@
  * in bulk on 2026-06-10 (52212f51c, ~1,100 strings), kept arriving, and was
  * repaired again on 2026-09-26 (0a4dfe6d7, 230 strings). This check exists so
  * that a third batch fails CI on the commit that introduces it.
+ *
+ * The other way round, a bulk translation of the accessible site's wording on
+ * 2026-06-13 (b217383325) wrote every "?" as "%" in nine languages: "Passwort
+ * vergessen%". 98 of those values were still there on 2026-12-24, because
+ * until rule 8 this check skipped any value without a question mark.
  *
  * Rules, applied to every non-English string value (URLs, `?key=` query
  * fragments and {{placeholders}} removed first):
@@ -35,10 +41,16 @@
  *   7. The English contains a dash, ellipsis or curly quote and the
  *      translation has more question marks than the English: the character
  *      became "?" and a translator then wrote the sentence as a question.
+ *   8. More "%" than the English, and one stands straight after a letter
+ *      ("vergessen%") or a question mark is missing (":name%" for ":name?").
+ *      Links ("%20") and numbers ("25%") are left out of the count. A real
+ *      percentage is in the English too, so "全体の%" for "% of total" passes.
  *
  * Known blind spot: a letter lost at the end of the last word of a value with
  * more than one word ("Non activ?", "A particip?") is indistinguishable from
- * a genuine question without language knowledge, so it is not flagged.
+ * a genuine question without language knowledge, so it is not flagged. Nor is
+ * a "%" after a space, bracket or quote where the English asks no question,
+ * because "Bindung %" and "(%)" are how real percentages look.
  *
  * Usage: node scripts/check-i18n-question-mark-damage.mjs
  * Exits 1 and lists every damaged value when any is found.
@@ -58,6 +70,10 @@ export const LOCALE_ROOTS = [
   path.join(ROOT, 'lang'),
 ];
 
+// What members of the accessible site see: copies of lang/*.php, one file per
+// locale, made by web-uk/scripts/sync-laravel-locales.php.
+const GENERATED_COPIES = path.join(ROOT, 'web-uk', 'src', 'lib', 'localization', 'generated');
+
 const SOURCE_LOCALE = 'en';
 
 function normalise(value) {
@@ -67,8 +83,24 @@ function normalise(value) {
     .replace(/\{\{[^}]*\}\}/gu, 'X');
 }
 
+/**
+ * Takes out the percent signs that are real whatever surrounds them: those in a
+ * link ("%20") and those after a number ("25%", "25 %"). ":name" becomes "{}"
+ * so that ":percent%" does not read as a letter followed by "%".
+ */
+function withoutPlainPercentages(value) {
+  return value
+    .replace(/(?:https?:\/\/|mailto:)\S+/gu, '')
+    .replace(/\p{Nd}\s?%/gu, '')
+    .replace(/:[A-Za-z_]\w*/gu, '{}');
+}
+
 function count(value, char) {
   return value.split(char).length - 1;
+}
+
+function countQuestionMarks(value) {
+  return (value.match(/[?？؟]/gu) ?? []).length;
 }
 
 /**
@@ -77,9 +109,10 @@ function count(value, char) {
 export function findDamage(value, englishValue, locale) {
   // "؟" too: in Arabic a curly quote that became "?" was then "translated" to
   // the Arabic question mark ("يمسح ؟{{title}}؟؟").
-  if (typeof value !== 'string' || !/[?؟]/u.test(value)) return [];
+  if (typeof value !== 'string' || !/[?؟%]/u.test(value)) return [];
+  const source = typeof englishValue === 'string' ? englishValue : '';
   const text = normalise(value);
-  const english = typeof englishValue === 'string' ? normalise(englishValue) : '';
+  const english = normalise(source);
   const reasons = [];
 
   if (/\?\?/u.test(text)) reasons.push('double question mark');
@@ -112,6 +145,12 @@ export function findDamage(value, englishValue, locale) {
   if (/[—–…‘’“”]/u.test(english)) {
     const translated = count(text, '?') + count(text, '؟');
     if (translated > count(english, '?')) reasons.push('dash or quote turned into a question mark');
+  }
+
+  const percent = withoutPlainPercentages(value);
+  if (count(percent, '%') > count(withoutPlainPercentages(source), '%')
+    && (/\p{L}%/u.test(percent) || countQuestionMarks(text) < countQuestionMarks(english))) {
+    reasons.push('question mark turned into a percent sign');
   }
 
   return reasons;
@@ -178,8 +217,27 @@ export function scanPhpLang(tree) {
   return issues;
 }
 
+/**
+ * The generated copies are scanned as well as lang/: a corrected source whose
+ * copy was never refreshed would still show members the damage.
+ */
+export function scanGeneratedCopies(dir) {
+  const issues = [];
+  const english = readFlat(path.join(dir, `${SOURCE_LOCALE}.json`));
+  for (const name of fs.readdirSync(dir)) {
+    const locale = path.basename(name, '.json');
+    if (!name.endsWith('.json') || locale === SOURCE_LOCALE) continue;
+    const file = path.join(dir, name);
+    for (const [key, value] of readFlat(file)) {
+      const reasons = findDamage(value, english.get(key), locale);
+      if (reasons.length) issues.push({ file, key, value, reasons });
+    }
+  }
+  return issues;
+}
+
 function main() {
-  const issues = LOCALE_ROOTS.flatMap(scanRoot);
+  const issues = [...LOCALE_ROOTS.flatMap(scanRoot), ...scanGeneratedCopies(GENERATED_COPIES)];
   try {
     issues.push(...scanPhpLang(dumpLangTree({ root: ROOT })));
   } catch (error) {
@@ -188,11 +246,12 @@ function main() {
     if (issues.length === 0) return 2;
   }
   if (issues.length === 0) {
-    console.log('PASS: no translation values with characters replaced by "?".');
+    console.log('PASS: no translation values with characters replaced by "?" or question marks replaced by "%".');
     return 0;
   }
-  console.error(`FAIL: ${issues.length} translation value(s) look like characters were replaced by "?".`);
-  console.error('Rewrite each by hand against the English source (see AGENTS.md, i18n section).\n');
+  console.error(`FAIL: ${issues.length} translation value(s) look damaged: characters replaced by "?" or question marks replaced by "%".`);
+  console.error('Rewrite each by hand against the English source (see AGENTS.md, i18n section).');
+  console.error('Never edit web-uk/src/lib/localization/generated: correct lang/, then refresh the copies as the README there says.\n');
   for (const issue of issues) {
     const shown = issue.value.length > 120 ? `${issue.value.slice(0, 117)}...` : issue.value;
     console.error(`  ${path.relative(ROOT, issue.file)}  ${issue.key}`);
