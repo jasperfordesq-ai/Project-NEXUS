@@ -7,8 +7,9 @@
  * A member's hours on the accessible site (owner's decision, 24 December 2026):
  * hours given are the help a member gave, hours received the help they had.
  *
- * The API does the counting. Two things were wrong on this side of it:
+ * The API does the counting. Three things were wrong on this side of it:
  * - the lists of members cut the halves off, so 16.5 hours read as 16;
+ * - so did the leaderboard: 17.5 hours read as 17 on one page and 18 on the other;
  * - the activity page explained the net balance the wrong way round. It is hours
  *   given less hours received, so above nought means more help given than had.
  *   Only people using a screen reader are told, which is how it went unnoticed.
@@ -56,6 +57,7 @@ function createApp(locale = 'en') {
   });
   app.use('/members', require('../src/routes/members'));
   app.use('/activity', require('../src/routes/activity'));
+  app.use('/leaderboard', require('../src/routes/leaderboard'));
   return app;
 }
 
@@ -76,6 +78,32 @@ describe('hours given and received', () => {
 
     expect(response.body.locals.users.map((user) => [user.hoursGivenLabel, user.hoursReceivedLabel]))
       .toEqual([['14', '16.5'], ['1,250.5', '0'], ['0', '0']]);
+  });
+
+  it.each([
+    ['/leaderboard?type=credits_earned', ['17.5', '14.0', '1,250.5']],
+    ['/leaderboard?type=vol_hours', ['17.5', '14.0', '1,250.5']],
+    ['/leaderboard/competitive?type=credits_earned', ['17.5', '14.0', '1,250.5']],
+    ['/leaderboard/competitive?type=volunteer_hours', ['17.5', '14.0', '1,250.5']],
+    // Points are whole numbers and stay that way.
+    ['/leaderboard?type=xp', ['18', '14', '1,251']],
+    ['/leaderboard/competitive?type=xp', ['18', '14', '1,251']]
+  ])('shows halves in a leaderboard of hours (%s)', async (path, scores) => {
+    api.callGamificationApi.mockImplementation(async (token, method, apiPath) => (apiPath.startsWith('/leaderboard')
+      ? {
+        // The database adds hours up as text ("17.50"), so that is what arrives.
+        data: [
+          { rank: 1, user_id: 7, name: 'Desmond', score: '17.50' },
+          { rank: 2, user_id: 8, name: 'Arthur', score: 14 },
+          { rank: 3, user_id: 9, name: 'Linda', score: 1250.5 }
+        ],
+        meta: {}
+      }
+      : { data: {} }));
+
+    const { locals } = (await request(createApp()).get(path)).body;
+
+    expect((locals.leaderboard || locals.competitive).rows.map((row) => row.scoreLabel)).toEqual(scores);
   });
 
   it.each([

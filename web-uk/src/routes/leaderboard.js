@@ -98,8 +98,12 @@ function formatDateLabel(value) {
   }).format(date);
 }
 
+// Hours come in halves, and a half is shown: 17.5 is neither 17 nor 18.
+// The other rankings count whole points.
+const HOUR_RANKINGS = ['credits_earned', 'volunteer_hours', 'vol_hours'];
+
 function formatScore(value, type) {
-  if (type === 'volunteer_hours') {
+  if (HOUR_RANKINGS.includes(type)) {
     return formatDecimal(value);
   }
   return formatInteger(Math.round(numberFrom(value)));
@@ -117,7 +121,7 @@ function boundedLimit(value) {
   return Math.min(maxLimit, Math.ceil(minimum / pageSize) * pageSize);
 }
 
-function normalizeRows(result, t) {
+function normalizeRows(result, type, t) {
   const payload = payloadFrom(result);
   const rows = Array.isArray(payload) ? payload : [];
 
@@ -134,7 +138,7 @@ function normalizeRows(result, t) {
         || t('govuk_alpha_gamification.common.unknown_member'),
       href: userId > 0 ? `/members/${userId}` : '',
       isCurrentUser: boolFrom(object.is_current_user),
-      scoreLabel: scoreDisplay || formatInteger(object.score)
+      scoreLabel: scoreDisplay || formatScore(object.score, type)
     };
   }).filter((row) => row.rank > 0);
 }
@@ -489,7 +493,7 @@ router.get('/', asyncRoute(async (req, res) => {
     communityName: res.locals.tenantName || res.locals.serviceName || 'this community',
     loadError,
     leaderboard: {
-      rows: normalizeRows(leaderboardPayload, res.locals.t),
+      rows: normalizeRows(leaderboardPayload, selectedType, res.locals.t),
       type: selectedType,
       period: selectedPeriod,
       types: LEADERBOARD_TYPES.map((value) => ({ value, label: res.locals.t(`leaderboard.metrics.${value}`) })),
