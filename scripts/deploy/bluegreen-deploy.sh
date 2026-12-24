@@ -94,6 +94,10 @@ PREPARED_RELEASE_DIR=""
 CURRENT_ACTIVE=""
 CURRENT_TARGET=""
 CURRENT_COMMIT=""
+# The live colour, from the moment its background jobs are stopped until the
+# other colour has taken over completely. If the script ends badly in between,
+# deploy_exit_trap gives that colour its visitors and its jobs back.
+LIVE_COLOR_TO_RESTORE=""
 
 BLUE_API_PORT="${NEXUS_BLUE_API_PORT:-8090}"
 BLUE_FRONTEND_PORT="${NEXUS_BLUE_FRONTEND_PORT:-3000}"
@@ -248,6 +252,16 @@ enforce_webuk_live_marker() {
     exit 2
 }
 
+# A rollback keeps the accessible site whenever it is live, without being asked.
+# Every guide and the error watch print the plain `rollback --detach`, and in an
+# emergency that command has to work as printed. Keeping web-uk is never the
+# harmful direction; dropping it still takes --without-webuk.
+keep_live_webuk_on_rollback() {
+    if [ -f "$WEBUK_LIVE_MARKER" ] && [ "$WEBUK_EXPLICITLY_DISABLED" != "1" ]; then
+        DEPLOY_WEBUK=1
+    fi
+}
+
 # 🔴 Arm the live marker at CUTOVER time, which is the only moment that works.
 #
 # The marker is normally latched by post_cutover_smoke, but that runs during a
@@ -365,6 +379,11 @@ deploy_exit_trap() {
     local _end_ts duration_s
     _end_ts="$(date +%s)"
     duration_s=$(( _end_ts - ${DEPLOY_START_TS:-_end_ts} ))
+
+    # Before the status below, because this writes status lines of its own.
+    if [ "$code" -ne 0 ] && [ -n "$LIVE_COLOR_TO_RESTORE" ]; then
+        restore_live_color || true
+    fi
 
     if [ "$code" -eq 0 ]; then
         write_deploy_status "success" "complete" "${CURRENT_TARGET:-$(read_active_color 2>/dev/null || echo unknown)}" "${CURRENT_TARGET:-}" "${CURRENT_COMMIT:-}"
@@ -661,6 +680,37 @@ wait_for_color() {
     fi
 }
 
+# The files of one version, in a folder of their own. A deploy makes it, and a
+# rollback makes it again if it has gone.
+ensure_release_worktree() {
+    local commit="$1"
+    local release_dir="$2"
+    if [ -e "$release_dir/.git" ]; then
+        log_info "Release worktree already exists: $release_dir"
+        return 0
+    fi
+    log_info "Creating release worktree: $release_dir"
+    git -C "$DEPLOY_DIR" worktree prune
+    git -C "$DEPLOY_DIR" worktree add --detach "$release_dir" "$commit"
+}
+
+# Removes the folders of versions no colour uses any more. What counts is what
+# the colours use, not how recent a commit is: one deploy can bring any number
+# of commits, and a rollback needs the folder of the version before.
+prune_release_worktrees() {
+    local in_use rel_dir rel_commit
+    in_use="$({ read_color_release blue || true; read_color_release green || true; } | cut -d'|' -f1)"
+    # Nothing on record says nothing about what is in use, so remove nothing.
+    if [ ! -d "$RELEASES_DIR" ] || [ -z "$in_use" ]; then return 0; fi
+    for rel_dir in "$RELEASES_DIR"/*/; do
+        rel_commit="$(basename "$rel_dir")"
+        if [ "$rel_commit" = "*" ] || grep -qxF -- "$rel_commit" <<< "$in_use"; then continue; fi
+        log_info "Pruning old release worktree: $rel_commit"
+        git -C "$DEPLOY_DIR" worktree remove --force "$rel_dir" 2>/dev/null || rm -rf "$rel_dir" || true
+    done
+    git -C "$DEPLOY_DIR" worktree prune 2>/dev/null || true
+}
+
 prepare_release() {
     phase "Prepare Release Worktree" "${CURRENT_ACTIVE:-}" "${CURRENT_TARGET:-}" "${CURRENT_COMMIT:-}"
 
@@ -691,13 +741,7 @@ prepare_release() {
     fi
     release_dir="$RELEASES_DIR/$commit"
 
-    if [ ! -e "$release_dir/.git" ]; then
-        log_info "Creating release worktree: $release_dir"
-        git worktree prune
-        git worktree add --detach "$release_dir" "$commit"
-    else
-        log_info "Release worktree already exists: $release_dir"
-    fi
+    ensure_release_worktree "$commit" "$release_dir"
 
     if [ ! -f "$release_dir/compose.bluegreen.yml" ] || [ ! -f "$release_dir/Dockerfile.bluegreen" ]; then
         log_err "Release does not contain blue/green deployment files."
@@ -1282,9 +1326,11 @@ start_worker_services_for_color() {
     # --force-recreate guarantees a clean container even if compose decides the
     # config is unchanged. Without it, an existing healthy-but-stale container
     # could be reused.
-    compose_for_release "$release_dir" up -d --force-recreate "${services[@]}"
+    # `|| return 1`, because every caller asks `if ! start_…`, and inside an `if`
+    # bash ignores `set -e`: without it a failed start was reported as healthy.
+    compose_for_release "$release_dir" up -d --force-recreate "${services[@]}" || return 1
     for service in "${services[@]}"; do
-        wait_for_container_health "$(container_name "$color" "$service")"
+        wait_for_container_health "$(container_name "$color" "$service")" || return 1
     done
     log_ok "Worker services are healthy for $color: ${services[*]}"
 }
@@ -1303,23 +1349,22 @@ start_workers_for_color() {
 
 restart_existing_workers_for_color() {
     local color="$1"
-    local queue scheduler
-    local saw_color_container=0
-    queue="$(container_name "$color" queue)"
-    scheduler="$(container_name "$color" scheduler)"
+    local service container
+    local saw_color_container=0 all_started=1
 
     phase "Restart Workers ($color)" "${CURRENT_ACTIVE:-}" "${CURRENT_TARGET:-}" "${CURRENT_COMMIT:-}"
 
-    if docker ps -a --format '{{.Names}}' | grep -qx "$queue"; then
-        saw_color_container=1
-        docker update --restart=unless-stopped "$queue" >/dev/null 2>&1 || true
-        docker start "$queue" >/dev/null 2>&1 || true
-    fi
-    if docker ps -a --format '{{.Names}}' | grep -qx "$scheduler"; then
-        saw_color_container=1
-        docker update --restart=unless-stopped "$scheduler" >/dev/null 2>&1 || true
-        docker start "$scheduler" >/dev/null 2>&1 || true
-    fi
+    for service in queue scheduler; do
+        container="$(container_name "$color" "$service")"
+        if docker ps -a --format '{{.Names}}' | grep -qx "$container"; then
+            saw_color_container=1
+            docker update --restart=unless-stopped "$container" >/dev/null 2>&1 || true
+            if ! docker start "$container" >/dev/null; then
+                log_err "$container is NOT running. Start it by hand: sudo docker start $container"
+                all_started=0
+            fi
+        fi
+    done
 
     if [ "$saw_color_container" = "0" ]; then
         # Legacy single-color names from before blue/green.
@@ -1327,7 +1372,9 @@ restart_existing_workers_for_color() {
         docker start nexus-php-queue nexus-php-scheduler >/dev/null 2>&1 || true
     fi
 
-    log_ok "Existing workers restarted for $color where available"
+    if [ "$all_started" = "1" ]; then
+        log_ok "Existing workers restarted for $color where available"
+    fi
 }
 
 stop_queue_for_color() {
@@ -1386,6 +1433,21 @@ stop_workers_for_color() {
         docker stop -t 90 nexus-php-scheduler >/dev/null 2>&1 || true
     fi
     log_ok "Old workers stopped"
+}
+
+# Undoes a switch that did not work out: visitors first, then the jobs. The
+# other colour's jobs are stopped before the live ones start, so that the
+# scheduler never runs twice.
+restore_live_color() {
+    local live="$LIVE_COLOR_TO_RESTORE"
+    LIVE_COLOR_TO_RESTORE=""
+    trap '' TERM INT HUP    # a second Ctrl+C must not stop this half-way
+    log_warn "Giving $live its visitors and its background jobs back"
+    if [ "$(read_active_color)" != "$live" ]; then
+        write_apache_routes "$live"
+    fi
+    stop_workers_for_color "$(inactive_color "$live")"
+    restart_existing_workers_for_color "$live"
 }
 
 post_cutover_smoke() {
@@ -1735,11 +1797,10 @@ cmd_deploy() {
     # briefly in Redis, but Horizon shuts down gracefully and the scheduler never
     # runs in both colors at once. The target scheduler starts only after public
     # smoke passes so inactive code does not run scheduled tasks.
+    LIVE_COLOR_TO_RESTORE="$active"
     stop_workers_for_color "$active"
     if ! start_queue_for_color "$target" "$release_dir" "$commit"; then
-        log_err "Could not start $target queue — aborting before web cutover. Active color $active is unaffected."
-        stop_workers_for_color "$target"
-        restart_existing_workers_for_color "$active"
+        log_err "Could not start $target queue — aborting before web cutover."
         exit 1
     fi
 
@@ -1753,8 +1814,6 @@ cmd_deploy() {
         if ! ACTIVE_COLOR="$active" TARGET_COLOR="$target" \
             bash "$SELF_DIR/phases/warmup-prerender-snapshots.sh"; then
             log_err "Prerender snapshot/status handoff failed; aborting before cutover"
-            stop_workers_for_color "$target"
-            restart_existing_workers_for_color "$active"
             exit 1
         fi
     fi
@@ -1762,25 +1821,20 @@ cmd_deploy() {
     write_apache_routes "$target"
     if ! post_cutover_smoke; then
         log_err "Public smoke failed after cutover; reverting traffic to $active"
-        write_apache_routes "$active"
-        stop_workers_for_color "$target"
-        restart_existing_workers_for_color "$active"
         exit 1
     fi
 
     if ! start_scheduler_for_color "$target" "$release_dir" "$commit"; then
         log_err "Could not start $target scheduler after cutover; reverting traffic to $active"
-        write_apache_routes "$active"
-        stop_workers_for_color "$target"
-        restart_existing_workers_for_color "$active"
         exit 1
     fi
+    write_color_release "$target" "$commit" "$release_dir"
+    LIVE_COLOR_TO_RESTORE=""
 
     # Purge once after traffic switch so the prerender worker and users do not
     # keep seeing old edge responses while the new color is active.
     refresh_seo_caches "$target"
     purge_cloudflare_cache "Cloudflare Cache Purge"
-    write_color_release "$target" "$commit" "$release_dir"
 
     # Install/refresh the host cron for the prerender job processor. Without
     # this, prerender_jobs rows queued by observers/scheduler sit forever
@@ -1855,21 +1909,7 @@ cmd_deploy() {
     fi
     schedule_followup_health_check
     git rev-parse origin/main > "$LAST_DEPLOY_FILE" 2>/dev/null || true
-    # Prune old release worktrees — keep the 3 most recent commits (current + 2 rollback candidates)
-    if [ -d "$RELEASES_DIR" ]; then
-        local keep_commits
-        keep_commits="$(git log --format='%H' -n 3 origin/main 2>/dev/null || true)"
-        for rel_dir in "$RELEASES_DIR"/*/; do
-            local rel_commit
-            rel_commit="$(basename "$rel_dir")"
-            if [ -z "$rel_commit" ] || [ "$rel_commit" = "*" ]; then continue; fi
-            if ! echo "$keep_commits" | grep -qF "$rel_commit"; then
-                log_info "Pruning old release worktree: $rel_commit"
-                git worktree remove --force "$rel_dir" 2>/dev/null || rm -rf "$rel_dir" || true
-            fi
-        done
-        git worktree prune 2>/dev/null || true
-    fi
+    prune_release_worktrees
     state_set DEPLOY_SUCCESS 1
 
     # Write build version file — records commit/timestamp into httpdocs/.build-version
@@ -1924,20 +1964,34 @@ cmd_rollback() {
         log_err "Run: docker ps -a | grep nexus-${target} to investigate"
         exit 1
     fi
-    log_ok "Rollback target $ROLLBACK_APP is healthy — proceeding with traffic switch"
+    log_ok "Rollback target $ROLLBACK_APP is healthy"
 
-    # Match deploy worker ordering: drain the active workers before starting
-    # the rollback workers so Horizon is graceful and the scheduler is singular.
-    stop_workers_for_color "$active"
+    # Whatever the old version needs is settled now, while the live version still
+    # runs untouched.
     if release_meta="$(read_color_release "$target")"; then
         target_has_release=1
         commit="${release_meta%%|*}"
         release_dir="${release_meta#*|}"
         CURRENT_COMMIT="$commit"
+        if ! verify_candidate_build_version "$target"; then
+            log_err "$target does not hold the version before ($commit). A deploy that failed has replaced it."
+            log_err "Nothing was changed: $active is still live, with its background jobs."
+            exit 1
+        fi
+        if ! ensure_release_worktree "$commit" "$release_dir"; then
+            log_err "The files of the version before ($commit) could not be put back; git says why above."
+            log_err "Nothing was changed: $active is still live, with its background jobs."
+            exit 1
+        fi
+    fi
+
+    # Match deploy worker ordering: drain the active workers before starting
+    # the rollback workers so Horizon is graceful and the scheduler is singular.
+    LIVE_COLOR_TO_RESTORE="$active"
+    stop_workers_for_color "$active"
+    if [ "$target_has_release" = "1" ]; then
         if ! start_queue_for_color "$target" "$release_dir" "$commit"; then
             log_err "Rollback queue start failed — keeping current active color $active"
-            stop_workers_for_color "$target"
-            restart_existing_workers_for_color "$active"
             exit 1
         fi
     else
@@ -1949,24 +2003,19 @@ cmd_rollback() {
     write_apache_routes "$target"
     if ! post_cutover_smoke; then
         log_err "Rollback public smoke failed; restoring web traffic to $active"
-        write_apache_routes "$active"
-        stop_workers_for_color "$target"
-        restart_existing_workers_for_color "$active"
         exit 1
     fi
 
     if [ "$target_has_release" = "1" ]; then
         if ! start_scheduler_for_color "$target" "$release_dir" "$commit"; then
             log_err "Rollback scheduler start failed; restoring web traffic to $active"
-            write_apache_routes "$active"
-            stop_workers_for_color "$target"
-            restart_existing_workers_for_color "$active"
             exit 1
         fi
     else
         docker update --restart=unless-stopped nexus-php-scheduler >/dev/null 2>&1 || true
         docker start nexus-php-scheduler >/dev/null 2>&1 || true
     fi
+    LIVE_COLOR_TO_RESTORE=""
 
     # Purge Cloudflare cache after rollback traffic switch — prevents CF from
     # continuing to serve cached responses from the broken new deployment
@@ -2002,7 +2051,7 @@ case "${1:-}" in
     # scripts/test/test-bluegreen-webuk-contract.sh, and calling an undefined
     # function there printed an error the test happily ignored.
     deploy) parse_flags "$@"; enforce_webuk_live_marker; check_image_source; detach_if_requested deploy "$@"; cmd_deploy ;;
-    rollback) parse_flags "$@"; enforce_webuk_live_marker; check_image_source rollback; detach_if_requested rollback "$@"; cmd_rollback ;;
+    rollback) parse_flags "$@"; keep_live_webuk_on_rollback; enforce_webuk_live_marker; check_image_source rollback; detach_if_requested rollback "$@"; cmd_rollback ;;
     status) cmd_status ;;
     # Run this immediately after the Apache reload that cuts a hostname over.
     # It probes the public host and records web-uk as live ONLY if web-uk really

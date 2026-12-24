@@ -46,7 +46,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 FN="$WORK/fn.sh"
 {
-    sed -n '/^prepare_release() {/,/^}/p' "$BLUEGREEN"
+    sed -n '/^ensure_release_worktree() {/,/^}/p; /^prepare_release() {/,/^}/p' "$BLUEGREEN"
     echo 'phase() { :; }'
     echo 'log_info() { echo "INFO: $*"; }'
     echo 'log_warn() { echo "WARN: $*"; }'
@@ -84,7 +84,7 @@ SHA_LOCAL="$(git -C "$WORK/server" rev-parse HEAD)"
 run_case() { # $1 = NEXUS_DEPLOY_SHA value or "__unset__"; prints PREPARED_COMMIT or "EXIT:<n>"
     (
         cd "$WORK/server" || exit 99
-        export RELEASES_DIR="$WORK/releases-$RANDOM"
+        export RELEASES_DIR="$WORK/releases-$RANDOM" DEPLOY_DIR="$WORK/server"
         # shellcheck disable=SC1090
         source "$FN"
         if [ "$1" = "__unset__" ]; then unset NEXUS_DEPLOY_SHA; else export NEXUS_DEPLOY_SHA="$1"; fi
