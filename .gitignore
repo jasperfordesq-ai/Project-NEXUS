@@ -130,7 +130,6 @@ CLAUDE.md
 !/scripts/backfill_embeddings.php
 !/scripts/watchdog-queue.sh
 !/scripts/sync_search_index.php
-!/scripts/train_recommendations.php
 !/scripts/batch_geocode_users.php
 !/scripts/post-deploy-algorithms.sh
 !/scripts/prerender-events-check.sh

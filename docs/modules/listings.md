@@ -58,6 +58,7 @@ Services:
 - `app/Services/ListingSkillTagService.php` — tag CRUD on `listing_skill_tags`; autocomplete and popular tags.
 - `app/Services/ListingAnalyticsService.php` — records views (dedup by IP hash), increments save counts, returns owner analytics.
 - `app/Services/ListingRankingService.php` — post-query MatchRank re-ranking (engagement × quality × reciprocity × personalisation score). Applied in `ListingsController::index()` unless `sort=newest` or proximity is active.
+- `app/Services/RecommendationTrainingService.php` — the nightly lists of listings and members to suggest to each member, kept in the cache for 24 hours as `recs_listings_{tenant}_{member}` and `recs_members_{tenant}_{member}`. The scheduler runs `php artisan recommendations:train` daily at 03:00 UTC. The last number is always a member's, never a listing's. Everybody in a community gets the same listing list: nothing about the member is part of that calculation.
 
 Models and tables:
 
@@ -278,6 +279,7 @@ Key PHP test files:
 | `tests/Laravel/Feature/Controllers/AdminListingsControllerTest.php` | Moderation approve/reject, featured toggle |
 | `tests/Laravel/Unit/Services/ListingExpiryReminderServiceTest.php` | Expiry reminder emails, renewal counting |
 | `tests/Laravel/Unit/Services/ListingRankingServiceTest.php` | MatchRank scorer, reciprocity signal |
+| `tests/Laravel/Feature/Commands/TrainRecommendationsTest.php` | Nightly suggestion lists: order, names, lifetime, reporting a failure |
 | `tests/Laravel/Integration/ListingEmailReliabilityTest.php` | Creation and expiry emails rendered in recipient locale |
 | `tests/Laravel/Feature/Listeners/UpdateFeedOnListingCreatedTest.php` | Feed activity and Meilisearch indexing on `ListingCreated` event |
 | `tests/Laravel/Unit/Models/ListingTest.php` | Model scopes, visibility, status transitions |

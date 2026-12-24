@@ -16,15 +16,15 @@ echo "$LOG_PREFIX Starting algorithm upgrade post-deploy..."
 echo ""
 
 # ─── 1. Pull latest code ─────────────────────────────────────────────────────
-echo "$LOG_PREFIX [1/8] Pulling latest code..."
+echo "$LOG_PREFIX [1/7] Pulling latest code..."
 git pull origin main
 
 # ─── 2. Install new composer packages ────────────────────────────────────────
-echo "$LOG_PREFIX [2/8] Installing packages (meilisearch-php + rubix-ml)..."
+echo "$LOG_PREFIX [2/7] Installing packages (meilisearch-php + rubix-ml)..."
 composer install --no-dev --optimize-autoloader
 
 # ─── 3. Add MEILISEARCH_KEY to .env if not already set ──────────────────────
-echo "$LOG_PREFIX [3/8] Checking MEILISEARCH_KEY..."
+echo "$LOG_PREFIX [3/7] Checking MEILISEARCH_KEY..."
 if grep -q "^MEILISEARCH_KEY=" .env 2>/dev/null; then
     echo "  MEILISEARCH_KEY already set — skipping"
 else
@@ -34,12 +34,12 @@ else
 fi
 
 # ─── 4. Blue-green Docker rebuild (picks up new Meilisearch container) ───────
-echo "$LOG_PREFIX [4/8] Rebuilding Docker containers..."
+echo "$LOG_PREFIX [4/7] Rebuilding Docker containers..."
 sudo bash scripts/deploy/bluegreen-deploy.sh deploy --detach
 sudo bash scripts/deploy/bluegreen-deploy.sh monitor
 
 # ─── 5. Wait for Meilisearch to be healthy ───────────────────────────────────
-echo "$LOG_PREFIX [5/8] Waiting for Meilisearch to start..."
+echo "$LOG_PREFIX [5/7] Waiting for Meilisearch to start..."
 MAX_WAIT=60
 ELAPSED=0
 until docker exec nexus-meilisearch wget --no-verbose --tries=1 --spider http://localhost:7700/health 2>/dev/null; do
@@ -55,29 +55,24 @@ done
 MEILI_OK=${MEILI_OK:-1}
 
 # ─── 6. Run database migrations ──────────────────────────────────────────────
-echo "$LOG_PREFIX [6/8] Running migrations..."
+echo "$LOG_PREFIX [6/7] Running migrations..."
 $PHP scripts/safe_migrate.php
 
 # ─── 7. Backfill search index + embeddings ───────────────────────────────────
 if [ $MEILI_OK -eq 1 ]; then
-    echo "$LOG_PREFIX [7/8] Backfilling Meilisearch index..."
+    echo "$LOG_PREFIX [7/7] Backfilling Meilisearch index..."
     $PHP scripts/sync_search_index.php --all-tenants
 else
-    echo "$LOG_PREFIX [7/8] Skipping Meilisearch sync (container not ready)"
+    echo "$LOG_PREFIX [7/7] Skipping Meilisearch sync (container not ready)"
     echo "  Re-run manually: php scripts/sync_search_index.php --all-tenants"
 fi
 
 echo "$LOG_PREFIX        Backfilling OpenAI embeddings (may take a while)..."
 $PHP scripts/backfill_embeddings.php --all-tenants || true   # non-fatal if no API key
 
-echo "$LOG_PREFIX        Running first KNN training pass..."
-$PHP scripts/train_recommendations.php --all-tenants || true  # non-fatal if no data yet
-
-# ─── 8. Add nightly cron (idempotent) ────────────────────────────────────────
-echo "$LOG_PREFIX [8/8] Setting up nightly KNN training cron..."
-CRON_CMD="0 3 * * * cd $NEXUS_DIR && $PHP scripts/train_recommendations.php --all-tenants >> /var/log/nexus-recs.log 2>&1"
-( crontab -l 2>/dev/null | grep -v "train_recommendations" ; echo "$CRON_CMD" ) | crontab -
-echo "  Cron set: $CRON_CMD"
+# Only the first time: the platform's own schedule does it every night after this.
+echo "$LOG_PREFIX        Making the first recommendation lists..."
+$PHP artisan recommendations:train || true  # non-fatal if no data yet
 
 # ─── Done ─────────────────────────────────────────────────────────────────────
 echo ""
