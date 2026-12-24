@@ -9523,7 +9523,7 @@
                     "week": "今週"
                 },
                 "season_card_title": "開催中のシーズン",
-                "season_days_remaining": "{0} は今日終了します|残り {1} 日|残り [2,*] :count 日",
+                "season_days_remaining": "{0} 本日終了|{1} 残り 1 日|[2,*] 残り :count 日",
                 "season_participants": "{0} 参加者なし|{1} 参加者 1 人|[2,*] :count 参加者",
                 "season_view_all": "すべての季節を見る",
                 "showing_count": "{0} メンバーが表示されていません|{1} 1 人のメンバーを表示しています|[2,*] :count メンバーを表示しています",
@@ -9536,7 +9536,7 @@
                 "current_heading": "現在のシーズン",
                 "no_current": "現時点ではアクティブなシーズンはありません。",
                 "date_range": ":start から :end",
-                "days_remaining": "{0} は今日終了します|残り {1} 日|残り [2,*] :count 日",
+                "days_remaining": "{0} 本日終了|{1} 残り 1 日|[2,*] 残り :count 日",
                 "ending_soon": "もうすぐ終了",
                 "participants": "{0} 参加者なし|{1} 参加者 1 人|[2,*] :count 参加者",
                 "your_rank": "あなたのランク: :rank",

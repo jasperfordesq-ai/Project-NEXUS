@@ -6,7 +6,8 @@ const {
   formatLocaleDate,
   formatLocaleNumber,
   formatLocaleRelativeTime,
-  translate
+  translate,
+  translateChoice
 } = require('../src/lib/localization');
 const {
   localeFromAcceptLanguage,
@@ -317,5 +318,38 @@ describe('localized accessible document shell', () => {
     expect(persisted.headers['content-language']).toBe('ja');
     expect(persisted.text).toContain('<html lang="ja" dir="ltr" class="govuk-template">');
     expect(api.getProfile).toHaveBeenCalledTimes(1);
+  });
+});
+
+// A text with a singular and a plural marks each part: "{1} 1 day|[2,*] :count days".
+// The marker is only read at the START of a part. Machine translation moved some of
+// them into the sentence, so an Irish or Japanese member read "[2,*]" on the page.
+// Every check that counts keys or placeholders passed, because nothing was missing.
+describe('plural markers', () => {
+  const MARKER = /\{\d+\}|[[\]]-?(?:\d+|\*|Inf),\s*(?:\d+|\*|Inf)[[\]]/;
+
+  function misplacedMarkers(value, path = []) {
+    if (typeof value === 'string') {
+      const misplaced = value.split('|').some((part) => {
+        const text = part.trim();
+        const first = text.match(MARKER);
+        const rest = first && first.index === 0 ? text.slice(first[0].length) : text;
+        return MARKER.test(rest);
+      });
+      return misplaced ? [`${path.join('.')}: ${value}`] : [];
+    }
+    if (!value || typeof value !== 'object') return [];
+    return Object.entries(value).flatMap(([key, child]) => misplacedMarkers(child, [...path, key]));
+  }
+
+  it.each(SUPPORTED_LOCALES)('stand at the start of their part in %s', (locale) => {
+    expect(misplacedMarkers(catalogFor(locale))).toEqual([]);
+  });
+
+  it.each(SUPPORTED_LOCALES)('never reach the page in %s', (locale) => {
+    for (const count of [0, 1, 2, 5, 40]) {
+      const text = translateChoice(locale, 'govuk_alpha_gamification.seasons.days_remaining', count);
+      expect(text).not.toMatch(/[{}[\]|]/);
+    }
   });
 });
