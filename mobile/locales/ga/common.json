@@ -102,7 +102,7 @@
     "timeBalance": "Iarmhéid ama",
     "about": "Maidir le",
     "viewWallet": "Féach ar an sparán",
-    "editProfile": "Cuir proifíl in eagar",
+    "editProfile": "Cuir próifíl in eagar",
     "browseMembers": "Brabhsáil Baill",
     "settings": "Socruithe",
     "signOut": "Sínigh amach",
@@ -124,7 +124,7 @@
   "endOfList": "Tá tú ag an deireadh",
   "aria": {
     "actionButton": "Cnaipe gnímh",
-    "carouselImage": "Iomha {{current}} as {{total}}",
+    "carouselImage": "Íomhá {{current}} as {{total}}",
     "verification_badges": "Lipéid fíoraithe"
   },
   "verification": {

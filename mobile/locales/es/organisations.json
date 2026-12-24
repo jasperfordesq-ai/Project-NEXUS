@@ -14,7 +14,7 @@
   "status": {
     "approved": "Aprobada",
     "active": "Activa",
-    "pending": "Pendiente de revision",
+    "pending": "Pendiente de revisión",
     "declined": "Rechazada"
   },
   "viewOrganisation": "Ver organización",

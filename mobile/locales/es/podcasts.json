@@ -12,7 +12,7 @@
     "retry": "Intentar de nuevo",
     "search_placeholder": "La búsqueda muestra",
     "category_label": "Categoría",
-    "all_categories": "Todas las categorias",
+    "all_categories": "Todas las categorías",
     "sort_label": "Ordenar programas",
     "clear_filters": "Claro",
     "sort": {
@@ -80,7 +80,7 @@
     },
     "type": {
       "full": "episodio completo",
-      "trailer": "Trailer",
+      "trailer": "Tráiler",
       "bonus": "Bonus"
     },
     "reactions_count_many": "{{count}} reactions"

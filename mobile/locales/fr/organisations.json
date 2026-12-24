@@ -12,10 +12,10 @@
   "noDescription": "Profil du partenaire communautaire.",
   "verified": "Vérifiée",
   "status": {
-    "approved": "Approuvee",
+    "approved": "Approuvée",
     "active": "Active",
     "pending": "En attente d'examen",
-    "declined": "Refusee"
+    "declined": "Refusée"
   },
   "viewOrganisation": "Afficher l'organisation",
   "registerButton": "S'inscrire Organisation",

@@ -353,7 +353,7 @@
     "loadFailed": "Impossibile caricare i post per questo hashtag.",
     "unableToLoad": "Impossibile caricare questo hashtag",
     "emptyTitle": "Ancora nessun post",
-    "emptySubtitle": "Nessun post del feed e ancora taggato #{{tag}}."
+    "emptySubtitle": "Nessun post del feed è ancora taggato #{{tag}}."
   },
   "reaction": {
     "like": "Mi piace",

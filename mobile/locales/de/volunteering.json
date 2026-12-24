@@ -244,7 +244,7 @@
     "print_receipt": "Beleg drucken",
     "donate_with_card": "Mit Karte spenden",
     "back": "Zurück",
-    "close": "Schliessen",
+    "close": "Schließen",
     "payment_failed": "Zahlung fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "payment_action_required": "Zusätzliche Authentifizierung erforderlich.",
     "payment_unexpected": "Unerwarteter Zahlungsstatus. Bitte kontaktieren Sie den Support.",

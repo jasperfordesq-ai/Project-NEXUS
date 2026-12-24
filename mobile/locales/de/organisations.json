@@ -14,7 +14,7 @@
   "status": {
     "approved": "Genehmigt",
     "active": "Aktiv",
-    "pending": "Wird geprueft",
+    "pending": "Wird geprüft",
     "declined": "Abgelehnt"
   },
   "viewOrganisation": "Ansehen Organisation",

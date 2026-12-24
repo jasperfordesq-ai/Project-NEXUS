@@ -65,7 +65,7 @@
     "hours": "{{count}} horas",
     "upcomingEvents": "Eventos futuros",
     "openRequests": "Pedidos abertos",
-    "notifications": "Notificacoes",
+    "notifications": "Notificações",
     "unavailable": "-",
     "openCard": "Abrir {{label}}"
   },
@@ -331,29 +331,29 @@
   "hashtags": {
     "title": "Hashtags",
     "eyebrow": "Descobrir",
-    "subtitle": "Encontra topicos ativos e conversas no teu feed.",
+    "subtitle": "Encontra tópicos ativos e conversas no teu feed.",
     "searchPlaceholder": "Pesquisar hashtags",
     "postCount": "{{count}} publicações",
     "postCount_one": "{{count}} publicação",
     "open": "Abrir",
     "openTag": "Abrir #{{tag}}",
-    "loadFailed": "Nao foi possivel carregar hashtags.",
-    "unableToLoad": "Nao foi possivel carregar hashtags",
+    "loadFailed": "Não foi possível carregar hashtags.",
+    "unableToLoad": "Não foi possível carregar hashtags",
     "emptyTitle": "Nenhuma hashtag encontrada",
-    "emptySubtitle": "Os topicos em tendencia aparecem aqui quando membros etiquetam publicacoes.",
+    "emptySubtitle": "Os tópicos em tendência aparecem aqui quando membros etiquetam publicações.",
     "noMatch": "Nenhuma hashtag corresponde a \"{{query}}\".",
     "searchFailedTitle": "Pesquisa de hashtags indisponível",
     "searchFailedSubtitle": "Não foi possível pesquisar hashtags neste momento. Isso não significa que a etiqueta não exista."
   },
   "hashtag": {
     "title": "Hashtag",
-    "subtitle": "Publicacoes etiquetadas",
+    "subtitle": "Publicações etiquetadas",
     "postCount": "{{count}} publicações",
     "postCount_one": "{{count}} publicação",
-    "loadFailed": "Nao foi possivel carregar publicacoes desta hashtag.",
-    "unableToLoad": "Nao foi possivel carregar esta hashtag",
-    "emptyTitle": "Ainda nao ha publicacoes",
-    "emptySubtitle": "Ainda nao ha publicacoes etiquetadas com #{{tag}}."
+    "loadFailed": "Não foi possível carregar publicações desta hashtag.",
+    "unableToLoad": "Não foi possível carregar esta hashtag",
+    "emptyTitle": "Ainda não há publicações",
+    "emptySubtitle": "Ainda não há publicações etiquetadas com #{{tag}}."
   },
   "reaction": {
     "like": "Gosto",

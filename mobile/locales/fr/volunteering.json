@@ -69,7 +69,7 @@
   "shiftSpots_other": "{{count}} places disponibles",
   "shiftCapacity": "{{count}} inscrit",
   "signUpForShift": "Inscrivez-vous pour shift",
-  "shiftSignupTitle": "Equipe rejointe",
+  "shiftSignupTitle": "Équipe rejointe",
   "shiftSignupMessage": "Vous vous êtes inscrit à cette équipe.",
   "shiftSignupError": "Impossible de vous inscrire à cette équipe.",
   "shiftResultUnknown": "Nous n’avons pas pu confirmer la modification. Actualisez vos créneaux avant de réessayer.",

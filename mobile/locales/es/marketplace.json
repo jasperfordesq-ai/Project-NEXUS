@@ -34,7 +34,7 @@
     "count": "{{count}} destacados"
   },
   "filters": {
-    "allCategories": "Todas las categorias",
+    "allCategories": "Todas las categorías",
     "noCategory": "Sin categoría",
     "priceType": {
       "all": "Todos los precios",

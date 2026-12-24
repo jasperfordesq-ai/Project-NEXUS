@@ -109,7 +109,7 @@
     "amountHours": "Montant (heures)",
     "amountPlaceholder": "1-100",
     "transferDescription": "Description",
-    "transferDescriptionPlaceholder": "A quoi servent ces crédits ?",
+    "transferDescriptionPlaceholder": "À quoi servent ces crédits ?",
     "transferSummary": "Envoi de {{amount}} heure(s) à {{name}}.",
     "transferValidationTitle": "Chèque virement détails",
     "transferAmountRequired": "Entrez un montant d'heure entière compris entre 1 et 100.",
@@ -167,7 +167,7 @@
     "nextLevel": "Avant le niveau suivant",
     "noBadges": "Aucun badge obtenu pour le moment.",
     "viewAllAchievements": "Voir toutes les réussites",
-    "appreciations": "Appreciations",
+    "appreciations": "Appréciations",
     "appreciationsHint": "Lisez les remerciements publics adressés à {{name}}.",
     "viewAppreciations": "Voir les remerciements",
     "viewAppreciationsFor": "Voir les remerciements pour {{name}}",
@@ -244,7 +244,7 @@
     "fallbackItemTitle": "{{type}} #{{id}}"
   },
   "appreciations": {
-    "wallTitle": "Appreciations",
+    "wallTitle": "Appréciations",
     "wallTitleFor": "Remerciements pour {{name}}",
     "wallSubtitle": "Remerciements publics et réactions de la communauté.",
     "emptyTitle": "Aucun remerciement public pour le moment",

@@ -63,7 +63,7 @@
   "dashboard": {
     "balance": "Saldo",
     "hours": "{{count}} horas",
-    "upcomingEvents": "Eventos proximos",
+    "upcomingEvents": "Eventos próximos",
     "openRequests": "Solicitudes abiertas",
     "notifications": "Notificaciones",
     "unavailable": "-",
@@ -340,8 +340,8 @@
     "loadFailed": "No se pudieron cargar los hashtags.",
     "unableToLoad": "No se pudieron cargar los hashtags",
     "emptyTitle": "No se encontraron hashtags",
-    "emptySubtitle": "Los temas populares apareceran aqui cuando los miembros etiqueten publicaciones.",
-    "noMatch": "Ningun hashtag coincide con \"{{query}}\".",
+    "emptySubtitle": "Los temas populares aparecerán aquí cuando los miembros etiqueten publicaciones.",
+    "noMatch": "Ningún hashtag coincide con \"{{query}}\".",
     "searchFailedTitle": "La búsqueda de hashtags no está disponible",
     "searchFailedSubtitle": "No hemos podido buscar hashtags ahora mismo. Eso no significa que la etiqueta no exista."
   },
@@ -352,8 +352,8 @@
     "postCount_one": "{{count}} publicación",
     "loadFailed": "No se pudieron cargar las publicaciones de este hashtag.",
     "unableToLoad": "No se pudo cargar este hashtag",
-    "emptyTitle": "Aun no hay publicaciones",
-    "emptySubtitle": "Aun no hay publicaciones etiquetadas con #{{tag}}."
+    "emptyTitle": "Aún no hay publicaciones",
+    "emptySubtitle": "Aún no hay publicaciones etiquetadas con #{{tag}}."
   },
   "reaction": {
     "like": "Me gusta",

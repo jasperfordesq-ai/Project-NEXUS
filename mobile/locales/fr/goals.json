@@ -62,7 +62,7 @@
     "createError": "Impossible de créer un objectif à partir de ce modèle."
   },
   "updateError": "Impossible de mettre à jour l'objectif.",
-  "details": "Details",
+  "details": "Détails",
   "detail": {
     "title": "Détails de l’objectif",
     "loadError": "Impossible de charger cet objectif. Réessayez.",

@@ -116,7 +116,7 @@
   "permissionNeeded": "Permiso necesario",
   "permissionMessage": "Permite el acceso a tu biblioteca de fotos para cambiar tu avatar.",
   "uploadFailed": "Error al subir",
-  "uploadFailedMessage": "No se pudo actualizar tu avatar. Intentalo de nuevo.",
+  "uploadFailedMessage": "No se pudo actualizar tu avatar. Inténtalo de nuevo.",
   "edit": {
     "title": "Editar Perfil",
     "subtitle": "Actualiza los detalles que ven los miembros cuando visitan tu perfil.",

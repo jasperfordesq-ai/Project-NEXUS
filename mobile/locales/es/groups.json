@@ -189,11 +189,11 @@
       "filters": {
         "all": "All",
         "image": "Photos",
-        "video": "Videos"
+        "video": "Vídeos"
       },
       "type": {
         "image": "Photo",
-        "video": "Video"
+        "video": "Vídeo"
       }
     },
     "qa": {
@@ -267,7 +267,7 @@
       "revisions": "Revisions",
       "hideRevisions": "Ocultar revisiones",
       "noRevisions": "Todavía no hay revisiones.",
-      "revisionFallback": "Revision"
+      "revisionFallback": "Revisión"
     },
     "tasks": {
       "title": "Tareas del grupo",

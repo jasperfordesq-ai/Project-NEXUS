@@ -91,7 +91,7 @@
       "events": "Events",
       "announcements": "Announcements",
       "files": "Files",
-      "media": "Media",
+      "media": "Média",
       "qa": "Q&A",
       "wiki": "Wiki",
       "tasks": "Tasks",
@@ -189,11 +189,11 @@
       "filters": {
         "all": "All",
         "image": "Photos",
-        "video": "Videos"
+        "video": "Vidéos"
       },
       "type": {
         "image": "Photo",
-        "video": "Video"
+        "video": "Vidéo"
       }
     },
     "qa": {
@@ -264,10 +264,10 @@
       "delete": "Delete",
       "deleteTitle": "Supprimer la page du wiki",
       "deleteMessage": "Supprimer {{title}} du wiki ?",
-      "revisions": "Revisions",
+      "revisions": "Révisions",
       "hideRevisions": "Masquer les révisions",
       "noRevisions": "Aucune révision pour le moment.",
-      "revisionFallback": "Revision"
+      "revisionFallback": "Révision"
     },
     "tasks": {
       "title": "Tâches du groupe",
@@ -333,7 +333,7 @@
       "activity": "Répartition de l’activité",
       "contributors": "Principaux contributeurs",
       "content": "Performances du contenu",
-      "retention": "Retention",
+      "retention": "Rétention",
       "comparative": "Comparaison des groupes",
       "noRetention": "Aucune donnée de fidélisation pour le moment.",
       "noContributors": "Aucune activité de contributeur pour le moment.",
@@ -362,7 +362,7 @@
         "activeMembers": "Active",
         "participation": "Participation",
         "postsPerDay": "Posts/day",
-        "retention": "Retention",
+        "retention": "Rétention",
         "rank": "Rank"
       },
       "comparison": {
@@ -610,7 +610,7 @@
     "latitudePlaceholder": "51.5007",
     "longitudeLabel": "Longitude",
     "longitudePlaceholder": "-0.1246",
-    "templateLabel": "Modele de groupe",
+    "templateLabel": "Modèle de groupe",
     "visibilityLabel": "Visibility",
     "federated": "Répertorier dans la fédération",
     "reviewTitle": "Prêt à publier ?",

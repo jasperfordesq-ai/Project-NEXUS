@@ -7,15 +7,15 @@
   "searchPlaceholder": "Cuardach eagraíochtaí…",
   "clearSearch": "Glan cuardach",
   "empty": "Níor aimsíodh aon eagraíocht.",
-  "emptyTitle": "Ni bhfuarthas aon eagrais",
+  "emptyTitle": "Ní bhfuarthas aon eagrais",
   "tryDifferentSearch": "Bain triail as cuardach eile.",
   "noDescription": "Próifíl chomhpháirtí pobail.",
   "verified": "Fíoraithe",
   "status": {
     "approved": "Faofa",
-    "active": "Gniomhach",
-    "pending": "A athbhreithniu",
-    "declined": "Diultaithe"
+    "active": "Gníomhach",
+    "pending": "Á athbhreithniú",
+    "declined": "Diúltaithe"
   },
   "viewOrganisation": "Féach ar an eagraíocht",
   "registerButton": "Clár Eagraíocht",

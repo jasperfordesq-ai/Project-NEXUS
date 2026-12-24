@@ -95,7 +95,7 @@
       "privacy_notice": "La dirección se cifra para la entrega y se elimina del sobre de entrega después del procesamiento.",
       "relationships": {
         "parent": "Parent",
-        "guardian": "Guardian",
+        "guardian": "Guardián",
         "legal_guardian": "tutor legal",
         "carer": "Carer"
       },

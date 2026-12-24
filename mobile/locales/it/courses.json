@@ -88,7 +88,7 @@
     "score": "Il tuo punteggio: {{score}}%",
     "pending_review": "Le tue risposte sono state inviate per la revisione.",
     "retry": "Riprova",
-    "unavailable": "Questo quiz non e ancora pronto.",
+    "unavailable": "Questo quiz non è ancora pronto.",
     "question_position": "Domanda {{index}} di {{total}}",
     "answer_placeholder": "Scrivi la tua risposta",
     "pass_mark": "Punteggio minimo: {{percent}}%",

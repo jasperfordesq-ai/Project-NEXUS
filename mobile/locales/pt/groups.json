@@ -91,7 +91,7 @@
       "events": "Events",
       "announcements": "Announcements",
       "files": "Files",
-      "media": "Media",
+      "media": "Média",
       "qa": "Q&A",
       "wiki": "Wiki",
       "tasks": "Tasks",
@@ -189,11 +189,11 @@
       "filters": {
         "all": "All",
         "image": "Photos",
-        "video": "Videos"
+        "video": "Vídeos"
       },
       "type": {
         "image": "Photo",
-        "video": "Video"
+        "video": "Vídeo"
       }
     },
     "qa": {

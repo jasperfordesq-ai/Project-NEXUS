@@ -468,7 +468,7 @@
     "error": "No se pudieron actualizar los recordatorios de eventos.",
     "option": {
       "60": "1 hora antes",
-      "1440": "1 dia antes",
+      "1440": "1 día antes",
       "10080": "1 semana antes"
     }
   },

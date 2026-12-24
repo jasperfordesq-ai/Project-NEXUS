@@ -63,7 +63,7 @@
   "dashboard": {
     "balance": "Solde",
     "hours": "{{count}} heures",
-    "upcomingEvents": "Evenements a venir",
+    "upcomingEvents": "Événements à venir",
     "openRequests": "Demandes ouvertes",
     "notifications": "Notifications",
     "unavailable": "-",
@@ -215,7 +215,7 @@
     "statusOpen": "Ouvert",
     "statusClosed": "Fermé",
     "createPoll": "Créer un sondage",
-    "createTitle": "Creer un sondage",
+    "createTitle": "Créer un sondage",
     "questionLabel": "Question",
     "questionPlaceholder": "Posez une question",
     "descriptionLabel": "Description",
@@ -330,7 +330,7 @@
   },
   "hashtags": {
     "title": "Hashtags",
-    "eyebrow": "Decouverte",
+    "eyebrow": "Découverte",
     "subtitle": "Trouvez les sujets actifs et les conversations de votre fil.",
     "searchPlaceholder": "Rechercher des hashtags",
     "postCount": "{{count}} publications",
@@ -339,21 +339,21 @@
     "openTag": "Ouvrir #{{tag}}",
     "loadFailed": "Impossible de charger les hashtags.",
     "unableToLoad": "Impossible de charger les hashtags",
-    "emptyTitle": "Aucun hashtag trouve",
-    "emptySubtitle": "Les sujets tendance apparaitront ici lorsque les membres taguent des publications.",
-    "noMatch": "Aucun hashtag ne correspond a \"{{query}}\".",
+    "emptyTitle": "Aucun hashtag trouvé",
+    "emptySubtitle": "Les sujets tendance apparaîtront ici lorsque les membres taguent des publications.",
+    "noMatch": "Aucun hashtag ne correspond à \"{{query}}\".",
     "searchFailedTitle": "Recherche de hashtags indisponible",
     "searchFailedSubtitle": "Impossible de rechercher des hashtags pour l'instant. Cela ne veut pas dire que le tag n'existe pas."
   },
   "hashtag": {
     "title": "Hashtag",
-    "subtitle": "Publications taguees",
+    "subtitle": "Publications taguées",
     "postCount": "{{count}} publications",
     "postCount_one": "{{count}} publication",
     "loadFailed": "Impossible de charger les publications de ce hashtag.",
     "unableToLoad": "Impossible de charger ce hashtag",
     "emptyTitle": "Aucune publication pour le moment",
-    "emptySubtitle": "Aucune publication du fil n'est encore taguee #{{tag}}."
+    "emptySubtitle": "Aucune publication du fil n'est encore taguée #{{tag}}."
   },
   "reaction": {
     "like": "J’aime",

@@ -113,10 +113,10 @@
   "signOutConfirmTitle": "sair",
   "signOutConfirmMessage": "Tem certeza de que deseja assinar out?",
   "changePhoto": "Alterar foto de perfil",
-  "permissionNeeded": "Permissao necessaria",
+  "permissionNeeded": "Permissão necessária",
   "permissionMessage": "Permita acesso a sua biblioteca de fotos para alterar o avatar.",
   "uploadFailed": "Falha no envio",
-  "uploadFailedMessage": "Nao foi possivel atualizar seu avatar. Tente novamente.",
+  "uploadFailedMessage": "Não foi possível atualizar seu avatar. Tente novamente.",
   "edit": {
     "title": "Editar Perfil",
     "subtitle": "Atualizar os detalhes que os membros veem quando visitam seu perfil.",
@@ -388,7 +388,7 @@
   "mySpace": "O meu espaço",
   "discover": "Descobrir",
   "account": "Conta",
-  "actions": "Acoes",
+  "actions": "Ações",
   "quickStats": {
     "profile": "Perfil",
     "profileIncomplete": "Por concluir"

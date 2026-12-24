@@ -67,7 +67,7 @@
     "openRequests": "Offene Gesuche",
     "notifications": "Benachrichtigungen",
     "unavailable": "-",
-    "openCard": "{{label}} offnen"
+    "openCard": "{{label}} öffnen"
   },
   "activity": {
     "title": "Activity",
@@ -329,29 +329,29 @@
   "hashtags": {
     "title": "Hashtags",
     "eyebrow": "Entdecken",
-    "subtitle": "Finde aktive Themen und Gesprache in deinem Feed.",
+    "subtitle": "Finde aktive Themen und Gespräche in deinem Feed.",
     "searchPlaceholder": "Hashtags suchen",
     "postCount": "{{count}} Beiträge",
     "postCount_one": "{{count}} Beitrag",
-    "open": "Offnen",
-    "openTag": "#{{tag}} offnen",
+    "open": "Öffnen",
+    "openTag": "#{{tag}} öffnen",
     "loadFailed": "Hashtags konnten nicht geladen werden.",
     "unableToLoad": "Hashtags konnten nicht geladen werden",
     "emptyTitle": "Keine Hashtags gefunden",
-    "emptySubtitle": "Trendthemen erscheinen hier, wenn Mitglieder Feed-Beitrage taggen.",
+    "emptySubtitle": "Trendthemen erscheinen hier, wenn Mitglieder Feed-Beiträge taggen.",
     "noMatch": "Keine Hashtags passen zu \"{{query}}\".",
     "searchFailedTitle": "Hashtag-Suche nicht verfügbar",
     "searchFailedSubtitle": "Die Suche ist gerade nicht möglich. Das heißt nicht, dass es den Hashtag nicht gibt."
   },
   "hashtag": {
     "title": "Hashtag",
-    "subtitle": "Getaggte Feed-Beitrage",
+    "subtitle": "Getaggte Feed-Beiträge",
     "postCount": "{{count}} Beiträge",
     "postCount_one": "{{count}} Beitrag",
-    "loadFailed": "Beitrage fur dieses Hashtag konnten nicht geladen werden.",
+    "loadFailed": "Beiträge für dieses Hashtag konnten nicht geladen werden.",
     "unableToLoad": "Dieses Hashtag konnte nicht geladen werden",
-    "emptyTitle": "Noch keine Beitrage",
-    "emptySubtitle": "Noch keine Feed-Beitrage sind mit #{{tag}} getaggt."
+    "emptyTitle": "Noch keine Beiträge",
+    "emptySubtitle": "Noch keine Feed-Beiträge sind mit #{{tag}} getaggt."
   },
   "reaction": {
     "like": "Gefällt mir",

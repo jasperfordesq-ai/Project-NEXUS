@@ -61,11 +61,11 @@
     "empty": "Ní féidir ábhar na postála a bheith folamh."
   },
   "dashboard": {
-    "balance": "Iarmheid",
+    "balance": "Iarmhéid",
     "hours": "{{count}} uair",
-    "upcomingEvents": "Imeachtai le teacht",
+    "upcomingEvents": "Imeachtaí le teacht",
     "openRequests": "Iarratais oscailte",
-    "notifications": "Fogra",
+    "notifications": "Fógra",
     "unavailable": "-",
     "openCard": "Oscail {{label}}"
   },
@@ -335,29 +335,29 @@
   "hashtags": {
     "title": "Hashtags",
     "eyebrow": "Aimsigh",
-    "subtitle": "Aimsigh topaici gniomhacha agus comhra i do shruth.",
+    "subtitle": "Aimsigh topaicí gníomhacha agus comhrá i do shruth.",
     "searchPlaceholder": "Cuardaigh hashtags",
     "postCount": "{{count}} postáil",
     "postCount_one": "{{count}} postáil",
     "open": "Oscail",
     "openTag": "Oscail #{{tag}}",
-    "loadFailed": "Niorbh fheider hashtags a luchtu.",
-    "unableToLoad": "Niorbh fheider hashtags a luchtu",
-    "emptyTitle": "Ni bhfuarthas hashtags",
-    "emptySubtitle": "Beidh topaici treochta anseo nuair a chuireann baill clibeanna ar phostail.",
-    "noMatch": "Ni mheaitsealaionn aon hashtag \"{{query}}\".",
+    "loadFailed": "Níorbh fhéidir hashtags a luchtú.",
+    "unableToLoad": "Níorbh fhéidir hashtags a luchtú",
+    "emptyTitle": "Ní bhfuarthas hashtags",
+    "emptySubtitle": "Beidh topaicí treochta anseo nuair a chuireann baill clibeanna ar phostáil.",
+    "noMatch": "Ní mheaitseálann aon hashtag \"{{query}}\".",
     "searchFailedTitle": "Níl cuardach haischlibeanna ar fáil",
     "searchFailedSubtitle": "Níorbh fhéidir cuardach a dhéanamh faoi láthair. Ní hionann sin is a rá nach bhfuil an chlib ann."
   },
   "hashtag": {
     "title": "Hashtag",
-    "subtitle": "Postail chlibeailte",
+    "subtitle": "Postáil chlibeáilte",
     "postCount": "{{count}} postáil",
     "postCount_one": "{{count}} postáil",
-    "loadFailed": "Niorbh fheider postail don hashtag seo a luchtu.",
-    "unableToLoad": "Niorbh fheider an hashtag seo a luchtu",
-    "emptyTitle": "Gan phostail fos",
-    "emptySubtitle": "Nil aon phostail srutha clibeailte #{{tag}} fos."
+    "loadFailed": "Níorbh fhéidir postáil don hashtag seo a luchtú.",
+    "unableToLoad": "Níorbh fhéidir an hashtag seo a luchtú",
+    "emptyTitle": "Gan phostáil fós",
+    "emptySubtitle": "Níl aon phostáil srutha clibeáilte #{{tag}} fós."
   },
   "reaction": {
     "like": "Is maith liom",

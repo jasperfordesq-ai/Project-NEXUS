@@ -57,13 +57,13 @@
     "saveEdit": "Änderung speichern",
     "cancelEdit": "Bearbeitung abbrechen",
     "edited": "Bearbeitet",
-    "delete": "Loeschen",
-    "deleteTitle": "Nachricht loeschen",
-    "deleteForMe": "Fuer mich loeschen",
-    "deleteForEveryone": "Fuer alle loeschen",
+    "delete": "Löschen",
+    "deleteTitle": "Nachricht löschen",
+    "deleteForMe": "Für mich löschen",
+    "deleteForEveryone": "Für alle löschen",
     "deleteSelfConfirm": "Diese Nachricht aus deiner Ansicht entfernen?",
-    "deleteEveryoneConfirm": "Diese Nachricht fuer alle loeschen?",
-    "deletedMessage": "Diese Nachricht wurde geloescht.",
+    "deleteEveryoneConfirm": "Diese Nachricht für alle löschen?",
+    "deletedMessage": "Diese Nachricht wurde gelöscht.",
     "reactWith": "Mit {{emoji}} reagieren",
     "toggleReaction": "{{emoji}}-Reaktion umschalten",
     "attachmentName": "Anhang {{index}}",
@@ -179,8 +179,8 @@
     "reactionFailed": "Diese Reaktion konnte nicht aktualisiert werden.",
     "editFailedTitle": "Bearbeitung fehlgeschlagen",
     "editFailed": "Diese Nachricht konnte nicht aktualisiert werden.",
-    "deleteFailedTitle": "Loeschen fehlgeschlagen",
-    "deleteFailed": "Diese Nachricht konnte nicht geloescht werden."
+    "deleteFailedTitle": "Löschen fehlgeschlagen",
+    "deleteFailed": "Diese Nachricht konnte nicht gelöscht werden."
   },
   "deleteConfirm": "Unterhaltung mit {{name}} löschen?"
 }

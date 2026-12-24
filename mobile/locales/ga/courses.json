@@ -92,7 +92,7 @@
     "score": "Do scór: {{score}}%",
     "pending_review": "Cuireadh do fhreagraí isteach le haghaidh athbhreithnithe.",
     "retry": "Bain triail eile as",
-    "unavailable": "Níl an trath na gceist seo réidh fós.",
+    "unavailable": "Níl an tráth na gceist seo réidh fós.",
     "question_position": "Ceist {{index}} as {{total}}",
     "answer_placeholder": "Clóscríobh do fhreagra",
     "pass_mark": "Marc pasála: {{percent}}%",
@@ -293,7 +293,7 @@
     "drip_fixed_date": "Dáta socraithe",
     "drip_offset_days": "Laethanta",
     "drip_date": "Dáta díghlasála",
-    "no_questions": "Níl aon cheist ann fós. Sábháil an ceacht trath na gceist, ansin cuir ceisteanna leis.",
+    "no_questions": "Níl aon cheist ann fós. Sábháil an ceacht tráth na gceist, ansin cuir ceisteanna leis.",
     "question_prompt": "Ceist",
     "question_options": "Roghanna freagra, scartha le camóga",
     "question_correct": "Aitheantas an rogha cheart",
@@ -332,6 +332,6 @@
     "video": "Físeán",
     "pdf": "PDF",
     "embed": "Leabú",
-    "quiz": "Trath na gceist"
+    "quiz": "Tráth na gceist"
   }
 }

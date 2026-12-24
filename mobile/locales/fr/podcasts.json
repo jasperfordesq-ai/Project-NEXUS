@@ -42,9 +42,9 @@
     "subscribed": "Spectacle suivi.",
     "unsubscribed": "Afficher non suivi.",
     "subscribe_failed": "Impossible de mettre à jour les préférences de suivi.",
-    "episodes": "Episodes",
+    "episodes": "Épisodes",
     "no_episodes": "Aucun épisode publié pour l'instant.",
-    "episode_count_many": "{{count}} episodes",
+    "episode_count_many": "{{count}} épisodes",
     "follower_count_many": "{{count}} abonnés"
   },
   "episode": {
@@ -83,7 +83,7 @@
       "trailer": "Trailer",
       "bonus": "Bonus"
     },
-    "reactions_count_many": "{{count}} reactions"
+    "reactions_count_many": "{{count}} réactions"
   },
   "player": {
     "volume": "Volume",
