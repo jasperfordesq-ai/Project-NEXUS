@@ -370,7 +370,7 @@ final class DemoCommunityFiller
         $this->done($to, 'earn', $when, $hours);
         if (! isset($this->paid["{$from} {$to}"])) {
             $this->paid["{$from} {$to}"] = true;
-            $this->done($from, 'diversity', $when);
+            $this->done($to, 'diversity', $when);
         }
 
         return $this->add('transactions', [

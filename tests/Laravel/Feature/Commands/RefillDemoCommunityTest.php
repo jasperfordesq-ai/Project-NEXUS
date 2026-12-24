@@ -11,6 +11,7 @@ namespace Tests\Laravel\Feature\Commands;
 use App\Core\TenantContext;
 use App\Models\User;
 use App\Services\Enterprise\GdprService;
+use App\Services\GamificationService;
 use App\Services\Identity\RegistrationPolicyService;
 use App\Services\TokenService;
 use App\Services\UserService;
@@ -288,6 +289,40 @@ class RefillDemoCommunityTest extends DemoCommunityTestCase
         $this->assertSame(0, $this->refill(), Artisan::output());
 
         $this->assertSame($pages, $this->pages());
+    }
+
+    /**
+     * The demo hands out its badges itself. They have to follow the platform's own
+     * rules: otherwise somebody wins one halfway through a demonstration, and
+     * somebody else shows one they never earned.
+     */
+    public function test_badges_for_exchanges_follow_the_platforms_own_rules(): void
+    {
+        $this->fill();
+        $id = $this->demoId();
+
+        $due = [];
+        $kinds = [];
+        foreach (DB::table('users')->where('tenant_id', $id)->pluck('id') as $person) {
+            $counts = TenantContext::runForTenant($id, static fn (): array => GamificationService::getRealExchangeCounts((int) $person));
+            foreach (GamificationService::getBadgeDefinitions() as $badge) {
+                if (! isset($counts[$badge['type']])) {
+                    continue;
+                }
+                $kinds[$badge['key']] = true;
+                if ($counts[$badge['type']] >= $badge['threshold']) {
+                    $due[] = "{$person} {$badge['key']}";
+                }
+            }
+        }
+
+        $held = DB::table('user_badges')->where('tenant_id', $id)->whereIn('badge_key', array_keys($kinds))
+            ->get(['user_id', 'badge_key'])->map(static fn (object $row): string => "{$row->user_id} {$row->badge_key}")->all();
+
+        $this->assertContains('diversity_3', array_keys($kinds));
+        $this->assertNotEmpty($due);
+        $this->assertSame([], array_values(array_diff($due, $held)), 'Earned, but the demo does not show it.');
+        $this->assertSame([], array_values(array_diff($held, $due)), 'Shown in the demo, but not earned.');
     }
 
     /**
