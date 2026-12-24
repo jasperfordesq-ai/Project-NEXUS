@@ -40,6 +40,7 @@ import {
   getRegistrationResult,
   register,
   resetPassword,
+  validateInviteCode,
   verifyEmail,
   beginMfaSetup,
   verifyMfa,
@@ -207,6 +208,17 @@ describe('register', () => {
     // 15s mutation timeout fired on a request the server completed, and the member was told
     // their account had not been created when it had.
     expect(api.post).toHaveBeenCalledWith('/api/v2/auth/register', payload, { timeout: 45_000 });
+  });
+});
+
+describe('validateInviteCode', () => {
+  it('asks the community on this phone about the code, without signing in', async () => {
+    const answer = { data: { valid: true, reason: null } };
+    jest.mocked(api.post).mockResolvedValue(answer);
+
+    await expect(validateInviteCode('GOODCODE')).resolves.toBe(answer);
+
+    expect(api.post).toHaveBeenCalledWith('/api/v2/auth/validate-invite', { code: 'GOODCODE' }, { anonymous: true });
   });
 });
 

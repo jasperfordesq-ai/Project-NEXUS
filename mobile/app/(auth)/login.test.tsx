@@ -27,9 +27,10 @@ jest.mock('@/lib/hooks/useAuth', () => ({
   useAuth: () => ({ login: mockLogin }),
 }));
 
+let mockTenantSlug = 'hour-timebank';
 jest.mock('@/lib/hooks/useTenant', () => ({
   usePrimaryColor: () => '#6366f1',
-  useTenant: () => ({ hasFeature: () => true, tenant: null }),
+  useTenant: () => ({ hasFeature: () => true, tenant: null, tenantSlug: mockTenantSlug }),
 }));
 
 jest.mock('@/lib/hooks/useTheme', () => ({
@@ -115,6 +116,7 @@ describe('LoginScreen', () => {
     mockLogin.mockReset();
     mockGetRegistrationInfo.mockReset();
     mockGetRegistrationInfo.mockResolvedValue({ data: { can_register: true } });
+    mockTenantSlug = 'hour-timebank';
   });
 
   it('renders key UI elements', async () => {
@@ -254,6 +256,66 @@ describe('LoginScreen', () => {
       const screen = await renderLoginScreen();
 
       expect(await screen.findByText('We reopen in September.')).toBeTruthy();
+    });
+  });
+
+  /*
+    Joining audit, November 2026. Two customers reported that people could not join an
+    "Invite only" community. The server says `can_register: true` there, because someone
+    with a code can, and this screen read nothing else: it offered an account to everybody.
+    It also said nothing to a member an administrator had added, who has an account but has
+    never chosen a password.
+  */
+  describe('someone who has just been invited', () => {
+    const communityIs = (mode: 'open' | 'invite_only' | 'closed') => {
+      mockGetRegistrationInfo.mockResolvedValue({
+        data: {
+          registration_mode: mode, requires_invite_code: mode === 'invite_only',
+          can_register: mode !== 'closed', is_closed: mode === 'closed',
+          requires_verification: false, is_waitlist: false, message: null,
+        },
+      });
+    };
+
+    it.each(['open', 'invite_only', 'closed'] as const)('%s community: leads a first sign-in to choosing a password', async (mode) => {
+      communityIs(mode);
+      const screen = await renderLoginScreen();
+
+      expect(screen.getByText('First time signing in?')).toBeTruthy();
+      fireEvent.press(screen.getByRole('button', { name: 'Choose your password' }));
+
+      expect(mockRouterPush).toHaveBeenCalledWith('/forgot-password?first=1');
+    });
+
+    it('invite only: offers an account to someone with a code, not to everyone', async () => {
+      communityIs('invite_only');
+      const screen = await renderLoginScreen();
+
+      expect(screen.getByText('Do you have an invite code?')).toBeTruthy();
+      expect(screen.queryByText("Don't have an account?")).toBeNull();
+      fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+      expect(mockRouterPush).toHaveBeenCalledWith('/register');
+    });
+
+    it('open: offers an account to everyone, and does not mention codes', async () => {
+      communityIs('open');
+      const screen = await renderLoginScreen();
+
+      expect(screen.getByText("Don't have an account?")).toBeTruthy();
+      expect(screen.queryByText('Do you have an invite code?')).toBeNull();
+    });
+
+    it('asks again when the phone is switched to another community', async () => {
+      communityIs('invite_only');
+      const screen = await renderLoginScreen();
+      expect(screen.getByText('Do you have an invite code?')).toBeTruthy();
+
+      communityIs('open');
+      mockTenantSlug = 'another-timebank';
+      screen.rerender(<LoginScreen />);
+
+      expect(await screen.findByText("Don't have an account?")).toBeTruthy();
+      expect(screen.queryByText('Do you have an invite code?')).toBeNull();
     });
   });
 

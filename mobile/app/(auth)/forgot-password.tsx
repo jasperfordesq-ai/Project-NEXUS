@@ -10,7 +10,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Platform, ScrollView, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@/components/ui/Icon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +18,7 @@ import { Alert, Card as HeroCard } from 'heroui-native';
 
 import { forgotPassword } from '@/lib/api/auth';
 import { ApiResponseError } from '@/lib/api/client';
+import { useJoining } from '@/lib/hooks/useJoining';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import Button from '@/components/ui/Button';
@@ -31,8 +32,16 @@ function makeForgotPasswordSchema(t: (key: string) => string) {
   });
 }
 
+/**
+ * With `?first=1` it speaks to someone who has never chosen a password: an administrator
+ * added them, and their invitation ran out or got lost. "Reset your password" means nothing
+ * to them. The request is the same one: the server decides which email to send, and says
+ * the same to everybody, so nobody can use it to find out who has an account.
+ */
 export default function ForgotPasswordScreen() {
   const { t } = useTranslation(['auth', 'common']);
+  const isFirstTime = useLocalSearchParams<{ first?: string }>().first === '1';
+  const { joining } = useJoining(isFirstTime);
   const router = useRouter();
   const primary = usePrimaryColor();
   const theme = useTheme();
@@ -79,6 +88,8 @@ export default function ForgotPasswordScreen() {
     }
   }
 
+  const submitLabel = t(isFirstTime ? 'forgotPassword.firstSubmit' : 'forgotPassword.submit');
+
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-background"
@@ -108,10 +119,14 @@ export default function ForgotPasswordScreen() {
                 />
               </View>
               <HeroCard.Title className="text-center text-2xl font-bold">
-                {isSubmitted ? t('forgotPassword.successTitle') : t('forgotPassword.title')}
+                {isSubmitted
+                  ? t('forgotPassword.successTitle')
+                  : t(isFirstTime ? 'forgotPassword.firstTitle' : 'forgotPassword.title')}
               </HeroCard.Title>
               <HeroCard.Description className="mt-1 text-center">
-                {isSubmitted ? t('forgotPassword.successSubtitle') : t('forgotPassword.subtitle')}
+                {isSubmitted
+                  ? t(isFirstTime ? 'forgotPassword.firstSuccessSubtitle' : 'forgotPassword.successSubtitle')
+                  : t(isFirstTime ? 'forgotPassword.firstSubtitle' : 'forgotPassword.subtitle')}
               </HeroCard.Description>
             </HeroCard.Header>
 
@@ -164,13 +179,30 @@ export default function ForgotPasswordScreen() {
                   />
 
                   <View className="mt-6 gap-3">
-                    <Button onPress={handleSubmit(onSubmit)} isLoading={isLoading} accessibilityLabel={t('forgotPassword.submit')} fullWidth>
-                      {t('forgotPassword.submit')}
+                    <Button onPress={handleSubmit(onSubmit)} isLoading={isLoading} accessibilityLabel={submitLabel} fullWidth>
+                      {submitLabel}
                     </Button>
                     <Button variant="ghost" fullWidth onPress={() => router.replace('/login')}>
                       {t('forgotPassword.backToLogin')}
                     </Button>
                   </View>
+
+                  {/* Someone new can end up here too: "first time" is true of them. */}
+                  {isFirstTime && joining !== 'closed' ? (
+                    <View className="mt-3 items-center gap-2">
+                      <Text className="text-center text-sm text-muted-foreground">
+                        {t(joining === 'invite_only' ? 'login.haveInviteCode' : 'login.noAccount')}
+                      </Text>
+                      <Button
+                        variant="outline"
+                        fullWidth
+                        onPress={() => router.replace('/register')}
+                        accessibilityLabel={t('login.register')}
+                      >
+                        {t('login.register')}
+                      </Button>
+                    </View>
+                  ) : null}
                 </View>
               )}
             </HeroCard.Body>

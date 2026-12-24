@@ -5,11 +5,13 @@
 
 import KeyboardAvoidingView from '@/components/ui/KeyboardAvoidingView';
 import { contrastText } from '@/lib/utils/color';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
+  AccessibilityInfo,
+  Keyboard,
   Platform,
   ScrollView,
   Text,
@@ -19,7 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@/components/ui/Icon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Alert, Card as HeroCard } from 'heroui-native';
+import { Alert, Card as HeroCard, Spinner } from 'heroui-native';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import * as Haptics from '@/lib/haptics';
 
@@ -27,8 +29,11 @@ import { getRegistrationResult, register as apiRegister, resendVerificationByEma
 import { describeApiError } from '@/lib/api/describeApiError';
 import { ApiResponseError } from '@/lib/api/client';
 import { useAuth } from '@/lib/hooks/useAuth';
+import { tidyInviteCode, useInviteCodeCheck } from '@/lib/hooks/useInviteCodeCheck';
+import { useJoining } from '@/lib/hooks/useJoining';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
+import InvitedByEmail from '@/components/auth/InvitedByEmail';
 import Button from '@/components/ui/Button';
 import Checkbox from '@/components/ui/Checkbox';
 import Input from '@/components/ui/Input';
@@ -40,6 +45,8 @@ function makeRegisterSchema(t: (key: string) => string) {
 
   return z
     .object({
+      // No rule here: only the server knows whether a code works. See useInviteCodeCheck.
+      inviteCode: z.string(),
       firstName: z.string().min(1, t('errors.firstNameRequired')),
       lastName: z.string().min(1, t('errors.lastNameRequired')),
       phone: z
@@ -61,6 +68,7 @@ function makeRegisterSchema(t: (key: string) => string) {
 }
 
 type RegisterFormValues = {
+  inviteCode: string;
   firstName: string;
   lastName: string;
   phone: string;
@@ -94,12 +102,14 @@ export default function RegisterScreen() {
 
   const {
     control,
+    getValues,
     handleSubmit,
     setError,
     formState: { errors, isDirty },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema) as Resolver<RegisterFormValues>,
     defaultValues: {
+      inviteCode: '',
       firstName: '',
       lastName: '',
       phone: '',
@@ -110,6 +120,31 @@ export default function RegisterScreen() {
       termsAccepted: false,
     },
   });
+
+  /*
+    🔴 An "Invite only" community refuses a sign-up without a working code, and this form had
+    no box for one: a person filled in all of it and was turned away at the very end (joining
+    audit, November 2026). The code comes first, and "Create account" waits for it.
+  */
+  const { joining, closedMessage } = useJoining();
+  const [serverAskedForCode, setServerAskedForCode] = useState(false);
+  const needsCode = joining === 'invite_only' || serverAskedForCode;
+  const codeCheck = useInviteCodeCheck();
+  const waitingForCode = needsCode && codeCheck.state !== 'works';
+
+  const { check } = codeCheck;
+  const checkInviteCode = useCallback(async () => {
+    const answer = await check(getValues('inviteCode'));
+    // The answer arrives after the person has moved on to another box.
+    if (answer) AccessibilityInfo.announceForAccessibility(t(`register.inviteCodeAnswer.${answer}`));
+  }, [check, getValues, t]);
+
+  // Leaving the box checks the code, but Android's back gesture hides the keyboard without
+  // leaving the box. Each code is asked about once, so listening for both costs nothing.
+  useEffect(() => {
+    const hidden = Keyboard.addListener('keyboardDidHide', () => void checkInviteCode());
+    return () => hidden.remove();
+  }, [checkInviteCode]);
 
   const [isLoading, setIsLoading] = useState(false);
   const [globalError, setGlobalError] = useState<string | null>(null);
@@ -147,6 +182,7 @@ export default function RegisterScreen() {
     passwordConfirm: 'passwordConfirm',
     terms_accepted: 'termsAccepted',
     terms: 'termsAccepted',
+    invite_code: 'inviteCode',
   };
 
   /**
@@ -243,6 +279,7 @@ export default function RegisterScreen() {
         password_confirmation: data.passwordConfirm,
         terms_accepted: data.termsAccepted,
         form_started_at: formStartedAt,
+        ...(needsCode ? { invite_code: tidyInviteCode(data.inviteCode) } : {}),
       });
       // The server may have created the account, but a departed form or a newer
       // session decision must not be replaced by this delayed response.
@@ -295,6 +332,12 @@ export default function RegisterScreen() {
         const named = err.field ? FIELD_BY_API_NAME[err.field] : undefined;
         if (named) {
           setError(named, { type: 'server', message: err.message });
+          if (named === 'inviteCode') {
+            // The server has the last word. The code may have been used up since it was
+            // checked, and this may be the first we hear that one is needed at all.
+            setServerAskedForCode(true);
+            codeCheck.refuse();
+          }
           // Still the banner as well: the field may be off-screen, and this form is taller
           // than the screen — which is the whole reason the banner scrolls into view.
         }
@@ -430,11 +473,11 @@ export default function RegisterScreen() {
                 {t('register.title')}
               </HeroCard.Title>
               <HeroCard.Description className="text-center mt-1">
-                {t('register.subtitle')}
+                {joining === 'closed' ? closedMessage : t('register.subtitle')}
               </HeroCard.Description>
             </HeroCard.Header>
 
-            <HeroCard.Body className="px-6 pb-6">
+            {joining === 'closed' ? null : <HeroCard.Body className="px-6 pb-6">
               {globalError ? (
                 <Alert
                   status="danger"
@@ -449,7 +492,55 @@ export default function RegisterScreen() {
                 </Alert>
               ) : null}
 
+              {needsCode ? <InvitedByEmail needsCode /> : null}
+
               <View className="gap-1">
+                {needsCode ? (
+                  <Controller
+                    control={control}
+                    name="inviteCode"
+                    render={({ field: { onChange, onBlur, value } }) => (
+                      <Input
+                        testID="register-invite-code"
+                        label={t('register.inviteCode')}
+                        value={value}
+                        onChangeText={(next) => {
+                          onChange(next);
+                          codeCheck.forget();
+                          // The banner was about the code that has just been changed.
+                          if (errors.inviteCode) setGlobalError(null);
+                        }}
+                        onBlur={() => {
+                          onBlur();
+                          void checkInviteCode();
+                        }}
+                        error={errors.inviteCode?.message
+                          ?? (codeCheck.state === 'refused' || codeCheck.state === 'unknown'
+                            ? t(`register.inviteCodeAnswer.${codeCheck.state}`)
+                            : undefined)}
+                        helper={codeCheck.state === 'works'
+                          ? t('register.inviteCodeAnswer.works')
+                          : t('register.inviteCodeHelp')}
+                        placeholder={t('register.inviteCodePlaceholder')}
+                        autoCapitalize="characters"
+                        autoComplete="off"
+                        autoCorrect={false}
+                        returnKeyType="next"
+                        rightIcon={codeCheck.state === 'checking'
+                          ? <Spinner size="sm" />
+                          : codeCheck.state === 'works'
+                            ? <Ionicons name="checkmark-circle" size={20} color={theme.success} />
+                            : undefined}
+                      />
+                    )}
+                  />
+                ) : null}
+                {needsCode && codeCheck.state === 'unknown' ? (
+                  <Button variant="outline" size="sm" fullWidth className="mb-3" onPress={() => void checkInviteCode()}>
+                    {t('common:buttons.retry')}
+                  </Button>
+                ) : null}
+
                 <Controller
                   control={control}
                   name="firstName"
@@ -585,7 +676,7 @@ export default function RegisterScreen() {
                       autoComplete="new-password"
                       textContentType="newPassword"
                       returnKeyType="done"
-                      onSubmitEditing={isLoading ? undefined : handleSubmit(onSubmit)}
+                      onSubmitEditing={isLoading || waitingForCode ? undefined : handleSubmit(onSubmit)}
                       rightIcon={
                         <EyeToggle
                           show={showConfirmPassword}
@@ -615,13 +706,18 @@ export default function RegisterScreen() {
                   )}
                 />
 
-                <View className="mt-6">
-                  <Button onPress={handleSubmit(onSubmit)} isLoading={isLoading} accessibilityLabel={t('register.submit')} fullWidth>
+                <View className="mt-6 gap-2">
+                  <Button onPress={handleSubmit(onSubmit)} isLoading={isLoading} disabled={waitingForCode} accessibilityLabel={t('register.submit')} fullWidth>
                     {t('register.submit')}
                   </Button>
+                  {waitingForCode ? (
+                    <Text className="text-muted-foreground text-sm text-center">
+                      {t('register.inviteCodeNeeded')}
+                    </Text>
+                  ) : null}
                 </View>
               </View>
-            </HeroCard.Body>
+            </HeroCard.Body>}
 
             <HeroCard.Footer className="px-6 pb-6 pt-0">
               <View className="w-full items-center gap-2">
@@ -636,6 +732,8 @@ export default function RegisterScreen() {
                 >
                   {t('register.signIn')}
                 </Button>
+                {/* Where a code is needed, the form itself opens with this. */}
+                {needsCode ? null : <View className="mt-3 w-full"><InvitedByEmail /></View>}
               </View>
             </HeroCard.Footer>
           </HeroCard>

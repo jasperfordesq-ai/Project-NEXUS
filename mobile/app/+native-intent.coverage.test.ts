@@ -142,6 +142,10 @@ describe('the routes this outage actually broke', () => {
   it('reaches forgot-password', () => {
     expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/password/forgot'))
       .toBe('/(auth)/forgot-password');
+    // The website's link for someone choosing their first password. Without `first` the
+    // screen would talk to them about resetting one.
+    expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/password/forgot?first=1'))
+      .toBe('/(auth)/forgot-password?first=1');
   });
 
   it('reaches a marketplace listing, and its edit screen', () => {

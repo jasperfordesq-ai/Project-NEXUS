@@ -5,9 +5,9 @@
   "route_inventory_changed_files": [],
   "summary": {
     "api_modules": 71,
-    "call_sites": 790,
-    "distinct_endpoints": 632,
-    "verified": 632,
+    "call_sites": 791,
+    "distinct_endpoints": 633,
+    "verified": 633,
     "unverified": 0,
     "missing_from_routes": 0,
     "method_mismatch": 0,
@@ -577,7 +577,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "auth.ts:276"
+        "auth.ts:278"
       ]
     },
     {
@@ -586,7 +586,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "auth.ts:250"
+        "auth.ts:252"
       ]
     },
     {
@@ -595,7 +595,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "auth.ts:398"
+        "auth.ts:414"
       ]
     },
     {
@@ -604,7 +604,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "auth.ts:412"
+        "auth.ts:428"
       ]
     },
     {
@@ -613,7 +613,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "auth.ts:349"
+        "auth.ts:351"
       ]
     },
     {
@@ -622,7 +622,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "auth.ts:292"
+        "auth.ts:294"
       ]
     },
     {
@@ -631,7 +631,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "auth.ts:318"
+        "auth.ts:320"
       ]
     },
     {
@@ -696,7 +696,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "auth.ts:265"
+        "auth.ts:267"
       ]
     },
     {
@@ -705,7 +705,16 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "auth.ts:374"
+        "auth.ts:376"
+      ]
+    },
+    {
+      "http": "POST",
+      "endpoint": "/api/v2/auth/validate-invite",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "auth.ts:388"
       ]
     },
     {
@@ -5033,7 +5042,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "search.ts:50"
+        "search.ts:131"
       ]
     },
     {
@@ -5042,7 +5051,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "search.ts:63"
+        "search.ts:154"
       ]
     },
     {
@@ -5051,7 +5060,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "search.ts:71"
+        "search.ts:162"
       ]
     },
     {
@@ -5060,7 +5069,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "search.ts:78"
+        "search.ts:169"
       ]
     },
     {
@@ -5069,7 +5078,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "search.ts:82"
+        "search.ts:173"
       ]
     },
     {
@@ -5262,7 +5271,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "auth.ts:407"
+        "auth.ts:423"
       ]
     },
     {

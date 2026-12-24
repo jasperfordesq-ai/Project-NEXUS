@@ -177,6 +177,8 @@ export interface RegisterPayload {
   terms_accepted: boolean;
   form_started_at: number;
   newsletter_opt_in?: boolean;
+  /** Only for an "Invite only" community, which refuses a sign-up without one. */
+  invite_code?: string;
 }
 
 export interface RegistrationUser {
@@ -374,6 +376,20 @@ export function getRegistrationInfo(): Promise<{ data: RegistrationInfo }> {
   return api.get<{ data: RegistrationInfo }>(`${API_V2}/auth/registration-info`, undefined, {
     anonymous: true,
   });
+}
+
+/**
+ * POST /api/v2/auth/validate-invite — whether a code lets someone join this community.
+ *
+ * Asking does not use the code up. Public, rate limited 10/minute per IP, so ask about
+ * each code once: see `useInviteCodeCheck`.
+ */
+export function validateInviteCode(code: string): Promise<{ data: { valid: boolean; reason: string | null } }> {
+  return api.post<{ data: { valid: boolean; reason: string | null } }>(
+    `${API_V2}/auth/validate-invite`,
+    { code },
+    { anonymous: true },
+  );
 }
 
 /**

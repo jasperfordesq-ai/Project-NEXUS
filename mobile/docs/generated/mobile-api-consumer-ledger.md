@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Mobile API Consumer Ledger
 
-Last reviewed: 2026-12-22
+Last reviewed: 2026-12-24
 
 > GENERATED FILE — do not edit by hand.
 > Regenerate with `npm run api:ledger` from `mobile/`.
@@ -22,9 +22,9 @@ Verified against: `docs/generated/laravel-api-route-inventory.json (2417 distinc
 | Measure | Count |
 | --- | --- |
 | API modules read | 71 |
-| Call sites | 790 |
-| Distinct method + endpoint pairs | 632 |
-| Verified against openapi.json | 632 |
+| Call sites | 791 |
+| Distinct method + endpoint pairs | 633 |
+| Verified against openapi.json | 633 |
 | **Missing from Laravel routes** | **0** |
 | **Method mismatch** | **0** |
 | Dynamic, not verifiable | 103 |
@@ -149,21 +149,22 @@ and the places a contract test earns the most.
 | POST | `/api/ai/chat/feedback` | chat.ts:131 |
 | GET | `/api/ai/chat/starters` | chat.ts:121 |
 | GET | `/api/ai/conversations/{param}` | chat.ts:117 |
-| POST | `/api/auth/forgot-password` | auth.ts:276 |
-| POST | `/api/auth/login` | auth.ts:250 |
-| POST | `/api/auth/logout` | auth.ts:398 |
-| POST | `/api/auth/refresh-token` | auth.ts:412 |
-| POST | `/api/auth/resend-verification-by-email` | auth.ts:349 |
-| POST | `/api/auth/reset-password` | auth.ts:292 |
-| POST | `/api/auth/verify-email` | auth.ts:318 |
+| POST | `/api/auth/forgot-password` | auth.ts:278 |
+| POST | `/api/auth/login` | auth.ts:252 |
+| POST | `/api/auth/logout` | auth.ts:414 |
+| POST | `/api/auth/refresh-token` | auth.ts:428 |
+| POST | `/api/auth/resend-verification-by-email` | auth.ts:351 |
+| POST | `/api/auth/reset-password` | auth.ts:294 |
+| POST | `/api/auth/verify-email` | auth.ts:320 |
 | POST | `/api/totp/verify` | auth.ts:155 |
 | POST | `/api/v2/appreciations` | appreciations.ts:70 |
 | POST | `/api/v2/appreciations/{param}/react` | appreciations.ts:80 |
 | POST | `/api/v2/auth/2fa/setup` | auth.ts:142, twoFactor.ts:77 |
 | GET | `/api/v2/auth/2fa/status` | twoFactor.ts:60 |
 | POST | `/api/v2/auth/2fa/verify` | auth.ts:149, twoFactor.ts:87 |
-| POST | `/api/v2/auth/register` | auth.ts:265 |
-| GET | `/api/v2/auth/registration-info` | auth.ts:374 |
+| POST | `/api/v2/auth/register` | auth.ts:267 |
+| GET | `/api/v2/auth/registration-info` | auth.ts:376 |
+| POST | `/api/v2/auth/validate-invite` | auth.ts:388 |
 | GET | `/api/v2/blog` | blog.ts:43 |
 | GET | `/api/v2/blog/{param}` | blog.ts:54 |
 | GET | `/api/v2/blog/categories` | blog.ts:63 |
@@ -639,11 +640,11 @@ and the places a contract test earns the most.
 | GET | `/api/v2/safeguarding/available-options` | safeguarding.ts:77 |
 | GET | `/api/v2/safeguarding/my-preferences` | safeguarding.ts:57 |
 | POST | `/api/v2/safeguarding/revoke` | safeguarding.ts:99 |
-| GET | `/api/v2/search` | search.ts:50 |
-| GET | `/api/v2/search/saved` | search.ts:63 |
-| POST | `/api/v2/search/saved` | search.ts:71 |
-| DELETE | `/api/v2/search/saved/{param}` | search.ts:78 |
-| POST | `/api/v2/search/saved/{param}/run` | search.ts:82 |
+| GET | `/api/v2/search` | search.ts:131 |
+| GET | `/api/v2/search/saved` | search.ts:154 |
+| POST | `/api/v2/search/saved` | search.ts:162 |
+| DELETE | `/api/v2/search/saved/{param}` | search.ts:169 |
+| POST | `/api/v2/search/saved/{param}/run` | search.ts:173 |
 | GET | `/api/v2/skills/categories` | endorsements.ts:272 |
 | GET | `/api/v2/skills/categories/{param}` | endorsements.ts:276 |
 | GET | `/api/v2/skills/members` | endorsements.ts:280 |
@@ -664,7 +665,7 @@ and the places a contract test earns the most.
 | POST | `/api/v2/users/{param}/report` | memberReports.ts:66 |
 | GET | `/api/v2/users/blocked` | settings.ts:133 |
 | DELETE | `/api/v2/users/me` | settings.ts:129 |
-| GET | `/api/v2/users/me` | auth.ts:407 |
+| GET | `/api/v2/users/me` | auth.ts:423 |
 | PUT | `/api/v2/users/me` | profile.ts:26 |
 | GET | `/api/v2/users/me/activity/dashboard` | activity.ts:72 |
 | POST | `/api/v2/users/me/avatar` | profile.ts:96 |

@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { ScrollView } from 'react-native';
+import { AccessibilityInfo, DeviceEventEmitter, ScrollView } from 'react-native';
 import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
 
 // --- Mocks ---
@@ -38,8 +38,12 @@ const mockRouter = jest.requireMock('expo-router').router as {
 };
 
 const mockResendVerification = jest.fn();
+const mockGetRegistrationInfo = jest.fn();
+const mockValidateInviteCode = jest.fn();
 jest.mock('@/lib/api/auth', () => ({
   register: (...args: any[]) => mockApiRegister(...args),
+  getRegistrationInfo: (...args: any[]) => mockGetRegistrationInfo(...args),
+  validateInviteCode: (...args: any[]) => mockValidateInviteCode(...args),
   extractToken: (...args: any[]) => mockExtractToken(...args),
   getRegistrationResult: (response: any) => ('data' in response ? response.data : response),
   resendVerificationByEmail: (...args: any[]) => mockResendVerification(...args),
@@ -189,6 +193,9 @@ describe('RegisterScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockUseRealAuth = false;
+    // Not answered yet. The form must work like this too: see "who may join" below.
+    mockGetRegistrationInfo.mockReset().mockReturnValue(new Promise(() => {}));
+    mockValidateInviteCode.mockReset();
     mockExtractToken.mockImplementation((response: { access_token?: string }) => response.access_token ?? '');
     mockCompleteSession.mockResolvedValue(undefined);
     mockStorageSet.mockResolvedValue(undefined);
@@ -653,5 +660,272 @@ describe('RegisterScreen', () => {
     fireEvent.press(screen.getByTestId('register-resend-verification'));
 
     expect(await screen.findByText('Too many requests')).toBeTruthy();
+  });
+
+  /*
+    🔴 Joining audit, November 2026. Two customers reported that people could not join an
+    "Invite only" community. This form had no box for the code: a person filled in all of it
+    and was refused at the very end. Many of them had no need of it either, because an
+    administrator had already added them and their email was asking for a password.
+  */
+  describe('who may join', () => {
+    const NEEDED = 'Enter your invite code to carry on.';
+    const NOT_WORKING = /^That invite code isn't working/;
+    const COULD_NOT_CHECK = "We couldn't check that code just now. Please wait a minute, then try again.";
+
+    const communityIs = (mode: 'open' | 'invite_only' | 'closed', message: string | null = null) => {
+      mockGetRegistrationInfo.mockResolvedValue({
+        data: {
+          registration_mode: mode, requires_invite_code: mode === 'invite_only',
+          can_register: mode !== 'closed', is_closed: mode === 'closed',
+          requires_verification: false, is_waitlist: false, message,
+        },
+      });
+    };
+    const theCode = (answer: { valid: boolean; reason: string | null }) =>
+      mockValidateInviteCode.mockResolvedValue({ data: answer });
+    const works = { valid: true, reason: null };
+    const refused = { valid: false, reason: 'code_exhausted' };
+
+    async function openSignUp() {
+      const screen = render(<RegisterScreen />);
+      await act(async () => {}); // let the community's answer arrive
+      return screen;
+    }
+    type Screen = Awaited<ReturnType<typeof openSignUp>>;
+    const createAccount = (screen: Screen) => screen.getByRole('button', { name: 'Create account' });
+    /** Type a code and leave the box, as moving on to the next one does. */
+    async function enterCode(screen: Screen, code: string) {
+      fireEvent.changeText(screen.getByTestId('register-invite-code'), code);
+      await act(async () => { fireEvent(screen.getByTestId('register-invite-code'), 'blur'); });
+    }
+
+    beforeEach(() => {
+      communityIs('invite_only');
+      theCode(works);
+      mockApiRegister.mockReset().mockResolvedValue({ success: true, message: 'Check your email' });
+    });
+
+    describe('invite only', () => {
+      it('asks for the code before anything else, and says what to do without one', async () => {
+        const screen = await openSignUp();
+
+        expect(screen.getAllByTestId(/^register-/)[0]).toBe(screen.getByTestId('register-invite-code'));
+        expect(screen.getByText(
+          "This community is invite only, so you need a code to sign up. If you don't have one, ask a coordinator for this community.",
+        )).toBeTruthy();
+      });
+
+      it('tells someone who was emailed an invitation that they already have an account', async () => {
+        const screen = await openSignUp();
+
+        expect(screen.getByText('Did you get an invitation email?')).toBeTruthy();
+        expect(screen.getByText(/you already have an account\. You don't need this form or a code\.$/)).toBeTruthy();
+        fireEvent.press(screen.getByRole('button', { name: 'Choose your password' }));
+        expect(mockRouter.push).toHaveBeenCalledWith('/forgot-password?first=1');
+      });
+
+      it('says why "Create account" is not available until a code works', async () => {
+        const screen = await openSignUp();
+        expect(createAccount(screen)).toBeDisabled();
+        expect(screen.getByText(NEEDED)).toBeTruthy();
+
+        await enterCode(screen, 'GOODCODE');
+
+        expect(mockValidateInviteCode).toHaveBeenCalledWith('GOODCODE');
+        expect(screen.getByText('That code works.')).toBeTruthy();
+        expect(screen.queryByText(NEEDED)).toBeNull();
+        expect(createAccount(screen)).toBeEnabled();
+      });
+
+      // Android's back gesture hides the keyboard and leaves the box in use, so nothing says
+      // the person has finished with it. Where the whole form fits on one screen they were left
+      // with an unavailable button and no answer about their code (seen on a virtual phone).
+      it('checks the code when the keyboard is hidden, without waiting for another box', async () => {
+        const screen = await openSignUp();
+        fireEvent.changeText(screen.getByTestId('register-invite-code'), 'GOODCODE');
+        expect(mockValidateInviteCode).not.toHaveBeenCalled();
+
+        await act(async () => {
+          DeviceEventEmitter.emit('keyboardDidHide', {
+            duration: 0,
+            easing: 'keyboard',
+            endCoordinates: { screenX: 0, screenY: 800, width: 400, height: 0 },
+          });
+        });
+
+        expect(mockValidateInviteCode).toHaveBeenCalledWith('GOODCODE');
+        expect(screen.getByText('That code works.')).toBeTruthy();
+        expect(createAccount(screen)).toBeEnabled();
+      });
+
+      it('sends the code with the sign-up, tidied the way the server reads it', async () => {
+        const screen = await openSignUp();
+        await enterCode(screen, ' goodcode ');
+        fillRequiredRegistrationFields(screen.getByTestId, screen.getByText);
+        await act(async () => { fireEvent.press(createAccount(screen)); });
+
+        expect(mockValidateInviteCode).toHaveBeenCalledWith('GOODCODE');
+        expect(mockApiRegister).toHaveBeenCalledWith(expect.objectContaining({ invite_code: 'GOODCODE' }));
+      });
+
+      it('says so when the code does not work', async () => {
+        theCode(refused);
+        const screen = await openSignUp();
+        await enterCode(screen, 'OLDCODE1');
+
+        expect(screen.getByText(NOT_WORKING)).toBeTruthy();
+        expect(screen.getByText(NEEDED)).toBeTruthy();
+        expect(createAccount(screen)).toBeDisabled();
+      });
+
+      it.each([
+        ['the server says "too many checks"', () => Promise.reject(new ApiResponseError(429, 'Too many requests'))],
+        ['the connection drops', () => Promise.reject(new ApiResponseError(0, 'Network error'))],
+        ['the answer makes no sense', () => Promise.resolve({})],
+      ])('does not call the code wrong when %s, and lets the person try again', async (_why, answer) => {
+        mockValidateInviteCode.mockImplementationOnce(answer);
+        const screen = await openSignUp();
+        await enterCode(screen, 'GOODCODE');
+
+        expect(screen.getByText(COULD_NOT_CHECK)).toBeTruthy();
+        expect(screen.queryByText(NOT_WORKING)).toBeNull();
+        expect(createAccount(screen)).toBeDisabled();
+
+        await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Retry' })); });
+
+        expect(mockValidateInviteCode).toHaveBeenCalledTimes(2);
+        expect(screen.queryByText(COULD_NOT_CHECK)).toBeNull();
+        expect(createAccount(screen)).toBeEnabled();
+      });
+
+      // The server allows ten checks a minute from one address, and a coordinator may be
+      // signing up a roomful of people on the same Wi-Fi.
+      it('checks a code once, until it is changed', async () => {
+        const screen = await openSignUp();
+        await enterCode(screen, 'GOODCODE');
+        await act(async () => { fireEvent(screen.getByTestId('register-invite-code'), 'blur'); });
+        expect(mockValidateInviteCode).toHaveBeenCalledTimes(1);
+
+        await enterCode(screen, 'BETTERCODE');
+        expect(mockValidateInviteCode).toHaveBeenCalledTimes(2);
+      });
+
+      it('does not ask the server about something too short to be a code', async () => {
+        const screen = await openSignUp();
+        await enterCode(screen, ' AB ');
+
+        expect(mockValidateInviteCode).not.toHaveBeenCalled();
+        expect(screen.getByText(NEEDED)).toBeTruthy();
+      });
+
+      it('ignores a late answer about a code that has since been changed', async () => {
+        let answerTheFirst!: (value: unknown) => void;
+        mockValidateInviteCode.mockReturnValueOnce(new Promise(resolve => { answerTheFirst = resolve; }));
+        const screen = await openSignUp();
+        await enterCode(screen, 'FIRSTONE');
+        fireEvent.changeText(screen.getByTestId('register-invite-code'), 'SECONDONE');
+        await act(async () => { answerTheFirst({ data: works }); });
+
+        expect(createAccount(screen)).toBeDisabled();
+      });
+
+      it('does not send the form from the keyboard while the button is unavailable', async () => {
+        const screen = await openSignUp();
+        fillRequiredRegistrationFields(screen.getByTestId, screen.getByText);
+        await act(async () => { fireEvent(screen.getByTestId('register-confirm-password'), 'submitEditing'); });
+        expect(mockApiRegister).not.toHaveBeenCalled();
+
+        await enterCode(screen, 'GOODCODE');
+        await act(async () => { fireEvent(screen.getByTestId('register-confirm-password'), 'submitEditing'); });
+        expect(mockApiRegister).toHaveBeenCalledTimes(1);
+      });
+
+      it('asks for another code when the server refuses this one at the end', async () => {
+        const sentence = "That invite code isn't valid, has run out, or has already been used.";
+        mockApiRegister.mockRejectedValue(new ApiResponseError(422, sentence, undefined, 'INVITE_INVALID', 'invite_code'));
+        const screen = await openSignUp();
+        await enterCode(screen, 'GOODCODE');
+        fillRequiredRegistrationFields(screen.getByTestId, screen.getByText);
+        await act(async () => { fireEvent.press(createAccount(screen)); });
+
+        // In the banner the screen scrolls to, and on the box itself.
+        expect(screen.getAllByText(sentence)).toHaveLength(2);
+        expect(screen.queryByText('That code works.')).toBeNull();
+        expect(createAccount(screen)).toBeDisabled();
+
+        // Changing the code takes both sentences away: they were about the old one.
+        await enterCode(screen, 'BETTERCODE');
+        expect(screen.queryByText(sentence)).toBeNull();
+        expect(createAccount(screen)).toBeEnabled();
+      });
+
+      it('tells a screen reader what became of the code', async () => {
+        const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+        const screen = await openSignUp();
+        await enterCode(screen, 'GOODCODE');
+        expect(announce).toHaveBeenLastCalledWith('That code works.');
+
+        theCode(refused);
+        await enterCode(screen, 'OLDCODE1');
+        expect(announce).toHaveBeenLastCalledWith(expect.stringMatching(NOT_WORKING));
+        announce.mockRestore();
+      });
+    });
+
+    it('open: asks for no code, sends none, and still speaks to someone who was invited', async () => {
+      communityIs('open');
+      const screen = await openSignUp();
+      expect(screen.queryByTestId('register-invite-code')).toBeNull();
+      expect(screen.queryByText(/code/i)).toBeNull();
+      expect(screen.getByText(/^Did you get an invitation email\?/)).toBeTruthy();
+      expect(screen.getByText(/you already have an account, so there's no need to sign up\.$/)).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Choose your password' })).toBeTruthy();
+
+      fillRequiredRegistrationFields(screen.getByTestId, screen.getByText);
+      await act(async () => { fireEvent.press(createAccount(screen)); });
+      expect(mockApiRegister.mock.calls[0][0]).not.toHaveProperty('invite_code');
+    });
+
+    it('closed: says so instead of offering a form that cannot succeed', async () => {
+      communityIs('closed', 'We reopen in September.');
+      const screen = await openSignUp();
+
+      expect(screen.getByText('We reopen in September.')).toBeTruthy();
+      expect(screen.queryByTestId('register-first-name')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Create account' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Choose your password' })).toBeTruthy();
+    });
+
+    // 🔴 One request that did not come back must never take sign-up away.
+    it.each([
+      ['while the answer is unknown', () => mockGetRegistrationInfo.mockReturnValue(new Promise(() => {}))],
+      ['when the request fails', () => mockGetRegistrationInfo.mockRejectedValue(new ApiResponseError(429, 'Too many requests'))],
+    ])('shows the ordinary form %s', async (_when, arrange) => {
+      arrange();
+      const screen = await openSignUp();
+
+      expect(screen.queryByTestId('register-invite-code')).toBeNull();
+      expect(createAccount(screen)).toBeEnabled();
+    });
+
+    it('asks for the code after all when only the server knew one was needed', async () => {
+      const sentence = 'An invite code is required to register on this community.';
+      mockGetRegistrationInfo.mockRejectedValue(new ApiResponseError(429, 'Too many requests'));
+      mockApiRegister.mockRejectedValueOnce(new ApiResponseError(422, sentence, undefined, 'INVITE_REQUIRED', 'invite_code'));
+      const screen = await openSignUp();
+      fillRequiredRegistrationFields(screen.getByTestId, screen.getByText);
+      await act(async () => { fireEvent.press(createAccount(screen)); });
+
+      expect(screen.getAllByText(sentence)).toHaveLength(2);
+      expect(createAccount(screen)).toBeDisabled();
+
+      await enterCode(screen, 'GOODCODE');
+      await act(async () => { fireEvent.press(createAccount(screen)); });
+      expect(mockApiRegister).toHaveBeenLastCalledWith(expect.objectContaining({
+        first_name: 'Jane', invite_code: 'GOODCODE',
+      }));
+    });
   });
 });

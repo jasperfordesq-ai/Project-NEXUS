@@ -25,10 +25,10 @@ import { Button as HeroButton } from '@/components/ui/NativeButton';
 import * as Haptics from '@/lib/haptics';
 import { ApiResponseError } from '@/lib/api/client';
 import { describeApiError } from '@/lib/api/describeApiError';
-import { getRegistrationInfo, type LoginChallenge } from '@/lib/api/auth';
+import type { LoginChallenge } from '@/lib/api/auth';
 import MfaSignIn from '@/components/auth/MfaSignIn';
-import { useApi } from '@/lib/hooks/useApi';
 import { useAuth } from '@/lib/hooks/useAuth';
+import { useJoining } from '@/lib/hooks/useJoining';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import Button from '@/components/ui/Button';
@@ -51,13 +51,7 @@ export default function LoginScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
 
-  const registrationInfo = useApi(() => getRegistrationInfo(), []);
-  const registrationPolicy = registrationInfo.data?.data ?? null;
-  // Default to showing the way in. Only an explicit "closed" hides it — see the
-  // comment at the footer.
-  const canRegister = registrationPolicy ? registrationPolicy.can_register : true;
-  const registrationClosedMessage = registrationPolicy?.message?.trim()
-    || t('login.registrationClosed');
+  const { joining, closedMessage } = useJoining();
 
   const loginSchema = useMemo(() => makeLoginSchema(t), [t]);
 
@@ -237,6 +231,25 @@ export default function LoginScreen() {
                 >
                   {t('login.forgotPassword')}
                 </Button>
+
+                {/*
+                  Someone an administrator added has an account but has never chosen a
+                  password, so "Forgot password?" does not speak to them.
+                */}
+                <View className="mt-3.5 items-center gap-2">
+                  <Text className="text-muted-foreground text-sm text-center">
+                    {t('login.firstTime')}
+                  </Text>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    fullWidth
+                    onPress={() => router.push('/forgot-password?first=1' as never)}
+                    accessibilityLabel={t('forgotPassword.firstTitle')}
+                  >
+                    {t('forgotPassword.firstTitle')}
+                  </Button>
+                </View>
               </View>
             </HeroCard.Body>
 
@@ -248,15 +261,14 @@ export default function LoginScreen() {
                   them away. `/v2/auth/registration-info` has always said whether this
                   community is taking members; nothing in the app asked.
 
-                  Shown while the answer is still unknown, and shown if the request
-                  fails: hiding the only route to joining because one call did not come
-                  back would be the worse mistake of the two. Only an explicit "closed"
-                  takes it away.
+                  An "Invite only" community offers it only to people who have a code
+                  (joining audit, November 2026). `useJoining` says what happens while the
+                  answer is unknown.
                 */}
-                {canRegister ? (
+                {joining !== 'closed' ? (
                   <View className="items-center gap-2">
                     <Text className="text-muted-foreground text-sm text-center">
-                      {t('login.noAccount')}
+                      {t(joining === 'invite_only' ? 'login.haveInviteCode' : 'login.noAccount')}
                     </Text>
                     <Button
                       variant="outline"
@@ -270,7 +282,7 @@ export default function LoginScreen() {
                 ) : (
                   <View className="items-center gap-2" testID="login-registration-closed">
                     <Text className="text-muted-foreground text-sm text-center">
-                      {registrationClosedMessage}
+                      {closedMessage}
                     </Text>
                   </View>
                 )}
