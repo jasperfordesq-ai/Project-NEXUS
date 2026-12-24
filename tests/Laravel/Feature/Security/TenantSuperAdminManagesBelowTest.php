@@ -237,6 +237,51 @@ final class TenantSuperAdminManagesBelowTest extends TestCase
         self::assertSame($delegates, DB::table('users')->where('tenant_id', self::CHILD)->where('status', 'delegate')->count());
     }
 
+    /**
+     * A visitor keeps its own account, of another community, so no reminder is ever sent to it
+     * here. Asking for its reminders ended in a server error. It now sees that they are off, and
+     * looking stores nothing.
+     */
+    public function test_a_visiting_senior_account_sees_that_it_gets_no_reminders_here(): void
+    {
+        $eventId = $this->childEvent();
+        $visitors = [
+            'tenant super admin from above' => $this->tenantSuperAdmin(self::PARENT),
+            'platform team' => $this->platformTeam(),
+        ];
+        $accounts = DB::table('users')->where('tenant_id', self::CHILD)->count();
+
+        foreach ($visitors as $who => $visitor) {
+            $response = $this->jwt('GET', "/api/v2/events/{$eventId}/reminders", $visitor, self::CHILD);
+
+            self::assertSame(200, $response->status(), $who);
+            self::assertSame(0, $response->json('data.revision'), $who);
+            self::assertSame([], $response->json('data.rules'), $who);
+            self::assertFalse($response->json('data.resolved.reminders_enabled'), $who);
+        }
+
+        self::assertSame($accounts, DB::table('users')->where('tenant_id', self::CHILD)->count());
+    }
+
+    public function test_the_platform_team_is_told_that_it_cannot_keep_reminders_in_another_community(): void
+    {
+        $eventId = $this->childEvent();
+        $visitor = $this->platformTeam();
+
+        foreach ([
+            'PUT' => ['expected_revision' => 0, 'overrides' => [], 'rules' => [['offset_minutes' => 60]]],
+            'DELETE' => ['expected_revision' => 0],
+        ] as $method => $body) {
+            $response = $this->jwt($method, "/api/v2/events/{$eventId}/reminders", $visitor, self::CHILD, $body);
+
+            self::assertSame(422, $response->status(), $method);
+            self::assertSame(__('api.event_reminders_update_failed'), $response->json('errors.0.message'), $method);
+        }
+
+        self::assertFalse(DB::table('event_reminder_rules')->where('user_id', $visitor->id)->exists());
+        self::assertFalse(DB::table('event_notification_preferences')->where('user_id', $visitor->id)->exists());
+    }
+
     public function test_a_sibling_tenant_super_admin_cannot_open_the_child_event_team(): void
     {
         $eventId = $this->childEvent();
@@ -486,6 +531,11 @@ final class TenantSuperAdminManagesBelowTest extends TestCase
     private function tenantSuperAdmin(int $tenantId): User
     {
         return $this->user($tenantId, ['role' => 'admin', 'is_admin' => 1, 'is_tenant_super_admin' => 1]);
+    }
+
+    private function platformTeam(): User
+    {
+        return $this->user(self::PARENT, ['role' => 'admin', 'is_super_admin' => 1, 'is_god' => 1]);
     }
 
     /** @param array<string,mixed> $attributes */

@@ -1845,6 +1845,8 @@ class EventsController extends BaseApiController
                 return $this->respondWithError('VERSION_CONFLICT', __('api.event_reminders_update_failed'), null, 409);
             }
             throw $exception;
+        } catch (\InvalidArgumentException) {
+            return $this->respondWithError('VALIDATION_ERROR', __('api.event_reminders_update_failed'), null, 422);
         }
 
         return $this->respondWithData($this->reminderPreferencePayload($updated));

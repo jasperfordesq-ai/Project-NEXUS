@@ -214,6 +214,28 @@ final class EventReminderPreferenceServiceTest extends TestCase
         self::assertSame('global', $globalVeto['channel_sources']['email']);
     }
 
+    /** Only a manager who may enter this community may look as a visitor. */
+    public function test_an_ordinary_account_of_another_community_and_a_suspended_one_are_refused(): void
+    {
+        [, $event] = $this->subject();
+        $accounts = [
+            User::factory()->forTenant(999)->create(['status' => 'active', 'is_approved' => true]),
+            User::factory()->forTenant(999)->admin()->create(['status' => 'active', 'is_approved' => true]),
+            User::factory()->forTenant($this->testTenantId)->create(['status' => 'suspended']),
+        ];
+
+        $refused = 0;
+        foreach ($accounts as $account) {
+            try {
+                $this->service->eventPreferences((int) $event->id, (int) $account->id);
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('event_reminder_user_not_found', $exception->getMessage());
+                $refused++;
+            }
+        }
+        self::assertSame(count($accounts), $refused);
+    }
+
     public function test_cross_tenant_event_is_indistinguishable_from_missing(): void
     {
         [$user, $event] = $this->subject();

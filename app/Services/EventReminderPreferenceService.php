@@ -9,6 +9,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\TenantContext;
+use App\Support\Authorization\CrossTenantEntry;
+use App\Support\Authorization\ManagerDelegate;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use RuntimeException;
@@ -53,7 +55,8 @@ final class EventReminderPreferenceService
     public function eventPreferences(int $eventId, int $userId): array
     {
         $tenantId = $this->tenantId();
-        $this->assertEventAndUser($tenantId, $eventId, $userId, false);
+        $this->assertEvent($tenantId, $eventId, false);
+        $this->assertMayLook($tenantId, $userId);
 
         $preference = DB::table('event_notification_preferences')
             ->where('tenant_id', $tenantId)
@@ -525,6 +528,12 @@ final class EventReminderPreferenceService
 
     private function assertEventAndUser(int $tenantId, int $eventId, int $userId, bool $lock): void
     {
+        $this->assertEvent($tenantId, $eventId, $lock);
+        $this->assertUser($tenantId, $userId, $lock);
+    }
+
+    private function assertEvent(int $tenantId, int $eventId, bool $lock): void
+    {
         $eventQuery = DB::table('events')
             ->where('tenant_id', $tenantId)
             ->where('id', $eventId)
@@ -535,7 +544,22 @@ final class EventReminderPreferenceService
         if ($eventQuery->first(['id']) === null) {
             throw new InvalidArgumentException('event_reminder_concrete_event_not_found');
         }
-        $this->assertUser($tenantId, $userId, $lock);
+    }
+
+    /**
+     * A manager who visits from another community keeps its own account here (CrossTenantEntry),
+     * so it may look, and sees that no reminder is sent to it. Changing anything stays for an
+     * account of this community: assertUser().
+     */
+    private function assertMayLook(int $tenantId, int $userId): void
+    {
+        $user = DB::table('users')
+            ->where('id', $userId)
+            ->first(CrossTenantEntry::actorColumns(['status', 'deleted_at']));
+        if (! ManagerDelegate::isActingAccount($user)
+            || ((int) $user->tenant_id !== $tenantId && ! CrossTenantEntry::mayEnter($user, $tenantId))) {
+            throw new InvalidArgumentException('event_reminder_user_not_found');
+        }
     }
 
     private function assertUser(int $tenantId, int $userId, bool $lock): void
