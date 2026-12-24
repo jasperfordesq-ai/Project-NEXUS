@@ -175,6 +175,13 @@ RewriteRule ^storage/tenant_[0-9]+/kb_attachments/ - [F,L,NC]
     # whose .htaccess does not come from this repository (E-035 F-162).
     <If "%{REQUEST_URI} =~ m#^/uploads/#">
         Header set Content-Security-Policy "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; sandbox"
+
+        # Cloudflare keeps its own copy of an upload. Without this it follows the
+        # one-year Cache-Control above, so a deleted picture could still be opened
+        # from there until the next deploy (F-721). Only Cloudflare reads this
+        # header and it is not passed on, so browsers keep their year. Keep it
+        # equal to docker/apache/storage-alias.conf.
+        Header set Cloudflare-CDN-Cache-Control "public, max-age=300, must-revalidate"
     </If>
 </IfModule>
 
