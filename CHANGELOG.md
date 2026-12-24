@@ -25,10 +25,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Invite only and closed communities no longer ask visitors to sign up.** On the website and the accessible site, the menu, the home page and the public information pages lead to signing in instead. An invite only community says so and offers "I have an invite code"; a closed one says it isn't taking new members. A community's own home page wording stays: only a button that leads to the sign-up form changes, and the home page editor says when it does. `GET /v2/tenant/bootstrap` adds `joining` (`open`, `invite_only` or `closed`; also `closed` when a community has no room left).
 - **Sign-up and sign-in speak to people who were invited by email.** On both sites the sign-up page explains that an email with a "Set your password" button means they already have an account, and both it and the sign-in page lead to a page for choosing a password. In an invite only community the website says why "Continue" is not available yet and does not offer Google or single sign-on to new people, because they cannot carry a code; the accessible site now asks for the code first. Everyone sees the same words, so none of these pages says whether an address has an account.
 
-### Security
-
-- **Deleting a community for good takes the files its members uploaded, and only theirs (E-153, F-712, F-713, F-714).** The preview now says how many uploaded files will go and what to check first, and the result names anything that could not be deleted instead of calling the deletion complete. A picture that somebody in another community still uses stays, and so does a folder that another community uses or has used. The background worker has the uploads folder attached in both Docker set-ups; an installation that uses the supplied files has to create that container again when it updates.
-
 ### Fixed
 
 - **Phone app: searching no longer crashes the app.** A search that matched a podcast replaced the whole app with "Something went wrong" (NEXUS-MOBILE-B). The search page also read the wrong fields and sent type names the server refuses, so people and groups had no name in the results, and the People, Listings, Events, Groups and Blog tabs always failed. Podcasts now appear in the results and have their own tab, longer lists load further pages, one typed letter no longer shows "Search failed", and a fault on this page can no longer take down the rest of the app.
@@ -51,6 +47,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Accessible site: your own home page and profile show your hours, groups and events.** They always said 0.0 hours, 0 groups and 0 events, because the server only sent those figures for other members.
 - **Accessible site: the leaderboard's community figures are what they say they are.** "Hours exchanged" showed volunteering hours, "Exchanges completed" counted starting credits and donations, and "Active listings" counted finished ones.
 - **"Community Helper", "Diverse Giver" and "Community Pillar" count the people a member has helped.** They counted the people a member had paid, so being helped by three neighbours earned the badge for helping three people. Badges already given are kept.
+
+### Security
+
+- **Deleting a community for good takes the files its members uploaded, and only theirs (E-153, F-712, F-713, F-714).** The preview now says how many uploaded files will go and what to check first, and the result names anything that could not be deleted instead of calling the deletion complete. A picture that somebody in another community still uses stays, and so does a folder that another community uses or has used. The background worker has the uploads folder attached in both Docker set-ups; an installation that uses the supplied files has to create that container again when it updates.
+- **`laravel/serializable-closure` 2.2.0 (was 2.0.13), F-707.** GHSA-m597-c24f-qfh7: code could run from a crafted stored job if the application key was known or missing.
 
 ## [3.5.0] - 2026-12-23
 
