@@ -192,6 +192,10 @@ class HoursReportService
         $dateBindings = $this->buildDateBindings($dateRange);
         $exchange = MemberExchange::sql();
 
+        // Each exchange is read twice, once for the member who gave the help and
+        // once for the member who had it, so that somebody who did both in the
+        // same month can be counted as one participant.
+
         // Default to last 12 months if no date range specified
         $periodCondition = '';
         if (empty($dateRange)) {
@@ -201,19 +205,24 @@ class HoursReportService
         $query = "SELECT
                 DATE_FORMAT(created_at, '%Y-%m') AS period,
                 DATE_FORMAT(created_at, '%M %Y') AS period_label,
-                COALESCE(SUM(amount), 0) AS total_hours,
-                COUNT(*) AS transaction_count,
-                COUNT(DISTINCT receiver_id) AS unique_providers,
-                COUNT(DISTINCT sender_id) AS unique_receivers,
-                COUNT(DISTINCT sender_id) + COUNT(DISTINCT receiver_id) AS unique_participants
-            FROM transactions
-            WHERE tenant_id = ? AND {$exchange}
-            {$dateConditions}
-            {$periodCondition}
+                COALESCE(SUM(CASE WHEN gave = 1 THEN amount END), 0) AS total_hours,
+                SUM(gave) AS transaction_count,
+                COUNT(DISTINCT CASE WHEN gave = 1 THEN person_id END) AS unique_providers,
+                COUNT(DISTINCT CASE WHEN gave = 0 THEN person_id END) AS unique_receivers,
+                COUNT(DISTINCT person_id) AS unique_participants
+            FROM (
+                SELECT created_at, amount, receiver_id AS person_id, 1 AS gave
+                FROM transactions
+                WHERE tenant_id = ? AND {$exchange} {$dateConditions} {$periodCondition}
+                UNION ALL
+                SELECT created_at, amount, sender_id AS person_id, 0 AS gave
+                FROM transactions
+                WHERE tenant_id = ? AND {$exchange} {$dateConditions} {$periodCondition}
+            ) people
             GROUP BY DATE_FORMAT(created_at, '%Y-%m'), DATE_FORMAT(created_at, '%M %Y')
             ORDER BY period ASC";
 
-        $rows = DB::select($query, array_merge([$tenantId], $dateBindings));
+        $rows = DB::select($query, array_merge([$tenantId], $dateBindings, [$tenantId], $dateBindings));
 
         return array_map(function ($row) {
             return [
@@ -255,11 +264,18 @@ class HoursReportService
 
         $summary = DB::selectOne($summaryQuery, array_merge([$tenantId], $dateBindings));
 
-        // Total members for context
-        $totalMembers = (int) DB::selectOne(
-            "SELECT COUNT(*) AS cnt FROM users WHERE tenant_id = ? AND is_approved = 1",
-            [$tenantId]
-        )->cnt;
+        // The members, and how many of them gave or received help. Somebody who
+        // did both is one person, so the rate cannot pass 100%.
+        $members = DB::selectOne(
+            "SELECT COUNT(*) AS cnt, COALESCE(SUM(
+                id IN (SELECT receiver_id FROM transactions WHERE tenant_id = ? AND {$exchange} {$dateConditions})
+                OR id IN (SELECT sender_id FROM transactions WHERE tenant_id = ? AND {$exchange} {$dateConditions})
+            ), 0) AS participants
+            FROM users WHERE tenant_id = ? AND is_approved = 1",
+            array_merge([$tenantId], $dateBindings, [$tenantId], $dateBindings, [$tenantId])
+        );
+        $totalMembers = (int) $members->cnt;
+        $participants = (int) ($members->participants ?? 0);
 
         $uniqueProviders = (int) ($summary->unique_providers ?? 0);
         $uniqueReceivers = (int) ($summary->unique_receivers ?? 0);
@@ -268,7 +284,7 @@ class HoursReportService
 
         // Participation rate
         $participationRate = $totalMembers > 0
-            ? round((($uniqueProviders + $uniqueReceivers) / $totalMembers) * 100, 1)
+            ? round(($participants / $totalMembers) * 100, 1)
             : 0;
 
         // This month vs last month comparison

@@ -11,6 +11,7 @@ namespace Tests\Laravel\Feature\Wallet;
 use App\Models\User;
 use App\Services\MemberActivityService;
 use App\Services\MemberRankingService;
+use App\Services\HoursReportService;
 use App\Services\NexusScoreService;
 use App\Services\ReportExportService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -266,6 +267,26 @@ final class HoursGivenMeansHelpGivenTest extends TestCase
         foreach ([$report('group_by=summary'), $report('group_by=category')['categories'][0], $report('group_by=period')['periods'][0]] as $row) {
             $this->assertSame([2, 3], [$row['unique_providers'], $row['unique_receivers']]);
         }
+    }
+
+    public function test_the_hours_report_counts_each_person_once(): void
+    {
+        // Arthur and Bea both helped and were helped; Cyril was only helped.
+        $service = app(HoursReportService::class);
+        $period = $service->getHoursByPeriod($this->testTenantId)[0];
+        $this->assertSame([2, 3, 3], [$period['unique_providers'], $period['unique_receivers'], $period['unique_participants']]);
+        $this->assertEquals([30.5, 3], [$period['total_hours'], $period['transaction_count']]);
+        $this->assertSame('3', $this->download('hours_period')[0]['Unique Participants']);
+
+        // Three of the four members, the administrator being the fourth.
+        $summary = $service->getHoursSummary($this->testTenantId);
+        $this->assertEquals(75, $summary['participation_rate']);
+        $this->assertEquals([30.5, 3, 16.5], [$summary['total_hours'], $summary['total_transactions'], $summary['max_single_transaction']]);
+        $this->assertEqualsWithDelta(10.17, $summary['avg_hours_per_transaction'], 0.001);
+
+        // Somebody who is no longer a member counts on neither side of the rate.
+        $this->cyril->forceFill(['is_approved' => 0])->save();
+        $this->assertEquals(66.7, $service->getHoursSummary($this->testTenantId)['participation_rate']);
     }
 
     public function test_the_impact_report(): void
