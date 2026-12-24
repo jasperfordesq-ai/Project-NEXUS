@@ -64,7 +64,7 @@
       "health": {
         "not_configured": "Níor bunaíodh comhpháirtithe",
         "healthy": "Roinnt de ghnáth",
-        "delivering": "A sheoladh chuig comhpháirtithe",
+        "delivering": "Á sheoladh chuig comhpháirtithe",
         "degraded": "Seachadtaí ag teip",
         "withdrawn": "Tarraingthe siar ó chomhpháirtithe"
       },

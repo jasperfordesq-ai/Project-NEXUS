@@ -151,8 +151,8 @@ and the places a contract test earns the most.
 | GET | `/api/ai/conversations/{param}` | chat.ts:117 |
 | POST | `/api/auth/forgot-password` | auth.ts:278 |
 | POST | `/api/auth/login` | auth.ts:252 |
-| POST | `/api/auth/logout` | auth.ts:414 |
-| POST | `/api/auth/refresh-token` | auth.ts:428 |
+| POST | `/api/auth/logout` | auth.ts:417 |
+| POST | `/api/auth/refresh-token` | auth.ts:431 |
 | POST | `/api/auth/resend-verification-by-email` | auth.ts:351 |
 | POST | `/api/auth/reset-password` | auth.ts:294 |
 | POST | `/api/auth/verify-email` | auth.ts:320 |
@@ -163,8 +163,8 @@ and the places a contract test earns the most.
 | GET | `/api/v2/auth/2fa/status` | twoFactor.ts:60 |
 | POST | `/api/v2/auth/2fa/verify` | auth.ts:149, twoFactor.ts:87 |
 | POST | `/api/v2/auth/register` | auth.ts:267 |
-| GET | `/api/v2/auth/registration-info` | auth.ts:376 |
-| POST | `/api/v2/auth/validate-invite` | auth.ts:388 |
+| GET | `/api/v2/auth/registration-info` | auth.ts:379 |
+| POST | `/api/v2/auth/validate-invite` | auth.ts:391 |
 | GET | `/api/v2/blog` | blog.ts:43 |
 | GET | `/api/v2/blog/{param}` | blog.ts:54 |
 | GET | `/api/v2/blog/categories` | blog.ts:63 |
@@ -653,8 +653,8 @@ and the places a contract test earns the most.
 | DELETE | `/api/v2/team-tasks/{param}` | groups.ts:1270 |
 | GET | `/api/v2/team-tasks/{param}` | groups.ts:1238 |
 | PUT | `/api/v2/team-tasks/{param}` | groups.ts:1266 |
-| GET | `/api/v2/tenant/bootstrap` | tenant.ts:127, tenant.ts:147 |
-| GET | `/api/v2/tenants` | tenant.ts:162 |
+| GET | `/api/v2/tenant/bootstrap` | tenant.ts:133, tenant.ts:153 |
+| GET | `/api/v2/tenants` | tenant.ts:168 |
 | GET | `/api/v2/users` | client.ts:828, eventPeople.ts:92, members.ts:77 |
 | GET | `/api/v2/users/{param}` | members.ts:82 |
 | GET | `/api/v2/users/{param}/appreciations` | appreciations.ts:46 |
@@ -665,7 +665,7 @@ and the places a contract test earns the most.
 | POST | `/api/v2/users/{param}/report` | memberReports.ts:66 |
 | GET | `/api/v2/users/blocked` | settings.ts:133 |
 | DELETE | `/api/v2/users/me` | settings.ts:129 |
-| GET | `/api/v2/users/me` | auth.ts:423 |
+| GET | `/api/v2/users/me` | auth.ts:426 |
 | PUT | `/api/v2/users/me` | profile.ts:26 |
 | GET | `/api/v2/users/me/activity/dashboard` | activity.ts:72 |
 | POST | `/api/v2/users/me/avatar` | profile.ts:96 |
