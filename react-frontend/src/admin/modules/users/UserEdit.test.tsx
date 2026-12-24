@@ -306,6 +306,22 @@ describe('UserEdit', () => {
     }
   });
 
+  it("says why the server refused a save, not only that it failed", async () => {
+    mockAdminUsers.update.mockResolvedValueOnce({
+      success: false,
+      error: 'A user with this email already exists',
+      code: 'VALIDATION_ERROR',
+    });
+    const { UserEdit } = await import('./UserEdit');
+    render(<UserEdit />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /^save/i }));
+
+    await waitFor(() => {
+      expect(mockToast.error).toHaveBeenCalledWith('A user with this email already exists');
+    });
+  });
+
   it('renders user email in the form', async () => {
     const { UserEdit } = await import('./UserEdit');
     render(<UserEdit />);

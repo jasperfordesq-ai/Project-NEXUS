@@ -6,6 +6,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use App\Core\TenantContext;
@@ -564,10 +566,18 @@ class AdminUsersController extends BaseApiController
                 }
 
                 if ($updates !== []) {
-                    DB::update(
-                        "UPDATE users SET " . implode(', ', $updates) . " WHERE id = ? AND tenant_id = ?",
-                        $params
-                    );
+                    try {
+                        DB::update(
+                            "UPDATE users SET " . implode(', ', $updates) . " WHERE id = ? AND tenant_id = ?",
+                            $params
+                        );
+                    } catch (UniqueConstraintViolationException) {
+                        // The address is the only value here that has to be unique,
+                        // once per community. Throwing undoes the whole save.
+                        throw new HttpResponseException(
+                            $this->respondWithError('VALIDATION_ERROR', __('api.email_already_exists'), 'email', 422)
+                        );
+                    }
                 }
                 // F-117 / F-688: stop pushes to the member's devices immediately,
                 // as suspend() and ban() do. A status change always takes this branch.

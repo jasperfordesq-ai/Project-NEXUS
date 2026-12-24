@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The accessible site's Features page names the current version.** It still said 3.2.0.
 - **Accessible site: questions in eight languages end in a question mark again.** 98 texts in German, French, Italian, Portuguese, Spanish, Dutch, Polish and Japanese had "%" in place of the mark, such as "Passwort vergessen%" on the sign-in page. They came in with a bulk translation in June, and the phone app's Contact page showed one of them too. The check for damaged translations did not know this kind. It now stops it, and also reads the copies of the wording that the accessible site serves.
 - **Categories and tags for Community Ideas can be created and changed through the API.** The server wrote a column that their tables do not have, so `POST` and `PUT /v2/ideation-categories` and `POST /v2/ideation-tags` always failed. No screen offers them yet.
+- **Changing a member's email to one that another member already uses says so.** It gave a server error, and the page for editing a member only said "Update Failed". That page now shows the server's reason whenever a save is refused.
 
 ### Security
 

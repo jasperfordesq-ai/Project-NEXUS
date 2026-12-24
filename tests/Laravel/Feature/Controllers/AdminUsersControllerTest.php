@@ -711,6 +711,38 @@ class AdminUsersControllerTest extends TestCase
         ]);
     }
 
+    /**
+     * An address is used once in a community. The database refused the change,
+     * and until 24 Dec 2026 the administrator was shown a server error.
+     */
+    public function test_update_refuses_an_email_another_member_of_the_community_uses(): void
+    {
+        $admin = User::factory()->forTenant($this->testTenantId)->admin()->create(['preferred_language' => 'de']);
+        $taken = 'taken-' . bin2hex(random_bytes(4)) . '@member.example.org';
+        User::factory()->forTenant($this->testTenantId)->create(['email' => $taken]);
+        $member = User::factory()->forTenant($this->testTenantId)->create(['first_name' => 'Nuala']);
+        $this->withHeaders(['Authorization' => 'Bearer ' . app(\App\Services\TokenService::class)->generateToken(
+            $admin->id, $admin->tenant_id, \App\Services\TwoFactorPolicy::claims('totp')
+        )]);
+
+        $response = $this->apiPut('/v2/admin/users/' . $member->id, [
+            'first_name' => 'Changed',
+            'email' => strtoupper($taken),
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJsonPath('errors.0.code', 'VALIDATION_ERROR');
+        $response->assertJsonPath('errors.0.field', 'email');
+        // In the administrator's own language.
+        $response->assertJsonPath('errors.0.message', 'Ein Benutzer mit dieser E-Mail-Adresse existiert bereits');
+        // Nothing on the form was saved, and no change of address was recorded.
+        $this->assertDatabaseHas('users', ['id' => $member->id, 'email' => $member->email, 'first_name' => 'Nuala']);
+        $this->assertDatabaseMissing('org_audit_log', [
+            'target_user_id' => $member->id,
+            'action' => 'admin_change_user_email',
+        ]);
+    }
+
     // ================================================================
     // REACTIVATE — POST /v2/admin/users/{id}/reactivate
     // ================================================================

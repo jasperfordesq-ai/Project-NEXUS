@@ -227,7 +227,8 @@ export function UserEdit() {
         toast.success(t('toasts.update_success'));
         loadUser();
       } else {
-        toast.error(t('toasts.update_failed'));
+        // admin-i18n-ignore: localized server message — AdminUsersController (lang/*/api.php)
+        toast.error(res.error || t('toasts.update_failed'));
       }
     } catch {
       toast.error(t('toasts.generic_error'));
