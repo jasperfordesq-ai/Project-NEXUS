@@ -18,6 +18,9 @@ const NAME_KEYS: Record<string, string> = {
   waitlist: 'admin_settings.reg_mode_waitlist',
 };
 
+/** Every rule that has a name of its own. */
+export const JOINING_RULES = Object.keys(NAME_KEYS);
+
 /** Wording key in the `admin_system` catalogue. */
 export function joiningRuleNameKey(rule: unknown): string {
   return NAME_KEYS[String(rule)] ?? 'admin_settings.reg_mode_unknown';

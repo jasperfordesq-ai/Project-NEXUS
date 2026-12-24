@@ -1116,6 +1116,12 @@ describe('adminSystem', () => {
     await adminSystem.getActivityLog({ page: 2, limit: 50 });
     expect(mockGet).toHaveBeenCalledWith('/v2/admin/system/activity-log?page=2&limit=50');
   });
+
+  it('getActivityLog with a search', async () => {
+    mockGet.mockResolvedValueOnce({ success: true, data: [] });
+    await adminSystem.getActivityLog({ page: 1, limit: 20, search: 'Close Poll', actions: 'close_poll,vote_poll', except_actions: undefined, codes: '' });
+    expect(mockGet).toHaveBeenCalledWith('/v2/admin/system/activity-log?page=1&limit=20&search=Close%20Poll&actions=close_poll%2Cvote_poll');
+  });
 });
 
 // ─── Enterprise ───────────────────────────────────────────────────────────────

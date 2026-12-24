@@ -16,7 +16,7 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ActivityLogEntry } from '../../api/types';
-import { joiningRuleNameKey } from './joiningRules';
+import { JOINING_RULES, joiningRuleNameKey } from './joiningRules';
 
 export const activityDetailKeys: Record<string, string> = {
   blog_post_created: 'system.activity_details.blog_post_created',
@@ -28,7 +28,13 @@ export const activityDetailKeys: Record<string, string> = {
   registration_mode_changed: 'system.activity_details.registration_mode_changed',
 };
 
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+export type Translate = (key: string, options?: Record<string, unknown>) => string;
+
+/** What an action is called on screen: `close_poll` is "Close Poll". */
+export function actionWords(action: string, t: Translate): string {
+  // "." and ":" separate the parts of a wording key, so billing.plan_assigned is looked up as billing_plan_assigned.
+  return t(`system.action.${action.replace(/[.:]/g, '_')}`, { defaultValue: t('system.action.unknown') });
+}
 
 export function describeActivity(entry: ActivityLogEntry, t: Translate): string {
   if (entry.description_code) {
@@ -53,6 +59,21 @@ export function describeActivity(entry: ActivityLogEntry, t: Translate): string 
   // Historical rows stored free-form prose. Keep displaying that legacy
   // value, but all newly structured rows are rendered from stable codes.
   return entry.description || '—';
+}
+
+/**
+ * The codes and values that the words of a newer description stand for, for the
+ * words that pass `says`: `invite_only` for "Invite only".
+ */
+export function storedBehindWords(says: (words: string) => boolean, t: Translate): string[] {
+  const codes = Object.entries(activityDetailKeys)
+    // Every entry fills in the gaps ({{title}}) in its sentence itself. The words around them are always the same.
+    .filter(([, key]) => t(key, { skipInterpolation: true }).split(/\{\{.+?\}\}/).some((words) => says(words)))
+    .map(([code]) => code);
+  const statuses = ['draft', 'published'].filter((status) => says(t(`system.activity_status.${status}`)));
+  const rules = JOINING_RULES.filter((rule) => says(t(joiningRuleNameKey(rule))));
+
+  return [...codes, ...statuses, ...rules];
 }
 
 /** Hook form for components: `const describe = useActivityDescription();` */

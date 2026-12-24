@@ -5,24 +5,33 @@
 
 /**
  * Admin Activity Log
- * Read-only audit trail of admin actions with server-side pagination.
+ * Read-only audit trail of admin actions. The server makes the pages and does
+ * the searching, so the search box covers the whole log.
  * Parity: PHP AdminController::activityLogs()
  */
 
 import { getFormattingLocale } from '@/lib/helpers';
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 
 import Activity from 'lucide-react/icons/activity';
 import RefreshCw from 'lucide-react/icons/refresh-cw';
+import SearchX from 'lucide-react/icons/search-x';
 import { usePageTitle } from '@/hooks';
 import { adminSystem } from '../../api/adminApi';
 import { DataTable, type Column } from '../../components/DataTable';
 import { PageHeader } from '../../components/PageHeader';
 import type { ActivityLogEntry } from '../../api/types';
-import { useActivityDescription } from './activityDescription';
+import { actionWords, useActivityDescription, type Translate } from './activityDescription';
+import { activitySearch } from './activitySearch';
 
 import { useTranslation } from 'react-i18next';
+import { LoadError } from '@/components/feedback/LoadError';
 import { Button, Chip, Avatar } from '@/components/ui';
+
+const PAGE_SIZE = 20;
+/** Wait this long after the last keystroke before searching. */
+const SEARCH_DELAY_MS = 300;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Action colour mapping
 // ─────────────────────────────────────────────────────────────────────────────
@@ -75,53 +84,71 @@ function formatDate(dateStr: string): string {
 
 export function ActivityLog() {
   const { t } = useTranslation('admin_system');
+  const { t: tNav } = useTranslation('admin_nav');
   usePageTitle(t('system.page_title'));
 
   const [entries, setEntries] = useState<ActivityLogEntry[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [page, setPage] = useState(1);
+  const [searchText, setSearchText] = useState('');
   const [search, setSearch] = useState('');
+  // The actions this community's log holds, as the server last named them.
+  const [actionsInLog, setActionsInLog] = useState<string[]>([]);
 
   const getDescription = useActivityDescription();
 
+  // Typing searches after a short pause rather than on every keystroke.
+  useEffect(() => {
+    const next = searchText.trim();
+    if (next === search) return undefined;
+    const timer = setTimeout(() => {
+      setSearch(next);
+      setPage(1);
+    }, SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [searchText, search]);
+
+  const { search: text, actions, except_actions, codes } = activitySearch(search, actionsInLog, t as Translate);
+
+  // Only the newest request may fill the table: a slow answer to an earlier
+  // search must not replace the results of the one typed after it.
+  const latestRequest = useRef(0);
+
   const loadData = useCallback(async () => {
+    const request = ++latestRequest.current;
     setLoading(true);
+    let ok = false;
     try {
-      const res = await adminSystem.getActivityLog({ page, limit: 20 });
-      if (res.success && res.data) {
-        const data = res.data as unknown;
-        if (Array.isArray(data)) {
-          setEntries(data);
-          const metaTotal = (res.meta as Record<string, unknown> | undefined)?.total;
-          setTotal(typeof metaTotal === 'number' ? metaTotal : data.length);
-        } else if (data && typeof data === 'object') {
-          const paginatedData = data as { data: ActivityLogEntry[]; meta?: { total: number } };
-          setEntries(paginatedData.data || []);
-          setTotal(paginatedData.meta?.total || 0);
-        }
+      const res = await adminSystem.getActivityLog({ page, limit: PAGE_SIZE, search: text, actions, except_actions, codes });
+      if (request !== latestRequest.current) return;
+      // The shared api client unwraps the `{ data, meta }` envelope: `res.data`
+      // is the bare row array and everything else arrives on `res.meta`.
+      const rows = res.data as unknown;
+      if (res.success && Array.isArray(rows)) {
+        const meta = res.meta as { total?: unknown; actions?: unknown } | undefined;
+        setEntries(rows as ActivityLogEntry[]);
+        setTotal(typeof meta?.total === 'number' ? meta.total : rows.length);
+        // When this changes what the typed words stand for, the page asks again.
+        if (Array.isArray(meta?.actions)) setActionsInLog(meta.actions as string[]);
+        ok = true;
       }
     } catch {
-      // API may not be available yet
+      // Falls through to the "couldn't load" message below.
+    }
+    if (request !== latestRequest.current) return;
+    if (!ok) {
       setEntries([]);
       setTotal(0);
     }
+    setLoadFailed(!ok);
     setLoading(false);
-  }, [page]);
+  }, [page, text, actions, except_actions, codes]);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
-
-  // Client-side search filter (API doesn't support search param)
-  const filteredEntries = search
-    ? entries.filter(
-        (e) =>
-          e.action.toLowerCase().includes(search.toLowerCase()) ||
-          getDescription(e).toLowerCase().includes(search.toLowerCase()) ||
-          e.user_name.toLowerCase().includes(search.toLowerCase())
-      )
-    : entries;
 
   const columns: Column<ActivityLogEntry>[] = [
     {
@@ -148,17 +175,11 @@ export function ActivityLog() {
       key: 'action',
       label: t('system.col_action'),
       sortable: true,
-      render: (entry) => {
-        // "." and ":" separate the parts of a wording key, so billing.plan_assigned is looked up as billing_plan_assigned.
-        const label = t(`system.action.${entry.action.replace(/[.:]/g, '_')}`, {
-          defaultValue: t('system.action.unknown'),
-        });
-        return (
-          <Chip size="sm" variant="soft" color={getActionColor(entry.action)} className="whitespace-normal break-normal">
-            {label}
-          </Chip>
-        );
-      },
+      render: (entry) => (
+        <Chip size="sm" variant="soft" color={getActionColor(entry.action)} className="whitespace-normal break-normal">
+          {actionWords(entry.action, t as Translate)}
+        </Chip>
+      ),
     },
     {
       key: 'description',
@@ -210,23 +231,28 @@ export function ActivityLog() {
       {/* Empty state icon hint */}
       <DataTable
         columns={columns}
-        data={filteredEntries}
+        data={entries}
         isLoading={loading}
         searchPlaceholder={t('system.filter_activity_placeholder')}
-        onSearch={(q) => setSearch(q)}
+        searchValue={searchText}
+        onSearch={setSearchText}
         onRefresh={loadData}
         totalItems={total}
         page={page}
-        pageSize={20}
+        pageSize={PAGE_SIZE}
         onPageChange={setPage}
         mobileCards
         cardsBelow="lg"
         fitToWidth
         emptyContent={
-          <div className="flex flex-col items-center gap-2 py-8 text-muted">
-            <Activity aria-hidden="true" size={40} />
-            <p>{t('system.no_activity_log_entries')}</p>
-          </div>
+          loadFailed ? (
+            <LoadError onRetry={() => void loadData()} />
+          ) : (
+            <div className="flex flex-col items-center gap-2 py-8 text-muted">
+              {search ? <SearchX aria-hidden="true" size={40} /> : <Activity aria-hidden="true" size={40} />}
+              <p>{search ? tNav('no_results') : t('system.no_activity_log_entries')}</p>
+            </div>
+          )
         }
       />
     </div>

@@ -338,8 +338,13 @@ class AdminDashboardController extends BaseApiController
 
     /**
      * GET /api/v2/admin/dashboard/activity?page=1&limit=20
+     * GET /api/v2/admin/system/activity-log?page=1&limit=20&search=...
      *
-     * Returns paginated activity log entries.
+     * One community's activity log, newest first. `search` looks through the
+     * whole log, see activitySearch(). `meta.actions` names every action in it.
+     *
+     * A query that fails is answered as a failure: an empty list would read as
+     * "nothing has happened here".
      */
     public function activity(): JsonResponse
     {
@@ -350,27 +355,35 @@ class AdminDashboardController extends BaseApiController
         $limit = $this->queryInt('limit', 20, 1, 100);
         $offset = ($page - 1) * $limit;
 
-        $total = 0;
-        $items = [];
+        // Safety: $search is fixed SQL from activitySearch(), and every value is bound.
+        // It is added to the limit to this community, so no search reaches another log.
+        [$search, $searchValues] = $this->activitySearch($tenantId);
 
-        try {
-            $total = (int) DB::selectOne(
-                "SELECT COUNT(*) as cnt FROM activity_log al JOIN users u ON al.user_id = u.id WHERE u.tenant_id = ?",
-                [$tenantId]
-            )->cnt;
+        $total = (int) DB::selectOne(
+            "SELECT COUNT(*) as cnt FROM activity_log al JOIN users u ON al.user_id = u.id WHERE u.tenant_id = ?{$search}",
+            [$tenantId, ...$searchValues]
+        )->cnt;
 
-            $items = DB::select(
-                "SELECT al.*, u.first_name, u.last_name, u.email, u.avatar_url
-                 FROM activity_log al
-                 JOIN users u ON al.user_id = u.id
-                 WHERE u.tenant_id = ?
-                 ORDER BY al.created_at DESC
-                 LIMIT ? OFFSET ?",
-                [$tenantId, $limit, $offset]
-            );
-        } catch (\Throwable $e) {
-            // activity_log table may not exist
-        }
+        // An action done in bulk writes many entries in the same second. The id
+        // keeps them in one order, so none is on two pages or on neither.
+        $items = DB::select(
+            "SELECT al.*, u.first_name, u.last_name, u.email, u.avatar_url
+             FROM activity_log al
+             JOIN users u ON al.user_id = u.id
+             WHERE u.tenant_id = ?{$search}
+             ORDER BY al.created_at DESC, al.id DESC
+             LIMIT ? OFFSET ?",
+            [$tenantId, ...$searchValues, $limit, $offset]
+        );
+
+        $actions = DB::select(
+            "SELECT DISTINCT al.action
+             FROM activity_log al
+             JOIN users u ON al.user_id = u.id
+             WHERE u.tenant_id = ?
+             ORDER BY al.action",
+            [$tenantId]
+        );
 
         // Format entries
         $formatted = array_map(function ($row) {
@@ -400,7 +413,121 @@ class AdminDashboardController extends BaseApiController
             ];
         }, $items);
 
-        return $this->respondWithPaginatedCollection($formatted, $total, $page, $limit);
+        $totalPages = (int) ceil($total / $limit);
+
+        return $this->respondWithData($formatted, [
+            'current_page' => $page,
+            'per_page' => $limit,
+            'total' => $total,
+            'total_pages' => $totalPages,
+            'has_more' => $page < $totalPages,
+            'actions' => array_column($actions, 'action'),
+        ]);
+    }
+
+    /** An entry's details are a sentence, or figures (JSON) that a sentence is made from. This finds the figures. */
+    private const ACTIVITY_FIGURES = "(al.details LIKE '{%' AND JSON_VALID(al.details))";
+
+    /**
+     * The text typed into the log's search box, as an extra condition ('' when
+     * nothing was typed) and its values.
+     *
+     * The text is looked for in what the reader sees: the person, the action and
+     * the description. The words for an action, and for a newer description, are
+     * made in the browser, so the page names what they stand for:
+     * - `actions`: the actions with the text in their words;
+     * - `except_actions`: the actions without it, sent instead when they are fewer;
+     * - `codes`: the codes and stored values of newer descriptions.
+     *
+     * @return array{0: string, 1: list<string>}
+     */
+    private function activitySearch(int $tenantId): array
+    {
+        $typed = $this->query('search');
+        $text = is_string($typed) ? mb_substr(trim($typed), 0, 200) : '';
+        if ($text === '') {
+            return ['', []];
+        }
+
+        $like = '%' . addcslashes($text, '\\%_') . '%';
+        $figures = self::ACTIVITY_FIGURES;
+        $anyOf = [
+            'al.action LIKE ?' => [$like],
+            "CONCAT_WS(' ', u.first_name, u.last_name) LIKE ?" => [$like],
+            "(NOT {$figures} AND al.details COLLATE utf8mb4_unicode_ci LIKE ?)" => [$like],
+            // The parts of a newer description that are shown as they are stored.
+            "({$figures} AND CONCAT_WS(' ', JSON_VALUE(al.details, '$.params.id'), JSON_VALUE(al.details, '$.params.title'),
+                JSON_VALUE(al.details, '$.params.count')) COLLATE utf8mb4_unicode_ci LIKE ?)" => [$like],
+        ];
+
+        $actions = $this->activityNames('actions');
+        if ($actions !== []) {
+            $anyOf['al.action IN (' . implode(',', array_fill(0, count($actions), '?')) . ')'] = $actions;
+        }
+
+        $others = $this->activityNames('except_actions');
+        if ($others !== []) {
+            $anyOf['al.action NOT IN (' . implode(',', array_fill(0, count($others), '?')) . ')'] = $others;
+        }
+
+        $codes = $this->activityNames('codes');
+        if ($codes !== []) {
+            $anyOf["({$figures} AND JSON_OVERLAPS(JSON_EXTRACT(al.details, '$.code', '$.params.*'), ?))"] = [
+                json_encode($codes, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
+            ];
+        }
+
+        $sentences = $this->activitySentencesWith($text, $tenantId);
+        if ($sentences !== []) {
+            $anyOf['(al.action, al.details) IN (' . implode(',', array_fill(0, count($sentences), '(?,?)')) . ')'] = array_merge(...$sentences);
+        }
+
+        return [' AND (' . implode(' OR ', array_keys($anyOf)) . ')', array_merge(...array_values($anyOf))];
+    }
+
+    /** @return list<string> the names in a comma-separated query parameter */
+    private function activityNames(string $parameter): array
+    {
+        $names = $this->query($parameter);
+
+        return is_string($names) ? array_values(array_filter(explode(',', $names), static fn (string $name): bool => $name !== '')) : [];
+    }
+
+    /**
+     * Older entries store figures only, and formatActivityDescription() makes the
+     * sentence in the reader's language. No table holds those words, so every
+     * different sentence in the log is made here, and read.
+     *
+     * @return list<array{0: string, 1: string}> action and details of the sentences with the text in them
+     */
+    private function activitySentencesWith(string $text, int $tenantId): array
+    {
+        // Capitals and accents make no difference, as in the database.
+        $plain = static fn (string $words): string => mb_strtolower(
+            (string) preg_replace('/\p{Mn}+/u', '', (string) \Normalizer::normalize($words, \Normalizer::FORM_D))
+        );
+        $wanted = $plain($text);
+        if ($wanted === '') {
+            return [];
+        }
+
+        $rows = DB::select(
+            'SELECT DISTINCT al.action, al.details
+             FROM activity_log al
+             JOIN users u ON al.user_id = u.id
+             WHERE u.tenant_id = ? AND ' . self::ACTIVITY_FIGURES . "
+               AND JSON_VALUE(al.details, '$.code') IS NULL",
+            [$tenantId]
+        );
+
+        $found = [];
+        foreach ($rows as $row) {
+            if (str_contains($plain($this->formatActivityDescription($row)), $wanted)) {
+                $found[] = [(string) $row->action, (string) $row->details];
+            }
+        }
+
+        return $found;
     }
 
     private function formatActivityDescription(object $row): string

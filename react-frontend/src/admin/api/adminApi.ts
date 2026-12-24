@@ -9,6 +9,7 @@
  */
 
 import { api, type ApiResponse } from '@/lib/api';
+import type { ActivitySearch } from '@/admin/modules/system/activitySearch';
 import type { BatchResult, CheckResult, FirstBatchChoices } from '@/admin/modules/users/import/types';
 import type {
   AdminDashboardStats,
@@ -1400,7 +1401,7 @@ export const adminSystem = {
   runCronJob: (id: number) =>
     api.post<{ success: boolean }>(`/v2/admin/system/cron-jobs/${id}/run`),
 
-  getActivityLog: (params: { page?: number; limit?: number } = {}) =>
+  getActivityLog: (params: { page?: number; limit?: number } & ActivitySearch = {}) =>
     api.get<PaginatedResponse<ActivityLogEntry>>(
       `/v2/admin/system/activity-log${buildQuery(params)}`
     ),

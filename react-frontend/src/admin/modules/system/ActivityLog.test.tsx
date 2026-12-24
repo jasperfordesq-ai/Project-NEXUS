@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@/test/test-utils';
+import { act, render, screen, waitFor } from '@/test/test-utils';
 import userEvent from '@testing-library/user-event';
 import { createMockContexts } from '@/test/mock-contexts';
 
@@ -180,14 +180,169 @@ describe('ActivityLog', () => {
     });
   });
 
-  // ── error / silent fail ────────────────────────────────────────────────────
-  it('does not crash when API rejects (sets empty state silently)', async () => {
-    mockGetActivityLog.mockRejectedValue(new Error('Network error'));
+  // ── the log could not be loaded ────────────────────────────────────────────
+  it.each([
+    ['a refusal', () => Promise.resolve({ success: false, error: 'Server error' })],
+    ['no answer', () => Promise.reject(new Error('Network error'))],
+  ])('says the log could not be loaded, not that it is empty (%s)', async (_, failure) => {
+    mockGetActivityLog.mockImplementationOnce(failure);
+    const user = userEvent.setup();
     render(<ActivityLog />);
-    await waitFor(() => {
-      expect(mockGetActivityLog).toHaveBeenCalled();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("We couldn't load this just now");
+    expect(screen.queryByText('No activity log entries')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Alice Admin')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+// ── the search box ───────────────────────────────────────────────────────────
+
+describe('the search box of the ActivityLog', () => {
+  const ACTIONS = ['admin_approve_user', 'admin_delete_listing', 'close_poll'];
+  const answer = (data: unknown[], total = data.length, actions = ACTIONS) => ({ success: true, data, meta: { total, actions } });
+  const closedPoll = { ...MOCK_ENTRIES[0], id: 3, user_name: 'Cleo Clerk', action: 'close_poll', description: null };
+  const lastAsked = () => mockGetActivityLog.mock.lastCall?.[0];
+  const box = () => screen.getByRole('searchbox');
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // 45 entries in the log, one of them a closed poll on some other page.
+    mockGetActivityLog.mockImplementation(({ search }: { search?: string }) =>
+      Promise.resolve(search ? answer([closedPoll]) : answer(MOCK_ENTRIES, 45)));
+  });
+
+  it('asks the server for the words on screen, once the typing stops', async () => {
+    const user = userEvent.setup();
+    render(<ActivityLog />);
+    await screen.findByText('Alice Admin');
+
+    await user.type(box(), 'close poll');
+
+    expect(await screen.findByText('Cleo Clerk')).toBeInTheDocument();
+    expect(lastAsked()).toMatchObject({ page: 1, limit: 20, search: 'close poll', actions: 'close_poll' });
+    expect(mockGetActivityLog).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows what the server found, with nothing left out', async () => {
+    // The server also searches what this page cannot match, so the page must not filter again.
+    mockGetActivityLog.mockImplementation(({ search }: { search?: string }) => Promise.resolve(search ? answer([MOCK_ENTRIES[1]]) : answer([])));
+    const user = userEvent.setup();
+    render(<ActivityLog />);
+    await screen.findByText('No activity log entries');
+
+    await user.type(box(), 'zzz');
+
+    expect(await screen.findByText('Bob Admin')).toBeInTheDocument();
+  });
+
+  it('goes back to page 1, with the total and the pages of the result', async () => {
+    const user = userEvent.setup();
+    render(<ActivityLog />);
+    await screen.findByText('45 total');
+    await user.click(screen.getByText('3', { selector: '[data-slot="pagination-link"]' }));
+    await waitFor(() => expect(lastAsked()).toMatchObject({ page: 3 }));
+
+    await user.type(box(), 'close');
+
+    await screen.findByText('Cleo Clerk');
+    expect(lastAsked()).toMatchObject({ page: 1, search: 'close' });
+    expect(screen.queryByText('45 total')).not.toBeInTheDocument();
+    expect(document.querySelector('[data-slot="pagination-link"]')).toBeNull();
+  });
+
+  it('keeps the search while going through the pages of the result', async () => {
+    mockGetActivityLog.mockImplementation(() => Promise.resolve(answer([closedPoll], 45)));
+    const user = userEvent.setup();
+    render(<ActivityLog />);
+    await user.type(box(), 'close');
+    await waitFor(() => expect(lastAsked()).toMatchObject({ page: 1, search: 'close', actions: 'close_poll' }));
+
+    await user.click(await screen.findByText('2', { selector: '[data-slot="pagination-link"]' }));
+
+    await waitFor(() => expect(lastAsked()).toMatchObject({ page: 2, search: 'close', actions: 'close_poll' }));
+  });
+
+  it('shows the whole log again when the box is emptied', async () => {
+    const user = userEvent.setup();
+    render(<ActivityLog />);
+    await user.type(box(), 'close');
+    await screen.findByText('Cleo Clerk');
+
+    await user.clear(box());
+
+    expect(await screen.findByText('45 total')).toBeInTheDocument();
+    expect(lastAsked()).toMatchObject({ page: 1 });
+    expect(lastAsked().search).toBeUndefined();
+  });
+
+  it('ignores a slow answer to an earlier search', async () => {
+    let finishSlow: (value: unknown) => void = () => {};
+    mockGetActivityLog.mockImplementation(({ search }: { search?: string }) => {
+      if (search === 'del') return new Promise((resolve) => { finishSlow = resolve; });
+      return Promise.resolve(search ? answer([closedPoll]) : answer([]));
     });
-    // Component swallows error and sets empty state — no throw
-    expect(screen.queryByText('Alice Admin')).not.toBeInTheDocument();
+    const user = userEvent.setup();
+    render(<ActivityLog />);
+    await user.type(box(), 'del');
+    await waitFor(() => expect(lastAsked()).toMatchObject({ search: 'del' }));
+
+    await user.clear(box());
+    await user.type(box(), 'close');
+    await screen.findByText('Cleo Clerk');
+    await act(async () => { finishSlow(answer([MOCK_ENTRIES[1]])); });
+
+    expect(screen.getByText('Cleo Clerk')).toBeInTheDocument();
+    expect(screen.queryByText('Bob Admin')).not.toBeInTheDocument();
+  });
+
+  it('finds the words also when they are typed before the log has loaded', async () => {
+    // Until the first answer the page does not know which actions the log holds.
+    let finishFirst: (value: unknown) => void = () => {};
+    mockGetActivityLog
+      .mockReturnValueOnce(new Promise((resolve) => { finishFirst = resolve; }))
+      .mockImplementation(({ actions }: { actions?: string }) => Promise.resolve(actions === 'close_poll' ? answer([closedPoll]) : answer([])));
+    const user = userEvent.setup();
+    render(<ActivityLog />);
+
+    await user.type(box(), 'close poll');
+
+    expect(await screen.findByText('Cleo Clerk')).toBeInTheDocument();
+    await act(async () => { finishFirst(answer(MOCK_ENTRIES)); });
+    expect(screen.getByText('Cleo Clerk')).toBeInTheDocument();
+    expect(mockGetActivityLog).toHaveBeenCalledTimes(3);
+  });
+
+  it('says that nothing matches, not that the log is empty', async () => {
+    mockGetActivityLog.mockImplementation(({ search }: { search?: string }) => Promise.resolve(search ? answer([], 0) : answer(MOCK_ENTRIES)));
+    const user = userEvent.setup();
+    render(<ActivityLog />);
+    await screen.findByText('Alice Admin');
+
+    await user.type(box(), 'zzz');
+
+    expect(await screen.findByText('No results found')).toBeInTheDocument();
+    expect(screen.queryByText('No activity log entries')).not.toBeInTheDocument();
+  });
+
+  it('says when a search failed, and keeps the box to change or repeat it', async () => {
+    let broken = true;
+    mockGetActivityLog.mockImplementation(({ search }: { search?: string }) =>
+      Promise.resolve(search ? (broken ? { success: false } : answer([closedPoll])) : answer(MOCK_ENTRIES)));
+    const user = userEvent.setup();
+    render(<ActivityLog />);
+    await screen.findByText('Alice Admin');
+
+    await user.type(box(), 'close');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("We couldn't load this just now");
+    expect(screen.queryByText('No results found')).not.toBeInTheDocument();
+    expect(box()).toHaveValue('close');
+
+    broken = false;
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Cleo Clerk')).toBeInTheDocument();
   });
 });
