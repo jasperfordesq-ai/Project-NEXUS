@@ -62,5 +62,5 @@ test('complete Irish React Groups catalogue has only reviewed functional matches
   assert.doesNotMatch(allIrish, /\{\{days\}\}l|\{\{hours\}\}u|\{\{minutes\}\}n/u);
   assert.doesNotMatch(allIrish, /lodail|grupai|Triail Arís|Sciobairín|Baile Átha Cliath/u);
   assert.equal(irish.recommended.joined, 'Tá tú sa ghrúpa');
-  assert.equal(irish.webhooks.delete_confirm, 'An bhfuil fonn ort an ghréasánghríog seo a scriosadh? Ní féidir é seo a chur ar ceal.');
+  assert.equal(irish.webhooks.delete_confirm, 'An bhfuil tú cinnte gur mian leat an crúca gréasáin seo a scriosadh? Ní féidir é seo a chur ar ceal.');
 });

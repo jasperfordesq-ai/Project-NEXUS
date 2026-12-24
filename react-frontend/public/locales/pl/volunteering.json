@@ -1210,7 +1210,7 @@
     "heading": "Portfel organizacji",
     "refresh": "Odśwież",
     "hours_label": "godziny",
-    "deposit": "Kredyty depozytowe",
+    "deposit": "Wpłać kredyty",
     "balance_helper": "Jest to zapis kredytów czasowych, które Twoja organizacja przekazała i otrzymała. Nie potrzebujesz salda, aby płacić wolontariuszom — zatwierdzenie ich godzin pracy powoduje automatyczne uznanie ich za pracę.",
     "autocredit_title": "Wolontariusze otrzymują wynagrodzenie automatycznie",
     "autocredit_description": "Po zatwierdzeniu zarejestrowanych godzin wolontariusza odpowiednie punkty czasowe (1 kredyt na godzinę) zostaną natychmiast dodane do jego portfela. Nie trzeba nic włączać i nie ma środków do doładowania w pierwszej kolejności.",
@@ -1227,7 +1227,7 @@
     "loading_more": "Załadunek...",
     "load_more": "Załaduj więcej",
     "balance_after": "Saldo: {{balance}}",
-    "deposit_modal_title": "Kredyty depozytowe",
+    "deposit_modal_title": "Wpłać kredyty",
     "form": {
       "amount": "Kwota (godziny)",
       "note": "Uwaga (opcjonalnie)",

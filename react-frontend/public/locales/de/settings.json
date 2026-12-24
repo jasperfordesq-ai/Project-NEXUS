@@ -133,7 +133,7 @@
   "biometric": {
     "label_builtin": "Integrierter Authenticator",
     "label_external": "Externer Authenticator",
-    "label_passkey": "Hauptschlüssel",
+    "label_passkey": "Passkey",
     "platform_windows_title": "Einrichtung unter Windows",
     "platform_windows_step1": "Klicken Sie auf „Dieser PC“, um einen Passkey zu erstellen, der auf diesem Computer gespeichert ist. Sie bestätigen mit Ihrem Windows Hello PIN, Fingerabdruck oder Gesicht.",
     "platform_windows_step2": "Anforderung: Sie müssen zuerst Windows Hello einrichten. Gehen Sie zu Windows-Einstellungen > Konten > Anmeldeoptionen > PIN, um es einzurichten.",

@@ -601,7 +601,7 @@
     "missing_fields": "هناك شيء ناقص",
     "missing_password_fields": "يرجى ملء جميع حقول كلمة المرور",
     "password_too_short": "كلمة المرور قصيرة جداً",
-    "password_too_short_desc": "يجب أن تكون كلمة المرور الجديدة مكونة من 8 أحرف على الأقل",
+    "password_too_short_desc": "يجب أن تتكون كلمة المرور الجديدة من 12 حرفًا على الأقل",
     "passwords_dont_match": "كلمات المرور لا تتطابق",
     "passwords_dont_match_desc": "يجب أن تتطابق كلمة المرور الجديدة مع تأكيدها",
     "password_changed": "تم تغيير كلمة المرور",

@@ -601,7 +601,7 @@
     "missing_fields": "Czegoś brakuje",
     "missing_password_fields": "Proszę wypełnić wszystkie pola hasła",
     "password_too_short": "Hasło jest za krótkie",
-    "password_too_short_desc": "Nowe hasło musi mieć co najmniej 8 znaków",
+    "password_too_short_desc": "Nowe hasło musi mieć co najmniej 12 znaków",
     "passwords_dont_match": "Hasła się nie zgadzają",
     "passwords_dont_match_desc": "Nowe hasło i potwierdzenie muszą się zgadzać",
     "password_changed": "Hasło zmienione",

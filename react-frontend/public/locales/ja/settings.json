@@ -601,7 +601,7 @@
     "missing_fields": "未入力の項目があります",
     "missing_password_fields": "すべてのパスワードフィールドに入力してください",
     "password_too_short": "パスワードが短すぎます",
-    "password_too_short_desc": "新しいパスワードは8文字以上でなければなりません",
+    "password_too_short_desc": "新しいパスワードは12文字以上でなければなりません",
     "passwords_dont_match": "パスワードが一致しません",
     "passwords_dont_match_desc": "新しいパスワードと確認が一致する必要があります",
     "password_changed": "パスワードが変更されました",

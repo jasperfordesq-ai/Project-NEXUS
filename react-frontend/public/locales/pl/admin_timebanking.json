@@ -77,7 +77,7 @@
     "community_fund_available_balance": "Dostępne w funduszu: {{amount}}",
     "community_fund_balance_after": "Bilans po",
     "community_fund_current_balance": "Aktualne saldo",
-    "community_fund_deposit_button": "Kredyty depozytowe",
+    "community_fund_deposit_button": "Wpłać kredyty",
     "community_fund_deposit_failed": "Nie można wpłacić środków do funduszu społecznościowego",
     "community_fund_deposit_reason_placeholder": "Dlaczego te kredyty zostały dodane?",
     "community_fund_deposit_success": "Zarejestrowano depozyt funduszu wspólnotowego",

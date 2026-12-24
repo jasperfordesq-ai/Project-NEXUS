@@ -44,7 +44,7 @@ test('Irish Goals consistently describes goals, check-ins, reminders, and cadenc
 
   assert.doesNotMatch(allIrish, /cuspóir|cadence|Seiceail|seiceail|meabhruchan|teimplead|uair an aimsir/u);
   assert.match(irish.detail.private_description, /úinéir na sprice/u);
-  assert.equal(irish.checkin_recorded, 'Taifeadadh an clárú isteach!');
+  assert.equal(irish.checkin_recorded, 'Taifeadadh an tseiceáil isteach!');
   assert.equal(irish.frequency.none, 'Gan mhinicíocht');
   assert.match(irish.checkin.progress_help, /barra na sprice agus an amlíne/u);
   assert.equal(irish.insights.action_nudge, 'Seol spreagadh beag');

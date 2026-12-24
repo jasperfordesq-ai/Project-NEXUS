@@ -32,8 +32,8 @@ test('reviewed Irish public journeys stay context-aware', () => {
   assert.doesNotMatch(text, /níos réidh le scrollú agus sconna|agus sconna "Cuir le Scáileán Baile"/u);
 
   assert.equal(irish.home.stats.active_listings, 'Liostálacha Gníomhacha');
-  assert.equal(irish.home.audience_cards.defaults.exchange.cta, 'Brabhsáil Liostálacha');
-  assert.equal(irish.faq.categories.getting_started.q3.step4_bold, 'Cruthaigh iarraidh');
+  assert.equal(irish.home.audience_cards.defaults.exchange.cta, 'Brabhsáil liostuithe');
+  assert.equal(irish.faq.categories.getting_started.q3.step4_bold, 'Déan iarratas');
   assert.equal(
     irish.features_page.groups.trust_reputation_and_safety.items.two_factor_and_passkeys.title,
     'Fíordheimhniú Dhá Fhachtóir agus Paseochracha',

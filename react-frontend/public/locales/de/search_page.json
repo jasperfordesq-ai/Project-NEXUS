@@ -87,7 +87,7 @@
   },
   "tabs_aria": "Filter für den Suchergebnistyp",
   "results_count_announcement": "{{count}} Ergebnisse gefunden",
-  "form_aria": "Search",
+  "form_aria": "Suche",
   "delete_confirm": "Diese gespeicherte Suche löschen? Dies kann nicht rückgängig gemacht werden.",
   "results_count_announcement_one": "{{count}} Ergebnisse gefunden",
   "results_count_announcement_other": "{{count}} Ergebnisse gefunden",

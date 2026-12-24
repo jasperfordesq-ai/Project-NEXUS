@@ -63,6 +63,6 @@ test('complete Irish React Listings catalogue has only reviewed functional match
   assert.equal(irish.form.title_placeholder, 'm.sh., Cabhair le garraíodóireacht, Ceachtanna ríomhaireachta...');
   assert.equal(irish.detail_unlike_aria, 'Bain do thaitneamh den liostáil: {{title}}');
   assert.equal(irish.detail_expired_on, "D'imigh sí in éag ar {{date}}");
-  assert.equal(irish.featured, 'Faoi Thrácht');
+  assert.equal(irish.featured, 'Roghnaithe');
   assert.equal(irish.report_success, 'Tuairisc seolta. Go raibh maith agat as cabhrú lenár bpobal a choinneáil sábháilte.');
 });

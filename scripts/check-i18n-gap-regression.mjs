@@ -263,6 +263,7 @@ const LOCALE_IDENTITY_VALUES = new Map([
   ])],
   ['it', new Set([
       '{{count}} post',
+      '{{count}} idea',
       'Ad hoc',
       'Jane...',
       'Webhook...',

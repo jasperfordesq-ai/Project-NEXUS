@@ -601,7 +601,7 @@
     "missing_fields": "Il manque quelque chose",
     "missing_password_fields": "Remplissez tous les champs",
     "password_too_short": "Mot de passe trop court",
-    "password_too_short_desc": "Au moins 8 caracteres",
+    "password_too_short_desc": "Le nouveau mot de passe doit comporter au moins 12 caractères",
     "passwords_dont_match": "Ne correspondent pas",
     "passwords_dont_match_desc": "Doivent correspondre",
     "password_changed": "Mot de passe modifie",

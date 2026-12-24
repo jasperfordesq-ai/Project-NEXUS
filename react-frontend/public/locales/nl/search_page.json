@@ -87,7 +87,7 @@
   },
   "tabs_aria": "Type zoekresultaatfilter",
   "results_count_announcement": "{{count}} resultaten gevonden",
-  "form_aria": "Search",
+  "form_aria": "Zoeken",
   "delete_confirm": "Deze opgeslagen zoekopdracht verwijderen? Dit kan niet ongedaan worden gemaakt.",
   "results_count_announcement_one": "{{count}} resultaten gevonden",
   "results_count_announcement_other": "{{count}} resultaten gevonden",

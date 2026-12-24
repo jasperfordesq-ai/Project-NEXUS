@@ -87,7 +87,7 @@
   },
   "tabs_aria": "検索結果の種類のフィルター",
   "results_count_announcement": "{{count}}件の結果が見つかりました",
-  "form_aria": "Search",
+  "form_aria": "検索",
   "delete_confirm": "この保存された検索を削除しますか?これを元に戻すことはできません。",
   "results_count_announcement_other": "{{count}} の結果が見つかりました",
   "tab_all_other": "すべて ({{count}})",

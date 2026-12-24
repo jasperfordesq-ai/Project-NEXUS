@@ -87,7 +87,7 @@
   },
   "tabs_aria": "مرشح نوع نتيجة البحث",
   "results_count_announcement": "تم العثور على {{count}} نتيجة",
-  "form_aria": "Search",
+  "form_aria": "بحث",
   "delete_confirm": "هل تريد حذف هذا البحث المحفوظ؟ لا يمكن التراجع عن هذا.",
   "results_count_announcement_few": "تم العثور على {{count}} نتائج",
   "results_count_announcement_many": "تم العثور على {{count}} نتيجة",

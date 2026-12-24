@@ -2197,6 +2197,10 @@
       "value": "Facebook",
       "reason": "brand-product-or-platform-name"
     },
+    "common.oauth.provider_apple": {
+      "value": "Apple",
+      "reason": "brand-product-or-platform-name"
+    },
     "common.verein_dues.unnamed_verein": {
       "value": "Verein",
       "reason": "accepted-shared-technical-term"

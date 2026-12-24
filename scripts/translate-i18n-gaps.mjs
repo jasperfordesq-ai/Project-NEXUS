@@ -345,6 +345,7 @@ const LANGUAGE_IDENTICAL_VALUE_ALLOWLIST = {
   ]),
   it: new Set([
     '{{count}} post',
+    '{{count}} idea',
     'Ad hoc',
     'Jane...',
     'Webhook...',

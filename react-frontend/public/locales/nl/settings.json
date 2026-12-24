@@ -601,7 +601,7 @@
     "missing_fields": "Er ontbreekt nog iets",
     "missing_password_fields": "Vul alstublieft alle wachtwoordvelden in",
     "password_too_short": "Wachtwoord te kort",
-    "password_too_short_desc": "Nieuw wachtwoord moet minimaal 8 tekens zijn",
+    "password_too_short_desc": "Nieuw wachtwoord moet minimaal 12 tekens zijn",
     "passwords_dont_match": "Wachtwoorden komen niet overeen",
     "passwords_dont_match_desc": "Nieuw wachtwoord en bevestiging moeten overeenkomen",
     "password_changed": "Wachtwoord gewijzigd",

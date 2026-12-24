@@ -87,7 +87,7 @@
   },
   "tabs_aria": "Filtre de type de résultat de recherche",
   "results_count_announcement": "{{count}} résultats trouvés",
-  "form_aria": "Search",
+  "form_aria": "Recherche",
   "delete_confirm": "Supprimer cette recherche enregistrée ? Cela ne peut pas être annulé.",
   "results_count_announcement_many": "{{count}} résultats trouvés",
   "results_count_announcement_one": "{{count}} résultats trouvés",
