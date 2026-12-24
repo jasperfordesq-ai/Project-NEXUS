@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\Support\UserDisplayName;
+use App\Support\Wallet\MemberExchange;
 
 /**
  * MemberRankingService — CommunityRank algorithm for ranking members.
@@ -166,7 +167,8 @@ class MemberRankingService
             ->all();
 
         // Contribution: listings created within the lookback window (recent activity counts more)
-        // Hours given remains all-time as it reflects lifetime community value.
+        // Hours given remains all-time as it reflects lifetime community value: the
+        // help a member gave, so the hours they were paid (MemberExchange).
         $listingMap = DB::table('listings')
             ->where('tenant_id', $tenantId)
             ->whereIn('user_id', $userIds)
@@ -176,12 +178,11 @@ class MemberRankingService
             ->pluck('cnt', 'user_id')
             ->all();
 
-        $hoursGivenMap = DB::table('transactions')
+        $hoursGivenMap = MemberExchange::only(DB::table('transactions'))
             ->where('tenant_id', $tenantId)
-            ->where('status', 'completed')
-            ->whereIn('sender_id', $userIds)
-            ->select('sender_id as user_id', DB::raw('COALESCE(SUM(amount), 0) as total_hours'))
-            ->groupBy('sender_id')
+            ->whereIn('receiver_id', $userIds)
+            ->select('receiver_id as user_id', DB::raw('COALESCE(SUM(amount), 0) as total_hours'))
+            ->groupBy('receiver_id')
             ->pluck('total_hours', 'user_id')
             ->all();
 

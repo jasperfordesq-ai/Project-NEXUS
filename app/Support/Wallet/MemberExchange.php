@@ -9,17 +9,20 @@ declare(strict_types=1);
 namespace App\Support\Wallet;
 
 use App\Services\SocialValueService;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The one definition of "an exchange" for every figure that says how many hours
  * a community has exchanged: a completed ledger row in which one member gave
  * another their time.
  *
- * The member who did the work is the one PAID, so in every row this picks out
- * `receiver_id` gave the help and `sender_id` received it.
+ * 🔴 The member who did the work is the one PAID, so in every row this picks out
+ * `receiver_id` GAVE the help and `sender_id` RECEIVED it. "Hours given" is the
+ * help a member gave, on every page and in every report (owner, 24 December
+ * 2026); all of them had it the wrong way round until then.
  *
- * It narrows a query to exchanges and nothing else. The caller still scopes the
- * query to its community with `tenant_id`.
+ * sql() and only() narrow a query to exchanges and nothing else. The caller
+ * still scopes the query to its community with `tenant_id`.
  *
  * 🔴 Do not write another list of types to leave out. Each page used to carry
  * its own, most of them forgot the free credits a new member starts with, and a
@@ -73,5 +76,33 @@ final class MemberExchange
     public static function only($query, string $t = '')
     {
         return $query->whereRaw('(' . self::sql($t) . ')');
+    }
+
+    /**
+     * The hours one member has given and received in a community, and in how
+     * many exchanges.
+     *
+     * @return array{given: float, received: float, given_count: int, received_count: int}
+     */
+    public static function hoursOf(int $userId, int $tenantId): array
+    {
+        $row = self::only(DB::table('transactions'))
+            ->where('tenant_id', $tenantId)
+            ->where(fn ($q) => $q->where('receiver_id', $userId)->orWhere('sender_id', $userId))
+            ->selectRaw(
+                'SUM(CASE WHEN receiver_id = ? THEN amount ELSE 0 END) AS given,
+                 SUM(CASE WHEN sender_id = ? THEN amount ELSE 0 END) AS received,
+                 SUM(receiver_id = ?) AS given_count,
+                 SUM(sender_id = ?) AS received_count',
+                [$userId, $userId, $userId, $userId]
+            )
+            ->first();
+
+        return [
+            'given'          => (float) ($row->given ?? 0),
+            'received'       => (float) ($row->received ?? 0),
+            'given_count'    => (int) ($row->given_count ?? 0),
+            'received_count' => (int) ($row->received_count ?? 0),
+        ];
     }
 }

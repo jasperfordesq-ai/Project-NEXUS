@@ -55,7 +55,7 @@ final class OwnProfileFiguresTest extends TestCase
             $this->assertArrayHasKey($figure, $own);
             $this->assertEquals($public[$figure], $own[$figure], $figure);
         }
-        $this->assertEqualsCanonicalizing([3, 1.5], [$own['total_hours_given'], $own['total_hours_received']]);
+        $this->assertEquals([3, 1.5], [$own['total_hours_given'], $own['total_hours_received']]);
         $this->assertSame(1, $own['groups_count']);
         $this->assertSame(1, $own['events_attended']);
 

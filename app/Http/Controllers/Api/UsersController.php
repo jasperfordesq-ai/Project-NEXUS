@@ -28,6 +28,7 @@ use App\Services\GamificationService;
 use App\Services\GroupAccessService;
 use App\Models\UserBadge;
 use App\Support\Members\MemberProfileVisibility;
+use App\Support\Wallet\MemberExchange;
 
 /**
  * UsersController - User profiles, settings, preferences, sessions.
@@ -1566,6 +1567,9 @@ class UsersController extends BaseApiController
         // coordinators too. $viewerIsAdmin above still decides, alone, whose
         // connections-only profile is listed.
         $viewerSeesSurnames = MemberProfileVisibility::viewerSeesSurnames($viewerId);
+        // Hours given are what a member was paid for helping, so their joins
+        // below go by receiver_id; hours received go by sender_id.
+        $exchange = MemberExchange::sql();
 
         $limit = $this->queryInt('limit', 50, 1, 100);
         $offset = max((int) $request->query('offset', 0), 0);
@@ -1651,8 +1655,8 @@ class UsersController extends BaseApiController
                                COALESCE(lreq.request_count, 0) as request_count
                         FROM users u
                         LEFT JOIN (SELECT receiver_id, AVG(rating) as avg_rating FROM reviews WHERE tenant_id = ? GROUP BY receiver_id) r ON r.receiver_id = u.id
-                        LEFT JOIN (SELECT sender_id, COALESCE(SUM(amount), 0) as total_given FROM transactions WHERE status = 'completed' AND transaction_type <> 'opening_balance' AND tenant_id = ? GROUP BY sender_id) tg ON tg.sender_id = u.id
-                        LEFT JOIN (SELECT receiver_id, COALESCE(SUM(amount), 0) as total_received FROM transactions WHERE status = 'completed' AND transaction_type <> 'opening_balance' AND tenant_id = ? GROUP BY receiver_id) tr ON tr.receiver_id = u.id
+                        LEFT JOIN (SELECT receiver_id, COALESCE(SUM(amount), 0) as total_given FROM transactions WHERE {$exchange} AND tenant_id = ? GROUP BY receiver_id) tg ON tg.receiver_id = u.id
+                        LEFT JOIN (SELECT sender_id, COALESCE(SUM(amount), 0) as total_received FROM transactions WHERE {$exchange} AND tenant_id = ? GROUP BY sender_id) tr ON tr.sender_id = u.id
                         LEFT JOIN (SELECT user_id, COUNT(*) as offer_count FROM listings WHERE status = 'active' AND type = 'offer' AND tenant_id = ? GROUP BY user_id) lo ON lo.user_id = u.id
                         LEFT JOIN (SELECT user_id, COUNT(*) as request_count FROM listings WHERE status = 'active' AND type = 'request' AND tenant_id = ? GROUP BY user_id) lreq ON lreq.user_id = u.id
                         WHERE $detailWhere
@@ -1670,9 +1674,9 @@ class UsersController extends BaseApiController
 
                 foreach ($users as &$user) {
                     $user['rating'] = $user['rating'] ? (float) $user['rating'] : null;
-                    $user['total_hours_given'] = (int) $user['total_hours_given'];
+                    $user['total_hours_given'] = round((float) $user['total_hours_given'], 1);
                     $user['hours_given'] = $user['total_hours_given'];
-                    $user['total_hours_received'] = (int) $user['total_hours_received'];
+                    $user['total_hours_received'] = round((float) $user['total_hours_received'], 1);
                     $user['offer_count'] = (int) $user['offer_count'];
                     $user['request_count'] = (int) $user['request_count'];
                     $user['is_verified'] = (bool) $user['is_verified'];
@@ -1843,8 +1847,8 @@ class UsersController extends BaseApiController
                        COALESCE(lreq.request_count, 0) as request_count
                 FROM users u
                 LEFT JOIN (SELECT receiver_id, AVG(rating) as avg_rating FROM reviews WHERE tenant_id = ? GROUP BY receiver_id) r ON r.receiver_id = u.id
-                LEFT JOIN (SELECT sender_id, COALESCE(SUM(amount), 0) as total_given FROM transactions WHERE status = 'completed' AND transaction_type <> 'opening_balance' AND tenant_id = ? GROUP BY sender_id) tg ON tg.sender_id = u.id
-                LEFT JOIN (SELECT receiver_id, COALESCE(SUM(amount), 0) as total_received FROM transactions WHERE status = 'completed' AND transaction_type <> 'opening_balance' AND tenant_id = ? GROUP BY receiver_id) tr ON tr.receiver_id = u.id
+                LEFT JOIN (SELECT receiver_id, COALESCE(SUM(amount), 0) as total_given FROM transactions WHERE {$exchange} AND tenant_id = ? GROUP BY receiver_id) tg ON tg.receiver_id = u.id
+                LEFT JOIN (SELECT sender_id, COALESCE(SUM(amount), 0) as total_received FROM transactions WHERE {$exchange} AND tenant_id = ? GROUP BY sender_id) tr ON tr.sender_id = u.id
                 LEFT JOIN (SELECT user_id, COUNT(*) as offer_count FROM listings WHERE status = 'active' AND type = 'offer' AND tenant_id = ? GROUP BY user_id) lo ON lo.user_id = u.id
                 LEFT JOIN (SELECT user_id, COUNT(*) as request_count FROM listings WHERE status = 'active' AND type = 'request' AND tenant_id = ? GROUP BY user_id) lreq ON lreq.user_id = u.id
                 WHERE $whereClause
@@ -1861,9 +1865,9 @@ class UsersController extends BaseApiController
 
         foreach ($users as &$user) {
             $user['rating'] = $user['rating'] ? (float) $user['rating'] : null;
-            $user['total_hours_given'] = (int) $user['total_hours_given'];
+            $user['total_hours_given'] = round((float) $user['total_hours_given'], 1);
             $user['hours_given'] = $user['total_hours_given'];
-            $user['total_hours_received'] = (int) $user['total_hours_received'];
+            $user['total_hours_received'] = round((float) $user['total_hours_received'], 1);
             $user['offer_count'] = (int) $user['offer_count'];
             $user['request_count'] = (int) $user['request_count'];
             $user['is_verified'] = (bool) $user['is_verified'];

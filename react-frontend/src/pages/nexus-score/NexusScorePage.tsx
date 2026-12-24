@@ -106,8 +106,9 @@ type MeasureKey =
   | 'badge_count' | 'post_count' | 'likes_received';
 
 interface Measure {
-  /** The figure the server sends in `details`. */
+  /** Its wording, and the figure the server sends in `details` unless `field` names another. */
   key: MeasureKey;
+  field?: string;
   /** The points it earned; left out when the area has a single measure. */
   scoreKey?: string;
   /** Limits from NexusScoreService; they add up to the area's maximum. */
@@ -134,8 +135,8 @@ const CATEGORIES: Record<CategoryKey, CategoryConfig> = {
     path: '/listings',
     module: 'listings',
     measures: [
-      { key: 'credits_sent', scoreKey: 'credits_sent_score', max: 80 },
-      { key: 'credits_received', scoreKey: 'credits_received_score', max: 70 },
+      { key: 'credits_sent', field: 'hours_given', scoreKey: 'hours_given_score', max: 80 },
+      { key: 'credits_received', field: 'hours_received', scoreKey: 'hours_received_score', max: 70 },
       { key: 'unique_connections', scoreKey: 'connections_score', max: 50 },
       { key: 'active_days', scoreKey: 'diversity_score', max: 50 },
     ],
@@ -310,7 +311,7 @@ function CategoryCard({ category, hasMostRoom, t }: {
   const canAct = config !== null
     && (!config.feature || hasFeature(config.feature))
     && (!config.module || hasModule(config.module));
-  const measures = (config?.measures ?? []).filter((measure) => typeof category.details?.[measure.key] === 'number');
+  const measures = (config?.measures ?? []).filter((measure) => typeof category.details?.[measure.field ?? measure.key] === 'number');
 
   return (
     <GlassCard className="flex h-full flex-col p-5">
@@ -350,7 +351,7 @@ function CategoryCard({ category, hasMostRoom, t }: {
       {measures.length > 0 && (
         <dl className="mt-4 divide-y divide-theme-default">
           {measures.map((measure) => {
-            const value = category.details[measure.key] as number;
+            const value = category.details[measure.field ?? measure.key] as number;
             const points = measure.scoreKey ? category.details[measure.scoreKey] : category.score;
             return (
               <div key={measure.key} className="flex items-baseline justify-between gap-4 py-2">

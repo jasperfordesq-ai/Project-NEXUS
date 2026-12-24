@@ -93,7 +93,7 @@ const mockScoreData = {
   percentile: 80,
   tier: { name: 'Advanced', icon: '🏅', color: 'text-accent' },
   breakdown: [
-    { key: 'engagement', label: 'Engagement', score: 120, max: 200, percentage: 60, details: { credits_sent: 42, credits_sent_score: 33.6 } },
+    { key: 'engagement', label: 'Engagement', score: 120, max: 200, percentage: 60, details: { hours_given: 42.5, hours_given_score: 34, hours_received: 16.5, hours_received_score: 11.6 } },
     { key: 'quality', label: 'Quality', score: 150, max: 200, percentage: 75, details: {} },
   ],
   insights: ['Join more events to boost your score'],
@@ -171,8 +171,12 @@ describe('NexusScorePage', () => {
     render(<NexusScorePage />);
 
     const measure = (await screen.findByText('Hours given')).closest('div') as HTMLElement;
-    expect(within(measure).getByText('42')).toBeInTheDocument();
-    expect(within(measure).getByText('33.6 of 80 points')).toBeInTheDocument();
+    expect(within(measure).getByText('42.5')).toBeInTheDocument();
+    expect(within(measure).getByText('34 of 80 points')).toBeInTheDocument();
+
+    const received = screen.getByText('Hours received').closest('div') as HTMLElement;
+    expect(within(received).getByText('16.5')).toBeInTheDocument();
+    expect(within(received).getByText('11.6 of 70 points')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Find an exchange' })).toHaveAttribute('href', '/test/listings');
     // Engagement has 80 points left, Quality 50.
     expect(screen.getAllByText('Most room to grow')).toHaveLength(1);

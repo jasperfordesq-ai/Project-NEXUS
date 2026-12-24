@@ -332,7 +332,7 @@ class ReportExportService
         $rows = DB::select($query, array_merge([$tenantId], $dateBindings));
 
         return [
-            'headers' => ['ID', 'Date', 'Hours', 'Description', 'Status', 'Type', 'Provider', 'Provider Email', 'Receiver', 'Receiver Email', 'Category'],
+            'headers' => ['ID', 'Date', 'Hours', 'Description', 'Status', 'Type', 'Paid By', 'Paid By Email', 'Paid To', 'Paid To Email', 'Category'],
             'rows' => array_map(fn($r) => [
                 $r->id,
                 $r->created_at,
@@ -399,8 +399,8 @@ class ReportExportService
                 DATE_FORMAT(created_at, '%Y-%m') AS period,
                 COALESCE(SUM(amount), 0) AS total_hours,
                 COUNT(*) AS transaction_count,
-                COUNT(DISTINCT sender_id) AS unique_providers,
-                COUNT(DISTINCT receiver_id) AS unique_receivers
+                COUNT(DISTINCT receiver_id) AS unique_providers,
+                COUNT(DISTINCT sender_id) AS unique_receivers
             FROM transactions
             WHERE tenant_id = ? AND {$exchange}
             {$dateConditions}
@@ -431,8 +431,8 @@ class ReportExportService
                 c.name AS category_name,
                 COALESCE(SUM(t.amount), 0) AS total_hours,
                 COUNT(*) AS transaction_count,
-                COUNT(DISTINCT t.sender_id) AS unique_providers,
-                COUNT(DISTINCT t.receiver_id) AS unique_receivers
+                COUNT(DISTINCT t.receiver_id) AS unique_providers,
+                COUNT(DISTINCT t.sender_id) AS unique_receivers
             FROM transactions t
             LEFT JOIN listings l ON l.id = t.listing_id AND l.tenant_id = t.tenant_id
             LEFT JOIN categories c ON c.id = l.category_id AND c.tenant_id = t.tenant_id
@@ -677,7 +677,7 @@ class ReportExportService
                 DATE_FORMAT(t.created_at, '%Y-%m') AS period,
                 COALESCE(SUM(t.amount), 0) AS total_hours,
                 COUNT(*) AS transaction_count,
-                COUNT(DISTINCT t.sender_id) AS unique_members
+                COUNT(DISTINCT t.receiver_id) AS unique_givers
             FROM transactions t
             WHERE t.tenant_id = ? AND t.status = 'completed' {$typeExclusion}
             {$dateConditions}
@@ -696,7 +696,7 @@ class ReportExportService
                     $r->period,
                     round($hours, 2),
                     $r->transaction_count,
-                    $r->unique_members,
+                    $r->unique_givers,
                     $direct,
                     $social,
                     round($direct + $social, 2),

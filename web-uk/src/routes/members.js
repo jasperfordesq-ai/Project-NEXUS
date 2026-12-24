@@ -415,8 +415,8 @@ function normalizeDiscoverMember(member, t) {
   const rankPercent = Number.isFinite(score) ? Math.round(score * 100) : null;
   const level = boundedInteger(member.level, 0, 0, 1000);
   const rating = Number(member.rating);
-  const given = boundedInteger(member.total_hours_given ?? member.hours_given, 0, 0, Number.MAX_SAFE_INTEGER);
-  const received = boundedInteger(member.total_hours_received ?? member.hours_received, 0, 0, Number.MAX_SAFE_INTEGER);
+  // People help each other for halves of an hour, so these are not whole numbers.
+  const hoursLabel = (value) => Math.max(Number(value) || 0, 0).toLocaleString(getRequestIntlLocale(), { maximumFractionDigits: 1 });
 
   const name = memberName(member, t);
   return {
@@ -430,8 +430,8 @@ function normalizeDiscoverMember(member, t) {
     // Values only: the templates render these inside a <dl> whose <dt> already
     // says "Hours given" / "Rating", so a sentence here printed the label twice
     // ("Hours given — 0 hours given", "Rating — Rating 4.5").
-    hoursGivenLabel: given.toLocaleString(getRequestIntlLocale()),
-    hoursReceivedLabel: received.toLocaleString(getRequestIntlLocale()),
+    hoursGivenLabel: hoursLabel(member.total_hours_given ?? member.hours_given),
+    hoursReceivedLabel: hoursLabel(member.total_hours_received ?? member.hours_received),
     ratingLabel: Number.isFinite(rating) && rating > 0 ? rating.toLocaleString(getRequestIntlLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '',
     isVerified: !!(member.is_verified || member.identity_verified),
     // Joined in the last 30 days (lib/new-member.js, the React directory's rule).

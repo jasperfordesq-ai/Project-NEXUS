@@ -1155,6 +1155,8 @@ const MemberCard = memo(function MemberCard({ member, viewMode, sortBy }: Member
 
   const level = member.level ?? 0;
   const showcasedBadges = member.showcased_badges ?? [];
+  // To one decimal: to a computer 1.1 + 2.2 is 3.3000000000000003.
+  const hoursExchanged = Math.round(((member.total_hours_given ?? 0) + (member.total_hours_received ?? 0)) * 10) / 10;
 
   // Format join date for "New members" sort
   const joinedLabel = sortBy === 'joined' && member.created_at
@@ -1230,9 +1232,9 @@ const MemberCard = memo(function MemberCard({ member, viewMode, sortBy }: Member
                     <span>{member.rating.toFixed(1)}</span>
                   </span>
                 )}
-                <span className="flex items-center gap-1 shrink-0 whitespace-nowrap" aria-label={t('members.hours_exchanged_aria', { count: (member.total_hours_given ?? 0) + (member.total_hours_received ?? 0) })}>
+                <span className="flex items-center gap-1 shrink-0 whitespace-nowrap" aria-label={t('members.hours_exchanged_aria', { count: hoursExchanged })}>
                   <Clock className="w-4 h-4" aria-hidden="true" />
-                  <span>{t('members.hours_short', { count: (member.total_hours_given ?? 0) + (member.total_hours_received ?? 0) })}</span>
+                  <span>{t('members.hours_short', { count: hoursExchanged })}</span>
                 </span>
                 {joinedLabel && (
                   <span className="flex items-center gap-1 shrink-0 whitespace-nowrap text-accent dark:text-accent">
@@ -1324,10 +1326,10 @@ const MemberCard = memo(function MemberCard({ member, viewMode, sortBy }: Member
             )}
             <span
               className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-theme-hover text-theme-muted text-xs font-medium"
-              aria-label={t('members.hours_exchanged_aria', { count: (member.total_hours_given ?? 0) + (member.total_hours_received ?? 0) })}
+              aria-label={t('members.hours_exchanged_aria', { count: hoursExchanged })}
             >
               <Clock className="w-3 h-3" aria-hidden="true" />
-              {t('members.hours_short', { count: (member.total_hours_given ?? 0) + (member.total_hours_received ?? 0) })}
+              {t('members.hours_short', { count: hoursExchanged })}
             </span>
             {sortBy === 'communityrank' && member.community_rank_score != null && (
               <Tooltip content={t('members.community_rank_score_tooltip')}>

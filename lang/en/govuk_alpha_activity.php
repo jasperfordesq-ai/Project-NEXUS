@@ -63,8 +63,8 @@ return [
         'quick_net_balance' => 'Net balance',
         'net_balance_positive' => '+:value hours',
         'net_balance_negative' => ':value hours',
-        'net_balance_positive_meaning' => 'You have received more help than you have given.',
-        'net_balance_negative_meaning' => 'You have given more help than you have received.',
+        'net_balance_positive_meaning' => 'You have given more help than you have received.',
+        'net_balance_negative_meaning' => 'You have received more help than you have given.',
         'net_balance_even_meaning' => 'Your hours given and received are balanced.',
 
         // Skills card

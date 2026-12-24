@@ -39,8 +39,9 @@ class ImpactReportingService
             ->select([
                 DB::raw('COALESCE(SUM(amount), 0) as total_hours'),
                 DB::raw('COUNT(*) as total_transactions'),
-                DB::raw('COUNT(DISTINCT sender_id) as unique_givers'),
-                DB::raw('COUNT(DISTINCT receiver_id) as unique_receivers'),
+                // The member who gave the help is the one paid.
+                DB::raw('COUNT(DISTINCT receiver_id) as unique_givers'),
+                DB::raw('COUNT(DISTINCT sender_id) as unique_receivers'),
             ])
             ->first();
 

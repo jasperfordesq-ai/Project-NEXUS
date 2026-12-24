@@ -186,6 +186,24 @@ describe('MembersPage', () => {
     expect(chips[0]).toHaveTextContent('New here');
   });
 
+  it.each(['grid', 'list'])('adds up hours given and received without a tail of decimals (%s)', async (viewMode) => {
+    window.localStorage.setItem('members_view_mode', viewMode);
+    mockApiGet.mockImplementation((url: string) => {
+      if (url.includes('/v2/config/algorithms')) return Promise.resolve(algorithmsResponse);
+      return Promise.resolve({
+        success: true,
+        // To a computer 1.1 + 2.2 is 3.3000000000000003.
+        data: [{ id: 51, name: 'Maeve', first_name: 'Maeve', avatar: null, total_hours_given: 1.1, total_hours_received: 2.2 }],
+        meta: { total_items: 1 },
+      });
+    });
+
+    render(<MembersPage />);
+
+    expect(await screen.findByLabelText('3.3 hours exchanged')).toHaveTextContent(/^3\.3h$/);
+    window.localStorage.removeItem('members_view_mode');
+  });
+
   it('renders without crashing', () => {
     render(<MembersPage />);
     expect(screen.getByText('Members')).toBeInTheDocument();

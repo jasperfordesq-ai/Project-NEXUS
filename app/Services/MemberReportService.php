@@ -27,6 +27,7 @@ class MemberReportService
         $limit = min(200, max(1, $limit));
         $offset = max(0, $offset);
         $cutoff = now()->subDays($days)->toDateTimeString();
+        $exchange = MemberExchange::sql('t.');
 
         $total = (int) DB::table('users')
             ->where('tenant_id', $tenantId)
@@ -40,9 +41,9 @@ class MemberReportService
             ->where('u.last_login_at', '>=', $cutoff)
             ->select(['u.id', 'u.first_name', 'u.last_name', 'u.profile_type', 'u.organization_name', 'u.email', 'u.last_login_at', 'u.created_at', 'u.avatar_url'])
             ->selectRaw(
-                "(SELECT COUNT(*) FROM transactions t WHERE (t.sender_id = u.id OR t.receiver_id = u.id) AND t.tenant_id = ? AND t.status = 'completed' AND t.transaction_type <> 'opening_balance') as transaction_count,
-                 (SELECT COALESCE(SUM(t.amount), 0) FROM transactions t WHERE t.sender_id = u.id AND t.tenant_id = ? AND t.status = 'completed' AND t.transaction_type <> 'opening_balance') as hours_given,
-                 (SELECT COALESCE(SUM(t.amount), 0) FROM transactions t WHERE t.receiver_id = u.id AND t.tenant_id = ? AND t.status = 'completed' AND t.transaction_type <> 'opening_balance') as hours_received",
+                "(SELECT COUNT(*) FROM transactions t WHERE (t.sender_id = u.id OR t.receiver_id = u.id) AND t.tenant_id = ? AND {$exchange}) as transaction_count,
+                 (SELECT COALESCE(SUM(t.amount), 0) FROM transactions t WHERE t.receiver_id = u.id AND t.tenant_id = ? AND {$exchange}) as hours_given,
+                 (SELECT COALESCE(SUM(t.amount), 0) FROM transactions t WHERE t.sender_id = u.id AND t.tenant_id = ? AND {$exchange}) as hours_received",
                 [$tenantId, $tenantId, $tenantId]
             )
             ->orderByDesc('u.last_login_at')
@@ -254,15 +255,16 @@ class MemberReportService
     {
         $limit = min(100, max(1, $limit));
         $cutoff = now()->subDays($days)->toDateTimeString();
+        $exchange = MemberExchange::sql('t.');
 
         $rows = DB::table('users as u')
             ->where('u.tenant_id', $tenantId)
             ->where('u.status', 'active')
             ->select(['u.id', 'u.first_name', 'u.last_name', 'u.profile_type', 'u.organization_name', 'u.avatar_url'])
             ->selectRaw(
-                "COALESCE((SELECT SUM(t.amount) FROM transactions t WHERE t.sender_id = u.id AND t.tenant_id = ? AND t.status = 'completed' AND t.transaction_type <> 'opening_balance' AND t.created_at >= ?), 0) as hours_given,
-                 COALESCE((SELECT SUM(t.amount) FROM transactions t WHERE t.receiver_id = u.id AND t.tenant_id = ? AND t.status = 'completed' AND t.transaction_type <> 'opening_balance' AND t.created_at >= ?), 0) as hours_received,
-                 COALESCE((SELECT COUNT(*) FROM transactions t WHERE (t.sender_id = u.id OR t.receiver_id = u.id) AND t.tenant_id = ? AND t.status = 'completed' AND t.transaction_type <> 'opening_balance' AND t.created_at >= ?), 0) as transaction_count",
+                "COALESCE((SELECT SUM(t.amount) FROM transactions t WHERE t.receiver_id = u.id AND t.tenant_id = ? AND {$exchange} AND t.created_at >= ?), 0) as hours_given,
+                 COALESCE((SELECT SUM(t.amount) FROM transactions t WHERE t.sender_id = u.id AND t.tenant_id = ? AND {$exchange} AND t.created_at >= ?), 0) as hours_received,
+                 COALESCE((SELECT COUNT(*) FROM transactions t WHERE (t.sender_id = u.id OR t.receiver_id = u.id) AND t.tenant_id = ? AND {$exchange} AND t.created_at >= ?), 0) as transaction_count",
                 [$tenantId, $cutoff, $tenantId, $cutoff, $tenantId, $cutoff]
             )
             ->havingRaw('(hours_given + hours_received) > 0')

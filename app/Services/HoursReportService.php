@@ -42,8 +42,8 @@ class HoursReportService
                 c.color AS category_color,
                 COALESCE(SUM(t.amount), 0) AS total_hours,
                 COUNT(*) AS transaction_count,
-                COUNT(DISTINCT t.sender_id) AS unique_providers,
-                COUNT(DISTINCT t.receiver_id) AS unique_receivers
+                COUNT(DISTINCT t.receiver_id) AS unique_providers,
+                COUNT(DISTINCT t.sender_id) AS unique_receivers
             FROM transactions t
             LEFT JOIN listings l ON l.id = t.listing_id AND l.tenant_id = t.tenant_id
             LEFT JOIN categories c ON c.id = l.category_id AND c.tenant_id = t.tenant_id
@@ -83,17 +83,17 @@ class HoursReportService
         $dateBindings = $this->buildDateBindings($dateRange);
         $exchange = MemberExchange::sql();
 
-        // Subquery: hours given (as sender)
-        $givenSub = "SELECT sender_id AS user_id, COALESCE(SUM(amount), 0) AS hours_given, COUNT(*) AS given_count
-            FROM transactions
-            WHERE tenant_id = ? AND {$exchange} {$dateConditions}
-            GROUP BY sender_id";
-
-        // Subquery: hours received (as receiver)
-        $receivedSub = "SELECT receiver_id AS user_id, COALESCE(SUM(amount), 0) AS hours_received, COUNT(*) AS received_count
+        // Subquery: hours given (the member was paid for them)
+        $givenSub = "SELECT receiver_id AS user_id, COALESCE(SUM(amount), 0) AS hours_given, COUNT(*) AS given_count
             FROM transactions
             WHERE tenant_id = ? AND {$exchange} {$dateConditions}
             GROUP BY receiver_id";
+
+        // Subquery: hours received (the member paid for them)
+        $receivedSub = "SELECT sender_id AS user_id, COALESCE(SUM(amount), 0) AS hours_received, COUNT(*) AS received_count
+            FROM transactions
+            WHERE tenant_id = ? AND {$exchange} {$dateConditions}
+            GROUP BY sender_id";
 
         $orderBy = match ($sortBy) {
             'given'    => 'hours_given DESC',
@@ -203,8 +203,8 @@ class HoursReportService
                 DATE_FORMAT(created_at, '%M %Y') AS period_label,
                 COALESCE(SUM(amount), 0) AS total_hours,
                 COUNT(*) AS transaction_count,
-                COUNT(DISTINCT sender_id) AS unique_providers,
-                COUNT(DISTINCT receiver_id) AS unique_receivers,
+                COUNT(DISTINCT receiver_id) AS unique_providers,
+                COUNT(DISTINCT sender_id) AS unique_receivers,
                 COUNT(DISTINCT sender_id) + COUNT(DISTINCT receiver_id) AS unique_participants
             FROM transactions
             WHERE tenant_id = ? AND {$exchange}
@@ -247,8 +247,8 @@ class HoursReportService
                 COUNT(*) AS total_transactions,
                 COALESCE(AVG(amount), 0) AS avg_hours_per_transaction,
                 COALESCE(MAX(amount), 0) AS max_single_transaction,
-                COUNT(DISTINCT sender_id) AS unique_providers,
-                COUNT(DISTINCT receiver_id) AS unique_receivers
+                COUNT(DISTINCT receiver_id) AS unique_providers,
+                COUNT(DISTINCT sender_id) AS unique_receivers
             FROM transactions
             WHERE tenant_id = ? AND {$exchange}
             {$dateConditions}";

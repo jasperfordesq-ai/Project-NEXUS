@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Models\VolLog;
 use App\Models\UserBadge;
 use App\Models\UserStreak;
+use App\Support\Wallet\MemberExchange;
 use App\Support\Wallet\OpeningBalance;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -210,20 +211,14 @@ class NexusScoreService
     /**
      * Community Engagement Score (250 points max).
      *
-     * Opening balances (hours brought in from another timebank by an admin
-     * member import) are not exchanges: they earn no credits, connection or
-     * active day here.
+     * Hours given are the help the member gave, hours received the help they
+     * had (MemberExchange). Opening balances (hours brought in from another
+     * timebank by an admin member import) are not exchanges: they earn no
+     * hours, connection or active day here.
      */
     private function calculateEngagementScore(int $userId, int $tenantId): array
     {
-        $creditsSent = (float) Transaction::where('sender_id', $userId)
-            ->where('tenant_id', $tenantId)
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
-            ->where('status', 'completed')->sum('amount');
-        $creditsReceived = (float) Transaction::where('receiver_id', $userId)
-            ->where('tenant_id', $tenantId)
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
-            ->where('status', 'completed')->sum('amount');
+        $hours = MemberExchange::hoursOf($userId, $tenantId);
         $uniqueConnections = (int) Transaction::where('status', 'completed')
             ->where('tenant_id', $tenantId)
             ->where('transaction_type', '!=', OpeningBalance::TYPE)
@@ -237,26 +232,26 @@ class NexusScoreService
             ->selectRaw('COUNT(DISTINCT DATE(created_at)) as cnt')
             ->value('cnt');
 
-        $creditsSentScore = min(80, ($creditsSent / 100) * 80);
-        $creditsReceivedScore = min(70, ($creditsReceived / 100) * 70);
+        $hoursGivenScore = min(80, ($hours['given'] / 100) * 80);
+        $hoursReceivedScore = min(70, ($hours['received'] / 100) * 70);
         $connectionsScore = min(50, ($uniqueConnections / 25) * 50);
         $diversityScore = min(50, ($activeDays / 100) * 50);
 
-        $totalScore = $creditsSentScore + $creditsReceivedScore + $connectionsScore + $diversityScore;
+        $totalScore = $hoursGivenScore + $hoursReceivedScore + $connectionsScore + $diversityScore;
 
         return [
             'score'      => round($totalScore, 1),
             'max'        => self::MAX_ENGAGEMENT,
             'percentage' => round(($totalScore / self::MAX_ENGAGEMENT) * 100, 1),
             'details'    => [
-                'credits_sent'           => (int) $creditsSent,
-                'credits_sent_score'     => round($creditsSentScore, 1),
-                'credits_received'       => (int) $creditsReceived,
-                'credits_received_score' => round($creditsReceivedScore, 1),
-                'unique_connections'     => $uniqueConnections,
-                'connections_score'      => round($connectionsScore, 1),
-                'active_days'            => $activeDays,
-                'diversity_score'        => round($diversityScore, 1),
+                'hours_given'          => round($hours['given'], 1),
+                'hours_given_score'    => round($hoursGivenScore, 1),
+                'hours_received'       => round($hours['received'], 1),
+                'hours_received_score' => round($hoursReceivedScore, 1),
+                'unique_connections'   => $uniqueConnections,
+                'connections_score'    => round($connectionsScore, 1),
+                'active_days'          => $activeDays,
+                'diversity_score'      => round($diversityScore, 1),
             ],
         ];
     }

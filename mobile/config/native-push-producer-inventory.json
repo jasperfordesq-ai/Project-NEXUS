@@ -2877,9 +2877,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/UserService.php:840:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/UserService.php:827:NotificationDispatcher::fanOutPush",
             "file": "app/Services/UserService.php",
-            "line": 840,
+            "line": 827,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $user->id",

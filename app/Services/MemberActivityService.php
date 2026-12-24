@@ -20,7 +20,7 @@ use App\Support\FeedItemTables;
 use App\Support\Members\MemberProfileVisibility;
 use App\Support\SavedItemVisibility;
 use App\Support\UserDisplayName;
-use App\Support\Wallet\OpeningBalance;
+use App\Support\Wallet\MemberExchange;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -34,10 +34,9 @@ use Illuminate\Support\Facades\Log;
  *
  * All queries are tenant-scoped automatically via the HasTenantScope trait.
  *
- * Hours figures ignore opening_balance rows: hours a member brought in from
- * another timebank (admin member import) were not exchanged here. "Balance" /
- * "net balance" below is therefore the net of exchange activity, not the
- * wallet balance.
+ * Hours figures count exchanges only (MemberExchange): hours given are the help
+ * the member gave, hours received the help they had. "Balance" / "net balance"
+ * below is therefore the first less the second, not the wallet balance.
  */
 class MemberActivityService
 {
@@ -106,12 +105,11 @@ class MemberActivityService
             ->get();
         $items = $items->merge($posts);
 
-        // Transactions
-        $txns = Transaction::query()
+        // Exchanges. The member who gave the help is the one paid.
+        $txns = MemberExchange::only(Transaction::query())
             ->where(fn (Builder $q) => $q->where('sender_id', $userId)->orWhere('receiver_id', $userId))
-            ->where('status', 'completed')
             ->selectRaw(
-                "id, CASE WHEN sender_id = ? THEN 'gave_hours' ELSE 'received_hours' END as activity_type, CONCAT(amount, ' hour(s)') as description, created_at",
+                "id, CASE WHEN receiver_id = ? THEN 'gave_hours' ELSE 'received_hours' END as activity_type, CONCAT(amount, ' hour(s)') as description, created_at",
                 [$userId]
             )
             ->orderByDesc('created_at')
@@ -161,11 +159,12 @@ class MemberActivityService
         }
         $items = $items->merge($posts);
 
-        // Transactions with user names — exchange partners and hours, so only
-        // for the member themselves or staff (F-002).
+        // Exchanges with user names — exchange partners and hours, so only for
+        // the member themselves or staff (F-002). The member who gave the help
+        // is the one paid.
         $activityTenantId = \App\Core\TenantContext::getId();
         if ($includeExchanges) {
-            $txns = Transaction::query()
+            $txns = MemberExchange::only(Transaction::query(), 'transactions.')
                 ->leftJoin('users as s', function ($join) use ($activityTenantId) {
                     $join->on('transactions.sender_id', '=', 's.id')->where('s.tenant_id', $activityTenantId);
                 })
@@ -173,15 +172,14 @@ class MemberActivityService
                     $join->on('transactions.receiver_id', '=', 'r.id')->where('r.tenant_id', $activityTenantId);
                 })
                 ->where(fn (Builder $q) => $q->where('transactions.sender_id', $userId)->orWhere('transactions.receiver_id', $userId))
-                ->where('transactions.status', 'completed')
                 ->selectRaw(
                     "transactions.id,
-                     CASE WHEN transactions.sender_id = ? THEN 'gave_hours' ELSE 'received_hours' END as activity_type,
+                     CASE WHEN transactions.receiver_id = ? THEN 'gave_hours' ELSE 'received_hours' END as activity_type,
                      CONCAT(
-                         CASE WHEN transactions.sender_id = ? THEN 'Gave ' ELSE 'Received ' END,
+                         CASE WHEN transactions.receiver_id = ? THEN 'Gave ' ELSE 'Received ' END,
                          transactions.amount, ' hour(s)',
-                         CASE WHEN transactions.sender_id = ? THEN CONCAT(' to ', " . \App\Support\UserDisplayName::sql('r', '') . ")
-                              ELSE CONCAT(' from ', " . \App\Support\UserDisplayName::sql('s', '') . ")
+                         CASE WHEN transactions.receiver_id = ? THEN CONCAT(' to ', " . \App\Support\UserDisplayName::sql('s', '') . ")
+                              ELSE CONCAT(' from ', " . \App\Support\UserDisplayName::sql('r', '') . ")
                          END
                      ) as description,
                      transactions.created_at",
@@ -299,22 +297,12 @@ class MemberActivityService
      */
     public function getHours(int $userId): array
     {
-        $given = (float) Transaction::query()
-            ->where('sender_id', $userId)
-            ->where('status', 'completed')
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
-            ->sum('amount');
-
-        $received = (float) Transaction::query()
-            ->where('receiver_id', $userId)
-            ->where('status', 'completed')
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
-            ->sum('amount');
+        $hours = MemberExchange::hoursOf($userId, TenantContext::getId());
 
         return [
-            'given'    => $given,
-            'received' => $received,
-            'balance'  => $received - $given,
+            'given'    => $hours['given'],
+            'received' => $hours['received'],
+            'balance'  => round($hours['given'] - $hours['received'], 2),
         ];
     }
 
@@ -325,28 +313,16 @@ class MemberActivityService
      */
     public function getHoursSummary(int $userId, ?int $tenantId = null): array
     {
-        $givenQuery = Transaction::query()
-            ->where('sender_id', $userId)
-            ->where('status', 'completed')
-            ->where('transaction_type', '!=', OpeningBalance::TYPE);
-
-        $receivedQuery = Transaction::query()
-            ->where('receiver_id', $userId)
-            ->where('status', 'completed')
-            ->where('transaction_type', '!=', OpeningBalance::TYPE);
-
-        $givenTotal = (float) (clone $givenQuery)->sum('amount');
-        $givenCount = (clone $givenQuery)->count();
-        $receivedTotal = (float) (clone $receivedQuery)->sum('amount');
-        $receivedCount = (clone $receivedQuery)->count();
+        $hours = MemberExchange::hoursOf($userId, $tenantId ?? TenantContext::getId());
 
         return [
-            'hours_given'           => round($givenTotal, 1),
-            'hours_received'        => round($receivedTotal, 1),
-            'transactions_given'    => $givenCount,
-            'transactions_received' => $receivedCount,
+            'hours_given'           => round($hours['given'], 1),
+            'hours_received'        => round($hours['received'], 1),
+            'transactions_given'    => $hours['given_count'],
+            'transactions_received' => $hours['received_count'],
+            // Above nought: they have given more help than they have had.
             // Hours have two decimals; the difference is only nearly 0.25 until it is tidied.
-            'net_balance'           => round(round($receivedTotal - $givenTotal, 2), 1),
+            'net_balance'           => round(round($hours['given'] - $hours['received'], 2), 1),
         ];
     }
 
@@ -514,10 +490,9 @@ class MemberActivityService
     {
         $twelveMonthsAgo = Carbon::now()->subMonths(12);
 
-        $given = Transaction::query()
-            ->where('sender_id', $userId)
-            ->where('status', 'completed')
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
+        // The member who gave the help is the one paid (MemberExchange).
+        $given = MemberExchange::only(Transaction::query())
+            ->where('receiver_id', $userId)
             ->where('created_at', '>=', $twelveMonthsAgo)
             ->select(DB::raw("DATE_FORMAT(created_at, '%Y-%m') as month"), DB::raw('COALESCE(SUM(amount), 0) as total'))
             ->groupBy('month')
@@ -525,10 +500,8 @@ class MemberActivityService
             ->pluck('total', 'month')
             ->all();
 
-        $received = Transaction::query()
-            ->where('receiver_id', $userId)
-            ->where('status', 'completed')
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
+        $received = MemberExchange::only(Transaction::query())
+            ->where('sender_id', $userId)
             ->where('created_at', '>=', $twelveMonthsAgo)
             ->select(DB::raw("DATE_FORMAT(created_at, '%Y-%m') as month"), DB::raw('COALESCE(SUM(amount), 0) as total'))
             ->groupBy('month')

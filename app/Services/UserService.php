@@ -23,6 +23,7 @@ use App\Support\Members\MemberProfileVisibility;
 use App\Support\Names\NameAudience;
 use App\Support\Names\NameReason;
 use App\Support\UserDisplayName;
+use App\Support\Wallet\MemberExchange;
 use App\Support\Wallet\OpeningBalance;
 
 /**
@@ -415,29 +416,15 @@ class UserService
             })
             ->count();
 
-        // Hours given
-        $givenTotal = (float) DB::table('transactions')
-            ->where('sender_id', $userId)
-            ->where('tenant_id', $tenantId)
-            ->where('status', 'completed')
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
-            ->sum('amount');
-
-        // Hours received
-        $receivedTotal = (float) DB::table('transactions')
-            ->where('receiver_id', $userId)
-            ->where('tenant_id', $tenantId)
-            ->where('status', 'completed')
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
-            ->sum('amount');
+        $hours = MemberExchange::hoursOf($userId, $tenantId);
 
         // Wallet balance
         $balance = (float) (User::query()->where('id', $userId)->value('balance') ?? 0);
 
         return [
             'listings_count'  => $offersCount + $requestsCount,
-            'given_count'     => round($givenTotal, 1),
-            'received_count'  => round($receivedTotal, 1),
+            'given_count'     => round($hours['given'], 1),
+            'received_count'  => round($hours['received'], 1),
             'offers_count'    => $offersCount,
             'requests_count'  => $requestsCount,
             'wallet_balance'  => round($balance, 2),
@@ -1220,13 +1207,14 @@ class UserService
 
         $tenantId = TenantContext::getId();
         $viewerIsAdmin = MemberProfileVisibility::viewerIsAdmin($currentUserId);
+        $exchange = MemberExchange::sql();
 
         $query = User::query()
             ->selectRaw(
                 "users.*, $haversine AS distance,
                 (SELECT AVG(rating) FROM reviews WHERE receiver_id = users.id AND tenant_id = ?) as rating,
-                (SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE sender_id = users.id AND status = 'completed' AND transaction_type <> 'opening_balance' AND tenant_id = ?) as total_hours_given,
-                (SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE receiver_id = users.id AND status = 'completed' AND transaction_type <> 'opening_balance' AND tenant_id = ?) as total_hours_received",
+                (SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE receiver_id = users.id AND {$exchange} AND tenant_id = ?) as total_hours_given,
+                (SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE sender_id = users.id AND {$exchange} AND tenant_id = ?) as total_hours_received",
                 [$lat, $lon, $lat, $tenantId, $tenantId, $tenantId]
             )
             ->whereNotNull('latitude')
@@ -1335,8 +1323,8 @@ class UserService
                 'xp'                   => (int) ($user->xp ?? 0),
                 'level'                => (int) ($user->level ?? 0),
                 'rating'               => $user->rating ? (float) $user->rating : null,
-                'total_hours_given'    => (int) ($user->total_hours_given ?? 0),
-                'total_hours_received' => (int) ($user->total_hours_received ?? 0),
+                'total_hours_given'    => round((float) ($user->total_hours_given ?? 0), 1),
+                'total_hours_received' => round((float) ($user->total_hours_received ?? 0), 1),
                 'showcased_badges'     => $badgesByUser[$user->id] ?? [],
                 'distance'             => round((float) $user->distance, 1),
             ];
@@ -1534,18 +1522,7 @@ class UserService
             ->where('tenant_id', $tenantId)
             ->avg('rating');
 
-        $hourRows = DB::table('transactions')
-            ->selectRaw("
-                SUM(CASE WHEN sender_id = ? THEN amount ELSE 0 END) as given,
-                SUM(CASE WHEN receiver_id = ? THEN amount ELSE 0 END) as received
-            ", [$userId, $userId])
-            ->where('tenant_id', $tenantId)
-            ->where('status', 'completed')
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
-            ->where(function ($q) use ($userId) {
-                $q->where('sender_id', $userId)->orWhere('receiver_id', $userId);
-            })
-            ->first();
+        $hours = MemberExchange::hoursOf($userId, $tenantId);
 
         return [
             'listings_count'     => DB::table('listings')
@@ -1572,8 +1549,8 @@ class UserService
                 ->where('tenant_id', $tenantId)
                 ->count(),
             'average_rating'     => $avgRating ? round((float) $avgRating, 1) : null,
-            'total_hours_given'    => round((float) ($hourRows->given    ?? 0), 1),
-            'total_hours_received' => round((float) ($hourRows->received ?? 0), 1),
+            'total_hours_given'    => round($hours['given'], 1),
+            'total_hours_received' => round($hours['received'], 1),
             // group_members has no tenant_id column — scope through groups.tenant_id
             'groups_count'       => (int) DB::table('group_members')
                 ->join('groups', 'group_members.group_id', '=', 'groups.id')
