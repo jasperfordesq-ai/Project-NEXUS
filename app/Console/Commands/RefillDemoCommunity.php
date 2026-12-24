@@ -16,6 +16,7 @@ use App\Services\TenantHierarchyService;
 use App\Support\Console\RefusesUnsafeSeeding;
 use App\Support\DemoCommunity\DemoCommunityFiller;
 use App\Support\DemoCommunity\DemoCommunityGuard;
+use App\Support\DemoCommunity\DemoCommunityNumbers;
 use App\Support\DemoCommunity\DemoCommunityPeople;
 use App\Support\DemoCommunity\DemoCommunitySweeper;
 use Illuminate\Console\Command;
@@ -114,12 +115,15 @@ class RefillDemoCommunity extends Command
         // The clearing step asks the guard again. With the community locked, nothing can change in between.
         DB::table('tenants')->where('id', $id)->lockForUpdate()->value('id');
 
+        $numbers = DemoCommunityNumbers::of($id);
         $kept = DemoCommunitySweeper::sweep($id);
         DemoCommunityGuard::mark($id);
-        $filler = new DemoCommunityFiller($id, $slug);
+        $filler = new DemoCommunityFiller($id, $slug, $numbers);
         $filler->setUp();
+        $written = $this->option('clear-only') ? [] : $filler->fill($passwordHash);
+        $numbers->save();
 
-        return [$id, $kept, $this->option('clear-only') ? [] : $filler->fill($passwordHash), $filler];
+        return [$id, $kept, $written, $filler];
     }
 
     /**
@@ -167,7 +171,7 @@ class RefillDemoCommunity extends Command
         }
 
         $this->info("'{$slug}' (community {$tenantId}) has been cleared and filled with " . number_format(array_sum($written)) . ' rows.');
-        $this->line('Every page has a new number, so if one you had open says it does not exist, start again from the front page.');
+        $this->line('Every page is at the same address as before. Refresh any you had open.');
         $domain = DemoCommunityGuard::emailDomain($slug);
         $this->line('Nobody can join. Only these three can sign in: ' . implode(', ', array_map(
             static fn (string $name): string => "{$name}@{$domain}",

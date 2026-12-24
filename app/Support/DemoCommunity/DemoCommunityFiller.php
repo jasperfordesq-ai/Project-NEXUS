@@ -93,7 +93,7 @@ final class DemoCommunityFiller
     /** @var array<string, int> rows written per table */
     private array $written = [];
 
-    public function __construct(private readonly int $tenantId, private readonly string $slug)
+    public function __construct(private readonly int $tenantId, private readonly string $slug, private readonly DemoCommunityNumbers $numbers)
     {
         $this->now = CarbonImmutable::now('UTC');
     }
@@ -972,7 +972,7 @@ final class DemoCommunityFiller
         }
         foreach (DemoCommunityDesk::matches() as [$person, $listing, $score, $reasons, $decision, $days, $note]) {
             $when = $this->ago($days, '07:10');
-            $this->addLater('match_approvals', [
+            $this->add('match_approvals', [
                 'user_id' => $this->people[$person], 'listing_id' => $this->listings[$listing]['id'], 'listing_owner_id' => $this->people[$this->listings[$listing]['owner']],
                 'match_score' => $score, 'match_type' => 'one_way', 'match_reasons' => json_encode($reasons, JSON_THROW_ON_ERROR), 'status' => $decision ?? 'pending', 'submitted_at' => $when,
                 'reviewed_by' => $decision === null ? null : $this->people['bernadette'], 'reviewed_at' => $decision === null ? null : $when->addHours(5), 'review_notes' => $note, 'created_at' => $when,
@@ -1064,7 +1064,7 @@ final class DemoCommunityFiller
             $when = $this->ago($days, '09:30');
             // As many people as had joined by then.
             $sentTo = $sent ? count(array_filter($this->joined, static fn (int $since): bool => $since > $days)) : 0;
-            $this->addLater('newsletters', [
+            $this->add('newsletters', [
                 'name' => $subject, 'subject' => $subject, 'preview_text' => $preview, 'content' => $content, 'content_format' => 'html', 'status' => $sent ? 'sent' : 'draft', 'sent_at' => $sent ? $when->addHour() : null,
                 'total_recipients' => $sentTo, 'total_sent' => $sentTo, 'total_opens' => intdiv($opened * 3, 2), 'unique_opens' => $opened, 'total_clicks' => intdiv($opened, 2), 'unique_clicks' => intdiv($opened, 3),
                 'target_audience' => 'all_members', 'ab_test_enabled' => 0, 'is_recurring' => 0, 'created_by' => $this->people['philippa'], 'created_at' => $when,
@@ -1158,10 +1158,14 @@ final class DemoCommunityFiller
 
     // ------------------------------------------------------------- writing rows
 
-    /** @param array<string, mixed> $row */
+    /**
+     * Anything with a page of its own is written with this, so that it keeps its address.
+     *
+     * @param array<string, mixed> $row
+     */
     private function add(string $table, array $row): int
     {
-        return (int) DB::table($table)->insertGetId($this->ready($table, $row));
+        return $this->numbers->insert($table, $this->ready($table, $row));
     }
 
     /**

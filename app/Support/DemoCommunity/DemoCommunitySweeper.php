@@ -29,12 +29,30 @@ final class DemoCommunitySweeper
     /**
      * Tables that carry neither a community id nor a database link to a table
      * that does: table => [its column, the table that column points at].
+     *
+     * 🔴 The refill gives people and pages the numbers they had before, so a row
+     * left in one of these (access to billing, for one) would belong to the new
+     * account with that number.
      */
     private const UNLINKED = [
+        'achievement_celebrations' => ['user_id', 'users'],
+        'billing_delegates' => ['user_id', 'users'],
+        'federation_user_settings' => ['user_id', 'users'],
+        'gamification_tour_completions' => ['user_id', 'users'],
+        'group_collection_items' => ['group_id', 'groups'],
+        'group_custom_field_values' => ['group_id', 'groups'],
+        'group_discussion_subscribers' => ['discussion_id', 'group_discussions'],
         'group_exchange_participants' => ['group_exchange_id', 'group_exchanges'],
         'group_tag_assignments' => ['group_id', 'groups'],
+        'group_wiki_revisions' => ['page_id', 'group_wiki_pages'],
+        'identity_provider_mappings' => ['user_id', 'users'],
+        'message_link_previews' => ['message_id', 'messages'],
+        'post_link_previews' => ['post_id', 'feed_posts'],
+        'story_highlight_items' => ['highlight_id', 'story_highlights'],
+        'user_active_unlockables' => ['user_id', 'users'],
+        'user_email_preferences' => ['user_id', 'users'],
         'user_follows' => ['follower_id', 'users'],
-        'federation_user_settings' => ['user_id', 'users'],
+        'user_notification_preferences' => ['user_id', 'users'],
     ];
 
     /** Raised by the triggers that keep some history tables from being deleted. */
@@ -158,7 +176,7 @@ final class DemoCommunitySweeper
      * @return list<array{0: string, 1: string, 2: string, 3: string, 4: bool}> child, its column, parent, the parent's
      *         column, and whether the child does have a community column that can be empty
      */
-    private static function childrenWithoutCommunity(): array
+    public static function childrenWithoutCommunity(): array
     {
         $owned = self::tablesWithCommunity();
         $name = static fn (object $row): string => $row->child . '.' . $row->link;
