@@ -307,22 +307,6 @@
       "note": ""
     },
     {
-      "file": "app/Services/RedisCache.php",
-      "identifier": "argument.type",
-      "message": "Parameter #2 $pattern of method Redis::scan() expects string|null, array<string, int|string> given.",
-      "count": 1,
-      "status": "pre-existing — not yet reviewed",
-      "note": ""
-    },
-    {
-      "file": "app/Services/RedisCache.php",
-      "identifier": "argument.type",
-      "message": "Parameter #1 $value of function count expects array|Countable, string given.",
-      "count": 1,
-      "status": "pre-existing — not yet reviewed",
-      "note": ""
-    },
-    {
       "file": "app/Services/ReviewService.php",
       "identifier": "argument.type",
       "message": "Parameter #2 $user of static method App\\Services\\ReviewService::withoutMemberSurname() expects App\\Models\\User|null, Illuminate\\Database\\Eloquent\\Model|null given.",
@@ -374,14 +358,6 @@
       "file": "app/Services/StripeMoneyOperationService.php",
       "identifier": "argument.type",
       "message": "Parameter #1 $page of static method App\\Services\\StripeMoneyOperationService::scan() expects Stripe\\Collection<Stripe\\StripeObject>, Stripe\\Collection<Stripe\\ApplicationFeeRefund> given.",
-      "count": 1,
-      "status": "pre-existing — not yet reviewed",
-      "note": ""
-    },
-    {
-      "file": "app/Services/TenantSettingsService.php",
-      "identifier": "argument.type",
-      "message": "Parameter #2 $pattern of method Redis::scan() expects string|null, array<string, int|string> given.",
       "count": 1,
       "status": "pre-existing — not yet reviewed",
       "note": ""
