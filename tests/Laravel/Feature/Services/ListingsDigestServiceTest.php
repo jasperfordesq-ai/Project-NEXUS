@@ -228,6 +228,25 @@ class ListingsDigestServiceTest extends TestCase
         $this->assertCount(1, $this->mailTo($invited), 'the round-up starts once they have signed in');
     }
 
+    /**
+     * Accounts from before 8 March 2026 lost a made-up sign-in date (E-152, fault 20).
+     * Their round-up must neither stop nor start because of that repair.
+     */
+    public function test_an_older_member_without_a_sign_in_date_keeps_the_round_up(): void
+    {
+        $owner = $this->member('Olive');
+        $older = $this->member('Older');
+        $newer = $this->member('Newer');
+        DB::table('users')->where('id', $older)->update(['last_login_at' => null, 'created_at' => '2026-03-07 23:59:59']);
+        DB::table('users')->where('id', $newer)->update(['last_login_at' => null, 'created_at' => '2026-03-08 00:00:00']);
+        $this->listing($owner, 'offer', 'Older member lamp', $this->now->subDays(2));
+
+        $this->digest->sendDueForTenant($this->testTenantId, $this->now);
+
+        $this->assertCount(1, $this->mailTo($older));
+        $this->assertCount(0, $this->mailTo($newer));
+    }
+
     public function test_community_off_sends_nothing_automatically_but_members_can_opt_in(): void
     {
         $this->digest->setCommunityDefault($this->testTenantId, 'off');

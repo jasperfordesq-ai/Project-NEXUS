@@ -39,6 +39,13 @@ use Illuminate\Support\Facades\Log;
  */
 class ListingsDigestService
 {
+    /**
+     * Every account made before this day once had a sign-in date, real or not,
+     * and so got the round-up. 2026_12_24_100000_clear_filled_in_sign_in_dates
+     * took the unreal ones away; that must not stop anybody's email.
+     */
+    private const FILLED_IN_DATES_UNTIL = '2026-03-08 00:00:00';
+
     public const SETTING_KEY = 'listings_digest.default_frequency';
     public const PREF_ENABLED = 'email_listings_digest';
     public const PREF_FREQUENCY = 'listings_digest_frequency';
@@ -403,7 +410,8 @@ class ListingsDigestService
      * one link in the round-up until they have chosen a password, and it buries
      * the invitation that lets them (joining audit, November 2026). Counting
      * and sending both walk this list, so the number an administrator confirms
-     * is the number sent.
+     * is the number sent. Accounts from before FILLED_IN_DATES_UNTIL are the
+     * exception: they have had the round-up all along.
      *
      * @param callable(object, array<string, mixed>): void $fn
      * @return int how many members were visited
@@ -416,7 +424,10 @@ class ListingsDigestService
             ->where('is_approved', 1)
             ->whereNotNull('email')
             ->where('email', '!=', '')
-            ->whereNotNull('last_login_at')
+            ->where(static function ($q): void {
+                $q->whereNotNull('last_login_at')
+                    ->orWhere('created_at', '<', self::FILLED_IN_DATES_UNTIL);
+            })
             ->where('id', '>', $afterUserId)
             ->select(['id', 'email', 'first_name', 'last_name', 'profile_type', 'organization_name', 'preferred_language', 'notification_preferences']);
 
