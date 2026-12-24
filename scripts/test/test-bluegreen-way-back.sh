@@ -43,6 +43,8 @@ export BOX="$WORK/box"                # one file per container, holding its stat
 export VERSIONS="$WORK/versions"      # which commit each colour serves
 export TROUBLE="$WORK/trouble"        # a file here makes that step go wrong
 export ROUTES="$WORK/routes.conf"     # what the web server is told
+export LOADED="$WORK/routes.loaded"   # what it has read, so where visitors really go
+export OUT="$WORK/out"
 export CALLS="$WORK/docker-calls"
 export LOCK="$SERVER/.deploy.lock"    # holds the running script's process id
 mkdir -p "$WORK/bin" "$WORK/opt"
@@ -62,13 +64,22 @@ case "$1" in
         done ;;
     inspect)
         [ -f "$BOX/$last" ] || exit 1
-        if [ "$(cat "$BOX/$last")" = "running" ]; then echo healthy; else echo exited; fi ;;
+        if [ -e "$TROUBLE/unhealthy" ] && [[ "$last" = *php-app ]]; then echo unhealthy
+        elif [ "$(cat "$BOX/$last")" = "running" ]; then echo healthy; else echo exited; fi ;;
     start)
         shift
         if [ -e "$TROUBLE/start-again" ]; then echo "cannot start $last" >&2; exit 1; fi
-        for name in "$@"; do [ -f "$BOX/$name" ] || exit 1; echo running > "$BOX/$name"; done
+        for name in "$@"; do [ -f "$BOX/$name" ] || exit 1; echo running > "$BOX/$name"
+            # Docker calls this a success, and then the stop still under way ends it.
+            if [ -e "$TROUBLE/stopping-$name" ]; then echo exited > "$BOX/$name"; fi
+        done
         if [ -e "$TROUBLE/interrupt-again" ]; then kill -TERM "$(cat "$LOCK")"; fi ;;
     stop)
+        if [ -e "$TROUBLE/interrupt-the-stop" ]; then    # the client dies, the stop goes on
+            rm "$TROUBLE/interrupt-the-stop"; : > "$TROUBLE/stopping-$last"
+            kill -TERM "$(cat "$LOCK")"; exit 1
+        fi
+        rm -f "$TROUBLE/stopping-$last"
         if [ -f "$BOX/$last" ]; then echo exited > "$BOX/$last"; fi ;;
     rm)
         rm -f "$BOX/$last" ;;
@@ -129,9 +140,11 @@ case "$url" in
     http://127.0.0.1:*) color=green ;;
     *)  # a public address: whatever the web server points at
         if [ -e "$TROUBLE/public" ]; then exit 22; fi
+        if [ -e "$TROUBLE/public-website" ] && [ "$url" = "https://app.project-nexus.ie/" ]; then exit 22; fi
+        if [ -e "$TROUBLE/public-up" ] && [[ "$url" = */up ]]; then exit 22; fi
         if [ -e "$TROUBLE/interrupt-after-switch" ]; then kill -TERM "$(cat "$LOCK")"; fi
-        if grep -q '^Define NEXUS_API_PORT 8090' "$ROUTES"; then color=blue; else color=green; fi
-        case "$url" in *accessible*) grep -q '^Define NEXUS_WEBUK_PORT' "$ROUTES" || exit 22 ;; esac ;;
+        if grep -q '^Define NEXUS_API_PORT 8090' "$LOADED"; then color=blue; else color=green; fi
+        case "$url" in *accessible*) grep -q '^Define NEXUS_WEBUK_PORT' "$LOADED" || exit 22 ;; esac ;;
 esac
 [ "$(cat "$BOX/nexus-$color-php-app" 2>/dev/null)" = "running" ] || exit 7
 case "$url" in
@@ -146,7 +159,19 @@ esac
 if [ -n "$out" ]; then printf '%s' "$body" > "$out"; else printf '%s' "$body"; fi
 printf '%s' "$code"
 CURL
-chmod +x "$WORK/bin/docker" "$WORK/bin/curl"
+# The clean-up after an interruption asks for the time first: a second Ctrl+C then.
+cat > "$WORK/bin/date" <<'DATE'
+#!/usr/bin/env bash
+if [ -e "$TROUBLE/interrupt-twice" ] && grep -q 'received signal' "$OUT"; then kill -TERM "$(cat "$LOCK")"; fi
+exec /usr/bin/env -i PATH=/usr/bin:/bin date "$@"
+DATE
+cat > "$WORK/bin/web-server" <<'WEB'
+#!/usr/bin/env bash
+if [ "$1" = "reload" ]; then cp "$ROUTES" "$LOADED"; fi
+if [ -e "$TROUBLE/interrupt-at-web-$1" ]; then kill -TERM "$(cat "$LOCK")"; fi
+[ ! -e "$TROUBLE/web-server" ]
+WEB
+chmod +x "$WORK"/bin/*
 
 # ---------------------------------------------------------------------------
 # The server: the real script and its libraries in a clone of a small project.
@@ -196,7 +221,7 @@ colour() { # colour <name> <commit> <running|exited>: a colour on the server, an
 live() { # live <colour>: gets the visitors
     local ports=(8190 3400 3600)
     if [ "$1" = "blue" ]; then ports=(8090 3000 3500); fi
-    printf 'Define NEXUS_API_PORT %s\nDefine NEXUS_FRONTEND_PORT %s\nDefine NEXUS_WEBUK_PORT %s\n' "${ports[@]}" > "$ROUTES"
+    printf 'Define NEXUS_API_PORT %s\nDefine NEXUS_FRONTEND_PORT %s\nDefine NEXUS_WEBUK_PORT %s\n' "${ports[@]}" | tee "$ROUTES" > "$LOADED"
     echo "$1" > "$SERVER/.bluegreen-active"
 }
 clean_slate() {
@@ -213,8 +238,8 @@ run() { # the real script, on the pretend server
         cd "$SERVER" || exit 99
         unset NEXUS_DEPLOY_SHA NEXUS_DEPLOY_WEBUK
         export PATH="$WORK/bin:$PATH" NEXUS_STATE_DIR="$WORK/state" NEXUS_ALLOW_LOW_MEMORY_BUILD=1
-        export NEXUS_APACHE_ROUTES_FILE="$ROUTES" NEXUS_APACHE_RELOAD=true
-        export NEXUS_APACHE_CONFIGTEST="test ! -e '$TROUBLE/web-server'"
+        export NEXUS_APACHE_ROUTES_FILE="$ROUTES" NEXUS_APACHE_RELOAD="$WORK/bin/web-server reload"
+        export NEXUS_APACHE_CONFIGTEST="$WORK/bin/web-server test"
         exec bash scripts/deploy/bluegreen-deploy.sh "$@"
     ) > "$WORK/out" 2>&1
 }
@@ -222,7 +247,12 @@ update()   { run deploy --with-webuk --no-migrate --skip-prerender; }
 rollback() { run rollback; }          # exactly as the guides print it
 
 jobs_of()  { echo "$(cat "$BOX/nexus-$1-php-queue" 2>/dev/null || echo none)/$(cat "$BOX/nexus-$1-php-scheduler" 2>/dev/null || echo none)"; }
-traffic()  { if grep -q '^Define NEXUS_API_PORT 8090' "$ROUTES"; then echo blue; else echo green; fi; }
+traffic()  {
+    if ! cmp -s "$ROUTES" "$LOADED"; then
+        if grep -v '^#' "$ROUTES" | cmp -s - <(grep -v '^#' "$LOADED"); then :; else echo "the file says one thing, the web server another:"; fi
+    fi
+    if grep -q '^Define NEXUS_API_PORT 8090' "$LOADED"; then echo blue; else echo green; fi
+}
 has_folder() { if [ -f "$RELEASES/$1/compose.bluegreen.yml" ]; then echo there; else echo gone; fi; }
 
 echo "== 1. An update of five commits leaves the version before usable =="
@@ -263,9 +293,14 @@ for reason in "its files are gone for good" "a failed update has taken its place
     else bad "$reason: and says that nothing was changed"; show_output 6; fi
 done
 
+after_update; : > "$TROUBLE/unhealthy"
+rollback; if [ "$?" -ne 0 ]; then ok "it is unhealthy: refused"; else bad "it is unhealthy: refused"; fi
+same "it is unhealthy: the live version's jobs were never stopped" "" \
+    "$(grep -E '^(stop|exec|update) .*nexus-green-php-(queue|scheduler)' "$CALLS")"
+
 echo "== 5. Something goes wrong on the way: the live version gets everything back =="
 for action in update rollback; do
-    for trouble in start-queue queue-dies interrupt-at-queue web-server public interrupt-after-switch start-scheduler scheduler-dies; do
+    for trouble in start-queue queue-dies interrupt-at-queue web-server interrupt-at-web-test interrupt-at-web-reload public public-website public-up interrupt-after-switch start-scheduler scheduler-dies; do
         if [ "$action" = "update" ]; then before_update; from=blue; to=green; else after_update; from=green; to=blue; fi
         : > "$TROUBLE/$trouble"
         "$action"; code=$?
@@ -287,6 +322,13 @@ echo "== 6. Interrupted, and again while putting things back =="
 after_update; : > "$TROUBLE/interrupt-at-queue"; : > "$TROUBLE/interrupt-again"
 rollback
 same "the live version still gets both its jobs back" "running/running" "$(jobs_of green)"
+
+after_update; : > "$TROUBLE/interrupt-at-queue"; : > "$TROUBLE/interrupt-twice"
+rollback
+same "also when the second time comes before that has begun" "running/running" "$(jobs_of green)"
+after_update; : > "$TROUBLE/interrupt-the-stop"
+rollback
+same "also when a job was still being stopped" "running/running" "$(jobs_of green)"
 
 echo "== 7. The live version's jobs do not start again: the script says so =="
 after_update; : > "$TROUBLE/web-server"; : > "$TROUBLE/start-again"

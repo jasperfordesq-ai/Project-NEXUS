@@ -376,6 +376,7 @@ phase() {
 
 deploy_exit_trap() {
     local code=$?
+    trap '' TERM INT HUP    # nothing may stop the clean-up below half-way
     local _end_ts duration_s
     _end_ts="$(date +%s)"
     duration_s=$(( _end_ts - ${DEPLOY_START_TS:-_end_ts} ))
@@ -1440,13 +1441,21 @@ stop_workers_for_color() {
 # scheduler never runs twice.
 restore_live_color() {
     local live="$LIVE_COLOR_TO_RESTORE"
+    local live_api_port _
     LIVE_COLOR_TO_RESTORE=""
-    trap '' TERM INT HUP    # a second Ctrl+C must not stop this half-way
     log_warn "Giving $live its visitors and its background jobs back"
-    if [ "$(read_active_color)" != "$live" ]; then
-        write_apache_routes "$live"
+    # The routes file counts too: an interrupted switch has changed it, but has
+    # not recorded the new colour yet.
+    read -r live_api_port _ < <(ports_for_color "$live")
+    if [ "$(read_active_color)" != "$live" ] \
+        || ! grep -qx "Define NEXUS_API_PORT $live_api_port" "$APACHE_ROUTES_FILE"; then
+        write_apache_routes "$live" || log_err "Apache could not be pointed back at $live. Check $APACHE_ROUTES_FILE by hand."
     fi
     stop_workers_for_color "$(inactive_color "$live")"
+    # After a Ctrl+C, Docker may still be stopping one of these. Starting it then
+    # does nothing, and it stops after all, so let the stop finish first.
+    stop_queue_for_color "$live"
+    stop_scheduler_for_color "$live"
     restart_existing_workers_for_color "$live"
 }
 
@@ -1456,7 +1465,12 @@ post_cutover_smoke() {
     app_host="$(platform_public_host FRONTEND_URL app.project-nexus.ie)"
     accessible_host="$(platform_public_host ACCESSIBLE_FRONTEND_URL accessible.project-nexus.ie)"
 
-    curl -sf https://api.project-nexus.ie/up >/dev/null
+    # Every check here needs its own `return 1`: the callers ask `if ! post_…`,
+    # and inside an `if` bash ignores `set -e`.
+    if ! curl -sf --retry 3 --retry-delay 2 https://api.project-nexus.ie/up >/dev/null; then
+        log_err "Public API health failed"
+        return 1
+    fi
     log_ok "Public API health passed"
 
     # CRITICAL: prove the cutover is real. Without this, a misconfigured Apache
@@ -1560,7 +1574,10 @@ post_cutover_smoke() {
     fi
     log_ok "Public WebAuthn auth challenge passed"
 
-    curl -sf "https://$app_host/" >/dev/null
+    if ! curl -sf --retry 3 --retry-delay 2 "https://$app_host/" >/dev/null; then
+        log_err "Public React frontend failed ($app_host)"
+        return 1
+    fi
     log_ok "Public React frontend passed ($app_host)"
 }
 
@@ -1747,7 +1764,8 @@ cmd_deploy() {
     # Translate signals into non-zero exits BEFORE the EXIT trap captures $?.
     # Without this, `kill <pid>` on a deploy that's mid-sleep causes $? to be
     # the sleep's 0, so the EXIT trap mis-records the run as "success".
-    trap 'log_warn "Deploy received signal — aborting"; exit 143' TERM INT HUP
+    # Only the first signal counts: a second one would end the EXIT trap half-way.
+    trap 'trap "" TERM INT HUP; log_warn "Deploy received signal — aborting"; exit 143' TERM INT HUP
     trap deploy_exit_trap EXIT
 
     # Validate environment before doing anything irreversible
@@ -1942,7 +1960,8 @@ cmd_rollback() {
     # Translate signals into non-zero exits BEFORE the EXIT trap captures $?.
     # Without this, `kill <pid>` on a deploy that's mid-sleep causes $? to be
     # the sleep's 0, so the EXIT trap mis-records the run as "success".
-    trap 'log_warn "Deploy received signal — aborting"; exit 143' TERM INT HUP
+    # Only the first signal counts: a second one would end the EXIT trap half-way.
+    trap 'trap "" TERM INT HUP; log_warn "Deploy received signal — aborting"; exit 143' TERM INT HUP
     trap deploy_exit_trap EXIT
 
     local active target release_meta commit release_dir target_has_release
@@ -1959,7 +1978,7 @@ cmd_rollback() {
     # Verify rollback target is healthy before switching traffic
     log_info "Verifying rollback target ($target) is healthy before cutover..."
     ROLLBACK_APP="nexus-${target}-php-app"
-    if ! docker inspect --format='{{.State.Health.Status}}' "$ROLLBACK_APP" 2>/dev/null | grep -q "healthy"; then
+    if ! docker inspect --format='{{.State.Health.Status}}' "$ROLLBACK_APP" 2>/dev/null | grep -qx "healthy"; then
         log_err "Rollback target $ROLLBACK_APP is not healthy — aborting rollback to prevent double-failure"
         log_err "Run: docker ps -a | grep nexus-${target} to investigate"
         exit 1
