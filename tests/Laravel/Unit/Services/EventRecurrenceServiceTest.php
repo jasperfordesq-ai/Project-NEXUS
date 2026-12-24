@@ -174,6 +174,115 @@ final class EventRecurrenceServiceTest extends TestCase
         ], array_column($leapDays, 'occurrence_date'));
     }
 
+    /**
+     * Owner's choice, 24 December 2026: a monthly event on a date that a month
+     * does not have is held on the last day of that month, not left out.
+     *
+     * @param array<string,mixed> $input
+     * @param list<string> $dates
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('monthlyDatesPastTheTwentyEighth')]
+    public function test_a_monthly_series_uses_the_last_day_of_a_shorter_month(
+        string $start,
+        string $timezone,
+        array $input,
+        string $rrule,
+        ?int $dayOfMonth,
+        array $dates,
+    ): void {
+        $startUtc = $this->utcFromLocal($start, $timezone);
+        $definition = $this->service->normalize($input + [
+            'recurrence_frequency' => 'monthly',
+            'recurrence_ends_after_count' => count($dates),
+        ], $startUtc, $timezone);
+
+        $this->assertSame($rrule, $definition['rrule']);
+        $this->assertSame($dayOfMonth, $definition['day_of_month']);
+        $occurrences = $this->service->expand($startUtc, null, $timezone, $definition['rrule']);
+        $this->assertSame($dates, array_column($occurrences, 'occurrence_date'));
+        foreach ($occurrences as $occurrence) {
+            $this->assertSame(substr($start, 11, 5), substr($occurrence['local_start'], 11, 5));
+        }
+
+        // The saved rule is read back and checked again on every later use.
+        $again = $this->service->normalize(['recurrence_rrule' => $definition['rrule']], $startUtc, $timezone);
+        $this->assertSame($definition, $again);
+    }
+
+    /** @return iterable<string,array{string,string,array<string,mixed>,string,?int,list<string>}> */
+    public static function monthlyDatesPastTheTwentyEighth(): iterable
+    {
+        yield 'the 31st' => ['2027-05-31 09:00:00', 'UTC', [], 'FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=-1;COUNT=4', -1,
+            ['2027-05-31', '2027-06-30', '2027-07-31', '2027-08-31']];
+        yield 'the 30th' => ['2027-01-30 09:00:00', 'UTC', [], 'FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=28,29,30;BYSETPOS=-1;COUNT=3', 30,
+            ['2027-01-30', '2027-02-28', '2027-03-30']];
+        yield 'the 30th in a leap year' => ['2028-01-30 09:00:00', 'UTC', [], 'FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=28,29,30;BYSETPOS=-1;COUNT=3', 30,
+            ['2028-01-30', '2028-02-29', '2028-03-30']];
+        yield 'the 29th' => ['2027-01-29 09:00:00', 'UTC', [], 'FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=28,29;BYSETPOS=-1;COUNT=3', 29,
+            ['2027-01-29', '2027-02-28', '2027-03-29']];
+        yield 'the 28th needs nothing' => ['2027-01-28 09:00:00', 'UTC', [], 'FREQ=MONTHLY;INTERVAL=1;COUNT=3', null,
+            ['2027-01-28', '2027-02-28', '2027-03-28']];
+        yield 'every third month' => ['2027-08-31 09:00:00', 'UTC', ['recurrence_interval' => 3], 'FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=-1;COUNT=3', -1,
+            ['2027-08-31', '2027-11-30', '2028-02-29']];
+        yield 'a chosen day of the month' => ['2027-01-15 09:00:00', 'UTC', ['recurrence_day_of_month' => 30], 'FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=28,29,30;BYSETPOS=-1;COUNT=3', 30,
+            ['2027-01-15', '2027-01-30', '2027-02-28']];
+        // 30 August in UTC, already 31 August where the event is; the clocks change in between.
+        yield 'the local date counts' => ['2027-08-31 00:30:00', 'Europe/Dublin', [], 'FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=-1;COUNT=4', -1,
+            ['2027-08-31', '2027-09-30', '2027-10-31', '2027-11-30']];
+    }
+
+    public function test_an_endless_monthly_series_uses_the_last_day_in_a_later_window(): void
+    {
+        foreach (['2027-01-31' => '2035-03-31', '2027-01-30' => '2035-03-30'] as $first => $march) {
+            $start = $this->utcFromLocal("{$first} 09:00:00", 'UTC');
+            $definition = $this->service->normalize([
+                'recurrence_frequency' => 'monthly',
+                'recurrence_ends_type' => 'never',
+            ], $start, 'UTC');
+
+            $window = $this->service->expandWindow(
+                $start, null, 'UTC', $definition['rrule'],
+                $this->utcFromLocal('2035-02-01 00:00:00', 'UTC'),
+                $this->utcFromLocal('2035-03-31 23:59:59', 'UTC'),
+            );
+            $this->assertSame(['2035-02-28', $march], array_column($window['occurrences'], 'occurrence_date'));
+            $this->assertTrue($window['fully_evaluated']);
+        }
+    }
+
+    public function test_a_rule_written_out_in_full_keeps_its_standard_meaning(): void
+    {
+        $start = $this->utcFromLocal('2027-05-31 09:00:00', 'UTC');
+        $definition = $this->service->normalize(['recurrence_rrule' => 'FREQ=MONTHLY;COUNT=3'], $start, 'UTC');
+
+        $this->assertSame('FREQ=MONTHLY;COUNT=3', $definition['rrule']);
+        $this->assertSame(
+            ['2027-05-31', '2027-07-31', '2027-08-31'],
+            array_column($this->service->expand($start, null, 'UTC', $definition['rrule']), 'occurrence_date'),
+        );
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('unsupportedPositionRules')]
+    public function test_a_position_is_only_accepted_as_the_last_of_the_chosen_monthly_days(string $rrule): void
+    {
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $this->service->normalize(
+            ['recurrence_rrule' => $rrule],
+            $this->utcFromLocal('2027-01-30 09:00:00', 'UTC'),
+            'UTC',
+        );
+    }
+
+    /** @return iterable<string,array{string}> */
+    public static function unsupportedPositionRules(): iterable
+    {
+        yield 'another position' => ['FREQ=MONTHLY;BYMONTHDAY=28,29,30;BYSETPOS=1;COUNT=3'];
+        yield 'two positions' => ['FREQ=MONTHLY;BYMONTHDAY=28,29,30;BYSETPOS=-1,1;COUNT=3'];
+        yield 'no days to choose from' => ['FREQ=MONTHLY;BYSETPOS=-1;COUNT=3'];
+        yield 'weekdays' => ['FREQ=MONTHLY;BYDAY=MO;BYMONTHDAY=28,29,30;BYSETPOS=-1;COUNT=3'];
+        yield 'yearly' => ['FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=28,29,30;BYSETPOS=-1;COUNT=3'];
+    }
+
     public function test_exdates_and_rdate_additions_are_merged_and_deduplicated(): void
     {
         $start = $this->utcFromLocal('2027-01-01 09:00:00', 'UTC');

@@ -36,6 +36,7 @@ final class EventRecurrenceService
         'INTERVAL',
         'BYDAY',
         'BYMONTHDAY',
+        'BYSETPOS',
         'BYMONTH',
         'WKST',
         'COUNT',
@@ -129,8 +130,11 @@ final class EventRecurrenceService
             'days_of_week' => isset($parts['BYDAY'])
                 ? implode(',', $this->listValue($parts['BYDAY']))
                 : null,
+            // With BYSETPOS the days are "the 30th, or else the last one there is".
             'day_of_month' => isset($parts['BYMONTHDAY'])
-                ? (int) $this->listValue($parts['BYMONTHDAY'])[0]
+                ? (isset($parts['BYSETPOS'])
+                    ? max(array_map('intval', $this->listValue($parts['BYMONTHDAY'])))
+                    : (int) $this->listValue($parts['BYMONTHDAY'])[0])
                 : null,
             'month_of_year' => isset($parts['BYMONTH'])
                 ? (int) $this->listValue($parts['BYMONTH'])[0]
@@ -548,7 +552,9 @@ final class EventRecurrenceService
             'MONTHLY' => ((int) ceil($this->calendarMonthsBetween($anchor, $windowStart) / $interval) + 2)
                 * (isset($parts['BYDAY'])
                     ? 31
-                    : (isset($parts['BYMONTHDAY']) ? count($this->listValue($parts['BYMONTHDAY'])) : 1)),
+                    : (isset($parts['BYMONTHDAY']) && ! isset($parts['BYSETPOS'])
+                        ? count($this->listValue($parts['BYMONTHDAY']))
+                        : 1)),
             'YEARLY' => ((int) ceil(
                 max(0, (int) $windowStart->format('Y') - (int) $anchor->format('Y')) / $interval,
             ) + 2) * $this->yearlyCandidateFactor($parts),
@@ -660,8 +666,13 @@ final class EventRecurrenceService
             $parts['BYDAY'] = array_keys($days);
         }
 
-        if ($frequency === 'monthly' && isset($input['recurrence_day_of_month'])) {
-            $parts['BYMONTHDAY'] = [(string) $input['recurrence_day_of_month']];
+        if ($frequency === 'monthly') {
+            $day = (string) ($input['recurrence_day_of_month'] ?? $startLocal->format('j'));
+            if (in_array($day, ['29', '30', '31'], true)) {
+                $parts = [...$parts, ...$this->lastDayInShorterMonths((int) $day)];
+            } elseif (isset($input['recurrence_day_of_month'])) {
+                $parts['BYMONTHDAY'] = [$day];
+            }
         }
 
         if ($frequency === 'yearly') {
@@ -689,6 +700,24 @@ final class EventRecurrenceService
         }
 
         return $parts;
+    }
+
+    /**
+     * The calendar standard leaves out a month that does not have the date, so a
+     * series made on 31 May had no June event and nobody was told. A series made
+     * with the form is held on the last day of that month instead (owner, 24
+     * December 2026), as repeating volunteer shifts are.
+     *
+     * A rule written out in full keeps the standard meaning, and so do series
+     * saved before this: their dates are already in people's calendars.
+     *
+     * @return array<string,string|list<string>>
+     */
+    private function lastDayInShorterMonths(int $day): array
+    {
+        return $day === 31
+            ? ['BYMONTHDAY' => ['-1']]
+            : ['BYMONTHDAY' => array_map('strval', range(28, $day)), 'BYSETPOS' => '-1'];
     }
 
     /** @return array<string,string|list<string>> */
@@ -790,6 +819,16 @@ final class EventRecurrenceService
                 $this->invalid('recurrence_rrule');
             }
             $parts['WKST'] = $weekStart;
+        }
+
+        // Accepted only as "the last of these days of the month", the form that
+        // lastDayInShorterMonths() writes.
+        if (isset($parts['BYSETPOS'])
+            && ($frequency !== 'MONTHLY'
+                || ! isset($parts['BYMONTHDAY'])
+                || isset($parts['BYDAY'])
+                || $this->scalarValue($parts['BYSETPOS'], 'recurrence_rrule') !== '-1')) {
+            $this->invalid('recurrence_rrule');
         }
 
         if ($frequency === 'WEEKLY') {

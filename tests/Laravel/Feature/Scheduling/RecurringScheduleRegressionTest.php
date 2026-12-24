@@ -152,12 +152,13 @@ class RecurringScheduleRegressionTest extends TestCase
             ->map(static fn ($start): string => (string) $start)
             ->all();
 
-        $this->assertCount(4, $occurrences);
-        $this->assertSame("{$year}-05-31 09:00:00", $occurrences[0]);
-        foreach ($occurrences as $occurrence) {
-            $this->assertGreaterThan(27, (int) substr($occurrence, 8, 2), "{$occurrence} drifted off the end of the month");
-            $this->assertStringEndsWith(' 09:00:00', $occurrence);
-        }
+        // June has no 31st, so its event is on the last day; July goes back to the 31st.
+        $this->assertSame([
+            "{$year}-05-31 09:00:00",
+            "{$year}-06-30 09:00:00",
+            "{$year}-07-31 09:00:00",
+            "{$year}-08-31 09:00:00",
+        ], $occurrences);
     }
 
     public function test_leaderboard_season_visible_on_last_day_and_never_duplicated(): void
