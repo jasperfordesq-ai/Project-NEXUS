@@ -287,14 +287,10 @@ class ResetLiveDemoCommunityTest extends DemoCommunityTestCase
     {
         $this->assertSame(0, $this->reset(['--create' => true]), $this->said);
         $id = $this->demoId();
-        $owner = User::factory()->create(['tenant_id' => 1, 'role' => 'admin', 'is_super_admin' => 1, 'is_god' => 1, 'status' => 'active']);
         $password = 'Aa1-' . bin2hex(random_bytes(10));
         $member = $this->presenter('member2');
 
-        $this->postJson("/api/v2/admin/users/{$member}/password", ['password' => $password], [
-            'X-Tenant-ID' => (string) $id,
-            'Authorization' => 'Bearer ' . app(TokenService::class)->generateToken($owner->id, 1, TwoFactorPolicy::claims('totp')),
-        ])->assertOk();
+        $this->postJson("/api/v2/admin/users/{$member}/password", ['password' => $password], $this->asPlatformTeam())->assertOk();
 
         sleep(1);   // signing in during the very second a password changes is refused, on purpose
         $signIn = fn () => $this->postJson('/api/auth/login', ['email' => "member2@{$this->slug}.test", 'password' => $password], ['X-Tenant-ID' => (string) $id]);
@@ -307,6 +303,31 @@ class ResetLiveDemoCommunityTest extends DemoCommunityTestCase
 
         $this->assertNull(app(TokenService::class)->validateToken($token), 'A reset signs everybody out.');
         $signIn()->assertOk()->assertJsonPath('success', true)->assertJsonPath('user.id', $member);
+    }
+
+    /** On the live site this is the only way in, so none of the six may be refused, the administrators least of all. */
+    public function test_the_platform_team_can_set_all_six_passwords_in_a_row(): void
+    {
+        $this->assertSame(0, $this->reset(['--create' => true]), $this->said);
+        $id = $this->demoId();
+        $headers = $this->asPlatformTeam();
+        $password = [];
+        foreach (array_keys(DemoCommunityPeople::PRESENTERS) as $name) {
+            $password[$name] = 'Aa1-' . bin2hex(random_bytes(10));
+            $this->postJson("/api/v2/admin/users/{$this->presenter($name)}/password", ['password' => $password[$name]], $headers)->assertOk();
+        }
+
+        sleep(1);   // signing in during the very second a password changes is refused, on purpose
+        foreach ($password as $name => $secret) {
+            $answer = $this->postJson('/api/auth/login', ['email' => "{$name}@{$this->slug}.test", 'password' => $secret], ['X-Tenant-ID' => (string) $id])->assertOk();
+            // Coordinators and administrators set up a phone code the first time.
+            str_starts_with($name, 'member') ? $answer->assertJsonPath('success', true) : $answer->assertJsonPath('requires_2fa_setup', true);
+        }
+
+        $this->assertSame(0, $this->reset(), $this->said);
+        foreach ($this->presenters() as $address) {
+            $this->assertStringNotContainsString($address, $this->said, 'It has a password, so nobody has to set one.');
+        }
     }
 
     public function test_only_what_a_presenter_needs_to_sign_in_is_kept(): void
@@ -399,6 +420,17 @@ class ResetLiveDemoCommunityTest extends DemoCommunityTestCase
     private function presenters(): array
     {
         return array_map(fn (string $name): string => "{$name}@{$this->slug}.test", array_keys(DemoCommunityPeople::PRESENTERS));
+    }
+
+    /** @return array<string, string> what a request of the owner's own account carries: from community 1, looking in, phone code just given */
+    private function asPlatformTeam(): array
+    {
+        $owner = User::factory()->create(['tenant_id' => 1, 'role' => 'admin', 'is_super_admin' => 1, 'is_god' => 1, 'status' => 'active']);
+
+        return [
+            'X-Tenant-ID' => (string) $this->demoId(),
+            'Authorization' => 'Bearer ' . app(TokenService::class)->generateToken($owner->id, 1, TwoFactorPolicy::claims('totp')),
+        ];
     }
 
     private function givePassword(string $name): string
