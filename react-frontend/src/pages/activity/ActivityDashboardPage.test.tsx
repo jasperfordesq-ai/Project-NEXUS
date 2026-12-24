@@ -143,6 +143,31 @@ describe('ActivityDashboardPage', () => {
     expect(screen.getByText('Cooking')).toBeInTheDocument();
   });
 
+  it('gives the monthly bars a height to be drawn in, and draws none for zero hours', async () => {
+    mockApiGet.mockResolvedValue({
+      success: true,
+      data: {
+        ...mockDashboardData,
+        monthly_hours: [
+          { month: '2026-01', label: 'Jan 2026', given: 4, received: 0 },
+          { month: '2026-02', label: 'Feb 2026', given: 1, received: 2 },
+        ],
+      },
+    });
+    render(<ActivityDashboardPage />);
+
+    const chart = await screen.findByRole('img', { name: 'Bar chart showing monthly hours given and received' });
+    const bars = Array.from(chart.querySelectorAll<HTMLElement>('[style*="height"]'));
+    expect(bars.map((bar) => bar.style.height)).toEqual(['100%', '0%', '25%', '50%']);
+
+    // A percentage height is 0 pixels unless every box around it has a height.
+    for (const bar of bars) {
+      expect(bar.parentElement).toHaveClass('flex-1', 'min-h-0');
+      expect(bar.parentElement?.parentElement).toHaveClass('h-full');
+      expect(bar.parentElement?.parentElement?.parentElement).toHaveClass('h-32');
+    }
+  });
+
   it('shows empty state when timeline is empty', async () => {
     const emptyData = { ...mockDashboardData, timeline: [] };
     mockApiGet.mockResolvedValue({ success: true, data: emptyData });

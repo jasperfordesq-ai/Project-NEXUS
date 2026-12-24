@@ -153,6 +153,8 @@ function SimpleBarChart({ data, givenLabel, receivedLabel }: { data: MonthlyEntr
   if (data.length === 0) return null;
 
   const maxVal = Math.max(...data.flatMap((d) => [d.given, d.received]), 1);
+  // A small amount stays visible; a month without hours has no bar.
+  const barHeight = (hours: number) => (hours > 0 ? `${Math.max((hours / maxVal) * 100, 4)}%` : '0%');
 
   return (
     <div className="space-y-2">
@@ -166,17 +168,17 @@ function SimpleBarChart({ data, givenLabel, receivedLabel }: { data: MonthlyEntr
           <span>{receivedLabel}</span>
         </div>
       </div>
-      <div className="flex items-end gap-1 h-32">
+      <div className="flex gap-1 h-32">
         {data.map((item, idx) => (
-          <div key={idx} className="flex-1 flex flex-col items-center gap-0.5">
-            <div className="w-full flex gap-0.5 items-end h-full">
+          <div key={idx} className="h-full flex-1 min-w-0 flex flex-col items-center gap-0.5">
+            <div className="w-full flex flex-1 min-h-0 gap-0.5 items-end">
               <div
                 className="flex-1 bg-emerald-500/60 rounded-t-sm transition-all"
-                style={{ height: `${Math.max((item.given / maxVal) * 100, 4)}%` }}
+                style={{ height: barHeight(item.given) }}
               />
               <div
                 className="flex-1 bg-accent/60 rounded-t-sm transition-all"
-                style={{ height: `${Math.max((item.received / maxVal) * 100, 4)}%` }}
+                style={{ height: barHeight(item.received) }}
               />
             </div>
             <span className="text-[10px] text-theme-subtle truncate w-full text-center">
