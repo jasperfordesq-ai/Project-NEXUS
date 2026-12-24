@@ -12,10 +12,10 @@
     "subject": "Identidade verificada! — {{community}}",
     "title": "Identidade verificada",
     "preview": "A sua identidade foi verificada com sucesso",
-    "body": "A sua identidade foi verificada com sucesso na {{community}}. Foi adicionado um crachá de membro verificado ao seu perfil.",
+    "body": "A sua identidade foi verificada com sucesso na {{community}}. Foi adicionado um distintivo de membro verificado ao seu perfil.",
     "highlight": "Membro verificado",
     "cta": "Ver o seu perfil",
-    "badge_note": "O seu crachá de verificado já está visível para outros membros."
+    "badge_note": "O seu distintivo de verificado já está visível para outros membros."
   },
   "failed": {
     "subject": "Não foi possível concluir a verificação de identidade — {{community}}",

@@ -47,11 +47,11 @@
     "ok": "OK"
   },
   "shared": {
-    "broker_actions": "Ações do corretor",
+    "broker_actions": "Ações do mediador",
     "content": "Conteúdo",
     "core_module": "Módulo Principal",
     "document_details": "Detalhes do documento",
-    "history": "História",
+    "history": "Histórico",
     "log_file_empty": "Nenhum arquivo de log encontrado",
     "no": "Não",
     "no_history_available": "Nenhum histórico disponível encontrado",
@@ -59,7 +59,7 @@
     "no_members_found": "Nenhum membro encontrado encontrado",
     "no_data": "Sem dados",
     "no_data_available": "Não há dados disponíveis",
-    "no_recent_broker_activity": "Nenhuma atividade recente do corretor encontrada",
+    "no_recent_broker_activity": "Nenhuma atividade recente do mediador encontrada",
     "open_page_help": "Abrir página de ajuda",
     "help": "Ajuda",
     "quick_access": "Acesso rápido",
@@ -115,7 +115,7 @@
         "active": "Ativo",
         "past_due": "Vencido",
         "canceled": "Cancelado",
-        "trialing": "Teste",
+        "trialing": "Em período experimental",
         "incomplete": "Incompleto"
       },
       "interval": {
@@ -208,9 +208,9 @@
       "donation_count_one": "{{count}} doação",
       "declaration_count_many": "{{count}} declaration",
       "declaration_count_one": "Declaração {{count}}",
-      "past_due_count_many": "{{count}} past due",
+      "past_due_count_many": "{{count}} vencidos",
       "past_due_count_one": "{{count}} vencido",
-      "past_due_count_other": "{{count}} vencido",
+      "past_due_count_other": "{{count}} vencidos",
       "gift_aid_ready": "Gift Aid pronto",
       "export_gift_aid": "Exportar Gift Aid",
       "donation_count": "Doação {{count}}",

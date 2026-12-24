@@ -1,10 +1,10 @@
 {
   "meta": {
     "title": "Projetos comunitários",
-    "description": "Acompanhe projetos municipais, cooperativos e de bairro desde o anúncio até ao marco.",
+    "description": "Acompanhe projetos municipais, cooperativos e de bairro desde o comunicado até aos marcos.",
     "detail_title": "{{title}}",
-    "detail_description_fallback": "{{title}} é {{status}} com {{progress}}% de progresso. Estágio: {{stage}}. Localização: {{location}}.",
-    "stage_unknown": "Estágio pendente",
+    "detail_description_fallback": "{{title}} é {{status}} com {{progress}}% de progresso. Fase: {{stage}}. Localização: {{location}}.",
+    "stage_unknown": "Fase por definir",
     "location_unknown": "Localização pendente"
   },
   "status": {

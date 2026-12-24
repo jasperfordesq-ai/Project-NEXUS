@@ -1,7 +1,7 @@
 {
   "page_title": "O seu resumo cívico",
   "intro_title": "O que está a acontecer perto de si",
-  "intro_body": "Um feed personalizado de anúncios, projetos, eventos, serviços e alertas na sua comunidade — filtrado pela sua sub-região, idioma e interesses.",
+  "intro_body": "Um feed personalizado de comunicados, projetos, eventos, serviços e alertas na sua comunidade — filtrado pela sua sub-região, idioma e interesses.",
   "empty_state": "Nada de novo nos últimos 30 dias. Volte em breve, ou atualize as suas preferências abaixo para ampliar o feed.",
   "prefs_title": "Preferências do resumo",
   "prefs_cadence_label": "Com que frequência",
@@ -13,7 +13,7 @@
   "prefs_save": "Salvar preferências",
   "prefs_save_success": "Preferências do resumo salvas.",
   "prefs_save_error": "Não foi possível salvar as suas preferências. Tente novamente.",
-  "source_announcement": "Anúncio",
+  "source_announcement": "Comunicado",
   "source_project": "Atualização de projeto",
   "source_event": "Evento",
   "source_vol_org": "Organização local",
@@ -55,7 +55,7 @@
     "reason_recency": "Publicado recentemente",
     "reason_category_match": "Corresponde aos seus interesses",
     "reason_safety": "Alerta de segurança",
-    "reason_announcement": "Anúncio oficial",
+    "reason_announcement": "Comunicado oficial",
     "no_reasons": "Classificação predefinida"
   },
   "prefs_cadence_monthly": "Resumo mensal",

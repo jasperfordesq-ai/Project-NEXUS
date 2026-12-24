@@ -2,7 +2,7 @@
   "loading": "Carregando…",
   "categories": {
     "cafe": "Café",
-    "shop": "Comprar",
+    "shop": "Loja",
     "leisure": "Lazer",
     "community": "Espaço comunitário",
     "other": "Outro"
@@ -77,11 +77,11 @@
     "role_admin": "Gerente",
     "role_member": "Funcionários",
     "remove": "Remover",
-    "archive": "Arquivo",
+    "archive": "Arquivar",
     "archive_confirm": "Arquivar este local? Os membros não o verão mais e as visitas não poderão ser registradas.",
     "save": "Salvar",
     "cancel": "Cancelar",
-    "export_csv": "Visitas de exportação (CSV)",
+    "export_csv": "Exportar visitas (CSV)",
     "total_visits": "Total de visitas registradas",
     "empty": "Ainda não há locais. Adicione o primeiro para começar.",
     "saved": "Local salvo.",
@@ -96,7 +96,7 @@
     "report_total_visits": "Total de visitas",
     "report_unique_members": "Membros únicos",
     "report_recent_visits": "Últimos {{days}} dias",
-    "export_venue": "Local de exportação",
+    "export_venue": "Local a exportar",
     "export_all_venues": "Todos os locais",
     "export_from": "De",
     "export_to": "Para",
@@ -105,6 +105,6 @@
     "staff_member": "Membro",
     "staff_member_placeholder": "Pesquise membros por nome…",
     "staff_no_matches": "Nenhum membro correspondente",
-    "staff_clear": "Claro"
+    "staff_clear": "Limpar"
   }
 }

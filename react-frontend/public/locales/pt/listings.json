@@ -364,7 +364,7 @@
       "title": "Editar oferta ou pedido"
     }
   },
-  "delivery_mode": "Modo de entrega",
+  "delivery_mode": "Modalidade",
   "service_type_physical_only": "Apenas presencial",
   "service_type_remote_only": "Remoto / Online",
   "service_type_hybrid": "Presencial ou remoto",
@@ -411,7 +411,7 @@
   "results_count_many": "{{count}} ofertas e pedidos",
   "listings_loaded_count_many": "{{count}} ofertas e pedidos carregados",
   "detail_hours_many": "{{count}} horas",
-  "detail_renewed_count_many": "Renovado {{count}} vez",
+  "detail_renewed_count_many": "renovado {{count}} vezes",
   "mine": {
     "page_title": "As minhas ofertas e pedidos",
     "eyebrow": "As suas ofertas e pedidos",

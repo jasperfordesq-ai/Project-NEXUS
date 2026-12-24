@@ -1,21 +1,21 @@
 {
-  "meta_title": "Anúncios de projetos",
+  "meta_title": "Comunicados de projetos",
   "title": "Projetos Comunitários",
-  "subtitle": "Acompanhe anúncios municipais e cooperativos encenados.",
+  "subtitle": "Acompanhe comunicados municipais e cooperativos por fases.",
   "create_project": "Criar projeto",
   "empty": "Nenhum projeto corresponde a esta visão.",
   "date_unknown": "Não definido",
   "progress_value": "{{value}}%",
   "about": {
     "title": "Sobre esta página",
-    "body": "Os anúncios do projeto são atualizações não urgentes publicadas no feed da comunidade e no centro de notificação dos membros. Use-os para notícias do programa, recrutamento de voluntários, avisos de eventos e atualizações de impacto. Ao contrário dos alertas de emergência, os anúncios são enfileirados e entregues na programação normal de notificação da plataforma.",
+    "body": "Os comunicados de projetos são atualizações não urgentes publicadas no feed da comunidade e no centro de notificação dos membros. Use-os para notícias do programa, recrutamento de voluntários, avisos de eventos e atualizações de impacto. Ao contrário dos alertas de emergência, os anúncios são enfileirados e entregues na programação normal de notificação da plataforma.",
     "draft": "Não visível para os membros; edite livremente antes de publicar.",
     "active": "Publicado e visível no feed da comunidade. Use adicionar atualização para postar atualizações de marcos para assinantes.",
     "paused_completed_label": "Pausado/concluído",
     "paused_completed": "Arquivado do feed ativo. Os assinantes são notificados após a conclusão."
   },
   "list": {
-    "title": "Anúncios de projetos",
+    "title": "Comunicados de projetos",
     "subtitle": "Publique iniciativas e atualizações de marcos que os membros possam assinar."
   },
   "filters": {
@@ -41,7 +41,7 @@
   "actions": {
     "publish": "Publicar",
     "add_update": "Adicionar atualização",
-    "pause": "Pausa",
+    "pause": "Pausar",
     "complete": "Completo",
     "cancel": "Cancelar"
   },
@@ -49,7 +49,7 @@
     "title": "Título",
     "summary": "Resumo",
     "location": "Localização",
-    "current_stage": "Estágio atual",
+    "current_stage": "Fase atual",
     "stage": "Estágio",
     "progress": "Porcentagem de progresso",
     "publish_now": "Publique agora",

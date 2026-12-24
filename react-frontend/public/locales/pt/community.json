@@ -15,7 +15,7 @@
     "uploaded": "Carregado",
     "expires": "Expira",
     "reason": "Motivo",
-    "re_upload": "Recarregar",
+    "re_upload": "Carregar novamente",
     "upload_instructions": "Carregue um documento para verificar a sua credencial. Formatos aceites: PDF, JPG, PNG, WebP (máx. 10MB).",
     "click_to_browse": "Clique para procurar ou arraste e largue",
     "file_types": "PDF, JPG, PNG ou WebP até 10MB",
@@ -24,7 +24,7 @@
     "type_police_check": "Verificação Policial/Antecedentes",
     "type_first_aid": "Primeiros Socorros",
     "type_background_check": "Verificação de Antecedentes",
-    "type_safeguarding": "Proteção de Menores",
+    "type_safeguarding": "Proteção",
     "type_manual_handling": "Movimentação Manual de Cargas",
     "type_food_hygiene": "Higiene Alimentar",
     "type_driving_licence": "Carta de Condução",
@@ -96,7 +96,7 @@
     "cancel": "Cancelar",
     "submit_checkin": "Submeter Check-in",
     "log_mood": "Registrar Como Me Sinto",
-    "mood_struggling": "A Lutar",
+    "mood_struggling": "Com dificuldades",
     "mood_low": "Em Baixo",
     "mood_okay": "Razoável",
     "mood_good": "Bem",
@@ -207,7 +207,7 @@
     "no_opportunities_description": "Esta organização não tem oportunidades de voluntariado abertas neste momento",
     "remote": "Remoto",
     "applied": "Candidatura Enviada",
-    "apply": "Candidatar",
+    "apply": "Candidatar-se",
     "reviews": "Avaliações",
     "apply_to_volunteer": "Candidatar-se como Voluntário",
     "cover_message_label": "Mensagem de Apresentação (opcional)",
@@ -222,7 +222,7 @@
     "comment_label": "Comment",
     "comment_placeholder": "Compartilhe o que funcionou bem ou o que outras pessoas deveriam saber.",
     "submit_review": "Enviar avaliação",
-    "review_success": "Revisão enviada.",
+    "review_success": "Avaliação enviada.",
     "review_error": "Não conseguimos enviar sua avaliação. Tente novamente.",
     "rating_required": "Escolha uma classificação antes de enviar.",
     "meta_description_fallback_many": "Explora {{name}} e {{count}} oportunidades de voluntariado ativas neste banco de tempo comunitário.",
@@ -288,7 +288,7 @@
     "no_verified_hours": "Nenhuma hora de voluntariado verificada encontrada. As horas devem ser aprovadas antes de gerar um certificado."
   },
   "remote": "Remoto",
-  "closes_date": "Fecha {{date}}",
+  "closes_date": "Fecha em {{date}}",
   "page_meta": {
     "register_organisation": {
       "title": "Registrar Organização"

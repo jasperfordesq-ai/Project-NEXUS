@@ -47,11 +47,11 @@
     "ok": "OK"
   },
   "shared": {
-    "broker_actions": "Ações do corretor",
+    "broker_actions": "Ações do mediador",
     "content": "Conteúdo",
     "core_module": "Módulo Principal",
     "document_details": "Detalhes do documento",
-    "history": "História",
+    "history": "Histórico",
     "log_file_empty": "Nenhum arquivo de log encontrado",
     "no": "Não",
     "no_history_available": "Nenhum histórico disponível encontrado",
@@ -59,7 +59,7 @@
     "no_members_found": "Nenhum membro encontrado encontrado",
     "no_data": "Sem dados",
     "no_data_available": "Não há dados disponíveis",
-    "no_recent_broker_activity": "Nenhuma atividade recente do corretor encontrada",
+    "no_recent_broker_activity": "Nenhuma atividade recente do mediador encontrada",
     "open_page_help": "Abrir página de ajuda",
     "help": "Ajuda",
     "quick_access": "Acesso rápido",
@@ -158,7 +158,7 @@
       "update_hint_prefix": "Para atualizar a residência declarada, utilize o",
       "update_hint_suffix": "guia.",
       "copy": {
-        "EU": "Os dados são armazenados em EU/EEA. Switzerland reconhece a proteção de dados EU como adequada, portanto, nenhuma salvaguarda adicional FADP é necessária para essas transferências.",
+        "EU": "Os dados são armazenados em EU/EEA. Switzerland reconhece a proteção de dados EU como adequada, portanto, nenhuma proteção adicional FADP é necessária para essas transferências.",
         "International": "Os dados são armazenados fora do Switzerland e do EU. Art. 16-17 São necessárias salvaguardas do nDSG, como cláusulas contratuais padrão ou consentimento explícito dos membros para cada transferência.",
         "Switzerland": "Os dados são armazenados inteiramente em Switzerland. Disposições de transferência transfronteiriça não são exigidas para esta declaração."
       },
@@ -210,7 +210,7 @@
       "Switzerland": "Suíça"
     },
     "consent_actions": {
-      "granted": "Garantido",
+      "granted": "Concedido",
       "withdrawn": "Retirado",
       "unknown": "Ação desconhecida: {{action}}"
     },
@@ -238,7 +238,7 @@
     "underline": "Sublinhado",
     "strikethrough": "Tachado",
     "content_html": "HTML de conteúdo",
-    "preview": "Visualização",
+    "preview": "Pré-visualização",
     "inline_code": "Código inline",
     "bullet_list": "Lista com marcadores",
     "numbered_list": "Lista numerada",

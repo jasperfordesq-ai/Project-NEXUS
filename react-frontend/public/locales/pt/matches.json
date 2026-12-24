@@ -8,7 +8,7 @@
   "preferences_link": "Preferências de correspondência",
   "stats_total_matches": "Total de Correspondências",
   "stats_avg_score": "Pontuação Média",
-  "stats_hot_matches": "Correspondências Quentes",
+  "stats_hot_matches": "Correspondências em destaque",
   "filter_all": "Todos",
   "filter_mutual_only": "Apenas correspondências mútuas",
   "source_listing": "Oferta ou pedido",
@@ -20,7 +20,7 @@
   "browse_listings": "Explorar ofertas e pedidos",
   "score_label": "Pontuação de correspondência: {{score}}%",
   "score_percent": "{{score}}% de compatibilidade",
-  "reasons_more": "+{{count}} mais",
+  "reasons_more": "e mais {{count}}",
   "view_details": "Ver detalhes da correspondência",
   "not_interested": "Sem interesse",
   "load_failed": "Isso não carregou. Tente novamente daqui a pouco.",
@@ -30,25 +30,25 @@
   "page_meta": {
     "title": "Correspondências"
   },
-  "filter_tabs_aria": "Filtro de origem correspondente",
-  "loading": "Carregando partidas...",
+  "filter_tabs_aria": "Filtro de origem das correspondências",
+  "loading": "A carregar correspondências...",
   "banner": {
     "from_skills_title": "Estas correspondências vêm das competências do seu perfil",
     "from_skills_desc": "Você ainda não publicou nenhuma oferta nem pedido, por isso fazemos a correspondência com base nas competências que indicou. Altere as suas competências, ou publique uma oferta ou um pedido, para mudar o que vê.",
     "no_coords_title": "Adicione sua localização para ver correspondências próximas",
     "no_coords_desc": "Não podemos calcular correspondências com base na distância até que seu perfil tenha uma localização. Você ainda pode ver as correspondências abaixo com base em outros sinais.",
     "paused_title": "A correspondência está pausada",
-    "paused_desc": "Você não receberá sugestões ou notificações de novas partidas até retomar a correspondência em suas preferências.",
+    "paused_desc": "Não receberá novas sugestões nem notificações de correspondências até retomar as correspondências nas suas preferências.",
     "mutual_title": "Mostrando correspondências mútuas",
     "mutual_desc": "Essas combinações acontecem nos dois sentidos – você é uma ótima opção para eles e eles são uma ótima opção para você.",
-    "show_all": "Mostrar todas as partidas",
+    "show_all": "Mostrar todas as correspondências",
     "safeguarding_unavailable_title": "Algumas correspondências estão ocultas",
-    "safeguarding_unavailable_desc": "A configuração de salvaguarda da sua comunidade ainda não está concluída, pelo que as correspondências que envolvem membros protegidos ficam ocultas para segurança de todos."
+    "safeguarding_unavailable_desc": "A configuração de proteção da sua comunidade ainda não está concluída, pelo que as correspondências que envolvem membros protegidos ficam ocultas para segurança de todos."
   },
   "card": {
     "mutual": "Correspondência mútua",
-    "save": "Salvar partida",
-    "dismiss": "Não estou interessado",
+    "save": "Guardar correspondência",
+    "dismiss": "Não tenho interesse",
     "view_group": "Ver grupo",
     "distance_km": "{{value}} km",
     "remote": "À distância",
@@ -70,7 +70,7 @@
     "title": "Por que essa pontuação?",
     "signals": {
       "category": "Correspondência de categoria",
-      "skill": "Partida de habilidade",
+      "skill": "Correspondência de competências",
       "semantic": "Semelhança de descrição",
       "activity": "Nível de atividade",
       "trust_tier": "Nível de confiança",
@@ -90,19 +90,19 @@
     "too_far": "Muito longe",
     "already_done": "Já feito",
     "not_my_skills": "Não são minhas habilidades",
-    "not_interested": "Não estou interessado",
+    "not_interested": "Não tenho interesse",
     "other": "Outro"
   },
   "empty": {
     "no_coordinates_title": "Precisamos da sua localização para encontrar correspondências",
-    "no_coordinates_description": "Adicione um local ao seu perfil para que possamos encontrar listagens, grupos e oportunidades perto de você.",
+    "no_coordinates_description": "Adicione uma localização ao seu perfil para podermos encontrar anúncios, grupos e oportunidades perto de si.",
     "set_location_cta": "Defina sua localização",
-    "no_listings_title": "Trabalhos correspondentes de suas listagens",
-    "no_listings_description": "Crie uma listagem para começar a encontrar pessoas, grupos e oportunidades que correspondam ao que você oferece ou precisa.",
-    "create_listing_cta": "Crie uma listagem",
+    "no_listings_title": "As correspondências baseiam-se nos seus anúncios",
+    "no_listings_description": "Crie um anúncio para começar a encontrar pessoas, grupos e oportunidades que correspondam ao que oferece ou precisa.",
+    "create_listing_cta": "Criar um anúncio",
     "adjust_preferences_cta": "Ajustar preferências de correspondência",
     "safeguarding_unavailable_title": "Algumas correspondências ainda não podem ser mostradas",
-    "safeguarding_unavailable_description": "A configuração de salvaguarda da sua comunidade ainda não está concluída, pelo que as correspondências que envolvem membros protegidos ficam ocultas para segurança de todos. Volte quando a equipe da sua comunidade a tiver concluído.",
+    "safeguarding_unavailable_description": "A configuração de proteção da sua comunidade ainda não está concluída, pelo que as correspondências que envolvem membros protegidos ficam ocultas para segurança de todos. Volte quando a equipe da sua comunidade a tiver concluído.",
     "disabled_title": "A correspondência está desativada aqui",
     "disabled_description": "Sua comunidade não está usando a correspondência no momento. Você ainda pode explorar ofertas e pedidos por conta própria."
   },
@@ -117,7 +117,7 @@
     "unsaved_changes": "Você tem alterações não salvas",
     "pause": {
       "title": "Pausar correspondência",
-      "description": "Quando pausado, você não receberá sugestões ou notificações de novas partidas.",
+      "description": "Em pausa, não receberá novas sugestões nem notificações de correspondências.",
       "active_description": "A correspondência está pausada. Você não receberá novas sugestões ou notificações até retomar."
     },
     "thresholds": {
@@ -130,16 +130,16 @@
       "quality_value": "{{value}}%"
     },
     "categories": {
-      "title": "Interesses da categoria",
+      "title": "Categorias de interesse",
       "description": "Escolha as categorias nas quais você gostaria de ser correspondido. Deixe tudo desmarcado para corresponder a todas as categorias.",
       "empty": "Nenhuma categoria está disponível ainda."
     },
     "notifications": {
       "frequency_label": "Frequência do resumo da correspondência",
-      "hot_matches": "Alertas de partidas quentes",
+      "hot_matches": "Alertas de correspondências em destaque",
       "hot_matches_desc": "Seja notificado imediatamente sobre correspondências excepcionalmente fortes.",
       "mutual_matches": "Alertas de correspondência mútua",
-      "mutual_matches_desc": "Seja notificado quando uma partida for nos dois sentidos.",
+      "mutual_matches_desc": "Seja notificado quando uma correspondência for nos dois sentidos.",
       "title": "Notificações",
       "daily": "Diariamente",
       "fortnightly": "A cada duas semanas",
@@ -154,9 +154,9 @@
   "stats_mutual_matches": "Correspondências mútuas",
   "filter_people_listings": "Ofertas e pedidos",
   "source_event": "Evento",
-  "reasons_more_many": "+{{count}} mais",
-  "reasons_more_one": "+{{count}} mais",
-  "reasons_more_other": "+{{count}} mais",
+  "reasons_more_many": "e mais {{count}}",
+  "reasons_more_one": "e mais {{count}}",
+  "reasons_more_other": "e mais {{count}}",
   "errors": {
     "dismiss_failed": "Não conseguimos ocultar essa correspondência. Tente novamente.",
     "save_failed": "Não conseguimos salvar isso agora. Tente novamente.",

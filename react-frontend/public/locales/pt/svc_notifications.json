@@ -86,7 +86,7 @@
     "reaction": "{{name}} reagiu {{emoji}} à sua história"
   },
   "sub_account": {
-    "management_request": "{{name}} has requested to manage your account as a {{type}}"
+    "management_request": "{{name}} pediu para gerir a sua conta como {{type}}"
   },
   "totp": {
     "rate_limited": "Muitas tentativas fracassadas. Tente novamente em {{minutes}} minutos."
@@ -101,7 +101,7 @@
     "tip_engagement": "Experimente enviar e receber créditos de tempo com diferentes membros da comunidade.",
     "tip_quality": "Concentre-se em concluir transações com sucesso e obter avaliações positivas.",
     "tip_volunteer": "Registre suas horas de voluntariado regularmente e mantenha a consistência.",
-    "tip_activity": "Crie listagens, participe de grupos e mantenha uma sequência diária de login.",
+    "tip_activity": "Crie anúncios, participe em grupos e inicie sessão todos os dias seguidos.",
     "tip_badges": "Complete desafios para ganhar mais emblemas e conquistas.",
     "tip_impact": "Compartilhe postagens e interaja com o feed da comunidade.",
     "tip_default": "Continue participando da comunidade!",
@@ -123,7 +123,7 @@
   "account_banned_title": "Conta banida",
   "banned_by_admin": "Banido pelo administrador",
   "account_deleted_title": "Conta excluída",
-  "reset_by_admin": "Redefinir pelo administrador",
+  "reset_by_admin": "Reposta por um administrador",
   "password_changed_title": "Senha alterada",
   "get_started": "Comece",
   "account_reactivated_title": "Conta reativada",

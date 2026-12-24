@@ -165,7 +165,7 @@
   "signed_hours_value_other": "{{sign}}{{count}}h",
   "hours_value_one": "{{count}}h",
   "hours_value_other": "{{count}}h",
-  "venue_pass": "Meu passe para local",
+  "venue_pass": "Meu passe para os locais",
   "pending_in_many": "+{{count}}h pendentes",
   "signed_hours_value_many": "{{sign}}{{count}}h",
   "hours_value_many": "{{count}}h",

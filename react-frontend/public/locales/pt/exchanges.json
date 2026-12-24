@@ -180,7 +180,7 @@
     }
   },
   "hours_count_one": "{{count}} hora",
-  "hours_count_many": "{{count}} hora",
+  "hours_count_many": "{{count}} horas",
   "status_config": {
     "pending_provider": {
       "label": "Aguardando prestador",

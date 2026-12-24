@@ -3,15 +3,15 @@
     "chips": {
       "beta": "Beta",
       "preview": "Pré-visualização",
-      "dormant": "Construído, não ativado"
+      "dormant": "Criado, não ativado"
     },
     "title": "Funcionalidades",
     "meta_title": "Funcionalidades",
     "meta_description": "Todos os módulos do Project NEXUS, o software de {{name}}, com indicações honestas de maturidade para banco de tempo, federação, marketplace, ferramentas comunitárias e segurança.",
     "heading": "O que o Project NEXUS faz",
-    "subheading": "O Projeto NEXUS é uma plataforma comunitária multilocatária de nível empresarial. Cada módulo abaixo é enviado na versão 1.5 hoje. Rotulamos os módulos honestamente: os itens não marcados estão geralmente disponíveis; superfícies mais novas ou de endurecimento ativo carregam um chip Beta ou Preview; e um chip Construído e não habilitado significa que a obra está finalizada e desligada, aguardando demanda.",
+    "subheading": "O Project NEXUS é uma plataforma de nível empresarial para várias comunidades. Todos os módulos abaixo fazem parte da versão v3.5.0. Identificamos os módulos com honestidade: os que não têm etiqueta estão disponíveis para todos; as partes mais recentes ou ainda em consolidação têm a etiqueta Beta ou Pré-visualização; a etiqueta «Criado, não ativado» significa que o trabalho está concluído mas desligado, à espera de procura.",
     "maturity_key_title": "Como indicamos a maturidade",
-    "maturity_ga": "Disponibilidade geral - estável, com suporte, em produção nos tenants piloto.",
+    "maturity_ga": "Disponibilidade geral - estável, com suporte, em produção nas comunidades piloto.",
     "maturity_beta": "Já em produção, mas a superfície pública ou o protocolo de comunicação ainda está em consolidação.",
     "maturity_preview": "Lançado recentemente e disponível mediante adesão. Espere iterações rápidas - a API e a UX podem mudar.",
     "tech_stack_title": "Stack tecnológica moderna",
@@ -20,7 +20,7 @@
     "link_repo": "Repositório do código-fonte",
     "link_changelog": "Registro de alterações",
     "link_report_bug": "Reportar um erro",
-    "link_about": "Sobre este tenant",
+    "link_about": "Sobre esta comunidade",
     "security_title": "Divulgação de segurança",
     "security_body_before": "Encontrou um problema de segurança? Por favor, reporte-o em privado para ",
     "security_body_after": " em vez de abrir uma issue pública. A política completa de divulgação de vulnerabilidades está em SECURITY.md no repositório do código-fonte.",
@@ -33,7 +33,7 @@
       "database_label": "Base de dados",
       "database_value": "MariaDB 10.11",
       "frontend_label": "Front-end",
-      "frontend_value": "React 19 + TypeScript + HeroUI + Tailwind CSS 4",
+      "frontend_value": "React 19 + TypeScript + HeroUI v3 + Tailwind CSS 4, criado com Vite 7",
       "infrastructure_label": "Infraestrutura",
       "infrastructure_value": "Docker, Redis, PWA completa",
       "mobile_label": "Móvel",
@@ -51,15 +51,15 @@
         "items": {
           "timebanking_engine": {
             "title": "Motor de banco de tempo",
-            "description": "Sistema completo de troca de créditos com carteira, transações e controlos de broker."
+            "description": "Sistema completo de troca de créditos com carteira, transações e controlos do mediador."
           },
           "multi_tenancy": {
-            "title": "Multi-tenant",
+            "title": "Várias comunidades",
             "description": "Aloje um número ilimitado de comunidades numa só plataforma, cada uma com a sua marca, configuração e conjunto de funcionalidades."
           },
           "tenant_hierarchy": {
-            "title": "Hierarquia de tenants",
-            "description": "Relações pai–filho entre tenants com ativação de funcionalidades e âmbito de federação."
+            "title": "Hierarquia de comunidades",
+            "description": "Relações pai–filho entre comunidades com ativação de funcionalidades e âmbito de federação."
           },
           "smart_matching": {
             "title": "Correspondência inteligente",
@@ -85,7 +85,7 @@
           },
           "explore_discovery": {
             "title": "Descobrir",
-            "description": "Uma página com curadoria que apresenta habilidades, listagens, eventos, grupos, postagens e pessoas que valem a pena ver, para que os membros não precisem procurar em todas as seções para encontrá-los."
+            "description": "Uma página com curadoria que apresenta habilidades, anúncios, eventos, grupos, publicações e pessoas que valem a pena ver, para que os membros não precisem procurar em todas as seções para encontrá-los."
           },
           "maps_and_location": {
             "title": "Provedores de mapas e localização",
@@ -95,11 +95,11 @@
       },
       "federation": {
         "title": "Federação",
-        "intro": "Federação significa duas coisas diferentes aqui e estão em estágios diferentes. Conectar comunidades que vivem em uma instalação é uma prática cotidiana. A conexão com outras instalações e outras plataformas foi criada e testada, mas está desativada por padrão e não está em uso no momento.",
+        "intro": "Federação significa duas coisas diferentes aqui e estão em fases diferentes. Conectar comunidades que vivem em uma instalação é uma prática cotidiana. A conexão com outras instalações e outras plataformas foi criada e testada, mas está desativada por padrão e não está em uso no momento.",
         "items": {
           "federation_network": {
             "title": "Rede Comunitária (mesma instalação)",
-            "description": "Vincule diversas comunidades hospedadas em uma instalação para descoberta, listagens, eventos e mensagens entre comunidades."
+            "description": "Vincule diversas comunidades hospedadas em uma instalação para descoberta, anúncios, eventos e mensagens entre comunidades."
           },
           "external_partner_federation": {
             "title": "Federação com parceiros externos",
@@ -108,7 +108,7 @@
           },
           "multi_protocol_adapters": {
             "title": "Adaptadores multi-protocolo",
-            "description": "Adaptadores para sincronização bidirecional de 9 tipos de entidades — membros, listagens, eventos, grupos, conexões, voluntariado, avaliações, transferências, mensagens — em todos os quatro protocolos.",
+            "description": "Adaptadores para sincronização bidirecional de 9 tipos de entidades — membros, anúncios, eventos, grupos, conexões, voluntariado, avaliações, transferências, mensagens — em todos os quatro protocolos.",
             "note": "Construído e coberto por testes junto com a Federação de Parceiros Externos, e inativo pelo mesmo motivo: nada está ligado, então nada está sincronizando."
           },
           "federation_neighborhoods": {
@@ -116,7 +116,7 @@
             "description": "Clusters geograficamente agrupados de comunidades interligadas para coordenação regional."
           },
           "credit_agreements": {
-            "title": "Acordos de crédito",
+            "title": "Acordos de créditos",
             "description": "Termos de taxa de câmbio negociados entre comunidades vinculadas."
           },
           "federation_analytics": {
@@ -151,7 +151,7 @@
           },
           "exchange_workflow": {
             "title": "Fluxo de troca",
-            "description": "Ciclo de vida estruturado de troca de serviços com aprovação do broker e gestão de disputas."
+            "description": "Ciclo de vida estruturado de troca de serviços com aprovação do mediador e gestão de disputas."
           },
           "group_exchanges": {
             "title": "Trocas em grupo",
@@ -256,7 +256,7 @@
           },
           "collections_and_bookmarks": {
             "title": "Coleções e itens salvos",
-            "description": "Salve listagens, membros e postagens e agrupe-os em coleções que você pode compartilhar com outros membros."
+            "description": "Guarde anúncios, membros e publicações e agrupe-os em coleções que pode partilhar com outros membros."
           },
           "member_premium": {
             "title": "Doações e Apoio",
@@ -271,8 +271,8 @@
             "description": "Cupons de desconto emitidos por comerciantes do marketplace. Mantido deliberadamente separado do gasto de créditos de tempo e também precisa do Marketplace ativado."
           },
           "hiring_bias_audit": {
-            "title": "Contratação de auditoria tendenciosa",
-            "description": "Análises de processos que revelam possíveis preconceitos na contratação de uma comunidade: como os candidatos progridem em cada estágio, taxas de rejeição e tempo médio por estágio, até que ponto uma correspondência de habilidades realmente prevê o resultado e quais fontes de candidatura são bem-sucedidas."
+            "title": "Auditoria de enviesamento no recrutamento",
+            "description": "Análises de processos que revelam possíveis preconceitos na contratação de uma comunidade: como os candidatos progridem em cada fase, taxas de rejeição e tempo médio por fase, até que ponto uma correspondência de habilidades realmente prevê o resultado e quais fontes de candidatura são bem-sucedidas."
           }
         }
       },
@@ -281,7 +281,7 @@
         "items": {
           "blog": {
             "title": "Blogue",
-            "description": "Gestão de conteúdos e notícias da comunidade geridas pelo tenant."
+            "description": "Gestão de conteúdos e notícias da comunidade geridas por cada comunidade."
           },
           "resources_and_knowledge_base": {
             "title": "Recursos e base de conhecimento",
@@ -293,7 +293,7 @@
           },
           "custom_pages": {
             "title": "Páginas personalizadas",
-            "description": "Páginas de CMS geridas pelo tenant para conteúdos da comunidade."
+            "description": "Páginas de CMS geridas por cada comunidade para os seus conteúdos."
           },
           "newsletter_system": {
             "title": "Sistema de newsletter",
@@ -350,9 +350,9 @@
             "description": "Gestão de contactos no admin com notas, tarefas, etiquetas, cronologias de atividade e exportação."
           },
           "broker_application": {
-            "title": "Aplicativo para corretor e coordenador",
-            "description": "Um aplicativo separado para os coordenadores e corretores que intervêm entre os membros quando uma preocupação de proteção ou conformidade está ativa. Ele mantém supervisão de troca e aprovação de correspondência, registros de membros e progresso de integração, filas de moderação para feed, comentários e análises, tags de risco e listas de observação, revisão de mensagens para membros colocados sob monitoramento, rastreamento de certificados de seguro e relatórios.",
-            "note": "Um corretor tem uma função operacional por si só, não um administrador júnior: os corretores obtêm esse aplicativo e são deliberadamente recusados ​​no painel de administração geral."
+            "title": "Aplicação para mediadores e coordenadores",
+            "description": "Um aplicativo separado para os coordenadores e mediadores que intervêm entre os membros quando uma preocupação de proteção ou conformidade está ativa. Ele mantém supervisão de troca e aprovação de correspondência, registros de membros e progresso de integração, filas de moderação para feed, comentários e análises, tags de risco e listas de observação, revisão de mensagens para membros colocados sob monitoramento, rastreamento de certificados de seguro e relatórios.",
+            "note": "Mediador é uma função operacional por direito próprio, não um administrador júnior: os mediadores têm esta aplicação e, deliberadamente, não têm acesso ao painel de administração geral."
           },
           "two_factor_and_passkeys": {
             "title": "Login e senhas de dois fatores",
@@ -460,7 +460,7 @@
           },
           "safeguarding_reporting": {
             "title": "Relatório de preocupações",
-            "description": "Os próprios membros podem levantar uma preocupação de salvaguarda e a equipe pode revisá-la, atribuí-la e resolvê-la em um registro de ações que só pode ser adicionado, nunca reescrito."
+            "description": "Os próprios membros podem comunicar uma preocupação de proteção e a equipe pode revisá-la, atribuí-la e resolvê-la em um registro de ações que só pode ser adicionado, nunca reescrito."
           },
           "surveys_and_projects": {
             "title": "Pesquisas e projetos comunitários",
@@ -568,7 +568,7 @@
             "note": "Construído e desligado por padrão."
           },
           "community_onboarding": {
-            "title": "Nova integração da comunidade",
+            "title": "Integração de novas comunidades",
             "description": "Como uma nova comunidade começa: um formulário de inscrição público, um link que permite aos candidatos acompanhar seu próprio progresso, uma rota de consulta para perguntas iniciais e ferramentas de provisionamento administrativo para apoiar a comunidade depois que ela for aprovada."
           }
         }
@@ -581,7 +581,7 @@
     "availability_notice_body_3": "O que você realmente pode usar é tudo o que você vê em seus próprios menus. Se algo aqui parecer útil e você não conseguir encontrá-lo, peça a quem dirige sua comunidade para ativá-lo.",
     "filter_heading": "Encontre o que você precisa",
     "search_placeholder": "Recursos de pesquisa – experimente “créditos”, “eventos”, “segurança”",
-    "search_label": "Recursos de pesquisa",
+    "search_label": "Pesquisar funcionalidades",
     "filter_all": "Tudo",
     "filter_group_label": "Mostrar apenas",
     "results_summary": "Mostrando entradas {{shown}} de {{total}}",
@@ -760,7 +760,7 @@
           "cta": "Navegar pelos anúncios"
         },
         "partner": {
-          "title": "Parceiro ou referência",
+          "title": "Seja parceiro ou recomende",
           "description": "Para organizações, financiadores e profissionais que apoiam nossos membros.",
           "cta": "Saiba mais"
         }
@@ -775,7 +775,7 @@
           "description": "Crie o seu perfil em minutos e liste as competências que pode oferecer."
         },
         "1": {
-          "title": "Explore e Conecte",
+          "title": "Explore e conecte-se",
           "description": "Encontre serviços de que precisa e conecte-se com membros da comunidade local."
         },
         "2": {
@@ -930,11 +930,11 @@
       "login_link": "Inicie sessão",
       "login_prompt_after": "para suporte mais rápido."
     },
-    "turnstile_error": "Nao foi possivel carregar a verificacao de seguranca. Atualize a pagina e tente novamente."
+    "turnstile_error": "Não foi possível carregar a verificação de segurança. Atualize a página e tente novamente."
   },
   "faq": {
     "page_title": "Perguntas frequentes",
-    "meta_description": "Perguntas comuns sobre {{name}}: banco de tempo, créditos de tempo, listagens, trocas, confiança e segurança e associação – tudo que você precisa para começar.",
+    "meta_description": "Perguntas comuns sobre {{name}}: banco de tempo, créditos de tempo, anúncios, trocas, confiança e segurança e adesão — tudo o que precisa para começar.",
     "title": "Perguntas frequentes",
     "hero_description": "Respostas rápidas sobre como participar de {{name}}, créditos de tempo, como combinar uma ajuda e como se manter em segurança.",
     "join": "Junte-se a nós",
@@ -1246,7 +1246,7 @@
     "steps_apple_warning": "Salvar o site como ícone não é confiável em aparelhos Apple, por isso no iPhone e no iPad recomendamos o aplicativo da App Store. No Mac, basta usar o site no navegador.",
     "steps_missing_title": "Não consegue encontrar a opção?",
     "steps_missing_body": "Normalmente, isso significa uma de três coisas: o aplicativo já está instalado neste dispositivo, seu navegador está desatualizado ou seu navegador não é compatível. Atualizar seu navegador para a versão mais recente corrige o problema na maioria das vezes.",
-    "help_title": "Ainda preso?",
+    "help_title": "Ainda com dificuldades?",
     "help_body": "Diga-nos qual dispositivo e navegador você está usando e nós o orientaremos.",
     "help_cta": "Contate-nos",
     "help_secondary_cta": "Visite a central de ajuda",
@@ -1275,7 +1275,7 @@
     "trademarks": "Apple, o logotipo da Apple, iPhone e iPad são marcas comerciais da Apple Inc., registradas nos EUA e em outros países e regiões. App Store é uma marca de serviço da Apple Inc. Google Play e o logotipo do Google Play são marcas comerciais da Google LLC."
   },
   "unknown_error": "Erro desconhecido",
-  "release_stage": "Geralmente disponível (v3.5.0)",
+  "release_stage": "Disponível para todos (v3.5.0)",
   "community_chooser": {
     "title": "Escolha a sua comunidade",
     "subtitle": "Você chegou à página principal do Project NEXUS. Escolha a sua comunidade abaixo para continuar.",

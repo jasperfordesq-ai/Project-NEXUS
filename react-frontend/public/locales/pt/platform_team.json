@@ -105,7 +105,7 @@
       "connected": "Conectado",
       "size": "Tamanho",
       "memory_used": "Memória em uso",
-      "free": "Livre",
+      "free": "Grátis",
       "total": "Total",
       "used_percent": "Usado",
       "checked_at": "Última verificação",
@@ -282,7 +282,7 @@
     "role": {
       "member": "Membro",
       "admin": "Administrador da comunidade",
-      "broker": "Corretor",
+      "broker": "Mediador",
       "coordinator": "Coordenador",
       "other": "Outro papel"
     },
@@ -389,7 +389,7 @@
     "held": "Ativado aqui, mas desativado para toda a plataforma",
     "held_note": "Um recurso marcado com um cadeado está ativado naquela comunidade, mas uma chave de toda a plataforma o mantém desativado. Ele não vai funcionar lá até que a chave da plataforma seja ativada.",
     "not_active": "Não ativa",
-    "features_heading": "Recursos",
+    "features_heading": "Funcionalidades",
     "modules_heading": "Partes básicas",
     "modules_note": "As partes com que toda comunidade começa. Mesmo assim, uma comunidade pode desativar alguma.",
     "switch_column": "Chave",

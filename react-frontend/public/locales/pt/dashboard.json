@@ -78,7 +78,7 @@
   "suggestions": {
     "empty": "Ainda sem sugestões",
     "empty_description": "As sugestões melhoram à medida que mais ofertas, pedidos e detalhes de perfil são adicionados.",
-    "see_all_matches": "Ver todas as partidas",
+    "see_all_matches": "Ver todas as correspondências",
     "score_chip": "{{score}}%",
     "distance_chip": "{{value}} km"
   },
@@ -156,10 +156,10 @@
     "view_all": "Ver todas as trocas"
   },
   "likes_count_many": "{{count}} gostos",
-  "likes_count_one": "{{count}} gosta",
-  "likes_count_other": "{{count}} gosta",
+  "likes_count_one": "{{count}} gosto",
+  "likes_count_other": "{{count}} gostos",
   "comments_count_many": "{{count}} comentários",
-  "comments_count_one": "{{count}} comentários",
+  "comments_count_one": "{{count}} comentário",
   "comments_count_other": "{{count}} comentários",
   "location_prompt": {
     "title": "Diga-nos onde vive",

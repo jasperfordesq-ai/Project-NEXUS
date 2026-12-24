@@ -186,7 +186,7 @@
         "Os passes emitidos para membros que são posteriormente rebaixados para o Nível 2 são automaticamente revogados – você não precisa fazer isso manualmente.",
         "O código QR do passe está disponível no perfil do membro como um PDF para download."
       ],
-      "caution": "Não emita passes para membros com relatórios de salvaguarda não resolvidos, mesmo que seu nível os qualifique tecnicamente.",
+      "caution": "Não emita passes para membros com relatórios de proteção não resolvidos, mesmo que seu nível os qualifique tecnicamente.",
       "relatedPaths": [
         {
           "label": "Níveis de confiança",
@@ -228,7 +228,7 @@
         "Se você não tiver certeza sobre a gravidade, opte por Alto – é melhor responder exageradamente do que perder um problema de proteção genuíno.",
         "Todos os dados de incidentes são excluídos do Relatório de Impacto Público – é apenas do coordenador."
       ],
-      "caution": "Nunca feche um relatório de salvaguarda sem um resumo escrito da resolução. Os fechamentos em branco são sinalizados na auditoria de qualidade de dados.",
+      "caution": "Nunca feche um relatório de proteção sem um resumo escrito da resolução. Os fechamentos em branco são sinalizados na auditoria de qualidade de dados.",
       "relatedPaths": [
         {
           "label": "Painel de SLA",
@@ -406,7 +406,7 @@
         },
         {
           "label": "Defina períodos de retenção",
-          "detail": "Revise os períodos de retenção padrão para cada categoria de dados (por exemplo, registros de troca: 7 anos para auditoria financeira; relatórios de salvaguarda: 10 anos). Ajuste se suas regras cantonais forem diferentes."
+          "detail": "Revise os períodos de retenção padrão para cada categoria de dados (por exemplo, registros de troca: 7 anos para auditoria financeira; relatórios de proteção: 10 anos). Ajuste se suas regras cantonais forem diferentes."
         },
         {
           "label": "Gere o pacote completo",
@@ -694,7 +694,7 @@
     },
     "/caring/pilot-scoreboard": {
       "title": "Painel de Avaliação do Piloto Comunitário Caring",
-      "summary": "O scorecard ao vivo para o piloto da Caring Community, acompanhando o progresso em relação às métricas da metodologia Caring Community. As métricas incluem volume de trocas, retenção de membros, índice de reciprocidade (ajudantes que também são destinatários), tempo de resposta do coordenador e taxa de conformidade de salvaguarda.",
+      "summary": "O scorecard ao vivo para o piloto da Caring Community, acompanhando o progresso em relação às métricas da metodologia Caring Community. As métricas incluem volume de trocas, retenção de membros, índice de reciprocidade (ajudantes que também são destinatários), tempo de resposta do coordenador e taxa de conformidade de proteção.",
       "steps": [
         {
           "label": "Revise a pontuação principal",
@@ -760,7 +760,7 @@
       "tips": [
         "Comece com uma frequência baixa – um empurrãozinho por quinzena geralmente é suficiente. Cutucar demais leva a desistências.",
         "Os incentivos são mais eficazes para membros de nível 0–1 que ainda não concluíram sua primeira troca.",
-        "Nunca use cutucadas para salvaguardar o acompanhamento – use o módulo Salvaguarda para isso."
+        "Nunca use cutucadas para salvaguardar o acompanhamento – use o módulo Proteção para isso."
       ],
       "relatedPaths": [
         {
@@ -775,7 +775,7 @@
     },
     "/caring/emergency-alerts": {
       "title": "Alertas de emergência — Transmissão para todos os membros",
-      "summary": "Envie alertas imediatos e de alta prioridade a todos os membros da sua cooperativa. Use-o apenas para emergências genuínas: condições climáticas severas que afetem viagens para intercâmbios, avisos públicos de salvaguarda ou conselhos urgentes de saúde comunitária. Todos os alertas são registrados e marcados com data e hora.",
+      "summary": "Envie alertas imediatos e de alta prioridade a todos os membros da sua cooperativa. Use-o apenas para emergências genuínas: condições climáticas severas que afetem viagens para intercâmbios, avisos públicos de proteção ou conselhos urgentes de saúde comunitária. Todos os alertas são registrados e marcados com data e hora.",
       "steps": [
         {
           "label": "Escolha o tipo de alerta",
@@ -1283,7 +1283,7 @@
         },
         {
           "label": "Suspender uma conexão peer",
-          "detail": "Se uma cooperativa não estiver mais ativa ou tiver tido um problema de salvaguarda, use “Suspender” para pausar o link da federação sem removê-lo permanentemente."
+          "detail": "Se uma cooperativa não estiver mais ativa ou tiver tido um problema de proteção, use “Suspender” para pausar o link da federação sem removê-lo permanentemente."
         }
       ],
       "tips": [
@@ -1564,7 +1564,7 @@
         }
       ],
       "tips": [
-        "O modelo propor-e-aprovar é um mecanismo de segurança deliberado – não o desative para ações consequentes (por exemplo, escaladas de salvaguarda, grandes transferências de crédito).",
+        "O modelo propor-e-aprovar é um mecanismo de segurança deliberado – não o desative para ações consequentes (por exemplo, escaladas de proteção, grandes transferências de crédito).",
         "Os agentes aprendem com suas decisões de aprovação/rejeição ao longo do tempo. Rejeições consistentes de um tipo específico de agente são um sinal para revisar sua configuração."
       ],
       "caution": "Nunca aumente o limite de aplicação automática para agentes que possam iniciar transferências financeiras, salvaguardar escalonamentos ou alterações de nível de membro. Estes devem sempre exigir revisão humana.",

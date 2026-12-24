@@ -3,20 +3,20 @@
   "layout": {
     "skip_to_main": "Pular para o conteúdo principal",
     "close_navigation": "Fechar navegação",
-    "navigation": "Navegação em bancos de tempo de parceiros"
+    "navigation": "Navegação nos bancos de tempo parceiros"
   },
   "header": {
     "toggle_sidebar": "Alternar navegação",
-    "back_to_admin": "Voltar ao administrador",
+    "back_to_admin": "Voltar à administração",
     "notifications": "Notificações",
     "user_menu": "Menu do usuário",
     "my_profile": "Meu perfil",
-    "sign_out": "sair",
+    "sign_out": "Sair",
     "user_fallback": "Conta"
   },
   "sidebar": {
-    "title": "Bancos de tempo de parceiros",
-    "nav_label": "Seções de bancos de tempo de parceiros",
+    "title": "Bancos de tempo parceiros",
+    "nav_label": "Secções dos bancos de tempo parceiros",
     "expand": "Expandir barra lateral",
     "collapse": "Recolher barra lateral",
     "full_admin": "Painel de administração completo",
@@ -33,9 +33,9 @@
     "overview": "Visão geral",
     "partnerships": "Parcerias",
     "directory": "Diretório de parceiros",
-    "our_listing": "Nossa listagem",
+    "our_listing": "A nossa ficha no diretório",
     "neighborhoods": "Bairros",
-    "credit_agreements": "Contratos de crédito",
+    "credit_agreements": "Acordos de créditos",
     "external_partners": "Plataformas externas",
     "credit_commons": "Credit Commons",
     "inbound_api": "Parceiros de API de entrada",
@@ -51,12 +51,12 @@
   },
   "breadcrumbs": {
     "aria_label": "Trilho de navegação",
-    "overview": "Bancos de tempo de parceiros",
+    "overview": "Bancos de tempo parceiros",
     "partnerships": "Parcerias",
     "directory": "Diretório de parceiros",
-    "profile": "Nossa listagem",
+    "profile": "A nossa ficha no diretório",
     "neighborhoods": "Bairros",
-    "credit_agreements": "Contratos de crédito",
+    "credit_agreements": "Acordos de créditos",
     "external_partners": "Plataformas externas",
     "credit_commons": "Credit Commons",
     "inbound_api": "Parceiros de API de entrada",
@@ -73,8 +73,8 @@
     "settings": "Configurações de rede"
   },
   "overview": {
-    "page_title": "Bancos de tempo de parceiros",
-    "title": "Bancos de tempo de parceiros",
+    "page_title": "Bancos de tempo parceiros",
+    "title": "Bancos de tempo parceiros",
     "description": "Conecte seu banco de tempo com outras comunidades para que os membros possam trocar tempo e habilidades além das fronteiras.",
     "open": "Abrir",
     "disabled_banner": {
@@ -103,7 +103,7 @@
       "title": "Preparando-se",
       "hint": "Siga estas etapas para começar a trocar com bancos de tempo parceiros.",
       "enable": "Ative a parceria nas configurações de rede",
-      "profile": "Publique a listagem da sua comunidade no diretório de parceiros",
+      "profile": "Publique a entrada da sua comunidade no diretório de parceiros",
       "connect": "Conecte-se com seu primeiro banco de tempo parceiro",
       "credit": "Combine limites de crédito com seus parceiros",
       "optional": "Opcional"
@@ -132,10 +132,10 @@
       "description": "Navegue por outros bancos de tempo na rede, peça para fazer parceria com eles e gerencie como sua própria comunidade aparece para outras pessoas.",
       "tabs_aria": "Seções do diretório",
       "tab_browse": "Procure parceiros",
-      "tab_profile": "Nossa listagem"
+      "tab_profile": "A nossa ficha no diretório"
     },
     "directory_profile": {
-      "title": "Nossa listagem",
+      "title": "A nossa ficha no diretório",
       "description": "Como sua comunidade aparece para outros bancos de tempo no diretório de parceiros."
     },
     "neighborhoods": {
@@ -143,7 +143,7 @@
       "description": "Áreas geográficas da sua comunidade que podem ser compartilhadas com bancos de tempo parceiros próximos."
     },
     "credit_agreements": {
-      "title": "Contratos de crédito",
+      "title": "Acordos de créditos",
       "description": "Os limites que você concordou com cada parceiro sobre quantos créditos de tempo podem fluir entre suas comunidades."
     },
     "external_partners": {
@@ -205,6 +205,6 @@
     "banner_body": "Nada desta página é enviado a bancos de tempo fora desta plataforma nem aceito deles. Você ainda pode ver e alterar a configuração aqui; ela passa a valer quando as conexões forem reativadas.",
     "banner_internal_unaffected": "As parcerias com outras comunidades desta plataforma não são afetadas.",
     "banner_manage_link": "Gerenciar federação externa",
-    "sidebar_disabled_chip": "Desligado"
+    "sidebar_disabled_chip": "Desativado"
   }
 }

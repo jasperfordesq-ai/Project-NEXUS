@@ -1,56 +1,56 @@
 {
   "listings": {
     "expired": {
-      "notification": "Sua listagem \"{{title}}\" expirou. Você pode renová-lo para torná-lo ativo novamente.",
-      "subject": "Sua listagem expirou",
-      "heading": "Sua listagem expirou",
-      "subheading": "Renove sua listagem para mantê-la ativa.",
-      "body_expired": "Sua listagem <strong>\"{{title}}\"</strong> expirou.",
+      "notification": "O seu anúncio \"{{title}}\" expirou. Pode renová-lo para o tornar ativo novamente.",
+      "subject": "O seu anúncio expirou",
+      "heading": "O seu anúncio expirou",
+      "subheading": "Renove o seu anúncio para o manter ativo.",
+      "body_expired": "O seu anúncio <strong>\"{{title}}\"</strong> expirou.",
       "body_renew": "Você pode renová-lo para torná-lo visível novamente para a comunidade.",
-      "cta": "Renovar listagem"
+      "cta": "Renovar anúncio"
     },
     "expiry_reminder": {
-      "notification": "Sua listagem \"{{title}}\" expira em {{days_text}} (em {{expiry_date}}) — renove-a para mantê-la ativa.",
-      "subject": "Sua listagem expira em {{days_text}}",
-      "heading": "Sua listagem expira em {{days_text}}",
+      "notification": "O seu anúncio \"{{title}}\" expira em {{days_text}} (em {{expiry_date}}) — renove-o para o manter ativo.",
+      "subject": "O seu anúncio expira em {{days_text}}",
+      "heading": "O seu anúncio expira em {{days_text}}",
       "subheading": "Não perca: renove seu anúncio para mantê-lo ativo.",
-      "body_expires": "Sua listagem <strong>\"{{title}}\"</strong> expira em {{days_text}} (em {{expiry_date}}).",
+      "body_expires": "O seu anúncio <strong>\"{{title}}\"</strong> expira em {{days_text}} (em {{expiry_date}}).",
       "body_renew": "Renove-o agora para mantê-lo visível para a comunidade.",
-      "cta": "Ver listagem",
+      "cta": "Ver anúncio",
       "days_one": "1 dia",
       "days_other": "{{count}} dias",
-      "urgent_note": "Aja logo para manter sua listagem visível!",
+      "urgent_note": "Aja em breve para manter o seu anúncio visível!",
       "expired_subject": "O seu anúncio \"{{title}}\" expirou",
-      "expired_title": "Listagem expirada",
-      "expired_preview": "Sua listagem expirou – renove-a para permanecer visível",
+      "expired_title": "Anúncio expirado",
+      "expired_preview": "O seu anúncio expirou — renove-o para continuar visível",
       "expired_body": "O seu anúncio <strong>\"{{title}}\"</strong> expirou. Renove-o agora para continuar a receber respostas de membros da comunidade.",
-      "expired_cta": "Renovar listagem"
+      "expired_cta": "Renovar anúncio"
     },
     "approved": {
-      "notification": "Sua listagem \"{{title}}\" foi aprovada e agora está ativa.",
-      "notification_short": "Sua listagem \"{{title}}\" foi aprovada!",
-      "email_subject": "Sua listagem foi aprovada — {{title}}",
-      "email_title": "Listagem aprovada",
-      "email_body": "Ótimas notícias! Sua listagem <strong>\"{{title}}\"</strong> foi aprovada e agora está ativa na comunidade.",
-      "email_cta": "Ver listagem"
+      "notification": "O seu anúncio \"{{title}}\" foi aprovado e está agora ativo.",
+      "notification_short": "O seu anúncio \"{{title}}\" foi aprovado!",
+      "email_subject": "O seu anúncio foi aprovado — {{title}}",
+      "email_title": "Anúncio aprovado",
+      "email_body": "Ótimas notícias! O seu anúncio <strong>\"{{title}}\"</strong> foi aprovado e está agora ativo na comunidade.",
+      "email_cta": "Ver anúncio"
     },
     "rejected": {
-      "notification": "Sua listagem \"{{title}}\" não foi aprovada. Razão: {{reason}}",
-      "notification_no_reason": "Sua listagem \"{{title}}\" não foi aprovada.",
-      "subject": "Sua listagem precisa de mudanças",
-      "heading": "Sua listagem precisa de mudanças",
-      "subheading": "Sua listagem não foi aprovada. Veja o que fazer a seguir.",
-      "body_not_approved": "Sua listagem <strong>\"{{title}}\"</strong> não foi aprovada.",
+      "notification": "O seu anúncio \"{{title}}\" não foi aprovado. Motivo: {{reason}}",
+      "notification_no_reason": "O seu anúncio \"{{title}}\" não foi aprovado.",
+      "subject": "O seu anúncio precisa de alterações",
+      "heading": "O seu anúncio precisa de alterações",
+      "subheading": "O seu anúncio não foi aprovado — veja o que fazer a seguir.",
+      "body_not_approved": "O seu anúncio <strong>\"{{title}}\"</strong> não foi aprovado.",
       "body_reason": "<strong>Motivo:</strong> {{reason}}",
-      "body_resubmit": "Revise e atualize sua listagem e reenvie-a para aprovação.",
-      "cta": "Editar listagem"
+      "body_resubmit": "Reveja e atualize o seu anúncio e volte a enviá-lo para aprovação.",
+      "cta": "Editar anúncio"
     },
     "removed": {
-      "notification": "Sua listagem \"{{title}}\" foi removida por um moderador.",
-      "email_subject": "Sua listagem foi removida — {{title}}",
-      "email_title": "Listagem removida",
-      "email_body": "Sua listagem <strong>\"{{title}}\"</strong> foi removida por um moderador.",
-      "email_cta": "Navegar nas listagens"
+      "notification": "O seu anúncio \"{{title}}\" foi removido por um moderador.",
+      "email_subject": "O seu anúncio foi removido — {{title}}",
+      "email_title": "Anúncio removido",
+      "email_body": "O seu anúncio <strong>\"{{title}}\"</strong> foi removido por um moderador.",
+      "email_cta": "Explorar anúncios"
     }
   }
 }

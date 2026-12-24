@@ -1,7 +1,7 @@
 {
   "loading": "A carregar...",
   "help": {
-    "meta_description": "Browse help articles, guides, and FAQs to get the most out of the platform.",
+    "meta_description": "Consulte artigos de ajuda, guias práticos e perguntas frequentes sobre a sua comunidade de banco de tempo, os anúncios, os eventos, a carteira e as definições da conta.",
     "page_title": "Centro de Ajuda",
     "heading": "Centro de Ajuda",
     "hero_eyebrow": "Respostas e guias práticos",
@@ -63,7 +63,7 @@
     "still_need_help_description": "Não encontra o que procura? A nossa equipe está aqui para ajudar.",
     "contact_support": "Contactar Suporte",
     "load_error_title": "Não conseguimos carregar as perguntas e respostas",
-    "load_error_description": "Atualize a pagina ou contacte o suporte.",
+    "load_error_description": "Atualize a página ou contacte o suporte.",
     "articles_count_many": "{{count}} artigos",
     "articles_count_one": "{{count}} artigos",
     "articles_count_other": "{{count}} artigos"
@@ -123,7 +123,7 @@
     "upload": "Carregar",
     "save_order_failed": "Não conseguimos salvar isso. Tente novamente.",
     "reorder": "Reordenar",
-    "done_reordering": "Reordenação concluída",
+    "done_reordering": "Concluir reordenação",
     "all_resources": "Todos os recursos",
     "delete_confirm_title": "Eliminar Recurso",
     "delete_confirm_message": "Tem a certeza de que quer eliminar \"{{title}}\"? Esta ação não pode ser desfeita.",

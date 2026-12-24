@@ -89,14 +89,14 @@
     "config_updated": "Configuração atualizada"
   },
   "admin_marketplace": {
-    "feature_not_enabled": "A funcionalidade Marketplace não está ativada para este inquilino.",
+    "feature_not_enabled": "A funcionalidade Mercado não está ativada para esta comunidade.",
     "listing_approved": "Anúncio aprovado.",
     "listing_rejected": "Anúncio rejeitado.",
     "listing_removed": "Anúncio removido.",
     "only_business_sellers_verified": "Apenas vendedores empresariais podem ser verificados.",
     "seller_verified": "Vendedor verificado.",
     "seller_suspended": "Vendedor suspenso e todos os anúncios desativados.",
-    "report_acknowledged": "Denúncia reconhecida.",
+    "report_acknowledged": "Receção da denúncia confirmada.",
     "report_resolved": "Denúncia resolvida."
   },
   "admin_newsletter": {
@@ -117,7 +117,7 @@
     "review_deleted": "Avaliação eliminada"
   },
   "admin_safeguarding": {
-    "guardian_assigned_notification": "Foi designado como tutor de proteção para :name",
+    "guardian_assigned_notification": "Foi designado como responsável de proteção de :name",
     "ward_assigned_notification": ":guardian foi designado como seu contacto de suporte de proteção. Pode dar ou revogar o consentimento nas suas configurações.",
     "a_member": "um membro",
     "a_coordinator": "Um coordenador comunitário"
@@ -128,7 +128,7 @@
     "options_reordered": "Opções reordenadas"
   },
   "admin_super": {
-    "tenant_created": "Inquilino ':name' criado com sucesso",
+    "tenant_created": "Comunidade ':name' criada com sucesso",
     "lockdown_activated": "Bloqueio de emergência ativado",
     "lockdown_lifted": "Bloqueio de emergência levantado"
   },

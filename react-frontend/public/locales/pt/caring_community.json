@@ -39,17 +39,17 @@
     "no_care_receivers": "Você ainda não vinculou ninguém",
     "link_care_receiver": "Vincular um receptor de cuidados",
     "view_schedule": "Ver cronograma de cuidados",
-    "request_on_behalf": "Solicite ajuda em nome deles",
+    "request_on_behalf": "Pedir ajuda em nome dessa pessoa",
     "burnout_warning": "Você acumulou muitas horas esta semana. Por favor, descanse",
-    "burnout_high": "Alta carga de cuidador: horas{{hours}}esta semana",
-    "burnout_moderate": "Carga moderada: horas{{hours}}esta semana",
+    "burnout_high": "Carga elevada como cuidador: {{hours}} horas esta semana",
+    "burnout_moderate": "Carga moderada: {{hours}} horas esta semana",
     "link_title": "Vincular um receptor de cuidados",
     "link_subtitle": "Conecte-se com alguém de quem você cuida informalmente",
     "relationship_family": "Membro da família",
     "relationship_friend": "Amigo",
     "relationship_neighbour": "Vizinho",
     "relationship_professional": "Cuidador profissional",
-    "link_success": "Pedido de cuidador enviado. Permanecerá pendente até à conclusão do consentimento e das verificações de salvaguarda.",
+    "link_success": "Pedido de cuidador enviado. Permanecerá pendente até à conclusão do consentimento e das verificações de proteção.",
     "link_error": "Não foi possível vincular o receptor de cuidados",
     "search_label": "Encontrar membro",
     "search_placeholder": "Pesquisar por nome",
@@ -73,14 +73,14 @@
     "reject_relationship": "Rejeitar pedido",
     "recipient_rejection_reason": "Não dou consentimento a esta relação de cuidado.",
     "status_pending_recipient": "Aguardando a pessoa cuidada",
-    "status_pending_staff": "Aguardando revisão de salvaguarda pela equipe",
+    "status_pending_staff": "Aguardando revisão de proteção pela equipe",
     "status_active": "Ativa",
     "status_rejected": "Não aprovada",
     "status_inactive": "Terminada"
   },
   "caregiver_review": {
     "title": "Revisão de ligações de cuidadores",
-    "description": "Verifique o consentimento da pessoa cuidada e repita as verificações de salvaguarda antes de conceder autoridade ao cuidador.",
+    "description": "Verifique o consentimento da pessoa cuidada e repita as verificações de proteção antes de conceder autoridade ao cuidador.",
     "loading": "A carregar pedidos",
     "empty": "Não há pedidos à espera de revisão.",
     "requested_for": "Pedido para {{name}}",
@@ -98,7 +98,7 @@
     "reject_failed": "Não foi possível rejeitar a ligação"
   },
   "cover": {
-    "title": "Cuidados com a capa",
+    "title": "Cuidados de substituição",
     "subtitle": "Providencie suporte substituto temporário para alguém de quem você cuida quando precisar de descanso, cobertura de viagem ou reforço.",
     "create": "Solicitar cobertura",
     "created": "Solicitação de cobertura criada",
@@ -126,7 +126,7 @@
       "urgent": "Urgente"
     },
     "status": {
-      "open": "Abrir",
+      "open": "Aberto",
       "matched": "Correspondido",
       "accepted": "Aceito",
       "cancelled": "Cancelado",
@@ -156,9 +156,9 @@
     "verified_badge": "Verificado",
     "contact": "Contato",
     "website": "Site",
-    "call_aria": "Provedor de chamadas em{{phone}}",
-    "email_aria": "Provedor de e-mail em{{email}}",
-    "website_aria": "Visite o site do provedor{{url}}",
+    "call_aria": "Ligar para o prestador: {{phone}}",
+    "email_aria": "Enviar e-mail ao prestador: {{email}}",
+    "website_aria": "Visitar o site do prestador: {{url}}",
     "opening_hours": "Horário de funcionamento",
     "no_providers": "Nenhum prestador de cuidados encontrado",
     "no_providers_hint": "Tente ajustar seus filtros ou pesquisa",
@@ -180,7 +180,7 @@
     "browse_button": "Navegue pelas comunidades",
     "selected_label": "Selecionado:",
     "no_selection": "Nenhuma comunidade selecionada",
-    "select_button": "Selecione",
+    "select_button": "Selecionar",
     "cancel_button": "Cancelar",
     "empty": "Nenhuma comunidade federada pode ser descoberta atualmente. Você ainda pode inserir um slug da comunidade manualmente.",
     "fallback_label": "Ou insira um slug da comunidade manualmente",
@@ -202,7 +202,7 @@
   },
   "relationships": {
     "actions": {
-      "pause": "Pausa",
+      "pause": "Pausar",
       "end": "Terminar relacionamento",
       "resume": "Retomar"
     },
@@ -211,7 +211,7 @@
       "description": "Você pode retomar mais tarde. Gostaria de adicionar um motivo ou definir uma data para o currículo?",
       "reason_label": "Razão (opcional)",
       "resume_at_label": "Continuar ativado (opcional)",
-      "confirm": "Pausa"
+      "confirm": "Pausar"
     },
     "end_modal": {
       "title": "Terminar esta relação de suporte",
@@ -326,7 +326,7 @@
       "sections": {
         "overview": "Visão geral",
         "operations": "Operações",
-        "engagement": "Noivado",
+        "engagement": "Envolvimento",
         "trust_safety": "Confiança e Segurança",
         "pilot_governance": "Governança Piloto",
         "partnerships": "Parcerias",
@@ -512,7 +512,7 @@
         "seller_label": "Vendedor (membro)",
         "seller_placeholder": "Pesquise por nome ou e-mail",
         "no_matching_members": "Nenhum membro correspondente",
-        "clear": "Claro",
+        "clear": "Limpar",
         "accept_time_credits": "Aceite créditos de tempo",
         "accept_time_credits_hint": "Quando ativado, as listagens deste vendedor mostram uma opção de crédito de tempo para os membros na finalização da compra.",
         "exchange_rate": "Taxa de câmbio (CHF por hora)",
@@ -711,8 +711,8 @@
       },
       "analytics": {
         "total_responses": "Total de respostas",
-        "answer_count_one": "Resposta{{count}}",
-        "answer_count_other": "{{count}}responde",
+        "answer_count_one": "{{count}} resposta",
+        "answer_count_other": "{{count}} respostas",
         "no_open_text": "Ainda não há respostas em texto aberto.",
         "modal_title": "Análise -{{title}}",
         "empty": "Nenhum dado analítico disponível ainda.",
@@ -838,17 +838,17 @@
       },
       "relative": {
         "just_now": "Agora mesmo",
-        "minutes_ago_one": "{{count}}há um mês",
-        "minutes_ago_other": "{{count}}há um mês",
-        "hours_ago_one": "{{count}}horas atrás",
-        "hours_ago_other": "{{count}}horas atrás",
-        "days_ago_one": "{{count}}há alguns dias",
-        "days_ago_other": "{{count}}há alguns dias",
+        "minutes_ago_one": "há {{count}} min",
+        "minutes_ago_other": "há {{count}} min",
+        "hours_ago_one": "há {{count}} h",
+        "hours_ago_other": "há {{count}} h",
+        "days_ago_one": "há {{count}} d",
+        "days_ago_other": "há {{count}} d",
         "months_ago_one": "{{count}}meses atrás",
         "months_ago_other": "{{count}}meses atrás",
-        "minutes_ago_many": "{{count}}há um mês",
-        "hours_ago_many": "{{count}}horas atrás",
-        "days_ago_many": "{{count}}há alguns dias",
+        "minutes_ago_many": "há {{count}} min",
+        "hours_ago_many": "há {{count}} h",
+        "days_ago_many": "há {{count}} d",
         "months_ago_many": "{{count}}meses atrás"
       },
       "messages": {
@@ -884,7 +884,7 @@
       },
       "options": {
         "off": {
-          "label": "Desligado",
+          "label": "Desativado",
           "description": "Nenhum resumo é enviado. Os membros veem as atualizações apenas quando visitam a plataforma."
         },
         "daily": {
@@ -927,7 +927,7 @@
       "loading": "Carregando círculo de destinatário...",
       "member_since": "Membro desde {{date}}",
       "member_id_value": "ID{{id}}",
-      "safeguarding_flags_one": "Bandeira de salvaguarda {{count}}",
+      "safeguarding_flags_one": "Bandeira de proteção {{count}}",
       "safeguarding_flags_other": "{{count}} sinalizações de proteção",
       "about": {
         "title": "Sobre esta página",
@@ -935,7 +935,7 @@
         "trust_tiers_label": "Níveis de confiança:",
         "trust_tiers_body": "Recém-chegado, Membro, Confiável, Verificado, Coordenador - mostrado para o destinatário e cada apoiador.",
         "safeguarding_label": "Sinalizações de proteção:",
-        "safeguarding_body": "Uma contagem de sinalizadores diferente de zero indica preocupações de salvaguarda ativas registradas contra este membro. Revise-os na seção Proteção.",
+        "safeguarding_body": "Uma contagem de sinalizadores diferente de zero indica preocupações de proteção ativas registradas contra este membro. Revise-os na seção Proteção.",
         "privacy_label": "Privacidade:",
         "privacy_body": "Os dados do círculo são visíveis apenas para membros do círculo e administradores de locatários. Não está incluído nos relatórios de toda a comunidade ou no diretório de membros."
       },
@@ -996,15 +996,15 @@
       "actor_id": "#{{id}}",
       "subject_org": "Organização #{{id}}",
       "overdue": "Atrasado",
-      "escalated": "Escalado",
-      "open": "Abrir",
+      "escalated": "Encaminhado para um nível superior",
+      "open": "Aberto",
       "report_title": "Relatório #{{id}}",
       "empty": "Nenhum relatório de proteção corresponde a esses filtros.",
       "loading": "Carregando relatórios de proteção",
       "loading_detail": "Carregando detalhes do relatório de proteção",
       "about": {
         "title": "Sobre esta página",
-        "body": "Esta página gerencia incidentes formais de salvaguarda: situações em que o bem-estar, a segurança ou a dignidade de um membro podem estar em risco. Os relatórios são enviados por membros, coordenadores ou administradores. Todos os relatórios devem ser triados dentro do SLA configurado na Política Operacional. Relatórios críticos e de alta gravidade requerem atenção imediata. Os relatórios têm escopo no locatário e não podem ser vistos por outras comunidades."
+        "body": "Esta página gerencia incidentes formais de proteção: situações em que o bem-estar, a segurança ou a dignidade de um membro podem estar em risco. Os relatórios são enviados por membros, coordenadores ou administradores. Todos os relatórios devem ser triados dentro do SLA configurado na Política Operacional. Relatórios críticos e de alta gravidade requerem atenção imediata. Os relatórios têm escopo no locatário e não podem ser vistos por outras comunidades."
       },
       "severity": {
         "critical": "Crítico",
@@ -1073,13 +1073,13 @@
         "add_note": "Adicionar nota"
       },
       "history": {
-        "title": "História",
+        "title": "Histórico",
         "empty": "Nenhuma ação ainda.",
         "by_actor": "por {{name}}"
       },
       "messages": {
         "assigned": "Atribuído",
-        "escalated": "Escalado",
+        "escalated": "Encaminhado para um nível superior",
         "status_updated": "Status atualizado",
         "note_added": "Nota adicionada"
       },
@@ -1178,7 +1178,7 @@
         "member": "Membro",
         "member_placeholder": "Pesquise por nome ou e-mail",
         "no_matching_members": "Nenhum membro correspondente",
-        "clear": "Claro",
+        "clear": "Limpar",
         "tabs_aria": "Ações de equilíbrio de pontos regionais",
         "issue_tab": "Pontos problemáticos",
         "points_to_issue": "Pontos a serem emitidos",

@@ -20,7 +20,7 @@
       "description": "Como entrar, oferecer ajuda, trocar tempo e manter-se seguro."
     },
     "brokers": {
-      "title": "Para corretores e coordenadores",
+      "title": "Para mediadores e coordenadores",
       "description": "Aprovar membros, organizar trocas, proteção e atividades de grupo."
     },
     "admins": {
@@ -47,11 +47,11 @@
   "not_found_body": "Ele pode ter sido movido, ou esta funcionalidade pode não estar ativada na sua comunidade.",
   "not_found_button": "Voltar à Central de Ajuda",
   "broker_panel": {
-    "title": "Guia para corretores e coordenadores",
-    "subtitle": "Guias em linguagem simples sobre cada parte do Painel do Corretor e o trabalho de organizar trocas.",
+    "title": "Guia para mediadores e coordenadores",
+    "subtitle": "Guias em linguagem simples sobre cada parte do Painel do mediador e o trabalho de organizar trocas.",
     "open_full": "Abrir o guia completo",
     "view_in_help_centre": "Abrir na Central de Ajuda",
-    "back": "Todos os guias para corretores"
+    "back": "Todos os guias para mediadores"
   },
   "admin_panel": {
     "title": "Guia completo para administradores",

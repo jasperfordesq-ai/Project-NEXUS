@@ -107,7 +107,7 @@
     "back_to_challenge": "Voltar ao Desafio",
     "submitted_by": "Submetida por {{name}}",
     "submitted_on": "Submetida em {{date}}",
-    "actions": "Acoes da ideia",
+    "actions": "Ações da ideia",
     "more_from_challenge": "Mais deste desafio"
   },
   "comments": {
@@ -254,7 +254,7 @@
   },
   "guidance": {
     "title": "Dicas para Escrever um Ótimo Desafio",
-    "intro": "Um desafio bem formulado inspira melhores ideias. Aqui estão algumas dicas para criar um problema eficaz.",
+    "intro": "Um desafio bem formulado inspira melhores ideias. Aqui estão algumas dicas para descrever bem o problema.",
     "tips": {
       "clear_problem": {
         "title": "🎯 Defina um Problema Claro",
@@ -485,7 +485,7 @@
     "challenge_title": "Em que ponto está este desafio",
     "challenge_share": "Partilhar ideias",
     "challenge_vote": "Últimos votos",
-    "challenge_review": "Análise",
+    "challenge_review": "Avaliação",
     "challenge_decision": "Decisão",
     "challenge_results": "Resultados",
     "idea_title": "O que acontece a esta ideia",

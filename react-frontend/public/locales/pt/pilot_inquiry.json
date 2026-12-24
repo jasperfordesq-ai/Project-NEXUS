@@ -25,7 +25,7 @@
     "contact_name": "Seu nome",
     "contact_email": "Endereço de email",
     "contact_phone": "Telefone (opcional)",
-    "contact_role": "Seu papel",
+    "contact_role": "A sua função",
     "notes": "Notas adicionais"
   },
   "timeline_options": {
@@ -46,16 +46,16 @@
     "time_banking": "Banco de tempo",
     "caring_community": "Comunidade atenciosa",
     "local_marketplace": "Mercado local",
-    "municipal_announcements": "Anúncios municipais"
+    "municipal_announcements": "Comunicados municipais"
   },
   "next": "Próximo",
   "back": "Voltar",
   "submit": "Enviar consulta",
   "submitting": "Enviando…",
   "success_title": "Obrigado pelo seu interesse!",
-  "success_excellent": "Excelente ajuste",
-  "success_good": "Bom ajuste",
-  "success_interested": "Inquérito interessante",
+  "success_excellent": "Muito adequado",
+  "success_good": "Adequado",
+  "success_interested": "Pedido interessante",
   "success_followup": "Entraremos em contato em até 2 dias úteis.",
-  "success_back": "De volta para casa"
+  "success_back": "Voltar à página inicial"
 }

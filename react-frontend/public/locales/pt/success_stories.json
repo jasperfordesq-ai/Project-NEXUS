@@ -20,14 +20,14 @@
   "demo_stories": {
     "information_distribution": {
       "title": "30% menos esforço na distribuição de informações",
-      "narrative": "Os coordenadores passam aproximadamente um terço menos de tempo distribuindo atualizações após a mudança para o NEXUS. Anúncios, segmentação de membros e rastreamento de confirmações estão consolidados em um só lugar.",
-      "method_caveat": "Exemplo ilustrativo baseado em uma reivindicação da comunidade de pares; não foi medido para este locatário.",
+      "narrative": "Os coordenadores passam aproximadamente um terço menos de tempo distribuindo atualizações após a mudança para o NEXUS. Comunicados, segmentação de membros e rastreamento de confirmações estão consolidados em um só lugar.",
+      "method_caveat": "Exemplo ilustrativo baseado no que diz uma comunidade semelhante; não foi medido nesta comunidade.",
       "evidence_source": "Página do município par (ilustrativa)"
     },
     "volunteer_engagement": {
       "title": "25% mais engajamento de voluntários",
       "narrative": "Comunidades-piloto relatam um quarto a mais de participação ativa de voluntários após adotar o NEXUS, apoiadas por correspondência mais clara, inscrição sem atritos e reconhecimento visível do Passaporte de Calor.",
-      "method_caveat": "Exemplo ilustrativo baseado em uma reivindicação da comunidade de pares; não foi medido para este locatário.",
+      "method_caveat": "Exemplo ilustrativo baseado no que diz uma comunidade semelhante; não foi medido nesta comunidade.",
       "evidence_source": "Página do município par (ilustrativa)"
     },
     "formal_care_offset": {

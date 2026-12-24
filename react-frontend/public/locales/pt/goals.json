@@ -39,8 +39,8 @@
     "good": "Bom",
     "okay": "Razoável",
     "struggling": "Com Dificuldades",
-    "motivated": "Motivado",
-    "grateful": "Grato"
+    "motivated": "Com motivação",
+    "grateful": "Com gratidão"
   },
   "reminder": {
     "active": "Lembrete Ativo",
@@ -108,14 +108,14 @@
     "milestone_target": "{{percent}}%",
     "buddy_actions_title": "Ações do parceiro",
     "buddy_actions_body": "Envie um pequeno apoio visível. Os nudges são lembretes suaves, não pressão.",
-    "action_nudge": "Enviar nudge",
+    "action_nudge": "Enviar incentivo",
     "action_encourage": "Encorajar",
     "action_offer_help": "Oferecer ajuda",
     "buddy_sent": "Apoio do parceiro enviado",
     "buddy_failed": "Não conseguimos enviar seu apoio. Tente novamente.",
     "recent_buddy_support": "Apoio recente do parceiro",
     "note_type": {
-      "nudge": "Cutucar",
+      "nudge": "Incentivo",
       "encouragement": "Encorajamento",
       "offer_help": "Oferta de ajuda",
       "celebration": "Celebração",

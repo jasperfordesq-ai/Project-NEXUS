@@ -16,9 +16,9 @@
     "sort_label": "Classificar programas",
     "clear_filters": "Limpar",
     "sort": {
-      "newest": "Mais recente",
+      "newest": "Mais recentes",
       "title": "A-Z",
-      "episodes": "A maioria dos episódios",
+      "episodes": "Mais episódios",
       "followers": "Mais seguidos"
     },
     "empty": "Ainda não há programas de podcast",
@@ -98,8 +98,8 @@
     "speed": "{{rate}}x",
     "jump_to_chapter": "Ir para {{time}} — {{title}}",
     "play": "Reproduzir",
-    "pause": "Pausa",
-    "resume_from": "Retomar em {{time}}",
+    "pause": "Pausar",
+    "resume_from": "Retomar a partir de {{time}}",
     "start_over": "Começar do início",
     "retry": "Tentar novamente",
     "now_playing": "Reproduzindo",
@@ -270,8 +270,8 @@
     "show_title": "Título do programa",
     "episode_title": "Título do episódio",
     "category": "Categoria",
-    "author_name": "Nome do autor do diretório",
-    "owner_email": "E-mail do proprietário do diretório",
+    "author_name": "Nome do autor para os diretórios",
+    "owner_email": "E-mail do proprietário para os diretórios",
     "copyright": "Aviso de direitos autorais",
     "funding_url": "URL de financiamento",
     "explicit_show": "Marcar este programa como explícito",
@@ -304,7 +304,7 @@
     "archived": "Arquivado"
   },
   "moderation": {
-    "pending": "Revisão pendente",
+    "pending": "Aguardando revisão",
     "approved": "Aprovado",
     "rejected": "Rejeitado",
     "flagged": "Sinalizado"

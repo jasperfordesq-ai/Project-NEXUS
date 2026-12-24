@@ -47,11 +47,11 @@
     "ok": "OK"
   },
   "shared": {
-    "broker_actions": "Ações do corretor",
+    "broker_actions": "Ações do mediador",
     "content": "Conteúdo",
     "core_module": "Módulo Principal",
     "document_details": "Detalhes do documento",
-    "history": "História",
+    "history": "Histórico",
     "log_file_empty": "Nenhum arquivo de log encontrado",
     "no": "Não",
     "no_history_available": "Nenhum histórico disponível encontrado",
@@ -59,7 +59,7 @@
     "no_members_found": "Nenhum membro encontrado encontrado",
     "no_data": "Sem dados",
     "no_data_available": "Não há dados disponíveis",
-    "no_recent_broker_activity": "Nenhuma atividade recente do corretor encontrada",
+    "no_recent_broker_activity": "Nenhuma atividade recente do mediador encontrada",
     "open_page_help": "Abrir página de ajuda",
     "help": "Ajuda",
     "quick_access": "Acesso rápido",
@@ -107,7 +107,7 @@
         "create_campaign": "Criar campanha",
         "details": "Detalhes",
         "new_campaign": "Nova campanha",
-        "pause": "Pausa",
+        "pause": "Pausar",
         "reject": "Rejeitar",
         "reject_campaign": "Rejeitar campanha",
         "submit_for_review": "Enviar para revisão",
@@ -196,8 +196,8 @@
     },
     "push": {
       "page_title": "Campanhas push",
-      "chart_opens_title": "{{count}} abre",
-      "chart_sends_title": "{{count}} envia",
+      "chart_opens_title": "{{count}} aberturas",
+      "chart_sends_title": "{{count}} envios",
       "create_title": "Nova campanha push",
       "daily_breakdown": "Análise diária",
       "immediate": "Imediato",
@@ -237,7 +237,7 @@
       "metrics": {
         "opens": "Abre",
         "revenue": "Receita",
-        "sends": "Envia",
+        "sends": "Envios",
         "sent": "Enviado"
       },
       "placeholders": {
@@ -248,7 +248,7 @@
       },
       "stats": {
         "needs_attention": "Precisa de atenção",
-        "pending_review": "Revisão pendente",
+        "pending_review": "Aguardando revisão",
         "revenue_this_month": "Receita este mês",
         "sends_this_month": "Envia este mês",
         "total_campaigns": "Total de campanhas"

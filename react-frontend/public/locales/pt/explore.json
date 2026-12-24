@@ -1,6 +1,6 @@
 {
   "page_title": "Descobrir",
-  "page_description": "Encontre listagens, eventos, grupos, membros e oportunidades em toda a comunidade — seu ponto de partida para se envolver e se conectar localmente.",
+  "page_description": "Encontre anúncios, eventos, grupos, membros e oportunidades em toda a comunidade — o seu ponto de partida para participar e criar ligações locais.",
   "heading": "Descobrir",
   "subtitle": "Encontre competências, eventos, grupos e mais na sua comunidade",
   "see_all": "Ver tudo",
@@ -186,7 +186,7 @@
     "not_interested": "Não tenho interesse nisto"
   },
   "loading": "A carregar conteúdo Descobrir...",
-  "sections_loaded": "Conteúdo Descobrir carregado",
+  "sections_loaded": "Conteúdo da página Explorar carregado",
   "for_you_empty": "Interaja com anúncios, publicações e eventos para receber recomendações personalizadas.",
   "end_of_feed": "Está tudo em dia!",
   "empty_listings": "Ainda não há anúncios. Seja o primeiro a criar um!",

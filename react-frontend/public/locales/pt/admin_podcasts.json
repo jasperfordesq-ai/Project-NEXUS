@@ -47,11 +47,11 @@
     "ok": "OK"
   },
   "shared": {
-    "broker_actions": "Ações do corretor",
+    "broker_actions": "Ações do mediador",
     "content": "Conteúdo",
     "core_module": "Módulo Principal",
     "document_details": "Detalhes do documento",
-    "history": "História",
+    "history": "Histórico",
     "log_file_empty": "Nenhum arquivo de log encontrado",
     "no": "Não",
     "no_history_available": "Nenhum histórico disponível encontrado",
@@ -60,7 +60,7 @@
     "loading": "Carregando",
     "no_data": "Sem dados",
     "no_data_available": "Não há dados disponíveis",
-    "no_recent_broker_activity": "Nenhuma atividade recente do corretor encontrada",
+    "no_recent_broker_activity": "Nenhuma atividade recente do mediador encontrada",
     "open_page_help": "Abrir página de ajuda",
     "help": "Ajuda",
     "quick_access": "Acesso rápido",
@@ -148,7 +148,7 @@
         "open": "Aberto",
         "resolved": "Resolvido",
         "dismissed": "Ignorado",
-        "escalated": "Escalado"
+        "escalated": "Encaminhado para um nível superior"
       }
     },
     "readiness": {
@@ -281,7 +281,7 @@
       "confirm_reject_message_one": "Rejeitar {{count}} item(ns) selecionado(s)? Os criadores vê-los-ão voltar a rascunho.",
       "confirm_reject_message_other": "Rejeitar {{count}} item(ns) selecionado(s)? Os criadores vê-los-ão voltar a rascunho."
     },
-    "count_many": "{{count}} items",
+    "count_many": "{{count}} itens",
     "count_one": "{{count}} itens",
     "count_other": "{{count}} itens",
     "count": "{{count}} itens",

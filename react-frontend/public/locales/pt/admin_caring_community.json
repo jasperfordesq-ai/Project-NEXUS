@@ -47,11 +47,11 @@
     "ok": "OK"
   },
   "shared": {
-    "broker_actions": "Ações do corretor",
+    "broker_actions": "Ações do mediador",
     "content": "Conteúdo",
     "core_module": "Módulo Principal",
     "document_details": "Detalhes do documento",
-    "history": "História",
+    "history": "Histórico",
     "log_file_empty": "Nenhum arquivo de log encontrado",
     "no": "Não",
     "no_history_available": "Nenhum histórico disponível encontrado",
@@ -59,7 +59,7 @@
     "no_members_found": "Nenhum membro encontrado encontrado",
     "no_data": "Sem dados",
     "no_data_available": "Não há dados disponíveis",
-    "no_recent_broker_activity": "Nenhuma atividade recente do corretor encontrada",
+    "no_recent_broker_activity": "Nenhuma atividade recente do mediador encontrada",
     "open_page_help": "Abrir página de ajuda",
     "help": "Ajuda",
     "quick_access": "Acesso rápido",
@@ -428,7 +428,7 @@
         "approvals": "Aprovações e confiança",
         "sla": "Janelas SLA",
         "hours": "Gerenciamento de horas",
-        "safeguarding": "Salvaguarda",
+        "safeguarding": "Proteção",
         "social_value": "metodologia de valor social",
         "appendix": "Apêndice da política piloto"
       },
@@ -700,7 +700,7 @@
       "open_hour_review": "Revisão de horário aberto",
       "open_report_pack": "Abrir pacote de relatórios",
       "approve": "Aprovar",
-      "decline": "Declínio",
+      "decline": "Recusar",
       "escalate": "Escalar",
       "re_escalate": "Reescalar"
     },
@@ -815,11 +815,11 @@
       "title": "Relatórios de Proteção",
       "description": "Preocupações levantadas pelos membros sobre outros membros, coordenadores ou organizações.",
       "view_all": "Ver tudo",
-      "no_data": "Ainda não existem dados de salvaguarda disponíveis.",
+      "no_data": "Ainda não existem dados de proteção disponíveis.",
       "overdue": "Atrasado",
       "no_reports": "Nenhum relatório ainda.",
-      "table_aria": "Relatórios recentes de salvaguarda",
-      "open": "Abrir",
+      "table_aria": "Relatórios recentes de proteção",
+      "open": "Aberto",
       "org_subject": "Organização #{{id}}",
       "age_hours": "{{count}}h",
       "age_days": "{{count}}Fim",
@@ -947,7 +947,7 @@
     },
     "member_statement": {
       "member_id": "ID de membro",
-      "preview": "Visualização",
+      "preview": "Pré-visualização",
       "export_csv": "Exportar CSV",
       "approved_support_hours": "Horário de suporte aprovado",
       "pending_support_hours": "Horário de suporte pendente",
@@ -1024,7 +1024,7 @@
       "copied": "Copiado!",
       "copy_url": "Copiar URL",
       "print_card": "Imprimir cartão",
-      "open": "Abrir",
+      "open": "Aberto",
       "table_aria": "Códigos de convite",
       "empty": "Ainda não há códigos de convite. Gere um acima para compartilhar com um membro em potencial.",
       "load_failed": "Não foi possível carregar os códigos de convite.",
@@ -1076,13 +1076,13 @@
       "hours_forecast": "Previsão de horas",
       "active_members": "Membros ativos",
       "recipients_reached": "Destinatários alcançados",
-      "history": "História",
+      "history": "Histórico",
       "forecast": "Previsão",
       "confidence": "Confiança",
       "trend_growing": "Crescendo {{value}}%",
       "trend_declining": "Declínio de {{value}}%",
       "trend_stable": "Estável",
-      "sub_region_coverage": "Cobertura da sub-região (últimos dias {{days}})",
+      "sub_region_coverage": "Cobertura da sub-região (últimos {{days}} dias)",
       "under_supplied_count": "{{count}} subfornecido",
       "sub_region_coverage_aria": "Cobertura sub-regional",
       "helper_churn": "Rotatividade do helper (decorrido >= {{days}} dias)",
@@ -1177,7 +1177,7 @@
       "recipient": "Destinatário",
       "recipient_placeholder": "Procure o destinatário",
       "no_members": "Nenhum membro encontrado",
-      "clear": "Claro",
+      "clear": "Limpar",
       "relationship_title": "Título de relacionamento",
       "frequency_label": "Freqüência",
       "expected_hours_per_visit": "Horas esperadas por visita",
@@ -1187,7 +1187,7 @@
       "pair": "{{supporter}} suportando {{recipient}}",
       "started": "Iniciado {{date}}",
       "next_check_in": "Próximo check-in {{date}}",
-      "pause": "Pausa",
+      "pause": "Pausar",
       "resume": "Retomar",
       "log_date": "Data",
       "log_hours": "Horas",
@@ -1273,7 +1273,7 @@
     "meta": {
       "page_title": "Mapa de Fronteiras Comerciais",
       "title": "Mapa de Fronteiras Comerciais",
-      "subtitle": "AG82 - o que é AGPL público, configurável pelo locatário, camada de implantação ou comercial"
+      "subtitle": "AG82 - o que é AGPL público, configurável por comunidade, camada de implantação ou comercial"
     },
     "actions": {
       "export_markdown": "Exportar como Markdown",
@@ -1694,7 +1694,7 @@
       "controller_name": "Nome do controlador",
       "address": "Endereço",
       "contact_email": "E-mail de contato",
-      "data_protection_officer": "Oficial de proteção de dados",
+      "data_protection_officer": "Encarregado da proteção de dados",
       "processor_name": "Nome do processador",
       "sub_processors": "Subprocessadores (um por linha)",
       "hosting_owner": "Proprietário de hospedagem",
@@ -2117,7 +2117,7 @@
       "user_id": "usuário #{{userId}}"
     },
     "table": {
-      "request": "Solicitar",
+      "request": "Pedido",
       "bucket": "Balde",
       "status": "Estado",
       "created": "Criado",
@@ -2374,7 +2374,7 @@
         "help": "Descreva se e como este nó se federa com pares regionais, incluindo os principais protocolos de custódia e troca."
       },
       "dpo_appointed": {
-        "label": "Oficial de proteção de dados",
+        "label": "Encarregado da proteção de dados",
         "help": "Registre o oficial de proteção de dados nomeado e seus detalhes de contato para a implantação isolada."
       },
       "incident_runbook_url": {
@@ -2429,7 +2429,7 @@
     },
     "comparison": {
       "comparing": "Comparando:",
-      "captured": "(capturado {{date}})",
+      "captured": "(registado em {{date}})",
       "impact_achieved": "Impacto alcançado",
       "baseline": "Linha de base",
       "now": "Agora"
@@ -2454,7 +2454,7 @@
     "table": {
       "aria": "KPI Linhas de base",
       "label": "Rótulo",
-      "captured": "Capturado",
+      "captured": "Registado",
       "members": "Membros",
       "volunteer_hours": "Horas de voluntariado",
       "active_relationships": "Relacionamentos Ativos",
@@ -2522,7 +2522,7 @@
       "segment": "Segmento",
       "stage": "Estágio",
       "source": "Fonte",
-      "captured": "Capturado",
+      "captured": "Registado",
       "follow_up": "Seguir",
       "actions": "Ações"
     },
@@ -2534,7 +2534,7 @@
       "partner": "Parceiro"
     },
     "stages": {
-      "captured": "Capturado",
+      "captured": "Registado",
       "contacted": "Contatado",
       "engaged": "Noivo",
       "qualified": "Qualificado",
@@ -2854,12 +2854,12 @@
     "missing": {
       "controller_name": "Nome do controlador",
       "controller_contact_email": "E-mail de contato do controlador",
-      "controller_data_protection_officer": "Oficial de proteção de dados",
+      "controller_data_protection_officer": "Encarregado da proteção de dados",
       "incident_response_contact_email": "E-mail de contato de resposta a incidentes",
       "workshop_not_run": "Workshop de política operacional não realizado",
       "policy_appendix_url": "Apêndice de política URL",
       "safeguarding_escalation_user_id": "Contato de escalonamento de proteção",
-      "acknowledgement": "Reconhecimento do coordenador",
+      "acknowledgement": "Confirmação do coordenador",
       "pre_pilot_baseline": "Linha de base do placar pré-piloto",
       "danger_checks": "Problemas de qualidade de dados",
       "backlog_empty": "Backlog de integração vazio",
@@ -2916,7 +2916,7 @@
     "empty": {
       "value": "-"
     },
-    "more_count": "+{{count}} mais",
+    "more_count": "e mais {{count}}",
     "toasts": {
       "load_failed": "Falha ao carregar o relatório de preparação para lançamento",
       "boundary_acknowledged": "Fronteira comercial reconhecida",
@@ -2931,9 +2931,9 @@
       "unexpected_response": "O relatório de preparação para lançamento retornou uma resposta inesperada.",
       "unavailable_title": "Relatório de preparação indisponível"
     },
-    "more_count_one": "+{{count}} mais",
-    "more_count_other": "+{{count}} mais",
-    "more_count_many": "+{{count}} mais",
+    "more_count_one": "e mais {{count}}",
+    "more_count_other": "e mais {{count}}",
+    "more_count_many": "e mais {{count}}",
     "section_labels": {
       "disclosure_pack": "AG80 — Pacote de divulgação FADP/nDSG",
       "operating_policy": "AG81 — Política operacional KISS",
@@ -2952,7 +2952,7 @@
       "operating_policy": {
         "not_started": "A política ainda usa os padrões da plataforma. Agende o workshop da política.",
         "needs_review": "O workshop está completo, mas a URL do apêndice ou o responsável pela proteção estão ausentes.",
-        "ready": "O workshop de políticas está completo, o apêndice está vinculado e um responsável pela salvaguarda foi designado."
+        "ready": "O workshop de políticas está completo, o apêndice está vinculado e um responsável pela proteção foi designado."
       },
       "commercial_boundary": {
         "needs_review": "As classificações padrão estão em vigor, mas um coordenador ainda não reconheceu a matriz.",
@@ -3055,7 +3055,7 @@
     },
     "baselines": {
       "label": "Rótulo",
-      "captured": "Capturado",
+      "captured": "Registado",
       "period": "Período",
       "type": "Tipo",
       "notes": "Notas",
@@ -3506,14 +3506,14 @@
     "demo_stories": {
       "information_distribution": {
         "title": "30% menos esforço na distribuição de informações",
-        "narrative": "Os coordenadores passam aproximadamente um terço menos de tempo distribuindo atualizações após a mudança para o NEXUS. Anúncios, segmentação de membros e rastreamento de confirmações estão consolidados em um só lugar.",
-        "method_caveat": "Exemplo ilustrativo baseado em uma reivindicação da comunidade de pares; não foi medido para este locatário.",
+        "narrative": "Os coordenadores passam aproximadamente um terço menos de tempo distribuindo atualizações após a mudança para o NEXUS. Comunicados, segmentação de membros e rastreamento de confirmações estão consolidados em um só lugar.",
+        "method_caveat": "Exemplo ilustrativo baseado no que diz uma comunidade semelhante; não foi medido nesta comunidade.",
         "evidence_source": "Página do município par (ilustrativa)"
       },
       "volunteer_engagement": {
         "title": "25% mais engajamento de voluntários",
         "narrative": "Comunidades-piloto relatam um quarto a mais de participação ativa de voluntários após adotar o NEXUS, apoiadas por correspondência mais clara, inscrição sem atritos e reconhecimento visível do Passaporte de Calor.",
-        "method_caveat": "Exemplo ilustrativo baseado em uma reivindicação da comunidade de pares; não foi medido para este locatário.",
+        "method_caveat": "Exemplo ilustrativo baseado no que diz uma comunidade semelhante; não foi medido nesta comunidade.",
         "evidence_source": "Página do município par (ilustrativa)"
       },
       "formal_care_offset": {

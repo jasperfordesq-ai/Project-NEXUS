@@ -47,11 +47,11 @@
     "yes": "Sim"
   },
   "shared": {
-    "broker_actions": "Ações do corretor",
+    "broker_actions": "Ações do mediador",
     "content": "Conteúdo",
     "core_module": "Módulo Principal",
     "document_details": "Detalhes do documento",
-    "history": "História",
+    "history": "Histórico",
     "log_file_empty": "Nenhum arquivo de log encontrado",
     "no": "Não",
     "no_history_available": "Nenhum histórico disponível encontrado",
@@ -60,7 +60,7 @@
     "loading": "Carregando",
     "no_data": "Sem dados",
     "no_data_available": "Não há dados disponíveis",
-    "no_recent_broker_activity": "Nenhuma atividade recente do corretor encontrada",
+    "no_recent_broker_activity": "Nenhuma atividade recente do mediador encontrada",
     "open_page_help": "Abrir página de ajuda",
     "help": "Ajuda",
     "quick_access": "Acesso rápido",
@@ -179,7 +179,7 @@
     "no_campaigns_yet": "Nenhuma campanha ainda",
     "no_custom_badges": "Sem emblemas personalizados",
     "page_title": "Gamificação",
-    "pause": "Pausa",
+    "pause": "Pausar",
     "placeholder_auto_generated": "Gerado automaticamente...",
     "placeholder_campaign_desc": "Descreva o que é esta campanha...",
     "placeholder_campaign_name": "Nome da campanha...",
@@ -187,10 +187,10 @@
     "placeholder_eg_community_champion": "Por exemplo, Campeão da Comunidade...",
     "placeholder_select_badge": "Selecione Selo...",
     "placeholder_select_frequency": "Selecione Frequência...",
-    "preview": "Visualização",
+    "preview": "Pré-visualização",
     "quick_links": "Links rápidos",
     "recheck_all_badges": "Verifique novamente todos os emblemas",
-    "resume": "Currículo",
+    "resume": "Retomar",
     "save_changes": "Salvar alterações",
     "search_campaigns": "Campanhas de pesquisa",
     "top_10_badges": "Os 10 principais emblemas",
@@ -214,7 +214,7 @@
     "badge_rarities": {
       "common": "Comum",
       "uncommon": "Incomum",
-      "rare": "Cru",
+      "rare": "Raro",
       "epic": "Épico",
       "legendary": "Lendário"
     },
@@ -225,23 +225,23 @@
       },
       "vol_10h": {
         "name": "Mão Amiga",
-        "description": "Voluntário 10 horas"
+        "description": "Faça 10 horas de voluntariado"
       },
       "vol_50h": {
         "name": "Agente de Mudança",
-        "description": "Voluntário 50 horas"
+        "description": "Faça 50 horas de voluntariado"
       },
       "vol_100h": {
         "name": "Lenda do Banco de Tempo",
-        "description": "Voluntário 100 horas"
+        "description": "Faça 100 horas de voluntariado"
       },
       "vol_250h": {
         "name": "Herói Voluntário",
-        "description": "Voluntário 250 horas"
+        "description": "Faça 250 horas de voluntariado"
       },
       "vol_500h": {
         "name": "Campeão Voluntário",
-        "description": "Voluntário 500 horas"
+        "description": "Faça 500 horas de voluntariado"
       },
       "offer_1": {
         "name": "Primeira Oferta",
@@ -276,7 +276,7 @@
         "description": "Ganhe seu primeiro crédito de tempo"
       },
       "earn_10": {
-        "name": "Determinante",
+        "name": "Cheio de Iniciativa",
         "description": "Ganhe 10 créditos de tempo"
       },
       "earn_50": {
@@ -292,7 +292,7 @@
         "description": "Ganhe 250 créditos de tempo"
       },
       "spend_1": {
-        "name": "Primeira Gasto",
+        "name": "Primeiro Gasto",
         "description": "Gaste seu primeiro crédito de tempo"
       },
       "spend_10": {
@@ -308,7 +308,7 @@
         "description": "Complete sua primeira transação"
       },
       "transaction_10": {
-        "name": "Comerciante Ativo",
+        "name": "Membro Ativo nas Trocas",
         "description": "Complete 10 transações"
       },
       "transaction_50": {

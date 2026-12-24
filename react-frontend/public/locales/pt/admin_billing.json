@@ -146,7 +146,7 @@
     "status_no_plan": "Sem plano",
     "assignment_status_cancelled": "Cancelado",
     "assignment_status_expired": "Expirado",
-    "assignment_status_trial": "Avaliação",
+    "assignment_status_trial": "Período experimental",
     "upgrade_message": "A sua mensagem",
     "upgrade_message_placeholder": "Por exemplo: gostaríamos de um plano maior, ou já pagámos a nossa fatura.",
     "upgrade_sent": "A sua mensagem foi enviada à equipa da plataforma.",

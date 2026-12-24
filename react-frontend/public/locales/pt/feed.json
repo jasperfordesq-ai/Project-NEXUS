@@ -142,7 +142,7 @@
     "image_remove_aria": "Remover imagem",
     "group_label": "Publicar em",
     "group_placeholder": "Feed Público",
-    "group_search": "Grupos de pesquisa",
+    "group_search": "Pesquisar grupos",
     "group_members": "{{count}} membros",
     "ai_title_required": "Introduza um título primeiro para a IA gerar uma descrição",
     "ai_generated": "Descrição de IA gerada!",
@@ -153,7 +153,7 @@
     "ai_tooltip": "Gerar descrição com IA",
     "ai_button": "Assistente IA",
     "draft_restored": "Rascunho restaurado",
-    "draft_cleared": "Rascunho limpo",
+    "draft_cleared": "Rascunho apagado",
     "char_count": "{{current}}/{{max}}",
     "char_limit_warning": "A aproximar-se do limite de caracteres",
     "emoji_search": "Pesquisar emoji...",
@@ -161,7 +161,7 @@
     "emoji_people": "Pessoas",
     "emoji_animals": "Animais",
     "emoji_food": "Comida",
-    "emoji_travel": "Viagem",
+    "emoji_travel": "Viagens",
     "emoji_activities": "Atividades",
     "emoji_objects": "Objetos",
     "emoji_symbols": "Símbolos",
@@ -289,7 +289,7 @@
     "no_comments": "Ainda sem comentários. Seja o primeiro a compartilhar os seus pensamentos!",
     "scheduled": "Agendada",
     "edit_post": "Editar Post",
-    "not_interested": "Não estou interessado",
+    "not_interested": "Não tenho interesse",
     "admin_delete": "Excluir (Admin)",
     "view_analytics": "Ver Análises",
     "type_post": "Publicação",
@@ -419,7 +419,7 @@
     "load_more": "Carregar Mais",
     "page_description": "Publicações com a etiqueta #{{tag}}",
     "post_count_many": "{{count}} publicações",
-    "post_count_one": "{{count}} publicações",
+    "post_count_one": "{{count}} publicação",
     "post_count_other": "{{count}} publicações"
   },
   "hashtags": {
@@ -435,7 +435,7 @@
     "no_trending": "Ainda sem hashtags em tendência na sua comunidade.",
     "post_count": "{{count}} publicações",
     "post_count_many": "{{count}} publicações",
-    "post_count_one": "{{count}} publicações",
+    "post_count_one": "{{count}} publicação",
     "post_count_other": "{{count}} publicações"
   },
   "share": {
@@ -447,7 +447,7 @@
     "shared_by_text": "compartilhou isto",
     "cannot_share_own_post": "Não pode compartilhar a sua própria publicação",
     "menu_label": "Opções de compartilhamento",
-    "default_title": "Publicar",
+    "default_title": "Publicação",
     "repost": "Repostagem",
     "repost_desc": "Compartilhar no seu feed",
     "repost_remove": "Remover Repost",
@@ -594,7 +594,7 @@
     "create_your_story": "Crie a sua história",
     "view_story_from": "Ver história de {{name}}",
     "load_failed": "Não conseguimos carregar as histórias",
-    "retry": "Retry",
+    "retry": "Tentar novamente",
     "create_story": "Criar história",
     "view_your_story": "Ver a sua história"
   },
@@ -692,6 +692,6 @@
     "feed_sidebar": "Sugestões e destaques da comunidade"
   },
   "items_loaded_many": "{{count}} publicações",
-  "items_loaded_one": "{{count}} publicações",
+  "items_loaded_one": "{{count}} publicação",
   "items_loaded_other": "{{count}} publicações"
 }

@@ -6,23 +6,23 @@
     },
     "vol_10h": {
       "name": "Mão Amiga",
-      "description": "Voluntário 10 horas"
+      "description": "Faça 10 horas de voluntariado"
     },
     "vol_50h": {
       "name": "Agente de Mudança",
-      "description": "Voluntário 50 horas"
+      "description": "Faça 50 horas de voluntariado"
     },
     "vol_100h": {
       "name": "Lenda do Banco de Tempo",
-      "description": "Voluntário 100 horas"
+      "description": "Faça 100 horas de voluntariado"
     },
     "vol_250h": {
       "name": "Herói Voluntário",
-      "description": "Voluntário 250 horas"
+      "description": "Faça 250 horas de voluntariado"
     },
     "vol_500h": {
       "name": "Campeão Voluntário",
-      "description": "Voluntário 500 horas"
+      "description": "Faça 500 horas de voluntariado"
     },
     "offer_1": {
       "name": "Primeira Oferta",
@@ -57,7 +57,7 @@
       "description": "Ganhe seu primeiro crédito de tempo"
     },
     "earn_10": {
-      "name": "Determinante",
+      "name": "Cheio de Iniciativa",
       "description": "Ganhe 10 créditos de tempo"
     },
     "earn_50": {
@@ -73,7 +73,7 @@
       "description": "Ganhe 250 créditos de tempo"
     },
     "spend_1": {
-      "name": "Primeira Gasto",
+      "name": "Primeiro Gasto",
       "description": "Gaste seu primeiro crédito de tempo"
     },
     "spend_10": {
@@ -89,7 +89,7 @@
       "description": "Complete sua primeira transação"
     },
     "transaction_10": {
-      "name": "Comerciante Ativo",
+      "name": "Membro Ativo nas Trocas",
       "description": "Complete 10 transações"
     },
     "transaction_50": {

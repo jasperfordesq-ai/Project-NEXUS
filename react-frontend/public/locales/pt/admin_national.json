@@ -47,11 +47,11 @@
     "ok": "OK"
   },
   "shared": {
-    "broker_actions": "Ações do corretor",
+    "broker_actions": "Ações do mediador",
     "content": "Conteúdo",
     "core_module": "Módulo Principal",
     "document_details": "Detalhes do documento",
-    "history": "História",
+    "history": "Histórico",
     "log_file_empty": "Nenhum arquivo de log encontrado",
     "no": "Não",
     "no_history_available": "Nenhum histórico disponível encontrado",
@@ -59,7 +59,7 @@
     "no_members_found": "Nenhum membro encontrado encontrado",
     "no_data": "Sem dados",
     "no_data_available": "Não há dados disponíveis",
-    "no_recent_broker_activity": "Nenhuma atividade recente do corretor encontrada",
+    "no_recent_broker_activity": "Nenhuma atividade recente do mediador encontrada",
     "open_page_help": "Abrir página de ajuda",
     "help": "Ajuda",
     "quick_access": "Acesso rápido",
@@ -96,7 +96,7 @@
     "status": {
       "thriving": "Prosperando",
       "stable": "Estável",
-      "struggling": "Lutando"
+      "struggling": "Em dificuldades"
     },
     "health_legend": {
       "title": "Chave do estado de saúde:",
@@ -129,7 +129,7 @@
     "inline": {
       "active_members": "Membros ativos:",
       "recipients_reached": "Destinatários alcançados:",
-      "safeguarding_reports": "Relatórios de salvaguarda:"
+      "safeguarding_reports": "Relatórios de proteção:"
     },
     "metrics": {
       "yoy": "{{value}} ano a ano"

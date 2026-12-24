@@ -178,7 +178,7 @@
     "body_success": "Se recebeu este e-mail, a sua configuração de e-mail está a funcionar corretamente.",
     "provider_subject": "Project NEXUS — Teste de fornecedor de e-mail",
     "provider_heading": "Teste de fornecedor de e-mail",
-    "body_tenant_ok": "O seu fornecedor de e-mail de inquilino está configurado e a funcionar corretamente."
+    "body_tenant_ok": "O fornecedor de e-mail da sua comunidade está configurado e a funcionar corretamente."
   },
   "help": {
     "feedback_recorded": "Feedback registrado",
@@ -226,8 +226,8 @@
   "marketplace_ai": {
     "feature_disabled": "O recurso de marketplace não está habilitado para esta comunidade.",
     "auth_required": "Autenticação necessária.",
-    "listing_not_found": "Listagem não encontrada.",
-    "only_owner_auto_reply": "Apenas o proprietário da listagem pode gerar respostas automáticas."
+    "listing_not_found": "Anúncio não encontrado.",
+    "only_owner_auto_reply": "Apenas o dono do anúncio pode gerar respostas automáticas."
   },
   "marketplace_delivery": {
     "feature_disabled": "O recurso de marketplace não está habilitado para esta comunidade.",
@@ -237,8 +237,8 @@
   },
   "marketplace_listing": {
     "feature_disabled": "O recurso de marketplace não está habilitado para esta comunidade.",
-    "no_permission_modify": "Você não tem permissão para modificar esta listagem.",
-    "not_found": "Listagem do mercado não encontrada.",
+    "no_permission_modify": "Não tem permissão para modificar este anúncio.",
+    "not_found": "Anúncio do mercado não encontrado.",
     "create_failed": "Falha ao criar o anúncio. Por favor, tente novamente.",
     "update_failed": "Falha ao atualizar o anúncio. Por favor, tente novamente.",
     "no_image_files": "Nenhum arquivo de imagem fornecido.",

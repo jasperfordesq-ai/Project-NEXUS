@@ -175,7 +175,7 @@
     "some_failed": "Não foi possível traduzir algumas mensagens, por isso são mostradas no idioma original. Será feita uma nova tentativa quando chegar uma nova mensagem.",
     "turn_off": "Desativar",
     "menu_enable": "Traduzir mensagens automaticamente",
-    "menu_disable": "Desative a tradução automática"
+    "menu_disable": "Desativar a tradução automática"
   },
   "translate_hint": {
     "title": "Tradução disponível",
@@ -225,9 +225,9 @@
   "character_count": "{{current}}/{{max}}",
   "loading_older": "Carregando mensagens mais antigas",
   "safeguarding_vetting_required": {
-    "title": "Verificação de proteção necessária",
+    "title": "É necessária a confirmação da comunidade",
     "body": "Esta conversa está pausada porque uma regra de proteção da comunidade exige uma verificação confirmada antes de você poder enviar mensagens a este membro.",
-    "contact_broker": "Contate seu mediador ou administrador da comunidade para confirmar seu status de verificação ou combinar o próximo passo seguro.",
+    "contact_broker": "Peça abaixo uma revisão privada do mediador. Não envie certificados DBS nem informações do registo criminal através do NEXUS.",
     "required_checks": "Verificações necessárias",
     "action": "Abrir ajuda",
     "dismiss": "Dispensar aviso de proteção"
@@ -243,8 +243,8 @@
     "title": "Verificação de proteção temporariamente indisponível",
     "body": "As mensagens diretas foram pausadas porque a política de proteção da comunidade não pôde ser verificada com segurança.",
     "contact_broker": "Verifique novamente em breve. Se isto continuar, peça ajuda a um coordenador comunitário.",
-    "action": "Verifique novamente",
-    "dismiss": "Ignorar aviso de salvaguarda"
+    "action": "Verificar novamente",
+    "dismiss": "Ignorar aviso de proteção"
   },
   "coordinator_request": {
     "button": "Pedir ajuda a um coordenador",
@@ -257,16 +257,16 @@
   "vetting_review_request": {
     "button": "Solicitar revisão de verificação",
     "success_title": "Revisão solicitada",
-    "success_body": "Seu corretor da comunidade foi solicitado a revisar sua confirmação de proteção privada.",
+    "success_body": "Foi pedido ao mediador da sua comunidade que reveja a sua confirmação privada de proteção.",
     "sent": "Revisão de verificação solicitada. Sua comunidade entrará em contato com você sobre o processo.",
     "error": "Não foi possível solicitar uma revisão de verificação agora. Por favor, tente novamente em breve."
   },
-  "safeguarding_check_again": "Verifique novamente",
+  "safeguarding_check_again": "Verificar novamente",
   "safeguarding_checks": {
     "dbs_enhanced": "DBS aprimorado (Inglaterra e País de Gales)",
     "pvg_scotland": "Esquema PVG",
     "access_ni": "AccessNI (Irlanda do Norte)",
-    "garda_vetting": "Verificação da polícia"
+    "garda_vetting": "Garda Vetting (verificação de antecedentes)"
   },
   "composer_blocked_safeguarding": "A troca de mensagens diretas não está disponível com este membro. Utilize a opção acima para pedir a um coordenador que ajude a organizar o contacto.",
   "composer_blocked_safeguarding_unavailable": "As mensagens diretas são pausadas enquanto a política de proteção é verificada. Use Verificar novamente acima.",

@@ -47,11 +47,11 @@
     "ok": "OK"
   },
   "shared": {
-    "broker_actions": "Ações do corretor",
+    "broker_actions": "Ações do mediador",
     "content": "Conteúdo",
     "core_module": "Módulo Principal",
     "document_details": "Detalhes do documento",
-    "history": "História",
+    "history": "Histórico",
     "log_file_empty": "Nenhum arquivo de log encontrado",
     "no": "Não",
     "no_history_available": "Nenhum histórico disponível encontrado",
@@ -59,7 +59,7 @@
     "no_members_found": "Nenhum membro encontrado encontrado",
     "no_data": "Sem dados",
     "no_data_available": "Não há dados disponíveis",
-    "no_recent_broker_activity": "Nenhuma atividade recente do corretor encontrada",
+    "no_recent_broker_activity": "Nenhuma atividade recente do mediador encontrada",
     "open_page_help": "Abrir página de ajuda",
     "help": "Ajuda",
     "quick_access": "Acesso rápido",
@@ -104,11 +104,11 @@
     },
     "plan_tiers": {
       "basic": "Básico",
-      "pro": "Pró",
+      "pro": "Pro",
       "enterprise": "Empresa"
     },
     "statuses": {
-      "trialing": "Teste",
+      "trialing": "Em período experimental",
       "active": "Ativo",
       "past_due": "Vencido",
       "cancelled": "Cancelado"
@@ -117,7 +117,7 @@
       "trends": "Tendências",
       "demand_supply": "Demanda e oferta",
       "demographics": "Demografia",
-      "footfall": "Passo"
+      "footfall": "Afluência"
     },
     "empty": {
       "subscriptions": "Ainda não há assinaturas. Forneça um para começar a vender análises regionais.",

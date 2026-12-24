@@ -122,7 +122,7 @@
     "monitoring_lifted": "As suas restrições de mensagens foram levantadas.",
     "account_suspended": "A sua conta foi suspensa. Contacte o suporte se achar que se trata de um erro.",
     "account_banned": "A sua conta foi banida. Contacte o suporte se achar que se trata de um erro.",
-    "super_admin_granted": "Foram-lhe concedidos privilégios de Super Administrador do Inquilino.",
-    "super_admin_revoked": "Os seus privilégios de Super Administrador do Inquilino foram removidos."
+    "super_admin_granted": "Foram-lhe concedidos privilégios de superadministrador da comunidade.",
+    "super_admin_revoked": "Os seus privilégios de superadministrador da comunidade foram removidos."
   }
 }
