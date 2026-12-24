@@ -106,6 +106,24 @@ class AdminActivityLogSearchTest extends TestCase
         $this->assertSame([$theirs], $this->found(['search' => 'BRID NI']));
     }
 
+    /** first_name and last_name of an organisation are its contact person, who is never shown as the account. */
+    public function test_an_organisation_goes_by_its_own_name(): void
+    {
+        $organisation = $this->administrator('Mary', 'Contact');
+        $organisation->forceFill(['profile_type' => 'organisation', 'organization_name' => 'Larkfield Trust'])->saveQuietly();
+        // No trading name filled in: the person is all there is.
+        $unnamed = $this->administrator('Noel', 'Unnamed');
+        $unnamed->forceFill(['profile_type' => 'organisation', 'organization_name' => ''])->saveQuietly();
+        $theirs = $this->entry('close_poll', by: $organisation);
+        $other = $this->entry('close_poll', by: $unnamed);
+
+        $this->assertSame(['Noel Unnamed', 'Larkfield Trust'], array_column($this->ask([])->json('data'), 'user_name'));
+        $this->assertSame([$theirs], $this->found(['search' => 'larkfield tr']));
+        $this->assertSame([$other], $this->found(['search' => 'Noel Unn']));
+        // A row found by a name that is not on it would look like a mistake.
+        $this->assertSame([], $this->found(['search' => 'Mary Contact']));
+    }
+
     public function test_it_finds_words_in_the_description(): void
     {
         $this->entry('admin_delete_listing', 'Deleted Listing #41: Bike repair');

@@ -367,7 +367,7 @@ class AdminDashboardController extends BaseApiController
         // An action done in bulk writes many entries in the same second. The id
         // keeps them in one order, so none is on two pages or on neither.
         $items = DB::select(
-            "SELECT al.*, u.first_name, u.last_name, u.email, u.avatar_url
+            "SELECT al.*, u.first_name, u.last_name, u.profile_type, u.organization_name, u.email, u.avatar_url
              FROM activity_log al
              JOIN users u ON al.user_id = u.id
              WHERE u.tenant_id = ?{$search}
@@ -453,7 +453,8 @@ class AdminDashboardController extends BaseApiController
         $figures = self::ACTIVITY_FIGURES;
         $anyOf = [
             'al.action LIKE ?' => [$like],
-            "CONCAT_WS(' ', u.first_name, u.last_name) LIKE ?" => [$like],
+            // The name as shown: an organisation's own, never its contact person's.
+            UserDisplayName::sql('u', '') . ' LIKE ?' => [$like],
             "(NOT {$figures} AND al.details COLLATE utf8mb4_unicode_ci LIKE ?)" => [$like],
             // The parts of a newer description that are shown as they are stored.
             "({$figures} AND CONCAT_WS(' ', JSON_VALUE(al.details, '$.params.id'), JSON_VALUE(al.details, '$.params.title'),
