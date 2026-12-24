@@ -1115,7 +1115,7 @@ export function UserEdit() {
                             </p>
                             <p className="text-xs text-muted">
                               {ic.provider_name || t('values.unknown_provider')}
-                              {ic.expiry_date ? t('values.expires_prefix') : ''}
+                              {ic.expiry_date ? ` · ${t('values.expiry_date', { date: formatServerDate(ic.expiry_date) })}` : ''}
                             </p>
                           </div>
                           <Chip

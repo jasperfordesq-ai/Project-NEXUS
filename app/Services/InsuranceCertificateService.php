@@ -41,6 +41,40 @@ class InsuranceCertificateService
     }
 
     /**
+     * One member's insurance in a single word: 'verified' when a checked
+     * certificate is in date (its expiry date is its last good day, as in
+     * getAll()), otherwise 'pending' when one waits to be checked, otherwise
+     * 'expired' when one has run out, otherwise 'none'.
+     *
+     * Worked out each time, never stored: a stored word cannot change by itself
+     * on the expiry date. users.insurance_status was such a copy, and nothing
+     * has written it since 20 March 2026. Do not read it.
+     */
+    public function getMemberStatus(int $userId): string
+    {
+        $today = now()->toDateString();
+
+        $statuses = DB::table('insurance_certificates')
+            ->where('tenant_id', TenantContext::getId())
+            ->where('user_id', $userId)
+            ->get(['status', 'expiry_date'])
+            ->map(static fn ($certificate): string => match ($certificate->status) {
+                'verified' => $certificate->expiry_date !== null && $certificate->expiry_date < $today ? 'expired' : 'verified',
+                'pending', 'submitted' => 'pending',
+                'expired' => 'expired',
+                default => 'none',
+            });
+
+        foreach (['verified', 'pending', 'expired'] as $status) {
+            if ($statuses->contains($status)) {
+                return $status;
+            }
+        }
+
+        return 'none';
+    }
+
+    /**
      * Get a single certificate by ID (tenant-scoped).
      */
     public function getById(int $id): ?array

@@ -479,13 +479,14 @@
       "status_required": "Stádas ag Teastáil"
     },
     "values": {
-      "expires_prefix": "- In éag",
+      "expiry_date": "Dáta éaga: {{date}}",
       "no_reference": "Gan tagairt",
       "unknown_provider": "Soláthraí Anaithnid",
       "attestation_dbs_enhanced": "DBS feabhsaithe (Sasana agus An Bhreatain Bheag)",
       "attestation_pvg_scotland": "Scéim PVG",
       "attestation_access_ni": "AccessNI (Tuaisceart Éireann)",
       "attestation_garda_vetting": "Grinnfhiosrúchán an Gharda Síochána",
+      "attestation_uk_safeguarding_clearance": "Imréiteach cosanta na RA",
       "safeguarding_confirmation": "Deimhniú cosanta",
       "confirmed_on": "Deimhníodh fianú pobail ar {{date}}",
       "not_confirmed": "Níl aon fhianú pobail deimhnithe",

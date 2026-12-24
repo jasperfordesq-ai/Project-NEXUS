@@ -478,13 +478,14 @@
       "status_required": "Status is required"
     },
     "values": {
-      "expires_prefix": " - Expires",
+      "expiry_date": "Expiry date: {{date}}",
       "no_reference": "No reference",
       "unknown_provider": "Unknown Provider",
       "attestation_dbs_enhanced": "Enhanced DBS (England and Wales)",
       "attestation_pvg_scotland": "PVG scheme",
       "attestation_access_ni": "AccessNI (Northern Ireland)",
       "attestation_garda_vetting": "Garda vetting",
+      "attestation_uk_safeguarding_clearance": "UK safeguarding clearance",
       "safeguarding_confirmation": "Safeguarding confirmation",
       "confirmed_on": "Community attestation confirmed on {{date}}",
       "not_confirmed": "No community attestation is confirmed",

@@ -461,13 +461,14 @@
       "status_required": "Status vereist"
     },
     "values": {
-      "expires_prefix": "- Verloopt",
+      "expiry_date": "Vervaldatum: {{date}}",
       "no_reference": "Geen referentie",
       "unknown_provider": "Onbekende aanbieder",
       "attestation_dbs_enhanced": "Verbeterde DBS (Engeland en Wales)",
       "attestation_pvg_scotland": "PVG-regeling",
       "attestation_access_ni": "AccessNI (Noord-Ierland)",
       "attestation_garda_vetting": "Garda-keuring",
+      "attestation_uk_safeguarding_clearance": "Screening voor bescherming (Verenigd Koninkrijk)",
       "safeguarding_confirmation": "Bevestiging veiligstellen",
       "confirmed_on": "Communityattest bevestigd op {{date}}",
       "not_confirmed": "Er is geen gemeenschapsattest bevestigd",

@@ -8,6 +8,9 @@ import React from 'react';
 import { render, screen, waitFor, fireEvent, within } from '@/test/test-utils';
 import { createMockContexts } from '@/test/mock-contexts';
 import userEvent from '@testing-library/user-event';
+import { formatServerDate } from '@/lib/serverTime';
+import adminUsers from '../../../../public/locales/en/admin_users.json';
+import broker from '../../../../public/locales/en/broker.json';
 
 // ─── Hoisted mocks ───────────────────────────────────────────────────────────
 const { mockAdminUsers, mockAdminTimebanking, mockAdminVetting, mockAdminInsurance, mockApi } =
@@ -345,6 +348,44 @@ describe('UserEdit', () => {
       expect(mockAdminUsers.getConsents).toHaveBeenCalled();
       expect(mockAdminVetting.getUserRecords).toHaveBeenCalled();
     });
+  });
+
+  // The line ended in " - Expires", with no date after it, until 24 Dec 2026.
+  it('says on which day an insurance certificate runs out', async () => {
+    mockAdminInsurance.getUserCertificates.mockResolvedValue({
+      success: true,
+      data: [
+        { id: 1, user_id: 42, insurance_type: 'professional_indemnity', provider_name: 'Brambleford Mutual', status: 'verified', expiry_date: '2027-02-27' },
+        { id: 2, user_id: 42, insurance_type: 'public_liability', provider_name: 'Harrow Cover', status: 'submitted', expiry_date: null },
+      ],
+    });
+    const { UserEdit } = await import('./UserEdit');
+    render(<UserEdit />);
+
+    const withDate = await screen.findByText(/^Brambleford Mutual/);
+    expect(withDate.textContent).toBe(`Brambleford Mutual · Expiry date: ${formatServerDate('2027-02-27')}`);
+    expect(screen.getByText(/^Harrow Cover/).textContent).toBe('Harrow Cover');
+  });
+
+  it('names the UK-wide safeguarding check instead of calling it "Safeguarding confirmation"', async () => {
+    mockAdminVetting.getUserRecords.mockResolvedValue({
+      success: true,
+      data: [{ id: 1, user_id: 42, attestation_code: 'uk_safeguarding_clearance', decision: 'confirmed', confirmed_at: '2026-02-27T09:00:00Z' }],
+    });
+    const { UserEdit } = await import('./UserEdit');
+    render(<UserEdit />);
+
+    expect(await screen.findByText('UK safeguarding clearance')).toBeInTheDocument();
+    expect(screen.queryByText('Safeguarding confirmation')).not.toBeInTheDocument();
+  });
+
+  // The coordinators' page got the UK-wide check's name and this page did not.
+  it('has a name for every check the coordinators\' vetting page can name', () => {
+    const codes = (wording: Record<string, string>) =>
+      Object.keys(wording).filter((key) => key.startsWith('attestation_') && key !== 'attestation_other').sort();
+
+    expect(codes(broker.vetting)).toContain('attestation_uk_safeguarding_clearance');
+    expect(codes(adminUsers.user_edit.values)).toEqual(codes(broker.vetting));
   });
 
   it('shows resend verification email action for an unverified user', async () => {

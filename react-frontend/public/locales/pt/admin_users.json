@@ -467,13 +467,14 @@
       "status_required": "Status obrigatório"
     },
     "values": {
-      "expires_prefix": "- Expira",
+      "expiry_date": "Data de validade: {{date}}",
       "no_reference": "Sem referência",
       "unknown_provider": "Provedor desconhecido",
       "attestation_dbs_enhanced": "DBS aprimorado (Inglaterra e País de Gales)",
       "attestation_pvg_scotland": "Esquema PVG",
       "attestation_access_ni": "AccessNI (Irlanda do Norte)",
       "attestation_garda_vetting": "Verificação da polícia",
+      "attestation_uk_safeguarding_clearance": "Autorização de salvaguarda do Reino Unido",
       "safeguarding_confirmation": "Salvaguardando a confirmação",
       "confirmed_on": "Atestado comunitário confirmado em {{date}}",
       "not_confirmed": "Nenhum atestado comunitário está confirmado",

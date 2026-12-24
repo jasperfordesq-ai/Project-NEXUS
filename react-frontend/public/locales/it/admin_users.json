@@ -467,13 +467,14 @@
       "status_required": "Stato richiesto"
     },
     "values": {
-      "expires_prefix": "- Scade",
+      "expiry_date": "Data di scadenza: {{date}}",
       "no_reference": "Nessun riferimento",
       "unknown_provider": "Fornitore sconosciuto",
       "attestation_dbs_enhanced": "DBS avanzato (Inghilterra e Galles)",
       "attestation_pvg_scotland": "Schema PVG",
       "attestation_access_ni": "AccessoNI (Irlanda del Nord)",
       "attestation_garda_vetting": "Controllo del Garda",
+      "attestation_uk_safeguarding_clearance": "Autorizzazione di salvaguardia del Regno Unito",
       "safeguarding_confirmation": "Salvaguardia della conferma",
       "confirmed_on": "Attestazione comunitaria confermata su {{date}}",
       "not_confirmed": "Nessuna attestazione comunitaria è confermata",

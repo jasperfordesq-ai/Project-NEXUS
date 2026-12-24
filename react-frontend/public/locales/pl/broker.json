@@ -588,7 +588,7 @@
     "attestation_pvg_scotland": "Schemat PVG",
     "attestation_access_ni": "AccessNI",
     "attestation_garda_vetting": "Kontrola Gardy",
-    "attestation_uk_safeguarding_clearance": "Wielka Brytania zapewniająca zezwolenie",
+    "attestation_uk_safeguarding_clearance": "Weryfikacja w zakresie ochrony (Wielka Brytania)",
     "attestation_other": "Potwierdzenie zabezpieczające",
     "jurisdiction_placeholder": "Nie ustawiono",
     "coordinator_view_only": "Jako koordynator możesz tu przeglądać rekordy weryfikacji, ale tylko pośrednik lub administrator może je potwierdzić, odnowić, cofnąć lub rozpatrzyć.",

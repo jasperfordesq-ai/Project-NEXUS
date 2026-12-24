@@ -332,6 +332,90 @@ class AdminUsersControllerTest extends TestCase
         $response->assertJsonPath('data.badges.0.icon', 'fa-award');
     }
 
+    /**
+     * The badge beside "Insurance Certificates" on the member's admin page, and
+     * "Insurance" in the coordinators' member window. Until 24 Dec 2026 it said
+     * "None" above a verified certificate: it came from a stored column that
+     * nothing has written since 20 March 2026.
+     */
+    public function test_show_works_the_insurance_status_out_from_the_members_certificates(): void
+    {
+        $this->signInStaff('admin');
+
+        // On record, oldest first, as [status, days until the expiry date] => the badge.
+        $cases = [
+            'nothing on record' => [[], 'none'],
+            'checked, with no expiry date' => [[['verified', null]], 'verified'],
+            'checked, and today is its last day' => [[['verified', 0]], 'verified'],
+            'checked, but it ran out yesterday' => [[['verified', -1]], 'expired'],
+            'marked as expired' => [[['expired', null]], 'expired'],
+            'waiting to be checked' => [[['pending', 90]], 'pending'],
+            'sent in by the member' => [[['submitted', 90]], 'pending'],
+            'turned down' => [[['rejected', 90]], 'none'],
+            'withdrawn' => [[['revoked', 90]], 'none'],
+            'one in date, and a newer one that ran out' => [[['verified', 90], ['verified', -1]], 'verified'],
+            'one in date, and its renewal waiting' => [[['verified', 9], ['submitted', 374]], 'verified'],
+            'one that ran out, and its renewal waiting' => [[['verified', -1], ['submitted', 364]], 'pending'],
+        ];
+
+        $expected = $shown = [];
+        foreach ($cases as $case => [$certificates, $badge]) {
+            $member = User::factory()->forTenant($this->testTenantId)->create();
+            foreach ($certificates as [$status, $days]) {
+                $this->recordInsurance($member->id, $status, $days);
+            }
+            $expected[$case] = $badge;
+            $shown[$case] = $this->apiGet('/v2/admin/users/' . $member->id)
+                ->assertStatus(200)
+                ->json('data.insurance_status');
+        }
+
+        $this->assertSame($expected, $shown);
+    }
+
+    /** The old column may still say "verified" for a member whose cover is long gone. */
+    public function test_show_ignores_the_stored_insurance_status(): void
+    {
+        $this->signInStaff('broker');
+        $member = User::factory()->forTenant($this->testTenantId)->create();
+        DB::table('users')->where('id', $member->id)->update(['insurance_status' => 'verified']);
+
+        $this->apiGet('/v2/admin/users/' . $member->id)
+            ->assertStatus(200)
+            ->assertJsonPath('data.insurance_status', 'none');
+    }
+
+    public function test_show_insurance_status_leaves_out_another_communitys_certificate(): void
+    {
+        $this->signInStaff('broker');
+        $member = User::factory()->forTenant($this->testTenantId)->create();
+        $this->recordInsurance($member->id, 'verified', 90, 999);
+
+        $this->apiGet('/v2/admin/users/' . $member->id)
+            ->assertStatus(200)
+            ->assertJsonPath('data.insurance_status', 'none');
+    }
+
+    private function signInStaff(string $role): void
+    {
+        $staff = User::factory()->forTenant($this->testTenantId)->create(['role' => $role, 'status' => 'active']);
+        $this->withHeaders(['Authorization' => 'Bearer ' . app(TokenService::class)->generateToken(
+            $staff->id, $staff->tenant_id, \App\Services\TwoFactorPolicy::claims('totp')
+        )]);
+    }
+
+    private function recordInsurance(int $userId, string $status, ?int $daysLeft, ?int $tenantId = null): void
+    {
+        DB::table('insurance_certificates')->insert([
+            'tenant_id' => $tenantId ?? $this->testTenantId,
+            'user_id' => $userId,
+            'insurance_type' => 'public_liability',
+            'provider_name' => 'Test Mutual',
+            'expiry_date' => $daysLeft === null ? null : now()->addDays($daysLeft)->toDateString(),
+            'status' => $status,
+        ]);
+    }
+
     public function test_show_returns_404_for_nonexistent_user(): void
     {
         $admin = User::factory()->forTenant($this->testTenantId)->admin()->create();

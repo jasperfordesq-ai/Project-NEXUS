@@ -473,13 +473,14 @@
       "status_required": "Stan Wymagany"
     },
     "values": {
-      "expires_prefix": "- Wygasa",
+      "expiry_date": "Data wygaśnięcia: {{date}}",
       "no_reference": "Brak odniesienia",
       "unknown_provider": "Nieznany dostawca",
       "attestation_dbs_enhanced": "Ulepszony DBS (Anglia i Walia)",
       "attestation_pvg_scotland": "Schemat PVG",
       "attestation_access_ni": "AccessNI (Irlandia Północna)",
       "attestation_garda_vetting": "Kontrola Gardy",
+      "attestation_uk_safeguarding_clearance": "Weryfikacja w zakresie ochrony (Wielka Brytania)",
       "safeguarding_confirmation": "Potwierdzenie zabezpieczające",
       "confirmed_on": "Zaświadczenie społeczności potwierdzone na {{date}}",
       "not_confirmed": "Żadne zaświadczenie społeczności nie zostało potwierdzone",

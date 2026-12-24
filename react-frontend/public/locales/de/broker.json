@@ -564,7 +564,7 @@
     "attestation_pvg_scotland": "PVG-Schema",
     "attestation_access_ni": "AccessNI",
     "attestation_garda_vetting": "Garda-Überprüfung",
-    "attestation_uk_safeguarding_clearance": "Sicherheitsfreigabe für das Vereinigte Königreich",
+    "attestation_uk_safeguarding_clearance": "Britische Schutzfreigabe",
     "attestation_other": "Schutzbestätigung",
     "jurisdiction_placeholder": "Nicht festgelegt",
     "coordinator_view_only": "Als Koordinator:in können Sie Überprüfungsnachweise hier einsehen, aber nur ein Broker oder eine Administratorin kann sie bestätigen, erneuern, widerrufen oder abschließen.",

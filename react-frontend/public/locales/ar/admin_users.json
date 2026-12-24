@@ -485,13 +485,14 @@
       "status_required": "الحالة مطلوبة"
     },
     "values": {
-      "expires_prefix": "- تنتهي",
+      "expiry_date": "تاريخ الانتهاء: {{date}}",
       "no_reference": "لا مرجع",
       "unknown_provider": "مقدم غير معروف",
       "attestation_dbs_enhanced": "DBS المحسن (إنجلترا وويلز)",
       "attestation_pvg_scotland": "مخطط PVG",
       "attestation_access_ni": "AccessNI (أيرلندا الشمالية)",
       "attestation_garda_vetting": "فحص جاردا",
+      "attestation_uk_safeguarding_clearance": "تصريح الحماية في المملكة المتحدة",
       "safeguarding_confirmation": "تأكيد الحماية",
       "confirmed_on": "تم تأكيد شهادة المجتمع على {{date}}",
       "not_confirmed": "لم يتم تأكيد أي شهادة المجتمع",

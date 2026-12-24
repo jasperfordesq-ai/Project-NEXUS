@@ -461,13 +461,14 @@
       "status_required": "Status erforderlich"
     },
     "values": {
-      "expires_prefix": "- Läuft ab",
+      "expiry_date": "Ablaufdatum: {{date}}",
       "no_reference": "Kein Hinweis",
       "unknown_provider": "Unbekannter Anbieter",
       "attestation_dbs_enhanced": "Erweitertes DBS (England und Wales)",
       "attestation_pvg_scotland": "PVG-Schema",
       "attestation_access_ni": "AccessNI (Nordirland)",
       "attestation_garda_vetting": "Garda-Überprüfung",
+      "attestation_uk_safeguarding_clearance": "Britische Schutzfreigabe",
       "safeguarding_confirmation": "Schutzbestätigung",
       "confirmed_on": "Community-Bestätigung auf {{date}} bestätigt",
       "not_confirmed": "Es wird keine Community-Bescheinigung bestätigt",
