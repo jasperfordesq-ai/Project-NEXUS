@@ -1246,6 +1246,10 @@ class FeedService
                     ->where($table . '.moderation_status', 'approved')
                     ->whereIn($table . '.visibility', $currentUserId !== null ? ['public', 'members'] : ['public']);
             }
+            if ($type === 'challenge') {
+                // A draft or archived challenge is not announced: the same rule as the challenge list.
+                $query->whereIn($table . '.status', CampaignService::MEMBER_VISIBLE_CHALLENGE_STATUSES);
+            }
             $existing = $query->pluck($table . '.id')->all();
             $existsByType[$type] = array_flip($existing);
         }
