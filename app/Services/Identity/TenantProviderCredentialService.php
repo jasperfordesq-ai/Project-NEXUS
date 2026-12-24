@@ -123,15 +123,16 @@ class TenantProviderCredentialService
     public static function listConfigured(int $tenantId): array
     {
         try {
-            $rows = DB::statement(
+            // DB::statement() only says whether it worked; it has no rows to read.
+            $rows = DB::select(
                 "SELECT provider_slug FROM tenant_provider_credentials
                  WHERE tenant_id = ? AND is_active = 1",
                 [$tenantId]
-            )->fetchAll();
+            );
 
             $configured = [];
             foreach ($rows as $row) {
-                $configured[$row['provider_slug']] = true;
+                $configured[$row->provider_slug] = true;
             }
             return $configured;
         } catch (\Throwable $e) {

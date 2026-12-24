@@ -54,7 +54,7 @@ class TenantProviderCredentialServiceTest extends TestCase
 
     public function test_listConfigured_returns_empty_on_error(): void
     {
-        DB::shouldReceive('statement')->andThrow(new \Exception('fail'));
+        DB::shouldReceive('select')->once()->andThrow(new \Exception('fail'));
 
         $result = TenantProviderCredentialService::listConfigured(2);
         $this->assertEmpty($result);

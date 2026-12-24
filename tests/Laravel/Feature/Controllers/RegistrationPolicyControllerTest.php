@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use App\Models\User;
 use App\Services\Identity\InviteCodeService;
+use App\Services\Identity\TenantProviderCredentialService;
 
 /**
  * Feature tests for RegistrationPolicyController — verification status, invite codes.
@@ -52,6 +53,54 @@ class RegistrationPolicyControllerTest extends TestCase
             'is_active' => 1,
             'expires_at' => null,
         ]);
+    }
+
+    // ------------------------------------------------------------------
+    //  /v2/admin/identity/providers and /v2/admin/identity/provider-credentials
+    // ------------------------------------------------------------------
+
+    /** @return array<string, bool> which identity checks the two lists show as set up */
+    private function shownAsSetUp(): array
+    {
+        Sanctum::actingAs(User::factory()->forTenant($this->testTenantId)->create([
+            'status' => 'active',
+            'is_approved' => true,
+            'is_super_admin' => true,
+            'is_god' => true,
+        ]), ['*']);
+        $list = $this->apiGet('/v2/admin/identity/providers')->assertOk()->json('data');
+        $keys = $this->apiGet('/v2/admin/identity/provider-credentials')->assertOk()->json('data');
+        $shown = array_column($keys, 'has_credentials', 'provider_slug');
+        $this->assertNotEmpty($shown);
+        foreach ($shown as $slug => $isSetUp) {
+            $this->assertSame($isSetUp, array_column($list, 'has_credentials', 'slug')[$slug], "the two lists disagree about {$slug}");
+        }
+
+        return $shown;
+    }
+
+    public function test_an_identity_check_whose_keys_are_saved_is_shown_as_set_up(): void
+    {
+        $elsewhere = (int) DB::table('tenants')->where('id', '!=', $this->testTenantId)->value('id');
+        TenantProviderCredentialService::save($this->testTenantId, 'veriff', ['api_key' => 'ours']);
+        TenantProviderCredentialService::save($elsewhere, 'jumio', ['api_key' => 'of another community']);
+
+        $shown = $this->shownAsSetUp();
+
+        $this->assertTrue($shown['veriff']);
+        $this->assertFalse($shown['jumio']);
+    }
+
+    public function test_an_identity_check_whose_keys_are_removed_is_no_longer_shown_as_set_up(): void
+    {
+        TenantProviderCredentialService::save($this->testTenantId, 'veriff', ['api_key' => 'ours']);
+        TenantProviderCredentialService::save($this->testTenantId, 'jumio', ['api_key' => 'ours too']);
+        TenantProviderCredentialService::delete($this->testTenantId, 'veriff');
+
+        $shown = $this->shownAsSetUp();
+
+        $this->assertFalse($shown['veriff']);
+        $this->assertTrue($shown['jumio']);
     }
 
     // ------------------------------------------------------------------
