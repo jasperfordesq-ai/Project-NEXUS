@@ -11,9 +11,13 @@ import { useTenant } from '@/lib/hooks/useTenant';
 /**
  * Who may join the community on this phone.
  *
- * 🔴 "open" while the answer is unknown, and if the request fails: hiding the only route to
- * joining because one call did not come back would be the worse mistake. Only the server
- * saying so asks for a code or takes sign-up away.
+ * 🔴 Sign-up stays while the answer is unknown, and if the request fails: hiding the only
+ * route to joining because one call did not come back would be the worse mistake. Only this
+ * answer takes it away.
+ *
+ * Until then the community's own details, loaded when the app opened, say whether to ask for
+ * a code. Without them the code box appeared a moment after the form and pushed it down under
+ * someone already typing. Their `closed` is not used: they can be hours old.
  *
  * `can_register` alone is not the answer. It is true for an "Invite only" community,
  * because someone with a code can register, and app versions already in the stores read it.
@@ -25,11 +29,12 @@ export function useJoining(enabled = true): {
 } {
   const { t } = useTranslation('auth');
   // The answer belongs to one community, so ask again when the phone is switched to another.
-  const { tenantSlug } = useTenant();
+  const { tenant, tenantSlug } = useTenant();
   const policy = useApi(() => getRegistrationInfo(), [tenantSlug], { enabled }).data?.data;
+  const needsCode = policy ? policy.requires_invite_code : tenant?.joining === 'invite_only';
 
   return {
-    joining: policy?.can_register === false ? 'closed' : policy?.requires_invite_code ? 'invite_only' : 'open',
+    joining: policy?.can_register === false ? 'closed' : needsCode ? 'invite_only' : 'open',
     closedMessage: policy?.message?.trim() || t('login.registrationClosed'),
   };
 }

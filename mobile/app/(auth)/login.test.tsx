@@ -28,9 +28,10 @@ jest.mock('@/lib/hooks/useAuth', () => ({
 }));
 
 let mockTenantSlug = 'hour-timebank';
+let mockTenant: { joining: string } | null = null;
 jest.mock('@/lib/hooks/useTenant', () => ({
   usePrimaryColor: () => '#6366f1',
-  useTenant: () => ({ hasFeature: () => true, tenant: null, tenantSlug: mockTenantSlug }),
+  useTenant: () => ({ hasFeature: () => true, tenant: mockTenant, tenantSlug: mockTenantSlug }),
 }));
 
 jest.mock('@/lib/hooks/useTheme', () => ({
@@ -117,6 +118,7 @@ describe('LoginScreen', () => {
     mockGetRegistrationInfo.mockReset();
     mockGetRegistrationInfo.mockResolvedValue({ data: { can_register: true } });
     mockTenantSlug = 'hour-timebank';
+    mockTenant = null;
   });
 
   it('renders key UI elements', async () => {
@@ -295,6 +297,14 @@ describe('LoginScreen', () => {
       expect(screen.queryByText("Don't have an account?")).toBeNull();
       fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
       expect(mockRouterPush).toHaveBeenCalledWith('/register');
+    });
+
+    it('invite only: asks about a code from the first moment when the phone already knows', () => {
+      mockTenant = { joining: 'invite_only' };
+      mockGetRegistrationInfo.mockReturnValue(new Promise(() => {}));
+      const screen = render(<LoginScreen />);
+
+      expect(screen.getByText('Do you have an invite code?')).toBeTruthy();
     });
 
     it('open: offers an account to everyone, and does not mention codes', async () => {

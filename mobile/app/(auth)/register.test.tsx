@@ -98,8 +98,12 @@ jest.mock('@/lib/hooks/useAuth', () => ({
   }),
 }));
 
+/** What the phone already knows, from when it last loaded the community. An old copy says nothing. */
+let mockKnownJoining: 'open' | 'invite_only' | 'closed' | undefined;
 jest.mock('@/lib/hooks/useTenant', () => ({
-  useTenant: () => ({ tenant: { slug: 'hour-timebank' }, hasFeature: () => true, hasModule: () => true }),
+  useTenant: () => ({
+    tenant: { slug: 'hour-timebank', joining: mockKnownJoining }, hasFeature: () => true, hasModule: () => true,
+  }),
   usePrimaryColor: () => '#6366f1',
 }));
 
@@ -193,6 +197,7 @@ describe('RegisterScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockUseRealAuth = false;
+    mockKnownJoining = undefined;
     // Not answered yet. The form must work like this too: see "who may join" below.
     mockGetRegistrationInfo.mockReset().mockReturnValue(new Promise(() => {}));
     mockValidateInviteCode.mockReset();
@@ -908,6 +913,40 @@ describe('RegisterScreen', () => {
 
       expect(screen.queryByTestId('register-invite-code')).toBeNull();
       expect(createAccount(screen)).toBeEnabled();
+    });
+
+    describe('what the phone already knows about the community', () => {
+      // The box used to appear a moment after the form, at the top, and push everything down
+      // under someone who had already started typing.
+      it.each([
+        ['from the first moment', () => mockGetRegistrationInfo.mockReturnValue(new Promise(() => {}))],
+        ['when the request fails', () => mockGetRegistrationInfo.mockRejectedValue(new ApiResponseError(429, 'Too many requests'))],
+      ])('invite only: has the code box %s', async (_when, arrange) => {
+        mockKnownJoining = 'invite_only';
+        arrange();
+        const screen = await openSignUp();
+
+        expect(screen.getByTestId('register-invite-code')).toBeTruthy();
+        expect(createAccount(screen)).toBeDisabled();
+      });
+
+      it('gives way to the answer', async () => {
+        mockKnownJoining = 'invite_only';
+        communityIs('open');
+        const screen = await openSignUp();
+
+        expect(screen.queryByTestId('register-invite-code')).toBeNull();
+        expect(createAccount(screen)).toBeEnabled();
+      });
+
+      // It can be hours old, and "closed" there also means "no room left".
+      it('never takes sign-up away', async () => {
+        mockKnownJoining = 'closed';
+        mockGetRegistrationInfo.mockReturnValue(new Promise(() => {}));
+        const screen = await openSignUp();
+
+        expect(createAccount(screen)).toBeEnabled();
+      });
     });
 
     it('asks for the code after all when only the server knew one was needed', async () => {

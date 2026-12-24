@@ -81,6 +81,12 @@ export interface TenantConfig {
    * see `CommunityPausedGate`'s screen instead of the app.
    */
   billing_paused?: boolean;
+  /**
+   * Who could join when these details were loaded, which may be hours ago. `closed` also
+   * means "no room left". Absent from copies saved before the server sent it (24 December
+   * 2026). Ask `useJoining`, not this.
+   */
+  joining?: 'open' | 'invite_only' | 'closed';
   /** Server-authoritative availability of the AI description buttons. Absent = hidden. */
   ai_descriptions?: AiDescriptionAvailability;
   config: {
