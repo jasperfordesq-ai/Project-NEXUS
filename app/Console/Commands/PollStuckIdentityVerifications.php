@@ -168,7 +168,6 @@ class PollStuckIdentityVerifications extends Command
     private static function invokePrivate(string $class, string $method, array $args): mixed
     {
         $ref = new \ReflectionMethod($class, $method);
-        $ref->setAccessible(true);
         return $ref->invoke(null, ...$args);
     }
 }

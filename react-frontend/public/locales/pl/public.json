@@ -29,7 +29,7 @@
       "ai_label": "AI",
       "ai_value": "Osadzanie tekstu OpenAI-3-small",
       "backend_label": "Zaplecze",
-      "backend_value": "Laravel 12 + PHP 8.2+",
+      "backend_value": "Laravel 12 + PHP 8.5",
       "database_label": "Baza danych",
       "database_value": "MariaDB 10.11",
       "frontend_label": "Frontend",

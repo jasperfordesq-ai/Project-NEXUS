@@ -8,6 +8,7 @@ namespace App\Core;
 
 use App\Admin\WebPConverter;
 use App\Exceptions\ImageRefusedException;
+use App\Support\Uploads\PictureSize;
 
 /**
  * Image upload handler with resizing, cropping, and WebP conversion.
@@ -49,6 +50,10 @@ class ImageUploader
             throw new \Exception("Upload Error Code: " . $file['error']);
         }
 
+        if ($file['size'] > self::$maxSize) {
+            throw new ImageRefusedException(ImageRefusedException::SIZE, "File too large. Max 8MB.");
+        }
+
         // Validation - Extension whitelist
         $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
         $extension = \strtolower(\pathinfo($file['name'], PATHINFO_EXTENSION));
@@ -69,7 +74,7 @@ class ImageUploader
         }
 
         // Validation - Verify it's actually an image
-        $imageInfo = @\getimagesize($file['tmp_name']);
+        $imageInfo = PictureSize::of($file['tmp_name']);
         if ($imageInfo === false) {
             throw new ImageRefusedException(ImageRefusedException::TYPE, "File is not a valid image.");
         }
@@ -78,10 +83,6 @@ class ImageUploader
         $pixelCount = ($imageInfo[0] ?? 0) * ($imageInfo[1] ?? 0);
         if ($pixelCount > self::MAX_PIXELS) {
             throw new ImageRefusedException(ImageRefusedException::DIMENSIONS, "Image dimensions too large ({$imageInfo[0]}x{$imageInfo[1]}). Maximum 25 megapixels allowed.");
-        }
-
-        if ($file['size'] > self::$maxSize) {
-            throw new ImageRefusedException(ImageRefusedException::SIZE, "File too large. Max 8MB.");
         }
 
         // Generate secure filename
@@ -161,15 +162,15 @@ class ImageUploader
      *
      * GIF is left alone: it has no EXIF block and a re-encode would destroy an
      * animation. So is an animated WebP, which GD cannot read, unless it does
-     * carry an EXIF block.
+     * carry an EXIF block. Any other kind (HEIC, SVG) cannot be cleaned here.
      *
      * @return bool False when the image could not be cleaned: do not store it.
      */
     public static function stripMetadata(string $path): bool
     {
-        $mime = @\getimagesize($path)['mime'] ?? '';
+        $mime = PictureSize::of($path)['mime'] ?? '';
         if (!\in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
-            return $mime !== '';
+            return $mime === 'image/gif';
         }
 
         if ($mime === 'image/webp') {
@@ -289,7 +290,7 @@ class ImageUploader
             return false;
         }
 
-        $info = @\getimagesize($path);
+        $info = PictureSize::of($path);
         if (!$info) {
             return false;
         }
@@ -328,7 +329,7 @@ class ImageUploader
             return false;
         }
 
-        $info = \getimagesize($path);
+        $info = PictureSize::of($path);
         if (!$info) return false;
 
         $mime = $info['mime'];
@@ -451,8 +452,6 @@ class ImageUploader
             'image/webp' => \imagewebp($image, $path),
             'image/gif' => \imagegif($image, $path),
         };
-
-        \imagedestroy($image);
 
         return $written;
     }

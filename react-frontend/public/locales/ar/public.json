@@ -29,7 +29,7 @@
       "ai_label": "الذكاء الاصطناعي",
       "ai_value": "OpenAI تضمين النص-3-صغير",
       "backend_label": "الواجهة الخلفية",
-      "backend_value": "لارافيل 12 + PHP 8.2+",
+      "backend_value": "لارافيل 12 + PHP 8.5",
       "database_label": "قاعدة البيانات",
       "database_value": "ماريا دي بي 10.11",
       "frontend_label": "الواجهة الأمامية",

@@ -37,6 +37,14 @@ final class PollRankedCountTest extends TestCase
         $this->assertSame(66.7, $result['results'][0]['percentage']);
     }
 
+    /** 23 of 80 is exactly 28.75%. */
+    public function test_a_share_that_ends_in_an_exact_half_rounds_up(): void
+    {
+        $result = $this->tally([...array_fill(0, 23, 'A'), ...array_fill(0, 57, 'B')]);
+
+        $this->assertSame(['B' => 71.3, 'A' => 28.8], array_slice(array_column($result['results'], 'percentage', 'text'), 0, 2));
+    }
+
     /** Most first choices is not enough: B wins on second choices. */
     public function test_transferred_votes_can_overtake_the_first_round_leader(): void
     {

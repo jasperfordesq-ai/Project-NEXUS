@@ -2,7 +2,7 @@
 # Project NEXUS - Immutable PHP Runtime for Blue/Green Deploys
 # =============================================================================
 
-FROM php:8.2.37-apache
+FROM php:8.5.14-apache
 
 ARG DEBIAN_FRONTEND=noninteractive
 
@@ -40,7 +40,6 @@ RUN docker-php-ext-configure gd \
         mbstring \
         bcmath \
         gmp \
-        opcache \
         xml \
         curl \
         fileinfo \
@@ -164,7 +163,7 @@ RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 RUN echo "\n\
 display_errors = Off\n\
 display_startup_errors = Off\n\
-error_reporting = E_ALL & ~E_DEPRECATED & ~E_STRICT\n\
+error_reporting = E_ALL & ~E_DEPRECATED\n\
 log_errors = On\n\
 error_log = /var/log/php_errors.log\n\
 memory_limit = 1G\n\

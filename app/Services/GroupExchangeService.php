@@ -527,9 +527,13 @@ class GroupExchangeService
      */
     public const PREVIEW_MAX_PARTICIPANTS = 200;
 
+    /** As many hours as an exchange can be saved with. */
+    private const MOST_HOURS = 99_999_999.99;
+
     public function preview(array $data, ?int $viewerId = null): array
     {
         $tenantId = TenantContext::getId();
+        $limited = static fn (mixed $value): float => max(-self::MOST_HOURS, min(self::MOST_HOURS, (float) $value));
         $participants = [];
         foreach (is_array($data['participants'] ?? null) ? $data['participants'] : [] as $participant) {
             $userId = (int) ($participant['user_id'] ?? 0);
@@ -540,14 +544,14 @@ class GroupExchangeService
             $participants[] = [
                 'user_id' => $userId,
                 'role' => $role,
-                'hours' => (float) ($participant['hours'] ?? 0),
-                'weight' => (float) ($participant['weight'] ?? 1.0),
+                'hours' => $limited($participant['hours'] ?? 0),
+                'weight' => $limited($participant['weight'] ?? 1.0),
             ];
         }
 
         $calc = GroupExchangeSplitCalculator::compute(
             (string) ($data['split_type'] ?? 'equal'),
-            (float) ($data['total_hours'] ?? 0),
+            $limited($data['total_hours'] ?? 0),
             $participants,
         );
 

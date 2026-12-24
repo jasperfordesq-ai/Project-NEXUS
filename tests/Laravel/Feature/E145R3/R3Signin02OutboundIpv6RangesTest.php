@@ -31,6 +31,8 @@ final class R3Signin02OutboundIpv6RangesTest extends TestCase
             'deprecated site-local' => ['fec0::1'],
             'discard-only' => ['100::1'],
             'benchmarking' => ['2001:2::1'],
+            'a retired block (ORCHID)' => ['2001:10::1'],
+            'the end of that block' => ['2001:1f:ffff::1'],
             'documentation' => ['2001:db8::1'],
             'newer documentation range' => ['3fff::1'],
         ];

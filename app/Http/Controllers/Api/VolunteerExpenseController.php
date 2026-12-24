@@ -12,6 +12,7 @@ use App\Services\VolunteerExpenseService;
 use App\Services\VolunteeringConfigurationService;
 use App\Core\ImageUploader;
 use App\Core\TenantContext;
+use App\Support\Uploads\PictureSize;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -157,7 +158,7 @@ class VolunteerExpenseController extends BaseApiController
             return null;
         }
 
-        $dimensions = @getimagesize($path);
+        $dimensions = PictureSize::of($path);
         if ($dimensions === false || $dimensions[0] * $dimensions[1] > ImageUploader::MAX_PIXELS) {
             return __('api.group_file_dimensions_invalid');
         }

@@ -249,16 +249,17 @@ class PrerenderDetectDrift extends Command
         $planningErrors = 0;
 
         foreach ($tenants as $t) {
+            $slug = (string) $t['slug']; // The platform master tenant has none.
             if ($tenantCount >= $maxTenants) {
-                $skipped[$t['slug']] = 'tenant_cap';
+                $skipped[$slug] = 'tenant_cap';
                 continue;
             }
             if (isset($activeSet[(int) $t['tenant_id']])) {
-                if (isset($stuckBySlug[$t['slug']])) {
-                    $skipped[$t['slug']] = 'active_job_stuck';
+                if (isset($stuckBySlug[$slug])) {
+                    $skipped[$slug] = 'active_job_stuck';
                     $planningErrors++;
                 } else {
-                    $skipped[$t['slug']] = 'active_job_exists';
+                    $skipped[$slug] = 'active_job_exists';
                 }
                 continue;
             }
@@ -275,13 +276,13 @@ class PrerenderDetectDrift extends Command
                 $xml = $this->generateFreshSitemap($tenantId, $baseUrl);
                 $entries = $this->parseSitemap($xml, 'https://' . $host, $prefix);
             } catch (\Throwable $e) {
-                $skipped[$t['slug']] = 'sitemap_error: ' . substr($e->getMessage(), 0, 80);
+                $skipped[$slug] = 'sitemap_error: ' . substr($e->getMessage(), 0, 80);
                 $planningErrors++;
                 continue;
             }
 
             if (empty($entries)) {
-                $skipped[$t['slug']] = 'sitemap_empty';
+                $skipped[$slug] = 'sitemap_empty';
                 $planningErrors++;
                 continue;
             }
@@ -290,7 +291,7 @@ class PrerenderDetectDrift extends Command
             $missingRoutes = [];
             $identityBackfillRoutes = [];
             foreach ($entries as $route => $lastmodTs) {
-                $snap = $snapMtime[$t['slug']][$route] ?? null;
+                $snap = $snapMtime[$slug][$route] ?? null;
                 if ($snap === null) {
                     if ($includeMissing) $missingRoutes[] = $route;
                     continue;
@@ -298,7 +299,7 @@ class PrerenderDetectDrift extends Command
                 if ($lastmodTs > 0 && $lastmodTs > $snap + $minDrift) {
                     $staleRoutes[] = $route;
                 }
-                if (isset($identityBackfill[$t['slug']][$route])) {
+                if (isset($identityBackfill[$slug][$route])) {
                     $identityBackfillRoutes[] = $route;
                 }
                 if (count(array_unique(array_merge(
@@ -315,7 +316,7 @@ class PrerenderDetectDrift extends Command
                     array_keys($entries)
                 ), true);
                 $unexpectedRoutes = array_values(array_diff(
-                    array_keys($snapMtime[$t['slug']] ?? []),
+                    array_keys($snapMtime[$slug] ?? []),
                     array_keys($expectedRoutes)
                 ));
             }
@@ -369,7 +370,7 @@ class PrerenderDetectDrift extends Command
 
             if (empty($allRoutes) && empty($unexpectedRoutes)) {
                 if ($unavailableRoutes !== []) {
-                    $skipped[$t['slug']] = 'routes_not_in_tenant_plan: '
+                    $skipped[$slug] = 'routes_not_in_tenant_plan: '
                         . implode(',', array_slice($unavailableRoutes, 0, 5));
                 }
                 continue;
@@ -406,7 +407,7 @@ class PrerenderDetectDrift extends Command
             } else {
                 $purgedCount = count($unexpectedRoutes);
             }
-            $enqueued[$t['slug']] = [
+            $enqueued[$slug] = [
                 'job_id'        => $jobIds[0] ?? null,
                 'job_ids'       => $jobIds,
                 'stale_routes'  => count($staleRoutes),

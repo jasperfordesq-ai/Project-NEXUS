@@ -6,6 +6,7 @@
 
 namespace App\Services;
 
+use App\Support\CalculatedAmount;
 use App\Support\Wallet\MemberExchange;
 use Illuminate\Support\Facades\DB;
 
@@ -144,8 +145,9 @@ class ReportExportService
             // Sheet names are capped at 31 chars by the XLSX spec
             $writer->getCurrentSheet()->setName(mb_substr($sheetName, 0, 31));
 
-            $headerStyle = (new \OpenSpout\Common\Entity\Style\Style())->setFontBold();
-            $writer->addRow(\OpenSpout\Common\Entity\Row::fromValues($headers, $headerStyle));
+            // From the workbook's own style: a new Style object starts with another font.
+            $headerStyle = $writer->getOptions()->FALLBACK_STYLE->withFontBold(true);
+            $writer->addRow(\OpenSpout\Common\Entity\Row::fromValuesWithStyle($headers, $headerStyle));
 
             foreach ($rows as $row) {
                 $cells = array_map(
@@ -688,8 +690,8 @@ class ReportExportService
             'headers' => ['Period', 'Total Hours', 'Transactions', 'Unique Givers', "Direct Value ({$currency})", "Additional Social Value ({$currency})", "Combined Value ({$currency})"],
             'rows' => array_map(function ($r) use ($hourValue, $multiplier) {
                 $hours = (float) $r->total_hours;
-                $direct = round($hours * $hourValue, 2);
-                $social = round($direct * $multiplier, 2);
+                $direct = CalculatedAmount::round($hours * $hourValue);
+                $social = CalculatedAmount::round($direct * $multiplier);
                 return [
                     $r->period,
                     round($hours, 2),
@@ -717,12 +719,12 @@ class ReportExportService
         // BOM for Excel UTF-8 compatibility
         fwrite($output, "\xEF\xBB\xBF");
 
-        fputcsv($output, $headers);
+        fputcsv($output, $headers, escape: '\\');
 
         foreach ($rows as $row) {
             // CSV injection prevention: sanitize each cell value
             $sanitized = array_map([$this, 'sanitizeCsvCell'], $row);
-            fputcsv($output, $sanitized);
+            fputcsv($output, $sanitized, escape: '\\');
         }
 
         rewind($output);

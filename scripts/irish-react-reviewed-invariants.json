@@ -2810,7 +2810,7 @@
       "reason": "functional-address-route-or-example"
     },
     "public.features_page.tech_stack.backend_value": {
-      "value": "Laravel 12 + PHP 8.2+",
+      "value": "Laravel 12 + PHP 8.5",
       "reason": "reviewed-locale-invariant"
     },
     "public.features_page.tech_stack.database_value": {

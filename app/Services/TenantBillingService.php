@@ -15,6 +15,7 @@ use App\Support\Billing\MemberLevel;
 use App\Support\Billing\OverLimitRule;
 use App\Support\Billing\PlanTerms;
 use App\Support\Billing\StandardPlans;
+use App\Support\CalculatedAmount;
 
 /**
  * TenantBillingService — Billing snapshot, plan assignment, pricing, and revenue
@@ -290,8 +291,8 @@ class TenantBillingService
         }
 
         // Step 3: Clamp to zero.
-        $effectiveMonthly = max(0.0, round($baseMonthly, 2));
-        $effectiveYearly  = max(0.0, round($baseYearly, 2));
+        $effectiveMonthly = max(0.0, CalculatedAmount::round($baseMonthly));
+        $effectiveYearly  = max(0.0, CalculatedAmount::round($baseYearly));
 
         return [
             'monthly'      => $effectiveMonthly,
@@ -701,7 +702,7 @@ class TenantBillingService
                 'price_monthly'        => $monthlyQuote['amount'],
                 'price_yearly'         => $yearlyQuote['amount'],
             ]);
-            $monthly = $interval === 'yearly' ? round($effective['yearly'] / 12, 2) : $effective['monthly'];
+            $monthly = $interval === 'yearly' ? CalculatedAmount::round($effective['yearly'] / 12) : $effective['monthly'];
 
             $totals[$charged] ??= ['currency' => $charged, 'monthly' => 0.0, 'yearly' => 0.0, 'communities' => 0];
             $totals[$charged]['monthly'] += $monthly;

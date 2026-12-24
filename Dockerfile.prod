@@ -1,10 +1,10 @@
 # =============================================================================
 # Project NEXUS - Production PHP Dockerfile
 # =============================================================================
-# Apache + PHP 8.2 optimized for production
+# Apache + PHP 8.5 optimized for production
 # =============================================================================
 
-FROM php:8.2.37-apache
+FROM php:8.5.14-apache
 
 # Build arguments
 ARG DEBIAN_FRONTEND=noninteractive
@@ -51,7 +51,6 @@ RUN docker-php-ext-configure gd \
         mbstring \
         bcmath \
         gmp \
-        opcache \
         xml \
         curl \
         fileinfo \
@@ -196,7 +195,7 @@ RUN echo "\n\
 ; Project NEXUS Production Settings\n\
 display_errors = Off\n\
 display_startup_errors = Off\n\
-error_reporting = E_ALL & ~E_DEPRECATED & ~E_STRICT\n\
+error_reporting = E_ALL & ~E_DEPRECATED\n\
 log_errors = On\n\
 error_log = /var/log/php_errors.log\n\
 \n\

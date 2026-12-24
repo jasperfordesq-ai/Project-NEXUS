@@ -266,7 +266,7 @@ The gate enforces `expires`: once that date passes, the advisory blocks again un
 
 - Composer cannot enforce a review date, so write it in the reason and record it where it will be followed up.
 - The entry also lets `composer update` keep the affected version. Without it, Composer refuses an update that includes the package.
-- When the reason is that the platform never uses the vulnerable part, add a test that fails if it starts to. `tests/Laravel/Unit/Support/OpenSpoutReaderNotUsedTest.php` is the example.
+- When the reason is that the platform never uses the vulnerable part, add a test that fails if it starts to, and delete the test together with the exception. The `openspout` exception of 23 December 2026 had one, which searched the code for the affected classes. Both went the same day, when PHP 8.5 allowed the fixed version.
 
 ### Suppression hygiene rules
 

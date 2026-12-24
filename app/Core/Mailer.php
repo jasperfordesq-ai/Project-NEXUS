@@ -962,7 +962,6 @@ class Mailer
             $response = curl_exec($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $curlError = curl_error($ch);
-            curl_close($ch);
 
             if ($curlError) {
                 throw new \Exception("cURL error: $curlError");
@@ -1032,7 +1031,6 @@ class Mailer
             $response = curl_exec($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $curlError = curl_error($ch);
-            curl_close($ch);
 
             if ($curlError) {
                 throw new \Exception("cURL error: $curlError");
@@ -1161,7 +1159,6 @@ class Mailer
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curlError = curl_error($ch);
-        curl_close($ch);
 
         if ($curlError) {
             \Illuminate\Support\Facades\Log::warning("Gmail token refresh cURL error: $curlError");
@@ -1528,7 +1525,6 @@ class Mailer
 
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
 
         if ($httpCode === 200) {
             $profile = json_decode($response, true);

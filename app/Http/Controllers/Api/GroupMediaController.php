@@ -18,6 +18,7 @@ use App\Services\GroupContentCreationReceiptService;
 use App\Services\GroupFileService;
 use App\Services\GroupService;
 use App\Services\GroupStorageQuarantine;
+use App\Support\Uploads\PictureSize;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
@@ -182,7 +183,7 @@ final class GroupMediaController extends BaseApiController
             if (! ImageUploader::stripMetadata($realPath)) {
                 return $this->respondWithError('VALIDATION_ERROR', __('api.image_metadata_strip_failed'), 'file', 422);
             }
-            [$validated['width'], $validated['height']] = getimagesize($realPath) ?: [$validated['width'], $validated['height']];
+            [$validated['width'], $validated['height']] = PictureSize::of($realPath) ?: [$validated['width'], $validated['height']];
             $validated['size'] = (int) filesize($realPath);
         }
         $path = $file->storeAs(
@@ -444,7 +445,7 @@ final class GroupMediaController extends BaseApiController
         $height = null;
         if ($type === 'image') {
             $realPath = $file->getRealPath();
-            $dimensions = is_string($realPath) ? @getimagesize($realPath) : false;
+            $dimensions = is_string($realPath) ? PictureSize::of($realPath) : false;
             $width = (int) ($dimensions[0] ?? 0);
             $height = (int) ($dimensions[1] ?? 0);
             if ($dimensions === false || $width < 1 || $height < 1 || ($width * $height) > self::MAX_IMAGE_PIXELS) {

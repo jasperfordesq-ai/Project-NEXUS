@@ -15,11 +15,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
+use Tests\Laravel\Concerns\RefusesOutdatedCalls;
 use Tests\Laravel\TestCase;
 
 class VereinMemberImportServiceTest extends TestCase
 {
     use DatabaseTransactions;
+    use RefusesOutdatedCalls;
 
     private int $orgId = 0;
     private int $actorId = 0;
@@ -71,6 +73,13 @@ class VereinMemberImportServiceTest extends TestCase
     // -------------------------------------------------------------------------
     // parseCsv / validation
     // -------------------------------------------------------------------------
+
+    public function test_reading_the_list_calls_nothing_outdated(): void
+    {
+        $csv = $this->csv([['one.' . uniqid() . '@example.test', 'Mary', 'Byrne', 'member']]);
+
+        $this->assertNotEmpty($this->withoutOutdatedCalls(fn () => $this->service()->preview($this->testTenantId, $this->orgId, $csv)));
+    }
 
     public function test_preview_throws_on_empty_csv(): void
     {

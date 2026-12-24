@@ -345,7 +345,8 @@ class MemberActivityService
             'hours_received'        => round($receivedTotal, 1),
             'transactions_given'    => $givenCount,
             'transactions_received' => $receivedCount,
-            'net_balance'           => round($receivedTotal - $givenTotal, 1),
+            // Hours have two decimals; the difference is only nearly 0.25 until it is tidied.
+            'net_balance'           => round(round($receivedTotal - $givenTotal, 2), 1),
         ];
     }
 

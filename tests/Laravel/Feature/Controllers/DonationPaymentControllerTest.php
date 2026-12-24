@@ -78,6 +78,18 @@ class DonationPaymentControllerTest extends TestCase
         $this->assertEquals(422, $response->status());
     }
 
+    public function test_a_donation_larger_than_its_record_can_hold_is_refused_before_stripe_is_called(): void
+    {
+        $donor = User::factory()->forTenant(2)->create(['status' => 'active', 'is_approved' => true]);
+        Sanctum::actingAs($donor);
+        foreach (['/v2/donations/payment-intent', '/v2/donations/checkout'] as $path) {
+            foreach ([100000000, '100000000000000000', '1e300'] as $amount) {
+                $this->apiPost($path, ['amount' => $amount, 'currency' => 'EUR'])->assertStatus(422);
+            }
+        }
+        $this->assertDatabaseMissing('vol_donations', ['user_id' => $donor->id]);
+    }
+
     public function test_create_payment_intent_rejects_missing_currency(): void
     {
         Sanctum::actingAs(User::factory()->forTenant(2)->create(['status' => 'active', 'is_approved' => true]));

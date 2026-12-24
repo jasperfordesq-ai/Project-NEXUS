@@ -37,6 +37,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use App\Core\TenantContext;
+use App\Support\Uploads\PictureSize;
 
 /**
  * AdminConfigController -- Admin system configuration, features, modules, cache, jobs,
@@ -1555,7 +1556,7 @@ class AdminConfigController extends BaseApiController
             return $this->respondWithError('VALIDATION_ERROR', __('api.admin_image_size_limit_2mb'), 'icon', 422);
         }
 
-        $size = @getimagesize((string) $file->getRealPath());
+        $size = PictureSize::of((string) $file->getRealPath());
         if ($size === false) {
             return $this->respondWithError('VALIDATION_ERROR', __('api.app_icon_invalid_type'), 'icon', 422);
         }

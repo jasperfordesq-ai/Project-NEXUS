@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Mockery;
+use Tests\Laravel\Concerns\RefusesOutdatedCalls;
 use Tests\Laravel\TestCase;
 
 /**
@@ -35,6 +36,7 @@ use Tests\Laravel\TestCase;
 class PrerenderDetectDriftTest extends TestCase
 {
     use \Illuminate\Foundation\Testing\DatabaseTransactions;
+    use RefusesOutdatedCalls;
 
     /** Unique tenant id scoped to this test file. */
     private const TENANT_ID = 99715;
@@ -503,7 +505,9 @@ class PrerenderDetectDriftTest extends TestCase
         $this->sitemapMock->shouldNotReceive('generateForTenant');
         $this->prerenderMock->shouldNotReceive('enqueueJob');
 
-        $exitCode = Artisan::call('prerender:detect-drift', ['--dry-run' => true]);
+        $exitCode = $this->withoutOutdatedCalls(
+            static fn (): int => Artisan::call('prerender:detect-drift', ['--dry-run' => true])
+        );
         $report = $this->decodeReport(Artisan::output());
 
         $this->assertSame(0, $exitCode);

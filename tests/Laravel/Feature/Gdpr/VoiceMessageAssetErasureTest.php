@@ -63,7 +63,7 @@ class VoiceMessageAssetErasureTest extends TestCase
                 parent::__construct($tenantId);
             }
 
-            public function generateDataExport(int $userId, int $requestId = null): string
+            public function generateDataExport(int $userId, ?int $requestId = null): string
             {
                 return '';
             }

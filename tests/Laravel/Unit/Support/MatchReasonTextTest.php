@@ -91,6 +91,14 @@ class MatchReasonTextTest extends TestCase
         $this->assertSame(['Ganz in der Nähe: 0,8 km entfernt'], $out);
     }
 
+    public function test_a_stored_language_nobody_speaks_still_gives_the_distance(): void
+    {
+        // PHP 8.4 throws on a language it does not know, and the match alert was then never sent.
+        $out = LocaleContext::withLocale('xx', fn () => MatchReasonText::localize(['Nearby: 2.5 km away']));
+
+        $this->assertSame(['Nearby: 2.5 km away'], $out);
+    }
+
     public function test_an_unknown_reason_is_left_exactly_as_stored(): void
     {
         $out = LocaleContext::withLocale('de', fn () => MatchReasonText::localize(['Shares your love of chess']));

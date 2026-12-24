@@ -6,6 +6,8 @@
 
 namespace App\Admin;
 
+use App\Support\Uploads\PictureSize;
+
 /**
  * WebP Converter for Admin Panel
  *
@@ -345,7 +347,7 @@ class WebPConverter
             $images = $this->findAllImages($searchPath);
 
             foreach ($images as $imagePath) {
-                $info = @getimagesize($imagePath);
+                $info = PictureSize::of($imagePath);
                 if (!$info) {
                     continue;
                 }
@@ -413,7 +415,7 @@ class WebPConverter
             return ['success' => false, 'message' => 'GD library not available'];
         }
 
-        $info = @getimagesize($imagePath);
+        $info = PictureSize::of($imagePath);
         if (!$info) {
             return ['success' => false, 'message' => 'Could not read image'];
         }
@@ -490,9 +492,6 @@ class WebPConverter
                 imagegif($resized, $imagePath);
                 break;
         }
-
-        imagedestroy($image);
-        imagedestroy($resized);
 
         clearstatcache(true, $imagePath);
         $newSize = filesize($imagePath);

@@ -7,6 +7,7 @@
 namespace App\Services;
 
 use App\Core\TenantContext;
+use App\Support\CalculatedAmount;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -53,10 +54,10 @@ class ImpactReportingService
             'unique_givers' => (int) $data->unique_givers,
             'unique_receivers' => (int) $data->unique_receivers,
             'hourly_value' => $hourlyValue,
-            'monetary_value' => round($monetaryValue, 2),
+            'monetary_value' => CalculatedAmount::round($monetaryValue),
             'social_multiplier' => $socialMultiplier,
-            'social_value' => round($socialValue, 2),
-            'sroi_ratio' => $monetaryValue > 0 ? round($socialValue / $monetaryValue, 1) : 0,
+            'social_value' => CalculatedAmount::round($socialValue),
+            'sroi_ratio' => $monetaryValue > 0 ? CalculatedAmount::round($socialValue / $monetaryValue, 1) : 0,
             'period_months' => $months,
         ];
     }

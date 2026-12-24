@@ -1002,7 +1002,11 @@ class StoryService
         $ownedIds = [];
         if (!empty($storyIds)) {
             $requested = array_slice(
-                array_values(array_unique(array_map('intval', $storyIds))),
+                // The list can arrive as text, so a number in it may be too big for any id.
+                array_values(array_unique(array_map(
+                    static fn (mixed $id): int => (int) (is_float($id) && abs($id) >= PHP_INT_MAX ? 0 : $id),
+                    $storyIds,
+                ))),
                 0,
                 self::MAX_HIGHLIGHT_ITEMS
             );

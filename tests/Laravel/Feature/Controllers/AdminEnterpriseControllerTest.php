@@ -336,6 +336,11 @@ class AdminEnterpriseControllerTest extends TestCase
         $extensionCheck = collect($response->json('data.checks'))->firstWhere('code', 'php_extension');
         $this->assertNotNull($extensionCheck);
         $this->assertArrayHasKey('extension', $extensionCheck['params']);
+
+        // The page names the PHP version that composer.json asks for.
+        $needed = json_decode((string) file_get_contents(base_path('composer.json')), true)['require']['php'];
+        $versionCheck = collect($response->json('data.checks'))->firstWhere('code', 'php_version_minimum');
+        $this->assertSame($needed, '>=' . $versionCheck['params']['version']);
     }
 
     // ================================================================

@@ -85,11 +85,21 @@ Project NEXUS is Docker-first for local development. Use Docker for the PHP app,
 # Start the Docker PHP app, database, Redis, and Meilisearch
 docker compose --profile docker-php up -d app
 
+# Install the PHP packages
+docker exec nexus-php-app composer install
+
 # Start the React frontend with native Vite
 npm run dev:frontend
 ```
 
 The first Docker run will pull and build images, which may take several minutes. The Laravel API is available through the Docker PHP app at `localhost:8090`.
+
+An update that changes the PHP version or `composer.lock` needs both of these. The packages live in a volume that a rebuild does not touch, so doing only one leaves the API broken:
+
+```bash
+docker compose --profile docker-php up -d --build app
+docker exec nexus-php-app composer install
+```
 
 ### Service URLs
 
@@ -151,7 +161,7 @@ Project-NEXUS/
 │   │   ├── styles/               # tokens.css (theme-aware CSS variables)
 │   │   └── types/                # TypeScript type definitions
 │   └── CLAUDE.md                 # React-specific conventions
-├── app/                          # Laravel 12 application (PHP 8.2+)
+├── app/                          # Laravel 12 application (PHP 8.5)
 │   ├── Http/Controllers/         # Laravel controllers
 │   ├── Models/                   # Eloquent models
 │   ├── Services/                 # Business logic services
@@ -269,7 +279,7 @@ npm run build     # Production build check
 
 ## Backend Contribution Workflow
 
-The backend is Laravel 12 + PHP 8.2+. Follow existing patterns in `app/Services/`, `app/Http/Controllers/Api/`, Eloquent models, and `routes/api.php`; old standalone PHP conventions notes have been retired.
+The backend is Laravel 12 + PHP 8.5. Follow existing patterns in `app/Services/`, `app/Http/Controllers/Api/`, Eloquent models, and `routes/api.php`; old standalone PHP conventions notes have been retired.
 
 ### Namespace conventions
 

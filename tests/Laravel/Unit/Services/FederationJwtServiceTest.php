@@ -71,6 +71,18 @@ class FederationJwtServiceTest extends TestCase
         $this->assertNull(FederationJwtService::validateToken('only.two'));
     }
 
+    /** The two times are read before the signature, so anyone can send this. */
+    public function test_a_token_with_an_impossible_time_is_refused_like_any_other(): void
+    {
+        $part = static fn (string $json): string => rtrim(strtr(base64_encode($json), '+/', '-_'), '=');
+
+        foreach (['exp', 'nbf'] as $time) {
+            $token = $part('{"alg":"HS256"}') . '.' . $part('{"sub":"1","' . $time . '":1e30}') . '.' . $part('wrong');
+
+            $this->assertNull(FederationJwtService::validateToken($token));
+        }
+    }
+
     public function test_validateToken_roundtrip(): void
     {
         config(['federation.jwt_secret' => 'base64:' . base64_encode('test-secret-key-32bytes-12345678')]);

@@ -794,7 +794,8 @@ class TotpService
         for ($i = 0; $i < $backupCodeCount; $i++) {
             $code = self::generateRandomCode();
             $normalizedCode = str_replace('-', '', $code);
-            $hash = password_hash($normalizedCode, PASSWORD_DEFAULT);
+            // Cost 10, not PHP's default of 12: a wrong code is tried against every unused one.
+            $hash = password_hash($normalizedCode, PASSWORD_BCRYPT, ['cost' => 10]);
 
             DB::insert(
                 "INSERT INTO user_backup_codes (user_id, tenant_id, code_hash) VALUES (?, ?, ?)",

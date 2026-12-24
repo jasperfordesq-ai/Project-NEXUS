@@ -1444,6 +1444,10 @@ class AppServiceProvider extends ServiceProvider
                 'sample_rate' => 1.0,
                 'traces_sample_rate' => config('services.sentry.traces_sample_rate', 0.1),
                 'send_default_pii' => false,
+                // A call that a later PHP will drop is not an error, and the
+                // visitor waits while each report is sent. Stripe's library
+                // makes one such call on PHP 8.5 every time it is used.
+                'error_types' => E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED,
                 'before_send' => function (\Sentry\Event $event): ?\Sentry\Event {
                     // Mark fatals produced by an inline `php -r` one-liner, so a
                     // typo typed into the production container is not

@@ -154,6 +154,34 @@ class ProcessPodcastEpisodeMediaTest extends TestCase
         $this->assertSame('complete', $row->media_processing_status);
     }
 
+    /** A damaged .m4a can claim any length; the episode is still processed, without one. */
+    public function test_an_impossible_length_is_no_length(): void
+    {
+        $episodeId = $this->insertEpisodeWithStoredAudio(self::m4aThatClaims("\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF"));
+
+        (new ProcessPodcastEpisodeMedia(self::TENANT_ID, $episodeId))->handle();
+
+        $row = $this->fetchEpisode($episodeId);
+        $this->assertSame('complete', $row->media_processing_status);
+        $this->assertNull($row->duration_seconds);
+    }
+
+    private static function m4aThatClaims(string $seconds): string
+    {
+        $box = static fn (string $type, string $data): string => pack('N', strlen($data) + 8) . $type . $data;
+        $mvhd = $box('mvhd', "\x01\0\0\0" . str_repeat("\0", 16) . pack('N', 1) . $seconds . pack('N', 0x00010000) . pack('n', 0x0100)
+            . str_repeat("\0", 10) . pack('N9', 0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000) . str_repeat("\0", 24) . pack('N', 2));
+        $mp4a = $box('mp4a', str_repeat("\0", 6) . pack('n', 1) . str_repeat("\0", 8) . pack('n4', 2, 16, 0, 0) . pack('N', 44100 << 16));
+        $stbl = $box('stbl', $box('stsd', pack('N2', 0, 1) . $mp4a) . $box('stts', pack('N2', 0, 0)) . $box('stsc', pack('N2', 0, 0))
+            . $box('stsz', pack('N3', 0, 0, 0)) . $box('stco', pack('N2', 0, 0)));
+        $mdia = $box('mdia', $box('mdhd', pack('N6', 0, 0, 0, 44100, 44100, 0)) . $box('hdlr', pack('N2', 0, 0) . 'soun' . str_repeat("\0", 13))
+            . $box('minf', $box('smhd', str_repeat("\0", 8)) . $stbl));
+
+        return $box('ftyp', 'M4A ' . pack('N', 0) . 'M4A mp42isom')
+            . $box('moov', $mvhd . $box('trak', $box('tkhd', pack('N', 7) . str_repeat("\0", 80)) . $mdia))
+            . $box('mdat', str_repeat("\x21\x10\x04\x60", 512));
+    }
+
     /** Bytes that are not audio (e.g. a renamed binary that fooled the MIME check) → failed/not_audio. */
     public function test_handle_fails_non_audio_content_with_reason(): void
     {

@@ -29,7 +29,7 @@
       "ai_label": "IS",
       "ai_value": "OpenAI text-embedding-3-small, agus tacaíocht do Anthropic, Google Gemini agus Ollama féinóstáilte tríd an gcomhéadan céanna",
       "backend_label": "Inneall Cúil",
-      "backend_value": "Laravel 12 + PHP 8.2+",
+      "backend_value": "Laravel 12 + PHP 8.5",
       "database_label": "Bunachar sonraí",
       "database_value": "MariaDB 10.11",
       "frontend_label": "Comhéadan",

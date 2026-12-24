@@ -42,7 +42,7 @@ class VolunteerQualificationsTest extends TestCase
     // Fixtures
     // ------------------------------------------------------------------
 
-    private function member(array $overrides = [], int $tenantId = null): User
+    private function member(array $overrides = [], ?int $tenantId = null): User
     {
         return User::factory()->forTenant($tenantId ?? $this->testTenantId)->create(array_merge([
             'status' => 'active',
@@ -69,7 +69,7 @@ class VolunteerQualificationsTest extends TestCase
         return $user;
     }
 
-    private function createOrganisation(int $ownerId, int $tenantId = null): int
+    private function createOrganisation(int $ownerId, ?int $tenantId = null): int
     {
         return (int) DB::table('vol_organizations')->insertGetId([
             'tenant_id' => $tenantId ?? $this->testTenantId,
@@ -83,7 +83,7 @@ class VolunteerQualificationsTest extends TestCase
     }
 
     /** An approved application on one of the org's opportunities = linked. */
-    private function linkVolunteer(int $userId, int $orgId, int $tenantId = null): void
+    private function linkVolunteer(int $userId, int $orgId, ?int $tenantId = null): void
     {
         $tenantId ??= $this->testTenantId;
         $opportunityId = (int) DB::table('vol_opportunities')->insertGetId([
@@ -105,7 +105,7 @@ class VolunteerQualificationsTest extends TestCase
         ]);
     }
 
-    private function recordQualification(int $userId, array $overrides = [], int $tenantId = null): int
+    private function recordQualification(int $userId, array $overrides = [], ?int $tenantId = null): int
     {
         return (int) DB::table('vol_qualifications')->insertGetId(array_merge([
             'tenant_id' => $tenantId ?? $this->testTenantId,

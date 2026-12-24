@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\CalculatedAmount;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -42,9 +43,10 @@ class MunicipalImpactReportService
         $categories = $this->supportCategories($tenantId, $range);
         $trends = $this->periodTrends($tenantId, $range);
 
-        $verifiedHours = $volunteering['approved_hours'] + $timebank['completed_hours'];
-        $directValue = round($verifiedHours * $hourConfig['hour_value'], 2);
-        $socialValue = round($directValue * $hourConfig['social_multiplier'], 2);
+        // Hours have two decimals; the sum is only nearly 0.45 until it is tidied.
+        $verifiedHours = round($volunteering['approved_hours'] + $timebank['completed_hours'], 2);
+        $directValue = CalculatedAmount::round($verifiedHours * $hourConfig['hour_value']);
+        $socialValue = CalculatedAmount::round($directValue * $hourConfig['social_multiplier']);
 
         $payload = [
             'period' => $range,
@@ -136,7 +138,7 @@ class MunicipalImpactReportService
         // Cost-avoidance multiplier reflects the rough professional-care equivalency
         // (e.g. paid Spitex visit + admin overhead) on top of the policy hour value.
         $costAvoidanceMultiplier = 1.5;
-        $estCostAvoidance = round($verifiedHours * $hourConfig['hour_value'] * $costAvoidanceMultiplier, 2);
+        $estCostAvoidance = CalculatedAmount::round($verifiedHours * $hourConfig['hour_value'] * $costAvoidanceMultiplier);
 
         // Year-over-year: same period one year prior.
         $priorRange = [
@@ -837,7 +839,7 @@ class MunicipalImpactReportService
 
         return array_map(fn($row) => [
             'period' => $row['period'],
-            'verified_hours' => round((float) $row['verified_hours'], 1),
+            'verified_hours' => round(round((float) $row['verified_hours'], 2), 1),
             'activities' => (int) $row['activities'],
             'participants' => (int) $row['participants'],
         ], array_values($trendMap));

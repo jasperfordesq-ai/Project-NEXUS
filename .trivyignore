@@ -37,7 +37,7 @@
 
 # ── linux-libc-dev kernel CVEs (NOT exploitable in Docker containers) ───────
 # These are all Linux kernel vulnerabilities found in the Debian base image
-# (php:8.2.37-apache). Docker containers share the HOST kernel — the
+# (php:8.5.14-apache). Docker containers share the HOST kernel — the
 # linux-libc-dev package only provides kernel header files for compilation, NOT
 # the running kernel. These CVEs require:
 #   - Direct access to host kernel (not available in containers)
@@ -187,17 +187,6 @@ CVE-2026-97689
 # Started blocking 2026-12-23 (run 51280307503) with no file change.
 # (added 2026-12-23, E-149)
 CVE-2026-144963
-
-# ── openspout 4.28.5 GHSA-84qc-g7hh-cwgg (HIGH) — its readers are never used ──
-# The ODS and XLSX readers can run out of memory on a crafted file. The platform
-# only writes spreadsheets with this library, and no fixed version runs on PHP
-# 8.2 (5.16.1 needs PHP 8.4). The full reason is in composer.json,
-# config.policy.advisories.ignore-id, which the Composer Audit step reads.
-# On 2026-12-23 Trivy did not report it yet. It reads the same composer.lock, so
-# this entry is here for the day its database catches up. If the advisory gets a
-# CVE number, Trivy will use that instead: check it is the same advisory, then
-# add the number here with the same date. (added 2026-12-23, E-149)
-GHSA-84qc-g7hh-cwgg exp:2027-03-23
 
 # ── domutils 3.2.2 CVE-2026-145164 / CVE-2026-145165 (HIGH) — phone app only ──
 # GHSA-67qx-9g9r-35qr (getFeed()) and GHSA-42h4-gpjh-8xhf (removeSubsets()),

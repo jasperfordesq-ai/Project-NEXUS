@@ -866,7 +866,7 @@ class AdminEnterpriseController extends BaseApiController
         foreach (['pdo_mysql','redis','zip','mbstring','gd','curl','json','openssl'] as $ext) {
             $checks[] = ['code' => 'php_extension', 'params' => ['extension' => $ext], 'status' => extension_loaded($ext) ? 'ok' : 'fail'];
         }
-        $checks[] = ['code' => 'php_version_minimum', 'params' => ['version' => '8.2'], 'status' => version_compare(PHP_VERSION, '8.2.0', '>=') ? 'ok' : 'fail'];
+        $checks[] = ['code' => 'php_version_minimum', 'params' => ['version' => '8.5'], 'status' => version_compare(PHP_VERSION, '8.5.0', '>=') ? 'ok' : 'fail'];
 
         $hasFailures = !empty(array_filter($checks, fn($c) => $c['status'] === 'fail'));
         $overallStatus = $hasFailures ? 'unhealthy' : 'healthy';
@@ -2254,7 +2254,7 @@ class AdminEnterpriseController extends BaseApiController
         // PHP version
         $php = [
             'version' => PHP_VERSION,
-            'meets_minimum' => version_compare(PHP_VERSION, '8.2.0', '>='),
+            'meets_minimum' => version_compare(PHP_VERSION, '8.5.0', '>='),
         ];
 
         // Extensions

@@ -358,7 +358,7 @@ class VereinMemberImportService
 
         fwrite($handle, $csv);
         rewind($handle);
-        $headers = fgetcsv($handle);
+        $headers = fgetcsv($handle, escape: '\\');
         if (!is_array($headers)) {
             throw new InvalidArgumentException(__('api.csv_empty'));
         }
@@ -372,7 +372,7 @@ class VereinMemberImportService
 
         $rows = [];
         $rowNumber = 1;
-        while (($values = fgetcsv($handle)) !== false) {
+        while (($values = fgetcsv($handle, escape: '\\')) !== false) {
             $rowNumber++;
             if ($values === [null] || implode('', array_map('strval', $values)) === '') {
                 continue;

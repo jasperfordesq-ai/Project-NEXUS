@@ -67,7 +67,7 @@ class RefreshTokenSessionErasureTest extends TestCase
 
         try {
             $service = new class($tenantId) extends GdprService {
-                public function generateDataExport(int $userId, int $requestId = null): string
+                public function generateDataExport(int $userId, ?int $requestId = null): string
                 {
                     return '';
                 }
@@ -132,7 +132,7 @@ class RefreshTokenSessionErasureTest extends TestCase
 
         try {
             $service = new class($tenantId) extends GdprService {
-                public function generateDataExport(int $userId, int $requestId = null): string
+                public function generateDataExport(int $userId, ?int $requestId = null): string
                 {
                     return '';
                 }

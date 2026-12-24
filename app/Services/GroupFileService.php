@@ -13,6 +13,8 @@ use App\Core\TenantContext;
 use App\Exceptions\GroupStorageQuarantineException;
 use App\Support\Uploads\OfficeDocumentInspector;
 use App\Support\Uploads\PdfActiveContentInspector;
+use App\Support\Uploads\PictureSize;
+use App\Support\Uploads\TextFileType;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\UploadedFile;
@@ -551,7 +553,7 @@ final class GroupFileService
             $this->errors[] = ['code' => 'INVALID_TYPE', 'message' => __('api.group_file_extension_invalid'), 'field' => 'file'];
             return null;
         }
-        $mime = $this->normalizeContentMime($realPath, $extension, (string) $file->getMimeType());
+        $mime = $this->normalizeContentMime($realPath, $extension, TextFileType::of($realPath, $extension, (string) $file->getMimeType()));
         if ($mime === null || ! in_array($extension, self::MIME_EXTENSIONS[$mime] ?? [], true)) {
             $this->errors[] = ['code' => 'INVALID_TYPE', 'message' => __('api.group_file_type_not_allowed'), 'field' => 'file'];
             return null;
@@ -570,7 +572,7 @@ final class GroupFileService
         }
 
         if (str_starts_with($mime, 'image/')) {
-            $dimensions = @getimagesize($realPath);
+            $dimensions = PictureSize::of($realPath);
             $width = (int) ($dimensions[0] ?? 0);
             $height = (int) ($dimensions[1] ?? 0);
             if ($dimensions === false || $width < 1 || $height < 1 || ($width * $height) > self::MAX_IMAGE_PIXELS) {

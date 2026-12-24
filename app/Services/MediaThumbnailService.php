@@ -6,6 +6,7 @@
 
 namespace App\Services;
 
+use App\Support\Uploads\PictureSize;
 use Illuminate\Support\Facades\File;
 
 final class MediaThumbnailService
@@ -202,7 +203,7 @@ final class MediaThumbnailService
     public function createThumbnail(string $sourcePath, string $thumbPath, int $width, int $height, string $fit, ?string $format = null): void
     {
         $format ??= $this->format();
-        $info = @getimagesize($sourcePath);
+        $info = PictureSize::of($sourcePath);
         if ($info === false) {
             throw new \RuntimeException('Source is not a readable image.');
         }
@@ -228,9 +229,6 @@ final class MediaThumbnailService
         } else {
             imagejpeg($thumb, $thumbPath, self::JPEG_QUALITY);
         }
-
-        imagedestroy($source);
-        imagedestroy($thumb);
     }
 
     private function realPathInside(string $root, string $candidate): ?string

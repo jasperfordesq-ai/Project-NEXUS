@@ -21,7 +21,7 @@
         }
     },
     "require": {
-        "php": ">=8.2",
+        "php": ">=8.5",
         "ext-bcmath": "*",
         "ext-curl": "*",
         "ext-dom": "*",
@@ -46,7 +46,7 @@
         "league/flysystem-aws-s3-v3": "^3.25",
         "meilisearch/meilisearch-php": "^1.10",
         "minishlink/web-push": "^10.0",
-        "openspout/openspout": "^4.28",
+        "openspout/openspout": "^5.16.1",
         "pelago/emogrifier": "^8.2",
         "pusher/pusher-php-server": "^7.2",
         "sabre/vobject": "^5.0",
@@ -58,7 +58,6 @@
         "stripe/stripe-php": "^16.0"
     },
     "require-dev": {
-        "brianium/paratest": "^7.4",
         "fakerphp/faker": "^1.24",
         "larastan/larastan": "^3.1",
         "mockery/mockery": "^1.6",
@@ -70,14 +69,7 @@
         "preferred-install": "dist",
         "sort-packages": true,
         "platform": {
-            "php": "8.2.37"
-        },
-        "policy": {
-            "advisories": {
-                "ignore-id": {
-                    "GHSA-84qc-g7hh-cwgg": "openspout 3.4.0 to 5.16.0, no CVE number yet: its ODS and XLSX readers can run out of memory on a crafted file. The platform never reads spreadsheets with it: the only use, app/Services/ReportExportService.php, writes XLSX files, and OpenSpoutReaderNotUsedTest fails if a reader is ever used. No fixed version runs on PHP 8.2: upstream will not fix 3.x or 4.x, and 5.16.1 needs PHP 8.4. Added 2026-12-23, review by 2027-03-23 (E-149). Remove this entry and require ^5.16.1 once the platform runs PHP 8.4 or later."
-                }
-            }
+            "php": "8.5.14"
         },
         "allow-plugins": {
             "php-http/discovery": true

@@ -277,7 +277,8 @@ class MemberReportService
                 'profile_image_url' => $row->avatar_url,
                 'hours_given' => round((float) $row->hours_given, 1),
                 'hours_received' => round((float) $row->hours_received, 1),
-                'total_hours' => round((float) $row->hours_given + (float) $row->hours_received, 1),
+                // Hours have two decimals; the sum is only nearly 0.45 until it is tidied.
+                'total_hours' => round(round((float) $row->hours_given + (float) $row->hours_received, 2), 1),
                 'transaction_count' => (int) $row->transaction_count,
             ];
         })->all();

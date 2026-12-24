@@ -6,6 +6,8 @@
 
 namespace App\Core;
 
+use App\Support\Uploads\PictureSize;
+
 /**
  * EmailTemplateBuilder — Fluent builder for beautiful, themed HTML emails.
  *
@@ -318,7 +320,7 @@ class EmailTemplateBuilder
         }
 
         $file = base_path('httpdocs' . $path);
-        $size = is_file($file) ? @getimagesize($file) : false;
+        $size = is_file($file) ? PictureSize::of($file) : false;
         if ($size === false || (int) $size[0] <= 0 || (int) $size[1] <= 0) {
             return null;
         }

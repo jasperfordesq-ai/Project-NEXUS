@@ -30,18 +30,14 @@ class EmailTemplateBuilderTest extends \Tests\Laravel\TestCase
 
     public function testThemeReturnsSelf(): void
     {
-        $ref = new \ReflectionMethod(EmailTemplateBuilder::class, 'theme');
-        $returnType = $ref->getReturnType();
-        $this->assertNotNull($returnType);
-        $this->assertEquals('self', $returnType->getName());
+        $builder = EmailTemplateBuilder::make();
+        $this->assertSame($builder, $builder->theme('brand'));
     }
 
     public function testPreviewTextReturnsSelf(): void
     {
-        $ref = new \ReflectionMethod(EmailTemplateBuilder::class, 'previewText');
-        $returnType = $ref->getReturnType();
-        $this->assertNotNull($returnType);
-        $this->assertEquals('self', $returnType->getName());
+        $builder = EmailTemplateBuilder::make();
+        $this->assertSame($builder, $builder->previewText('A short preview'));
     }
 
     public function testMakeFactoryAndFluentRenderProducesHtml(): void

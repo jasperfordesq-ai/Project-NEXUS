@@ -66,12 +66,13 @@ final class StripeCurrency
             throw new InvalidArgumentException(__('api.marketplace_payment_currency_precision_invalid'));
         }
         $factor = 10 ** $exponent;
-        $minor = (int) round($amount * $factor);
-        if (abs($amount - ($minor / $factor)) > 0.0000001) {
+        $minor = round($amount * $factor);
+        // Also refuses what no whole number can hold, NAN included, before the cast.
+        if (! (abs($minor) < PHP_INT_MAX) || abs($amount - ($minor / $factor)) > 0.0000001) {
             throw new InvalidArgumentException(__('api.marketplace_payment_currency_precision_invalid'));
         }
 
-        return $minor;
+        return (int) $minor;
     }
 
     public static function fromMinor(int $amount, string $currency): float
@@ -81,7 +82,7 @@ final class StripeCurrency
 
     public static function roundMajor(float $amount, string $currency): float
     {
-        return round($amount, self::exponent($currency));
+        return CalculatedAmount::round($amount, self::exponent($currency));
     }
 
     /** Format a major-unit amount using the currency's supported precision. */

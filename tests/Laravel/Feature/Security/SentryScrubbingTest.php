@@ -112,6 +112,17 @@ final class SentryScrubbingTest extends TestCase
         $this->assertEventIsScrubbed($scrubbedTransaction);
     }
 
+    public function test_an_outdated_call_is_not_sent_as_an_error_but_a_warning_is(): void
+    {
+        config(['services.sentry.dsn' => self::FAKE_DSN]);
+        (new \ReflectionMethod(AppServiceProvider::class, 'initializeSentry'))->invoke(new AppServiceProvider($this->app));
+
+        // The visitor waits for each report, and packages we cannot edit make outdated calls.
+        $sent = (int) SentrySdk::getCurrentHub()->getClient()?->getOptions()->getErrorTypes();
+        $this->assertSame(0, $sent & (E_DEPRECATED | E_USER_DEPRECATED));
+        $this->assertSame(E_WARNING | E_NOTICE | E_ERROR | E_USER_WARNING, $sent & (E_WARNING | E_NOTICE | E_ERROR | E_USER_WARNING));
+    }
+
     public function test_the_log_channel_hub_scrubs_transactions_too(): void
     {
         config(['sentry.dsn' => self::FAKE_DSN]);

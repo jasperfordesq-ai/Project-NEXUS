@@ -8,6 +8,7 @@ namespace App\Services;
 
 use App\Core\ImageUploader;
 use App\Core\TenantContext;
+use App\Support\Uploads\PictureSize;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -112,7 +113,7 @@ class PostMediaService
         }
 
         // Validate it's a real image
-        $imageInfo = @getimagesize($file->getPathname());
+        $imageInfo = PictureSize::of($file->getPathname());
         if ($imageInfo === false) {
             return false;
         }
@@ -186,7 +187,7 @@ class PostMediaService
             $isImage = isset(self::ALLOWED_IMAGE_TYPES[$mime]);
             $mediaType = $isImage ? 'image' : 'video';
             $allowedExts = $isImage ? self::ALLOWED_IMAGE_TYPES[$mime] : self::ALLOWED_VIDEO_TYPES[$mime];
-            [$width, $height] = ($isImage ? getimagesize($file->getPathname()) : false) ?: [null, null];
+            [$width, $height] = ($isImage ? PictureSize::of($file->getPathname()) : false) ?: [null, null];
 
             // Determine extension
             $ext = strtolower($file->getClientOriginalExtension());
@@ -441,7 +442,6 @@ class PostMediaService
 
             // Only create thumbnail if image is wider than thumb width
             if ($origWidth <= self::THUMBNAIL_WIDTH) {
-                imagedestroy($source);
                 // Use the original as thumbnail
                 return false;
             }
@@ -476,9 +476,6 @@ class PostMediaService
                 'image/webp' => imagewebp($thumb, $thumbPath, 80),
                 default      => false,
             };
-
-            imagedestroy($source);
-            imagedestroy($thumb);
 
             return $saved ? true : null;
         } catch (\Exception $e) {

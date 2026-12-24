@@ -43,7 +43,7 @@ class PlatformNoticeDismissalErasureTest extends TestCase
 
         try {
             $service = new class($tenantId) extends GdprService {
-                public function generateDataExport(int $userId, int $requestId = null): string
+                public function generateDataExport(int $userId, ?int $requestId = null): string
                 {
                     return '';
                 }
@@ -92,7 +92,7 @@ class PlatformNoticeDismissalErasureTest extends TestCase
 
         try {
             $service = new class($tenantId) extends GdprService {
-                public function generateDataExport(int $userId, int $requestId = null): string
+                public function generateDataExport(int $userId, ?int $requestId = null): string
                 {
                     return '';
                 }

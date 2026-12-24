@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use App\Core\ApiErrorCodes;
 use App\Core\TenantContext;
 use App\Helpers\UrlHelper;
+use App\Support\Uploads\TextFileType;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -251,7 +252,7 @@ class ResourcePublicController extends BaseApiController
         // Each extension has a positive allowlist so arbitrary binaries cannot
         // pass just because they avoid a small blocklist.
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        $detectedMime = $finfo->file($tmpPath) ?: null;
+        $detectedMime = TextFileType::of($tmpPath, $ext, (string) $finfo->file($tmpPath)) ?: null;
         $allowedMimesByExt = [
             'pdf'  => ['application/pdf'],
             'doc'  => ['application/msword', 'application/vnd.ms-office', 'application/x-cfb'],

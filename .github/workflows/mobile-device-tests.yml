@@ -45,7 +45,7 @@ concurrency:
 
 env:
   NODE_VERSION: '22'
-  PHP_VERSION: '8.2'
+  PHP_VERSION: '8.5'
   # The emulator reaches the runner's own loopback on this address. A DEBUG build
   # is required: lib/constants.ts refuses a loopback API URL when __DEV__ is false
   # and silently uses production instead.

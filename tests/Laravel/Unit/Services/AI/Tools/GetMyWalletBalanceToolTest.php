@@ -55,7 +55,7 @@ class GetMyWalletBalanceToolTest extends \Tests\Laravel\TestCase
         ]);
     }
 
-    private function insertTransaction(int $senderId, int $receiverId, string $createdAt = null): void
+    private function insertTransaction(int $senderId, int $receiverId, ?string $createdAt = null): void
     {
         DB::table('transactions')->insert([
             'tenant_id'        => self::TENANT_ID,

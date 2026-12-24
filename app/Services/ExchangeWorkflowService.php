@@ -15,6 +15,7 @@ use App\Models\ExchangeRequest;
 use App\Models\Listing;
 use App\Models\User;
 use App\Support\Authorization\AdminTier;
+use App\Support\CalculatedAmount;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -944,7 +945,7 @@ class ExchangeWorkflowService
         if (abs($requesterHours - $providerHours) <= $varianceTolerance) {
             // F-166: the average of 1.01 and 1.00 is 1.005; round it here so the
             // figure recorded and the figure moved are the same 2-dp amount.
-            $finalHours = round(($requesterHours + $providerHours) / 2, 2);
+            $finalHours = CalculatedAmount::round(($requesterHours + $providerHours) / 2);
             return self::completeExchange($exchangeId, $finalHours);
         }
 
@@ -1650,8 +1651,8 @@ class ExchangeWorkflowService
         $varianceFactor = ((int) ($config['max_hour_variance_percent'] ?? BrokerControlConfigService::DEFAULT_MAX_HOUR_VARIANCE_PERCENT)) / 100;
 
         return [
-            'min_hours' => round($proposedHours * (1 - $varianceFactor), 2),
-            'max_hours' => round($proposedHours * (1 + $varianceFactor), 2),
+            'min_hours' => CalculatedAmount::round($proposedHours * (1 - $varianceFactor)),
+            'max_hours' => CalculatedAmount::round($proposedHours * (1 + $varianceFactor)),
         ];
     }
 

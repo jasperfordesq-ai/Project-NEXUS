@@ -2,10 +2,10 @@
 # Project NEXUS - Development Dockerfile
 # =============================================================================
 # Uses Apache with mod_rewrite (required for .htaccess routing)
-# PHP 8.1 with all required extensions
+# PHP 8.5 with all required extensions
 # =============================================================================
 
-FROM php:8.2.37-apache
+FROM php:8.5.14-apache
 
 # Build arguments
 ARG DEBIAN_FRONTEND=noninteractive
@@ -54,7 +54,6 @@ RUN docker-php-ext-configure gd \
         bcmath \
         gmp \
         pcntl \
-        opcache \
         xml \
         curl \
         fileinfo

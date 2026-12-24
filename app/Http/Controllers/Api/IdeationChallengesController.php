@@ -22,6 +22,7 @@ use App\Services\GroupChatroomService;
 use App\Services\TeamTaskService;
 use App\Services\CampaignService;
 use App\Services\ChallengeTemplateService;
+use App\Support\Uploads\PictureSize;
 
 /**
  * IdeationChallengesController — Community ideation challenges and idea submissions.
@@ -480,7 +481,7 @@ class IdeationChallengesController extends BaseApiController
         if ((int) $file->getSize() > 8 * 1024 * 1024) {
             return $this->respondWithError('FILE_TOO_LARGE', __('api.csv_too_large', ['max' => 8]), 'image', 413);
         }
-        $dimensions = @getimagesize((string) $file->getRealPath());
+        $dimensions = PictureSize::of((string) $file->getRealPath());
         if (
             $dimensions === false
             || !in_array($file->getMimeType(), ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)

@@ -59,6 +59,18 @@ final class StripeCurrencyTest extends TestCase
         }
     }
 
+    public function test_an_amount_no_whole_number_can_hold_is_rejected(): void
+    {
+        foreach ([1e17, 1e30, INF, NAN] as $amount) {
+            try {
+                StripeCurrency::toMinor($amount, 'EUR');
+                $this->fail("{$amount} must be rejected.");
+            } catch (InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
     public function test_unknown_currency_is_rejected(): void
     {
         $this->expectException(InvalidArgumentException::class);

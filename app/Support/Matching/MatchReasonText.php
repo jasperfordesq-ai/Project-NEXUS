@@ -139,12 +139,16 @@ final class MatchReasonText
     {
         $locale = (string) app()->getLocale();
         if (class_exists(\NumberFormatter::class)) {
-            $formatter = new \NumberFormatter($locale !== '' ? $locale : 'en', \NumberFormatter::DECIMAL);
-            $formatter->setAttribute(\NumberFormatter::MIN_FRACTION_DIGITS, 1);
-            $formatter->setAttribute(\NumberFormatter::MAX_FRACTION_DIGITS, 1);
-            $formatted = $formatter->format($km);
-            if (is_string($formatted) && $formatted !== '') {
-                return $formatted;
+            try {
+                $formatter = new \NumberFormatter($locale !== '' ? $locale : 'en', \NumberFormatter::DECIMAL);
+                $formatter->setAttribute(\NumberFormatter::MIN_FRACTION_DIGITS, 1);
+                $formatter->setAttribute(\NumberFormatter::MAX_FRACTION_DIGITS, 1);
+                $formatted = $formatter->format($km);
+                if (is_string($formatted) && $formatted !== '') {
+                    return $formatted;
+                }
+            } catch (\ValueError) {
+                // A stored language code that PHP does not know.
             }
         }
 

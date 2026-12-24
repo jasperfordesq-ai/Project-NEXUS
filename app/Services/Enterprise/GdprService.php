@@ -229,7 +229,7 @@ class GdprService
     /**
      * Generate data export for a user
      */
-    public function generateDataExport(int $userId, int $requestId = null): string
+    public function generateDataExport(int $userId, ?int $requestId = null): string
     {
         $this->logger->info("Starting data export", ['user_id' => $userId]);
 

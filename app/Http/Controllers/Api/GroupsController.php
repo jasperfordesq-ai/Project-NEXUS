@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
 use App\Services\GroupService;
 use App\Services\GroupAnnouncementService;
+use App\Support\Uploads\PictureSize;
 
 /**
  * GroupsController - Groups CRUD, members, discussions, announcements.
@@ -1124,6 +1125,9 @@ class GroupsController extends BaseApiController
         if (!in_array($imageType, ['avatar', 'cover'], true)) {
             return $this->respondWithError('VALIDATION_ERROR', __('api.group_image_type_invalid'), 'type', 422);
         }
+        if ((int) $file->getSize() < 1 || (int) $file->getSize() > 8 * 1024 * 1024) {
+            return $this->respondWithError('FILE_TOO_LARGE', __('api.group_image_size_exceeded'), 'image', 413);
+        }
 
         $extension = strtolower($file->getClientOriginalExtension());
         $mime = (string) $file->getMimeType();
@@ -1134,13 +1138,10 @@ class GroupsController extends BaseApiController
             'image/webp' => ['webp'],
         ];
         $realPath = $file->getRealPath();
-        $dimensions = is_string($realPath) ? @getimagesize($realPath) : false;
+        $dimensions = is_string($realPath) ? PictureSize::of($realPath) : false;
         $pixelCount = $dimensions === false ? 0 : (int) $dimensions[0] * (int) $dimensions[1];
         if (! isset($allowed[$mime]) || ! in_array($extension, $allowed[$mime], true) || $dimensions === false) {
             return $this->respondWithError('VALIDATION_ERROR', __('api.group_image_invalid'), 'image', 422);
-        }
-        if ((int) $file->getSize() < 1 || (int) $file->getSize() > 8 * 1024 * 1024) {
-            return $this->respondWithError('FILE_TOO_LARGE', __('api.group_image_size_exceeded'), 'image', 413);
         }
         if ($pixelCount < 1 || $pixelCount > 25_000_000) {
             return $this->respondWithError('VALIDATION_ERROR', __('api.group_image_dimensions_invalid'), 'image', 422);
@@ -1255,7 +1256,7 @@ class GroupsController extends BaseApiController
             return $this->respondWithError('FILE_TOO_LARGE', __('api.group_image_size_exceeded'), $type, 413);
         }
         $realPath = $file->getRealPath();
-        $dimensions = is_string($realPath) ? @getimagesize($realPath) : false;
+        $dimensions = is_string($realPath) ? PictureSize::of($realPath) : false;
         $pixelCount = $dimensions === false ? 0 : (int) $dimensions[0] * (int) $dimensions[1];
         if (! isset($allowed[$mime]) || ! in_array($extension, $allowed[$mime], true) || $dimensions === false) {
             return $this->respondWithError('VALIDATION_ERROR', __('api.group_image_invalid'), $type, 422);

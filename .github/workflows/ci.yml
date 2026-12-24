@@ -47,7 +47,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PHP_VERSION: '8.2'
+  PHP_VERSION: '8.5'
   # Must match react-frontend/package.json engines (node >=22) and the
   # node:22 base in all Dockerfiles. On node 20 (npm 10.8.2) `npm ci` fails
   # because newer deps (posthog-node, i18next-cli) require node >=22 and the

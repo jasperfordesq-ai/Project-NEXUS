@@ -17,6 +17,8 @@ use App\Services\MarketplaceConfigurationService;
 use App\Services\MarketplaceListingService;
 use App\Services\MarketplaceSellerService;
 use App\Services\PrerenderContentInvalidator;
+use App\Support\Uploads\TextFileType;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
@@ -1356,11 +1358,12 @@ class MarketplaceListingController extends BaseApiController
         $this->rateLimit('marketplace_import', 3, 60);
 
         $request = request();
-        $request->validate([
-            'file' => 'required|file|mimes:csv,txt|max:2048',
-        ]);
-
         $file = $request->file('file');
+        // PHP can call a small table with a web link in it a web page, which mimes: refuses.
+        $isText = $file instanceof UploadedFile && $file->isValid()
+            && in_array(TextFileType::of((string) $file->getRealPath(), 'csv', (string) $file->getMimeType()), ['text/csv', 'text/plain'], true);
+        $request->validate(['file' => 'required|file|max:2048' . ($isText ? '' : '|mimes:csv,txt')]);
+
         $handle = fopen($file->getRealPath(), 'r');
 
         if (!$handle || $file->getSize() === 0) {

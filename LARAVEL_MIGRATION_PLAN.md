@@ -4,7 +4,7 @@
 
 ## Current Architecture
 
-Project NEXUS now runs as a Laravel 12.54 application on PHP 8.2+.
+Project NEXUS now runs as a Laravel 12 application on PHP 8.5.
 
 - Laravel is the sole HTTP handler.
 - PHP source lives under `app/` with PSR-4 namespace `App\`.

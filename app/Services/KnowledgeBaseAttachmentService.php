@@ -7,6 +7,7 @@
 namespace App\Services;
 
 use App\Core\TenantContext;
+use App\Support\Uploads\TextFileType;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -94,7 +95,7 @@ class KnowledgeBaseAttachmentService
         }
 
         // Validate MIME via content inspection
-        $detectedMime = $file->getMimeType();
+        $detectedMime = TextFileType::of((string) $file->getRealPath(), $ext, (string) $file->getMimeType());
         // PHP finfo reports .md files as text/plain — allow that
         if (! in_array($detectedMime, self::ALLOWED_MIMES, true)) {
             return ['error' => "Detected MIME type '{$detectedMime}' is not allowed."];

@@ -127,9 +127,13 @@ class StripeDonationService
      */
     private static function startCardDonation(int $userId, int $tenantId, array $data, ?array $hosted): array
     {
-        $amount = (float) ($data['amount'] ?? 0);
+        // Two decimals, as the amount is recorded, so the card is charged the same figure.
+        $amount = round((float) ($data['amount'] ?? 0), 2);
         if ($amount < 0.50) {
             throw new \InvalidArgumentException('Donation amount must be at least 0.50.');
+        }
+        if ($amount > 99_999_999.99) { // The most a donation record can hold.
+            throw new \InvalidArgumentException(__('api.validation_failed'));
         }
 
         $tenantCurrency = strtolower(trim((string) TenantContext::runForTenant($tenantId, fn () => TenantContext::getCurrency())));

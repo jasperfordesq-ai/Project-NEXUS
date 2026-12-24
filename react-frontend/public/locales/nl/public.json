@@ -29,7 +29,7 @@
       "ai_label": "AI",
       "ai_value": "OpenAI tekst-embedding-3-klein",
       "backend_label": "Achterkant",
-      "backend_value": "Laravel 12 + PHP 8.2+",
+      "backend_value": "Laravel 12 + PHP 8.5",
       "database_label": "Database",
       "database_value": "MariaDB 10.11",
       "frontend_label": "Frontend",

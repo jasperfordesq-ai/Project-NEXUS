@@ -77,9 +77,10 @@ Start the Docker PHP app, MariaDB, Redis, and Meilisearch plus the native Vite d
 npm run dev:docker
 ```
 
-The first run downloads and builds images and then keeps Vite attached to the current terminal. In a second terminal, run the database migrations and first-run seed data:
+The first run downloads and builds images and then keeps Vite attached to the current terminal. In a second terminal, install the PHP packages, then run the database migrations and first-run seed data:
 
 ```bash
+docker exec nexus-php-app composer install
 docker exec nexus-php-app php artisan migrate --seed
 ```
 

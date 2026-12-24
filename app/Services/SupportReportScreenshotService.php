@@ -8,6 +8,7 @@ namespace App\Services;
 
 use App\Models\SupportReport;
 use App\Models\SupportReportAttachment;
+use App\Support\Uploads\PictureSize;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -60,7 +61,7 @@ final class SupportReportScreenshotService
 
         $path = $file->getRealPath();
         $mime = $path !== false ? (string) (new \finfo(FILEINFO_MIME_TYPE))->file($path) : '';
-        $info = $path !== false ? @getimagesize($path) : false;
+        $info = $path !== false ? PictureSize::of($path) : false;
         if (!isset(self::TYPES[$mime]) || $info === false || ($info['mime'] ?? '') !== $mime) {
             throw new \InvalidArgumentException(__('api.support_reports_screenshot_invalid'));
         }
@@ -163,7 +164,6 @@ final class SupportReportScreenshotService
             $scale = self::MAX_DIMENSION / $longest;
             $scaled = imagescale($image, max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale)));
             if ($scaled !== false) {
-                imagedestroy($image);
                 $image = $scaled;
                 $width = imagesx($image);
                 $height = imagesy($image);
@@ -183,7 +183,6 @@ final class SupportReportScreenshotService
             default => false,
         };
         $bytes = (string) ob_get_clean();
-        imagedestroy($image);
 
         if (!$written || $bytes === '') {
             throw new \InvalidArgumentException(__('api.support_reports_screenshot_invalid'));
@@ -217,8 +216,6 @@ final class SupportReportScreenshotService
         if ($angle !== 0) {
             $rotated = imagerotate($image, $angle, 0);
             if ($rotated !== false) {
-                imagedestroy($image);
-
                 return $rotated;
             }
         }

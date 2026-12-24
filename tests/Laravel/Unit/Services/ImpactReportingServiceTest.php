@@ -69,6 +69,27 @@ class ImpactReportingServiceTest extends TestCase
         $this->assertSame(6, $result['period_months']);
     }
 
+    public function test_calculateSROI_does_not_lose_a_cent(): void
+    {
+        DB::shouldReceive('table')->andReturnSelf();
+        DB::shouldReceive('where')->andReturnSelf();
+        DB::shouldReceive('whereNotIn')->andReturnSelf();
+        DB::shouldReceive('select')->andReturnSelf();
+        DB::shouldReceive('first')->andReturnUsing(static function (): object {
+            static $hours = ['64.50', '73.00', '0.25'];
+
+            return (object) [
+                'total_hours' => array_shift($hours), 'total_transactions' => 1,
+                'unique_givers' => 1, 'unique_receivers' => 1,
+            ];
+        });
+
+        // 64.50 x 12.35 = 796.575; 73.00 x 12.35 x 3.5 = 3155.425; 2.65 to one decimal
+        $this->assertSame(796.58, ImpactReportingService::calculateSROI(['hourly_value' => 12.35])['monetary_value']);
+        $this->assertSame(3155.43, ImpactReportingService::calculateSROI(['hourly_value' => 12.35])['social_value']);
+        $this->assertSame(2.7, ImpactReportingService::calculateSROI(['hourly_value' => 13.15, 'social_multiplier' => 2.65])['sroi_ratio']);
+    }
+
     public function test_calculateSROI_zero_hours(): void
     {
         DB::shouldReceive('table')->andReturnSelf();

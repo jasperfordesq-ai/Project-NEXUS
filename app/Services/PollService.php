@@ -15,6 +15,7 @@ use App\Models\Poll;
 use App\Models\User;
 use App\Policies\EventPolicy;
 use App\Support\Authorization\AdminTier;
+use App\Support\CalculatedAmount;
 use App\Support\FeedItemTables;
 use App\Support\UserDisplayName;
 use Carbon\CarbonImmutable;
@@ -382,7 +383,7 @@ class PollService
                     'text' => (string) $option->label,
                     'label' => (string) $option->label,
                     'vote_count' => $visible[$id] ? $count : null,
-                    'percentage' => ! $visible[$id] ? null : ($total > 0 ? round($count / $total * 100, 1) : 0),
+                    'percentage' => ! $visible[$id] ? null : ($total > 0 ? CalculatedAmount::round($count / $total * 100, 1) : 0),
                 ];
             }
 
@@ -431,7 +432,7 @@ class PollService
             $data['can_close'] = $isCreator && $open;
             $data['eligible_voters'] = $eligibleVoters;
             // Voters who have since left still count, so this can pass 100.
-            $data['turnout_percentage'] = $eligibleVoters > 0 ? min(100.0, round($total / $eligibleVoters * 100, 1)) : null;
+            $data['turnout_percentage'] = $eligibleVoters > 0 ? min(100.0, CalculatedAmount::round($total / $eligibleVoters * 100, 1)) : null;
             if ($withEngagement) {
                 $data['comments_count'] = (int) ($comments[$id] ?? 0);
                 $data['likes_count'] = (int) ($likes[$id] ?? 0);

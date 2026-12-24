@@ -37,7 +37,8 @@ class PartnerApiAuthService
             'partner_id' => $partnerId,
             'tenant_id' => $tenantId,
             'client_id' => $clientId,
-            'client_secret_hash' => password_hash($secret, PASSWORD_BCRYPT),
+            // Cost 10, not PHP's default of 12: checked every time a partner asks for a token.
+            'client_secret_hash' => password_hash($secret, PASSWORD_BCRYPT, ['cost' => 10]),
             'created_at' => now(),
         ]);
 

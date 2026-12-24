@@ -29,7 +29,7 @@
       "ai_label": "AI",
       "ai_value": "OpenAI text-embedding-3-small, with Anthropic, Google Gemini and self-hosted Ollama supported behind the same interface",
       "backend_label": "Backend",
-      "backend_value": "Laravel 12 + PHP 8.2+",
+      "backend_value": "Laravel 12 + PHP 8.5",
       "database_label": "Database",
       "database_value": "MariaDB 10.11",
       "frontend_label": "Frontend",

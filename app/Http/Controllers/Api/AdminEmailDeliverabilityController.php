@@ -119,7 +119,7 @@ class AdminEmailDeliverabilityController extends BaseApiController
 
         $byStatus = (clone $base)->select('status', DB::raw('COUNT(*) as c'))->groupBy('status')->pluck('c', 'status');
         $sums = (clone $base)->selectRaw('COALESCE(SUM(fcm_sent),0) as s, COALESCE(SUM(fcm_failed),0) as f, COALESCE(SUM(web_ok),0) as w')->first();
-        $byType = (clone $base)->select('activity_type', DB::raw('COUNT(*) as c'))
+        $byType = (clone $base)->selectRaw("COALESCE(activity_type, '') as activity_type, COUNT(*) as c")
             ->groupBy('activity_type')->orderByDesc('c')->limit(12)->pluck('c', 'activity_type');
         $recentFailures = (clone $base)->whereIn('status', ['failed', 'partial'])
             ->orderByDesc('id')->limit(20)

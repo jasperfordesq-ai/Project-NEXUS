@@ -355,11 +355,8 @@ class AnthropicProvider extends BaseProvider
         // Check for curl errors
         if (curl_errno($ch)) {
             $error = curl_error($ch);
-            curl_close($ch);
             throw new \Exception("Anthropic stream error: $error");
         }
-
-        curl_close($ch);
     }
 
     /**

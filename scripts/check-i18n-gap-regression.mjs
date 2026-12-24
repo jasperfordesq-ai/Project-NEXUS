@@ -68,7 +68,7 @@ const NO_TRANSLATE_VALUES = new Set([
   // English and the gap counter read that as a regression — the value had only
   // ever differed because a translator had altered a product name.
   'React 19 + TypeScript + HeroUI + Tailwind CSS 4',
-  'Laravel 12 + PHP 8.2+',
+  'Laravel 12 + PHP 8.5',
   'MariaDB 10.11',
   'Meilisearch v1.7',
   'OpenAI text-embedding-3-small',

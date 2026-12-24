@@ -54,7 +54,7 @@ class PersonalisedFeedServiceTest extends TestCase
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     /** Insert a minimal users row and return its id. */
-    private function insertUser(float $lat = null, float $lng = null): int
+    private function insertUser(?float $lat = null, ?float $lng = null): int
     {
         $uid = uniqid('pfs', true);
         return DB::table('users')->insertGetId([

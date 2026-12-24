@@ -22,8 +22,8 @@ class AdminPodcastController extends BaseApiController
         $this->ensurePodcastsFeature();
         $this->requireAdmin();
 
-        $showsPage = $this->queryInt('shows_page', 1, 1) ?? 1;
-        $episodesPage = $this->queryInt('episodes_page', 1, 1) ?? 1;
+        $showsPage = $this->queryInt('shows_page', 1, 1, 1_000_000) ?? 1;
+        $episodesPage = $this->queryInt('episodes_page', 1, 1, 1_000_000) ?? 1;
         // Default 200 preserves the pre-pagination response shape exactly.
         $perPage = $this->queryInt('per_page', 200, 1, 200) ?? 200;
         $rawModerationStatus = $this->query('moderation_status');

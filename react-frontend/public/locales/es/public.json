@@ -29,7 +29,7 @@
       "ai_label": "IA",
       "ai_value": "Incrustación de texto OpenAI-3-pequeño",
       "backend_label": "backend",
-      "backend_value": "Laravel 12 + PHP 8.2+",
+      "backend_value": "Laravel 12 + PHP 8.5",
       "database_label": "Base de datos",
       "database_value": "MaríaDB 10.11",
       "frontend_label": "Interfaz",

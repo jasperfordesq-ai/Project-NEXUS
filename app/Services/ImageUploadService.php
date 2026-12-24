@@ -6,6 +6,7 @@
 
 namespace App\Services;
 
+use App\Support\Uploads\PictureSize;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -74,7 +75,7 @@ class ImageUploadService
             throw new \InvalidArgumentException('Invalid file type. Allowed: JPEG, PNG, GIF, WebP.');
         }
 
-        $imageInfo = @getimagesize($tmpPath);
+        $imageInfo = PictureSize::of($tmpPath);
         if ($imageInfo === false || ($imageInfo[0] ?? 0) <= 0 || ($imageInfo[1] ?? 0) <= 0) {
             throw new \InvalidArgumentException('Upload failed: image dimensions could not be read.');
         }
@@ -187,7 +188,7 @@ class ImageUploadService
         try {
             $disk = Storage::disk('public');
             $sourcePath = $disk->path($path);
-            $info = @getimagesize($sourcePath);
+            $info = PictureSize::of($sourcePath);
             if ($info === false) {
                 return null;
             }
@@ -231,9 +232,6 @@ class ImageUploadService
             } else {
                 imagejpeg($thumb, $fullThumbPath, 82);
             }
-
-            imagedestroy($source);
-            imagedestroy($thumb);
 
             return [
                 'path' => $thumbPath,
@@ -335,7 +333,7 @@ class ImageUploadService
         try {
             $disk = Storage::disk('public');
             $sourcePath = $disk->path($path);
-            $info = @getimagesize($sourcePath);
+            $info = PictureSize::of($sourcePath);
             if ($info === false) {
                 return null;
             }
@@ -367,9 +365,6 @@ class ImageUploadService
             } else {
                 imagejpeg($canvas, $fullVariantPath, 82);
             }
-
-            imagedestroy($source);
-            imagedestroy($canvas);
 
             return [
                 'path' => $variantPath,
@@ -480,7 +475,6 @@ class ImageUploadService
                 default => false,
             };
             if ($rotated !== false) {
-                imagedestroy($image);
                 $image = $rotated;
             }
         }
@@ -492,7 +486,6 @@ class ImageUploadService
             'image/webp' => function_exists('imagewebp') && imagewebp($image, $temporaryPath, 88),
             default => false,
         };
-        imagedestroy($image);
 
         if (! $written || ! @rename($temporaryPath, $absolutePath)) {
             @unlink($temporaryPath);

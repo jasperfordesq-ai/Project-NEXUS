@@ -132,12 +132,12 @@ class FederationJwtService
         }
 
         // Check expiration
-        if (isset($payload['exp']) && (int) $payload['exp'] < time()) {
+        if (isset($payload['exp']) && (float) $payload['exp'] < time()) {
             return null;
         }
 
         // Check not-before
-        if (isset($payload['nbf']) && (int) $payload['nbf'] > time()) {
+        if (isset($payload['nbf']) && (float) $payload['nbf'] > time()) {
             return null;
         }
 

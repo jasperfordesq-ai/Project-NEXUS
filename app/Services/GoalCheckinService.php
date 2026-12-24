@@ -9,6 +9,7 @@ namespace App\Services;
 use App\Models\GoalCheckin;
 use App\Models\Goal;
 use App\Core\TenantContext;
+use App\Support\CalculatedAmount;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -41,7 +42,7 @@ class GoalCheckinService
             if ($progressPercent !== null) {
                 $target = (float) ($goal->target_value ?? 0);
                 if ($target > 0) {
-                    $goal->current_value = round(($target * $progressPercent) / 100, 2);
+                    $goal->current_value = CalculatedAmount::round(($target * $progressPercent) / 100);
                     if ($progressPercent >= 100) {
                         $goal->status = 'completed';
                         $goal->completed_at = now();

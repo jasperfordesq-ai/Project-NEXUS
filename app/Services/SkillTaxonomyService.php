@@ -710,7 +710,7 @@ class SkillTaxonomyService
         $result = [];
         foreach ($rows as $row) {
             $name = strtolower(trim($row->skill_name));
-            $result[$name] = $weights[$row->proficiency] ?? 1.0;
+            $result[$name] = $weights[$row->proficiency ?? ''] ?? 1.0;
         }
 
         return $cache[$key] = $result;

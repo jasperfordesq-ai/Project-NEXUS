@@ -65,6 +65,18 @@ class ReportExportXlsxTest extends TestCase
         $this->assertStringContainsString('Gardening &amp; repairs', $haystack);
     }
 
+    public function test_the_heading_row_is_bold_in_the_same_font_as_the_rest(): void
+    {
+        $xlsx = $this->arrayToXlsx(['Name'], [['Alice Example']], 'Members');
+        $styles = simplexml_load_string((string) $this->zipEntry($xlsx, 'xl/styles.xml'));
+        $fonts = [];
+        foreach ($styles->fonts->font as $font) {
+            $fonts[] = [(string) $font->name['val'], (string) $font->sz['val'], isset($font->b)];
+        }
+
+        $this->assertSame([['Calibri', '12', false], ['Calibri', '12', true]], $fonts);
+    }
+
     public function test_sheet_name_is_capped_at_31_chars(): void
     {
         $xlsx = $this->arrayToXlsx(

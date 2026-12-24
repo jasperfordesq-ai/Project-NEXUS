@@ -18,7 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **BREAKING:** **The platform needs PHP 8.5, and runs on 8.5.14 instead of 8.2.37 (E-152).** PHP 8.2 gets no security fixes after 31 December 2026; 8.5 gets them until the end of 2029. An installation that builds our images moves by deploying as usual. One that runs PHP itself must have 8.5 first, because `composer.json` now asks for it. On a development computer run `docker compose --profile docker-php up -d --build app`, then `docker exec nexus-php-app composer install`; it needs both. Sign-ins, queued jobs and stored data made by either version are read by the other, so nothing is lost in the switch or in a rollback. Where newer PHP versions behave differently, the platform keeps its behaviour: worked-out money and hours round as before, and ordinary text and CSV files are still accepted. A percentage shown on screen can differ by 0.1 in rare cases. PHP 8.5 also brings current time-zone rules: clock times in parts of Canada, Morocco, Cuba and Paraguay, which had been an hour out in emails and calendar files, are right again. Dates of a repeating event that were worked out before the move stay an hour out there.
 - **An API request costs the server about half of what it did, or less.** Each request unpacked the wording of all eleven languages, about 95,000 phrases, one at a time. The wording is now stored ready to use. Measured on a developer's computer with made-up data, over 11 addresses: processor time per request fell from 56–82 ms to 18–41 ms, and the web processes' own memory under the same load from 236 MB to 58 MB.
+- **Calls that a later PHP will drop are no longer sent to Sentry as errors.** A visitor waited while each one was sent, and Stripe's library makes such a call on PHP 8.5. Warnings and errors are still sent.
+- **An API request whose JSON holds a number too large for any whole number is refused with 422.** It used to be turned into an unrelated number.
 - **Phone app: the main menu is in a more useful order.** Browse members is now first in the Discover list, then Volunteering, Organisations, Events, Groups and Connections. Before, Browse members was 14th. The "Available areas" count above the list is gone, and the Profile card there shows only while a member still has welcome steps to finish.
 
 - **"Add User" says what its email contains.** It names the "Set your password" button, says it works for 7 days, and says how to send a new one. "Resend Welcome Email" and "Send Password Reset" now say when it was an invitation that was sent.
@@ -48,7 +51,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Accessible site: your own home page and profile show your hours, groups and events.** They always said 0.0 hours, 0 groups and 0 events, because the server only sent those figures for other members.
 - **Accessible site: the leaderboard's community figures are what they say they are.** "Hours exchanged" showed volunteering hours, "Exchanges completed" counted starting credits and donations, and "Active listings" counted finished ones.
 - **"Community Helper", "Diverse Giver" and "Community Pillar" count the people a member has helped.** They counted the people a member had paid, so being helped by three neighbours earned the badge for helping three people. Badges already given are kept.
+- **Six admin lists no longer fail on an absurd page number** (categories, goals, ideation, inactive members, moderation queue and the members report). `?page=1e30` gave a server error.
+- **A card donation larger than a donation record can hold is refused with a message** instead of a server error.
 - **Group posts and group webhooks that are due try again when two workers meet** in the database, instead of waiting for the next run.
+- **The accessible site's Features page names the current version.** It still said 3.2.0.
 
 ### Security
 
@@ -57,6 +63,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`stripe/stripe-php` 16.6.1 (was 16.6.0), F-710.** It brings Stripe's own short list of trusted certificates. The old list held certificates Stripe does not use, among them an issuer whose certificates were compromised.
 - **`spomky-labs/pki-framework` 1.6.5 (was 1.6.4), F-711.** GHSA-p4fv-3wh4-fgcj: a crafted certificate chain could keep a server busy for seconds. The platform does not check certificate chains, so nobody could reach it.
 - **More email addresses and tokens are hidden in the error text saved with notification deliveries (F-708).** An address at the end of a sentence, one with accented letters, a token in a JSON answer, and everything in a text with a damaged byte stayed readable.
+- **`openspout/openspout` 5.16.2 (was 4.28.5).** The fixed version needs PHP 8.4 or later. The two scanner exceptions for GHSA-84qc-g7hh-cwgg are gone. A text longer than an Excel cell can hold is now cut at Excel's limit; before, the whole export failed.
+- **Only a file that begins like a photo is measured (F-716).** PHP 8.5 also measures SVG drawings, and a small hostile one named like a photo could have kept a web process busy for up to two minutes. Podcast recordings, which can carry such a cover, are read in a process with a time and memory limit. PHP 8.2 does not have the problem, so it never reached the live site.
+- **The size of an uploaded photo is checked before the photo is measured (F-717).** Measuring a 99 MB photo made of tiny blocks takes 22 seconds, and it was then refused for its size.
+- **The step that removes hidden details from uploaded pictures no longer reports success for kinds it cannot clean (F-709).** No such file could get that far.
 
 ## [3.5.0] - 2026-12-23
 

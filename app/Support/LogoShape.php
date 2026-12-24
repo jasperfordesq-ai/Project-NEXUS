@@ -6,6 +6,8 @@
 
 namespace App\Support;
 
+use App\Support\Uploads\PictureSize;
+
 /**
  * Classifies a tenant header logo by aspect ratio so the front ends can size it
  * sensibly: a wide wordmark needs little height, a square/stacked crest needs
@@ -71,7 +73,6 @@ class LogoShape
         $w = imagesx($img);
         $h = imagesy($img);
         if ($w < 1 || $h < 1) {
-            imagedestroy($img);
             return null;
         }
 
@@ -90,7 +91,6 @@ class LogoShape
                 $count++;
             }
         }
-        imagedestroy($img);
 
         if ($count === 0) {
             return null;
@@ -146,7 +146,7 @@ class LogoShape
             return self::svgRatio($file);
         }
 
-        $info = @getimagesize($file);
+        $info = PictureSize::of($file);
         if ($info === false || empty($info[0]) || empty($info[1])) {
             return null;
         }

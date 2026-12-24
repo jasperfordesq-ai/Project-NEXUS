@@ -285,7 +285,7 @@ class TimeOverflowAdapter implements FederationProtocolAdapter
      * Convert TimeOverflow seconds to Nexus hours.
      * TO stores time in seconds; Nexus stores in hours (decimal).
      */
-    public static function secondsToHours(int $seconds): float
+    public static function secondsToHours(int|float $seconds): float
     {
         return round($seconds / 3600, 2);
     }
@@ -539,7 +539,7 @@ class TimeOverflowAdapter implements FederationProtocolAdapter
             && isset($data['amount'])
             && is_numeric($data['amount'])
         ) {
-            $data['amount'] = self::secondsToHours((int) round((float) $data['amount']));
+            $data['amount'] = self::secondsToHours(round((float) $data['amount']));
         }
 
         return [

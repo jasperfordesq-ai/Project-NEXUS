@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Tests\Laravel\Feature\Polls;
 
+use App\Models\User;
 use App\Services\PollService;
 use Illuminate\Support\Facades\DB;
 
@@ -138,6 +139,25 @@ final class PollVoteAndResultTest extends PollTestCase
         $this->assertStringContainsString(__('api.poll_export_winner', ['option' => 'Coffee']), $csv);
         $this->assertStringContainsString('1,"Water",2,"' . __('api.poll_export_eliminated') . '"', $csv);
         $this->assertStringContainsString('2,"Coffee",5,""', $csv);
+    }
+
+    /** 23 of 80 is exactly 28.75%; the computer holds 28.74999…, which PHP 8.5 rounds down. */
+    public function test_a_share_that_ends_in_an_exact_half_rounds_up(): void
+    {
+        $owner = $this->member();
+        $members = User::factory()->count(79)->forTenant($this->testTenantId)->create(['status' => 'active', 'is_approved' => true])->all();
+        $pollId = $this->poll($owner, ['group_id' => $this->privateGroup($owner, $members)]);
+        [$tea, $coffee] = $this->optionIds($pollId);
+        $vote = fn (array $voters, int $option): bool => DB::table('poll_votes')->insert(array_map(fn (User $voter): array => [
+            'tenant_id' => $this->testTenantId, 'poll_id' => $pollId, 'option_id' => $option, 'user_id' => $voter->id, 'created_at' => now(),
+        ], $voters));
+        $this->signIn($owner);
+
+        $vote(array_slice($members, 0, 23), $tea);
+        $this->apiGet("/v2/polls/{$pollId}")->assertJsonPath('data.turnout_percentage', 28.8);
+        $vote([$owner, ...array_slice($members, 23)], $coffee);
+        $this->end($pollId);
+        $this->apiGet("/v2/polls/{$pollId}")->assertJsonPath('data.total_votes', 80)->assertJsonPath('data.options.0.percentage', 28.8);
     }
 
     public function test_turnout_counts_active_members_of_the_community_or_the_group(): void

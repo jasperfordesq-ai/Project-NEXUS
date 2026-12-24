@@ -1938,7 +1938,8 @@ class PodcastService
             }
             $normalized[] = [
                 'title' => self::nullableText($chapter['title'], 200),
-                'starts_at_seconds' => max(0, (int) ($chapter['starts_at_seconds'] ?? 0)),
+                // The list can arrive as text, so its numbers have not been checked; the column ends here.
+                'starts_at_seconds' => (int) max(0, min(2147483647, (float) ($chapter['starts_at_seconds'] ?? 0))),
                 'url' => self::safePublicUrl($chapter['url'] ?? null),
             ];
         }

@@ -288,11 +288,13 @@ Listed honestly as unmeasured proposals, not recommendations already validated:
    **explicit and optional** — it analyses a copy, so a stale copy would produce a
    clean result that proves nothing, which is exactly the failure class this repo
    has been bitten by before.
-2. **Parallel PHPUnit via `paratest`.** Installed (`brianium/paratest` in
-   `composer.json`), but **do not point it at the shared `nexus_test`.** With 16
-   cores it could cut the backend suite substantially, but parallel PHP tests
-   need per-worker database isolation, and this suite shares one database. Not
-   built yet. Non-trivial.
+2. **Parallel PHPUnit against the shared `nexus_test`: do not.** Parallel PHP
+   tests need a database of their own for each worker, and this suite shares
+   one. `brianium/paratest` was installed for this but never used, and it was
+   removed on 23 Dec 2026 because the version that fits PHPUnit 10 refuses PHP
+   8.5. What does work: split the suite with `scripts/ci/phpunit-shard.php <n> 20`
+   and run the 20 parts at once, each in its own container with its own MariaDB
+   and Redis. On 23 Dec 2026 all 24,740 tests took ten minutes that way.
 
    🔴 This is not hypothetical. A 16-worker run on 6 Dec 2026 hit 241
    deadlocks in two hours. A deadlock makes the server roll back a test's whole

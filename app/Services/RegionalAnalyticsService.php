@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\CalculatedAmount;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -524,7 +525,7 @@ class RegionalAnalyticsService
 
             $totalHours      = round((float) ($totals->total_hours ?? 0), 1);
             $uniqueVolunteers = (int) ($totals->unique_volunteers ?? 0);
-            $avgHoursPerVol  = $uniqueVolunteers > 0 ? round($totalHours / $uniqueVolunteers, 2) : 0.0;
+            $avgHoursPerVol  = $uniqueVolunteers > 0 ? CalculatedAmount::round($totalHours / $uniqueVolunteers) : 0.0;
 
             // Reciprocity ratio: volunteers who both give and receive services
             // Approximate: vol_logs participants who also appear as listing creators

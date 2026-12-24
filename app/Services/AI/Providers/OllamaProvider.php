@@ -152,7 +152,6 @@ class OllamaProvider extends BaseProvider
         ]);
 
         curl_exec($ch);
-        curl_close($ch);
     }
 
     /**
@@ -190,7 +189,6 @@ class OllamaProvider extends BaseProvider
 
             $response = curl_exec($ch);
             $curlError = curl_errno($ch);
-            curl_close($ch);
 
             // If curl failed or returned empty, fall back to config models
             if ($curlError || $response === false || empty($response)) {
@@ -251,7 +249,6 @@ class OllamaProvider extends BaseProvider
             $response = curl_exec($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $error = curl_error($ch);
-            curl_close($ch);
 
             $latency = (int) ((microtime(true) - $start) * 1000);
 

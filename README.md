@@ -8,7 +8,7 @@
 [![Docs](https://img.shields.io/badge/docs-online-4051B5.svg?logo=materialformkdocs&logoColor=white)](https://docs.project-nexus.ie/)
 
 **Backend** &nbsp;
-[![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4.svg?logo=php&logoColor=white)](composer.json)
+[![PHP](https://img.shields.io/badge/PHP-8.5-777BB4.svg?logo=php&logoColor=white)](composer.json)
 [![Laravel](https://img.shields.io/badge/Laravel-12-FF2D20.svg?logo=laravel&logoColor=white)](composer.json)
 [![MariaDB](https://img.shields.io/badge/MariaDB-10.11-003545.svg?logo=mariadb&logoColor=white)](compose.yml)
 [![Redis](https://img.shields.io/badge/Redis-7-FF4438.svg?logo=redis&logoColor=white)](compose.yml)
@@ -40,10 +40,10 @@
 
 > 🌐 **Live demo** — see the platform running in production: the [React frontend](https://app.project-nexus.ie) (primary UI) and the [accessible HTML-first frontend](https://accessible.project-nexus.ie). The PHP API is served from `https://api.project-nexus.ie`.
 
-> **Version 3.5.0 — Generally Available** — Project NEXUS V3.5.0 is generally available and in active production use. Production runs a Laravel 12 + PHP 8.2+ API behind three clients: the React 19 web app, a GOV.UK-styled accessible site on Node 22 / Express, and an Expo / React Native mobile app. It is currently in use by communities in **Ireland** and being evaluated by communities in the **United Kingdom**, **Spain**, **Switzerland**, and the **United States**. Newer modules may still ship with their own per-module maturity label (Beta / Preview). Contributions and feedback are welcome.
+> **Version 3.5.0 — Generally Available** — Project NEXUS V3.5.0 is generally available and in active production use. Production runs a Laravel 12 + PHP 8.5 API behind three clients: the React 19 web app, a GOV.UK-styled accessible site on Node 22 / Express, and an Expo / React Native mobile app. It is currently in use by communities in **Ireland** and being evaluated by communities in the **United Kingdom**, **Spain**, **Switzerland**, and the **United States**. Newer modules may still ship with their own per-module maturity label (Beta / Preview). Contributions and feedback are welcome.
 
 A multi-tenant community time banking platform, and a genuinely full stack: a
-Laravel 12 + PHP 8.2+ API on MariaDB, Redis and Meilisearch; a React 19 +
+Laravel 12 + PHP 8.5 API on MariaDB, Redis and Meilisearch; a React 19 +
 TypeScript web app; a separate GOV.UK-styled accessible site on Node 22 /
 Express / Nunjucks; an Expo / React Native mobile app; and a second,
 substantially complete ASP.NET Core 10 backend on its own PostgreSQL and
@@ -104,7 +104,7 @@ status, and the difference matters more than the technology list.
 
 | Layer | Technology | Served at |
 |-------|-----------|-----------|
-| **Backend API** | Laravel 12 + PHP 8.2+ | `api.project-nexus.ie` |
+| **Backend API** | Laravel 12 + PHP 8.5 | `api.project-nexus.ie` |
 | **React web app** | React 19 + TypeScript 5.7 + HeroUI v3 + Tailwind CSS 4 + Vite 7 (`react-frontend/`) | `app.project-nexus.ie` |
 | **Accessible site** | Node 22 + Express 4 + Nunjucks 3.2 + GOV.UK Frontend 6.4, HTML-first, consuming the Laravel API (`web-uk/`) | `accessible.project-nexus.ie`, community accessible domains, and `/{tenantSlug}/accessible/...` |
 | **Mobile app** | Expo 54 + React Native 0.81 + React 19, a separate codebase on the same API (`mobile/`) | Android and iOS builds; neither store release is published yet |
@@ -356,6 +356,9 @@ cp .env.docker.example .env.docker
 # Start the Docker PHP app, database, Redis, and Meilisearch
 docker compose --profile docker-php up -d app
 
+# Install the PHP packages (again after an update: see CONTRIBUTING.md)
+docker exec nexus-php-app composer install
+
 # Start the React frontend with native Vite (proxies /api to Docker PHP)
 npm run dev:frontend
 
@@ -517,11 +520,11 @@ React frontend contract:
 
 | Edition | Stack | Repository |
 | ------- | ----- | --------- |
-| **Laravel Edition** (production/default) | Laravel 12 + PHP 8.2+ / React 19 / MariaDB | Repository root |
+| **Laravel Edition** (production/default) | Laravel 12 + PHP 8.5 / React 19 / MariaDB | Repository root |
 | **.NET Edition** (committed, not yet certified) | ASP.NET Core 10 / PostgreSQL | [`aspnet-backend/`](aspnet-backend/README.md) |
 | **Shared Web UK frontend** (production) | Express / Nunjucks / GOV.UK Frontend | [`web-uk/`](web-uk/README.md) |
 
-The **Laravel Edition** at the repository root is the canonical, in-production platform and the foundation of all Project NEXUS communities. It runs on Laravel 12 + PHP 8.2+ with the production React 19 frontend. The **.NET Edition** in `aspnet-backend/` is a committed second edition — required by public-sector buyers who mandate a .NET stack — which must reproduce the behaviour Laravel's clients consume before an unchanged frontend can target it in production. Reproducing Laravel's internal database columns is explicitly **not** part of that goal; see [ADR-0004](aspnet-backend/docs/decisions/ADR-0004-journey-equivalence-is-the-target.md). The portability roadmap and safety rules are in [docs/REACT-DUAL-BACKEND.md](docs/REACT-DUAL-BACKEND.md) and [docs/PLATFORM-MONOREPO.md](docs/PLATFORM-MONOREPO.md).
+The **Laravel Edition** at the repository root is the canonical, in-production platform and the foundation of all Project NEXUS communities. It runs on Laravel 12 + PHP 8.5 with the production React 19 frontend. The **.NET Edition** in `aspnet-backend/` is a committed second edition — required by public-sector buyers who mandate a .NET stack — which must reproduce the behaviour Laravel's clients consume before an unchanged frontend can target it in production. Reproducing Laravel's internal database columns is explicitly **not** part of that goal; see [ADR-0004](aspnet-backend/docs/decisions/ADR-0004-journey-equivalence-is-the-target.md). The portability roadmap and safety rules are in [docs/REACT-DUAL-BACKEND.md](docs/REACT-DUAL-BACKEND.md) and [docs/PLATFORM-MONOREPO.md](docs/PLATFORM-MONOREPO.md).
 
 ## Source Code
 

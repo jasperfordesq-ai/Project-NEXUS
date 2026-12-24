@@ -10,6 +10,7 @@ namespace App\Services;
 
 use App\Core\TenantContext;
 use App\Services\Protocols\CreditCommonsAdapter;
+use App\Support\CalculatedAmount;
 use App\Support\OutboundUrlGuard;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
@@ -344,7 +345,7 @@ class CreditCommonsNodeService
         $config = self::getNodeConfig($tenantId);
         $exchangeRate = (float) $config->exchange_rate;
         if ($exchangeRate !== 1.0 && $exchangeRate > 0) {
-            $transaction['quant'] = round((float) ($transaction['quant'] ?? 0) * $exchangeRate, 4);
+            $transaction['quant'] = CalculatedAmount::round((float) ($transaction['quant'] ?? 0) * $exchangeRate, 4);
         }
 
         // SSRF protection on relay target
@@ -743,7 +744,7 @@ class CreditCommonsNodeService
     public static function convertAmount(float $amount, string $targetNodeSlug, int $tenantId): float
     {
         $rate = self::getExchangeRate($targetNodeSlug, $tenantId);
-        return round($amount * $rate, 4);
+        return CalculatedAmount::round($amount * $rate, 4);
     }
 
     // ─────────────────────────────────────────────────────────────────────────

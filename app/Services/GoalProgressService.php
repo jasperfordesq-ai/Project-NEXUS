@@ -10,6 +10,7 @@ use App\Core\TenantContext;
 use App\Models\Goal;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use App\Support\CalculatedAmount;
 use App\Support\UserDisplayName;
 
 /**
@@ -80,7 +81,7 @@ class GoalProgressService
             $percent = isset($milestone['target_percent']) ? (float) $milestone['target_percent'] : null;
             $value = isset($milestone['target_value'])
                 ? (float) $milestone['target_value']
-                : ($percent !== null && $targetValue > 0 ? round(($targetValue * $percent) / 100, 2) : null);
+                : ($percent !== null && $targetValue > 0 ? CalculatedAmount::round(($targetValue * $percent) / 100) : null);
 
             DB::table('goal_milestones')->insert([
                 'goal_id'        => $goal->id,

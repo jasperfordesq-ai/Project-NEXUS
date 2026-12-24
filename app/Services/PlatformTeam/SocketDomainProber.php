@@ -67,7 +67,7 @@ final class SocketDomainProber implements DomainProber
 
         try {
             stream_set_timeout($socket, self::TIMEOUT_SECONDS);
-            stream_context_set_option($socket, ['ssl' => [
+            stream_context_set_options($socket, ['ssl' => [
                 'peer_name' => $host,
                 'SNI_enabled' => true,
                 'verify_peer' => true,

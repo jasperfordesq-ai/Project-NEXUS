@@ -91,6 +91,7 @@ class PartnerApiAuthServiceTest extends TestCase
             password_verify($rawSecret, $row->client_secret_hash),
             'Stored hash must be bcrypt-verifiable with the raw secret'
         );
+        $this->assertSame(10, password_get_info($row->client_secret_hash)['options']['cost']);
     }
 
     public function test_issueClientCredentials_row_is_tenant_scoped(): void

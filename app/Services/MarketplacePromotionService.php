@@ -9,6 +9,7 @@ namespace App\Services;
 use App\Core\TenantContext;
 use App\Models\MarketplaceListing;
 use App\Models\MarketplacePromotion;
+use App\Support\CalculatedAmount;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -79,7 +80,7 @@ class MarketplacePromotionService
             $price = match ($type) {
                 'bump' => $bumpPrice,
                 'featured' => $featuredPrice,
-                'top_of_category' => round($featuredPrice * 1.5, 2),
+                'top_of_category' => CalculatedAmount::round($featuredPrice * 1.5),
                 'homepage_carousel' => round($featuredPrice * 2, 2),
             };
 

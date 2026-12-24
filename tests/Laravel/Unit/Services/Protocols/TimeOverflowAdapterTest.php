@@ -277,4 +277,25 @@ class TimeOverflowAdapterTest extends TestCase
     {
         $this->assertSame('/api/v1', TimeOverflowAdapter::getDefaultApiPath());
     }
+
+    /** The webhook handler refuses it as too large; making it a whole number first would fail on PHP 8.5. */
+    public function test_an_impossible_amount_reaches_the_handler_as_an_impossible_amount(): void
+    {
+        $normalized = (new TimeOverflowAdapter())->normalizeWebhookPayload([
+            'event' => 'transaction.completed',
+            'data' => ['amount' => '1e30'],
+        ]);
+
+        $this->assertGreaterThan(1e20, $normalized['data']['amount']);
+    }
+
+    public function test_a_webhook_amount_in_seconds_arrives_in_hours(): void
+    {
+        $normalized = (new TimeOverflowAdapter())->normalizeWebhookPayload([
+            'event' => 'transaction.completed',
+            'data' => ['amount' => '5399.6'],
+        ]);
+
+        $this->assertSame(1.5, $normalized['data']['amount']);
+    }
 }

@@ -23,6 +23,8 @@ class RecoveryCodeTest extends TwoFactorAuditTestCase
         foreach (DB::table('user_backup_codes')->where('user_id', $member->id)->pluck('code_hash') as $hash) {
             $this->assertStringStartsWith('$', $hash, 'recovery codes must be stored as password hashes');
             $this->assertNotContains($hash, $plain);
+            // PHP 8.4 raised its default to 12, four times the work, and a wrong code is tried against all ten.
+            $this->assertSame(10, password_get_info($hash)['options']['cost']);
         }
 
         $first = $this->apiPost('/totp/verify', ['two_factor_token' => $this->challenge($member), 'code' => $codes[0], 'use_backup_code' => true]);

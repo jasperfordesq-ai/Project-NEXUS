@@ -6,6 +6,8 @@
 
 namespace App\Services;
 
+use App\Support\CalculatedAmount;
+
 /**
  * The arithmetic for every kind of group exchange, in one place.
  *
@@ -122,7 +124,7 @@ final class GroupExchangeSplitCalculator
                 if ($idx === $count - 1) {
                     $hours = round($totalHours - $allocated, 2);
                 } else {
-                    $hours = round(($weightOf($p) / $totalWeight) * $totalHours, 2);
+                    $hours = CalculatedAmount::round(($weightOf($p) / $totalWeight) * $totalHours);
                     $allocated += $hours;
                 }
                 $lines[] = self::line($p, $hours);

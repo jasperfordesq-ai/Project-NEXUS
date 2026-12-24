@@ -9,6 +9,7 @@ namespace App\Services;
 use App\Core\TenantContext;
 use App\Exceptions\PollRefusedException;
 use App\Models\Poll;
+use App\Support\CalculatedAmount;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -268,7 +269,7 @@ class PollRankingService
                 'option_id' => $id,
                 'text' => $options[$id],
                 'votes' => $count,
-                'percentage' => $total > 0 ? round($count / $total * 100, 1) : 0.0,
+                'percentage' => $total > 0 ? CalculatedAmount::round($count / $total * 100, 1) : 0.0,
             ];
         }
 

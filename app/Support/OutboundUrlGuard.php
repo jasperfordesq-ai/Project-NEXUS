@@ -26,14 +26,16 @@ final class OutboundUrlGuard
 
     /**
      * Ranges inside global unicast (2000::/3) that are not ordinary public
-     * hosts (O-178): Teredo, benchmarking, documentation and 6to4. Teredo and
-     * 6to4 carry an IPv4 address, so they can stand for an internal one.
+     * hosts (O-178): Teredo, benchmarking, ORCHID, documentation and 6to4. Teredo
+     * and 6to4 carry an IPv4 address, so they can stand for an internal one. PHP
+     * itself stopped refusing the retired ORCHID block in 8.3.17.
      *
      * @var list<string>
      */
     private const BLOCKED_IPV6_CIDRS = [
         '2001::/32',
         '2001:2::/48',
+        '2001:10::/28',
         '2001:db8::/32',
         '2002::/16',
         '3fff::/20',

@@ -159,6 +159,26 @@ final class GroupExchangePreviewTest extends TestCase
         ])->assertStatus(422)->assertJsonPath('errors.0.code', 'TOO_MANY_PARTICIPANTS');
     }
 
+    /** More hours than any exchange can hold: a slip on the keyboard, not a server error. */
+    public function test_absurd_hours_still_get_an_answer(): void
+    {
+        Sanctum::actingAs($this->member('Org', 'Aniser'), ['*']);
+        [$giver, $receiver] = [$this->member(), $this->member('Tom', 'A')];
+
+        foreach (['1e30', '-1e30', '1e400', PHP_INT_MAX] as $hours) {
+            foreach (['equal', 'weighted', 'custom', 'workshop', 'team'] as $kind) {
+                $this->apiPost('/v2/group-exchanges/preview', [
+                    'split_type' => $kind,
+                    'total_hours' => $hours,
+                    'participants' => [
+                        ['user_id' => $giver->id, 'role' => 'provider', 'hours' => $hours, 'weight' => $hours],
+                        ['user_id' => $receiver->id, 'role' => 'receiver', 'hours' => $hours, 'weight' => 1],
+                    ],
+                ])->assertStatus(200);
+            }
+        }
+    }
+
     public function test_preview_requires_sign_in_and_the_feature(): void
     {
         $this->apiPost('/v2/group-exchanges/preview', ['split_type' => 'workshop'])->assertStatus(401);

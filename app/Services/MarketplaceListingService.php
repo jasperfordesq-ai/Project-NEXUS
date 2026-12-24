@@ -1369,6 +1369,7 @@ class MarketplaceListingService
                 $query->whereNull('expires_at')
                     ->orWhere('expires_at', '>', now());
             })
+            ->whereNotNull('category_id')
             ->groupBy('category_id')
             ->selectRaw('category_id, COUNT(*) as count')
             ->pluck('count', 'category_id');

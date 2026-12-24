@@ -58,8 +58,10 @@ return [
             // defaults that the local DB service does not support; keep this
             // away from production unless explicitly configured.
             'options' => $mysqlSslVerifyServerCert !== null
-                ? [1014 => $mysqlSslVerifyServerCert]
-                : (in_array($appEnv, ['local', 'development', 'testing'], true) ? [1014 => false] : []),
+                ? [\Pdo\Mysql::ATTR_SSL_VERIFY_SERVER_CERT => $mysqlSslVerifyServerCert]
+                : (in_array($appEnv, ['local', 'development', 'testing'], true)
+                    ? [\Pdo\Mysql::ATTR_SSL_VERIFY_SERVER_CERT => false]
+                    : []),
         ],
     ],
     'migrations' => [

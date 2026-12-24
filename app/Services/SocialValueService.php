@@ -6,6 +6,7 @@
 
 namespace App\Services;
 
+use App\Support\CalculatedAmount;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -148,8 +149,8 @@ class SocialValueService
                 'category'          => $row->category_name ?? 'Uncategorized',
                 'hours'             => $hours,
                 'transaction_count' => (int) $row->transaction_count,
-                'direct_value'      => round($direct, 2),
-                'social_value'      => round($direct * $multiplier, 2),
+                'direct_value'      => CalculatedAmount::round($direct),
+                'social_value'      => CalculatedAmount::round($direct * $multiplier),
             ];
         }, $categories);
 
@@ -172,9 +173,9 @@ class SocialValueService
                 'month'        => $row->month,
                 'hours'        => $hours,
                 'transactions' => (int) $row->transactions,
-                'direct_value' => round($direct, 2),
-                'social_value' => round($direct * $multiplier, 2),
-                'total_value'  => round($direct + ($direct * $multiplier), 2),
+                'direct_value' => CalculatedAmount::round($direct),
+                'social_value' => CalculatedAmount::round($direct * $multiplier),
+                'total_value'  => CalculatedAmount::round($direct + ($direct * $multiplier)),
             ];
         }, $trends);
 
@@ -207,9 +208,9 @@ class SocialValueService
                 'total_events'       => $totalEvents,
                 'event_hours'        => round($eventHours, 2),
                 'total_listings'     => $totalListings,
-                'direct_value'       => round($directValue, 2),
-                'social_value'       => round($socialValue, 2),
-                'total_value'        => round($totalValue, 2),
+                'direct_value'       => CalculatedAmount::round($directValue),
+                'social_value'       => CalculatedAmount::round($socialValue),
+                'total_value'        => CalculatedAmount::round($totalValue),
                 'currency'           => $currency,
             ],
             'categories'    => $categoryBreakdown,
@@ -387,20 +388,20 @@ class SocialValueService
             $totalPresentValue += $presentValue;
             $yearly[] = [
                 'year'          => $year,
-                'retained'      => round($retained, 2),
-                'present_value' => round($presentValue, 2),
+                'retained'      => CalculatedAmount::round($retained),
+                'present_value' => CalculatedAmount::round($presentValue),
             ];
         }
 
         $ratio = ($investment !== null && $investment > 0)
-            ? round($totalPresentValue / $investment, 2)
+            ? CalculatedAmount::round($totalPresentValue / $investment)
             : null;
 
         return [
             'gross_value'         => round($gross, 2),
-            'year_one_net'        => round($yearOneNet, 2),
+            'year_one_net'        => CalculatedAmount::round($yearOneNet),
             'yearly'              => $yearly,
-            'total_present_value' => round($totalPresentValue, 2),
+            'total_present_value' => CalculatedAmount::round($totalPresentValue),
             'investment_amount'   => $investment,
             'sroi_ratio'          => $ratio,
             'is_configured'       => $ratio !== null && $gross > 0,

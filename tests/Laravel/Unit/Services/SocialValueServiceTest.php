@@ -187,6 +187,25 @@ class SocialValueServiceTest extends TestCase
         $this->assertEqualsWithDelta(1.0, $sroi['sroi_ratio'], 0.001);
     }
 
+    public function test_computeSroiProjection_does_not_lose_a_cent(): void
+    {
+        // 130 x 19.50 less 10% three times = 1848.015
+        $result = SocialValueService::computeSroiProjection(
+            ['deadweight_pct' => 10, 'displacement_pct' => 10, 'attribution_pct' => 10, 'projection_years' => 1],
+            [['quantity' => 130, 'proxy_value' => 19.50]],
+        );
+        $this->assertSame(1848.02, $result['year_one_net']);
+        $this->assertSame(['year' => 1, 'retained' => 1848.02, 'present_value' => 1848.02], $result['yearly'][0]);
+        $this->assertSame(1848.02, $result['total_present_value']);
+
+        // 25 x 33.30 / 500 = 1.665
+        $result = SocialValueService::computeSroiProjection(
+            ['deadweight_pct' => 0, 'displacement_pct' => 0, 'attribution_pct' => 0, 'projection_years' => 1, 'investment_amount' => 500],
+            [['quantity' => 25, 'proxy_value' => 33.30]],
+        );
+        $this->assertSame(1.67, $result['sroi_ratio']);
+    }
+
     public function test_excluded_transaction_types_cover_system_issuance(): void
     {
         // Credit issuance and gifts must never be monetised as service hours

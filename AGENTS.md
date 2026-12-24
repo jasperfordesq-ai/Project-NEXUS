@@ -25,7 +25,7 @@ This is the single source of truth for project conventions, rules, and workflows
 | **License** | AGPL-3.0-or-later (open source) |
 | **GitHub Repo** | <https://github.com/jasperfordesq-ai/Project-NEXUS> |
 | **Frontend Stack** | React 19 + TypeScript + HeroUI v3 + Tailwind CSS 4 |
-| **PHP Version** | 8.2+ (API backend only) |
+| **PHP Version** | 8.5 (API backend only) |
 | **Database** | MariaDB 10.11 (MySQL compatible) |
 | **Cache** | Redis 7+ |
 | **Production Server** | Azure VM — see `.secrets.local/deploy.env` (`PROD_SSH_HOST`) |

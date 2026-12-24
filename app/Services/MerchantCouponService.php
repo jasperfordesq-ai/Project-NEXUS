@@ -13,6 +13,7 @@ use App\Models\MarketplaceSellerProfile;
 use App\Models\MarketplaceShippingOption;
 use App\Models\MerchantCoupon;
 use App\Models\MerchantCouponRedemption;
+use App\Support\CalculatedAmount;
 use App\Support\StripeCurrency;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -302,7 +303,7 @@ class MerchantCouponService
         switch ($coupon->discount_type) {
             case 'percent':
                 $pct = max(0.0, min(100.0, (float) $coupon->discount_value));
-                return (int) round(($orderTotalMinor * $pct) / 100.0);
+                return (int) CalculatedAmount::round(($orderTotalMinor * $pct) / 100.0, 0);
 
             case 'fixed':
                 return min($orderTotalMinor, max(0, (int) $coupon->discount_value));

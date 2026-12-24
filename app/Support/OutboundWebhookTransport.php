@@ -38,7 +38,6 @@ class OutboundWebhookTransport
         $response = curl_exec($ch);
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error = (string) curl_error($ch);
-        curl_close($ch);
 
         return [
             'http_code' => $httpCode,

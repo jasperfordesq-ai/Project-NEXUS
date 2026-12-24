@@ -26,6 +26,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Models\FeedPost;
+use App\Support\Uploads\PictureSize;
 
 /**
  * SocialController -- Social feed posts, likes, polls, comments, reactions.
@@ -1702,7 +1703,7 @@ class SocialController extends BaseApiController
         }
 
         // Verify it's a valid image
-        $imageInfo = @getimagesize($file->getPathname());
+        $imageInfo = PictureSize::of($file->getPathname());
         if ($imageInfo === false) {
             return null;
         }

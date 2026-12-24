@@ -265,7 +265,7 @@ class PartnerVenueAdminHttpTest extends TestCase
 
         try {
             $service = new class($this->testTenantId) extends GdprService {
-                public function generateDataExport(int $userId, int $requestId = null): string
+                public function generateDataExport(int $userId, ?int $requestId = null): string
                 {
                     return '';
                 }

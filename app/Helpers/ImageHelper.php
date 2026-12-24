@@ -6,6 +6,8 @@
 
 namespace App\Helpers;
 
+use App\Support\Uploads\PictureSize;
+
 /**
  * Image Helper
  *
@@ -191,7 +193,7 @@ class ImageHelper
             return false;
         }
 
-        $size = @getimagesize($realPath);
+        $size = PictureSize::of($realPath);
 
         if ($size === false) {
             return false;

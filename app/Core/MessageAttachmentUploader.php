@@ -6,6 +6,8 @@
 
 namespace App\Core;
 
+use App\Support\Uploads\TextFileType;
+
 /** Stores message attachments outside the web root. */
 class MessageAttachmentUploader
 {
@@ -39,7 +41,7 @@ class MessageAttachmentUploader
 
         $originalName = trim((string) ($file['name'] ?? 'attachment'));
         $extension = strtolower((string) pathinfo($originalName, PATHINFO_EXTENSION));
-        $mime = self::detectMime($tmp);
+        $mime = TextFileType::of($tmp, $extension, self::detectMime($tmp));
         if ($extension === '' || ! isset(self::ALLOWED[$extension]) || ! in_array($mime, self::ALLOWED[$extension], true)) {
             throw new \InvalidArgumentException(__('api.message_attachment_invalid_type'));
         }
@@ -110,7 +112,6 @@ class MessageAttachmentUploader
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         if ($finfo !== false) {
             $mime = finfo_file($finfo, $path);
-            finfo_close($finfo);
             if (is_string($mime) && $mime !== '') return $mime;
         }
         return (string) (mime_content_type($path) ?: 'application/octet-stream');
