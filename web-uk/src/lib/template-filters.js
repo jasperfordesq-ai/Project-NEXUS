@@ -6,6 +6,7 @@
 const { splitDate } = require('./date-input');
 const { resolveBackendThumbnailUrl } = require('./accessible-shell');
 const { needsTranslation } = require('./text-language/server-check');
+const { codeInOrder } = require('./code-in-order');
 
 /**
  * Filters that TEMPLATES DEPEND ON, registered from one place.
@@ -54,6 +55,11 @@ function registerTemplateFilters(env) {
   // Pass the RENDERED pixel size, doubled where the file is small enough to make a sharp
   // retina image cheap; the CSS still decides the layout box.
   env.addFilter('thumb', (value, width, height, fit) => resolveBackendThumbnailUrl(value, { width, height, fit }));
+
+  // Keep code such as "/api/partner/v1" in the right order inside an Arabic sentence:
+  //   <p>{{ t("govuk_alpha_developers.auth_intro") | codeInOrder }}</p>
+  // A sentence without right-to-left letters comes back as it was.
+  env.addFilter('codeInOrder', (value) => codeInOrder(value));
 
   // 🔴 A `copyrightYear()` global was added here on 2026-09-18 and removed the same
   // day. Do not reintroduce it. Two things went wrong, in order:
