@@ -132,7 +132,8 @@ class RedisCache
     /**
      * Clear all cache keys for a given tenant.
      *
-     * Scans for keys matching the tenant prefix and deletes them.
+     * A failure is passed on to the caller: "nothing was stored" and "Redis could
+     * not be reached" must not both come back as 0.
      *
      * @return int Number of keys deleted.
      */
@@ -143,25 +144,42 @@ class RedisCache
         }
 
         try {
-            $redis = Redis::connection();
-            $prefix = config('cache.prefix', '') . ':' . "t{$tenantId}:";
-            $deleted = 0;
-            $cursor = '0';
-
-            do {
-                [$cursor, $keys] = $redis->scan($cursor, ['match' => $prefix . '*', 'count' => 200]);
-
-                if (!empty($keys)) {
-                    $redis->del(...$keys);
-                    $deleted += count($keys);
-                }
-            } while ($cursor !== '0' && $cursor !== 0);
-
-            return $deleted;
+            return $this->clearStartingWith(self::buildKey('', $tenantId));
         } catch (\Throwable $e) {
             Log::warning('[RedisCache] clearTenant failed: ' . $e->getMessage());
-            return 0;
+            throw $e;
         }
+    }
+
+    /**
+     * Delete every key that begins with the given text.
+     *
+     * The store itself says which connection it uses and what it puts in front of
+     * a key, so this looks for the names that are really stored.
+     *
+     * @return int Number of keys deleted.
+     */
+    public function clearStartingWith(string $start): int
+    {
+        $store = Cache::store('redis')->getStore();
+        $redis = $store->connection();
+        $match = $store->getPrefix() . $start . '*';
+        $deleted = 0;
+        $cursor = null; // begins the search; 0 means that it is finished
+
+        do {
+            $answer = $redis->scan($cursor, ['match' => $match, 'count' => 200]);
+            if (!is_array($answer)) {
+                break; // finished, and the last round found nothing
+            }
+
+            [$cursor, $keys] = $answer;
+            if (!empty($keys)) {
+                $deleted += (int) $redis->del(...$keys);
+            }
+        } while ($cursor !== '0' && $cursor !== 0);
+
+        return $deleted;
     }
 
     /**

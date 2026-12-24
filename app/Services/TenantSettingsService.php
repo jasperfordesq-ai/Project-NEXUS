@@ -218,16 +218,7 @@ class TenantSettingsService
     public function clearCache(): void
     {
         try {
-            $redis = \Illuminate\Support\Facades\Redis::connection();
-            $prefix = config('cache.prefix', '') . ':' . self::CACHE_PREFIX;
-            $cursor = '0';
-
-            do {
-                [$cursor, $keys] = $redis->scan($cursor, ['match' => $prefix . '*', 'count' => 200]);
-                if (!empty($keys)) {
-                    $redis->del(...$keys);
-                }
-            } while ($cursor !== '0' && $cursor !== 0);
+            app(RedisCache::class)->clearStartingWith(self::CACHE_PREFIX);
         } catch (\Throwable $e) {
             // Ignore cache errors — Redis may be unavailable
         }
