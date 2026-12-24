@@ -1204,7 +1204,7 @@
       "link_repo": "Stór foinseach",
       "link_changelog": "Logleabhar athruithe",
       "link_report_bug": "Tuairiscigh fabht",
-      "link_about": "Maidir leis an tionónta seo",
+      "link_about": "Faoin bpobal seo",
       "security_title": "Nochtadh slándála",
       "security_body_before": "An bhfuair tú saincheist slándála? Tuairiscigh go príobháideach í chuig ",
       "security_body_after": " seachas saincheist phoiblí a chomhdú. Tá an beartas iomlán um nochtadh leochaileachtaí in SECURITY.md sa stór cód foinseach.",
@@ -1269,7 +1269,7 @@
             },
             "explore_discovery": {
               "title": "Faigh Amach",
-              "description": "Leathanach coimeádta amháin a chuireann scileanna, liostálacha, imeachtaí, grúpaí, postálacha agus daoine spéisiúla os comhair an bhaill, ionas nach gá dóibh gach rannóg a chuardach chun iad a aimsiú."
+              "description": "Leathanach coimeádta amháin a chuireann scileanna, liostuithe, imeachtaí, grúpaí, postálacha agus daoine spéisiúla os comhair an bhaill, ionas nach gá dóibh gach rannóg a chuardach chun iad a aimsiú."
             },
             "maps_and_location": {
               "title": "Mapaí agus Soláthraithe Suímh",
@@ -1283,7 +1283,7 @@
           "items": {
             "federation_network": {
               "title": "Líonra Pobail (suiteáil chéanna)",
-              "description": "Nasc pobail éagsúla atá á n-óstáil ar shuiteáil amháin chun liostálacha, imeachtaí agus teachtaireachtaí a aimsiú thar phobail éagsúla."
+              "description": "Nasc pobail éagsúla atá á n-óstáil ar shuiteáil amháin chun liostuithe, imeachtaí agus teachtaireachtaí a aimsiú thar phobail éagsúla."
             },
             "external_partner_federation": {
               "title": "Líonra comhpháirtíochta le páirtithe seachtracha",
@@ -1292,7 +1292,7 @@
             },
             "multi_protocol_adapters": {
               "title": "Cuibheoirí ilphrótacal",
-              "description": "Cuibheoirí chun naoi gcineál eintitis a shioncronú sa dá threo — baill, liostálacha, imeachtaí, grúpaí, naisc, obair dheonach, léirmheasanna, aistrithe agus teachtaireachtaí — thar na ceithre phrótacal.",
+              "description": "Cuibheoirí chun naoi gcineál eintitis a shioncronú sa dá threo — baill, liostuithe, imeachtaí, grúpaí, naisc, obair dheonach, léirmheasanna, aistrithe agus teachtaireachtaí — thar na ceithre phrótacal.",
               "note": "Tógtha agus clúdaithe ag tástálacha in éineacht leis an líonra comhpháirtíochta na gComhpháirtithe Seachtracha, agus díomhaoin ar an gcúis chéanna: níl aon cheann de na naisc cumasaithe, mar sin níl aon sioncronú ar siúl."
             },
             "federation_neighborhoods": {
@@ -1319,7 +1319,7 @@
           "items": {
             "service_listings": {
               "title": "Tairiscintí agus iarratais",
-              "description": "Foilsigh tairiscintí agus iarrataí, brabhsáil liostálacha agus meaitseáil iad go cliste."
+              "description": "Foilsigh tairiscintí agus iarrataí, brabhsáil liostuithe agus meaitseáil iad go cliste."
             },
             "marketplace": {
               "title": "Margadh",
@@ -1367,7 +1367,7 @@
             },
             "gamification": {
               "title": "Cluichíocht",
-              "description": "Suaitheantais fíoraithe, aistir, XP, cláir cheannairí, éachtaí, dúshláin, stráicí, duaiseanna ón siopa XP, painéal pobail agus comórtais shéasúracha."
+              "description": "Suaitheantais fíoraithe, aistir, XP, cláir cheannairí, éachtaí, dúshláin, sraitheanna, duaiseanna ón siopa XP, painéal pobail agus comórtais shéasúracha."
             },
             "goals_and_impact": {
               "title": "Spriocanna agus tionchar",
@@ -1440,7 +1440,7 @@
             },
             "collections_and_bookmarks": {
               "title": "Cnuasaigh agus Míreanna Sábháilte",
-              "description": "Sábháil liostálacha, baill agus postálacha, agus grúpáil iad i gcnuasaigh is féidir leat a roinnt le baill eile."
+              "description": "Sábháil liostuithe, baill agus postálacha, agus grúpáil iad i gcnuasaigh is féidir leat a roinnt le baill eile."
             },
             "member_premium": {
               "title": "Síntiúis agus Tacaíocht",
@@ -1518,7 +1518,7 @@
               "description": "Córas dílsithe scórála ar chlú agus iontaofacht."
             },
             "streaks": {
-              "title": "Stráicí",
+              "title": "Sraitheanna",
               "description": "Rianú ar ghníomhaíocht as a chéile chun luach saothair a thabhairt as rannpháirtíocht chomhsheasmhach."
             },
             "personal_insights_dashboard": {
@@ -1549,7 +1549,7 @@
           "items": {
             "semantic_search": {
               "title": "Cuardach séimeantach",
-              "description": "Cuardach lántéacs atá cumhachtaithe ag Meilisearch thar liostálacha, baill, imeachtaí agus grúpaí, le lamháltas d’earráidí clóscríofa, comhchiallaigh agus aonrú do gach tionónta ar leith."
+              "description": "Cuardach lántéacs atá cumhachtaithe ag Meilisearch thar liostuithe, baill, imeachtaí agus grúpaí, le lamháltas d’earráidí clóscríofa, comhchiallaigh agus aonrú do gach tionónta ar leith."
             },
             "collaborative_filtering": {
               "title": "Scagadh comhoibríoch",
@@ -1557,7 +1557,7 @@
             },
             "semantic_embeddings": {
               "title": "Leabuithe séimeantacha",
-              "description": "Meaitseáil ábhair atá cumhachtaithe ag OpenAI do liostálacha, baill agus iarrataí."
+              "description": "Meaitseáil ábhair atá cumhachtaithe ag OpenAI do liostuithe, baill agus iarrataí."
             },
             "edgerank_feed": {
               "title": "Fotha EdgeRank",
@@ -1619,7 +1619,7 @@
             },
             "request_help": {
               "title": "Iarr Cabhair agus Tairg Gar",
-              "description": "Inis do do chomharsana cad atá uait gan liostáil fhoirmiúil a scríobh, nó taifead gníomh cineáltais neamhfhoirmiúil atá déanta agat cheana féin. Ní gá creidmheasanna ama le gar — ní thugtar ach aitheantas dó."
+              "description": "Inis do do chomharsana cad atá uait gan liostú foirmiúil a scríobh, nó taifead gníomh cineáltais neamhfhoirmiúil atá déanta agat cheana féin. Ní gá creidmheasanna ama le gar — ní thugtar ach aitheantas dó."
             },
             "care_relationships": {
               "title": "Caidrimh Chúraim",
@@ -1673,7 +1673,7 @@
             },
             "stripe_payments_layer": {
               "title": "Ciseal íocaíochtaí Stripe",
-              "description": "Síntiúis, tabhartais, íocaíochtaí margaidh (Connect) agus fíorú aitheantais, le láimhseáil idimitheach webhook agus clúdach cuimsitheach tástála ar shreabhadh airgid."
+              "description": "Síntiúis, tabhartais, íocaíochtaí margaidh (Connect) agus fíorú aitheantais, le láimhseáil idimitheach crúcaí gréasáin agus clúdach cuimsitheach tástála ar shreabhadh airgid."
             },
             "gdpr_compliance_suite": {
               "title": "Sraith chomhlíonta GDPR",
@@ -1712,7 +1712,7 @@
               "description": "Rialuithe algartam, diagnóisic, monatóireacht ar thascanna cron agus monatóireacht ar inseachadacht ríomhphoist."
             },
             "email_webhook_processing": {
-              "title": "Próiseáil webhook ríomhphoist",
+              "title": "Próiseáil crúcaí gréasáin ríomhphoist",
               "description": "Láimhseáil preabanna, gearán, oscailtí agus imeachtaí seachadta ó Postmark."
             },
             "openapi_3_0_specification": {
@@ -1725,7 +1725,7 @@
             },
             "automated_test_suite": {
               "title": "Sraith Tástála Uathoibrithe",
-              "description": "Thart ar 16,500 modh tástála PHP i 1,600 comhad tástála, chomh maith le tuairim is 1,300 sraith tástála comhéadain, a chlúdaíonn sreabhadh airgid, webhooks, an líonra comhpháirtíochta, grúpaí agus an margadh. Ritear iad tar éis gach brú chuig Git, agus cuirtear bac ar imscaradh go dtí go mbíonn an tiomantas a brúdh seiceáilte."
+              "description": "Thart ar 16,500 modh tástála PHP i 1,600 comhad tástála, chomh maith le tuairim is 1,300 sraith tástála comhéadain, a chlúdaíonn sreabhadh airgid, crúcaí gréasáin, an líonra comhpháirtíochta, grúpaí agus an margadh. Ritear iad tar éis gach brú chuig Git, agus cuirtear bac ar imscaradh go dtí go mbíonn an tiomantas a brúdh seiceáilte."
             },
             "performance_monitoring": {
               "title": "Monatóireacht Feidhmíochta",
@@ -1734,7 +1734,7 @@
             "partner_api_and_developer_portal": {
               "title": "API Comhpháirtithe agus Tairseach Forbróirí",
               "note": "Tógtha agus múchta de réir réamhshocraithe. Níl aon chomhpháirtí seachtrach á úsáid faoi láthair.",
-              "description": "API doiciméadaithe a ligeann do chomhpháirtí seachtrach comhtháthú le pobal, le fíordheimhniú trí chomharthaí, tagairt do chríochphointí agus webhooks, chomh maith le tairseach forbróirí féinseirbhíse don fhorbróir atá ag tógáil an chomhtháthaithe."
+              "description": "API doiciméadaithe a ligeann do chomhpháirtí seachtrach comhtháthú le pobal, le fíordheimhniú trí chomharthaí, tagairt do chríochphointí agus do chrúcaí gréasáin, chomh maith le tairseach forbróirí féinseirbhíse don fhorbróir atá ag tógáil an chomhtháthaithe."
             },
             "local_advertising": {
               "title": "Fógraíocht Áitiúil",
@@ -3146,13 +3146,13 @@
       "chips": {
         "beta": "Beta",
         "preview": "Anteprima",
-        "dormant": "Costruito, non abilitato"
+        "dormant": "Realizzato, non attivato"
       },
       "title": "Funzionalità",
       "meta_title": "Funzionalità",
       "meta_description": "Ogni modulo di Project NEXUS, il software di {{name}}, con indicazioni oneste di maturità per banca del tempo, federazione, marketplace, strumenti di comunità e sicurezza.",
       "heading": "Cosa fa Project NEXUS",
-      "subheading": "Project NEXUS è una piattaforma comunitaria multi-tenant di livello aziendale. Ogni modulo riportato di seguito viene fornito oggi con la versione 1.5. Etichettiamo i moduli in modo onesto: gli elementi non contrassegnati sono generalmente disponibili; le superfici più nuove o che si stanno indurendo attivamente portano un chip Beta o Anteprima; and a Built, not enabled chip means the work is finished and switched off, waiting for demand.",
+      "subheading": "Project NEXUS è una piattaforma di livello aziendale per più comunità. Tutti i moduli elencati qui sotto fanno parte della versione v3.5.0. Li etichettiamo con onestà: quelli senza etichetta sono disponibili per tutti; le parti più recenti o ancora in fase di consolidamento portano l’etichetta Beta o Anteprima; l’etichetta «Realizzato, non attivato» significa che il lavoro è finito ma resta disattivato, in attesa che qualcuno lo richieda.",
       "maturity_key_title": "Come indichiamo la maturità",
       "maturity_ga": "Disponibilità generale - stabile, supportato, in produzione presso i tenant pilota.",
       "maturity_beta": "Già in produzione, ma la superficie pubblica o il protocollo di comunicazione è ancora in fase di consolidamento.",
@@ -3164,26 +3164,26 @@
       "link_changelog": "Registro delle modifiche",
       "link_report_bug": "Segnala un bug",
       "link_about": "Informazioni su questo tenant",
-      "security_title": "Divulgazione di sicurezza",
+      "security_title": "Segnalazione di problemi di sicurezza",
       "security_body_before": "Hai trovato un problema di sicurezza? Per favore segnalalo in privato a ",
       "security_body_after": " invece di aprire una segnalazione pubblica. La policy completa di divulgazione delle vulnerabilità è in SECURITY.md nel repository sorgente.",
       "security_email": "jasper@hour-timebank.ie",
       "tech_stack": {
         "ai_label": "IA",
-        "ai_value": "OpenAI text-embedding-3-small",
+        "ai_value": "OpenAI text-embedding-3-small; dietro la stessa interfaccia sono supportati anche Anthropic, Google Gemini e Ollama in self-hosting",
         "backend_label": "Backend",
         "backend_value": "Laravel 12 + PHP 8.5",
         "database_label": "Banca dati",
         "database_value": "MariaDB 10.11",
-        "frontend_label": "Fine frontale",
-        "frontend_value": "React 19 + TypeScript + HeroUI + Tailwind CSS 4",
+        "frontend_label": "Frontend",
+        "frontend_value": "React 19 + TypeScript + HeroUI v3 + Tailwind CSS 4, realizzato con Vite 7",
         "infrastructure_label": "Infrastruttura",
         "infrastructure_value": "Docker, Redis, PWA completa",
         "mobile_label": "Mobile",
         "mobile_value": "Expo/React Native (pronto per il rilascio di Android, iOS in attesa)",
         "realtime_label": "Tempo reale",
         "realtime_value": "Pusher WebSocket, Firebase Cloud Messaging",
-        "search_label": "Ricerca",
+        "search_label": "Cerca",
         "search_value": "Meilisearch v1.7",
         "accessible_label": "Frontend accessibile",
         "accessible_value": "GOV.UK Frontend 6.4 + Express + Nunjucks, HTML-first e funziona senza JavaScript"
@@ -3227,8 +3227,8 @@
               "note": "Vivi oggi. Ogni pagina nell'app principale ha una pagina accessibile corrispondente, ma ognuna viene ancora controllata rispetto al comportamento dell'app principale, motivo per cui porta un'etichetta Beta anziché GA."
             },
             "explore_discovery": {
-              "title": "Scoprire",
-              "description": "Una pagina curata che mette in evidenza competenze, elenchi, eventi, gruppi, post e persone che vale la pena vedere, in modo che i membri non debbano cercare in ogni sezione per trovarli."
+              "title": "Scopri",
+              "description": "Una pagina curata che mette in evidenza competenze, annunci, eventi, gruppi, post e persone che vale la pena vedere, in modo che i membri non debbano cercare in ogni sezione per trovarli."
             },
             "maps_and_location": {
               "title": "Mappe e fornitori di posizione",
@@ -3242,7 +3242,7 @@
           "items": {
             "federation_network": {
               "title": "Rete comunitaria (stessa installazione)",
-              "description": "Collega più comunità ospitate su un'unica installazione per la scoperta, gli elenchi, gli eventi e la messaggistica tra comunità diverse."
+              "description": "Collega più comunità ospitate su un'unica installazione per la scoperta, gli annunci, gli eventi e la messaggistica tra comunità diverse."
             },
             "external_partner_federation": {
               "title": "Federazione con partner esterni",
@@ -3251,7 +3251,7 @@
             },
             "multi_protocol_adapters": {
               "title": "Adattatori multi-protocollo",
-              "description": "Adattatori per la sincronizzazione bidirezionale di 9 tipi di entità (membri, elenchi, eventi, gruppi, connessioni, volontariato, recensioni, trasferimenti, messaggi) su tutti e quattro i protocolli.",
+              "description": "Adattatori per la sincronizzazione bidirezionale di 9 tipi di entità (membri, annunci, eventi, gruppi, connessioni, volontariato, recensioni, trasferimenti, messaggi) su tutti e quattro i protocolli.",
               "note": "Costruito e coperto da test insieme alla Federazione dei partner esterni e inattivo per lo stesso motivo: nulla è acceso, quindi nulla viene sincronizzato."
             },
             "federation_neighborhoods": {
@@ -3268,7 +3268,7 @@
             },
             "partner_network_portal": {
               "title": "Portale di rete e partner",
-              "description": "Un'area dedicata per chi gestisce una rete di comunità piuttosto che una singola: directory dei partner, raggruppamenti di quartiere, contratti di credito, impostazioni a livello di rete, attività combinate e analisi, gestione dei dati e chiavi API con la propria documentazione.",
+              "description": "Un'area dedicata per chi gestisce una rete di comunità piuttosto che una singola: directory dei partner, raggruppamenti di quartiere, accordi sui crediti, impostazioni a livello di rete, attività combinate e analisi, gestione dei dati e chiavi API con la propria documentazione.",
               "note": "Le parti che raggiungono altre installazioni – partner esterni, partner API in entrata e Credit Commons – rimangono spente rispetto al resto della federazione esterna. Gli strumenti di rete interna sono di uso quotidiano."
             }
           }
@@ -3306,7 +3306,7 @@
             },
             "stories": {
               "title": "Storie",
-              "description": "Storie effimere di foto e video di 24 ore con reazioni, sondaggi e highlight."
+              "description": "Storie effimere di foto e video di 24 ore con reazioni, sondaggi e momenti in evidenza."
             },
             "presence_system": {
               "title": "Sistema di presenza",
@@ -3357,8 +3357,8 @@
               "description": "Costruisci fiducia tramite feedback strutturato dei membri."
             },
             "endorsements": {
-              "title": "Endorsement",
-              "description": "Endorsement tra pari su competenze ed esperienze."
+              "title": "Raccomandazioni",
+              "description": "Raccomandazioni tra membri su competenze ed esperienze."
             },
             "polls": {
               "title": "Sondaggi",
@@ -3399,7 +3399,7 @@
             },
             "collections_and_bookmarks": {
               "title": "Raccolte ed elementi salvati",
-              "description": "Salva elenchi, membri e post e raggruppali in raccolte che puoi condividere con altri membri."
+              "description": "Salva annunci, membri e post e raggruppali in raccolte che puoi condividere con altri membri."
             },
             "member_premium": {
               "title": "Donazioni e supporto",
@@ -3494,7 +3494,7 @@
             },
             "broker_application": {
               "title": "Applicazione per broker e coordinatori",
-              "description": "Un'applicazione separata per i coordinatori e gli intermediari che intervengono tra i membri quando esiste un problema di salvaguardia o conformità. Tiene la supervisione dello scambio e l'approvazione delle partite, i record dei membri e i progressi dell'onboarding, le code di moderazione per il feed, i commenti e le recensioni, i tag di rischio e le liste di controllo, la revisione dei messaggi per i membri posti sotto monitoraggio, il monitoraggio dei certificati assicurativi e la reportistica.",
+              "description": "Un'applicazione separata per i coordinatori e gli intermediari che intervengono tra i membri quando esiste un problema di tutela o conformità. Tiene la supervisione dello scambio e l'approvazione delle corrispondenze, i record dei membri e i progressi dell'onboarding, le code di moderazione per il feed, i commenti e le recensioni, i tag di rischio e le liste di controllo, la revisione dei messaggi per i membri posti sotto monitoraggio, il monitoraggio dei certificati assicurativi e la reportistica.",
               "note": "Un broker ha un ruolo operativo a sé stante, non un amministratore junior: i broker ricevono questa applicazione e gli viene deliberatamente rifiutato il pannello di amministrazione generale."
             },
             "two_factor_and_passkeys": {
@@ -3579,7 +3579,7 @@
             },
             "request_help": {
               "title": "Richiedi aiuto e offri favori",
-              "description": "Dì ai tuoi vicini ciò di cui hai bisogno senza scrivere un elenco formale o registra un atto informale di gentilezza che hai già compiuto. Un favore non ha bisogno di crediti di tempo: viene semplicemente riconosciuto."
+              "description": "Dì ai tuoi vicini ciò di cui hai bisogno senza scrivere un annuncio formale o registra un atto informale di gentilezza che hai già compiuto. Un favore non ha bisogno di crediti di tempo: viene semplicemente riconosciuto."
             },
             "care_relationships": {
               "title": "Relazioni di cura",
@@ -3590,20 +3590,20 @@
               "description": "Regala ore accumulate a familiari, amici o chiunque ne abbia bisogno; porta con te le tue ore bancarie se ti trasferisci in un'altra comunità che gestisce NEXUS; o lasciarli in un futuro fondo di assistenza a cui attingere per corse di generi alimentari, appuntamenti o semplicemente compagnia, in seguito."
             },
             "warmth_pass": {
-              "title": "Passaggio di calore",
-              "description": "Una credenziale di fiducia portatile che un membro guadagna raggiungendo il livello Affidabile, mostrando le ore registrate, le revisioni tra pari, la verifica dell'identità e le aree in cui aiuta. I membri lo mostrano agli assistiti, ai coordinatori e alle organizzazioni come prova di essere un aiuto fidato."
+              "title": "Pass di fiducia",
+              "description": "Una credenziale di fiducia portatile che un membro guadagna raggiungendo il livello Affidabile, mostrando le ore registrate, le recensioni degli altri membri, la verifica dell'identità e le aree in cui aiuta. I membri lo mostrano agli assistiti, ai coordinatori e alle organizzazioni come prova di essere un aiuto fidato."
             },
             "trust_tiers": {
               "title": "Livelli di fiducia",
               "description": "La posizione di un membro nella comunità, con una chiara ripartizione di come ha guadagnato il livello attuale e cosa richiede quello successivo."
             },
             "care_providers": {
-              "title": "Elenco dei fornitori di servizi sanitari",
+              "title": "Elenco dei servizi di assistenza",
               "description": "Trova servizi di assistenza locali, centri diurni, associazioni e volontari nella tua regione insieme all'aiuto da membro a membro."
             },
             "safeguarding_reporting": {
               "title": "Segnalazione di preoccupazioni",
-              "description": "I membri possono sollevare autonomamente un problema di salvaguardia e il personale lo esamina, lo assegna e lo risolve in base a un registro delle azioni che può solo essere aggiunto e mai riscritto."
+              "description": "I membri possono sollevare autonomamente un problema di tutela e il personale lo esamina, lo assegna e lo risolve in base a un registro delle azioni che può solo essere aggiunto e mai riscritto."
             },
             "surveys_and_projects": {
               "title": "Sondaggi e progetti comunitari",
@@ -3672,7 +3672,7 @@
             },
             "email_webhook_processing": {
               "title": "Elaborazione webhook email",
-              "description": "Gestione degli eventi di restituzione, reclamo, apertura e consegna del timbro postale."
+              "description": "Gestione degli eventi di mancato recapito, reclamo, apertura e consegna di Postmark."
             },
             "openapi_3_0_specification": {
               "title": "Specifica OpenAPI 3.0",
@@ -3711,7 +3711,7 @@
               "note": "Costruito e spento per impostazione predefinita."
             },
             "community_onboarding": {
-              "title": "Nuova community onboarding",
+              "title": "Onboarding delle nuove comunità",
               "description": "Come inizia una nuova comunità: un modulo di domanda pubblico, un collegamento che consente ai candidati di seguire i propri progressi, un percorso di richiesta per le domande iniziali e strumenti di fornitura amministrativa per sostenere la comunità una volta approvata."
             }
           }
@@ -3724,8 +3724,8 @@
       "availability_notice_body_3": "Ciò che puoi effettivamente utilizzare è tutto ciò che puoi vedere nei tuoi menu. Se qualcosa qui ti sembra utile e non riesci a trovarlo, chiedi a chiunque gestisca la tua community di attivarlo.",
       "filter_heading": "Trova ciò di cui hai bisogno",
       "search_placeholder": "Funzionalità di ricerca: prova \"crediti\", \"eventi\", \"sicurezza\"",
-      "search_label": "Funzionalità di ricerca",
-      "filter_all": "Qualunque cosa",
+      "search_label": "Cerca tra le funzionalità",
+      "filter_all": "Tutto",
       "filter_group_label": "Mostra solo",
       "results_summary": "Visualizzazione di {{shown}} di {{total}} voci",
       "no_results_title": "Niente corrisponde a quella ricerca",
@@ -3799,15 +3799,15 @@
       "chips": {
         "beta": "Beta",
         "preview": "Pré-visualização",
-        "dormant": "Construído, não ativado"
+        "dormant": "Criado, não ativado"
       },
       "title": "Funcionalidades",
       "meta_title": "Funcionalidades",
       "meta_description": "Todos os módulos do Project NEXUS, o software de {{name}}, com indicações honestas de maturidade para banco de tempo, federação, marketplace, ferramentas comunitárias e segurança.",
       "heading": "O que o Project NEXUS faz",
-      "subheading": "O Projeto NEXUS é uma plataforma comunitária multilocatária de nível empresarial. Cada módulo abaixo é enviado na versão 1.5 hoje. Rotulamos os módulos honestamente: os itens não marcados estão geralmente disponíveis; superfícies mais novas ou de endurecimento ativo carregam um chip Beta ou Preview; e um chip Construído e não habilitado significa que a obra está finalizada e desligada, aguardando demanda.",
+      "subheading": "O Project NEXUS é uma plataforma de nível empresarial para várias comunidades. Todos os módulos abaixo fazem parte da versão v3.5.0. Identificamos os módulos com honestidade: os que não têm etiqueta estão disponíveis para todos; as partes mais recentes ou ainda em consolidação têm a etiqueta Beta ou Pré-visualização; a etiqueta «Criado, não ativado» significa que o trabalho está concluído mas desligado, à espera de procura.",
       "maturity_key_title": "Como indicamos a maturidade",
-      "maturity_ga": "Disponibilidade geral - estável, com suporte, em produção nos tenants piloto.",
+      "maturity_ga": "Disponibilidade geral - estável, com suporte, em produção nas comunidades piloto.",
       "maturity_beta": "Já em produção, mas a superfície pública ou o protocolo de comunicação ainda está em consolidação.",
       "maturity_preview": "Lançado recentemente e disponível mediante adesão. Espere iterações rápidas - a API e a UX podem mudar.",
       "tech_stack_title": "Stack tecnológica moderna",
@@ -3816,7 +3816,7 @@
       "link_repo": "Repositório do código-fonte",
       "link_changelog": "Registro de alterações",
       "link_report_bug": "Reportar um erro",
-      "link_about": "Sobre este tenant",
+      "link_about": "Sobre esta comunidade",
       "security_title": "Divulgação de segurança",
       "security_body_before": "Encontrou um problema de segurança? Por favor, reporte-o em privado para ",
       "security_body_after": " em vez de abrir uma issue pública. A política completa de divulgação de vulnerabilidades está em SECURITY.md no repositório do código-fonte.",
@@ -3829,7 +3829,7 @@
         "database_label": "Base de dados",
         "database_value": "MariaDB 10.11",
         "frontend_label": "Front-end",
-        "frontend_value": "React 19 + TypeScript + HeroUI + Tailwind CSS 4",
+        "frontend_value": "React 19 + TypeScript + HeroUI v3 + Tailwind CSS 4, criado com Vite 7",
         "infrastructure_label": "Infraestrutura",
         "infrastructure_value": "Docker, Redis, PWA completa",
         "mobile_label": "Móvel",
@@ -3847,15 +3847,15 @@
           "items": {
             "timebanking_engine": {
               "title": "Motor de banco de tempo",
-              "description": "Sistema completo de troca de créditos com carteira, transações e controlos de broker."
+              "description": "Sistema completo de troca de créditos com carteira, transações e controlos do mediador."
             },
             "multi_tenancy": {
-              "title": "Multi-tenant",
+              "title": "Várias comunidades",
               "description": "Aloje um número ilimitado de comunidades numa só plataforma, cada uma com a sua marca, configuração e conjunto de funcionalidades."
             },
             "tenant_hierarchy": {
-              "title": "Hierarquia de tenants",
-              "description": "Relações pai–filho entre tenants com ativação de funcionalidades e âmbito de federação."
+              "title": "Hierarquia de comunidades",
+              "description": "Relações pai–filho entre comunidades com ativação de funcionalidades e âmbito de federação."
             },
             "smart_matching": {
               "title": "Correspondência inteligente",
@@ -3881,7 +3881,7 @@
             },
             "explore_discovery": {
               "title": "Descobrir",
-              "description": "Uma página com curadoria que apresenta habilidades, listagens, eventos, grupos, postagens e pessoas que valem a pena ver, para que os membros não precisem procurar em todas as seções para encontrá-los."
+              "description": "Uma página com curadoria que apresenta habilidades, anúncios, eventos, grupos, publicações e pessoas que valem a pena ver, para que os membros não precisem procurar em todas as seções para encontrá-los."
             },
             "maps_and_location": {
               "title": "Provedores de mapas e localização",
@@ -3891,11 +3891,11 @@
         },
         "federation": {
           "title": "Federação",
-          "intro": "Federação significa duas coisas diferentes aqui e estão em estágios diferentes. Conectar comunidades que vivem em uma instalação é uma prática cotidiana. A conexão com outras instalações e outras plataformas foi criada e testada, mas está desativada por padrão e não está em uso no momento.",
+          "intro": "Federação significa duas coisas diferentes aqui e estão em fases diferentes. Conectar comunidades que vivem em uma instalação é uma prática cotidiana. A conexão com outras instalações e outras plataformas foi criada e testada, mas está desativada por padrão e não está em uso no momento.",
           "items": {
             "federation_network": {
               "title": "Rede Comunitária (mesma instalação)",
-              "description": "Vincule diversas comunidades hospedadas em uma instalação para descoberta, listagens, eventos e mensagens entre comunidades."
+              "description": "Vincule diversas comunidades hospedadas em uma instalação para descoberta, anúncios, eventos e mensagens entre comunidades."
             },
             "external_partner_federation": {
               "title": "Federação com parceiros externos",
@@ -3904,7 +3904,7 @@
             },
             "multi_protocol_adapters": {
               "title": "Adaptadores multi-protocolo",
-              "description": "Adaptadores para sincronização bidirecional de 9 tipos de entidades — membros, listagens, eventos, grupos, conexões, voluntariado, avaliações, transferências, mensagens — em todos os quatro protocolos.",
+              "description": "Adaptadores para sincronização bidirecional de 9 tipos de entidades — membros, anúncios, eventos, grupos, conexões, voluntariado, avaliações, transferências, mensagens — em todos os quatro protocolos.",
               "note": "Construído e coberto por testes junto com a Federação de Parceiros Externos, e inativo pelo mesmo motivo: nada está ligado, então nada está sincronizando."
             },
             "federation_neighborhoods": {
@@ -3912,7 +3912,7 @@
               "description": "Clusters geograficamente agrupados de comunidades interligadas para coordenação regional."
             },
             "credit_agreements": {
-              "title": "Acordos de crédito",
+              "title": "Acordos de créditos",
               "description": "Termos de taxa de câmbio negociados entre comunidades vinculadas."
             },
             "federation_analytics": {
@@ -3947,7 +3947,7 @@
             },
             "exchange_workflow": {
               "title": "Fluxo de troca",
-              "description": "Ciclo de vida estruturado de troca de serviços com aprovação do broker e gestão de disputas."
+              "description": "Ciclo de vida estruturado de troca de serviços com aprovação do mediador e gestão de disputas."
             },
             "group_exchanges": {
               "title": "Trocas em grupo",
@@ -4052,7 +4052,7 @@
             },
             "collections_and_bookmarks": {
               "title": "Coleções e itens salvos",
-              "description": "Salve listagens, membros e postagens e agrupe-os em coleções que você pode compartilhar com outros membros."
+              "description": "Guarde anúncios, membros e publicações e agrupe-os em coleções que pode partilhar com outros membros."
             },
             "member_premium": {
               "title": "Doações e Apoio",
@@ -4067,8 +4067,8 @@
               "description": "Cupons de desconto emitidos por comerciantes do marketplace. Mantido deliberadamente separado do gasto de créditos de tempo e também precisa do Marketplace ativado."
             },
             "hiring_bias_audit": {
-              "title": "Contratação de auditoria tendenciosa",
-              "description": "Análises de processos que revelam possíveis preconceitos na contratação de uma comunidade: como os candidatos progridem em cada estágio, taxas de rejeição e tempo médio por estágio, até que ponto uma correspondência de habilidades realmente prevê o resultado e quais fontes de candidatura são bem-sucedidas."
+              "title": "Auditoria de enviesamento no recrutamento",
+              "description": "Análises de processos que revelam possíveis preconceitos na contratação de uma comunidade: como os candidatos progridem em cada fase, taxas de rejeição e tempo médio por fase, até que ponto uma correspondência de habilidades realmente prevê o resultado e quais fontes de candidatura são bem-sucedidas."
             }
           }
         },
@@ -4077,7 +4077,7 @@
           "items": {
             "blog": {
               "title": "Blogue",
-              "description": "Gestão de conteúdos e notícias da comunidade geridas pelo tenant."
+              "description": "Gestão de conteúdos e notícias da comunidade geridas por cada comunidade."
             },
             "resources_and_knowledge_base": {
               "title": "Recursos e base de conhecimento",
@@ -4089,7 +4089,7 @@
             },
             "custom_pages": {
               "title": "Páginas personalizadas",
-              "description": "Páginas de CMS geridas pelo tenant para conteúdos da comunidade."
+              "description": "Páginas de CMS geridas por cada comunidade para os seus conteúdos."
             },
             "newsletter_system": {
               "title": "Sistema de newsletter",
@@ -4146,9 +4146,9 @@
               "description": "Gestão de contactos no admin com notas, tarefas, etiquetas, cronologias de atividade e exportação."
             },
             "broker_application": {
-              "title": "Aplicativo para corretor e coordenador",
-              "description": "Um aplicativo separado para os coordenadores e corretores que intervêm entre os membros quando uma preocupação de proteção ou conformidade está ativa. Ele mantém supervisão de troca e aprovação de correspondência, registros de membros e progresso de integração, filas de moderação para feed, comentários e análises, tags de risco e listas de observação, revisão de mensagens para membros colocados sob monitoramento, rastreamento de certificados de seguro e relatórios.",
-              "note": "Um corretor tem uma função operacional por si só, não um administrador júnior: os corretores obtêm esse aplicativo e são deliberadamente recusados ​​no painel de administração geral."
+              "title": "Aplicação para mediadores e coordenadores",
+              "description": "Um aplicativo separado para os coordenadores e mediadores que intervêm entre os membros quando uma preocupação de proteção ou conformidade está ativa. Ele mantém supervisão de troca e aprovação de correspondência, registros de membros e progresso de integração, filas de moderação para feed, comentários e análises, tags de risco e listas de observação, revisão de mensagens para membros colocados sob monitoramento, rastreamento de certificados de seguro e relatórios.",
+              "note": "Mediador é uma função operacional por direito próprio, não um administrador júnior: os mediadores têm esta aplicação e, deliberadamente, não têm acesso ao painel de administração geral."
             },
             "two_factor_and_passkeys": {
               "title": "Login e senhas de dois fatores",
@@ -4256,7 +4256,7 @@
             },
             "safeguarding_reporting": {
               "title": "Relatório de preocupações",
-              "description": "Os próprios membros podem levantar uma preocupação de salvaguarda e a equipe pode revisá-la, atribuí-la e resolvê-la em um registro de ações que só pode ser adicionado, nunca reescrito."
+              "description": "Os próprios membros podem comunicar uma preocupação de proteção e a equipe pode revisá-la, atribuí-la e resolvê-la em um registro de ações que só pode ser adicionado, nunca reescrito."
             },
             "surveys_and_projects": {
               "title": "Pesquisas e projetos comunitários",
@@ -4364,7 +4364,7 @@
               "note": "Construído e desligado por padrão."
             },
             "community_onboarding": {
-              "title": "Nova integração da comunidade",
+              "title": "Integração de novas comunidades",
               "description": "Como uma nova comunidade começa: um formulário de inscrição público, um link que permite aos candidatos acompanhar seu próprio progresso, uma rota de consulta para perguntas iniciais e ferramentas de provisionamento administrativo para apoiar a comunidade depois que ela for aprovada."
             }
           }
@@ -4377,7 +4377,7 @@
       "availability_notice_body_3": "O que você realmente pode usar é tudo o que você vê em seus próprios menus. Se algo aqui parecer útil e você não conseguir encontrá-lo, peça a quem dirige sua comunidade para ativá-lo.",
       "filter_heading": "Encontre o que você precisa",
       "search_placeholder": "Recursos de pesquisa – experimente “créditos”, “eventos”, “segurança”",
-      "search_label": "Recursos de pesquisa",
+      "search_label": "Pesquisar funcionalidades",
       "filter_all": "Tudo",
       "filter_group_label": "Mostrar apenas",
       "results_summary": "Mostrando entradas {{shown}} de {{total}}",
@@ -4452,16 +4452,16 @@
       "chips": {
         "beta": "Beta",
         "preview": "Vista previa",
-        "dormant": "Construido, no habilitado"
+        "dormant": "Creado, no activado"
       },
       "title": "Funcionalidades",
       "meta_title": "Funcionalidades",
-      "meta_description": "Todos los módulos de Project NEXUS, el software de {{name}}, con etiquetas honestas de madurez para banco de tiempo, federación, marketplace, herramientas comunitarias y seguridad.",
+      "meta_description": "Todos los módulos de Project NEXUS, el software de {{name}}, con etiquetas honestas de madurez para banco de tiempo, mercado, cuidado comunitario y seguridad.",
       "heading": "Qué hace Project NEXUS",
-      "subheading": "Project NEXUS es una plataforma comunitaria multiinquilino de nivel empresarial. Todos los módulos siguientes se envían hoy en la versión 1.5. Etiquetamos los módulos con honestidad: los artículos sin marcar están disponibles con carácter general; las superficies más nuevas o que se endurecen activamente llevan un chip Beta o Preview; y un chip integrado, no habilitado significa que el trabajo está terminado y apagado, a la espera de la demanda.",
+      "subheading": "Project NEXUS es una plataforma de nivel empresarial para varias comunidades. Todos los módulos siguientes forman parte de la versión v3.5.0. Los etiquetamos con honestidad: los que no llevan etiqueta están disponibles para todos; las partes más nuevas o todavía en consolidación llevan la etiqueta Beta o Vista previa; la etiqueta «Creado, no activado» significa que el trabajo está terminado pero desactivado, a la espera de que alguien lo pida.",
       "maturity_key_title": "Cómo etiquetamos la madurez",
-      "maturity_ga": "Disponibilidad general - estable, con soporte, usada en producción en los tenants piloto.",
-      "maturity_beta": "Hoy en producción, pero la superficie pública o el protocolo de cable aún se está endureciendo.",
+      "maturity_ga": "Disponibilidad general - estable, con soporte, usada en producción en las comunidades piloto.",
+      "maturity_beta": "Hoy en producción, pero la superficie pública o el protocolo de comunicación aún se están reforzando.",
       "maturity_preview": "Lanzado recientemente y disponible para activar. Espera una iteración rápida - la API y la UX pueden cambiar.",
       "tech_stack_title": "Stack tecnológico moderno",
       "open_source_title": "Open source - AGPL-3.0",
@@ -4469,20 +4469,20 @@
       "link_repo": "Repositorio de código fuente",
       "link_changelog": "Registro de cambios",
       "link_report_bug": "Reportar un error",
-      "link_about": "Acerca de este tenant",
+      "link_about": "Acerca de esta comunidad",
       "security_title": "Divulgación de seguridad",
       "security_body_before": "¿Has encontrado un problema de seguridad? Por favor, repórtalo de forma privada a ",
       "security_body_after": " en lugar de abrir una incidencia pública. La política completa de divulgación de vulnerabilidades está en SECURITY.md en el repositorio fuente.",
       "security_email": "jasper@hour-timebank.ie",
       "tech_stack": {
         "ai_label": "IA",
-        "ai_value": "Incrustación de texto OpenAI-3-pequeño",
-        "backend_label": "backend",
+        "ai_value": "OpenAI text-embedding-3-small, con Anthropic, Google Gemini y Ollama autoalojado compatibles tras la misma interfaz",
+        "backend_label": "Servidor",
         "backend_value": "Laravel 12 + PHP 8.5",
         "database_label": "Base de datos",
-        "database_value": "MaríaDB 10.11",
+        "database_value": "MariaDB 10.11",
         "frontend_label": "Interfaz",
-        "frontend_value": "React 19 + TypeScript + HeroUI + Tailwind CSS 4",
+        "frontend_value": "React 19 + TypeScript + HeroUI v3 + Tailwind CSS 4, creado con Vite 7",
         "infrastructure_label": "Infraestructura",
         "infrastructure_value": "Docker, Redis, PWA completa",
         "mobile_label": "Móvil",
@@ -4503,12 +4503,12 @@
               "description": "Sistema completo de intercambio de créditos con monedero, transacciones y controles de intermediario."
             },
             "multi_tenancy": {
-              "title": "Multi-tenant",
+              "title": "Plataforma multicomunidad",
               "description": "Aloja un número ilimitado de comunidades en una sola plataforma, cada una con su propia marca, configuración y conjunto de funcionalidades."
             },
             "tenant_hierarchy": {
-              "title": "Jerarquía de tenants",
-              "description": "Relaciones padre–hijo entre tenants con activación de funcionalidades y alcance de federación."
+              "title": "Jerarquía de comunidades",
+              "description": "Relaciones padre–hijo entre comunidades con activación de funcionalidades y alcance de federación."
             },
             "smart_matching": {
               "title": "Emparejamiento inteligente",
@@ -4530,11 +4530,11 @@
             "accessible_frontend": {
               "title": "Interfaz accesible",
               "description": "Una segunda interfaz independiente construida en GOV.UK Frontend para miembros que desean una experiencia sencilla, basada en HTML, que siga funcionando sin JavaScript. Se ejecuta en su propia dirección web y lee la misma API que la aplicación principal.",
-              "note": "Vive hoy. Cada página de la aplicación principal tiene una página accesible coincidente, pero cada una aún se compara con el comportamiento de la aplicación principal por comportamiento, razón por la cual lleva una etiqueta Beta en lugar de GA."
+              "note": "En funcionamiento hoy. Cada página de la aplicación principal tiene su página accesible equivalente, pero el comportamiento de cada una todavía se está comprobando punto por punto con el de la aplicación principal; por eso lleva la etiqueta Beta y no GA."
             },
             "explore_discovery": {
               "title": "Descubrir",
-              "description": "Una página seleccionada que muestra habilidades, listados, eventos, grupos, publicaciones y personas que vale la pena ver, para que los miembros no tengan que buscar en todas las secciones para encontrarlos."
+              "description": "Una página seleccionada que muestra habilidades, anuncios, eventos, grupos, publicaciones y personas que vale la pena ver, para que los miembros no tengan que buscar en todas las secciones para encontrarlos."
             },
             "maps_and_location": {
               "title": "Mapas y proveedores de ubicación",
@@ -4548,7 +4548,7 @@
           "items": {
             "federation_network": {
               "title": "Red comunitaria (misma instalación)",
-              "description": "Vincule varias comunidades alojadas en una instalación para descubrimiento, listados, eventos y mensajería entre comunidades."
+              "description": "Vincule varias comunidades alojadas en una instalación para descubrimiento, anuncios, eventos y mensajería entre comunidades."
             },
             "external_partner_federation": {
               "title": "Federación con socios externos",
@@ -4557,7 +4557,7 @@
             },
             "multi_protocol_adapters": {
               "title": "Adaptadores multi-protocolo",
-              "description": "Adaptadores para sincronización bidireccional de 9 tipos de entidades (miembros, listados, eventos, grupos, conexiones, voluntariado, reseñas, transferencias, mensajes) en los cuatro protocolos.",
+              "description": "Adaptadores para sincronización bidireccional de 9 tipos de entidades (miembros, anuncios, eventos, grupos, conexiones, voluntariado, reseñas, transferencias, mensajes) en los cuatro protocolos.",
               "note": "Creado y cubierto por pruebas junto con la Federación de socios externos, y inactivo por la misma razón: no hay nada encendido, por lo que nada se sincroniza."
             },
             "federation_neighborhoods": {
@@ -4574,7 +4574,7 @@
             },
             "partner_network_portal": {
               "title": "Portal de redes y socios",
-              "description": "Un área dedicada para quien gestiona una red de comunidades en lugar de una sola: un directorio de socios, agrupación de vecinos, acuerdos de crédito, configuración de toda la red, actividad y análisis combinados, gestión de datos y claves API con su propia documentación.",
+              "description": "Un área dedicada para quien gestiona una red de comunidades en lugar de una sola: un directorio de socios, agrupación por zonas, acuerdos de crédito, configuración de toda la red, actividad y análisis combinados, gestión de datos y claves API con su propia documentación.",
               "note": "Las partes que llegan a otras instalaciones (socios externos, socios de API entrantes y Credit Commons) permanecen desconectadas con el resto de la federación externa. Las herramientas de la red interna se utilizan a diario."
             }
           }
@@ -4588,7 +4588,7 @@
             },
             "marketplace": {
               "title": "Mercado",
-              "description": "Un módulo de clasificados separado para bienes y servicios pagos: perfiles de vendedor e incorporación, pedidos y ventas, pagos de Stripe Connect, una sección de obsequios y obsequios, colecciones, una vista de mapa, espacios de recogida con escaneo QR, opciones de envío, cupones de vendedor, manejo de casos para disputas y respuestas sugeridas por IA."
+              "description": "Un módulo de clasificados separado para bienes y servicios de pago: perfiles de vendedor y alta de vendedores, pedidos y ventas, pagos de Stripe Connect, una sección de artículos gratuitos y regalos, colecciones, una vista de mapa, franjas de recogida con escaneo QR, opciones de envío, cupones de vendedor, manejo de casos para disputas y respuestas sugeridas por IA."
             },
             "donations": {
               "title": "Donaciones",
@@ -4644,7 +4644,7 @@
             },
             "volunteering": {
               "title": "Voluntariado",
-              "description": "Oportunidades de voluntariado, registro de horas, fichajes, gastos, certificados, monitorización del bienestar, alertas de emergencia y un monedero de organización de voluntariado que paga créditos de tiempo por las horas aprobadas."
+              "description": "Oportunidades de voluntariado, registro de horas, registros de llegada, gastos, certificados, monitorización del bienestar, alertas de emergencia y un monedero de organización de voluntariado que paga créditos de tiempo por las horas aprobadas."
             },
             "job_vacancies": {
               "title": "Ofertas de empleo",
@@ -4696,7 +4696,7 @@
             },
             "event_attendance_credits": {
               "title": "Recompensas de asistencia",
-              "description": "Otorgue créditos de tiempo en el registro de evento verificado, otorgados a la comunidad en lugar de tomados del anfitrión, por lo que organizar un evento nunca es un costo personal.",
+              "description": "Otorga créditos de tiempo cuando se verifica el registro de llegada al evento. Los créditos se emiten a cargo de la comunidad y no se descuentan a quien organiza, así que organizar un evento nunca tiene un coste personal.",
               "note": "Está desactivado de forma predeterminada y el interruptor por sí solo no puede mover créditos: un operador también debe habilitar la acuñación de tesorería y establecer una cantidad por evento."
             },
             "partner_venues": {
@@ -4705,19 +4705,19 @@
             },
             "collections_and_bookmarks": {
               "title": "Colecciones y elementos guardados",
-              "description": "Guarde listados, miembros y publicaciones, y agrúpelos en colecciones que pueda compartir con otros miembros."
+              "description": "Guarde anuncios, miembros y publicaciones, y agrúpelos en colecciones que pueda compartir con otros miembros."
             },
             "member_premium": {
               "title": "Donaciones y apoyo",
-              "description": "Los miembros pueden hacer una donación única o establecer una regular para apoyar a la comunidad que gestiona su banco de tiempo y gestionarlo o detenerlo ellos mismos en cualquier momento. Los seguidores son reconocidos por ello: este no es un nivel pago y ninguna parte de la plataforma respalda un pago."
+              "description": "Los miembros pueden hacer una donación única o establecer una regular para apoyar a la comunidad que gestiona su banco de tiempo y gestionarlo o detenerlo ellos mismos en cualquier momento. Se reconoce a quienes apoyan: no es un nivel de pago y ninguna parte de la plataforma se reserva nunca a quien paga."
             },
             "event_operations": {
               "title": "Operaciones de eventos",
-              "description": "Todo lo necesario para ejecutar un evento: venta de entradas y registro, listas de espera, planos para eventos recurrentes, una agenda con oradores, registro QR que sigue funcionando cuando se cae la señal, detalles de accesibilidad, notas de seguridad, mensajes para los asistentes, plantillas reutilizables, análisis por evento y un historial completo de cada cambio."
+              "description": "Todo lo necesario para ejecutar un evento: entradas e inscripciones, listas de espera, plantillas para eventos recurrentes, una agenda con oradores, registro de llegada con QR que sigue funcionando cuando se cae la señal, detalles de accesibilidad, notas de seguridad, mensajes para los asistentes, plantillas reutilizables, análisis por evento y un historial completo de cada cambio."
             },
             "merchant_coupons": {
-              "title": "Cupones comerciales",
-              "description": "Cupones de descuento emitidos por comerciantes del mercado. Se mantiene deliberadamente separado de los créditos de tiempo para gastar y también necesita que Marketplace esté activado."
+              "title": "Cupones de comercios",
+              "description": "Cupones de descuento emitidos por comerciantes del mercado. Se mantienen deliberadamente separados del uso de créditos de tiempo, y también hace falta que el Mercado esté activado."
             },
             "hiring_bias_audit": {
               "title": "Auditoría de sesgo de contratación",
@@ -4730,7 +4730,7 @@
           "items": {
             "blog": {
               "title": "Blog",
-              "description": "Gestión de contenido y noticias comunitarias administradas por el tenant."
+              "description": "Gestión de contenido y noticias comunitarias administradas por la comunidad."
             },
             "resources_and_knowledge_base": {
               "title": "Recursos y base de conocimiento",
@@ -4742,7 +4742,7 @@
             },
             "custom_pages": {
               "title": "Páginas personalizadas",
-              "description": "Páginas de CMS administradas por el tenant para contenido comunitario."
+              "description": "Páginas de CMS administradas por la comunidad para contenido comunitario."
             },
             "newsletter_system": {
               "title": "Sistema de boletín",
@@ -4762,8 +4762,8 @@
             },
             "social_prescribing": {
               "title": "Asociación de prescripción social",
-              "description": "Una vía gestionada para que los servicios de salud remitan a los pacientes al banco de tiempo como apoyo comunitario. Un médico de cabecera, un prescriptor social o un trabajador de salud comunitario hace una derivación formal (no hay ningún obstáculo para la autorremisión), luego un coordinador da la bienvenida personalmente a la persona, elabora un perfil en torno a sus puntos fuertes, la relaciona con intercambios, grupos y eventos, y se registra periódicamente, enviando datos de los resultados a quien la remitió. La página establece los resultados publicados, incluido un retorno social de 16:1, y cómo el modelo se alinea con Sláintecare y el Marco de Prescripción Social HSE.",
-              "note": "Este es el programa en vivo de una comunidad, presentado para que lo lean los socios de salud y del sector público; es una vía de derivación administrada por personas, no un interruptor que otra comunidad pueda activar, y la plataforma no tiene ningún formulario de derivación propio. Si te gustaría construir algo similar con nosotros, ponte en contacto."
+              "description": "Una vía gestionada para que los servicios de salud remitan a los pacientes al banco de tiempo como apoyo comunitario. Un médico de cabecera, un prescriptor social o un trabajador de salud comunitario hace una derivación formal (la persona no tiene que solicitarlo por su cuenta), luego un coordinador da la bienvenida personalmente a la persona, elabora un perfil en torno a sus puntos fuertes, la relaciona con intercambios, grupos y eventos, y hace un seguimiento periódico, enviando datos de los resultados a quien la remitió. La página establece los resultados publicados, incluido un retorno social de 16:1, y cómo el modelo se alinea con Sláintecare y el Marco de Prescripción Social HSE.",
+              "note": "Este es el programa en marcha de una comunidad, presentado para que lo lean los socios de salud y del sector público; es una vía de derivación administrada por personas, no un interruptor que otra comunidad pueda activar, y la plataforma no tiene ningún formulario de derivación propio. Si te gustaría construir algo similar con nosotros, ponte en contacto."
             },
             "message_translation": {
               "title": "Traducción de mensajes",
@@ -4784,11 +4784,11 @@
             },
             "streaks": {
               "title": "Rachas",
-              "description": "Seguimiento de actividad consecutiva para recompensar el compromiso constante."
+              "description": "Seguimiento de actividad consecutiva para recompensar la participación constante."
             },
             "personal_insights_dashboard": {
               "title": "Panel de información personal",
-              "description": "Métricas de compromiso individual, horas dadas/recibidas, desglose de habilidades, gráficos mensuales y recomendaciones personalizadas."
+              "description": "Métricas de participación individual, horas dadas/recibidas, desglose de habilidades, gráficos mensuales y recomendaciones personalizadas."
             },
             "safeguarding_module": {
               "title": "Módulo de protección",
@@ -4800,8 +4800,8 @@
             },
             "broker_application": {
               "title": "Aplicación para intermediarios y coordinadores",
-              "description": "Una aplicación separada para los coordinadores y intermediarios que intervienen entre los miembros cuando surge una inquietud sobre protección o cumplimiento. Mantiene la supervisión del intercambio y la aprobación de coincidencias, registros de miembros y progreso de incorporación, colas de moderación para el feed, comentarios y revisiones, etiquetas de riesgo y listas de vigilancia, revisión de mensajes para los miembros bajo monitoreo, seguimiento de certificados de seguro e informes.",
-              "note": "Un intermediario es una función operativa por derecho propio, no un administrador junior: los intermediarios obtienen esta solicitud y se les niega deliberadamente el panel de administración general."
+              "description": "Una aplicación separada para los coordinadores y intermediarios que intervienen entre los miembros cuando surge una inquietud sobre protección o cumplimiento. Mantiene la supervisión del intercambio y la aprobación de coincidencias, registros de miembros y progreso de incorporación, colas de moderación para el feed, comentarios y reseñas, etiquetas de riesgo y listas de vigilancia, revisión de mensajes para los miembros bajo monitoreo, seguimiento de certificados de seguro e informes.",
+              "note": "Un intermediario es una función operativa por derecho propio, no un administrador junior: los intermediarios tienen esta aplicación y se les niega deliberadamente el panel de administración general."
             },
             "two_factor_and_passkeys": {
               "title": "Inicio de sesión de dos factores y claves de acceso",
@@ -4814,7 +4814,7 @@
           "items": {
             "semantic_search": {
               "title": "Búsqueda semántica",
-              "description": "Búsqueda de texto completo con Meilisearch en anuncios, miembros, eventos y grupos con tolerancia a erratas, sinónimos y aislamiento por tenant."
+              "description": "Búsqueda de texto completo con Meilisearch en anuncios, miembros, eventos y grupos con tolerancia a erratas, sinónimos y aislamiento por comunidad."
             },
             "collaborative_filtering": {
               "title": "Filtrado colaborativo",
@@ -4826,7 +4826,7 @@
             },
             "edgerank_feed": {
               "title": "Muro EdgeRank",
-              "description": "Clasificación del muro ponderada por decaimiento temporal, afinidad y compromiso."
+              "description": "Clasificación del muro ponderada por decaimiento temporal, afinidad y interacciones."
             },
             "matchrank_and_communityrank": {
               "title": "MatchRank y CommunityRank",
@@ -4851,13 +4851,13 @@
             },
             "ai_provider_choice": {
               "title": "Elección del proveedor de IA",
-              "description": "La capa de IA no está vinculada a un solo proveedor: OpenAI, Anthropic, Google Gemini y Ollama autohospedado están todos respaldados por la misma interfaz, por lo que una comunidad puede elegir el costo, la ubicación de los datos o las políticas."
+              "description": "La capa de IA no está vinculada a un solo proveedor: OpenAI, Anthropic, Google Gemini y Ollama autohospedado son todos compatibles a través de la misma interfaz, por lo que una comunidad puede elegir según el coste, la ubicación de los datos o sus políticas."
             }
           }
         },
         "caring_community_layer": {
           "title": "Capa de comunidad solidaria",
-          "intro": "Una capa integrada de ayuda mutua que reúne la atención cotidiana, el voluntariado, las organizaciones y el impacto. Permanece apagado hasta que una comunidad se inscribe y el panel de administración lo etiqueta como Alfa, por lo que todo aquí lleva un chip de vista previa.",
+          "intro": "Una capa integrada de ayuda mutua que reúne la atención cotidiana, el voluntariado, las organizaciones y el impacto. Permanece desactivada hasta que una comunidad la activa y el panel de administración lo etiqueta como Alfa, por lo que todo aquí lleva la etiqueta Vista previa.",
           "items": {
             "civic_digest": {
               "title": "Resumen cívico",
@@ -4885,7 +4885,7 @@
             },
             "request_help": {
               "title": "Solicitar ayuda y ofrecer favores",
-              "description": "Dígales a sus vecinos lo que necesita sin escribir una lista formal, o registre un acto informal de bondad que ya haya realizado. Un favor no necesita créditos de tiempo: simplemente es reconocido."
+              "description": "Dígales a sus vecinos lo que necesita sin escribir un anuncio formal, o registre un acto informal de bondad que ya haya realizado. Un favor no necesita créditos de tiempo: simplemente es reconocido."
             },
             "care_relationships": {
               "title": "Relaciones de cuidado",
@@ -4897,7 +4897,7 @@
             },
             "warmth_pass": {
               "title": "Pase de calidez",
-              "description": "Una credencial de confianza portátil que un miembro obtiene al alcanzar el nivel Confiable, que muestra sus horas registradas, revisiones de pares, verificación de identidad y las áreas en las que ayudan. Los miembros lo muestran a los beneficiarios de la atención, a los coordinadores y a las organizaciones como prueba de que son una ayuda confiable."
+              "description": "Una credencial de confianza portátil que un miembro obtiene al alcanzar el nivel Confiable, que muestra sus horas registradas, reseñas de otros miembros, verificación de identidad y las áreas en las que ayudan. Los miembros lo muestran a los beneficiarios de la atención, a los coordinadores y a las organizaciones como prueba de que son una ayuda confiable."
             },
             "trust_tiers": {
               "title": "Niveles de confianza",
@@ -4908,7 +4908,7 @@
               "description": "Encuentre servicios de atención locales, centros de día, asociaciones y voluntarios en su región junto con ayuda de miembro a miembro."
             },
             "safeguarding_reporting": {
-              "title": "Informes de inquietudes",
+              "title": "Comunicación de inquietudes",
               "description": "Los miembros pueden plantear ellos mismos una inquietud sobre protección y el personal la revisa, asigna y resuelve en un registro de acciones al que solo se puede agregar, nunca reescribir."
             },
             "surveys_and_projects": {
@@ -4934,7 +4934,7 @@
           "items": {
             "enterprise_security": {
               "title": "Seguridad empresarial",
-              "description": "CSRF, limitación de tasa, 2FA TOTP, claves de paso WebAuthn, nonces CSP, lista permitida CORS, validación de Form Request, barreras de verificación por email y registro con código de invitación."
+              "description": "CSRF, limitación de tasa, 2FA TOTP, claves de acceso WebAuthn, nonces CSP, lista permitida CORS, validación de Form Request, barreras de verificación por email y registro con código de invitación."
             },
             "stripe_payments_layer": {
               "title": "Capa de pagos Stripe",
@@ -4978,7 +4978,7 @@
             },
             "email_webhook_processing": {
               "title": "Procesamiento de webhooks de email",
-              "description": "Manejo de eventos de rebote, queja, apertura y entrega de matasellos."
+              "description": "Gestión de los eventos de rebote, queja, apertura y entrega de Postmark."
             },
             "openapi_3_0_specification": {
               "title": "Especificación OpenAPI 3.0",
@@ -4990,7 +4990,7 @@
             },
             "automated_test_suite": {
               "title": "Conjunto de pruebas automatizadas",
-              "description": "Alrededor de 16.500 métodos de prueba PHP en 1.600 archivos de prueba, además de aproximadamente 1.300 conjuntos de pruebas frontend, que cubren flujo de dinero, webhooks, federación, grupos y el mercado. Cada envío los ejecuta y se bloquea una implementación hasta que se haya verificado el compromiso enviado."
+              "description": "Alrededor de 16.500 métodos de prueba PHP en 1.600 archivos de prueba, además de aproximadamente 1.300 conjuntos de pruebas frontend, que cubren flujo de dinero, webhooks, federación, grupos y el mercado. Cada envío los ejecuta y se bloquea una implementación hasta que se haya verificado el commit enviado."
             },
             "performance_monitoring": {
               "title": "Monitoreo del desempeño",
@@ -5003,7 +5003,7 @@
             },
             "local_advertising": {
               "title": "Publicidad Local",
-              "description": "Publicidad administrada por la comunidad y campañas de promoción con sus propias herramientas de administración y presupuesto, para que una comunidad pueda promover la actividad local por sí misma.",
+              "description": "Publicidad administrada por la comunidad y campañas de notificaciones push con sus propias herramientas de administración y presupuesto, para que una comunidad pueda promover la actividad local por sí misma.",
               "note": "Construido y apagado por defecto."
             },
             "swiss_fadp_mode": {
@@ -5018,19 +5018,19 @@
             },
             "community_onboarding": {
               "title": "Incorporación de nueva comunidad",
-              "description": "Cómo comienza una nueva comunidad: un formulario de solicitud público, un enlace que permite a los solicitantes seguir su propio progreso, una ruta de consulta para las preguntas primero y herramientas de aprovisionamiento administrativo para defender a la comunidad una vez que se aprueba."
+              "description": "Cómo comienza una nueva comunidad: un formulario de solicitud público, un enlace que permite a los solicitantes seguir su propio progreso, una vía para hacer preguntas antes y herramientas de aprovisionamiento administrativo para poner en marcha la comunidad una vez aprobada."
             }
           }
         }
       },
-      "maturity_dormant": "Construido, probado y apagado por defecto. El trabajo está hecho y auditado, pero todavía no se utiliza nada; lo desarrollaremos más cuando haya una demanda real.",
+      "maturity_dormant": "Construido, probado y apagado por defecto. El trabajo está hecho y auditado, pero todavía nadie lo utiliza; lo desarrollaremos más cuando haya una demanda real.",
       "availability_notice_title": "Es posible que su comunidad no tenga todos estos activados",
       "availability_notice_body": "Esta página muestra todo lo que el software Project NEXUS puede hacer. No es una lista de lo que está activado para su propia comunidad.",
       "availability_notice_body_2": "Cada comunidad elige qué partes quiere usar, por lo que algunas de las cosas que se enumeran a continuación no aparecerán en sus menús. Esto es normal y no es un fallo; simplemente significa que su comunidad no ha activado esa parte.",
       "availability_notice_body_3": "Lo que realmente puedes usar es todo lo que puedas ver en tus propios menús. Si algo aquí parece útil y no puede encontrarlo, pídale a quien dirige su comunidad que lo active.",
       "filter_heading": "Encuentra lo que necesitas",
-      "search_placeholder": "Funciones de búsqueda: pruebe \"créditos\", \"eventos\", \"seguridad\"",
-      "search_label": "Funciones de búsqueda",
+      "search_placeholder": "Buscar funciones: prueba \"créditos\", \"eventos\", \"seguridad\"",
+      "search_label": "Buscar funciones",
       "filter_all": "Todo",
       "filter_group_label": "Mostrar solo",
       "results_summary": "Mostrando {{shown}} de {{total}} entradas",

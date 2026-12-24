@@ -640,7 +640,7 @@
                     "text": "Luaigh na rudaí ar féidir leat cabhrú le daoine eile leo"
                   },
                   {
-                    "bold": "Cruthaigh iarraidh",
+                    "bold": "Déan iarratas",
                     "text": "Iarr rud éigin a theastaíonn uait"
                   },
                   {
@@ -855,7 +855,7 @@
                   },
                   {
                     "bold": "",
-                    "text": "Fág athbhreithniú dá chéile"
+                    "text": "Fág léirmheas ar a chéile"
                   }
                 ]
               }
@@ -878,7 +878,7 @@
                   },
                   {
                     "bold": "",
-                    "text": "Seiceáil próifíl agus athbhreithnithe an bhaill"
+                    "text": "Seiceáil próifíl agus léirmheasanna an bhaill"
                   },
                   {
                     "bold": "",
@@ -971,7 +971,7 @@
                     "text": "Dul chun cinn ó Núíosach go Finscéal Baincéireachta Ama"
                   },
                   {
-                    "bold": "Stráicí",
+                    "bold": "Sraitheanna",
                     "text": "Duaiseanna as rannpháirtíocht gach lá as a chéile"
                   }
                 ]
@@ -995,7 +995,7 @@
                   },
                   {
                     "bold": "",
-                    "text": "Liostálacha a chruthú"
+                    "text": "Liostuithe a chruthú"
                   },
                   {
                     "bold": "",
@@ -2364,11 +2364,11 @@
                     "text": "Guarda cosa offrono e cosa chiedono le persone"
                   },
                   {
-                    "bold": "Pubblichi un'offerta",
+                    "bold": "Pubblica un'offerta",
                     "text": "Condividi in cosa puoi aiutare gli altri"
                   },
                   {
-                    "bold": "Faccia una richiesta",
+                    "bold": "Fai una richiesta",
                     "text": "Chiedi qualcosa di cui hai bisogno"
                   },
                   {
