@@ -318,6 +318,7 @@ export function KBArticleForm() {
         setAttachments((prev) => [...prev, res.data as KBAttachment]);
         toast.success(t('resources.attachment_uploaded'));
       } else {
+        // admin-i18n-ignore: localized server message — KnowledgeBaseController::uploadAttachment refusals (lang/*/api.php)
         toast.error(t('resources.attachment_upload_failed'), res.error);
       }
     } catch {
