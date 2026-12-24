@@ -458,7 +458,10 @@ class RegistrationPolicyController extends BaseApiController
             'requires_verification' => in_array($mode, ['verified_identity', 'government_id'], true),
             'is_waitlist' => $mode === 'waitlist',
             'is_closed' => $mode === 'closed',
+            // Older app versions go by this one, so it keeps its meaning: the setting
+            // is not "closed". It stays true when there is no room left; `joining` does not.
             'can_register' => $mode !== 'closed',
+            'joining' => RegistrationPolicyService::whoCanJoin($tenantId),
             'message' => $mode === 'closed' ? __('api.registration_closed') : null,
         ]);
     }

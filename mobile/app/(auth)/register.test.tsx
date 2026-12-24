@@ -903,6 +903,23 @@ describe('RegisterScreen', () => {
       expect(screen.getByRole('button', { name: 'Choose your password' })).toBeTruthy();
     });
 
+    // Only `joining` says it. `can_register` stays true, for app versions already in the stores,
+    // and a working code does not get anyone in either.
+    it.each(['open', 'invite_only'] as const)('no room left (%s): says so before anyone fills in the form', async (mode) => {
+      mockGetRegistrationInfo.mockResolvedValue({
+        data: {
+          registration_mode: mode, requires_invite_code: mode === 'invite_only', can_register: true, is_closed: false,
+          requires_verification: false, is_waitlist: false, message: null, joining: 'closed',
+        },
+      });
+      const screen = await openSignUp();
+
+      expect(screen.getByText('This community is not accepting new members at the moment.')).toBeTruthy();
+      expect(screen.queryByTestId('register-first-name')).toBeNull();
+      expect(screen.queryByTestId('register-invite-code')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
+    });
+
     // 🔴 One request that did not come back must never take sign-up away.
     it.each([
       ['while the answer is unknown', () => mockGetRegistrationInfo.mockReturnValue(new Promise(() => {}))],

@@ -248,6 +248,19 @@ describe('LoginScreen', () => {
       expect(screen.queryByText('Create account')).toBeNull();
     });
 
+    // Only `joining` says it. `can_register` stays true, for app versions already in the stores.
+    it('does not offer it when there is no room left either', async () => {
+      mockGetRegistrationInfo.mockResolvedValue({
+        data: { registration_mode: 'open', can_register: true, is_closed: false, message: null, joining: 'closed',
+          requires_invite_code: false, requires_verification: false, is_waitlist: false },
+      });
+
+      const screen = await renderLoginScreen();
+
+      expect(await screen.findByTestId('login-registration-closed')).toBeTruthy();
+      expect(screen.queryByText('Create account')).toBeNull();
+    });
+
     it('prefers the community\'s own wording when it set one', async () => {
       mockGetRegistrationInfo.mockResolvedValue({
         data: { registration_mode: 'closed', can_register: false, is_closed: true,

@@ -16,13 +16,11 @@ use App\Services\VolunteeringConfigurationService;
 use App\Services\TenantFeatureConfig;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use App\Core\TenantContext;
 use App\Helpers\UrlHelper;
 use App\Services\BrokerControlConfigService;
 use App\Services\AuthenticationConfigurationService;
 use App\Support\Billing\BillingLock;
-use App\Support\Billing\JoiningGate;
 use App\Support\DemoCommunity\DemoCommunityGuard;
 use App\Support\Wallet\MemberExchange;
 
@@ -432,40 +430,9 @@ class TenantBootstrapController extends BaseApiController
         // website starts here, so a payment check that cannot run must not be
         // able to take them all down. The API lock decides for itself.
         $data['billing_paused'] = BillingLock::isLockedFailOpen($tenantId, 'TenantBootstrapController');
-        $data['joining'] = $this->whoCanJoin($tenantId);
+        $data['joining'] = RegistrationPolicyService::whoCanJoin($tenantId);
 
         return $data;
-    }
-
-    /**
-     * Can a new person join: `open`, `invite_only` or `closed`?
-     *
-     * The home page, the menu and the sign-in page lead visitors to "Sign Up"
-     * only when this is `open`. A community that approves new members, checks
-     * their identity or keeps a waiting list is open: anyone may apply. One
-     * with no room left (JoiningGate) is closed, and does not say why.
-     *
-     * @return 'open'|'invite_only'|'closed'
-     */
-    private function whoCanJoin(int $tenantId): string
-    {
-        try {
-            $mode = RegistrationPolicyService::getEffectivePolicy($tenantId)['registration_mode'] ?? 'open';
-            if ($mode === 'closed' || JoiningGate::closedBy($tenantId) !== null) {
-                return 'closed';
-            }
-
-            return $mode === 'invite_only' ? 'invite_only' : 'open';
-        } catch (\Throwable $e) {
-            // `open` is what every page showed before this existed, and the
-            // sign-up itself still refuses whoever may not join.
-            Log::error('[TenantBootstrap] could not read who can join; showing the site as open', [
-                'tenant_id' => $tenantId,
-                'error' => $e->getMessage(),
-            ]);
-
-            return 'open';
-        }
     }
 
     /**
@@ -695,7 +662,8 @@ class TenantBootstrapController extends BaseApiController
      * Public-safe setting keys that may be exposed in the bootstrap payload.
      * Admin-only settings (maintenance_mode, admin_approval, registration_mode,
      * email_verification, max_upload_size_mb, etc.) are deliberately excluded.
-     * What a visitor may know about joining is `joining` (see whoCanJoin()).
+     * What a visitor may know about joining is `joining`
+     * (see RegistrationPolicyService::whoCanJoin()).
      */
     private const PUBLIC_GENERAL_SETTINGS = [
         // `region` drives date and number formatting in every client. Its

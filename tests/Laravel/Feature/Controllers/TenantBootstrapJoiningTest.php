@@ -17,8 +17,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Laravel\TestCase;
 
 /**
- * Both websites need to know, before anyone presses a button, whether a new
- * person can join. Without it the home page and the menu of an "Invite only"
+ * Both websites and the phone app need to know, before anyone presses a button,
+ * whether a new person can join. Without it the home page and the menu of an "Invite only"
  * community led every visitor to "Sign Up", where nobody without a code could
  * go any further (joining audit, November 2026).
  *
@@ -66,6 +66,12 @@ final class TenantBootstrapJoiningTest extends TestCase
         );
     }
 
+    private function noRoomLeft(): void
+    {
+        BillingSettings::set('automation_enabled', true, null);
+        JoiningGate::swapAnswerForTesting(fn (int $id): array => ['tenant_id' => $id, 'active' => 5, 'max' => 5]);
+    }
+
     private function joining(): mixed
     {
         return $this->apiGet('/v2/tenant/bootstrap')->assertOk()->json('data.joining');
@@ -110,14 +116,47 @@ final class TenantBootstrapJoiningTest extends TestCase
 
     public function test_a_community_with_no_room_left_is_closed_and_does_not_say_why(): void
     {
-        BillingSettings::set('automation_enabled', true, null);
-        JoiningGate::swapAnswerForTesting(fn (int $id): array => ['tenant_id' => $id, 'active' => 5, 'max' => 5]);
+        $this->noRoomLeft();
 
         $response = $this->apiGet('/v2/tenant/bootstrap')->assertOk();
 
         $this->assertSame('closed', $response->json('data.joining'));
         $this->assertStringNotContainsString('registration_mode', (string) $response->getContent());
         $this->assertStringNotContainsString('max_users', (string) $response->getContent());
+    }
+
+    /**
+     * The phone app's copy of the community can be hours old, so its sign-in and
+     * sign-up pages ask again (registration-info). They must hear what the websites
+     * hear: "no room left" used to reach the phone only as a refusal, after the
+     * whole form had been filled in.
+     *
+     * @dataProvider everyAnswer
+     */
+    public function test_the_phone_app_hears_the_same_answer(string $setting, bool $full, string $expected): void
+    {
+        $this->whoCanJoin($setting);
+        if ($full) {
+            $this->noRoomLeft();
+        }
+
+        $phone = $this->apiGet('/v2/auth/registration-info')->assertOk();
+
+        $this->assertSame($expected, $phone->json('data.joining'));
+        $this->assertSame($expected, $this->joining(), 'the websites must hear the same');
+        $this->assertSame($setting !== 'closed', $phone->json('data.can_register'), 'app versions already in the stores read this: it must not change');
+    }
+
+    /** @return array<string, array{string, bool, string}> */
+    public static function everyAnswer(): array
+    {
+        return [
+            'anyone can join' => ['open', false, 'open'],
+            'a code is needed' => ['invite_only', false, 'invite_only'],
+            'closed' => ['closed', false, 'closed'],
+            'no room left' => ['open', true, 'closed'],
+            'no room left, even with a code' => ['invite_only', true, 'closed'],
+        ];
     }
 
     public function test_a_check_that_fails_never_takes_the_website_down(): void

@@ -361,7 +361,10 @@ export interface RegistrationInfo {
   requires_verification: boolean;
   is_waitlist: boolean;
   is_closed: boolean;
+  /** Stays true when there is no room left: older app versions go by it. Ask `useJoining`. */
   can_register: boolean;
+  /** `closed` also means "no room left". Absent from a server that has not been updated. */
+  joining?: 'open' | 'invite_only' | 'closed';
   message: string | null;
 }
 

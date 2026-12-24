@@ -6,6 +6,7 @@
 
 namespace App\Services\Identity;
 
+use App\Support\Billing\JoiningGate;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -161,6 +162,38 @@ class RegistrationPolicyService
         ];
 
         return $mode === 'closed' ? self::closedPolicy($effectivePolicy) : $effectivePolicy;
+    }
+
+    /**
+     * Can a new person join: `open`, `invite_only` or `closed`?
+     *
+     * The one answer for both websites (`joining` in GET /v2/tenant/bootstrap) and
+     * the phone app (`joining` in GET /v2/auth/registration-info). They lead visitors
+     * to "Sign Up" only when this is `open`. A community that approves new members,
+     * checks their identity or keeps a waiting list is open: anyone may apply. One
+     * with no room left (JoiningGate) is closed, and does not say why.
+     *
+     * @return 'open'|'invite_only'|'closed'
+     */
+    public static function whoCanJoin(int $tenantId): string
+    {
+        try {
+            $mode = self::getEffectivePolicy($tenantId)['registration_mode'] ?? 'open';
+            if ($mode === 'closed' || JoiningGate::closedBy($tenantId) !== null) {
+                return 'closed';
+            }
+
+            return $mode === 'invite_only' ? 'invite_only' : 'open';
+        } catch (\Throwable $e) {
+            // `open` is what every page showed before this existed, and the
+            // sign-up itself still refuses whoever may not join.
+            \Illuminate\Support\Facades\Log::error('[RegistrationPolicyService] could not read who can join; answering open', [
+                'tenant_id' => $tenantId,
+                'error' => $e->getMessage(),
+            ]);
+
+            return 'open';
+        }
     }
 
     private static function getGeneralRegistrationMode(int $tenantId): ?string

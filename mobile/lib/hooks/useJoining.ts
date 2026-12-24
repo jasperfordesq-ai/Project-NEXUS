@@ -19,8 +19,9 @@ import { useTenant } from '@/lib/hooks/useTenant';
  * a code. Without them the code box appeared a moment after the form and pushed it down under
  * someone already typing. Their `closed` is not used: they can be hours old.
  *
- * `can_register` alone is not the answer. It is true for an "Invite only" community,
- * because someone with a code can register, and app versions already in the stores read it.
+ * `can_register` alone is not the answer. It is true for an "Invite only" community, because
+ * someone with a code can register, and it stays true when there is no room left, because app
+ * versions already in the stores read it. Only the answer's `joining` says there is no room.
  */
 export function useJoining(enabled = true): {
   joining: 'open' | 'invite_only' | 'closed';
@@ -31,10 +32,11 @@ export function useJoining(enabled = true): {
   // The answer belongs to one community, so ask again when the phone is switched to another.
   const { tenant, tenantSlug } = useTenant();
   const policy = useApi(() => getRegistrationInfo(), [tenantSlug], { enabled }).data?.data;
+  const closed = policy?.can_register === false || policy?.joining === 'closed';
   const needsCode = policy ? policy.requires_invite_code : tenant?.joining === 'invite_only';
 
   return {
-    joining: policy?.can_register === false ? 'closed' : needsCode ? 'invite_only' : 'open',
+    joining: closed ? 'closed' : needsCode ? 'invite_only' : 'open',
     closedMessage: policy?.message?.trim() || t('login.registrationClosed'),
   };
 }
