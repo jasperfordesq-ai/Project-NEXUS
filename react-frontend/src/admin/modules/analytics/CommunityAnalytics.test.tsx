@@ -202,6 +202,17 @@ describe('CommunityAnalytics', () => {
     expect(screen.queryByTestId('area-chart')).toBeNull();
   });
 
+  it('says that the top earners and spenders cover the last 30 days', async () => {
+    const { CommunityAnalytics } = await import('./CommunityAnalytics');
+    render(<CommunityAnalytics />);
+    await screen.findByText('Alice');
+
+    for (const title of ['Top Earners', 'Top Spenders']) {
+      expect(within(chartCard(title)).getByText('Last 30 days')).toBeInTheDocument();
+      expect(screen.getByRole('grid', { name: `${title}, Last 30 days` })).toBeInTheDocument();
+    }
+  });
+
   it('renders stat cards after data loads', async () => {
     const { CommunityAnalytics } = await import('./CommunityAnalytics');
     render(<CommunityAnalytics />);
@@ -218,7 +229,7 @@ describe('CommunityAnalytics', () => {
     const { CommunityAnalytics } = await import('./CommunityAnalytics');
     render(<CommunityAnalytics />);
 
-    const grid = await screen.findByRole('grid', { name: 'Top Earners' });
+    const grid = await screen.findByRole('grid', { name: 'Top Earners, Last 30 days' });
     const rows = await waitFor(() => {
       const found = within(grid).getAllByRole('row');
       expect(found).toHaveLength(3); // header + Alice + Bob
@@ -240,7 +251,7 @@ describe('CommunityAnalytics', () => {
     const { CommunityAnalytics } = await import('./CommunityAnalytics');
     render(<CommunityAnalytics />);
 
-    const grid = await screen.findByRole('grid', { name: 'Top Spenders' });
+    const grid = await screen.findByRole('grid', { name: 'Top Spenders, Last 30 days' });
     const rows = await waitFor(() => {
       const found = within(grid).getAllByRole('row');
       expect(found).toHaveLength(2); // header + Charlie

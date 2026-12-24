@@ -120,6 +120,9 @@ export function CommunityAnalytics() {
   // Charts in the community's colours (meaningful colours — success, warning — stay fixed).
   const chartColors = useChartColors();
   const { t } = useTranslation('admin_analytics');
+  // The server works out both top lists over 30 days. The Timebanking dashboard's
+  // lists have no time limit, so the same member can have a higher figure there.
+  const topListPeriod = t('search_analytics.days_30');
   usePageTitle(t('analytics.page_title'));
   useAdminPageMeta({
     title: t('analytics.community_analytics_title'),
@@ -493,9 +496,10 @@ export function CommunityAnalytics() {
           <CardHeader className="flex items-center gap-2 px-4 pt-4 pb-0">
             <TrendingUp size={18} className="text-success" aria-hidden="true" />
             <h3 className="font-semibold">{t('analytics.top_earners_title')}</h3>
+            <span className="text-sm text-muted">{topListPeriod}</span>
           </CardHeader>
           <CardBody className="px-4 pb-4">
-            <Table aria-label={t('analytics.top_earners_title')}  isStriped>
+            <Table aria-label={`${t('analytics.top_earners_title')}, ${topListPeriod}`} isStriped>
               <TableHeader>
                 <TableColumn>{t('analytics.col_rank')}</TableColumn>
                 <TableColumn>{t('analytics.col_name')}</TableColumn>
@@ -523,9 +527,10 @@ export function CommunityAnalytics() {
           <CardHeader className="flex items-center gap-2 px-4 pt-4 pb-0">
             <Clock size={18} className="text-warning" aria-hidden="true" />
             <h3 className="font-semibold">{t('analytics.top_spenders_title')}</h3>
+            <span className="text-sm text-muted">{topListPeriod}</span>
           </CardHeader>
           <CardBody className="px-4 pb-4">
-            <Table aria-label={t('analytics.top_spenders_title')}  isStriped>
+            <Table aria-label={`${t('analytics.top_spenders_title')}, ${topListPeriod}`} isStriped>
               <TableHeader>
                 <TableColumn>{t('analytics.col_rank')}</TableColumn>
                 <TableColumn>{t('analytics.col_name')}</TableColumn>
