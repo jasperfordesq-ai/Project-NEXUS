@@ -3315,7 +3315,7 @@
                     "streak": "Sraith logála isteach"
                 },
                 "periods": {
-                    "all_time": "An t-am ar fad",
+                    "all_time": "Ó thús ama",
                     "month": "An mhí seo",
                     "week": "An tseachtain seo"
                 }
@@ -9517,7 +9517,7 @@
                     "nexus_score": "Scór NEXUS"
                 },
                 "periods": {
-                    "all": "An t-am ar fad",
+                    "all": "Ó thús ama",
                     "season": "An séasúr seo",
                     "month": "An mhí seo",
                     "week": "An tseachtain seo"

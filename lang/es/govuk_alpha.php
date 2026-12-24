@@ -2281,7 +2281,7 @@ return [
             'streak' => 'Racha de inicio de sesión',
         ],
         'periods' => [
-            'all_time' => 'Todo el tiempo',
+            'all_time' => 'Todo el periodo',
             'month' => 'Este mes',
             'week' => 'Esta semana',
         ],

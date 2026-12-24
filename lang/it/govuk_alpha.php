@@ -2281,7 +2281,7 @@ return [
             'streak' => 'Serie di accessi consecutivi',
         ],
         'periods' => [
-            'all_time' => 'Sempre',
+            'all_time' => 'Da sempre',
             'month' => 'Questo mese',
             'week' => 'Questa settimana',
         ],

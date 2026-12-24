@@ -2283,7 +2283,7 @@ return [
             'streak' => 'Sraith logála isteach',
         ],
         'periods' => [
-            'all_time' => 'An t-am ar fad',
+            'all_time' => 'Ó thús ama',
             'month' => 'An mhí seo',
             'week' => 'An tseachtain seo',
         ],

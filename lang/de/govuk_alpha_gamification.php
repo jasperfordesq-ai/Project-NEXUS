@@ -134,7 +134,7 @@ return [
             'nexus_score' => 'NEXUS-Score',
         ],
         'periods' => [
-            'all' => 'Alle Zeiten',
+            'all' => 'Gesamter Zeitraum',
             'season' => 'Diese Saison',
             'month' => 'Diesen Monat',
             'week' => 'Diese Woche',

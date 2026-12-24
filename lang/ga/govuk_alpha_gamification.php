@@ -134,7 +134,7 @@ return [
             'nexus_score' => 'Scór NEXUS',
         ],
         'periods' => [
-            'all' => 'An t-am ar fad',
+            'all' => 'Ó thús ama',
             'season' => 'An séasúr seo',
             'month' => 'An mhí seo',
             'week' => 'An tseachtain seo',
