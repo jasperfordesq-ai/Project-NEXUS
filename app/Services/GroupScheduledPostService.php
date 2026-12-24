@@ -382,7 +382,7 @@ final class GroupScheduledPostService
             }
 
             return $claims;
-        });
+        }, 3); // Two workers can deadlock here; the cancelled one claims again.
     }
 
     /** @param array{id:int,tenant_id:int,claim_token:string} $claim */

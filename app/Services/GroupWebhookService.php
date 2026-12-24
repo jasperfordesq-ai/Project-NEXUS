@@ -229,7 +229,7 @@ final class GroupWebhookService
                 'id' => (string) $row->id,
                 'tenant_id' => (int) $row->tenant_id,
             ])->all();
-        });
+        }, 3); // Two workers can deadlock here; the cancelled one claims again.
 
         $dispatched = 0;
         foreach ($dispatches as $delivery) {

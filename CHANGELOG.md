@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Accessible site: your own home page and profile show your hours, groups and events.** They always said 0.0 hours, 0 groups and 0 events, because the server only sent those figures for other members.
 - **Accessible site: the leaderboard's community figures are what they say they are.** "Hours exchanged" showed volunteering hours, "Exchanges completed" counted starting credits and donations, and "Active listings" counted finished ones.
 - **"Community Helper", "Diverse Giver" and "Community Pillar" count the people a member has helped.** They counted the people a member had paid, so being helped by three neighbours earned the badge for helping three people. Badges already given are kept.
+- **Group posts and group webhooks that are due try again when two workers meet** in the database, instead of waiting for the next run.
 
 ### Security
 
