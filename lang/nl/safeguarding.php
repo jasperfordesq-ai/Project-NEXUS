@@ -47,7 +47,7 @@ return [
         'pvg_scotland' => 'PVG Schotland',
         'international' => 'Internationaal antecedentenonderzoek',
         'other' => 'Andere doorlichtingscontrole',
-        'uk_safeguarding_clearance' => 'Britse vrijwaring',
+        'uk_safeguarding_clearance' => 'Screening voor bescherming (Verenigd Koninkrijk)',
     ],
     'jurisdictions' => [
         'unconfigured' => 'Bescherming van jurisdictie niet geconfigureerd',
@@ -63,7 +63,7 @@ return [
         'pvg_scotland' => 'PVG-status bevestigd voor beveiligd ledencontact',
         'access_ni' => 'AccessNI-status bevestigd voor beveiligd ledencontact',
         'garda_vetting' => 'Garda Vetting bevestigd voor beveiligd ledencontact',
-        'uk_safeguarding_clearance' => 'Britse vrijwaringsvergunning bevestigd voor beschermd ledencontact',
+        'uk_safeguarding_clearance' => 'Screening voor bescherming (Verenigd Koninkrijk) bevestigd voor beschermd ledencontact',
     ],
     'confirmation' => [
         'title' => 'Uw beveiligingsvoorkeuren zijn opgeslagen',

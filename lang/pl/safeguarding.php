@@ -47,7 +47,7 @@ return [
         'pvg_scotland' => 'PVG Szkocja',
         'international' => 'Międzynarodowa kontrola przeszłości',
         'other' => 'Inna weryfikacja',
-        'uk_safeguarding_clearance' => 'Wielka Brytania zapewniająca zezwolenie',
+        'uk_safeguarding_clearance' => 'Weryfikacja w zakresie ochrony (Wielka Brytania)',
     ],
     'jurisdictions' => [
         'unconfigured' => 'Nie skonfigurowano jurysdykcji zabezpieczającej',
@@ -63,7 +63,7 @@ return [
         'pvg_scotland' => 'Status PVG potwierdzony dla zabezpieczonego kontaktu członkowskiego',
         'access_ni' => 'Status AccessNI potwierdzony dla chronionego kontaktu członkowskiego',
         'garda_vetting' => 'Potwierdzono, że Garda Vetting zapewnia chroniony kontakt z członkami',
-        'uk_safeguarding_clearance' => 'Potwierdzono zezwolenie zabezpieczające w Wielkiej Brytanii dla chronionego kontaktu członkowskiego',
+        'uk_safeguarding_clearance' => 'Potwierdzono weryfikację w zakresie ochrony (Wielka Brytania) dla chronionego kontaktu członkowskiego',
     ],
     'confirmation' => [
         'title' => 'Twoje preferencje dotyczące ochrony zostały zapisane',
