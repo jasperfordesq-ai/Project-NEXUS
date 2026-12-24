@@ -7,6 +7,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Services\MediaThumbnailService;
+use App\Support\Uploads\PictureSize;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -28,14 +29,27 @@ final class MediaThumbnailController extends Controller
         $height = $this->thumbnails->dimension($request->query('h'), MediaThumbnailService::DEFAULT_HEIGHT);
         $fit = $request->query('fit') === 'contain' ? 'contain' : 'cover';
         $format = $this->thumbnails->format($request->query('format'));
-        $thumbPath = $this->thumbnails->ensureThumbnail($sourcePath, $width, $height, $fit, $format);
 
-        $response = response()->file($thumbPath, [
-            'Content-Type' => match ($format) {
+        try {
+            $path = $this->thumbnails->ensureThumbnail($sourcePath, $width, $height, $fit, $format);
+            $type = match ($format) {
                 'avif' => 'image/avif',
                 'webp' => 'image/webp',
                 default => 'image/jpeg',
-            },
+            };
+        } catch (\RuntimeException) {
+            // No small copy can be made. Give the picture itself, or "not found" when
+            // the file is no picture: other files are never handed out from here.
+            $original = PictureSize::of($sourcePath);
+            if ($original === false) {
+                abort(404);
+            }
+            $path = $sourcePath;
+            $type = $original['mime'];
+        }
+
+        $response = response()->file($path, [
+            'Content-Type' => $type,
             'Content-Disposition' => 'inline',
         ]);
 
@@ -45,7 +59,7 @@ final class MediaThumbnailController extends Controller
         $response->headers->set('Cache-Control', 'public, max-age=31536000, immutable');
         $response->headers->remove('Pragma');
         $response->headers->remove('Expires');
-        $response->setEtag(md5_file($thumbPath) ?: null);
+        $response->setEtag(md5_file($path) ?: null);
 
         return $response;
     }

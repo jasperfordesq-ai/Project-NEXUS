@@ -210,7 +210,8 @@ final class MediaThumbnailService
 
         [$srcWidth, $srcHeight] = $info;
         $source = $this->createImageResource($sourcePath, (string) ($info['mime'] ?? ''));
-        if ($source === null || $srcWidth <= 0 || $srcHeight <= 0) {
+        // GD answers false for a picture it cannot draw: an animated WebP, a damaged file.
+        if (!$source instanceof \GdImage || $srcWidth <= 0 || $srcHeight <= 0) {
             throw new \RuntimeException('Source image type is not supported.');
         }
 

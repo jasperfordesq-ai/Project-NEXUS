@@ -59,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Categories and tags for Community Ideas can be created and changed through the API.** The server wrote a column that their tables do not have, so `POST` and `PUT /v2/ideation-categories` and `POST /v2/ideation-tags` always failed. No screen offers them yet.
 - **Changing a member's email to one that another member already uses says so.** It gave a server error, and the page for editing a member only said "Update Failed". That page now shows the server's reason whenever a save is refused.
 - **"Clear cache" on the admin Operations page now really clears what is stored for the community.** It removed nothing and said that it had worked: the search through Redis began at the value that means "finished", and it looked for names with a colon that the stored names do not have. Deleting a community, and saving its joining rules, clear stored data with the same search, so they are repaired with it. Another community's data stays. When Redis cannot be reached, the button now says that it did not work.
+- **The accessible site shows an animated or damaged picture as it is, instead of a broken image.** The address that makes small copies of pictures ended in a server error when it could not draw one, which is always so for an animated WebP. It now gives the picture itself. A file that is not a picture is "not found" instead of a server error, and is never handed out.
 
 ### Security
 
