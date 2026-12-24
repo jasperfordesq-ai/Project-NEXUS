@@ -110,7 +110,7 @@ const chooseLink = (slug) => `href="/${slug}/accessible/login/forgot-password?fi
 const textOf = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
 /** The words of the link to this address. */
-const linkText = (html, href) => (html.match(new RegExp(`<a [^>]*${href.replace(/[?]/g, '\\?')}[^>]*>([\\s\\S]*?)</a>`)) || [])[1]?.replace(/\s+/g, ' ').trim();
+const linkText = (html, href) => (html.match(new RegExp(`<a [^>]*${href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^>]*>([\\s\\S]*?)</a>`)) || [])[1]?.replace(/\s+/g, ' ').trim();
 
 let app;
 let api;
