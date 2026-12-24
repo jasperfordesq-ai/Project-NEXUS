@@ -134,11 +134,14 @@ class ResetLiveDemoCommunityTest extends DemoCommunityTestCase
         $this->assertSame($communities, DB::table('tenants')->count());
 
         $this->assertSame(0, $this->reset(['--create' => true]), $this->said);
+        $this->assertStringContainsString('has been made', $this->said);
+        $this->assertStringNotContainsString('signed out', $this->said, 'Nobody was there before.');
         $id = $this->demoId();
         $this->assertDatabaseHas('tenants', ['id' => $id, 'parent_id' => 1, 'is_active' => 1, 'allows_subtenants' => 0]);
         $this->assertTrue(RegistrationPolicyService::getEffectivePolicy($id)['is_closed']);
 
         $this->assertSame(0, $this->reset(['--create' => true]), $this->said);
+        $this->assertStringContainsString('has been cleared', $this->said);
         $this->assertSame([$id, $communities + 1], [$this->demoId(), DB::table('tenants')->count()]);
         $this->assertStringNotContainsString('still there', $this->said, 'Nothing was left over, so there is nothing to warn about.');
     }

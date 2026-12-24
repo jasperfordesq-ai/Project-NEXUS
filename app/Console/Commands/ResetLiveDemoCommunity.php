@@ -99,8 +99,10 @@ class ResetLiveDemoCommunity extends Command
         foreach ($done['files'] as $file) {
             $this->warn("This could not be deleted, so it is still there: {$file}");
         }
-        $this->info("'{$slug}' (community {$done['tenant_id']}) has been cleared and filled with " . number_format(array_sum($done['written'])) . ' rows.');
-        $this->line('Everybody is signed out. Every page is at the same address as before.');
+        $this->info("'{$slug}' (community {$done['tenant_id']}) has been " . ($tenantId === null ? 'made' : 'cleared') . ' and filled with ' . number_format(array_sum($done['written'])) . ' rows.');
+        if ($tenantId !== null) {
+            $this->line('Everybody is signed out. Every page is at the same address as before.');
+        }
         $this->reportWhoHasNoPassword($slug, $done['tenant_id']);
 
         return self::SUCCESS;
