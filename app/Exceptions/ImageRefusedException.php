@@ -15,6 +15,7 @@ class ImageRefusedException extends \Exception
     public const TYPE = 'type';
     public const SIZE = 'size';
     public const DIMENSIONS = 'dimensions';
+    public const UNREADABLE = 'unreadable';
 
     public function __construct(public readonly string $reason, string $message)
     {
@@ -27,6 +28,7 @@ class ImageRefusedException extends \Exception
         return match ($this->reason) {
             self::SIZE => __('api.community_photo_too_large'),
             self::DIMENSIONS => __('api.group_file_dimensions_invalid'),
+            self::UNREADABLE => __('api.image_metadata_strip_failed'),
             default => __('api.listing_image_invalid_type'),
         };
     }

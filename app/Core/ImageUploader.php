@@ -73,6 +73,12 @@ class ImageUploader
             $extension = self::EXTENSION_FOR_TYPE[$detectedMime];
         }
 
+        // GD opens only the first image of an animated GIF, and no animated WebP at
+        // all. Before the checks below, so that they look at the picture that is kept.
+        if ($detectedMime === 'image/webp') {
+            self::keepFirstImage($file['tmp_name']);
+        }
+
         // Validation - Verify it's actually an image
         $imageInfo = PictureSize::of($file['tmp_name']);
         if ($imageInfo === false) {
@@ -126,25 +132,31 @@ class ImageUploader
             throw new \Exception("Failed to save file.");
         }
 
-        // Auto-resize oversized images (unless explicit dimensions provided)
-        $reencoded = false;
-        if (empty($options['width']) && empty($options['crop'])) {
-            $reencoded = self::autoResizeIfNeeded($targetPath);
-        }
+        try {
+            // Auto-resize oversized images (unless explicit dimensions provided)
+            $reencoded = false;
+            if (empty($options['width']) && empty($options['crop'])) {
+                $reencoded = self::autoResizeIfNeeded($targetPath);
+            }
 
-        // Process Image (Resize/Crop) - explicit options from caller
-        if (!empty($options['crop']) || !empty($options['width'])) {
-            self::processImage($targetPath, $options);
-            $reencoded = true;
-        }
+            // Process Image (Resize/Crop) - explicit options from caller
+            if (!empty($options['crop']) || !empty($options['width'])) {
+                self::processOrRefuse($targetPath, $options);
+                $reencoded = true;
+            }
 
-        // Strip metadata from every JPEG/PNG/WebP (F-192). Only a resize used to
-        // re-encode, so a photo of 1920px or less kept its EXIF block — GPS
-        // position included — and was served publicly as uploaded. Re-encoding
-        // through GD writes pixels only; the orientation flag is applied to the
-        // pixels first so portrait photos stay upright.
-        if (!$reencoded && \in_array($imageInfo['mime'] ?? '', ['image/jpeg', 'image/png', 'image/webp'], true)) {
-            self::processImage($targetPath, []);
+            // Strip metadata from every JPEG/PNG/WebP (F-192). Only a resize used to
+            // re-encode, so a photo of 1920px or less kept its EXIF block — GPS
+            // position included — and was served publicly as uploaded. Re-encoding
+            // through GD writes pixels only; the orientation flag is applied to the
+            // pixels first so portrait photos stay upright.
+            if (!$reencoded && \in_array($imageInfo['mime'] ?? '', ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                self::processOrRefuse($targetPath, []);
+            }
+        } catch (\Throwable $e) {
+            // It is in the public folder already, with its metadata.
+            @\unlink($targetPath);
+            throw $e;
         }
 
         // Auto-convert to WebP for performance (JPG/PNG only)
@@ -175,8 +187,7 @@ class ImageUploader
 
         if ($mime === 'image/webp') {
             $bytes = (string) \file_get_contents($path);
-            // Extended WebP header: bit 2 of the flags byte says "animated".
-            if (\substr($bytes, 12, 4) === 'VP8X' && (\ord($bytes[20] ?? "\0") & 0x02) !== 0) {
+            if (self::isAnimatedWebp($bytes)) {
                 return !\str_contains($bytes, 'EXIF');
             }
         }
@@ -311,7 +322,7 @@ class ImageUploader
             $newWidth = (int)($srcWidth * ($maxDim / $srcHeight));
         }
 
-        self::processImage($path, [
+        self::processOrRefuse($path, [
             'width' => $newWidth,
             'height' => $newHeight
         ]);
@@ -321,11 +332,57 @@ class ImageUploader
         return true;
     }
 
+    /**
+     * Replace an animated WebP by a still one that holds only its first image.
+     * Every other file stays as it is.
+     */
+    private static function keepFirstImage(string $path): void
+    {
+        $bytes = (string) \file_get_contents($path);
+        if (!self::isAnimatedWebp($bytes)) {
+            return;
+        }
+
+        // After the file's own header (12 bytes) come blocks: a name (4), a length (4)
+        // and that many bytes, rounded up to an even number.
+        $length = 0;
+        for ($at = 12; \strlen($header = \substr($bytes, $at, 8)) === 8; $at += 8 + $length + $length % 2) {
+            $length = \unpack('V', $header, 4)[1];
+            if (!\str_starts_with($header, 'ANMF')) {
+                continue;
+            }
+
+            // Place (6), size (6), duration and flags (4), then the image's own blocks.
+            $image = \substr($bytes, $at + 24, $length - 16);
+            if (\str_starts_with($image, 'ALPH')) {
+                // Transparency in a block of its own needs the extended header.
+                $image = "VP8X\x0A\0\0\0\x10\0\0\0" . \substr($bytes, $at + 14, 6) . $image;
+            }
+            \file_put_contents($path, 'RIFF' . \pack('V', 4 + \strlen($image)) . 'WEBP' . $image);
+
+            return;
+        }
+    }
+
+    /** The extended WebP header has a byte of flags; its second bit says "animated". */
+    private static function isAnimatedWebp(string $bytes): bool
+    {
+        return \substr($bytes, 12, 4) === 'VP8X' && (\ord($bytes[20] ?? "\0") & 0x02) !== 0;
+    }
+
+    /** @throws ImageRefusedException When the picture cannot be opened */
+    private static function processOrRefuse(string $path, array $options): void
+    {
+        if (!self::processImage($path, $options)) {
+            throw new ImageRefusedException(ImageRefusedException::UNREADABLE, 'The picture could not be opened.');
+        }
+    }
+
     /** @return bool True when the image was re-encoded and written back. */
     private static function processImage($path, $options): bool
     {
         if (!\function_exists('imagecreatefromjpeg')) {
-            \Illuminate\Support\Facades\Log::warning('Warning: GD library not available. Image uploaded without resizing/cropping.');
+            \Illuminate\Support\Facades\Log::warning('Warning: GD library not available. Image not processed.');
             return false;
         }
 
@@ -336,18 +393,20 @@ class ImageUploader
         $srcWidth = $info[0];
         $srcHeight = $info[1];
 
+        // Silenced for the reason given in stripMetadata(): false means that GD really
+        // cannot open it.
         switch ($mime) {
             case 'image/jpeg':
-                $image = \imagecreatefromjpeg($path);
+                $image = @\imagecreatefromjpeg($path);
                 break;
             case 'image/png':
-                $image = \imagecreatefrompng($path);
+                $image = @\imagecreatefrompng($path);
                 break;
             case 'image/webp':
-                $image = \imagecreatefromwebp($path);
+                $image = @\imagecreatefromwebp($path);
                 break;
             case 'image/gif':
-                $image = \imagecreatefromgif($path);
+                $image = @\imagecreatefromgif($path);
                 break;
             default:
                 return false;
