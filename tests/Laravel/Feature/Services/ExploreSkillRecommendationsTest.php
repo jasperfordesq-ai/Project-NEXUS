@@ -148,6 +148,19 @@ class ExploreSkillRecommendationsTest extends TestCase
         $this->assertArrayNotHasKey($own, $recs);
     }
 
+    public function test_a_list_that_is_the_same_for_everybody_is_not_a_personal_suggestion(): void
+    {
+        // Until 24 December 2026 a nightly list, the same for every member of
+        // a community, was mixed in and labelled "Recommended by AI".
+        $this->skill($this->memberId, 'Dog walking', false, true);
+        $wanted = $this->listing($this->neighbourId, 'Happy to do dog walking', 'offer');
+        $forEverybody = $this->listing($this->neighbourId, 'Middle of the road', 'offer');
+        Cache::put("cf_uu_listings_{$this->testTenantId}_{$this->memberId}_10", [$wanted], 60);
+        Cache::put("recs_listings_{$this->testTenantId}_{$this->memberId}", [$forEverybody], 60);
+
+        $this->assertSame([$wanted], array_keys($this->recommended()));
+    }
+
     public function test_an_offered_skill_brings_up_listings_tagged_with_it(): void
     {
         // Until 2026-10-02 this source queried listing_skill_tags.skill_name,

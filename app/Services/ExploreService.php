@@ -802,10 +802,9 @@ class ExploreService
      *
      * 1. SmartMatchingEngine — 6-signal scoring (category, skill, proximity, freshness, reciprocity, quality)
      * 2. CollaborativeFilteringService — "users who saved X also saved Y" (user-user CF)
-     * 3. KNN pre-computed recommendations from Redis (nightly pipeline)
-     * 4. MatchLearningService — historical boost/penalty from interaction history
-     * 5. Dismissed/muted filtering
-     * 6. Blend & deduplicate top results
+     * 3. MatchLearningService — historical boost/penalty from interaction history
+     * 4. Dismissed/muted filtering
+     * 5. Blend & deduplicate top results
      */
     private function getRecommendedListings(int $tenantId, int $userId): array
     {
@@ -849,20 +848,7 @@ class ExploreService
                 Log::warning('ExploreService: CollaborativeFiltering failed', ['error' => $e->getMessage()]);
             }
 
-            // ─── Source 3: KNN pre-computed recommendations (nightly pipeline) ───
-            $knnListingIds = [];
-            try {
-                $knnKey = "recs_listings_{$tenantId}_{$userId}";
-                $knnCached = Cache::get($knnKey);
-                if ($knnCached !== null && is_array($knnCached)) {
-                    $knnListingIds = array_filter($knnCached, fn(int $id) => !in_array($id, $excludeListingIds));
-                    $knnListingIds = array_slice($knnListingIds, 0, 10);
-                }
-            } catch (\Throwable $e) {
-                // KNN not available — non-critical
-            }
-
-            // ─── Source 4: Semantic embeddings (cross-category discovery) ───
+            // ─── Source 3: Semantic embeddings (cross-category discovery) ───
             $embeddingListingIds = [];
             try {
                 // Find listings the user has recently interacted with
@@ -893,7 +879,7 @@ class ExploreService
                 // Embeddings not available — non-critical
             }
 
-            // ─── Source 5: Skill-matched listings (Phase 4.6) ───
+            // ─── Source 4: Skill-matched listings (Phase 4.6) ───
             $skillListingIds = [];
             try {
                 $userOfferedSkills = DB::select(
@@ -920,7 +906,7 @@ class ExploreService
                 // Skill matching tables may not exist — non-critical
             }
 
-            // ─── Source 6: Offers for what the member needs help with ───
+            // ─── Source 5: Offers for what the member needs help with ───
             // The member's "I need help with" skills (onboarding wizard or
             // Settings → Skills). A new member has no listings for the
             // matching engine to start from, so this is often the only
@@ -939,7 +925,6 @@ class ExploreService
             $allCandidateIds = array_unique(array_merge(
                 array_keys($smartMatches),
                 $cfListingIds,
-                $knnListingIds,
                 $embeddingListingIds,
                 $skillListingIds,
                 $needListingIds
@@ -993,12 +978,6 @@ class ExploreService
                 if (in_array($lid, $cfListingIds)) {
                     $score += 15;
                     $reasons[] = 'Popular with similar members';
-                }
-
-                // Boost for KNN recommendation (+10)
-                if (in_array($lid, $knnListingIds)) {
-                    $score += 10;
-                    $reasons[] = 'Recommended by AI';
                 }
 
                 // Boost for semantic embedding match (+12) — cross-category discovery

@@ -43,7 +43,6 @@ final class MatchReasonText
         'Upcoming event that matches your interests' => 'event',
         // Explore ("For you" listings and suggested people).
         'Popular with similar members' => 'popular_similar',
-        'Recommended by AI' => 'recommended_ai',
         'Similar to what you like' => 'similar_to_liked',
         'Matches your skills' => 'matches_skills',
         'Recommended for you' => 'recommended_for_you',

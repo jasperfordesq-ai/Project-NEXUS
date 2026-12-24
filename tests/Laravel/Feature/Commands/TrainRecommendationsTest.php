@@ -20,8 +20,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Laravel\TestCase;
 
 /**
- * `recommendations:train`: the nightly lists of listings and members that
- * Explore, the matching engine and "similar members" read.
+ * `recommendations:train`: the nightly lists of similar members that Explore,
+ * the matching engine and "similar members" read.
  *
  * It replaces scripts/train_recommendations.php, started from the server's
  * crontab (F-719). Three services read the results, so the names they are saved
@@ -123,113 +123,83 @@ class TrainRecommendationsTest extends TestCase
     }
 
     // ------------------------------------------------------------------
-    // Listings
+    // Who is on a list
     // ------------------------------------------------------------------
 
-    public function test_a_member_is_given_the_listings_nearest_the_middle_of_the_community_first(): void
+    public function test_only_active_members_of_the_community_itself_are_used(): void
     {
-        $owner = $this->member();
-        $reader = $this->member();
-        // The longest text is 100 characters and the most views and saves are
-        // 10. The number is how far the three are from half of that, squared
-        // and added up.
-        $highest = $this->listing($owner, characters: 100, views: 10, saves: 10); // 0.75
-        $neverSaved = $this->listing($owner, characters: 50, views: 5, saves: 0); // 0.25
-        $muchSaved = $this->listing($owner, characters: 50, views: 5, saves: 9);  // 0.16
-        $short = $this->listing($owner, characters: 20, views: 5, saves: 5);      // 0.09
-        $muchViewed = $this->listing($owner, characters: 50, views: 7, saves: 5); // 0.04
-        $middle = $this->listing($owner, characters: 50, views: 5, saves: 5);     // 0
-
-        $this->artisan('recommendations:train', ['--tenant' => $this->community])->assertSuccessful();
-
-        $expected = [$middle, $muchViewed, $short, $muchSaved, $neverSaved, $highest];
-        $this->assertSame($expected, $this->listingsFor($reader));
-        $this->assertSame($expected, $this->listingsFor($owner));
-    }
-
-    // ------------------------------------------------------------------
-    // Who and what is on a list
-    // ------------------------------------------------------------------
-
-    public function test_only_active_members_and_listings_of_the_community_itself_are_used(): void
-    {
-        [$anna, $listings] = $this->fiveOfEach();
+        $anna = $this->fiveMembers();
         $suspended = $this->member(status: 'suspended');
-        $closed = $this->listing($anna, status: 'closed');
         $elsewhere = $this->community();
         $stranger = $this->member(community: $elsewhere);
-        $foreign = $this->listing($stranger, community: $elsewhere);
 
         $this->artisan('recommendations:train', ['--tenant' => $this->community])->assertSuccessful();
 
         $this->assertCount(4, $this->membersFor($anna));
         $this->assertNotContains($suspended, $this->membersFor($anna));
         $this->assertNotContains($stranger, $this->membersFor($anna));
-        $this->assertEqualsCanonicalizing($listings, $this->listingsFor($anna));
-        $this->assertNotContains($closed, $this->listingsFor($anna));
-        $this->assertNotContains($foreign, $this->listingsFor($anna));
         $this->assertNull($this->membersFor($suspended), 'a suspended member gets no list');
-        $this->assertNull($this->listingsFor($suspended));
         $this->assertNull($this->membersFor($stranger, $elsewhere), 'only the community asked for');
+    }
+
+    public function test_no_lists_of_listings_are_made(): void
+    {
+        $anna = $this->fiveMembers();
+        for ($i = 0; $i < 5; $i++) {
+            $this->listing($anna);
+        }
+
+        $this->artisan('recommendations:train', ['--tenant' => $this->community])->assertSuccessful();
+
+        $this->assertNotNull($this->membersFor($anna));
+        $this->assertNull(Cache::get("recs_listings_{$this->community}_{$anna}"), 'everybody got the same one');
     }
 
     public function test_a_list_stops_at_twenty(): void
     {
         User::factory()->forTenant($this->community)->count(21)->create();
         $anna = $this->member();
-        for ($i = 0; $i < 21; $i++) {
-            $this->listing($anna);
-        }
 
         $this->artisan('recommendations:train', ['--tenant' => $this->community])->assertSuccessful();
 
         $this->assertCount(20, $this->membersFor($anna));
-        $this->assertCount(20, $this->listingsFor($anna));
     }
 
-    public function test_fewer_than_five_members_or_listings_are_too_few_to_compare(): void
+    public function test_fewer_than_five_members_are_too_few_to_compare(): void
     {
         $anna = $this->member();
         for ($i = 0; $i < 3; $i++) {
             $this->member();
         }
-        for ($i = 0; $i < 4; $i++) {
-            $this->listing($anna);
-        }
 
         $this->artisan('recommendations:train', ['--tenant' => $this->community])->assertSuccessful();
 
         $this->assertNull($this->membersFor($anna));
-        $this->assertNull($this->listingsFor($anna));
 
         $this->member();
-        $this->listing($anna);
 
         $this->artisan('recommendations:train', ['--tenant' => $this->community])->assertSuccessful();
 
         $this->assertCount(4, $this->membersFor($anna));
-        $this->assertCount(5, $this->listingsFor($anna));
         $this->assertSame([], $this->errors);
     }
 
     public function test_the_lists_are_kept_for_24_hours(): void
     {
-        [$anna] = $this->fiveOfEach();
+        $anna = $this->fiveMembers();
         $this->freezeSecond();
 
         $this->artisan('recommendations:train', ['--tenant' => $this->community])->assertSuccessful();
 
         $this->travel(86399)->seconds();
         $this->assertNotNull($this->membersFor($anna));
-        $this->assertNotNull($this->listingsFor($anna));
 
         $this->travel(1)->seconds();
         $this->assertNull($this->membersFor($anna));
-        $this->assertNull($this->listingsFor($anna));
     }
 
     // ------------------------------------------------------------------
-    // Which communities, which lists
+    // Which communities
     // ------------------------------------------------------------------
 
     public function test_the_nightly_run_covers_every_active_community_and_no_closed_one(): void
@@ -237,62 +207,26 @@ class TrainRecommendationsTest extends TestCase
         $second = $this->community();
         $closed = $this->community(active: false);
         $this->closeAllCommunitiesExcept($this->community, $second);
-        [$anna] = $this->fiveOfEach();
-        [$bella] = $this->fiveOfEach($second);
-        [$carl] = $this->fiveOfEach($closed);
+        $anna = $this->fiveMembers();
+        $bella = $this->fiveMembers($second);
+        $carl = $this->fiveMembers($closed);
 
         $this->artisan('recommendations:train')->assertSuccessful();
 
         $this->assertNotNull($this->membersFor($anna));
-        $this->assertNotNull($this->listingsFor($anna));
         $this->assertNotNull($this->membersFor($bella, $second));
-        $this->assertNotNull($this->listingsFor($bella, $second));
         $this->assertNull($this->membersFor($carl, $closed));
-        $this->assertNull($this->listingsFor($carl, $closed));
-    }
-
-    #[DataProvider('kinds')]
-    public function test_one_kind_of_list_can_be_asked_for(string $type, bool $members, bool $listings): void
-    {
-        [$anna] = $this->fiveOfEach();
-
-        $this->artisan('recommendations:train', ['--tenant' => $this->community, '--type' => $type])
-            ->assertSuccessful();
-
-        $this->assertSame($members, $this->membersFor($anna) !== null);
-        $this->assertSame($listings, $this->listingsFor($anna) !== null);
-    }
-
-    /** @return array<string, array{string, bool, bool}> */
-    public static function kinds(): array
-    {
-        return [
-            'members' => ['members', true, false],
-            'listings' => ['listings', false, true],
-        ];
-    }
-
-    public function test_a_kind_it_does_not_know_is_refused_and_not_passed_over(): void
-    {
-        [$anna] = $this->fiveOfEach();
-
-        $this->artisan('recommendations:train', ['--tenant' => $this->community, '--type' => 'member'])
-            ->expectsOutputToContain('listings, members')
-            ->assertFailed();
-
-        $this->assertNull($this->membersFor($anna));
     }
 
     public function test_a_dry_run_says_what_it_would_save_and_saves_nothing(): void
     {
-        [$anna] = $this->fiveOfEach();
+        $anna = $this->fiveMembers();
 
         $this->artisan('recommendations:train', ['--tenant' => $this->community, '--dry-run' => true])
-            ->expectsOutputToContain('5 list(s) of listings, 5 list(s) of members')
+            ->expectsOutputToContain(': 5 list(s)')
             ->assertSuccessful();
 
         $this->assertNull($this->membersFor($anna));
-        $this->assertNull($this->listingsFor($anna));
     }
 
     // ------------------------------------------------------------------
@@ -304,8 +238,8 @@ class TrainRecommendationsTest extends TestCase
         $broken = $this->community;
         $fine = $this->community();
         $this->closeAllCommunitiesExcept($broken, $fine);
-        $this->fiveOfEach($broken);
-        [$bella] = $this->fiveOfEach($fine);
+        $this->fiveMembers($broken);
+        $bella = $this->fiveMembers($fine);
         DB::beforeExecuting(function (string $sql, array $bindings) use ($broken): void {
             if (in_array((string) $broken, array_map('strval', array_filter($bindings, 'is_scalar')), true)) {
                 throw new \RuntimeException('Planted: the database went away');
@@ -315,7 +249,6 @@ class TrainRecommendationsTest extends TestCase
         $this->artisan('recommendations:train')->assertFailed();
 
         $this->assertNotNull($this->membersFor($bella, $fine));
-        $this->assertNotNull($this->listingsFor($bella, $fine));
         $this->assertErrorsAreAboutOnly($broken, 'Planted: the database went away');
     }
 
@@ -325,9 +258,9 @@ class TrainRecommendationsTest extends TestCase
         $broken = $this->community;
         $fine = $this->community();
         $this->closeAllCommunitiesExcept($broken, $fine);
-        [$anna] = $this->fiveOfEach($broken);
+        $anna = $this->fiveMembers($broken);
         $ben = $this->member(community: $broken);
-        [$bella] = $this->fiveOfEach($fine);
+        $bella = $this->fiveMembers($fine);
         $this->cacheThatDoesNotTake("recs_members_{$broken}_{$anna}", $breaksWith);
 
         $this->artisan('recommendations:train')->assertFailed();
@@ -363,12 +296,6 @@ class TrainRecommendationsTest extends TestCase
     private function membersFor(int $member, ?int $community = null): ?array
     {
         return Cache::get('recs_members_' . ($community ?? $this->community) . "_{$member}");
-    }
-
-    /** @return list<int>|null the saved list, exactly as the readers ask for it */
-    private function listingsFor(int $member, ?int $community = null): ?array
-    {
-        return Cache::get('recs_listings_' . ($community ?? $this->community) . "_{$member}");
     }
 
     private function assertErrorsAreAboutOnly(int $community, string $cause): void
@@ -435,32 +362,25 @@ class TrainRecommendationsTest extends TestCase
 
     private function listing(
         int $owner,
-        int $characters = 50,
-        int $views = 0,
-        int $saves = 0,
         string $status = 'active',
         ?int $community = null,
     ): int {
         return (int) DB::table('listings')->insertGetId([
             'tenant_id' => $community ?? $this->community, 'user_id' => $owner, 'title' => 'Nightly list test',
-            'description' => str_repeat('x', $characters), 'view_count' => $views, 'save_count' => $saves,
+            'description' => 'Nightly list test',
             'type' => 'offer', 'status' => $status, 'created_at' => now(),
         ]);
     }
 
-    /** @return array{0: int, 1: list<int>} one of five members, and the five listings */
-    private function fiveOfEach(?int $community = null): array
+    /** @return int one of five members */
+    private function fiveMembers(?int $community = null): int
     {
         $member = $this->member(community: $community);
         for ($i = 0; $i < 4; $i++) {
             $this->member(community: $community);
         }
-        $listings = [];
-        for ($i = 0; $i < 5; $i++) {
-            $listings[] = $this->listing($member, community: $community);
-        }
 
-        return [$member, $listings];
+        return $member;
     }
 
     /** A cache that takes every list except one. */

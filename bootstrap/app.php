@@ -716,7 +716,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             ->runInBackground()
             ->name('nexus-prune-match-notifications');
 
-        // Which listings and members to suggest to each member (Explore and
+        // Which members to suggest to each member (Explore and
         // matching). Until 24 December 2026 a line in the server's crontab
         // started a script for this (F-719).
         // They last 24 hours, so a missed night leaves members without them: a

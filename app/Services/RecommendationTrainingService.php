@@ -12,22 +12,14 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Works out which listings and which members to suggest to each member, and
- * keeps the lists for a day. `recommendations:train` runs it every night.
+ * Works out which members are most like each member, and keeps the lists for a
+ * day. `recommendations:train` runs it every night.
  *
  * ExploreService, SmartMatchingEngine and CollaborativeFilteringService look
- * the lists up by name:
- *
- *   recs_listings_{tenant}_{member}   listing ids
- *   recs_members_{tenant}_{member}    member ids
- *
- * 🔴 The last number is always a MEMBER's. Asking for recs_listings_ with a
- * listing's number gives the list of whichever member has that number (F-719).
+ * the lists up as recs_members_{tenant}_{member}.
  */
 class RecommendationTrainingService
 {
-    public const TYPES = ['listings', 'members'];
-
     /** With fewer than this there is nothing worth comparing. */
     private const FEWEST_TO_COMPARE = 5;
 
@@ -38,62 +30,20 @@ class RecommendationTrainingService
     private const LIFETIME_SECONDS = 86400;
 
     /**
-     * Makes one kind of list for every active member of one community.
+     * Makes a list for every active member of one community.
      *
-     * @param 'listings'|'members' $type
      * @return int how many members have a list; 0 when there is too little to compare
      * @throws \RuntimeException when some lists could not be saved; the others are
      */
-    public function train(string $type, int $tenantId, bool $save = true): int
+    public function train(int $tenantId, bool $save = true): int
     {
-        $lists = match ($type) {
-            'listings' => $this->listingLists($tenantId),
-            'members' => $this->memberLists($tenantId),
-        };
+        $lists = $this->memberLists($tenantId);
 
         if ($save) {
-            $this->save($type, $tenantId, $lists);
+            $this->save($tenantId, $lists);
         }
 
         return count($lists);
-    }
-
-    /**
-     * The listings nearest the middle of what the community has, in length of
-     * text, views and saves. Nothing about the member is part of this, so
-     * everybody in a community gets the same list.
-     *
-     * @return array<int, list<int>> listing ids by member id
-     */
-    private function listingLists(int $tenantId): array
-    {
-        $listings = DB::select(
-            "SELECT id, COALESCE(LENGTH(description), 0) AS text_length, view_count, save_count
-             FROM listings
-             WHERE tenant_id = ? AND status = 'active'
-             ORDER BY id",
-            [$tenantId]
-        );
-        if (count($listings) < self::FEWEST_TO_COMPARE) {
-            return [];
-        }
-
-        $figures = [];
-        foreach ($listings as $listing) {
-            $figures[(int) $listing->id] = [
-                (float) $listing->text_length,
-                (float) $listing->view_count,
-                (float) $listing->save_count,
-            ];
-        }
-        $list = $this->nearest([0.5, 0.5, 0.5], $this->sharesOfTheHighest($figures));
-
-        $lists = [];
-        foreach (DB::select("SELECT id FROM users WHERE tenant_id = ? AND status = 'active'", [$tenantId]) as $member) {
-            $lists[(int) $member->id] = $list;
-        }
-
-        return $lists;
     }
 
     /**
@@ -214,13 +164,13 @@ class RecommendationTrainingService
      *
      * @param array<int, list<int>> $lists
      */
-    private function save(string $type, int $tenantId, array $lists): void
+    private function save(int $tenantId, array $lists): void
     {
         $lost = 0;
         $cause = null;
         foreach ($lists as $memberId => $ids) {
             try {
-                $saved = Cache::put("recs_{$type}_{$tenantId}_{$memberId}", $ids, self::LIFETIME_SECONDS);
+                $saved = Cache::put("recs_members_{$tenantId}_{$memberId}", $ids, self::LIFETIME_SECONDS);
             } catch (\Throwable $e) {
                 $saved = false;
                 $cause ??= $e;
