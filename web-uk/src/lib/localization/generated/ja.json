@@ -6336,6 +6336,14 @@
                         "other": "%{count} 文字が多すぎます"
                     }
                 },
+                "accordion": {
+                    "show_all": "すべてのセクションを開く",
+                    "hide_all": "すべてのセクションを閉じる",
+                    "show": "開く",
+                    "hide": "閉じる",
+                    "show_label": "このセクションを開く",
+                    "hide_label": "このセクションを閉じる"
+                },
                 "date_input": {
                     "time_label": "時刻",
                     "time_hint": "例：9:30、14:30",

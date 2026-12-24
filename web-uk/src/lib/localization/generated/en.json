@@ -6336,6 +6336,14 @@
                         "other": "You have %{count} characters too many"
                     }
                 },
+                "accordion": {
+                    "show_all": "Show all sections",
+                    "hide_all": "Hide all sections",
+                    "show": "Show",
+                    "hide": "Hide",
+                    "show_label": "Show this section",
+                    "hide_label": "Hide this section"
+                },
                 "date_input": {
                     "time_label": "Time",
                     "time_hint": "For example, 9:30am or 14:30",

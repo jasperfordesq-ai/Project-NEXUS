@@ -5307,6 +5307,14 @@ return [
                 'other' => 'Je hebt %{count} tekens te veel',
             ],
         ],
+        'accordion' => [
+            'show_all' => 'Alle secties weergeven',
+            'hide_all' => 'Alle secties verbergen',
+            'show' => 'Weergeven',
+            'hide' => 'Verbergen',
+            'show_label' => 'Deze sectie weergeven',
+            'hide_label' => 'Deze sectie verbergen',
+        ],
         'date_input' => [
             'time_label' => 'Tijd',
             'time_hint' => 'Bijvoorbeeld 9:30 of 14:30',

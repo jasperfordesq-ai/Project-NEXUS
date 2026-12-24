@@ -5307,6 +5307,14 @@ return [
                 'other' => 'Hai %{count} caratteri di troppo',
             ],
         ],
+        'accordion' => [
+            'show_all' => 'Mostra tutte le sezioni',
+            'hide_all' => 'Nascondi tutte le sezioni',
+            'show' => 'Mostra',
+            'hide' => 'Nascondi',
+            'show_label' => 'Mostra questa sezione',
+            'hide_label' => 'Nascondi questa sezione',
+        ],
         'date_input' => [
             'time_label' => 'Ora',
             'time_hint' => 'Ad esempio, 9:30 o 14:30',

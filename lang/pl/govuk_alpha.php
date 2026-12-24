@@ -5307,6 +5307,14 @@ return [
                 'other' => 'Masz o %{count} znaku za dużo',
             ],
         ],
+        'accordion' => [
+            'show_all' => 'Rozwiń wszystkie sekcje',
+            'hide_all' => 'Zwiń wszystkie sekcje',
+            'show' => 'Rozwiń',
+            'hide' => 'Zwiń',
+            'show_label' => 'Rozwiń tę sekcję',
+            'hide_label' => 'Zwiń tę sekcję',
+        ],
         'date_input' => [
             'time_label' => 'Godzina',
             'time_hint' => 'Na przykład 9:30 lub 14:30',

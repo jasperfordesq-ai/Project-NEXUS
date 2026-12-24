@@ -5309,6 +5309,14 @@ return [
                 'other' => 'Tá %{count} carachtar sa bhreis agat',
             ],
         ],
+        'accordion' => [
+            'show_all' => 'Taispeáin gach rannán',
+            'hide_all' => 'Folaigh gach rannán',
+            'show' => 'Taispeáin',
+            'hide' => 'Folaigh',
+            'show_label' => 'Taispeáin an rannán seo',
+            'hide_label' => 'Folaigh an rannán seo',
+        ],
         'date_input' => [
             'time_label' => 'Am',
             'time_hint' => 'Mar shampla, 9:30am nó 14:30',

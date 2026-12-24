@@ -98,7 +98,7 @@
         <p class="govuk-body">{{ ct("community_faqs_description", { name: communityName }) }}</p>
         {% for group in faqGroups %}
           <h3 class="govuk-heading-m">{{ group.category }}</h3>
-          <div class="govuk-accordion" data-module="govuk-accordion" id="help-accordion-{{ loop.index0 }}">
+          <div class="govuk-accordion" data-module="govuk-accordion" {% include "partials/accordion-wording.njk" %} id="help-accordion-{{ loop.index0 }}">
             {% for faq in group.faqs %}
               <div class="govuk-accordion__section">
                 <div class="govuk-accordion__section-header">

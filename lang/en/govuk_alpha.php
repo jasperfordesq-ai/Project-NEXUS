@@ -5455,6 +5455,16 @@ return [
                 'other' => 'You have %{count} characters too many',
             ],
         ],
+        // The buttons that open and close a section. `show_label` and `hide_label` are read out by
+        // a screen reader and must contain the word on the button (`show`, `hide`).
+        'accordion' => [
+            'show_all' => 'Show all sections',
+            'hide_all' => 'Hide all sections',
+            'show' => 'Show',
+            'hide' => 'Hide',
+            'show_label' => 'Show this section',
+            'hide_label' => 'Hide this section',
+        ],
         'date_input' => [
             'time_label' => 'Time',
             'time_hint' => 'For example, 9:30am or 14:30',

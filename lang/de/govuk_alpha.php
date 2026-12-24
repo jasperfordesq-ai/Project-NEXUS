@@ -5307,6 +5307,14 @@ return [
                 'other' => 'Sie haben %{count} Zeichen zu viele',
             ],
         ],
+        'accordion' => [
+            'show_all' => 'Alle Abschnitte anzeigen',
+            'hide_all' => 'Alle Abschnitte ausblenden',
+            'show' => 'Anzeigen',
+            'hide' => 'Ausblenden',
+            'show_label' => 'Diesen Abschnitt anzeigen',
+            'hide_label' => 'Diesen Abschnitt ausblenden',
+        ],
         'date_input' => [
             'time_label' => 'Zeit',
             'time_hint' => 'Zum Beispiel 9:30 oder 14:30',
