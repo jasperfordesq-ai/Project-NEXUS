@@ -23,7 +23,7 @@ return [
     'related_documents' => 'Verwandte Plattform-Dokumente',
     'cta_title' => 'Fragen zu diesem Dokument?',
     'cta_body' => 'Wenn Sie Fragen zu diesem Plattform-Dokument haben, kontaktieren Sie das Project NEXUS-Team. Bei Fragen zu den Richtlinien Ihrer Gemeinschaft, kontaktieren Sie :tenant direkt.',
-    'nexus_website' => 'Projekt NEXUS Website',
+    'nexus_website' => 'Website von Project NEXUS',
     'contact_tenant' => ':tenant kontaktieren',
     'documents' => [
         'terms' => [

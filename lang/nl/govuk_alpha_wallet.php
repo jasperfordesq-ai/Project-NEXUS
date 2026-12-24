@@ -12,9 +12,9 @@ return [
         'back_to_wallet' => 'Terug naar je portemonnee',
     ],
     'balance' => [
-        'heading' => 'Jouw saldo',
+        'heading' => 'Uw saldo',
         'label' => 'Beschikbaar saldo',
-        'pending_badge_in' => '{0} Geen tegoeden in behandeling|{1} In behandeling over: :count uur|[2,*] In behandeling over: :count uur',
+        'pending_badge_in' => '{0} Geen tegoeden te ontvangen|{1} Nog te ontvangen: :count uur|[2,*] Nog te ontvangen: :count uur',
         'no_pending' => 'Geen openstaande tegoeden',
     ],
     'stats' => [
@@ -39,7 +39,7 @@ return [
         'prefill_notice' => 'Er is vooraf een ontvanger geselecteerd uit uw link. Controleer de gegevens voordat u verzendt.',
         'search_label' => 'Zoek een lid',
         'search_hint' => 'Typ een naam en selecteer Zoeken.',
-        'search_button' => 'Zoekopdracht',
+        'search_button' => 'Zoeken',
         'search_empty' => 'Er zijn geen leden die aan uw zoekopdracht voldoen.',
         'recipient_heading' => 'Matchende leden',
         'amount_label' => 'Bedrag in uren',
@@ -49,9 +49,9 @@ return [
         'send_button' => 'Stuur credits naar :name',
     ],
     'donate' => [
-        'heading' => 'Doneer tegoeden',
+        'heading' => 'Tijdskrediet doneren',
         'description' => 'Geef een deel van je tijdskrediet aan het gemeenschapsfonds, of rechtstreeks aan een ander lid.',
-        'credits_not_money' => 'Hiermee wordt uw tijdskrediet gedoneerd aan een gedeeld gemeenschappelijk zwembad. Het is geen gelddonatie.',
+        'credits_not_money' => 'Hiermee doneert u uw tijdskrediet aan een gedeeld gemeenschapsfonds. Het is geen gelddonatie.',
         'warning' => 'Donaties verplaatsen credits in één richting en kunnen niet ongedaan worden gemaakt.',
         'target_legend' => 'Aan wie zou jij willen doneren?',
         'target_fund' => 'Het gemeenschapsfonds',
@@ -106,7 +106,7 @@ return [
             'title' => 'Punten naar een ander lid sturen',
             'amount' => 'Bedrag',
             'message' => 'Bericht (optioneel)',
-            'submit' => 'Overdracht verzenden',
+            'submit' => 'Overboeking verzenden',
             'success' => 'Overdracht verzonden',
             'errors' => [
                 'invalid_amount' => 'Voer een positief bedrag in',

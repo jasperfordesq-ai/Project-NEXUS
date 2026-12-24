@@ -14,13 +14,13 @@ return [
     'balance' => [
         'heading' => 'Seu saldo',
         'label' => 'Saldo disponível',
-        'pending_badge_in' => '{0} Nenhum crédito pendente|{1} Pendente em: :count hora|[2,*] Pendente em: :count horas',
+        'pending_badge_in' => '{0} Nenhum crédito por receber|{1} A receber: :count hora|[2,*] A receber: :count horas',
         'no_pending' => 'Não há créditos pendentes',
     ],
     'stats' => [
         'heading' => 'Resumo',
         'earned' => 'Merecido',
-        'spent' => 'Gasto',
+        'spent' => 'Usado',
         'pending' => 'Pendente',
         'earned_value' => '+:value horas',
         'spent_value' => '-:value horas',
@@ -49,7 +49,7 @@ return [
         'send_button' => 'Envie créditos para :name',
     ],
     'donate' => [
-        'heading' => 'Doe créditos',
+        'heading' => 'Doar créditos',
         'description' => 'Dê alguns dos seus créditos de tempo ao fundo comunitário ou diretamente a outro membro.',
         'credits_not_money' => 'Isso doa seus créditos de tempo para um grupo comunitário compartilhado. Não é uma doação em dinheiro.',
         'warning' => 'As doações movem os créditos para um lado e não podem ser desfeitas.',

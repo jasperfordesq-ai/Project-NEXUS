@@ -49,7 +49,7 @@ return [
         'learn_more_0_description' => 'Bekijk ons volledige SROI-rapport en uitkomstgegevens',
         'learn_more_1_title' => 'Strategisch Plan',
         'learn_more_1_description' => 'Onze 5-jarige visie voor groei en federatie',
-        'learn_more_2_title' => 'Timebanking Gids',
+        'learn_more_2_title' => 'Timebanking-gids',
         'learn_more_2_description' => 'Leer hoe timebanking werkt',
         'tech_partner_label' => 'Technologiepartner',
         'tech_partner_logo_alt' => 'Project NEXUS-logo',

@@ -20,15 +20,15 @@ return [
     ],
     'features' => [
         'step_free_access' => 'Dostęp bez stopni',
-        'accessible_toilet' => 'Dostępna toaleta',
+        'accessible_toilet' => 'Toaleta dla osób z niepełnosprawnościami',
         'hearing_loop' => 'Pętla indukcyjna',
         'quiet_space' => 'Ciche miejsce',
         'seating_available' => 'Dostępne miejsca siedzące',
-        'accessible_parking' => 'Dostępny parking',
+        'accessible_parking' => 'Parking dla osób z niepełnosprawnościami',
     ],
     'status' => ['yes' => 'Tak', 'no' => 'Nie', 'unknown' => 'Nie wiadomo'],
     'filters' => [
-        'step_free_label' => 'Dostęp bez stopni do miejsca',
+        'step_free_label' => 'Dostęp do miejsca bez stopni',
         'step_free_hint' => 'Filtruj według informacji o dostępie potwierdzonych przez organizatora.',
         'step_free_options' => ['any' => 'Dowolne miejsce', 'yes' => 'Potwierdzony dostęp bez stopni', 'no' => 'Brak dostępu bez stopni', 'unknown' => 'Nie wiadomo, czy jest dostęp bez stopni'],
         'step_free_active' => 'Dostęp bez stopni: :value',

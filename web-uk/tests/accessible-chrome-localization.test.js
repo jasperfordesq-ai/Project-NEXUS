@@ -245,7 +245,7 @@ describe('localized accessible chrome', () => {
     expect(appreciations).toContain('aria-pressed="true"');
     // Rendered into an HTML attribute, so Nunjucks escapes it. That only
     // started to matter once the catalogs became genuinely translated: the
-    // Irish label is "Bain d'imoibriú :reaction", and its APOSTROPHE escapes to
+    // Irish label is "Bain d'fhreagairt :reaction", and its APOSTROPHE escapes to
     // &#39;. The English placeholder it replaced had none, so the raw
     // comparison happened to work.
     const attrEscape = (s) => s

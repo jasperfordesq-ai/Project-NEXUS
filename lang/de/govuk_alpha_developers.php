@@ -13,7 +13,7 @@
 // technical text and live in web-uk/src/routes/developers.js, not here.
 return [
     'page_title' => 'Entwickler',
-    'meta_description' => 'Entdecken Sie die Project NEXUS Partner-API für OAuth2-Authentifizierung, scoped Endpoints, signierte Webhooks und Integrationszugriff.',
+    'meta_description' => 'Entdecken Sie die Partner-API von Project NEXUS: OAuth2-Authentifizierung, Endpunkte mit begrenzten Berechtigungen, signierte Webhooks und Zugang für Integrationen.',
     'hero_title' => 'Mit NEXUS bauen',
     'hero_subtitle' => 'Eine kuratierte REST-API für Banking-, Zahlungs- und kommunale Verwaltungspartner. OAuth2 Client Credentials, signierte Webhooks und eine Sandbox, die Sie in fünf Minuten nutzen können.',
     'feature_oauth_title' => 'OAuth2 Client Credentials',

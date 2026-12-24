@@ -11834,7 +11834,7 @@ describe('shared accessible frontend shell', () => {
     // The fragment used here came from the prose summary sentence, which is gone.
     // The Arabic tab label proves the same thing: the page renders the Arabic
     // catalogue, not English placeholders.
-    expect(response.text).toContain('الطلبات المعلقة');
+    expect(response.text).toContain('الطلبات قيد الانتظار');
     expect(response.text).toContain('مسح البحث');
   });
 
@@ -37014,11 +37014,9 @@ describe('shared accessible frontend shell', () => {
     const free = await request(app)
       .get('/marketplace?locale=de')
       .set('Cookie', signedCookieHeader());
-    // 🟡 "Frei" is the existing reviewed value for common.free. For a free-of-charge item
-    // German would more naturally say "Kostenlos" or "Gratis" — "frei" is free-as-in-
-    // unoccupied. Left as-is because it is a reviewed translation used elsewhere; raised
-    // in CAPABILITY_PARITY_FINDINGS rather than changed silently here.
-    expect(free.text).toContain('Frei');
+    // "Kostenlos" is German for free of charge. This said "Frei" (free as in available)
+    // until the wording corrections of 24 December 2026.
+    expect(free.text).toContain('Kostenlos');
   });
 
   it('gives a new participant the weight the organiser typed on a weighted exchange', async () => {

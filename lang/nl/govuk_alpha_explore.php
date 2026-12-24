@@ -12,7 +12,7 @@ return [
     'tabs' => [
         'all' => 'Alles',
         'for_you' => 'Voor jou',
-        'listings' => 'Vermeldingen',
+        'listings' => 'Advertenties',
         'people' => 'Mensen',
         'events' => 'Evenementen',
         'groups' => 'Groepen',
@@ -25,16 +25,16 @@ return [
         'heading' => 'Uw gemeenschap in cijfers',
         'members' => 'Leden',
         'exchanges_this_month' => 'Ruilingen Deze Maand',
-        'hours_exchanged' => 'Uren Gewisseld',
-        'active_listings' => 'Actieve Aanbiedingen',
+        'hours_exchanged' => 'Uitgewisselde uren',
+        'active_listings' => 'Actieve advertenties',
     ],
     'sections' => [
         'trending_posts' => [
-            'title' => 'Trending Berichten',
+            'title' => 'Populaire berichten',
             'subtitle' => 'Meest betrokken berichten deze week',
         ],
         'popular_listings' => [
-            'title' => 'Populaire Aanbiedingen',
+            'title' => 'Populaire advertenties',
             'subtitle' => 'Meest bekeken aanbiedingen en verzoeken',
         ],
         'upcoming_events' => [
@@ -46,7 +46,7 @@ return [
             'subtitle' => 'Verbind met gelijkgestemde leden',
         ],
         'top_contributors' => [
-            'title' => 'Top Bijdragers',
+            'title' => 'Actiefste leden',
             'subtitle' => 'Gemeenschapsleiders op basis van ervaring',
         ],
         'trending_hashtags' => [
@@ -112,7 +112,7 @@ return [
         'read_time' => ':count min lezen',
         'applications' => ':count aangemeld',
         'votes' => ':count stemmen',
-        'closes' => 'Sluit :date',
+        'closes' => 'Sluit op :date',
         'requesting' => ':count vraagt aan',
         'offering' => ':count biedt aan',
         'opportunities' => ':count mogelijkheden',
@@ -121,7 +121,7 @@ return [
         'ends' => 'Eindigt :date',
     ],
     'content_types' => [
-        'listing' => 'Aanbieding',
+        'listing' => 'Advertentie',
         'post' => 'Bericht',
         'event' => 'Evenement',
         'group' => 'Groep',
@@ -144,6 +144,6 @@ return [
         'events' => 'Geen aankomende evenementen. Maak er een om jouw gemeenschap samen te brengen!',
         'groups' => 'Nog geen actieve groepen. Start een groep rond jouw interesses!',
     ],
-    'create_listing' => 'Aanbieding maken',
+    'create_listing' => 'Advertentie maken',
     'create_group' => 'Groep Aanmaken',
 ];

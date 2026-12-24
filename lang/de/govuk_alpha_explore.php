@@ -8,11 +8,11 @@
 // Most strings reuse react-frontend/public/locales/<locale>/explore.json.
 
 return [
-    'tabs_label' => 'Entdecken-Inhaltsregister',
+    'tabs_label' => 'Bereiche der Seite „Entdecken“',
     'tabs' => [
         'all' => 'Alle',
         'for_you' => 'Für Sie',
-        'listings' => 'Anzeigen',
+        'listings' => 'Einträge',
         'people' => 'Personen',
         'events' => 'Veranstaltungen',
         'groups' => 'Gruppen',
@@ -24,7 +24,7 @@ return [
     'stats' => [
         'heading' => 'Ihre Gemeinschaft in Zahlen',
         'members' => 'Mitglieder',
-        'exchanges_this_month' => 'Tausche diesen Monat',
+        'exchanges_this_month' => 'Austausche in diesem Monat',
         'hours_exchanged' => 'Getauschte Stunden',
         'active_listings' => 'Aktive Anzeigen',
     ],
@@ -47,7 +47,7 @@ return [
         ],
         'top_contributors' => [
             'title' => 'Top-Beitragende',
-            'subtitle' => 'Gemeinschaftsführer nach Erfahrung',
+            'subtitle' => 'Die aktivsten Mitglieder nach Erfahrungspunkten',
         ],
         'trending_hashtags' => [
             'title' => 'Trendende Hashtags',
@@ -110,12 +110,12 @@ return [
         'by_author' => 'von :name',
         'distance' => ':distance km entfernt',
         'read_time' => ':count Min. Lesezeit',
-        'applications' => ':count beworben',
+        'applications' => ':count Bewerbungen',
         'votes' => ':count Stimmen',
         'closes' => 'Endet am :date',
         'requesting' => ':count suchen',
         'offering' => ':count bieten an',
-        'opportunities' => ':count Möglichkeiten',
+        'opportunities' => ':count Angebote',
         'deadline' => 'Frist: :date',
         'ideas' => ':count Ideen',
         'ends' => 'Endet am :date',

@@ -46,7 +46,7 @@ return [
         'pending_type_email' => 'メールでの招待',
         'pending_email' => '電子メール',
         'pending_invited_by' => '招待者',
-        'pending_expires' => '有効期限が切れます',
+        'pending_expires' => '有効期限',
         'pending_sent' => '送信済み',
         'revoke_button' => '取り消す',
         'revoke_aria' => 'この招待を取り消します',
@@ -66,7 +66,7 @@ return [
         'save_button' => '設定を保存する',
     ],
     'image' => [
-        'title' => '集合画像',
+        'title' => 'グループの画像',
         'caption' => ':group の画像',
         'intro' => 'グループのアバターとカバー画像をアップロードします。アップロードするたびに、現在の画像が置き換えられます。',
         'avatar_heading' => 'グループアバター',
@@ -88,8 +88,8 @@ return [
         'heading' => 'サブグループ',
         'intro' => 'このグループ内にある小さなグループ。',
         'members_count' => '{0} メンバーなし|{1} 1 メンバー|[2,*] :count メンバー',
-        'visibility_public' => '公共',
-        'visibility_private' => 'プライベート',
+        'visibility_public' => '公開',
+        'visibility_private' => '非公開',
         'view_link' => 'サブグループを表示する',
     ],
     'files' => [

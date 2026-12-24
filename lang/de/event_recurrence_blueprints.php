@@ -119,7 +119,7 @@ return [
     'confirm_scope_description' => 'Diese Version gilt ab der angezeigten Wiederholungskennung. Bestehende Termine und Teilnehmendendaten bleiben unverändert.',
     'staff_risk_title' => 'Mitarbeitendenübernahme ist ausgewählt',
     'staff_risk_description' => 'Aktive Rollen können bei jedem neuen Termin betrieblichen Zugriff gewähren. Prüfen Sie diese Zustimmung sorgfältig.',
-    'confirm_ack' => 'Ich bestätige diese nur künftige Definitionsversion',
+    'confirm_ack' => 'Ich bestätige diese Definitionsversion, die nur für künftige Termine gilt',
     'confirm_ack_description' => 'Ich habe Bereiche, Anzahlen, Konflikte und Wiederholungskennung geprüft.',
     'cancel' => 'Abbrechen',
     'commit_button' => 'Unveränderliche Version speichern',

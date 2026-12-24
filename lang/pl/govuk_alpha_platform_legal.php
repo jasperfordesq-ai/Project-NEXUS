@@ -14,12 +14,12 @@
 return [
     'caption' => 'Platforma Project NEXUS',
     'effective_date' => 'Ważne od :date',
-    'provider_notice_title' => 'Informacja dla dostawcy platformy',
+    'provider_notice_title' => 'Informacja od dostawcy platformy',
     'provider_notice_body' => 'Ten dokument reguluje relacje między Tobą a Project NEXUS (dostawcą platformy). Jest oddzielny od jakichkolwiek warunków ustalonych przez :tenant (Twojego operatora społecznościowego).',
     'authoritative_notice_title' => 'Autorytatywna wersja angielska',
     'authoritative_notice_body' => 'Treść prawna tej strony w języku angielskim jest wiążącą wersją. Niniejszą informację przetłumaczono dla wygody; w razie rozbieżności obowiązuje tekst angielski.',
     'view_tenant_legal' => 'Zobacz dokumenty prawne :tenant',
-    'contents' => 'Zawartość',
+    'contents' => 'Spis treści',
     'related_documents' => 'Powiązane dokumenty platformy',
     'cta_title' => 'Masz pytania dotyczące tego dokumentu?',
     'cta_body' => 'Jeśli masz pytania dotyczące tego dokumentu na poziomie platformy, skontaktuj się z zespołem Project NEXUS. W przypadku pytań dotyczących polityki Twojej społeczności, skontaktuj się bezpośrednio z :tenant.',
@@ -31,7 +31,7 @@ return [
             'title' => 'Warunki korzystania z platformy',
             'subtitle' => 'Warunki regulujące infrastrukturę platformy Project NEXUS',
             'meta_title' => 'Warunki korzystania z platformy',
-            'meta_description' => 'Warunki korzystania regulujące korzystanie z platformy czasowej NEXUS.',
+            'meta_description' => 'Warunki korzystania ze społecznościowej platformy banków czasu NEXUS.',
             'link_label' => 'Warunki korzystania z platformy',
             'sections' => [
                 'introduction' => 'Wprowadzenie i akceptacja',
@@ -73,7 +73,7 @@ return [
             'title' => 'Zrzeczenie się odpowiedzialności platformy',
             'subtitle' => 'Wažne zrzeczenia się odpowiedzialności i ograniczenia odpowiedzialności dla platformy Project NEXUS',
             'meta_title' => 'Zrzeczenie się odpowiedzialności platformy',
-            'meta_description' => 'Wažne zrzeczenia dotyczące korzystania z platformy czasowej NEXUS.',
+            'meta_description' => 'Ważne zastrzeżenia dotyczące korzystania ze społecznościowej platformy banków czasu NEXUS.',
             'link_label' => 'Zrzeczenie się odpowiedzialności platformy',
             'sections' => [
                 'no-warranty' => 'Brak gwarancji',
@@ -88,7 +88,7 @@ return [
         ],
     ],
     'hub' => [
-        'section_title' => 'Dostawca platformy Informacje prawne',
+        'section_title' => 'Informacje prawne dostawcy platformy',
         'section_desc' => 'Dokumenty te regulują infrastrukturę platformy Project NEXUS i są niezależne od zasad obowiązujących w Twojej społeczności.',
         'terms' => 'Warunki platformy',
         'privacy' => 'Prywatność platformy',

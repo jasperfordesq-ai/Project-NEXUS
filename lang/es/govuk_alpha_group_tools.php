@@ -61,7 +61,7 @@ return [
         'answered_by' => 'Respondido por :name, :date',
     ],
     'wiki' => [
-        'title' => 'wiki',
+        'title' => 'Wiki del grupo',
         'new_page' => 'Nueva página',
         'create_title' => 'Nueva página wiki',
         'title_label' => 'Título de la página',
@@ -167,7 +167,7 @@ return [
         'your_members' => 'Tus miembros',
         'your_activity' => 'Tu actividad',
         'percentile_rank' => 'Rango percentil',
-        'percentile_value' => ':pct% superior',
+        'percentile_value' => 'El :pct% mejor',
         'range_label' => 'Periodo',
         'last_days' => 'Últimos :count días',
         'downloads_heading' => 'Descargar como hoja de cálculo (CSV)',

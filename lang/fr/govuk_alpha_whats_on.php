@@ -6,12 +6,12 @@
 
 return [
     'index' => [
-        'title' => 'Quoi de neuf',
+        'title' => 'Au programme',
         'intro' => 'Événements communautaires que tout le monde peut parcourir. Connectez-vous pour vous inscrire à une place.',
         'register_prompt' => 'Vous voulez participer ? La connexion vous permet de vous inscrire à des événements.',
         'sign_in_link' => 'Connectez-vous ou créez un compte',
         'search_label' => 'Rechercher des événements',
-        'when_label' => 'Montrer',
+        'when_label' => 'Afficher',
         'when_upcoming' => 'Événements à venir',
         'when_past' => 'Événements passés',
         'when_all' => 'Tous les événements',
@@ -24,7 +24,7 @@ return [
     ],
     'show' => [
         'title' => 'Détails de l\'événement',
-        'back' => 'Retour à l\'actualité',
+        'back' => 'Retour au programme',
         'starts' => 'Commence',
         'ends' => 'Se termine',
         'where' => 'Où',
@@ -35,9 +35,9 @@ return [
         'accessibility_title' => 'Accessibilité du site',
         'accessibility_step_free' => 'Accès sans marche',
         'accessibility_accessible_toilet' => 'Toilettes accessibles',
-        'accessibility_hearing_loop' => 'Boucle auditive',
+        'accessibility_hearing_loop' => 'Boucle magnétique',
         'accessibility_quiet_space' => 'Espace calme',
-        'accessibility_seating' => 'Places disponibles',
+        'accessibility_seating' => 'Places assises disponibles',
         'accessibility_parking' => 'Stationnement accessible',
         'yes' => 'Oui',
         'no' => 'Non',

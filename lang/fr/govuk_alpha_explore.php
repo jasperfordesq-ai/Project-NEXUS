@@ -31,7 +31,7 @@ return [
     'sections' => [
         'trending_posts' => [
             'title' => 'Publications tendance',
-            'subtitle' => 'Les publications les plus engagées cette semaine',
+            'subtitle' => 'Les publications qui suscitent le plus de réactions cette semaine',
         ],
         'popular_listings' => [
             'title' => 'Annonces populaires',
@@ -43,7 +43,7 @@ return [
         ],
         'active_groups' => [
             'title' => 'Groupes actifs',
-            'subtitle' => 'Connectez-vous avec des membres partageant les mêmes idées',
+            'subtitle' => 'Entrez en contact avec des membres partageant les mêmes idées',
         ],
         'top_contributors' => [
             'title' => 'Meilleurs contributeurs',
@@ -63,7 +63,7 @@ return [
         ],
         'suggested_connections' => [
             'title' => 'Personnes que Vous Pourriez Connaître',
-            'subtitle' => 'Connectez-vous avec des membres qui partagent vos intérêts',
+            'subtitle' => 'Entrez en contact avec des membres qui partagent vos intérêts',
         ],
         'blog_posts' => [
             'title' => 'Du Blog',
@@ -87,7 +87,7 @@ return [
         ],
         'jobs' => [
             'title' => 'Offres d\'Emploi',
-            'subtitle' => 'Dernières ouvertures de partenaires communautaires',
+            'subtitle' => 'Derniers postes à pourvoir chez les partenaires de la communauté',
         ],
         'resources' => [
             'title' => 'Ressources en Vedette',
@@ -111,7 +111,7 @@ return [
         'distance' => 'à :distance km',
         'read_time' => ':count min de lecture',
         'applications' => ':count candidatures',
-        'votes' => 'Votes :count',
+        'votes' => ':count voix',
         'closes' => 'Se termine le :date',
         'requesting' => ':count demandent',
         'offering' => ':count proposent',

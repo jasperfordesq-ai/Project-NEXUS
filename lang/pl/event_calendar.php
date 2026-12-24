@@ -8,7 +8,7 @@ return [
     'description' => 'Zobacz szczegóły wydarzenia: :url',
     'description_without_url' => 'Zobacz to wydarzenie w Project NEXUS.',
     'tenant_feed_name' => 'Wydarzenia społeczności :tenant',
-    'personal_feed_name' => 'Moje zapisane wydarzenia',
+    'personal_feed_name' => 'Wydarzenia, w których biorę udział',
     'label_invalid' => 'Etykieta kalendarza może mieć maksymalnie 100 znaków.',
     'token_limit' => 'Odwołaj istniejącą subskrypcję kalendarza przed utworzeniem kolejnej.',
     'token_not_found' => 'Nie znaleziono tej subskrypcji kalendarza lub została już odwołana.',

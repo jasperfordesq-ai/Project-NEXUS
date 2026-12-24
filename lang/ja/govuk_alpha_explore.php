@@ -11,22 +11,22 @@ return [
     'tabs_label' => 'コンテンツタブを探索',
     'tabs' => [
         'all' => 'すべて',
-        'for_you' => 'あなたのために',
-        'listings' => 'リスティング',
+        'for_you' => 'あなた向け',
+        'listings' => '掲載',
         'people' => '人',
         'events' => 'イベント',
         'groups' => 'グループ',
     ],
     'search_label' => 'スキル、イベント、グループを発見',
     'search_button' => '検索',
-    'categories_heading' => 'カテゴリ別にリストを見る',
+    'categories_heading' => 'カテゴリ別に掲載を見る',
     'see_all' => 'すべて表示',
     'stats' => [
         'heading' => '数字で見るコミュニティ',
         'members' => 'メンバー',
         'exchanges_this_month' => '今月の交換',
         'hours_exchanged' => '交換された時間',
-        'active_listings' => 'アクティブなリスト',
+        'active_listings' => '公開中の掲載',
     ],
     'sections' => [
         'trending_posts' => [
@@ -34,7 +34,7 @@ return [
             'subtitle' => '今週の最もエンゲージメントの高い投稿',
         ],
         'popular_listings' => [
-            'title' => '人気のリスト',
+            'title' => '人気の掲載',
             'subtitle' => '最も閲覧されたオファーとリクエスト',
         ],
         'upcoming_events' => [
@@ -46,7 +46,7 @@ return [
             'subtitle' => '志を同じくするメンバーとつながりましょう',
         ],
         'top_contributors' => [
-            'title' => 'トップ貢献者',
+            'title' => '活発なメンバー',
             'subtitle' => '経験によるコミュニティリーダー',
         ],
         'trending_hashtags' => [
@@ -59,7 +59,7 @@ return [
         ],
         'near_you' => [
             'title' => 'あなたの近く',
-            'subtitle' => 'あなたの位置に近いリスト',
+            'subtitle' => 'あなたの位置に近い掲載',
         ],
         'suggested_connections' => [
             'title' => 'あなたが知っているかもしれない人々',
@@ -70,7 +70,7 @@ return [
             'subtitle' => 'あなたのコミュニティの最新のストーリー',
         ],
         'volunteering' => [
-            'title' => 'ボランティアの機会',
+            'title' => 'ボランティア募集',
             'subtitle' => 'あなたのコミュニティに変化をもたらしましょう',
         ],
         'polls' => [
@@ -86,7 +86,7 @@ return [
             'subtitle' => '影響を与えるコミュニティパートナー',
         ],
         'jobs' => [
-            'title' => '仕事の機会',
+            'title' => '仕事の募集',
             'subtitle' => 'コミュニティパートナーからの最新の求人',
         ],
         'resources' => [
@@ -107,21 +107,21 @@ return [
         'members' => ':count メンバー',
         'level' => 'レベル :level',
         'match' => ':score% マッチ',
-        'by_author' => ':nameによって',
+        'by_author' => '投稿者: :name',
         'distance' => ':distance km離れています',
         'read_time' => ':count分で読めます',
-        'applications' => ':count件応募済み',
+        'applications' => ':count件の応募',
         'votes' => ':count票',
         'closes' => '締切 :date',
         'requesting' => ':count リクエスト中',
         'offering' => ':count 提供中',
-        'opportunities' => ':count件の機会',
+        'opportunities' => ':count件の募集',
         'deadline' => '締切: :date',
         'ideas' => ':count アイデア',
         'ends' => '終了 :date',
     ],
     'content_types' => [
-        'listing' => 'リスト',
+        'listing' => '掲載',
         'post' => '投稿',
         'event' => 'イベント',
         'group' => 'グループ',
@@ -129,21 +129,21 @@ return [
         'blog' => 'ブログ記事',
     ],
     'dismiss' => '興味なし',
-    'dismissed' => 'このリストを今後おすすめしません。',
+    'dismissed' => 'この掲載を今後おすすめしません。',
     'dismiss_failed' => 'このおすすめを非表示にできませんでした。後でもう一度お試しください。',
     'for_you' => [
-        'empty' => 'リスティング、投稿、イベントと対話して、パーソナライズされたおすすめを受け取りましょう。',
+        'empty' => '掲載、投稿、イベントと対話して、パーソナライズされたおすすめを受け取りましょう。',
         'end_of_feed' => 'すべての情報をキャッチアップしました！',
         'load_more' => 'おすすめをもっと表示',
         'load_error' => 'あなた向けのおすすめを読み込めませんでした。後でもう一度お試しください。',
     ],
     'load_error' => '発見セクションを読み込めませんでした。一時的な問題の可能性があります。後でもう一度お試しください。',
     'empty' => [
-        'listings' => '表示するリスティングはまだありません。最初に作成してみましょう！',
+        'listings' => '表示する掲載はまだありません。最初に作成してみましょう！',
         'people' => '表示するメンバーはまだいません。誰かを招待して参加させましょう！',
         'events' => '今後のイベントはありません。コミュニティを集めるために作成しましょう！',
         'groups' => 'まだアクティブなグループはありません。あなたの興味に基づいてグループを始めましょう！',
     ],
-    'create_listing' => 'リスティングを作成',
+    'create_listing' => '掲載を作成',
     'create_group' => 'グループを作成',
 ];

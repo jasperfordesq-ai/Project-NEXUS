@@ -17,7 +17,7 @@ return [
     'list_label' => 'Athruithe ar shaolré an imeachta',
     'version' => 'Leagan :version',
     'immutable' => 'Do-athraithe',
-    'recorded_at' => 'Taifeadta ag',
+    'recorded_at' => 'Taifeadta ar',
     'timestamp_unknown' => 'Níor taifeadadh an t-am',
     'publication_label' => 'Foilsiú',
     'operational_label' => 'Stádas oibríochtúil',

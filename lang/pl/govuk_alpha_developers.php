@@ -22,7 +22,7 @@ return [
     'feature_curated_body' => 'Tylko to, czego naprawdę potrzebują banki i systemy administracyjne: użytkownicy, ogłoszenia, portfel, agregaty.',
     'feature_webhooks_title' => 'Podpisane webhooki',
     'feature_webhooks_body' => 'Podpisy HMAC-SHA256, automatyczne ponowienia, status dostarczania w panelu.',
-    'feature_rate_limit_title' => 'Limity szybkości na partnera',
+    'feature_rate_limit_title' => 'Limity liczby zapytań na partnera',
     'feature_rate_limit_body' => 'Konfigurowalne limity na minutę. Odpowiedzi 429 zawierają Retry-After.',
     'request_access_cta' => 'Poproś o dostęp',
     'request_access_body' => 'Dostęp do Partner API udostępnia administrator Twojej społeczności. Skontaktuj się z nim, aby uzyskać parę client_id / client_secret.',

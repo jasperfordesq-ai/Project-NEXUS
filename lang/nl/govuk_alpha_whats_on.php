@@ -6,14 +6,14 @@
 
 return [
     'index' => [
-        'title' => 'Wat is er aan de hand',
+        'title' => 'Wat is er te doen',
         'intro' => 'Community-evenementen waar iedereen doorheen kan bladeren. Meld u aan om u voor een plaats te registreren.',
         'register_prompt' => 'Wil je meedoen? Door in te loggen kunt u zich inschrijven voor evenementen.',
         'sign_in_link' => 'Log in of maak een account aan',
         'search_label' => 'Zoek evenementen',
-        'when_label' => 'Toon',
+        'when_label' => 'Tonen',
         'when_upcoming' => 'Aankomende evenementen',
-        'when_past' => 'Gebeurtenissen uit het verleden',
+        'when_past' => 'Afgelopen evenementen',
         'when_all' => 'Alle evenementen',
         'apply' => 'Pas filters toe',
         'empty' => 'Er zijn nog geen evenementen om te tonen. Kom snel terug.',
@@ -24,7 +24,7 @@ return [
     ],
     'show' => [
         'title' => 'Evenementdetails',
-        'back' => 'Terug naar Wat is er aan de hand?',
+        'back' => 'Terug naar Wat is er te doen',
         'starts' => 'Begint',
         'ends' => 'Eindigt',
         'where' => 'Waar',
@@ -33,9 +33,9 @@ return [
         'location_tba' => 'Locatie wordt nog bekend gemaakt',
         'organiser' => 'Georganiseerd door',
         'accessibility_title' => 'Bereikbaarheid van de locatie',
-        'accessibility_step_free' => 'Traploze toegang',
+        'accessibility_step_free' => 'Drempelvrije toegang',
         'accessibility_accessible_toilet' => 'Toegankelijk toilet',
-        'accessibility_hearing_loop' => 'Gehoorlus',
+        'accessibility_hearing_loop' => 'Ringleiding',
         'accessibility_quiet_space' => 'Rustige ruimte',
         'accessibility_seating' => 'Zitplaatsen beschikbaar',
         'accessibility_parking' => 'Toegankelijke parkeergelegenheid',

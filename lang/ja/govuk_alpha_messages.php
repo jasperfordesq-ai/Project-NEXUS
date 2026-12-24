@@ -42,7 +42,7 @@ return [
         'last_message_label' => '最新',
         'no_messages_yet' => 'まだメッセージはありません',
         'unread_count' => '{1} 1 件の未読メッセージ|[2,*] :count 件の未読メッセージ',
-        'open_conversation' => 'オープンな会話',
+        'open_conversation' => '会話を開く',
     ],
     'create' => [
         'title' => 'グループ会話を開始する',
@@ -58,7 +58,7 @@ return [
         'add_member' => 'グループに追加',
         'selected_title' => 'このグループのメンバー',
         'selected_none' => 'まだメンバーは追加されていません。',
-        'remove_member' => '取り除く',
+        'remove_member' => '外す',
         'remove_member_hidden' => ':name をグループから削除します',
         'you_label' => 'あなた（管理者）',
         'create_button' => 'グループ会話を作成する',
@@ -86,7 +86,7 @@ return [
         'search_button' => 'メッセージを検索する',
         'search_clear' => '検索をクリア',
         'search_results' => '{0} :query に一致するメッセージはありません|{1} :query に一致するメッセージが 1 件あります|[2,*] :count のメッセージが :query に一致します',
-        'search_highlight_label' => '検索一致',
+        'search_highlight_label' => '検索で見つかった語',
     ],
     'reactions' => [
         'heading' => 'このメッセージに反応する',
@@ -94,7 +94,7 @@ return [
         'react_with' => ':emoji に反応する',
         'remove_with' => ':emoji リアクションを削除する',
         'count_label' => ':emoji :count',
-        'you_reacted' => 'あなたは反応しました',
+        'you_reacted' => 'リアクション済み',
     ],
     'manage' => [
         'heading' => 'メンバーを管理する',
@@ -177,7 +177,7 @@ return [
     // ---- What a conversation is about (React MessageContextCard) ----
     'context' => [
         'regarding' => '件名',
-        'type_listing' => 'リスティング',
+        'type_listing' => '掲載',
         'type_event' => 'イベント',
         'type_job' => '求人',
         'type_volunteering' => 'ボランティア',

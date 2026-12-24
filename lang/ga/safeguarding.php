@@ -7,7 +7,7 @@
 return [
     'errors' => [
         'vetting_required' => 'Tá an comhrá seo curtha ar sos ag riail chosanta pobail. Ní mór do do phobal deimhniú reatha ar stádas :types a thaifeadadh duit sular féidir leat teachtaireacht a chur chuig an gcomhalta seo. Iarr ar do bhróicéir nó ar riarthóir an phobail an stádas seo a thaifeadadh mar mheiteashonraí amháin. Ná seol ná uaslódáil aon doiciméad grinnfhiosrúcháin.',
-        'vetting_required_title' => 'Ta seiceail chosanta de dhith',
+        'vetting_required_title' => 'Tá seiceáil chosanta de dhíth',
         'vetting_required_detail' => 'Ní féidir teagmháil a dhéanamh leis an gcomhalta seo maidir leis an gcineál idirghníomhaíochta seo ach ag daoine a bhfuil stádas reatha :types taifeadta ag a bpobal dóibh. Is meiteashonraí amháin atá sa taifead; níor cheart aon doiciméad a sheoladh ná a uaslódáil.',
         'vetting_required_action' => 'Oscail cabhair',
         'contact_restricted' => 'Ní féidir teagmháil a dhéanamh leis an gcomhalta seo ach trí chomhordaitheoir. Níor seoladh aon rud. Is féidir leat iarraidh ar chomhordaitheoir sibh a chur i dteagmháil le chéile.',
@@ -26,7 +26,7 @@ return [
         'policy_unavailable_title' => 'Níl seiceáil cosanta ar fáil go sealadach',
         'policy_unavailable_detail' => 'Níorbh fhéidir le Tionscadal NEXUS an beartas teagmhála a mheas go sábháilte, mar sin cuireadh an t-idirghníomhú seo ar sos.',
         'policy_unavailable_action' => 'Seiceáil arís',
-        'listing_role_confirmation_required' => 'Éilíonn an liostú seo cinneadh DBS feabhsaithe ar leithligh arna dhaingniú ag an bpobal don ról seo. Ní shásaíonn deimhniú teagmhála teachtaire ceanglais chosanta a bhaineann go sonrach leis an ról.',
+        'listing_role_confirmation_required' => 'Éilíonn an liostú seo cinneadh DBS Feabhsaithe ar leithligh arna dhaingniú ag an bpobal don ról seo. Ní leor deimhniú do theagmháil trí theachtaireachtaí chun na ceanglais chosanta a bhaineann leis an ról a shásamh.',
         'listing_role_feature_unavailable' => 'Ní féidir seiceáil ar thaifid choiriúla a bhaineann go sonrach le róil a chumasú anseo go fóill. Ní dhéantar dearbhú teagmhála Messenger a athúsáid d\'aon ghnó mar imréiteach róil.',
         'compliance_policy_unavailable' => 'Ní féidir linn na ceanglais chosanta don liostú seo a dhearbhú go sábháilte faoi láthair. Bain triail eile as ar ball le do thoil nó déan teagmháil le do bhróicéir.',
         'statement_required' => 'Teastaíonn Ráiteas Cosanta Leanaí (PDF) sula bhféadfaidh tú a dhearbhú go n-oibríonn an pobal seo le leanaí nó le daoine fásta leochaileacha. Uaslódáil ceann chun leanúint ar aghaidh.',
@@ -40,8 +40,8 @@ return [
     ],
     'vetting_types' => [
         'dbs_basic' => 'DBS Bunúsach',
-        'dbs_standard' => 'Caighdeán DBS',
-        'dbs_enhanced' => 'DBS Enhanced',
+        'dbs_standard' => 'DBS Caighdeánach',
+        'dbs_enhanced' => 'DBS ar ardleibhéal (Enhanced)',
         'garda_vetting' => 'Grinnfhiosrúchán an Gharda Síochána',
         'access_ni' => 'AccessNI',
         'pvg_scotland' => 'PVG Albain',
@@ -59,10 +59,10 @@ return [
         'custom' => 'Dlínse chustaim',
     ],
     'attestations' => [
-        'dbs_enhanced' => 'DBS feabhsaithe deimhnithe le haghaidh teagmhála le comhaltaí cosanta',
-        'pvg_scotland' => 'Deimhníodh stádas PVG do theagmháil le comhaltaí cosanta',
-        'access_ni' => 'Deimhníodh stádas AccessNI do theagmháil le comhaltaí cosanta',
-        'garda_vetting' => 'Deimhníodh Grinnfhiosrúchán an Gharda Síochána maidir le teagmháil le comhaltaí cosanta',
+        'dbs_enhanced' => 'Deimhníodh DBS ar ardleibhéal (Enhanced) do theagmháil le comhaltaí atá faoi chosaint',
+        'pvg_scotland' => 'Deimhníodh stádas PVG do theagmháil le comhaltaí atá faoi chosaint',
+        'access_ni' => 'Deimhníodh stádas AccessNI do theagmháil le comhaltaí atá faoi chosaint',
+        'garda_vetting' => 'Deimhníodh Grinnfhiosrúchán an Gharda Síochána maidir le teagmháil le comhaltaí atá faoi chosaint',
         'uk_safeguarding_clearance' => 'Deimhníodh imréiteach cosanta na RA do theagmháil le comhaltaí cosanta',
     ],
     'confirmation' => [
@@ -92,7 +92,7 @@ return [
         'revoke_confirm_title' => 'Cúlghair an rogha seo?',
         'revoke_confirm_body' => 'Ní bheidh feidhm ag an rogha seo a thuilleadh ar do chuntas. Cuirfear do chomhordaitheoirí ar an eolas faoin athrú.',
         'revoke_confirm_yes' => 'Tá, cúlghair',
-        'revoke_confirm_no' => 'Coinnigh í',
+        'revoke_confirm_no' => 'Coinnigh é',
         'revoked_toast' => 'Cúlghaireadh an rogha.',
         'revoke_error_toast' => 'Chuaigh rud éigin amú. Bain triail eile as.',
         'switch_heading' => 'Tá rogha níos séimhe ar fáil',
@@ -185,7 +185,7 @@ return [
         ],
         'england_wales' => [
             'name' => 'Sasana agus an Bhreatain Bheag',
-            'vetting_authority' => 'An tSeirbhís um Nochtadh agus Urchosc',
+            'vetting_authority' => 'DBS (Disclosure and Barring Service)',
             'options' => [
                 'requires_vetted_partners' => [
                     'description' => 'I Sasana agus sa Bhreatain Bheag, ciallaíonn sé seo seiceáil DBS Fheabhsaithe atá taifeadta ag an bpobal seo. Ní áirítear anseo seiceáil atá ag duine trína phost nó trí ghrúpa eile.',
@@ -242,10 +242,10 @@ return [
         'reminder_subject' => 'Déan athbhreithniú ar do shainroghanna cosanta',
         'reminder_title' => 'Am chun athbhreithniú a dhéanamh ar do shainroghanna cosanta',
         'reminder_body' => 'Tá níos mó ná bliain caite ó shocraigh tú do shainroghanna cosanta le haghaidh :community. Tóg nóiméad chun athbhreithniú a dhéanamh agus a dheimhniú go bhfuil siad fós i bhfeidhm, nó cúlghair aon cheann nach bhfuil.',
-        'reminder_cta' => 'Athbhreithniú a dhéanamh ar shainroghanna',
+        'reminder_cta' => 'Athbhreithnigh sainroghanna',
         'escalation_subject' => 'Athbhreithniú cosanta baill gan freagairt',
         'escalation_title' => 'Athbhreithniú bliantúil cosanta gan freagairt',
         'escalation_body' => 'Níor fhreagair :name iarratas chun athbhreithniú a dhéanamh ar a shainroghanna cosanta i 30 lá. Fanann a shainroghanna gníomhach — tá an ceart ag an mball iad a choinneáil. Téigh i dteagmháil go díreach más maith leat labhairt leo.',
-        'escalation_cta' => 'Féach ar bhall sa deais cosanta',
+        'escalation_cta' => 'Féach ar an mball sa deais cosanta',
     ],
 ];

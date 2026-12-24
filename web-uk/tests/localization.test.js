@@ -267,7 +267,7 @@ describe('localized accessible document shell', () => {
     expect(response.text).toContain('<html lang="ar" dir="rtl" class="govuk-template">');
     expect(response.text).toContain('اختر لغة');
     expect(response.text).toContain('تسجيل الدخول');
-    expect(response.text).toContain('تقديم ردود الفعل');
+    expect(response.text).toContain('إرسال ملاحظاتك');
   });
 
   it('uses Accept-Language when no explicit or session choice exists', async () => {
@@ -286,8 +286,8 @@ describe('localized accessible document shell', () => {
 
     expect(response.status).toBe(200);
     expect(response.text).toContain('<html lang="de" dir="ltr" class="govuk-template">');
-    expect(response.text).toContain('Wählen Sie eine Sprache');
-    expect(response.text).toContain('Melden Sie sich an');
+    expect(response.text).toContain('Sprache auswählen');
+    expect(response.text).toContain('Anmelden');
     expect(response.text).not.toContain('<option value="cy"');
   });
 

@@ -45,7 +45,7 @@ return [
         'verification_examples' => 'Samplaí fíoraithe',
     ],
     'curl_example' => 'sampla curl',
-    'js_example' => 'sampla JavaScript',
+    'js_example' => 'Sampla JavaScript',
     'endpoints_meta_title' => 'Críochphointí API',
     'endpoints_intro' => 'Críochphointí REST roghnaithe. Tá an réimír /api/partner/v1 ar gach cosán. Tá freagraí ar fad mar JSON le ceanntásc API-Version: 2.0.',
     'endpoints_table_aria' => 'Críochphointí API Comhpháirtí',

@@ -7,7 +7,7 @@
 return [
     'nav' => [
         'invite_members' => 'دعوة الأعضاء',
-        'group_image' => 'صورة جماعية',
+        'group_image' => 'صورة المجموعة',
         'notification_settings' => 'إعدادات الإخطار',
     ],
     'common' => [
@@ -46,7 +46,7 @@ return [
         'pending_type_email' => 'دعوة بالبريد الإلكتروني',
         'pending_email' => 'بريد إلكتروني',
         'pending_invited_by' => 'بدعوة من',
-        'pending_expires' => 'تنتهي',
+        'pending_expires' => 'تاريخ الانتهاء',
         'pending_sent' => 'مرسل',
         'revoke_button' => 'إبطال',
         'revoke_aria' => 'قم بإلغاء هذه الدعوة',
@@ -62,11 +62,11 @@ return [
         'channels_legend' => 'قنوات الإخطار',
         'channels_hint' => 'يتم تطبيق القنوات عندما لا يتم كتم صوت الإشعارات.',
         'email_label' => 'إشعارات البريد الإلكتروني',
-        'push_label' => 'دفع الإخطارات',
+        'push_label' => 'الإشعارات الفورية',
         'save_button' => 'حفظ التفضيلات',
     ],
     'image' => [
-        'title' => 'صور جماعية',
+        'title' => 'صور المجموعة',
         'caption' => 'صور لـ :group',
         'intro' => 'قم بتحميل الصورة الرمزية للمجموعة وصورة الغلاف. كل تحميل يحل محل الصورة الحالية.',
         'avatar_heading' => 'الصورة الرمزية للمجموعة',

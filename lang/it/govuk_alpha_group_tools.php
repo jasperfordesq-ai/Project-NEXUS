@@ -167,7 +167,7 @@ return [
         'your_members' => 'I tuoi membri',
         'your_activity' => 'La tua attività',
         'percentile_rank' => 'Percentile',
-        'percentile_value' => 'Migliori :pct%',
+        'percentile_value' => 'Il miglior :pct%',
         'range_label' => 'Periodo di tempo',
         'last_days' => 'Ultimi :count giorni',
         'downloads_heading' => 'Scarica come foglio di calcolo (CSV)',

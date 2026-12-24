@@ -42,7 +42,7 @@ return [
     'auth_step3_body' => 'Voeg het token toe aan de Authorization-header. Tokens hebben een scope — de API geeft 403 insufficient_scope terug bij overschrijding.',
     'tabs' => [
         'code_examples' => 'Codevoorbeelden',
-        'verification_examples' => 'Verificatie voorbeelden',
+        'verification_examples' => 'Voorbeelden van verificatie',
     ],
     'curl_example' => 'curl-voorbeeld',
     'js_example' => 'JavaScript-voorbeeld',
@@ -51,7 +51,7 @@ return [
     'endpoints_table_aria' => 'Partner-API-endpoints',
     'method_label' => 'Methode',
     'path_label' => 'Pad',
-    'scope_label' => 'Domein',
+    'scope_label' => 'Bereik',
     'description_label' => 'Beschrijving',
     'endpoint_descriptions' => [
         'oauth_token' => 'Wissel clientgegevens in voor een bearer-token (client_credentials grant).',
@@ -67,7 +67,7 @@ return [
     ],
     'webhooks_meta_title' => 'API-webhooks',
     'webhooks_intro' => 'Abonneer je op events met HTTPS-callback-URL\'s. Elke bezorging bevat een X-Partner-Signature-header — een HMAC-SHA256 van de ruwe body, ondertekend met het abonnement-secret dat bij aanmaak werd geretourneerd.',
-    'webhook_events_title' => 'Beschikbare events',
+    'webhook_events_title' => 'Beschikbare evenementen',
     'webhook_event_wallet_credited' => 'wallet.credited — geactiveerd wanneer een partner tijduren crediteert via /wallet/credit',
     'webhook_create_title' => 'Een abonnement aanmaken',
     'webhook_create_body' => 'POST naar /api/partner/v1/webhooks/subscriptions met event_types (array) en target_url (alleen https). Het antwoord bevat een eenmalig secret — bewaar het.',

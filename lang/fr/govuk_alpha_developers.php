@@ -41,7 +41,7 @@ return [
     'auth_step3_title' => '3. Appelez l\'API',
     'auth_step3_body' => 'Attachez le jeton dans l\'en-tête Authorization. Les jetons sont restreints à un scope — l\'API renverra 403 insufficient_scope si vous dépassez vos droits.',
     'tabs' => [
-        'code_examples' => 'Exemples de codes',
+        'code_examples' => 'Exemples de code',
         'verification_examples' => 'Exemples de vérification',
     ],
     'curl_example' => 'Exemple curl',

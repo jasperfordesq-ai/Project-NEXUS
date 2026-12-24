@@ -14,7 +14,7 @@ return [
     'page' => [
         'page_title' => '私たちと提携する',
         'meta_description' => 'hOURタイムバンクと提携して、投資した€1ごとに€16の社会的価値を創造しましょう。企業のパートナーシップ、スポンサーシップ、研究機会。',
-        'breadcrumb_about' => 'について',
+        'breadcrumb_about' => '概要',
         'hero_subtitle' => '実績のある社会的影響組織と力を合わせましょう。あなたが投資する€1は、アイルランド全体のコミュニティに対して€16の測定可能な社会的価値を生み出します。',
         'together_banner_heading' => '一緒にタイムバンキングをする',
         'together_banner_alt' => 'タイムバンキングのために一緒に – より強力なコミュニティ、共通の価値観、より明るい未来。 Timebanking UK および Timebank Ireland と提携して、Project NEXUS を利用しています。',

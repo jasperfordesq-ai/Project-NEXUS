@@ -42,7 +42,7 @@ return [
         'last_message_label' => 'Mais recente',
         'no_messages_yet' => 'Nenhuma mensagem ainda',
         'unread_count' => '{1} 1 mensagem não lida|[2,*] :count mensagens não lidas',
-        'open_conversation' => 'Conversa aberta',
+        'open_conversation' => 'Abrir conversa',
     ],
     'create' => [
         'title' => 'Inicie uma conversa em grupo',
@@ -86,7 +86,7 @@ return [
         'search_button' => 'Pesquisar mensagens',
         'search_clear' => 'Limpar pesquisa',
         'search_results' => '{0} Nenhuma mensagem corresponde a :query|{1} 1 mensagem corresponde a :query|[2,*] :count mensagens correspondem a :query',
-        'search_highlight_label' => 'Correspondência de pesquisa',
+        'search_highlight_label' => 'Texto encontrado',
     ],
     'reactions' => [
         'heading' => 'Reaja a esta mensagem',

@@ -15,11 +15,11 @@ return [
         'how_it_works' => 'Toon uw pas bij de kassa. Een medewerker scant het met zijn telefoon om uw bezoek vast te leggen; er worden niets in rekening gebracht en er zijn geen betalingsgegevens bij betrokken.',
     ],
     'pass' => [
-        'title' => 'Mijn locatiepas',
+        'title' => 'Mijn pas voor locaties',
         'back' => 'Terug naar partnerlocaties',
         'intro' => 'Toon deze code bij een partnerlocatie. Het personeel scant het met de camera van hun telefoon om uw bezoek vast te leggen.',
-        'qr_alt' => 'Uw persoonlijke locatiepas QR-code',
-        'privacy' => 'Uw pas identificeert u alleen voor locatiepersoneel dat is aangemeld bij deze community. Het is geen betaalkaart en er zit geen geld in.',
+        'qr_alt' => 'De QR-code van uw persoonlijke locatiepas',
+        'privacy' => 'Uw pas identificeert u alleen voor locatiepersoneel dat is aangemeld bij deze community. Het is geen betaalkaart en er staat geen geld op.',
         'rotate_hint' => 'Als iemand uw code heeft gefotografeerd, vraag dan een nieuwe aan; de oude code werkt onmiddellijk niet meer.',
         'rotate_button' => 'Ontvang een nieuwe code',
         'rotated_notice' => 'Uw pas heeft een nieuwe code. De vorige code werkt niet meer.',
@@ -28,7 +28,7 @@ return [
     ],
     'checkin' => [
         'title' => 'Registreer een ledenbezoek',
-        'intro' => 'U staat op het punt het bezoek van een lid aan uw locatie vast te leggen. Er is nog niets opgenomen - bevestig hieronder.',
+        'intro' => 'U staat op het punt het bezoek van een lid aan uw locatie vast te leggen. Er is nog niets vastgelegd - bevestig hieronder.',
         'confirm' => 'Registreer dit bezoek',
         'choose_venue' => 'Voor welke locatie is dit bezoek?',
         'recorded' => 'Bezoek geregistreerd voor :member op :venue.',

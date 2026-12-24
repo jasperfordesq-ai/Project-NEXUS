@@ -89,7 +89,7 @@ return [
     ],
     'hub' => [
         'section_title' => 'Platformaanbieder juridisch',
-        'section_desc' => 'Deze documenten zijn van toepassing op de infrastructuur van het Project NEXUS-platform en staan ​​los van het beleid van uw community.',
+        'section_desc' => 'Deze documenten zijn van toepassing op de infrastructuur van het Project NEXUS-platform en staan los van het beleid van uw community.',
         'terms' => 'Platformvoorwaarden',
         'privacy' => 'Platformprivacy',
         'disclaimer' => 'Vrijwaring',

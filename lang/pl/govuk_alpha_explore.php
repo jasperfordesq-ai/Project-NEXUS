@@ -30,7 +30,7 @@ return [
     ],
     'sections' => [
         'trending_posts' => [
-            'title' => 'Trendy posty',
+            'title' => 'Popularne posty',
             'subtitle' => 'Najbardziej angażujące posty w tym tygodniu',
         ],
         'popular_listings' => [
@@ -43,14 +43,14 @@ return [
         ],
         'active_groups' => [
             'title' => 'Aktywne grupy',
-            'subtitle' => 'Połącz się z podobnie myślącymi członkami',
+            'subtitle' => 'Nawiąż kontakt z osobami o podobnych zainteresowaniach',
         ],
         'top_contributors' => [
-            'title' => 'Najlepsi współpracownicy',
+            'title' => 'Najaktywniejsi członkowie',
             'subtitle' => 'Liderzy społeczności według doświadczenia',
         ],
         'trending_hashtags' => [
-            'title' => 'Trendy hashtagi',
+            'title' => 'Popularne hashtagi',
             'subtitle' => 'Popularne tematy w twojej społeczności',
         ],
         'recommended' => [
@@ -63,22 +63,22 @@ return [
         ],
         'suggested_connections' => [
             'title' => 'Ludzie, których możesz znać',
-            'subtitle' => 'Połącz się z członkami, którzy dzielą Twoje zainteresowania',
+            'subtitle' => 'Nawiąż kontakt z członkami o podobnych zainteresowaniach',
         ],
         'blog_posts' => [
             'title' => 'Z bloga',
             'subtitle' => 'Najnowsze historie z Twojej społeczności',
         ],
         'volunteering' => [
-            'title' => 'Możliwości wolontariatu',
-            'subtitle' => 'Zrób różnicę w swojej społeczności',
+            'title' => 'Oferty wolontariatu',
+            'subtitle' => 'Zrób coś dobrego dla swojej społeczności',
         ],
         'polls' => [
             'title' => 'Aktywne ankiety',
             'subtitle' => 'Wyraź swoje zdanie na temat spraw społecznościowych',
         ],
         'in_demand_skills' => [
-            'title' => 'Umiejętności w popycie',
+            'title' => 'Poszukiwane umiejętności',
             'subtitle' => 'Najczęściej poszukiwane umiejętności w Twojej społeczności',
         ],
         'organisations' => [
@@ -107,15 +107,15 @@ return [
         'members' => ':count członków',
         'level' => 'Poziom :level',
         'match' => ':score% dopasowanie',
-        'by_author' => 'przez :name',
+        'by_author' => 'autor: :name',
         'distance' => ':distance km stąd',
         'read_time' => ':count min czytania',
-        'applications' => ':count aplikacji',
+        'applications' => 'Zgłoszenia: :count',
         'votes' => ':count głosów',
         'closes' => 'Zamknięcie :date',
         'requesting' => ':count prosi o pomoc',
         'offering' => ':count oferuje pomoc',
-        'opportunities' => ':count możliwości',
+        'opportunities' => 'Oferty: :count',
         'deadline' => 'Termin: :date',
         'ideas' => ':count pomysłów',
         'ends' => 'Kończy się :date',
@@ -128,11 +128,11 @@ return [
         'member' => 'Członek',
         'blog' => 'Artykuł na blogu',
     ],
-    'dismiss' => 'Nie zainteresowany',
+    'dismiss' => 'Nie interesuje mnie to',
     'dismissed' => 'Nie będziemy już polecać Ci tego ogłoszenia.',
     'dismiss_failed' => 'Nie udało się ukryć tej rekomendacji. Spróbuj ponownie później.',
     'for_you' => [
-        'empty' => 'Interakcja z ogłoszeniami, postami i wydarzeniami, aby uzyskać spersonalizowane rekomendacje.',
+        'empty' => 'Przeglądaj ogłoszenia, posty i wydarzenia oraz reaguj na nie, aby otrzymywać spersonalizowane rekomendacje.',
         'end_of_feed' => 'Jesteś na bieżąco!',
         'load_more' => 'Pokaż więcej rekomendacji',
         'load_error' => 'Nie udało się wczytać Twoich osobistych rekomendacji. Spróbuj ponownie później.',

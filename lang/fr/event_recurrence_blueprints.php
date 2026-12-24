@@ -10,7 +10,7 @@ return [
     'description' => 'Choisissez les définitions d’événement à appliquer lors de la création de nouvelles occurrences.',
     'definition_only_title' => 'Définitions uniquement',
     'definition_only_description' => 'Cette action ne copie jamais les participants, inscriptions, présences, paiements, rappels, analyses ou historiques de diffusion, et ne modifie aucune occurrence existante.',
-    'effective_from_label' => 'Effective à partir de l’identité de récurrence',
+    'effective_from_label' => 'Prend effet à partir de l’identité de récurrence',
     'effective_from_help' => 'Cette identité stable appartient à l’occurrence sélectionnée. Elle n’est pas recalculée depuis une heure de début modifiée.',
     'sections_title' => 'Définitions à reporter',
     'sections_description' => 'Chaque section est choisie explicitement. Les affectations du personnel ne sont jamais sélectionnées automatiquement.',
@@ -21,7 +21,7 @@ return [
         ],
         'ticket_types' => [
             'label' => 'Types de billets',
-            'description' => 'Définitions gratuites ou en brouillon et leurs périodes de vente.',
+            'description' => 'Types de billets gratuits ou en brouillon, avec leurs périodes de vente.',
         ],
         'registration' => [
             'label' => 'Inscription',

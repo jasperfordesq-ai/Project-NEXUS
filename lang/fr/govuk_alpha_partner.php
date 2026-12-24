@@ -53,7 +53,7 @@ return [
         'learn_more_2_description' => 'Apprenez comment fonctionne le timebanking',
         'tech_partner_label' => 'Partenaire technologique',
         'tech_partner_logo_alt' => 'Logo du projet NEXUS',
-        'tech_partner_heading' => 'TimeBank Irlande et projet NEXUS',
+        'tech_partner_heading' => 'TimeBank Ireland et Project NEXUS',
         'tech_partner_description' => 'hOUR Timebank est fièrement alimenté par le projet NEXUS, une plateforme de banque de temps open source conçue pour aider les communautés à échanger des compétences et à renforcer les liens sociaux. Notre partenariat technologique garantit que chaque membre bénéficie d’une expérience numérique moderne, accessible et axée sur la communauté.',
         'our_partners_heading' => 'Nos partenaires et sympathisants',
         'partners_banner_alt' => 'Logos des partenaires : West Cork Development Partnership, SICAP, Cork County Council, Department of Housing Planning Community and Local Government, Fonds structurels et d\'investissement européens, Fonds social européen',

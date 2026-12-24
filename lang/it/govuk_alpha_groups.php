@@ -48,7 +48,7 @@ return [
         'pending_invited_by' => 'Invitato da',
         'pending_expires' => 'Scade',
         'pending_sent' => 'Inviato',
-        'revoke_button' => 'Revocare',
+        'revoke_button' => 'Revoca',
         'revoke_aria' => 'Revoca questo invito',
     ],
     'notifications' => [
@@ -191,7 +191,7 @@ return [
         'delete_aria' => 'Elimina questo annuncio',
         'edit_aria' => 'Modifica questo annuncio',
         'pin_button' => 'Fissa',
-        'unpin_button' => 'Rimuovi',
+        'unpin_button' => 'Non fissare più',
         'pin_aria' => 'Fissa questo annuncio',
         'unpin_aria' => 'Rimuovi questo annuncio dall\'evidenza',
         'manage_link' => 'Gestisci annunci',

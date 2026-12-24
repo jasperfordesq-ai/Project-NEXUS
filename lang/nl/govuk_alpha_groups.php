@@ -191,7 +191,7 @@ return [
         'delete_aria' => 'Deze aankondiging verwijderen',
         'edit_aria' => 'Deze aankondiging bewerken',
         'pin_button' => 'Vastzetten',
-        'unpin_button' => 'Loskoppelen',
+        'unpin_button' => 'Losmaken',
         'pin_aria' => 'Deze aankondiging vastzetten',
         'unpin_aria' => 'Deze aankondiging loskoppelen',
         'manage_link' => 'Aankondigingen beheren',

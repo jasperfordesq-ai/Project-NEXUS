@@ -21,14 +21,14 @@ return [
     'features' => [
         'step_free_access' => 'Accès sans marche',
         'accessible_toilet' => 'Toilettes accessibles',
-        'hearing_loop' => 'Boucle auditive',
+        'hearing_loop' => 'Boucle magnétique',
         'quiet_space' => 'Espace calme',
         'seating_available' => 'Places assises disponibles',
         'accessible_parking' => 'Stationnement accessible',
     ],
     'status' => ['yes' => 'Oui', 'no' => 'Non', 'unknown' => 'Non vérifié'],
     'filters' => [
-        'step_free_label' => 'Accès sans marche du lieu',
+        'step_free_label' => 'Accès sans marches au lieu',
         'step_free_hint' => 'Filtrer selon les informations d’accès confirmées par l’organisateur.',
         'step_free_options' => ['any' => 'Tous les lieux', 'yes' => 'Accès sans marche confirmé', 'no' => 'Accès avec marches', 'unknown' => 'Accès sans marche inconnu'],
         'step_free_active' => 'Accès sans marche : :value',

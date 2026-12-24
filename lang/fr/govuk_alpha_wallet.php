@@ -14,7 +14,7 @@ return [
     'balance' => [
         'heading' => 'Votre solde',
         'label' => 'Solde disponible',
-        'pending_badge_in' => '{0} Aucun crédit en attente|{1} En attente dans : :count heure|[2,*] En attente dans : :count heures',
+        'pending_badge_in' => '{0} Aucun crédit en attente|{1} À recevoir : :count heure|[2,*] À recevoir : :count heures',
         'no_pending' => 'Aucun crédit en attente',
     ],
     'stats' => [
@@ -39,7 +39,7 @@ return [
         'prefill_notice' => 'Un destinataire a été présélectionné à partir de votre lien. Vérifiez les détails avant d\'envoyer.',
         'search_label' => 'Rechercher un membre',
         'search_hint' => 'Tapez un nom et sélectionnez Rechercher.',
-        'search_button' => 'Recherche',
+        'search_button' => 'Rechercher',
         'search_empty' => 'Aucun membre ne correspond à votre recherche.',
         'recipient_heading' => 'Membres correspondants',
         'amount_label' => 'Montant en heures',
@@ -82,7 +82,7 @@ return [
         'self' => 'Vous ne pouvez pas vous envoyer de crédits.',
         'inactive' => 'Ce membre ne peut pas recevoir de crédits pour le moment.',
         'too_large' => 'Ce montant est trop important.',
-        'decimals' => 'Les dons doivent durer des heures entières.',
+        'decimals' => 'Les dons doivent être un nombre entier d\'heures.',
         'failed' => 'Quelque chose s\'est mal passé. Veuillez réessayer.',
     ],
     'footer' => [
@@ -131,7 +131,7 @@ return [
                 'transfer_out' => 'Virement envoyé',
                 'admin_issue' => 'Émis par l\'administrateur',
                 'admin_adjustment' => 'Ajustement administratif',
-                'redemption' => 'Échange',
+                'redemption' => 'Utilisation de points',
                 'reversal' => 'Annulation',
             ],
             'title' => 'Activité récente',

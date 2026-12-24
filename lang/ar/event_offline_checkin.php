@@ -43,7 +43,7 @@ return [
         'notice_reason_required' => 'أدخل سبباً قصيراً لإلغاء رمزك، ثم حاول مرة أخرى.',
         'notice_failed' => 'تعذّر تغيير رمز تسجيل الوصول الخاص بك. أعد تحميل الصفحة وحاول مرة أخرى.',
         'status_heading' => 'حالة الرمز',
-        'status_active' => 'فعّال',
+        'status_active' => 'نشط',
         'status_rotated' => 'مُستبدل',
         'status_revoked' => 'مُلغى',
         'status_expired' => 'منتهي الصلاحية',

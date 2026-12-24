@@ -30,7 +30,7 @@ return [
     ],
     'sections' => [
         'trending_posts' => [
-            'title' => 'Postálacha Treochtúla',
+            'title' => 'Postálacha Móréilimh',
             'subtitle' => 'Na postálacha is mó rannpháirtíochta an tseachtain seo',
         ],
         'popular_listings' => [
@@ -46,11 +46,11 @@ return [
             'subtitle' => 'Ceangail le baill den tuairim chéanna',
         ],
         'top_contributors' => [
-            'title' => 'Barrannpháirtithe',
+            'title' => 'Na Baill is Gníomhaí',
             'subtitle' => 'Ceannairí pobail de réir taithí',
         ],
         'trending_hashtags' => [
-            'title' => 'Haischlibeanna Treochtúla',
+            'title' => 'Haischlibeanna Móréilimh',
             'subtitle' => 'Topaicí coitianta i do phobal',
         ],
         'recommended' => [
@@ -107,7 +107,7 @@ return [
         'members' => ':count ball',
         'level' => 'Leibhéal :level',
         'match' => ':score% meaitseáil',
-        'by_author' => 'le :name',
+        'by_author' => 'ó :name',
         'distance' => ':distance km ar shiúl',
         'read_time' => ':count nóim léitheoireachta',
         'applications' => ':count iarratas',

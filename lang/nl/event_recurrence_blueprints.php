@@ -73,7 +73,7 @@ return array (
     'speakers' => 'Sprekers',
     'resources' => 'Bronnen',
     'ticket_types' => 'Tickettypen',
-    'registration_settings' => 'Registratie-instellingen',
+    'registration_settings' => 'Aanmeldingsinstellingen',
     'published_forms' => 'Gepubliceerde formulieren',
     'form_questions' => 'Formuliervragen',
     'safety_requirements' => 'Veiligheidseisen',

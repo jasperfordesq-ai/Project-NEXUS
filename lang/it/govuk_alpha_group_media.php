@@ -146,7 +146,7 @@ return [
         'pinned_tag' => 'Fissato',
         'posted_by' => ':name il :date',
         'pin' => 'Fissa il messaggio',
-        'unpin' => 'Sblocca il messaggio',
+        'unpin' => 'Non fissare più il messaggio',
         'delete_message' => 'Elimina il messaggio',
         'post_heading' => 'Scrivi un messaggio',
         'message_label' => 'Messaggio',

@@ -9,13 +9,13 @@ return [
     'index' => [
         'title' => 'Lugares asociados',
         'intro' => 'Lugares locales que aceptan su pase de miembro. Cualquier oferta mostrada está gestionada por el propio recinto.',
-        'my_pass' => 'mostrar mi pase',
+        'my_pass' => 'Mostrar mi pase',
         'empty' => 'Aún no se han agregado lugares asociados.',
         'website' => 'Visitar sitio web (abre el sitio propio del lugar)',
         'how_it_works' => 'Muestra tu pase en la caja. Un miembro del personal lo escanea con su teléfono para registrar su visita; no se cobra nada y no hay detalles de pago involucrados.',
     ],
     'pass' => [
-        'title' => 'mi pase de lugar',
+        'title' => 'Mi pase del recinto',
         'back' => 'Volver a lugares asociados',
         'intro' => 'Muestra este código en un lugar asociado. El personal lo escanea con la cámara de su teléfono para registrar su visita.',
         'qr_alt' => 'Su código QR de pase personal para el lugar',
@@ -28,8 +28,8 @@ return [
     ],
     'checkin' => [
         'title' => 'Registrar la visita de un miembro',
-        'intro' => 'Estás a punto de grabar la visita de un miembro a tu lugar. Aún no se ha registrado nada; confírmelo a continuación.',
-        'confirm' => 'Graba esta visita',
+        'intro' => 'Estás a punto de registrar la visita de un miembro a tu recinto. Aún no se ha registrado nada; confírmalo a continuación.',
+        'confirm' => 'Registrar esta visita',
         'choose_venue' => '¿A qué lugar es esta visita?',
         'recorded' => 'Visita registrada para :member en :venue.',
         'already_recorded' => 'Hoy ya se registró una visita de :member.',

@@ -28,11 +28,11 @@ return [
     ],
     'status' => [
         'yes' => 'Sì',
-        'no' => 'NO',
+        'no' => 'No',
         'unknown' => 'Non noto',
     ],
     'filters' => [
-        'step_free_label' => 'Accesso senza gradini della sede',
+        'step_free_label' => 'Accesso senza gradini alla sede',
         'step_free_hint' => 'Filtra in base alle informazioni sull’accesso confermate dall’organizzatore.',
         'step_free_options' => [
             'any' => 'Qualsiasi sede',
