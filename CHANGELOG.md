@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Deleting a community for good takes the files its members uploaded, and only theirs (E-153, F-712, F-713, F-714).** The preview now says how many uploaded files will go and what to check first, and the result names anything that could not be deleted instead of calling the deletion complete. A picture that somebody in another community still uses stays, and so does a folder that another community uses or has used. The background worker has the uploads folder attached in both Docker set-ups; an installation that uses the supplied files has to create that container again when it updates.
 - **`laravel/serializable-closure` 2.2.0 (was 2.0.13), F-707.** GHSA-m597-c24f-qfh7: code could run from a crafted stored job if the application key was known or missing.
+- **`stripe/stripe-php` 16.6.1 (was 16.6.0), F-710.** It brings Stripe's own short list of trusted certificates. The old list held certificates Stripe does not use, among them an issuer whose certificates were compromised.
 
 ## [3.5.0] - 2026-12-23
 
