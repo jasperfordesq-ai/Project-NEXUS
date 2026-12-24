@@ -7,11 +7,13 @@
 namespace Tests\Laravel\Feature\Scheduling;
 
 use App\Core\TenantContext;
+use App\Models\User;
 use App\Services\LeaderboardSeasonService;
 use App\Services\RecurringShiftService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
 use Tests\Laravel\TestCase;
 
 /**
@@ -24,7 +26,7 @@ use Tests\Laravel\TestCase;
  *    passed matched "today's day-of-month" on every daily cron run — one
  *    spurious shift per day — and biweekly week-parity rolled with the
  *    anchor, firing on the wrong weeks.
- *  - EventService::generateOccurrences used naive mutable "+1 month", so a
+ *  - EventService (its first recurrence engine, removed 2026-08-03) used naive mutable "+1 month", so a
  *    month-end series overflowed (May 31 → Jul 1) and permanently drifted
  *    to the 1st, skipping months entirely.
  *  - LeaderboardSeasonService::getCurrentSeason compared the DATE column
@@ -39,16 +41,17 @@ class RecurringScheduleRegressionTest extends TestCase
 
     private int $tenantId;
     private int $userId;
+    private User $member;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->tenantId = (int) DB::table('tenants')->where('is_active', 1)->orderBy('id')->value('id');
-        $this->userId = (int) DB::table('users')->where('tenant_id', $this->tenantId)->orderBy('id')->value('id');
-        if (!$this->tenantId || !$this->userId) {
-            $this->markTestSkipped('Test DB lacks an active tenant/user');
-        }
+        // A member of its own: until 24 December 2026 this file looked for one in
+        // the database, found none on GitHub and skipped all four tests there.
+        $this->tenantId = $this->testTenantId;
+        $this->member = User::factory()->forTenant($this->tenantId)->create(['status' => 'active']);
+        $this->userId = (int) $this->member->id;
         TenantContext::setById($this->tenantId);
     }
 
@@ -127,50 +130,34 @@ class RecurringScheduleRegressionTest extends TestCase
 
     public function test_event_monthly_occurrences_stay_anchored_to_month_end(): void
     {
-        $year = (int) date('Y');
-        $templateStart = "{$year}-05-31 09:00:00";
+        Sanctum::actingAs($this->member, ['*']);
+        $year = (int) date('Y') + 1;
 
-        $templateId = (int) DB::table('events')->insertGetId([
-            'tenant_id' => $this->tenantId,
-            'user_id' => $this->userId,
-            'title' => 'Regression monthly template',
+        $response = $this->apiPost('/v2/events/recurring', [
+            'title' => 'Regression monthly series',
             'description' => 'regression',
-            'start_time' => $templateStart,
+            'start_time' => "{$year}-05-31 09:00:00",
             'end_time' => "{$year}-05-31 10:00:00",
-            'is_recurring_template' => 1,
-            'created_at' => now(),
-        ]);
-
-        DB::table('event_recurrence_rules')->insert([
-            'event_id' => $templateId,
-            'tenant_id' => $this->tenantId,
-            'frequency' => 'monthly',
-            'interval_value' => 1,
-            'ends_type' => 'after_count',
-            'ends_after_count' => 4,
-        ]);
-
-        $method = new \ReflectionMethod(\App\Services\EventService::class, 'generateOccurrences');
-        $method->setAccessible(true);
-        $method->invoke(null, $templateId, []);
+            'timezone' => 'UTC',
+            'recurrence_frequency' => 'monthly',
+            'recurrence_ends_type' => 'after_count',
+            'recurrence_ends_after_count' => 4,
+        ])->assertCreated();
 
         $occurrences = DB::table('events')
-            ->where('parent_event_id', $templateId)
+            ->where('tenant_id', $this->tenantId)
+            ->where('parent_event_id', (int) $response->json('data.template.id'))
             ->orderBy('start_time')
             ->pluck('start_time')
+            ->map(static fn ($start): string => (string) $start)
             ->all();
 
-        $this->assertNotEmpty($occurrences, 'Should generate at least one occurrence');
-        foreach ($occurrences as $occ) {
-            $day = (int) date('j', strtotime((string) $occ));
-            $this->assertGreaterThan(
-                27,
-                $day,
-                "Occurrence {$occ} drifted off month-end (day {$day}) — +1 month overflow regression"
-            );
+        $this->assertCount(4, $occurrences);
+        $this->assertSame("{$year}-05-31 09:00:00", $occurrences[0]);
+        foreach ($occurrences as $occurrence) {
+            $this->assertGreaterThan(27, (int) substr($occurrence, 8, 2), "{$occurrence} drifted off the end of the month");
+            $this->assertStringEndsWith(' 09:00:00', $occurrence);
         }
-        // Time of day must be preserved by the re-anchoring.
-        $this->assertSame('09:00:00', date('H:i:s', strtotime((string) $occurrences[0])));
     }
 
     public function test_leaderboard_season_visible_on_last_day_and_never_duplicated(): void
