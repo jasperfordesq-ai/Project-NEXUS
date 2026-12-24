@@ -1075,6 +1075,21 @@ describe('MemberProfileScreen own-profile stat cards', () => {
     expect(card.props.accessibilityLabel).toBe('profile.statA11y');
   });
 
+  it('shows half hours instead of rounding them', () => {
+    mockUseApi.mockReturnValue({
+      data: { data: { ...mockMember, total_hours_given: 14, total_hours_received: 16.5 } },
+      isLoading: false,
+      error: null,
+      refresh: jest.fn(),
+    });
+
+    const { getByText } = render(<MemberProfileScreen />);
+
+    expect(getByText('14')).toBeTruthy();
+    expect(getByText('16.5')).toBeTruthy();
+    expect(getByText('30.5')).toBeTruthy();
+  });
+
   it("leaves someone else's stat cards as plain numbers", () => {
     mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
 

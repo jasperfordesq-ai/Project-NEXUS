@@ -34,7 +34,8 @@ function MemberCardRow({ member }: MemberCardProps) {
   const displayName = member.name?.trim() ||
     [member.first_name, member.last_name].filter(Boolean).join(' ') ||
     t('common:labels.member');
-  const totalExchanged = (member.total_hours_given ?? 0) + (member.total_hours_received ?? 0);
+  const totalGiven = member.total_hours_given ?? 0;
+  const totalExchanged = totalGiven + (member.total_hours_received ?? 0);
 
   return (
     <NativePressable
@@ -109,11 +110,11 @@ function MemberCardRow({ member }: MemberCardProps) {
           >
             <Chip size="sm" variant="soft" color="default">
               <Ionicons name="arrow-up-outline" size={12} color={primary} />
-              <Chip.Label>{t('hoursGivenShort', { count: Math.round(member.total_hours_given ?? 0) })}</Chip.Label>
+              <Chip.Label>{t('hoursGivenShort', { count: totalGiven, replace: { count: formatDecimal(totalGiven) } })}</Chip.Label>
             </Chip>
             <Chip size="sm" variant="soft" color="default">
               <Ionicons name="swap-horizontal-outline" size={12} color={theme.textMuted} />
-              <Chip.Label>{t('hoursTotalShort', { count: Math.round(totalExchanged) })}</Chip.Label>
+              <Chip.Label>{t('hoursTotalShort', { count: totalExchanged, replace: { count: formatDecimal(totalExchanged) } })}</Chip.Label>
             </Chip>
           </View>
         </HeroCard.Body>

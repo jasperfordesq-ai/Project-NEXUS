@@ -768,9 +768,9 @@ function MemberProfileScreenInner() {
           */}
           <View className="mt-3 gap-3">
             <View className="flex-row gap-3">
-              <StatCard testID="profile-stat-hours-given" value={Math.round(totalGiven)} label={t('profile.hoursGiven')} icon="arrow-up-outline" primary={primary} theme={theme} t={t} link={statLinks.wallet} />
-              <StatCard testID="profile-stat-hours-received" value={Math.round(totalReceived)} label={t('profile.hoursReceived')} icon="arrow-down-outline" primary={primary} theme={theme} t={t} link={statLinks.wallet} />
-              <StatCard testID="profile-stat-total-hours" value={Math.round(totalExchanged)} label={t('profile.totalHours')} icon="swap-horizontal-outline" primary={primary} theme={theme} t={t} link={statLinks.wallet} />
+              <StatCard testID="profile-stat-hours-given" value={formatDecimal(totalGiven)} label={t('profile.hoursGiven')} icon="arrow-up-outline" primary={primary} theme={theme} t={t} link={statLinks.wallet} />
+              <StatCard testID="profile-stat-hours-received" value={formatDecimal(totalReceived)} label={t('profile.hoursReceived')} icon="arrow-down-outline" primary={primary} theme={theme} t={t} link={statLinks.wallet} />
+              <StatCard testID="profile-stat-total-hours" value={formatDecimal(totalExchanged)} label={t('profile.totalHours')} icon="swap-horizontal-outline" primary={primary} theme={theme} t={t} link={statLinks.wallet} />
             </View>
             <View className="flex-row gap-3">
               <StatCard testID="profile-stat-listings" value={activeListings} label={t('profile.activeListings')} icon="list-outline" primary={primary} theme={theme} t={t} link={statLinks.listings} />
@@ -1519,7 +1519,7 @@ function StatCard({
   link,
   testID,
 }: {
-  value: number;
+  value: number | string;
   label: string;
   icon: IoniconName;
   primary: string;
