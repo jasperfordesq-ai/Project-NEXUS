@@ -149,11 +149,12 @@ export function ActivityLog() {
       label: t('system.col_action'),
       sortable: true,
       render: (entry) => {
-        const label = t(`system.action.${entry.action}`, {
+        // "." and ":" separate the parts of a wording key, so billing.plan_assigned is looked up as billing_plan_assigned.
+        const label = t(`system.action.${entry.action.replace(/[.:]/g, '_')}`, {
           defaultValue: t('system.action.unknown'),
         });
         return (
-          <Chip size="sm" variant="soft" color={getActionColor(entry.action)}>
+          <Chip size="sm" variant="soft" color={getActionColor(entry.action)} className="whitespace-normal break-normal">
             {label}
           </Chip>
         );

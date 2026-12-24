@@ -95,6 +95,8 @@ describe('ActivityLog', () => {
   it.each([
     ['safeguarding_flag_reviewed', 'Support Needs Marked as Seen'],
     ['safeguarding_preset_applied', 'Standard Safeguarding Questions Applied'],
+    // The wording lookup reads a dot as a step into a nested group.
+    ['billing.plan_assigned', 'Plan Assigned'],
   ])('has words for %s, not "Unknown action"', async (action, label) => {
     mockGetActivityLog.mockResolvedValue({ success: true, data: [{ ...MOCK_ENTRIES[0], action }], meta: { total: 1 } });
     render(<ActivityLog />);

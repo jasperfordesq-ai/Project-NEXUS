@@ -64,6 +64,10 @@ php:
   # so a guide changed on either side must wake the PHP suite (2026-10-23).
   - 'resources/help/**'
   - 'react-frontend/src/pages/help/guides/data/*.registry.json'
+  # The words of the admin activity log: ActivityLogActionLabelsTest fails when an
+  # action the PHP code records has none, so removing one must wake the PHP suite
+  # (2026-12-24).
+  - 'react-frontend/public/locales/en/admin_system.json'
   - '.github/workflows/ci.yml'
   - '.github/ci-paths.yml'
 

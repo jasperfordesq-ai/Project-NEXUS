@@ -43,4 +43,13 @@ describe('ActivityLog on a phone', () => {
     expect(within(cards).getByText('Changed “Who can join” from “Open” to “Invite only”.')).toBeInTheDocument();
     expect(screen.queryByRole('grid')).not.toBeInTheDocument();
   });
+
+  it('lets a long action label run on to a second line, between words, instead of off the edge', async () => {
+    render(<ActivityLog />);
+
+    const label = await screen.findByText('Change Who Can Join');
+    const chip = label.closest('[data-slot="chip"]');
+    expect(chip).not.toHaveClass('whitespace-nowrap');
+    expect(chip).toHaveClass('break-normal');
+  });
 });
