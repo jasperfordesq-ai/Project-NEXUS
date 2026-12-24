@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`laravel/serializable-closure` 2.2.0 (was 2.0.13), F-707.** GHSA-m597-c24f-qfh7: code could run from a crafted stored job if the application key was known or missing.
 - **`stripe/stripe-php` 16.6.1 (was 16.6.0), F-710.** It brings Stripe's own short list of trusted certificates. The old list held certificates Stripe does not use, among them an issuer whose certificates were compromised.
 - **`spomky-labs/pki-framework` 1.6.5 (was 1.6.4), F-711.** GHSA-p4fv-3wh4-fgcj: a crafted certificate chain could keep a server busy for seconds. The platform does not check certificate chains, so nobody could reach it.
+- **More email addresses and tokens are hidden in the error text saved with notification deliveries (F-708).** An address at the end of a sentence, one with accented letters, a token in a JSON answer, and everything in a text with a damaged byte stayed readable.
 
 ## [3.5.0] - 2026-12-23
 
