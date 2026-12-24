@@ -244,7 +244,8 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    private const TRANSLATION_CACHE_FILE = 'nexus_translations.php';
+    /** Give it a new name whenever its layout changes: an old file must never be read as a new one. */
+    private const TRANSLATION_CACHE_FILE = 'nexus_wording.php';
 
     public function register(): void
     {
@@ -1217,11 +1218,15 @@ class AppServiceProvider extends ServiceProvider
      *
      * Laravel's __() helper only loads lang/{locale}.json (flat file).
      * Our email translations are split into lang/en/emails.json,
-     * lang/en/emails_listings.json, etc. This method flattens them
-     * into dot-notation keys and merges them into the translator.
+     * lang/en/emails_listings.json, etc. This method hands them to the
+     * translator.
      *
      * e.g. lang/en/emails.json { "federation": { "message_title": "..." } }
      * becomes accessible as __('emails.federation.message_title')
+     *
+     * It runs on every request. The stored copy is therefore already in the
+     * translator's own layout: unpacking 95,000 phrases one by one took most of
+     * the processor time of a short request, and 12 MB of memory.
      */
     private function loadJsonTranslations(): void
     {
@@ -1232,17 +1237,19 @@ class AppServiceProvider extends ServiceProvider
             if (!is_dir($basePath)) return;
 
             // Load nested JSON translations for EVERY locale directory, not just
-            // the current one. The flattened result is cached because reading and
+            // the current one. The result is cached because reading and
             // decoding hundreds of JSON files on every request is extremely slow
             // on Docker Desktop bind mounts.
-            foreach ($this->loadCachedJsonTranslations($basePath) as $locale => $lines) {
+            $loaded = [];
+            foreach ($this->loadCachedJsonTranslations($basePath) as $locale => $groups) {
                 if ($this->shouldSkipJsonTranslationLocaleForTesting($locale)) {
                     continue;
                 }
-                if (!empty($lines)) {
-                    $translator->addLines($lines, $locale);
+                foreach ($groups as $group => $lines) {
+                    $loaded[$group][$locale] = $lines;
                 }
             }
+            $translator->setLoaded(['*' => $loaded]);
         } catch (\Throwable $e) {
             // Non-fatal — emails will show raw keys but the app won't crash
             \Illuminate\Support\Facades\Log::warning('loadJsonTranslations failed: ' . $e->getMessage());
@@ -1268,6 +1275,7 @@ class AppServiceProvider extends ServiceProvider
         return !in_array($locale, $allowed, true);
     }
 
+    /** @return array<string, array<string, array<string, mixed>>> language, then file, then phrases */
     private function loadCachedJsonTranslations(string $basePath): array
     {
         $cachePath = base_path('bootstrap/cache/' . self::TRANSLATION_CACHE_FILE);
@@ -1292,7 +1300,12 @@ class AppServiceProvider extends ServiceProvider
             }
         }
 
-        $translations = $this->buildJsonTranslationLines($basePath);
+        $translations = [];
+        foreach ($this->buildJsonTranslationLines($basePath) as $locale => $lines) {
+            foreach ($lines as $key => $value) {
+                \Illuminate\Support\Arr::set($translations[$locale], $key, $value);
+            }
+        }
         $this->writeJsonTranslationCache($cachePath, $translations);
 
         return $translations;
@@ -1305,10 +1318,17 @@ class AppServiceProvider extends ServiceProvider
             return false;
         }
 
-        foreach (glob($basePath . DIRECTORY_SEPARATOR . '*' . DIRECTORY_SEPARATOR . '*.{json,php}', GLOB_BRACE) ?: [] as $file) {
-            $fileMtime = filemtime($file);
-            if ($fileMtime !== false && $fileMtime > $cacheMtime) {
-                return false;
+        // Not glob(): it is slower in PHP 8.5, and this runs on every request.
+        foreach (scandir($basePath) ?: [] as $locale) {
+            $folder = $basePath . DIRECTORY_SEPARATOR . $locale;
+            if ($locale[0] === '.' || !is_dir($folder)) {
+                continue;
+            }
+            foreach (scandir($folder) ?: [] as $file) {
+                if ((str_ends_with($file, '.json') || str_ends_with($file, '.php'))
+                    && filemtime($folder . DIRECTORY_SEPARATOR . $file) > $cacheMtime) {
+                    return false;
+                }
             }
         }
 

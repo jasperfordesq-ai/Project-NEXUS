@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **An API request costs the server about half of what it did, or less.** Each request unpacked the wording of all eleven languages, about 95,000 phrases, one at a time. The wording is now stored ready to use. Measured on a developer's computer with made-up data, over 11 addresses: processor time per request fell from 56–82 ms to 18–41 ms, and the web processes' own memory under the same load from 236 MB to 58 MB.
 - **Phone app: the main menu is in a more useful order.** Browse members is now first in the Discover list, then Volunteering, Organisations, Events, Groups and Connections. Before, Browse members was 14th. The "Available areas" count above the list is gone, and the Profile card there shows only while a member still has welcome steps to finish.
 
 - **"Add User" says what its email contains.** It names the "Set your password" button, says it works for 7 days, and says how to send a new one. "Resend Welcome Email" and "Send Password Reset" now say when it was an invitation that was sent.
