@@ -24,7 +24,7 @@
     "clear_filters": "Borrar filtros",
     "clear_selection": "Borrar selección",
     "close": "Cerrar",
-    "collapse": "Colapso",
+    "collapse": "Contraer",
     "confirm": "Confirmar",
     "create": "crear",
     "declined": "Rechazado",
@@ -51,7 +51,7 @@
     "content": "Contenido",
     "core_module": "Módulo principal",
     "document_details": "Detalles del documento",
-    "history": "Historia",
+    "history": "Historial",
     "log_file_empty": "No se encontró ningún archivo de registro",
     "no": "No",
     "no_history_available": "No se encontró ningún historial disponible",
@@ -83,7 +83,7 @@
       "view_access_log": "Ver registro de acceso",
       "suspend": "Suspender",
       "resume": "Reanudar",
-      "close": "Cerca",
+      "close": "Cerrar",
       "cancel": "Cancelar",
       "create": "Crear"
     },
@@ -96,7 +96,7 @@
       "period_end": "Fin del período",
       "price_per_month": "Precio / mes",
       "modules": "Módulos",
-      "actions": "Comportamiento"
+      "actions": "Acciones"
     },
     "partner_types": {
       "municipality": "Municipio",
@@ -108,7 +108,7 @@
       "enterprise": "Empresa"
     },
     "statuses": {
-      "trialing": "Ensayo",
+      "trialing": "En período de prueba",
       "active": "Activo",
       "past_due": "Vencido",
       "cancelled": "Cancelado"
@@ -117,7 +117,7 @@
       "trends": "Tendencias",
       "demand_supply": "Demanda y oferta",
       "demographics": "Demografía",
-      "footfall": "Pisada"
+      "footfall": "Afluencia"
     },
     "empty": {
       "subscriptions": "Aún no hay suscripciones. Proporcione uno para comenzar a vender análisis regionales.",

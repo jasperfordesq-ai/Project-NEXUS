@@ -8,10 +8,10 @@
     "private_description": "Solo el propietario del objetivo puede verlo.",
     "meta_description": "{{owner}} está siguiendo \"{{title}}\" con un {{progress}} % de progreso en este objetivo comunitario.",
     "overdue_chip": "Vencido",
-    "checkin_frequency": "Frecuencia de check-in"
+    "checkin_frequency": "Frecuencia de seguimiento"
   },
-  "checkin_recorded": "¡Registro completado!",
-  "checkin_failed": "No hemos podido guardar tu check-in. Vuelve a intentarlo.",
+  "checkin_recorded": "¡Seguimiento guardado!",
+  "checkin_failed": "No hemos podido guardar tu seguimiento. Vuelve a intentarlo.",
   "reminder_set_failed": "No hemos podido guardar eso. Vuelve a intentarlo.",
   "reminder_removed": "Recordatorio eliminado.",
   "reminder_remove_failed": "No hemos podido guardar eso. Vuelve a intentarlo.",
@@ -19,20 +19,20 @@
   "template_create_failed": "No hemos podido crear tu objetivo. Vuelve a intentarlo.",
   "checkin": {
     "aria_progress_percentage": "Porcentaje de progreso",
-    "title": "Registro",
-    "new_checkin": "Nuevo Registro",
+    "title": "Seguimiento",
+    "new_checkin": "Nuevo seguimiento",
     "history": "Historial",
-    "no_checkins": "Sin registros aún. ¡Registra tu primero!",
+    "no_checkins": "Aún no hay seguimientos. ¡Registra el primero!",
     "progress_label": "Progreso",
-    "progress_help": "Establece esto al progreso real que quieres mostrar en el objetivo. Registrar un check-in actualiza la barra del objetivo y la línea de tiempo.",
+    "progress_help": "Establece esto al progreso real que quieres mostrar en el objetivo. Registrar un seguimiento actualiza la barra del objetivo y la línea de tiempo.",
     "progress_value": "{{percent}}%",
     "progress_unknown": "Progreso no registrado",
     "mood_label": "¿Cómo te sientes?",
     "note_label": "Nota (opcional)",
     "note_placeholder": "¿Cómo te va? ¿Algún logro o desafío?",
     "cancel": "Cancelar",
-    "submit": "Registrar",
-    "check_in_button": "Registrarse"
+    "submit": "Guardar seguimiento",
+    "check_in_button": "Hacer seguimiento"
   },
   "mood": {
     "great": "Excelente",
@@ -40,7 +40,7 @@
     "okay": "Regular",
     "struggling": "Con dificultades",
     "motivated": "Motivado",
-    "grateful": "Agradecido"
+    "grateful": "Con gratitud"
   },
   "reminder": {
     "active": "Recordatorio Activo",
@@ -52,7 +52,7 @@
     "reminder_set_success": "Recordatorio establecido: {{frequency}}"
   },
   "frequency": {
-    "none": "Sin cadencia",
+    "none": "Sin frecuencia",
     "daily": "Diario",
     "weekly": "Semanal",
     "biweekly": "Cada 2 semanas",
@@ -77,9 +77,9 @@
     "progress_aria": "Progreso: {{percent}}%",
     "event": {
       "progress_update": "Actualización de progreso",
-      "checkin": "Registrarse",
+      "checkin": "Seguimiento",
       "milestone": "Hito",
-      "buddy_joined": "Compañero unido",
+      "buddy_joined": "Se unió un compañero",
       "buddy_action": "Apoyo del compañero",
       "completed": "Completado",
       "created": "Creado"
@@ -89,17 +89,17 @@
     "loading": "Cargando perspectivas del objetivo",
     "load_failed": "Eso no se ha cargado. Inténtalo de nuevo en un momento.",
     "current_streak": "Racha actual",
-    "streak_value": "{{count}} registros",
+    "streak_value": "{{count}} seguimientos",
     "best_streak": "Mejor racha: {{count}}",
-    "next_checkin": "Próximo check-in",
-    "no_cadence": "Sin cadencia establecida",
+    "next_checkin": "Próximo seguimiento",
+    "no_cadence": "Sin frecuencia establecida",
     "no_cadence_helper": "Establece una cadencia al editar este objetivo.",
-    "checkin_due": "Hay un check-in pendiente",
+    "checkin_due": "Hay un seguimiento pendiente",
     "frequency": "Cadencia {{frequency}}",
-    "checkins": "Registros",
+    "checkins": "Seguimientos",
     "checkins_value": "{{count}} registrados",
-    "last_checkin": "Último check-in {{time}}",
-    "no_checkins": "Aún no hay check-ins",
+    "last_checkin": "Último seguimiento {{time}}",
+    "no_checkins": "Aún no hay seguimientos",
     "milestones": "Hitos",
     "milestones_value": "{{completed}} de {{total}}",
     "milestones_progress_aria": "Progreso de hitos: {{percent}}%",
@@ -121,9 +121,9 @@
       "celebration": "Celebración",
       "note": "Nota"
     },
-    "streak_value_many": "{{count}} registros",
-    "streak_value_one": "{{count}} registros",
-    "streak_value_other": "{{count}} registros",
+    "streak_value_many": "{{count}} seguimientos",
+    "streak_value_one": "{{count}} seguimientos",
+    "streak_value_other": "{{count}} seguimientos",
     "best_streak_many": "Mejor racha: {{count}}",
     "best_streak_one": "Mejor racha: {{count}}",
     "best_streak_other": "Mejor racha: {{count}}",

@@ -30,9 +30,9 @@
   },
   "timeline_options": {
     "asap": "Lo antes posible",
-    "6m": "Dentro de 6 meses",
-    "1y": "Dentro de 1 año",
-    "2y": "Dentro de 2 años",
+    "6m": "En el plazo de 6 meses",
+    "1y": "En el plazo de 1 año",
+    "2y": "En el plazo de 2 años",
     "explore": "Solo explorando"
   },
   "budget_options": {
@@ -43,7 +43,7 @@
     "unknown": "No estoy seguro todavía"
   },
   "modules": {
-    "time_banking": "banco de tiempo",
+    "time_banking": "Banco de tiempo",
     "caring_community": "Comunidad solidaria",
     "local_marketplace": "Mercado local",
     "municipal_announcements": "Anuncios municipales"
@@ -51,11 +51,11 @@
   "next": "Próximo",
   "back": "Atrás",
   "submit": "Enviar consulta",
-  "submitting": "Sumisión…",
+  "submitting": "Enviando…",
   "success_title": "¡Gracias por tu interés!",
-  "success_excellent": "Excelente ajuste",
-  "success_good": "Buen ajuste",
-  "success_interested": "Interesante consulta",
+  "success_excellent": "Encaje excelente",
+  "success_good": "Buen encaje",
+  "success_interested": "Consulta interesante",
   "success_followup": "Nos pondremos en contacto dentro de 2 días hábiles.",
-  "success_back": "De vuelta a casa"
+  "success_back": "Volver al inicio"
 }

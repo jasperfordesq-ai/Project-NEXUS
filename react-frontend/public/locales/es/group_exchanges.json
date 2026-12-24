@@ -33,7 +33,7 @@
     "pending_confirmation": "Confirmación Pendiente",
     "completed": "Completado",
     "cancelled": "Cancelado",
-    "disputed": "Disputado"
+    "disputed": "En disputa"
   },
   "kinds": {
     "heading": "¿Qué tipo de intercambio grupal es este?",

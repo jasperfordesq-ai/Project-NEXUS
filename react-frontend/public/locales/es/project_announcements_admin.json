@@ -36,12 +36,12 @@
     "progress": "Progreso",
     "subscribers": "Seguidores",
     "updated": "Actualizado",
-    "actions": "Comportamiento"
+    "actions": "Acciones"
   },
   "actions": {
     "publish": "Publicar",
     "add_update": "Agregar actualización",
-    "pause": "Pausa",
+    "pause": "Pausar",
     "complete": "Completo",
     "cancel": "Cancelar"
   },

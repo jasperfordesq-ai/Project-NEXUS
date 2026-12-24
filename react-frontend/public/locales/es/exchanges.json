@@ -80,7 +80,7 @@
     "you": "Tú",
     "other_party": "Otra Parte",
     "confirmed_hours": "Confirmado {{hours}}h",
-    "message_party": "Mensaje a {{name}}",
+    "message_party": "Enviar mensaje a {{name}}",
     "proposed_hours": "Horas Propuestas",
     "final_hours": "Horas Finales",
     "created": "Creado",
@@ -180,7 +180,7 @@
     }
   },
   "hours_count_one": "{{count}} hora",
-  "hours_count_many": "{{count}} hora",
+  "hours_count_many": "{{count}} horas",
   "status_config": {
     "pending_provider": {
       "label": "Esperando al proveedor",

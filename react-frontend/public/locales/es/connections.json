@@ -8,7 +8,7 @@
   "tab_sent": "Enviadas",
   "connected_since": "Conectado desde {{date}}",
   "message": "Mensaje",
-  "disconnect": "Desconectar",
+  "disconnect": "Eliminar conexión",
   "wants_to_connect": "Quiere conectarse contigo",
   "accept": "Aceptar",
   "decline": "Rechazar",

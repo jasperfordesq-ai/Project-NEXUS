@@ -24,7 +24,7 @@
     "clear_filters": "Borrar filtros",
     "clear_selection": "Borrar selección",
     "close": "Cerrar",
-    "collapse": "Colapso",
+    "collapse": "Contraer",
     "confirm": "Confirmar",
     "create": "crear",
     "declined": "Rechazado",
@@ -51,7 +51,7 @@
     "content": "Contenido",
     "core_module": "Módulo principal",
     "document_details": "Detalles del documento",
-    "history": "Historia",
+    "history": "Historial",
     "log_file_empty": "No se encontró ningún archivo de registro",
     "no": "No",
     "no_history_available": "No se encontró ningún historial disponible",
@@ -75,7 +75,7 @@
   "ai": {
     "common": {
       "cancel": "Cancelar",
-      "close": "Cerca",
+      "close": "Cerrar",
       "empty_dash": "-",
       "loading": "Cargando...",
       "save_changes": "Guardar cambios"
@@ -173,7 +173,7 @@
         "approve_all_help": "Aprueba todas las propuestas pendientes de revisión cuya confianza alcanza el umbral de aplicación automática.",
         "table_aria": "Propuestas de agentes",
         "columns": {
-          "actions": "Comportamiento",
+          "actions": "Acciones",
           "confidence": "Confianza",
           "created": "Creado",
           "proposal_data": "Datos de la propuesta",
@@ -201,7 +201,7 @@
         "trigger_title": "Activa una carrera ahora",
         "triggered_by_help": "Manual significa activado por un administrador desde esta página; programado significa que se ejecuta automáticamente en la hora programada configurada.",
         "columns": {
-          "actions": "Comportamiento",
+          "actions": "Acciones",
           "agent_type": "Tipo de agente",
           "applied": "Aplicado",
           "duration": "Duración",
@@ -222,7 +222,7 @@
         "proposals_count": "Propuestas ({{count}})",
         "proposals_table_aria": "Ejecutar propuestas",
         "columns": {
-          "subject": "Sujeto"
+          "subject": "Asunto"
         },
         "proposals_count_many": "Propuestas ({{count}})",
         "proposals_count_one": "Propuestas ({{count}})",
@@ -273,7 +273,7 @@
         "tip_body": "Los nuevos inquilinos reciben automáticamente un paquete inicial completo de 38 documentos que cubre la descripción general de la plataforma, la filosofía del banco de tiempo, cada módulo/función, seguridad de la cuenta, privacidad, accesibilidad, dispositivos móviles y solución de problemas. Haga clic en \"Valores predeterminados de semillas\" para recargar los documentos que faltan; sus ediciones personalizadas nunca se sobrescriben."
       },
       "columns": {
-        "actions": "Comportamiento",
+        "actions": "Acciones",
         "keywords": "Palabras clave",
         "slug": "Slug",
         "status": "Estado",
@@ -480,7 +480,7 @@
         }
       },
       "windows": {
-        "7": "últimos 7 días",
+        "7": "Últimos 7 días",
         "30": "últimos 30 días",
         "90": "últimos 90 días"
       }

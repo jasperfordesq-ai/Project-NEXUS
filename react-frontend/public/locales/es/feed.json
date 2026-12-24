@@ -6,7 +6,7 @@
   "create": "Crear",
   "whats_on_your_mind": "¿Qué tienes en mente?",
   "add_image_aria": "Agregar imagen",
-  "quoted_post_image": "Imagen del post citado",
+  "quoted_post_image": "Imagen de la publicación citada",
   "create_poll_aria": "Crear encuesta",
   "author_unknown": "Desconocido",
   "load_more": "Cargar Más",
@@ -142,7 +142,7 @@
     "image_remove_aria": "Eliminar imagen",
     "group_label": "Publicar en",
     "group_placeholder": "Feed Público",
-    "group_search": "Grupos de búsqueda",
+    "group_search": "Buscar grupos",
     "group_members": "{{count}} miembros",
     "ai_title_required": "Introduce un título primero para que la IA pueda generar una descripción",
     "ai_generated": "¡Descripción generada por IA!",
@@ -247,7 +247,7 @@
     "file_size_mb": "{{name}} ({{size}}MB)",
     "listing_preview_alt": "Vista previa de tu oferta o solicitud",
     "image_preview_alt": "Vista previa de la carga",
-    "type_tabs_aria": "Redactar tipo de contenido",
+    "type_tabs_aria": "Tipo de contenido que se va a publicar",
     "compose_post": "Redactar publicación",
     "media_rejected_many": "{{count}} archivo(s) omitido(s) (tipo incorrecto o demasiado grande)",
     "media_rejected_one": "{{count}} archivo(s) omitido(s) (tipo incorrecto o demasiado grande)",
@@ -256,14 +256,14 @@
     "media_compression_failed_one": "{{count}} imagen(es) no se pudieron procesar",
     "media_compression_failed_other": "{{count}} imagen(es) no se pudieron procesar",
     "group_members_many": "{{count}} miembros",
-    "group_members_one": "{{count}} miembros",
+    "group_members_one": "{{count}} miembro",
     "group_members_other": "{{count}} miembros"
   },
   "moderation": {
     "unauthorized": "No tienes permiso para realizar esta acción."
   },
   "card": {
-    "edited": "editado",
+    "edited": "Editado",
     "hide": "Ocultar",
     "reply": "respuesta",
     "replies": "respuestas",
@@ -273,7 +273,7 @@
     "block_user": "Bloquear {{name}}",
     "report_post": "Reportar Publicación",
     "read_more": "Leer más",
-    "reviewed": "Revisado",
+    "reviewed": "Reseña sobre",
     "vote": "voto",
     "votes": "votos",
     "like": "me gusta",
@@ -288,8 +288,8 @@
     "write_comment": "Escribe un comentario...",
     "no_comments": "Aún no hay comentarios. ¡Sé el primero en compartir tus pensamientos!",
     "scheduled": "Programada",
-    "edit_post": "Editar Post",
-    "not_interested": "No interesado",
+    "edit_post": "Editar publicación",
+    "not_interested": "No me interesa",
     "admin_delete": "Eliminar (Admin)",
     "view_analytics": "Ver Analíticas",
     "type_post": "Publicación",
@@ -359,7 +359,7 @@
     "volunteer": {
       "credits_offered": "{{count}} créditos de tiempo",
       "credits_offered_many": "{{count}} créditos de tiempo",
-      "credits_offered_one": "{{count}} créditos de tiempo",
+      "credits_offered_one": "{{count}} crédito de tiempo",
       "credits_offered_other": "{{count}} créditos de tiempo"
     },
     "challenge": {
@@ -367,7 +367,7 @@
       "closes_on": "Cierra el {{date}}",
       "ideas_count": "{{count}} ideas",
       "ideas_count_many": "{{count}} ideas",
-      "ideas_count_one": "{{count}} ideas",
+      "ideas_count_one": "{{count}} idea",
       "ideas_count_other": "{{count}} ideas"
     },
     "review": {
@@ -396,7 +396,7 @@
     "closes_minutes": "Cierra en {{minutes}}m",
     "closes_hours": "Cierra en {{hours}}h",
     "closes_days": "Cierra en {{days}}d",
-    "live": "En directo",
+    "live": "Activa",
     "view_full": "Ver encuesta completa",
     "vote_to_see_results": "Vota para ver los resultados",
     "results_hidden_until_close": "Resultados revelados cuando cierre la encuesta",
@@ -419,7 +419,7 @@
     "load_more": "Cargar Más",
     "page_description": "Publicaciones etiquetadas con #{{tag}}",
     "post_count_many": "{{count}} publicaciones",
-    "post_count_one": "{{count}} publicaciones",
+    "post_count_one": "{{count}} publicación",
     "post_count_other": "{{count}} publicaciones"
   },
   "hashtags": {
@@ -435,7 +435,7 @@
     "no_trending": "Aún no hay hashtags en tendencia en tu comunidad.",
     "post_count": "{{count}} publicaciones",
     "post_count_many": "{{count}} publicaciones",
-    "post_count_one": "{{count}} publicaciones",
+    "post_count_one": "{{count}} publicación",
     "post_count_other": "{{count}} publicaciones"
   },
   "share": {
@@ -452,19 +452,19 @@
     "repost_desc": "Compartir en tu feed",
     "repost_remove": "Eliminar Repost",
     "repost_remove_desc": "Eliminar repost de tu feed",
-    "quote": "Citar Post",
+    "quote": "Citar publicación",
     "quote_desc": "Repostear con tu comentario",
-    "quote_title": "Citar Post",
+    "quote_title": "Citar publicación",
     "quote_placeholder": "Agrega tus pensamientos...",
     "quote_content_required": "Por favor, agrega tu comentario",
-    "quote_posted": "Post citado creado",
+    "quote_posted": "Publicación citada creada",
     "quote_failed": "No hemos podido publicar tu cita. Vuelve a intentarlo.",
     "quote_submit": "Publicar",
     "copy_link": "Copiar Enlace",
     "link_copied": "Enlace copiado al portapapeles",
     "copy_failed": "No hemos podido copiar el enlace. Vuelve a intentarlo.",
     "external": "Compartir...",
-    "external_title": "Compartir Post",
+    "external_title": "Compartir publicación",
     "share_via": "Compartir a través de {{platform}}",
     "send_dm": "Enviar por Mensaje",
     "dm_title": "Enviar por Mensaje",
@@ -554,7 +554,7 @@
       "see_all": "Ver Todo",
       "members": "{{count}} miembros",
       "members_many": "{{count}} miembros",
-      "members_one": "{{count}} miembros",
+      "members_one": "{{count}} miembro",
       "members_other": "{{count}} miembros"
     },
     "actions": {
@@ -594,7 +594,7 @@
     "create_your_story": "Crea tu historia",
     "view_story_from": "Ver historia de {{name}}",
     "load_failed": "No hemos podido cargar las historias",
-    "retry": "Retry",
+    "retry": "Reintentar",
     "create_story": "Crear historia",
     "view_your_story": "Ver tu historia"
   },
@@ -612,7 +612,7 @@
     "video_of": "Vídeo {{current}} de {{total}}",
     "role_description": "carrusel",
     "more_images_many": "{{count}} imágenes más",
-    "more_images_one": "{{count}} imágenes más",
+    "more_images_one": "{{count}} imagen más",
     "more_images_other": "{{count}} imágenes más",
     "view_video": "Ver vídeo {{current}} de {{total}}"
   },
@@ -661,7 +661,7 @@
     "dismiss": "Descartar",
     "load_failed": "No hemos podido cargar sugerencias para ti",
     "mutual_many": "{{count}} contactos en común",
-    "mutual_one": "{{count}} contactos en común",
+    "mutual_one": "{{count}} contacto en común",
     "mutual_other": "{{count}} contactos en común"
   },
   "analytics": {
@@ -683,7 +683,7 @@
     "not_found": "No encontramos esa publicación. Puede que la hayan retirado.",
     "load_failed": "No hemos podido cargar esa publicación. Inténtalo de nuevo en un momento."
   },
-  "controls_region_label": "Controles de alimentación",
+  "controls_region_label": "Controles del feed",
   "new_posts_available": "Nuevas publicaciones disponibles",
   "confirm": {
     "delete_post": "¿Eliminar esta publicación? Esto no se puede deshacer."
@@ -692,6 +692,6 @@
     "feed_sidebar": "Sugerencias y aspectos destacados de la comunidad"
   },
   "items_loaded_many": "{{count}} publicaciones",
-  "items_loaded_one": "{{count}} publicaciones",
+  "items_loaded_one": "{{count}} publicación",
   "items_loaded_other": "{{count}} publicaciones"
 }

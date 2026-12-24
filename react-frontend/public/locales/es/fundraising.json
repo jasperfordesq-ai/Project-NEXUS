@@ -50,7 +50,7 @@
     "title": "Entregas",
     "raised": "Recaudado",
     "handed_over": "Entregado",
-    "still_held": "Aún retenido",
+    "still_held": "Aún por entregar",
     "empty": "Todavía no se ha entregado dinero.",
     "record": "Registrar una entrega",
     "amount": "Importe",

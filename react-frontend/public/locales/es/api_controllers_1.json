@@ -89,14 +89,14 @@
     "config_updated": "Configuración actualizada"
   },
   "admin_marketplace": {
-    "feature_not_enabled": "La función Marketplace no está habilitada para este inquilino.",
+    "feature_not_enabled": "La función Mercado no está habilitada para esta comunidad.",
     "listing_approved": "Anuncio aprobado.",
     "listing_rejected": "Anuncio rechazado.",
     "listing_removed": "Anuncio eliminado.",
     "only_business_sellers_verified": "Solo los vendedores empresariales pueden ser verificados.",
     "seller_verified": "Vendedor verificado.",
     "seller_suspended": "Vendedor suspendido y todos los anuncios desactivados.",
-    "report_acknowledged": "Denuncia reconocida.",
+    "report_acknowledged": "Recepción de la denuncia confirmada.",
     "report_resolved": "Denuncia resuelta."
   },
   "admin_newsletter": {
@@ -128,7 +128,7 @@
     "options_reordered": "Opciones reordenadas"
   },
   "admin_super": {
-    "tenant_created": "Inquilino ':name' creado con éxito",
+    "tenant_created": "Comunidad ':name' creada con éxito",
     "lockdown_activated": "Bloqueo de emergencia activado",
     "lockdown_lifted": "Bloqueo de emergencia levantado"
   },

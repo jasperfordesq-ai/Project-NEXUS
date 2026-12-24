@@ -1,43 +1,43 @@
 {
   "hot_match": {
-    "heading": "¡Partida caliente encontrada!",
-    "subheading": "Acaba de aparecer un listado compatible con {{score}}%",
+    "heading": "¡Coincidencia destacada encontrada!",
+    "subheading": "Acaba de aparecer un anuncio compatible con {{score}}%",
     "posted_by": "Publicado por {{name}}",
     "km_away": "{{distance}} km de distancia"
   },
   "mutual_match": {
-    "heading": "¡Partido mutuo!",
+    "heading": "¡Coincidencia mutua!",
     "subheading": "Una oportunidad de intercambio perfecta",
     "exchange_with": "Intercambiar con {{name}}",
     "they_help_you": "Ellos pueden ayudarte con:",
     "you_help_them": "Puedes ayudarlos con:"
   },
   "match_digest": {
-    "heading": "Su resumen de partidos {{period}}",
-    "matches_waiting": "{{count}} nuevos partidos esperándote",
-    "top_matches": "Partidos principales",
+    "heading": "Su resumen de coincidencias {{period}}",
+    "matches_waiting": "{{count}} nuevas coincidencias esperándote",
+    "top_matches": "Mejores coincidencias",
     "by_poster": "por {{name}}",
-    "hot_badge": "{{count}} Caliente",
-    "mutual_badge": "{{count}} Mutua"
+    "hot_badge": "{{count}} destacadas",
+    "mutual_badge": "{{count}} mutuas"
   },
   "match_approval": {
-    "heading": "Aprobación de necesidades de coincidencia",
-    "body": "Un nuevo partido está esperando tu aprobación:",
+    "heading": "Coincidencia pendiente de aprobación",
+    "body": "Una nueva coincidencia está esperando tu aprobación:",
     "label_member": "Miembro:",
-    "label_matched_listing": "Coincidente con el listado:",
+    "label_matched_listing": "Coincide con el anuncio:",
     "review_note": "Revise esta coincidencia para asegurarse de que el miembro sea adecuado (movilidad, consideraciones de salud) y que la actividad esté dentro de la cobertura del seguro.",
-    "btn_review": "Revisar partido"
+    "btn_review": "Revisar coincidencia"
   },
   "match_approved": {
-    "heading": "¡Has sido emparejado!",
+    "heading": "¡Tienes una coincidencia!",
     "body": "¡Buenas noticias! Un coordinador ha aprobado una coincidencia para usted:",
-    "view_note": "Haga clic a continuación para ver el listado y ponerse en contacto con el miembro.",
-    "btn_view": "Ver partido",
+    "view_note": "Haga clic a continuación para ver el anuncio y ponerse en contacto con el miembro.",
+    "btn_view": "Ver coincidencia",
     "score_text": "({{score}}% de coincidencia)"
   },
   "match_rejected": {
-    "heading": "Actualización del partido",
-    "body": "Desafortunadamente, un coordinador ha determinado que el siguiente partido no era adecuado en este momento:",
+    "heading": "Novedades sobre la coincidencia",
+    "body": "Desafortunadamente, un coordinador ha determinado que la siguiente coincidencia no era adecuada en este momento:",
     "label_reason": "Razón:",
     "encouragement": "No te preocupes: ¡hay muchas otras oportunidades en tu comunidad! Explore más coincidencias para encontrar una buena opción.",
     "btn_browse": "Buscar coincidencias"
@@ -48,19 +48,19 @@
   "review": {
     "review_body": "{{reviewer}} te ha dejado una reseña en :community.",
     "rating_text": "{{rating}} de 5 estrellas",
-    "what_they_said": "lo que dijeron"
+    "what_they_said": "Lo que han dicho"
   },
   "exchange": {
     "label_service": "Servicio",
     "label_requester": "Solicitante",
     "label_provider": "Proveedor",
-    "label_proposed_hours": "Horarios propuestos",
+    "label_proposed_hours": "Horas propuestas",
     "label_approved_hours": "Horas aprobadas",
     "label_hours_transferred": "Horas transferidas",
-    "label_agreed_hours": "Horario Acordado",
+    "label_agreed_hours": "Horas acordadas",
     "label_expected_hours": "Horas esperadas",
-    "label_requester_confirmed": "Solicitante confirmado",
-    "label_provider_confirmed": "Proveedor confirmado",
+    "label_requester_confirmed": "Confirmado por el solicitante",
+    "label_provider_confirmed": "Confirmado por el proveedor",
     "label_reason_provided": "Razón proporcionada:",
     "label_coordinators_note": "Nota del coordinador:",
     "request_received_msg": "¡{{name}} desea intercambiar servicios con usted! Han propuesto {{hours}} hora(s) para este intercambio.",
@@ -74,7 +74,7 @@
     "completed_well_done": "Su saldo de crédito de tiempo ha sido actualizado. ¡Considere dejar una reseña para el otro miembro!",
     "cancelled_msg": "Este intercambio ha sido cancelado.",
     "cancelled_reason": "Razón: \"{{reason}}\"",
-    "disputed_msg": "Hay una discrepancia en los horarios confirmados por ambas partes. Un coordinador revisará este intercambio y ayudará a resolver la diferencia.",
+    "disputed_msg": "Hay una discrepancia en las horas confirmadas por ambas partes. Un coordinador revisará este intercambio y ayudará a resolver la diferencia.",
     "disputed_under_review": "Un coordinador revisará las horas confirmadas y tomará una decisión justa.",
     "accepted_msg": "¡Buenas noticias! {{name}} ha aceptado su solicitud de cambio. Ya puedes coordinar cuándo y dónde se realizará el servicio.",
     "accepted_next_step": "Envíe un mensaje a {{name}} para concertar cuándo y dónde se realizará el servicio.",
@@ -87,18 +87,18 @@
     "label_next_step": "Siguiente paso:",
     "label_well_done": "¡Bien hecho!",
     "label_under_review": "En revisión:",
-    "label_remember": "Recordar:",
+    "label_remember": "Recuerda:",
     "label_action_needed": "Acción necesaria:",
     "label_why_approval": "¿Por qué aprobación?"
   },
   "volunteering": {
     "heading_accepted": "¡Solicitud aceptada!",
-    "tenant_volunteering": "{{community}} Voluntariado",
+    "tenant_volunteering": "Voluntariado de {{community}}",
     "approved_body": "¡Buenas noticias! Su solicitud de voluntariado ha sido <strong style=\"color: #16a34a;\">aprobada</strong>.",
     "label_opportunity": "Oportunidad",
     "approved_next": "Ahora puedes registrarte para turnos y comenzar a registrar tus horas de voluntariado. ¡Gracias por marcar la diferencia en tu comunidad!",
     "btn_view_opportunity": "Ver oportunidad",
-    "heading_declined": "Actualización de la aplicación",
+    "heading_declined": "Novedades sobre tu solicitud",
     "declined_body": "Lamentablemente, su solicitud no fue aceptada esta vez.",
     "declined_encouragement": "No se desanime: hay muchas otras oportunidades de voluntariado disponibles. Explore las últimas vacantes y encuentre la opción perfecta para sus habilidades.",
     "btn_browse_opportunities": "Explorar oportunidades",
@@ -106,14 +106,14 @@
     "hours_paid_body": "¡Tus horas de voluntariado han sido aprobadas y los créditos de tiempo se han agregado a tu billetera!",
     "label_hours_approved": "Horas aprobadas",
     "label_credits_earned": "Créditos obtenidos",
-    "hours_paid_detail": "{{org}} le ha pagado créditos de tiempo {{hours}} por su voluntariado. Puede gastar estos créditos en servicios de otros miembros de la comunidad.",
+    "hours_paid_detail": "{{org}} te ha pagado {{hours}} créditos de tiempo por tu voluntariado. Puedes gastar estos créditos en servicios de otros miembros de la comunidad.",
     "btn_view_wallet": "Ver mi billetera",
     "heading_hours_approved": "¡Horas aprobadas!",
     "hours_approved_body": "Tus horas de voluntariado con {{org}} han sido verificadas y aprobadas.",
     "hours_approved_thanks": "¡Gracias por tu valiosa contribución a la comunidad!",
     "btn_view_hours": "Ver mis horas",
     "heading_hours_declined": "Actualización de horas",
-    "hours_declined_body": "Su registro de voluntariado {{hours}} con {{org}} no fue aprobado.",
+    "hours_declined_body": "Tu registro de voluntariado de {{hours}} con {{org}} no fue aprobado.",
     "hours_declined_note": "Esto puede deberse a una discrepancia en las horas registradas. Si cree que se trata de un error, comuníquese directamente con la organización para discutirlo.",
     "heading_application_received": "Nueva solicitud de voluntariado",
     "application_received_body": "{{name}} ha solicitado ser voluntario en su organización.",

@@ -116,7 +116,7 @@
     "amount_must_be_at_least_1": "La cantidad debe ser de al menos 1 hora.",
     "insufficient_personal_balance": "Saldo personal insuficiente",
     "deposit_successful": "Depósito exitoso",
-    "insufficient_organization_balance": "Equilibrio organizacional insuficiente",
+    "insufficient_organization_balance": "Saldo insuficiente de la organización",
     "volunteer_not_found": "Voluntario no encontrado",
     "payment_successful": "Pago exitoso",
     "amount_cannot_be_zero": "La cantidad no puede ser cero",
@@ -190,16 +190,16 @@
     "no_data": "No se encontraron datos para el informe y los filtros seleccionados."
   },
   "transaction_export": {
-    "failed": "No se pudo generar la declaración. Por favor inténtalo de nuevo."
+    "failed": "No se pudo generar el extracto. Por favor inténtalo de nuevo."
   },
   "streak": {
-    "already_recorded": "Ya grabado hoy"
+    "already_recorded": "Ya registrado hoy"
   },
   "safeguarding": {
     "assignment_created": "Asignación de protección creada"
   },
   "review": {
-    "submitted_successfully": "Revisión enviada exitosamente"
+    "submitted_successfully": "Reseña enviada correctamente"
   },
   "event": {
     "added_to_waitlist": "Este evento está lleno. Has sido agregado a la lista de espera.",

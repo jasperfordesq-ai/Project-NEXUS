@@ -122,8 +122,8 @@
   "volunteer_checkin.checked_out": "Salida registrada con éxito",
   "volunteer_community.joined_waitlist": "Inscrito/a en la lista de espera con éxito",
   "volunteer_community.claimed_spot": "Plaza en el turno reclamada con éxito",
-  "volunteer_community.swap_request_sent": "Solicitud de intercambio enviada",
-  "volunteer_community.swap_admin_pending": "Intercambio aceptado pero requiere aprobación del administrador",
+  "volunteer_community.swap_request_sent": "Solicitud de cambio de turno enviada",
+  "volunteer_community.swap_admin_pending": "Cambio de turno aceptado, pendiente de la aprobación de un administrador",
   "volunteer_community.reserved_slots": ":slots plaza(s) reservada(s)",
   "volunteer_community.member_added_reservation": "Miembro añadido a la reserva de grupo",
   "volunteer_community.recurring_deactivated": "Patrón recurrente desactivado",
@@ -178,7 +178,7 @@
     "body_success": "Si recibió este correo electrónico, su configuración de correo electrónico funciona correctamente.",
     "provider_subject": "Project NEXUS — Prueba de proveedor de correo electrónico",
     "provider_heading": "Prueba de proveedor de correo electrónico",
-    "body_tenant_ok": "El proveedor de correo electrónico de su inquilino está configurado y funcionando correctamente."
+    "body_tenant_ok": "El proveedor de correo electrónico de su comunidad está configurado y funciona correctamente."
   },
   "help": {
     "feedback_recorded": "Comentarios registrados",
@@ -189,7 +189,7 @@
     "job_not_found": "Trabajo no encontrado",
     "only_poster_can_rank": "Solo el anunciante del trabajo puede clasificar a los candidatos",
     "ai_not_configured": "La IA no está configurada",
-    "no_active_applications": "No hay aplicaciones activas para clasificar",
+    "no_active_applications": "No hay solicitudes activas para clasificar",
     "ai_parse_error": "Error al analizar la respuesta de clasificación de IA",
     "ai_ranking_failed": "Error en la clasificación de IA",
     "template_name_required": "El nombre de la plantilla es obligatorio",
@@ -214,10 +214,10 @@
     "acceptance_recorded": "Aceptación registrada"
   },
   "listings": {
-    "cannot_report_own": "No puedes informar tu propio listado.",
+    "cannot_report_own": "No puedes informar tu propio anuncio.",
     "valid_reason_required": "Se requiere un motivo válido.",
     "details_max_500": "Los detalles no deben exceder los 500 caracteres.",
-    "already_reported": "Ya has informado sobre este listado.",
+    "already_reported": "Ya has informado sobre este anuncio.",
     "report_thank_you": "Gracias por su informe. Nuestro equipo lo revisará.",
     "no_images_uploaded": "No se han subido imágenes.",
     "image_not_found": "Imagen no encontrada.",
@@ -226,8 +226,8 @@
   "marketplace_ai": {
     "feature_disabled": "La función de mercado no está habilitada para esta comunidad.",
     "auth_required": "Se requiere autenticación.",
-    "listing_not_found": "Listado no encontrado.",
-    "only_owner_auto_reply": "Solo el propietario del listado puede generar respuestas automáticas."
+    "listing_not_found": "Anuncio no encontrado.",
+    "only_owner_auto_reply": "Solo el propietario del anuncio puede generar respuestas automáticas."
   },
   "marketplace_delivery": {
     "feature_disabled": "La función de mercado no está habilitada para esta comunidad.",
@@ -237,13 +237,13 @@
   },
   "marketplace_listing": {
     "feature_disabled": "La función de mercado no está habilitada para esta comunidad.",
-    "no_permission_modify": "No tienes permiso para modificar este listado.",
-    "not_found": "Listado del mercado no encontrado.",
-    "create_failed": "No se pudo crear el listado. Inténtelo de nuevo.",
-    "update_failed": "No se pudo actualizar el listado. Inténtelo de nuevo.",
+    "no_permission_modify": "No tienes permiso para modificar este anuncio.",
+    "not_found": "Anuncio del mercado no encontrado.",
+    "create_failed": "No se pudo crear el anuncio. Inténtelo de nuevo.",
+    "update_failed": "No se pudo actualizar el anuncio. Inténtelo de nuevo.",
     "no_image_files": "No se proporcionaron archivos de imagen.",
     "no_valid_images": "No se pudieron cargar imágenes válidas. Permitido: JPEG, PNG, GIF, WebP (máximo 10 MB).",
-    "image_not_found": "Imagen no encontrada para este listado.",
+    "image_not_found": "Imagen no encontrada para este anuncio.",
     "no_video_file": "No se proporcionó ningún archivo de vídeo.",
     "invalid_video_type": "Tipo de vídeo no válido. Permitido: MP4, WebM, MOV.",
     "video_too_large": "El archivo de vídeo supera el límite de tamaño de 50 MB.",
@@ -254,11 +254,11 @@
     "csv_header_required": "El archivo CSV debe tener una fila de encabezado y al menos una fila de datos.",
     "max_images_reached": "Se ha alcanzado el máximo de :max imágenes por anuncio.",
     "csv_missing_column": "El archivo CSV debe contener una columna ':col'.",
-    "imported_as_drafts": ":count listado(s) importado(s) como borradores."
+    "imported_as_drafts": ":count anuncio(s) importado(s) como borradores."
   },
   "marketplace_offer": {
     "feature_disabled": "La función de mercado no está habilitada para esta comunidad.",
-    "not_own_listing": "No eres propietario de este listado.",
+    "not_own_listing": "No eres propietario de este anuncio.",
     "only_seller_accept": "Solo el vendedor puede aceptar esta oferta.",
     "only_seller_decline": "Solo el vendedor puede rechazar esta oferta.",
     "only_seller_counter": "Solo el vendedor puede contrarrestar esta oferta.",
@@ -358,8 +358,8 @@
   "volunteer_community": {
     "joined_waitlist": "Se unió exitosamente a la lista de espera",
     "claimed_spot": "Reclamó con éxito el puesto de turno",
-    "swap_request_sent": "Solicitud de intercambio enviada",
-    "swap_admin_pending": "Intercambio aceptado pero requiere aprobación del administrador",
+    "swap_request_sent": "Solicitud de cambio de turno enviada",
+    "swap_admin_pending": "Cambio de turno aceptado, pendiente de la aprobación de un administrador",
     "member_added_reservation": "Miembro agregado a la reserva del grupo",
     "recurring_deactivated": "Patrón recurrente desactivado",
     "guardian_consent_granted": "El consentimiento del tutor se ha otorgado correctamente.",
@@ -371,7 +371,7 @@
     "no_fields_to_update": "No hay campos para actualizar",
     "signed_up_for_shift": "Se registró exitosamente para el turno",
     "hours_logged_pending": "Horas registradas correctamente, pendiente de verificación",
-    "review_submitted": "Revisión enviada correctamente"
+    "review_submitted": "Reseña enviada correctamente"
   },
   "volunteer_wellbeing": {
     "emergency_alert_sent": "Alerta de emergencia enviada"
@@ -387,7 +387,7 @@
     "amount_required": "Cantidad requerida",
     "starting_balance_failed": "Error al actualizar el saldo inicial",
     "starting_balance_updated": "Saldo inicial actualizado",
-    "statement_exported": "Declaración exportada"
+    "statement_exported": "Extracto exportado"
   },
   "webauthn": {
     "passkey_registered": "Clave de acceso registrada correctamente",

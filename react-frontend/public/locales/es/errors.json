@@ -36,7 +36,7 @@
   "session_mfa_required": "Ahora se requiere autenticación de dos factores",
   "session_mfa_required_message": "Tu cuenta ahora requiere autenticación de dos factores. Inicia sesión de nuevo para configurarla.",
   "session_expiring": "Tu sesión está a punto de caducar",
-  "session_expiring_message": "Your session will expire in {{seconds}} seconds. Amplíe su sesión para permanecer conectado.",
+  "session_expiring_message": "Tu sesión caducará en {{seconds}} segundos. Amplíala para seguir conectado.",
   "session_expiring_countdown_aria": "La sesión caduca en {{seconds}} segundos",
   "extend_session": "Ampliar sesión",
   "dismiss": "Cerrar",

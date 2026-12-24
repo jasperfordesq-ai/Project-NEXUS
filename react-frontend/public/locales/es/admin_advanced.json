@@ -24,7 +24,7 @@
     "clear_filters": "Borrar filtros",
     "clear_selection": "Borrar selección",
     "close": "Cerrar",
-    "collapse": "Colapso",
+    "collapse": "Contraer",
     "confirm": "Confirmar",
     "create": "crear",
     "declined": "Rechazado",
@@ -51,7 +51,7 @@
     "content": "Contenido",
     "core_module": "Módulo principal",
     "document_details": "Detalles del documento",
-    "history": "Historia",
+    "history": "Historial",
     "log_file_empty": "No se encontró ningún archivo de registro",
     "no": "No",
     "no_history_available": "No se encontró ningún historial disponible",
@@ -214,7 +214,7 @@
     "label_how_much_to_prioritize_newer_content": "Cuánto priorizar el contenido más nuevo",
     "label_include_events": "Incluir eventos",
     "label_include_polls": "Incluir encuestas",
-    "label_listings": "Listados",
+    "label_listings": "Anuncios",
     "label_max_tokens": "Fichas máximas",
     "label_meta_description": "Meta descripción",
     "label_meta_keywords": "Metapalabras clave",
@@ -589,7 +589,7 @@
         },
         "windows": {
           "1": "Últimas 24h",
-          "7": "últimos 7 días",
+          "7": "Últimos 7 días",
           "30": "últimos 30 días"
         }
       },
@@ -751,7 +751,7 @@
         "unknown_tenant": "Inquilino desconocido",
         "actions": {
           "open_live_url": "Abrir la página en vivo (no la instantánea guardada)",
-          "close": "Cerca",
+          "close": "Cerrar",
           "inspect": "Inspeccionar",
           "inspect_snapshot": "Inspeccionar {{path}}",
           "open_rendered_url": "Abrir renderizado URL",
@@ -764,7 +764,7 @@
           "recache_selected_many": "Recuperación de caché seleccionada ({{count}})"
         },
         "columns": {
-          "actions": "Comportamiento",
+          "actions": "Acciones",
           "age": "Edad",
           "host": "Anfitrión",
           "http": "HTTP",
@@ -848,7 +848,7 @@
           "dead_assets_many": "{{count}} muerto",
           "no_type": "(sin @type)"
         },
-        "selected": "{{count}} seleccionado",
+        "selected": "Seleccionados: {{count}}",
         "status": {
           "asset": "activo",
           "content": "contenido",
@@ -856,21 +856,21 @@
         },
         "summary": "{{filtered}} de instantáneas de {{total}}",
         "table_aria": "Inventario instantáneo",
-        "selected_one": "{{count}} seleccionado",
-        "selected_other": "{{count}} seleccionado",
-        "selected_many": "{{count}} seleccionado"
+        "selected_one": "Seleccionados: {{count}}",
+        "selected_other": "Seleccionados: {{count}}",
+        "selected_many": "Seleccionados: {{count}}"
       },
       "jobs": {
         "actions": {
           "cancel_job": "Cancelar tarea #{{id}}",
-          "close": "Cerca",
+          "close": "Cerrar",
           "reload": "Recargar",
           "retry_job": "Reintentar tarea #{{id}}",
           "retry_same_parameters": "Reintentar con los mismos parámetros",
           "view_details": "Ver detalles de la tarea #{{id}}"
         },
         "columns": {
-          "actions": "Comportamiento",
+          "actions": "Acciones",
           "by": "Por",
           "flags": "Banderas",
           "id": "#",
@@ -1275,7 +1275,7 @@
         "coverage": "Cobertura",
         "events": "Eventos",
         "failures": "Fallos",
-        "history": "Historia",
+        "history": "Historial",
         "inventory": "Inventario",
         "jobs": "Empleos",
         "overview": "Descripción general",
@@ -1784,7 +1784,7 @@
     "sitemap_content_type_events": "Eventos",
     "sitemap_content_type_groups": "Grupos",
     "sitemap_content_type_jobs": "Empleos",
-    "sitemap_content_type_listings": "Listados",
+    "sitemap_content_type_listings": "Anuncios",
     "sitemap_content_type_members": "Miembros",
     "sitemap_content_type_pages": "Páginas",
     "sitemap_content_type_podcasts": "Podcasts",
@@ -1921,7 +1921,7 @@
     "pillar_relevance": "Relevancia",
     "pillar_feasibility": "Viabilidad",
     "pillar_trust": "Confianza",
-    "signal_semantic": "Descripción similitud",
+    "signal_semantic": "Similitud de la descripción",
     "signal_availability": "Disponibilidad",
     "signal_activity": "Nivel de actividad",
     "signal_reviews": "Reseñas",
@@ -1940,7 +1940,7 @@
     },
     "windows": {
       "1": "Últimas 24h",
-      "7": "últimos 7 días",
+      "7": "Últimos 7 días",
       "30": "últimos 30 días",
       "90": "últimos 90 días"
     },
@@ -1961,7 +1961,7 @@
       "bounced": "Rebotado",
       "delivered": "Entregado",
       "not_available": "No hay datos de auditoría desencadenantes",
-      "total": "totales",
+      "total": "Total",
       "trigger_score": "Puntuación de activación",
       "unconfirmed": "{{count}} aceptado pero no confirmado",
       "webhook_confirmed": "Confirmado por el webhook del proveedor",
@@ -1981,7 +1981,7 @@
       "processing": "Tratamiento",
       "queued": "En cola",
       "sent": "Enviado",
-      "suppressed": "suprimido",
+      "suppressed": "Oculto",
       "unknown": "Estado desconocido: {{status}}"
     },
     "severity": {
@@ -2066,7 +2066,7 @@
         "recipient": "Beneficiario",
         "sent": "Enviado",
         "status": "Estado",
-        "subject": "Sujeto"
+        "subject": "Asunto"
       }
     },
     "pagination": {
@@ -2083,7 +2083,7 @@
       "remove_failed": "No se pudo eliminar la supresión.",
       "removed": "Se eliminó {{email}}.",
       "columns": {
-        "actions": "Comportamiento",
+        "actions": "Acciones",
         "detail": "Detalle",
         "email": "Correo electrónico",
         "reason": "Razón",

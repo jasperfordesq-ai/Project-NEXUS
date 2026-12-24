@@ -8,16 +8,16 @@
       "retry": "Intentar otra vez",
       "save_draft": "Guardar borrador",
       "publish": "Requisitos de publicación",
-      "archive": "Requisitos de archivo",
+      "archive": "Archivar requisitos",
       "cancel": "Cancelar",
       "confirm_archive": "Archivar ahora",
-      "acknowledge": "Reconocer el código",
-      "withdraw_acknowledgement": "Retirar reconocimiento",
+      "acknowledge": "Aceptar el código",
+      "withdraw_acknowledgement": "Retirar la aceptación",
       "change_member": "Cambiar miembro",
       "save_review": "Guardar decisión de revisión",
       "cancel_edit": "Cancelar edición",
       "edit_review": "Actualizar decisión",
-      "withdraw_review": "decisión de retirar",
+      "withdraw_review": "Retirar la decisión",
       "prepare_requirements": "Preparar los requisitos de todos modos"
     },
     "confirmations": {
@@ -29,15 +29,15 @@
     "organizer": {
       "title": "Seguridad en eventos",
       "description": "Establezca requisitos de participación versionados y mantenga un registro controlado y auditable de las decisiones de seguridad.",
-      "loading": "Seguridad de eventos de carga",
+      "loading": "Cargando la seguridad del evento",
       "load_error_title": "La seguridad del evento no está disponible",
       "load_error_description": "No se pudo cargar la política de seguridad y el libro de revisión. No se ha modificado ninguna decisión de seguridad.",
-      "configuration_invalid": "La aplicación de seguridad no está disponible porque su configuración no es válida.",
+      "configuration_invalid": "El control de los requisitos de seguridad no está disponible porque su configuración no es válida.",
       "shadow_title": "Modo de observación",
       "shadow_description": "Los requisitos se evalúan y registran, pero aún no bloquean la participación.",
       "read_only": "Puede ver esta política pero no puede cambiar sus requisitos.",
-      "off_title": "La aplicación de seguridad está desactivada",
-      "off_description": "La aplicación de seguridad está desactivada en esta comunidad, por lo que los requisitos que se fijen aquí no afectan a quién puede participar. Un administrador de la comunidad puede activarla. Aun así, puede preparar los requisitos con antelación.",
+      "off_title": "El control de los requisitos de seguridad está desactivado",
+      "off_description": "El control de los requisitos de seguridad está desactivado en esta comunidad, por lo que los requisitos que se fijen aquí no afectan a quién puede participar. Un administrador de la comunidad puede activarlo. Aun así, puede preparar los requisitos con antelación.",
       "action_error": "No se pudo guardar el cambio de seguridad. Actualice el espacio de trabajo e inténtelo de nuevo.",
       "success": {
         "saved": "Requisitos de seguridad guardados como borrador.",
@@ -55,26 +55,26 @@
       "denial_title": "Actualmente no se permite la participación.",
       "attention_title": "Se requiere acción",
       "success": {
-        "acknowledge": "Código de conducta reconocido.",
-        "withdraw_code": "Reconocimiento de código retirado."
+        "acknowledge": "Código de conducta aceptado.",
+        "withdraw_code": "Aceptación del código retirada."
       }
     },
     "rollout": {
-      "off": "Ejecución desactivada",
+      "off": "Control desactivado",
       "shadow": "Modo de observación",
-      "enforce": "Ejecución activa"
+      "enforce": "Control activo"
     },
     "requirements": {
       "title": "Política de participación",
       "description": "Los borradores de cambios son privados hasta su publicación. La publicación crea una versión inmutable para la comparación de pruebas.",
       "minimum_age": "Edad mínima",
       "minimum_age_hint": "Dejar en blanco cuando el evento no tenga edad mínima.",
-      "code_required": "Requerir reconocimiento del código de conducta",
-      "code_required_hint": "Los asistentes deben reconocer el texto exacto publicado antes de participar.",
+      "code_required": "Exigir la aceptación del código de conducta",
+      "code_required_hint": "Los asistentes deben aceptar el texto exacto publicado antes de participar.",
       "code_version": "Versión de texto del código",
       "code_version_hint": "Utilice un identificador significativo, como event-conduct-2026-01.",
       "code_text": "Código de conducta",
-      "code_text_hint": "Indique los términos completos que los asistentes deben leer y reconocer.",
+      "code_text_hint": "Indique los términos completos que los asistentes deben leer y aceptar.",
       "archive_title": "¿Archivar estos requisitos de seguridad?",
       "archive_description": "Los requisitos archivados dejan de ser la política de participación activa. La evidencia y el historial de auditoría permanecen conservados.",
       "status": {
@@ -95,7 +95,7 @@
       "minimum_age": "Requisito de edad mínima",
       "guardian_consent": "Requisito de consentimiento del tutor",
       "code_of_conduct": "Requisito del código de conducta",
-      "conduct_violation": "Violación de conducta",
+      "conduct_violation": "Incumplimiento de conducta",
       "safety_review": "Decisión de revisión de seguridad",
       "user_block": "Un bloqueo de miembros impide la participación",
       "event_safety_unbound_guest_denied": "Inicia sesión para verificar los requisitos de participación.",
@@ -109,7 +109,7 @@
       "event_safety_minimum_age_not_met": "No cumples con la edad mínima para este evento.",
       "event_safety_minor_policy_unavailable": "La política de participación de menores no está disponible.",
       "event_safety_guardian_consent_required": "Se requiere el consentimiento válido del tutor.",
-      "event_safety_code_of_conduct_acknowledgement_required": "Reconocer el código de conducta vigente.",
+      "event_safety_code_of_conduct_acknowledgement_required": "Acepta el código de conducta vigente.",
       "event_safety_active_participation_denial": "Una decisión de seguridad activa impide la participación.",
       "event_safety_safeguarding_policy_denied": "La política de protección no permite actualmente la participación.",
       "event_safety_safeguarding_policy_invalid": "La decisión de protección no pudo verificarse.",
@@ -124,8 +124,8 @@
       "confirm_read": "He leído y acepto el código de conducta completo.",
       "status": {
         "not_required": "No requerido",
-        "required": "Reconocimiento requerido",
-        "acknowledged": "Reconocida"
+        "required": "Aceptación requerida",
+        "acknowledged": "Aceptado"
       }
     },
     "decisions": {
@@ -147,21 +147,21 @@
       "description": "Registre decisiones controladas sin notas de texto libre, datos de contacto ni registros de incidentes.",
       "new_title": "Registrar una decisión",
       "edit_title": "Actualizar esta decisión",
-      "member_label": "encontrar un miembro",
+      "member_label": "Buscar un miembro",
       "member_hint": "Busque por nombre y luego seleccione el miembro correcto.",
       "member_search_error": "No se pudo buscar a los miembros. Intentar otra vez.",
       "decision_label": "Decisión",
-      "reason_label": "razón controlada",
-      "effective_from": "Efectivo desde",
-      "effective_until": "Efectivo hasta",
+      "reason_label": "Motivo de la lista",
+      "effective_from": "En vigor desde",
+      "effective_until": "En vigor hasta",
       "effective_until_hint": "Dejar en blanco cuando la decisión no tenga final previsto.",
       "no_notes_notice": "Por motivos de privacidad, este libro mayor acepta únicamente códigos de motivo controlados. Registrar incidentes y evidencia sensible en el sistema de protección aprobado.",
       "saved": "Revisión de participación guardada.",
       "withdrawn": "Revisión de participación retirada.",
       "action_error": "La revisión de participación no se pudo cambiar. Actualiza e inténtalo de nuevo.",
-      "history_title": "Revisar el libro mayor",
+      "history_title": "Registro de revisiones",
       "total": "{{count}} decisiones registradas",
-      "empty": "No se han registrado reseñas de participación para este evento.",
+      "empty": "No se han registrado revisiones de participación para este evento.",
       "reviewed_by": "Revisado por",
       "version": "Versión de decisión",
       "audit_history": "Historial de auditoría (entradas {{count}})",
@@ -178,9 +178,9 @@
     "unavailable_title": "La seguridad del evento no está disponible",
     "unavailable_body": "No se pudieron verificar los requisitos de participación. No se ha modificado ninguna decisión de seguridad.",
     "rollout": {
-      "off": "Ejecución desactivada",
+      "off": "Control desactivado",
       "shadow": "Modo de observación",
-      "enforce": "Ejecución activa"
+      "enforce": "Control activo"
     },
     "requirement_status": {
       "draft": "Borrador",
@@ -193,16 +193,16 @@
     "minimum_age_hint": "Dejar en blanco cuando el evento no tenga edad mínima.",
     "guardian_policy": "Consentimiento del tutor",
     "guardian_required": "Requerir el consentimiento del tutor para menores",
-    "minor_threshold": "Umbral de edad menor",
+    "minor_threshold": "Umbral de minoría de edad",
     "minor_threshold_hint": "Los miembros menores de esta edad en el evento necesitan el consentimiento de un tutor.",
     "code_policy": "Código de conducta",
-    "code_required": "Exigir a los asistentes que reconozcan el código de conducta.",
+    "code_required": "Exigir a los asistentes que acepten el código de conducta",
     "code_version": "Versión de texto del código",
     "code_version_hint": "Utilice un identificador significativo, como event-conduct-2026-01.",
     "code_text": "Texto completo del código de conducta",
     "save_draft": "Guardar borrador",
     "publish": "Requisitos de publicación",
-    "archive": "Requisitos de archivo",
+    "archive": "Archivar requisitos",
     "archive_warning": "Los requisitos archivados dejan de ser la política activa. Se conservan la evidencia y el historial de auditoría.",
     "confirm_archive": "Archivar ahora",
     "attendee_title": "Requisitos de participación",
@@ -215,8 +215,8 @@
     "action_required": "Se requiere acción antes de participar.",
     "code_title": "Código de conducta",
     "confirm_code": "He leído y acepto el código de conducta completo.",
-    "acknowledge": "Reconocer el código",
-    "withdraw_acknowledgement": "Retirar reconocimiento",
+    "acknowledge": "Aceptar el código",
+    "withdraw_acknowledgement": "Retirar la aceptación",
     "guardian_title": "Consentimiento del tutor",
     "guardian_status": {
       "not_required": "No se requiere el consentimiento del tutor.",
@@ -232,7 +232,7 @@
     "relationships": {
       "parent": "Padre/Madre",
       "guardian": "Tutor",
-      "legal_guardian": "tutor legal",
+      "legal_guardian": "Tutor legal",
       "carer": "Cuidador"
     },
     "guardian_privacy": "La dirección se cifra para la entrega y se elimina del sobre de entrega después del procesamiento.",
@@ -247,25 +247,25 @@
       "deny": "Negar participación",
       "remove": "Quitar del evento"
     },
-    "review_reason": "razón controlada",
+    "review_reason": "Motivo de la lista",
     "reasons": {
       "unknown": "Un requisito de participación aún necesita atención.",
       "safeguarding_policy": "Decisión de política de protección",
       "minimum_age": "Requisito de edad mínima",
       "guardian_consent": "Requisito de consentimiento del tutor",
       "code_of_conduct": "Requisito del código de conducta",
-      "conduct_violation": "Violación de conducta",
+      "conduct_violation": "Incumplimiento de conducta",
       "safety_review": "Decisión de revisión de seguridad",
       "user_block": "Un bloqueo de miembros impide la participación"
     },
-    "effective_from": "Efectivo desde",
-    "effective_until": "Efectivo hasta",
+    "effective_from": "En vigor desde",
+    "effective_until": "En vigor hasta",
     "effective_until_hint": "Dejar en blanco cuando la decisión no tenga final previsto.",
     "no_notes": "Por motivos de privacidad, utilice únicamente motivos controlados. Mantener los incidentes y evidencia sensible en el sistema de protección aprobado.",
     "save_review": "Guardar decisión de revisión",
     "no_people": "No hay participantes del evento disponibles para una nueva revisión.",
     "open_people": "Abrir el espacio de trabajo de personas del evento",
-    "ledger_title": "Revisar el libro mayor",
+    "ledger_title": "Registro de revisiones",
     "review_status": "Estado",
     "review_states": {
       "active": "Activo",
@@ -273,8 +273,8 @@
       "expired": "Venció"
     },
     "reviewed_by": "Revisado por",
-    "withdraw_review": "decisión de retirar",
-    "ledger_empty": "No se han registrado reseñas de participación para este evento.",
+    "withdraw_review": "Retirar la decisión",
+    "ledger_empty": "No se han registrado revisiones de participación para este evento.",
     "member_fallback": "Miembro #:id"
   }
 }

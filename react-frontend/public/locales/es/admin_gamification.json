@@ -24,7 +24,7 @@
     "clear_filters": "Borrar filtros",
     "clear_selection": "Borrar selección",
     "close": "Cerrar",
-    "collapse": "Colapso",
+    "collapse": "Contraer",
     "confirm": "Confirmar",
     "create": "crear",
     "declined": "Rechazado",
@@ -51,7 +51,7 @@
     "content": "Contenido",
     "core_module": "Módulo principal",
     "document_details": "Detalles del documento",
-    "history": "Historia",
+    "history": "Historial",
     "log_file_empty": "No se encontró ningún archivo de registro",
     "no": "No",
     "no_history_available": "No se encontró ningún historial disponible",
@@ -148,7 +148,7 @@
     "gamification_analytics_desc": "Ver distribución de insignias, estadísticas de XP y análisis de participación",
     "gamification_analytics_title": "Análisis de gamificación",
     "badge_type_built_in": "Incorporado",
-    "badge_type_custom": "Costumbre",
+    "badge_type_custom": "Personalizada",
     "badge_type_unknown": "Otro tipo de insignia",
     "gamification_hub_desc": "Administrar insignias, campañas y configuraciones de gamificación",
     "gamification_hub_title": "Centro de gamificación",
@@ -158,7 +158,7 @@
     "label_badge_to_award": "Insignia para otorgar",
     "label_campaign_actions": "Acciones de campaña",
     "label_campaign_type": "Tipo de campaña",
-    "label_category": "categoría",
+    "label_category": "Categoría",
     "label_description": "Descripción",
     "label_icon": "Icono",
     "label_name": "Nombre",
@@ -179,7 +179,7 @@
     "no_campaigns_yet": "Aún no hay campañas",
     "no_custom_badges": "Sin insignias personalizadas",
     "page_title": "Gamificación",
-    "pause": "Pausa",
+    "pause": "Pausar",
     "placeholder_auto_generated": "Generado automáticamente...",
     "placeholder_campaign_desc": "Describe de qué se trata esta campaña...",
     "placeholder_campaign_name": "Nombre de la campaña...",
@@ -190,7 +190,7 @@
     "preview": "Vista previa",
     "quick_links": "Enlaces rápidos",
     "recheck_all_badges": "Vuelva a verificar todas las insignias",
-    "resume": "Currículum",
+    "resume": "Reanudar",
     "save_changes": "Guardar cambios",
     "search_campaigns": "Campañas de búsqueda",
     "top_10_badges": "Las 10 mejores insignias",
@@ -204,9 +204,9 @@
     "badge_reset_to_defaults": "Restablecer los valores predeterminados",
     "badge_toggled": "alternado",
     "badge_tiers": {
-      "core": "Centro",
+      "core": "Básica",
       "template": "Plantilla",
-      "custom": "Costumbre"
+      "custom": "Personalizada"
     },
     "badge_classes": {
       "quality": "Calidad"
@@ -214,7 +214,7 @@
     "badge_rarities": {
       "common": "Común",
       "uncommon": "Poco común",
-      "rare": "Extraño",
+      "rare": "Raro",
       "epic": "Épico",
       "legendary": "Legendario"
     },
@@ -225,23 +225,23 @@
       },
       "vol_10h": {
         "name": "Mano amiga",
-        "description": "Voluntario por 10 horas"
+        "description": "Haz 10 horas de voluntariado"
       },
       "vol_50h": {
         "name": "Agente de cambio",
-        "description": "Voluntario 50 horas"
+        "description": "Haz 50 horas de voluntariado"
       },
       "vol_100h": {
         "name": "Leyenda de TimeBank",
-        "description": "Voluntario 100 horas"
+        "description": "Haz 100 horas de voluntariado"
       },
       "vol_250h": {
         "name": "Héroe Voluntario",
-        "description": "Voluntario 250 horas"
+        "description": "Haz 250 horas de voluntariado"
       },
       "vol_500h": {
         "name": "Campeón Voluntario",
-        "description": "Voluntario 500 horas"
+        "description": "Haz 500 horas de voluntariado"
       },
       "offer_1": {
         "name": "Primera oferta",
@@ -260,7 +260,7 @@
         "description": "Publica 25 ofertas"
       },
       "request_1": {
-        "name": "Primer Solicitud",
+        "name": "Primera solicitud",
         "description": "Publica tu primera solicitud"
       },
       "request_5": {
@@ -272,11 +272,11 @@
         "description": "Haz 10 solicitudes"
       },
       "earn_1": {
-        "name": "Primer Ganar",
+        "name": "Primer crédito ganado",
         "description": "Gana tu primer crédito de tiempo"
       },
       "earn_10": {
-        "name": "Buscador",
+        "name": "Con iniciativa",
         "description": "Gana 10 créditos de tiempo"
       },
       "earn_50": {
@@ -368,7 +368,7 @@
         "description": "Deja 25 reseñas"
       },
       "5star_1": {
-        "name": "Primer 5 Estrellas",
+        "name": "Primeras 5 estrellas",
         "description": "Recibe tu primera reseña de 5 estrellas"
       },
       "5star_10": {
@@ -412,7 +412,7 @@
         "description": "Crea tu primer grupo"
       },
       "post_1": {
-        "name": "Primer Publicación",
+        "name": "Primera publicación",
         "description": "Crea tu primer publicación"
       },
       "post_25": {
@@ -529,7 +529,7 @@
     "slug": "slug",
     "description": "Descripción",
     "icon": "Icono",
-    "category": "categoría",
+    "category": "Categoría",
     "status": "Estado",
     "slug_placeholder": "Generado automáticamente",
     "slug_description": "Identificador de insignia seguro para URL",
@@ -625,7 +625,7 @@
     "col_reward": "Premio",
     "col_window": "Ventana",
     "col_status": "Estado",
-    "col_actions": "Comportamiento",
+    "col_actions": "Acciones",
     "active": "Activo",
     "inactive": "Inactivo",
     "label_actions": "Acciones para {{title}}",

@@ -24,7 +24,7 @@
     "clear_filters": "Borrar filtros",
     "clear_selection": "Borrar selección",
     "close": "Cerrar",
-    "collapse": "Colapso",
+    "collapse": "Contraer",
     "confirm": "Confirmar",
     "create": "crear",
     "declined": "Rechazado",
@@ -51,7 +51,7 @@
     "content": "Contenido",
     "core_module": "Módulo principal",
     "document_details": "Detalles del documento",
-    "history": "Historia",
+    "history": "Historial",
     "log_file_empty": "No se encontró ningún archivo de registro",
     "no": "No",
     "no_history_available": "No se encontró ningún historial disponible",
@@ -83,7 +83,7 @@
     "actions": {
       "activate": "Activar",
       "cancel": "Cancelar",
-      "close": "Cerca",
+      "close": "Cerrar",
       "new_partner": "Nuevo socio",
       "regenerate_credentials": "Regenerar credenciales",
       "suspend": "Suspender",
@@ -100,7 +100,7 @@
       }
     },
     "columns": {
-      "actions": "Comportamiento",
+      "actions": "Acciones",
       "name": "Nombre",
       "rate_limit": "Límite de tarifa",
       "sandbox": "Salvadera",

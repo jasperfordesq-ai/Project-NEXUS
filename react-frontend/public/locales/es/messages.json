@@ -55,9 +55,9 @@
   "date_today": "Hoy",
   "date_yesterday": "Ayer",
   "safeguarding_notice": "Los mensajes de esta conversación pueden ser revisados por una persona coordinadora por motivos de protección, o visibles para alguien de confianza que apoya a uno de los participantes.",
-  "safeguarding_notice_compact": "Conversación segura",
+  "safeguarding_notice_compact": "Conversación protegida",
   "aria_dismiss_safeguarding": "Descartar aviso de protección",
-  "regarding_context": "Respecto a este {{type}}:",
+  "regarding_context": "Respecto a esta {{type}}:",
   "context_offer": "oferta",
   "context_request": "solicitud",
   "load_older_hint": "Desplázate hacia arriba o toca para cargar mensajes anteriores",
@@ -202,7 +202,7 @@
   "group_created_desc": "Tu conversación de grupo ha sido creada.",
   "group_members": "{{count}} miembros",
   "group_participants": "Participantes",
-  "group_admin": "Administración",
+  "group_admin": "Administrador",
   "group_member": "Miembro",
   "group_leave": "Salir del Grupo",
   "group_leave_confirm": "¿Estás seguro de que quieres salir de este grupo? No recibirás nuevos mensajes.",
@@ -225,25 +225,25 @@
   "character_count": "{{current}}/{{max}}",
   "loading_older": "Cargando mensajes antiguos",
   "safeguarding_vetting_required": {
-    "title": "Se necesita una comprobacion de proteccion",
-    "body": "Esta conversacion esta pausada porque una norma de proteccion de la comunidad exige una verificacion confirmada antes de que puedas enviar mensajes a este miembro.",
-    "contact_broker": "Contacta con tu intermediario o administrador de la comunidad para comprobar tu estado de verificacion o acordar el siguiente paso seguro.",
+    "title": "Se necesita la confirmación de la comunidad",
+    "body": "Tu comunidad no ha confirmado que cumplas su requisito de Enhanced DBS para el contacto protegido entre miembros.",
+    "contact_broker": "Solicita abajo una revisión privada por parte de un intermediario. No envíes un certificado DBS ni información de antecedentes penales a través de NEXUS.",
     "required_checks": "Comprobaciones requeridas",
     "action": "Abrir ayuda",
-    "dismiss": "Descartar aviso de proteccion"
+    "dismiss": "Descartar aviso de protección"
   },
   "safeguarding_contact_restricted": {
-    "title": "Hace falta coordinacion",
+    "title": "Hace falta coordinación",
     "body": "Esta persona no esta disponible para mensajes directos porque sus preferencias de protección requieren contacto mediado por un coordinador.",
     "contact_broker": "Puedes pedir a un intermediario, administrador o coordinador que ayude a gestionar el contacto. Usa el botón de abajo — se pondrán en contacto contigo.",
     "action": "Abrir ayuda",
-    "dismiss": "Descartar aviso de proteccion"
+    "dismiss": "Descartar aviso de protección"
   },
   "safeguarding_policy_unavailable": {
     "title": "Control de protección no disponible temporalmente",
     "body": "La mensajería directa está pausada porque la política de protección de la comunidad no se pudo verificar de manera segura.",
     "contact_broker": "Vuelva a comprobarlo en breve. Si esto continúa, pídale ayuda a un coordinador comunitario.",
-    "action": "comprobar de nuevo",
+    "action": "Comprobar de nuevo",
     "dismiss": "Descartar aviso de protección"
   },
   "coordinator_request": {
@@ -255,20 +255,20 @@
     "error": "No pudimos enviar tu solicitud en este momento. Por favor, inténtalo de nuevo en breve."
   },
   "vetting_review_request": {
-    "button": "Solicitar revisión de investigación",
+    "button": "Solicitar la revisión de mi verificación",
     "success_title": "Revisión solicitada",
-    "success_body": "Se le ha pedido a su agente comunitario que revise su confirmación de protección privada.",
-    "sent": "Se solicita revisión de investigación. Su comunidad se comunicará con usted sobre su proceso.",
-    "error": "No pudimos solicitar una revisión de investigación en este momento. Inténtelo de nuevo en breve."
+    "success_body": "Se le ha pedido a su intermediario de la comunidad que revise su confirmación de protección privada.",
+    "sent": "Se ha solicitado la revisión de la verificación. Su comunidad se comunicará con usted sobre su proceso.",
+    "error": "No pudimos solicitar una revisión de la verificación en este momento. Inténtelo de nuevo en breve."
   },
-  "safeguarding_check_again": "comprobar de nuevo",
+  "safeguarding_check_again": "Comprobar de nuevo",
   "safeguarding_checks": {
     "dbs_enhanced": "DBS mejorado (Inglaterra y Gales)",
-    "pvg_scotland": "esquema PVG",
+    "pvg_scotland": "Programa PVG",
     "access_ni": "AccessNI (Irlanda del Norte)",
-    "garda_vetting": "investigación de antecedentes de la garda"
+    "garda_vetting": "Garda Vetting (verificación de antecedentes)"
   },
-  "composer_blocked_safeguarding": "La mensajería directa no está disponible con este miembro. Usa la opción anterior para pedir a un coordinador que ayude a gestionar el contacto.",
+  "composer_blocked_safeguarding": "Los mensajes directos están en pausa por la política de protección de la comunidad de este miembro. Usa una de las opciones de arriba.",
   "composer_blocked_safeguarding_unavailable": "La mensajería directa se pausa mientras se verifica la política de protección. Utilice Verificar nuevamente arriba.",
   "aria_conversation_unread_one": "Conversación con {{name}}, {{count}} sin leer",
   "aria_conversation_unread_other": "Conversación con {{name}}, {{count}} sin leer",

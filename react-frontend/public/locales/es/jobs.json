@@ -16,8 +16,8 @@
   "search_placeholder": "Buscar ofertas...",
   "search_aria": "Buscar ofertas de empleo",
   "filter_aria": "Filtrar por categoría",
-  "filter_by_commitment": "Filtrar por compromiso",
-  "filter_any": "Cualquier",
+  "filter_by_commitment": "Filtrar por dedicación",
+  "filter_any": "Cualquiera",
   "type": {
     "all": "Todos los Tipos",
     "paid": "Remunerado",
@@ -38,7 +38,7 @@
     "draft": "Borrador"
   },
   "application_status": {
-    "applied": "Solicitado",
+    "applied": "Solicitud enviada",
     "pending": "Pendiente",
     "screening": "Preselección",
     "reviewed": "Revisado",
@@ -79,7 +79,7 @@
   },
   "match": {
     "title": "Coincidencia de Habilidades",
-    "percentage": "{{count}}% coincidencia",
+    "percentage": "{{count}}% de coincidencia",
     "excellent": "Excelente Coincidencia",
     "good": "Buena Coincidencia",
     "moderate": "Coincidencia Moderada",
@@ -104,8 +104,8 @@
     "check_button": "Verificar Cualificación"
   },
   "pipeline": {
-    "title": "Pipeline de Solicitudes",
-    "applied": "Solicitado",
+    "title": "Proceso de selección",
+    "applied": "Solicitud enviada",
     "screening": "Preselección",
     "interview": "Entrevista",
     "offer": "Oferta",
@@ -209,7 +209,7 @@
     "categories_label": "Categorías",
     "categories_placeholder": "ej. Admin, Enseñanza",
     "type_label": "Tipo de Empleo",
-    "commitment_label": "Nivel de Compromiso",
+    "commitment_label": "Nivel de dedicación",
     "location_label": "Ubicación",
     "location_placeholder": "ej. Madrid",
     "remote_only": "Solo posiciones remotas",
@@ -259,7 +259,7 @@
     "applications_by_stage": "Solicitudes por Etapa",
     "no_data": "Aún no hay datos analíticos",
     "load_error": "No hemos podido cargar las cifras.",
-    "weekly_trend": "Solicitudes Semanales",
+    "weekly_trend": "Solicitudes semanales (últimas 8 semanas)",
     "referral_shares": "Total de Compartidos",
     "referral_apps": "Solicitudes por Referencia",
     "referral_conversion": "Conversión de Referencias",
@@ -356,7 +356,7 @@
   "offer_start_date": "Inicio: {{date}}",
   "download_cv": "Descargar CV",
   "timeline": {
-    "applied": "Solicitado",
+    "applied": "Solicitud enviada",
     "pending": "Pendiente",
     "screening": "Preselección",
     "reviewed": "Revisado",
@@ -390,7 +390,7 @@
     "radius_25": "25 kilometros",
     "radius_50": "50 kilometros",
     "radius_100": "100 kilometros",
-    "within": "A {{radius}}km",
+    "within": "A menos de {{radius}}km",
     "clear": "Borrar filtro de ubicación",
     "not_supported": "La geolocalización no es compatible con tu navegador",
     "permission_denied": "No podemos ver tu ubicación. Permite el acceso a la ubicación para usar esto."
@@ -402,10 +402,10 @@
     "ai_score": "IA: {{score}}/100",
     "download_cv": "Descargar CV",
     "drop_here": "Soltar aquí",
-    "ai_rank": "Rango IA",
+    "ai_rank": "Clasificar con IA",
     "ai_ranked": "Candidatos clasificados por IA",
     "ai_rank_failed": "Falló la clasificación por IA",
-    "tab_pipeline": "Tubería",
+    "tab_pipeline": "Proceso de selección",
     "tab_activity": "Registro de actividad",
     "no_activity": "Aún no hay actividad",
     "no_activity_hint": "Los eventos aparecerán aquí a medida que avance el proceso de contratación.",
@@ -417,7 +417,7 @@
     "personal_message_placeholder": "Una nota para el candidato...",
     "interview_location_placeholder": "https://meet.google.com/...",
     "offer_salary_placeholder": "p. ej., 45000",
-    "tabs_aria": "Secciones de la cartera de trabajos",
+    "tabs_aria": "Secciones del proceso de selección",
     "change_stage_aria": "Cambiar etapa para {{name}}",
     "event_type": {
       "status_change": "Cambio de estado",
@@ -427,10 +427,10 @@
   },
   "apply": {
     "button": "Solicitar Ahora",
-    "button_label": "Solicitar {{title}}",
+    "button_label": "Solicitar el puesto: {{title}}",
     "this_job": "este empleo",
     "view": "Ver",
-    "applied": "Solicitado",
+    "applied": "Solicitud enviada",
     "title": "Solicitar este puesto",
     "message_label": "Tu mensaje (opcional)",
     "message_placeholder": "Cuéntales por qué eres ideal...",
@@ -449,7 +449,7 @@
     "cv_too_large": "El archivo del CV debe ser menor de 5MB",
     "cv_invalid_type": "Solo se admiten archivos PDF, DOC o DOCX",
     "cv_size_kb": "({{count}} KB)",
-    "message_employer": "Mensaje al Empleador",
+    "message_employer": "Enviar mensaje al empleador",
     "cv_parse_error": "No hemos podido leer tu CV. Puedes rellenar la solicitud tú mismo.",
     "quick_apply": "Solicitud rápida con perfil guardado",
     "cv_size_kb_one": "({{count}} KB)",
@@ -466,7 +466,7 @@
     "about": "Sobre este puesto",
     "skills_required": "Habilidades Requeridas",
     "type_label": "Tipo",
-    "commitment_label": "Compromiso",
+    "commitment_label": "Dedicación",
     "hours_label": "Horas por Semana",
     "time_credits_label": "Créditos de Tiempo",
     "location_label": "Ubicación",
@@ -508,7 +508,7 @@
     "kanban_board": "Tablero Kanban",
     "cv_download_error": "No hemos podido descargar el CV. Vuelve a intentarlo.",
     "confirm_close_title": "¿Cerrar esta vacante?",
-    "confirm_close": "Cerrar impide que entren nuevas aplicaciones. Puede volver a abrirla en cualquier momento.",
+    "confirm_close": "Cerrar impide que entren nuevas solicitudes. Puede volver a abrirla en cualquier momento.",
     "confirm_reopen_title": "¿Reabrir esta vacante?",
     "confirm_reopen": "La reapertura hace que la vacante vuelva a ser visible y permite que la gente presente su solicitud.",
     "owner_has_applicants_one": "{{count}} candidato(s) — desplázate hacia abajo para revisar",
@@ -529,7 +529,7 @@
     "join_call": "Unirse a la videollamada",
     "add_to_calendar": "Añadir al calendario",
     "calendar_google": "Google",
-    "calendar_outlook": "Perspectiva",
+    "calendar_outlook": "Outlook",
     "calendar_ics": ".ics",
     "send_request": "Enviar Solicitud de Entrevista",
     "accepted": "Entrevista Confirmada",
@@ -537,7 +537,7 @@
     "declined": "Entrevista Rechazada",
     "accept": "Aceptar",
     "decline": "Rechazar",
-    "minutes": "mín.",
+    "minutes": "min",
     "download_ics": "Descargar .ics"
   },
   "offer": {
@@ -666,7 +666,7 @@
     "description_label": "Descripción",
     "description_placeholder": "Describe el puesto, responsabilidades y lo que buscas...",
     "type_label": "Tipo de Empleo",
-    "commitment_label": "Compromiso",
+    "commitment_label": "Dedicación",
     "category_label": "Categoría",
     "category_placeholder": "ej. Jardinería, Enseñanza, Admin",
     "location_label": "Ubicación",
@@ -838,7 +838,7 @@
   "blind_hiring": {
     "label": "Activar contratación ciega",
     "description": "Ocultar nombres y fotos de candidatos durante el proceso de revisión para reducir sesgos",
-    "tooltip": "Cuando está activado, los nombres y fotos de los candidatos se ocultan al revisor. Solo se muestran habilidades, experiencia y cualificaciones.",
+    "tooltip": "Cuando está activado, los nombres y fotos de los candidatos se ocultan al revisor. Solo se muestran las habilidades, la experiencia y el contenido de la carta de presentación.",
     "enabled_badge": "Contratación Ciega Activada",
     "candidate_label": "Candidato #{{number}}",
     "info_banner": "La contratación ciega está activa. Las identidades de los candidatos están ocultas para reducir sesgos inconscientes."
@@ -879,7 +879,7 @@
     },
     "source": {
       "direct": "Solicitud Directa",
-      "referral": "Referencia"
+      "referral": "Recomendación"
     },
     "accepted_count": "Aceptados",
     "rejected_count": "Rechazados",
@@ -1012,7 +1012,7 @@
     "email_body": "Mira esta oferta: {{title}}\n\n{{url}}",
     "native_text": "Descubre esta oportunidad {{type}}: {{title}}"
   },
-  "already_applied": "Ya te has inscrito",
+  "already_applied": "Ya has enviado tu solicitud",
   "application_status_label": "Estado de la Solicitud",
   "back_to_jobs": "Volver a Empleos",
   "salary_not_specified": "Salario no especificado",
@@ -1048,14 +1048,14 @@
   "deadline_closed": "Cerrado",
   "remote_only": "Solo Remoto",
   "match_badge": "{{count}}% de coincidencia",
-  "feature_not_available": "Empleos No Disponible",
+  "feature_not_available": "Empleos no disponibles",
   "feature_not_available_desc": "La función de empleos no está habilitada para esta comunidad. Contacte a su administrador del banco de tiempo para obtener más información.",
   "unknown": "Desconocido",
   "nav": {
     "jobs": "Empleos"
   },
   "aria": {
-    "qualification_percentage": "Porcentaje de calificación"
+    "qualification_percentage": "Porcentaje de idoneidad"
   },
   "deadline_countdown_one": "Cierra en {{count}} día",
   "deadline_countdown_other": "Cierra en {{count}} días",
@@ -1089,7 +1089,7 @@
       "description": "Sigue tus solicitudes de empleo, voluntariado y banco de tiempo desde un único panel privado."
     },
     "analytics": {
-      "title": "Análisis de trabajos"
+      "title": "Analíticas de empleo"
     },
     "kanban": {
       "title": "Solicitudes de empleo"
@@ -1109,7 +1109,7 @@
     "type_unknown": "Tipo desconocido",
     "category_value": "{{category}}"
   },
-  "tabs_aria": "Vista de trabajos",
+  "tabs_aria": "Vista de empleos",
   "match_badge_one": "{{count}}% de coincidencia",
   "match_badge_other": "{{count}}% de coincidencia",
   "views_one": "{{count}} vistas",

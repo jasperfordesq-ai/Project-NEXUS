@@ -3,20 +3,20 @@
   "layout": {
     "skip_to_main": "Saltar al contenido principal",
     "close_navigation": "Cerrar navegación",
-    "navigation": "Navegación de bancos de tiempo de socios"
+    "navigation": "Navegación de bancos de tiempo asociados"
   },
   "header": {
     "toggle_sidebar": "Alternar navegación",
-    "back_to_admin": "Volver al administrador",
+    "back_to_admin": "Volver a administración",
     "notifications": "Notificaciones",
     "user_menu": "Menú de usuario",
-    "my_profile": "mi perfil",
-    "sign_out": "desconectar",
+    "my_profile": "Mi perfil",
+    "sign_out": "Cerrar sesión",
     "user_fallback": "Cuenta"
   },
   "sidebar": {
-    "title": "Bancos de tiempo de socios",
-    "nav_label": "Secciones de bancos de tiempo de socios",
+    "title": "Bancos de tiempo asociados",
+    "nav_label": "Secciones de bancos de tiempo asociados",
     "expand": "Expandir barra lateral",
     "collapse": "Contraer barra lateral",
     "full_admin": "Panel de administración completo",
@@ -33,7 +33,7 @@
     "overview": "Vista general",
     "partnerships": "Alianzas",
     "directory": "Directorio de socios",
-    "our_listing": "Nuestro listado",
+    "our_listing": "Nuestra ficha",
     "neighborhoods": "Barrios",
     "credit_agreements": "Contratos de crédito",
     "external_partners": "Plataformas externas",
@@ -42,7 +42,7 @@
     "caring_peers": "Cooperativas asociadas",
     "api_keys": "Claves API",
     "webhooks": "Webhooks de eventos",
-    "api_docs": "guía para desarrolladores",
+    "api_docs": "Guía para desarrolladores",
     "activity": "Feed de actividades",
     "analytics": "Análisis",
     "aggregates": "Estadísticas compartidas",
@@ -51,10 +51,10 @@
   },
   "breadcrumbs": {
     "aria_label": "Ruta de navegación",
-    "overview": "Bancos de tiempo de socios",
+    "overview": "Bancos de tiempo asociados",
     "partnerships": "Alianzas",
     "directory": "Directorio de socios",
-    "profile": "Nuestro listado",
+    "profile": "Nuestra ficha",
     "neighborhoods": "Barrios",
     "credit_agreements": "Contratos de crédito",
     "external_partners": "Plataformas externas",
@@ -65,7 +65,7 @@
     "api_keys": "Claves API",
     "create": "Crear",
     "webhooks": "Webhooks de eventos",
-    "api_docs": "guía para desarrolladores",
+    "api_docs": "Guía para desarrolladores",
     "activity": "Feed de actividades",
     "analytics": "Análisis",
     "aggregates": "Estadísticas compartidas",
@@ -73,8 +73,8 @@
     "settings": "Configuración de red"
   },
   "overview": {
-    "page_title": "Bancos de tiempo de socios",
-    "title": "Bancos de tiempo de socios",
+    "page_title": "Bancos de tiempo asociados",
+    "title": "Bancos de tiempo asociados",
     "description": "Conecte su banco de tiempo con otras comunidades para que los miembros puedan intercambiar tiempo y habilidades a través de fronteras.",
     "open": "Abrir",
     "disabled_banner": {
@@ -100,10 +100,10 @@
       "exchanges_30d_hint": "Créditos de tiempo enviados o recibidos entre socios"
     },
     "checklist": {
-      "title": "Preparándose",
+      "title": "Puesta en marcha",
       "hint": "Siga estos pasos para comenzar a intercambiar con bancos de tiempo asociados.",
       "enable": "Activar la asociación en la configuración de red",
-      "profile": "Publica el listado de tu comunidad en el directorio de socios",
+      "profile": "Publica la ficha de tu comunidad en el directorio de socios",
       "connect": "Conéctate con tu primer banco de tiempo asociado",
       "credit": "Acuerda límites de crédito con tus socios",
       "optional": "Opcional"
@@ -132,10 +132,10 @@
       "description": "Explore otros bancos de tiempo en la red, solicite asociarse con ellos y administre cómo los demás ven su propia comunidad.",
       "tabs_aria": "Secciones del directorio",
       "tab_browse": "Buscar socios",
-      "tab_profile": "Nuestro listado"
+      "tab_profile": "Nuestra ficha"
     },
     "directory_profile": {
-      "title": "Nuestro listado",
+      "title": "Nuestra ficha",
       "description": "Cómo aparece su comunidad ante otros bancos de tiempo en el directorio de socios."
     },
     "neighborhoods": {
@@ -175,12 +175,12 @@
       "description": "Notificaciones automáticas enviadas a los sistemas asociados cuando sucede algo aquí, con registros de entrega y un botón de prueba."
     },
     "api_docs": {
-      "title": "guía para desarrolladores",
+      "title": "Guía para desarrolladores",
       "description": "Referencia técnica para la API de socio: compártala con el desarrollador de un socio cuando configure una conexión."
     },
     "activity": {
       "title": "Feed de actividades",
-      "description": "Un registro actualizado de todo lo intercambiado con los bancos de tiempo de los socios: transferencias, mensajes y cambios de asociación."
+      "description": "Un registro actualizado de todo lo intercambiado con los bancos de tiempo asociados: transferencias, mensajes y cambios de asociación."
     },
     "analytics": {
       "title": "Análisis",
@@ -205,6 +205,6 @@
     "banner_body": "Nada de esta página se envía a bancos de tiempo fuera de esta plataforma ni se acepta de ellos. Puede seguir viendo y cambiando la configuración aquí; se aplicará cuando las conexiones vuelvan a activarse.",
     "banner_internal_unaffected": "Las asociaciones con otras comunidades de esta plataforma no se ven afectadas.",
     "banner_manage_link": "Administrar federación externa",
-    "sidebar_disabled_chip": "Apagado"
+    "sidebar_disabled_chip": "Desactivado"
   }
 }

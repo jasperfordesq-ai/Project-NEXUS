@@ -1,7 +1,7 @@
 {
   "loading": "Cargando...",
   "help": {
-    "meta_description": "Browse help articles, guides, and FAQs to get the most out of the platform.",
+    "meta_description": "Consulta artículos de ayuda, guías prácticas y preguntas frecuentes sobre el uso de tu banco de tiempo: anuncios, eventos, monedero y ajustes de la cuenta.",
     "page_title": "Centro de Ayuda",
     "heading": "Centro de Ayuda",
     "hero_eyebrow": "Respuestas y guías prácticas",
@@ -63,7 +63,7 @@
     "still_need_help_description": "¿No encuentras lo que buscas? Nuestro equipo está aquí para ayudarte.",
     "contact_support": "Contactar Soporte",
     "load_error_title": "No hemos podido cargar las preguntas y respuestas",
-    "load_error_description": "Actualiza la pagina o contacta con soporte.",
+    "load_error_description": "Actualiza la página o contacta con soporte.",
     "articles_count_many": "{{count}} artículos",
     "articles_count_one": "{{count}} artículos",
     "articles_count_other": "{{count}} artículos"
@@ -123,7 +123,7 @@
     "upload": "Subir",
     "save_order_failed": "No hemos podido guardar eso. Vuelve a intentarlo.",
     "reorder": "Reordenar",
-    "done_reordering": "Reordenamiento finalizado",
+    "done_reordering": "Terminar de reordenar",
     "all_resources": "Todos los recursos",
     "delete_confirm_title": "Eliminar Recurso",
     "delete_confirm_message": "¿Estás seguro de que quieres eliminar \"{{title}}\"? Esta acción no se puede deshacer.",

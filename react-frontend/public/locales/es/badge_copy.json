@@ -6,23 +6,23 @@
     },
     "vol_10h": {
       "name": "Mano amiga",
-      "description": "Voluntario por 10 horas"
+      "description": "Haz 10 horas de voluntariado"
     },
     "vol_50h": {
       "name": "Agente de cambio",
-      "description": "Voluntario 50 horas"
+      "description": "Haz 50 horas de voluntariado"
     },
     "vol_100h": {
       "name": "Leyenda de TimeBank",
-      "description": "Voluntario 100 horas"
+      "description": "Haz 100 horas de voluntariado"
     },
     "vol_250h": {
       "name": "Héroe Voluntario",
-      "description": "Voluntario 250 horas"
+      "description": "Haz 250 horas de voluntariado"
     },
     "vol_500h": {
       "name": "Campeón Voluntario",
-      "description": "Voluntario 500 horas"
+      "description": "Haz 500 horas de voluntariado"
     },
     "offer_1": {
       "name": "Primera oferta",
@@ -41,7 +41,7 @@
       "description": "Publica 25 ofertas"
     },
     "request_1": {
-      "name": "Primer Solicitud",
+      "name": "Primera solicitud",
       "description": "Publica tu primera solicitud"
     },
     "request_5": {
@@ -53,11 +53,11 @@
       "description": "Haz 10 solicitudes"
     },
     "earn_1": {
-      "name": "Primer Ganar",
+      "name": "Primer crédito ganado",
       "description": "Gana tu primer crédito de tiempo"
     },
     "earn_10": {
-      "name": "Buscador",
+      "name": "Con iniciativa",
       "description": "Gana 10 créditos de tiempo"
     },
     "earn_50": {
@@ -149,7 +149,7 @@
       "description": "Deja 25 reseñas"
     },
     "5star_1": {
-      "name": "Primer 5 Estrellas",
+      "name": "Primeras 5 estrellas",
       "description": "Recibe tu primera reseña de 5 estrellas"
     },
     "5star_10": {
@@ -193,7 +193,7 @@
       "description": "Crea tu primer grupo"
     },
     "post_1": {
-      "name": "Primer Publicación",
+      "name": "Primera publicación",
       "description": "Crea tu primer publicación"
     },
     "post_25": {

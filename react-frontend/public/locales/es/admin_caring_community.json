@@ -24,7 +24,7 @@
     "clear_filters": "Borrar filtros",
     "clear_selection": "Borrar selección",
     "close": "Cerrar",
-    "collapse": "Colapso",
+    "collapse": "Contraer",
     "confirm": "Confirmar",
     "create": "crear",
     "declined": "Rechazado",
@@ -51,7 +51,7 @@
     "content": "Contenido",
     "core_module": "Módulo principal",
     "document_details": "Detalles del documento",
-    "history": "Historia",
+    "history": "Historial",
     "log_file_empty": "No se encontró ningún archivo de registro",
     "no": "No",
     "no_history_available": "No se encontró ningún historial disponible",
@@ -696,7 +696,7 @@
     },
     "actions": {
       "refresh": "Actualizar",
-      "retry": "Rever",
+      "retry": "Reintentar",
       "open_hour_review": "Revisión de horas de apertura",
       "open_report_pack": "Abrir paquete de informes",
       "approve": "Aprobar",
@@ -762,7 +762,7 @@
       "dob_label": "fecha de nacimiento",
       "email_placeholder": "member@example.com",
       "phone_placeholder": "+1 555 123 4567",
-      "review_cta": "Revisión",
+      "review_cta": "Revisar",
       "load_failed": "No se pudieron cargar las entradas de incorporación de papel.",
       "upload_success": "Entrada de papel cargada.",
       "confirm_success": "Miembro confirmado y cuenta creada.",
@@ -826,7 +826,7 @@
       "columns": {
         "severity": "Gravedad",
         "category": "Categoría",
-        "subject": "Sujeto",
+        "subject": "Asunto",
         "status": "Estado",
         "age": "Edad",
         "action": "Acción"
@@ -1035,7 +1035,7 @@
         "label": "Etiqueta",
         "expires": "Vence",
         "status": "Estado",
-        "actions": "Comportamiento"
+        "actions": "Acciones"
       },
       "status": {
         "active": "Activo",
@@ -1076,7 +1076,7 @@
       "hours_forecast": "Previsión de horas",
       "active_members": "Miembros activos",
       "recipients_reached": "Destinatarios alcanzados",
-      "history": "Historia",
+      "history": "Historial",
       "forecast": "Pronóstico",
       "confidence": "Confianza",
       "trend_growing": "{{value}}% en crecimiento",
@@ -1102,7 +1102,7 @@
         "status": "Estado",
         "category": "Categoría",
         "prior_active": "activo previo",
-        "lapsed": "Transcurrido",
+        "lapsed": "Caducadas",
         "churn_rate": "tasa de abandono",
         "baseline": "Base",
         "expected_hrs": "Horas esperadas",
@@ -1112,7 +1112,7 @@
       },
       "status": {
         "under_supplied": "Subabastecido",
-        "ok": "DE ACUERDO"
+        "ok": "Correcto"
       },
       "severity": {
         "critical": "Crítico",
@@ -1177,7 +1177,7 @@
       "recipient": "Beneficiario",
       "recipient_placeholder": "Buscar el destinatario",
       "no_members": "No se encontraron miembros",
-      "clear": "Claro",
+      "clear": "Borrar",
       "relationship_title": "Título de la relación",
       "frequency_label": "Frecuencia",
       "expected_hours_per_visit": "Horas esperadas por visita",
@@ -1187,7 +1187,7 @@
       "pair": "{{supporter}} compatible con {{recipient}}",
       "started": "Iniciado {{date}}",
       "next_check_in": "Próximo check-in {{date}}",
-      "pause": "Pausa",
+      "pause": "Pausar",
       "resume": "Reanudar",
       "log_date": "Fecha",
       "log_hours": "Horas",
@@ -1230,7 +1230,7 @@
     },
     "actions": {
       "refresh_aria": "Actualizar coeficientes de categoría",
-      "save": "Ahorrar"
+      "save": "Guardar"
     },
     "about": {
       "title": "Acerca de esta página",
@@ -1273,7 +1273,7 @@
     "meta": {
       "page_title": "Mapa de límites comerciales",
       "title": "Mapa de límites comerciales",
-      "subtitle": "AG82: ¿qué es AGPL público, configurable por inquilino, de capa de implementación o comercial?"
+      "subtitle": "AG82: qué es AGPL público, configurable por comunidad, de capa de implementación o comercial"
     },
     "actions": {
       "export_markdown": "Exportar como Markdown",
@@ -1517,14 +1517,14 @@
       "refresh_checks": "Actualizar cheques",
       "refresh_aria": "Actualizar comprobaciones de calidad de datos",
       "view_affected_rows": "Ver filas afectadas",
-      "close": "Cerca"
+      "close": "Cerrar"
     },
     "about": {
       "title": "Acerca de esta página",
       "body": "Las comprobaciones de calidad de los datos analizan los datos de su plataforma en busca de problemas que podrían distorsionar las métricas piloto o causar errores en los informes; por ejemplo, miembros con perfiles duplicados, horas registradas en listados eliminados o registros de intercambio a los que les faltan los campos obligatorios. Ejecute esto mensualmente antes de generar informes. Resuelva todos los elementos críticos y de advertencia antes de enviar informes a los financiadores o socios municipales."
     },
     "severity": {
-      "ok": "DE ACUERDO",
+      "ok": "Correcto",
       "info": "Información",
       "warning": "Advertencia",
       "danger": "Peligro"
@@ -1691,8 +1691,8 @@
       "safeguards": "Salvaguardias"
     },
     "fields": {
-      "controller_name": "Nombre del controlador",
-      "address": "DIRECCIÓN",
+      "controller_name": "Nombre del responsable del tratamiento",
+      "address": "Dirección",
       "contact_email": "Correo electrónico de contacto",
       "data_protection_officer": "Delegado de protección de datos",
       "processor_name": "Nombre del procesador",
@@ -1863,7 +1863,7 @@
       "sandbox": "Salvadera",
       "updated": "Actualizado",
       "row_actions": "Acciones de fila",
-      "actions": "Comportamiento"
+      "actions": "Acciones"
     },
     "categories": {
       "banking": "Bancario",
@@ -1991,7 +1991,7 @@
       "base_url": "URL base",
       "status": "Estado",
       "last_handshake": "Último contacto exitoso",
-      "actions": "Comportamiento"
+      "actions": "Acciones"
     },
     "status": {
       "pending": "Pendiente",
@@ -2117,7 +2117,7 @@
       "user_id": "usuario #{{userId}}"
     },
     "table": {
-      "request": "Pedido",
+      "request": "Solicitud",
       "bucket": "Balde",
       "status": "Estado",
       "created": "Creado",
@@ -2408,7 +2408,7 @@
       "capture_now_short": "Capturar ahora",
       "capture_first": "Capture su primera línea de base",
       "compare": "Comparar",
-      "close": "Cerca",
+      "close": "Cerrar",
       "cancel": "Cancelar"
     },
     "about": {
@@ -2454,12 +2454,12 @@
     "table": {
       "aria": "KPI Líneas de base",
       "label": "Etiqueta",
-      "captured": "capturado",
+      "captured": "Registrado",
       "members": "Miembros",
       "volunteer_hours": "Horas de voluntariado",
       "active_relationships": "Relaciones activas",
       "total_exchanges": "Intercambios totales",
-      "actions": "Comportamiento"
+      "actions": "Acciones"
     },
     "modal": {
       "title_prefix": "Captura",
@@ -2488,7 +2488,7 @@
       "mark_unsubscribed": "Marcar como baja",
       "unsubscribe_aria": "Darse de baja contacto",
       "cancel": "Cancelar",
-      "save": "Ahorrar"
+      "save": "Guardar"
     },
     "about": {
       "title": "Acerca de esta página",
@@ -2522,9 +2522,9 @@
       "segment": "Segmento",
       "stage": "Escenario",
       "source": "Fuente",
-      "captured": "capturado",
+      "captured": "Registrado",
       "follow_up": "Hacer un seguimiento",
-      "actions": "Comportamiento"
+      "actions": "Acciones"
     },
     "segments": {
       "municipality": "Municipio",
@@ -2534,7 +2534,7 @@
       "partner": "Pareja"
     },
     "stages": {
-      "captured": "capturado",
+      "captured": "Registrado",
       "contacted": "Contactado",
       "engaged": "Comprometido",
       "qualified": "Calificado",
@@ -2686,7 +2686,7 @@
     },
     "filters": {
       "from": "De",
-      "to": "A",
+      "to": "Para",
       "sub_region": "Subregión",
       "all_sub_regions": "Todas las subregiones",
       "period": "Período: {{from}} -> {{to}}"
@@ -2834,7 +2834,7 @@
       "launch_pilot": "Piloto de lanzamiento",
       "refresh": "Refrescar",
       "refresh_aria": "Actualizar informe de preparación para el lanzamiento",
-      "retry": "Rever",
+      "retry": "Reintentar",
       "open": "Abierto",
       "acknowledge_default_matrix": "Reconocer matriz predeterminada",
       "cancel": "Cancelar",
@@ -2852,17 +2852,17 @@
       "blocked": "Obstruido"
     },
     "missing": {
-      "controller_name": "Nombre del controlador",
-      "controller_contact_email": "Correo electrónico de contacto del controlador",
+      "controller_name": "Nombre del responsable del tratamiento",
+      "controller_contact_email": "Correo electrónico de contacto del responsable del tratamiento",
       "controller_data_protection_officer": "Delegado de protección de datos",
       "incident_response_contact_email": "Correo electrónico de contacto de respuesta a incidentes",
       "workshop_not_run": "Taller de política operativa no realizado",
-      "policy_appendix_url": "Apéndice de política URL",
-      "safeguarding_escalation_user_id": "Contacto de protección de escalada",
-      "acknowledgement": "Reconocimiento del coordinador",
+      "policy_appendix_url": "URL del anexo de la política",
+      "safeguarding_escalation_user_id": "Contacto para escalar casos de protección",
+      "acknowledgement": "Confirmación del coordinador",
       "pre_pilot_baseline": "Línea de base del marcador previo al piloto",
       "danger_checks": "Problemas de calidad de datos",
-      "backlog_empty": "Trabajo pendiente de integración vacío",
+      "backlog_empty": "Lista de integraciones pendientes vacía",
       "unknown": "Requisito desconocido",
       "warning_checks": "Advertencias de calidad de datos",
       "quarterly_review": "Revisión trimestral del marcador",
@@ -3055,7 +3055,7 @@
     },
     "baselines": {
       "label": "Etiqueta",
-      "captured": "capturado",
+      "captured": "Registrado",
       "period": "Período",
       "type": "Tipo",
       "notes": "Notas",
@@ -3113,7 +3113,7 @@
       "revoke": "Revocar",
       "cancel": "Cancelar",
       "create": "Crear",
-      "close": "Cerca",
+      "close": "Cerrar",
       "download_markdown": "Descargar Markdown",
       "render": "Prestar",
       "rerender": "Volver a renderizar",
@@ -3178,7 +3178,7 @@
       "period": "Período",
       "rows": "Filas",
       "hash": "Picadillo",
-      "actions": "Comportamiento"
+      "actions": "Acciones"
     },
     "fields": {
       "name": "Nombre",
@@ -3345,7 +3345,7 @@
       "postal_codes": "Códigos postales",
       "coordinates": "Coordenadas",
       "status": "Estado",
-      "actions": "Comportamiento",
+      "actions": "Acciones",
       "empty": "Aún no hay subregiones: agregue una para comenzar a segmentar geográficamente a su inquilino."
     },
     "type_options": {
@@ -3433,7 +3433,7 @@
       "audience": "Audiencia",
       "metric": "Métrico",
       "row_actions": "Acciones de fila",
-      "actions": "Comportamiento"
+      "actions": "Acciones"
     },
     "status": {
       "published": "Publicado",
@@ -3507,13 +3507,13 @@
       "information_distribution": {
         "title": "30% menos esfuerzo en la distribución de información",
         "narrative": "Los coordinadores pasan aproximadamente un tercio menos de tiempo distribuyendo actualizaciones después de cambiar a NEXUS. Los anuncios, la segmentación de miembros y el seguimiento de confirmaciones se consolidan en un solo lugar.",
-        "method_caveat": "Ejemplo ilustrativo basado en una afirmación de la comunidad de pares; no se ha medido para este inquilino.",
+        "method_caveat": "Ejemplo ilustrativo basado en una afirmación de la comunidad de pares; no se ha medido para esta comunidad.",
         "evidence_source": "Página de municipio par (ilustrativa)"
       },
       "volunteer_engagement": {
         "title": "25% más de participación de voluntarios",
         "narrative": "Las comunidades piloto informan un aumento de un cuarto en la participación activa de voluntarios tras adoptar NEXUS, respaldado por una asignación más clara, un registro sin fricciones y el reconocimiento visible del Pase de Calidez.",
-        "method_caveat": "Ejemplo ilustrativo basado en una afirmación de la comunidad de pares; no se ha medido para este inquilino.",
+        "method_caveat": "Ejemplo ilustrativo basado en una afirmación de la comunidad de pares; no se ha medido para esta comunidad.",
         "evidence_source": "Página de municipio par (ilustrativa)"
       },
       "formal_care_offset": {

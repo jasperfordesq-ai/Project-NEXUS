@@ -19,7 +19,7 @@
     "caring_community": "Comunidad de Cuidados",
     "members": "Miembros",
     "events": "Eventos",
-    "whats_on": "que hay",
+    "whats_on": "Agenda",
     "groups": "Grupos",
     "blog": "Blog",
     "volunteering": "Voluntariado",
@@ -38,13 +38,13 @@
     "federation_hub": "Centro de Federación",
     "federation_hub_short": "Centro",
     "partner_communities": "Comunidades Asociadas",
-    "federation_partners_short": "Fogonadura",
+    "federation_partners_short": "Comunidades",
     "federated_members": "Miembros Federados",
     "federation_members_short": "Miembros",
     "federated_messages": "Mensajes Federados",
     "federation_messages_short": "Mensajes",
     "federated_listings": "Anuncios Federados",
-    "federation_listings_short": "Listados",
+    "federation_listings_short": "Anuncios",
     "federated_events": "Eventos Federados",
     "federation_events_short": "Eventos",
     "federation_settings": "Configuración de Federación",
@@ -61,7 +61,7 @@
     "leaderboard": "Clasificación",
     "polls": "Encuestas",
     "jobs": "Empleos",
-    "ideation": "Retos de Ideación",
+    "ideation": "Ideas",
     "matches": "Coincidencias",
     "connections": "Conexiones",
     "ai_chat": "Asistente IA",
@@ -75,7 +75,7 @@
     "marketplace": "Mercado & Freecycle",
     "premium": "Donar",
     "verify_identity": "Verifica tu identidad",
-    "accessibility_alpha": "Accesibilidad (alfa)",
+    "accessibility_alpha": "Versión WCAG 2.2 AA",
     "accessibility_alpha_tooltip": "Versión accesible mejorada: compatible con WCAG 2.2 AA. Se abre en una nueva pestaña.",
     "features": "Funciones",
     "courses": "Cursos",
@@ -108,16 +108,16 @@
     "groups": "Unirse a grupos de interés",
     "caring_community": "Banca de tiempo, apoyo en cuidados, organizaciones e impacto",
     "blog": "Artículos y noticias de la comunidad",
-    "volunteering": "Oportunidades de voluntariado",
+    "volunteering": "Encuentra oportunidades y registra tus horas",
     "venues": "Lugares locales que aceptan su pase de miembro",
-    "organisations": "Organizaciones locales",
+    "organisations": "Explora organizaciones o registra la tuya",
     "resources": "Archivos y documentos compartidos",
     "knowledge_base": "Guías y tutoriales",
     "polls": "Encuestas comunitarias",
     "jobs": "Ofertas de empleo y oportunidades",
     "ideation": "Ideas y desafíos de innovación",
     "exchanges": "Flujo de intercambio de servicios",
-    "group_exchanges": "Intercambios multipartitos",
+    "group_exchanges": "Intercambios entre varias personas",
     "wallet": "Saldo e historial de créditos de tiempo",
     "achievements": "Insignias y logros",
     "leaderboard": "Clasificación de la comunidad",
@@ -146,8 +146,8 @@
     "timebanking_listings": "Echa una mano, o pide una",
     "messages": "Tus mensajes",
     "marketplace": "Compra, vende, regala y pide prestado en tu comunidad",
-    "premium": "Niveles de membresía premium",
-    "accessibility_alpha": "Abrir el frontend alfa centrado en accesibilidad",
+    "premium": "Apoya a esta comunidad",
+    "accessibility_alpha": "Abrir la versión accesible WCAG 2.2 AA",
     "features": "Lo que esta plataforma puede hacer",
     "dashboard": "Resumen personalizado de tu hogar",
     "courses": "Aprende nuevas habilidades con tu comunidad",
@@ -211,9 +211,9 @@
     "clear_all": "Borrar todo",
     "active_filters": "Filtros activos",
     "remove_filter": "Quitar filtro: {{filter}}",
-    "show_results": "Mostrar resultados de {{count}}",
-    "show_results_one": "Mostrar resultado de {{count}}",
-    "show_results_other": "Mostrar resultados de {{count}}",
+    "show_results": "Mostrar {{count}} resultados",
+    "show_results_one": "Mostrar {{count}} resultado",
+    "show_results_other": "Mostrar {{count}} resultados",
     "show_results_unknown": "Mostrar resultados",
     "search": "Buscar",
     "filter_form": "Filtros",
@@ -279,7 +279,7 @@
     "switch_to_light": "Cambiar a modo claro",
     "switch_to_dark": "Cambiar a modo oscuro",
     "skip_to_content": "Saltar al contenido principal",
-    "accessibility_alpha_new_tab": "Abrir Accesibilidad (alfa) en una pestaña nueva",
+    "accessibility_alpha_new_tab": "Abrir la versión accesible WCAG 2.2 AA en una pestaña nueva",
     "menu_opened": "Menú de navegación abierto",
     "close": "Cerrar",
     "clear_input": "Borrar entrada",
@@ -307,7 +307,7 @@
     "save": "Guardar preferencias"
   },
   "footer": {
-    "project_nexus": "Proyecto NEXO",
+    "project_nexus": "Project NEXUS",
     "source_repo": "Repo de GitHub",
     "source_repo_aria": "Abrir el repositorio de Project NEXUS en GitHub",
     "source_repo_tooltip": "Abrir el repositorio de código fuente de Project NEXUS en GitHub",
@@ -607,8 +607,8 @@
       "my_relationships": "Mis relaciones de apoyo",
       "my_relationships_sub": "Ver tus conexiones de apoyo continuas",
       "markt": "Plaza del mercado",
-      "markt_sub": "Explora servicios locales, productos y ofertas de tiempo.",
-      "loyalty_history": "Mis canjes de tiempo",
+      "markt_sub": "Explora servicios locales, productos y ofertas con créditos de tiempo.",
+      "loyalty_history": "Mis canjes de créditos de tiempo",
       "loyalty_history_sub": "Consulta cómo has usado tus horas ganadas en comercios locales.",
       "future_care_fund": "Fondo de Cuidado Futuro",
       "future_care_fund_sub": "Considera tus horas acumuladas como un seguro para cuidados futuros.",
@@ -634,7 +634,7 @@
       },
       "verified_hours": {
         "title": "Horas verificadas",
-        "description": "La actividad de apoyo puede fluir por aprobaciones, registros, reseñas y saldos de tiempo."
+        "description": "La actividad de apoyo puede pasar por aprobaciones, registros, revisiones y saldos de créditos de tiempo."
       },
       "municipal_value": {
         "title": "Valor municipal",
@@ -643,7 +643,7 @@
     },
     "modules": {
       "title": "Capacidades conectadas",
-      "subtitle": "The hub is only visible when the Caring Community switch is enabled.",
+      "subtitle": "Explora los servicios y espacios comunitarios relacionados con el apoyo a los cuidados.",
       "open": "Abrir",
       "timebank": {
         "title": "Banco de tiempo",
@@ -824,7 +824,7 @@
     "form": {
       "destination_label": "Cooperativa de destino",
       "destination_placeholder": "p. ej. zug-cooperative",
-      "destination_help": "El identificador (slug) de la cooperativa Caring Community o tenant de destino",
+      "destination_help": "El identificador (slug) de la cooperativa Caring Community o de la comunidad de destino",
       "hours_label": "Horas a transferir",
       "hours_placeholder": "p. ej. 25,5",
       "reason_label": "Motivo (opcional)",
@@ -982,7 +982,7 @@
     "bullet_list": "Lista con viñetas",
     "numbered_list": "Lista numerada",
     "loading_community": "Cargando comunidad",
-    "partner_communities_navigation": "Navegación de comunidades de socios",
+    "partner_communities_navigation": "Navegación de comunidades asociadas",
     "link_url": "URL del enlace",
     "confirm_link": "Confirmar enlace",
     "cancel_link": "Cancelar enlace",
@@ -1058,7 +1058,7 @@
     "no_skills_yet": "Aún no hay habilidades registradas en esta categoría.",
     "members_with": "Miembros con \"{{skill}}\"",
     "offers": "Ofertas",
-    "wants": "Solicitudes",
+    "wants": "Busca",
     "no_members": "No se encontraron miembros con esta habilidad.",
     "proficiency": {
       "beginner": "Principiante",
@@ -1101,7 +1101,7 @@
   "map_unavailable": "La vista de mapa no está disponible",
   "identity_not_verified": "Identidad no verificada",
   "verification": {
-    "not_id_verified": "No verificado por ID",
+    "not_id_verified": "Identidad no verificada",
     "badge": {
       "email_verified": "Correo electrónico verificado",
       "phone_verified": "Número de teléfono verificado",
@@ -1229,7 +1229,7 @@
     "label": "Cerca de mí",
     "off": "Desactivado",
     "radius_option": "{{km}} km",
-    "active_label": "A {{km}} km",
+    "active_label": "A menos de {{km}} km",
     "requesting": "Obteniendo tu ubicación…",
     "error": {
       "unavailable": "Ubicación no disponible en este dispositivo",
@@ -1331,7 +1331,7 @@
     },
     "title": "Descarga tus datos",
     "subtitle": "Tu derecho a acceder y exportar todo lo que tenemos sobre ti.",
-    "intro": "Este archivo contiene todos los datos que tenemos sobre ti en esta comunidad: tu perfil, horas dadas y recibidas, relaciones de apoyo, transacciones, favores, anuncios, eventos y más.",
+    "intro": "Este archivo contiene todos los datos que tenemos sobre ti en esta comunidad: tu perfil, horas dadas y recibidas, relaciones de apoyo, transacciones, favores, anuncios, eventos y más. La descarga en JSON, legible por máquina, también cumple tu derecho a la portabilidad de los datos, para que puedas llevarlos a otro servicio.",
     "format": {
       "label": "Formato",
       "json": "JSON (para desarrolladores)",
@@ -1784,54 +1784,54 @@
   },
   "premium": {
     "pricing_title": "Donar",
-    "pricing_subtitle": "Desbloquea funciones premium para sacar más partido a tu comunidad.",
+    "pricing_subtitle": "Apoya a esta comunidad",
     "monthly": "Mensual",
     "yearly": "Anual",
     "toggle_billing": "Cambiar intervalo de facturación",
     "free": "Gratis",
     "per_month": "al mes",
     "per_year": "al año",
-    "subscribe_cta": "Suscribirse",
-    "no_tiers": "Aún no hay niveles premium disponibles.",
-    "no_features_listed": "Aún no se han listado funciones",
-    "cancel_anytime": "Cancela cuando quieras",
+    "subscribe_cta": "Donar periódicamente",
+    "no_tiers": "Aún no hay niveles de donación periódica disponibles.",
+    "no_features_listed": "Aún no hay notas de reconocimiento",
+    "cancel_anytime": "Cambia o cancela tu donación periódica cuando quieras",
     "checkout_no_url": "No se pudo iniciar el pago",
-    "checkout_failed": "Pago fallido",
-    "unavailable_title": "Los niveles premium aún no están disponibles en esta comunidad",
-    "return_title": "Activando suscripción",
-    "return_pending": "Activando tu suscripción…",
+    "checkout_failed": "No se pudo completar el pago de la donación",
+    "unavailable_title": "Las donaciones aún no están disponibles en esta comunidad",
+    "return_title": "Activando tu apoyo",
+    "return_pending": "Activando tu apoyo…",
     "return_pending_body": "Esto suele tardar unos segundos.",
     "return_success_title": "¡Todo listo!",
-    "return_success_body": "Tu suscripción ya está activa.",
-    "return_success_with_tier": "Ya estás suscrito a {{tier}}.",
+    "return_success_body": "Tu donación periódica ya está activa.",
+    "return_success_with_tier": "Ahora apoyas a esta comunidad con {{tier}}.",
     "return_cancelled_title": "Pago cancelado",
     "return_cancelled_body": "Puedes volver a intentarlo cuando quieras.",
-    "back_to_pricing": "Volver a precios",
+    "back_to_pricing": "Volver a los niveles de apoyo",
     "return_timeout_title": "Aún procesando…",
-    "return_timeout_body": "Tu pago se está procesando. Puede tardar un momento en aparecer la suscripción.",
+    "return_timeout_body": "Tu pago se está procesando. Tu apoyo puede tardar un momento en aparecer.",
     "check_status": "Comprobar estado",
-    "manage_cta": "Gestionar suscripción",
+    "manage_cta": "Gestionar donación periódica",
     "go_to_dashboard": "Ir al panel",
-    "manage_title": "Mi suscripción",
+    "manage_title": "Mi apoyo",
     "billed_yearly": "Facturación anual",
     "billed_monthly": "Facturación mensual",
     "status_label": "Estado",
     "ends_on": "Termina el",
     "next_billing": "Próxima facturación",
     "manage_in_stripe": "Gestionar en Stripe",
-    "cancel_subscription": "Cancelar suscripción",
-    "cancel_confirm": "¿Cancelar la suscripción al final del periodo de facturación actual?",
-    "cancel_scheduled": "La suscripción terminará al final del periodo",
+    "cancel_subscription": "Cancelar donación periódica",
+    "cancel_confirm": "¿Cancelar la donación periódica al final del periodo de facturación actual?",
+    "cancel_scheduled": "La donación periódica terminará al final del periodo",
     "cancel_failed": "Cancelación fallida",
-    "change_plan": "Cambiar de plan",
-    "no_subscription_title": "Sin suscripción activa",
-    "no_subscription_body": "Explora los niveles premium para encontrar el que se adapte a ti.",
-    "view_pricing_cta": "Ver precios",
+    "change_plan": "Cambiar el nivel de apoyo",
+    "no_subscription_title": "Sin donación periódica activa",
+    "no_subscription_body": "Explora los niveles de apoyo y elige cómo te gustaría ayudar.",
+    "view_pricing_cta": "Ver niveles de apoyo",
     "portal_failed": "No hemos podido abrir la página de facturación. Vuelve a intentarlo.",
-    "grace_period_notice": "Pago fallido — actualiza tu tarjeta antes del {{date}} para mantener Premium activo.",
-    "gate_title": "Función premium",
-    "gate_body": "Suscríbete a un nivel premium para desbloquear esta función.",
-    "gate_cta": "Ver niveles Premium",
+    "grace_period_notice": "Pago fallido: actualiza tu tarjeta antes del {{date}} para mantener activo tu apoyo periódico.",
+    "gate_title": "Reconocimiento a quienes apoyan",
+    "gate_body": "Esta zona está reservada al reconocimiento de quienes apoyan a la comunidad, no a funciones de pago adicionales.",
+    "gate_cta": "Ver niveles de apoyo",
     "status": {
       "active": "Activa",
       "trialing": "Prueba",
@@ -1847,7 +1847,7 @@
       "advanced_search": "Búsqueda avanzada",
       "ad_free": "Experiencia sin anuncios"
     },
-    "return_meta_description": "Página de retorno seguro tras el pago para activar, confirmar o gestionar tu suscripción premium.",
+    "return_meta_description": "Página de retorno seguro tras el pago para activar, confirmar o gestionar tu donación periódica.",
     "one_off_cta": "Haz una donación única"
   },
   "developers": {
@@ -1864,7 +1864,7 @@
       "overview": "Visión general",
       "auth": "Autenticación",
       "endpoints": "Puntos finales",
-      "webhooks": "Ganchos web"
+      "webhooks": "Webhooks"
     },
     "feature_oauth_title": "OAuth2 Client Credentials",
     "feature_oauth_body": "Autenticación servidor a servidor. Tokens bearer de corta duración, con scope por socio.",
@@ -1895,7 +1895,7 @@
       "users_list": "Lista los miembros activos. Añade el ámbito users.pii para recibir el correo.",
       "users_detail": "Obtén un miembro por ID.",
       "listings_list": "Lista los anuncios activos (servicios y solicitudes).",
-      "wallet_balance": "Lee el saldo de tiempo de un miembro en horas.",
+      "wallet_balance": "Lee el saldo de créditos de tiempo de un miembro en horas.",
       "wallet_credit": "Acredita horas de tiempo desde una transferencia bancaria liquidada. Body: user_id, hours, reference, note?",
       "aggregates_community": "Totales agrupados de la comunidad (sin PII). Útil para paneles de socios.",
       "webhooks_list": "Lista tus suscripciones a webhooks.",
@@ -1931,7 +1931,7 @@
     "feature_demand_supply_body": "Vea dónde se agrupan las ofertas y solicitudes por código postal de 3 dígitos y categoría, con una tasa de coincidencia basada en la privacidad.",
     "feature_demographics_title": "Demografía",
     "feature_demographics_body": "Distribución por edad y género, suprimida por debajo de N=10: perfecta para solicitudes de subvenciones e informes de impacto.",
-    "feature_footfall_title": "Pisada",
+    "feature_footfall_title": "Afluencia",
     "feature_footfall_body": "Tendencias de visualización de páginas anónimas en áreas públicas de la plataforma: miden la atención, no la identidad.",
     "pricing_heading": "Precios simples y transparentes",
     "tier_cta": "Solicitar una cotización",
@@ -1959,7 +1959,7 @@
         "price": "Precios personalizados",
         "description": "Para gobiernos municipales y redes federadas. Módulos personalizados, marca personalizada, administrador de éxito dedicado.",
         "feature_1": "Feeds y exportaciones de datos personalizados",
-        "feature_2": "PDF con etiqueta blanca",
+        "feature_2": "PDF de marca blanca",
         "feature_3": "Talleres de revisión trimestrales",
         "feature_4": "Gerente de éxito dedicado"
       }
@@ -1998,7 +1998,7 @@
     "offers": "Ofertas",
     "requests": "Solicitudes",
     "match_heatmap": "Celdas de tasa de coincidencia",
-    "category_short": "gato",
+    "category_short": "cat.",
     "age_distribution": "Distribución por edad",
     "gender_distribution": "Distribución por género",
     "footfall_by_area": "Vistas de página por zona",
@@ -2165,7 +2165,7 @@
     "unknown_user": "Usuario",
     "not_available": "No disponible",
     "edit": "Editar",
-    "collapse": "Colapso",
+    "collapse": "Contraer",
     "expand": "Expandir"
   },
   "verein_federation": {
@@ -2262,7 +2262,7 @@
     "callback_signing_in": "Iniciando sesión…",
     "callback_failed": "Inicio de sesión fallido. Inténtalo de nuevo.",
     "provider_google": "Google",
-    "provider_apple": "Manzana",
+    "provider_apple": "Apple",
     "provider_facebook": "Facebook",
     "connect": "Conectar",
     "disconnect": "Desconectar",
@@ -2344,7 +2344,7 @@
     "admin_waive_title": "Eximir cuotas de miembro",
     "admin_waive_reason_label": "Motivo",
     "admin_confirm_waive": "Eximir",
-    "admin_waived": "Cuotas eximidas.",
+    "admin_waived": "Cuotas condonadas.",
     "action_remind": "Recordar",
     "action_waive": "Eximir",
     "col_member": "Miembro",
@@ -2365,7 +2365,7 @@
       "save_failed": "No se pudo guardar la configuración de cuotas.",
       "generate_failed": "La generación falló.",
       "reminder_failed": "No se pudo enviar el recordatorio.",
-      "waive_failed": "No se pudieron eximir las cuotas."
+      "waive_failed": "No se pudieron condonar las cuotas."
     },
     "badge_none": "Sin cuotas",
     "admin_bulk_reminder_sent_one": "{{count}} recordatorios enviados.",
@@ -2582,14 +2582,14 @@
   "alpha_badge": "Alfa",
   "beta_badge": "Beta",
   "wellbeing": {
-    "mood_struggling": "Luchando",
+    "mood_struggling": "Pasándolo mal",
     "mood_low": "Bajo",
     "mood_good": "Bien",
     "mood_great": "Excelente",
     "score_excellent": "Excelente",
     "score_good": "Bien",
-    "score_fair": "Justo",
-    "score_needs_attention": "necesita atencion",
+    "score_fair": "Aceptable",
+    "score_needs_attention": "Necesita atención",
     "mood_okay": "Regular",
     "mood_unknown": "Desconocido",
     "score_critical": "Crítico"
@@ -2601,14 +2601,14 @@
     "status_rejected": "Rechazado"
   },
   "submit_error": "No se pudo enviar. Por favor inténtalo de nuevo.",
-  "submitting": "Sumisión…",
-  "submit": "Entregar",
+  "submitting": "Enviando…",
+  "submit": "Enviar",
   "caregiver": {
     "hours_short": "{{hours}}h",
     "burnout_high": "Alta carga de cuidadores: horas{{hours}}esta semana",
     "burnout_moderate": "Carga moderada: horas{{hours}}esta semana",
     "burnout_warning": "Has registrado muchas horas esta semana; asegúrate de descansar",
-    "upcoming_care": "próxima atención",
+    "upcoming_care": "Próximos cuidados",
     "no_upcoming_care": "Aún no hay soporte programado",
     "recent_care": "Atención reciente",
     "no_recent_care": "Aún no hay registros de atención recientes",
@@ -2616,11 +2616,11 @@
     "request_on_behalf": "Solicite ayuda en su nombre"
   },
   "dismiss_reasons": {
-    "not_interested": "No interesado",
-    "too_far": "demasiado lejos",
-    "not_my_skills": "No mis habilidades"
+    "not_interested": "No me interesa",
+    "too_far": "Demasiado lejos",
+    "not_my_skills": "No son mis habilidades"
   },
-  "under_25": "menores de 25 años",
+  "under_25": "Menores de 25 años",
   "25_34": "25–34",
   "35_44": "35–44",
   "45_54": "45–54",
@@ -2631,7 +2631,7 @@
     "tier_threshold": "{{tier}} ({{min}}+)"
   },
   "application_status": {
-    "applied": "Solicitado",
+    "applied": "Solicitud enviada",
     "pending": "Pendiente",
     "screening": "Preselección",
     "reviewed": "Revisado",
@@ -2688,7 +2688,7 @@
     "website": "Sitio web"
   },
   "cover": {
-    "title": "Cuidado de la cubierta"
+    "title": "Relevo de cuidados"
   },
   "viewer": {
     "time_just_now": "Ahora mismo",
@@ -2705,7 +2705,7 @@
   "biometric": {
     "label_builtin": "Autenticador integrado",
     "label_external": "Autenticador externo",
-    "label_passkey": "Llave maestra",
+    "label_passkey": "Clave de acceso",
     "platform_windows_title": "Configurando en Windows",
     "platform_windows_step1": "Haz clic en \"Este PC\" para crear una clave de acceso almacenada en este ordenador. Confirmarás con tu PIN de Windows Hello, huella digital o rostro.",
     "platform_windows_step2": "Requisito: Debes tener configurado Windows Hello primero. Ve a Configuración de Windows > Cuentas > Opciones de inicio de sesión > PIN para configurarlo.",
@@ -2740,19 +2740,19 @@
   },
   "page_builder": {
     "starter": {
-      "kicker": "página de la comunidad",
+      "kicker": "Página de la comunidad",
       "hero_title": "Crea una hermosa página personalizada",
-      "hero_body": "Utilice secciones, tarjetas, imágenes y llamados a la acción para contar la historia de su inquilino.",
+      "hero_body": "Utilice secciones, tarjetas, imágenes y llamados a la acción para contar la historia de su comunidad.",
       "cta": "Explora la comunidad",
       "card_one_title": "Comparte lo que importa",
       "card_one_body": "Presentar proyectos, servicios, socios, informes, políticas u oportunidades locales.",
-      "card_two_title": "Mantenlo receptivo",
+      "card_two_title": "Mantenlo adaptable",
       "card_two_body": "Obtenga una vista previa de su computadora, tableta y dispositivo móvil mientras diseña."
     },
     "blocks": {
-      "category_nexus": "Secciones NEXO",
-      "hero_label": "Sección de héroe",
-      "hero_kicker": "historia de la comunidad",
+      "category_nexus": "Secciones NEXUS",
+      "hero_label": "Sección principal",
+      "hero_kicker": "Historia de la comunidad",
       "hero_title": "Un titular de página con presencia",
       "hero_body": "Agregue una introducción clara que parezca específica de su banco de tiempo.",
       "hero_cta": "Llamado a la acción",
@@ -2812,23 +2812,23 @@
   "announcement_dismiss": "Cerrar este aviso",
   "volunteering": {
     "time_just_now": "Justo ahora",
-    "time_minutes_ago_one": "{{count}}hace un minuto",
-    "time_minutes_ago_other": "{{count}}hace un minuto",
-    "time_hours_ago_one": "{{count}}hace una hora",
-    "time_hours_ago_other": "{{count}}hace una hora",
-    "time_days_ago_one": "{{count}}hace un día",
-    "time_days_ago_other": "{{count}}hace un día",
+    "time_minutes_ago_one": "hace {{count}} minuto",
+    "time_minutes_ago_other": "hace {{count}} minutos",
+    "time_hours_ago_one": "hace {{count}} hora",
+    "time_hours_ago_other": "hace {{count}} horas",
+    "time_days_ago_one": "hace {{count}} día",
+    "time_days_ago_other": "hace {{count}} días",
     "wellbeing_user_number": "Voluntario n.º {{id}}",
     "wellbeing_unknown_user": "Voluntario desconocido",
     "wellbeing_unknown_type": "Preocupación de bienestar",
-    "time_minutes_ago_many": "{{count}}hace un minuto",
-    "time_hours_ago_many": "{{count}}hace una hora",
-    "time_days_ago_many": "{{count}}hace un día"
+    "time_minutes_ago_many": "hace {{count}} minutos",
+    "time_hours_ago_many": "hace {{count}} horas",
+    "time_days_ago_many": "hace {{count}} días"
   },
   "users": {
     "action_edit": "Editar",
     "action_approve": "Aprobar",
-    "action_suspend": "suspender",
+    "action_suspend": "Suspender",
     "action_ban": "Vetar",
     "action_reactivate": "Reactivar",
     "action_reset_2fa": "Restablecer 2FA",
@@ -2838,27 +2838,27 @@
     "actions_menu": "Menú de acciones"
   },
   "system": {
-    "never": "nunca",
+    "never": "Nunca",
     "just_now": "Justo ahora",
-    "minutes_ago_one": "{{count}}hace m",
-    "minutes_ago_other": "{{count}}hace m",
-    "hours_ago_one": "{{count}}hace h",
-    "hours_ago_other": "{{count}}hace h",
-    "days_ago_one": "{{count}}hace d",
-    "days_ago_other": "{{count}}hace d",
-    "minutes_ago_many": "{{count}}hace m",
-    "hours_ago_many": "{{count}}hace h",
-    "days_ago_many": "{{count}}hace d"
+    "minutes_ago_one": "hace {{count}}m",
+    "minutes_ago_other": "hace {{count}}m",
+    "hours_ago_one": "hace {{count}}h",
+    "hours_ago_other": "hace {{count}}h",
+    "days_ago_one": "hace {{count}}d",
+    "days_ago_other": "hace {{count}}d",
+    "minutes_ago_many": "hace {{count}}m",
+    "hours_ago_many": "hace {{count}}h",
+    "days_ago_many": "hace {{count}}d"
   },
   "super": {
-    "tenant_actions": "Acciones del inquilino",
+    "tenant_actions": "Acciones de la comunidad",
     "action_view": "Ver",
     "disable_hub": "Deshabilitar concentrador",
     "enable_hub": "Habilitar concentrador",
     "deactivate": "Desactivar",
     "reactivate": "Reactivar",
-    "status_active_label": "Active Label",
-    "status_inactive_label": "Inactive Label",
+    "status_active_label": "Activo",
+    "status_inactive_label": "Inactivo",
     "hub": "Centro"
   },
   "help_faqs": {
@@ -2876,17 +2876,17 @@
     "label_campaign_actions": "Acciones de campaña",
     "edit": "Editar",
     "activate": "Activar",
-    "pause": "Pausa",
-    "resume": "Currículum",
+    "pause": "Pausar",
+    "resume": "Reanudar",
     "delete": "Eliminar"
   },
   "federation": {
     "event_type_message_sent": "Mensaje enviado",
     "event_type_transaction": "Transacción",
     "event_type_connection": "Solicitud de conexión",
-    "event_type_listing_shared": "Listado compartido",
-    "event_type_listing_unshared": "Listado no compartido",
-    "event_type_listing_viewed": "Listado visto",
+    "event_type_listing_shared": "Anuncio compartido",
+    "event_type_listing_unshared": "Anuncio no compartido",
+    "event_type_listing_viewed": "Anuncio visto",
     "event_type_partnership_requested": "Asociación solicitada",
     "event_type_partnership_approved": "Asociación aprobada",
     "event_type_partnership_rejected": "Asociación rechazada",
@@ -2896,14 +2896,14 @@
     "event_type_federated_search": "Búsqueda de socios"
   },
   "enterprise": {
-    "config_group_general": "generales",
+    "config_group_general": "General",
     "config_group_general_desc": "Identidad del sitio, localización y texto de pie de página.",
     "config_site_name": "Nombre del sitio",
     "config_site_name_desc": "Nombre público que se muestra en el encabezado, la pestaña del navegador y los correos electrónicos.",
     "config_site_description": "Descripción del sitio",
     "config_site_description_desc": "Lema corto utilizado en metadatos y enlaces compartidos.",
     "config_contact_email": "Correo electrónico de contacto",
-    "config_contact_email_desc": "Dirección que utilizan los miembros para buscar soporte.",
+    "config_contact_email_desc": "Dirección que usan los miembros para contactar con soporte.",
     "config_contact_phone": "Teléfono de contacto",
     "config_contact_phone_desc": "Número de teléfono público para consultas de soporte.",
     "config_timezone": "Zona horaria",
@@ -2934,14 +2934,14 @@
     "config_currency_name": "Nombre de la moneda",
     "config_currency_name_desc": "Nombre para mostrar de la moneda del banco de tiempo.",
     "config_currency_symbol": "símbolo de moneda",
-    "config_currency_symbol_desc": "Símbolo corto que se muestra junto a las balanzas.",
+    "config_currency_symbol_desc": "Símbolo corto que se muestra junto a los saldos.",
     "config_group_content": "Contenido y moderación",
-    "config_group_content_desc": "Reglas de aprobación y filtros de contenido para listados y publicaciones.",
-    "config_auto_approve_listings": "Anuncios de aprobación automática",
-    "config_auto_approve_listings_desc": "Publique nuevos listados inmediatamente en lugar de retenerlos para que los revise el moderador.",
+    "config_group_content_desc": "Reglas de aprobación y filtros de contenido para anuncios y publicaciones.",
+    "config_auto_approve_listings": "Aprobar anuncios automáticamente",
+    "config_auto_approve_listings_desc": "Publique nuevos anuncios inmediatamente en lugar de retenerlos para que los revise el moderador.",
     "config_auto_approve_blog": "Aprobar publicaciones de blog automáticamente",
     "config_auto_approve_blog_desc": "Publique nuevas publicaciones de blog inmediatamente en lugar de retenerlas para que las revise el moderador.",
-    "config_max_listing_images": "Máximo de imágenes por listado",
+    "config_max_listing_images": "Máximo de imágenes por anuncio",
     "config_max_listing_images_desc": "Límite superior de fotografías adjuntas a un solo anuncio.",
     "config_profanity_filter": "Filtro de malas palabras",
     "config_profanity_filter_desc": "Bloquee envíos que contengan palabras en la lista de malas palabras de la plataforma.",
@@ -2959,8 +2959,8 @@
     "config_digest_never": "Nunca",
     "config_group_limits": "Límites",
     "config_group_limits_desc": "Límites por miembro y tamaño de carga.",
-    "config_max_listings_per_user": "Listados máximos por miembro",
-    "config_max_listings_per_user_desc": "La mayoría de los listados que un solo miembro puede tener activos a la vez. Establezca en 0 para que no haya límite.",
+    "config_max_listings_per_user": "Anuncios máximos por miembro",
+    "config_max_listings_per_user_desc": "Número máximo de anuncios que un solo miembro puede tener activos a la vez. Establezca en 0 para que no haya límite.",
     "config_max_groups_per_user": "Grupos máximos por miembro",
     "config_max_groups_per_user_desc": "A la mayoría de los grupos puede unirse un solo miembro. Establezca en 0 para que no haya límite.",
     "config_max_file_upload_mb": "Tamaño máximo de carga (MB)",
@@ -2980,7 +2980,7 @@
     "gdpr_sla_days_left_many": "Quedan {{count}} días"
   },
   "crm": {
-    "just_now": "Just Now",
+    "just_now": "Ahora mismo",
     "minutes_ago_one": "hace {{count}} minutos",
     "minutes_ago_other": "hace {{count}} minutos",
     "hours_ago_one": "hace {{count}} horas",
@@ -2994,14 +2994,14 @@
   "config": {
     "module_name_dashboard": "Panel de control",
     "module_name_feed": "Feed",
-    "module_name_listings": "Listados",
+    "module_name_listings": "Anuncios",
     "module_name_messages": "Mensajes",
     "module_name_wallet": "Cartera",
     "module_name_members": "Miembros",
     "module_name_groups": "Grupos",
     "module_name_events": "Eventos",
     "module_name_connections": "Conexiones",
-    "module_name_volunteering": "voluntariado",
+    "module_name_volunteering": "Voluntariado",
     "module_name_organisations": "Organizaciones",
     "module_name_goals": "Metas",
     "module_name_blog": "Blog",
@@ -3040,15 +3040,15 @@
     "type_divider_label": "Divisor",
     "type_divider_desc": "Un separador visual entre los elementos del menú.",
     "live_preview": "Vista previa en vivo",
-    "preview": "Avance",
+    "preview": "Vista previa",
     "no_data": "No hay datos disponibles",
     "drag_hint": "Arrastra elementos para reordenarlos",
     "drag_to_reorder": "Arrastra para reordenar",
-    "sub_items_one": "Subelementos {{count}}",
-    "sub_items_other": "Subelementos {{count}}",
+    "sub_items_one": "Subelementos: {{count}}",
+    "sub_items_other": "Subelementos: {{count}}",
     "edit_item": "Editar elemento",
     "delete_item": "Eliminar elemento",
-    "sub_items_many": "Subelementos {{count}}"
+    "sub_items_many": "Subelementos: {{count}}"
   },
   "content": {
     "label_attribute_actions": "Acciones de atributos",
@@ -3060,17 +3060,17 @@
   },
   "pilot_launch_readiness": {
     "missing": {
-      "controller_name": "Nombre del controlador",
-      "controller_contact_email": "Correo electrónico de contacto del controlador",
+      "controller_name": "Nombre del responsable del tratamiento",
+      "controller_contact_email": "Correo electrónico de contacto del responsable del tratamiento",
       "controller_data_protection_officer": "Delegado de protección de datos",
       "incident_response_contact_email": "Correo electrónico de contacto de respuesta a incidentes",
       "workshop_not_run": "Taller de política operativa no realizado",
-      "policy_appendix_url": "Apéndice de política URL",
-      "safeguarding_escalation_user_id": "Contacto de protección de escalada",
-      "acknowledgement": "Reconocimiento del coordinador",
+      "policy_appendix_url": "URL del anexo de la política",
+      "safeguarding_escalation_user_id": "Contacto para escalar casos de protección",
+      "acknowledgement": "Confirmación del coordinador",
       "pre_pilot_baseline": "Línea de base del marcador previo al piloto",
       "danger_checks": "Problemas de calidad de datos",
-      "backlog_empty": "Trabajo pendiente de integración vacío"
+      "backlog_empty": "Lista de integraciones pendientes vacía"
     }
   },
   "municipal_verification": {
@@ -3083,10 +3083,10 @@
     "surveys": {
       "analytics": {
         "total_responses": "Respuestas totales",
-        "answer_count_one": "{{count}}respuesta",
-        "answer_count_other": "{{count}}respuestas",
+        "answer_count_one": "{{count}} respuesta",
+        "answer_count_other": "{{count}} respuestas",
         "no_open_text": "Aún no hay respuestas de texto abierto.",
-        "answer_count_many": "{{count}}respuestas"
+        "answer_count_many": "{{count}} respuestas"
       }
     }
   },
@@ -3104,7 +3104,7 @@
       "now": "Ahora"
     },
     "actions": {
-      "close": "Cerca"
+      "close": "Cerrar"
     },
     "empty": {
       "no_data": "No hay datos disponibles"
@@ -3116,7 +3116,7 @@
   "commercial_boundary": {
     "meta": {
       "title": "Mapa de límites comerciales",
-      "subtitle": "AG82: ¿qué es AGPL público, configurable por inquilino, de capa de implementación o comercial?"
+      "subtitle": "AG82: qué es AGPL público, configurable por comunidad, de capa de implementación o comercial"
     },
     "export": {
       "last_updated": "Última actualización: {{date}}",
@@ -3143,7 +3143,7 @@
       "trend_declining": "{{value}}% decreciente",
       "trend_stable": "Estable",
       "not_enough_activity": "Aún no hay suficiente actividad para pronosticar. Vuelve en unas semanas.",
-      "history": "Historia",
+      "history": "Historial",
       "forecast": "Pronóstico",
       "confidence": "Confianza",
       "severity": {
@@ -3169,7 +3169,7 @@
         "status": "Estado",
         "category": "Categoría",
         "prior_active": "activo previo",
-        "lapsed": "Transcurrido",
+        "lapsed": "Caducadas",
         "churn_rate": "tasa de abandono",
         "baseline": "Base",
         "expected_hrs": "Horas esperadas",
@@ -3179,7 +3179,7 @@
       },
       "status": {
         "under_supplied": "Subabastecido",
-        "ok": "DE ACUERDO"
+        "ok": "Correcto"
       },
       "helper_churn": "Rotación de asistentes (transcurridos >= {{days}} días)",
       "overall_percent": "{{value}}% general",
@@ -3199,12 +3199,12 @@
     },
     "actions": {
       "refresh": "Actualizar",
-      "retry": "Rever"
+      "retry": "Reintentar"
     }
   },
   "billing": {
     "status_active": "Activo",
-    "status_trialing": "Ensayo",
+    "status_trialing": "En período de prueba",
     "status_past_due": "Vencido",
     "status_cancelled": "Cancelado",
     "status_expired": "Caducado",
@@ -3228,7 +3228,7 @@
         "monthly_engagement_metrics": "Métricas de participación mensuales"
       },
       "columns": {
-        "rank": "Rango",
+        "rank": "Puesto",
         "latitude": "Latitud",
         "longitude": "Longitud",
         "members": "Miembros",
@@ -3243,12 +3243,12 @@
         "trend": "Tendencia",
         "active_members": "Miembros activos",
         "vol_hours": "Horas de voluntariado",
-        "new_listings": "Nuevos listados",
+        "new_listings": "Nuevos anuncios",
         "new_events": "Nuevos eventos",
         "help_requests": "Solicitudes de ayuda",
         "organisation": "Organización",
         "volunteers": "Voluntarios",
-        "total": "totales",
+        "total": "Total",
         "resolved": "Resuelto",
         "resolution_rate": "Tasa de resolución",
         "avg_days_to_resolve": "Promedio días para resolver"
@@ -3256,7 +3256,7 @@
       "empty": {
         "no_geographic_data": "No hay datos geográficos disponibles para este período.",
         "infinity": "∞",
-        "no_listing_data": "No hay datos sobre la demanda de cotización disponibles para este período.",
+        "no_listing_data": "No hay datos sobre la demanda de anuncios para este período.",
         "no_engagement_data": "No hay datos de participación disponibles para este período.",
         "no_organisation_data": "No hay actividad de la organización disponible para este período.",
         "no_help_request_data": "No hay datos de solicitudes de ayuda disponibles para este período."
@@ -3269,7 +3269,7 @@
         "member_growth_12m": "Crecimiento de miembros, últimos 12 meses"
       },
       "age_groups": {
-        "under_25": "menores de 25 años",
+        "under_25": "Menores de 25 años",
         "25_34": "25-34",
         "35_44": "35-44",
         "45_54": "45-54",
@@ -3300,21 +3300,21 @@
     "push": {
       "no_daily_data": "Aún no hay datos diarios.",
       "metrics": {
-        "sends": "Envía",
+        "sends": "Envíos",
         "opens": "Abre"
       },
-      "chart_sends_title_one": "{{count}} envía",
-      "chart_sends_title_other": "{{count}} envía",
-      "chart_opens_title_one": "Se abre {{count}}",
-      "chart_opens_title_other": "Se abre {{count}}",
-      "chart_sends_title_many": "{{count}} envía",
-      "chart_opens_title_many": "Se abre {{count}}"
+      "chart_sends_title_one": "Envíos: {{count}}",
+      "chart_sends_title_other": "Envíos: {{count}}",
+      "chart_opens_title_one": "Aperturas: {{count}}",
+      "chart_opens_title_other": "Aperturas: {{count}}",
+      "chart_sends_title_many": "Envíos: {{count}}",
+      "chart_opens_title_many": "Aperturas: {{count}}"
     }
   },
   "impersonation": {
     "banner": "Estás viendo esta cuenta como administrador.",
     "banner_named": "Estás viendo la cuenta de {{name}} como administrador.",
-    "stop": "dejar de ver",
+    "stop": "Dejar de ver",
     "handoff_failed": "Ese enlace de suplantación ha caducado o ya se ha utilizado. Comience de nuevo desde el panel de administración.",
     "read_only": "Sesión de soporte de solo lectura. Vuelve a tu cuenta para realizar cambios."
   },

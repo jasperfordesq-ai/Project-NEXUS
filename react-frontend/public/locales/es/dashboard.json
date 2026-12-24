@@ -78,7 +78,7 @@
   "suggestions": {
     "empty": "Aún no hay sugerencias",
     "empty_description": "Las sugerencias mejoran a medida que se añaden más ofertas, solicitudes y detalles de perfil.",
-    "see_all_matches": "Ver todos los partidos",
+    "see_all_matches": "Ver todas las coincidencias",
     "score_chip": "{{score}}%",
     "distance_chip": "{{value}} km"
   },
@@ -88,7 +88,7 @@
     "empty_description": "Los grupos te ayudan a seguir intereses compartidos, proyectos y círculos locales.",
     "discover": "Descubrir grupos",
     "members_count_many": "{{count}} miembros",
-    "members_count_one": "{{count}} miembros",
+    "members_count_one": "{{count}} miembro",
     "members_count_other": "{{count}} miembros"
   },
   "events": {
@@ -106,7 +106,7 @@
     "xp_progress": "Progreso de XP",
     "start_earning": "¡Empieza a ganar XP participando en la comunidad!",
     "streak_days_one": "{{count}} dia",
-    "streak_days_other": "{{count}} dias",
+    "streak_days_other": "{{count}} días",
     "xp_value_many": "{{count}} XP",
     "xp_value_one": "{{count}} XP",
     "xp_value_other": "{{count}} XP"
@@ -159,7 +159,7 @@
   "likes_count_one": "{{count}} me gusta",
   "likes_count_other": "{{count}} me gusta",
   "comments_count_many": "{{count}} comentarios",
-  "comments_count_one": "{{count}} comentarios",
+  "comments_count_one": "{{count}} comentario",
   "comments_count_other": "{{count}} comentarios",
   "location_prompt": {
     "title": "Cuéntanos dónde vives",

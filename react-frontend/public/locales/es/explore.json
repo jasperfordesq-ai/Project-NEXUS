@@ -1,6 +1,6 @@
 {
   "page_title": "Descubrir",
-  "page_description": "Encuentre listados, eventos, grupos, miembros y oportunidades en toda la comunidad: su punto de partida para involucrarse y conectarse localmente.",
+  "page_description": "Encuentre anuncios, eventos, grupos, miembros y oportunidades en toda la comunidad: su punto de partida para involucrarse y conectarse localmente.",
   "heading": "Descubrir",
   "subtitle": "Encuentra habilidades, eventos, grupos y más en tu comunidad",
   "see_all": "Ver todo",
@@ -60,12 +60,12 @@
   "featured_challenges": {
     "title": "Desafíos Destacados",
     "subtitle": "Comparte tus ideas y genera un impacto",
-    "ideas_count": "Ideas {{count}}",
+    "ideas_count": "Ideas: {{count}}",
     "ends": "Termina {{date}}",
     "progress": "Progreso del desafío",
-    "ideas_count_many": "Ideas {{count}}",
-    "ideas_count_one": "Ideas {{count}}",
-    "ideas_count_other": "Ideas {{count}}"
+    "ideas_count_many": "Ideas: {{count}}",
+    "ideas_count_one": "Ideas: {{count}}",
+    "ideas_count_other": "Ideas: {{count}}"
   },
   "time_ago": {
     "just_now": "Ahora mismo",
@@ -108,11 +108,11 @@
   "volunteering": {
     "title": "Oportunidades de Voluntariado",
     "subtitle": "Marca la diferencia en tu comunidad",
-    "applications": "{{count}} postulados",
+    "applications": "{{count}} solicitudes",
     "view_opportunity": "Ver Oportunidad",
-    "applications_many": "{{count}} postulados",
-    "applications_one": "{{count}} postulados",
-    "applications_other": "{{count}} postulados"
+    "applications_many": "{{count}} solicitudes",
+    "applications_one": "{{count}} solicitudes",
+    "applications_other": "{{count}} solicitudes"
   },
   "organisations": {
     "title": "Organizaciones",
@@ -158,7 +158,7 @@
   "jobs": {
     "title": "Oportunidades de Empleo",
     "subtitle": "Últimas vacantes de socios comunitarios",
-    "applications": "{{count}} postulados",
+    "applications": "{{count}} solicitudes",
     "deadline": "Fecha límite: {{date}}"
   },
   "aria": {

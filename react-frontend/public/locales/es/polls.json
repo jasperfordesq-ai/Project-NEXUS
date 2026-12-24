@@ -158,7 +158,7 @@
   "your_ranking": "Has votado. Tu orden:",
   "your_vote": "Has votado por {{option}}",
   "total_votes_one": "{{count}} voto",
-  "total_votes_many": "{{count}} de votos",
+  "total_votes_many": "{{count}} votos",
   "total_votes_other": "{{count}} votos",
   "turnout_one": "Participación: {{voted}} de {{count}} miembro",
   "turnout_many": "Participación: {{voted}} de {{count}} de miembros",

@@ -3,16 +3,16 @@
     "chips": {
       "beta": "Beta",
       "preview": "Vista previa",
-      "dormant": "Construido, no habilitado"
+      "dormant": "Creado, no activado"
     },
     "title": "Funcionalidades",
     "meta_title": "Funcionalidades",
-    "meta_description": "Todos los módulos de Project NEXUS, el software de {{name}}, con etiquetas honestas de madurez para banco de tiempo, federación, marketplace, herramientas comunitarias y seguridad.",
+    "meta_description": "Todos los módulos de Project NEXUS, el software de {{name}}, con etiquetas honestas de madurez para banco de tiempo, mercado, cuidado comunitario y seguridad.",
     "heading": "Qué hace Project NEXUS",
-    "subheading": "Project NEXUS es una plataforma comunitaria multiinquilino de nivel empresarial. Todos los módulos siguientes se envían hoy en la versión 1.5. Etiquetamos los módulos con honestidad: los artículos sin marcar están disponibles con carácter general; las superficies más nuevas o que se endurecen activamente llevan un chip Beta o Preview; y un chip integrado, no habilitado significa que el trabajo está terminado y apagado, a la espera de la demanda.",
+    "subheading": "Project NEXUS es una plataforma de nivel empresarial para varias comunidades. Todos los módulos siguientes forman parte de la versión v3.5.0. Los etiquetamos con honestidad: los que no llevan etiqueta están disponibles para todos; las partes más nuevas o todavía en consolidación llevan la etiqueta Beta o Vista previa; la etiqueta «Creado, no activado» significa que el trabajo está terminado pero desactivado, a la espera de que alguien lo pida.",
     "maturity_key_title": "Cómo etiquetamos la madurez",
-    "maturity_ga": "Disponibilidad general - estable, con soporte, usada en producción en los tenants piloto.",
-    "maturity_beta": "Hoy en producción, pero la superficie pública o el protocolo de cable aún se está endureciendo.",
+    "maturity_ga": "Disponibilidad general - estable, con soporte, usada en producción en las comunidades piloto.",
+    "maturity_beta": "Hoy en producción, pero la superficie pública o el protocolo de comunicación aún se están reforzando.",
     "maturity_preview": "Lanzado recientemente y disponible para activar. Espera una iteración rápida - la API y la UX pueden cambiar.",
     "tech_stack_title": "Stack tecnológico moderno",
     "open_source_title": "Open source - AGPL-3.0",
@@ -20,20 +20,20 @@
     "link_repo": "Repositorio de código fuente",
     "link_changelog": "Registro de cambios",
     "link_report_bug": "Reportar un error",
-    "link_about": "Acerca de este tenant",
+    "link_about": "Acerca de esta comunidad",
     "security_title": "Divulgación de seguridad",
     "security_body_before": "¿Has encontrado un problema de seguridad? Por favor, repórtalo de forma privada a ",
     "security_body_after": " en lugar de abrir una incidencia pública. La política completa de divulgación de vulnerabilidades está en SECURITY.md en el repositorio fuente.",
     "security_email": "jasper@hour-timebank.ie",
     "tech_stack": {
       "ai_label": "IA",
-      "ai_value": "Incrustación de texto OpenAI-3-pequeño",
-      "backend_label": "backend",
+      "ai_value": "OpenAI text-embedding-3-small, con Anthropic, Google Gemini y Ollama autoalojado compatibles tras la misma interfaz",
+      "backend_label": "Servidor",
       "backend_value": "Laravel 12 + PHP 8.5",
       "database_label": "Base de datos",
-      "database_value": "MaríaDB 10.11",
+      "database_value": "MariaDB 10.11",
       "frontend_label": "Interfaz",
-      "frontend_value": "React 19 + TypeScript + HeroUI + Tailwind CSS 4",
+      "frontend_value": "React 19 + TypeScript + HeroUI v3 + Tailwind CSS 4, creado con Vite 7",
       "infrastructure_label": "Infraestructura",
       "infrastructure_value": "Docker, Redis, PWA completa",
       "mobile_label": "Móvil",
@@ -54,12 +54,12 @@
             "description": "Sistema completo de intercambio de créditos con monedero, transacciones y controles de intermediario."
           },
           "multi_tenancy": {
-            "title": "Multi-tenant",
+            "title": "Plataforma multicomunidad",
             "description": "Aloja un número ilimitado de comunidades en una sola plataforma, cada una con su propia marca, configuración y conjunto de funcionalidades."
           },
           "tenant_hierarchy": {
-            "title": "Jerarquía de tenants",
-            "description": "Relaciones padre–hijo entre tenants con activación de funcionalidades y alcance de federación."
+            "title": "Jerarquía de comunidades",
+            "description": "Relaciones padre–hijo entre comunidades con activación de funcionalidades y alcance de federación."
           },
           "smart_matching": {
             "title": "Emparejamiento inteligente",
@@ -81,11 +81,11 @@
           "accessible_frontend": {
             "title": "Interfaz accesible",
             "description": "Una segunda interfaz independiente construida en GOV.UK Frontend para miembros que desean una experiencia sencilla, basada en HTML, que siga funcionando sin JavaScript. Se ejecuta en su propia dirección web y lee la misma API que la aplicación principal.",
-            "note": "Vive hoy. Cada página de la aplicación principal tiene una página accesible coincidente, pero cada una aún se compara con el comportamiento de la aplicación principal por comportamiento, razón por la cual lleva una etiqueta Beta en lugar de GA."
+            "note": "En funcionamiento hoy. Cada página de la aplicación principal tiene su página accesible equivalente, pero el comportamiento de cada una todavía se está comprobando punto por punto con el de la aplicación principal; por eso lleva la etiqueta Beta y no GA."
           },
           "explore_discovery": {
             "title": "Descubrir",
-            "description": "Una página seleccionada que muestra habilidades, listados, eventos, grupos, publicaciones y personas que vale la pena ver, para que los miembros no tengan que buscar en todas las secciones para encontrarlos."
+            "description": "Una página seleccionada que muestra habilidades, anuncios, eventos, grupos, publicaciones y personas que vale la pena ver, para que los miembros no tengan que buscar en todas las secciones para encontrarlos."
           },
           "maps_and_location": {
             "title": "Mapas y proveedores de ubicación",
@@ -99,7 +99,7 @@
         "items": {
           "federation_network": {
             "title": "Red comunitaria (misma instalación)",
-            "description": "Vincule varias comunidades alojadas en una instalación para descubrimiento, listados, eventos y mensajería entre comunidades."
+            "description": "Vincule varias comunidades alojadas en una instalación para descubrimiento, anuncios, eventos y mensajería entre comunidades."
           },
           "external_partner_federation": {
             "title": "Federación con socios externos",
@@ -108,7 +108,7 @@
           },
           "multi_protocol_adapters": {
             "title": "Adaptadores multi-protocolo",
-            "description": "Adaptadores para sincronización bidireccional de 9 tipos de entidades (miembros, listados, eventos, grupos, conexiones, voluntariado, reseñas, transferencias, mensajes) en los cuatro protocolos.",
+            "description": "Adaptadores para sincronización bidireccional de 9 tipos de entidades (miembros, anuncios, eventos, grupos, conexiones, voluntariado, reseñas, transferencias, mensajes) en los cuatro protocolos.",
             "note": "Creado y cubierto por pruebas junto con la Federación de socios externos, y inactivo por la misma razón: no hay nada encendido, por lo que nada se sincroniza."
           },
           "federation_neighborhoods": {
@@ -125,7 +125,7 @@
           },
           "partner_network_portal": {
             "title": "Portal de redes y socios",
-            "description": "Un área dedicada para quien gestiona una red de comunidades en lugar de una sola: un directorio de socios, agrupación de vecinos, acuerdos de crédito, configuración de toda la red, actividad y análisis combinados, gestión de datos y claves API con su propia documentación.",
+            "description": "Un área dedicada para quien gestiona una red de comunidades en lugar de una sola: un directorio de socios, agrupación por zonas, acuerdos de crédito, configuración de toda la red, actividad y análisis combinados, gestión de datos y claves API con su propia documentación.",
             "note": "Las partes que llegan a otras instalaciones (socios externos, socios de API entrantes y Credit Commons) permanecen desconectadas con el resto de la federación externa. Las herramientas de la red interna se utilizan a diario."
           }
         }
@@ -139,7 +139,7 @@
           },
           "marketplace": {
             "title": "Mercado",
-            "description": "Un módulo de clasificados separado para bienes y servicios pagos: perfiles de vendedor e incorporación, pedidos y ventas, pagos de Stripe Connect, una sección de obsequios y obsequios, colecciones, una vista de mapa, espacios de recogida con escaneo QR, opciones de envío, cupones de vendedor, manejo de casos para disputas y respuestas sugeridas por IA."
+            "description": "Un módulo de clasificados separado para bienes y servicios de pago: perfiles de vendedor y alta de vendedores, pedidos y ventas, pagos de Stripe Connect, una sección de artículos gratuitos y regalos, colecciones, una vista de mapa, franjas de recogida con escaneo QR, opciones de envío, cupones de vendedor, manejo de casos para disputas y respuestas sugeridas por IA."
           },
           "donations": {
             "title": "Donaciones",
@@ -195,7 +195,7 @@
           },
           "volunteering": {
             "title": "Voluntariado",
-            "description": "Oportunidades de voluntariado, registro de horas, fichajes, gastos, certificados, monitorización del bienestar, alertas de emergencia y un monedero de organización de voluntariado que paga créditos de tiempo por las horas aprobadas."
+            "description": "Oportunidades de voluntariado, registro de horas, registros de llegada, gastos, certificados, monitorización del bienestar, alertas de emergencia y un monedero de organización de voluntariado que paga créditos de tiempo por las horas aprobadas."
           },
           "job_vacancies": {
             "title": "Ofertas de empleo",
@@ -247,7 +247,7 @@
           },
           "event_attendance_credits": {
             "title": "Recompensas de asistencia",
-            "description": "Otorgue créditos de tiempo en el registro de evento verificado, otorgados a la comunidad en lugar de tomados del anfitrión, por lo que organizar un evento nunca es un costo personal.",
+            "description": "Otorga créditos de tiempo cuando se verifica el registro de llegada al evento. Los créditos se emiten a cargo de la comunidad y no se descuentan a quien organiza, así que organizar un evento nunca tiene un coste personal.",
             "note": "Está desactivado de forma predeterminada y el interruptor por sí solo no puede mover créditos: un operador también debe habilitar la acuñación de tesorería y establecer una cantidad por evento."
           },
           "partner_venues": {
@@ -256,19 +256,19 @@
           },
           "collections_and_bookmarks": {
             "title": "Colecciones y elementos guardados",
-            "description": "Guarde listados, miembros y publicaciones, y agrúpelos en colecciones que pueda compartir con otros miembros."
+            "description": "Guarde anuncios, miembros y publicaciones, y agrúpelos en colecciones que pueda compartir con otros miembros."
           },
           "member_premium": {
             "title": "Donaciones y apoyo",
-            "description": "Los miembros pueden hacer una donación única o establecer una regular para apoyar a la comunidad que gestiona su banco de tiempo y gestionarlo o detenerlo ellos mismos en cualquier momento. Los seguidores son reconocidos por ello: este no es un nivel pago y ninguna parte de la plataforma respalda un pago."
+            "description": "Los miembros pueden hacer una donación única o establecer una regular para apoyar a la comunidad que gestiona su banco de tiempo y gestionarlo o detenerlo ellos mismos en cualquier momento. Se reconoce a quienes apoyan: no es un nivel de pago y ninguna parte de la plataforma se reserva nunca a quien paga."
           },
           "event_operations": {
             "title": "Operaciones de eventos",
-            "description": "Todo lo necesario para ejecutar un evento: venta de entradas y registro, listas de espera, planos para eventos recurrentes, una agenda con oradores, registro QR que sigue funcionando cuando se cae la señal, detalles de accesibilidad, notas de seguridad, mensajes para los asistentes, plantillas reutilizables, análisis por evento y un historial completo de cada cambio."
+            "description": "Todo lo necesario para ejecutar un evento: entradas e inscripciones, listas de espera, plantillas para eventos recurrentes, una agenda con oradores, registro de llegada con QR que sigue funcionando cuando se cae la señal, detalles de accesibilidad, notas de seguridad, mensajes para los asistentes, plantillas reutilizables, análisis por evento y un historial completo de cada cambio."
           },
           "merchant_coupons": {
-            "title": "Cupones comerciales",
-            "description": "Cupones de descuento emitidos por comerciantes del mercado. Se mantiene deliberadamente separado de los créditos de tiempo para gastar y también necesita que Marketplace esté activado."
+            "title": "Cupones de comercios",
+            "description": "Cupones de descuento emitidos por comerciantes del mercado. Se mantienen deliberadamente separados del uso de créditos de tiempo, y también hace falta que el Mercado esté activado."
           },
           "hiring_bias_audit": {
             "title": "Auditoría de sesgo de contratación",
@@ -281,7 +281,7 @@
         "items": {
           "blog": {
             "title": "Blog",
-            "description": "Gestión de contenido y noticias comunitarias administradas por el tenant."
+            "description": "Gestión de contenido y noticias comunitarias administradas por la comunidad."
           },
           "resources_and_knowledge_base": {
             "title": "Recursos y base de conocimiento",
@@ -293,7 +293,7 @@
           },
           "custom_pages": {
             "title": "Páginas personalizadas",
-            "description": "Páginas de CMS administradas por el tenant para contenido comunitario."
+            "description": "Páginas de CMS administradas por la comunidad para contenido comunitario."
           },
           "newsletter_system": {
             "title": "Sistema de boletín",
@@ -313,8 +313,8 @@
           },
           "social_prescribing": {
             "title": "Asociación de prescripción social",
-            "description": "Una vía gestionada para que los servicios de salud remitan a los pacientes al banco de tiempo como apoyo comunitario. Un médico de cabecera, un prescriptor social o un trabajador de salud comunitario hace una derivación formal (no hay ningún obstáculo para la autorremisión), luego un coordinador da la bienvenida personalmente a la persona, elabora un perfil en torno a sus puntos fuertes, la relaciona con intercambios, grupos y eventos, y se registra periódicamente, enviando datos de los resultados a quien la remitió. La página establece los resultados publicados, incluido un retorno social de 16:1, y cómo el modelo se alinea con Sláintecare y el Marco de Prescripción Social HSE.",
-            "note": "Este es el programa en vivo de una comunidad, presentado para que lo lean los socios de salud y del sector público; es una vía de derivación administrada por personas, no un interruptor que otra comunidad pueda activar, y la plataforma no tiene ningún formulario de derivación propio. Si te gustaría construir algo similar con nosotros, ponte en contacto."
+            "description": "Una vía gestionada para que los servicios de salud remitan a los pacientes al banco de tiempo como apoyo comunitario. Un médico de cabecera, un prescriptor social o un trabajador de salud comunitario hace una derivación formal (la persona no tiene que solicitarlo por su cuenta), luego un coordinador da la bienvenida personalmente a la persona, elabora un perfil en torno a sus puntos fuertes, la relaciona con intercambios, grupos y eventos, y hace un seguimiento periódico, enviando datos de los resultados a quien la remitió. La página establece los resultados publicados, incluido un retorno social de 16:1, y cómo el modelo se alinea con Sláintecare y el Marco de Prescripción Social HSE.",
+            "note": "Este es el programa en marcha de una comunidad, presentado para que lo lean los socios de salud y del sector público; es una vía de derivación administrada por personas, no un interruptor que otra comunidad pueda activar, y la plataforma no tiene ningún formulario de derivación propio. Si te gustaría construir algo similar con nosotros, ponte en contacto."
           },
           "message_translation": {
             "title": "Traducción de mensajes",
@@ -335,11 +335,11 @@
           },
           "streaks": {
             "title": "Rachas",
-            "description": "Seguimiento de actividad consecutiva para recompensar el compromiso constante."
+            "description": "Seguimiento de actividad consecutiva para recompensar la participación constante."
           },
           "personal_insights_dashboard": {
             "title": "Panel de información personal",
-            "description": "Métricas de compromiso individual, horas dadas/recibidas, desglose de habilidades, gráficos mensuales y recomendaciones personalizadas."
+            "description": "Métricas de participación individual, horas dadas/recibidas, desglose de habilidades, gráficos mensuales y recomendaciones personalizadas."
           },
           "safeguarding_module": {
             "title": "Módulo de protección",
@@ -351,8 +351,8 @@
           },
           "broker_application": {
             "title": "Aplicación para intermediarios y coordinadores",
-            "description": "Una aplicación separada para los coordinadores y intermediarios que intervienen entre los miembros cuando surge una inquietud sobre protección o cumplimiento. Mantiene la supervisión del intercambio y la aprobación de coincidencias, registros de miembros y progreso de incorporación, colas de moderación para el feed, comentarios y revisiones, etiquetas de riesgo y listas de vigilancia, revisión de mensajes para los miembros bajo monitoreo, seguimiento de certificados de seguro e informes.",
-            "note": "Un intermediario es una función operativa por derecho propio, no un administrador junior: los intermediarios obtienen esta solicitud y se les niega deliberadamente el panel de administración general."
+            "description": "Una aplicación separada para los coordinadores y intermediarios que intervienen entre los miembros cuando surge una inquietud sobre protección o cumplimiento. Mantiene la supervisión del intercambio y la aprobación de coincidencias, registros de miembros y progreso de incorporación, colas de moderación para el feed, comentarios y reseñas, etiquetas de riesgo y listas de vigilancia, revisión de mensajes para los miembros bajo monitoreo, seguimiento de certificados de seguro e informes.",
+            "note": "Un intermediario es una función operativa por derecho propio, no un administrador junior: los intermediarios tienen esta aplicación y se les niega deliberadamente el panel de administración general."
           },
           "two_factor_and_passkeys": {
             "title": "Inicio de sesión de dos factores y claves de acceso",
@@ -365,7 +365,7 @@
         "items": {
           "semantic_search": {
             "title": "Búsqueda semántica",
-            "description": "Búsqueda de texto completo con Meilisearch en anuncios, miembros, eventos y grupos con tolerancia a erratas, sinónimos y aislamiento por tenant."
+            "description": "Búsqueda de texto completo con Meilisearch en anuncios, miembros, eventos y grupos con tolerancia a erratas, sinónimos y aislamiento por comunidad."
           },
           "collaborative_filtering": {
             "title": "Filtrado colaborativo",
@@ -377,7 +377,7 @@
           },
           "edgerank_feed": {
             "title": "Muro EdgeRank",
-            "description": "Clasificación del muro ponderada por decaimiento temporal, afinidad y compromiso."
+            "description": "Clasificación del muro ponderada por decaimiento temporal, afinidad y interacciones."
           },
           "matchrank_and_communityrank": {
             "title": "MatchRank y CommunityRank",
@@ -402,13 +402,13 @@
           },
           "ai_provider_choice": {
             "title": "Elección del proveedor de IA",
-            "description": "La capa de IA no está vinculada a un solo proveedor: OpenAI, Anthropic, Google Gemini y Ollama autohospedado están todos respaldados por la misma interfaz, por lo que una comunidad puede elegir el costo, la ubicación de los datos o las políticas."
+            "description": "La capa de IA no está vinculada a un solo proveedor: OpenAI, Anthropic, Google Gemini y Ollama autohospedado son todos compatibles a través de la misma interfaz, por lo que una comunidad puede elegir según el coste, la ubicación de los datos o sus políticas."
           }
         }
       },
       "caring_community_layer": {
         "title": "Capa de comunidad solidaria",
-        "intro": "Una capa integrada de ayuda mutua que reúne la atención cotidiana, el voluntariado, las organizaciones y el impacto. Permanece apagado hasta que una comunidad se inscribe y el panel de administración lo etiqueta como Alfa, por lo que todo aquí lleva un chip de vista previa.",
+        "intro": "Una capa integrada de ayuda mutua que reúne la atención cotidiana, el voluntariado, las organizaciones y el impacto. Permanece desactivada hasta que una comunidad la activa y el panel de administración lo etiqueta como Alfa, por lo que todo aquí lleva la etiqueta Vista previa.",
         "items": {
           "civic_digest": {
             "title": "Resumen cívico",
@@ -436,7 +436,7 @@
           },
           "request_help": {
             "title": "Solicitar ayuda y ofrecer favores",
-            "description": "Dígales a sus vecinos lo que necesita sin escribir una lista formal, o registre un acto informal de bondad que ya haya realizado. Un favor no necesita créditos de tiempo: simplemente es reconocido."
+            "description": "Dígales a sus vecinos lo que necesita sin escribir un anuncio formal, o registre un acto informal de bondad que ya haya realizado. Un favor no necesita créditos de tiempo: simplemente es reconocido."
           },
           "care_relationships": {
             "title": "Relaciones de cuidado",
@@ -448,7 +448,7 @@
           },
           "warmth_pass": {
             "title": "Pase de calidez",
-            "description": "Una credencial de confianza portátil que un miembro obtiene al alcanzar el nivel Confiable, que muestra sus horas registradas, revisiones de pares, verificación de identidad y las áreas en las que ayudan. Los miembros lo muestran a los beneficiarios de la atención, a los coordinadores y a las organizaciones como prueba de que son una ayuda confiable."
+            "description": "Una credencial de confianza portátil que un miembro obtiene al alcanzar el nivel Confiable, que muestra sus horas registradas, reseñas de otros miembros, verificación de identidad y las áreas en las que ayudan. Los miembros lo muestran a los beneficiarios de la atención, a los coordinadores y a las organizaciones como prueba de que son una ayuda confiable."
           },
           "trust_tiers": {
             "title": "Niveles de confianza",
@@ -459,7 +459,7 @@
             "description": "Encuentre servicios de atención locales, centros de día, asociaciones y voluntarios en su región junto con ayuda de miembro a miembro."
           },
           "safeguarding_reporting": {
-            "title": "Informes de inquietudes",
+            "title": "Comunicación de inquietudes",
             "description": "Los miembros pueden plantear ellos mismos una inquietud sobre protección y el personal la revisa, asigna y resuelve en un registro de acciones al que solo se puede agregar, nunca reescribir."
           },
           "surveys_and_projects": {
@@ -485,7 +485,7 @@
         "items": {
           "enterprise_security": {
             "title": "Seguridad empresarial",
-            "description": "CSRF, limitación de tasa, 2FA TOTP, claves de paso WebAuthn, nonces CSP, lista permitida CORS, validación de Form Request, barreras de verificación por email y registro con código de invitación."
+            "description": "CSRF, limitación de tasa, 2FA TOTP, claves de acceso WebAuthn, nonces CSP, lista permitida CORS, validación de Form Request, barreras de verificación por email y registro con código de invitación."
           },
           "stripe_payments_layer": {
             "title": "Capa de pagos Stripe",
@@ -529,7 +529,7 @@
           },
           "email_webhook_processing": {
             "title": "Procesamiento de webhooks de email",
-            "description": "Manejo de eventos de rebote, queja, apertura y entrega de matasellos."
+            "description": "Gestión de los eventos de rebote, queja, apertura y entrega de Postmark."
           },
           "openapi_3_0_specification": {
             "title": "Especificación OpenAPI 3.0",
@@ -541,7 +541,7 @@
           },
           "automated_test_suite": {
             "title": "Conjunto de pruebas automatizadas",
-            "description": "Alrededor de 16.500 métodos de prueba PHP en 1.600 archivos de prueba, además de aproximadamente 1.300 conjuntos de pruebas frontend, que cubren flujo de dinero, webhooks, federación, grupos y el mercado. Cada envío los ejecuta y se bloquea una implementación hasta que se haya verificado el compromiso enviado."
+            "description": "Alrededor de 16.500 métodos de prueba PHP en 1.600 archivos de prueba, además de aproximadamente 1.300 conjuntos de pruebas frontend, que cubren flujo de dinero, webhooks, federación, grupos y el mercado. Cada envío los ejecuta y se bloquea una implementación hasta que se haya verificado el commit enviado."
           },
           "performance_monitoring": {
             "title": "Monitoreo del desempeño",
@@ -554,7 +554,7 @@
           },
           "local_advertising": {
             "title": "Publicidad Local",
-            "description": "Publicidad administrada por la comunidad y campañas de promoción con sus propias herramientas de administración y presupuesto, para que una comunidad pueda promover la actividad local por sí misma.",
+            "description": "Publicidad administrada por la comunidad y campañas de notificaciones push con sus propias herramientas de administración y presupuesto, para que una comunidad pueda promover la actividad local por sí misma.",
             "note": "Construido y apagado por defecto."
           },
           "swiss_fadp_mode": {
@@ -569,19 +569,19 @@
           },
           "community_onboarding": {
             "title": "Incorporación de nueva comunidad",
-            "description": "Cómo comienza una nueva comunidad: un formulario de solicitud público, un enlace que permite a los solicitantes seguir su propio progreso, una ruta de consulta para las preguntas primero y herramientas de aprovisionamiento administrativo para defender a la comunidad una vez que se aprueba."
+            "description": "Cómo comienza una nueva comunidad: un formulario de solicitud público, un enlace que permite a los solicitantes seguir su propio progreso, una vía para hacer preguntas antes y herramientas de aprovisionamiento administrativo para poner en marcha la comunidad una vez aprobada."
           }
         }
       }
     },
-    "maturity_dormant": "Construido, probado y apagado por defecto. El trabajo está hecho y auditado, pero todavía no se utiliza nada; lo desarrollaremos más cuando haya una demanda real.",
+    "maturity_dormant": "Construido, probado y apagado por defecto. El trabajo está hecho y auditado, pero todavía nadie lo utiliza; lo desarrollaremos más cuando haya una demanda real.",
     "availability_notice_title": "Es posible que su comunidad no tenga todos estos activados",
     "availability_notice_body": "Esta página muestra todo lo que el software Project NEXUS puede hacer. No es una lista de lo que está activado para su propia comunidad.",
     "availability_notice_body_2": "Cada comunidad elige qué partes quiere usar, por lo que algunas de las cosas que se enumeran a continuación no aparecerán en sus menús. Esto es normal y no es un fallo; simplemente significa que su comunidad no ha activado esa parte.",
     "availability_notice_body_3": "Lo que realmente puedes usar es todo lo que puedas ver en tus propios menús. Si algo aquí parece útil y no puede encontrarlo, pídale a quien dirige su comunidad que lo active.",
     "filter_heading": "Encuentra lo que necesitas",
-    "search_placeholder": "Funciones de búsqueda: pruebe \"créditos\", \"eventos\", \"seguridad\"",
-    "search_label": "Funciones de búsqueda",
+    "search_placeholder": "Buscar funciones: prueba \"créditos\", \"eventos\", \"seguridad\"",
+    "search_label": "Buscar funciones",
     "filter_all": "Todo",
     "filter_group_label": "Mostrar solo",
     "results_summary": "Mostrando {{shown}} de {{total}} entradas",
@@ -655,7 +655,7 @@
   "changelog_page": {
     "title": "Registro de cambios",
     "meta_title": "Registro de cambios",
-    "meta_description": "Cada cambio en el Proyecto NEXUS, versión por versión, empezando por la más reciente. Abre una versión para ver qué se añadió, qué cambió y qué se corrigió, o busca en todas las versiones.",
+    "meta_description": "Cada cambio en Project NEXUS, versión por versión, empezando por la más reciente. Abre una versión para ver qué se añadió, qué cambió y qué se corrigió, o busca en todas las versiones.",
     "heading": "Registro de cambios",
     "subheading": "Cada cambio en la plataforma, versión por versión, empezando por la más reciente. Abre una versión para ver qué cambió, o busca un cambio.",
     "view_on_github": "Ver en GitHub",
@@ -930,11 +930,11 @@
       "login_link": "Inicia sesión",
       "login_prompt_after": "para soporte más rápido."
     },
-    "turnstile_error": "No se pudo cargar la comprobacion de seguridad. Actualiza la pagina e intentalo de nuevo."
+    "turnstile_error": "No se pudo cargar la comprobación de seguridad. Actualiza la página e inténtalo de nuevo."
   },
   "faq": {
     "page_title": "Preguntas frecuentes",
-    "meta_description": "Preguntas comunes sobre {{name}}: bancos de tiempo, créditos de tiempo, listados, intercambios, confianza y seguridad y membresía: todo lo que necesita para comenzar.",
+    "meta_description": "Preguntas comunes sobre {{name}}: bancos de tiempo, créditos de tiempo, anuncios, intercambios, confianza y seguridad y membresía: todo lo que necesita para comenzar.",
     "title": "Preguntas frecuentes",
     "hero_description": "Respuestas rápidas sobre cómo unirte a {{name}}, los créditos de tiempo, cómo organizar la ayuda y cómo cuidarte.",
     "join": "Únete",
@@ -1217,15 +1217,15 @@
     "already_installed_body": "Nada más que hacer en este dispositivo. Los pasos a continuación son para sus otros teléfonos, tabletas y computadoras.",
     "steps_title": "Añade el sitio web a tu pantalla de inicio",
     "steps_intro": "Si prefieres no descargar la aplicación, puedes guardar el sitio web en tu dispositivo como un icono propio. Elige tu dispositivo abajo: hemos seleccionado el que parece que estás usando.",
-    "steps_tab_android": "Androide",
+    "steps_tab_android": "Android",
     "steps_tab_iphone": "iPhone o iPad",
-    "steps_tab_windows": "ventanas",
-    "steps_tab_mac": "Impermeable",
+    "steps_tab_windows": "Windows",
+    "steps_tab_mac": "Mac",
     "steps_android_title": "Teléfono o tableta Android",
     "steps_android_1": "Abra esta página en Chrome en su teléfono o tableta Android.",
     "steps_android_2": "Toca el menú de tres puntos en la esquina superior derecha.",
     "steps_android_3": "Toca \"Instalar aplicación\" o \"Agregar a la pantalla de inicio\" si eso es lo que ves.",
-    "steps_android_4": "Confirmar. El ícono aparece con tus otras aplicaciones; ábrelo desde allí de ahora en adelante.",
+    "steps_android_4": "Confirma. El ícono aparece con tus otras aplicaciones; ábrelo desde allí de ahora en adelante.",
     "steps_android_note": "¿Utilizas Samsung Internet en lugar de Chrome? Toque el menú en la parte inferior de la pantalla, luego \"Agregar página a\", luego \"Pantalla de inicio\".",
     "steps_iphone_title": "iPhone o iPad",
     "steps_iphone_1": "Abra esta página en Safari. Esto no funciona en Chrome o Firefox en un iPhone o iPad; Apple solo lo permite en Safari.",
@@ -1235,10 +1235,10 @@
     "steps_mac_title": "Computadora Mac",
     "steps_mac_1": "Abra esta página en Safari 17 o posterior.",
     "steps_mac_2": "Haga clic en el botón Compartir en la barra de herramientas de Safari.",
-    "steps_mac_3": "Elija \"Agregar al muelle\".",
-    "steps_mac_4": "Verifique el nombre y luego haga clic en \"Agregar\". Aparece en tu Dock.",
+    "steps_mac_3": "Elija \"Añadir al Dock\".",
+    "steps_mac_4": "Compruebe el nombre y haga clic en \"Añadir\". Aparecerá en el Dock.",
     "steps_mac_note": "¿Estás usando Chrome o Edge en tu Mac? En su lugar, busque el pequeño ícono de instalación en el extremo derecho de la barra de direcciones.",
-    "steps_windows_title": "computadora con windows",
+    "steps_windows_title": "Ordenador con Windows",
     "steps_windows_1": "Abra esta página en Chrome o Edge.",
     "steps_windows_2": "Mire el extremo derecho de la barra de direcciones para ver el ícono de instalación: una pequeña pantalla con una flecha apuntando hacia abajo.",
     "steps_windows_3": "¿No hay ningún icono allí? Abra el menú de tres puntos. En Chrome, elija \"Transmitir, guardar y compartir\" y luego \"Instalar página como aplicación\". En Edge, elija \"Aplicaciones\" y luego \"Instalar este sitio como una aplicación\".",
@@ -1248,7 +1248,7 @@
     "steps_missing_body": "Por lo general, eso significa una de tres cosas: la aplicación ya está instalada en este dispositivo, su navegador no está actualizado o su navegador no la admite. Actualizar su navegador a la última versión soluciona el problema la mayor parte del tiempo.",
     "help_title": "¿Sigues estancado?",
     "help_body": "Díganos qué dispositivo y navegador está utilizando y lo guiaremos.",
-    "help_cta": "Contáctenos",
+    "help_cta": "Contáctanos",
     "help_secondary_cta": "Visita el centro de ayuda",
     "web_stable_tag": "La más estable",
     "web_stable_title": "El sitio web: la forma más estable de usar {{name}}",

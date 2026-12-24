@@ -18,7 +18,7 @@
     "hired": "¡Felicidades! Has sido contratado para {{title}}",
     "status_updated": "Su solicitud de estado {{title}} actualizada a {{status}}",
     "status_updated_generic": "El estado de su solicitud ha sido actualizado.",
-    "stuck_in_stage": "La aplicación #{{id}} ha estado en '{{stage}}' durante {{days}}+ días"
+    "stuck_in_stage": "La solicitud #{{id}} lleva más de {{days}} días en '{{stage}}'"
   },
   "job_team": {
     "added_as_role": "Has sido agregado como {{role}} para '{{title}}'"
@@ -86,7 +86,7 @@
     "reaction": "{{name}} reaccionó {{emoji}} a tu historia"
   },
   "sub_account": {
-    "management_request": "{{name}} has requested to manage your account as a {{type}}"
+    "management_request": "{{name}} ha pedido gestionar tu cuenta como {{type}}"
   },
   "totp": {
     "rate_limited": "Demasiados intentos fallidos. Inténtelo de nuevo en {{minutes}} minutos."
@@ -101,7 +101,7 @@
     "tip_engagement": "Intente enviar y recibir créditos de tiempo con diferentes miembros de la comunidad.",
     "tip_quality": "Concéntrese en completar las transacciones con éxito y obtener críticas positivas.",
     "tip_volunteer": "Registre sus horas de voluntariado con regularidad y mantenga la coherencia.",
-    "tip_activity": "Cree listados, únase a grupos y mantenga una racha de inicios de sesión diarios.",
+    "tip_activity": "Cree anuncios, únase a grupos y mantenga una racha de inicios de sesión diarios.",
     "tip_badges": "Completa desafíos para ganar más insignias y logros.",
     "tip_impact": "Comparta publicaciones e interactúe con el feed de la comunidad.",
     "tip_default": "¡Sigue participando en la comunidad!",
@@ -120,10 +120,10 @@
   "vetting_contact_support": "Contactar con soporte",
   "suspended_by_admin": "Suspendido por el administrador",
   "account_suspended_title": "Cuenta suspendida",
-  "account_banned_title": "Cuenta prohibida",
-  "banned_by_admin": "Prohibido por el administrador",
+  "account_banned_title": "Cuenta bloqueada",
+  "banned_by_admin": "Bloqueada por un administrador",
   "account_deleted_title": "Cuenta eliminada",
-  "reset_by_admin": "Restablecer por administrador",
+  "reset_by_admin": "Restablecido por un administrador",
   "password_changed_title": "Contraseña cambiada",
   "get_started": "Empezar",
   "account_reactivated_title": "Cuenta reactivada",

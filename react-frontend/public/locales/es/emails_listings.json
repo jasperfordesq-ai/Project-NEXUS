@@ -1,56 +1,56 @@
 {
   "listings": {
     "expired": {
-      "notification": "Su listado \"{{title}}\" ha caducado. Puedes renovarlo para volver a activarlo.",
+      "notification": "Su anuncio \"{{title}}\" ha caducado. Puedes renovarlo para volver a activarlo.",
       "subject": "Tu anuncio ha caducado",
       "heading": "Tu anuncio ha caducado",
       "subheading": "Renueva tu anuncio para mantenerlo activo.",
       "body_expired": "Su anuncio <strong>\"{{title}}\"</strong> ha caducado.",
       "body_renew": "Puedes renovarlo para que vuelva a ser visible para la comunidad.",
-      "cta": "Renovar listado"
+      "cta": "Renovar anuncio"
     },
     "expiry_reminder": {
-      "notification": "Su listado \"{{title}}\" caduca en {{days_text}} (en {{expiry_date}}); renuévelo para mantenerlo activo.",
-      "subject": "Su listado caduca en {{days_text}}",
-      "heading": "Su listado caduca en {{days_text}}",
+      "notification": "Su anuncio \"{{title}}\" caduca en {{days_text}} (en {{expiry_date}}); renuévelo para mantenerlo activo.",
+      "subject": "Su anuncio caduca en {{days_text}}",
+      "heading": "Su anuncio caduca en {{days_text}}",
       "subheading": "No te lo pierdas: renueva tu anuncio para mantenerlo activo.",
       "body_expires": "Su anuncio <strong>\"{{title}}\"</strong> caduca en {{days_text}} (en {{expiry_date}}).",
       "body_renew": "Renuévalo ahora para mantenerlo visible para la comunidad.",
-      "cta": "Ver listado",
+      "cta": "Ver anuncio",
       "days_one": "1 dia",
       "days_other": "{{count}} días",
       "urgent_note": "¡Actúe pronto para mantener su anuncio visible!",
       "expired_subject": "Tu anuncio \"{{title}}\" ha caducado",
-      "expired_title": "Listado caducado",
+      "expired_title": "Anuncio caducado",
       "expired_preview": "Su anuncio ha caducado: renuévelo para permanecer visible",
       "expired_body": "Tu anuncio <strong>\"{{title}}\"</strong> ha caducado. Renuévalo ahora para seguir recibiendo respuestas de miembros de la comunidad.",
-      "expired_cta": "Renovar listado"
+      "expired_cta": "Renovar anuncio"
     },
     "approved": {
-      "notification": "Su listado \"{{title}}\" ha sido aprobado y ahora está activo.",
+      "notification": "Su anuncio \"{{title}}\" ha sido aprobado y ahora está activo.",
       "notification_short": "¡Su anuncio \"{{title}}\" ha sido aprobado!",
-      "email_subject": "Su listado ha sido aprobado - {{title}}",
-      "email_title": "Listado aprobado",
-      "email_body": "¡Buenas noticias! Su listado <strong>\"{{title}}\"</strong> ha sido aprobado y ahora está activo en la comunidad.",
-      "email_cta": "Ver listado"
+      "email_subject": "Su anuncio ha sido aprobado - {{title}}",
+      "email_title": "Anuncio aprobado",
+      "email_body": "¡Buenas noticias! Su anuncio <strong>\"{{title}}\"</strong> ha sido aprobado y ahora está activo en la comunidad.",
+      "email_cta": "Ver anuncio"
     },
     "rejected": {
-      "notification": "Su listado \"{{title}}\" no fue aprobado. Razón: {{reason}}",
-      "notification_no_reason": "Su listado \"{{title}}\" no fue aprobado.",
-      "subject": "Tu listado necesita cambios",
-      "heading": "Tu listado necesita cambios",
-      "subheading": "Su listado no fue aprobado; esto es lo que debe hacer a continuación.",
-      "body_not_approved": "Su listado <strong>\"{{title}}\"</strong> no fue aprobado.",
+      "notification": "Su anuncio \"{{title}}\" no fue aprobado. Razón: {{reason}}",
+      "notification_no_reason": "Su anuncio \"{{title}}\" no fue aprobado.",
+      "subject": "Tu anuncio necesita cambios",
+      "heading": "Tu anuncio necesita cambios",
+      "subheading": "Su anuncio no fue aprobado; esto es lo que debe hacer a continuación.",
+      "body_not_approved": "Su anuncio <strong>\"{{title}}\"</strong> no fue aprobado.",
       "body_reason": "<strong>Razón:</strong> {{reason}}",
       "body_resubmit": "Revise y actualice su anuncio y luego vuelva a enviarlo para su aprobación.",
-      "cta": "Editar listado"
+      "cta": "Editar anuncio"
     },
     "removed": {
-      "notification": "Un moderador eliminó su listado \"{{title}}\".",
-      "email_subject": "Su listado ha sido eliminado - {{title}}",
-      "email_title": "Listado eliminado",
-      "email_body": "Un moderador eliminó su listado <strong>\"{{title}}\"</strong>.",
-      "email_cta": "Explorar listados"
+      "notification": "Un moderador eliminó su anuncio \"{{title}}\".",
+      "email_subject": "Su anuncio ha sido eliminado - {{title}}",
+      "email_title": "Anuncio eliminado",
+      "email_body": "Un moderador eliminó su anuncio <strong>\"{{title}}\"</strong>.",
+      "email_cta": "Explorar anuncios"
     }
   }
 }

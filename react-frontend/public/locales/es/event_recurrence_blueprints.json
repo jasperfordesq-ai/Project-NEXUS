@@ -10,7 +10,7 @@
   "sections_description": "Cada sección se selecciona expresamente. Las asignaciones de personal nunca se eligen automáticamente.",
   "sections": {
     "agenda": { "label": "Agenda", "description": "Sesiones programadas, ponentes y definiciones de recursos protegidos." },
-    "ticket_types": { "label": "Tipos de entrada", "description": "Definiciones gratuitas o en borrador y sus periodos de venta." },
+    "ticket_types": { "label": "Tipos de entrada", "description": "Definiciones de tipos de entrada gratuitas o en borrador y sus periodos de venta." },
     "registration": { "label": "Inscripción", "description": "Ajustes de inscripción y formulario publicado actual." },
     "safety": { "label": "Requisitos de seguridad", "description": "Requisitos de seguridad y elegibilidad publicados actualmente." },
     "staff": { "label": "Asignaciones de personal", "description": "Opción de alto riesgo: conservar roles activos en futuras instancias nuevas." }

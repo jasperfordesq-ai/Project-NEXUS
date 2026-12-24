@@ -202,7 +202,7 @@
     "cookie_analytics_name": "Cookies de Analíticas",
     "cookie_analytics_desc": "Nos ayudan a entender cómo las personas usan la plataforma para poder mejorar las funciones. Todos los datos son anonimizados.",
     "cookie_required": "Requerida",
-    "cookies_no_ads_before": "No",
+    "cookies_no_ads_before": "Nosotros",
     "cookies_no_ads_not": "no",
     "cookies_no_ads_after": "usamos cookies publicitarias ni compartimos datos con redes de anuncios. Puedes gestionar las preferencias de cookies en la configuración de tu navegador. Para más detalles, consulta nuestra",
     "cookie_policy_link": "Política de Cookies",
@@ -259,7 +259,7 @@
     "provider_label": "Proveedor",
     "expiry_label": "Expiración",
     "provider_platform": "Plataforma",
-    "provider_sentry": "Centinela",
+    "provider_sentry": "Sentry",
     "type_essential": "Esencial",
     "type_preference": "Preferencia",
     "type_analytics": "Analítica",
@@ -273,15 +273,15 @@
     "cookie_token_purpose": "Token de autenticación JWT para solicitudes API",
     "cookie_refresh_purpose": "Token de actualización para renovación continua de sesión",
     "cookie_theme_purpose": "Almacena tu preferencia de modo claro/oscuro",
-    "cookie_tenant_purpose": "Recuerda tu comunidad/tenant seleccionado",
+    "cookie_tenant_purpose": "Recuerda la comunidad que has elegido",
     "cookie_locale_purpose": "Almacena preferencia de idioma y formato regional",
     "cookie_consent_purpose": "Almacena tus preferencias de consentimiento de cookies (categorías aceptadas)",
     "cookie_sentry_purpose": "Informes de fallos anónimos. Siempre se envían, incluso si rechazas las cookies analíticas, para que podamos arreglar lo que falla. Las mediciones de velocidad y la repetición de la sesión solo se envían si acepta las cookies analíticas.",
     "third_party_title": "Cookies de Terceros",
     "third_party_intro": "En algunos casos, usamos servicios de terceros que pueden establecer sus propias cookies. Estos servicios incluyen:",
-    "third_party_sentry_label": "Centinela",
+    "third_party_sentry_label": "Sentry",
     "third_party_sentry_desc": "Informe anónimo de fallos. Siempre activo, incluso si rechazas las cookies de análisis. Un informe no contiene nombre, número de cuenta ni detalles de dirección web. Las mediciones de velocidad y la repetición de sesiones solo están activas si acepta las cookies de análisis.",
-    "third_party_pusher_label": "Arribista",
+    "third_party_pusher_label": "Pusher",
     "third_party_pusher_desc": "Para notificaciones en tiempo real y funcionalidad de mensajería",
     "third_party_compliance": "Seleccionamos cuidadosamente a nuestros socios de terceros y nos aseguramos de que cumplan con las regulaciones de protección de datos aplicables. Las cookies de terceros se rigen por la política de privacidad del respectivo tercero.",
     "manage_title": "Cómo Gestionar las Cookies",
@@ -289,13 +289,13 @@
     "manage_warning": "Desactivar las cookies esenciales impedirá que inicies sesión y uses las funciones principales de la plataforma. Recomendamos mantener las cookies esenciales activadas.",
     "browser_settings_title": "Configuración de Cookies del Navegador",
     "browser_settings_intro": "La mayoría de los navegadores web te permiten gestionar cookies a través de sus ajustes. Aquí puedes encontrar los ajustes de cookies en los navegadores más populares:",
-    "browser_chrome": "Cromo",
+    "browser_chrome": "Chrome",
     "browser_chrome_path": "Configuración > Privacidad y seguridad > Cookies y otros datos de sitios",
     "browser_firefox": "Firefox",
     "browser_firefox_path": "Configuración > Privacidad y Seguridad > Cookies y Datos del Sitio",
     "browser_safari": "Safari",
     "browser_safari_path": "Preferencias > Privacidad > Gestionar Datos de Sitios Web",
-    "browser_edge": "Borde",
+    "browser_edge": "Edge",
     "browser_edge_path": "Configuración > Cookies y permisos del sitio > Cookies y datos del sitio",
     "cta_title": "¿Preguntas Sobre las Cookies?",
     "cta_body": "Si tienes alguna pregunta sobre nuestro uso de cookies o esta política, no dudes en contactarnos.",
@@ -377,9 +377,9 @@
     "contact_team": "Contactar a Nuestro Equipo",
     "privacy_policy_link": "Política de Privacidad",
     "doc_trust_safety_title": "Confianza y seguridad",
-    "doc_trust_safety_desc": "Guía en inglés sencillo sobre cómo funcionan los intercambios, qué hacemos para mantener segura a la comunidad, qué no hacemos y cómo informar un problema de protección.",
-    "platform_section_title": "Proveedor de plataforma Legal",
-    "platform_section_desc": "Estos documentos rigen la infraestructura de la plataforma del Proyecto NEXUS y están separados de las políticas de su comunidad.",
+    "doc_trust_safety_desc": "Guía en lenguaje sencillo sobre cómo funcionan los intercambios, qué hacemos para mantener segura a la comunidad, qué no hacemos y cómo informar un problema de protección.",
+    "platform_section_title": "Documentos legales del proveedor de la plataforma",
+    "platform_section_desc": "Estos documentos rigen la infraestructura de la plataforma de Project NEXUS y están separados de las políticas de su comunidad.",
     "platform_terms": "Términos de la plataforma",
     "platform_privacy": "Privacidad de la plataforma",
     "platform_disclaimer": "Descargo de responsabilidad",
@@ -398,12 +398,12 @@
     "version_number": "Versión {{number}}",
     "current": "Actual",
     "original": "Original",
-    "effective": "Efectivo {{date}}",
+    "effective": "En vigor desde el {{date}}",
     "summary_of_changes": "Resumen de Cambios",
     "back_to_current": "Volver a {{title}} Actual",
     "unknown_date": "Desconocido",
     "hide_changes": "Ocultar cambios",
-    "view_changes": "Que cambio desde v{{prev}}",
+    "view_changes": "Qué cambió desde v{{prev}}",
     "changes_between": "Cambios: v{{old}} a v{{new}}",
     "changes_count": "{{count}} cambios",
     "legend_removed": "Eliminado",
@@ -510,11 +510,11 @@
     "view_previous_versions": "Ver versiones anteriores de este documento",
     "cta_title": "¿Tiene Preguntas?",
     "cta_body": "Si tiene alguna pregunta sobre este documento, por favor contáctenos.",
-    "contact_us": "Contáctenos"
+    "contact_us": "Contáctanos"
   },
   "fadp": {
     "fadp_banner_title": "Protección de datos suiza (nDSG)",
-    "fadp_banner_body": "Según la Ley Federal Suiza de Protección de Datos, necesitamos su consentimiento explícito antes de utilizar funciones impulsadas por IA, como la comparación inteligente y la personalización.",
+    "fadp_banner_body": "Según la Ley Federal Suiza de Protección de Datos, necesitamos su consentimiento explícito antes de utilizar funciones impulsadas por IA, como el emparejamiento inteligente y la personalización.",
     "fadp_accept": "Aceptar funciones de IA",
     "fadp_decline": "Utilice únicamente funciones básicas",
     "fadp_learn_more": "Conozca más sobre sus derechos"
@@ -637,7 +637,7 @@
       "harm": {
         "title": "4. Nada que cause daño a las personas",
         "items": {
-          "0": "Nada de acoso, hostigamiento, persecución, doxxing ni objetivo coordinado.",
+          "0": "Nada de acoso, hostigamiento, persecución, doxxing ni ataques coordinados.",
           "1": "Nada de discurso de odio, insultos ni contenido que denigre a las personas por características protegidas.",
           "2": "Nada de amenazas, incitación ni glorificación de la violencia.",
           "3": "Nada de contenido que sexualice a menores, en ninguna forma.",
@@ -731,7 +731,7 @@
     },
     "trust_safety": {
       "title": "Confianza y seguridad",
-      "description": "Cómo funcionan los intercambios en {{name}}, qué hacemos para mantener segura a la comunidad, qué no hacemos y cómo informar una inquietud. Confianza y protección en inglés sencillo."
+      "description": "Cómo funcionan los intercambios en {{name}}, qué hacemos para mantener segura a la comunidad, qué no hacemos y cómo informar una inquietud. Confianza y protección en lenguaje sencillo."
     }
   },
   "trust_safety": {
@@ -739,14 +739,14 @@
     "what_we_dont_vetting_item": "No examinamos ni almacenamos de forma independiente certificados de antecedentes penales, no acreditamos a ningún miembro para ejercer una profesión ni convertimos una confirmación de política de contacto en una habilitación general para desempeñar funciones.",
     "precautions_vetting_item": "Para actividades con menores o adultos vulnerables, consulta al coordinador de tu comunidad sobre las normas aplicables. No pidas a otro miembro que envíe un certificado DBS, Garda Vetting, AccessNI, PVG o equivalente a través de Project NEXUS.",
     "page_title": "Confianza y seguridad",
-    "meta_description": "Cómo funcionan los intercambios en {{name}}, qué hacemos para mantener segura a la comunidad, qué no hacemos y cómo informar una inquietud. Confianza y protección en inglés sencillo.",
+    "meta_description": "Cómo funcionan los intercambios en {{name}}, qué hacemos para mantener segura a la comunidad, qué no hacemos y cómo informar una inquietud. Confianza y protección en lenguaje sencillo.",
     "heading": "Confianza y seguridad",
     "subtitle": "{{name}} conecta a los vecinos para que puedan compartir habilidades utilizando créditos de tiempo. Esta página explica cómo funciona en la práctica: qué hace la plataforma, qué no y cómo puede mantenerse seguro.",
     "safeguarding_title": "Informar un problema de protección",
     "safeguarding_body": "Si estás preocupado por un miembro, un intercambio o algo que hayas visto en la plataforma, dínoslo. Respondemos a los informes de protección en el plazo de un día laborable.",
-    "safeguarding_step_1": "Utilice el botón Informar en el listado, mensaje o perfil correspondiente.",
+    "safeguarding_step_1": "Utilice el botón Informar en el anuncio, mensaje o perfil correspondiente.",
     "safeguarding_step_2": "O envíenos un correo electrónico a través de la página de Contacto; marque el asunto como \"Protección\".",
-    "safeguarding_step_3": "If anyone is in immediate danger, contact An Garda Síochána on 999 or 112 first.",
+    "safeguarding_step_3": "Si alguien está en peligro inmediato, contacta primero con los servicios de emergencia locales.",
     "how_exchanges_title": "Cómo funciona un intercambio",
     "how_exchanges_intro": "Cada intercambio sigue el mismo flujo simple. No hay dinero involucrado, solo créditos de tiempo.",
     "how_exchanges_steps": {
@@ -754,16 +754,16 @@
       "1": "Envíeles un mensaje a través de la plataforma para acordar los detalles: hora, lugar y lo que implica.",
       "2": "Completa el intercambio. Sólo os encontraréis en persona si ambos queréis.",
       "3": "Registra las horas. Ambos miembros confirman: ese es el recibo.",
-      "4": "Los créditos de tiempo se transfieren automáticamente. Una hora de ayuda = crédito único, sin importar qué habilidad se compartió."
+      "4": "Los créditos de tiempo se transfieren automáticamente. Una hora de ayuda = un crédito de tiempo, sin importar qué habilidad se compartió."
     },
     "what_we_do_title": "Qué hace la plataforma",
     "what_we_do_items": {
       "0": "Verifica la dirección de correo electrónico de cada miembro al registrarse; ofrece verificación de identificación con foto opcional con una insignia de Miembro verificado para aquellos que desean señales de confianza adicionales.",
       "1": "Muestra reseñas y calificaciones en los perfiles de los miembros para que la comunidad pueda ver quién ha sido un socio de intercambio confiable.",
       "2": "Pide a todos los miembros que acepten nuestras Pautas de la comunidad y la Política de uso aceptable al registrarse, y que las cumplan mientras estén aquí.",
-      "3": "Proporciona a cada listado, mensaje y perfil un botón de Informe que va directamente a los coordinadores.",
+      "3": "Proporciona a cada anuncio, mensaje y perfil un botón de Informe que va directamente a los coordinadores.",
       "4": "Tiene coordinadores humanos que pueden mediar, apoyar e intervenir cuando algo sale mal.",
-      "5": "Connects with other timebanks across Ireland and Europe through federation, so reputation travels with you."
+      "5": "Conecta con otros bancos de tiempo de distintas regiones mediante la federación, para que tu reputación pueda acompañarte."
     },
     "what_we_dont_title": "Lo que no hace la plataforma",
     "what_we_dont_intro": "Los bancos de tiempo se basan en que los vecinos ayuden a los vecinos, no en que nosotros nos interpongamos entre ustedes. Esa es una característica, no un error, pero significa que debemos tener claros nuestros límites.",
@@ -771,18 +771,18 @@
       "0": "No examinamos, capacitamos ni certificamos a miembros para servicios específicos. No somos una agencia de contratación.",
       "1": "No proporcionamos cobertura de seguro para el trabajo que los miembros hacen entre sí.",
       "2": "No supervisamos los intercambios ni actuamos como empleador o proveedor de servicios de nadie.",
-      "3": "No garantizamos ningún resultado específico, nivel de habilidad o puntualidad. Las revisiones son la forma en que la comunidad se responsabiliza."
+      "3": "No garantizamos ningún resultado específico, nivel de habilidad o puntualidad. Las reseñas son la forma en que la comunidad se responsabiliza."
     },
     "precautions_title": "Precauciones sensatas para un primer intercambio",
     "precautions_intro": "Aquí aplicarías el mismo sentido común que al conocer a alguien nuevo a través de un grupo comunitario.",
     "precautions_items": {
       "0": "Reúnete en un lugar público la primera vez o trae a un amigo si vas a invitar a alguien a tu casa.",
-      "1": "Lea las reseñas de otros miembros y compruebe cuánto tiempo llevan en la plataforma.",
-      "2": "For services involving children, vulnerable adults, or work inside your home, ask about Garda vetting before agreeing.",
+      "1": "Lee las reseñas del otro miembro y comprueba cuánto tiempo lleva en la plataforma.",
+      "2": "Para servicios con menores, con adultos vulnerables o dentro de tu casa, pregunta por las comprobaciones de antecedentes o verificaciones que exija tu jurisdicción antes de aceptar.",
       "3": "Confía en tus instintos. Puede decir que no, finalizar un intercambio o informar una inquietud en cualquier momento."
     },
-    "vetting_title": "Verificaciones de antecedentes y verificación de antecedentes",
-    "vetting_body": "Some exchanges — for example childcare, elderly care, or support for vulnerable adults — may legally require a background check or vetting under local law (such as Garda vetting in Ireland, an enhanced DBS check in the UK, or equivalent schemes elsewhere). Members offering these kinds of services are responsible for holding current, valid vetting where their jurisdiction requires it, and you’re entitled to ask to see it before you agree to an exchange. The platform doesn’t hold vetting on members’ behalf and doesn’t verify it.",
+    "vetting_title": "Comprobación de antecedentes y verificación",
+    "vetting_body": "Algunos intercambios, por ejemplo el cuidado de niños, el cuidado de personas mayores o el apoyo a adultos vulnerables, pueden requerir por ley una comprobación de antecedentes o una verificación según la legislación local. Los miembros que ofrecen este tipo de servicios son responsables de tener una verificación vigente y válida cuando su jurisdicción lo exija, y tienes derecho a pedir verla antes de aceptar un intercambio. La plataforma no guarda verificaciones en nombre de los miembros ni las comprueba.",
     "insurance_title": "Seguros y responsabilidad",
     "insurance_items": {
       "0": "{{name}} no proporciona seguros para intercambios entre miembros. La plataforma es un servicio de conexión: no asegura, indemniza ni respalda el trabajo que los miembros hacen entre sí.",
@@ -802,10 +802,10 @@
     "responsibilities_intro": "Al utilizar {{name}} usted acepta:",
     "responsibilities_items": {
       "0": "Trate a los demás miembros con respeto (Pautas comunitarias).",
-      "1": "Sea honesto acerca de sus habilidades, calificaciones y limitaciones.",
+      "1": "Sea honesto acerca de sus habilidades, cualificaciones y limitaciones.",
       "2": "Preséntese cuando se comprometa o cancele con un aviso razonable.",
-      "3": "Registre las horas de manera justa, por el tiempo realmente asignado.",
-      "4": "Utilice la plataforma únicamente para intercambios de tiempo comunitario, trabajo no remunerado, solicitudes de ventas o cualquier cosa ilegal (Política de Uso Aceptable)."
+      "3": "Registre las horas de manera justa, por el tiempo realmente dedicado.",
+      "4": "Usa la plataforma solo para intercambios de tiempo de la comunidad, no para trabajo remunerado, ofertas comerciales ni nada ilegal (Política de uso aceptable)."
     },
     "rights_title": "Tus derechos",
     "rights_items": {
@@ -816,7 +816,7 @@
     },
     "contact_cta_title": "¿Tiene alguna pregunta que no hayamos respondido?",
     "contact_cta_body": "Ponte en contacto y un coordinador se comunicará contigo. La mayoría de los mensajes se responden dentro de un día hábil.",
-    "contact_cta_button": "Contáctenos",
+    "contact_cta_button": "Contáctanos",
     "community_guidelines_link": "Lea las pautas de la comunidad"
   },
   "account_deletion": {

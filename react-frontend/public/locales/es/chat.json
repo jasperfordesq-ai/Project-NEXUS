@@ -1,7 +1,7 @@
 {
   "page_title": "Asistente de IA",
   "aria_chat": "Chat de IA",
-  "messages_region": "mensajes de chat",
+  "messages_region": "Mensajes del chat",
   "header_title": "Asistente de IA",
   "limits_left_today": "{{count}} restantes hoy",
   "new_conversation_aria": "Iniciar nueva conversación",

@@ -24,7 +24,7 @@
     "clear_filters": "Borrar filtros",
     "clear_selection": "Borrar selección",
     "close": "Cerrar",
-    "collapse": "Colapso",
+    "collapse": "Contraer",
     "confirm": "Confirmar",
     "create": "crear",
     "declined": "Rechazado",
@@ -51,7 +51,7 @@
     "content": "Contenido",
     "core_module": "Módulo principal",
     "document_details": "Detalles del documento",
-    "history": "Historia",
+    "history": "Historial",
     "log_file_empty": "No se encontró ningún archivo de registro",
     "no": "No",
     "no_history_available": "No se encontró ningún historial disponible",
@@ -103,18 +103,18 @@
       "actions": {
         "approve": "Aprobar",
         "cancel": "Cancelar",
-        "close": "Cerca",
+        "close": "Cerrar",
         "create_campaign": "Crear campaña",
         "details": "Detalles",
         "new_campaign": "Nueva campaña",
-        "pause": "Pausa",
+        "pause": "Pausar",
         "reject": "Rechazar",
         "reject_campaign": "Rechazar campaña",
         "submit_for_review": "Enviar para revisión",
         "view_details": "Ver detalles"
       },
       "columns": {
-        "actions": "Comportamiento",
+        "actions": "Acciones",
         "advertiser": "Anunciante",
         "campaign": "Campaña",
         "clicks": "Clics",
@@ -196,8 +196,8 @@
     },
     "push": {
       "page_title": "Campañas push",
-      "chart_opens_title": "Se abre {{count}}",
-      "chart_sends_title": "{{count}} envía",
+      "chart_opens_title": "Aperturas: {{count}}",
+      "chart_sends_title": "Envíos: {{count}}",
       "create_title": "Nueva campaña de empuje",
       "daily_breakdown": "Desglose diario",
       "immediate": "Inmediato",
@@ -237,7 +237,7 @@
       "metrics": {
         "opens": "Abre",
         "revenue": "Ganancia",
-        "sends": "Envía",
+        "sends": "Envíos",
         "sent": "Enviado"
       },
       "placeholders": {

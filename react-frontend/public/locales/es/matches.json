@@ -30,7 +30,7 @@
   "page_meta": {
     "title": "Coincidencias"
   },
-  "filter_tabs_aria": "Filtro de fuente coincidente",
+  "filter_tabs_aria": "Filtro de coincidencias por módulo",
   "loading": "Cargando coincidencias...",
   "banner": {
     "from_skills_title": "Estas coincidencias proceden de las habilidades de tu perfil",
@@ -48,7 +48,7 @@
   "card": {
     "mutual": "Coincidencia mutua",
     "save": "Guardar coincidencia",
-    "dismiss": "No interesado",
+    "dismiss": "No me interesa",
     "view_group": "Ver grupo",
     "distance_km": "{{value}} km",
     "remote": "A distancia",
@@ -71,7 +71,7 @@
     "signals": {
       "category": "Coincidencia de categoría",
       "skill": "Coincidencia de habilidades",
-      "semantic": "Descripción similitud",
+      "semantic": "Similitud de la descripción",
       "activity": "Nivel de actividad",
       "trust_tier": "Nivel de confianza",
       "completion": "Tasa de finalización",
@@ -87,19 +87,19 @@
   },
   "dismiss_reasons": {
     "not_relevant": "No relevante",
-    "too_far": "demasiado lejos",
+    "too_far": "Demasiado lejos",
     "already_done": "Ya hecho",
-    "not_my_skills": "No mis habilidades",
-    "not_interested": "No interesado",
+    "not_my_skills": "No son mis habilidades",
+    "not_interested": "No me interesa",
     "other": "Otro"
   },
   "empty": {
     "no_coordinates_title": "Necesitamos su ubicación para encontrar coincidencias",
-    "no_coordinates_description": "Agregue una ubicación a su perfil para que podamos encontrar listados, grupos y oportunidades cerca de usted.",
+    "no_coordinates_description": "Agregue una ubicación a su perfil para que podamos encontrar anuncios, grupos y oportunidades cerca de usted.",
     "set_location_cta": "Establece tu ubicación",
-    "no_listings_title": "Trabajos coincidentes de tus listados",
-    "no_listings_description": "Crea una lista para comenzar a encontrar personas, grupos y oportunidades que coincidan con lo que ofreces o necesitas.",
-    "create_listing_cta": "Crear un listado",
+    "no_listings_title": "Las coincidencias se basan en tus anuncios",
+    "no_listings_description": "Crea un anuncio para comenzar a encontrar personas, grupos y oportunidades que coincidan con lo que ofreces o necesitas.",
+    "create_listing_cta": "Crear un anuncio",
     "adjust_preferences_cta": "Ajustar las preferencias de coincidencia",
     "safeguarding_unavailable_title": "Algunas coincidencias aún no se pueden mostrar",
     "safeguarding_unavailable_description": "La configuración de protección de su comunidad no está terminada, por lo que las coincidencias con miembros protegidos se ocultan por la seguridad de todos. Vuelva cuando el equipo de su comunidad la haya completado.",
@@ -116,7 +116,7 @@
     "save_failed": "No hemos podido guardar eso. Vuelve a intentarlo.",
     "unsaved_changes": "Tienes cambios sin guardar",
     "pause": {
-      "title": "Pausar coincidencia",
+      "title": "Pausar las coincidencias",
       "description": "Cuando esté en pausa, no recibirás sugerencias ni notificaciones de nuevas coincidencias.",
       "active_description": "La coincidencia está en pausa: no recibirás nuevas sugerencias ni notificaciones hasta que la reanudes."
     },
