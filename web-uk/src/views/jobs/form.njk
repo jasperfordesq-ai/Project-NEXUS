@@ -256,7 +256,7 @@
 
       <div class="govuk-form-group{% if jobErr.video_url %} govuk-form-group--error{% endif %}">
         <label class="govuk-label" for="video_url">{{ t("govuk_alpha_jobs.posting.video_label") }}</label>
-        <div id="video_url-hint" class="govuk-hint">{{ t("govuk_alpha_jobs.posting.video_hint") }}</div>
+        <div id="video_url-hint" class="govuk-hint">{{ t("govuk_alpha_jobs.posting.video_hint") | codeInOrder }}</div>
         {% if jobErr.video_url %}<p id="video_url-error" class="govuk-error-message"><span class="govuk-visually-hidden">{{ t("states.error_prefix") }}</span> {{ jobErr.video_url }}</p>{% endif %}
         <input class="govuk-input{% if jobErr.video_url %} govuk-input--error{% endif %}" id="video_url" name="video_url" type="url" inputmode="url" spellcheck="false" value="{{ jobForm.video_url or "" }}" maxlength="2000" aria-describedby="{% if jobErr.video_url %}video_url-error {% endif %}video_url-hint">
       </div>

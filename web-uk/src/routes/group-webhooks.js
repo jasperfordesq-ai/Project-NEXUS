@@ -33,6 +33,7 @@ const { requireAuth } = require('../middleware/auth');
 const { asyncRoute } = require('../lib/routeHelpers');
 const { requireGroupSection, renderRefusal } = require('../lib/group-media-access');
 const { getRequestIntlLocale } = require('../lib/request-intl-locale');
+const { codeInOrder } = require('../lib/code-in-order');
 const {
   text,
   positiveInteger,
@@ -149,7 +150,7 @@ router.post('/:id(\\d+)/webhooks/new', requireAuth, asyncRoute(async (req, res) 
 
   const errors = {};
   if (values.url === '') errors.url = t(`${NS}.errors.url_required`);
-  else if (!isWebAddress(values.url)) errors.url = t(`${NS}.errors.url_invalid`);
+  else if (!isWebAddress(values.url)) errors.url = codeInOrder(t(`${NS}.errors.url_invalid`));
   if (values.events.length === 0) errors['events'] = t(`${NS}.errors.events_required`);
   if (Object.keys(errors).length) return renderForm(res, group, values, errors);
 

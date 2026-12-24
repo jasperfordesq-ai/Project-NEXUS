@@ -105,7 +105,7 @@
     <div class="govuk-form-group">
       <fieldset class="govuk-fieldset" aria-describedby="branding-hint">
         <legend class="govuk-fieldset__legend govuk-fieldset__legend--m"><h2 class="govuk-fieldset__heading">{{ t("govuk_alpha_groups.form.branding_legend") }}</h2></legend>
-        <div id="branding-hint" class="govuk-hint">{{ t("govuk_alpha_groups.form.colour_hint") }}</div>
+        <div id="branding-hint" class="govuk-hint">{{ t("govuk_alpha_groups.form.colour_hint") | codeInOrder }}</div>
         {% for field in [{ name: "primary_color", key: "primary_label" }, { name: "accent_color", key: "accent_label" }] %}
           <div class="govuk-form-group{% if fieldErrors and fieldErrors[field.name] %} govuk-form-group--error{% endif %}">
             <label class="govuk-label" for="{{ field.name }}">{{ t("govuk_alpha_groups.form." + field.key) }}</label>

@@ -48,7 +48,7 @@
       name: "message",
       rows: 6,
       label: { text: t("govuk_alpha_groups.welcome.message_label"), classes: "govuk-label--m" },
-      hint: { text: t("govuk_alpha_groups.welcome.message_hint") },
+      hint: { text: t("govuk_alpha_groups.welcome.message_hint") | codeInOrder },
       value: welcome.message,
       attributes: { maxlength: "5000" }
     }) }}

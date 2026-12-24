@@ -252,7 +252,7 @@
         </div>
         <div class="govuk-form-group{% if status in ["cv-invalid", "cv-too-large"] %} govuk-form-group--error{% endif %}">
           <label class="govuk-label" for="cv">{{ t("jobs.cv_label") }}</label>
-          <div id="cv-hint" class="govuk-hint">{{ t("jobs.cv_hint") }}</div>
+          <div id="cv-hint" class="govuk-hint">{{ t("jobs.cv_hint") | codeInOrder }}</div>
           {% if status in ["cv-invalid", "cv-too-large"] %}<p id="cv-error" class="govuk-error-message"><span class="govuk-visually-hidden">{{ t("states.error_prefix") }}</span> {{ errorMessage }}</p>{% endif %}
           <input class="govuk-file-upload{% if status in ["cv-invalid", "cv-too-large"] %} govuk-file-upload--error{% endif %}" id="cv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-describedby="cv-hint{% if status in ["cv-invalid", "cv-too-large"] %} cv-error{% endif %}">
         </div>

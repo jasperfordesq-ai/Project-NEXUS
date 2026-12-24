@@ -11,5 +11,5 @@
   kept first so the field keeps a single hint id for aria-describedby.
 #}
 {% macro mentionHint(id, t, urlFor, lead) %}
-<div id="{{ id }}" class="govuk-hint">{% if lead %}{{ lead }} {% endif %}{{ t("govuk_alpha_feed.mentions.hint") }} <a class="govuk-link" href="{{ urlFor('/feed/mentions') }}">{{ t("govuk_alpha_feed.mentions.find_link") }}</a></div>
+<div id="{{ id }}" class="govuk-hint">{% if lead %}{{ lead }} {% endif %}{{ t("govuk_alpha_feed.mentions.hint") | codeInOrder }} <a class="govuk-link" href="{{ urlFor('/feed/mentions') }}">{{ t("govuk_alpha_feed.mentions.find_link") }}</a></div>
 {% endmacro %}

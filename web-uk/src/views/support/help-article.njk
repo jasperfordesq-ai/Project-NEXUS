@@ -12,9 +12,9 @@
 
 {% macro inline(tokens) -%}
   {%- for token in tokens -%}
-    {%- if token.type == "bold" -%}<strong>{{ token.text }}</strong>
-    {%- elif token.type == "link" -%}<a class="govuk-link" href="{{ urlFor(token.href) }}">{{ token.text }}</a>
-    {%- else -%}{{ token.text }}{%- endif -%}
+    {%- if token.type == "bold" -%}<strong>{{ token.text | codeInOrder }}</strong>
+    {%- elif token.type == "link" -%}<a class="govuk-link" href="{{ urlFor(token.href) }}">{{ token.text | codeInOrder }}</a>
+    {%- else -%}{{ token.text | codeInOrder }}{%- endif -%}
   {%- endfor -%}
 {%- endmacro %}
 

@@ -89,7 +89,7 @@
 
   <section class="govuk-!-margin-bottom-8" aria-labelledby="signed-code-heading" id="check-in-by-code">
     <h2 class="govuk-heading-l" id="signed-code-heading">{{ t("event_offline_checkin.code.title") }}</h2>
-    <p class="govuk-body">{{ t("event_offline_checkin.code.intro") }}</p>
+    <p class="govuk-body">{{ t("event_offline_checkin.code.intro") | codeInOrder }}</p>
     <form method="post" action="{{ urlFor('/events/' + (event.id | string) + '/check-in/code') }}" novalidate>
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       {# One key per rendered form, so a double-tapped submit is a replay of the SAME
@@ -97,7 +97,7 @@
       <input type="hidden" name="idempotency_key" value="{{ codeIdempotencyKey }}">
       <div class="govuk-form-group">
         <label class="govuk-label" for="signed-attendee-code">{{ t("event_offline_checkin.code.label") }}</label>
-        <div class="govuk-hint" id="signed-attendee-code-hint">{{ t("event_offline_checkin.code.hint") }}</div>
+        <div class="govuk-hint" id="signed-attendee-code-hint">{{ t("event_offline_checkin.code.hint") | codeInOrder }}</div>
         <textarea class="govuk-textarea" id="signed-attendee-code" name="credential" rows="4" maxlength="1024" aria-describedby="signed-attendee-code-hint" autocomplete="off" spellcheck="false"></textarea>
       </div>
       <div class="govuk-form-group">

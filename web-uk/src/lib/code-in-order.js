@@ -20,12 +20,14 @@ const nunjucks = require('nunjucks');
 const RIGHT_TO_LEFT = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
 
 // Latin words with the symbols and single spaces between them. A round bracket counts only
-// when both halves are there: "(https فقط)" is the sentence's bracket, not the code's.
-const PIECE = "(?:[!-'*-~]|\\([!-'*-~ ]*\\))+";
+// when both halves are there: "(https فقط)" is the sentence's bracket, not the code's. "…"
+// stands for a part left out: "https://…/episode.mp3".
+const PIECE = "(?:[!-'*-~…]|\\([!-'*-~… ]*\\))+";
 const LATIN_TEXT = new RegExp(`${PIECE}(?: ${PIECE})*`, 'g');
 
-// Punctuation of the sentence around the code: ": user_id", "/oauth/token."
-const SENTENCE_PUNCTUATION = /^((?:[.,:;!]+ )*)(.*?)([.,:;!]*)$/;
+// Punctuation of the sentence around the code: ": user_id", "/oauth/token." Three full stops
+// belong to the code: "watch?v=..."
+const SENTENCE_PUNCTUATION = /^((?:[.,:;!]+ )*)(.*?)(?:(?<!\.)[.,:;!])?$/;
 
 function codeInOrder(value) {
   const text = String(value ?? '');

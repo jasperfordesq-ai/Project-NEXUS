@@ -110,7 +110,7 @@
 
     <div class="govuk-form-group{% if statusBanner and statusBanner.fieldError %} govuk-form-group--error{% endif %}">
       <label class="govuk-label govuk-label--s" for="file-input">{{ t("govuk_alpha_groups.files.file_label") }}</label>
-      <div id="file-input-hint" class="govuk-hint">{{ t("govuk_alpha_groups.files.file_hint") }}</div>
+      <div id="file-input-hint" class="govuk-hint">{{ t("govuk_alpha_groups.files.file_hint") | codeInOrder }}</div>
       {% if statusBanner and statusBanner.fieldError %}
         <p class="govuk-error-message" id="file-input-error"><span class="govuk-visually-hidden">{{ t("states.error_prefix") }}</span> {{ statusBanner.message }}</p>
       {% endif %}

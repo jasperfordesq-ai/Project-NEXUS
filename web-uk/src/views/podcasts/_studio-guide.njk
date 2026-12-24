@@ -44,7 +44,7 @@
   <details class="govuk-details" id="podcast-guide-link"{% if guide.open %} open{% endif %}>
     <summary class="govuk-details__summary"><span class="govuk-details__summary-text">{{ t("govuk_alpha_commerce.podcast_studio.guide_link_title") }}</span></summary>
     <div class="govuk-details__text">
-      <p class="govuk-body">{{ t("govuk_alpha_commerce.podcast_studio.guide_link_body", { url_field: guideLabels.url_field }) }}</p>
+      <p class="govuk-body">{{ t("govuk_alpha_commerce.podcast_studio.guide_link_body", { url_field: guideLabels.url_field }) | codeInOrder }}</p>
       <p class="govuk-body">{{ t("govuk_alpha_commerce.podcast_studio.guide_link_test") }}</p>
       <div class="govuk-warning-text">
         <span class="govuk-warning-text__icon" aria-hidden="true">!</span>

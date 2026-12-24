@@ -10,6 +10,7 @@ require('dotenv').config();
 // normal state in development and in every test run.
 const { initSentry, attachExpressErrorHandler, flushSentry } = require('./lib/sentry');
 const { registerTemplateFilters } = require('./lib/template-filters');
+const { codeInOrder } = require('./lib/code-in-order');
 const { installTextLanguageRender } = require('./lib/text-language/server-check');
 
 initSentry();
@@ -1947,7 +1948,7 @@ app.get('/organisations/register', requireOrganisationAuth, (req, res) => {
     title: res.locals.t('govuk_alpha_organisations.register.title'),
     activeNav: 'explore',
     activeErrorField: activeError ? activeError.field : '',
-    activeErrorMessage: activeError ? res.locals.t(activeError.key) : '',
+    activeErrorMessage: activeError ? codeInOrder(res.locals.t(activeError.key)) : '',
     values
   });
 });
@@ -2010,7 +2011,7 @@ function organisationFormErrors(res, status, invalidStatus, apiRefusal = null) {
 
   if (status === 'org-invalid') {
     if (mapped) {
-      const text = t(mapped.key);
+      const text = codeInOrder(t(mapped.key));
       return {
         errorList: [{ text, href: `#${mapped.field}` }],
         fieldErrors: { [mapped.field]: text },
