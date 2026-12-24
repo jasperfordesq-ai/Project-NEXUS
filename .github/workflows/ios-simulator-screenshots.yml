@@ -47,7 +47,7 @@ jobs:
     timeout-minutes: 120
 
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Expo SDK 55's expo-modules-core needs Xcode 26 (Swift 6 attributes such as
       # @MainActor on protocol requirements); macos-15's default Xcode fails to compile
