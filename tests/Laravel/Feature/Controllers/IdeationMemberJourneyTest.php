@@ -243,7 +243,7 @@ class IdeationMemberJourneyTest extends TestCase
             ->assertJsonPath('data.challenge.id', $challengeId)
             ->assertJsonPath('data.challenge.title', 'Greener streets')
             ->assertJsonPath('data.challenge.status', 'open')
-            ->assertJsonPath('data.challenge.voting_deadline', '2030-01-05 12:00:00');
+            ->assertJsonPath('data.challenge.voting_deadline', '2030-01-05T12:00:00+00:00');
     }
 
     public function test_an_author_can_add_replace_and_remove_a_photo(): void

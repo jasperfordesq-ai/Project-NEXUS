@@ -221,10 +221,7 @@ jest.mock('heroui-native', () => {
 });
 
 import NewChallengeRoute from './new-challenge';
-import { eventIsoToLocalInput, eventLocalInputToIso, localEventTimeZone } from '@/lib/utils/eventDateTime';
 import { firePreventedRemoval, isGuardArmed } from '@/lib/test/unsavedGuardHarness';
-
-const DEVICE_ZONE = localEventTimeZone();
 
 describe('NewChallengeRoute', () => {
   it('serializes submit events before a rerender', async () => {
@@ -314,8 +311,8 @@ describe('NewChallengeRoute', () => {
         description: 'Gather practical ideas for helping new members feel welcome.',
         category: 'Community',
         status: 'open',
-        // S4-13: the typed wall-clock deadline is sent as the matching instant in the device zone.
-        submission_deadline: eventLocalInputToIso('2026-06-15T09:00', DEVICE_ZONE),
+        // The community's own clock, exactly as typed (see new-challenge-deadlines.test.tsx).
+        submission_deadline: '2026-06-15T09:00',
         max_ideas_per_user: 3,
       }));
     });
@@ -325,28 +322,6 @@ describe('NewChallengeRoute', () => {
       expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(modals)/ideation-detail', params: { id: '14' } });
     });
     expect(mockPush).not.toHaveBeenCalled();
-  });
-
-  /**
-   * 🔴 S4-13. The server's UTC string was sliced as if it were local and saved back naive, so
-   * every save moved the deadline by the UTC offset. Round-tripping must be lossless.
-   */
-  it('shows a stored deadline in the device zone and saves it back as the same instant', async () => {
-    mockSearchParams = { id: '14', mode: 'edit' };
-    const storedDeadline = '2026-06-15T09:00:00.000Z';
-    mockGetIdeationChallenge.mockResolvedValue({
-      id: 14, title: 'Community welcome challenge', description: 'Gather practical ideas for helping new members feel welcome.',
-      category: null, prize_description: null, submission_deadline: storedDeadline, voting_deadline: null, max_ideas_per_user: null,
-    });
-    const expectedInput = eventIsoToLocalInput(storedDeadline, DEVICE_ZONE).replace('T', ' ');
-
-    const { getByDisplayValue, getByText } = render(<NewChallengeRoute />);
-    await waitFor(() => expect(getByDisplayValue(expectedInput)).toBeTruthy());
-
-    fireEvent.press(getByText('Update Challenge'));
-    await waitFor(() => expect(mockUpdateIdeationChallenge).toHaveBeenCalledWith(14, expect.objectContaining({
-      submission_deadline: new Date(storedDeadline).toISOString(),
-    })));
   });
 
   /** 🔴 S4-14. The footer said "Ready" over an empty form; it now says what is missing and is disabled. */

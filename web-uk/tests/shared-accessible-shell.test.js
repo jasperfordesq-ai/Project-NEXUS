@@ -21695,8 +21695,8 @@ describe('shared accessible frontend shell', () => {
     expect(response.text).toContain('Public spaces');
     expect(response.text).toContain('value="3" selected');
     expect(response.text).toContain('Winning ideas go to the neighbourhood board.');
-    expect(response.text).toContain('2026-08-31');
-    expect(response.text).toContain('2026-09-15');
+    expect(response.text).toMatch(/name="submission_deadline-day"[^>]* value="31"/);
+    expect(response.text).toMatch(/name="voting_deadline-day"[^>]* value="15"/);
     expect(response.text).toContain('value="2"');
     expect(response.text).toContain('https://example.test/park.jpg');
     expect(response.text).toContain('parks, safety');

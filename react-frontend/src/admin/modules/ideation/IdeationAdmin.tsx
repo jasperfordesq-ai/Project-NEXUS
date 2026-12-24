@@ -9,6 +9,7 @@
  */
 
 import { getFormattingLocale, resolveUserDisplayName } from '@/lib/helpers';
+import { formatCommunityDateTime } from '@/lib/serverTime';
 import { useState, useCallback, useEffect } from 'react';
 
 import Lightbulb from 'lucide-react/icons/lightbulb';
@@ -64,6 +65,9 @@ interface RawChallenge {
 }
 
 type ChallengeStatus = Challenge['status'];
+
+const formatEnd = (end: string) =>
+  end ? formatCommunityDateTime(end, { year: 'numeric', month: 'numeric', day: 'numeric' }) : '\u2014';
 
 const statusColors: Record<ChallengeStatus, 'success' | 'warning' | 'default' | 'secondary' | 'primary' | 'danger'> = {
   draft: 'default',
@@ -333,7 +337,7 @@ export function IdeationAdmin() {
       sortable: true,
       render: (item) => (
         <span className="text-sm text-muted">
-          {item.end_date ? new Date(item.end_date).toLocaleDateString(getFormattingLocale()) : '\u2014'}
+          {formatEnd(item.end_date)}
         </span>
       ),
     },
@@ -485,9 +489,7 @@ export function IdeationAdmin() {
               <div>
                 <span className="text-sm font-medium text-muted">{t('ideation.col_end_date')}</span>
                 <p className="text-foreground">
-                  {detailItem.end_date
-                    ? new Date(detailItem.end_date).toLocaleDateString(getFormattingLocale())
-                    : '\u2014'}
+                  {formatEnd(detailItem.end_date)}
                 </p>
               </div>
             </div>

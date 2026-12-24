@@ -148,6 +148,8 @@
     "prize_helper": "Spreagann dreasachtaí rannpháirtíocht — smaoinigh ar chreidmheasanna ama, aitheantas nó tacaíocht lena gcur i bhfeidhm",
     "submission_deadline_label": "Spriocdháta Aighneachta",
     "voting_deadline_label": "Spriocdháta Vótála",
+    "deadline_time_label": "Am (roghnach)",
+    "deadline_time_helper": "Am do phobail ({{timezone}}). Fág folamh é chun dúnadh ag deireadh an lae sin.",
     "max_ideas_label": "Uasmhéid Smaointe in aghaidh an Úsáideora",
     "max_ideas_placeholder": "Fág folamh mura bhfuil teorainn ann",
     "max_ideas_helper": "Spreagann teorainn ar líon na smaointe in aghaidh an duine aighneachtaí ar chaighdeán níos airde",
@@ -438,6 +440,7 @@
   "validation": {
     "title_required": "Tabhair teideal air",
     "description_required": "Cuir cur síos leis",
+    "deadline_incomplete": "Cuir isteach an dáta iomlán. Má chuireann tú am leis, cuir isteach na huaireanta agus na nóiméid.",
     "comment_required": "Ní mór trácht a chur isteach",
     "url_required": "Cuir seoladh gréasáin leis",
     "name_required": "Cuir ainm leis",

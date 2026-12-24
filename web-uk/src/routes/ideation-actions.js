@@ -6,11 +6,13 @@
 const express = require('express');
 const { confirmFirst } = require('../lib/confirm-action');
 const { ApiError, callIdeationApi } = require('../lib/api');
+const { composeDateTime } = require('../lib/date-input');
 const { getRequestProfile } = require('../lib/request-profile');
 const { asyncRoute } = require('../lib/routeHelpers');
 
 const router = express.Router();
 const IDEATION_PATH = '/ideation';
+const DEADLINES = ['submission_deadline', 'voting_deadline'];
 
 function tokenFrom(req) {
   return req.signedCookies.token || '';
@@ -123,8 +125,7 @@ function storeChallengeForm(req, formKey, body) {
       category_id: String(body.category_id || ''),
       category: String(body.category || ''),
       prize_description: String(body.prize_description || ''),
-      submission_deadline: String(body.submission_deadline || ''),
-      voting_deadline: String(body.voting_deadline || ''),
+      deadlines: readDeadlines(body),
       max_ideas_per_user: String(body.max_ideas_per_user || ''),
       cover_image: String(body.cover_image || ''),
       tags: String(body.tags || ''),
@@ -229,11 +230,33 @@ function challengeSubpageRedirect(id, subpage, status, fragment = '') {
   return `${IDEATION_PATH}/${id}/${subpage}?status=${encodeURIComponent(status)}${fragment}`;
 }
 
+/**
+ * The closing times as typed, on the community's own clock. A day without a time closes at the end of
+ * that day. A form that did not ask for them has none, and the stored ones stay as they are.
+ */
+function readDeadlines(body) {
+  return Object.fromEntries(DEADLINES
+    .filter((name) => body[`${name}-day`] !== undefined)
+    .map((name) => [name, composeDateTime(body, name, { timeOptional: true })]));
+}
+
+/** Send the form back, with what was typed, when a closing time is not a real one. */
+function refusedDeadline(req, res, formKey, formPath) {
+  if (!Object.values(readDeadlines(req.body)).some((deadline) => deadline.error)) return false;
+  storeChallengeForm(req, formKey, req.body);
+  redirectTo(res, formPath);
+  return true;
+}
+
 function challengePayload(body) {
   const payload = {
     title: trimmed(body.title, 200),
     description: trimmed(body.description, 10000)
   };
+
+  for (const [name, deadline] of Object.entries(readDeadlines(body))) {
+    payload[name] = deadline.value;
+  }
 
   const categoryId = positiveInteger(body.category_id);
   if (categoryId !== null) {
@@ -427,19 +450,23 @@ router.post('/campaigns/:id(\\d+)/delete', asyncRoute(async (req, res) => {
   );
 }));
 
-router.post('/new', asyncRoute(async (req, res) => runAction(
-  req,
-  res,
-  'POST',
-  '/ideation-challenges',
-  challengePayload(req.body),
-  (result) => challengeRedirect(resultId(result) || 'new', 'challenge-created'),
-  ideationSubpageRedirect('new', 'challenge-failed'),
-  () => storeChallengeForm(req, 'create', req.body)
-)));
+router.post('/new', asyncRoute(async (req, res) => {
+  if (refusedDeadline(req, res, 'create', `${IDEATION_PATH}/new`)) return undefined;
+  return runAction(
+    req,
+    res,
+    'POST',
+    '/ideation-challenges',
+    challengePayload(req.body),
+    (result) => challengeRedirect(resultId(result) || 'new', 'challenge-created'),
+    ideationSubpageRedirect('new', 'challenge-failed'),
+    () => storeChallengeForm(req, 'create', req.body)
+  );
+}));
 
 router.post('/:id(\\d+)/edit', asyncRoute(async (req, res) => {
   const id = Number(req.params.id);
+  if (refusedDeadline(req, res, `edit:${id}`, `${IDEATION_PATH}/${id}/edit`)) return undefined;
   return runAction(
     req,
     res,

@@ -153,6 +153,8 @@
     "prize_helper": "تعزز الحوافز المشاركة - اعتبر نقاط الوقت، أو الاعتراف، أو دعم التنفيذ",
     "submission_deadline_label": "موعد تقديم الطلبات",
     "voting_deadline_label": "موعد التصويت",
+    "deadline_time_label": "الوقت (اختياري)",
+    "deadline_time_helper": "بتوقيت مجتمعك ({{timezone}}). اتركه فارغًا ليكون الإغلاق في نهاية ذلك اليوم.",
     "max_ideas_label": "أقصى عدد من الأفكار لكل مستخدم",
     "max_ideas_placeholder": "اتركه فارغًا لعدد غير محدود",
     "max_ideas_helper": "تحديد الأفكار لكل شخص يشجع على تقديم أفكار ذات جودة أعلى",
@@ -444,6 +446,7 @@
   "validation": {
     "title_required": "أضف عنوانًا",
     "description_required": "أضف وصفًا",
+    "deadline_incomplete": "أدخل التاريخ كاملًا. وإذا أضفت وقتًا، فأدخل الساعات والدقائق.",
     "comment_required": "لا يمكن أن يكون التعليق فارغًا",
     "url_required": "أضف عنوان ويب",
     "name_required": "أضف اسمًا",

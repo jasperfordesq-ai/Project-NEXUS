@@ -133,6 +133,8 @@
     "prize_helper": "Incentives stimuleren deelname — denk aan tijdcredits, erkenning of implementatieondersteuning",
     "submission_deadline_label": "Inzenddeadline",
     "voting_deadline_label": "Stemdeadline",
+    "deadline_time_label": "Tijd (optioneel)",
+    "deadline_time_helper": "De tijd van je gemeenschap ({{timezone}}). Laat leeg om aan het einde van die dag te sluiten.",
     "max_ideas_label": "Max. ideeën per gebruiker",
     "max_ideas_placeholder": "Laat leeg voor onbeperkt",
     "max_ideas_helper": "Het beperken van ideeën per persoon moedigt hogere kwaliteit inzendingen aan",
@@ -420,6 +422,7 @@
   "validation": {
     "title_required": "Geef het een titel",
     "description_required": "Voeg een beschrijving toe",
+    "deadline_incomplete": "Vul de hele datum in. Als je een tijd toevoegt, vul dan de uren en de minuten in.",
     "comment_required": "Opmerking mag niet leeg zijn",
     "url_required": "Voeg een webadres toe",
     "name_required": "Voeg een naam toe",

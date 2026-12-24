@@ -29,31 +29,28 @@ import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { useUnsavedChangesGuard } from '@/lib/hooks/useUnsavedChangesGuard';
 import { withAlpha } from '@/lib/utils/color';
-import { eventIsoToLocalInput, eventLocalInputToIso, localEventTimeZone } from '@/lib/utils/eventDateTime';
+import { eventLocalInputToIso } from '@/lib/utils/eventDateTime';
 import { withRouteGate } from '@/components/withRouteGate';
 
 type ChallengeCreateStatus = Extract<IdeationStatus, 'draft' | 'open'>;
 
 /**
- * 🔴 Deadlines are wall-clock times in the member's zone, sent as instants (S4-13).
+ * 🔴 Deadlines are times on the community's own clock, never on the phone's (24 Dec 2026).
  *
- * The old code sliced the server's UTC string as if it were local and saved a naive
- * "YYYY-MM-DD HH:mm:00" back, so every save shifted the deadline by the UTC offset —
- * an Irish organiser in summer lost an hour per edit. Both directions now go through the
- * shared helpers: the ISO from the server is rendered in the device zone, and the typed
- * wall-clock value is converted back to an ISO instant in that same zone.
+ * The server reads what was typed on that clock, takes a day alone as the end of that day, and
+ * sends the stored time back with the community's offset ("2027-07-15T20:00:00+01:00"), so the
+ * digits are the ones that were typed. Converting to or from the phone's zone would give an
+ * organiser abroad a different time from everybody else.
  */
-const DEADLINE_TIME_ZONE = localEventTimeZone();
-
-function deadlineInputToIso(value: string): string | null {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const withTime = /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? `${trimmed}T00:00` : trimmed.replace(' ', 'T');
-  return eventLocalInputToIso(withTime, DEADLINE_TIME_ZONE);
+function deadlineToSend(typed: string): string | null {
+  const value = typed.trim().replace(' ', 'T');
+  const wallClock = /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00` : value;
+  // UTC has no clock changes, so this only asks whether the day and the time are real ones.
+  return eventLocalInputToIso(wallClock, 'UTC') ? value : null;
 }
 
-function deadlineIsoToInput(value: string | null | undefined): string {
-  return eventIsoToLocalInput(value, DEADLINE_TIME_ZONE).replace('T', ' ');
+function deadlineToShow(stored: string | null | undefined): string {
+  return (stored ?? '').slice(0, 16).replace('T', ' ');
 }
 
 function NewChallengeRoute() {
@@ -66,7 +63,7 @@ function NewChallengeRoute() {
 
 function NewChallengeScreen() {
   const { t } = useTranslation(['ideation', 'common']);
-  const { hasFeature } = useTenant();
+  const { hasFeature, tenant } = useTenant();
   const primary = usePrimaryColor();
   const theme = useTheme();
   const { show: showToast } = useAppToast();
@@ -115,8 +112,8 @@ function NewChallengeScreen() {
         setDescription(challenge.description ?? '');
         setCategory(challenge.category ?? '');
         setPrizeDescription(challenge.prize_description ?? '');
-        setSubmissionDeadline(deadlineIsoToInput(challenge.submission_deadline));
-        setVotingDeadline(deadlineIsoToInput(challenge.voting_deadline));
+        setSubmissionDeadline(deadlineToShow(challenge.submission_deadline));
+        setVotingDeadline(deadlineToShow(challenge.voting_deadline));
         setMaxIdeasPerUser(challenge.max_ideas_per_user == null ? '' : String(challenge.max_ideas_per_user));
         setHasHydrated(true);
       })
@@ -156,6 +153,7 @@ function NewChallengeScreen() {
   const hasTitle = title.trim().length > 0;
   const hasDescription = description.trim().length > 0;
   const isValid = hasTitle && hasDescription && hasHydrated;
+  const deadlineHelper = t('ideation:create.deadlineHelper', { timezone: tenant?.settings?.timezone ?? 'UTC' });
   // 🔴 The footer used to say "Ready" / "Open for ideas." over an empty form (S4-14).
   const footerTitle = isValid ? t('ideation:create.reviewTitle') : t('ideation:create.footerIncomplete');
   const footerSubtitle = !hasTitle
@@ -185,8 +183,8 @@ function NewChallengeScreen() {
       return;
     }
 
-    const submissionDate = deadlineInputToIso(submissionDeadline);
-    const votingDate = deadlineInputToIso(votingDeadline);
+    const submissionDate = deadlineToSend(submissionDeadline);
+    const votingDate = deadlineToSend(votingDeadline);
     if ((submissionDeadline.trim() && !submissionDate) || (votingDeadline.trim() && !votingDate)) {
       showToast({ title: t('ideation:create.validationTitle'), description: t('ideation:create.validationDates'), variant: 'warning' });
       return;
@@ -339,12 +337,14 @@ function NewChallengeScreen() {
                 value={submissionDeadline}
                 onChangeText={setSubmissionDeadline}
                 placeholder={t('ideation:create.deadlinePlaceholder')}
+                helper={deadlineHelper}
               />
               <Input
                 label={t('ideation:create.votingDeadlineLabel')}
                 value={votingDeadline}
                 onChangeText={setVotingDeadline}
                 placeholder={t('ideation:create.deadlinePlaceholder')}
+                helper={deadlineHelper}
               />
               <Input
                 label={t('ideation:create.maxIdeasLabel')}

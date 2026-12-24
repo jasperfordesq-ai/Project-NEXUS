@@ -211,10 +211,11 @@ function splitDateTime(value) {
  * Compose the three date fields plus the one time field into `YYYY-MM-DDTHH:MM` — the
  * exact shape the former native `datetime-local` input posted, so nothing downstream
  * changes. Date errors take precedence over time errors (a member reads top-to-bottom).
+ * With `timeOptional`, a date on its own is complete and comes back as `YYYY-MM-DD`.
  */
-function composeDateTime(body, name, { required = false } = {}) {
+function composeDateTime(body, name, { required = false, timeOptional = false } = {}) {
   const date = composeDate(body, name, { required });
-  const time = composeTime(body, name, { required });
+  const time = composeTime(body, name, { required: required && !timeOptional });
   if (date.error) {
     return { value: null, error: date.error, errorFields: date.errorFields, parts: { ...date.parts, time: time.parts.time } };
   }
@@ -230,10 +231,10 @@ function composeDateTime(body, name, { required = false } = {}) {
   if (date.value === null) {
     return { value: null, error: 'day_required', errorFields: [...FIELD_SUFFIXES], parts: { ...date.parts, time: time.parts.time } };
   }
-  if (time.value === null) {
+  if (time.value === null && !timeOptional) {
     return { value: null, error: 'time_required', errorFields: ['time'], parts: { ...date.parts, time: time.parts.time } };
   }
-  return { value: `${date.value}T${time.value}`, error: null, errorFields: [], parts: { ...date.parts, time: time.parts.time } };
+  return { value: time.value === null ? date.value : `${date.value}T${time.value}`, error: null, errorFields: [], parts: { ...date.parts, time: time.parts.time } };
 }
 
 /**

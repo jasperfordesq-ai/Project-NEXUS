@@ -56,6 +56,7 @@ import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
 import { dispatchFeedSync } from '@/lib/feedSync';
 import { resolveAvatarUrl, resolveThumbnailUrl, formatRelativeTime, formatDate, formatTime, getFormattingLocale } from '@/lib/helpers';
+import { formatCommunityDateTime } from '@/lib/serverTime';
 import { useFeedTracking } from '@/hooks/useFeedTracking';
 import { useSharedFeedObserver } from '@/hooks/useSharedFeedObserver';
 import { useLongPress } from '@/hooks/useLongPress';
@@ -1096,7 +1097,8 @@ const FeedCardInner = React.memo(function FeedCardInner({
           <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
             {item.submission_deadline && (() => {
               const deadlineMs = new Date(item.submission_deadline).getTime() - Date.now();
-              const isClosingSoon = deadlineMs > 0 && deadlineMs < 72 * 3600 * 1000;
+              if (deadlineMs <= 0) return null;
+              const isClosingSoon = deadlineMs < 72 * 3600 * 1000;
               return (
                 <Chip
                   size="sm"
@@ -1108,7 +1110,7 @@ const FeedCardInner = React.memo(function FeedCardInner({
                   {isClosingSoon
                     ? t('card.challenge.closing_soon')
                     : t('card.challenge.closes_on', {
-                        date: formatDate(item.submission_deadline!, { month: 'short', day: 'numeric' }),
+                        date: formatCommunityDateTime(item.submission_deadline, { month: 'short', day: 'numeric' }),
                       })}
                 </Chip>
               );

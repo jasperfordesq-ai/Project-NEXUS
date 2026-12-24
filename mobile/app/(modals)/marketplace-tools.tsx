@@ -711,8 +711,7 @@ function PickupsPanel({ refreshNonce }: PanelProps) {
     /*
       🔴 The ISO instant, not the typed string. `Carbon::parse` reads a bare
       "2026-06-01 11:00" in the SERVER's time zone, so a seller in UTC+1 who edited a slot
-      saved it an hour out — the same offset shift recorded on the challenge deadline in
-      new-challenge.tsx. An instant with an offset cannot be misread.
+      saved it an hour out. An instant with an offset cannot be misread.
     */
     const payload = {
       slot_start: startIso,

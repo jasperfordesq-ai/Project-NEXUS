@@ -51,7 +51,8 @@ import { useAuth, useToast, useTenant } from '@/contexts';
 import { usePageTitle } from '@/hooks';
 import { api } from '@/lib/api';
 import { logError } from '@/lib/logger';
-import { resolveThumbnailUrl, getFormattingLocale } from '@/lib/helpers';
+import { resolveThumbnailUrl } from '@/lib/helpers';
+import { formatCommunityDateTime } from '@/lib/serverTime';
 import { DetailCover } from '@/components/ui/DetailCover';
 import { coverSeed } from '@/lib/coverSeeds';
 
@@ -109,19 +110,6 @@ const STATUS_COLOR_MAP: Record<string, 'default' | 'success' | 'warning' | 'dang
 const truncate = (text: string, maxLength: number) => {
   if (text.length <= maxLength) return text;
   return text.slice(0, maxLength).trimEnd() + '...';
-};
-
-const formatDate = (dateStr: string | null) => {
-  if (!dateStr) return null;
-  try {
-    return new Date(dateStr).toLocaleDateString(getFormattingLocale(), {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  } catch {
-    return dateStr;
-  }
 };
 
 export function IdeationPage() {
@@ -601,7 +589,9 @@ export function IdeationPage() {
                       {challenge.submission_deadline && (
                         <span className="flex items-center gap-1">
                           <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-                          {t('challenge.submission_deadline', { date: formatDate(challenge.submission_deadline) })}
+                          {t('challenge.submission_deadline', {
+                            date: formatCommunityDateTime(challenge.submission_deadline, { month: 'short', day: 'numeric', year: 'numeric' }),
+                          })}
                         </span>
                       )}
 

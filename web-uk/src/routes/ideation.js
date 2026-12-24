@@ -10,6 +10,7 @@ const { resolveBackendMediaUrl } = require('../lib/accessible-shell');
 const { translateForRequest } = require('../lib/request-translator');
 const { parseApiInstant } = require('../lib/api-instant');
 const { formatLocaleDate } = require('../lib/localization');
+const { splitDateTime } = require('../lib/date-input');
 const { communityTimeZone } = require('../lib/poll-view');
 const { asyncRoute } = require('../lib/routeHelpers');
 const { isValidationFailureStatus } = require('../lib/validation-status');
@@ -159,15 +160,18 @@ function normalizeChallenge(item) {
     viewsCount: Number(row.views_count ?? row.viewsCount ?? 0) || 0,
     favoritesCount: Number(row.favorites_count ?? row.favoritesCount ?? 0) || 0,
     prizeDescription: trimmed(row.prize_description ?? row.prizeDescription),
-    isOpenForIdeas: ['open', 'voting'].includes(trimmed(row.status).toLowerCase()),
+    // Laravel decides (phase, closing time, ideas per person) and refuses anything else.
+    isOpenForIdeas: typeof row.accepting_submissions === 'boolean'
+      ? row.accepting_submissions
+      : ['open', 'voting'].includes(trimmed(row.status).toLowerCase()),
     isOpenForVotes: ['open', 'voting'].includes(trimmed(row.status).toLowerCase())
   };
 }
 
 /**
- * A closing date in words. The API sends the moment in UTC ("2027-01-06 20:00:00") and stops taking
- * ideas or votes at that moment, so it is shown as the time it will be in the community, as polls are.
- * A day with no time of day stays a day.
+ * A closing date in words. The API stops taking ideas or votes at the moment it sends
+ * ("2027-07-06T20:00:00+01:00", or UTC with no zone from an older one), so it is shown as the time it
+ * will be in the community, as polls are. A day with no time of day stays a day.
  */
 function deadlineLabel(value, req, res) {
   const locale = res.locals.locale || (res.locals.t && res.locals.t.locale) || 'en';
@@ -176,6 +180,35 @@ function deadlineLabel(value, req, res) {
     ? formatLocaleDate(`${value}T00:00:00Z`, locale, { month: 'long', timeZone: 'UTC' })
     : formatLocaleDate(parseApiInstant(value), locale, { month: 'long', hour: '2-digit', minute: '2-digit', timeZone: communityTimeZone(req, res) });
   return label || value;
+}
+
+/** Why the page has no form for a new idea; '' while it has one. */
+function noNewIdeasText(challenge, t) {
+  if (challenge.isOpenForIdeas) return '';
+  const reason = challenge.submission_unavailable_reason;
+  return t(`govuk_alpha_ideation.detail.no_new_ideas_${['deadline', 'limit'].includes(reason) ? reason : 'phase'}`, {
+    limit: challenge.maxIdeasPerUser
+  });
+}
+
+/**
+ * The two closing times as form boxes: what was typed when the form comes back, or else the stored time.
+ * The API sends that on the community's own clock, so its digits are the ones to show.
+ */
+function deadlineFields(challenge, savedForm, req, res) {
+  const { t } = res.locals;
+  return [['submission_deadline', challenge.submissionDeadline], ['voting_deadline', challenge.votingDeadline]]
+    .map(([name, stored]) => {
+      const typed = savedForm?.deadlines?.[name];
+      return {
+        name,
+        legend: t(`govuk_alpha_ideation.detail.${name}`),
+        hint: t('govuk_alpha_ideation.form.deadline_hint', { timezone: communityTimeZone(req, res) }),
+        value: typed ? typed.parts : splitDateTime(stored),
+        errorMessage: typed?.error ? t(`web_uk.date_input.${typed.error}`) : '',
+        errorFields: typed?.errorFields
+      };
+    });
 }
 
 function normalizeChallengeForm(item) {
@@ -619,8 +652,6 @@ router.get('/new', asyncRoute(async (req, res) => {
       categoryId: positiveInteger(savedForm.category_id),
       category: savedForm.category,
       prizeDescription: savedForm.prize_description,
-      submissionDeadline: savedForm.submission_deadline,
-      votingDeadline: savedForm.voting_deadline,
       maxIdeasPerUser: savedForm.max_ideas_per_user,
       coverImage: savedForm.cover_image,
       tagsText: savedForm.tags,
@@ -631,18 +662,20 @@ router.get('/new', asyncRoute(async (req, res) => {
       tagsText: ''
     };
 
+  const deadlines = deadlineFields(challenge, savedForm, req, res);
   return res.render('ideation/challenge-form', {
     title: (res.locals.t ? res.locals.t('govuk_alpha_ideation.form.submit_create') : 'Create challenge'),
     activeNav: 'explore',
     mode: 'create',
     challenge,
+    deadlines,
     categories,
     templates,
     status,
     // layouts/base.njk cannot see a validation failure signalled ONLY by a `-invalid`
     // status string, so the "Error:" page-title prefix is passed from the route. A
     // template-level {% set %} would run after the parent rendered <head>.
-    pageHasErrors: isValidationFailureStatus(status),
+    pageHasErrors: isValidationFailureStatus(status) || deadlines.some((deadline) => deadline.errorMessage),
     errorMessage: status === 'challenge-failed' ? ideationStateMessage(status, res.locals.t) : ''
   });
 }, { redirectOn401: loginRedirect() }));
@@ -926,26 +959,26 @@ router.get('/:id(\\d+)/edit', asyncRoute(async (req, res) => {
     challenge.categoryId = positiveInteger(savedForm.category_id);
     challenge.category = savedForm.category;
     challenge.prizeDescription = savedForm.prize_description;
-    challenge.submissionDeadline = savedForm.submission_deadline;
-    challenge.votingDeadline = savedForm.voting_deadline;
     challenge.maxIdeasPerUser = savedForm.max_ideas_per_user;
     challenge.coverImage = savedForm.cover_image;
     challenge.tagsText = savedForm.tags;
     challenge.status = savedForm.challenge_status || challenge.status;
   }
 
+  const deadlines = deadlineFields(challenge, savedForm, req, res);
   return res.render('ideation/challenge-form', {
     title: (res.locals.t ? res.locals.t('govuk_alpha_ideation.form.edit_title') : 'Edit challenge'),
     activeNav: 'explore',
     mode: 'edit',
     challenge,
+    deadlines,
     categories,
     templates: [],
     status,
     // layouts/base.njk cannot see a validation failure signalled ONLY by a `-invalid`
     // status string, so the "Error:" page-title prefix is passed from the route. A
     // template-level {% set %} would run after the parent rendered <head>.
-    pageHasErrors: isValidationFailureStatus(status),
+    pageHasErrors: isValidationFailureStatus(status) || deadlines.some((deadline) => deadline.errorMessage),
     errorMessage: status === 'challenge-failed' ? ideationStateMessage(status, res.locals.t) : ''
   });
 }, { redirectOn401: loginRedirect(), notFoundTitle: 'Ideation challenge not found' }));
@@ -964,8 +997,10 @@ router.get('/:id(\\d+)', asyncRoute(async (req, res) => {
   const isAdmin = ideationAdministrator(await getRequestProfile(req, token).catch(() => null));
   const ideas = collectionFrom(ideasResult)
     .map(normalizeIdea)
-    .filter((idea) => idea.id !== null);
+    .filter((idea) => idea.id !== null)
+    .map((idea) => ({ ...idea, canVote: typeof idea.can_vote === 'boolean' ? idea.can_vote : challenge.isOpenForVotes }));
   const status = trimmed(req.query.status);
+  const noNewIdeas = noNewIdeasText(challenge, res.locals.t);
 
   // Echo a rejected idea submission back into the "submit an idea" form.
   const ideaFormValues = consumeIdeaForm(req, id);
@@ -983,6 +1018,9 @@ router.get('/:id(\\d+)', asyncRoute(async (req, res) => {
     votingDeadlineLabel: deadlineLabel(challenge.votingDeadline, req, res),
     ideas,
     ideaForm,
+    // An idea that came too late is given back once, so that nothing is lost.
+    showIdeaForm: challenge.isOpenForIdeas || Boolean(ideaFormValues),
+    noNewIdeas,
     status,
     isAdmin,
     isFavorited: Boolean(challengeData.is_favorited || challengeData.isFavorited || challengeData.has_favorited || challengeData.hasFavorited),
@@ -991,7 +1029,7 @@ router.get('/:id(\\d+)', asyncRoute(async (req, res) => {
     // template-level {% set %} would run after the parent rendered <head>.
     pageHasErrors: isValidationFailureStatus(status),
     successMessage: statusMessage(status, res.locals.t),
-    errorMessage: errorMessage(status, res.locals.t)
+    errorMessage: (ideaFormValues && noNewIdeas) || errorMessage(status, res.locals.t)
   });
 }, { redirectOn401: loginRedirect(), notFoundTitle: 'Ideation challenge not found' }));
 

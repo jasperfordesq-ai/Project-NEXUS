@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Policies\EventPolicy;
 use App\Support\Authorization\AdminTier;
 use App\Support\CalculatedAmount;
+use App\Support\CommunityDeadline;
 use App\Support\FeedItemTables;
 use App\Support\UserDisplayName;
 use Carbon\CarbonImmutable;
@@ -359,7 +360,7 @@ class PollService
         $eligible = self::eligibleVoterCounts($polls);
         [$comments, $likes, $liked] = $withEngagement ? self::engagement($ids, $viewerId, $tenantId) : [[], [], []];
 
-        $timezone = self::communityTimezone();
+        $timezone = CommunityDeadline::timezone();
         $result = [];
         foreach ($polls as $poll) {
             $id = (int) $poll->id;
@@ -872,31 +873,14 @@ class PollService
         return $data['expires_at'] ?? $data['end_date'] ?? null;
     }
 
-    /**
-     * The end of a poll in UTC, or null for a poll without one.
-     *
-     * A bare date means the last second of that day where the community is. A
-     * time without an offset is the community's time too.
-     */
+    /** The end of a poll in UTC, or null for a poll without one. */
     private static function parseEndDate(mixed $value): ?CarbonImmutable
     {
-        if ($value === null || $value === '') {
-            return null;
-        }
-        // A browser date object may append its zone name: 2026-12-30T18:00+01:00[Europe/Dublin].
-        $value = is_string($value) ? (string) preg_replace('/\[[^\]]*\]$/', '', trim($value)) : '';
-        if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/', $value, $part)
-            || ! checkdate((int) $part[2], (int) $part[3], (int) $part[1])
-            || (int) ($part[4] ?? 0) > 23 || (int) ($part[5] ?? 0) > 59 || (int) ($part[6] ?? 0) > 59) {
+        try {
+            return CommunityDeadline::parse($value);
+        } catch (\InvalidArgumentException) {
             throw PollRefusedException::invalid('expires_at', __('api.poll_end_date_invalid'));
         }
-
-        $date = CarbonImmutable::parse($value, self::communityTimezone());
-        if (! isset($part[4])) {
-            $date = $date->setTime(23, 59, 59);
-        }
-
-        return $date->utc()->startOfSecond();
     }
 
     private static function validEndDate(mixed $value): ?CarbonImmutable
@@ -914,7 +898,7 @@ class PollService
         if (! $end->isFuture()) {
             throw PollRefusedException::invalid('expires_at', __('api.poll_end_date_future'));
         }
-        if ($end->gt(CarbonImmutable::now(self::communityTimezone())->addYear()->endOfDay())) {
+        if ($end->gt(CarbonImmutable::now(CommunityDeadline::timezone())->addYear()->endOfDay())) {
             throw PollRefusedException::invalid('expires_at', __('api.poll_end_date_too_far'));
         }
     }
@@ -935,11 +919,6 @@ class PollService
         }
 
         return ['end_date' => $end];
-    }
-
-    public static function communityTimezone(): string
-    {
-        return app(EventCalendarService::class)->tenantTimezone();
     }
 
     private static function validGroupId(mixed $value, int $userId): ?int

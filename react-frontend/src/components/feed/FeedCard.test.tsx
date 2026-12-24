@@ -7,8 +7,8 @@
  * Tests for FeedCard component
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@/test/test-utils';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { cleanup, render, screen } from '@/test/test-utils';
 import userEvent from '@testing-library/user-event';
 
 vi.mock('@/lib/api', () => ({
@@ -192,6 +192,34 @@ describe('FeedCard', () => {
 
     expect(screen.queryByRole('img', { name: /podcast episode image/i })).not.toBeInTheDocument();
     expect(document.querySelector('img[src*="tracking.example.test"]')).not.toBeInTheDocument();
+  });
+
+  describe('the deadline of a challenge', () => {
+    // 20:00 on a July evening in London, as the server sends it.
+    const item: FeedItem = { ...baseFeedItem, type: 'challenge', submission_deadline: '2027-07-15T20:00:00+01:00' };
+    const showAt = (now: string) => {
+      vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
+      vi.stubEnv('TZ', 'Europe/London');
+      render(<FeedCard {...defaultProps} item={item} />);
+    };
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    });
+
+    it('gives the day and the time ideas close', () => {
+      showAt('2027-07-01T09:00:00Z');
+      expect(screen.getByText(/^Closes .*15.*\b0?8:00\sPM$/)).toBeInTheDocument();
+    });
+
+    it('warns until the moment it closes, and then stops saying it will', () => {
+      showAt('2027-07-15T18:59:59Z');
+      expect(screen.getByText('Closing soon')).toBeInTheDocument();
+      cleanup();
+      showAt('2027-07-15T19:00:00Z');
+      expect(screen.queryByText(/Clos/)).not.toBeInTheDocument();
+    });
   });
 
   it('does not show type chip for posts', () => {

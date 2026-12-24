@@ -143,6 +143,8 @@
     "prize_helper": "Zachęty zwiększają uczestnictwo — rozważ kredyty czasowe, uznanie lub wsparcie w realizacji",
     "submission_deadline_label": "Termin składania zgłoszeń",
     "voting_deadline_label": "Termin głosowania",
+    "deadline_time_label": "Godzina (opcjonalnie)",
+    "deadline_time_helper": "Czas Twojej społeczności ({{timezone}}). Pozostaw puste, aby zamknąć z końcem tego dnia.",
     "max_ideas_label": "Maksymalna liczba pomysłów na użytkownika",
     "max_ideas_placeholder": "Pozostaw puste, aby nie ograniczać",
     "max_ideas_helper": "Ograniczenie liczby pomysłów na osobę sprzyja wyższej jakości zgłoszeń",
@@ -432,6 +434,7 @@
   "validation": {
     "title_required": "Nadaj tytuł",
     "description_required": "Dodaj opis",
+    "deadline_incomplete": "Wpisz pełną datę. Jeśli dodajesz godzinę, wpisz godziny i minuty.",
     "comment_required": "Komentarz nie może być pusty",
     "url_required": "Dodaj adres internetowy",
     "name_required": "Dodaj nazwę",

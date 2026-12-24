@@ -133,6 +133,8 @@
     "prize_helper": "Incentives boost participation — consider time credits, recognition, or implementation support",
     "submission_deadline_label": "Submission Deadline",
     "voting_deadline_label": "Voting Deadline",
+    "deadline_time_label": "Time (optional)",
+    "deadline_time_helper": "Your community's time ({{timezone}}). Leave empty to close at the end of that day.",
     "max_ideas_label": "Max Ideas Per User",
     "max_ideas_placeholder": "Leave empty for unlimited",
     "max_ideas_helper": "Limiting ideas per person encourages higher quality submissions",
@@ -420,6 +422,7 @@
   "validation": {
     "title_required": "Give it a title",
     "description_required": "Add a description",
+    "deadline_incomplete": "Enter the whole date. If you add a time, enter the hours and the minutes.",
     "comment_required": "Comment cannot be empty",
     "url_required": "Add a web address",
     "name_required": "Add a name",

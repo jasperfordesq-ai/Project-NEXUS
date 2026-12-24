@@ -138,6 +138,8 @@
     "prize_helper": "Incentivos aumentam a participação — considere créditos de tempo, reconhecimento ou apoio à implementação",
     "submission_deadline_label": "Prazo de Submissão",
     "voting_deadline_label": "Prazo de Votação",
+    "deadline_time_label": "Hora (opcional)",
+    "deadline_time_helper": "Hora da sua comunidade ({{timezone}}). Deixe vazio para fechar no final desse dia.",
     "max_ideas_label": "Máx. Ideias Por Usuário",
     "max_ideas_placeholder": "Deixe vazio para ilimitado",
     "max_ideas_helper": "Limitar ideias por pessoa encoraja submissões de maior qualidade",
@@ -426,6 +428,7 @@
   "validation": {
     "title_required": "Dê um título",
     "description_required": "Adicione uma descrição",
+    "deadline_incomplete": "Insira a data completa. Se adicionar uma hora, insira as horas e os minutos.",
     "comment_required": "O comentário não pode estar vazio",
     "url_required": "Adicione um endereço web",
     "name_required": "Adicione um nome",

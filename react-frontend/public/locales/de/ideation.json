@@ -133,6 +133,8 @@
     "prize_helper": "Anreize steigern die Beteiligung — denken Sie an Zeitguthaben, Anerkennung oder Umsetzungsunterstützung",
     "submission_deadline_label": "Einreichungsfrist",
     "voting_deadline_label": "Abstimmungsfrist",
+    "deadline_time_label": "Uhrzeit (optional)",
+    "deadline_time_helper": "In der Zeit Ihrer Gemeinschaft ({{timezone}}). Leer lassen, damit die Frist am Ende dieses Tages abläuft.",
     "max_ideas_label": "Max. Ideen pro Benutzer",
     "max_ideas_placeholder": "Leer lassen für unbegrenzt",
     "max_ideas_helper": "Die Begrenzung der Ideen pro Person fördert qualitativ hochwertigere Einreichungen",
@@ -420,6 +422,7 @@
   "validation": {
     "title_required": "Geben Sie einen Titel ein",
     "description_required": "Fügen Sie eine Beschreibung hinzu",
+    "deadline_incomplete": "Geben Sie das vollständige Datum ein. Wenn Sie eine Uhrzeit angeben, geben Sie Stunden und Minuten ein.",
     "comment_required": "Kommentar darf nicht leer sein",
     "url_required": "Geben Sie eine Webadresse an",
     "name_required": "Geben Sie einen Namen an",

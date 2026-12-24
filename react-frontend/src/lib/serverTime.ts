@@ -72,6 +72,21 @@ export function formatServerDateTime(value: string | null | undefined): string {
 }
 
 /**
+ * A closing time as the community's own clock shows it, which is how it was
+ * typed. The server sends that clock with its offset
+ * ("2027-07-15T20:00:00+01:00"), so the digits are printed as they stand. A
+ * reader whose clock says something else at that moment is also given the offset.
+ */
+export function formatCommunityDateTime(value: string, date: Intl.DateTimeFormatOptions): string {
+  const moment = new Date(value);
+  const clock = new Date(`${value.slice(0, 19)}Z`);
+  if (Number.isNaN(moment.getTime()) || Number.isNaN(clock.getTime())) return value;
+  const text = clock.toLocaleString(getFormattingLocale(), { ...date, hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+  const readersOffset = -moment.getTimezoneOffset() * 60_000;
+  return clock.getTime() - moment.getTime() === readersOffset ? text : `${text} (UTC${value.slice(19)})`;
+}
+
+/**
  * A date-only server value (`YYYY-MM-DD`) as that calendar day in the viewer's
  * own zone (local midnight). Use it for days a person plans around — a
  * suggested rest day is "Thursday 22nd" wherever the reader is — where

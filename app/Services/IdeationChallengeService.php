@@ -12,6 +12,7 @@ use App\Core\TenantContext;
 use App\Exceptions\SafeguardingPolicyException;
 use App\I18n\LocaleContext;
 use App\Models\Notification;
+use App\Support\CommunityDeadline;
 use App\Support\CommunityRecord;
 use App\Support\Members\MemberProfileVisibility;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,9 @@ class IdeationChallengeService
 
     private const MEMBER_VISIBLE_STATUSES = ['open', 'voting', 'evaluating', 'closed'];
     private const MANAGEABLE_STATUSES = ['draft', 'open', 'voting', 'evaluating', 'closed', 'archived'];
+
+    /** Stored in UTC. Typed, and sent to a client, on the community's own clock. */
+    private const DEADLINES = ['submission_deadline', 'voting_deadline'];
 
     private array $errors = [];
 
@@ -211,10 +215,11 @@ class IdeationChallengeService
             ->pluck('challenge_id')
             ->map(fn ($id) => (int) $id)
             ->all();
+        $timezone = CommunityDeadline::timezone();
 
         return [
-            'items'    => $items->map(function ($i) use ($ideaCounts, $favourites) {
-                $item = (array) $i;
+            'items'    => $items->map(function ($i) use ($ideaCounts, $favourites, $timezone) {
+                $item = self::withDeadlinesForClient((array) $i, $timezone);
                 $item['ideas_count'] = $ideaCounts[(int) $item['id']] ?? 0;
                 $item['is_favorited'] = in_array((int) $item['id'], $favourites, true);
                 $item['tags'] = isset($item['tags']) ? (json_decode($item['tags'], true) ?? []) : [];
@@ -272,7 +277,7 @@ class IdeationChallengeService
             return null;
         }
 
-        $data = (array) $challenge;
+        $data = self::withDeadlinesForClient((array) $challenge, CommunityDeadline::timezone());
         $data['tags'] = isset($data['tags']) ? (json_decode($data['tags'], true) ?? []) : [];
         $data['ideas_count'] = (int) DB::table('challenge_ideas')
             ->where('challenge_id', $id)
@@ -348,6 +353,43 @@ class IdeationChallengeService
                 'views_count' => DB::raw('views_count + 1'),
                 'updated_at' => DB::raw('updated_at'),
             ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $challenge
+     * @return array<string, mixed>
+     */
+    private static function withDeadlinesForClient(array $challenge, string $timezone): array
+    {
+        foreach (self::DEADLINES as $field) {
+            $challenge[$field] = CommunityDeadline::forClient($challenge[$field] ?? null, $timezone);
+        }
+
+        return $challenge;
+    }
+
+    /**
+     * The deadlines that were sent, ready to store. Null when one of them
+     * cannot be read, with the reason in getErrors().
+     *
+     * @param  ?object  $stored  The challenge as it is now, when editing one.
+     * @return array<string, ?string>|null
+     */
+    private function deadlinesToStore(array $data, ?object $stored = null): ?array
+    {
+        $deadlines = [];
+        foreach (self::DEADLINES as $field) {
+            if (! array_key_exists($field, $data)) {
+                continue;
+            }
+            try {
+                $deadlines[$field] = CommunityDeadline::toStore($data[$field], $stored?->{$field});
+            } catch (\InvalidArgumentException) {
+                $this->errors[] = ['code' => 'VALIDATION_ERROR', 'message' => __('api.poll_end_date_invalid'), 'field' => $field];
+            }
+        }
+
+        return $this->errors === [] ? $deadlines : null;
     }
 
     /**
@@ -433,9 +475,12 @@ class IdeationChallengeService
 
     /**
      * Create a new ideation challenge.
+     *
+     * @return int The new challenge, or 0 when a deadline cannot be read (see getErrors()).
      */
     public function create(int $userId, array $data): int
     {
+        $this->errors = [];
         $title = trim((string) ($data['title'] ?? ''));
         $description = trim((string) ($data['description'] ?? ''));
         $status = (string) ($data['status'] ?? 'open');
@@ -453,20 +498,23 @@ class IdeationChallengeService
 
         CommunityRecord::assertOurs('challenge_categories', $data['category_id'] ?? null, 'category_id', __('api.category_not_found'));
 
+        $deadlines = $this->deadlinesToStore($data);
+        if ($deadlines === null) {
+            return 0;
+        }
+
         $tags = $data['tags'] ?? null;
         if (is_array($tags)) {
             $tags = json_encode(array_values(array_filter(array_map('trim', $tags))));
         }
 
-        return DB::table('ideation_challenges')->insertGetId([
+        return DB::table('ideation_challenges')->insertGetId($deadlines + [
             'tenant_id'            => TenantContext::getId(),
             'user_id'              => $userId,
             'title'                => $title,
             'description'          => $description,
             'category'             => trim((string) ($data['category'] ?? '')) ?: null,
             'status'               => $status,
-            'submission_deadline'  => $data['submission_deadline'] ?? null,
-            'voting_deadline'      => $data['voting_deadline'] ?? null,
             'cover_image'          => trim((string) ($data['cover_image'] ?? '')) ?: null,
             'prize_description'    => trim((string) ($data['prize_description'] ?? '')) ?: null,
             'max_ideas_per_user'   => isset($data['max_ideas_per_user']) && $data['max_ideas_per_user'] !== ''
@@ -509,8 +557,12 @@ class IdeationChallengeService
 
         CommunityRecord::assertOurs('challenge_categories', $data['category_id'] ?? null, 'category_id', __('api.category_not_found'), $challenge->category_id);
 
-        $updates = [];
-        $updatableFields = ['title', 'description', 'category', 'submission_deadline', 'voting_deadline',
+        $updates = $this->deadlinesToStore($data, $challenge);
+        if ($updates === null) {
+            return false;
+        }
+
+        $updatableFields = ['title', 'description', 'category',
             'prize_description', 'max_ideas_per_user', 'cover_image', 'category_id', 'evaluation_criteria'];
 
         foreach ($updatableFields as $field) {
@@ -911,13 +963,13 @@ class IdeationChallengeService
         // Mirrors updateIdea(): the author, while the challenge is open.
         $data['can_edit'] = (int) $data['user_id'] === $userId && $challenge->status === 'open';
         $data['media'] = $this->mediaForIdeas([$id])[$id] ?? [];
-        $data['challenge'] = [
+        $data['challenge'] = self::withDeadlinesForClient([
             'id'                  => (int) $data['challenge_id'],
             'title'               => $data['challenge_title'],
             'status'              => $data['challenge_status'],
             'submission_deadline' => $data['challenge_submission_deadline'],
             'voting_deadline'     => $data['challenge_voting_deadline'],
-        ];
+        ], CommunityDeadline::timezone());
 
         unset(
             $data['challenge_title'],

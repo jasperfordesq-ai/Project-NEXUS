@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use App\Core\TenantContext;
+use App\Support\CommunityDeadline;
 use App\Support\Events\EventSearchVisibility;
 use App\Support\FeedItemTables;
 use App\Support\UserDisplayName;
@@ -545,6 +546,8 @@ class FeedService
         // Batch load poll data for poll items
         $pollDataMap = $this->batchLoadPollData($rows, $currentUserId);
 
+        $challengeDeadlines = $this->batchLoadChallengeDeadlines($rows, $tenantId);
+
         // Collect receiver IDs for review enrichment
         $receiverIds = [];
 
@@ -593,7 +596,7 @@ class FeedService
                 'job_type' => $meta['job_type'] ?? null,
                 'commitment' => $meta['commitment'] ?? null,
                 // Challenge metadata
-                'submission_deadline' => $meta['submission_deadline'] ?? null,
+                'submission_deadline' => $row->source_type === 'challenge' ? ($challengeDeadlines[(int) $row->source_id] ?? null) : null,
                 'ideas_count' => isset($meta['ideas_count']) ? (int) $meta['ideas_count'] : null,
                 // Listing metadata
                 'listing_type' => $row->live_listing_type ?? $meta['listing_type'] ?? null,
@@ -1430,6 +1433,36 @@ class FeedService
         }
 
         return PollService::forFeed($pollIds, $userId);
+    }
+
+    /**
+     * The deadline each challenge has now. A copy on the feed row would not
+     * follow an edit of the challenge.
+     *
+     * @return array<int, string>
+     */
+    private function batchLoadChallengeDeadlines($rows, int $tenantId): array
+    {
+        $challengeIds = [];
+        foreach ($rows as $row) {
+            if ($row->source_type === 'challenge') {
+                $challengeIds[] = (int) $row->source_id;
+            }
+        }
+
+        if ($challengeIds === []) {
+            return [];
+        }
+
+        $timezone = CommunityDeadline::timezone();
+
+        return DB::table('ideation_challenges')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('id', $challengeIds)
+            ->whereNotNull('submission_deadline')
+            ->pluck('submission_deadline', 'id')
+            ->map(fn (string $deadline) => CommunityDeadline::forClient($deadline, $timezone))
+            ->all();
     }
 
     /**

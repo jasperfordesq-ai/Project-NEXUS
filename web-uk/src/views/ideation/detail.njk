@@ -31,7 +31,7 @@
         <div class="govuk-error-summary__body">
           <ul class="govuk-list govuk-error-summary__list">
             <li>
-              {% if challenge.isOpenForIdeas %}<a href="#idea_title">{{ errorMessage }}</a>{% else %}{{ errorMessage }}{% endif %}
+              {% if showIdeaForm %}<a href="#idea_title">{{ errorMessage }}</a>{% else %}{{ errorMessage }}{% endif %}
             </li>
           </ul>
         </div>
@@ -146,7 +146,7 @@
             <p class="govuk-body-s nexus-alpha-meta govuk-!-margin-bottom-2">{{ t("govuk_alpha_ideation.page.detail_idea_suggested_by", { name: idea.authorName }) }}</p>
           {% endif %}
           <p class="govuk-body-s govuk-!-margin-bottom-2"><a class="govuk-link" href="{{ urlFor('/ideation/' ~ challenge.id ~ '/ideas/' ~ idea.id) }}">{{ t("notifications.types.ideation") }}</a></p>
-          {% if challenge.isOpenForVotes %}
+          {% if idea.canVote %}
             <form method="post" action="{{ urlFor('/ideation/' ~ challenge.id ~ '/ideas/' ~ idea.id ~ '/vote') }}" novalidate>
               <input type="hidden" name="_csrf" value="{{ csrfToken }}">
               <button type="submit" class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" data-module="govuk-button" aria-describedby="idea-{{ idea.id }}-title" aria-label="{{ t('govuk_alpha_ideation.idea.vote_aria', { title: idea.title }) }}">{{ t("govuk_alpha_ideation.page.detail_vote_short") }}</button>
@@ -157,12 +157,12 @@
     </div>
   {% else %}
     <div class="govuk-inset-text">
-      <p class="govuk-body">{{ t("ideation.ideas_empty") }}</p>
+      <p class="govuk-body">{{ t("ideation.ideas_empty") if showIdeaForm else tc("ideation.ideas_count", 0) }}</p>
     </div>
   {% endif %}
 
-  {% if challenge.isOpenForIdeas %}
-    <h2 class="govuk-heading-l govuk-!-margin-top-7" id="submit">{{ t("ideation.submit_title") }}</h2>
+  <h2 class="govuk-heading-l govuk-!-margin-top-7" id="submit">{{ t("ideation.submit_title") }}</h2>
+  {% if showIdeaForm %}
     <form method="post" action="{{ urlFor('/ideation/' ~ challenge.id ~ '/ideas') }}" novalidate>
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <div class="govuk-form-group{% if status == 'idea-invalid' %} govuk-form-group--error{% endif %}">
@@ -180,5 +180,9 @@
       {% endcall %}
       <button type="submit" class="govuk-button" data-module="govuk-button">{{ t("ideation.submit_button") }}</button>
     </form>
+  {% else %}
+    <div class="govuk-inset-text">
+      <p class="govuk-body">{{ noNewIdeas }}</p>
+    </div>
   {% endif %}
 {% endblock %}

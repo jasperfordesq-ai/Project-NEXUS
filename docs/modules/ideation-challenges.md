@@ -2,7 +2,7 @@
 
 Audience: maintainers and contributors working on community idea management, challenge lifecycles, voting, outcomes, or campaign organisation.
 
-Last reviewed: 2026-12-22
+Last reviewed: 2026-12-24
 
 ---
 
@@ -48,6 +48,23 @@ archived   → closed
 Allowed transitions are enforced by `IdeationChallengeService::updateChallengeStatus()`. Attempting an invalid transition returns HTTP 409.
 
 `POST /v2/ideation-challenges` currently accepts any valid challenge status at creation (default `open`), so the transition graph only governs later status changes. **Idea statuses** are admin-controlled via `updateIdeaStatus()`, but are a set rather than a transition chain: an admin may directly assign any of `submitted`, `shortlisted`, `winner`, or `withdrawn`.
+
+### Closing times
+
+`submission_deadline` and `voting_deadline` are stored in UTC. People type and read them on the community's own clock (the `general.timezone` setting). `App\Support\CommunityDeadline` holds the rule, and polls use the same one.
+
+| Sent to the API | Meaning |
+|---|---|
+| `2027-07-15T20:00` | 20:00 on the community's clock |
+| `2027-07-15` | The end of that day there |
+| `2027-07-15T19:00:00Z`, or with any offset | That exact moment (installed phone apps send this) |
+| `null` or empty | No closing time |
+
+Anything else is refused with HTTP 422 on the field. The API sends a closing time back with the community's offset (`2027-07-15T20:00:00+01:00`), so its first 16 characters are what a form shows. Do not convert it to the reader's time zone in a form. Saving the same minute again keeps the stored value, including the seconds of a day's end.
+
+Whether ideas and votes are taken right now is the server's answer, not the client's sum: `accepting_submissions` with `submission_unavailable_reason` on a challenge, and `can_vote` on an idea.
+
+Closing times saved before this rule were typed as local time but stored as UTC. They were left alone: they close when they always would have, and pages show that moment.
 
 ---
 
@@ -256,8 +273,10 @@ Key coverage:
 - `IdeationChallengesControllerTest` — HTTP-level feature tests for challenge CRUD, idea submission, voting, and auth guards using `DatabaseTransactions`.
 - `IdeationChallengeServiceTest` — unit tests with mocked DB; covers pagination shape, vote toggle, and draft publish path.
 - `ChallengeOutcomeServiceTest` — outcome upsert and dashboard aggregation.
+- `IdeationDeadlineTest` — closing times: typed, stored, sent back, enforced, and saved again without a change.
 - `IdeationMemberJourneyTest` — drafts, voting deadline, paging by votes, live counts, attachments and tag filters.
-- React page/component tests: `IdeationPage.test.tsx`, `ChallengeDetailPage.test.tsx`, `IdeaDetailPage.test.tsx`, `CreateChallengePage.test.tsx`, `IdeationAdmin.test.tsx`, and the team sub-components.
+- React page/component tests: `IdeationPage.test.tsx`, `ChallengeDetailPage.test.tsx`, `IdeaDetailPage.test.tsx`, `CreateChallengePage.test.tsx`, `challengeDeadlines.test.tsx`, `IdeationAdmin.test.tsx`, and the team sub-components.
+- Accessible frontend: `web-uk/tests/ideation-closing-times.test.js`. Phone app: `mobile/app/(modals)/new-challenge-deadlines.test.tsx`.
 
 ---
 

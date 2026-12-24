@@ -4,6 +4,7 @@
 {# See NOTICE file for attribution and acknowledgements. #}
 {% extends "layouts/base.njk" %}
 {% from "_character-count.njk" import characterCount %}
+{% from "_date-input.njk" import nexusDateTimeInput %}
 
 {% block beforeContent %}
   <a href="{{ backHref }}" class="govuk-back-link">{{ t("polish_federation.transfer_cancel") }}</a>
@@ -17,6 +18,7 @@
   {% set formAction = isEdit and challenge.id and urlFor('/ideation/' ~ challenge.id ~ '/edit') or urlFor('/ideation/new') %}
   {% set currentStatus = challenge.status or "draft" %}
   {% set isInvalid = status == "challenge-invalid" %}
+  {% set wrongDeadlines = deadlines | selectattr("errorMessage") %}
   {% set statusOptions = ["draft", "open", "voting", "evaluating", "closed", "archived"] %}
   {% set statusLabels = {
     draft: t("govuk_alpha_ideation.status.draft"),
@@ -47,6 +49,19 @@
           <ul class="govuk-list govuk-error-summary__list">
             <li><a href="#title">{{ t("govuk_alpha_ideation.form.title_required") }}</a></li>
             <li><a href="#description">{{ t("govuk_alpha_ideation.form.description_required") }}</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  {% elseif wrongDeadlines.length %}
+    <div class="govuk-error-summary" data-module="govuk-error-summary" tabindex="-1">
+      <div role="alert">
+        <h2 class="govuk-error-summary__title">{{ t("states.error_title") }}</h2>
+        <div class="govuk-error-summary__body">
+          <ul class="govuk-list govuk-error-summary__list">
+            {% for deadline in wrongDeadlines %}
+              <li><a href="#{{ deadline.name }}-{{ deadline.errorFields[0] }}">{{ deadline.errorMessage }}</a></li>
+            {% endfor %}
           </ul>
         </div>
       </div>
@@ -128,17 +143,9 @@
     </div>
     {% endcall %}
 
-    <div class="govuk-form-group">
-      <label class="govuk-label" for="submission_deadline">{{ t("govuk_alpha_ideation.detail.submission_deadline") }}</label>
-      <div id="submission_deadline-hint" class="govuk-hint">{{ t("govuk_alpha_ideation.page.form_submission_deadline_hint") }}</div>
-      <input class="govuk-input govuk-input--width-20" id="submission_deadline" name="submission_deadline" type="text" value="{{ challenge.submissionDeadline or '' }}" aria-describedby="submission_deadline-hint">
-    </div>
-
-    <div class="govuk-form-group">
-      <label class="govuk-label" for="voting_deadline">{{ t("govuk_alpha_ideation.detail.voting_deadline") }}</label>
-      <div id="voting_deadline-hint" class="govuk-hint">{{ t("govuk_alpha_ideation.page.form_voting_deadline_hint") }}</div>
-      <input class="govuk-input govuk-input--width-20" id="voting_deadline" name="voting_deadline" type="text" value="{{ challenge.votingDeadline or '' }}" aria-describedby="voting_deadline-hint">
-    </div>
+    {% for deadline in deadlines %}
+      {{ nexusDateTimeInput(deadline, t) }}
+    {% endfor %}
 
     <div class="govuk-form-group">
       <label class="govuk-label" for="max_ideas_per_user">{{ t("govuk_alpha_ideation.detail.max_ideas") }}</label>

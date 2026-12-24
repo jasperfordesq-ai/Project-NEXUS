@@ -190,6 +190,11 @@ class IdeationChallengesController extends BaseApiController
             return $this->respondWithError('VALIDATION_ERROR', $e->getMessage(), null, 422);
         }
 
+        if ($challengeId === 0) {
+            $errors = $this->challengeService->getErrors();
+            return $this->respondWithErrors($errors, $this->resolveErrorStatus($errors));
+        }
+
         $challenge = $this->challengeService->getById($challengeId, $userId);
 
         // Record feed activity

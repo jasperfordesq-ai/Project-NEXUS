@@ -133,6 +133,8 @@
     "prize_helper": "インセンティブは参加を促進します — タイムクレジット、認識、または実施サポートを考慮してください",
     "submission_deadline_label": "提出期限",
     "voting_deadline_label": "投票期限",
+    "deadline_time_label": "時刻（任意）",
+    "deadline_time_helper": "コミュニティの時刻（{{timezone}}）です。空白のままにすると、その日の終わりに締め切られます。",
     "max_ideas_label": "ユーザーあたりの最大アイデア数",
     "max_ideas_placeholder": "無制限にするには空白のままにしてください",
     "max_ideas_helper": "1人あたりのアイデアを制限することで、より質の高い提出を促します",
@@ -420,6 +422,7 @@
   "validation": {
     "title_required": "タイトルを入力してください",
     "description_required": "説明を入力してください",
+    "deadline_incomplete": "日付をすべて入力してください。時刻を追加する場合は、時と分を入力してください。",
     "comment_required": "コメントは空にできません",
     "url_required": "URLを入力してください",
     "name_required": "名前を入力してください",

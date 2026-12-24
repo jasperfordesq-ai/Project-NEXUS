@@ -9,21 +9,12 @@ import Check from 'lucide-react/icons/check';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { StepTracker } from '@/components/ui/StepTracker';
-import { getFormattingLocale } from '@/lib/helpers';
+import { formatCommunityDateTime } from '@/lib/serverTime';
 
 export interface ChallengeStage {
   status: string;
   submission_deadline: string | null;
   voting_deadline: string | null;
-}
-
-export function formatDate(value: string | null, style: 'full' | 'short' = 'full'): string {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(getFormattingLocale(), style === 'short'
-    ? { month: 'short', day: 'numeric' }
-    : { month: 'long', day: 'numeric', year: 'numeric' });
 }
 
 /** Whole days until a deadline, counting today: 0 once it has passed, null when there is none. */
@@ -61,7 +52,7 @@ export function ChallengeProgress({ stage, hasOutcome }: { stage: ChallengeStage
   else if (stage.status === 'voting' || daysLeft(stage.submission_deadline) === 0) current = 1;
 
   const withDate = (key: string, date: string | null) =>
-    date ? t('progress.step_until', { step: t(key), date: formatDate(date, 'short') }) : t(key);
+    date ? t('progress.step_until', { step: t(key), date: formatCommunityDateTime(date, { month: 'short', day: 'numeric' }) }) : t(key);
 
   return (
     <StepTracker
@@ -87,7 +78,7 @@ export function IdeaProgress({ status, stage }: { status: string; stage: Challen
 
   let current = 1;
   let note = stage.voting_deadline
-    ? t('progress.note_voting_until', { date: formatDate(stage.voting_deadline) })
+    ? t('progress.note_voting_until', { date: formatCommunityDateTime(stage.voting_deadline, { month: 'long', day: 'numeric', year: 'numeric' }) })
     : t('progress.note_voting');
   if (status === 'winner') {
     current = 4;

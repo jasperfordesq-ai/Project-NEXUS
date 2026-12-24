@@ -28,7 +28,7 @@ import { useDisclosure } from '@/components/ui/useDisclosure';
  * - Redirects non-admin users
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 
 import ArrowLeft from 'lucide-react/icons/arrow-left';
@@ -52,6 +52,7 @@ interface ChallengeForm {
   description: string;
   category: string;
   prize_description: string;
+  /** As typed, on the community's clock: "2027-07-15T20:00", or "2027-07-15" for the end of that day. */
   submission_deadline: string;
   voting_deadline: string;
   max_ideas_per_user: string;
@@ -120,6 +121,8 @@ const INITIAL_FORM: ChallengeForm = {
   tags: [],
 };
 
+const DEADLINES = ['submission_deadline', 'voting_deadline'] as const;
+
 /* ───────────────────────── Main Component ───────────────────────── */
 
 export function CreateChallengePage() {
@@ -127,7 +130,7 @@ export function CreateChallengePage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { tenantPath } = useTenant();
+  const { tenant, tenantPath } = useTenant();
   const toast = useToast();
 
   const isEdit = Boolean(id);
@@ -141,6 +144,7 @@ export function CreateChallengePage() {
   const [tagInput, setTagInput] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const deadlinesRef = useRef<HTMLDivElement>(null);
 
   // Categories (I1)
   const [categories, setCategories] = useState<Category[]>([]);
@@ -278,6 +282,12 @@ export function CreateChallengePage() {
     }
     if (!form.description.trim()) {
       newErrors.description = t('validation.description_required');
+    }
+    for (const field of DEADLINES) {
+      // A browser reports a half-typed day or time as empty. Only `badInput` says there is something there.
+      const inputs = deadlinesRef.current?.querySelectorAll<HTMLInputElement>(`[name="${field}"]`) ?? [];
+      const halfTyped = Array.from(inputs).some((input) => input.validity.badInput);
+      if (halfTyped || form[field].startsWith('T')) newErrors[field] = t('validation.deadline_incomplete');
     }
 
     setErrors(newErrors);
@@ -632,21 +642,37 @@ export function CreateChallengePage() {
           />
 
           {/* Deadlines */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              type="datetime-local"
-              label={t('form.submission_deadline_label')}
-              value={form.submission_deadline}
-              onValueChange={(val) => updateField('submission_deadline', val)}
-              variant="bordered"
-            />
-            <Input
-              type="datetime-local"
-              label={t('form.voting_deadline_label')}
-              value={form.voting_deadline}
-              onValueChange={(val) => updateField('voting_deadline', val)}
-              variant="bordered"
-            />
+          <div ref={deadlinesRef} className="space-y-4">
+            {DEADLINES.map((field) => {
+              const label = t(`form.${field}_label`);
+              const [day = '', time = ''] = form[field].split('T');
+              const change = (nextDay: string, nextTime: string) =>
+                updateField(field, nextTime ? `${nextDay}T${nextTime}` : nextDay);
+              return (
+                <fieldset key={field} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <legend className="sr-only">{label}</legend>
+                  <Input
+                    type="date"
+                    name={field}
+                    label={label}
+                    value={day}
+                    onValueChange={(val) => change(val, time)}
+                    variant="bordered"
+                    isInvalid={Boolean(errors[field])}
+                    errorMessage={errors[field]}
+                  />
+                  <Input
+                    type="time"
+                    name={field}
+                    label={t('form.deadline_time_label')}
+                    description={t('form.deadline_time_helper', { timezone: tenant?.settings?.timezone ?? 'UTC' })}
+                    value={time}
+                    onValueChange={(val) => change(day, val)}
+                    variant="bordered"
+                  />
+                </fieldset>
+              );
+            })}
           </div>
 
           {/* Max Ideas Per User */}
