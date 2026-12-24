@@ -216,11 +216,18 @@ class EventsControllerTest extends TestCase
             'end_time' => $endStr,
         ]);
 
-        $response = $this->apiGet('/v2/events?per_page=1', [
+        $response = $this->apiGet('/v2/events?per_page=100', [
             'X-Public-Contract' => '1',
         ]);
 
         $response->assertOk();
+        // The test's own event, not the first in the list: a left-over event in
+        // a shared test database may start sooner and is then listed before it.
+        $own = array_values(array_filter(
+            $response->json('data'),
+            static fn (array $event): bool => (int) $event['id'] === $eventId,
+        ));
+        $this->assertCount(1, $own, 'The new event must be in the public list exactly once');
         $response->assertJsonStructure([
             'data' => [
                 '*' => [
@@ -245,9 +252,9 @@ class EventsControllerTest extends TestCase
                     ],
                 ],
             ],
-        ]);
+        ], ['data' => $own]);
 
-        $contract = $response->json('data.0.public_contract');
+        $contract = $own[0]['public_contract'];
         $this->assertSame($eventId, $contract['id']);
         $this->assertSame((string) $eventId, $contract['slug']);
         $this->assertSame('Community repair morning', $contract['title']);
