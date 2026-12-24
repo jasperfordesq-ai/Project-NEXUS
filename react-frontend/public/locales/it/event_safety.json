@@ -7,17 +7,17 @@
     "actions": {
       "retry": "Riprova",
       "save_draft": "Salva bozza",
-      "publish": "Pubblicare i requisiti",
-      "archive": "Requisiti di archivio",
+      "publish": "Pubblica i requisiti",
+      "archive": "Archivia i requisiti",
       "cancel": "Annulla",
       "confirm_archive": "Archivia ora",
-      "acknowledge": "Riconoscere il codice",
-      "withdraw_acknowledgement": "Ritirare il riconoscimento",
+      "acknowledge": "Accetta il codice di condotta",
+      "withdraw_acknowledgement": "Ritira l'accettazione",
       "change_member": "Cambia membro",
       "save_review": "Salva decisione di revisione",
       "cancel_edit": "Annulla modifica",
-      "edit_review": "Aggiornamento decisione",
-      "withdraw_review": "Ritirare la decisione",
+      "edit_review": "Aggiorna la decisione",
+      "withdraw_review": "Ritira la decisione",
       "prepare_requirements": "Prepara comunque i requisiti"
     },
     "confirmations": {
@@ -32,7 +32,7 @@
       "loading": "Caricamento sicurezza evento",
       "load_error_title": "La sicurezza degli eventi non è disponibile",
       "load_error_description": "Impossibile caricare la politica di sicurezza e il registro delle revisioni. Nessuna decisione sulla sicurezza è stata modificata.",
-      "configuration_invalid": "L'applicazione della sicurezza non è disponibile perché la sua configurazione non è valida.",
+      "configuration_invalid": "I controlli di sicurezza non sono disponibili perché la loro configurazione non è valida.",
       "shadow_title": "Modalità di osservazione",
       "shadow_description": "I requisiti vengono valutati e registrati, ma non bloccano ancora la partecipazione.",
       "read_only": "Puoi visualizzare questa politica ma non puoi modificarne i requisiti.",
@@ -55,23 +55,23 @@
       "denial_title": "Al momento la partecipazione non è consentita",
       "attention_title": "È necessaria un'azione",
       "success": {
-        "acknowledge": "Codice di condotta riconosciuto.",
-        "withdraw_code": "Riconoscimento del codice ritirato."
+        "acknowledge": "Codice di condotta accettato.",
+        "withdraw_code": "Accettazione del codice ritirata."
       }
     },
     "rollout": {
-      "off": "Applicazione disattivata",
+      "off": "Regole non applicate",
       "shadow": "Modalità di osservazione",
-      "enforce": "Applicazione attiva"
+      "enforce": "Regole applicate"
     },
     "requirements": {
       "title": "Politica di partecipazione",
       "description": "Le modifiche alla bozza restano private fino alla pubblicazione. La pubblicazione crea una versione immutabile per la corrispondenza delle prove.",
       "minimum_age": "Età minima",
       "minimum_age_hint": "Lascia vuoto quando l'evento non ha un'età minima.",
-      "code_required": "Richiedere il riconoscimento del codice di condotta",
-      "code_required_hint": "I partecipanti devono riconoscere l'esatto testo pubblicato prima di partecipare.",
-      "code_version": "Versione testo codice",
+      "code_required": "Richiedi l'accettazione del codice di condotta",
+      "code_required_hint": "I partecipanti devono accettare esattamente il testo pubblicato prima di partecipare.",
+      "code_version": "Versione del testo del codice",
       "code_version_hint": "Utilizza un identificatore significativo, ad esempio condotta-evento-2026-01.",
       "code_text": "Codice di comportamento",
       "code_text_hint": "Indicare i termini completi che i partecipanti devono leggere e accettare.",
@@ -91,11 +91,11 @@
     },
     "reasons": {
       "unknown": "Un requisito di partecipazione necessita ancora di attenzione.",
-      "safeguarding_policy": "Salvaguardare la decisione politica",
+      "safeguarding_policy": "Decisione in base alle regole di tutela",
       "minimum_age": "Requisito di età minima",
       "guardian_consent": "Obbligo del consenso del tutore",
       "code_of_conduct": "Requisito del codice di condotta",
-      "conduct_violation": "Comportamento in violazione",
+      "conduct_violation": "Violazione delle regole di condotta",
       "safety_review": "Decisione sulla revisione della sicurezza",
       "user_block": "Un blocco membro impedisce la partecipazione",
       "event_safety_unbound_guest_denied": "Accedi per verificare i requisiti di partecipazione.",
@@ -109,27 +109,27 @@
       "event_safety_minimum_age_not_met": "Non raggiungi l'età minima per questo evento.",
       "event_safety_minor_policy_unavailable": "La politica per la partecipazione dei minori non è disponibile.",
       "event_safety_guardian_consent_required": "È richiesto il consenso valido del tutore.",
-      "event_safety_code_of_conduct_acknowledgement_required": "Riconoscere l'attuale codice di condotta.",
+      "event_safety_code_of_conduct_acknowledgement_required": "Accetta il codice di condotta in vigore.",
       "event_safety_active_participation_denial": "Una decisione di sicurezza attiva impedisce la partecipazione.",
-      "event_safety_safeguarding_policy_denied": "La politica di salvaguardia attualmente non consente la partecipazione.",
-      "event_safety_safeguarding_policy_invalid": "Non è stato possibile verificare la decisione di salvaguardia.",
-      "event_safety_safeguarding_policy_unavailable": "La verifica di salvaguardia è temporaneamente non disponibile.",
+      "event_safety_safeguarding_policy_denied": "Le regole di tutela al momento non consentono la partecipazione.",
+      "event_safety_safeguarding_policy_invalid": "Non è stato possibile verificare la decisione in materia di tutela.",
+      "event_safety_safeguarding_policy_unavailable": "La verifica di tutela è temporaneamente non disponibile.",
       "event_safety_schema_unavailable": "La verifica di sicurezza è temporaneamente non disponibile.",
       "event_safety_evaluation_unavailable": "La verifica di sicurezza è temporaneamente non disponibile.",
       "event_safety_organizer_not_active": "L'organizzatore dell'evento non è attualmente attivo.",
-      "event_safety_denial_safeguarding_policy": "Una decisione politica di salvaguardia impedisce la partecipazione."
+      "event_safety_denial_safeguarding_policy": "Una decisione basata sulle regole di tutela impedisce la partecipazione."
     },
     "code": {
       "title": "Codice di comportamento",
       "confirm_read": "Ho letto e accetto il codice di condotta completo.",
       "status": {
         "not_required": "Non richiesto",
-        "required": "È richiesto il riconoscimento",
-        "acknowledged": "Preso in carico"
+        "required": "Accettazione richiesta",
+        "acknowledged": "Accettato"
       }
     },
     "decisions": {
-      "deny": "Negare la partecipazione",
+      "deny": "Nega la partecipazione",
       "remove": "Rimuovi dall'evento"
     },
     "review_status": {
@@ -151,20 +151,20 @@
       "member_hint": "Cerca per nome, quindi seleziona il membro corretto.",
       "member_search_error": "Non è stato possibile cercare i membri. Riprova.",
       "decision_label": "Decisione",
-      "reason_label": "Ragione controllata",
-      "effective_from": "Efficace da",
-      "effective_until": "Efficace fino al",
+      "reason_label": "Motivo predefinito",
+      "effective_from": "In vigore dal",
+      "effective_until": "In vigore fino al",
       "effective_until_hint": "Lasciare vuoto quando la decisione non ha una fine programmata.",
-      "no_notes_notice": "Per motivi di privacy, questo registro accetta solo codici motivo controllati. Registrare gli incidenti e le prove sensibili nel sistema di salvaguardia approvato.",
+      "no_notes_notice": "Per motivi di privacy, questo registro accetta solo codici motivo controllati. Registrare gli incidenti e le prove sensibili nel sistema approvato per la tutela.",
       "saved": "Revisione della partecipazione salvata.",
       "withdrawn": "Revisione della partecipazione ritirata.",
       "action_error": "La revisione della partecipazione non può essere modificata. Aggiorna e riprova.",
       "history_title": "Registro delle revisioni",
       "total": "{{count}} decisioni registrate",
-      "empty": "Non sono state registrate recensioni di partecipazione per questo evento.",
-      "reviewed_by": "Recensito da",
+      "empty": "Non sono state registrate valutazioni della partecipazione per questo evento.",
+      "reviewed_by": "Esaminato da",
       "version": "Versione decisionale",
-      "audit_history": "Cronologia dei controlli (voci {{count}})",
+      "audit_history": "Cronologia dei controlli ({{count}} voci)",
       "pagination": "Pagine di revisione della partecipazione"
     }
   },
@@ -178,9 +178,9 @@
     "unavailable_title": "La sicurezza degli eventi non è disponibile",
     "unavailable_body": "Non è stato possibile verificare i requisiti di partecipazione. Nessuna decisione sulla sicurezza è stata modificata.",
     "rollout": {
-      "off": "Applicazione disattivata",
+      "off": "Regole non applicate",
       "shadow": "Modalità di osservazione",
-      "enforce": "Applicazione attiva"
+      "enforce": "Regole applicate"
     },
     "requirement_status": {
       "draft": "Bozza",
@@ -193,16 +193,16 @@
     "minimum_age_hint": "Lascia vuoto quando l'evento non ha un'età minima.",
     "guardian_policy": "Consenso del tutore",
     "guardian_required": "Richiedere il consenso del tutore per i minori",
-    "minor_threshold": "Soglia di età minore",
+    "minor_threshold": "Soglia della minore età",
     "minor_threshold_hint": "I membri di età inferiore a questa età presenti all'evento necessitano del consenso del tutore.",
     "code_policy": "Codice di comportamento",
-    "code_required": "Richiedere ai partecipanti di riconoscere il codice di condotta",
-    "code_version": "Versione testo codice",
+    "code_required": "Richiedi ai partecipanti di accettare il codice di condotta",
+    "code_version": "Versione del testo del codice",
     "code_version_hint": "Utilizza un identificatore significativo, ad esempio condotta-evento-2026-01.",
     "code_text": "Testo completo del codice di condotta",
     "save_draft": "Salva bozza",
-    "publish": "Pubblicare i requisiti",
-    "archive": "Requisiti di archivio",
+    "publish": "Pubblica i requisiti",
+    "archive": "Archivia i requisiti",
     "archive_warning": "I requisiti archiviati smettono di essere la politica attiva. Le prove e la cronologia degli audit rimangono conservate.",
     "confirm_archive": "Archivia ora",
     "attendee_title": "Requisiti di partecipazione",
@@ -215,8 +215,8 @@
     "action_required": "È necessaria un'azione prima della partecipazione",
     "code_title": "Codice di comportamento",
     "confirm_code": "Ho letto e accetto il codice di condotta completo.",
-    "acknowledge": "Riconoscere il codice",
-    "withdraw_acknowledgement": "Ritirare il riconoscimento",
+    "acknowledge": "Accetta il codice di condotta",
+    "withdraw_acknowledgement": "Ritira l'accettazione",
     "guardian_title": "Consenso del tutore",
     "guardian_status": {
       "not_required": "Non è necessario il consenso del tutore.",
@@ -242,27 +242,27 @@
     "reviews_intro": "Registra decisioni controllate senza note di testo libero, dettagli di contatto o registrazioni di incidenti.",
     "review_member": "Partecipante all'evento",
     "review_member_choose": "Scegli un partecipante",
-    "member_fallback": "Membro n.:id",
+    "member_fallback": "Membro n. :id",
     "review_decision": "Decisione",
     "decisions": {
-      "deny": "Negare la partecipazione",
+      "deny": "Nega la partecipazione",
       "remove": "Rimuovi dall'evento"
     },
-    "review_reason": "Ragione controllata",
+    "review_reason": "Motivo predefinito",
     "reasons": {
       "unknown": "Un requisito di partecipazione necessita ancora di attenzione.",
-      "safeguarding_policy": "Salvaguardare la decisione politica",
+      "safeguarding_policy": "Decisione in base alle regole di tutela",
       "minimum_age": "Requisito di età minima",
       "guardian_consent": "Obbligo del consenso del tutore",
       "code_of_conduct": "Requisito del codice di condotta",
-      "conduct_violation": "Comportamento in violazione",
+      "conduct_violation": "Violazione delle regole di condotta",
       "safety_review": "Decisione sulla revisione della sicurezza",
       "user_block": "Un blocco membro impedisce la partecipazione"
     },
-    "effective_from": "Efficace da",
-    "effective_until": "Efficace fino al",
+    "effective_from": "In vigore dal",
+    "effective_until": "In vigore fino al",
     "effective_until_hint": "Lasciare vuoto quando la decisione non ha una fine programmata.",
-    "no_notes": "Per motivi di privacy, utilizzare solo ragioni controllate. Conservare gli incidenti e le prove sensibili nel sistema di salvaguardia approvato.",
+    "no_notes": "Per motivi di privacy, usa solo i motivi predefiniti. Conserva gli incidenti e le prove sensibili nel sistema approvato per la tutela.",
     "save_review": "Salva decisione di revisione",
     "no_people": "Nessun partecipante all'evento è disponibile per una nuova revisione.",
     "open_people": "Aprire l'area di lavoro delle persone dell'evento",
@@ -273,8 +273,8 @@
       "withdrawn": "Ritirata",
       "expired": "Scaduto"
     },
-    "reviewed_by": "Recensito da",
-    "withdraw_review": "Ritirare la decisione",
-    "ledger_empty": "Non sono state registrate recensioni di partecipazione per questo evento."
+    "reviewed_by": "Esaminato da",
+    "withdraw_review": "Ritira la decisione",
+    "ledger_empty": "Non sono state registrate valutazioni della partecipazione per questo evento."
   }
 }

@@ -3,7 +3,7 @@
     "title": "Progetti comunitari",
     "description": "Segui i progetti municipali, cooperativi e di quartiere dall'annuncio al traguardo.",
     "detail_title": "{{title}}",
-    "detail_description_fallback": "{{title}} è {{status}} al {{progress}}% di avanzamento. Palcoscenico: {{stage}}. Posizione: {{location}}.",
+    "detail_description_fallback": "{{title}} è {{status}} al {{progress}}% di avanzamento. Fase: {{stage}}. Luogo: {{location}}.",
     "stage_unknown": "Fase in sospeso",
     "location_unknown": "Posizione in sospeso"
   },
@@ -16,12 +16,12 @@
   },
   "progress_label": "Avanzamento del progetto",
   "progress_value": "{{value}}% completato",
-  "subscriber_count_one": "{{count}} seguace",
-  "subscriber_count_other": "{{count}} follower",
+  "subscriber_count_one": "{{count}} iscritto",
+  "subscriber_count_other": "{{count}} iscritti",
   "date_unknown": "Data in attesa",
   "back_to_projects": "Torna ai progetti",
   "subscribe": "Segui gli aggiornamenti",
-  "unsubscribe": "Seguendo",
+  "unsubscribe": "Segui già",
   "updates_title": "Aggiornamenti e traguardi",
   "milestone": "Traguardo",
   "no_updates": "Non sono ancora stati pubblicati aggiornamenti.",
@@ -33,10 +33,10 @@
   "share": {
     "title": "Condividi progetto",
     "copy_link": "Copia collegamento",
-    "native": "Condividere",
+    "native": "Condividi",
     "link_copied": "Collegamento copiato",
     "copy_failed": "Impossibile copiare il collegamento",
     "share_text": "{{title}} - {{description}}"
   },
-  "subscriber_count_many": "{{count}} follower"
+  "subscriber_count_many": "{{count}} iscritti"
 }

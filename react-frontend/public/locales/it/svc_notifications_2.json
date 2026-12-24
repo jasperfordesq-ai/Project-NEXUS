@@ -96,7 +96,7 @@
   "org_wallet": {
     "amount_must_be_greater_than_zero": "L'importo deve essere maggiore di zero",
     "user_not_active_member": "L'utente non è un membro attivo di questa organizzazione",
-    "insufficient_balance": "Equilibrio insufficiente",
+    "insufficient_balance": "Saldo insufficiente",
     "requester_not_active_member": "Il richiedente non è un membro attivo di questa organizzazione",
     "insufficient_org_wallet_balance": "Saldo del portafoglio dell'organizzazione insufficiente",
     "transfer_request_not_found_or_not_pending": "Richiesta di trasferimento non trovata o non in sospeso",
@@ -114,14 +114,14 @@
     "user_not_found": "Utente non trovato",
     "organization_not_found": "Organizzazione non trovata",
     "amount_must_be_at_least_1": "L'importo deve essere di almeno 1 ora",
-    "insufficient_personal_balance": "Equilibrio personale insufficiente",
+    "insufficient_personal_balance": "Saldo personale insufficiente",
     "deposit_successful": "Deposito riuscito",
-    "insufficient_organization_balance": "Equilibrio organizzativo insufficiente",
+    "insufficient_organization_balance": "Saldo dell'organizzazione insufficiente",
     "volunteer_not_found": "Volontario non trovato",
     "payment_successful": "Pagamento riuscito",
     "amount_cannot_be_zero": "L'importo non può essere zero",
     "adjustment_negative_balance": "L'adeguamento comporterebbe un saldo negativo",
-    "adjustment_applied": "Regolazione applicata"
+    "adjustment_applied": "Rettifica applicata"
   },
   "registration": {
     "queued_for_review": "Il tuo account è stato messo in coda per la revisione manuale.",
@@ -196,7 +196,7 @@
     "already_recorded": "Già registrato oggi"
   },
   "safeguarding": {
-    "assignment_created": "Incarico di salvaguardia creato"
+    "assignment_created": "Incarico di tutela creato"
   },
   "review": {
     "submitted_successfully": "Recensione inviata con successo"

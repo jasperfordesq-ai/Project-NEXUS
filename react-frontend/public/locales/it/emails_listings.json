@@ -7,16 +7,16 @@
       "subheading": "Rinnova la tua inserzione per mantenerla attiva.",
       "body_expired": "La tua scheda <strong>\"{{title}}\"</strong> è scaduta.",
       "body_renew": "Puoi rinnovarlo per renderlo nuovamente visibile alla community.",
-      "cta": "Rinnova l'elenco"
+      "cta": "Rinnova l'annuncio"
     },
     "expiry_reminder": {
-      "notification": "La tua inserzione \"{{title}}\" scade in {{days_text}} (su {{expiry_date}}): rinnovala per mantenerla attiva.",
+      "notification": "La tua inserzione \"{{title}}\" scade tra {{days_text}} (il {{expiry_date}}): rinnovala per mantenerla attiva.",
       "subject": "La tua inserzione scade tra {{days_text}}",
       "heading": "La tua inserzione scade tra {{days_text}}",
       "subheading": "Non perdertela: rinnova la tua inserzione per mantenerla attiva.",
-      "body_expires": "La tua inserzione <strong>\"{{title}}\"</strong> scade in {{days_text}} (su {{expiry_date}}).",
+      "body_expires": "La tua inserzione <strong>\"{{title}}\"</strong> scade tra {{days_text}} (il {{expiry_date}}).",
       "body_renew": "Rinnovalo ora per mantenerlo visibile alla community.",
-      "cta": "Visualizza elenco",
+      "cta": "Visualizza annuncio",
       "days_one": "1 giorno",
       "days_other": "{{count}} giorni",
       "urgent_note": "Agisci presto per mantenere visibile la tua inserzione!",
@@ -24,7 +24,7 @@
       "expired_title": "Inserzione scaduta",
       "expired_preview": "La tua inserzione è scaduta: rinnovala per rimanere visibile",
       "expired_body": "Il tuo annuncio <strong>\"{{title}}\"</strong> è scaduto. Rinnovalo ora per continuare a ricevere risposte dai membri della comunità.",
-      "expired_cta": "Rinnova l'elenco"
+      "expired_cta": "Rinnova l'annuncio"
     },
     "approved": {
       "notification": "La tua inserzione \"{{title}}\" è stata approvata ed è ora attiva.",
@@ -32,7 +32,7 @@
       "email_subject": "La tua inserzione è stata approvata: {{title}}",
       "email_title": "Annuncio approvato",
       "email_body": "Grandi notizie! La tua scheda <strong>\"{{title}}\"</strong> è stata approvata ed è ora attiva nella comunità.",
-      "email_cta": "Visualizza elenco"
+      "email_cta": "Visualizza annuncio"
     },
     "rejected": {
       "notification": "La tua scheda \"{{title}}\" non è stata approvata. Motivo: {{reason}}",
@@ -43,14 +43,14 @@
       "body_not_approved": "La tua scheda <strong>\"{{title}}\"</strong> non è stata approvata.",
       "body_reason": "<strong>Motivo:</strong> {{reason}}",
       "body_resubmit": "Rivedi e aggiorna la tua inserzione, quindi inviala nuovamente per l'approvazione.",
-      "cta": "Modifica elenco"
+      "cta": "Modifica annuncio"
     },
     "removed": {
       "notification": "La tua scheda \"{{title}}\" è stata rimossa da un moderatore.",
       "email_subject": "La tua inserzione è stata rimossa: {{title}}",
-      "email_title": "Elenco rimosso",
+      "email_title": "Annuncio rimosso",
       "email_body": "La tua scheda <strong>\"{{title}}\"</strong> è stata rimossa da un moderatore.",
-      "email_cta": "Sfoglia gli elenchi"
+      "email_cta": "Sfoglia gli annunci"
     }
   }
 }

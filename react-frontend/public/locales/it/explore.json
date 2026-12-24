@@ -1,6 +1,6 @@
 {
   "page_title": "Esplora",
-  "page_description": "Trova elenchi, eventi, gruppi, membri e opportunità in tutta la community: il tuo punto di partenza per partecipare e connetterti a livello locale.",
+  "page_description": "Trova annunci, eventi, gruppi, membri e opportunità in tutta la community: il tuo punto di partenza per partecipare e connetterti a livello locale.",
   "heading": "Esplora",
   "subtitle": "Trova competenze, eventi, gruppi e altro nella tua comunità",
   "see_all": "Vedi tutto",
@@ -22,10 +22,10 @@
   "upcoming_events": {
     "title": "Prossimi Eventi",
     "subtitle": "Unisciti alla tua comunità",
-    "online": "In linea",
+    "online": "On-line",
     "attending": "{{count}} partecipanti",
     "attending_many": "{{count}} partecipanti",
-    "attending_one": "{{count}} partecipanti",
+    "attending_one": "{{count}} partecipante",
     "attending_other": "{{count}} partecipanti"
   },
   "active_groups": {
@@ -35,7 +35,7 @@
     "view_group": "Vedi Gruppo",
     "view_group_named": "Visualizza gruppo: {{name}}",
     "members_many": "{{count}} membri",
-    "members_one": "{{count}} membri",
+    "members_one": "{{count}} membro",
     "members_other": "{{count}} membri"
   },
   "top_contributors": {
@@ -64,7 +64,7 @@
     "ends": "Termina {{date}}",
     "progress": "Avanzamento della sfida",
     "ideas_count_many": "{{count}} idee",
-    "ideas_count_one": "{{count}} idee",
+    "ideas_count_one": "{{count}} idea",
     "ideas_count_other": "{{count}} idee"
   },
   "time_ago": {
@@ -102,7 +102,7 @@
     "read_time_one": "{{count}} min di lettura",
     "read_time_other": "{{count}} min di lettura",
     "views_many": "{{count}} visualizzazioni",
-    "views_one": "{{count}} visualizzazioni",
+    "views_one": "{{count}} visualizzazione",
     "views_other": "{{count}} visualizzazioni"
   },
   "volunteering": {
@@ -111,7 +111,7 @@
     "applications": "{{count}} candidature",
     "view_opportunity": "Vedi Opportunità",
     "applications_many": "{{count}} candidature",
-    "applications_one": "{{count}} candidature",
+    "applications_one": "{{count}} candidatura",
     "applications_other": "{{count}} candidature"
   },
   "organisations": {
@@ -131,10 +131,10 @@
     "vote_now_for": "Vota ora su: {{question}}",
     "closes": "Chiude il {{date}}",
     "options_many": "{{count}} opzioni",
-    "options_one": "{{count}} opzioni",
+    "options_one": "{{count}} opzione",
     "options_other": "{{count}} opzioni",
     "votes_many": "{{count}} voti",
-    "votes_one": "{{count}} voti",
+    "votes_one": "{{count}} voto",
     "votes_other": "{{count}} voti"
   },
   "in_demand_skills": {
@@ -144,7 +144,7 @@
     "offered": "{{count}} offrono",
     "you_can_help": "Puoi aiutare!",
     "requested_many": "{{count}} richiedono",
-    "requested_one": "{{count}} richiedono",
+    "requested_one": "{{count}} richiede",
     "requested_other": "{{count}} richiedono"
   },
   "resources": {
@@ -152,7 +152,7 @@
     "subtitle": "Guide e materiali per la tua comunità",
     "views": "{{count}} visualizzazioni",
     "views_many": "{{count}} visualizzazioni",
-    "views_one": "{{count}} visualizzazioni",
+    "views_one": "{{count}} visualizzazione",
     "views_other": "{{count}} visualizzazioni"
   },
   "jobs": {

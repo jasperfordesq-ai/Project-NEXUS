@@ -1,7 +1,7 @@
 {
   "loading": "Caricamento...",
   "help": {
-    "meta_description": "Browse help articles, guides, and FAQs to get the most out of the platform.",
+    "meta_description": "Sfoglia articoli di aiuto, guide pratiche e domande frequenti sull'uso della tua banca del tempo: annunci, eventi, portafoglio e impostazioni dell'account.",
     "page_title": "Centro assistenza",
     "heading": "Centro assistenza",
     "hero_eyebrow": "Risposte e guide pratiche",
@@ -14,7 +14,7 @@
     "quick_contact_us": "Contattaci",
     "no_results_found": "Niente corrisponde a questa ricerca",
     "no_results_description_before": "Provi con altri termini di ricerca o",
-    "no_results_contact_link": "ci contatti",
+    "no_results_contact_link": "contattaci",
     "no_results_description_after": "per assistenza.",
     "articles_count": "{{count}} articoli",
     "faq_cat_0_title": "Per iniziare",
@@ -65,7 +65,7 @@
     "load_error_title": "Non siamo riusciti a caricare le domande e risposte",
     "load_error_description": "Aggiorna la pagina o contatta il supporto.",
     "articles_count_many": "{{count}} articoli",
-    "articles_count_one": "{{count}} articoli",
+    "articles_count_one": "{{count}} articolo",
     "articles_count_other": "{{count}} articoli"
   },
   "resources": {
@@ -188,7 +188,7 @@
     "removing_from_list": "La stiamo rimuovendo dalla lista di distribuzione.",
     "unsubscribed": "Cancellazione effettuata",
     "unsubscribed_description": "È stato rimosso dalla nostra newsletter. Continuerà a ricevere le notifiche importanti relative al Suo account.",
-    "manage_preferences": "Gestisca tutte le preferenze",
+    "manage_preferences": "Gestisci tutte le preferenze",
     "already_unsubscribed": "Già cancellato",
     "already_unsubscribed_description": "Non è già più nella nostra lista di distribuzione. Non è necessaria alcuna ulteriore azione.",
     "invalid_link": "Questo link non funziona",

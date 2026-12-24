@@ -16,7 +16,7 @@
     "sort_label": "Ordina i programmi",
     "clear_filters": "Cancella",
     "sort": {
-      "newest": "Più recente",
+      "newest": "Più recenti",
       "title": "A-Z",
       "episodes": "Più episodi",
       "followers": "Più seguiti"
@@ -155,7 +155,7 @@
       "ready_for_processing": "Pronto per l'elaborazione",
       "clean": "Pulito",
       "scan_unavailable": "Scanner non disponibile",
-      "failed": "Fallito",
+      "failed": "Non riuscito",
       "blocked": "Bloccato",
       "infected": "Bloccato",
       "not_required": "Non richiesto"
@@ -170,8 +170,8 @@
     "episode_deleted": "Episodio eliminato.",
     "save_failed": "Impossibile salvare le modifiche.",
     "uploading": "Caricamento dell'audio…",
-    "chapter_format_warning_one": "La riga del capitolo {{count}} non ha timestamp e inizierà alle 0:00.",
-    "chapter_format_warning_other": "Le righe dei capitoli {{count}} non hanno timestamp e inizieranno alle 0:00.",
+    "chapter_format_warning_one": "{{count}} riga dei capitoli non ha l'orario e inizierà a 0:00.",
+    "chapter_format_warning_other": "{{count}} righe dei capitoli non hanno l'orario e inizieranno a 0:00.",
     "confirm_archive_show": "Archiviare {{title}}? Verrà nascosto dagli elenchi di podcast pubblici.",
     "confirm_delete_show": "Eliminare {{title}} e tutti i suoi episodi? Questa operazione non può essere annullata.",
     "confirm_archive_episode": "Archiviare {{title}}? Verrà nascosto dagli elenchi di podcast pubblici.",
@@ -217,10 +217,10 @@
       "listen_count": "{{count}} ascolti",
       "last_days": "L'attività di ascolto copre gli ultimi {{days}} giorni.",
       "listen_count_many": "{{count}} ascolti",
-      "listen_count_one": "{{count}} ascolti",
+      "listen_count_one": "{{count}} ascolto",
       "listen_count_other": "{{count}} ascolti"
     },
-    "chapter_format_warning_many": "Le righe dei capitoli {{count}} non hanno timestamp e inizieranno alle 0:00.",
+    "chapter_format_warning_many": "{{count}} righe dei capitoli non hanno l'orario e inizieranno a 0:00.",
     "guide": {
       "title": "Come pubblicare e condividere il tuo podcast",
       "intro": "Quattro passaggi. Aprine uno per i dettagli.",

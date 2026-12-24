@@ -1,6 +1,6 @@
 {
   "badge_collection": {
-    "collection_complete": "Raccolta completata! Hai completato \"{{name}}\" e hai guadagnato XP bonus {{xp}}! {{icon}}"
+    "collection_complete": "Raccolta completata! Hai completato \"{{name}}\" e hai guadagnato {{xp}} XP bonus! {{icon}}"
   },
   "broker": {
     "message_for_review": "Nuovo messaggio per la revisione da {{sender}}"
@@ -18,7 +18,7 @@
     "hired": "Congratulazioni! Sei stato assunto per {{title}}",
     "status_updated": "La tua richiesta per lo stato {{title}} è stata aggiornata a {{status}}",
     "status_updated_generic": "Lo stato della tua richiesta è stato aggiornato",
-    "stuck_in_stage": "L'applicazione #{{id}} è stata in \"{{stage}}\" per {{days}}+ giorni"
+    "stuck_in_stage": "La candidatura #{{id}} è ferma in \"{{stage}}\" per {{days}}+ giorni"
   },
   "job_team": {
     "added_as_role": "Sei stato aggiunto come {{role}} per '{{title}}'"
@@ -53,9 +53,9 @@
     "received_bell": "Hai ricevuto un'offerta di lavoro per {{title}}",
     "received_push_title": "Offerta di lavoro ricevuta!",
     "received_push_message": "Hai ricevuto un'offerta di lavoro per {{title}}",
-    "credits_earned_bell": "Hai guadagnato crediti temporali {{amount}} per aver completato {{title}}!",
+    "credits_earned_bell": "Hai guadagnato {{amount}} crediti tempo per aver completato {{title}}!",
     "credits_earned_push_title": "Crediti temporali guadagnati!",
-    "credits_earned_push_message": "Hai guadagnato crediti temporali {{amount}} per aver completato {{title}}!",
+    "credits_earned_push_message": "Hai guadagnato {{amount}} crediti tempo per aver completato {{title}}!",
     "accepted_bell": "Offerta accettata per {{title}}",
     "accepted_push_title": "Offerta accettata per {{title}}",
     "accepted_push_message": "Offerta accettata per {{title}}",
@@ -68,7 +68,7 @@
   },
   "job_alert": {
     "match_bell": "Nuovo lavoro corrispondente al tuo avviso: {{title}}",
-    "match_push_title": "Nuovo incontro di lavoro",
+    "match_push_title": "Nuova corrispondenza di lavoro",
     "match_push_message": "Nuovo lavoro corrispondente al tuo avviso: {{title}}"
   },
   "legal": {
@@ -86,7 +86,7 @@
     "reaction": "{{name}} ha reagito {{emoji}} alla tua storia"
   },
   "sub_account": {
-    "management_request": "{{name}} has requested to manage your account as a {{type}}"
+    "management_request": "{{name}} ha chiesto di gestire il tuo account come {{type}}"
   },
   "totp": {
     "rate_limited": "Troppi tentativi falliti. Riprova tra {{minutes}} minuti."
@@ -101,7 +101,7 @@
     "tip_engagement": "Prova a inviare e ricevere crediti di tempo con diversi membri della comunità.",
     "tip_quality": "Concentrati sul completamento delle transazioni con successo e sull'ottenimento di recensioni positive.",
     "tip_volunteer": "Registra regolarmente le tue ore di volontariato e mantieni la coerenza.",
-    "tip_activity": "Crea elenchi, unisciti a gruppi e mantieni una serie di accessi giornalieri.",
+    "tip_activity": "Crea annunci, unisciti a gruppi e mantieni una serie di accessi giornalieri.",
     "tip_badges": "Completa le sfide per guadagnare più badge e risultati.",
     "tip_impact": "Condividi i post e interagisci con il feed della community.",
     "tip_default": "Continua a partecipare alla community!",
@@ -119,14 +119,14 @@
   "vetting_rejected_body": "Al momento non è possibile completare la verifica del controllo dei precedenti. Contatta il coordinatore della tua comunità per ulteriori informazioni o per inviare nuovamente.",
   "vetting_contact_support": "Contatta l'assistenza",
   "suspended_by_admin": "Sospeso dall'amministratore",
-  "account_suspended_title": "Conto sospeso",
-  "account_banned_title": "Conto bannato",
+  "account_suspended_title": "Account sospeso",
+  "account_banned_title": "Account bannato",
   "banned_by_admin": "Bannato dall'amministratore",
   "account_deleted_title": "Account eliminato",
   "reset_by_admin": "Reimpostato dall'amministratore",
   "password_changed_title": "Password modificata",
   "get_started": "Inizia",
-  "account_reactivated_title": "Conto riattivato",
+  "account_reactivated_title": "Account riattivato",
   "goal": {
     "reminder_bell": "Promemoria obiettivo: \"{{title}}\"",
     "reminder_push_title": "Promemoria obiettivo",

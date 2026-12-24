@@ -91,7 +91,7 @@
   "password_reset.link_sent": "Se esiste un account con quell'indirizzo e-mail, è stato inviato un link per reimpostare la password.",
   "password_reset.updated": "Password aggiornata con successo. Accedi con la tua nuova password.",
   "password_reset.changed_bell": "La tua password è stata modificata. Se non sei stato tu, contatta immediatamente il supporto.",
-  "peer_endorsement.recorded": "Endorsement tra pari registrato",
+  "peer_endorsement.recorded": "Raccomandazione tra membri registrata",
   "push.unsubscribed": "Disiscrizione avvenuta con successo",
   "push.no_subscribers": "Nessun abbonato trovato",
   "push.token_pending": "Token ricevuto – verrà associato al login",
@@ -309,7 +309,7 @@
     "changed_bell": "La tua password è stata cambiata. Se non sei stato tu, contatta immediatamente il supporto."
   },
   "peer_endorsement": {
-    "recorded": "Endorsement tra pari registrato"
+    "recorded": "Raccomandazione tra membri registrata"
   },
   "push": {
     "unsubscribed": "Disiscrizione avvenuta con successo",

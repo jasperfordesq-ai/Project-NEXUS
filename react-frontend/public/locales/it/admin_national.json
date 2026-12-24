@@ -24,7 +24,7 @@
     "clear_filters": "Cancella filtri",
     "clear_selection": "Cancella selezione",
     "close": "Chiudi",
-    "collapse": "Crollo",
+    "collapse": "Comprimi",
     "confirm": "Conferma",
     "create": "Crea",
     "declined": "Rifiutato",
@@ -51,7 +51,7 @@
     "content": "Contenuto",
     "core_module": "Modulo principale",
     "document_details": "Dettagli del documento",
-    "history": "Storia",
+    "history": "Cronologia",
     "log_file_empty": "Nessun file di registro trovato",
     "no": "No",
     "no_history_available": "Nessuna cronologia disponibile trovata",
@@ -129,7 +129,7 @@
     "inline": {
       "active_members": "Membri attivi:",
       "recipients_reached": "Destinatari raggiunti:",
-      "safeguarding_reports": "Rapporti di salvaguardia:"
+      "safeguarding_reports": "Rapporti di tutela:"
     },
     "metrics": {
       "yoy": "{{value}} YoY"
@@ -146,7 +146,7 @@
     "comparative": {
       "title": "Metriche comparative",
       "sort_hint": "Fare clic su una colonna per ordinare",
-      "empty_prefix": "NO",
+      "empty_prefix": "No",
       "empty_middle": "cooperative già configurate. Vai a",
       "super_admin_tenants": "Super amministratore -> Inquilini",
       "empty_suffix": "e impostare la categoria dell'inquilino su",

@@ -158,12 +158,12 @@
   "your_ranking": "Hai votato. Il tuo ordine:",
   "your_vote": "Hai votato per {{option}}",
   "total_votes_one": "{{count}} voto",
-  "total_votes_many": "{{count}} di voti",
+  "total_votes_many": "{{count}} voti",
   "total_votes_other": "{{count}} voti",
   "turnout_one": "Affluenza: {{voted}} su {{count}} membro",
-  "turnout_many": "Affluenza: {{voted}} su {{count}} di membri",
+  "turnout_many": "Affluenza: {{voted}} su {{count}} membri",
   "turnout_other": "Affluenza: {{voted}} su {{count}} membri",
   "exhausted_ballots_one": "{{count}} voto non aveva più scelte da conteggiare.",
-  "exhausted_ballots_many": "{{count}} di voti non avevano più scelte da conteggiare.",
+  "exhausted_ballots_many": "{{count}} voti non avevano più scelte da conteggiare.",
   "exhausted_ballots_other": "{{count}} voti non avevano più scelte da conteggiare."
 }

@@ -52,7 +52,7 @@
     "reminder_set_success": "Promemoria impostato: {{frequency}}"
   },
   "frequency": {
-    "none": "Nessuna cadenza",
+    "none": "Nessuna frequenza",
     "daily": "Giornaliero",
     "weekly": "Settimanale",
     "biweekly": "Ogni 2 settimane",
@@ -79,7 +79,7 @@
       "progress_update": "Aggiornamento progresso",
       "checkin": "Check-in",
       "milestone": "Traguardo",
-      "buddy_joined": "Compagno unito",
+      "buddy_joined": "Compagno aggiunto",
       "buddy_action": "Supporto del compagno",
       "completed": "Completato",
       "created": "Creato"
@@ -92,7 +92,7 @@
     "streak_value": "{{count}} check-in",
     "best_streak": "Serie migliore: {{count}}",
     "next_checkin": "Prossimo check-in",
-    "no_cadence": "Nessuna cadenza impostata",
+    "no_cadence": "Nessuna frequenza impostata",
     "no_cadence_helper": "Imposta una cadenza quando modifichi questo obiettivo.",
     "checkin_due": "È previsto un check-in",
     "frequency": "Cadenza {{frequency}}",

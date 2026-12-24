@@ -111,7 +111,7 @@
     "training_rejected_next_steps": "Esamina il motivo qui sotto e contatta il coordinatore in caso di domande.",
     "training_rejected_cta": "Ottieni assistenza",
     "guardian_assigned_subject": "[NEXUS] Sei stato assegnato come tutore di tutela",
-    "guardian_assigned_title": "Assegnazione tutore di tutela",
+    "guardian_assigned_title": "Assegnazione di un tutore",
     "guardian_assigned_preview": "Sei stato assegnato come tutore di tutela per {{name}}",
     "guardian_assigned_body": "Sei stato assegnato come tutore di tutela per <strong>{{name}}</strong> su {{community}}. I coordinatori potrebbero contattarti riguardo a questo ruolo.",
     "guardian_assigned_audit_note": "Ogni accesso ai dati di tutela viene registrato nell'audit.",
@@ -331,7 +331,7 @@
     "email_body": "<strong>{{inviter}}</strong> ti ha invitato a unirti al gruppo <strong>{{group}}</strong>.",
     "email_message_label": "Messaggio personale",
     "email_cta": "Accetta invito",
-    "email_greeting": "Ciao"
+    "email_greeting": "a te"
   },
   "marketplace_rating": {
     "received_subject": "Hai ricevuto una nuova valutazione",
@@ -421,7 +421,7 @@
     "renewal_reminder_subject": "Il tuo abbonamento si rinnova tra 7 giorni",
     "renewal_reminder_title": "Rinnovo imminente",
     "renewal_reminder_preview": "Il tuo abbonamento :plan si rinnova presto",
-    "renewal_reminder_body": "Your <strong>:plan</strong> subscription is set to automatically renew on <strong>:date</strong>. No action is needed — we will charge your card on file.",
+    "renewal_reminder_body": "Il tuo abbonamento <strong>:plan</strong> si rinnoverà automaticamente il <strong>:date</strong>. Non devi fare nulla: addebiteremo l'importo sulla carta registrata.",
     "renewal_reminder_cta": "Gestisci abbonamento",
     "plan_changed_subject": "Il tuo piano di abbonamento è cambiato in :new_plan",
     "plan_changed_title": "Piano di abbonamento modificato",

@@ -24,7 +24,7 @@
     "clear_filters": "Cancella filtri",
     "clear_selection": "Cancella selezione",
     "close": "Chiudi",
-    "collapse": "Crollo",
+    "collapse": "Comprimi",
     "confirm": "Conferma",
     "create": "Crea",
     "declined": "Rifiutato",
@@ -51,7 +51,7 @@
     "content": "Contenuto",
     "core_module": "Modulo principale",
     "document_details": "Dettagli del documento",
-    "history": "Storia",
+    "history": "Cronologia",
     "log_file_empty": "Nessun file di registro trovato",
     "no": "No",
     "no_history_available": "Nessuna cronologia disponibile trovata",
@@ -74,7 +74,7 @@
   },
   "agents": {
     "actions": {
-      "cancel": "Cancellare",
+      "cancel": "Annulla",
       "refresh": "Aggiorna",
       "save": "Salva"
     },
@@ -88,13 +88,13 @@
     "toggle": "Abilita o disabilita {{name}}",
     "run_status": {
       "completed": "Completato",
-      "failed": "Fallito",
-      "pending": "In attesa di",
+      "failed": "Non riuscito",
+      "pending": "In attesa",
       "running": "Corsa"
     },
     "proposal_status": {
       "approved": "Approvato",
-      "pending": "In attesa di",
+      "pending": "In attesa",
       "pending_review": "In attesa di revisione",
       "rejected": "Respinto"
     },
@@ -182,9 +182,9 @@
         "description": "Esaminare, modificare, approvare o rifiutare le proposte degli agenti autonomi prima che incidano sui dati del tenant."
       },
       "actions": {
-        "approve": "Approvare",
+        "approve": "Approva",
         "edit_approve": "Modifica e approva",
-        "reject": "Rifiutare",
+        "reject": "Rifiuta",
         "save_approve": "Salva e approva"
       },
       "empty": {
@@ -206,7 +206,7 @@
       "tabs": {
         "all": "Tutto",
         "approved": "Approvato",
-        "pending": "In attesa di",
+        "pending": "In attesa",
         "rejected": "Respinto"
       },
       "toasts": {

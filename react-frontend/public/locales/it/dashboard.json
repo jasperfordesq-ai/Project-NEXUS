@@ -3,7 +3,7 @@
     "title": "Pannello di controllo",
     "description": "Il tuo saldo, le tue offerte e richieste e quello che succede nella tua comunità."
   },
-  "fallback_name": "là",
+  "fallback_name": "Membro",
   "welcome_back": "Bentornato/a, {{name}}!",
   "community_activity": "Ecco cosa sta accadendo in {{community}}",
   "unable_to_load": "Non siamo riusciti a caricare la tua dashboard",
@@ -37,7 +37,7 @@
     "upcoming_events": "Prossimi Eventi",
     "your_progress": "I tuoi progressi",
     "pending_reviews": "Recensioni in Attesa",
-    "endorsements": "Referenze",
+    "endorsements": "Raccomandazioni",
     "exchanges_attention": "Richiede la tua attenzione",
     "my_listings": "Le tue offerte e richieste"
   },
@@ -78,7 +78,7 @@
   "suggestions": {
     "empty": "Ancora nessun suggerimento",
     "empty_description": "I suggerimenti migliorano man mano che si aggiungono offerte, richieste e dettagli del profilo.",
-    "see_all_matches": "Vedi tutte le partite",
+    "see_all_matches": "Vedi tutte le corrispondenze",
     "score_chip": "{{score}}%",
     "distance_chip": "{{value}} km"
   },
@@ -88,7 +88,7 @@
     "empty_description": "I gruppi ti aiutano a seguire interessi condivisi, progetti e cerchie locali.",
     "discover": "Scopri i gruppi",
     "members_count_many": "{{count}} membri",
-    "members_count_one": "{{count}} membri",
+    "members_count_one": "{{count}} membro",
     "members_count_other": "{{count}} membri"
   },
   "events": {
@@ -126,7 +126,7 @@
     "view_all_groups": "Vedi tutti i gruppi",
     "view_achievements": "Vedi i traguardi",
     "browse_all_listings": "Sfoglia tutte le offerte e richieste",
-    "view_all_endorsements": "Vedi tutte le segnalazioni",
+    "view_all_endorsements": "Vedi tutte le raccomandazioni",
     "view_pending_reviews": "Vedi tutte le recensioni in attesa",
     "loading_exchanges_attention": "Caricamento degli scambi che richiedono attenzione",
     "view_exchanges_attention": "Visualizza tutti gli scambi",
@@ -139,7 +139,7 @@
     "none_pending": "Nessuna recensione in sospeso",
     "none_pending_description": "Gli scambi completati che necessitano di un riscontro appariranno qui.",
     "pending_subtitle": "Apri questa richiesta di recensione",
-    "view_all_pending": "Vedi tutti i pendenti"
+    "view_all_pending": "Vedi tutte quelle in sospeso"
   },
   "likes_count": "{{count}} Mi piace",
   "comments_count": "{{count}} commenti",
@@ -156,10 +156,10 @@
     "view_all": "Visualizza tutti gli scambi"
   },
   "likes_count_many": "{{count}} Mi piace",
-  "likes_count_one": "Mi piace a {{count}}",
-  "likes_count_other": "Mi piace a {{count}}",
+  "likes_count_one": "{{count}} Mi piace",
+  "likes_count_other": "{{count}} Mi piace",
   "comments_count_many": "{{count}} commenti",
-  "comments_count_one": "{{count}} commenti",
+  "comments_count_one": "{{count}} commento",
   "comments_count_other": "{{count}} commenti",
   "location_prompt": {
     "title": "Dicci dove vivi",

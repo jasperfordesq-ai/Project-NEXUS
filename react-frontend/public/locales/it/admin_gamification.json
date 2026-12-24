@@ -24,7 +24,7 @@
     "clear_filters": "Cancella filtri",
     "clear_selection": "Cancella selezione",
     "close": "Chiudi",
-    "collapse": "Crollo",
+    "collapse": "Comprimi",
     "confirm": "Conferma",
     "create": "Crea",
     "declined": "Rifiutato",
@@ -51,7 +51,7 @@
     "content": "Contenuto",
     "core_module": "Modulo principale",
     "document_details": "Dettagli del documento",
-    "history": "Storia",
+    "history": "Cronologia",
     "log_file_empty": "Nessun file di registro trovato",
     "no": "No",
     "no_history_available": "Nessuna cronologia disponibile trovata",
@@ -148,7 +148,7 @@
     "gamification_analytics_desc": "Visualizza la distribuzione dei badge, le statistiche XP e l'analisi del coinvolgimento",
     "gamification_analytics_title": "Analisi della gamificazione",
     "badge_type_built_in": "Integrato",
-    "badge_type_custom": "Costume",
+    "badge_type_custom": "Personalizzato",
     "badge_type_unknown": "Altro tipo di badge",
     "gamification_hub_desc": "Gestisci badge, campagne e impostazioni di gamification",
     "gamification_hub_title": "Hub di gamificazione",
@@ -206,7 +206,7 @@
     "badge_tiers": {
       "core": "Base",
       "template": "Modello",
-      "custom": "Costume"
+      "custom": "Personalizzato"
     },
     "badge_classes": {
       "quality": "Qualità"
@@ -225,23 +225,23 @@
       },
       "vol_10h": {
         "name": "Mano Amica",
-        "description": "Volontario 10 ore"
+        "description": "Fai 10 ore di volontariato"
       },
       "vol_50h": {
         "name": "Agente di Cambiamento",
-        "description": "Volontario 50 ore"
+        "description": "Fai 50 ore di volontariato"
       },
       "vol_100h": {
         "name": "Leggenda del TimeBank",
-        "description": "Volontario 100 ore"
+        "description": "Fai 100 ore di volontariato"
       },
       "vol_250h": {
         "name": "Eroe Volontario",
-        "description": "Volontario per 250 ore"
+        "description": "Fai 250 ore di volontariato"
       },
       "vol_500h": {
         "name": "Campione Volontario",
-        "description": "Volontario per 500 ore"
+        "description": "Fai 500 ore di volontariato"
       },
       "offer_1": {
         "name": "Prima Offerta",
@@ -296,11 +296,11 @@
         "description": "Spendi il tuo primo credito tempo"
       },
       "spend_10": {
-        "name": "Spender Attivo",
+        "name": "Utilizzatore Attivo",
         "description": "Spendi 10 crediti tempo"
       },
       "spend_50": {
-        "name": "Spender Generoso",
+        "name": "Utilizzatore Generoso",
         "description": "Spendi 50 crediti tempo"
       },
       "transaction_1": {
@@ -308,7 +308,7 @@
         "description": "Completa la tua prima transazione"
       },
       "transaction_10": {
-        "name": "Trader Attivo",
+        "name": "Scambi Frequenti",
         "description": "Completa 10 transazioni"
       },
       "transaction_50": {
@@ -320,11 +320,11 @@
         "description": "Aiuta 3 persone diverse"
       },
       "diversity_10": {
-        "name": "Donatore Diverso",
+        "name": "Donatore Versatile",
         "description": "Aiuta 10 persone diverse"
       },
       "diversity_25": {
-        "name": "Pillastro della Comunità",
+        "name": "Pilastro della Comunità",
         "description": "Aiuta 25 persone diverse"
       },
       "connect_1": {
@@ -392,7 +392,7 @@
         "description": "Partecipa a 25 eventi"
       },
       "event_host_1": {
-        "name": "Ospite dell'evento",
+        "name": "Primo Evento Organizzato",
         "description": "Organizza il tuo primo evento"
       },
       "event_host_5": {
@@ -420,7 +420,7 @@
         "description": "Crea 25 post"
       },
       "post_100": {
-        "name": "Poster Prolifico",
+        "name": "Autore Prolifico",
         "description": "Crea 100 post"
       },
       "likes_50": {
@@ -477,7 +477,7 @@
       },
       "verified": {
         "name": "Membro verificato",
-        "description": "Verifica completa dell'identità"
+        "description": "Completa la verifica dell'identità"
       },
       "volunteer_org": {
         "name": "Partner dell'organizzazione",
@@ -606,7 +606,7 @@
     "edit": "Modificare",
     "edit_title": "Modifica sfida",
     "save": "Salva modifiche",
-    "delete": "Eliminare",
+    "delete": "Elimina",
     "delete_title": "Elimina sfida",
     "delete_confirm": "Eliminare \"{{title}}\"? I progressi di ogni membro, compresi i premi completati ma non riscossi, vengono eliminati con esso. La disattivazione invece mantiene i progressi.",
     "deleted": "Sfida eliminata",

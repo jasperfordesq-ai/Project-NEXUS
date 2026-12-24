@@ -24,7 +24,7 @@
     "clear_filters": "Cancella filtri",
     "clear_selection": "Cancella selezione",
     "close": "Chiudi",
-    "collapse": "Crollo",
+    "collapse": "Comprimi",
     "confirm": "Conferma",
     "create": "Crea",
     "declined": "Rifiutato",
@@ -51,7 +51,7 @@
     "content": "Contenuto",
     "core_module": "Modulo principale",
     "document_details": "Dettagli del documento",
-    "history": "Storia",
+    "history": "Cronologia",
     "log_file_empty": "Nessun file di registro trovato",
     "no": "No",
     "no_history_available": "Nessuna cronologia disponibile trovata",
@@ -694,7 +694,7 @@
       },
       "health_banner": {
         "actions": {
-          "cancel": "Cancellare",
+          "cancel": "Annulla",
           "close_breaker_now": "Chiudi l'interruttore adesso",
           "details": "Dettagli",
           "emergency_reset": "Ripristino di emergenza",
@@ -752,7 +752,7 @@
         "unknown_tenant": "Tenant sconosciuto",
         "actions": {
           "open_live_url": "Apri pagina online (non lo snapshot salvato)",
-          "close": "Vicino",
+          "close": "Chiudi",
           "inspect": "Ispezionare",
           "inspect_snapshot": "Ispeziona {{path}}",
           "open_rendered_url": "Apri URL renderizzato",
@@ -849,7 +849,7 @@
           "dead_assets_many": "{{count}} morto",
           "no_type": "(senza @type)"
         },
-        "selected": "{{count}} selezionato",
+        "selected": "{{count}} selezionati",
         "status": {
           "asset": "risorsa",
           "content": "contenuto",
@@ -864,7 +864,7 @@
       "jobs": {
         "actions": {
           "cancel_job": "Annulla job #{{id}}",
-          "close": "Vicino",
+          "close": "Chiudi",
           "reload": "Ricaricare",
           "retry_job": "Riprova job #{{id}}",
           "retry_same_parameters": "Riprovare con gli stessi parametri",
@@ -907,7 +907,7 @@
         "filters": {
           "all": "Tutto",
           "cancelled": "Annullato",
-          "failed": "Fallito",
+          "failed": "Non riuscito",
           "partial": "Parziale",
           "pending_fence": "Attivazione della barriera",
           "queued": "In coda",
@@ -941,7 +941,7 @@
         "statuses": {
           "cancelled": "Annullato",
           "claimed": "Preso in carico",
-          "failed": "Fallito",
+          "failed": "Non riuscito",
           "partial": "Parziale",
           "pending_fence": "Attivazione della barriera",
           "queued": "In coda",
@@ -1044,7 +1044,7 @@
         "outcomes": {
           "unknown": "Esito sconosciuto",
           "denied": "Negato",
-          "failed": "Fallito",
+          "failed": "Non riuscito",
           "ok": "Completato"
         },
         "details_empty": "Nessun dettaglio aggiuntivo"
@@ -1276,7 +1276,7 @@
         "coverage": "Copertura",
         "events": "Eventi",
         "failures": "Fallimenti",
-        "history": "Storia",
+        "history": "Cronologia",
         "inventory": "Inventario",
         "jobs": "Lavori",
         "overview": "Panoramica",
@@ -1936,7 +1936,7 @@
     "actions": {
       "refresh": "Aggiorna",
       "reset": "Ripristina",
-      "search": "Ricerca"
+      "search": "Cerca"
     },
     "windows": {
       "1": "Ultime 24 ore",
@@ -1976,12 +1976,12 @@
     "status": {
       "bounced": "Rimbalzato",
       "delivered": "Consegnato",
-      "failed": "Fallito",
-      "pending": "In attesa di",
+      "failed": "Non riuscito",
+      "pending": "In attesa",
       "processing": "Elaborazione",
       "queued": "In coda",
       "sent": "Inviato",
-      "suppressed": "Soppresso",
+      "suppressed": "Nascosto",
       "unknown": "Stato sconosciuto: {{status}}"
     },
     "severity": {
@@ -2047,7 +2047,7 @@
         "notifications": "Prove di notifica",
         "reviews": "Revisione federata",
         "transaction_notification_deliveries": "Notifica della transazione",
-        "user_safeguarding_preferences": "Revisione di salvaguardia",
+        "user_safeguarding_preferences": "Revisione di tutela",
         "vol_donations": "Ricevuta della donazione",
         "vol_reminder_delivery_claims": "Richiesta di promemoria del volontario",
         "vol_reminders_sent": "Promemoria volontario"
@@ -2066,7 +2066,7 @@
         "recipient": "Destinatario",
         "sent": "Inviato",
         "status": "Stato",
-        "subject": "Soggetto"
+        "subject": "Oggetto"
       }
     },
     "pagination": {
@@ -2356,7 +2356,7 @@
       "marketplace_dispute": "Controversia sul mercato",
       "marketplace_rating": "Valutazione del mercato",
       "safeguarding": "Tutela",
-      "safeguarding_review": "Revisione della salvaguardia",
+      "safeguarding_review": "Revisione della tutela",
       "volunteer_reminder": "Promemoria per volontari",
       "not_available": "Non disponibile",
       "unknown": "Altra categoria di email",

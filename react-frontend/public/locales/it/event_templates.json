@@ -57,7 +57,7 @@
         "allow_remote_attendance": "Consenti la partecipazione a distanza",
         "timezone": "Fuso orario",
         "all_day": "Evento che dura tutto il giorno",
-        "federated_visibility": "Visibilità della Federazione"
+        "federated_visibility": "Visibilità nella federazione"
       },
       "never_copied_title": "Mai copiato",
       "never_copied_description": "Questi record operativi e privati rimangono sempre con l'evento di origine.",
@@ -86,20 +86,20 @@
         "save_error": "Impossibile salvare il modello.",
         "created": "Modello evento salvato.",
         "revised": "Modello evento aggiornato dall'origine.",
-        "review_title": "Esaminare l'acquisizione del modello",
+        "review_title": "Controlla il contenuto del modello",
         "review_revision_title": "Esaminare la revisione del modello",
-        "safe_title": "Sicuro da catturare",
+        "safe_title": "Elementi che si possono copiare",
         "safe_description": "Il server ha verificato l'esatta lista consentita ed ha escluso i record privati e operativi.",
         "snapshot_title": "Titolo del modello",
         "confirm": "Salva modello",
         "confirm_revision": "Salva la nuova versione"
       },
       "archive": {
-        "action": "Archivio",
+        "action": "Archivia",
         "title": "Archiviare il modello di evento?",
         "description": "Archivio {{title}}? Le prove di audit e di utilizzo esistenti verranno conservate.",
-        "reason_label": "Motivo dell'archivio",
-        "confirm": "Modello di archivio",
+        "reason_label": "Motivo dell'archiviazione",
+        "confirm": "Archivia il modello",
         "success": "Modello evento archiviato.",
         "error": "Non è stato possibile archiviare il modello di evento.",
         "reason_recorded": "Un motivo di archiviazione viene registrato nella cronologia di audit conservata."
@@ -110,7 +110,7 @@
       "audit_empty": "Non è stata restituita alcuna voce di controllo.",
       "audit_load_more": "Carica altra cronologia",
       "audit_actions": {
-        "captured": "Modello catturato",
+        "captured": "Modello salvato",
         "revised": "Modello rivisto",
         "archived": "Modello archiviato",
         "materialized": "Bozza creata dal modello"
@@ -119,11 +119,11 @@
         "title": "Utilizza {{title}}",
         "draft_only_title": "Questo crea sempre una bozza",
         "draft_only_description": "Niente viene pubblicato, registrato, notificato o federato finché non rivedi e pubblichi il nuovo evento separatamente.",
-        "start_label": "Inizia",
+        "start_label": "Inizio",
         "end_label": "Fine",
         "timezone_hint": "Inserisci la pianificazione in {{timezone}}.",
-        "overrides_title": "Override sicuri",
-        "overrides_description": "Modifica la configurazione riutilizzabile per questa bozza. I dati operativi e privati ​​non possono essere aggiunti qui.",
+        "overrides_title": "Modifiche consentite",
+        "overrides_description": "Modifica la configurazione riutilizzabile per questa bozza. I dati operativi e privati non possono essere aggiunti qui.",
         "validation_title": "Controlla i dettagli della bozza",
         "validation_description": "Inserisci un titolo, un fuso orario e una pianificazione futura valida. Un evento che dura tutto il giorno necessita anche di una data di fine.",
         "preview_error": "Non è stato possibile preparare la bozza di anteprima.",

@@ -24,7 +24,7 @@
     "clear_filters": "Cancella filtri",
     "clear_selection": "Cancella selezione",
     "close": "Chiudi",
-    "collapse": "Crollo",
+    "collapse": "Comprimi",
     "confirm": "Conferma",
     "create": "Crea",
     "declined": "Rifiutato",
@@ -51,7 +51,7 @@
     "content": "Contenuto",
     "core_module": "Modulo principale",
     "document_details": "Dettagli del documento",
-    "history": "Storia",
+    "history": "Cronologia",
     "log_file_empty": "Nessun file di registro trovato",
     "no": "No",
     "no_history_available": "Nessuna cronologia disponibile trovata",
@@ -81,10 +81,10 @@
       "new_subscription": "Nuovo abbonamento",
       "generate_report_now": "Genera rapporto ora",
       "view_access_log": "Visualizza il registro degli accessi",
-      "suspend": "Sospendere",
-      "resume": "Riprendere",
-      "close": "Vicino",
-      "cancel": "Cancellare",
+      "suspend": "Sospendi",
+      "resume": "Riprendi",
+      "close": "Chiudi",
+      "cancel": "Annulla",
       "create": "Creare"
     },
     "tables": {
@@ -117,7 +117,7 @@
       "trends": "Tendenze",
       "demand_supply": "Domanda e offerta",
       "demographics": "Dati demografici",
-      "footfall": "Calpestio"
+      "footfall": "Affluenza"
     },
     "empty": {
       "subscriptions": "Nessun abbonamento ancora. Fornirne uno per iniziare a vendere analisi regionali.",

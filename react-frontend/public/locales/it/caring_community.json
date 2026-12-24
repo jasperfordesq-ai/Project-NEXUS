@@ -138,7 +138,7 @@
       "candidates": "Impossibile caricare i candidati sostituti",
       "assign": "Impossibile assegnare il sostituto"
     },
-    "skill_matches_one": "{{count}} competenze corrispondenti",
+    "skill_matches_one": "{{count}} competenza corrispondente",
     "skill_matches_other": "{{count}} competenze corrispondenti",
     "skill_matches_many": "{{count}} competenze corrispondenti"
   },
@@ -156,9 +156,9 @@
     "verified_badge": "Verificato",
     "contact": "Contatto",
     "website": "Sito web",
-    "call_aria": "Chiama il fornitore a{{phone}}",
-    "email_aria": "Provider di posta elettronica presso{{email}}",
-    "website_aria": "Visita il sito web del fornitore{{url}}",
+    "call_aria": "Chiama il fornitore al {{phone}}",
+    "email_aria": "Scrivi un'email al fornitore all'indirizzo {{email}}",
+    "website_aria": "Visita il sito web del fornitore {{url}}",
     "opening_hours": "Orari di apertura",
     "no_providers": "Nessun fornitore di cura trovato",
     "no_providers_hint": "Modifica i filtri o la ricerca",
@@ -180,8 +180,8 @@
     "browse_button": "Sfoglia le comunità",
     "selected_label": "Selezionato:",
     "no_selection": "Nessuna comunità selezionata",
-    "select_button": "Selezionare",
-    "cancel_button": "Cancellare",
+    "select_button": "Seleziona",
+    "cancel_button": "Annulla",
     "empty": "Nessuna comunità federata è attualmente rilevabile. Puoi comunque inserire manualmente uno slug della community.",
     "fallback_label": "Oppure inserisci manualmente uno slug della community",
     "member_count_label": "membri"
@@ -204,7 +204,7 @@
     "actions": {
       "pause": "Pausa",
       "end": "Fine della relazione",
-      "resume": "Riprendere"
+      "resume": "Riprendi"
     },
     "pause_modal": {
       "title": "Metti in pausa questa relazione di supporto",
@@ -225,7 +225,7 @@
   },
   "data_export": {
     "title": "L'esportazione dei miei dati",
-    "intro": "Scarica una copia completa dei tuoi dati personali conservati da questa comunità premurosa, in conformità con la legge federale svizzera sulla protezione dei dati (LPD) e GDPR. L'esportazione include il tuo profilo, le ore registrate, le relazioni di supporto, i regali e i trasferimenti di ore, i riscatti fedeltà, i punti regionali, i rapporti di salvaguardia che hai archiviato e le tue preferenze di digest civico.",
+    "intro": "Scarica una copia completa dei tuoi dati personali conservati da questa comunità premurosa, in conformità con la legge federale svizzera sulla protezione dei dati (LPD) e GDPR. L'esportazione include il tuo profilo, le ore registrate, le relazioni di supporto, i regali e i trasferimenti di ore, i riscatti fedeltà, i punti regionali, le segnalazioni di tutela che hai inviato e le tue preferenze di digest civico.",
     "download_button": "Scarica i miei dati (JSON)",
     "format_note": "L'esportazione sarà un file JSON. Contatta il coordinatore della tua comunità se preferisci un altro formato.",
     "privacy_note": "La tua esportazione contiene solo i dati che hai inviato o le azioni che hai intrapreso. Non include le informazioni personali degli altri membri.",
@@ -244,7 +244,7 @@
     "reviews_received": "Valutazioni ricevute",
     "identity_verified": "Identità verificata",
     "yes": "Sì",
-    "no": "NO",
+    "no": "No",
     "categories": "Ambiti in cui aiuto",
     "no_categories": "Nessun ambito per ora",
     "member_since": "Membro da",
@@ -264,37 +264,37 @@
       "user_fallback": "Utente",
       "user_menu": "Menù utente",
       "my_profile": "Il mio profilo",
-      "sign_out": "disconnessione"
+      "sign_out": "Esci"
     },
     "navigation": {
       "label": "Navigazione comunitaria premurosa",
       "close": "Chiudi la navigazione della comunità premurosa"
     },
     "breadcrumbs": {
-      "aria": "Pangrattato",
+      "aria": "Percorso di navigazione",
       "segments": {
         "caring": "Pannello di controllo",
         "workflow": "Flusso di lavoro",
         "projects": "Progetti",
         "loyalty": "Programma fedeltà",
-        "hour-transfers": "Trasferimenti orari",
+        "hour-transfers": "Trasferimenti di ore",
         "regional-points": "Punti regionali",
         "sub-regions": "Sottoregioni",
-        "federation-peers": "Pari della Federazione",
+        "federation-peers": "Cooperative partner",
         "sla-dashboard": "Cruscotto SLA",
         "providers": "Fornitori",
-        "warmth-pass": "Passaggio di calore",
+        "warmth-pass": "Pass di fiducia",
         "recipient-circle": "Circolo dei destinatari delle cure",
         "nudges": "Nudge intelligenti",
         "emergency-alerts": "Avvisi di emergenza",
         "surveys": "Indagini comunali",
         "copilot": "Copilota di comunicazione",
         "civic-digest": "Compendio civico",
-        "lead-nurture": "Coltivare il piombo",
+        "lead-nurture": "Coltivazione dei contatti",
         "success-stories": "Storie di successo",
         "feedback": "Posta in arrivo di feedback",
         "verification": "Verifica comunale",
-        "safeguarding": "Rapporti di salvaguardia",
+        "safeguarding": "Segnalazioni di tutela",
         "trust-tier": "Livelli di fiducia",
         "launch-readiness": "Preparazione al lancio",
         "pilot-scoreboard": "Tabellone segnapunti pilota",
@@ -319,42 +319,42 @@
       "help_centre": "Centro assistenza",
       "full_admin": "Amministrazione completa",
       "nav_label": "Navigazione comunitaria premurosa",
-      "search_aria": "Search caring community navigation",
-      "search_placeholder": "Search navigation...",
+      "search_aria": "Cerca nelle pagine di amministrazione",
+      "search_placeholder": "Cerca pagine",
       "clear_search": "Cancella ricerca",
-      "no_search_results": "No matching pages found",
+      "no_search_results": "Nessuna pagina corrispondente",
       "sections": {
         "overview": "Panoramica",
         "operations": "Operazioni",
-        "engagement": "Fidanzamento",
+        "engagement": "Coinvolgimento",
         "trust_safety": "Fiducia e sicurezza",
         "pilot_governance": "Governance pilota",
         "partnerships": "Partenariati",
-        "reporting": "Segnalazione"
+        "reporting": "Rapporti"
       },
       "items": {
         "dashboard": "Comunità premurosa",
         "workflow": "Flusso di lavoro premuroso",
         "projects": "Progetti di cura",
         "loyalty": "Programma fedeltà",
-        "hour_transfers": "Trasferimenti orari",
+        "hour_transfers": "Trasferimenti di ore",
         "regional_points": "Punti regionali",
         "sub_regions": "Sottoregioni",
-        "federation_peers": "Pari della Federazione",
+        "federation_peers": "Cooperative partner",
         "sla_dashboard": "Cruscotto SLA",
         "providers": "Fornitori",
-        "warmth_pass": "Passaggio di calore",
+        "warmth_pass": "Pass di fiducia",
         "recipient_circle": "Circolo dei destinatari delle cure",
         "nudges": "Nudge intelligenti",
         "emergency_alerts": "Avvisi di emergenza",
         "surveys": "Indagini comunali",
         "copilot": "Copilota di comunicazione",
         "civic_digest": "Compendio Civico",
-        "lead_nurture": "Coltivare il piombo",
+        "lead_nurture": "Coltivazione dei contatti",
         "success_stories": "Storie di successo",
         "feedback": "Posta in arrivo di feedback",
         "verification": "Verifica comunale",
-        "safeguarding": "Rapporti di salvaguardia",
+        "safeguarding": "Segnalazioni di tutela",
         "trust_tier": "Livelli di fiducia",
         "launch_readiness": "Preparazione al lancio",
         "pilot_scoreboard": "Tabellone segnapunti pilota",
@@ -376,25 +376,25 @@
   "admin": {
     "common": {
       "refresh": "Aggiorna",
-      "cancel": "Cancellare",
+      "cancel": "Annulla",
       "all": "Tutto",
-      "close": "Vicino",
+      "close": "Chiudi",
       "empty_dash": "-"
     },
     "providers": {
       "meta_title": "Directory dei fornitori di servizi sanitari - Admin",
-      "title": "Elenco dei fornitori di servizi sanitari",
+      "title": "Elenco dei servizi di assistenza",
       "subtitle": "Gestire servizi di assistenza domiciliare, centri diurni, associazioni e gruppi di volontariato",
       "verified": "Verificato",
       "yes": "Sì",
-      "no": "NO",
+      "no": "No",
       "empty": "Ancora nessun fornitore di servizi sanitari: aggiungine uno per iniziare.",
       "confirm_delete": "Eliminare \"{{name}}\"? Verrà nascosto dalla directory.",
       "confirm_deactivate": "Contrassegnare \"{{name}}\" come inattivo? Potrai riattivarlo in seguito.",
       "actions": {
         "add_provider": "Aggiungi fornitore",
-        "cancel": "Cancellare",
-        "close": "Vicino",
+        "cancel": "Annulla",
+        "close": "Chiudi",
         "create_provider": "Crea fornitore",
         "deactivate_named": "Disattiva \"{{name}}\"",
         "delete_provider": "Elimina fornitore",
@@ -407,7 +407,7 @@
         "title": "A proposito di questa pagina",
         "body": "Gli operatori sanitari sono organizzazioni esterne che partecipano alla rete di assistenza comunitaria insieme ai singoli volontari. Possono essere assegnate richieste di aiuto, ricevere pagamenti con crediti di tempo e apparire nella directory dei membri.",
         "verification_label": "Verifica",
-        "verification_body": "I fornitori verificati visualizzano un badge nella directory. Controlla la registrazione, l'assicurazione e le politiche di salvaguardia prima di contrassegnare un fornitore come verificato.",
+        "verification_body": "I fornitori verificati mostrano un badge nella directory. Controlla la registrazione, l'assicurazione e le regole di tutela prima di contrassegnare un fornitore come verificato.",
         "types_label": "Tipi di fornitori",
         "types_body": "Utilizza i campi tipo e descrizione per mostrare l'assistenza offerta in modo che membri e coordinatori possano trovare il fornitore giusto per ogni richiesta."
       },
@@ -451,14 +451,14 @@
         "edit_title": "Modifica: {{name}}"
       },
       "pagination": {
-        "next": "Prossimo",
+        "next": "Successivo",
         "previous": "Precedente",
         "summary": "Visualizzazione di {{from}}-{{to}} su {{total}} fornitori"
       },
       "placeholders": {
         "address": "Via, città, codice postale",
         "description": "Breve descrizione dei servizi offerti...",
-        "name": "per esempio. Servizio di assistenza comunitaria"
+        "name": "ad es. Servizio di assistenza comunitaria"
       },
       "signals": {
         "address_overlap": "Sovrapposizione degli indirizzi",
@@ -541,19 +541,19 @@
       },
       "reverse_modal": {
         "title": "Redenzione inversa",
-        "body": "Ciò ripristinerà le ore{{hours}}nel portafoglio di{{member}}e contrassegnerà il riscatto come annullato. Questa operazione non può essere annullata.",
+        "body": "Ciò restituirà {{hours}} ore al portafoglio di {{member}} e contrassegnerà il riscatto come annullato. Questa operazione non può essere annullata.",
         "member_fallback": "il membro",
         "merchant": "Commerciante:{{merchant}}",
-        "discount": "Sconto: CHF{{discount}}per ordini di CHF{{total}}",
+        "discount": "Sconto: CHF {{discount}} su un ordine di CHF {{total}}",
         "redeemed": "Riscattato:{{date}}",
         "reason": "Motivo (facoltativo)",
-        "reason_placeholder": "per esempio. Ordine rimborsato, richiesta membro, correzione errori",
-        "cancel": "Cancellare",
+        "reason_placeholder": "ad es. ordine rimborsato, richiesta membro, correzione errori",
+        "cancel": "Annulla",
         "confirm": "Conferma l'inversione"
       },
       "messages": {
         "settings_saved": "Impostazioni fedeltà salvate",
-        "reversed": "Invertito: ore{{hours}}ripristinate per il membro."
+        "reversed": "Annullato: {{hours}} ore restituite al membro."
       },
       "errors": {
         "load_redemptions": "Impossibile caricare i riscatti",
@@ -564,7 +564,7 @@
         "reverse": "Impossibile annullare la redenzione"
       },
       "status": {
-        "pending": "In attesa di",
+        "pending": "In attesa",
         "applied": "Applicato",
         "reversed": "Invertito"
       },
@@ -573,7 +573,7 @@
       }
     },
     "hour_transfers": {
-      "title": "Trasferimenti orari cooperativi",
+      "title": "Trasferimenti di ore tra cooperative",
       "subtitle": "Quando un membro si trasferisce in un'altra cooperativa che gestisce NEXUS, può trasferire con sé le ore bancarie. Esamina le richieste in uscita e approva solo dopo aver confermato che il membro si è registrato presso la cooperativa di destinazione.",
       "tabs": {
         "aria": "Schede del trasferimento orario",
@@ -584,13 +584,13 @@
         "title": "In attesa della tua approvazione",
         "description": "Ogni trasferimento deve essere approvato manualmente da un amministratore. Verifica che l'e-mail del membro di destinazione corrisponda al nuovo account del membro prima di approvare.",
         "empty": "Nessun trasferimento in sospeso.",
-        "table_aria": "Trasferimenti orari in uscita in sospeso"
+        "table_aria": "Trasferimenti di ore in uscita in sospeso"
       },
       "inbound": {
         "title": "Ricevuti da altre cooperative (ultimi 90 giorni)",
         "description": "Questo è solo un registro di controllo: i trasferimenti in entrata vengono elaborati automaticamente quando la cooperativa di origine li approva. Non è richiesta alcuna azione qui.",
         "empty": "Nessun trasferimento ricevuto negli ultimi 90 giorni.",
-        "table_aria": "Trasferimenti orari in entrata"
+        "table_aria": "Trasferimenti di ore in entrata"
       },
       "table": {
         "actions": "Azioni",
@@ -606,14 +606,14 @@
       "status": {
         "approved_by_source": "Approvato dalla fonte",
         "completed": "Completato",
-        "pending": "In attesa di",
+        "pending": "In attesa",
         "received": "Ricevuto",
         "rejected": "Respinto",
         "sent": "Inviato"
       },
       "actions": {
-        "approve": "Approvare",
-        "reject": "Rifiutare"
+        "approve": "Approva",
+        "reject": "Rifiuta"
       },
       "reject_modal": {
         "title": "Rifiuta il trasferimento",
@@ -676,20 +676,20 @@
       },
       "actions": {
         "create": "Crea sondaggio",
-        "publish": "Pubblicare",
-        "close": "Vicino",
+        "publish": "Pubblica",
+        "close": "Chiudi",
         "analytics": "Analitica",
         "csv": "CSV",
-        "remove": "Rimuovere",
+        "remove": "Rimuovi",
         "add_question": "Aggiungi domanda",
         "back": "Indietro",
-        "cancel": "Cancellare",
+        "cancel": "Annulla",
         "next_questions": "Poi: domande",
-        "close_modal": "Vicino"
+        "close_modal": "Chiudi"
       },
       "fields": {
         "title": "Titolo del sondaggio",
-        "title_placeholder": "per esempio. Soddisfazione per le piste ciclabili locali",
+        "title_placeholder": "ad es. Soddisfazione per le piste ciclabili locali",
         "description": "Descrizione (facoltativa)",
         "description_placeholder": "Spiega brevemente di cosa tratta questo sondaggio e perché è importante.",
         "anonymous": "Risposte anonime",
@@ -705,14 +705,14 @@
         "required": "Necessario"
       },
       "create_modal": {
-        "title": "Crea sondaggio - passaggio{{step}}di 2",
+        "title": "Crea sondaggio - passaggio {{step}} di 2",
         "questions_intro": "Aggiungi le domande che gli intervistati vedranno. Per pubblicare è necessaria almeno una domanda.",
-        "question_number": "Domanda{{number}}"
+        "question_number": "Domanda {{number}}"
       },
       "analytics": {
         "total_responses": "Risposte totali",
-        "answer_count_one": "{{count}}risposta",
-        "answer_count_other": "{{count}}risponde",
+        "answer_count_one": "{{count}} risposta",
+        "answer_count_other": "{{count}} risposte",
         "no_open_text": "Nessuna risposta a testo aperto ancora.",
         "modal_title": "Analisi -{{title}}",
         "empty": "Nessun dato analitico ancora disponibile.",
@@ -720,7 +720,7 @@
       },
       "common": {
         "yes": "Sì",
-        "no": "NO",
+        "no": "No",
         "date_unknown": "Non impostato"
       },
       "errors": {
@@ -745,7 +745,7 @@
         "refresh": "Aggiorna",
         "export_csv": "Esporta CSV",
         "view": "Visualizzazione",
-        "cancel": "Cancellare",
+        "cancel": "Annulla",
         "close_no_resolution": "Chiudi (nessuna risoluzione)",
         "resolve": "Risolvere",
         "save_triage": "Salva il triage"
@@ -763,7 +763,7 @@
         "category": "Categoria",
         "all_categories": "Tutte le categorie",
         "sub_region": "ID della sottoregione",
-        "sub_region_placeholder": "per esempio. 12"
+        "sub_region_placeholder": "ad es. 12"
       },
       "status": {
         "new": "Nuovo",
@@ -793,16 +793,16 @@
         "aria": "Invii di feedback",
         "id": "ID",
         "category": "Categoria",
-        "subject": "Soggetto",
+        "subject": "Oggetto",
         "submitter": "Inviato",
         "status": "Stato",
         "created": "Creato",
         "actions": "Azioni"
       },
       "pagination": {
-        "summary": "Pagina{{page}}di{{totalPages}}({{total}}totale)",
+        "summary": "Pagina {{page}} di {{totalPages}} ({{total}} in totale)",
         "previous": "Precedente",
-        "next": "Prossimo"
+        "next": "Successivo"
       },
       "modal": {
         "title": "Feedback n.{{id}}",
@@ -811,14 +811,14 @@
         "sentiment": "Sentimento",
         "sub_region": "Sottoregione",
         "public_visible": "Pubblico visibile",
-        "timestamps": "Inserito{{created}}· Aggiornato{{updated}}",
+        "timestamps": "Inviato {{created}} · Aggiornato {{updated}}",
         "body": "Corpo"
       },
       "fields": {
         "assigned_user_id": "ID utente assegnato",
         "assigned_user_id_placeholder": "ID utente numerico",
         "assigned_role": "Ruolo assegnato",
-        "assigned_role_placeholder": "per esempio. coordinatore, comune_annunciatore",
+        "assigned_role_placeholder": "ad es. coordinator, municipality_announcer",
         "triage_notes": "Note sul triage",
         "triage_notes_placeholder": "Note interne per il team di triage",
         "triage_notes_description": "Solo interno; non visibile al mittente. Utilizzare per il coordinamento del team, collegamenti a problemi correlati o contesto di escalation.",
@@ -833,7 +833,7 @@
       },
       "common": {
         "yes": "Sì",
-        "no": "NO",
+        "no": "No",
         "date_unknown": "Non impostato"
       },
       "relative": {
@@ -842,14 +842,14 @@
         "minutes_ago_other": "{{count}}m fa",
         "hours_ago_one": "{{count}}h fa",
         "hours_ago_other": "{{count}}h fa",
-        "days_ago_one": "{{count}}giorni fa",
-        "days_ago_other": "{{count}}giorni fa",
-        "months_ago_one": "{{count}}mo fa",
-        "months_ago_other": "{{count}}mo fa",
+        "days_ago_one": "{{count}} g fa",
+        "days_ago_other": "{{count}} g fa",
+        "months_ago_one": "{{count}} mese fa",
+        "months_ago_other": "{{count}} mesi fa",
         "minutes_ago_many": "{{count}}m fa",
         "hours_ago_many": "{{count}}h fa",
-        "days_ago_many": "{{count}}giorni fa",
-        "months_ago_many": "{{count}}mo fa"
+        "days_ago_many": "{{count}} g fa",
+        "months_ago_many": "{{count}} mesi fa"
       },
       "messages": {
         "triage_saved": "Triage salvato",
@@ -884,7 +884,7 @@
       },
       "options": {
         "off": {
-          "label": "Spento",
+          "label": "Disattivato",
           "description": "Non viene inviato alcun riepilogo. I membri vedono gli aggiornamenti solo quando visitano la piattaforma."
         },
         "daily": {
@@ -927,15 +927,15 @@
       "loading": "Caricamento cerchia destinatari...",
       "member_since": "Membro dal {{date}}",
       "member_id_value": "ID{{id}}",
-      "safeguarding_flags_one": "{{count}} bandiera di salvaguardia",
-      "safeguarding_flags_other": "{{count}} bandiere di salvaguardia",
+      "safeguarding_flags_one": "{{count}} avviso di tutela",
+      "safeguarding_flags_other": "{{count}} avvisi di tutela",
       "about": {
         "title": "A proposito di questa pagina",
-        "body": "Un Care Recipient Circle è un gruppo di supporto privato attorno a un individuo che riceve assistenza. Questa visualizzazione mostra l'intera rete di supporto: tutti gli aiutanti, le ore totali ricevute, le richieste di aiuto aperte ed eventuali flag di salvaguardia. Inserisci l'ID utente del membro per cercare la sua cerchia.",
+        "body": "Un Care Recipient Circle è un gruppo di supporto privato attorno a un individuo che riceve assistenza. Questa visualizzazione mostra l'intera rete di supporto: tutti gli aiutanti, le ore totali ricevute, le richieste di aiuto aperte ed eventuali avvisi di tutela. Inserisci l'ID utente del membro per cercare la sua cerchia.",
         "trust_tiers_label": "Livelli di fiducia:",
         "trust_tiers_body": "Nuovo arrivato, Membro, Affidabile, Verificato, Coordinatore: mostrato per il destinatario e ciascun sostenitore.",
-        "safeguarding_label": "Salvaguardia delle bandiere:",
-        "safeguarding_body": "Un conteggio di flag diverso da zero indica problemi di protezione attivi registrati nei confronti di questo membro. Esaminateli nella sezione Salvaguardia.",
+        "safeguarding_label": "Avvisi di tutela:",
+        "safeguarding_body": "Un numero di avvisi diverso da zero indica problemi di tutela aperti che riguardano questo membro. Esaminali nella sezione Tutela.",
         "privacy_label": "Riservatezza:",
         "privacy_body": "I dati della cerchia sono visibili solo ai membri della cerchia e agli amministratori dei tenant. Non è incluso nei report a livello di comunità o nella directory dei membri."
       },
@@ -986,25 +986,25 @@
       "errors": {
         "load": "Impossibile caricare la cerchia dei destinatari. Controlla l'ID membro e riprova."
       },
-      "safeguarding_flags_many": "{{count}} bandiere di salvaguardia"
+      "safeguarding_flags_many": "{{count}} avvisi di tutela"
     },
     "safeguarding_reports": {
-      "meta_title": "Rapporti di salvaguardia - Ammin",
-      "title": "Rapporti di salvaguardia",
-      "subtitle": "Esaminare, assegnare e risolvere i problemi di salvaguardia sollevati dai membri.",
+      "meta_title": "Segnalazioni di tutela - Amministrazione",
+      "title": "Segnalazioni di tutela",
+      "subtitle": "Esamina, assegna e risolvi i problemi di tutela segnalati dai membri.",
       "empty_dash": "-",
       "actor_id": "#{{id}}",
       "subject_org": "Organizzazione #{{id}}",
       "overdue": "In ritardo",
-      "escalated": "Incrementato",
-      "open": "Aprire",
+      "escalated": "Inoltrato a un livello superiore",
+      "open": "Aperto",
       "report_title": "Segnala #{{id}}",
-      "empty": "Nessun rapporto di salvaguardia corrisponde a questi filtri.",
-      "loading": "Caricamento dei rapporti di salvaguardia",
+      "empty": "Nessuna segnalazione di tutela corrisponde a questi filtri.",
+      "loading": "Caricamento delle segnalazioni di tutela",
       "loading_detail": "Caricamento dei dettagli del rapporto di protezione",
       "about": {
         "title": "A proposito di questa pagina",
-        "body": "Questa pagina gestisce gli incidenti di salvaguardia formale: situazioni in cui il benessere, la sicurezza o la dignità di un membro possono essere a rischio. Le relazioni vengono presentate dai membri, dai coordinatori o dagli amministratori. Tutti i report devono essere sottoposti a valutazione nell'ambito dello SLA configurato nella Politica operativa. Le segnalazioni critiche e di gravità elevata richiedono attenzione immediata. I report hanno come ambito il tenant e non possono essere visualizzati da altre comunità."
+        "body": "Questa pagina gestisce i casi formali di tutela: situazioni in cui il benessere, la sicurezza o la dignità di un membro possono essere a rischio. Le segnalazioni vengono presentate dai membri, dai coordinatori o dagli amministratori. Tutti i report devono essere sottoposti a valutazione nell'ambito dello SLA configurato nella Politica operativa. Le segnalazioni critiche e di gravità elevata richiedono attenzione immediata. I report hanno come ambito il tenant e non possono essere visualizzati da altre comunità."
       },
       "severity": {
         "critical": "Critico",
@@ -1039,11 +1039,11 @@
         "severity": "Gravità"
       },
       "table": {
-        "aria": "Salvaguardia dei rapporti",
+        "aria": "Segnalazioni di tutela",
         "severity": "Gravità",
         "category": "Categoria",
         "reporter": "Segnalante",
-        "subject": "Soggetto",
+        "subject": "Riguarda",
         "status": "Stato",
         "assigned": "Assegnato",
         "sla": "Accordo sul livello di servizio",
@@ -1054,7 +1054,7 @@
       "fields": {
         "category": "Categoria",
         "reporter": "Segnalante",
-        "subject": "Soggetto",
+        "subject": "Riguarda",
         "description": "Descrizione",
         "evidence": "Prova",
         "resolution_notes": "Note sulla risoluzione"
@@ -1064,22 +1064,22 @@
         "assignee_user_id": "ID utente assegnatario",
         "assign": "Assegnare",
         "escalation_note": "Nota di escalation (facoltativa)",
-        "escalate": "Aumentare",
+        "escalate": "Inoltra a un livello superiore",
         "set_status": "Imposta lo stato",
         "notes": "Note (facoltativo)",
-        "update": "Aggiornamento",
+        "update": "Aggiorna",
         "resolved_hint": "\"Risolto\" chiude questo report con note di risoluzione documentate. Utilizzare quando è stata intrapresa un'azione.",
         "dismissed_hint": "\"Ignorato\" chiude questo report senza ulteriori azioni. Il motivo deve essere registrato nelle note sopra.",
         "add_note": "Aggiungi nota"
       },
       "history": {
-        "title": "Storia",
+        "title": "Cronologia",
         "empty": "Nessuna azione ancora.",
         "by_actor": "di {{name}}"
       },
       "messages": {
         "assigned": "Assegnato",
-        "escalated": "Incrementato",
+        "escalated": "Inoltrato a un livello superiore",
         "status_updated": "Stato aggiornato",
         "note_added": "Nota aggiunta"
       },
@@ -1093,7 +1093,7 @@
       }
     },
     "warmth_pass": {
-      "title": "Ricerca del passaggio di calore",
+      "title": "Ricerca del pass di fiducia",
       "subtitle": "Visualizza le credenziali di fiducia della comunità di qualsiasi membro",
       "eligible": "Idoneo",
       "not_eligible": "Non idoneo",
@@ -1118,8 +1118,8 @@
         "lookup_failed": "Membro non trovato o si è verificato un errore."
       },
       "not_eligible_notice": {
-        "title": "Il membro non è ancora al livello Affidabile e non possiede un Warmth Pass.",
-        "body": "Per diventare idonei, devono registrare più ore di assistenza e ricevere almeno una revisione tra pari. Possono controllare i propri progressi nella pagina del profilo Trust."
+        "title": "Il membro non è ancora al livello Affidabile e non possiede un Pass di fiducia.",
+        "body": "Per diventare idonei, devono registrare più ore di assistenza e ricevere almeno una recensione da un altro membro. Possono controllare i propri progressi nella pagina del profilo Trust."
       },
       "fields": {
         "help_categories": "Categorie di aiuto",
@@ -1135,7 +1135,7 @@
       "recompute_confirm": "Ricalcolare i livelli di fiducia per tutti i membri attivi? L'operazione potrebbe richiedere un momento.",
       "messages": {
         "saved": "Configurazione del livello di attendibilità salvata. Le modifiche verranno applicate alla successiva esecuzione di ricalcolo.",
-        "recomputed": "Livelli ricalcolati per i membri {{count}}."
+        "recomputed": "Livelli ricalcolati per {{count}} membri."
       },
       "errors": {
         "save_failed": "Impossibile salvare la configurazione.",
@@ -1152,41 +1152,41 @@
       },
       "stats": {
         "total_balance": "Saldo totale emesso",
-        "lifetime_issued": "Rilasciato a vita",
-        "lifetime_spent": "Trascorsa tutta la vita",
-        "member_accounts": "Conti dei membri"
+        "lifetime_issued": "Totale assegnato finora",
+        "lifetime_spent": "Totale speso finora",
+        "member_accounts": "Account dei membri"
       },
       "config": {
         "title": "Configurazione del programma",
         "enabled": "Programma abilitato",
         "enabled_hint": "Quando è disattivata, la terza valuta è nascosta ai membri e gli endpoint di amministrazione restituiscono 403.",
-        "display_label": "Visualizza etichetta",
+        "display_label": "Nome mostrato",
         "display_label_description": "Visualizzato nel portafoglio (ad es. \"Punti regionali\", \"Stadtmuenze\")",
         "symbol": "Simbolo",
         "symbol_description": "Suffisso breve mostrato accanto agli importi (ad esempio \"pts\", \"SM\")",
-        "auto_issue": "Emissione automatica negli orari approvati",
+        "auto_issue": "Emissione automatica sulle ore approvate",
         "auto_issue_hint": "Quando viene registrata un'ora verificata, assegna automaticamente questo numero di punti regionali.",
         "points_per_hour": "Punti per ora approvata",
         "member_transfers": "Trasferimenti da membro a membro",
         "member_transfers_hint": "Consenti ai membri di scambiarsi punti.",
-        "marketplace_redemption": "Redenzione sul mercato",
+        "marketplace_redemption": "Uso dei punti nel mercatino",
         "marketplace_redemption_hint": "Consenti ai membri di riscattare i punti come sconto in CHF sui venditori partecipanti.",
         "save": "Salva configurazione"
       },
       "member_balance": {
-        "title": "Emettere/modificare il saldo dei membri",
+        "title": "Assegna o rettifica il saldo di un membro",
         "member": "Membro",
         "member_placeholder": "Cerca per nome o email",
         "no_matching_members": "Nessun membro corrispondente",
         "clear": "Cancella",
         "tabs_aria": "Azioni di saldo punti regionali",
-        "issue_tab": "Punti problematici",
-        "points_to_issue": "Punti al problema",
+        "issue_tab": "Assegna punti",
+        "points_to_issue": "Punti da assegnare",
         "description": "Descrizione",
-        "issue": "Punti problematici",
-        "adjust_tab": "Regola (+/-)",
-        "points_delta": "Delta punti (positivo o negativo)",
-        "apply_adjustment": "Applicare la regolazione"
+        "issue": "Assegna punti",
+        "adjust_tab": "Rettifica (+/-)",
+        "points_delta": "Variazione dei punti (positiva o negativa)",
+        "apply_adjustment": "Applica rettifica"
       },
       "ledger": {
         "title": "Voci contabili recenti",
@@ -1197,13 +1197,13 @@
         "type": "Tipo",
         "description": "Descrizione",
         "points": "Punti",
-        "balance": "Bilancia",
+        "balance": "Saldo",
         "user_fallback": "#{{id}}"
       },
       "messages": {
         "config_saved": "Configurazione salvata",
-        "issued": "{{amount}} emesso punta a {{member}}",
-        "adjusted": "{{member}} modificato in base ai punti {{delta}}"
+        "issued": "{{amount}} punti assegnati a {{member}}",
+        "adjusted": "Saldo di {{member}} rettificato di {{delta}} punti"
       },
       "errors": {
         "load": "Impossibile caricare i punti regionali",
@@ -1212,7 +1212,7 @@
         "positive_amount": "Inserisci un importo positivo",
         "issue": "Impossibile assegnare punti",
         "non_zero_delta": "Inserisci un delta diverso da zero (positivo o negativo)",
-        "adjust": "Impossibile regolare i punti"
+        "adjust": "Impossibile rettificare i punti"
       }
     }
   },

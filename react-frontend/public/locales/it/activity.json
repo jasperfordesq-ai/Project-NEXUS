@@ -31,7 +31,7 @@
   "empty_title": "Nessuna attività recente",
   "empty_description": "Inizia a partecipare alla tua comunità per vedere la tua attività qui.",
   "quick_stats": "Statistiche Rapide",
-  "groups_joined": "Gruppi Iscritti",
+  "groups_joined": "Gruppi a cui partecipi",
   "posts_30d": "Post (30g)",
   "comments_30d": "Commenti (30g)",
   "likes_given_30d": "Mi Piace Dati (30g)",
@@ -51,8 +51,8 @@
     "post": "Pubblicazione",
     "default": "Attività"
   },
-  "endorsements_count_one": "{{count}} referenza",
-  "endorsements_count_other": "{{count}} referenze",
+  "endorsements_count_one": "{{count}} raccomandazione",
+  "endorsements_count_other": "{{count}} raccomandazioni",
   "page_meta": {
     "title": "Cruscotto Attività"
   }

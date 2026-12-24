@@ -9,14 +9,14 @@
     "welcome_title": "Benvenuti al Controllo Missione!",
     "welcome_description": "Questo è il tuo centro di comando per la gestione della piattaforma della tua community. Facciamo un breve tour delle caratteristiche principali.",
     "back": "Indietro",
-    "next": "Prossimo"
+    "next": "Successivo"
   },
   "load_error": "Impossibile caricare i dati del dashboard",
   "stats": {
     "users_online": "Utenti in linea",
     "active_sessions": "Sessioni attive",
     "total_members": "Membri totali",
-    "active_listings": "Elenchi attivi",
+    "active_listings": "Annunci attivi",
     "transactions": "Transazioni",
     "hours_exchanged": "Ore scambiate",
     "hours": "Ore",
@@ -45,9 +45,9 @@
     "no_data": "Nessun dato di tendenza disponibile"
   },
   "safeguarding_banner": {
-    "title": "Il passaggio di salvaguardia è DISATTIVATO nella procedura guidata di onboarding",
+    "title": "Il passaggio di tutela è DISATTIVATO nella procedura guidata di onboarding",
     "body": "I membri non possono dichiarare vulnerabilità o esigenze di verifica quando si iscrivono. Gli avvisi dell'amministratore non vengono attivati. Abilita la fase di protezione e applica un paese preimpostato in modo che la tua comunità sia protetta.",
-    "cta": "Abilita la salvaguardia"
+    "cta": "Abilita la tutela"
   },
   "alerts": {
     "pending_approvals": "Membri in attesa di approvazione",

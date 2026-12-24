@@ -50,7 +50,7 @@
     "title": "Trasferimenti",
     "raised": "Raccolto",
     "handed_over": "Trasferito",
-    "still_held": "Ancora detenuto",
+    "still_held": "Ancora da trasferire",
     "empty": "Non è stato ancora trasferito denaro.",
     "record": "Registra un trasferimento",
     "amount": "Importo",

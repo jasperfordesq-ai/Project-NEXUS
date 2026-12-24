@@ -53,7 +53,7 @@
     "no_skills_other": "Questo membro non ha ancora aggiunto alcuna competenza."
   },
   "listing_type": {
-    "offer": "Offerto",
+    "offer": "Offerta",
     "request": "Richiesto"
   },
   "no_listings": "Nessun annuncio",
@@ -73,7 +73,7 @@
     "level": "Livello {{level}}",
     "view_all": "Vedi Tutti",
     "badge_earned": "Guadagnato",
-    "badge_locked": "Bloccato",
+    "badge_locked": "Non ancora ottenuto",
     "no_achievements": "Nessun traguardo ancora",
     "no_achievements_own": "Partecipa per guadagnare badge e traguardi!",
     "no_achievements_other": "Questo utente non ha ancora ottenuto traguardi",

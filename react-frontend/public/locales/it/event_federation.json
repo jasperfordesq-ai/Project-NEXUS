@@ -63,7 +63,7 @@
       "generated_at": "Aggiornato: {{time}}",
       "health": {
         "not_configured": "Nessun partner configurato",
-        "healthy": "Condivisione normalmente",
+        "healthy": "Condivisione regolare",
         "delivering": "Invio ai partner",
         "degraded": "Consegne fallite",
         "withdrawn": "Ritirato dai partner"

@@ -71,12 +71,12 @@
     "loading": "Caricamento dello scambio…",
     "not_found": "Forse è stato rimosso, oppure il link non è corretto.",
     "not_found_title": "Non troviamo quello scambio",
-    "not_found_description": "Lo scambio che sta cercando non esiste",
+    "not_found_description": "Lo scambio che stai cercando non esiste",
     "view_exchanges": "Vedi i miei scambi",
     "exchange_details": "Dettagli dello scambio",
     "service": "Servizio",
     "requester": "Richiedente",
-    "provider": "Fornitore",
+    "provider": "Chi offre l'aiuto",
     "you": "Tu",
     "other_party": "Altra parte",
     "confirmed_hours": "Confermato {{hours}}h",
@@ -155,7 +155,7 @@
     "proposed_hours_description": "Il tempo stimato per questo servizio (max: {{max}})",
     "hours_unit": "ore",
     "message_label": "Messaggio (facoltativo)",
-    "message_placeholder": "Aggiunga un messaggio al fornitore del servizio…",
+    "message_placeholder": "Aggiungi un messaggio per chi offre l'aiuto…",
     "message_description": "Spiega le tue esigenze o fai le tue domande",
     "broker_approval_title": "Approvazione del coordinatore necessaria",
     "broker_approval_description": "Questo scambio dovrà essere approvato da un coordinatore della comunità prima di poter procedere.",
@@ -180,11 +180,11 @@
     }
   },
   "hours_count_one": "{{count}} ora",
-  "hours_count_many": "{{count}} ora",
+  "hours_count_many": "{{count}} ore",
   "status_config": {
     "pending_provider": {
-      "label": "In attesa del fornitore",
-      "description": "In attesa che il fornitore del servizio accetti o rifiuti questa richiesta."
+      "label": "In attesa di chi offre l'aiuto",
+      "description": "In attesa che chi offre l'aiuto accetti o rifiuti questa richiesta."
     },
     "pending_broker": {
       "label": "In attesa del broker",
@@ -192,7 +192,7 @@
     },
     "accepted": {
       "label": "Accettato",
-      "description": "Lo scambio è stato accettato. Il fornitore può iniziare quando è pronto."
+      "description": "Lo scambio è stato accettato. Chi offre l'aiuto può iniziare quando è pronto."
     },
     "in_progress": {
       "label": "In corso",

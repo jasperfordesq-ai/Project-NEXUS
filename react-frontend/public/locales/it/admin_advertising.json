@@ -24,7 +24,7 @@
     "clear_filters": "Cancella filtri",
     "clear_selection": "Cancella selezione",
     "close": "Chiudi",
-    "collapse": "Crollo",
+    "collapse": "Comprimi",
     "confirm": "Conferma",
     "create": "Crea",
     "declined": "Rifiutato",
@@ -51,7 +51,7 @@
     "content": "Contenuto",
     "core_module": "Modulo principale",
     "document_details": "Dettagli del documento",
-    "history": "Storia",
+    "history": "Cronologia",
     "log_file_empty": "Nessun file di registro trovato",
     "no": "No",
     "no_history_available": "Nessuna cronologia disponibile trovata",
@@ -101,14 +101,14 @@
       "search_campaigns": "Campagne di ricerca...",
       "unexpected_error": "Si è verificato un errore imprevisto",
       "actions": {
-        "approve": "Approvare",
-        "cancel": "Cancellare",
-        "close": "Vicino",
+        "approve": "Approva",
+        "cancel": "Annulla",
+        "close": "Chiudi",
         "create_campaign": "Crea campagna",
         "details": "Dettagli",
         "new_campaign": "Nuova campagna",
         "pause": "Pausa",
-        "reject": "Rifiutare",
+        "reject": "Rifiuta",
         "reject_campaign": "Rifiuta la campagna",
         "submit_for_review": "Invia per la revisione",
         "view_details": "Visualizza i dettagli"
@@ -235,9 +235,9 @@
         "title": "Campagne push a pagamento (AG57)"
       },
       "metrics": {
-        "opens": "Si apre",
+        "opens": "Aperture",
         "revenue": "Reddito",
-        "sends": "Invia",
+        "sends": "Invii",
         "sent": "Inviato"
       },
       "placeholders": {

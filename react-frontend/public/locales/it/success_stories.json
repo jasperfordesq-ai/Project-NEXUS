@@ -21,13 +21,13 @@
     "information_distribution": {
       "title": "30% in meno di sforzo nella distribuzione delle informazioni",
       "narrative": "I coordinatori impiegano circa un terzo in meno di tempo per distribuire gli aggiornamenti dopo il passaggio a NEXUS. Annunci, targeting dei segmenti di membri e tracciamento delle conferme sono consolidati in un unico luogo.",
-      "method_caveat": "Esempio illustrativo basato su una dichiarazione della comunità dei pari; non è stato misurato per questo inquilino.",
-      "evidence_source": "Pagina del comune pari (illustrativa)"
+      "method_caveat": "Esempio illustrativo basato su quanto dichiarato da un'altra comunità; non è stato misurato per questa comunità.",
+      "evidence_source": "Pagina di un altro comune (esempio illustrativo)"
     },
     "volunteer_engagement": {
       "title": "25% in più di coinvolgimento dei volontari",
-      "narrative": "Le comunità pilota riportano un quarto in più di partecipazione attiva dei volontari dopo l'adozione di NEXUS, supportata da un abbinamento più chiaro, una registrazione senza attriti e un riconoscimento visibile del Pass Calore.",
-      "method_caveat": "Esempio illustrativo basato su una dichiarazione della comunità dei pari; non è stato misurato per questo inquilino.",
+      "narrative": "Le comunità pilota riportano un quarto in più di partecipazione attiva dei volontari dopo l'adozione di NEXUS, supportata da un abbinamento più chiaro, una registrazione senza attriti e un riconoscimento visibile del pass di fiducia.",
+      "method_caveat": "Esempio illustrativo basato su quanto dichiarato da un'altra comunità; non è stato misurato per questa comunità.",
       "evidence_source": "Pagina del comune pari (illustrativa)"
     },
     "formal_care_offset": {

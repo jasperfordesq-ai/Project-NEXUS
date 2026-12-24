@@ -12,7 +12,7 @@
     "categories_stat": "Categorie",
     "listings_stat": "Annunci visibili",
     "featured_stat": "In evidenza",
-    "search_placeholder": "Cerca nel mercato...",
+    "search_placeholder": "Cerca nel marketplace...",
     "all": "Tutti",
     "featured_listings": "Annunci in Evidenza",
     "latest_listings": "Ultimi Annunci",
@@ -99,7 +99,7 @@
     "available_count_one": "{{count}} disponibili",
     "available_count_other": "{{count}} disponibili",
     "views_count_many": "{{count}} visualizzazioni",
-    "views_count_one": "{{count}} visualizzazioni",
+    "views_count_one": "{{count}} visualizzazione",
     "views_count_other": "{{count}} visualizzazioni",
     "lend": "In prestito",
     "ask_to_borrow": "Chiedi in prestito",
@@ -132,12 +132,12 @@
       "expired": "Scaduta",
       "unknown": "Sconosciuto"
     },
-    "counter_amount": "Contatore: {{amount}}",
+    "counter_amount": "Controfferta: {{amount}}",
     "accept": "Accetta",
     "decline": "Rifiuta",
     "counter": "Controfferta",
     "withdraw": "Ritira",
-    "accept_counter": "Accetta contatore",
+    "accept_counter": "Accetta controfferta",
     "pay_accepted": "Paga l'offerta accettata"
   },
   "create": {
@@ -311,7 +311,7 @@
     "reset_filters": "Ripristina Filtri ({{count}})",
     "no_listings_title": "Nessun annuncio da mostrare",
     "no_listings_filtered": "Prova a modificare la tua ricerca o i filtri.",
-    "no_listings_empty": "Nessun annuncio in {{name}} ancora. Sii il primo a elencare qualcosa!",
+    "no_listings_empty": "Nessun annuncio in {{name}} ancora. Sii il primo a pubblicare qualcosa!",
     "clear_filters": "Cancella Filtri",
     "sell_something": "Crea annuncio",
     "results_count_one": "{{count}} risultato",
@@ -331,7 +331,7 @@
     "save": "Salva",
     "unsave": "Rimuovi dai salvati",
     "save_listing": "Salva annuncio",
-    "unsave_listing": "Rimuovi annuncio",
+    "unsave_listing": "Rimuovi l'annuncio dai salvati",
     "saved_for_later": "Salvato per dopo",
     "removed_from_saved": "Rimosso dai salvati",
     "save_failed": "Non siamo riusciti a salvarlo. Riprova.",
@@ -373,7 +373,7 @@
     "just_now": "Appena adesso",
     "minutes_ago": "{{count}}m fa",
     "hours_ago": "{{count}}h fa",
-    "days_ago": "{{count}}d fa"
+    "days_ago": "{{count}} g fa"
   },
   "categories": {
     "label": "Filtra per categoria",
@@ -469,7 +469,7 @@
     "empty_expired_title": "Nessun Annuncio Scaduto",
     "empty_expired_description": "Non hai alcun annuncio scaduto.",
     "views_count_aria_many": "{{count}} visualizzazioni",
-    "views_count_aria_one": "{{count}} visualizzazioni",
+    "views_count_aria_one": "{{count}} visualizzazione",
     "views_count_aria_other": "{{count}} visualizzazioni"
   },
   "my_offers": {
@@ -581,11 +581,11 @@
   },
   "group_marketplace": {
     "active_listings": "annunci attivi",
-    "total_listed": "totale elencato",
+    "total_listed": "annunci in totale",
     "sellers": "Venditori",
     "sell_to_group": "Vendi al Gruppo",
     "empty_title": "Nessun Annuncio di Gruppo Ancora",
-    "empty_description": "Sii il primo membro del gruppo a elencare qualcosa in vendita!",
+    "empty_description": "Sii il primo membro del gruppo a mettere qualcosa in vendita!",
     "tab_label": "Mercato"
   },
   "hybrid_pricing": {
@@ -711,7 +711,7 @@
     "distance_meters": "{{m}}m di distanza",
     "view_toggle": "Modalità di visualizzazione",
     "results_count_many": "{{count}} annunci trovati nelle vicinanze",
-    "results_count_one": "{{count}} annunci trovati nelle vicinanze",
+    "results_count_one": "{{count}} annuncio trovato nelle vicinanze",
     "results_count_other": "{{count}} annunci trovati nelle vicinanze"
   },
   "shipping": {
@@ -820,7 +820,7 @@
       "tracking_number_placeholder": "es. 1Z999AA10123456784",
       "tracking_url_label": "URL di tracciamento (opzionale)",
       "tracking_url_placeholder": "es. https://track.example.com/...",
-      "confirm_shipped": "Conferma spedito",
+      "confirm_shipped": "Conferma la spedizione",
       "shipped_success": "Ordine contrassegnato come spedito!"
     },
     "buy": {

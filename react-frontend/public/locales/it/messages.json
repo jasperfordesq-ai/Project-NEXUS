@@ -63,7 +63,7 @@
   "load_older_hint": "Scorri verso l'alto o tocca per caricare i messaggi precedenti",
   "conversation_start": "Questo è l'inizio della Sua conversazione con {{name}}. Saluti!",
   "typing_indicator": "{{name}} sta scrivendo...",
-  "online_status": "In linea",
+  "online_status": "On-line",
   "offline_status": "Non in linea",
   "disabled_inline": "La messaggistica diretta non è abilitata per questa comunità. Utilizzi invece il sistema di richieste di scambio.",
   "exchanges_link": "Scambi",
@@ -202,7 +202,7 @@
   "group_created_desc": "La tua conversazione di gruppo è stata creata.",
   "group_members": "{{count}} membri",
   "group_participants": "Partecipanti",
-  "group_admin": "Ammin",
+  "group_admin": "Amministratore",
   "group_member": "Membro",
   "group_leave": "Lasciare il Gruppo",
   "group_leave_confirm": "Sei sicuro di voler lasciare questo gruppo? Non riceverai nuovi messaggi.",
@@ -225,26 +225,26 @@
   "character_count": "{{current}}/{{max}}",
   "loading_older": "Caricamento dei messaggi più vecchi",
   "safeguarding_vetting_required": {
-    "title": "Controllo di tutela necessario",
-    "body": "Questa conversazione è in pausa perché una regola di tutela della comunità richiede una verifica approvata prima che tu possa inviare messaggi a questo membro.",
-    "contact_broker": "Contatta il tuo referente o amministratore della comunità per verificare lo stato dei controlli o concordare il prossimo passo sicuro.",
+    "title": "Serve una conferma della comunità",
+    "body": "La tua comunità non ha confermato che soddisfi il requisito del controllo Enhanced DBS, richiesto per i contatti protetti tra membri.",
+    "contact_broker": "Chiedi qui sotto una verifica riservata da parte di un broker. Non inviare certificati DBS o informazioni sui precedenti penali tramite NEXUS.",
     "required_checks": "Controlli richiesti",
     "action": "Apri aiuto",
     "dismiss": "Chiudi avviso di tutela"
   },
   "safeguarding_contact_restricted": {
     "title": "Serve accordo con coordinatore",
-    "body": "Questo membro non è disponibile per messaggi diretti perché le preferenze di salvaguardia richiedono contatto mediato da coordinatore.",
-    "contact_broker": "Puoi chiedere a un mediatore, un amministratore o un coordinatore di aiutarti a organizzare il contatto. Usa il pulsante qui sotto — ti contatteranno a breve.",
+    "body": "Non è possibile inviare messaggi diretti a questo membro perché le sue preferenze di tutela richiedono che il contatto passi da un coordinatore.",
+    "contact_broker": "Puoi chiedere a un broker, un amministratore o un coordinatore di aiutarti a organizzare il contatto. Usa il pulsante qui sotto — ti contatteranno a breve.",
     "action": "Apri aiuto",
     "dismiss": "Chiudi avviso di tutela"
   },
   "safeguarding_policy_unavailable": {
-    "title": "Controllo di salvaguardia temporaneamente non disponibile",
-    "body": "La messaggistica diretta è sospesa perché non è stato possibile controllare in modo sicuro la politica di salvaguardia della comunità.",
+    "title": "Controllo di tutela temporaneamente non disponibile",
+    "body": "La messaggistica diretta è sospesa perché non è stato possibile controllare in modo sicuro le regole di tutela della comunità.",
     "contact_broker": "Ricontrolla a breve. Se il problema persiste, chiedi aiuto a un coordinatore della comunità.",
-    "action": "Ricontrollare",
-    "dismiss": "Respingere l'avviso di salvaguardia"
+    "action": "Controlla di nuovo",
+    "dismiss": "Chiudi avviso di tutela"
   },
   "coordinator_request": {
     "button": "Richiedi l'aiuto di un coordinatore",
@@ -257,19 +257,19 @@
   "vetting_review_request": {
     "button": "Richiedi una revisione del controllo",
     "success_title": "Richiesta revisione",
-    "success_body": "Al tuo broker della community è stato chiesto di rivedere la tua conferma di salvaguardia privata.",
+    "success_body": "Abbiamo chiesto al broker della tua comunità di esaminare la tua conferma riservata relativa alla tutela.",
     "sent": "Richiesta revisione del controllo. La tua comunità ti contatterà riguardo al suo processo.",
     "error": "Non potremmo richiedere una revisione di controllo in questo momento. Per favore riprova a breve."
   },
-  "safeguarding_check_again": "Ricontrollare",
+  "safeguarding_check_again": "Controlla di nuovo",
   "safeguarding_checks": {
     "dbs_enhanced": "DBS avanzato (Inghilterra e Galles)",
     "pvg_scotland": "Schema PVG",
     "access_ni": "AccessNI (Irlanda del Nord)",
-    "garda_vetting": "Controllo del Garda"
+    "garda_vetting": "Garda Vetting (verifica dei precedenti)"
   },
   "composer_blocked_safeguarding": "La messaggistica diretta non è disponibile con questo membro. Usa l'opzione qui sopra per chiedere a un coordinatore di aiutarti a organizzare il contatto.",
-  "composer_blocked_safeguarding_unavailable": "La messaggistica diretta viene sospesa mentre viene verificata la politica di salvaguardia. Utilizzare Controlla di nuovo sopra.",
+  "composer_blocked_safeguarding_unavailable": "I messaggi diretti sono sospesi mentre vengono controllate le regole di tutela. Usa Controlla di nuovo qui sopra.",
   "aria_conversation_unread_one": "Conversazione con {{name}}, {{count}} non letti",
   "aria_conversation_unread_other": "Conversazione con {{name}}, {{count}} non letti",
   "selected_members_one": "Selezionati ({{count}})",

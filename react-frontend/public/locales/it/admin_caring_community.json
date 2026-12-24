@@ -24,7 +24,7 @@
     "clear_filters": "Cancella filtri",
     "clear_selection": "Cancella selezione",
     "close": "Chiudi",
-    "collapse": "Crollo",
+    "collapse": "Comprimi",
     "confirm": "Conferma",
     "create": "Crea",
     "declined": "Rifiutato",
@@ -51,7 +51,7 @@
     "content": "Contenuto",
     "core_module": "Modulo principale",
     "document_details": "Dettagli del documento",
-    "history": "Storia",
+    "history": "Cronologia",
     "log_file_empty": "Nessun file di registro trovato",
     "no": "No",
     "no_history_available": "Nessuna cronologia disponibile trovata",
@@ -174,7 +174,7 @@
       "title": "Trasferimenti orari",
       "subtitle": "Esaminare ed elaborare i trasferimenti di ore in entrata e in sospeso tra i membri.",
       "actions": {
-        "approve": "Approvare",
+        "approve": "Approva",
         "reject": "Rifiuta"
       },
       "errors": {
@@ -458,8 +458,8 @@
           "help": "Quando lo squilibrio dare/ricevere di un membro attiva un check-in del coordinatore."
         },
         "safeguarding_escalation_user_id": {
-          "label": "Proprietario dell'escalation di salvaguardia (utente ID)",
-          "help": "L'utente ID riceve escalation di salvaguardia. Lascia vuoto per utilizzare gli amministratori come gruppo."
+          "label": "Proprietario dell'escalation di tutela (utente ID)",
+          "help": "L'utente ID riceve escalation di tutela. Lascia vuoto per utilizzare gli amministratori come gruppo."
         },
         "chf_hourly_rate": {
           "label": "CHF valore sociale orario",
@@ -480,7 +480,7 @@
       },
       "choices": {
         "approval_authority": {
-          "admin": "Ammin",
+          "admin": "Amministratore",
           "coordinator": "Coordinatore",
           "mutual": "Reciproco"
         },
@@ -507,7 +507,7 @@
       }
     },
     "warmth_pass": {
-      "title": "Passaggio di calore",
+      "title": "Pass di fiducia",
       "subtitle": "Cerca un membro per verificare l'idoneità del Warmth Pass e la cronologia dei contributi riconosciuti.",
       "eligible": "Idoneo",
       "not_eligible": "Non idoneo",
@@ -699,8 +699,8 @@
       "retry": "Riprova",
       "open_hour_review": "Revisione dell'orario di apertura",
       "open_report_pack": "Apri il pacchetto di report",
-      "approve": "Approvare",
-      "decline": "Declino",
+      "approve": "Approva",
+      "decline": "Rifiuta",
       "escalate": "Aumentare",
       "re_escalate": "Riscaldare"
     },
@@ -812,21 +812,21 @@
       }
     },
     "safeguarding": {
-      "title": "Rapporti di salvaguardia",
+      "title": "Rapporti di tutela",
       "description": "Preoccupazioni sollevate dai membri riguardo ad altri membri, coordinatori o organizzazioni.",
       "view_all": "Visualizza tutto",
-      "no_data": "Nessun dato di salvaguardia ancora disponibile.",
+      "no_data": "Nessun dato di tutela ancora disponibile.",
       "overdue": "In ritardo",
       "no_reports": "Nessuna segnalazione ancora.",
-      "table_aria": "Recenti rapporti di salvaguardia",
-      "open": "Aprire",
+      "table_aria": "Recenti rapporti di tutela",
+      "open": "Aperto",
       "org_subject": "Organizzazione #{{id}}",
       "age_hours": "{{count}}h",
       "age_days": "{{count}}d",
       "columns": {
         "severity": "Gravità",
         "category": "Categoria",
-        "subject": "Soggetto",
+        "subject": "Riguarda",
         "status": "Stato",
         "age": "Età",
         "action": "Azione"
@@ -1024,7 +1024,7 @@
       "copied": "Copiato!",
       "copy_url": "Copia URL",
       "print_card": "Stampa scheda",
-      "open": "Aprire",
+      "open": "Aperto",
       "table_aria": "Codici di invito",
       "empty": "Nessun codice di invito ancora. Generane uno qui sopra da condividere con un potenziale membro.",
       "load_failed": "Impossibile caricare i codici di invito.",
@@ -1073,36 +1073,36 @@
       "subtitle": "Previsioni lungimiranti e avvisi proattivi. Individuare i deficit di assistenza regionale prima che diventino emergenze.",
       "not_enough_activity": "Attività insufficiente per la previsione. Torna tra qualche settimana.",
       "no_forecast": "Nessun dato previsionale ancora disponibile.",
-      "hours_forecast": "Previsioni orarie",
+      "hours_forecast": "Previsione delle ore",
       "active_members": "Membri attivi",
       "recipients_reached": "Destinatari raggiunti",
-      "history": "Storia",
+      "history": "Cronologia",
       "forecast": "Previsione",
-      "confidence": "Fiducia",
+      "confidence": "Livello di confidenza",
       "trend_growing": "{{value}}% in crescita",
       "trend_declining": "{{value}}% in calo",
       "trend_stable": "Stabile",
-      "sub_region_coverage": "Copertura sottoregione (ultimi giorni {{days}})",
+      "sub_region_coverage": "Copertura sottoregione (ultimi {{days}} giorni)",
       "under_supplied_count": "{{count}} sottofornito",
       "sub_region_coverage_aria": "Copertura subregionale",
-      "helper_churn": "Abbandono dell'helper (scaduto >= {{days}} giorni)",
+      "helper_churn": "Abbandono degli aiutanti (inattivi da >= {{days}} giorni)",
       "overall_percent": "{{value}}% complessivo",
-      "helper_churn_note": "{{lapsed}} di {{prior}} gli aiutanti precedentemente attivi non hanno registrato ore di recente.",
-      "helper_churn_aria": "L'assistente varia per categoria",
-      "coefficient_drift": "Deriva dei coefficienti di categoria",
+      "helper_churn_note": "{{lapsed}} di {{prior}} aiutanti attivi in precedenza non hanno registrato ore di recente.",
+      "helper_churn_aria": "Abbandono degli aiutanti per categoria",
+      "coefficient_drift": "Scostamento dei coefficienti di categoria",
       "drifting_count": "{{count}} alla deriva",
-      "coefficient_drift_note": "Le categorie con deriva assoluta > {{threshold}}% vengono contrassegnate. Esamina i coefficienti di base nell'editor dei coefficienti di categoria.",
-      "coefficient_drift_aria": "Deriva dei coefficienti di categoria",
+      "coefficient_drift_note": "Le categorie con scostamento assoluto > {{threshold}}% vengono contrassegnate. Esamina i coefficienti di base nell'editor dei coefficienti di categoria.",
+      "coefficient_drift_aria": "Scostamento dei coefficienti di categoria",
       "proactive_alerts": "Avvisi proattivi",
       "columns": {
         "sub_region": "Sottoregione",
-        "requested_90d": "Richiesto (90d)",
+        "requested_90d": "Richiesto (90 gg)",
         "fulfilled_90d": "Soddisfatto (90 gg)",
         "coverage": "Copertura",
         "status": "Stato",
         "category": "Categoria",
-        "prior_active": "Precedente attivo",
-        "lapsed": "Decaduto",
+        "prior_active": "Attivi in precedenza",
+        "lapsed": "Non più attivi",
         "churn_rate": "Tasso di abbandono",
         "baseline": "Linea di base",
         "expected_hrs": "Ore previste",
@@ -1111,7 +1111,7 @@
         "sample": "Campione"
       },
       "status": {
-        "under_supplied": "Sottofornito",
+        "under_supplied": "Copertura insufficiente",
         "ok": "OK"
       },
       "severity": {
@@ -1188,7 +1188,7 @@
       "started": "Avviato {{date}}",
       "next_check_in": "Prossimo check-in {{date}}",
       "pause": "Pausa",
-      "resume": "Riprendere",
+      "resume": "Riprendi",
       "log_date": "Data",
       "log_hours": "Ore",
       "log_note": "Nota (facoltativa)",
@@ -1517,7 +1517,7 @@
       "refresh_checks": "Aggiorna i controlli",
       "refresh_aria": "Aggiorna i controlli sulla qualità dei dati",
       "view_affected_rows": "Visualizza le righe interessate",
-      "close": "Vicino"
+      "close": "Chiudi"
     },
     "about": {
       "title": "A proposito di questa pagina",
@@ -1691,7 +1691,7 @@
       "safeguards": "Salvaguardie"
     },
     "fields": {
-      "controller_name": "Nome del controllore",
+      "controller_name": "Nome del titolare del trattamento",
       "address": "Indirizzo",
       "contact_email": "Contatto e-mail",
       "data_protection_officer": "Responsabile della protezione dei dati",
@@ -1830,13 +1830,13 @@
       "refresh": "Aggiorna",
       "add": "Aggiungi integrazione",
       "seed": "Avvia il backlog predefinito",
-      "open": "Aprire",
+      "open": "Aperto",
       "edit": "Modificare",
-      "delete": "Eliminare",
-      "cancel": "Cancellare",
+      "delete": "Elimina",
+      "cancel": "Annulla",
       "save_changes": "Salva modifiche",
       "create": "Creare integrazione",
-      "remove": "Rimuovere"
+      "remove": "Rimuovi"
     },
     "about": {
       "title": "A proposito di questa pagina",
@@ -1965,7 +1965,7 @@
       "add_peer": "Aggiungi pari",
       "rotate_secret": "Ruota segreto condiviso",
       "delete_peer": "Elimina pari",
-      "cancel": "Cancellare",
+      "cancel": "Annulla",
       "create_reveal_secret": "Crea e rivela il segreto",
       "copy_secret": "Copia segreto",
       "copy_peer_slug": "Copia slug peer",
@@ -1994,7 +1994,7 @@
       "actions": "Azioni"
     },
     "status": {
-      "pending": "In attesa di",
+      "pending": "In attesa",
       "active": "Attivo",
       "suspended": "Sospeso"
     },
@@ -2077,7 +2077,7 @@
       "first_response_at_risk": "A rischio il primo intervento",
       "resolution_breached": "Risoluzione violata",
       "resolution_at_risk": "Risoluzione a rischio",
-      "pending": "In attesa di",
+      "pending": "In attesa",
       "in_progress": "In corso",
       "resolved_24h": "Risolto <24h (recente)"
     },
@@ -2136,7 +2136,7 @@
     },
     "answers": {
       "yes": "Sì",
-      "no": "NO"
+      "no": "No"
     },
     "footer": {
       "generated": "Rapporto generato {{date}}.",
@@ -2262,7 +2262,7 @@
       "refresh": "Aggiorna",
       "refresh_aria": "Aggiorna il gate decisionale del nodo isolato",
       "edit": "Modificare",
-      "cancel": "Cancellare",
+      "cancel": "Annulla",
       "save_changes": "Salva modifiche"
     },
     "about": {
@@ -2278,7 +2278,7 @@
       "body_suffix": "squadra tecnica. Non modificare questa impostazione senza il consenso del responsabile cantonale della protezione dei dati."
     },
     "status": {
-      "pending": "In attesa di",
+      "pending": "In attesa",
       "in_progress": "In corso",
       "decided": "Deciso",
       "blocked": "Bloccato"
@@ -2408,8 +2408,8 @@
       "capture_now_short": "Cattura ora",
       "capture_first": "Cattura la tua prima linea di base",
       "compare": "Confrontare",
-      "close": "Vicino",
-      "cancel": "Cancellare"
+      "close": "Chiudi",
+      "cancel": "Annulla"
     },
     "about": {
       "title": "A proposito di questa pagina",
@@ -2429,7 +2429,7 @@
     },
     "comparison": {
       "comparing": "Confronto:",
-      "captured": "(catturato {{date}})",
+      "captured": "(rilevato: {{date}})",
       "impact_achieved": "Impatto raggiunto",
       "baseline": "Linea di base",
       "now": "Ora"
@@ -2454,9 +2454,9 @@
     "table": {
       "aria": "KPI Linee di base",
       "label": "Etichetta",
-      "captured": "Catturato",
+      "captured": "Acquisito",
       "members": "Membri",
-      "volunteer_hours": "Orari di volontariato",
+      "volunteer_hours": "Ore di volontariato",
       "active_relationships": "Relazioni attive",
       "total_exchanges": "Scambi totali",
       "actions": "Azioni"
@@ -2487,7 +2487,7 @@
       "edit": "Modificare",
       "mark_unsubscribed": "Segna la cancellazione dell'iscrizione",
       "unsubscribe_aria": "Cancella il contatto",
-      "cancel": "Cancellare",
+      "cancel": "Annulla",
       "save": "Salva"
     },
     "about": {
@@ -2522,7 +2522,7 @@
       "segment": "Segmento",
       "stage": "Palcoscenico",
       "source": "Fonte",
-      "captured": "Catturato",
+      "captured": "Acquisito",
       "follow_up": "Seguito",
       "actions": "Azioni"
     },
@@ -2534,7 +2534,7 @@
       "partner": "Socio"
     },
     "stages": {
-      "captured": "Catturato",
+      "captured": "Acquisito",
       "contacted": "Contattato",
       "engaged": "Impegnato",
       "qualified": "Qualificato",
@@ -2574,10 +2574,10 @@
     "actions": {
       "refresh": "Aggiorna",
       "generate_proposal": "Genera proposta",
-      "accept": "Accettare",
-      "reject": "Rifiutare",
+      "accept": "Accetta",
+      "reject": "Rifiuta",
       "view": "Visualizzazione",
-      "cancel": "Cancellare",
+      "cancel": "Annulla",
       "reject_proposal": "Rifiuta la proposta",
       "publish": "Pubblica"
     },
@@ -2754,8 +2754,8 @@
       "refresh": "Aggiorna",
       "generate_dns_token": "Genera token DNS",
       "apply_attestation": "Applicare l'attestazione",
-      "revoke": "Revocare",
-      "cancel": "Cancellare"
+      "revoke": "Revoca",
+      "cancel": "Annulla"
     },
     "about": {
       "title": "A proposito di questa pagina",
@@ -2835,9 +2835,9 @@
       "refresh": "Aggiorna",
       "refresh_aria": "Aggiorna il report di disponibilità al lancio",
       "retry": "Riprova",
-      "open": "Aprire",
+      "open": "Aperto",
       "acknowledge_default_matrix": "Riconoscere la matrice predefinita",
-      "cancel": "Cancellare",
+      "cancel": "Annulla",
       "confirm_launch": "Sì, avvia il pilota"
     },
     "about": {
@@ -2852,14 +2852,14 @@
       "blocked": "Bloccato"
     },
     "missing": {
-      "controller_name": "Nome del controllore",
-      "controller_contact_email": "E-mail di contatto del controllore",
+      "controller_name": "Nome del titolare del trattamento",
+      "controller_contact_email": "E-mail di contatto del titolare del trattamento",
       "controller_data_protection_officer": "Responsabile della protezione dei dati",
       "incident_response_contact_email": "E-mail di contatto per la risposta all'incidente",
       "workshop_not_run": "Il seminario sulla politica operativa non è stato organizzato",
-      "policy_appendix_url": "Appendice politica URL",
-      "safeguarding_escalation_user_id": "Salvaguardia del contatto di escalation",
-      "acknowledgement": "Riconoscimento del coordinatore",
+      "policy_appendix_url": "URL dell'appendice con le regole",
+      "safeguarding_escalation_user_id": "Referente per le segnalazioni di tutela",
+      "acknowledgement": "Presa visione del coordinatore",
       "pre_pilot_baseline": "Base del quadro di valutazione pre-pilota",
       "danger_checks": "Problemi di qualità dei dati",
       "backlog_empty": "Arretrato di integrazione vuoto",
@@ -2916,7 +2916,7 @@
     "empty": {
       "value": "-"
     },
-    "more_count": "+{{count}} altro",
+    "more_count": "+ altri {{count}}",
     "toasts": {
       "load_failed": "Impossibile caricare il report di disponibilità al lancio",
       "boundary_acknowledged": "Confine commerciale riconosciuto",
@@ -2931,9 +2931,9 @@
       "unexpected_response": "Il rapporto sulla preparazione al lancio ha restituito una risposta inaspettata.",
       "unavailable_title": "Rapporto sulla preparazione non disponibile"
     },
-    "more_count_one": "+{{count}} altro",
-    "more_count_other": "+{{count}} altro",
-    "more_count_many": "+{{count}} altro",
+    "more_count_one": "+ altri {{count}}",
+    "more_count_other": "+ altri {{count}}",
+    "more_count_many": "+ altri {{count}}",
     "section_labels": {
       "disclosure_pack": "AG80 — Pacchetto di divulgazione FADP/nDSG",
       "operating_policy": "AG81 — Politica operativa KISS",
@@ -2952,7 +2952,7 @@
       "operating_policy": {
         "not_started": "La politica utilizza ancora i valori predefiniti della piattaforma. Pianifica il workshop sulla politica.",
         "needs_review": "Il workshop è completo, ma l'URL dell'appendice o il responsabile della protezione mancano.",
-        "ready": "Il workshop sulla politica è completo, l'appendice è collegata e un responsabile della salvaguardia è assegnato."
+        "ready": "Il workshop sulla politica è completo, l'appendice è collegata e un responsabile della tutela è assegnato."
       },
       "commercial_boundary": {
         "needs_review": "Le classificazioni predefinite sono in vigore, ma un coordinatore non ha ancora riconosciuto la matrice.",
@@ -3013,7 +3013,7 @@
       "capture_pre": "Cattura la linea di base pre-pilota",
       "capture_quarterly": "Cattura la revisione trimestrale",
       "capture_baseline": "Cattura la linea di base",
-      "cancel": "Cancellare"
+      "cancel": "Annulla"
     },
     "about": {
       "title": "A proposito di questa pagina",
@@ -3035,7 +3035,7 @@
       "captured_baselines": "Linee di base catturate"
     },
     "table": {
-      "metric": "Metrico",
+      "metric": "Metrica",
       "pre_pilot": "Pre-pilota",
       "current": "Attuale",
       "change": "Modifica",
@@ -3055,7 +3055,7 @@
     },
     "baselines": {
       "label": "Etichetta",
-      "captured": "Catturato",
+      "captured": "Acquisito",
       "period": "Periodo",
       "type": "Tipo",
       "notes": "Note",
@@ -3109,11 +3109,11 @@
       "generate_export": "Genera esportazione",
       "add_partner": "Aggiungi partner",
       "view": "Visualizzazione",
-      "open": "Aprire",
-      "revoke": "Revocare",
-      "cancel": "Cancellare",
+      "open": "Aperto",
+      "revoke": "Revoca",
+      "cancel": "Annulla",
       "create": "Creare",
-      "close": "Vicino",
+      "close": "Chiudi",
       "download_markdown": "Scarica Markdown",
       "render": "Render",
       "rerender": "Ri-renderizzare",
@@ -3231,7 +3231,7 @@
       "dry_run": "Prova a secco",
       "dispatch_now": "Spedisci ora",
       "save_configuration": "Salva configurazione",
-      "cancel": "Cancellare",
+      "cancel": "Annulla",
       "dispatch": "Spedizione"
     },
     "about": {
@@ -3329,7 +3329,7 @@
       "add": "Aggiungi sottoregione",
       "edit_aria": "Modifica sottoregione",
       "mark_inactive": "Segna come inattivo",
-      "cancel": "Cancellare",
+      "cancel": "Annulla",
       "save_changes": "Salva modifiche",
       "create": "Crea sottoregione"
     },
@@ -3415,11 +3415,11 @@
       "seed_demo": "Semina 3 carte demo",
       "refresh_live": "Aggiorna dai dati in tempo reale",
       "edit": "Modificare",
-      "delete": "Eliminare",
-      "cancel": "Cancellare",
+      "delete": "Elimina",
+      "cancel": "Annulla",
       "save_changes": "Salva modifiche",
       "create_story": "Crea una storia",
-      "remove": "Rimuovere"
+      "remove": "Rimuovi"
     },
     "empty": {
       "title": "Ancora nessuna storia di successo",
@@ -3431,7 +3431,7 @@
       "status": "Stato",
       "demo": "Dimostrazione",
       "audience": "Pubblico",
-      "metric": "Metrico",
+      "metric": "Metrica",
       "row_actions": "Azioni di riga",
       "actions": "Azioni"
     },
@@ -3507,13 +3507,13 @@
       "information_distribution": {
         "title": "30% in meno di sforzo nella distribuzione delle informazioni",
         "narrative": "I coordinatori impiegano circa un terzo in meno di tempo per distribuire gli aggiornamenti dopo il passaggio a NEXUS. Annunci, targeting dei segmenti di membri e tracciamento delle conferme sono consolidati in un unico luogo.",
-        "method_caveat": "Esempio illustrativo basato su una dichiarazione della comunità dei pari; non è stato misurato per questo inquilino.",
+        "method_caveat": "Esempio illustrativo basato su quanto dichiarato da un'altra comunità; non è stato misurato per questa comunità.",
         "evidence_source": "Pagina del comune pari (illustrativa)"
       },
       "volunteer_engagement": {
         "title": "25% in più di coinvolgimento dei volontari",
-        "narrative": "Le comunità pilota riportano un quarto in più di partecipazione attiva dei volontari dopo l'adozione di NEXUS, supportata da un abbinamento più chiaro, una registrazione senza attriti e un riconoscimento visibile del Pass Calore.",
-        "method_caveat": "Esempio illustrativo basato su una dichiarazione della comunità dei pari; non è stato misurato per questo inquilino.",
+        "narrative": "Le comunità pilota riportano un quarto in più di partecipazione attiva dei volontari dopo l'adozione di NEXUS, supportata da un abbinamento più chiaro, una registrazione senza attriti e un riconoscimento visibile del pass di fiducia.",
+        "method_caveat": "Esempio illustrativo basato su quanto dichiarato da un'altra comunità; non è stato misurato per questa comunità.",
         "evidence_source": "Pagina del comune pari (illustrativa)"
       },
       "formal_care_offset": {

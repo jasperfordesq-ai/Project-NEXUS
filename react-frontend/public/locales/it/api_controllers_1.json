@@ -182,8 +182,8 @@
     "generic_resend": "Se esiste un account con quell'indirizzo email e non è verificato, è stata inviata una nuova email di verifica."
   },
   "endorsement": {
-    "endorsement_added": "Endorsement aggiunto",
-    "endorsement_removed": "Endorsement rimosso"
+    "endorsement_added": "Raccomandazione aggiunta",
+    "endorsement_removed": "Raccomandazione rimossa"
   },
   "federation": {
     "already_opted_in": "Già iscritto alla federazione.",

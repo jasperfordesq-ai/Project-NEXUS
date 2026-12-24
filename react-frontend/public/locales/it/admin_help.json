@@ -2,15 +2,15 @@
   "articles": {
     "/caring": {
       "title": "Comunità premurosa – Hub del modulo",
-      "summary": "Il modulo Caring Community è il punto di accesso di primo livello per tutte le funzionalità cooperative di Caring Community. Da qui puoi accedere a ogni sottosezione: livelli di fiducia dei membri, salvaguardia, reportistica sul ROI, preparazione al progetto pilota e altro ancora.",
+      "summary": "Il modulo Caring Community è il punto di accesso di primo livello per tutte le funzionalità cooperative di Caring Community. Da qui puoi accedere a ogni sottosezione: livelli di fiducia dei membri, tutela, reportistica sul ROI, preparazione al progetto pilota e altro ancora.",
       "steps": [
         {
           "label": "Controlla lo stato del modulo a colpo d'occhio",
-          "detail": "L'hub mostra i conteggi in tempo reale dei membri attivi, delle richieste di aiuto aperte, dei rapporti di salvaguardia in sospeso e del tasso di conformità agli SLA."
+          "detail": "L'hub mostra i conteggi in tempo reale dei membri attivi, delle richieste di aiuto aperte, dei rapporti di tutela in sospeso e del tasso di conformità agli SLA."
         },
         {
           "label": "Utilizza la griglia dei collegamenti rapidi",
-          "detail": "Ogni scheda si collega direttamente alla sua area funzionale. Le carte con un badge rosso richiedono attenzione immediata (ad esempio SLA scaduto, rapporto di salvaguardia critico)."
+          "detail": "Ogni scheda si collega direttamente alla sua area funzionale. Le carte con un badge rosso richiedono attenzione immediata (ad esempio SLA scaduto, rapporto di tutela critico)."
         },
         {
           "label": "Controlla la barra degli annunci",
@@ -140,18 +140,18 @@
         },
         {
           "label": "Esaminare i candidati alla retrocessione",
-          "detail": "I membri segnalati per inattività prolungata o incidenti di salvaguardia possono comparire per la revisione del livello. Controlla il contesto prima di retrocedere."
+          "detail": "I membri segnalati per inattività prolungata o incidenti di tutela possono comparire per la revisione del livello. Controlla il contesto prima di retrocedere."
         }
       ],
       "tips": [
         "Le promozioni di livello non sono automatiche per impostazione predefinita: un coordinatore deve approvare ogni promozione. Puoi abilitare la promozione automatica per il livello 0→1 nelle Impostazioni livello.",
         "I membri non possono vedere il loro punteggio di livello numerico: vedono invece un badge con nome (ad esempio \"Membro fidato\").",
-        "Il livello del coordinatore (4) dovrebbe essere raro e assegnato solo alle persone che gestiscono la salvaguardia o gli scambi di alto valore."
+        "Il livello del coordinatore (4) dovrebbe essere raro e assegnato solo alle persone che gestiscono la tutela o gli scambi di alto valore."
       ],
       "caution": "La retrocessione di un membro di fiducia (livello 2→1) invalida immediatamente il suo Warmth Pass in tutti i siti cooperativi della Caring Community. Avvisare il membro prima di retrocedere.",
       "relatedPaths": [
         {
-          "label": "Passaggio di calore",
+          "label": "Pass di fiducia",
           "path": "/caring/warmth-pass"
         },
         {
@@ -186,7 +186,7 @@
         "I pass rilasciati ai membri che vengono successivamente retrocessi al di sotto del Livello 2 vengono revocati automaticamente: non è necessario farlo manualmente.",
         "Il codice QR del pass è disponibile nel profilo del membro come PDF scaricabile."
       ],
-      "caution": "Non rilasciare abbonamenti ai membri con segnalazioni di salvaguardia irrisolte, anche se il loro livello li qualifica tecnicamente.",
+      "caution": "Non rilasciare abbonamenti ai membri con segnalazioni di tutela irrisolte, anche se il loro livello li qualifica tecnicamente.",
       "relatedPaths": [
         {
           "label": "Livelli di fiducia",
@@ -199,8 +199,8 @@
       ]
     },
     "/caring/safeguarding": {
-      "title": "Salvaguardia: segnalazioni di incidenti e SLA",
-      "summary": "Questa pagina gestisce tutte le segnalazioni di incidenti di salvaguardia sollevate all'interno della tua cooperativa. I rapporti vengono classificati in base alla gravità: Critico (risposta entro 1 ora), Alto (24 ore), Medio (72 ore), Basso (prossima riunione pianificata). I coordinatori devono riconoscere e agire su ogni segnalazione all'interno della finestra SLA.",
+      "title": "Tutela: segnalazioni di incidenti e SLA",
+      "summary": "Questa pagina gestisce tutte le segnalazioni di incidenti di tutela sollevate all'interno della tua cooperativa. I rapporti vengono classificati in base alla gravità: Critico (risposta entro 1 ora), Alto (24 ore), Medio (72 ore), Basso (prossima riunione pianificata). I coordinatori devono riconoscere e agire su ogni segnalazione all'interno della finestra SLA.",
       "steps": [
         {
           "label": "Esaminare la coda degli incidenti aperti",
@@ -225,10 +225,10 @@
       ],
       "tips": [
         "Gli incidenti di gravità critica attivano inoltre una notifica push immediata a tutti i membri del livello Coordinatore.",
-        "Se non sei sicuro della gravità, imposta il valore su Alto: è meglio rispondere in modo eccessivo piuttosto che perdere un vero problema di salvaguardia.",
+        "Se non sei sicuro della gravità, imposta il valore su Alto: è meglio rispondere in modo eccessivo piuttosto che perdere un vero problema di tutela.",
         "Tutti i dati sugli incidenti sono esclusi dal rapporto sull'impatto pubblico: è riservato solo al coordinatore."
       ],
-      "caution": "Non chiudere mai un rapporto di salvaguardia senza un riepilogo scritto della risoluzione. Le chiusure vuote vengono contrassegnate nel controllo della qualità dei dati.",
+      "caution": "Non chiudere mai un rapporto di tutela senza un riepilogo scritto della risoluzione. Le chiusure vuote vengono contrassegnate nel controllo della qualità dei dati.",
       "relatedPaths": [
         {
           "label": "Cruscotto SLA",
@@ -406,7 +406,7 @@
         },
         {
           "label": "Imposta i periodi di conservazione",
-          "detail": "Rivedere i periodi di conservazione predefiniti per ciascuna categoria di dati (ad esempio, registri di scambio: 7 anni per l'audit finanziario; rapporti di salvaguardia: 10 anni). Modificatelo se le vostre norme cantonali differiscono."
+          "detail": "Rivedere i periodi di conservazione predefiniti per ciascuna categoria di dati (ad esempio, registri di scambio: 7 anni per l'audit finanziario; rapporti di tutela: 10 anni). Modificatelo se le vostre norme cantonali differiscono."
         },
         {
           "label": "Genera il pacchetto completo",
@@ -633,7 +633,7 @@
       ],
       "tips": [
         "Esegui il controllo di qualità come parte della tua routine mensile di coordinatore, non solo prima di generare report.",
-        "I riepiloghi delle soluzioni di salvaguardia mancanti sono sempre contrassegnati come critici: consulta la pagina Salvaguardia per aggiungerli."
+        "I riepiloghi delle soluzioni di tutela mancanti sono sempre contrassegnati come critici: consulta la pagina Tutela per aggiungerli."
       ],
       "relatedPaths": [
         {
@@ -694,7 +694,7 @@
     },
     "/caring/pilot-scoreboard": {
       "title": "Quadro di valutazione pilota della comunità premurosa",
-      "summary": "La scorecard in tempo reale per il progetto pilota della Caring Community, che monitora i progressi rispetto ai parametri della metodologia della Caring Community. I parametri includono il volume degli scambi, la fidelizzazione dei membri, il rapporto di reciprocità (aiutanti che sono anche destinatari), il tempo di risposta del coordinatore e il tasso di salvaguardia della conformità.",
+      "summary": "La scorecard in tempo reale per il progetto pilota della Caring Community, che monitora i progressi rispetto ai parametri della metodologia della Caring Community. I parametri includono il volume degli scambi, la fidelizzazione dei membri, il rapporto di reciprocità (aiutanti che sono anche destinatari), il tempo di risposta del coordinatore e il tasso di tutela della conformità.",
       "steps": [
         {
           "label": "Rivedi il punteggio iniziale",
@@ -760,7 +760,7 @@
       "tips": [
         "Inizia con una frequenza bassa: di solito è sufficiente una spinta ogni due settimane. Una spinta eccessiva porta alla rinuncia.",
         "I nudge sono più efficaci per i membri di livello 0–1 che non hanno ancora completato il loro primo scambio.",
-        "Non usare mai i nudge per salvaguardare il follow-up: usa il modulo Salvaguardia per questo."
+        "Non usare mai i nudge per salvaguardare il follow-up: usa il modulo Tutela per questo."
       ],
       "relatedPaths": [
         {
@@ -775,7 +775,7 @@
     },
     "/caring/emergency-alerts": {
       "title": "Avvisi di emergenza: trasmessi a tutti i membri",
-      "summary": "Invia avvisi immediati e ad alta priorità a tutti i membri della tua cooperativa. Utilizzalo solo per emergenze reali: condizioni meteorologiche avverse che influiscono sui viaggi agli scambi, salvaguardia degli avvisi pubblici o consigli urgenti sulla salute della comunità. Tutti gli avvisi vengono registrati e contrassegnati con data e ora.",
+      "summary": "Invia avvisi immediati e ad alta priorità a tutti i membri della tua cooperativa. Utilizzalo solo per emergenze reali: condizioni meteorologiche avverse che influiscono sui viaggi agli scambi, tutela degli avvisi pubblici o consigli urgenti sulla salute della comunità. Tutti gli avvisi vengono registrati e contrassegnati con data e ora.",
       "steps": [
         {
           "label": "Scegli il tipo di avviso",
@@ -1283,7 +1283,7 @@
         },
         {
           "label": "Sospendere una connessione peer",
-          "detail": "Se una cooperativa non è più attiva o ha avuto un problema di salvaguardia, usa \"Sospendi\" per mettere in pausa il collegamento della federazione senza rimuoverlo permanentemente."
+          "detail": "Se una cooperativa non è più attiva o ha avuto un problema di tutela, usa \"Sospendi\" per mettere in pausa il collegamento della federazione senza rimuoverlo permanentemente."
         }
       ],
       "tips": [
@@ -1292,7 +1292,7 @@
       ],
       "relatedPaths": [
         {
-          "label": "Passaggio di calore",
+          "label": "Pass di fiducia",
           "path": "/caring/warmth-pass"
         },
         {
@@ -1302,7 +1302,7 @@
       ]
     },
     "/caring/providers": {
-      "title": "Elenco dei fornitori di servizi sanitari",
+      "title": "Elenco dei servizi di assistenza",
       "summary": "Un elenco curato di fornitori di servizi di assistenza professionali e semiprofessionali affiliati alla tua cooperativa. I fornitori sono distinti dai membri volontari: sono organizzazioni o individui che forniscono servizi di assistenza specializzati che integrano gli scambi comunitari (ad esempio fisioterapia professionale, assistenza medico-sociale).",
       "steps": [
         {
@@ -1564,7 +1564,7 @@
         }
       ],
       "tips": [
-        "Il modello “proponi quindi approva” è un meccanismo di sicurezza deliberato: non disattivarlo per azioni consequenziali (ad esempio escalation di salvaguardia, bonifici di grandi dimensioni).",
+        "Il modello “proponi quindi approva” è un meccanismo di sicurezza deliberato: non disattivarlo per azioni consequenziali (ad esempio escalation di tutela, bonifici di grandi dimensioni).",
         "Gli agenti imparano dalle tue decisioni di approvazione/rifiuto nel tempo. I rifiuti ripetuti di un tipo di agente specifico indicano che è necessario rivederne la configurazione."
       ],
       "caution": "Non aumentare mai la soglia di applicazione automatica per gli agenti che possono avviare trasferimenti finanziari, salvaguardare escalation o modifiche al livello dei membri. Questi devono sempre richiedere una revisione umana.",

@@ -24,7 +24,7 @@
     "clear_filters": "Cancella filtri",
     "clear_selection": "Cancella selezione",
     "close": "Chiudi",
-    "collapse": "Crollo",
+    "collapse": "Comprimi",
     "confirm": "Conferma",
     "create": "Crea",
     "declined": "Rifiutato",
@@ -51,7 +51,7 @@
     "content": "Contenuto",
     "core_module": "Modulo principale",
     "document_details": "Dettagli del documento",
-    "history": "Storia",
+    "history": "Cronologia",
     "log_file_empty": "Nessun file di registro trovato",
     "no": "No",
     "no_history_available": "Nessuna cronologia disponibile trovata",
@@ -82,11 +82,11 @@
     },
     "actions": {
       "activate": "Attivare",
-      "cancel": "Cancellare",
-      "close": "Vicino",
+      "cancel": "Annulla",
+      "close": "Chiudi",
       "new_partner": "Nuovo socio",
       "regenerate_credentials": "Rigenerare credenziali",
-      "suspend": "Sospendere",
+      "suspend": "Sospendi",
       "view_call_log": "Visualizza il registro delle chiamate"
     },
     "call_log": {
@@ -112,7 +112,7 @@
       "any": "Qualunque",
       "empty_dash": "—",
       "milliseconds": "{{value}}ms",
-      "no": "NO",
+      "no": "No",
       "per_minute": "{{value}}/min",
       "yes": "Sì"
     },
@@ -158,7 +158,7 @@
     },
     "status": {
       "active": "Attivo",
-      "pending": "In attesa di",
+      "pending": "In attesa",
       "suspended": "Sospeso"
     },
     "toasts": {

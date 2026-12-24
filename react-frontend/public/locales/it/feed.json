@@ -75,7 +75,7 @@
   },
   "compose": {
     "create_title": "Crea {{type}}",
-    "tab_post": "Inviare",
+    "tab_post": "Post",
     "tab_poll": "Sondaggio",
     "tab_listing": "Offerta o richiesta",
     "tab_event": "Evento",
@@ -206,7 +206,7 @@
     "template_post_help": "Chiedi aiuto",
     "template_post_recommend": "Raccomanda qualcuno",
     "template_listing_offer": "Offri una competenza",
-    "template_listing_request": "Cerca aiuto",
+    "template_listing_request": "Cerco aiuto",
     "template_event_gathering": "Ritrovo della comunità",
     "template_event_workshop": "Laboratorio",
     "template_event_social": "Evento sociale",
@@ -247,7 +247,7 @@
     "file_size_mb": "{{name}} ({{size}}MB)",
     "listing_preview_alt": "Anteprima della tua offerta o richiesta",
     "image_preview_alt": "Anteprima del caricamento",
-    "type_tabs_aria": "Componi il tipo di contenuto",
+    "type_tabs_aria": "Tipo di contenuto da pubblicare",
     "compose_post": "Componi il post",
     "media_rejected_many": "{{count}} file ignorato/i (tipo errato o troppo grande)",
     "media_rejected_one": "{{count}} file ignorato/i (tipo errato o troppo grande)",
@@ -256,7 +256,7 @@
     "media_compression_failed_one": "{{count}} immagine/i non elaborata/e",
     "media_compression_failed_other": "{{count}} immagine/i non elaborata/e",
     "group_members_many": "{{count}} membri",
-    "group_members_one": "{{count}} membri",
+    "group_members_one": "{{count}} membro",
     "group_members_other": "{{count}} membri"
   },
   "moderation": {
@@ -273,7 +273,7 @@
     "block_user": "Blocca {{name}}",
     "report_post": "Segnala post",
     "read_more": "Leggi di più",
-    "reviewed": "Revisionato",
+    "reviewed": "Ha recensito",
     "vote": "voto",
     "votes": "voti",
     "like": "mi piace",
@@ -289,10 +289,10 @@
     "no_comments": "Nessun commento ancora. Sia il primo a condividere i Suoi pensieri!",
     "scheduled": "Programmato",
     "edit_post": "Modifica Post",
-    "not_interested": "Non interessato",
+    "not_interested": "Non mi interessa",
     "admin_delete": "Elimina (Admin)",
     "view_analytics": "Visualizza Analytics",
-    "type_post": "Inviare",
+    "type_post": "Post",
     "type_listing": "Offerta o richiesta",
     "type_offer": "Offerta",
     "type_request": "Richiesta",
@@ -359,7 +359,7 @@
     "volunteer": {
       "credits_offered": "{{count}} crediti tempo",
       "credits_offered_many": "{{count}} crediti tempo",
-      "credits_offered_one": "{{count}} crediti tempo",
+      "credits_offered_one": "{{count}} credito tempo",
       "credits_offered_other": "{{count}} crediti tempo"
     },
     "challenge": {
@@ -367,7 +367,7 @@
       "closes_on": "Chiude il {{date}}",
       "ideas_count": "{{count}} idee",
       "ideas_count_many": "{{count}} idee",
-      "ideas_count_one": "{{count}} idee",
+      "ideas_count_one": "{{count}} idea",
       "ideas_count_other": "{{count}} idee"
     },
     "review": {
@@ -447,8 +447,8 @@
     "shared_by_text": "ha condiviso questo",
     "cannot_share_own_post": "Non puoi condividere il tuo post",
     "menu_label": "Opzioni di condivisione",
-    "default_title": "Inviare",
-    "repost": "Ripubblicare",
+    "default_title": "Post",
+    "repost": "Ripubblica",
     "repost_desc": "Condividi nel tuo feed",
     "repost_remove": "Rimuovi Ripost",
     "repost_remove_desc": "Rimuovi il ripost dal tuo feed",
@@ -554,7 +554,7 @@
       "see_all": "Vedi Tutti",
       "members": "{{count}} membri",
       "members_many": "{{count}} membri",
-      "members_one": "{{count}} membri",
+      "members_one": "{{count}} membro",
       "members_other": "{{count}} membri"
     },
     "actions": {
@@ -594,7 +594,7 @@
     "create_your_story": "Crea la tua storia",
     "view_story_from": "Vedi storia di {{name}}",
     "load_failed": "Non siamo riusciti a caricare le storie",
-    "retry": "Retry",
+    "retry": "Riprova",
     "create_story": "Crea storia",
     "view_your_story": "Guarda la tua storia"
   },
@@ -612,7 +612,7 @@
     "video_of": "Video {{current}} di {{total}}",
     "role_description": "carosello",
     "more_images_many": "{{count}} altre immagini",
-    "more_images_one": "{{count}} altre immagini",
+    "more_images_one": "{{count}} altra immagine",
     "more_images_other": "{{count}} altre immagini",
     "view_video": "Guarda il video {{current}} di {{total}}"
   },
@@ -624,7 +624,7 @@
   },
   "reaction": {
     "like": "Mi Piace",
-    "love": "Amore",
+    "love": "Adoro",
     "laugh": "Risata",
     "wow": "Oh",
     "sad": "Triste",
@@ -639,11 +639,11 @@
     "title": "Perché lo stai vedendo",
     "default_reason": "Classificato per te in base alla tua attività",
     "popular": "Popolare nella tua comunità",
-    "some_engagement": "Ottenere coinvolgimento",
+    "some_engagement": "Sta suscitando interesse",
     "community_content": "Attività della comunità",
     "fresh": "Recentemente pubblicato",
     "has_media": "Include foto o video",
-    "reactions": "Ottenere reazioni diverse",
+    "reactions": "Sta ricevendo reazioni diverse",
     "from_connection": "Da qualcuno con cui interagisci",
     "trending": "In tendenza in questo momento",
     "quality_content": "Contenuto di qualità",
@@ -661,7 +661,7 @@
     "dismiss": "Ignora",
     "load_failed": "Non siamo riusciti a caricare suggerimenti per te",
     "mutual_many": "{{count}} connessioni in comune",
-    "mutual_one": "{{count}} connessioni in comune",
+    "mutual_one": "{{count}} connessione in comune",
     "mutual_other": "{{count}} connessioni in comune"
   },
   "analytics": {
@@ -678,7 +678,7 @@
   "you": "Tu",
   "items_loaded": "{{count}} post",
   "post_detail": {
-    "title": "Inviare",
+    "title": "Post",
     "back": "Torna al Feed",
     "not_found": "Non troviamo quel post. Forse è stato rimosso.",
     "load_failed": "Non siamo riusciti a caricare quel post. Riprova tra un momento."

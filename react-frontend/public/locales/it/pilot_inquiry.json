@@ -20,7 +20,7 @@
     "modules": "Moduli di interesse",
     "has_existing_tool": "Già utilizzando uno strumento digitale",
     "existing_tool": "Quale strumento?",
-    "timeline": "Cronologia prevista",
+    "timeline": "Tempi previsti",
     "budget": "Indicazione del budget",
     "contact_name": "Il tuo nome",
     "contact_email": "Indirizzo e-mail",
@@ -48,14 +48,14 @@
     "local_marketplace": "Mercato locale",
     "municipal_announcements": "Avvisi comunali"
   },
-  "next": "Prossimo",
+  "next": "Successivo",
   "back": "Indietro",
   "submit": "Invia richiesta",
   "submitting": "Invio...",
   "success_title": "Grazie per il tuo interesse!",
-  "success_excellent": "Ottima vestibilità",
-  "success_good": "Buona vestibilità",
-  "success_interested": "Interessante indagine",
+  "success_excellent": "Ottima compatibilità",
+  "success_good": "Buona compatibilità",
+  "success_interested": "Richiesta interessante",
   "success_followup": "Ti contatteremo entro 2 giorni lavorativi.",
-  "success_back": "Ritorno a casa"
+  "success_back": "Torna alla pagina iniziale"
 }

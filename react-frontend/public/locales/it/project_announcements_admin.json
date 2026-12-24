@@ -39,11 +39,11 @@
     "actions": "Azioni"
   },
   "actions": {
-    "publish": "Pubblicare",
+    "publish": "Pubblica",
     "add_update": "Aggiungi aggiornamento",
     "pause": "Pausa",
     "complete": "Completare",
-    "cancel": "Cancellare"
+    "cancel": "Annulla"
   },
   "fields": {
     "title": "Titolo",

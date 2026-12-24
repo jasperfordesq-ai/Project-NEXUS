@@ -1,6 +1,6 @@
 {
-  "page_title": "Ricerca",
-  "title": "Ricerca",
+  "page_title": "Cerca",
+  "title": "Cerca",
   "subtitle": "Trova annunci, membri, eventi e gruppi",
   "hero_eyebrow": "Ricerca in tutta la comunità",
   "results_label": "Risultati trovati",
@@ -82,15 +82,15 @@
     "loading_search_results": "Caricamento risultati di ricerca"
   },
   "page_meta": {
-    "title": "Ricerca",
+    "title": "Cerca",
     "description": "Cerca nella tua comunità annunci, membri, gruppi, eventi e attività locali utili sulla piattaforma di banca del tempo Project NEXUS."
   },
   "tabs_aria": "Filtro del tipo di risultato della ricerca",
   "results_count_announcement": "{{count}} risultati trovati",
-  "form_aria": "Search",
+  "form_aria": "Cerca",
   "delete_confirm": "Eliminare questa ricerca salvata? Questa operazione non può essere annullata.",
   "results_count_announcement_many": "{{count}} risultati trovati",
-  "results_count_announcement_one": "{{count}} risultati trovati",
+  "results_count_announcement_one": "{{count}} risultato trovato",
   "results_count_announcement_other": "{{count}} risultati trovati",
   "tab_all_many": "Tutti ({{count}})",
   "tab_all_one": "Tutti ({{count}})",
@@ -129,7 +129,7 @@
   "section_groups_one": "Gruppi ({{count}})",
   "section_groups_other": "Gruppi ({{count}})",
   "members_count_many": "{{count}} membri",
-  "members_count_one": "{{count}} membri",
+  "members_count_one": "{{count}} membro",
   "members_count_other": "{{count}} membri",
   "view_all_groups_many": "Vedi tutti i {{count}} gruppi",
   "view_all_groups_one": "Vedi tutti i {{count}} gruppi",

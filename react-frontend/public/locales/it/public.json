@@ -3,13 +3,13 @@
     "chips": {
       "beta": "Beta",
       "preview": "Anteprima",
-      "dormant": "Costruito, non abilitato"
+      "dormant": "Realizzato, non attivato"
     },
     "title": "Funzionalità",
     "meta_title": "Funzionalità",
     "meta_description": "Ogni modulo di Project NEXUS, il software di {{name}}, con indicazioni oneste di maturità per banca del tempo, federazione, marketplace, strumenti di comunità e sicurezza.",
     "heading": "Cosa fa Project NEXUS",
-    "subheading": "Project NEXUS è una piattaforma comunitaria multi-tenant di livello aziendale. Ogni modulo riportato di seguito viene fornito oggi con la versione 1.5. Etichettiamo i moduli in modo onesto: gli elementi non contrassegnati sono generalmente disponibili; le superfici più nuove o che si stanno indurendo attivamente portano un chip Beta o Anteprima; and a Built, not enabled chip means the work is finished and switched off, waiting for demand.",
+    "subheading": "Project NEXUS è una piattaforma di livello aziendale per più comunità. Tutti i moduli elencati qui sotto fanno parte della versione v3.5.0. Li etichettiamo con onestà: quelli senza etichetta sono disponibili per tutti; le parti più recenti o ancora in fase di consolidamento portano l’etichetta Beta o Anteprima; l’etichetta «Realizzato, non attivato» significa che il lavoro è finito ma resta disattivato, in attesa che qualcuno lo richieda.",
     "maturity_key_title": "Come indichiamo la maturità",
     "maturity_ga": "Disponibilità generale - stabile, supportato, in produzione presso i tenant pilota.",
     "maturity_beta": "Già in produzione, ma la superficie pubblica o il protocollo di comunicazione è ancora in fase di consolidamento.",
@@ -21,26 +21,26 @@
     "link_changelog": "Registro delle modifiche",
     "link_report_bug": "Segnala un bug",
     "link_about": "Informazioni su questo tenant",
-    "security_title": "Divulgazione di sicurezza",
+    "security_title": "Segnalazione di problemi di sicurezza",
     "security_body_before": "Hai trovato un problema di sicurezza? Per favore segnalalo in privato a ",
     "security_body_after": " invece di aprire una segnalazione pubblica. La policy completa di divulgazione delle vulnerabilità è in SECURITY.md nel repository sorgente.",
     "security_email": "jasper@hour-timebank.ie",
     "tech_stack": {
       "ai_label": "IA",
-      "ai_value": "OpenAI text-embedding-3-small",
+      "ai_value": "OpenAI text-embedding-3-small; dietro la stessa interfaccia sono supportati anche Anthropic, Google Gemini e Ollama in self-hosting",
       "backend_label": "Backend",
       "backend_value": "Laravel 12 + PHP 8.5",
       "database_label": "Banca dati",
       "database_value": "MariaDB 10.11",
-      "frontend_label": "Fine frontale",
-      "frontend_value": "React 19 + TypeScript + HeroUI + Tailwind CSS 4",
+      "frontend_label": "Frontend",
+      "frontend_value": "React 19 + TypeScript + HeroUI v3 + Tailwind CSS 4, realizzato con Vite 7",
       "infrastructure_label": "Infrastruttura",
       "infrastructure_value": "Docker, Redis, PWA completa",
       "mobile_label": "Mobile",
       "mobile_value": "Expo/React Native (pronto per il rilascio di Android, iOS in attesa)",
       "realtime_label": "Tempo reale",
       "realtime_value": "Pusher WebSocket, Firebase Cloud Messaging",
-      "search_label": "Ricerca",
+      "search_label": "Cerca",
       "search_value": "Meilisearch v1.7",
       "accessible_label": "Frontend accessibile",
       "accessible_value": "GOV.UK Frontend 6.4 + Express + Nunjucks, HTML-first e funziona senza JavaScript"
@@ -84,8 +84,8 @@
             "note": "Vivi oggi. Ogni pagina nell'app principale ha una pagina accessibile corrispondente, ma ognuna viene ancora controllata rispetto al comportamento dell'app principale, motivo per cui porta un'etichetta Beta anziché GA."
           },
           "explore_discovery": {
-            "title": "Scoprire",
-            "description": "Una pagina curata che mette in evidenza competenze, elenchi, eventi, gruppi, post e persone che vale la pena vedere, in modo che i membri non debbano cercare in ogni sezione per trovarli."
+            "title": "Scopri",
+            "description": "Una pagina curata che mette in evidenza competenze, annunci, eventi, gruppi, post e persone che vale la pena vedere, in modo che i membri non debbano cercare in ogni sezione per trovarli."
           },
           "maps_and_location": {
             "title": "Mappe e fornitori di posizione",
@@ -99,7 +99,7 @@
         "items": {
           "federation_network": {
             "title": "Rete comunitaria (stessa installazione)",
-            "description": "Collega più comunità ospitate su un'unica installazione per la scoperta, gli elenchi, gli eventi e la messaggistica tra comunità diverse."
+            "description": "Collega più comunità ospitate su un'unica installazione per la scoperta, gli annunci, gli eventi e la messaggistica tra comunità diverse."
           },
           "external_partner_federation": {
             "title": "Federazione con partner esterni",
@@ -108,7 +108,7 @@
           },
           "multi_protocol_adapters": {
             "title": "Adattatori multi-protocollo",
-            "description": "Adattatori per la sincronizzazione bidirezionale di 9 tipi di entità (membri, elenchi, eventi, gruppi, connessioni, volontariato, recensioni, trasferimenti, messaggi) su tutti e quattro i protocolli.",
+            "description": "Adattatori per la sincronizzazione bidirezionale di 9 tipi di entità (membri, annunci, eventi, gruppi, connessioni, volontariato, recensioni, trasferimenti, messaggi) su tutti e quattro i protocolli.",
             "note": "Costruito e coperto da test insieme alla Federazione dei partner esterni e inattivo per lo stesso motivo: nulla è acceso, quindi nulla viene sincronizzato."
           },
           "federation_neighborhoods": {
@@ -125,7 +125,7 @@
           },
           "partner_network_portal": {
             "title": "Portale di rete e partner",
-            "description": "Un'area dedicata per chi gestisce una rete di comunità piuttosto che una singola: directory dei partner, raggruppamenti di quartiere, contratti di credito, impostazioni a livello di rete, attività combinate e analisi, gestione dei dati e chiavi API con la propria documentazione.",
+            "description": "Un'area dedicata per chi gestisce una rete di comunità piuttosto che una singola: directory dei partner, raggruppamenti di quartiere, accordi sui crediti, impostazioni a livello di rete, attività combinate e analisi, gestione dei dati e chiavi API con la propria documentazione.",
             "note": "Le parti che raggiungono altre installazioni – partner esterni, partner API in entrata e Credit Commons – rimangono spente rispetto al resto della federazione esterna. Gli strumenti di rete interna sono di uso quotidiano."
           }
         }
@@ -163,7 +163,7 @@
           },
           "stories": {
             "title": "Storie",
-            "description": "Storie effimere di foto e video di 24 ore con reazioni, sondaggi e highlight."
+            "description": "Storie effimere di foto e video di 24 ore con reazioni, sondaggi e momenti in evidenza."
           },
           "presence_system": {
             "title": "Sistema di presenza",
@@ -214,8 +214,8 @@
             "description": "Costruisci fiducia tramite feedback strutturato dei membri."
           },
           "endorsements": {
-            "title": "Endorsement",
-            "description": "Endorsement tra pari su competenze ed esperienze."
+            "title": "Raccomandazioni",
+            "description": "Raccomandazioni tra membri su competenze ed esperienze."
           },
           "polls": {
             "title": "Sondaggi",
@@ -256,7 +256,7 @@
           },
           "collections_and_bookmarks": {
             "title": "Raccolte ed elementi salvati",
-            "description": "Salva elenchi, membri e post e raggruppali in raccolte che puoi condividere con altri membri."
+            "description": "Salva annunci, membri e post e raggruppali in raccolte che puoi condividere con altri membri."
           },
           "member_premium": {
             "title": "Donazioni e supporto",
@@ -351,7 +351,7 @@
           },
           "broker_application": {
             "title": "Applicazione per broker e coordinatori",
-            "description": "Un'applicazione separata per i coordinatori e gli intermediari che intervengono tra i membri quando esiste un problema di salvaguardia o conformità. Tiene la supervisione dello scambio e l'approvazione delle partite, i record dei membri e i progressi dell'onboarding, le code di moderazione per il feed, i commenti e le recensioni, i tag di rischio e le liste di controllo, la revisione dei messaggi per i membri posti sotto monitoraggio, il monitoraggio dei certificati assicurativi e la reportistica.",
+            "description": "Un'applicazione separata per i coordinatori e gli intermediari che intervengono tra i membri quando esiste un problema di tutela o conformità. Tiene la supervisione dello scambio e l'approvazione delle corrispondenze, i record dei membri e i progressi dell'onboarding, le code di moderazione per il feed, i commenti e le recensioni, i tag di rischio e le liste di controllo, la revisione dei messaggi per i membri posti sotto monitoraggio, il monitoraggio dei certificati assicurativi e la reportistica.",
             "note": "Un broker ha un ruolo operativo a sé stante, non un amministratore junior: i broker ricevono questa applicazione e gli viene deliberatamente rifiutato il pannello di amministrazione generale."
           },
           "two_factor_and_passkeys": {
@@ -436,7 +436,7 @@
           },
           "request_help": {
             "title": "Richiedi aiuto e offri favori",
-            "description": "Dì ai tuoi vicini ciò di cui hai bisogno senza scrivere un elenco formale o registra un atto informale di gentilezza che hai già compiuto. Un favore non ha bisogno di crediti di tempo: viene semplicemente riconosciuto."
+            "description": "Dì ai tuoi vicini ciò di cui hai bisogno senza scrivere un annuncio formale o registra un atto informale di gentilezza che hai già compiuto. Un favore non ha bisogno di crediti di tempo: viene semplicemente riconosciuto."
           },
           "care_relationships": {
             "title": "Relazioni di cura",
@@ -447,20 +447,20 @@
             "description": "Regala ore accumulate a familiari, amici o chiunque ne abbia bisogno; porta con te le tue ore bancarie se ti trasferisci in un'altra comunità che gestisce NEXUS; o lasciarli in un futuro fondo di assistenza a cui attingere per corse di generi alimentari, appuntamenti o semplicemente compagnia, in seguito."
           },
           "warmth_pass": {
-            "title": "Passaggio di calore",
-            "description": "Una credenziale di fiducia portatile che un membro guadagna raggiungendo il livello Affidabile, mostrando le ore registrate, le revisioni tra pari, la verifica dell'identità e le aree in cui aiuta. I membri lo mostrano agli assistiti, ai coordinatori e alle organizzazioni come prova di essere un aiuto fidato."
+            "title": "Pass di fiducia",
+            "description": "Una credenziale di fiducia portatile che un membro guadagna raggiungendo il livello Affidabile, mostrando le ore registrate, le recensioni degli altri membri, la verifica dell'identità e le aree in cui aiuta. I membri lo mostrano agli assistiti, ai coordinatori e alle organizzazioni come prova di essere un aiuto fidato."
           },
           "trust_tiers": {
             "title": "Livelli di fiducia",
             "description": "La posizione di un membro nella comunità, con una chiara ripartizione di come ha guadagnato il livello attuale e cosa richiede quello successivo."
           },
           "care_providers": {
-            "title": "Elenco dei fornitori di servizi sanitari",
+            "title": "Elenco dei servizi di assistenza",
             "description": "Trova servizi di assistenza locali, centri diurni, associazioni e volontari nella tua regione insieme all'aiuto da membro a membro."
           },
           "safeguarding_reporting": {
             "title": "Segnalazione di preoccupazioni",
-            "description": "I membri possono sollevare autonomamente un problema di salvaguardia e il personale lo esamina, lo assegna e lo risolve in base a un registro delle azioni che può solo essere aggiunto e mai riscritto."
+            "description": "I membri possono sollevare autonomamente un problema di tutela e il personale lo esamina, lo assegna e lo risolve in base a un registro delle azioni che può solo essere aggiunto e mai riscritto."
           },
           "surveys_and_projects": {
             "title": "Sondaggi e progetti comunitari",
@@ -529,7 +529,7 @@
           },
           "email_webhook_processing": {
             "title": "Elaborazione webhook email",
-            "description": "Gestione degli eventi di restituzione, reclamo, apertura e consegna del timbro postale."
+            "description": "Gestione degli eventi di mancato recapito, reclamo, apertura e consegna di Postmark."
           },
           "openapi_3_0_specification": {
             "title": "Specifica OpenAPI 3.0",
@@ -568,7 +568,7 @@
             "note": "Costruito e spento per impostazione predefinita."
           },
           "community_onboarding": {
-            "title": "Nuova community onboarding",
+            "title": "Onboarding delle nuove comunità",
             "description": "Come inizia una nuova comunità: un modulo di domanda pubblico, un collegamento che consente ai candidati di seguire i propri progressi, un percorso di richiesta per le domande iniziali e strumenti di fornitura amministrativa per sostenere la comunità una volta approvata."
           }
         }
@@ -581,8 +581,8 @@
     "availability_notice_body_3": "Ciò che puoi effettivamente utilizzare è tutto ciò che puoi vedere nei tuoi menu. Se qualcosa qui ti sembra utile e non riesci a trovarlo, chiedi a chiunque gestisca la tua community di attivarlo.",
     "filter_heading": "Trova ciò di cui hai bisogno",
     "search_placeholder": "Funzionalità di ricerca: prova \"crediti\", \"eventi\", \"sicurezza\"",
-    "search_label": "Funzionalità di ricerca",
-    "filter_all": "Qualunque cosa",
+    "search_label": "Cerca tra le funzionalità",
+    "filter_all": "Tutto",
     "filter_group_label": "Mostra solo",
     "results_summary": "Visualizzazione di {{shown}} di {{total}} voci",
     "no_results_title": "Niente corrisponde a quella ricerca",
@@ -760,7 +760,7 @@
           "cta": "Sfoglia gli annunci"
         },
         "partner": {
-          "title": "Partner o referire",
+          "title": "Diventa partner o segnala qualcuno",
           "description": "Per organizzazioni, finanziatori e professionisti che supportano i nostri membri.",
           "cta": "Scopri di più"
         }
@@ -779,11 +779,11 @@
           "description": "Trovi i servizi di cui ha bisogno e si connetta con i membri locali della comunità."
         },
         "2": {
-          "title": "Scambi servizi",
+          "title": "Scambia servizi",
           "description": "Organizzi scambi di competenze e si aiutino a vicenda."
         },
         "3": {
-          "title": "Guadagni crediti",
+          "title": "Guadagna crediti",
           "description": "Ottenga un credito di tempo per ogni ora che dona. Li spenda liberamente."
         }
       },
@@ -897,7 +897,7 @@
   },
   "contact": {
     "meta_description": "Mettiti in contatto con {{name}}: domande su adesione, partnership, prescrizione sociale, accessibilità o come funziona la banca del tempo. Siamo felici di aiutarti.",
-    "title": "Ci contatti",
+    "title": "Contattaci",
     "subtitle": "Ha una domanda su {{name}}? Ci piacerebbe sentirLa.",
     "success_title": "Messaggio inviato!",
     "success_message": "Le risponderemo il prima possibile.",
@@ -934,7 +934,7 @@
   },
   "faq": {
     "page_title": "Domande frequenti",
-    "meta_description": "Domande comuni su {{name}}: timebanking, crediti temporali, elenchi, scambi, fiducia e sicurezza e appartenenza: tutto ciò di cui hai bisogno per iniziare.",
+    "meta_description": "Domande comuni su {{name}}: timebanking, crediti temporali, annunci, scambi, fiducia e sicurezza e appartenenza: tutto ciò di cui hai bisogno per iniziare.",
     "title": "Domande frequenti",
     "hero_description": "Risposte rapide su come unirti a {{name}}, sui crediti di tempo, su come organizzare un aiuto e su come stare al sicuro.",
     "join": "Unisciti a noi",
@@ -979,9 +979,9 @@
           "step1_text": "Aggiungi una foto, una biografia e le tue competenze",
           "step2_bold": "Dai un'occhiata in giro",
           "step2_text": "Guarda cosa offrono e cosa chiedono le persone",
-          "step3_bold": "Pubblichi un'offerta",
+          "step3_bold": "Pubblica un'offerta",
           "step3_text": "Condividi in cosa puoi aiutare gli altri",
-          "step4_bold": "Faccia una richiesta",
+          "step4_bold": "Fai una richiesta",
           "step4_text": "Chiedi qualcosa di cui hai bisogno",
           "step5_bold": "Si connetta con i membri",
           "step5_text": "Saluta le persone vicino a te"
@@ -1217,9 +1217,9 @@
     "already_installed_body": "Non c'è altro da fare su questo dispositivo. I passaggi seguenti riguardano gli altri telefoni, tablet e computer.",
     "steps_title": "Aggiungi il sito web alla schermata Home",
     "steps_intro": "Se preferisci non scaricare l'app, puoi salvare il sito web sul tuo dispositivo come icona. Scegli il tuo dispositivo qui sotto: abbiamo selezionato quello che sembri usare.",
-    "steps_tab_android": "Androide",
+    "steps_tab_android": "Android",
     "steps_tab_iphone": "iPhone o iPad",
-    "steps_tab_windows": "Finestre",
+    "steps_tab_windows": "Windows",
     "steps_tab_mac": "Mac",
     "steps_android_title": "Telefono o tablet Android",
     "steps_android_1": "Apri questa pagina in Chrome sul tuo telefono o tablet Android.",

@@ -82,7 +82,7 @@
     "risk_low": "Rischio basso",
     "risk_moderate": "Rischio moderato",
     "risk_high": "Rischio alto",
-    "burnout_warning": "Avviso di esaurimento",
+    "burnout_warning": "Avviso di burnout",
     "suggested_rest_days": "Giorni di riposo consigliati",
     "rest_days_desc": "In base alla Sua attività recente, Le consigliamo di prendersi una pausa in questi giorni:",
     "recent_checkins": "Check-in dell'umore recenti",
@@ -179,7 +179,7 @@
     "loading": "Caricamento organizzazioni",
     "opportunity_count_many": "{{count}} opportunità",
     "volunteer_count_many": "{{count}} volontari",
-    "volunteer_count_one": "{{count}} volontari",
+    "volunteer_count_one": "{{count}} volontario",
     "volunteer_count_other": "{{count}} volontari"
   },
   "organisation_detail": {
@@ -196,7 +196,7 @@
     "browse_organisations": "Sfoglia le organizzazioni",
     "manage_button": "Gestisci questa organizzazione",
     "website": "Sito web",
-    "contact": "Contatto",
+    "contact": "Contatta",
     "opportunities": "Opportunità",
     "volunteers": "Volontari",
     "hours_logged": "Ore registrate",
@@ -217,7 +217,7 @@
     "job_openings": "Posizioni aperte",
     "rating_sr": "{{n}} su 5 stelle",
     "write_review": "Scrivi recensione",
-    "review_modal_title": "Esamina questa organizzazione",
+    "review_modal_title": "Recensisci questa organizzazione",
     "rating_label": "Rating",
     "comment_label": "Comment",
     "comment_placeholder": "Condividi ciò che ha funzionato bene o ciò che gli altri dovrebbero sapere.",
@@ -229,7 +229,7 @@
     "meta_description_fallback_one": "Esplora {{name}} e {{count}} opportunità di volontariato attive su questa banca del tempo comunitaria.",
     "meta_description_fallback_other": "Esplora {{name}} e {{count}} opportunità di volontariato attive su questa banca del tempo comunitaria.",
     "review_count_many": "{{count}} recensioni",
-    "review_count_one": "{{count}} recensioni",
+    "review_count_one": "{{count}} recensione",
     "review_count_other": "{{count}} recensioni"
   },
   "emergency_alerts": {

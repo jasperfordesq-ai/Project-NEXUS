@@ -8,9 +8,9 @@
     "other": "Altro"
   },
   "directory": {
-    "title": "Locali partner",
+    "title": "Sedi partner",
     "intro": "Luoghi locali che accolgono i membri. Mostra la tua tessera associativa quando visiti.",
-    "my_pass": "Il mio passaggio",
+    "my_pass": "Il mio pass",
     "empty": "Non è stata ancora aggiunta alcuna sede partner.",
     "visit_website": "Visita il sito web"
   },
@@ -48,7 +48,7 @@
     "done": "Fatto"
   },
   "admin": {
-    "title": "Locali partner",
+    "title": "Sedi partner",
     "intro": "Gestisci le sedi locali che accolgono i membri e visualizza il coinvolgimento registrato in ciascuna di esse.",
     "add_venue": "Aggiungi sede",
     "edit_venue": "Modifica sede",
@@ -76,11 +76,11 @@
     "role_owner": "Proprietario",
     "role_admin": "Manager",
     "role_member": "Personale",
-    "remove": "Rimuovere",
-    "archive": "Archivio",
+    "remove": "Rimuovi",
+    "archive": "Archivia",
     "archive_confirm": "Archiviare questa sede? I membri non lo vedranno più e le visite non potranno essere registrate.",
     "save": "Salva",
-    "cancel": "Cancellare",
+    "cancel": "Annulla",
     "export_csv": "Esporta visite (CSV)",
     "total_visits": "Visite totali registrate",
     "empty": "Ancora nessuna sede. Aggiungi il primo per iniziare.",
@@ -96,7 +96,7 @@
     "report_total_visits": "Visite totali",
     "report_unique_members": "Membri unici",
     "report_recent_visits": "Ultimi {{days}} giorni",
-    "export_venue": "Sede dell'esportazione",
+    "export_venue": "Sede da esportare",
     "export_all_venues": "Tutti i luoghi",
     "export_from": "Da",
     "export_to": "A",

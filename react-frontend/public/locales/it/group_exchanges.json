@@ -28,7 +28,7 @@
   "status": {
     "draft": "Bozza",
     "pending_participants": "Partecipanti in attesa",
-    "pending_broker": "Approvazione del mediatore in attesa",
+    "pending_broker": "In attesa di approvazione del broker",
     "active": "Attivo",
     "pending_confirmation": "Conferma in attesa",
     "completed": "Completato",
@@ -104,7 +104,7 @@
     "you": "Tu",
     "total_hours": "Ore totali",
     "created": "Creato",
-    "broker_notes": "Note del mediatore",
+    "broker_notes": "Note del broker",
     "exchange_completed": "Scambio completato",
     "completed_on": "Completato il {{date}}. Tutte le transazioni sono state create.",
     "exchange_cancelled": "Scambio annullato",
