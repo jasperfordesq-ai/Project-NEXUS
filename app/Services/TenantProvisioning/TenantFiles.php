@@ -82,6 +82,9 @@ final class TenantFiles
     /** Copies of other platforms' members: no reason to keep a file here. */
     private const COPIED_RECORDS = ['federation_members'];
 
+    /** Records without a community number of their own: table => [its column, the table that column points at]. */
+    private const THROUGH_A_PARENT = ['challenge_ideas' => ['challenge_id', 'ideation_challenges']];
+
     /** Column names that can hold the address of an uploaded file. */
     private const ADDRESS_COLUMN = '/image|photo|picture|avatar|logo|icon|cover|artwork|banner|thumbnail|attachment|media|audio|video|document|certificate|receipt|resume|cv_|evidence|file/';
 
@@ -428,17 +431,13 @@ final class TenantFiles
     private function addresses(bool $ours): \Generator
     {
         foreach (self::addressColumns() as $table => $columns) {
-            $community = $table === 'tenants' ? 'id' : 'tenant_id';
             $rows = DB::table($table)->select($columns)
                 ->where(static function (Builder $q) use ($columns): void {
                     foreach ($columns as $column) {
                         $q->orWhere($column, 'like', '%uploads%')->orWhere($column, 'like', '%storage%');
                     }
                 })
-                ->when($ours, fn (Builder $q) => $q->where($community, $this->tenantId)
-                    ->when($table === 'users', fn (Builder $q) => $q->whereNotIn('id', $this->staying)))
-                ->when(!$ours, fn (Builder $q) => $q->where(fn (Builder $q) => $q->where($community, '<>', $this->tenantId)->orWhereNull($community)
-                    ->when($table === 'users', fn (Builder $q) => $q->orWhereIn('id', $this->staying))));
+                ->where(fn (Builder $q) => $this->whose($q, $table, $ours));
             foreach ($rows->cursor() as $row) {
                 foreach ($columns as $column) {
                     foreach (self::addressesIn((string) $row->{$column}, $ours) as $address) {
@@ -447,6 +446,25 @@ final class TenantFiles
                 }
             }
         }
+    }
+
+    /** Only this community's records, or only everybody else's; one that is nobody's counts as somebody else's. */
+    private function whose(Builder $query, string $table, bool $ours): Builder
+    {
+        if (isset(self::THROUGH_A_PARENT[$table])) {
+            [$column, $parent] = self::THROUGH_A_PARENT[$table];
+            $of = DB::table($parent)->where('tenant_id', $this->tenantId)->select('id');
+
+            return $ours ? $query->whereIn($column, $of) : $query->whereNotIn($column, $of)->orWhereNull($column);
+        }
+        $community = $table === 'tenants' ? 'id' : 'tenant_id';
+        if ($ours) {
+            return $query->where($community, $this->tenantId)
+                ->when($table === 'users', fn (Builder $q) => $q->whereNotIn('id', $this->staying));
+        }
+
+        return $query->where($community, '<>', $this->tenantId)->orWhereNull($community)
+            ->when($table === 'users', fn (Builder $q) => $q->orWhereIn('id', $this->staying));
     }
 
     /**
@@ -470,6 +488,8 @@ final class TenantFiles
     /**
      * Columns that can hold the address of an uploaded file. Read from the
      * database, so a new table is covered without anybody remembering this class.
+     * TenantFilesTest fails for one without a community number, until it is added
+     * to THROUGH_A_PARENT or known to name no member's file.
      *
      * @return array<string, list<string>>
      */
@@ -497,7 +517,7 @@ final class TenantFiles
         }
         // The community's own row: its sharing picture, and its logo inside the settings.
         $found = ['tenants' => ['og_image_url', 'configuration']]
-            + array_diff_key(array_intersect_key($columns, $owned), array_flip(self::COPIED_RECORDS));
+            + array_diff_key(array_intersect_key($columns, $owned + self::THROUGH_A_PARENT), array_flip(self::COPIED_RECORDS));
 
         return $found;
     }

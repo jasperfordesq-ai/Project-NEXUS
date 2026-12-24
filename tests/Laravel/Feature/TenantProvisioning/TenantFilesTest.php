@@ -117,6 +117,67 @@ final class TenantFilesTest extends TestCase
         $this->assertSame([], $files->left(), 'and nobody is sent to look at a folder that is not this community\'s');
     }
 
+    /** An idea has no community number of its own: it belongs to the community of its challenge. */
+    public function test_a_picture_in_a_shared_folder_that_an_idea_names_goes_only_when_no_other_community_names_it(): void
+    {
+        [$id] = $this->deactivatedCommunity();
+        [$other] = $this->deactivatedCommunity();
+        [$mine, $both, $theirs] = array_map(fn (): string => 'uploads/demo/ideas/' . $this->photoName(), range(1, 3));
+        $this->idea($id, '/' . $mine);
+        $this->idea($id, '/' . $both);
+        $this->idea($other, '/' . $both);
+        $this->idea($other, '/' . $theirs);
+        $paths = array_map(fn (string $path): string => $this->putFile("httpdocs/{$path}"), [$mine, $both, $theirs]);
+
+        $this->deleteFiles($id);
+
+        $this->assertSame(["httpdocs/{$both}", "httpdocs/{$theirs}"], $this->stillThere($paths));
+    }
+
+    public function test_a_community_that_had_the_web_name_before_keeps_the_pictures_of_its_ideas(): void
+    {
+        [$id, $slug] = $this->deactivatedCommunity();
+        [$other] = $this->deactivatedCommunity();
+        [$theirs, $theirUrl] = $this->picture($slug, 'ideas');
+        [$mine, $myUrl] = $this->picture($slug, 'ideas');
+        $this->idea($other, $theirUrl);
+        $this->idea($id, $myUrl);
+
+        $files = $this->deleteFiles($id);
+
+        $this->assertFileExists($theirs);
+        $this->assertFileDoesNotExist($mine);
+        $this->assertStringContainsString('another community uses or has used this web name', implode(' ', $files->problems()));
+    }
+
+    /**
+     * A table without a community number is easy to forget, and then a picture it
+     * names is neither deleted with its community nor kept for another one.
+     */
+    public function test_every_table_that_can_hold_the_address_of_a_file_is_read(): void
+    {
+        $holdNone = [
+            'federation_topics',            // the name of an icon
+            'identity_provider_mappings',   // which sign-in field means what
+            'laravel_migration_registry',   // names of code files
+            'link_previews',                // pictures on other websites
+            'menu_items',                   // the name of an icon
+        ];
+        $list = new \ReflectionClass(TenantFiles::class);
+        $can = DB::table('information_schema.COLUMNS AS c')
+            ->join('information_schema.TABLES AS t', fn ($join) => $join->on('t.TABLE_SCHEMA', '=', 'c.TABLE_SCHEMA')->on('t.TABLE_NAME', '=', 'c.TABLE_NAME'))
+            ->where('c.TABLE_SCHEMA', DB::getDatabaseName())->where('t.TABLE_TYPE', 'BASE TABLE')
+            ->whereIn('c.DATA_TYPE', ['varchar', 'text', 'mediumtext', 'longtext'])
+            ->get(['c.TABLE_NAME AS table_name', 'c.COLUMN_NAME AS column_name'])
+            ->filter(static fn (object $row): bool => preg_match($list->getConstant('ADDRESS_COLUMN'), $row->column_name) === 1)
+            ->pluck('table_name')->unique()->values()->all();
+        $this->assertGreaterThan(50, count($can), 'the search itself has stopped working');
+
+        $read = array_keys($list->getMethod('addressColumns')->invoke(null));
+        $this->assertSame([], array_values(array_diff($can, $read, $list->getConstant('COPIED_RECORDS'), $holdNone)),
+            'If members\' files are named here, add the table to TenantFiles::THROUGH_A_PARENT. If not, add it to the list in this test.');
+    }
+
     public function test_analytics_reports_are_found_by_subscription(): void
     {
         [$id] = $this->deactivatedCommunity();
@@ -245,6 +306,13 @@ final class TenantFilesTest extends TestCase
             'tenant_id' => $tenantId, 'user_id' => User::factory()->create(['tenant_id' => $tenantId])->id,
             'content' => 'x', 'image_url' => $imageUrl, 'created_at' => now(),
         ]);
+    }
+
+    private function idea(int $tenantId, string $imageUrl): void
+    {
+        $member = User::factory()->create(['tenant_id' => $tenantId])->id;
+        $challenge = DB::table('ideation_challenges')->insertGetId(['tenant_id' => $tenantId, 'user_id' => $member, 'title' => 'Challenge', 'description' => 'x']);
+        DB::table('challenge_ideas')->insert(['challenge_id' => $challenge, 'user_id' => $member, 'title' => 'Idea', 'description' => 'x', 'image_url' => $imageUrl]);
     }
 
     private function blogPost(int $tenantId, string $image): void
