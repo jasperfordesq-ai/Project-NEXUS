@@ -265,7 +265,7 @@
   "safeguarding_checks": {
     "dbs_enhanced": "DBS avanzato (Inghilterra e Galles)",
     "pvg_scotland": "Schema PVG",
-    "access_ni": "AccessoNI (Irlanda del Nord)",
+    "access_ni": "AccessNI (Irlanda del Nord)",
     "garda_vetting": "Controllo del Garda"
   },
   "composer_blocked_safeguarding": "La messaggistica diretta non è disponibile con questo membro. Usa l'opzione qui sopra per chiedere a un coordinatore di aiutarti a organizzare il contatto.",

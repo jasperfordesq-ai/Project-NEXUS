@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace Tests\Laravel\Unit\I18n;
 
+use Illuminate\Support\Arr;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Laravel\TestCase;
 
@@ -32,6 +33,39 @@ class UkSafeguardingCheckNameTest extends TestCase
             $page['vetting']['attestation_uk_safeguarding_clearance'],
             __('safeguarding.vetting_types.uk_safeguarding_clearance', [], $locale),
         );
+    }
+
+    /** AccessNI is the name of a service. Italian and Japanese had translated "Access". */
+    public function test_the_main_site_never_translates_the_name_accessni(): void
+    {
+        $locales = base_path('react-frontend/public/locales');
+        $checked = 0;
+        $lost = [];
+
+        foreach (glob("{$locales}/en/*.json") ?: [] as $englishFile) {
+            $names = array_filter(
+                $this->wording($englishFile),
+                static fn (mixed $text): bool => is_string($text) && str_contains($text, 'AccessNI'),
+            );
+            foreach ($names === [] ? [] : (glob("{$locales}/*/" . basename($englishFile)) ?: []) as $file) {
+                $translated = $this->wording($file);
+                foreach (array_keys($names) as $key) {
+                    $checked++;
+                    if (! str_contains((string) ($translated[$key] ?? ''), 'AccessNI')) {
+                        $lost[] = basename(dirname($file)) . '/' . basename($file) . ' ' . $key;
+                    }
+                }
+            }
+        }
+
+        $this->assertGreaterThan(0, $checked);
+        $this->assertSame([], $lost);
+    }
+
+    /** @return array<string, mixed> */
+    private function wording(string $file): array
+    {
+        return Arr::dot(json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR));
     }
 
     /** @return array<string, array{string}> */
