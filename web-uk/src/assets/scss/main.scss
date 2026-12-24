@@ -183,7 +183,7 @@
   // The sizes are the vendor's own (components/radios and components/checkboxes,
   // private to its mixins, so they are repeated here): a 44px touch target around
   // a 40px control, or a 24px one in the small version, and a 4px reveal border.
-  // tests/right-to-left-form-controls.test.js compares every rule below with the
+  // tests/right-to-left-layout.test.js compares every rule in this block with the
   // vendor's, so an upgrade that changes a size fails there.
   $touch-target: 44px;
   $small-control: 24px;
@@ -279,6 +279,406 @@
       right: govuk-em(3px, 16);
       left: auto;
       transform: rotate(45deg);
+    }
+  }
+
+  // Page columns. Without this a page with one two-thirds column put it on the left
+  // of an Arabic page, away from the header, the heading and the menu above it.
+  @each $width in ("full", "three-quarters", "two-thirds", "one-half", "one-third", "one-quarter") {
+    @include govuk-media-query($from: tablet) {
+      .govuk-grid-column-#{$width} {
+        float: right;
+      }
+    }
+
+    @include govuk-media-query($from: desktop) {
+      .govuk-grid-column-#{$width}-from-desktop {
+        float: right;
+      }
+    }
+  }
+
+  // Lists, inset text and long documents use the `inline` properties, not left and
+  // right, because they also appear inside blocks with a direction of their own: an
+  // English legal document (dir="ltr") or a member's text (dir="auto") on an Arabic
+  // page. There the bullets and the line must stay on that block's own side.
+  .govuk-list {
+    padding-inline-start: 0;
+  }
+
+  .govuk-list--bullet,
+  .govuk-list--number {
+    padding-inline-start: govuk-spacing(4);
+    padding-inline-end: 0;
+  }
+
+  .govuk-inset-text {
+    border-inline-start: $govuk-border-width-wide solid;
+    border-inline-start-color: govuk-functional-colour(border);
+    border-inline-end: 0;
+  }
+
+  .legal-content th,
+  .legal-content td {
+    padding-inline-start: 0;
+    padding-inline-end: govuk-spacing(3);
+  }
+
+  // The trail of links at the top of a page. The sizes are the vendor's own
+  // (components/breadcrumbs, private to its mixin). The chevron between two links
+  // points on to the next one, which is to the left here.
+  .govuk-breadcrumbs__list-item {
+    $chevron-altitude: govuk-em(5.655px, 16);
+
+    margin-right: govuk-em(govuk-spacing(2), 16);
+    margin-left: 0;
+    padding-right: govuk-em(govuk-spacing(2), 16) + $chevron-altitude;
+    padding-left: 0;
+    float: right;
+
+    &::before {
+      right: ($chevron-altitude * -2) + govuk-em(7px, 16) + govuk-em(1px, 16);
+      left: auto;
+      transform: rotate(225deg);
+    }
+
+    &:first-child {
+      margin-right: 0;
+      padding-right: 0;
+    }
+  }
+
+  // Sections that open and close. An open section keeps the vendor's down arrow,
+  // whose rule is more specific than this one.
+  .govuk-details__summary {
+    padding-right: govuk-spacing(4) + $govuk-border-width;
+    padding-left: 0;
+
+    &::before {
+      right: 0;
+      left: auto;
+      @include govuk-shape-arrow($direction: left, $base: 14px);
+    }
+  }
+
+  .govuk-details__text {
+    padding-right: govuk-spacing(4);
+    padding-left: 0;
+    border-right: $govuk-border-width solid;
+    border-right-color: govuk-functional-colour(border);
+    border-left: 0;
+  }
+
+  .govuk-frontend-supported {
+    .govuk-accordion__section-button {
+      text-align: right;
+    }
+
+    .govuk-accordion__show-all {
+      padding-right: 0;
+      padding-left: 2px;
+    }
+
+    .govuk-accordion__show-all-text,
+    .govuk-accordion__section-toggle-text {
+      margin-right: govuk-spacing(1);
+      margin-left: 0;
+    }
+  }
+
+  // The red line beside a question with an error.
+  .govuk-form-group--error {
+    padding-right: govuk-spacing(3);
+    padding-left: 0;
+    border-right: $govuk-border-width-form-group-error solid;
+    border-right-color: govuk-functional-colour(error);
+    border-left: 0;
+
+    // One error inside another has one line, as on a left-to-right page.
+    .govuk-form-group {
+      padding: 0;
+      border: 0;
+    }
+  }
+
+  .govuk-warning-text__icon {
+    right: 0;
+    left: auto;
+  }
+
+  .govuk-warning-text__text {
+    padding-right: 45px;
+    padding-left: 0;
+  }
+
+  .govuk-date-input__item {
+    margin-right: 0;
+    margin-left: govuk-spacing(4);
+  }
+
+  .govuk-file-upload {
+    margin-right: govuk-spacing(1) * -1;
+    margin-left: 0;
+  }
+
+  // A symbol joined to a box, such as a currency or "miles". The side that touches
+  // the box has no line of its own.
+  @include govuk-media-query($from: mobile) {
+    .govuk-input__prefix {
+      border-right: $govuk-border-width-form-element solid;
+      border-right-color: govuk-functional-colour(input-border);
+      border-left: 0;
+    }
+
+    .govuk-input__suffix {
+      border-right: 0;
+      border-left: $govuk-border-width-form-element solid;
+      border-left-color: govuk-functional-colour(input-border);
+    }
+  }
+
+  // Tables. A column of numbers lines up on the far side from the words, so it is on
+  // the left here.
+  .govuk-table__header,
+  .govuk-table__cell {
+    padding-right: 0;
+    padding-left: govuk-spacing(4);
+    text-align: right;
+
+    &:last-child {
+      padding-left: 0;
+    }
+  }
+
+  .govuk-table__header--numeric,
+  .govuk-table__cell--numeric {
+    text-align: left;
+  }
+
+  // Without this an entry of +1.0 reads "1.0+" and a score of 4 / 5 reads "5 / 4". A
+  // cell with a word in it, such as an amount in hours, still follows the word.
+  .govuk-table__cell--numeric {
+    unicode-bidi: plaintext;
+  }
+
+  .govuk-table__caption {
+    text-align: right;
+  }
+
+  // The bar that marks your own row in a table.
+  .nexus-alpha-row--active > :first-child {
+    box-shadow: inset -4px 0 0 0 govuk-colour("blue");
+  }
+
+  // Summary lists and summary cards: what something is, its value, and its links.
+  .govuk-summary-card__title {
+    margin-right: 0;
+    margin-left: govuk-spacing(4);
+  }
+
+  @include govuk-media-query($until: tablet) {
+    .govuk-summary-list__actions-list-item,
+    .govuk-summary-card__action {
+      margin-right: 0;
+      margin-left: govuk-spacing(2);
+      padding-right: 0;
+      padding-left: govuk-spacing(2);
+      border-right: 0;
+      border-left: 1px solid;
+      border-left-color: govuk-functional-colour(border);
+
+      &:last-child {
+        margin-left: 0;
+        padding-left: 0;
+        border: 0;
+      }
+    }
+  }
+
+  @include govuk-media-query($from: tablet) {
+    .govuk-summary-list__key,
+    .govuk-summary-list__value,
+    .govuk-summary-list__actions {
+      padding-right: 0;
+      padding-left: govuk-spacing(4);
+    }
+
+    .govuk-summary-list__actions {
+      text-align: left;
+    }
+
+    .govuk-summary-card__actions {
+      justify-content: left;
+      text-align: left;
+    }
+
+    .govuk-summary-list__actions-list-item,
+    .govuk-summary-card__action {
+      margin-right: govuk-spacing(2);
+      margin-left: 0;
+      padding-right: govuk-spacing(2);
+      padding-left: 0;
+
+      &:not(:first-child) {
+        border-right: 1px solid;
+        border-right-color: govuk-functional-colour(border);
+        border-left: 0;
+      }
+
+      &:first-child {
+        margin-right: 0;
+        padding-right: 0;
+        border: 0;
+      }
+    }
+  }
+
+  .govuk-summary-list__row:not(.govuk-summary-list__row--no-actions) > :last-child {
+    padding-left: 0;
+  }
+
+  // Previous and next. Their arrows are pictures, so they are turned round.
+  .govuk-pagination__item,
+  .govuk-pagination__next,
+  .govuk-pagination__prev {
+    float: right;
+  }
+
+  .govuk-pagination__prev {
+    padding-right: 0;
+    padding-left: govuk-spacing(3);
+  }
+
+  .govuk-pagination__next {
+    padding-right: govuk-spacing(3);
+    padding-left: 0;
+  }
+
+  .govuk-pagination__icon {
+    transform: scaleX(-1);
+  }
+
+  .govuk-pagination__icon--prev {
+    margin-right: 0;
+    margin-left: govuk-spacing(3);
+  }
+
+  .govuk-pagination__icon--next {
+    margin-right: govuk-spacing(3);
+    margin-left: 0;
+  }
+
+  .govuk-pagination--block {
+    .govuk-pagination__next,
+    .govuk-pagination__prev {
+      padding-right: 0;
+      padding-left: govuk-spacing(3);
+      float: none;
+    }
+
+    .govuk-pagination__link {
+      padding-right: govuk-spacing(6);
+      padding-left: 0;
+      text-align: right;
+    }
+
+    .govuk-pagination__icon {
+      margin-right: govuk-spacing(6) * -1;
+      margin-left: 0;
+      float: right;
+    }
+
+    .govuk-pagination__icon--prev {
+      margin-left: govuk-spacing(3);
+    }
+  }
+
+  // Tabs: a plain list of links without JavaScript, or on a phone.
+  .govuk-tabs__list-item {
+    margin-right: govuk-spacing(5);
+    margin-left: 0;
+
+    &::before {
+      margin-right: govuk-spacing(5) * -1;
+      margin-left: 0;
+      padding-right: 0;
+      padding-left: govuk-spacing(1);
+    }
+  }
+
+  @include govuk-media-query($from: tablet) {
+    .govuk-frontend-supported .govuk-tabs__list-item {
+      margin-right: 0;
+      margin-left: govuk-spacing(1);
+      float: right;
+    }
+
+    .govuk-button-group {
+      margin-right: 0;
+      margin-left: govuk-spacing(3) * -1;
+
+      .govuk-button,
+      .govuk-link {
+        margin-right: 0;
+        margin-left: govuk-spacing(3);
+      }
+
+      .govuk-link {
+        text-align: right;
+      }
+    }
+  }
+
+  .govuk-button__start-icon {
+    margin-right: govuk-spacing(1);
+    margin-left: 0;
+    transform: scaleX(-1);
+
+    @include govuk-media-query($from: desktop) {
+      margin-right: govuk-spacing(2);
+    }
+  }
+
+  .govuk-phase-banner__content__tag {
+    margin-right: 0;
+    margin-left: govuk-spacing(3);
+
+    @include govuk-media-query($from: tablet) {
+      margin-left: govuk-spacing(2);
+    }
+  }
+
+  .govuk-service-navigation__toggle::after {
+    margin-right: govuk-spacing(1);
+    margin-left: 0;
+  }
+
+  // Computer code, and the passwords, setup keys and backup codes shown the same way.
+  // They are never translated, and right to left their punctuation changes place, so a
+  // password that ends in "!" would show it at the front.
+  code,
+  pre {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  pre {
+    text-align: left;
+  }
+
+  // The spacing classes that templates use, such as govuk-!-margin-left-3. "Left"
+  // there means "before", so in Arabic the space goes on the right.
+  @each $side, $mirror in ("left": "right", "right": "left") {
+    @for $size from 0 through 9 {
+      .govuk-\!-margin-#{$side}-#{$size} {
+        @include govuk-responsive-margin($size, $mirror, $important: true);
+        margin-#{$side}: 0 !important;
+      }
+
+      .govuk-\!-padding-#{$side}-#{$size} {
+        @include govuk-responsive-padding($size, $mirror, $important: true);
+        padding-#{$side}: 0 !important;
+      }
     }
   }
 }
