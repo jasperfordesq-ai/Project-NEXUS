@@ -205,6 +205,34 @@ final class HoursGivenMeansHelpGivenTest extends TestCase
         $this->assertEqualsWithDelta(11.55, $details['hours_received_score'], 0.051);
     }
 
+    public function test_the_members_score_counts_exchanges_only(): void
+    {
+        $breakdown = app(NexusScoreService::class)
+            ->calculateNexusScore($this->arthur->id, $this->testTenantId)['breakdown'];
+
+        // Bea and Cyril. The free credits came from nobody.
+        $this->assertSame(2, $breakdown['engagement']['details']['unique_connections']);
+        $this->assertSame(1, $breakdown['engagement']['details']['active_days']);
+        // Three exchanges finished and one still waiting.
+        $this->assertEquals(75, $breakdown['quality']['details']['success_rate']);
+    }
+
+    public function test_free_credits_alone_earn_no_score(): void
+    {
+        $newcomer = $this->member('Edith');
+        $this->ledger(null, $newcomer, 5, 'starting_balance');
+        $this->ledger(null, $newcomer, 2, 'admin_grant');
+        // An older welcome bonus: a payment to oneself that was never given a type.
+        $this->ledger($newcomer, $newcomer, 1, 'transfer');
+
+        $score = app(NexusScoreService::class)->calculateNexusScore($newcomer->id, $this->testTenantId);
+
+        $this->assertSame(0, $score['breakdown']['engagement']['details']['unique_connections']);
+        $this->assertSame(0, $score['breakdown']['engagement']['details']['active_days']);
+        $this->assertEquals(0, $score['breakdown']['quality']['details']['success_rate']);
+        $this->assertEquals(0, $score['total_score']);
+    }
+
     // ------------------------------------------------------------------
     // What administrators see
     // ------------------------------------------------------------------

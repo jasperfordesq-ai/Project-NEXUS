@@ -58,10 +58,18 @@ final class MemberExchange
      */
     public static function sql(string $t = ''): string
     {
+        return "{$t}status = 'completed' AND " . self::sqlAnyStatus($t);
+    }
+
+    /**
+     * The same condition without the status: exchanges that are finished, still
+     * waiting or cancelled. Only for a figure about how many were finished.
+     */
+    public static function sqlAnyStatus(string $t = ''): string
+    {
         $types = implode("','", self::EXCLUDED_TYPES);
 
-        return "{$t}status = 'completed'"
-            . " AND {$t}transaction_type NOT IN ('{$types}')"
+        return "{$t}transaction_type NOT IN ('{$types}')"
             . " AND {$t}sender_id > 0 AND {$t}receiver_id > 0"
             . " AND {$t}sender_id <> {$t}receiver_id";
     }

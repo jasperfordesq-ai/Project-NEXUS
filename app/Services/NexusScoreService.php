@@ -14,13 +14,11 @@ use App\Models\FeedPost;
 use App\Models\GroupMember;
 use App\Models\Listing;
 use App\Models\Review;
-use App\Models\Transaction;
 use App\Models\User;
 use App\Models\VolLog;
 use App\Models\UserBadge;
 use App\Models\UserStreak;
 use App\Support\Wallet\MemberExchange;
-use App\Support\Wallet\OpeningBalance;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -212,22 +210,20 @@ class NexusScoreService
      * Community Engagement Score (250 points max).
      *
      * Hours given are the help the member gave, hours received the help they
-     * had (MemberExchange). Opening balances (hours brought in from another
-     * timebank by an admin member import) are not exchanges: they earn no
-     * hours, connection or active day here.
+     * had (MemberExchange). Connections and active days come from the same
+     * exchanges: credits the system gave out (starting credits, admin grants,
+     * hours brought in from another timebank) and gifts of credit earn nothing.
      */
     private function calculateEngagementScore(int $userId, int $tenantId): array
     {
         $hours = MemberExchange::hoursOf($userId, $tenantId);
-        $uniqueConnections = (int) Transaction::where('status', 'completed')
+        $uniqueConnections = (int) MemberExchange::only(DB::table('transactions'))
             ->where('tenant_id', $tenantId)
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
             ->where(fn ($q) => $q->where('sender_id', $userId)->orWhere('receiver_id', $userId))
             ->selectRaw('COUNT(DISTINCT CASE WHEN sender_id = ? THEN receiver_id WHEN receiver_id = ? THEN sender_id END) as cnt', [$userId, $userId])
             ->value('cnt');
-        $activeDays = (int) Transaction::where('status', 'completed')
+        $activeDays = (int) MemberExchange::only(DB::table('transactions'))
             ->where('tenant_id', $tenantId)
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
             ->where(fn ($q) => $q->where('sender_id', $userId)->orWhere('receiver_id', $userId))
             ->selectRaw('COUNT(DISTINCT DATE(created_at)) as cnt')
             ->value('cnt');
@@ -265,14 +261,13 @@ class NexusScoreService
         $reviewCount = (int) Review::where('receiver_id', $userId)->where('tenant_id', $tenantId)->count();
         $positiveReviews = (int) Review::where('receiver_id', $userId)->where('tenant_id', $tenantId)->where('rating', '>=', 4)->count();
 
-        // An imported opening balance is always "completed"; counting it would
-        // hand a newly imported member a 100% exchange success rate.
-        $totalTxns = Transaction::where('tenant_id', $tenantId)
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
+        // Credits the system gave out are always "completed"; counting them would
+        // hand a brand new member a 100% exchange success rate, worth 50 points.
+        $totalTxns = DB::table('transactions')->where('tenant_id', $tenantId)
+            ->whereRaw('(' . MemberExchange::sqlAnyStatus() . ')')
             ->where(fn ($q) => $q->where('sender_id', $userId)->orWhere('receiver_id', $userId))->count();
-        $completedTxns = Transaction::where('status', 'completed')
+        $completedTxns = MemberExchange::only(DB::table('transactions'))
             ->where('tenant_id', $tenantId)
-            ->where('transaction_type', '!=', OpeningBalance::TYPE)
             ->where(fn ($q) => $q->where('sender_id', $userId)->orWhere('receiver_id', $userId))->count();
 
         $successRate = $totalTxns > 0 ? ($completedTxns / $totalTxns) : 0;
