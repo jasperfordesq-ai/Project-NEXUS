@@ -26,6 +26,9 @@ interface MemberCardProps {
   member: Member;
 }
 
+/** The number as the card shows it; `count` itself stays a number for the plural rules. */
+const written = (hours: number) => ({ count: formatDecimal(hours) });
+
 function MemberCardRow({ member }: MemberCardProps) {
   const { t } = useTranslation(['members', 'common']);
   const primary = usePrimaryColor();
@@ -110,11 +113,11 @@ function MemberCardRow({ member }: MemberCardProps) {
           >
             <Chip size="sm" variant="soft" color="default">
               <Ionicons name="arrow-up-outline" size={12} color={primary} />
-              <Chip.Label>{t('hoursGivenShort', { count: totalGiven, replace: { count: formatDecimal(totalGiven) } })}</Chip.Label>
+              <Chip.Label>{t('hoursGivenShort', { count: totalGiven, replace: written(totalGiven) })}</Chip.Label>
             </Chip>
             <Chip size="sm" variant="soft" color="default">
               <Ionicons name="swap-horizontal-outline" size={12} color={theme.textMuted} />
-              <Chip.Label>{t('hoursTotalShort', { count: totalExchanged, replace: { count: formatDecimal(totalExchanged) } })}</Chip.Label>
+              <Chip.Label>{t('hoursTotalShort', { count: totalExchanged, replace: written(totalExchanged) })}</Chip.Label>
             </Chip>
           </View>
         </HeroCard.Body>
