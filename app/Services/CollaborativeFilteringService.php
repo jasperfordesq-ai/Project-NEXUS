@@ -77,14 +77,6 @@ class CollaborativeFilteringService
             return $cached;
         }
 
-        // Check pre-trained KNN cache
-        $knnKey = "recs_listings_{$tenantId}_{$listingId}";
-        $knnCached = Cache::get($knnKey);
-        if ($knnCached !== null && !empty($knnCached)) {
-            $knnFiltered = array_values(array_filter($knnCached, fn (int $id) => $id !== $listingId));
-            return array_slice($knnFiltered, 0, $limit);
-        }
-
         $interactions = self::loadListingInteractions($tenantId);
 
         if (empty($interactions)) {
