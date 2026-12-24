@@ -3,13 +3,14 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, waitFor, fireEvent } from '@/test/test-utils';
 import { createMockContexts } from '@/test/mock-contexts';
 
 // ─── Hoisted mocks ───────────────────────────────────────────────────────────
-const { mockAdminKb, mockApi } = vi.hoisted(() => ({
+const { mockAdminKb, mockApi, mockParams } = vi.hoisted(() => ({
+  mockParams: {} as { id?: string }, // create mode by default
   mockAdminKb: {
     get: vi.fn(),
     create: vi.fn(),
@@ -45,7 +46,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
   return {
     ...orig,
     useNavigate: () => mockNavigate,
-    useParams: () => ({}),        // create mode by default
+    useParams: () => mockParams,
   };
 });
 
@@ -277,6 +278,61 @@ describe('KBArticleForm (create mode)', () => {
 
     upload.focus();
     expect(upload).toHaveFocus();
+  });
+});
+
+describe('KBArticleForm (a file that the server refuses)', () => {
+  const file = new File(['words'], 'guide.pdf', { type: 'application/pdf' });
+  const refusal = { success: false, error: 'Please choose a different one.' };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mockApi.get.mockResolvedValue({ success: true, data: [] });
+    mockAdminKb.create.mockResolvedValue({ success: true, data: { id: 99 } });
+  });
+
+  afterEach(() => {
+    delete mockParams.id;
+    vi.restoreAllMocks();
+  });
+
+  async function createWithFile() {
+    const { KBArticleForm } = await import('./KBArticleForm');
+    render(<KBArticleForm />);
+    fireEvent.click(screen.getByRole('button', { name: /upload file/i }));
+    fireEvent.change(screen.getByLabelText(/drop a file here or click to browse/i), { target: { files: [file] } });
+    fireEvent.submit(document.querySelector('form')!);
+    await waitFor(() => expect(mockToast.success).toHaveBeenCalled());
+    expect(mockApi.upload).toHaveBeenCalledWith('/v2/kb/99/attachments', file);
+  }
+
+  it('says that a new article is saved without its file, and why', async () => {
+    mockApi.upload.mockResolvedValue(refusal);
+    await createWithFile();
+
+    expect(mockToast.warning).toHaveBeenCalledWith('Failed to upload attachment', 'Please choose a different one.');
+  });
+
+  it('says nothing extra when the file is accepted', async () => {
+    mockApi.upload.mockResolvedValue({ success: true, data: { id: 1 } });
+    await createWithFile();
+
+    expect(mockToast.warning).not.toHaveBeenCalled();
+  });
+
+  it('gives the reason when a file is added to an existing article', async () => {
+    mockParams.id = '7';
+    mockAdminKb.get.mockResolvedValue({ success: true, data: { id: 7, title: 'Guide', content: '', content_type: 'html', attachments: [] } });
+    mockApi.upload.mockResolvedValue(refusal);
+    const { KBArticleForm } = await import('./KBArticleForm');
+    // The button makes its own file box and opens it: choose the file there.
+    vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (this: HTMLInputElement) {
+      if (this.type === 'file') fireEvent.change(this, { target: { files: [file] } });
+    });
+    render(<KBArticleForm />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add Attachment' }));
+
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Failed to upload attachment', 'Please choose a different one.'));
   });
 });
 

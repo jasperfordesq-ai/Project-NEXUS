@@ -318,7 +318,7 @@ export function KBArticleForm() {
         setAttachments((prev) => [...prev, res.data as KBAttachment]);
         toast.success(t('resources.attachment_uploaded'));
       } else {
-        toast.error(t('resources.attachment_upload_failed'));
+        toast.error(t('resources.attachment_upload_failed'), res.error);
       }
     } catch {
       toast.error(t('resources.attachment_upload_failed'));
@@ -383,7 +383,11 @@ export function KBArticleForm() {
         // If we have a pending file and the article was just created, upload it as attachment
         const articleId = isEdit ? Number(id) : (res.data as KBArticle)?.id;
         if (pendingFile && articleId) {
-          await api.upload(`/v2/kb/${articleId}/attachments`, pendingFile);
+          // A refusal comes back as an answer, it does not throw.
+          const uploaded = await api.upload(`/v2/kb/${articleId}/attachments`, pendingFile);
+          if (!uploaded.success) {
+            toast.warning(t('resources.attachment_upload_failed'), uploaded.error);
+          }
         }
 
         toast.success(

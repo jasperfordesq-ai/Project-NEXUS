@@ -91,20 +91,20 @@ class KnowledgeBaseAttachmentService
         // Validate extension
         $ext = strtolower($file->getClientOriginalExtension());
         if (! in_array($ext, self::ALLOWED_EXTENSIONS, true)) {
-            return ['error' => 'File type not allowed. Supported: ' . implode(', ', self::ALLOWED_EXTENSIONS)];
+            return ['error' => __('api.file_type_not_allowed')];
         }
 
         // Validate MIME via content inspection
         $detectedMime = TextFileType::of((string) $file->getRealPath(), $ext, (string) $file->getMimeType());
         // PHP finfo reports .md files as text/plain — allow that
         if (! in_array($detectedMime, self::ALLOWED_MIMES, true)) {
-            return ['error' => "Detected MIME type '{$detectedMime}' is not allowed."];
+            return ['error' => __('api.file_type_not_allowed')];
         }
 
         // Block dangerous content disguised as allowed extensions
         $blockedMimes = ['text/html', 'application/xhtml+xml', 'image/svg+xml', 'application/x-httpd-php'];
         if (in_array($detectedMime, $blockedMimes, true)) {
-            return ['error' => 'File content does not match allowed types.'];
+            return ['error' => __('api.file_type_not_allowed')];
         }
 
         // Store file
@@ -115,7 +115,7 @@ class KnowledgeBaseAttachmentService
         $path = $file->storeAs($storagePath, $storageName, self::DISK);
 
         if (! $path) {
-            return ['error' => 'Failed to store file.'];
+            return ['error' => __('api.group_file_store_failed')];
         }
 
         // URL will be set after insert (needs the attachment ID)
