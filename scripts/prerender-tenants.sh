@@ -1054,8 +1054,9 @@ update_failure_registry() {
         return 0
     fi
 
-    local TMP_DIR="${PRERENDER_DIR}/.failure-update-$(date +%s)-$$"
-    docker exec "$NGINX_CONTAINER" mkdir -p "$TMP_DIR"
+    # Staged outside PRERENDER_DIR so cache scans never see a half-lived directory.
+    local TMP_DIR
+    TMP_DIR=$(docker exec "$NGINX_CONTAINER" mktemp -d /tmp/prerender-failure-update.XXXXXX)
 
     [ -f "$SUCCESS_FILE" ] && docker cp "$SUCCESS_FILE" "${NGINX_CONTAINER}:${TMP_DIR}/successes.txt"
     [ -f "$FAILURE_FILE" ] && docker cp "$FAILURE_FILE" "${NGINX_CONTAINER}:${TMP_DIR}/failures.txt"

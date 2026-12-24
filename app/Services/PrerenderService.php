@@ -304,12 +304,16 @@ class PrerenderService
         );
         $visibleTrees = new \RecursiveCallbackFilterIterator(
             $directory,
-            static fn (\SplFileInfo $entry): bool => !(
-                $entry->isDir() && str_starts_with($entry->getFilename(), '.')
+            // hasChildren() can still report a directory after isDir() sees it deleted.
+            static fn (\SplFileInfo $entry, mixed $key, \RecursiveIterator $iterator): bool => !(
+                str_starts_with($entry->getFilename(), '.')
+                && ($entry->isDir() || $iterator->hasChildren())
             )
         );
         $it = new \RecursiveIteratorIterator(
-            $visibleTrees
+            $visibleTrees,
+            \RecursiveIteratorIterator::LEAVES_ONLY,
+            \RecursiveIteratorIterator::CATCH_GET_CHILD
         );
 
         foreach ($it as $file) {
