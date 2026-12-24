@@ -179,7 +179,7 @@
     "title": "Íoslódáil ráiteas",
     "description": "Íoslódáil gach idirbheart i do sparán mar scarbhileog (comhad CSV). Fág na dátaí folamh chun iad go léir a chur san áireamh.",
     "start_label": "Ó",
-    "end_label": "Go",
+    "end_label": "Go dtí",
     "range_invalid": "Ní mór don dáta deiridh a bheith ar an dáta tosaigh nó ina dhiaidh.",
     "download": "Íoslódáil",
     "cancel": "Cealaigh",

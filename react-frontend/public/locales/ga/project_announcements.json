@@ -3,7 +3,7 @@
     "title": "Tionscadail Pobail",
     "description": "Lean tionscadail bardas, comharchumann agus comharsanachta ó fhógairt go garsprioc.",
     "detail_title": "{{title}}",
-    "detail_description_fallback": "Tá {{title}} {{status}} ag {{progress}} % progress. Céim: {{stage}}. Suíomh: {{location}}.",
+    "detail_description_fallback": "Tá {{title}} {{status}} ag {{progress}}% déanta. Céim: {{stage}}. Suíomh: {{location}}.",
     "stage_unknown": "Céim ar feitheamh",
     "location_unknown": "Suíomh ar feitheamh"
   },

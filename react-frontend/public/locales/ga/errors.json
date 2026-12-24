@@ -2,7 +2,7 @@
   "community_not_found": "Ní féidir linn an pobal sin a aimsiú",
   "community_not_found_message": "Níl aon phobal ag '{{slug}}'.",
   "community_not_found_detail": "D'fhéadfadh an banc ama seo a bheith bogtha, athainmnithe, nó b'fhéidir nach bhfuil sé ann fós.",
-  "go_home": "Téigh abhaile",
+  "go_home": "Téigh chuig an leathanach baile",
   "find_community": "Faigh pobal",
   "admin": {
     "federation": {
@@ -36,9 +36,9 @@
   "session_mfa_required": "Fíordheimhniú dhá fhachtóir ag teastáil anois",
   "session_mfa_required_message": "Teastaíonn fíordheimhniú dhá fhachtóir ó do chuntas anois. Logáil isteach arís chun é a shocrú.",
   "session_expiring": "Tá do sheisiún ar tí dul in éag",
-  "session_expiring_message": "Rachaidh do sheisiún in éag i {{seconds}} soicind. Leathnaigh do sheisiún chun fanacht logáilte isteach.",
+  "session_expiring_message": "Rachaidh do sheisiún in éag i {{seconds}} soicind. Cuir fad le do sheisiún chun fanacht logáilte isteach.",
   "session_expiring_countdown_aria": "Rachaidh an seisiún in éag i {{seconds}} soicind",
-  "extend_session": "Seisiún a leathnú",
+  "extend_session": "Cuir fad leis an seisiún",
   "dismiss": "Dún",
   "idle_logout_title": "Sínithe amach de bharr neamhghníomhaíochta",
   "idle_logout_message": "Síníodh amach thú go huathoibríoch tar éis tréimhse neamhghníomhaíochta. Logáil isteach arís le leanúint ar aghaidh.",

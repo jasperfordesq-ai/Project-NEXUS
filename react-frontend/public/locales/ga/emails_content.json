@@ -3,8 +3,8 @@
     "subject": "Tábhachtach: {{doc_type}} Nuashonraithe — {{community}}",
     "title": "Nuashonrú Beartais",
     "preview": "Nuashonraigh {{community}} a {{doc_type}}",
-    "body": "D'fhoilsigh {{community}} {{doc_type}} nuashonraithe. Léigh agus glac leis na téarmaí nuashonraithe le do thoil chun leanúint ar aghaidh ag úsáid na hardáin.",
-    "action_required": "Ní mór duit glacadh leis na téarmaí is déanaí chun leanúint ar aghaidh ag úsáid na hardáin.",
+    "body": "D'fhoilsigh {{community}} {{doc_type}} nuashonraithe. Léigh agus glac leis na téarmaí nuashonraithe le do thoil chun leanúint ar aghaidh ag úsáid an ardáin.",
+    "action_required": "Ní mór duit glacadh leis na téarmaí is déanaí chun leanúint ar aghaidh ag úsáid an ardáin.",
     "cta": "Athbhreithnigh & Glac"
   },
   "kb_published": {

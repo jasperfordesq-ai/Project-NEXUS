@@ -4,7 +4,7 @@
     "description": "Glac páirt san ardán Pobail Chúram mar réigiún píolótach"
   },
   "hero_title": "Bí i do Réigiún Píolótach",
-  "hero_subtitle": "Werden Jetzt Pilotregion - a bheith i measc na gcéad bhardas chun ardán pobail dhigiteach iontaofa a thairiscint",
+  "hero_subtitle": "Bí i do réigiún píolótach anois – bí i measc na gcéad bhardas a thairgeann ardán pobail digiteach iontaofa",
   "step": "Céim {{current}} de {{total}}",
   "steps": {
     "municipality": "Do Bhardas",
@@ -33,7 +33,7 @@
     "6m": "Laistigh de 6 mhí",
     "1y": "Laistigh de 1 bhliain",
     "2y": "Laistigh de 2 bhliain",
-    "explore": "Just a iniúchadh"
+    "explore": "Ag féachaint thart"
   },
   "budget_options": {
     "under_5k": "Faoi bhun €5,000 in aghaidh na bliana",
@@ -57,5 +57,5 @@
   "success_good": "Dea-oiriúnach",
   "success_interested": "Fiosrúchán suimiúil",
   "success_followup": "Beimid i dteagmháil laistigh de 2 lá gnó.",
-  "success_back": "Ar ais sa bhaile"
+  "success_back": "Ar ais go dtí an leathanach baile"
 }

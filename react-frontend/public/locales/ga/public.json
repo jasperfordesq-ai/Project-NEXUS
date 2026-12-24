@@ -20,7 +20,7 @@
     "link_repo": "Stór foinseach",
     "link_changelog": "Logleabhar athruithe",
     "link_report_bug": "Tuairiscigh fabht",
-    "link_about": "Maidir leis an tionónta seo",
+    "link_about": "Faoin bpobal seo",
     "security_title": "Nochtadh slándála",
     "security_body_before": "An bhfuair tú saincheist slándála? Tuairiscigh go príobháideach í chuig ",
     "security_body_after": " seachas saincheist phoiblí a chomhdú. Tá an beartas iomlán um nochtadh leochaileachtaí in SECURITY.md sa stór cód foinseach.",
@@ -85,7 +85,7 @@
           },
           "explore_discovery": {
             "title": "Faigh Amach",
-            "description": "Leathanach coimeádta amháin a chuireann scileanna, liostálacha, imeachtaí, grúpaí, postálacha agus daoine spéisiúla os comhair an bhaill, ionas nach gá dóibh gach rannóg a chuardach chun iad a aimsiú."
+            "description": "Leathanach coimeádta amháin a chuireann scileanna, liostuithe, imeachtaí, grúpaí, postálacha agus daoine spéisiúla os comhair an bhaill, ionas nach gá dóibh gach rannóg a chuardach chun iad a aimsiú."
           },
           "maps_and_location": {
             "title": "Mapaí agus Soláthraithe Suímh",
@@ -99,7 +99,7 @@
         "items": {
           "federation_network": {
             "title": "Líonra Pobail (suiteáil chéanna)",
-            "description": "Nasc pobail éagsúla atá á n-óstáil ar shuiteáil amháin chun liostálacha, imeachtaí agus teachtaireachtaí a aimsiú thar phobail éagsúla."
+            "description": "Nasc pobail éagsúla atá á n-óstáil ar shuiteáil amháin chun liostuithe, imeachtaí agus teachtaireachtaí a aimsiú thar phobail éagsúla."
           },
           "external_partner_federation": {
             "title": "Líonra comhpháirtíochta le páirtithe seachtracha",
@@ -108,7 +108,7 @@
           },
           "multi_protocol_adapters": {
             "title": "Cuibheoirí ilphrótacal",
-            "description": "Cuibheoirí chun naoi gcineál eintitis a shioncronú sa dá threo — baill, liostálacha, imeachtaí, grúpaí, naisc, obair dheonach, léirmheasanna, aistrithe agus teachtaireachtaí — thar na ceithre phrótacal.",
+            "description": "Cuibheoirí chun naoi gcineál eintitis a shioncronú sa dá threo — baill, liostuithe, imeachtaí, grúpaí, naisc, obair dheonach, léirmheasanna, aistrithe agus teachtaireachtaí — thar na ceithre phrótacal.",
             "note": "Tógtha agus clúdaithe ag tástálacha in éineacht leis an líonra comhpháirtíochta na gComhpháirtithe Seachtracha, agus díomhaoin ar an gcúis chéanna: níl aon cheann de na naisc cumasaithe, mar sin níl aon sioncronú ar siúl."
           },
           "federation_neighborhoods": {
@@ -135,7 +135,7 @@
         "items": {
           "service_listings": {
             "title": "Tairiscintí agus iarratais",
-            "description": "Foilsigh tairiscintí agus iarrataí, brabhsáil liostálacha agus meaitseáil iad go cliste."
+            "description": "Foilsigh tairiscintí agus iarrataí, brabhsáil liostuithe agus meaitseáil iad go cliste."
           },
           "marketplace": {
             "title": "Margadh",
@@ -183,7 +183,7 @@
           },
           "gamification": {
             "title": "Cluichíocht",
-            "description": "Suaitheantais fíoraithe, aistir, XP, cláir cheannairí, éachtaí, dúshláin, stráicí, duaiseanna ón siopa XP, painéal pobail agus comórtais shéasúracha."
+            "description": "Suaitheantais fíoraithe, aistir, XP, cláir cheannairí, éachtaí, dúshláin, sraitheanna, duaiseanna ón siopa XP, painéal pobail agus comórtais shéasúracha."
           },
           "goals_and_impact": {
             "title": "Spriocanna agus tionchar",
@@ -256,7 +256,7 @@
           },
           "collections_and_bookmarks": {
             "title": "Cnuasaigh agus Míreanna Sábháilte",
-            "description": "Sábháil liostálacha, baill agus postálacha, agus grúpáil iad i gcnuasaigh is féidir leat a roinnt le baill eile."
+            "description": "Sábháil liostuithe, baill agus postálacha, agus grúpáil iad i gcnuasaigh is féidir leat a roinnt le baill eile."
           },
           "member_premium": {
             "title": "Síntiúis agus Tacaíocht",
@@ -334,7 +334,7 @@
             "description": "Córas dílsithe scórála ar chlú agus iontaofacht."
           },
           "streaks": {
-            "title": "Stráicí",
+            "title": "Sraitheanna",
             "description": "Rianú ar ghníomhaíocht as a chéile chun luach saothair a thabhairt as rannpháirtíocht chomhsheasmhach."
           },
           "personal_insights_dashboard": {
@@ -365,7 +365,7 @@
         "items": {
           "semantic_search": {
             "title": "Cuardach séimeantach",
-            "description": "Cuardach lántéacs atá cumhachtaithe ag Meilisearch thar liostálacha, baill, imeachtaí agus grúpaí, le lamháltas d’earráidí clóscríofa, comhchiallaigh agus aonrú do gach tionónta ar leith."
+            "description": "Cuardach lántéacs atá cumhachtaithe ag Meilisearch thar liostuithe, baill, imeachtaí agus grúpaí, le lamháltas d’earráidí clóscríofa, comhchiallaigh agus aonrú do gach tionónta ar leith."
           },
           "collaborative_filtering": {
             "title": "Scagadh comhoibríoch",
@@ -373,7 +373,7 @@
           },
           "semantic_embeddings": {
             "title": "Leabuithe séimeantacha",
-            "description": "Meaitseáil ábhair atá cumhachtaithe ag OpenAI do liostálacha, baill agus iarrataí."
+            "description": "Meaitseáil ábhair atá cumhachtaithe ag OpenAI do liostuithe, baill agus iarrataí."
           },
           "edgerank_feed": {
             "title": "Fotha EdgeRank",
@@ -435,7 +435,7 @@
           },
           "request_help": {
             "title": "Iarr Cabhair agus Tairg Gar",
-            "description": "Inis do do chomharsana cad atá uait gan liostáil fhoirmiúil a scríobh, nó taifead gníomh cineáltais neamhfhoirmiúil atá déanta agat cheana féin. Ní gá creidmheasanna ama le gar — ní thugtar ach aitheantas dó."
+            "description": "Inis do do chomharsana cad atá uait gan liostú foirmiúil a scríobh, nó taifead gníomh cineáltais neamhfhoirmiúil atá déanta agat cheana féin. Ní gá creidmheasanna ama le gar — ní thugtar ach aitheantas dó."
           },
           "care_relationships": {
             "title": "Caidrimh Chúraim",
@@ -489,7 +489,7 @@
           },
           "stripe_payments_layer": {
             "title": "Ciseal íocaíochtaí Stripe",
-            "description": "Síntiúis, tabhartais, íocaíochtaí margaidh (Connect) agus fíorú aitheantais, le láimhseáil idimitheach webhook agus clúdach cuimsitheach tástála ar shreabhadh airgid."
+            "description": "Síntiúis, tabhartais, íocaíochtaí margaidh (Connect) agus fíorú aitheantais, le láimhseáil idimitheach crúcaí gréasáin agus clúdach cuimsitheach tástála ar shreabhadh airgid."
           },
           "gdpr_compliance_suite": {
             "title": "Sraith chomhlíonta GDPR",
@@ -528,7 +528,7 @@
             "description": "Rialuithe algartam, diagnóisic, monatóireacht ar thascanna cron agus monatóireacht ar inseachadacht ríomhphoist."
           },
           "email_webhook_processing": {
-            "title": "Próiseáil webhook ríomhphoist",
+            "title": "Próiseáil crúcaí gréasáin ríomhphoist",
             "description": "Láimhseáil preabanna, gearán, oscailtí agus imeachtaí seachadta ó Postmark."
           },
           "openapi_3_0_specification": {
@@ -541,7 +541,7 @@
           },
           "automated_test_suite": {
             "title": "Sraith Tástála Uathoibrithe",
-            "description": "Thart ar 16,500 modh tástála PHP i 1,600 comhad tástála, chomh maith le tuairim is 1,300 sraith tástála comhéadain, a chlúdaíonn sreabhadh airgid, webhooks, an líonra comhpháirtíochta, grúpaí agus an margadh. Ritear iad tar éis gach brú chuig Git, agus cuirtear bac ar imscaradh go dtí go mbíonn an tiomantas a brúdh seiceáilte."
+            "description": "Thart ar 16,500 modh tástála PHP i 1,600 comhad tástála, chomh maith le tuairim is 1,300 sraith tástála comhéadain, a chlúdaíonn sreabhadh airgid, crúcaí gréasáin, an líonra comhpháirtíochta, grúpaí agus an margadh. Ritear iad tar éis gach brú chuig Git, agus cuirtear bac ar imscaradh go dtí go mbíonn an tiomantas a brúdh seiceáilte."
           },
           "performance_monitoring": {
             "title": "Monatóireacht Feidhmíochta",
@@ -550,7 +550,7 @@
           "partner_api_and_developer_portal": {
             "title": "API Comhpháirtithe agus Tairseach Forbróirí",
             "note": "Tógtha agus múchta de réir réamhshocraithe. Níl aon chomhpháirtí seachtrach á úsáid faoi láthair.",
-            "description": "API doiciméadaithe a ligeann do chomhpháirtí seachtrach comhtháthú le pobal, le fíordheimhniú trí chomharthaí, tagairt do chríochphointí agus webhooks, chomh maith le tairseach forbróirí féinseirbhíse don fhorbróir atá ag tógáil an chomhtháthaithe."
+            "description": "API doiciméadaithe a ligeann do chomhpháirtí seachtrach comhtháthú le pobal, le fíordheimhniú trí chomharthaí, tagairt do chríochphointí agus do chrúcaí gréasáin, chomh maith le tairseach forbróirí féinseirbhíse don fhorbróir atá ag tógáil an chomhtháthaithe."
           },
           "local_advertising": {
             "title": "Fógraíocht Áitiúil",
@@ -765,7 +765,7 @@
         "exchange": {
           "title": "Tairg nó faigh cabhair",
           "description": "Brabhsáil a bhfuil á thairiscint ag daoine, nó foilsigh d'iarraidh féin.",
-          "cta": "Brabhsáil Liostálacha"
+          "cta": "Brabhsáil liostuithe"
         },
         "partner": {
           "title": "Téigh i gcomhpháirtíocht nó déan atreorú",
@@ -942,7 +942,7 @@
   },
   "faq": {
     "page_title": "Ceisteanna coitianta",
-    "meta_description": "Ceisteanna coitianta faoi {{name}}: baincéireacht ama, creidmheasanna ama, liostálacha, malartuithe, muinín agus sábháilteacht, agus ballraíocht — gach a bhfuil uait chun tosú.",
+    "meta_description": "Ceisteanna coitianta faoi {{name}}: baincéireacht ama, creidmheasanna ama, liostuithe, malartuithe, muinín agus sábháilteacht, agus ballraíocht — gach a bhfuil uait chun tosú.",
     "title": "Ceisteanna coitianta",
     "hero_description": "Freagraí gasta faoi {{name}}: conas clárú, creidmheasanna ama, cabhair a shocrú agus fanacht sábháilte.",
     "join": "Bí linn",
@@ -989,7 +989,7 @@
           "step2_text": "Féach cad atá á thairiscint ag daoine agus cad atá á lorg acu",
           "step3_bold": "Cuir tairiscint suas",
           "step3_text": "Luaigh na rudaí ar féidir leat cabhrú le daoine eile leo",
-          "step4_bold": "Cruthaigh iarraidh",
+          "step4_bold": "Déan iarratas",
           "step4_text": "Iarr rud éigin a theastaíonn uait",
           "step5_bold": "Ceangail le baill",
           "step5_text": "Abair heileo le daoine in aice leat"
@@ -1059,13 +1059,13 @@
           "step3": "Aontaigh cathain agus cá háit a tharlóidh sé, agus cá fhad a mhairfidh sé",
           "step4": "Buail le chéile agus comhlánaigh an malartú",
           "step5": "Seolann an duine a fuair cabhair creidmheasanna ama",
-          "step6": "Fág athbhreithniú dá chéile"
+          "step6": "Fág léirmheas ar a chéile"
         },
         "q2": {
           "question": "An bhfuil sé sábháilte bualadh le strainséirí?",
           "answer_intro": "Molaimid na cleachtais sábháilteachta seo:",
           "tip1": "Buail le chéile in áiteanna poiblí do na chéad mhalartuithe",
-          "tip2": "Seiceáil próifíl agus athbhreithnithe an bhaill",
+          "tip2": "Seiceáil próifíl agus léirmheasanna an bhaill",
           "tip3": "Inis do dhuine éigin cá bhfuil tú ag dul",
           "tip4": "Bíodh muinín agat as d'instinní — má bhraitheann tú rud éigin mícheart, fág",
           "tip5": "Tosaigh le malartuithe beaga, ísealriosca",
@@ -1096,14 +1096,14 @@
           "item2_text": "Éachtaí as clocha míle a bhaint amach (60+ le bailiú!)",
           "item3_bold": "Leibhéil",
           "item3_text": "Dul chun cinn ó Núíosach go Finscéal Baincéireachta Ama",
-          "item4_bold": "Stráicí",
+          "item4_bold": "Sraitheanna",
           "item4_text": "Duaiseanna as rannpháirtíocht gach lá as a chéile"
         },
         "q2": {
           "question": "Conas a thuilim XP?",
           "answer_intro": "Tuilleann tú XP as go leor gníomhaíochtaí:",
           "activity1": "Creidmheasanna ama a sheoladh/a fháil",
-          "activity2": "Liostálacha a chruthú",
+          "activity2": "Liostuithe a chruthú",
           "activity3": "Uaireanta oibre deonaí a thaifeadadh",
           "activity4": "Freastal ar imeachtaí",
           "activity5": "Naisc a dhéanamh",
@@ -1211,7 +1211,7 @@
     "feature_notifications_title": "Fógraí a shroicheann thú",
     "feature_notifications_body": "Cloisfidh tú faoi theachtaireachtaí agus malartuithe nua láithreach, fiú nuair atá an aip dúnta.",
     "feature_camera_title": "Do cheamara agus do ghrianghraif",
-    "feature_camera_body": "Cuir grianghraif le do liostaí agus le do phróifíl díreach ó do ghuthán.",
+    "feature_camera_body": "Cuir grianghraif le do liostuithe agus le do phróifíl díreach ó do ghuthán.",
     "feature_speed_title": "Níos tapúla agus níos réidhe",
     "feature_speed_body": "Tógtha do do ghuthán, mar sin osclaíonn sé go tapa agus is nádúrtha é scrollú agus tapáil.",
     "feature_communities_title": "Aip amháin do gach pobal",

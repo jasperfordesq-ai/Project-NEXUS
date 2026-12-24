@@ -10,19 +10,19 @@
       "cta": "Athnuaigh Liostú"
     },
     "expiry_reminder": {
-      "notification": "Rachaidh do liostú \"{{title}}\" in éag in {{days_text}} (ar {{expiry_date}}) - athnuaite chun é a choinneáil gníomhach.",
-      "subject": "Rachaidh do liostú in éag in {{days_text}}",
-      "heading": "Rachaidh do liostú in éag in {{days_text}}",
-      "subheading": "Ná caill amach - athnuachan do liostú chun é a choinneáil gníomhach.",
-      "body_expires": "Rachaidh do liostú <strong>\"{{title}}\"</strong> in éag in {{days_text}} (ar {{expiry_date}}).",
+      "notification": "Rachaidh do liostú \"{{title}}\" in éag i gceann {{days_text}} (ar {{expiry_date}}) - athnuaigh é chun é a choinneáil gníomhach.",
+      "subject": "Rachaidh do liostú in éag i gceann {{days_text}}",
+      "heading": "Rachaidh do liostú in éag i gceann {{days_text}}",
+      "subheading": "Ná caill amach - athnuaigh do liostú chun é a choinneáil gníomhach.",
+      "body_expires": "Rachaidh do liostú <strong>\"{{title}}\"</strong> in éag i gceann {{days_text}} (ar {{expiry_date}}).",
       "body_renew": "Déan é a athnuachan anois chun é a choinneáil infheicthe don phobal.",
       "cta": "Amharc ar Liostú",
       "days_one": "1 lá",
       "days_other": "{{count}} lá",
       "urgent_note": "Gníomhaigh go luath chun do liostú a choinneáil le feiceáil!",
       "expired_subject": "Tá do liostú \"{{title}}\" imithe in éag",
-      "expired_title": "Liosta in éag",
-      "expired_preview": "Tá do liostú imithe in éag - athnuachan é chun fanacht le feiceáil",
+      "expired_title": "Liostú imithe in éag",
+      "expired_preview": "Tá do liostú imithe in éag - athnuaigh é chun fanacht le feiceáil",
       "expired_body": "Tá do liostú <strong>\"{{title}}\"</strong> imithe in éag. Athnuaigh anois é chun freagraí ó bhaill an phobail a fháil fós.",
       "expired_cta": "Athnuaigh Liostú"
     },
@@ -48,9 +48,9 @@
     "removed": {
       "notification": "Bhain modhnóir do liostú \"{{title}}\".",
       "email_subject": "Baineadh do liostú - {{title}}",
-      "email_title": "Baineadh an Liosta",
+      "email_title": "Baineadh an Liostú",
       "email_body": "Bhain modhnóir do liostú <strong>\"{{title}}\"</strong>.",
-      "email_cta": "Brabhsáil Liostaí"
+      "email_cta": "Brabhsáil Liostuithe"
     }
   }
 }

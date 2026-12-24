@@ -38,7 +38,7 @@
     "next": "Ar aghaidh",
     "no": "Níl",
     "pending": "Ar feitheamh",
-    "previous": "Roimhe Seo",
+    "previous": "Roimhe seo",
     "retry": "Bain triail eile as",
     "save": "Sábháil",
     "select_all": "Roghnaigh Uile",
@@ -85,7 +85,7 @@
       "refresh": "Athnuaigh",
       "search": "Cuardaigh",
       "clear": "Glan",
-      "review": "Athbhreithniú",
+      "review": "Athbhreithnigh",
       "open_sentry": "Sentry Oscailte",
       "close": "Dún"
     },

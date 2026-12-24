@@ -1,6 +1,6 @@
 {
   "page_title": "Aimsigh",
-  "page_description": "Aimsigh liostaí, imeachtaí, grúpaí, baill, agus deiseanna ar fud an phobail - an pointe tosaigh atá agat le bheith páirteach agus le nascadh go háitiúil.",
+  "page_description": "Aimsigh liostuithe, imeachtaí, grúpaí, baill, agus deiseanna ar fud an phobail - an pointe tosaigh atá agat le bheith páirteach agus le nascadh go háitiúil.",
   "heading": "Aimsigh",
   "subtitle": "Aimsigh scileanna, imeachtaí, grúpaí, agus tuilleadh i do phobal",
   "see_all": "Féach ar fad",
@@ -12,7 +12,7 @@
     "active_listings": "Tairiscintí agus iarratais ghníomhacha"
   },
   "trending_posts": {
-    "title": "Postálacha Treochtúla",
+    "title": "Postálacha Móréilimh",
     "subtitle": "Na postálacha is mó rannpháirtíochta an tseachtain seo"
   },
   "popular_listings": {
@@ -43,12 +43,12 @@
     "members_two": "{{count}} ball"
   },
   "top_contributors": {
-    "title": "Barrannpháirtithe",
+    "title": "Na Baill is Gníomhaí",
     "subtitle": "Ceannairí pobail de réir taithí",
     "level": "Lbh.{{level}}"
   },
   "trending_hashtags": {
-    "title": "Haischlibeanna Treochtúla",
+    "title": "Haischlibeanna Móréilimh",
     "subtitle": "Topaicí coitianta i do phobal"
   },
   "recommended": {
@@ -58,7 +58,7 @@
   },
   "new_members": {
     "title": "Fáilte roimh ár mBaill is Nuaí",
-    "subtitle": "Abair dia le baill nua",
+    "subtitle": "Abair dia duit le baill nua",
     "connect": "Ceangail"
   },
   "featured_challenges": {
@@ -99,7 +99,7 @@
     "title": "Daoine a d'Fhéadfá Aithne a Chur Orthu",
     "subtitle": "Ceangail le baill a roinneann do spéiseanna",
     "connect": "Ceangail",
-    "mutual": "Ceangail choitianta",
+    "mutual": "Naisc i gcoiteann",
     "similar": "Spéiseanna cosúla",
     "recommended": "Molta duit"
   },
@@ -123,7 +123,7 @@
     "title": "Deiseanna Oibre Deonaí",
     "subtitle": "Déan difríocht i do phobal",
     "applications": "{{count}} iarratas",
-    "view_opportunity": "Féach ar Dheis",
+    "view_opportunity": "Féach ar an Deis",
     "applications_few": "{{count}} iarratas",
     "applications_many": "{{count}} iarratas",
     "applications_one": "{{count}} iarratas",
@@ -146,7 +146,7 @@
     "votes": "{{count}} vóta",
     "options": "{{count}} rogha",
     "vote_now": "Vótáil Anois",
-    "vote_now_for": "Vóta anois ar: {{question}}",
+    "vote_now_for": "Vótáil anois ar: {{question}}",
     "closes": "Ag dúnadh {{date}}",
     "options_few": "{{count}} rogha",
     "options_many": "{{count}} rogha",
@@ -211,7 +211,7 @@
     "already_seen": "Feicthe cheana",
     "not_interested": "Níl spéis agam sa mhéid seo"
   },
-  "loading": "Ábhar Aimsigh á lódáil...",
+  "loading": "Ábhar á lódáil...",
   "sections_loaded": "Ábhar Aimsigh lódáilte",
   "for_you_empty": "Idirghníomhaigh le liostuithe, postálacha, agus imeachtaí chun moltaí pearsantaithe a fháil.",
   "end_of_feed": "Tá tú suas chun dáta!",
@@ -228,11 +228,11 @@
   },
   "content_type": {
     "listing": "Tairiscint nó iarratas",
-    "post": "Post",
+    "post": "Postáil",
     "event": "Imeacht",
     "group": "Grúpa",
     "member": "Ball",
-    "blog": "Post blag",
+    "blog": "Postáil bhlaig",
     "other": "Rud éigin nua"
   }
 }

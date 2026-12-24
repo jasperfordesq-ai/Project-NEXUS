@@ -53,7 +53,7 @@
           "detail": "Bain úsáid as an roghchlár trí phonc ar chárta chun athshannadh do chomhordaitheoir eile, cuir nóta leis, nó marcáil mar a ardaíodh le haghaidh athbhreithniú."
         },
         {
-          "label": "Marcáil mar iomlán",
+          "label": "Marcáil mar chríochnaithe",
           "detail": "Nuair a dheimhníonn an dá pháirtí, bain úsáid as \"Mark Complete\" chun an t-aistriú uair an chloig creidmheasa a spreagadh agus an leid athbhreithnithe a dhíghlasáil don dá bhall."
         }
       ],
@@ -845,7 +845,7 @@
       ],
       "relatedPaths": [
         {
-          "label": "Cothú Luaidhe",
+          "label": "Cothú Teagmhálaithe Féideartha",
           "path": "/caring/lead-nurture"
         },
         {
@@ -1091,7 +1091,7 @@
       ],
       "relatedPaths": [
         {
-          "label": "Cothú Luaidhe",
+          "label": "Cothú Teagmhálaithe Féideartha",
           "path": "/caring/lead-nurture"
         },
         {
@@ -1610,7 +1610,7 @@
       ],
       "relatedPaths": [
         {
-          "label": "Cothú Luaidhe",
+          "label": "Cothú Teagmhálaithe Féideartha",
           "path": "/caring/lead-nurture"
         },
         {

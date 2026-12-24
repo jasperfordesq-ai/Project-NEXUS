@@ -2,7 +2,7 @@
   "page_title": "D'achoimre sibhialta",
   "intro_title": "Cad atá ag tarlú in aice leat",
   "intro_body": "Sruth pearsantaithe d'fhógraí, tionscadail, imeachtaí, seirbhísí agus rabhadh i do phobal — scagtha de réir do fho-réigiúin, do theanga agus do spéiseanna.",
-  "empty_state": "Níl aon rud nua le 30 lá anuas. Seiceáil arís go luath, nó nuashonraigh do chuid roghanna thíos chun an nshruthlíne a leathnú.",
+  "empty_state": "Níl aon rud nua le 30 lá anuas. Seiceáil arís go luath, nó nuashonraigh do chuid roghanna thíos chun an sruth a leathnú.",
   "prefs_title": "Roghanna achoimre",
   "prefs_cadence_label": "Cé chomh minic",
   "prefs_cadence_off": "As — ná seol achoimre chugam",
@@ -21,7 +21,7 @@
   "source_marketplace": "Margadh",
   "source_safety_alert": "Foláireamh sábháilteachta",
   "source_help_request": "Cúnamh ag teastáil",
-  "source_feed_post": "Post pobail",
+  "source_feed_post": "Postáil phobail",
   "open_link": "Oscail",
   "time_ago_just_now": "Díreach anois",
   "time_ago_hours": "{{count}}u ó shin",
@@ -37,8 +37,8 @@
     "footer": "Tá tú ag fáil seo mar gur roghnaigh tú isteach in achoimre sibhialta {{community}}. Is féidir leat an minicíocht a athrú nó díliostáil ag am ar bith.",
     "match_score": "Meaitseáil {{score}}",
     "view_all": "Féach ar an achoimre iomlán",
-    "subject_monthly": "Do dhíolaim shibhialta mhíosúil — {{community}}",
-    "intro_monthly": "Seo do bhabhta míosúil — {{count}} nuashonrú/nuashonruithe roghnaithe duit bunaithe ar do fho-réigiún agus ar do chuid leasanna."
+    "subject_monthly": "D'achoimre shibhialta mhíosúil — {{community}}",
+    "intro_monthly": "Seo d'achoimre mhíosúil — {{count}} nuashonrú/nuashonruithe roghnaithe duit bunaithe ar do fho-réigiún agus ar do chuid spéiseanna."
   },
   "push": {
     "title": "Tá d'achoimre sibhialta réidh",

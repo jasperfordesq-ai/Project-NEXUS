@@ -1,6 +1,6 @@
 {
   "hot_match": {
-    "heading": "Cluiche Te Aimsithe!",
+    "heading": "Meaitseáil Láidir Aimsithe!",
     "subheading": "Tá liostú comhoiriúnach {{score}}% díreach le feiceáil",
     "posted_by": "Arna chur suas ag {{name}}",
     "km_away": "{{distance}} km ar shiúl"
@@ -13,34 +13,34 @@
     "you_help_them": "Is féidir leat cabhrú leo le:"
   },
   "match_digest": {
-    "heading": "Do Achoimre Meaitseála {{period}}",
-    "matches_waiting": "Cluichí nua {{count}} ag fanacht leat",
-    "top_matches": "Cluichí Barr",
+    "heading": "D’Achoimre Meaitseála {{period}}",
+    "matches_waiting": "{{count}} meaitseáil nua ag fanacht leat",
+    "top_matches": "Na Meaitseálacha is Fearr",
     "by_poster": "ag {{name}}",
     "hot_badge": "{{count}} te",
     "mutual_badge": "{{count}} Frithpháirteach"
   },
   "match_approval": {
-    "heading": "Faomhadh Riachtanais Meaitseála",
-    "body": "Tá cluiche nua ag fanacht le do cheadú:",
+    "heading": "Ceadú de Dhíth ar Mheaitseáil",
+    "body": "Tá meaitseáil nua ag fanacht le do cheadú:",
     "label_member": "Ball:",
     "label_matched_listing": "Meaitseáladh le liostú:",
-    "review_note": "Déan athbhreithniú ar an gcluiche seo le do thoil chun a chinntiú go bhfuil an ball oiriúnach (soghluaisteacht, cúinsí sláinte) agus go bhfuil an ghníomhaíocht laistigh de chlúdach árachais.",
-    "btn_review": "Cluiche Athbhreithnithe"
+    "review_note": "Déan athbhreithniú ar an meaitseáil seo le do thoil chun a chinntiú go bhfuil an ball oiriúnach (soghluaisteacht, cúinsí sláinte) agus go bhfuil an ghníomhaíocht laistigh de chlúdach árachais.",
+    "btn_review": "Athbhreithnigh an Mheaitseáil"
   },
   "match_approved": {
-    "heading": "Tá tú Meaitseáladh!",
-    "body": "Nuacht iontach! Tá cluiche ceadaithe ag comhordaitheoir duit:",
+    "heading": "Meaitseáladh Thú!",
+    "body": "Nuacht iontach! Tá meaitseáil ceadaithe ag comhordaitheoir duit:",
     "view_note": "Cliceáil thíos chun an liostú a fheiceáil agus dul i dteagmháil leis an mball.",
-    "btn_view": "Féach ar Match",
+    "btn_view": "Féach ar an Meaitseáil",
     "score_text": "(meaitseáil {{score}}%)"
   },
   "match_rejected": {
     "heading": "Nuashonrú Meaitseála",
-    "body": "Ar an drochuair, tá sé socraithe ag comhordaitheoir nach raibh an cluiche seo a leanas oiriúnach ag an am seo:",
+    "body": "Ar an drochuair, tá sé socraithe ag comhordaitheoir nach raibh an mheaitseáil seo a leanas oiriúnach ag an am seo:",
     "label_reason": "Cúis:",
-    "encouragement": "Ná bí buartha - tá neart deiseanna eile i do phobal! Brabhsáil a thuilleadh meaitseálacha chun feisteas maith a fháil.",
-    "btn_browse": "Brabhsáil Meaitseanna"
+    "encouragement": "Ná bí buartha - tá neart deiseanna eile i do phobal! Brabhsáil a thuilleadh meaitseálacha chun ceann a oireann duit a aimsiú.",
+    "btn_browse": "Brabhsáil Meaitseálacha"
   },
   "credit_received": {
     "footer_tagline": "{{community}} — Creidmheasanna ama a neartaíonn pobail"
@@ -59,7 +59,7 @@
     "label_hours_transferred": "Uaireanta Aistrithe",
     "label_agreed_hours": "Uaireanta Comhaontaithe",
     "label_expected_hours": "Uaireanta Ionchais",
-    "label_requester_confirmed": "Deimhníodh an t-iarratasóir",
+    "label_requester_confirmed": "Dheimhnigh an t-iarratasóir",
     "label_provider_confirmed": "Dheimhnigh an soláthraí",
     "label_reason_provided": "Cúis curtha ar fáil:",
     "label_coordinators_note": "Nóta an Chomhordaitheora:",
@@ -67,7 +67,7 @@
     "request_declined_msg": "Ar an drochuair, dhiúltaigh {{name}} d’iarratas malairte.",
     "request_declined_reason": "Chuir siad an chúis seo ar fáil: \"{{reason}}\"",
     "approved_msg": "Nuacht iontach! Tá do mhalartú ceadaithe ag comhordaitheoir. Is féidir leat tús a chur leis an malartú seirbhíse anois.",
-    "approved_next_step": "Déan teagmháil leis an bpáirtí eile chun socrú cathain agus áit a mbeidh an tseirbhís ar siúl.",
+    "approved_next_step": "Déan teagmháil leis an bpáirtí eile chun am agus áit na seirbhíse a shocrú.",
     "rejected_msg": "Rinne comhordaitheoir athbhreithniú ar an malartú seo agus ní raibh sé in ann é a cheadú faoi láthair.",
     "rejected_reason": "Cúis: \"{{reason}}\"",
     "completed_msg": "Comhghairdeachas! Tá do mhalartú curtha i gcrích go rathúil. {{hours}} uair(eanna) aistrithe.",
@@ -81,27 +81,27 @@
     "pending_broker_msg": "Ghlac an soláthraí le d'iarratas! Sular féidir leat tosú, ní mór do chomhordaitheoir pobail an malartú seo a athbhreithniú agus a fhaomhadh.",
     "pending_broker_why": "Teastaíonn athbhreithniú comhordaitheora ó roinnt malartuithe chun sábháilteacht agus oiriúnacht a chinntiú do gach ball.",
     "started_msg": "Tá an malartú ar siúl anois! Tá an tseirbhís á cur ar fáil.",
-    "started_remember": "Nuair a bheidh an tseirbhís críochnaithe, marcáil mar a rinneadh é agus deimhnigh na huaireanta oibre iarbhír.",
-    "ready_confirmation_msg": "Tá an malartú marcáilte mar iomlán! Deimhnigh, le do thoil, líon na n-uaireanta a oibríodh ionas gur féidir na creidmheasanna ama a aistriú.",
+    "started_remember": "Nuair a bheidh an tseirbhís críochnaithe, marcáil go bhfuil sí déanta agus deimhnigh na huaireanta oibre iarbhír.",
+    "ready_confirmation_msg": "Tá an malartú marcáilte mar chríochnaithe! Deimhnigh, le do thoil, líon na n-uaireanta a oibríodh ionas gur féidir na creidmheasanna ama a aistriú.",
     "ready_confirmation_action": "Deimhnigh na huaireanta chomh luath agus is féidir le do thoil ionas go bhfaighidh an páirtí eile a gcreidmheasanna ama.",
     "label_next_step": "An chéad chéim eile:",
     "label_well_done": "Maith thú!",
-    "label_under_review": "Faoi léirmheas:",
+    "label_under_review": "Á athbhreithniú:",
     "label_remember": "Cuimhnigh:",
     "label_action_needed": "Gníomh de dhíth:",
-    "label_why_approval": "Cén fáth a cheadú?"
+    "label_why_approval": "Cén fáth a bhfuil ceadú de dhíth?"
   },
   "volunteering": {
-    "heading_accepted": "Glactar le hiarratas!",
-    "tenant_volunteering": "{{community}} Obair Dheonach",
-    "approved_body": "Nuacht iontach! Tá d'iarratas deonach <strong style=\"color: #16a34a;\">faofa</strong>.",
+    "heading_accepted": "Glacadh leis an iarratas!",
+    "tenant_volunteering": "Obair Dheonach {{community}}",
+    "approved_body": "Nuacht iontach! Tá d'iarratas ar obair dheonach <strong style=\"color: #16a34a;\">faofa</strong>.",
     "label_opportunity": "Deis",
     "approved_next": "Is féidir leat clárú le haghaidh sealanna anois agus tosú ag logáil d’uaireanta deonacha. Go raibh maith agat as difríocht a dhéanamh i do phobal!",
-    "btn_view_opportunity": "Amharc ar dheis",
-    "heading_declined": "Nuashonrú Feidhmchláir",
+    "btn_view_opportunity": "Féach ar an deis",
+    "heading_declined": "Nuashonrú Iarratais",
     "declined_body": "Ar an drochuair, níor glacadh le d’iarratas an uair seo.",
-    "declined_encouragement": "Ná bac leis - tá go leor deiseanna deonacha eile ar fáil. Brabhsáil na hoscailtí is déanaí agus aimsigh na cinn atá oiriúnach do do scileanna.",
-    "btn_browse_opportunities": "Deiseanna Brabhsáil",
+    "declined_encouragement": "Ná caill misneach - tá go leor deiseanna deonacha eile ar fáil. Brabhsáil na deiseanna is déanaí agus aimsigh an ceann is fearr a oireann do do scileanna.",
+    "btn_browse_opportunities": "Brabhsáil Deiseanna",
     "heading_hours_paid": "Uaireanta Ceadaithe & Creidmheasanna Íoctha!",
     "hours_paid_body": "Tá d’uaireanta deonacha ceadaithe agus creidmheasanna ama curtha le do sparán!",
     "label_hours_approved": "Uaireanta Ceadaithe",
@@ -111,14 +111,14 @@
     "heading_hours_approved": "Uaireanta Ceadaithe!",
     "hours_approved_body": "Fíoraíodh agus faomhadh d’uaireanta deonacha le {{org}}.",
     "hours_approved_thanks": "Go raibh maith agat as do chion luachmhar ar son an phobail!",
-    "btn_view_hours": "Féach ar Mo Uaireanta",
+    "btn_view_hours": "Féach ar M’Uaireanta",
     "heading_hours_declined": "Nuashonrú Uaireanta",
     "hours_declined_body": "Níor faomhadh do loga saorálaíochta {{hours}} le {{org}}.",
     "hours_declined_note": "D'fhéadfadh sé seo a bheith mar gheall ar neamhréiteach sna huaireanta taifeadta. Má chreideann tú gur earráid é seo, téigh i dteagmháil leis an eagraíocht go díreach chun é a phlé.",
     "heading_application_received": "Iarratas Nua Oibrithe Deonacha",
     "application_received_body": "Chuir {{name}} isteach ar obair dheonach le d’eagraíocht.",
-    "application_received_note": "Athbhreithnigh a bhfeidhmchlár agus ceadaigh nó diúltaigh ó dheais d'eagraíochta.",
-    "btn_review_application": "Iarratas Athbhreithnithe"
+    "application_received_note": "Athbhreithnigh an t-iarratas agus ceadaigh nó diúltaigh ó dheais d'eagraíochta.",
+    "btn_review_application": "Athbhreithnigh an tIarratas"
   },
   "default_notification": "Fógra: {{type}}"
 }

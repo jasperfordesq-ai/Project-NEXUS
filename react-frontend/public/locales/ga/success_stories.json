@@ -3,7 +3,7 @@
   "intro": "Cártaí cruthúnais ceangailte le méadraí beo ónár gclár píolótach. Léiríonn gach scéal athrú roimh agus ina dhiaidh, an lucht a ndearnadh tionchar orthu, an modh taobh thiar den uimhir, agus cá dtagann an fhianaise.",
   "empty_state": "Níl aon scéalta ratha foilsithe go fóill. Seiceáil ar ais go luath — tá comhordaitheoirí an phobail ag cur cártaí le chéile.",
   "demo_label": "Taispeántas / léiritheach",
-  "audience_label": "Lucht féachana",
+  "audience_label": "Spriocghrúpa",
   "before_label": "Roimhe",
   "after_label": "Ina dhiaidh",
   "caveat_label": "Modh",
@@ -14,27 +14,27 @@
     "municipality": "Bardas",
     "kanton": "Ceantar",
     "verein_members": "Baill an Chumainn",
-    "volunteers": "Deonaithe",
+    "volunteers": "Oibrithe deonacha",
     "recipients": "Faighteoirí cúraim"
   },
   "demo_stories": {
     "information_distribution": {
       "title": "30% níos lú iarracht maidir le scaipeadh faisnéise",
-      "narrative": "Caitheann comhordaitheoirí thart ar thríú cuid níos lú ama ag scaipeadh nuashonruithe tar éis athrú go NEXUS. Tá fógraí, díriú ar shéimeanna baill, agus rianú dearbhaithe comhtháite in áit amháin.",
-      "method_caveat": "Sampla léiritheach bunaithe ar éileamh ó chomhphobal comhghaolta; níor tomhas é seo don tionónta seo.",
-      "evidence_source": "Leathanach bhaile fearainn chomhghleacaí (léiritheach)"
+      "narrative": "Caitheann comhordaitheoirí thart ar thríú cuid níos lú ama ag scaipeadh nuashonruithe tar éis athrú go NEXUS. Tá fógraí, díriú ar ghrúpaí ball, agus rianú dearbhaithe comhtháite in áit amháin.",
+      "method_caveat": "Sampla léiritheach bunaithe ar mhaíomh ó phobal eile; níor tomhaiseadh é don phobal seo.",
+      "evidence_source": "Leathanach ó bhardas eile (léiritheach)"
     },
     "volunteer_engagement": {
-      "title": "25% níos mó rannpháirtíochta deonaithe",
-      "narrative": "Tuairiscíonn pobail tástála ráth níos mó rannpháirtíochta deonaithe gníomhach tar éis NEXUS a ghlacadh, tacaíocht a fhaightear ó mheaitseáil níos soiléire, clárú éasca, agus aitheantas infheicthe an Pas Teasa.",
+      "title": "25% níos mó rannpháirtíochta ó oibrithe deonacha",
+      "narrative": "Tuairiscíonn pobail tástála ráth níos mó rannpháirtíochta ghníomhaí ó oibrithe deonacha tar éis NEXUS a ghlacadh, tacaíocht a fhaightear ó mheaitseáil níos soiléire, clárú éasca, agus aitheantas infheicthe an Pas Teasa.",
       "method_caveat": "Sampla léiritheach bunaithe ar éileamh ó chomhphobal comhghaolta; níor tomhas é seo don tionónta seo.",
       "evidence_source": "Leathanach bhaile fearainn chomhghleacaí (léiritheach)"
     },
     "formal_care_offset": {
       "title": "12,250 CHF i gcostais cúraim fhoirmiúla a chur ar ais",
-      "narrative": "Taispeántar uair an chloig dheonach a chomhordú trí NEXUS mar aisbhunú de 12,250 CHF in aghaidh chostais chúraim bhaile fhoirmiúla le linn na tréimhse píolóta, luachmhar ag ráta cúnamh cúraim fhoirmiúil na hEilvéise.",
-      "method_caveat": "Measúnú ag úsáid 35 CHF in aghaidh na huaire ar feadh 350 uair; tá an comparáid i gcoinne líne bhunúsach gan pháilót amháin amháin.",
-      "evidence_source": "Sampla múnla ROI bhaile AG76 (taispeántach)"
+      "narrative": "Is ionann na huaireanta deonacha a comhordaíodh trí NEXUS agus fritháireamh 12,250 CHF ar chostais fhoirmiúla cúraim bhaile le linn na tréimhse píolótaí, arna luacháil de réir ráta na hEilvéise do chúntóir cúraim fhoirmiúil.",
+      "method_caveat": "Meastachán ag úsáid 35 CHF in aghaidh na huaire ar feadh 350 uair; níl an chomparáid ach leis an mbonnlíne ón tréimhse roimh an bpíolóta.",
+      "evidence_source": "Múnla ROI bardais AG76 (léiritheach)"
     }
   }
 }

@@ -1,7 +1,7 @@
 {
   "breadcrumb": "Conair nascleanúna",
   "title": "Bunachar Eolais",
-  "description": "Aimsigh freagraí, treoraithe, agus acmhainní cabhraithe",
+  "description": "Aimsigh freagraí, treoracha agus acmhainní cabhracha",
   "search_placeholder": "Cuardaigh an bunachar eolais...",
   "search_aria": "Cuardaigh an bunachar eolais",
   "search_results_one": "{{count}} toradh ar an gcuardach “{{query}}”",
@@ -48,7 +48,7 @@
     "no": "Níl"
   },
   "page_title": "Bonn Eolais",
-  "page_description": "Airteagail, treoracha, agus ranganna teagaisc don phobal....",
+  "page_description": "Ailt, treoracha, agus ranganna teagaisc don phobal....",
   "all_categories": "Uile",
   "author_by": "ag {{name}}",
   "attachments": "Ceangaltáin",

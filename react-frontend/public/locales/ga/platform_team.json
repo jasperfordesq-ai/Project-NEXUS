@@ -105,7 +105,7 @@
       "connected": "Ceangailte",
       "size": "Méid",
       "memory_used": "Cuimhne in úsáid",
-      "free": "Saor",
+      "free": "Saor in aisce",
       "total": "Iomlán",
       "used_percent": "In úsáid",
       "checked_at": "Seiceáilte go deireanach",
@@ -163,7 +163,7 @@
     "discard_title": "An tasc seo a chaitheamh uait?",
     "discard_message": "Ní dhéanfar an obair a bhain leis, agus ní féidir é seo a chealú.",
     "cancel": "Coinnigh é",
-    "previous_page": "Roimhe",
+    "previous_page": "Roimhe seo",
     "next_page": "Ar aghaidh",
     "page_of": "Leathanach {{page}} de {{pages}}"
   },
@@ -668,7 +668,7 @@
     "status": {
       "published": "Foilsithe",
       "not_published": "Gan foilsiú",
-      "missing": "Dada"
+      "missing": "Ceann ar bith"
     },
     "type": {
       "terms": "Téarmaí",
@@ -764,7 +764,7 @@
     "empty": "Níor taifeadadh aon rud fós.",
     "skipped": "Línte sa taifead nárbh fhéidir a léamh agus a fágadh ar lár: {{count, number}}",
     "count": "Imscaradh agus aisiompuithe á dtaispeáint: {{count, number}}",
-    "not_recorded": "Gan taifeadadh",
+    "not_recorded": "Níor taifeadadh",
     "kind": {
       "deploy": "Imscaradh",
       "rollback": "Aisiompú",

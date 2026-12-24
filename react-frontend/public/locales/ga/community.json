@@ -113,7 +113,7 @@
     "tip_boundaries": "Socraigh teorainneacha maidir le d'infhaighteacht",
     "tip_connect": "Déan teagmháil le hoibrithe deonacha eile chun tacaíocht a fháil",
     "tip_celebrate": "Ceiliúir do thionchar — tá gach uair tábhachtach",
-    "tip_reduce": "Smaoinigh ar an minicíocht a laghdú má bhraitheann tú faoi léigear"
+    "tip_reduce": "Smaoinigh ar an minicíocht a laghdú má tá an iomarca ort"
   },
   "organisations": {
     "page_title": "Eagraíochtaí",
@@ -213,8 +213,8 @@
     "applied": "Iarratas Déanta",
     "apply": "Déan Iarratas",
     "reviews": "Léirmheasanna",
-    "apply_to_volunteer": "Cuir Iarratas ar Obair Dheonach",
-    "cover_message_label": "Teachtaireacht Chumhdaigh (roghnach)",
+    "apply_to_volunteer": "Déan Iarratas ar Obair Dheonach",
+    "cover_message_label": "Teachtaireacht Tionlacain (roghnach)",
     "cover_message_placeholder": "Inis don eagraíocht cén fáth ar mhaith leat obair dheonach a dhéanamh...",
     "cancel": "Cealaigh",
     "submit_application": "Cuir Iarratas Isteach",

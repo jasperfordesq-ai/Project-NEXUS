@@ -14,17 +14,17 @@
     "warning": "Mura ndearna tú an athrú seo, déan teagmháil leis an tacaíocht láithreach bonn mar d'fhéadfadh do chuntas a bheith i mbaol."
   },
   "passkey_registered": {
-    "subject": "Foláireamh Slándála: Eochair rochtana nua cláraithe — {{community}}",
-    "title": "Eochair Rochtana Nua Cláraithe",
-    "preview": "Cuireadh eochair rochtana nua le do chuntas",
-    "body": "Cláraíodh eochair rochtana nua ar do chuntas {{community}}.",
-    "warning": "Mura ndearna tú an eochair rochtana seo a chlárú, déan teagmháil leis an tacaíocht láithreach bonn chun do chuntas a dhaingniú."
+    "subject": "Foláireamh Slándála: Paseochair nua cláraithe — {{community}}",
+    "title": "Paseochair Nua Cláraithe",
+    "preview": "Cuireadh paseochair nua le do chuntas",
+    "body": "Cláraíodh paseochair nua ar do chuntas {{community}}.",
+    "warning": "Mura ndearna tú an paseochair seo a chlárú, déan teagmháil leis an tacaíocht láithreach bonn chun do chuntas a dhaingniú."
   },
   "passkey_removed": {
-    "subject": "Foláireamh Slándála: Eochair rochtana bainte — {{community}}",
-    "title": "Eochair Rochtana Bainte",
-    "preview": "Baineadh eochair rochtana de do chuntas",
-    "body": "Baineadh eochair rochtana de do chuntas {{community}}.",
+    "subject": "Foláireamh Slándála: Paseochair bainte — {{community}}",
+    "title": "Paseochair Bainte",
+    "preview": "Baineadh paseochair de do chuntas",
+    "body": "Baineadh paseochair de do chuntas {{community}}.",
     "warning": "Mura ndearna tú an athrú seo, déan teagmháil leis an tacaíocht láithreach bonn chun do chuntas a dhaingniú."
   },
   "connection_declined": {

@@ -1,6 +1,6 @@
 {
   "page_title": "Tosaigh",
-  "subtitle": "Socraigh do phroifil i gcupla ceim shimple",
+  "subtitle": "Socraigh do phróifíl i gcúpla céim shimplí",
   "step_welcome": "Failte",
   "step_profile": "Proifil",
   "step_skills": "Scileanna",
@@ -13,7 +13,7 @@
   "safeguarding_gdpr_notice": "Aicmítear an fhaisnéis seo mar shonraí pearsanta íogaire. Bailímid í go heisiach chun do shábháilteacht a chinntiú le linn malartuithe pobail. Stóráiltear do roghanna le taifead toilithe agus is féidir iad a athrú am ar bith ó do shocruithe. Ní féidir ach le comhordaitheoirí agus riarthóirí pobail do fhreagraí a fheiceáil.",
   "welcome_title": "Failte go {{name}}!",
   "welcome_title_named": "Fáilte go {{name}}, {{firstName}}!",
-  "welcome_description": "Socraigh do phroifil ionas go mbeidh tu in ann nascadh le do phobal agus creidmheasanna ama a mhalartú.",
+  "welcome_description": "Socraigh do phróifíl ionas go mbeidh tú in ann nascadh le do phobal agus creidmheasanna ama a mhalartú.",
   "benefit_earn_title": "Tuill Creidmheasanna Ama",
   "benefit_earn_desc": "Cuidigh le daoine eile agus tuill creidmheasanna ar féidir leat a chaitheamh ar sheirbhísí a theastaíonn uait",
   "benefit_community_title": "Tóg Pobal",
@@ -125,12 +125,12 @@
       "activation_match_approval": "Seiceálann comhordaitheoir gach meaitseáil a mholtar duit sula n-insítear duitse nó don bhall eile fúithi. Ní ligeann sé seo dóibh do theachtaireachtaí a léamh.",
       "activation_discovery_hidden": "Beidh tú i bhfolach ó fhionnachtain do bhaill nach bhfuil an grinnfhiosrúchán riachtanach críochnaithe acu.",
       "activation_notification": "Tá comhordaitheoir curtha ar an eolas agus beidh sé i dteagmháil le plé a dhéanamh ar conas is féidir linn cabhrú.",
-      "activation_none": "Níl aon chosaint uathoibríoch i ngníomh ó na roghanna seo. Taifeadtar do roghanna maidir le feasacht an chomhordaitheora.",
+      "activation_none": "Níl aon chosaint uathoibríoch i ngníomh ó na roghanna seo. Taifeadtar do roghanna ionas go mbeidh na comhordaitheoirí ar an eolas fúthu.",
       "revoke_heading": "Conas iad seo a athrú nó a chúlghairm am ar bith",
       "revoke_body": "Is féidir leat aon cheann de na sainroghanna seo a athbhreithniú nó a chúlghairm am ar bith ó do shocruithe próifíle. Ní gá duit iarraidh ar riarthóir é seo a dhéanamh.",
       "revoke_cta": "Téigh go dtí socruithe cosanta",
       "continue_cta": "Lean ort",
-      "declination_title": "Tógtha ar aird — tá do fhreagra taifeadta",
+      "declination_title": "Nóta déanta de — tá do fhreagra taifeadta",
       "declination_intro": "Go raibh maith agat as na roghanna seo a athbhreithniú. Tá do fhreagra sábháilte ionas go mbeidh a fhios ag na comhordaitheoirí gur léigh tú agus gur bhreithnígh tú an chéim seo."
     },
     "what_this_does": "Cad a dhéanann sé seo",
@@ -139,7 +139,7 @@
     "answer_needed_title": "Freagair an cheist chosanta, le do thoil"
   },
   "page_meta": {
-    "title": "Ar Bord"
+    "title": "Ionduchtú"
   },
   "bio_char_count_one": "{{count}} carachtar",
   "bio_char_count_other": "{{count}} carachtar",

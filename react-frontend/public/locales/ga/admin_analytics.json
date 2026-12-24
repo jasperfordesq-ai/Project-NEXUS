@@ -38,7 +38,7 @@
     "next": "Ar aghaidh",
     "no": "Níl",
     "pending": "Ar feitheamh",
-    "previous": "Roimhe Seo",
+    "previous": "Roimhe seo",
     "retry": "Bain triail eile as",
     "save": "Sábháil",
     "select_all": "Roghnaigh Uile",
@@ -81,7 +81,7 @@
     "col_hours_earned": "Uaireanta Tuillte",
     "col_hours_spent": "Uaireanta Caithte",
     "col_name": "Ainm",
-    "col_rank": "Céim",
+    "col_rank": "Rang",
     "community_analytics_desc": "Féach ar graif agus staitisticí maidir le fás ball, malartuithe, agus sláinte pobail",
     "community_analytics_title": "Anailísí Pobail",
     "exchange_trends_title": "Treochtaí Malartú",
@@ -97,7 +97,7 @@
     "label_top_area": "Limistéar Barr",
     "label_top_earners": "Barr Saothair",
     "label_top_spenders": "Na caiteoirí is mó",
-    "listings_count": "Liostaí",
+    "listings_count": "Liostuithe",
     "member_growth_title": "Fás Ball",
     "no_category_data": "Gan sonraí catagóire",
     "no_earner_data": "Gan sonraí tuillimh",
@@ -168,7 +168,7 @@
         "help_request_analysis": "Anailís cabhrach-iarratas"
       },
       "columns": {
-        "rank": "Céim",
+        "rank": "Rang",
         "latitude": "Domhanleithead",
         "longitude": "Domhanfhad",
         "members": "Baill",
@@ -183,13 +183,13 @@
         "trend": "Treocht",
         "active_members": "Baill ghníomhacha",
         "vol_hours": "Uaireanta oibrithe deonacha",
-        "new_listings": "Liostaí nua",
+        "new_listings": "Liostuithe nua",
         "new_events": "Imeachtaí nua",
         "help_requests": "Iarratais cabhrach",
         "organisation": "Eagraíocht",
         "volunteers": "Oibrithe Deonacha",
         "total": "Iomlán",
-        "resolved": "Réitíodh",
+        "resolved": "Réitithe",
         "resolution_rate": "Ráta réitigh",
         "avg_days_to_resolve": "Meán laethanta le réiteach"
       },
@@ -241,7 +241,7 @@
         "failed_to_load_data": "Níorbh fhéidir sonraí anailíse a lódáil."
       },
       "units": {
-        "days_count": "Laethanta {{count}}"
+        "days_count": "{{count}} lá"
       },
       "age_groups": {
         "under_25": "Faoi 25",

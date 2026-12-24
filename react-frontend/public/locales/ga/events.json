@@ -3,7 +3,7 @@
   "page_description": "Aimsigh ceardlanna áitiúla, cruinnithe agus imeachtaí pobail in aice leat. Cuir aithne ar chomharsana, foghlaim scileanna nua agus roinn eispéiris le daoine eile i do cheantar.",
   "near_me": "In aice liom",
   "near_me_no_location": "Socraigh do shuíomh i do phróifíl chun ‘In aice liom’ a úsáid",
-  "radius_label": "Fad",
+  "radius_label": "Ga",
   "title": "Imeachtaí",
   "subtitle": "Faigh agus glac páirt in imeachtaí pobail",
   "hero_events_label": "Imeachtaí",
@@ -94,7 +94,7 @@
     "date_label": "Dáta",
     "time_label": "Am",
     "location_label": "Suíomh",
-    "capacity_label": "Cumas",
+    "capacity_label": "Líon áiteanna",
     "waitlist_label": "Liosta feithimh",
     "event_location": "Suíomh an Imeachta",
     "tab_details": "Sonraí",
@@ -143,7 +143,7 @@
     "archive_event_aria": "Cuir {{title}} sa chartlann",
     "archive_modal_title": "Cuir an t-imeacht sa chartlann",
     "archive_confirm": "An bhfuil fonn ort \"{{title}}\" a chur sa chartlann? Bainfear de liostaí na mball é agus a stair agus a thaifid oibriúcháin á gcaomhnú.",
-    "archive_reason_label": "Cúis cartlainne (roghnach)",
+    "archive_reason_label": "Cúis leis an gcartlannú (roghnach)",
     "archive_reason_placeholder": "Cén fáth a bhfuil an imeacht seo á chur i gcartlann?",
     "cancel": "Cealaigh",
     "archive_confirm_btn": "Cuir an t-imeacht sa chartlann",
@@ -244,7 +244,7 @@
     "unable_to_load": "Níor éirigh linn an t-imeacht seo a lódáil",
     "creation_restricted_title": "Ní féidir ach le foireann Imeachtaí a chruthú anseo",
     "creation_restricted_body": "Tá an pobal seo tar éis a roghnú nach féidir ach le bróicéirí agus riarthóirí Imeachtaí a chruthú. Más mian leat Imeacht a chur ar bun, iarr ar riarthóir pobail.",
-    "back_to_events": "Ar Ais go Imeachtaí",
+    "back_to_events": "Ar ais chuig imeachtaí",
     "try_again": "Triail Arís",
     "nav_new": "Imeacht Nua",
     "nav_edit": "Cuir Imeacht in Eagar",
@@ -304,7 +304,7 @@
     "freq_monthly": "Míosúil",
     "freq_yearly": "Bliantúil",
     "recurrence_days": "Déan arís ar",
-    "recurrence_end_type": "Ag Críochnú",
+    "recurrence_end_type": "Críochnaíonn",
     "recurrence_end_type_aria": "Conas a chríochnaíonn an tsraith",
     "end_after_count": "Tar éis X tarlú",
     "end_on_date": "Ar dháta sonrach",
@@ -438,7 +438,7 @@
       "title": "Forbhreathnú oibriúcháin",
       "description": "Úsáid sonraí beo an imeachta chun dul díreach chuig na huirlisí atá ar fáil duit.",
       "confirmed": "Deimhnithe",
-      "waitlisted": "Liosta feithimh",
+      "waitlisted": "Ar an liosta feithimh",
       "lifecycle": "Saolré",
       "operations_title": "Oibríochtaí atá ar fáil",
       "edit_event": "Cuir imeacht in eagar",
@@ -448,7 +448,7 @@
     },
     "lifecycle_states": {
       "draft": "Dréacht",
-      "pending_review": "Athbhreithniú ar feitheamh",
+      "pending_review": "Ag fanacht le hathbhreithniú",
       "upcoming": "Le teacht",
       "ongoing": "Leanúnach",
       "ended": "Críochnaithe",
@@ -484,11 +484,11 @@
     },
     "people": {
       "title": "Daoine",
-      "description": "Cuardaigh agus bainistigh clárúcháin, suímh ar an liosta feithimh, rannpháirtíocht agus tinreamh in aon spás oibre beo amháin.",
+      "description": "Cuardaigh agus bainistigh clárúcháin, áiteanna ar an liosta feithimh, rannpháirtíocht agus tinreamh in aon spás oibre beo amháin.",
       "metrics_aria": "Méadracht na ndaoine ag an imeacht",
       "metrics": {
         "confirmed": "Deimhnithe",
-        "waitlisted": "Liosta feithimh",
+        "waitlisted": "Ar an liosta feithimh",
         "checked_in": "Cláraithe isteach",
         "checked_out": "Cláraithe amach",
         "no_show": "Níor tháinig",
@@ -524,15 +524,15 @@
       },
       "filter_options": {
         "all": "Gach",
-        "none": "Dada",
-        "invited": "Tugtha cuireadh",
+        "none": "Ceann ar bith",
+        "invited": "Tugadh cuireadh",
         "pending": "Ar feitheamh",
         "confirmed": "Deimhnithe",
         "declined": "Diúltaithe",
         "cancelled": "Ar ceal",
         "active": "Gníomhach",
         "waiting": "Ag fanacht",
-        "offered": "Áit ar fáil",
+        "offered": "Áit tairgthe",
         "accepted": "Glactha",
         "expired": "Imithe in éag",
         "not_checked_in": "Gan chlárú isteach",
@@ -553,7 +553,7 @@
       },
       "select_page": "Roghnaigh gach duine ar an leathanach seo",
       "select_member": "Roghnaigh {{name}}",
-      "member_fallback": "Ball #{{id}}",
+      "member_fallback": "Ball uimh. {{id}}",
       "queue_position": "Áit {{position}}",
       "required_answers_outstanding": "Freagraí le tabhairt fós",
       "actions": {
@@ -583,7 +583,7 @@
       "export_included_fields": {
         "member_identity": "Aitheantas an bhaill agus ainm taispeána",
         "engagement_registration": "Stáit rannpháirtíochta agus clárúcháin",
-        "waitlist": "Stádas, suíomh agus ord ar an liosta feithimh",
+        "waitlist": "Stádas, áit agus ord ar an liosta feithimh",
         "attendance": "Staid tinrimh",
         "timestamps": "Amanna clárúcháin, tinrimh, cláraithe isteach agus cláraithe amach"
       },
@@ -593,7 +593,7 @@
         "contact_details": "Seoltaí ríomhphoist, uimhreacha gutháin, seoltaí poist agus sonraí teagmhála eile",
         "form_answers": "Freagraí foirmeacha clárúcháin agus freagraí saincheaptha ceiste",
         "incident_records": "Taifid eachtraí, cosanta agus bainistíochta cásanna",
-        "support_notes": "Nótaí sláinte, inrochtaineachta, lóistín agus tacaíochta príobháidí",
+        "support_notes": "Nótaí sláinte, inrochtaineachta, oiriúnuithe agus tacaíochta príobháidí",
         "audit_metadata": "Meiteashonraí iniúchta inmheánaigh, cúiseanna na foirne agus nótaí oibriúcháin"
       },
       "export_cancel": "Cealaigh",
@@ -617,12 +617,12 @@
       "system_actor": "Córas",
       "version": "Leagan {{version}}",
       "close_history": "Dún stair",
-      "not_recorded": "Gan taifeadadh",
+      "not_recorded": "Níor taifeadadh",
       "states": {
-        "none": "Dada",
+        "none": "Ceann ar bith",
         "registration": {
           "none": "Gan chlárú",
-          "invited": "Tugtha cuireadh",
+          "invited": "Tugadh cuireadh",
           "pending": "Ar feitheamh",
           "confirmed": "Deimhnithe",
           "declined": "Diúltaithe",
@@ -631,7 +631,7 @@
         "waitlist": {
           "none": "Gan fanacht ar an liosta",
           "waiting": "Ag fanacht",
-          "offered": "Áit ar fáil",
+          "offered": "Áit tairgthe",
           "accepted": "Glactha",
           "expired": "Imithe in éag",
           "cancelled": "Ar ceal"
@@ -679,7 +679,7 @@
       "actions": {
         "check_in": "Seiceáil isteach",
         "check_out": "Seiceáil amach",
-        "no_show": "Marcáil níor tháinig",
+        "no_show": "Marcáil mar ‘Níor tháinig’",
         "undo": "Cealaigh"
       },
       "no_actions": "Níl rud ar bith le déanamh",
@@ -688,7 +688,7 @@
       "success": {
         "check_in": "Seiceáilte isteach.",
         "check_out": "Seiceáilte amach.",
-        "no_show": "Marcáilte mar níor tháinig.",
+        "no_show": "Marcáilte mar ‘Níor tháinig’.",
         "undo": "Cealaíodh an t-athrú.",
         "check_in_reward_already_granted": "Seiceáilte isteach. Bronnadh an luach saothair tinrimh cheana féin, mar sin níor eisíodh creidmheasanna nua."
       },
@@ -717,7 +717,7 @@
       "cancelled": "Cealaithe",
       "start": "Tosaíonn",
       "room": "Seomra",
-      "track": "Rian",
+      "track": "Sruth",
       "speaker_with_role": "{{name}}, {{role}}",
       "cancelled_reason": "Cúis an chealaithe: {{reason}}",
       "move_up": "Bog {{title}} níos luaithe",
@@ -729,7 +729,7 @@
       "title_label": "Teideal an tseisiúin",
       "description_label": "Cur síos (roghnach)",
       "type_label": "Cineál seisiúin",
-      "visibility_label": "Lucht féachana",
+      "visibility_label": "Spriocghrúpa",
       "visibility_hint": "Tá seisiúin do dhaoine cláraithe agus don fhoireann i bhfolach ar dhaoine nach bhfuil an rochtain sin acu.",
       "start_label": "Dáta agus am tosaithe",
       "end_label": "Dáta agus am críochnaithe",
@@ -764,7 +764,7 @@
         "workshop": "Ceardlann",
         "panel": "Pléphainéal",
         "break": "Sos",
-        "networking": "Líonrú",
+        "networking": "Deis chun aithne a chur ar dhaoine",
         "other": "Eile"
       },
       "visibilities": {
@@ -789,7 +789,7 @@
       "search_results": "Torthaí cuardaigh ball",
       "select_member": "Roghnaigh {{name}}",
       "selected_member": "Ball roghnaithe",
-      "member_fallback": "Ball #{{id}}",
+      "member_fallback": "Ball uimh. {{id}}",
       "role_label": "Ról san imeacht",
       "role_hint": "Deonaíonn an ról na cumais shonracha a thaispeántar tar éis a shannaithe.",
       "expiry_label": "Téann an rochtain in éag (roghnach)",
@@ -812,14 +812,14 @@
       "version_value": "Leagan {{version}}",
       "audit_entries": "Iontrálacha iniúchta",
       "granted_at": "Deonaithe",
-      "expires_at": "In éag",
+      "expires_at": "Téann in éag",
       "no_expiry": "Gan dul in éag",
-      "not_recorded": "Gan taifeadadh",
+      "not_recorded": "Níor taifeadadh",
       "capabilities": "Cumais shonracha",
       "no_capabilities": "Níor taifeadadh aon chumais",
       "audit_title": "Conair iniúchta ({{count}})",
       "audit_actor_time": "Gníomhaí #{{actor}} · {{time}}",
-      "history_immutable": "Marcálann an freastalaí an stair seo nach féidir a athrú.",
+      "history_immutable": "Tá an stair seo marcáilte ag an gcóras mar stair do-athraithe.",
       "history_unverified": "Níor fíoraíodh go bhfuil an stair seo do-athraithe.",
       "no_audit_entries": "Níor cuireadh aon iontrálacha iniúchta ar ais.",
       "audit_actions": {
@@ -861,7 +861,7 @@
   "reminder": {
     "title": "Meabhrúcháin Imeachtaí",
     "coming_soon_badge": "Ag teacht go luath",
-    "coming_soon_desc": "Tá roghanna meabhrúcháin domhanda ag teacht go luath. Idir an dá linn, is féidir leat meabhrúcháin a shocrú ar imeachtaí aonair ón leathanach sonraí."
+    "coming_soon_desc": "Tá roghanna ginearálta meabhrúcháin ag teacht go luath. Idir an dá linn, is féidir leat meabhrúcháin a shocrú ar imeachtaí aonair ón leathanach sonraí."
   },
   "polls": {
     "loading": "Pobalbhreitheanna á lódáil...",
@@ -917,7 +917,7 @@
     "loading": "Féilire imeachtaí á lódáil",
     "agenda_heading": "Clár oibre imeachtaí",
     "agenda_range": "{{from}} go {{to}}",
-    "previous_range": "Siar",
+    "previous_range": "Roimhe seo",
     "current_range": "Inniu",
     "next_range": "Ar aghaidh",
     "no_events_range": "Níl aon imeachtaí infheicthe sa raon dátaí seo."
@@ -985,7 +985,7 @@
     "custom_minutes": "Am saincheaptha i nóiméid",
     "add_custom": "Cuir am leis",
     "custom_value": "{{count}} nóiméad roimh ré",
-    "channels_legend": "Cainéil seachadta",
+    "channels_legend": "Bealaí fógraí",
     "channel_email": "Ríomhphost",
     "channel_in_app": "Clog fógraí",
     "channel_web_push": "Brúfhógra gréasáin",
@@ -994,7 +994,7 @@
     "resolved_explanation": "Réitítear infhaighteacht meabhrúcháin faoi láthair ó shocruithe {{source}}.",
     "source_event": "an imeachta seo",
     "source_category": "chatagóir an imeachta",
-    "source_global": "do roghanna domhanda",
+    "source_global": "do roghanna ginearálta",
     "source_tenant": "réamhshocruithe an phobail",
     "source_invalid_identity": "nach bhfuil ar fáil",
     "source_subject_unavailable": "nach bhfuil ar fáil",
@@ -1021,7 +1021,7 @@
     "not_found_body": "Seans go bhfuil an t-imeacht seo críochnaithe nó curtha ar ceal, nó nach bhfuil sé le feiceáil ach ag baill.",
     "accessibility_heading": "Inrochtaineacht ag an ionad seo",
     "accessibility": {
-      "step_free": "Rochtain gan chéim",
+      "step_free": "Rochtain gan chéimeanna",
       "accessible_toilet": "Leithreas inrochtana",
       "hearing_loop": "Lúb éisteachta",
       "quiet_space": "Spás ciúin",
@@ -1042,7 +1042,7 @@
   "interested_many": "Tá suim ag {{count}} duine",
   "interested_two": "Tá suim ag {{count}} duine",
   "my_events": {
-    "button": "Mo Imeachtaí",
+    "button": "M’imeachtaí",
     "empty": "Níor eagraigh tú aon imeacht fós agus níor chláraigh tú le dul chuig aon cheann."
   }
 }

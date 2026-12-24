@@ -1,6 +1,6 @@
 {
   "federation_webhooks": {
-    "test_message": "Is seachadadh webhook tástála é seo ó Project NEXUS."
+    "test_message": "Is seachadadh crúca gréasáin tástála é seo ó Project NEXUS."
   },
   "group_media": {
     "media_deleted": "Meáin scriosta"
@@ -27,8 +27,8 @@
     "not_found_or_published": "Gan aimsiú nó foilsithe cheana féin"
   },
   "group_webhook": {
-    "webhook_deleted": "Webhook scriosta",
-    "webhook_not_found": "Webhook gan aimsiú"
+    "webhook_deleted": "Scriosadh an crúca gréasáin",
+    "webhook_not_found": "Níor aimsíodh an crúca gréasáin"
   },
   "group_wiki": {
     "wiki_page_deleted": "Leathanach Wiki scriosta"
@@ -37,20 +37,20 @@
     "listing_saved_notification": "Shábháil :saver_name do liostú \":title\""
   },
   "goals": {
-    "progress_mentor": "Rinne {{name}} dul chun cinn ar a gcuspóir: \"{{title}}\"",
-    "completed_mentor": "Chríochnaigh {{name}} a gcuspóir: \"{{title}}\"",
-    "completed_self": "Comhghairdeas! Chríochnaigh tú do chuspóir: \"{{title}}\""
+    "progress_mentor": "Rinne {{name}} dul chun cinn ar a sprioc: \"{{title}}\"",
+    "completed_mentor": "Chríochnaigh {{name}} a sprioc: \"{{title}}\"",
+    "completed_self": "Comhghairdeas! Chríochnaigh tú do sprioc: \"{{title}}\""
   },
   "feed": {
-    "post_shared": "Roinne {{name}} do phost"
+    "post_shared": "Roinn {{name}} do phostáil"
   },
   "polls": {
-    "closed_no_votes": "Tá an vótaíocht “{{title}}” dúnta. Níor vótáil aon duine.",
-    "closed_tie": "Tá an vótaíocht “{{title}}” dúnta. Bhí sé ina chomhscór.",
-    "closed_winner": "Tá an vótaíocht “{{title}}” dúnta. Tháinig “{{winner}}” sa chéad áit.",
-    "closing_soon": "Dúnfar an vótaíocht “{{title}}” i gceann níos lú ná 24 uair an chloig agus níor vótáil tú fós.",
-    "export_about": "Na vótaíochtaí a chruthaigh tú, na vótaí a chaith tú, agus an t-ord a thug tú i vótaíochtaí rangaithe. Níl vótaí ball eile san áireamh.",
-    "new_votes": "Vótaí nua ar do vótaíocht “{{title}}”."
+    "closed_no_votes": "Tá an phobalbhreith “{{title}}” dúnta. Níor vótáil aon duine.",
+    "closed_tie": "Tá an phobalbhreith “{{title}}” dúnta. Bhí sí ina comhscór.",
+    "closed_winner": "Tá an phobalbhreith “{{title}}” dúnta. Tháinig “{{winner}}” sa chéad áit.",
+    "closing_soon": "Dúnfar an phobalbhreith “{{title}}” i gceann níos lú ná 24 uair an chloig agus níor vótáil tú fós.",
+    "export_about": "Na pobalbhreitheanna a chruthaigh tú, na vótaí a chaith tú, agus an t-ord a thug tú i bpobalbhreitheanna rangaithe. Níl vótaí ball eile san áireamh.",
+    "new_votes": "Vótaí nua ar do phobalbhreith “{{title}}”."
   },
   "deliverable": {
     "assigned": "Sannaíodh insoláthartha duit: \"{{title}}\"",
@@ -60,7 +60,7 @@
     "posted": "Thrácht {{name}} ar d'insoláthartha \"{{title}}\""
   },
   "wallet_admin": {
-    "grant_received": "Fuair tú {{amount}} {{unit}} ó chomhordaitheoir do bhanc ama",
+    "grant_received": "Fuair tú {{amount}} {{unit}} ó chomhordaitheoir do bhainc ama",
     "balance_adjusted_added": "Coigeartaíodh d'iarmhéid: +{{amount}} {{unit}} curtha leis ag comhordaitheoir",
     "balance_adjusted_removed": "Coigeartaíodh d'iarmhéid: -{{amount}} {{unit}} bainte ag comhordaitheoir"
   },
@@ -68,7 +68,7 @@
     "reaction": "D'fhreagair {{name}} do thrácht"
   },
   "federation": {
-    "review_received": "D'fhág {{name}} athbhreithniú {{rating}}-réalta agat"
+    "review_received": "D'fhág {{name}} léirmheas {{rating}}-réalta agat"
   },
   "federation_credit": {
     "action_taken": "Tá {{tenant}} tar éis {{action}} ar do chomhaontú creidmheasa an líonra comhpháirtíochta."
@@ -97,12 +97,12 @@
     "partially_refunded": "Próiseáladh aisíocaíocht pháirteach de {{amount}} {{currency}} d'ordú #{{order_number}}"
   },
   "admin_bells": {
-    "comment_hidden": "Chuir modaróir do thrácht i bhfolach.",
-    "comment_removed": "Bhain modaróir do thrácht.",
-    "post_hidden": "Chuir modaróir do phost i bhfolach.",
-    "post_removed": "Bhain modaróir do phost.",
-    "review_hidden": "Chuir modaróir d'athbhreithniú i bhfolach.",
-    "review_removed": "Bhain modaróir d'athbhreithniú.",
+    "comment_hidden": "Chuir modhnóir do thrácht i bhfolach.",
+    "comment_removed": "Bhain modhnóir do thrácht.",
+    "post_hidden": "Chuir modhnóir do phostáil i bhfolach.",
+    "post_removed": "Bhain modhnóir do phostáil.",
+    "review_hidden": "Chuir modhnóir do léirmheas i bhfolach.",
+    "review_removed": "Bhain modhnóir do léirmheas.",
     "event_approved": "Ceadaíodh d'imeacht!",
     "group_member_approved": "Ceadaíodh duit dul isteach i {{group}}",
     "group_member_rejected": "Diúltaíodh do iarratas ar {{group}}",
@@ -110,8 +110,8 @@
     "group_member_removed": "Baineadh as {{group}} tú",
     "insurance_verified": "Fíoraíodh do theastas árachais!",
     "insurance_rejected": "Níor ceadaíodh do theastas árachais. Déan teagmháil le tacaíocht le haghaidh sonraí.",
-    "report_resolved": "Athbhreithníodh agus réitíodh do thuarascáil.",
-    "report_reviewed": "Athbhreithníodh do thuarascáil.",
+    "report_resolved": "Athbhreithníodh agus réitíodh do thuairisc.",
+    "report_reviewed": "Athbhreithníodh do thuairisc.",
     "vetting_approved": "Ceadaíodh d'fhíorú!",
     "vetting_rejected": "Níorbh fhéidir d'fhíorú a chríochnú. Déan teagmháil le tacaíocht.",
     "vetting_removed": "Baineadh do thaifead fíorúcháin.",
@@ -122,7 +122,7 @@
     "monitoring_lifted": "Tógadh srianta do chuid teachtaireachtaí.",
     "account_suspended": "Cuireadh do chuntas ar fionraí. Déan teagmháil le tacaíocht má cheapann tú gur earráid é seo.",
     "account_banned": "Cosc curtha ar do chuntas. Déan teagmháil le tacaíocht má cheapann tú gur earráid é seo.",
-    "super_admin_granted": "Tugadh pribhléidí Riarthóir Sárfheidearáil Tionóntachta duit.",
-    "super_admin_revoked": "Baineadh do phribhléidí Riarthóir Sárfheidearáil Tionóntachta."
+    "super_admin_granted": "Tugadh pribhléidí Ard-riarthóra tionónta duit.",
+    "super_admin_revoked": "Baineadh díot do phribhléidí Ard-riarthóra tionónta."
   }
 }

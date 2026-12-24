@@ -7,17 +7,17 @@
     "actions": {
       "retry": "Bain triail eile as",
       "save_draft": "Sábháil dréacht",
-      "publish": "Ceanglais a fhoilsiú",
-      "archive": "Riachtanais chartlainne",
+      "publish": "Foilsigh ceanglais",
+      "archive": "Cuir na riachtanais sa chartlann",
       "cancel": "Cealaigh",
-      "confirm_archive": "Cartlann anois",
+      "confirm_archive": "Cuir sa chartlann anois",
       "acknowledge": "Admhaigh an cód",
-      "withdraw_acknowledgement": "Admháil a tharraingt siar",
-      "change_member": "Athrú ball",
+      "withdraw_acknowledgement": "Tarraing an admháil siar",
+      "change_member": "Athraigh an ball",
       "save_review": "Sábháil cinneadh athbhreithnithe",
       "cancel_edit": "Cealaigh eagarthóireacht",
       "edit_review": "Cinneadh a nuashonrú",
-      "withdraw_review": "Cinneadh a tharraingt siar",
+      "withdraw_review": "Tarraing siar an cinneadh",
       "prepare_requirements": "Ullmhaigh riachtanais mar sin féin"
     },
     "confirmations": {
@@ -28,8 +28,8 @@
     },
     "organizer": {
       "title": "Sábháilteacht imeachtaí",
-      "description": "Riachtanais rannpháirtíochta leagan a shocrú agus taifead rialaithe, in-iniúchta ar chinntí sábháilteachta a choinneáil.",
-      "loading": "Sábháilteacht imeachtaí íoslódáil",
+      "description": "Socraigh riachtanais rannpháirtíochta a bhfuil leaganacha acu agus coinnigh taifead rialaithe, in-iniúchta ar chinntí sábháilteachta.",
+      "loading": "Sonraí sábháilteachta an imeachta á lódáil",
       "load_error_title": "Níl sábháilteacht imeachtaí ar fáil",
       "load_error_description": "Níorbh fhéidir an beartas sábháilteachta agus an mórleabhar athbhreithnithe a luchtú. Níor athraíodh aon chinneadh sábháilteachta.",
       "configuration_invalid": "Níl forfheidhmiú sábháilteachta ar fáil toisc go bhfuil a chumraíocht neamhbhailí.",
@@ -40,7 +40,7 @@
       "off_description": "Tá forfheidhmiú sábháilteachta múchta don phobal seo, mar sin ní bhíonn tionchar ag na riachtanais a shocraítear anseo ar cé atá in ann páirt a ghlacadh. Is féidir le riarthóir pobail é a chasadh air. Is féidir leat riachtanais a ullmhú roimh ré fós.",
       "action_error": "Níorbh fhéidir an t-athrú sábháilteachta a shábháil. Athnuaigh an spás oibre agus bain triail eile as.",
       "success": {
-        "saved": "Ceanglais sábháilteachta a shábháil mar dhréacht.",
+        "saved": "Sábháladh na ceanglais sábháilteachta mar dhréacht.",
         "published": "Ceanglais sábháilteachta foilsithe.",
         "archived": "Ceanglais sábháilteachta curtha i gcartlann."
       }
@@ -55,23 +55,23 @@
       "denial_title": "Ní cheadaítear rannpháirtíocht faoi láthair",
       "attention_title": "Tá gníomh ag teastáil",
       "success": {
-        "acknowledge": "Admhaítear an cód iompair.",
-        "withdraw_code": "Aitheantas cód tarraingthe siar."
+        "acknowledge": "Admhaíodh an cód iompair.",
+        "withdraw_code": "Admháil an chóid tarraingthe siar."
       }
     },
     "rollout": {
-      "off": "Forfheidhmiú as",
+      "off": "Forfheidhmiú múchta",
       "shadow": "Modh breathnadóireachta",
-      "enforce": "Forfheidhmiú gníomhach"
+      "enforce": "Forfheidhmiú ar siúl"
     },
     "requirements": {
       "title": "Beartas rannpháirtíochta",
-      "description": "Tá na dréacht-athruithe príobháideach go dtí go bhfoilsítear iad. Cruthaíonn an fhoilsitheoireacht leagan nach féidir a mhalartú le haghaidh meaitseáil fianaise.",
+      "description": "Tá na dréacht-athruithe príobháideach go dtí go bhfoilsítear iad. Nuair a fhoilsítear iad, cruthaítear leagan do-athraithe chun fianaise a mheaitseáil.",
       "minimum_age": "Aois íosta",
       "minimum_age_hint": "Fág bán nuair nach bhfuil aois íosta ag an imeacht.",
       "code_required": "Admháil cód iompair a éileamh",
       "code_required_hint": "Ní mór dóibh siúd atá i láthair an téacs cruinn foilsithe a admháil sula nglacfaidh siad páirt.",
-      "code_version": "Leagan téacs cód",
+      "code_version": "Leagan de théacs an chóid",
       "code_version_hint": "Úsáid aitheantóir brí, amhail imeacht-iompar-2026-01.",
       "code_text": "Cód iompair",
       "code_text_hint": "Luaigh na téarmaí iomlána a chaithfidh an lucht freastail a léamh agus a admháil.",
@@ -95,24 +95,24 @@
       "minimum_age": "Riachtanas aoise íosta",
       "guardian_consent": "Ceanglas toiliú caomhnóra",
       "code_of_conduct": "Ceanglas maidir le cód iompair",
-      "conduct_violation": "Sárú iompair",
+      "conduct_violation": "Sárú ar na rialacha iompair",
       "safety_review": "Cinneadh athbhreithnithe sábháilteachta",
-      "user_block": "Cuireann bloc ball cosc ​​ar rannpháirtíocht",
+      "user_block": "Cuireann bac ó bhall cosc ​​ar rannpháirtíocht",
       "event_safety_unbound_guest_denied": "Sínigh isteach chun na riachtanais rannpháirtíochta a fhíorú.",
       "event_safety_user_not_active": "Níl do chuntas ball gníomhach faoi láthair.",
-      "event_safety_bilateral_user_block": "Cuireann bloc ball cosc ​​ar rannpháirtíocht san imeacht seo.",
+      "event_safety_bilateral_user_block": "Cuireann bac ó bhall cosc ​​ar rannpháirtíocht san imeacht seo.",
       "event_safety_requirements_not_published": "Níl na ceanglais sábháilteachta foilsithe fós ag an eagraí.",
       "event_safety_requirements_integrity_invalid": "Níorbh fhéidir na ceanglais sábháilteachta foilsithe a fhíorú.",
       "event_safety_requirements_version_unavailable": "Níl an leagan riachtanas foilsithe ar fáil.",
       "event_safety_date_of_birth_required": "Cuir do dháta breithe leis ionas gur féidir riachtanais aoise a sheiceáil.",
       "event_safety_date_of_birth_invalid": "Níorbh fhéidir do dháta breithe taifeadta a fhíorú.",
       "event_safety_minimum_age_not_met": "Ní shásaíonn tú íosaois na hócáide seo.",
-      "event_safety_minor_policy_unavailable": "Níl an polasaí do mhion-rannpháirtíocht ar fáil.",
+      "event_safety_minor_policy_unavailable": "Níl an polasaí maidir le rannpháirtíocht mionaoiseach ar fáil.",
       "event_safety_guardian_consent_required": "Teastaíonn toiliú caomhnóra bailí.",
-      "event_safety_code_of_conduct_acknowledgement_required": "An cód iompair reatha a admháil.",
+      "event_safety_code_of_conduct_acknowledgement_required": "Admhaigh an cód iompair reatha.",
       "event_safety_active_participation_denial": "Coscann cinneadh gníomhach sábháilteachta rannpháirtíocht.",
       "event_safety_safeguarding_policy_denied": "Ní cheadaíonn an beartas cosanta rannpháirtíocht faoi láthair.",
-      "event_safety_safeguarding_policy_invalid": "Níorbh fhéidir an cinneadh coimirce a fhíorú.",
+      "event_safety_safeguarding_policy_invalid": "Níorbh fhéidir an cinneadh cosanta a fhíorú.",
       "event_safety_safeguarding_policy_unavailable": "Níl fíorú cosanta ar fáil go sealadach.",
       "event_safety_schema_unavailable": "Níl fíorú sábháilteachta ar fáil go sealadach.",
       "event_safety_evaluation_unavailable": "Níl fíorú sábháilteachta ar fáil go sealadach.",
@@ -135,7 +135,7 @@
     "review_status": {
       "active": "Gníomhach",
       "withdrawn": "Tarraingthe siar",
-      "expired": "imithe in éag"
+      "expired": "Imithe in éag"
     },
     "review_actions": {
       "recorded": "Cinneadh taifeadta",
@@ -143,7 +143,7 @@
       "expired": "Cinneadh imithe in éag"
     },
     "reviews": {
-      "title": "Léirmheasanna ar rannpháirtíocht",
+      "title": "Athbhreithnithe rannpháirtíochta",
       "description": "Cinntí rialaithe a thaifeadadh gan nótaí saor-théacs, sonraí teagmhála, nó taifid teagmhais.",
       "new_title": "Taifead a dhéanamh ar chinneadh",
       "edit_title": "Nuashonraigh an cinneadh seo",
@@ -151,17 +151,17 @@
       "member_hint": "Cuardaigh de réir ainm, ansin roghnaigh an ball ceart.",
       "member_search_error": "Níorbh fhéidir baill a chuardach. Bain triail eile as.",
       "decision_label": "Cinneadh",
-      "reason_label": "Cúis rialaithe",
-      "effective_from": "Éifeachtach ó",
-      "effective_until": "Éifeachtach go dtí",
+      "reason_label": "Cúis ón liosta socraithe",
+      "effective_from": "I bhfeidhm ó",
+      "effective_until": "I bhfeidhm go dtí",
       "effective_until_hint": "Fág bán é nuair nach mbíonn deireadh sceidealta leis an gcinneadh.",
       "no_notes_notice": "Ar mhaithe le príobháideacht, ní ghlacann an mórleabhar seo ach le cóid um chúiseanna rialaithe. Taifead teagmhais agus fianaise íogair sa chóras cosanta ceadaithe.",
       "saved": "Athbhreithniú rannpháirtíochta sábháilte.",
       "withdrawn": "Tarraingíodh siar athbhreithniú rannpháirtíochta.",
       "action_error": "Níorbh fhéidir an t-athbhreithniú rannpháirtíochta a athrú. Athnuaigh agus bain triail eile as.",
-      "history_title": "Mórleabhar athbhreithnithe",
+      "history_title": "Taifead na n-athbhreithnithe",
       "total": "{{count}} cinneadh taifeadta",
-      "empty": "Níl aon léirmheasanna rannpháirtíochta taifeadta don imeacht seo.",
+      "empty": "Níl aon athbhreithniú rannpháirtíochta taifeadta don imeacht seo.",
       "reviewed_by": "Athbhreithnithe ag",
       "version": "Leagan Cinnidh",
       "audit_history": "Stair iniúchta ({{count}} iontrálacha)",
@@ -178,9 +178,9 @@
     "unavailable_title": "Níl sábháilteacht imeachtaí ar fáil",
     "unavailable_body": "Níorbh fhéidir na ceanglais rannpháirtíochta a fhíorú. Níor athraíodh aon chinneadh sábháilteachta.",
     "rollout": {
-      "off": "Forfheidhmiú as",
+      "off": "Forfheidhmiú múchta",
       "shadow": "Modh breathnadóireachta",
-      "enforce": "Forfheidhmiú gníomhach"
+      "enforce": "Forfheidhmiú ar siúl"
     },
     "requirement_status": {
       "draft": "Dréacht",
@@ -197,14 +197,14 @@
     "minor_threshold_hint": "Teastaíonn toiliú caomhnóra ó bhaill faoi bhun na haoise seo ag an imeacht.",
     "code_policy": "Cód iompair",
     "code_required": "A cheangal ar lucht freastail an cód iompair a admháil",
-    "code_version": "Leagan téacs cód",
+    "code_version": "Leagan de théacs an chóid",
     "code_version_hint": "Úsáid aitheantóir brí, amhail imeacht-iompar-2026-01.",
     "code_text": "Téacs cód iompair iomlán",
     "save_draft": "Sábháil dréacht",
-    "publish": "Ceanglais a fhoilsiú",
-    "archive": "Riachtanais chartlainne",
+    "publish": "Foilsigh ceanglais",
+    "archive": "Cuir na riachtanais sa chartlann",
     "archive_warning": "Ní polasaí gníomhach anois ceanglais chartlainne. Coinnítear fianaise agus stair iniúchta.",
-    "confirm_archive": "Cartlann anois",
+    "confirm_archive": "Cuir sa chartlann anois",
     "attendee_title": "Ceanglais rannpháirtíochta",
     "eligibility": {
       "allow": "Tá do riachtanais infheidhme comhlánaithe.",
@@ -216,7 +216,7 @@
     "code_title": "Cód iompair",
     "confirm_code": "Tá an cód iompair iomlán léite agam agus aontaím leis.",
     "acknowledge": "Admhaigh an cód",
-    "withdraw_acknowledgement": "Admháil a tharraingt siar",
+    "withdraw_acknowledgement": "Tarraing an admháil siar",
     "guardian_title": "Toiliú caomhnóra",
     "guardian_status": {
       "not_required": "Níl toiliú caomhnóra ag teastáil.",
@@ -226,9 +226,9 @@
       "withdrawn": "Tarraingíodh siar an t-iarratas ar thoiliú caomhnóra.",
       "expired": "Tá an t-iarratas ar thoiliú caomhnóra imithe in éag."
     },
-    "guardian_name": "Ainm caomhnóir",
+    "guardian_name": "Ainm an chaomhnóra",
     "guardian_email": "Seoladh ríomhphoist caomhnóra",
-    "guardian_relationship": "Gaol leis an lucht freastail",
+    "guardian_relationship": "Gaol leis an rannpháirtí",
     "relationships": {
       "parent": "Tuismitheoir",
       "guardian": "Caomhnóir",
@@ -237,44 +237,44 @@
     },
     "guardian_privacy": "Criptítear an seoladh le seachadadh agus baintear é den chlúdach seachadta tar éis a phróiseáil.",
     "request_guardian": "Seol iarratas toiliú",
-    "withdraw_guardian": "Iarratas ar thoiliú a tharraingt siar",
+    "withdraw_guardian": "Tarraing siar an t-iarratas ar thoiliú",
     "reviews_title": "Léirmheasanna ar rannpháirtíocht",
     "reviews_intro": "Cinntí rialaithe a thaifeadadh gan nótaí saor-théacs, sonraí teagmhála nó taifid teagmhais.",
     "review_member": "Rannpháirtí imeachtaí",
     "review_member_choose": "Roghnaigh rannpháirtí",
-    "member_fallback": "Ball #:id",
+    "member_fallback": "Ball uimh. :id",
     "review_decision": "Cinneadh",
     "decisions": {
       "deny": "Diúltaigh rannpháirtíocht",
       "remove": "Bain den imeacht"
     },
-    "review_reason": "Cúis rialaithe",
+    "review_reason": "Cúis ón liosta socraithe",
     "reasons": {
       "unknown": "Teastaíonn aird fós ar riachtanas rannpháirtíochta.",
       "safeguarding_policy": "Cinneadh beartais a chosaint",
       "minimum_age": "Riachtanas aoise íosta",
       "guardian_consent": "Ceanglas toiliú caomhnóra",
       "code_of_conduct": "Ceanglas maidir le cód iompair",
-      "conduct_violation": "Sárú iompair",
+      "conduct_violation": "Sárú ar na rialacha iompair",
       "safety_review": "Cinneadh athbhreithnithe sábháilteachta",
-      "user_block": "Cuireann bloc ball cosc ​​ar rannpháirtíocht"
+      "user_block": "Cuireann bac ó bhall cosc ​​ar rannpháirtíocht"
     },
-    "effective_from": "Éifeachtach ó",
-    "effective_until": "Éifeachtach go dtí",
+    "effective_from": "I bhfeidhm ó",
+    "effective_until": "I bhfeidhm go dtí",
     "effective_until_hint": "Fág bán é nuair nach mbíonn deireadh sceidealta leis an gcinneadh.",
-    "no_notes": "Ar mhaithe le príobháideacht, bain úsáid as cúiseanna rialaithe amháin. Teagmhais agus fianaise íogair a choinneáil sa chóras cosanta ceadaithe.",
+    "no_notes": "Ar mhaithe le príobháideacht, ná húsáid ach na cúiseanna atá ar an liosta. Coinnigh teagmhais agus fianaise íogair sa chóras cosanta ceadaithe.",
     "save_review": "Sábháil cinneadh athbhreithnithe",
     "no_people": "Níl aon rannpháirtithe imeachta ar fáil le haghaidh athbhreithniú nua.",
     "open_people": "Oscail spás oibre daoine an imeachta",
-    "ledger_title": "Mórleabhar athbhreithnithe",
+    "ledger_title": "Taifead na n-athbhreithnithe",
     "review_status": "Stádas",
     "review_states": {
       "active": "Gníomhach",
       "withdrawn": "Tarraingthe siar",
-      "expired": "imithe in éag"
+      "expired": "Imithe in éag"
     },
     "reviewed_by": "Athbhreithnithe ag",
-    "withdraw_review": "Cinneadh a tharraingt siar",
-    "ledger_empty": "Níl aon léirmheasanna rannpháirtíochta taifeadta don imeacht seo."
+    "withdraw_review": "Tarraing siar an cinneadh",
+    "ledger_empty": "Níl aon athbhreithniú rannpháirtíochta taifeadta don imeacht seo."
   }
 }

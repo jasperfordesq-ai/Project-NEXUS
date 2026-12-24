@@ -75,7 +75,7 @@
     "status_pending_recipient": "Ag fanacht leis an bhfaighteoir cúraim",
     "status_pending_staff": "Ag fanacht le hathbhreithniú cosanta ón bhfoireann",
     "status_active": "Gníomhach",
-    "status_rejected": "Gan cheadú",
+    "status_rejected": "Níor ceadaíodh",
     "status_inactive": "Críochnaithe"
   },
   "caregiver_review": {
@@ -102,7 +102,7 @@
     "subtitle": "Socraigh tacaíocht ionadach sealadach do dhuine a dtugann tú aire dó nuair a bhíonn faoiseamh, clúdach taistil nó cúltaca de dhíth ort.",
     "create": "Clúdach a iarraidh",
     "created": "Cruthaíodh iarratas clúdaigh",
-    "assigned": "Ionadaí comhoiriúnaithe",
+    "assigned": "Ionadaí meaitseáilte",
     "empty": "Níl aon iarratas ar chlúdach fós",
     "find_candidates": "Faigh ionadaigh",
     "assign": "Meaitseáil ionadach",
@@ -184,7 +184,7 @@
     "no_selection": "Níor roghnaíodh aon phobal",
     "select_button": "Roghnaigh",
     "cancel_button": "Cealaigh",
-    "empty": "Níl aon phobal an líonra comhpháirtíochta le haimsiú faoi láthair. Is féidir leat sluga pobail a chur isteach de láimh fós.",
+    "empty": "Níl aon phobal den líonra comhpháirtíochta le haimsiú faoi láthair. Is féidir leat sluga pobail a chur isteach de láimh fós.",
     "fallback_label": "Nó cuir sluga pobail isteach de láimh",
     "member_count_label": "ball"
   },
@@ -196,7 +196,7 @@
     "choice_helper": "Ba mhaith liom cabhrú le daoine eile",
     "choice_helper_desc": "Cuir do chuid ama ar fáil, tabhair tacaíocht do chomharsana agus taifead uaireanta cúraim",
     "choice_browse": "Taispeáin dom gach rud",
-    "choice_browse_desc": "Déan iniúchadh ar mhol iomlán ghnéithe an Phobail Cúraim",
+    "choice_browse_desc": "Féach ar mhol iomlán ghnéithe an Phobail Cúraim",
     "show_all": "Taispeáin na gnéithe go léir",
     "show_recommended": "Taispeáin na Moltaí",
     "change_answer": "Athraigh freagra",
@@ -204,7 +204,7 @@
   },
   "relationships": {
     "actions": {
-      "pause": "Sos",
+      "pause": "Cuir ar sos",
       "end": "Cuir deireadh le caidreamh",
       "resume": "Atosaigh"
     },
@@ -212,16 +212,16 @@
       "title": "Cuir an caidreamh tacaíochta seo ar sos",
       "description": "Is féidir leat atosú níos déanaí. Ar mhaith leat cúis a chur leis nó dáta atosú a shocrú?",
       "reason_label": "Fáth (roghnach)",
-      "resume_at_label": "Lean ar aghaidh (roghnach)",
-      "confirm": "Sos"
+      "resume_at_label": "Dáta atosaithe (roghnach)",
+      "confirm": "Cuir ar sos"
     },
     "end_modal": {
       "title": "Cuir deireadh leis an gcaidreamh tacaíochta seo",
-      "description": "Tá an gníomh seo buan. Déanfar an caidreamh a mharcáil dar críoch agus fanfaidh sé i do stair.",
+      "description": "Tá an gníomh seo buan. Déanfar an caidreamh a mharcáil mar chríochnaithe agus fanfaidh sé i do stair.",
       "reason_label": "Fáth (roghnach)",
       "confirm": "Cuir deireadh le caidreamh"
     },
-    "toast_paused": "Gaol ar sos.",
+    "toast_paused": "Caidreamh ar sos.",
     "toast_ended": "Cuireadh deireadh leis an gcaidreamh.",
     "toast_resumed": "Athchromadh ar an gcaidreamh."
   },
@@ -279,7 +279,7 @@
         "workflow": "Sreabhadh oibre",
         "projects": "Tionscadail",
         "loyalty": "Clár Dílseachta",
-        "hour-transfers": "Aistrithe Uair",
+        "hour-transfers": "Aistrithe Uaireanta",
         "regional-points": "Pointí Réigiúnacha",
         "sub-regions": "Fo-Réigiúin",
         "federation-peers": "Piaraí an líonra comhpháirtíochta",
@@ -292,13 +292,13 @@
         "surveys": "Suirbhéanna Bardasach",
         "copilot": "Comhphíolóta Cumarsáide",
         "civic-digest": "Achoimre Cathartha",
-        "lead-nurture": "Cothú Luaidhe",
+        "lead-nurture": "Cothú Teagmhálaithe Féideartha",
         "success-stories": "Scéalta Ratha",
         "feedback": "Bosca Isteach Aiseolais",
         "verification": "Fíorú Bardasach",
-        "safeguarding": "Tuarascálacha Coimirce",
+        "safeguarding": "Tuairiscí Cosanta",
         "trust-tier": "Sraitheanna Iontaobhais",
-        "launch-readiness": "Ullmhacht Seoladh",
+        "launch-readiness": "Ullmhacht don Seoladh",
         "pilot-scoreboard": "Scórchlár Píolótach",
         "data-quality": "Cáilíocht Sonraí Píolótach",
         "operating-policy": "Beartas Oibriúcháin",
@@ -352,7 +352,7 @@
         "surveys": "Suirbhéanna Bardasach",
         "copilot": "Comhphíolóta Cumarsáide",
         "civic_digest": "Achoimre Cathartha",
-        "lead_nurture": "Cothú Luaidhe",
+        "lead_nurture": "Cothú Teagmhálaithe Féideartha",
         "success_stories": "Scéalta Ratha",
         "feedback": "Bosca Isteach Aiseolais",
         "verification": "Fíorú Bardasach",
@@ -409,13 +409,13 @@
         "title": "Maidir leis an leathanach seo",
         "body": "Is eagraíochtaí seachtracha iad soláthraithe cúraim a ghlacann páirt sa líonra cúraim phobail in éineacht le hoibrithe deonacha aonair. Is féidir iarratais chabhrach a shannadh dóibh, íocaíochtaí creidmheasa ama a fháil, agus a bheith le feiceáil in eolaire na mball.",
         "verification_label": "Fíorú",
-        "verification_body": "Taispeánann soláthraithe fíoraithe suaitheantas san eolaire. Seiceáil polasaithe clárúcháin, árachais agus cosanta sula marcáil soláthraí mar fhíoraithe.",
+        "verification_body": "Taispeánann soláthraithe fíoraithe suaitheantas san eolaire. Seiceáil polasaithe clárúcháin, árachais agus cosanta sula marcálann tú soláthraí mar fhíoraithe.",
         "types_label": "Cineálacha soláthraithe",
         "types_body": "Bain úsáid as na réimsí cineáil agus tuairisce chun an cúram a thairgtear a thaispeáint ionas gur féidir le baill agus comhordaitheoirí an soláthraí ceart a aimsiú do gach iarratas."
       },
       "duplicates": {
         "title": "Dúblaigh Féideartha",
-        "summary": "Soláthraithe gníomhacha {{scanned}} scanta - péirí {{total}} os cionn cosúlacht 65%",
+        "summary": "Scanadh soláthraithe gníomhacha: {{scanned}} - péirí os cionn 65% cosúlachta: {{total}}",
         "scanning": "Ag scanadh...",
         "empty": "Níor aimsíodh dúblaigh ar dóigh. Breathnaíonn an eolaire glan.",
         "vs": "vs",
@@ -450,25 +450,25 @@
       },
       "modal": {
         "create_title": "Cuir Soláthraí Cúraim leis",
-        "edit_title": "Cuir: {{name}}"
+        "edit_title": "Cuir in eagar: {{name}}"
       },
       "pagination": {
         "next": "Ar aghaidh",
-        "previous": "Roimhe Seo",
-        "summary": "Ag taispeáint {{from}}-{{to}} na soláthraithe {{total}}"
+        "previous": "Roimhe seo",
+        "summary": "Ag taispeáint {{from}}-{{to}} as {{total}} soláthraí"
       },
       "placeholders": {
         "address": "Sráid, cathair, cód poist",
         "description": "Cur síos gairid ar na seirbhísí a chuirtear ar fáil...",
-        "name": "e.g. Seirbhís Cúraim Phobail"
+        "name": "m.sh. Seirbhís Cúraim Phobail"
       },
       "signals": {
-        "address_overlap": "Seoladh forluí",
-        "email_match": "Cluiche ríomhphoist",
+        "address_overlap": "Forluí seoltaí",
+        "email_match": "Meaitseáil ríomhphoist",
         "name_match": "Meaitseáil ainm",
         "name_similar": "Ainm cosúil",
-        "phone_match": "Cluiche fón",
-        "website_match": "Cluiche láithreán gréasáin",
+        "phone_match": "Meaitseáil fóin",
+        "website_match": "Meaitseáil láithreáin ghréasáin",
         "unknown": "Comhartha anaithnid: {{signal}}"
       },
       "status": {
@@ -493,13 +493,13 @@
     },
     "loyalty": {
       "title": "Clár Dílseachta",
-      "description": "Creidmheas ama go dtí an droichead margadh. Tuilleann baill uaireanta, roghnaíonn ceannaithe glacadh leo mar lascaine CHF ar a liostaí.",
+      "description": "Droichead idir creidmheasanna ama agus an margadh. Tuilleann baill uaireanta, roghnaíonn ceannaithe glacadh leo mar lascaine CHF ar a liostuithe.",
       "refresh": "Athnuaigh",
       "about": {
         "title": "Maidir leis an leathanach seo",
         "body": "Tugann an clár Dílseachta luach saothair do chomhaltaí as rannpháirtíocht leanúnach lasmuigh de mhalartuithe díreacha cúraim, lena n-áirítear imeachtaí, oiliúint, suirbhéanna agus clocha míle. Maoinítear luach saothair trí chreidmheasanna ama a fhuasclaítear ag díoltóirí rannpháirteacha sa mhargadh. Cumraigh socruithe in aghaidh an díoltóra agus athbhreithnigh stair na fuascailte anseo. Tá an clár roghnach agus is féidir é a dhíchumasú gan cur isteach ar fheidhmiúlacht croí-bhainc ama.",
         "rate_label": "Ráta malairte in aghaidh an díoltóra:",
-        "rate_body": "Cé mhéad CHF a shábhálann ball in aghaidh gach uair a chuireann siad isteach.",
+        "rate_body": "Cé mhéad CHF a shábhálann ball in aghaidh gach uair an chloig a úsáideann siad.",
         "discount_label": "Lascaine uasta in aghaidh an ordaithe (%):",
         "discount_body": "Teorainn ar an méid d'iomlán an ordaithe is féidir a íoc i gcreidmheasanna ama."
       },
@@ -510,15 +510,15 @@
       },
       "settings": {
         "title": "Socruithe Dílseachta an Díoltóra",
-        "description": "Roghnaigh díoltóir a chumrú cibé an nglacann siad le creidmheasanna ama mar lascaine ar a liostaí, an ráta malairte, agus an lascaine uasta in aghaidh an ordaithe.",
+        "description": "Roghnaigh díoltóir a chumrú cibé an nglacann siad le creidmheasanna ama mar lascaine ar a liostuithe, an ráta malairte, agus an lascaine uasta in aghaidh an ordaithe.",
         "seller_label": "Díoltóir (ball)",
         "seller_placeholder": "Cuardaigh de réir ainm nó ríomhphost",
         "no_matching_members": "Gan aon bhall meaitseála",
         "clear": "Glan",
         "accept_time_credits": "Glac le creidmheasanna ama",
-        "accept_time_credits_hint": "Nuair atá sé cumasaithe, taispeánann liostaí an díoltóra seo rogha creidmheasa ama do chomhaltaí ag an tseiceáil amach.",
+        "accept_time_credits_hint": "Nuair atá sé cumasaithe, taispeánann liostuithe an díoltóra seo rogha creidmheasa ama do chomhaltaí agus iad ag íoc.",
         "exchange_rate": "Ráta malairte (CHF in aghaidh na huaire)",
-        "exchange_rate_description": "Cé mhéad CHF a shábhálann ball in aghaidh gach uair a chuireann siad isteach.",
+        "exchange_rate_description": "Cé mhéad CHF a shábhálann ball in aghaidh gach uair an chloig a úsáideann siad.",
         "maximum_discount": "Lascaine uasta in aghaidh an ordaithe (%)",
         "maximum_discount_description": "Teorainn ar an méid d'iomlán an ordaithe is féidir a íoc i gcreidmheasanna ama.",
         "save": "Sábháil socruithe",
@@ -527,7 +527,7 @@
       },
       "ledger": {
         "title": "Fuascailtí le Déanaí",
-        "empty": "Níl aon fhuascailtí fós. Nuair a roghnaíonn ceannaí isteach agus a fhuasclaíonn ball creidmheasanna, beidh an mórleabhar le feiceáil anseo.",
+        "empty": "Níl aon fhuascailtí fós. Nuair a ghlacann ceannaí páirt sa chlár agus a fhuasclaíonn ball creidmheasanna, beidh an mórleabhar le feiceáil anseo.",
         "date": "Dáta",
         "member": "Ball",
         "merchant": "Ceannaí",
@@ -537,62 +537,62 @@
         "discount": "Lascaine",
         "status": "Stádas",
         "actions": "Gníomhartha",
-        "reverse": "Droim ar ais",
+        "reverse": "Aisiompaigh",
         "empty_value": "-",
         "aria": "Fuascailtí dílseachta le déanaí"
       },
       "reverse_modal": {
-        "title": "Fuascailt droim ar ais",
-        "body": "Cuirfidh sé seo uaireanta{{hours}}ar ais chuig sparán{{member}}agus marcálfaidh sé an fhuascailt mar a bhí aisiompaithe. Ní féidir é seo a chealú.",
+        "title": "Aisiompaigh an fhuascailt",
+        "body": "Cuirfidh sé seo {{hours}} uair an chloig ar ais i sparán {{member}} agus marcálfar an fhuascailt mar aisiompaithe. Ní féidir é seo a chealú.",
         "member_fallback": "an ball",
-        "merchant": "Díoltóir:{{merchant}}",
-        "discount": "Lascaine: CHF{{discount}}ar ordú CHF{{total}}",
-        "redeemed": "Fuascailte:{{date}}",
+        "merchant": "Díoltóir: {{merchant}}",
+        "discount": "Lascaine: CHF {{discount}} ar ordú CHF {{total}}",
+        "redeemed": "Fuascailte: {{date}}",
         "reason": "Fáth (roghnach)",
-        "reason_placeholder": "e.g. Ordú aisíoctha, iarratas ball, ceartú earráide",
+        "reason_placeholder": "m.sh. Ordú aisíoctha, iarratas ó bhall, ceartú earráide",
         "cancel": "Cealaigh",
         "confirm": "Deimhnigh aisiompú"
       },
       "messages": {
         "settings_saved": "Sábháladh socruithe dílseachta",
-        "reversed": "Ar ais:{{hours}}uaireanta curtha ar ais sa bhall."
+        "reversed": "Aisiompaithe: cuireadh {{hours}} uair an chloig ar ais chuig an mball."
       },
       "errors": {
         "load_redemptions": "Theip ar lódáil fuascailtí",
         "load_settings": "Theip ar lódáil socruithe an díoltóra",
         "rate_positive": "Caithfidh CHF in aghaidh na huaire a bheith níos mó ná 0",
-        "discount_range": "Caithfidh uas faoin gcéad lascaine a bheith idir 0 agus 100",
+        "discount_range": "Caithfidh an céatadán uasta lascaine a bheith idir 0 agus 100",
         "save_settings": "Theip ar shábháil na socruithe",
-        "reverse": "Theip ar fhuascailt a fhreaschur"
+        "reverse": "Theip ar an bhfuascailt a aisiompú"
       },
       "status": {
         "pending": "Ar feitheamh",
-        "applied": "Fheidhmeach",
-        "reversed": "droim ar ais"
+        "applied": "Curtha i bhfeidhm",
+        "reversed": "Aisiompaithe"
       },
       "table": {
         "empty_value": "—"
       }
     },
     "hour_transfers": {
-      "title": "Aistrithe Uair an Chomharchumainn",
-      "subtitle": "Nuair a bhogann ball go comharchumann eile a ritheann NEXUS, is féidir leo uaireanta bainc a aistriú leo. Déan athbhreithniú ar iarratais amach agus ní fhormheas ach amháin tar éis a dheimhniú go bhfuil an comhalta cláraithe ag an gcomharchumann ceann scríbe.",
+      "title": "Aistrithe Uaireanta idir Comharchumainn",
+      "subtitle": "Nuair a bhogann ball go comharchumann eile a ritheann NEXUS, is féidir leo na huaireanta atá i dtaisce acu a thabhairt leo. Déan athbhreithniú ar iarratais amach agus ná ceadaigh iad ach tar éis duit a dheimhniú go bhfuil an comhalta cláraithe ag an gcomharchumann ceann scríbe.",
       "tabs": {
-        "aria": "Cluaisíní aistrithe uair an chloig",
-        "pending": "Ar Feitheamh Amach",
+        "aria": "Cluaisíní aistrithe uaireanta",
+        "pending": "Amach, ar Feitheamh",
         "inbound": "Isteach le Déanaí"
       },
       "pending": {
         "title": "Ag feitheamh le do cheadú",
         "description": "Caithfidh gach aistriú a bheith ceadaithe de láimh ag riarthóir. Cinntigh go meaitseálann ríomhphost an bhaill sprice le cuntas nua an bhaill sula gceadaítear é.",
         "empty": "Gan aon aistrithe ar feitheamh.",
-        "table_aria": "Ar feitheamh aistrithe uair an chloig amach"
+        "table_aria": "Aistrithe uaireanta amach atá ar feitheamh"
       },
       "inbound": {
         "title": "Fuarthas ó chomharchumainn eile (90 lá anuas)",
         "description": "Is logáil iniúchta amháin é seo - déantar aistrithe isteach a phróiseáil go huathoibríoch nuair a cheadaíonn an comharchumann foinse iad. Níl aon ghníomh ag teastáil anseo.",
         "empty": "Ní bhfuarthas aon aistrithe le 90 lá anuas.",
-        "table_aria": "Aistrithe uair an chloig isteach"
+        "table_aria": "Aistrithe uaireanta isteach"
       },
       "table": {
         "actions": "Gníomhartha",
@@ -600,13 +600,13 @@
         "destination": "Ceann Scríbe",
         "hours": "Uaireanta",
         "member": "Ball",
-        "member_credited": "Comhalta curtha chun sochair",
+        "member_credited": "Ball a fuair na huaireanta",
         "reason": "Cúis",
         "source": "Foinse",
         "status": "Stádas"
       },
       "status": {
-        "approved_by_source": "Ceadaithe de réir foinse",
+        "approved_by_source": "Ceadaithe ag an bhfoinse",
         "completed": "Críochnaithe",
         "pending": "Ar feitheamh",
         "received": "Faighte",
@@ -640,7 +640,7 @@
       "empty": "Níl aon suirbhéanna fós.",
       "about": {
         "title": "Maidir leis an leathanach seo",
-        "body": "Bailíonn suirbhéanna cathrach aiseolas struchtúrtha ó chónaitheoirí, ó theagmhálaithe cathrach, agus ó chomhpháirtithe faoin gclár cúraim phobail. Úsáid suirbhéanna chun sástacht na gcónaitheoirí, ualach oibre an chomhordaitheora, agus meon na gcomhpháirtithe cathrach a thomhas. Cuireann freagraí an tsuirbhé go díreach isteach sa scórchlár píolótach agus sa mhéadracht KPI. Bíonn na torthaí gan ainm mura roghnaíonn an freagróir go n-aithneofar iad.",
+        "body": "Bailíonn suirbhéanna cathrach aiseolas struchtúrtha ó chónaitheoirí, ó theagmhálaithe cathrach, agus ó chomhpháirtithe faoin gclár cúraim phobail. Úsáid suirbhéanna chun sástacht na gcónaitheoirí, ualach oibre an chomhordaitheora, agus meon na gcomhpháirtithe cathrach a thomhas. Cuireann freagraí an tsuirbhé go díreach isteach sa scórchlár píolótach agus sa mhéadracht KPI. Bíonn na torthaí gan ainm mura roghnaíonn an freagróir a bheith inaitheanta.",
         "draft": "Níor seoladh fós; is féidir leat ceisteanna a chur in eagar fós.",
         "active": "Beo; is féidir le freagróirí freagraí a chur isteach.",
         "closed": "Gan glacadh le freagraí a thuilleadh; torthaí tugtha chun críche.",
@@ -691,7 +691,7 @@
       },
       "fields": {
         "title": "Teideal an tsuirbhé",
-        "title_placeholder": "e.g. Sástacht le lánaí rothaíochta áitiúla",
+        "title_placeholder": "m.sh. Sástacht le lánaí rothaíochta áitiúla",
         "description": "Cur síos (roghnach)",
         "description_placeholder": "Mínigh go hachomair cad atá i gceist leis an suirbhé seo agus cad chuige a bhfuil tábhacht leis.",
         "anonymous": "Freagraí gan ainm",
@@ -702,21 +702,21 @@
         "question_type": "Cineál ceiste",
         "options": "Roghanna (ceann in aghaidh an líne)",
         "options_placeholder": "Rogha A\nRogha B\nRogha C",
-        "options_help": "Éiríonn le gach líne rogha amháin in-roghnaithe.",
+        "options_help": "Déantar rogha amháin de gach líne.",
         "likert_help": "Úsáideann scála Likert an scála caighdeánach 5 phointe ó an-mhíshásta go dtí an-sásta.",
         "required": "Ag teastáil"
       },
       "create_modal": {
-        "title": "Cruthaigh suirbhé - céim{{step}}de 2",
-        "questions_intro": "Cuir leis na ceisteanna a fheicfidh na freagróirí. Tá ceist amháin ar a laghad ag teastáil le foilsiú.",
-        "question_number": "Ceist{{number}}"
+        "title": "Cruthaigh suirbhé - céim {{step}} de 2",
+        "questions_intro": "Cuir isteach na ceisteanna a fheicfidh na freagróirí. Tá ceist amháin ar a laghad ag teastáil le foilsiú.",
+        "question_number": "Ceist {{number}}"
       },
       "analytics": {
         "total_responses": "Freagraí iomlána",
-        "answer_count_one": "Freagra{{count}}",
-        "answer_count_other": "Freagraí{{count}}",
+        "answer_count_one": "Freagraí: {{count}}",
+        "answer_count_other": "Freagraí: {{count}}",
         "no_open_text": "Níl freagraí téacs oscailte ar bith fós.",
-        "modal_title": "Anailísíocht -{{title}}",
+        "modal_title": "Anailísíocht - {{title}}",
         "empty": "Níl aon sonraí anailíse ar fáil go fóill.",
         "option_percentage_aria": "{{option}}: {{percentage}}"
       },
@@ -740,13 +740,13 @@
       "subtitle": "Aiseolas ó chónaitheoirí a fháil, a thriáiseáil agus a réiteach: ceisteanna, smaointe, saincheisteanna agus gearáin a chuirtear faoi bhráid na foirne bardais nó pobail.",
       "about": {
         "title": "Maidir leis an leathanach seo",
-        "body": "Bailíonn an bosca isteach seo aiseolas a chuireann cónaitheoirí isteach tríd an ardán. Déantar gach mír a chatagóiriú mar cheist, smaoineamh, tuairisc eisiúna, nó nóta meon agus sanntar scór meon. Bain úsáid as na rialuithe triage chun úinéireacht a shannadh, nótaí inmheánacha a chur leis, agus réiteach a rianú. Déantar míreanna atá le feiceáil ag gach cónaitheoir a mharcáil mar earraí poiblí; féadfaidh an t-aighnitheoir agus comhaltaí eile na freagraí a fheiceáil.",
-        "workflow": "Sreabhadh oibre stádais: modhanna nua faighte agus gan athbhreithniú fós; modhanna triáise a athbhreithnítear agus a shanntar d'úinéir; ar siúl go bhfuiltear ag obair go gníomhach air; modhanna réitithe dúnta le rún doiciméadaithe; ciallaíonn dúnta dúnta gan réiteach."
+        "body": "Bailíonn an bosca isteach seo aiseolas a chuireann cónaitheoirí isteach tríd an ardán. Déantar gach mír a chatagóiriú mar cheist, smaoineamh, tuairisc ar fhadhb, nó nóta meon agus sanntar scór meon. Bain úsáid as na rialuithe triage chun úinéireacht a shannadh, nótaí inmheánacha a chur leis, agus réiteach a rianú. Déantar míreanna atá le feiceáil ag gach cónaitheoir a mharcáil mar mhíreanna poiblí; féadfaidh an t-aighnitheoir agus comhaltaí eile na freagraí a fheiceáil.",
+        "workflow": "Sreabhadh oibre stádais: ciallaíonn “nua” go bhfuarthas an mhír ach nár athbhreithníodh fós í; ciallaíonn “triáis” gur athbhreithníodh agus gur sannadh d’úinéir í; ciallaíonn “ar siúl” go bhfuiltear ag obair uirthi; ciallaíonn “réitithe” gur dúnadh í le réiteach doiciméadaithe; ciallaíonn “dúnta” gur dúnadh í gan réiteach."
       },
       "actions": {
         "refresh": "Athnuaigh",
         "export_csv": "Easpórtáil CSV",
-        "view": "Amharc",
+        "view": "Féach",
         "cancel": "Cealaigh",
         "close_no_resolution": "Dún (gan réiteach)",
         "resolve": "Réitigh",
@@ -769,15 +769,15 @@
       },
       "status": {
         "new": "Nua",
-        "triaging": "Triage",
+        "triaging": "Triáis",
         "in_progress": "Ar siúl",
-        "resolved": "Réitíodh",
+        "resolved": "Réitithe",
         "closed": "Dúnta"
       },
       "categories": {
         "question": "Ceist",
         "idea": "Smaoineamh",
-        "issue_report": "Tuarascáil eisiúint",
+        "issue_report": "Tuairisc ar fhadhb",
         "sentiment": "Meon"
       },
       "sentiments": {
@@ -802,8 +802,8 @@
         "actions": "Gníomhartha"
       },
       "pagination": {
-        "summary": "Leathanach{{page}}de{{totalPages}}(iomlán{{total}})",
-        "previous": "Roimhe Seo",
+        "summary": "Leathanach {{page}} de {{totalPages}} (iomlán: {{total}})",
+        "previous": "Roimhe seo",
         "next": "Ar aghaidh"
       },
       "modal": {
@@ -813,20 +813,20 @@
         "sentiment": "Meon",
         "sub_region": "Fo-réigiún",
         "public_visible": "Poiblí le feiceáil",
-        "timestamps": "Curtha isteach{{created}}·{{updated}}nuashonraithe",
-        "body": "Corp"
+        "timestamps": "Curtha isteach {{created}} · Nuashonraithe {{updated}}",
+        "body": "Téacs"
       },
       "fields": {
         "assigned_user_id": "Aitheantas úsáideora sannta",
         "assigned_user_id_placeholder": "Aitheantas úsáideora uimhriúil",
         "assigned_role": "Ról sannta",
-        "assigned_role_placeholder": "e.g. comhordaitheoir, bardasach_announcer",
+        "assigned_role_placeholder": "m.sh. comhordaitheoir, fógróir bardais",
         "triage_notes": "Nótaí triáise",
         "triage_notes_placeholder": "Nótaí inmheánacha don fhoireann triáise",
-        "triage_notes_description": "Inmheánach amháin; nach bhfuil le feiceáil ag an aighnitheoir. Úsáid le haghaidh comhordú foirne, naisc le saincheisteanna gaolmhara, nó comhthéacs formhéadaithe.",
+        "triage_notes_description": "Inmheánach amháin; níl sé le feiceáil ag an aighnitheoir. Úsáid le haghaidh comhordú foirne, naisc le saincheisteanna gaolmhara, nó comhthéacs formhéadaithe.",
         "resolution_notes": "Nótaí réitigh (riachtanach le haghaidh réiteach)",
         "resolution_notes_placeholder": "Cad a rinneadh chun dul i ngleic leis seo?",
-        "resolution_notes_description": "Ag teastáil nuair a bhíonn réiteach. Déan achoimre ar an ngníomh a rinneadh. Is féidir é a thaispeáint don aighnitheoir ag brath ar shocrú infheictheachta poiblí na míre."
+        "resolution_notes_description": "Riachtanach agus an mhír á réiteach. Déan achoimre ar an ngníomh a rinneadh. D’fhéadfaí é a thaispeáint don té a chuir isteach í, ag brath ar shocrú infheictheachta poiblí na míre."
       },
       "submitter": {
         "anonymous": "Gan ainm",
@@ -840,29 +840,29 @@
       },
       "relative": {
         "just_now": "Díreach anois",
-        "minutes_ago_one": "{{count}}m ó shin",
-        "minutes_ago_other": "{{count}}m ó shin",
-        "hours_ago_one": "{{count}}h ó shin",
-        "hours_ago_other": "{{count}}h ó shin",
-        "days_ago_one": "{{count}}d ó shin",
-        "days_ago_other": "{{count}}d ó shin",
-        "months_ago_one": "{{count}}mo shin",
-        "months_ago_other": "{{count}}mo shin",
-        "minutes_ago_few": "{{count}}m ó shin",
-        "minutes_ago_many": "{{count}}m ó shin",
-        "minutes_ago_two": "{{count}}m ó shin",
-        "hours_ago_few": "{{count}}h ó shin",
-        "hours_ago_many": "{{count}}h ó shin",
-        "hours_ago_two": "{{count}}h ó shin",
-        "days_ago_few": "{{count}}d ó shin",
-        "days_ago_many": "{{count}}d ó shin",
-        "days_ago_two": "{{count}}d ó shin",
-        "months_ago_few": "{{count}}mo shin",
-        "months_ago_many": "{{count}}mo shin",
-        "months_ago_two": "{{count}}mo shin"
+        "minutes_ago_one": "{{count}}n ó shin",
+        "minutes_ago_other": "{{count}}n ó shin",
+        "hours_ago_one": "{{count}}u ó shin",
+        "hours_ago_other": "{{count}}u ó shin",
+        "days_ago_one": "{{count}}l ó shin",
+        "days_ago_other": "{{count}}l ó shin",
+        "months_ago_one": "{{count}} mhí ó shin",
+        "months_ago_other": "{{count}} mí ó shin",
+        "minutes_ago_few": "{{count}}n ó shin",
+        "minutes_ago_many": "{{count}}n ó shin",
+        "minutes_ago_two": "{{count}}n ó shin",
+        "hours_ago_few": "{{count}}u ó shin",
+        "hours_ago_many": "{{count}}u ó shin",
+        "hours_ago_two": "{{count}}u ó shin",
+        "days_ago_few": "{{count}}l ó shin",
+        "days_ago_many": "{{count}}l ó shin",
+        "days_ago_two": "{{count}}l ó shin",
+        "months_ago_few": "{{count}} mhí ó shin",
+        "months_ago_many": "{{count}} mí ó shin",
+        "months_ago_two": "{{count}} mhí ó shin"
       },
       "messages": {
-        "triage_saved": "Triáis shábháil",
+        "triage_saved": "Sábháladh an triáis",
         "resolved": "Marcáilte mar a réitíodh",
         "closed": "Dúnta"
       },
@@ -876,39 +876,39 @@
       }
     },
     "civic_digest": {
-      "meta_title": "Cadence Achoimre Cathartha",
+      "meta_title": "Minicíocht na hAchoimre Cathartha",
       "title": "Cadence Achoimre Cathartha",
-      "subtitle": "Cumraigh an deireadh seachadta réamhshocraithe don achoimriú sibhialta pearsantaithe a fhaigheann comhaltaí. Déanann an achoimre ábhar pobail ábhartha - foláirimh sábháilteachta, nuashonruithe tionscadail, fógraí imeachta agus fógraí - a chomhiomlánú in aon achoimre amháin.",
-      "preview_member_view": "Amharc ball réamhamhairc",
+      "subtitle": "Cumraigh an mhinicíocht seachadta réamhshocraithe don achoimre chathartha phearsantaithe a fhaigheann comhaltaí. Bailíonn an achoimre ábhar pobail ábhartha - foláirimh sábháilteachta, nuashonruithe tionscadail, fógraí imeachtaí agus fógraí eile - in aon achoimre amháin.",
+      "preview_member_view": "Réamhamharc ar radharc an bhaill",
       "reset": "Athshocraigh",
-      "save": "Sábháil cadence",
-      "member_override": "Is féidir le baill deireadh a chur le deireadh agus rogha an diúltaithe d’fhoinsí aonair óna leathanach sainroghanna achoimre féin.",
+      "save": "Sábháil an mhinicíocht",
+      "member_override": "Is féidir le baill an mhinicíocht a athrú agus foinsí aonair a dhiúltú óna leathanach sainroghanna achoimre féin.",
       "about": {
         "title": "Maidir leis an leathanach seo",
-        "body": "Tagann an Achoimre Cathartha in áit an ghá atá le baill iolracha a sheiceáil trí achoimre phearsantaithe a sheachadadh ar a bhfuil ábharthach dóibh. Socraíonn tú réamhshocrú an tionónta anseo. Is féidir le baill an deireadh a shárú, nó tarraingt siar go hiomlán, óna socruithe féin. Ní dhéanann athrú ar mhainneachtain an tionónta ach difear do chomhaltaí nár shaincheapadh a rogha tosaíochta riamh."
+        "body": "Leis an Achoimre Chathartha, ní gá do bhaill leathanaigh éagsúla a sheiceáil: seachadtar achoimre phearsantaithe ar a bhfuil ábhartha dóibh. Socraíonn tusa réamhshocrú an phobail anseo. Is féidir le baill an mhinicíocht a athrú, nó tarraingt siar go hiomlán, óna socruithe féin. Ní théann athrú ar réamhshocrú an phobail i bhfeidhm ach ar bhaill nár shaincheap a rogha riamh."
       },
       "cadence": {
-        "title": "Dúnta réamhshocraithe do thionóntaí",
-        "description": "Rialaíonn sé an deireadh seachadta réamhshocraithe do bhaill nua. Coinníonn baill reatha cibé rud atá roghnaithe acu cheana féin.",
+        "title": "Minicíocht réamhshocraithe an phobail",
+        "description": "Rialaíonn sé an mhinicíocht seachadta réamhshocraithe do bhaill nua. Coinníonn baill reatha cibé rud atá roghnaithe acu cheana féin.",
         "current": "Reatha: {{cadence}}"
       },
       "options": {
         "off": {
-          "label": "as",
-          "description": "Ní sheoltar aon díolaim. Ní fheiceann baill nuashonruithe ach amháin nuair a thugann siad cuairt ar an ardán."
+          "label": "As",
+          "description": "Ní sheoltar aon achoimre. Ní fheiceann baill nuashonruithe ach amháin nuair a thugann siad cuairt ar an ardán."
         },
         "daily": {
-          "label": "laethúil",
+          "label": "Laethúil",
           "description": "Seoltar achoimre gach maidin le gníomhaíocht an lae roimhe sin."
         },
         "monthly": {
-          "label": "go míosúil",
+          "label": "Míosúil",
           "description": "Seoltar achoimre ar an gcéad lá de gach mí a chlúdaíonn gníomhaíocht le déanaí."
         }
       },
       "includes": {
-        "title": "Cad a chuimsíonn an díolaim",
-        "description": "Rangaítear na míreanna in aghaidh an chomhalta de réir cluiche fo-réigiúin, meaitseála úis, úire agus meáchan foinse. Meascán foinse:",
+        "title": "Cad atá san achoimre",
+        "description": "Rangaítear na míreanna do gach ball de réir a fho-réigiúin, a spéiseanna, úire na míre agus ualú na foinse. Meascán foinsí:",
         "sources": {
           "safety_alerts": "Foláirimh sábháilteachta",
           "project_updates": "Nuashonruithe tionscadail",
@@ -918,15 +918,15 @@
           "care_providers": "Soláthraithe cúraim",
           "marketplace": "Margadh",
           "help_requests": "Iarratais cabhrach",
-          "feed_posts": "Poist bheatha"
+          "feed_posts": "Postálacha an fhotha"
         }
       },
       "messages": {
-        "saved": "Achoimre dúnadh a shábháil"
+        "saved": "Sábháladh minicíocht na hachoimre"
       },
       "errors": {
-        "load": "Theip ar dúnadh an díolama a lódáil",
-        "save": "Theip ar an deireadh a shábháil"
+        "load": "Theip ar mhinicíocht na hachoimre a lódáil",
+        "save": "Theip ar an minicíocht a shábháil"
       }
     },
     "recipient_circle": {
@@ -944,8 +944,8 @@
         "body": "Is grúpa tacaíochta príobháideach é Ciorcal Faighteoirí Cúraim timpeall ar dhuine aonair a fhaigheann cúram. Taispeánann an radharc seo a líonra tacaíochta iomlán: gach cúntóir, iomlán na n-uaireanta a fuarthas, iarratais ar chabhair oscailte, agus aon bhratacha cosanta. Cuir isteach ID úsáideora an bhaill chun breathnú ar a gciorcal.",
         "trust_tiers_label": "Sraitheanna iontaobhais:",
         "trust_tiers_body": "Núíosach, Ball, Iontaofa, Fíoraithe, Comhordaitheoir - léirithe don fhaighteoir agus do gach tacadóir.",
-        "safeguarding_label": "Bratacha a chosaint:",
-        "safeguarding_body": "Léiríonn comhaireamh bratach neamh-nialas imní cosanta gníomhach a taifeadadh i gcoinne an bhaill seo. Déan athbhreithniú orthu sa rannán um Chosaint.",
+        "safeguarding_label": "Bratacha cosanta:",
+        "safeguarding_body": "Léiríonn comhaireamh bratach neamh-nialas go bhfuil ábhair imní chosanta ghníomhacha taifeadta maidir leis an mball seo. Déan athbhreithniú orthu sa rannán um Chosaint.",
         "privacy_label": "Príobháideacht:",
         "privacy_body": "Níl sonraí ciorcail le feiceáil ach ag baill chiorcail agus riarthóirí tionóntaí. Níl sé san áireamh i dtuarascálacha ar fud an phobail nó san eolaire ball."
       },
@@ -957,10 +957,10 @@
       "stats": {
         "total_hours": "Uaireanta Iomlána Faighte",
         "active_supporters": "Tacadóirí Gníomhacha",
-        "open_help_requests": "Oscail Iarratais Chabhrach"
+        "open_help_requests": "Iarratais Oscailte ar Chabhair"
       },
       "tiers": {
-        "newcomer": "núíosach",
+        "newcomer": "Núíosach",
         "member": "Ball",
         "trusted": "Iontaofa",
         "verified": "Fíoraithe",
@@ -970,7 +970,7 @@
       "relationship_types": {
         "care": "Cúram",
         "support": "Tacaíocht",
-        "family": "Teaghlaigh",
+        "family": "Teaghlach",
         "friend": "Cara",
         "neighbour": "Comharsa",
         "professional": "Gairmiúil",
@@ -978,13 +978,13 @@
       },
       "status": {
         "active": "Gníomhach",
-        "paused": "Sos",
+        "paused": "Ar sos",
         "ended": "dar críoch",
         "unknown": "Stádas anaithnid: {{status}}"
       },
       "relationships": {
         "title": "Caidrimh Tacaíochta",
-        "empty": "Uimh caidreamh tacaíochta gníomhach",
+        "empty": "Níl aon chaidreamh tacaíochta gníomhach ann",
         "aria": "Caidrimh tacaíochta",
         "supporter": "Tacadóir",
         "trust_tier": "Sraith Iontaobhais",
@@ -1001,22 +1001,22 @@
       "safeguarding_flags_two": "Bratacha cosanta {{count}}"
     },
     "safeguarding_reports": {
-      "meta_title": "Tuarascálacha Cosanta - Riarachán",
+      "meta_title": "Tuairiscí Cosanta - Riarachán",
       "title": "Tuarascálacha Coimirce",
-      "subtitle": "Athbhreithnigh, sann, agus réitigh imní faoi chosaint a d'ardaigh comhaltaí.",
+      "subtitle": "Athbhreithnigh, sann, agus réitigh ábhair imní chosanta a chuir baill in iúl.",
       "empty_dash": "-",
       "actor_id": "#{{id}}",
       "subject_org": "Eagraíocht #{{id}}",
       "overdue": "thar téarma",
-      "escalated": "Ardaithe",
+      "escalated": "Curtha ar aghaidh chuig leibhéal níos airde",
       "open": "Oscail",
       "report_title": "Tuairiscigh #{{id}}",
       "empty": "Níl aon tuairiscí cosanta ag teacht leis na scagairí seo.",
-      "loading": "Tuarascálacha cosanta á lódáil",
+      "loading": "Tuairiscí cosanta á lódáil",
       "loading_detail": "Sonraí tuairisce cosanta á lódáil",
       "about": {
         "title": "Maidir leis an leathanach seo",
-        "body": "Bainistíonn an leathanach seo teagmhais chosanta fhoirmiúla: cásanna ina bhféadfadh leas, sábháilteacht nó dínit ball a bheith i mbaol. Cuireann baill, comhordaitheoirí nó riarthóirí tuarascálacha isteach. Ní mór gach tuairisc a thriáiseáil laistigh den CLS atá cumraithe sa Bheartas Oibriúcháin. Teastaíonn aird láithreach ar thuarascálacha criticiúla agus ar dhéine ard. Déantar scóip ó thionóntaí ar thuarascálacha agus ní féidir le pobail eile iad a fheiceáil."
+        "body": "Bainistíonn an leathanach seo teagmhais chosanta fhoirmiúla: cásanna ina bhféadfadh leas, sábháilteacht nó dínit ball a bheith i mbaol. Cuireann baill, comhordaitheoirí nó riarthóirí tuairiscí isteach. Ní mór gach tuairisc a thriáiseáil laistigh den CLS atá cumraithe sa Bheartas Oibriúcháin. Teastaíonn aird láithreach ó thuairiscí criticiúla agus ó thuairiscí arddéine. Baineann tuairiscí leis an bpobal seo amháin agus ní féidir le pobail eile iad a fheiceáil."
       },
       "severity": {
         "critical": "Criticiúil",
@@ -1028,15 +1028,15 @@
         "submitted": "Arna chur isteach",
         "triaged": "Triáiseadh",
         "investigating": "Ag fiosrú",
-        "resolved": "Réitíodh",
+        "resolved": "Réitithe",
         "dismissed": "Curtha ar leataobh"
       },
       "severity_legend": {
         "title": "Leibhéil déine",
-        "critical": "Riosca fisiceach láithreach: ardú laistigh de 1 uair an chloig.",
-        "high": "Imní thromchúiseach: triage laistigh de 24 uair an chloig.",
-        "medium": "Suntasach ach neamhphráinneach: triage laistigh de 72 uair an chloig.",
-        "low": "Mionábhar imní: athbhreithniú ag an gcéad chruinniú eile de chuid an chomhordaitheora."
+        "critical": "Riosca fisiceach láithreach: cuir ar aghaidh chuig leibhéal níos airde laistigh de 1 uair an chloig.",
+        "high": "Imní thromchúiseach: triáis laistigh de 24 uair an chloig.",
+        "medium": "Suntasach ach neamhphráinneach: triáis laistigh de 72 uair an chloig.",
+        "low": "Mionábhar imní: athbhreithniú ag an gcéad chruinniú eile de na comhordaitheoirí."
       },
       "workflow": {
         "title": "Sreabhadh oibre stádais",
@@ -1051,7 +1051,7 @@
         "severity": "Déine"
       },
       "table": {
-        "aria": "Tuarascálacha cosanta",
+        "aria": "Tuairiscí cosanta",
         "severity": "Déine",
         "category": "Catagóir",
         "reporter": "Tuairisceoir",
@@ -1080,8 +1080,8 @@
         "set_status": "Socraigh stádas",
         "notes": "Nótaí (roghnach)",
         "update": "Nuashonrú",
-        "resolved_hint": "Dúnann \"Réiteach\" an tuarascáil seo le nótaí réitigh doiciméadaithe. Bain úsáid as nuair a bhíonn gníomh déanta.",
-        "dismissed_hint": "Dúnann “Curtha ar leataobh” an tuarascáil seo gan aon ghníomhaíocht eile. Ní mór cúis a thaifeadadh sna nótaí thuas.",
+        "resolved_hint": "Dúnann \"Réitithe\" an tuairisc seo le nótaí réitigh doiciméadaithe. Bain úsáid as nuair a bhíonn gníomh déanta.",
+        "dismissed_hint": "Dúnann “Curtha ar leataobh” an tuairisc seo gan aon ghníomhaíocht eile. Ní mór cúis a thaifeadadh sna nótaí thuas.",
         "add_note": "Cuir nóta leis"
       },
       "history": {
@@ -1091,12 +1091,12 @@
       },
       "messages": {
         "assigned": "Sannta",
-        "escalated": "Ardaithe",
+        "escalated": "Curtha ar aghaidh chuig leibhéal níos airde",
         "status_updated": "Nuashonraíodh an stádas",
         "note_added": "Nóta curtha leis"
       },
       "errors": {
-        "load": "Theip ar lódáil tuarascálacha",
+        "load": "Theip ar lódáil tuairiscí",
         "load_detail": "Theip ar lódáil sonraí tuairisce",
         "assign": "Theip ar an sannadh",
         "escalate": "Theip ar an ardú céime",
@@ -1105,7 +1105,7 @@
       }
     },
     "warmth_pass": {
-      "title": "Cuardach Pas Teas",
+      "title": "Cuardach Pas Teasa",
       "subtitle": "Féach ar dhintiúir iontaobhais phobail aon bhall",
       "eligible": "Incháilithe",
       "not_eligible": "Níl sé incháilithe",
@@ -1117,13 +1117,13 @@
       "tier_chip": "{{label}} (Sraith {{tier}})",
       "about": {
         "title": "Maidir leis an leathanach seo",
-        "what_it_shows": "Léiríonn Pas Teasa gur bhain ball an leibhéal “Iontaofa” amach sa phobal seo, bunaithe ar na huaireanta a chláraigh siad agus ar na léirmheasanna a fuair siad. Ní bhaineann seiceáil aitheantais leis an leibhéal sin a bhaint amach: taispeánann an réimse “Aitheantais Deimhnithe” an bhfuil a gcárta aitheantais fíoraithe ag an mball. Úsáid an cuardach seo chun pas ball a sheiceáil nuair a iarrtar é, nó chun cabhrú le ball nach bhfuil cinnte an bhfuil siad incháilithe."
+        "what_it_shows": "Léiríonn Pas Teasa gur bhain ball an leibhéal “Iontaofa” amach sa phobal seo, bunaithe ar na huaireanta a chláraigh siad agus ar na léirmheasanna a fuair siad. Ní bhaineann seiceáil aitheantais leis an leibhéal sin a bhaint amach: taispeánann an réimse “Aitheantas Fíoraithe” an bhfuil a gcárta aitheantais fíoraithe ag an mball. Úsáid an cuardach seo chun pas ball a sheiceáil nuair a iarrtar é, nó chun cabhrú le ball nach bhfuil cinnte an bhfuil siad incháilithe."
       },
       "lookup": {
         "title": "Cuardach Ball",
         "member_id": "Aitheantas Ball",
         "placeholder": "Cuir isteach ID ball uimhriúil",
-        "button": "Féach suas"
+        "button": "Cuardaigh"
       },
       "errors": {
         "no_data": "Níor tugadh aon sonraí ar ais don aitheantas ball seo.",
@@ -1131,12 +1131,12 @@
       },
       "not_eligible_notice": {
         "title": "Níl an ball ag leibhéal Iontaofa fós agus níl Pas Teasa aige.",
-        "body": "Le bheith incháilithe, caithfidh siad níos mó uaireanta cúraim a logáil agus athbhreithniú piaraí amháin ar a laghad a fháil. Is féidir leo a ndul chun cinn féin a sheiceáil ar leathanach próifíle an Iontaobhais."
+        "body": "Le bheith incháilithe, caithfidh siad níos mó uaireanta cúraim a logáil agus léirmheas amháin ó bhall eile ar a laghad a fháil. Is féidir leo a ndul chun cinn féin a sheiceáil ar an leathanach próifíle iontaobhais."
       },
       "fields": {
         "help_categories": "Catagóirí Cabhrach",
         "hours_logged": "Uaireanta Logáilte",
-        "identity_verified": "Aitheantais Deimhnithe",
+        "identity_verified": "Aitheantas Fíoraithe",
         "member_since": "Ball ó",
         "pass_active_since": "Pas gníomhach ó",
         "reviews_received": "Léirmheasanna Faighte",
@@ -1144,9 +1144,9 @@
       }
     },
     "trust_tier": {
-      "recompute_confirm": "An bhfuil tú in ann sraitheanna iontaobhais a ríomh do gach ball gníomhach? Féadfaidh sé seo nóiméad a ghlacadh.",
+      "recompute_confirm": "Sraitheanna iontaobhais a athríomh do gach ball gníomhach? D’fhéadfadh sé seo nóiméad a ghlacadh.",
       "messages": {
-        "saved": "Sábháladh cumraíocht sraithe iontaobhais. Beidh athruithe i bhfeidhm ar an gcéad rith ríomha eile.",
+        "saved": "Sábháladh cumraíocht sraithe iontaobhais. Beidh athruithe i bhfeidhm an chéad uair eile a dhéanfar an t-athríomh.",
         "recomputed": "Na sraitheanna athríomh do bhaill {{count}}."
       },
       "errors": {
@@ -1156,16 +1156,16 @@
     },
     "regional_points": {
       "title": "Pointí Réigiúnacha",
-      "description": "Tríú-airgeadra clár - ritheann taobh le creidmheasanna ama agus an t-airgeadra margadh. Díchumasaithe de réir réamhshocraithe.",
+      "description": "Clár tríú hairgeadra - ritheann taobh le creidmheasanna ama agus an t-airgeadra margadh. Díchumasaithe de réir réamhshocraithe.",
       "about": {
         "title": "Maidir leis an leathanach seo",
-        "body": "Is creidmheasanna forlíontacha iad Pointí Réigiúnacha a úsáidtear chun ranníocaíochtaí a aithint nach n-oireann don mhúnla caighdeánach malartaithe uaireanta - mar shampla, freastal ar imeachtaí pobail, páirt a ghlacadh i suirbhéanna, nó oiliúint a chríochnú. Tá siad éagsúil ó chreidmheasanna ama (uaireanta cúraim) agus ní féidir iad a thiontú. Bain úsáid astu chun rannpháirtíocht pobail níos leithne a spreagadh lasmuigh de chúram díreach.",
-        "secondary": "Tabhair pointí de láimh ar bhaill aonair ag baint úsáide as an tsaincheist nó coigeartaigh na huirlisí thíos. Tá pointí le feiceáil i sparán an bhaill taobh lena n-iarmhéid creidmheasa ama. Is féidir le baill Pointí Réigiúnacha a fhuascailt le haghaidh luaíochtaí áitiúla a shainítear sa Chlár Dílseachta. Téann pointí in éag tar éis 12 mhí mura bhfuil an socrú éaga socraithe ag 0 (ní rachaidh sé in éag)."
+        "body": "Is creidmheasanna forlíontacha iad Pointí Réigiúnacha a úsáidtear chun ranníocaíochtaí a aithint nach n-oireann don mhúnla caighdeánach malartaithe uaireanta - mar shampla, freastal ar imeachtaí pobail, páirt a ghlacadh i suirbhéanna, nó oiliúint a chríochnú. Tá siad éagsúil ó chreidmheasanna ama (uaireanta cúraim) agus ní féidir iad a thiontú ina gcreidmheasanna ama. Bain úsáid astu chun rannpháirtíocht pobail níos leithne a spreagadh lasmuigh de chúram díreach.",
+        "secondary": "Tabhair pointí de láimh ar bhaill aonair leis na huirlisí eisiúna nó coigeartaithe thíos. Tá pointí le feiceáil i sparán an bhaill taobh lena n-iarmhéid creidmheasa ama. Is féidir le baill Pointí Réigiúnacha a fhuascailt le haghaidh luaíochtaí áitiúla a shainítear sa Chlár Dílseachta. Téann pointí in éag tar éis 12 mhí mura bhfuil an socrú éaga socraithe ag 0 (ní rachaidh sé in éag)."
       },
       "stats": {
         "total_balance": "Iarmhéid iomlán eisithe",
-        "lifetime_issued": "Saoil eisithe",
-        "lifetime_spent": "Saol caite",
+        "lifetime_issued": "Eisithe ó thús",
+        "lifetime_spent": "Caite ó thús",
         "member_accounts": "Cuntais bhall"
       },
       "config": {
@@ -1177,27 +1177,27 @@
         "symbol": "Siombail",
         "symbol_description": "Iarmhír ghearr léirithe in aice le méideanna (m.sh. 'pts', 'SM')",
         "auto_issue": "Eisiúint uathoibríoch ar uaireanta ceadaithe",
-        "auto_issue_hint": "Nuair a bhíonn uair an chloig fíoraithe logáilte, bronn an iliomad pointí réigiúnacha seo go huathoibríoch.",
-        "points_per_hour": "Pointí in aghaidh na huaire ceadaithe",
-        "member_transfers": "Aistrithe comhalta go ball",
+        "auto_issue_hint": "Nuair a bhíonn uair an chloig fíoraithe logáilte, bronn an líon seo pointí réigiúnacha go huathoibríoch.",
+        "points_per_hour": "Pointí in aghaidh gach uair an chloig ceadaithe",
+        "member_transfers": "Aistrithe idir baill",
         "member_transfers_hint": "Lig do chomhaltaí pointí a sheoladh chuig a chéile.",
-        "marketplace_redemption": "Fuascailt ionad an mhargaidh",
+        "marketplace_redemption": "Fuascailt sa mhargadh",
         "marketplace_redemption_hint": "Lig do chomhaltaí pointí a fhuascailt mar lascaine CHF ar dhíoltóirí rannpháirteacha.",
         "save": "Sábháil cumraíocht"
       },
       "member_balance": {
-        "title": "Eisigh / coigeartaigh cothromaíocht na mball",
+        "title": "Eisigh pointí nó coigeartaigh iarmhéid baill",
         "member": "Ball",
         "member_placeholder": "Cuardaigh de réir ainm nó ríomhphost",
-        "no_matching_members": "Gan aon bhall meaitseála",
+        "no_matching_members": "Níor aimsíodh aon bhall",
         "clear": "Glan",
-        "tabs_aria": "Gníomhaíochtaí cothromaíochta pointí réigiúnacha",
-        "issue_tab": "Pointí eisiúna",
+        "tabs_aria": "Gníomhartha iarmhéid pointí réigiúnacha",
+        "issue_tab": "Eisigh pointí",
         "points_to_issue": "Pointí le heisiúint",
         "description": "Cur síos",
-        "issue": "Pointí eisiúna",
+        "issue": "Eisigh pointí",
         "adjust_tab": "Coigeartaigh (+/-)",
-        "points_delta": "Pointí deilt (dearfach nó diúltach)",
+        "points_delta": "Athrú pointí (deimhneach nó diúltach)",
         "apply_adjustment": "Cuir coigeartú i bhfeidhm"
       },
       "ledger": {
@@ -1214,8 +1214,8 @@
       },
       "messages": {
         "config_saved": "Sábháladh an chumraíocht",
-        "issued": "Eisithe pointí {{amount}} go {{member}}",
-        "adjusted": "{{member}} coigeartaithe ag pointí {{delta}}"
+        "issued": "Eisíodh {{amount}} pointe chuig {{member}}",
+        "adjusted": "Coigeartaíodh {{member}} faoi {{delta}} pointe"
       },
       "errors": {
         "load": "Theip ar lódáil pointí réigiúnacha",

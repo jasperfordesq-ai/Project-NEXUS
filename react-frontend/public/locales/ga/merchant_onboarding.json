@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Bí i do Pháirtí Marktplatz",
+    "title": "Bí i do Chomhpháirtí Marktplatz",
     "description": "Socraigh do ghnó áitiúil ar an margadh"
   },
   "hero_title": "Bí i do Pháirtí Marktplatz",
@@ -46,7 +46,7 @@
   "launch": "Seolaigh do shiopa",
   "launching": "Ag seoladh…",
   "success_title": "Fáilte go Marktplatz!",
-  "badge_earned": "Gnóthaithe suaitheantas Marktplatz-Páirtí",
+  "badge_earned": "Suaitheantas Marktplatz-Partner bainte amach",
   "success_cta": "Cruthaigh do chéad liostú",
   "errors": {
     "save_failed": "Níor éirigh linn é sin a shábháil. Bain triail eile as.",

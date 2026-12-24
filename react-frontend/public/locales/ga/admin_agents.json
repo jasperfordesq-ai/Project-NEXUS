@@ -38,7 +38,7 @@
     "next": "Ar aghaidh",
     "no": "Níl",
     "pending": "Ar feitheamh",
-    "previous": "Roimhe Seo",
+    "previous": "Roimhe seo",
     "retry": "Bain triail eile as",
     "save": "Sábháil",
     "select_all": "Roghnaigh Uile",
@@ -95,7 +95,7 @@
     "proposal_status": {
       "approved": "Ceadaithe",
       "pending": "Ar feitheamh",
-      "pending_review": "Athbhreithniú ar feitheamh",
+      "pending_review": "Ag fanacht le hathbhreithniú",
       "rejected": "Diúltaithe"
     },
     "definitions": {
@@ -237,7 +237,7 @@
     "triggered_by": {
       "admin": "Riarthóir",
       "manual": "Lámhleabhar",
-      "schedule": "Sceideal",
+      "schedule": "Cuir sa sceideal",
       "scheduled": "Sceidealta"
     },
     "proposal_type": {

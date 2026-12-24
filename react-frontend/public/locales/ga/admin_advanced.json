@@ -38,7 +38,7 @@
     "next": "Ar aghaidh",
     "no": "Níl",
     "pending": "Ar feitheamh",
-    "previous": "Roimhe Seo",
+    "previous": "Roimhe seo",
     "retry": "Bain triail eile as",
     "save": "Sábháil",
     "select_all": "Roghnaigh Uile",
@@ -213,7 +213,7 @@
     "label_how_much_to_prioritize_newer_content": "Cé mhéad tosaíocht a thabhairt d'ábhar níos nuaí",
     "label_include_events": "Cuir Imeachtaí san áireamh",
     "label_include_polls": "Cuir vótaíochtaí san áireamh",
-    "label_listings": "Liostaí",
+    "label_listings": "Liostuithe",
     "label_max_tokens": "Comharthaí Max",
     "label_meta_description": "Cur Síos Meta",
     "label_meta_keywords": "Eochairfhocail Meta",
@@ -262,8 +262,8 @@
     "open_graph_tags_desc": "Cumraigh meta-chlibeanna Open Graph le haghaidh comhroinnt shóisialta",
     "overall_match_score": "Scór Comhoiriúnachta Foriomlán",
     "overall_match_score_aria": "Scór iomlán an chluiche:{{score}}%",
-    "page_title": "Casta",
-    "passed_count": "Rith",
+    "page_title": "Ardleibhéal",
+    "passed_count": "Pas faighte",
     "passed_count_with_value": "{{count}}rith",
     "placeholder_a_short_description_of_your_timebank": "Cur síos gairid ar do Bhanc Ama...",
     "placeholder_community_timebanking_platform": "Ardán Bainc Ama Pobail...",
@@ -1295,7 +1295,7 @@
       },
       "sitemap_explorer": {
         "actions": {
-          "explore": "Déan iniúchadh"
+          "explore": "Féach thart"
         },
         "counts": {
           "dynamic": "{{count}} dinimiciúil",
@@ -2054,7 +2054,7 @@
       "window": "Fuinneog ama"
     },
     "metrics": {
-      "accepted": "Glactar leis",
+      "accepted": "Glactha",
       "bad_outcomes": "Theip ar {{count}}, preabadh nó cuireadh faoi chois é",
       "bounced": "Preab",
       "delivered": "Seachadadh",

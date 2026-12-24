@@ -41,7 +41,7 @@
     "inbound_api": "Comhpháirtithe API isteach",
     "caring_peers": "Comharchumainn chomhpháirtíochta",
     "api_keys": "Eochracha API",
-    "webhooks": "Greamáin gréasáin imeachtaí",
+    "webhooks": "Crúcaí gréasáin imeachtaí",
     "api_docs": "Treoir forbróir",
     "activity": "Fotha gníomhaíochta",
     "analytics": "Anailísíocht",
@@ -64,7 +64,7 @@
     "caring_peers": "Comharchumainn chomhpháirtíochta",
     "api_keys": "Eochracha API",
     "create": "Cruthaigh",
-    "webhooks": "Greamáin gréasáin imeachtaí",
+    "webhooks": "Crúcaí gréasáin imeachtaí",
     "api_docs": "Treoir forbróir",
     "activity": "Fotha gníomhaíochta",
     "analytics": "Anailísíocht",
@@ -84,12 +84,12 @@
     },
     "errors_banner": {
       "title": "Bhí fadhbanna ag roinnt nasc le déanaí",
-      "hint_one": "{{count}} theip ar ghlao ó chóras comhpháirtíochta le 30 lá anuas.",
-      "hint_other": "{{count}} ar theip ar ghlaonna ó chórais chomhpháirtíochta le 30 lá anuas.",
+      "hint_one": "Theip ar {{count}} ghlao ó chóras comhpháirtíochta le 30 lá anuas.",
+      "hint_other": "Theip ar {{count}} glao ó chórais chomhpháirtíochta le 30 lá anuas.",
       "cta": "Féach ar ghníomhaíocht",
-      "hint_few": "{{count}} ar theip ar ghlaonna ó chórais chomhpháirtíochta le 30 lá anuas.",
-      "hint_many": "{{count}} ar theip ar ghlaonna ó chórais chomhpháirtíochta le 30 lá anuas.",
-      "hint_two": "{{count}} ar theip ar ghlaonna ó chórais chomhpháirtíochta le 30 lá anuas."
+      "hint_few": "Theip ar {{count}} glao ó chórais chomhpháirtíochta le 30 lá anuas.",
+      "hint_many": "Theip ar {{count}} glao ó chórais chomhpháirtíochta le 30 lá anuas.",
+      "hint_two": "Theip ar {{count}} glao ó chórais chomhpháirtíochta le 30 lá anuas."
     },
     "stats": {
       "active_partners": "Comhpháirtithe gníomhacha",
@@ -123,7 +123,7 @@
     },
     "federation_off": {
       "title": "Tá comhpháirtíocht le bainc ama eile múchta",
-      "hint": "Níl gné an líonra comhpháirtíochta cumasaithe don phobal seo. Taispeántar taobh leis na réimsí atá ar fáil duit."
+      "hint": "Níl gné an líonra comhpháirtíochta cumasaithe don phobal seo. Taispeántar na réimsí atá ar fáil duit taobh leis seo."
     }
   },
   "pages": {
@@ -133,14 +133,14 @@
     },
     "directory": {
       "title": "Eolaire comhpháirtithe",
-      "description": "Brabhsáil bainc ama eile ar an líonra, iarr ort dul i gcomhpháirtíocht leo, agus bainistigh conas a fheictear do phobal féin do dhaoine eile.",
-      "tabs_aria": "Ailt eolaire",
+      "description": "Brabhsáil bainc ama eile ar an líonra, iarr dul i gcomhpháirtíocht leo, agus bainistigh conas a fheictear do phobal féin do dhaoine eile.",
+      "tabs_aria": "Rannóga an eolaire",
       "tab_browse": "Brabhsáil comhpháirtithe",
       "tab_profile": "Ár liostú"
     },
     "directory_profile": {
       "title": "Ár liostú",
-      "description": "An chuma ar do phobal ar bhainc ama eile san eolaire comhpháirtithe."
+      "description": "An chuma atá ar do phobal do bhainc ama eile san eolaire comhpháirtithe."
     },
     "neighborhoods": {
       "title": "Comharsanachtaí",
@@ -164,7 +164,7 @@
     },
     "caring_peers": {
       "title": "Comharchumainn chomhpháirtíochta",
-      "description": "Ardáin chomhbhácha eile a mhalartaíonn an comharchumann seo aistrithe uair an chloig le. Tá a rún comhroinnte féin ag gach nasc."
+      "description": "Ardáin phobail chúraim eile a malartaíonn an comharchumann seo aistrithe uaireanta leo. Tá a rún comhroinnte féin ag gach nasc."
     },
     "api_keys": {
       "title": "Eochracha API",
@@ -175,7 +175,7 @@
       "description": "Eochair nua a eisiúint le haghaidh ardán comhpháirtíochta, ag roghnú go díreach cad a cheadaítear dó a dhéanamh."
     },
     "webhooks": {
-      "title": "Greamáin gréasáin imeachtaí",
+      "title": "Crúcaí gréasáin imeachtaí",
       "description": "Fógraí uathoibríocha seolta chuig córais chomhpháirtíochta nuair a tharlaíonn rud éigin anseo - le logaí seachadta agus cnaipe tástála."
     },
     "api_docs": {
@@ -200,7 +200,7 @@
     },
     "settings": {
       "title": "Socruithe líonra",
-      "description": "Déan cinneadh an féidir leis an bpobal seo dul i gcomhpháirtíocht le bainc ama eile, cé acu is féidir iarratais chomhpháirtíochta a sheoladh chugat, agus cé mhéad comhpháirtí is féidir a bheith agat."
+      "description": "Déan cinneadh an féidir leis an bpobal seo dul i gcomhpháirtíocht le bainc ama eile, cé atá in ann iarratais chomhpháirtíochta a sheoladh chugat, agus cé mhéad comhpháirtí is féidir a bheith agat."
     }
   },
   "external_federation": {
@@ -209,6 +209,6 @@
     "banner_body": "Ní sheoltar aon rud ón leathanach seo chuig bainc ama lasmuigh den ardán seo, agus ní ghlactar le haon rud uathu. Is féidir leat an socrú a fheiceáil agus a athrú anseo fós; tiocfaidh sé i bhfeidhm nuair a chuirfear na naisc ar siúl arís.",
     "banner_internal_unaffected": "Ní dhéantar difear do chomhpháirtíochtaí le pobail eile ar an ardán seo.",
     "banner_manage_link": "Líonra comhpháirtíochta sheachtrach a bhainistiú",
-    "sidebar_disabled_chip": "as"
+    "sidebar_disabled_chip": "Múchta"
   }
 }

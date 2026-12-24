@@ -1,6 +1,6 @@
 {
   "admin_analytics_reports": {
-    "members_marked_notified": ":count comhalta/comhaltaí marcáilte mar a ndearnadh fógra"
+    "members_marked_notified": "Líon ball marcáilte mar dhaoine a cuireadh ar an eolas: :count"
   },
   "admin_cron": {
     "log_not_found": "Níor aimsíodh an log",
@@ -90,26 +90,26 @@
   },
   "admin_marketplace": {
     "feature_not_enabled": "Níl gnéithe margaidh cumasaithe don tionónta seo.",
-    "listing_approved": "Liostáil faofa.",
-    "listing_rejected": "Liostáil diúltaithe.",
-    "listing_removed": "Liostáil bainte.",
+    "listing_approved": "Ceadaíodh an liostú.",
+    "listing_rejected": "Diúltaíodh don liostú.",
+    "listing_removed": "Baineadh an liostú.",
     "only_business_sellers_verified": "Ní féidir ach díoltóirí gnó a fhíorú.",
     "seller_verified": "Díoltóir fíoraithe.",
-    "seller_suspended": "Díoltóir ar fionraí agus gach liostáil díchumasaithe.",
+    "seller_suspended": "Cuireadh an díoltóir ar fionraí agus díghníomhaíodh gach liostú.",
     "report_acknowledged": "Tuarascáil admhaithe.",
-    "report_resolved": "Tuarascáil réitithe."
+    "report_resolved": "Réitíodh an tuairisc."
   },
   "admin_newsletter": {
     "newsletter_queued": "Nuachtlitir i scuaine do :count faighteoir",
     "test_email_sent": "Ríomhphost tástála seolta chuig :email"
   },
   "admin_onboarding": {
-    "settings_updated": "Nuashonraíodh socruithe ar bord",
+    "settings_updated": "Nuashonraíodh na socruithe ionduchtaithe",
     "preset_applied": "Réamhshocrú :preset curtha i bhfeidhm"
   },
   "admin_reports": {
-    "report_resolved": "Tuarascáil réitithe",
-    "report_dismissed": "Tuarascáil diúltaithe"
+    "report_resolved": "Réitíodh an tuairisc",
+    "report_dismissed": "Cuireadh an tuairisc ar leataobh"
   },
   "admin_reviews": {
     "review_flagged": "Léirmheas flagáilte le haghaidh aird",
@@ -130,12 +130,12 @@
   "admin_super": {
     "tenant_created": "Cruthaíodh tionónta ':name' go rathúil",
     "lockdown_activated": "Glasáil éigeandála gníomhachtaithe",
-    "lockdown_lifted": "Glasáil éigeandála ardaithe"
+    "lockdown_lifted": "Cuireadh deireadh leis an nglasáil éigeandála"
   },
   "admin_tools": {
     "connection_failed": "Theip ar an gceangal",
     "conversion_queued": "Tiontú i scuaine",
-    "seed_generation_queued": "Giniúint síl i scuaine",
+    "seed_generation_queued": "Giniúint sonraí samplacha i scuaine",
     "blog_backup_restore_queued": "Athchóiriú cúltaca blag i scuaine"
   },
   "admin_volunteer": {
@@ -200,7 +200,7 @@
     "body_max_length": "Ní mór do chorp an teachtaireachta gan sárú 10,000 carachtar."
   },
   "feed_social": {
-    "post_unshared": "Post díshroinnte"
+    "post_unshared": "Cuireadh deireadh le roinnt na postála"
   },
   "gamification": {
     "invalid_leaderboard_type": "Cineál cláir ceannais neamhbhailí",

@@ -11,8 +11,8 @@
   "send_aria": "Seol teachtaireacht",
   "disclaimer": "Ní bhíonn freagraí IS cruinn i gcónaí. Fíoraigh faisnéis thábhachtach.",
   "empty_description": "Fiafraigh aon rud díom faoi bhaincéireacht ama, do chuntas, nó an pobal seo.",
-  "try_asking": "Bain triail as a iarraidh...",
-  "feature_unavailable_title": "Cúntóir IS Níl ar Fáil",
+  "try_asking": "Cuir ceist, mar shampla...",
+  "feature_unavailable_title": "Níl an Cúntóir IS ar Fáil",
   "feature_unavailable_description": "Níl gné an Chúntóra IS cumasaithe don phobal seo. Déan teagmháil le riarthóir do bhanc ama chun tuilleadh a fhoghlaim.",
   "error_generic": "Níor oibrigh sé sin. Bain triail eile as.",
   "error_rate_limit": "Tá do theorainn úsáide bainte amach agat faoi láthair. Bain triail eile as níos déanaí le do thoil.",
@@ -31,7 +31,7 @@
   "card_wallet_title": "Do sparán",
   "card_wallet_transactions": "{{count}} idirbheart le 30 lá anuas",
   "tool_results": {
-    "view": "Amharc",
+    "view": "Féach",
     "result_fallback": "Toradh"
   },
   "page_meta": {

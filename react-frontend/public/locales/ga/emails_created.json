@@ -1,10 +1,10 @@
 {
   "listing": {
-    "subject": "Tá d'fhógra beo: {{title}} — {{community}}",
-    "title": "Fógra Postáilte!",
-    "preview": "Tá d'fhógra \"{{title}}\" beo anois ar {{community}}",
-    "body": "Tá d'fhógra beo anois ar {{community}} agus is féidir le baill eile é a fháil.",
-    "cta": "Féach ar d'Fhógra"
+    "subject": "Tá do liostú beo: {{title}} — {{community}}",
+    "title": "Liostú Postáilte!",
+    "preview": "Tá do liostú \"{{title}}\" beo anois ar {{community}}",
+    "body": "Tá do liostú beo anois ar {{community}} agus is féidir le baill eile é a fháil.",
+    "cta": "Féach ar do Liostú"
   },
   "event": {
     "subject": "Tá d'imeacht sceidealaithe: {{title}} — {{community}}",
@@ -21,12 +21,12 @@
     "cta": "Féach ar do Ghrúpa"
   },
   "credits_sent": {
-    "subject": "Sheol tú {{amount}} uair(eanta) go {{recipient}} — {{community}}",
+    "subject": "Sheol tú {{amount}} uair(eanta) chuig {{recipient}} — {{community}}",
     "title": "Creidmheas Ama Seolta",
-    "preview": "Sheol tú {{amount}} uair(eanta) go {{recipient}} ar {{community}}",
-    "body": "Próisáladh d'aistriú creidmheas ama go <strong>{{recipient}}</strong> go rathúil.",
+    "preview": "Sheol tú {{amount}} uair(eanta) chuig {{recipient}} ar {{community}}",
+    "body": "Próiseáladh d'aistriú creidmheasa ama chuig <strong>{{recipient}}</strong> go rathúil.",
     "label_amount": "Méid",
-    "label_recipient": "Seolta go",
+    "label_recipient": "Seolta chuig",
     "label_description": "Cur síos",
     "cta": "Féach ar do Sparán"
   },
@@ -41,10 +41,10 @@
     "cta": "Féach ar do Chuntas"
   },
   "listing_updated": {
-    "subject": "Fógra a shábháil tú nuashonraíodh é — {{community}}",
-    "title": "Fógra Sábháilte Nuashonraithe",
+    "subject": "Nuashonraíodh liostú a shábháil tú — {{community}}",
+    "title": "Liostú Sábháilte Nuashonraithe",
     "preview": "Nuashonraíodh \"{{title}}\" ar {{community}}",
-    "body": "Fógra a shábháil tú, <strong>\"{{title}}\"</strong>, nuashonraíodh é ar {{community}}.",
-    "cta": "Féach ar an bhFógra"
+    "body": "Nuashonraíodh liostú a shábháil tú, <strong>\"{{title}}\"</strong>, ar {{community}}.",
+    "cta": "Féach ar an Liostú"
   }
 }

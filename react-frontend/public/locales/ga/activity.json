@@ -14,7 +14,7 @@
   "stats": {
     "hours_given": "Uaireanta Tugtha",
     "hours_received": "Uaireanta Faighte",
-    "connections": "Ceangail",
+    "connections": "Naisc",
     "exchanges": "Malartuithe",
     "pending_requests": "Iarratais ar Feitheamh",
     "transactions_given": "Idirbhearta Tugtha",
@@ -31,7 +31,7 @@
   "empty_title": "Níl gníomhaíocht le déanaí",
   "empty_description": "Tosaigh ag glacadh páirte i do phobal chun do ghníomhaíocht a fheiceáil anseo.",
   "quick_stats": "Mearstaitisticí",
-  "groups_joined": "Grúpaí a d'Imir tú leo",
+  "groups_joined": "Grúpaí a nDeachaigh Tú Isteach Iontu",
   "posts_30d": "Postálacha (30l)",
   "comments_30d": "Tuairimí (30l)",
   "likes_given_30d": "Maith Liom Tugtha (30l)",
@@ -47,12 +47,12 @@
     "connection": "Ceangal",
     "event": "Imeacht",
     "message": "Teachtaireacht",
-    "review": "Athbhreithniú",
+    "review": "Léirmheas",
     "post": "Postáil",
     "default": "Gníomhaíocht"
   },
-  "endorsements_count_one": "{{count}} tacaíocht",
-  "endorsements_count_other": "{{count}} tacaíocht",
+  "endorsements_count_one": "{{count}} formhuiniú",
+  "endorsements_count_other": "{{count}} formhuiniú",
   "page_meta": {
     "title": "Painéal Gníomhaíochta"
   }

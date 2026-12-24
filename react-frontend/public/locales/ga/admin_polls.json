@@ -38,7 +38,7 @@
     "next": "Ar aghaidh",
     "no": "Níl",
     "pending": "Ar feitheamh",
-    "previous": "Roimhe Seo",
+    "previous": "Roimhe seo",
     "retry": "Bain triail eile as",
     "save": "Sábháil",
     "select_all": "Roghnaigh Uile",
@@ -85,7 +85,7 @@
     "failed_to_delete_poll": "Theip ar an vótaíocht a scriosadh",
     "failed_to_load_polls": "Theip ar na vótaíochtaí a lódáil",
     "label_delete_poll": "Scrios an phobalbhreith: {{question}}",
-    "page_title": "Pobalbhreith",
+    "page_title": "Pobalbhreitheanna",
     "poll_deleted_successfully": "D'éirigh leis an vótaíocht a scriosadh",
     "polls_admin_desc": "Féach ar agus bainistigh pobalbhreitheanna cruthaithe ag baill den phobal",
     "polls_admin_title": "Riarachán Pobalbhreithe",
@@ -112,6 +112,6 @@
     "label_view_poll": "Féach ar an bpobalbhreith: {{question}}",
     "label_close_poll": "Dún an phobalbhreith: {{question}}",
     "ranked": "Rangaithe",
-    "anonymous": "Anaithnid"
+    "anonymous": "Gan ainm"
   }
 }

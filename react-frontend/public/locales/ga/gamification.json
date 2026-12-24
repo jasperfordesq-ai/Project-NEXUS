@@ -55,7 +55,7 @@
       "likes_received": "Is Maith Liom",
       "profile": "Próifíl",
       "membership": "Ballraíocht",
-      "streak": "Stráicí",
+      "streak": "Sraitheanna",
       "level": "Leibhéil",
       "special": "Speisialta",
       "vol_org": "Eagraíochtaí",
@@ -123,7 +123,7 @@
       "load_failed_desc": "Ní fhéadfaí bailiúcháin a lódáil."
     },
     "shop": {
-      "your_balance": "Do iarmhéid",
+      "your_balance": "D’iarmhéid",
       "empty_title": "Tá an siopa folamh",
       "empty_description": "Níl aon earraí ar fáil sa siopa XP faoi láthair. Fill ar an leathanach níos déanaí!",
       "stock_left": "{{count}} fágtha ar stoc",
@@ -156,7 +156,7 @@
       "type": "Catagóir",
       "threshold": "Riachtanas",
       "threshold_value": "{{threshold}} {{type}}",
-      "rarity": "Uathúlacht",
+      "rarity": "Annamhacht",
       "xp_reward": "Luaíocht XP",
       "xp_value": "{{xp}} XP",
       "tier": "Sraith",
@@ -215,7 +215,7 @@
     },
     "guide": {
       "checkins_title": "Seiceálacha Isteach",
-      "checkins_body": "Taifead cá seasann an sprioc, conas a mhothaíonn sí, agus aon chomhthéacs úsáideach duit féin nó do do chara.",
+      "checkins_body": "Taifead cá seasann an sprioc, conas a mhothaíonn tú fúithi, agus aon chomhthéacs úsáideach duit féin nó do do chara.",
       "progress_title": "Dul chun cinn",
       "progress_body": "Is é an céatadán do mheastachán is déanaí i gcomparáid leis an spriocluach. Nuashonraíonn seiceálacha isteach an sprioc agus an amlíne anois."
     },
@@ -264,7 +264,7 @@
       "no_buddy": "Níl aon chara fós. Is féidir le ball eile tacú le sprioc phoiblí tríd an rannóg Aimsigh.",
       "social": "Sóisialta",
       "goal_owner": "Úinéir Sprice",
-      "insights": "Léargais spriocanna",
+      "insights": "Léargais ar an sprioc",
       "progress_timeline": "Amlíne Dul Chun Cinn",
       "progress_explainer": "Ríomhtar an dul chun cinn ón luach reatha in aghaidh na sprice. Is féidir le seiceálacha isteach an céatadán seo a nuashonrú go díreach.",
       "no_progress": "Níl aon nuashonruithe dul chun cinn taifeadta fós.",
@@ -304,13 +304,13 @@
       "progress_updated": "Dul chun cinn nuashonraithe!",
       "progress_failed": "Níor éirigh linn do dhul chun cinn a shábháil. Bain triail eile as.",
       "buddy_joined": "Is cara thú anois!",
-      "buddy_failed": "Níor éirigh linn compánach a dhéanamh díot. Bain triail eile as.",
+      "buddy_failed": "Níor éirigh linn tú a chur leis mar chara. Bain triail eile as.",
       "buddy_action_sent": "Tacaíocht cara seolta",
       "buddy_action_failed": "Níor éirigh linn do thacaíocht a sheoladh. Bain triail eile as.",
-      "buddy_requested": "Seoladh an tairiscint. Beidh tú i do chara nuair a ghlacfaidh úinéir na sprice léi.",
+      "buddy_requested": "Seoladh an tairiscint. Beidh tú i do chara sprice nuair a ghlacfaidh úinéir na sprice léi.",
       "buddy_request_accepted": "Glacadh leis an tairiscint cara",
       "buddy_request_declined": "Diúltaíodh don tairiscint cara",
-      "buddy_request_failed": "Níor éirigh linn an tairiscint compánaigh a nuashonrú. Bain triail eile as."
+      "buddy_request_failed": "Níor éirigh linn an tairiscint cara a nuashonrú. Bain triail eile as."
     },
     "streak_label_few": "{{count}} sheiceáil isteach as a chéile",
     "streak_label_many": "{{count}} seiceáil isteach as a chéile",
@@ -344,7 +344,7 @@
     "tab": {
       "community": "Tionchar Pobail",
       "journey": "Mo Thuras",
-      "spotlight": "Baill faoi Thrácht",
+      "spotlight": "Baill faoin Spotsolas",
       "competitive": "Na Baill is Gníomhaí"
     },
     "unable_to_load": "Níor éirigh linn an clár ceannairí a lódáil",
@@ -450,11 +450,11 @@
     "milestones": "Clocha Míle"
   },
   "spotlight": {
-    "description": "Baill ghníomhacha an phobail atá faoi thrácht inniu",
+    "description": "Baill ghníomhacha an phobail atá faoin spotsolas inniu",
     "member_since": "Ball ó",
-    "empty_title": "Níl aon bhall faoi thrácht fós",
+    "empty_title": "Níl Aon Bhall faoin Spotsolas Fós",
     "empty_description": "Cuirfear baill ghníomhacha i láthair anseo nuair a thosóidh an pobal ag malartú.",
-    "load_error": "Níorbh fhéidir na baill faoi thrácht a lódáil. Bain triail eile as."
+    "load_error": "Níorbh fhéidir na baill faoin spotsolas a lódáil. Bain triail eile as."
   },
   "nexus_score": {
     "title": "NexusScór",

@@ -1,7 +1,7 @@
 {
   "loading": "Á Lódáil...",
   "help": {
-    "meta_description": "Brabhsáil ailt cabhrach, treoracha praiticiúla, agus ceisteanna coitianta maidir le húsáid do phobail bhainc ama, liostaí, imeachtaí, sparán agus socruithe cuntais.",
+    "meta_description": "Brabhsáil ailt cabhrach, treoracha praiticiúla, agus ceisteanna coitianta maidir le húsáid do phobail bhainc ama, liostuithe, imeachtaí, sparán agus socruithe cuntais.",
     "page_title": "Ionad Cúnaimh",
     "heading": "Ionad Cúnaimh",
     "hero_eyebrow": "Freagraí agus treoracha praiticiúla",
@@ -22,7 +22,7 @@
     "faq_cat_0_a_0": "Is córas malairte pobail é an bancáil ama ina luacháiltear am gach duine go cothrom. Tuillíonn tú creidmheasanna ama trí chabhrú le daoine eile agus caitear iad chun cabhair a fháil. Cothromaíonn uair an chloig seirbhíse le creidmheas ama amháin, beag beann ar chineál na seirbhíse.",
     "faq_cat_0_q_1": "Conas a chruthaím cuntas?",
     "faq_cat_0_a_1": "Cliceáil \"Cláraigh\" ar an leathanach baile, roghnaigh do phobal, líon isteach do chuid sonraí agus fíoraigh do ríomhphost. D'fhéadfadh comhordaitheoir do phobail do chuntas a cheadú sula mbeidh tú in ann malartú a thosú.",
-    "faq_cat_0_q_2": "Conas tosú tar éis cláriú?",
+    "faq_cat_0_q_2": "Conas tosú tar éis clárú?",
     "faq_cat_0_a_2": "Tosaigh trí do phróifíl a chomhlánú le do scileanna agus spéiseanna. Ansin brabhsáil liostuithe chun seirbhísí a theastaíonn a aimsiú, nó cruthaigh do liostuithe féin le do scileanna a thairiscint. Is féidir leat freisin páirt a ghlacadh i ngrúpaí agus imeachtaí le bualadh le baill eile.",
     "faq_cat_1_title": "Tairiscintí, iarratais agus malartuithe",
     "faq_cat_1_q_0": "Conas a chruthaím liostú?",
@@ -40,7 +40,7 @@
     "faq_cat_2_a_2": "Is féidir leat seirbhísí a iarraidh fiú le hiarmhéid nialasach. Tá an bancáil ama bunaithe ar iontaobhas agus frithpháirtíocht. Ceadaíonn formhór na bpobal iarmhéideanna diúltacha chun rannpháirtíocht a spreagadh.",
     "faq_cat_3_title": "Gnéithe Pobail",
     "faq_cat_3_q_0": "Conas a oibríonn grúpaí?",
-    "faq_cat_3_a_0": "Is spásanna pobail iad grúpaí atá dírithe ar spéiseanna coitianta. Is féidir leat grúpaí reatha a nascadh, páirt a ghlacadh i gplé agus acmhainní a roinnt. Tá roinnt grúpaí oscailte do chách agus éilíonn cinn eile ceadú.",
+    "faq_cat_3_a_0": "Is spásanna pobail iad grúpaí atá dírithe ar spéiseanna coitianta. Is féidir leat dul isteach i ngrúpaí atá ann cheana, páirt a ghlacadh i bplé agus acmhainní a roinnt. Tá roinnt grúpaí oscailte do chách agus éilíonn cinn eile ceadú.",
     "faq_cat_3_q_1": "Conas a chláraím d'imeachtaí?",
     "faq_cat_3_a_1": "Brabhsáil leathanach na nImeachtaí, aimsigh imeacht a gcuireann tú suim ann agus cliceáil \"RSVP\". Gheobhaidh tú meabhrúcháin roimh an imeacht. Is féidir leat do RSVP a chealú ag am ar bith.",
     "faq_cat_3_q_2": "Conas a nascaim le baill eile?",
@@ -49,14 +49,14 @@
     "faq_cat_4_q_0": "Conas a nuashonraím mo phróifíl?",
     "faq_cat_4_a_0": "Téigh go Socruithe ón roghchlár. Is féidir leat d'ainm, bithghrafaíocht, scileanna, suíomh agus avatar a nuashonrú. Cuidíonn do phróifíl le baill eile thú a aimsiú agus nasc a dhéanamh leat.",
     "faq_cat_4_q_1": "An bhfuil mo chuid faisnéise pearsanta sábháilte?",
-    "faq_cat_4_a_1": "Glacaimid príobháideacht go dáiríre. Níl do ríomhphost agus sonraí pearsanta le feiceáil ach ag baill an phobail. Comhlíonaimid an GDPR agus cuirimid uirlisí ar fáil chun do chuid sonraí a bhainistiú.",
+    "faq_cat_4_a_1": "Glacaimid príobháideacht go dáiríre. Níl do ríomhphost agus sonraí pearsanta le feiceáil ach ag baill an phobail. Comhlíonaimid an GDPR agus cuirimid uirlisí ar fáil chun do chuid sonraí a bhainistiú, lena n-áirítear do chuntas a scriosadh.",
     "faq_cat_4_q_2": "Conas a athraím mo phasfhocal?",
     "faq_cat_4_a_2": "Téigh go Socruithe agus aimsigh an rannóg Pasfhocal. Cuir isteach do phasfhocal reatha agus do phasfhocal nua. Le haghaidh slándála breise, smaoinigh ar an bhfíordheimhniú dhá fhachtóir a chumasú.",
     "faq_cat_5_title": "Socruithe agus Roghanna",
     "faq_cat_5_q_0": "Conas a chumasaím mód dorcha?",
-    "faq_cat_5_a_0": "Cliceáil an deilbhín gréine/gealaí sa bharra nascleanúna barr chun váltú idir téamaí éadroma agus dorcha. Sábháiltear do rogha go huathoibríoch.",
+    "faq_cat_5_a_0": "Cliceáil an deilbhín gréine/gealaí sa bharra nascleanúna barr chun athrú idir téamaí éadroma agus dorcha. Sábháiltear do rogha go huathoibríoch.",
     "faq_cat_5_q_1": "Conas a bhainistím fógraí?",
-    "faq_cat_5_a_1": "Téigh go Socruithe agus aimsigh an rannóg Fógraí. Is féidir leat fógraí ríomhphoist, fógraí brú agus airdeall in-app a rialú do chineálacha éagsúla gníomhaíochta.",
+    "faq_cat_5_a_1": "Téigh go Socruithe agus aimsigh an rannóg Fógraí. Is féidir leat fógraí ríomhphoist, fógraí brú agus foláirimh san aip a rialú do chineálacha éagsúla gníomhaíochta.",
     "faq_cat_5_q_2": "An féidir liom mo chuntas a scriosadh?",
     "faq_cat_5_a_2": "Is féidir, is féidir leat do chuntas a scriosadh ó Shocruithe. Tá an gníomh seo buan agus bainfidh sé do phróifíl, liostuithe agus stair idirbheartaíochta. Déan teagmháil le comhordaitheoir do phobail más gá cabhair.",
     "still_need_help": "An bhfuil cabhair ag teastáil fós?",
@@ -103,7 +103,7 @@
     "upload_success_description": "Roinn tú d'acmhainn leis an bpobal",
     "upload_failed": "Theip ar uasluchtáil",
     "upload_failed_description": "Níor éirigh linn é sin a uaslódáil. Bain triail eile as.",
-    "delete_success": "Acmhainn scrioста",
+    "delete_success": "Scriosadh an acmhainn",
     "delete_success_description": "Baineadh an acmhainn.",
     "delete_failed": "Theip ar scriosadh",
     "delete_failed_description": "Níorbh fhéidir an acmhainn a scriosadh.",
@@ -131,9 +131,9 @@
     "delete_confirm_message": "An bhfuil tú cinnte gur mhaith leat \"{{title}}\" a scriosadh? Ní féidir an gníomh seo a chealú.",
     "delete_confirm": "Scrios",
     "delete": "Scrios acmhainn",
-    "collapse_category": "Tit an catagóir",
+    "collapse_category": "Laghdaigh an chatagóir",
     "expand_category": "Leathnaigh catagóir",
-    "hide_categories": "Ceilt catagóirí",
+    "hide_categories": "Folaigh catagóirí",
     "show_categories": "Taispeáin catagóirí",
     "aria_move_up": "Bog suas",
     "aria_move_down": "Bog síos",
@@ -147,7 +147,7 @@
     "page_title": "Ní féidir linn an leathanach sin a aimsiú",
     "heading": "Ní féidir linn an leathanach sin a aimsiú",
     "description": "Nil an leathanach atá á lorg agat ann nó bogadh é.",
-    "go_home": "Téigh Abhaile",
+    "go_home": "Téigh chuig an leathanach baile",
     "search": "Cuardaigh",
     "go_back": "Téigh ar ais"
   },
@@ -187,7 +187,7 @@
   "newsletter": {
     "page_title": "Díliostáil ón Nuachtlitir",
     "processing": "Á phróiseáil…",
-    "removing_from_list": "Á bhaint den liosta seoltaí.",
+    "removing_from_list": "Táthar do do bhaint den liosta seoltaí.",
     "unsubscribed": "Tá tú díliostáilte",
     "unsubscribed_description": "Baineadh thú ónár nuachtlitir. Gheobhaidh tú fógraí tábhachtacha cuntais fós.",
     "manage_preferences": "Bainistigh gach rogha",
@@ -203,11 +203,11 @@
   "custom_page": {
     "default_title": "Leathanach",
     "not_found_description": "Níl an leathanach atá á lorg agat ann nó níl sé ar fáil a thuilleadh.",
-    "back_to_home": "Ar Ais Abhaile"
+    "back_to_home": "Ar ais go dtí an leathanach baile"
   },
   "page_meta": {
     "newsletter_unsubscribe": {
-      "title": "Dísíntiúint ón Nuachtlitir"
+      "title": "Díliostáil ón Nuachtlitir"
     }
   }
 }

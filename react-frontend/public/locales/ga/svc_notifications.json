@@ -3,11 +3,11 @@
     "collection_complete": "Bailiúchán Críochnaithe! Chríochnaigh tú '{{name}}' agus thuill tú bónas {{xp}} XP! {{icon}}"
   },
   "broker": {
-    "message_for_review": "Teachtaireacht nua le léirmheas ó {{sender}}"
+    "message_for_review": "Teachtaireacht nua le hathbhreithniú ó {{sender}}"
   },
   "federation": {
     "message_received": "Teachtaireacht chónasctha nua ó {{sender}} ({{partner}})",
-    "transaction_received": "Fuair tú {{amount}} creidiúintí ama ó {{sender}} ({{partner}})",
+    "transaction_received": "Fuair tú {{amount}} creidmheasanna ama ó {{sender}} ({{partner}})",
     "connection_request": "Tá {{sender}} ó {{community}} ag iarraidh ceangal a dhéanamh leat",
     "connection_accepted": "Ghlac {{name}} le d'iarratas ceangail",
     "connection_declined": "Diúltaíodh do d'iarratas ceangail"
@@ -16,20 +16,20 @@
     "shortlisted": "Tá d’iarratas ar {{title}} curtha ar an ngearrliosta!",
     "rejected": "Níor éirigh le d’iarratas ar {{title}}",
     "hired": "Comhghairdeachas! Tá tú fostaithe le haghaidh {{title}}",
-    "status_updated": "Nuashonraíodh d’iarratas ar stádas {{title}} go {{status}}",
-    "status_updated_generic": "Nuashonraíodh stádas d'fheidhmchláir",
-    "stuck_in_stage": "Tá feidhmchlár #{{id}} curtha in '{{stage}}' le laethanta {{days}}+"
+    "status_updated": "Nuashonraíodh stádas d’iarratais ar {{title}} go {{status}}",
+    "status_updated_generic": "Nuashonraíodh stádas d’iarratais",
+    "stuck_in_stage": "Tá iarratas #{{id}} ag an gcéim '{{stage}}' le {{days}}+ lá"
   },
   "job_team": {
     "added_as_role": "Tá tú curtha leis mar {{role}} le haghaidh '{{title}}'"
   },
   "shift_swap": {
-    "requested": "Tá iarratas nua ar mhalartú sealaíochta agat",
-    "declined": "Diúltaíodh d'iarratas ar mhalartú sealaíochta",
-    "accepted": "Glacadh le d'iarratas ar mhalartú sealaíochta",
-    "declined_by_admin": "Dhiúltaigh riarthóir d'iarratas ar mhalartú sealaíochta",
-    "accepted_swap_declined_by_admin": "Dhiúltaigh riarthóir babhtáil sealaíochta ar ghlac tú leis",
-    "approved_by_admin": "Cheadaigh riarthóir do bhabhtáil sealaíochta",
+    "requested": "Tá iarratas nua ar bhabhtáil seal agat",
+    "declined": "Diúltaíodh d'iarratas ar bhabhtáil seal",
+    "accepted": "Glacadh le d'iarratas ar bhabhtáil seal",
+    "declined_by_admin": "Dhiúltaigh riarthóir d'iarratas ar bhabhtáil seal",
+    "accepted_swap_declined_by_admin": "Dhiúltaigh riarthóir babhtáil seal ar ghlac tú leis",
+    "approved_by_admin": "Cheadaigh riarthóir do bhabhtáil seal",
     "accepted_swap_approved_by_admin": "D'fhaomh riarthóir babhtáil seala ar ghlac tú leis"
   },
   "user_security": {
@@ -42,7 +42,7 @@
     "added_to_group": "Cuireadh le {{group}} thú"
   },
   "challenge": {
-    "complete_claim": "Dúshlán Críochnaithe! Chríochnaigh tú '{{title}}' - éileamh do luaíocht!",
+    "complete_claim": "Dúshlán Críochnaithe! Chríochnaigh tú '{{title}}' - éiligh do luaíocht!",
     "complete_earned": "Dúshlán Críochnaithe! Chríochnaigh tú '{{title}}' agus thuill tú {{xp}} XP!"
   },
   "gamification": {
@@ -68,7 +68,7 @@
   },
   "job_alert": {
     "match_bell": "Post nua ag teacht leis an bhfoláireamh: {{title}}",
-    "match_push_title": "Cluiche Nua Poist",
+    "match_push_title": "Meaitseáil Phoist Nua",
     "match_push_message": "Post nua ag teacht leis an bhfoláireamh: {{title}}"
   },
   "legal": {
@@ -79,8 +79,8 @@
     "granted": "Deonaíodh an suaitheantas fíorúcháin '{{label}}' duit"
   },
   "mention": {
-    "mentioned_in": "@{{name}} luaigh tú i {{entity}}",
-    "mentioned_in_with_preview": "@{{name}} luaite agat i {{entity}}: \"{{preview}}\""
+    "mentioned_in": "Luaigh @{{name}} thú i {{entity}}",
+    "mentioned_in_with_preview": "Luaigh @{{name}} thú i {{entity}}: \"{{preview}}\""
   },
   "story": {
     "reaction": "D’fhreagair {{name}} {{emoji}} le do scéal"
@@ -92,23 +92,23 @@
     "rate_limited": "An iomarca iarrachtaí ar theip orthu. Bain triail eile as i gceann {{minutes}} nóiméad."
   },
   "registration": {
-    "admin_pending_approval": "Teastaíonn ceadú ó úsáideoir nua {{name}} ({{email}})."
+    "admin_pending_approval": "Tá úsáideoir nua {{name}} ({{email}}) ag fanacht le ceadú"
   },
   "nexus_score": {
     "strength_title": "Is é {{name}} an limistéar is láidre atá agat!",
     "strength_message": "Tá tú sa tsraith is airde le {{percentage}}% i {{name}}.",
-    "improvement_title": "Fás do scór {{name}}",
+    "improvement_title": "Méadaigh do scór {{name}}",
     "tip_engagement": "Déan iarracht creidmheasanna ama a sheoladh agus a fháil le baill éagsúla den phobal.",
-    "tip_quality": "Fócas ar idirbhearta a chomhlánú go rathúil agus athbhreithnithe dearfacha a thuilleamh.",
+    "tip_quality": "Dírigh ar idirbhearta a chomhlánú go rathúil agus léirmheasanna dearfacha a thuilleamh.",
     "tip_volunteer": "Logáil d'uaireanta deonacha go rialta agus coinnigh comhsheasmhacht.",
-    "tip_activity": "Cruthaigh liostaí, ceangail le grúpaí, agus coinnigh stríoc logáil isteach laethúil.",
-    "tip_badges": "Dúshláin a chríochnú chun níos mó suaitheantais agus éachtaí a thuilleamh.",
+    "tip_activity": "Cruthaigh liostuithe, téigh isteach i ngrúpaí, agus coinnigh sraith laethúil logála isteach ar bun.",
+    "tip_badges": "Críochnaigh dúshláin chun níos mó suaitheantas agus éachtaí a thuilleamh.",
     "tip_impact": "Roinn postálacha agus téigh i dteagmháil leis an bhfotha pobail.",
     "tip_default": "Leanaigí páirt sa phobal!",
     "suggestion_connect_title": "Déan teagmháil le níos mó baill den phobal",
     "suggestion_connect_message": "Malartaigh creidmheasanna le daoine nua chun éagsúlacht do líonra a mhéadú.",
     "suggestion_exchanges_title": "Críochnaigh níos mó malartuithe",
-    "suggestion_exchanges_message": "Tóg do chlú trí idirbhearta a chomhlánú agus athbhreithnithe a thuilleamh."
+    "suggestion_exchanges_message": "Tóg do chlú trí idirbhearta a chomhlánú agus léirmheasanna a thuilleamh."
   },
   "vetting_approved_title": "Tá d'fhíorú ceadaithe!",
   "vetting_approved_heading": "Fíorú Ceadaithe",
@@ -117,15 +117,15 @@
   "vetting_rejected_title": "Níorbh fhéidir d'fhíorú a chur i gcrích. Déan teagmháil le tacaíocht.",
   "vetting_rejected_heading": "Fíorú gan chríochnú",
   "vetting_rejected_body": "Níorbh fhéidir do fhíorú cúlra a chur i gcrích faoi láthair. Déan teagmháil le do chomhordaitheoir pobail le do thoil chun tuilleadh eolais a fháil nó chun é a chur isteach arís.",
-  "vetting_contact_support": "Tacaíocht Teagmhála",
+  "vetting_contact_support": "Déan teagmháil le tacaíocht",
   "suspended_by_admin": "Ar fionraí ag an riarthóir",
   "account_suspended_title": "Cuntas ar Fionraí",
-  "account_banned_title": "Cuntas Cosc",
-  "banned_by_admin": "Cosc ag an admin",
+  "account_banned_title": "Cuntas Coiscthe",
+  "banned_by_admin": "Coiscthe ag riarthóir",
   "account_deleted_title": "Cuntas Scriosta",
-  "reset_by_admin": "Athshocraigh an riarthóir",
+  "reset_by_admin": "Athshocraithe ag riarthóir",
   "password_changed_title": "Athraíodh an Pasfhocal",
-  "get_started": "Faigh Tosaigh",
+  "get_started": "Tosaigh",
   "account_reactivated_title": "Cuntas athghníomhachtaithe",
   "goal": {
     "reminder_bell": "Meabhrúchán sprice: \"{{title}}\"",

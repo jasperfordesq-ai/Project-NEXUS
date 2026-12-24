@@ -10,7 +10,7 @@
     "subject": "Sprioc bainte amach: {{title}} — {{community}}",
     "title": "Sprioc Bainte Amach!",
     "preview": "Comhghairdeas! Bhain tú do sprioc amach: {{title}}",
-    "body": "Obair iontach! D'éirigh leat do sprioc ar {{community}} a bhaint amach. Tá do rannchuidiú leis an bpobal fíor-mheasúnaithe.",
+    "body": "Obair iontach! D'éirigh leat do sprioc ar {{community}} a bhaint amach. Tá do rannchuidiú leis an bpobal fíorluachmhar.",
     "highlight": "Sprioc Críochnaithe",
     "cta": "Féach ar do Ghnóthachtálacha"
   },

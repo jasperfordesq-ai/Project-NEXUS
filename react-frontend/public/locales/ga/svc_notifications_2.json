@@ -96,7 +96,7 @@
   "org_wallet": {
     "amount_must_be_greater_than_zero": "Caithfidh an méid a bheith níos mó ná nialas",
     "user_not_active_member": "Níl an t-úsáideoir ina bhall gníomhach den eagraíocht seo",
-    "insufficient_balance": "Cothromaíocht neamhleor",
+    "insufficient_balance": "Iarmhéid neamhleor",
     "requester_not_active_member": "Níl an t-iarratasóir ina bhall gníomhach den eagraíocht seo",
     "insufficient_org_wallet_balance": "Iarmhéid sparán eagraíochta neamhleor",
     "transfer_request_not_found_or_not_pending": "Níor aimsíodh iarratas aistrithe nó níl sé ar feitheamh",
@@ -114,13 +114,13 @@
     "user_not_found": "Úsáideoir gan aimsiú",
     "organization_not_found": "Eagraíocht gan aimsiú",
     "amount_must_be_at_least_1": "Ní mór méid a bheith ar a laghad 1 uair an chloig",
-    "insufficient_personal_balance": "Cothromaíocht phearsanta neamhleor",
-    "deposit_successful": "Éarlais rathúil",
-    "insufficient_organization_balance": "Cothromaíocht eagraíochta neamhleor",
-    "volunteer_not_found": "Deonach gan aimsiú",
+    "insufficient_personal_balance": "Iarmhéid pearsanta neamhleor",
+    "deposit_successful": "D'éirigh leis an taisceadh",
+    "insufficient_organization_balance": "Iarmhéid neamhleor ag an eagraíocht",
+    "volunteer_not_found": "Níor aimsíodh an t-oibrí deonach",
     "payment_successful": "D'éirigh leis an íocaíocht",
     "amount_cannot_be_zero": "Ní féidir leis an méid a bheith nialas",
-    "adjustment_negative_balance": "Bheadh ​​cothromaíocht dhiúltach mar thoradh ar choigeartú",
+    "adjustment_negative_balance": "Bheadh iarmhéid diúltach mar thoradh ar an gcoigeartú",
     "adjustment_applied": "Coigeartú i bhfeidhm"
   },
   "registration": {
@@ -131,7 +131,7 @@
     "pending_admin_approval": "Clárú rathúil! Tá do chuntas ar feitheamh ceadú an riarthóir.",
     "verify_identity": "Clárú rathúil! Fíoraigh d'aitheantas chun leanúint ar aghaidh.",
     "pending_review": "Clárú faighte. Déanfaidh riarthóir d'iarratas a athbhreithniú.",
-    "added_to_waitlist": "Cuireadh leis an liosta feithimh thú. Cuirfimid tú ar an eolas nuair a osclaíonn láthair.",
+    "added_to_waitlist": "Cuireadh leis an liosta feithimh thú. Cuirfimid ar an eolas thú nuair a bheidh áit ar fáil.",
     "user_approved_activated": "Tá an t-úsáideoir ceadaithe agus gníomhachtaithe.",
     "user_verification_rejected": "Diúltaíodh don fhíorú úsáideora."
   },
@@ -139,7 +139,7 @@
     "partnership_request_sent": "Iarratas comhpháirtíochta seolta",
     "partnership_approved": "Comhpháirtíocht faofa",
     "counter_proposal_sent": "Frith-togra seolta",
-    "counter_proposal_accepted": "Glacadh leis an bhfrith-mholta, tá an chomhpháirtíocht gníomhach anois",
+    "counter_proposal_accepted": "Glacadh leis an bhfrith-mholadh, tá an chomhpháirtíocht gníomhach anois",
     "partnership_request_rejected": "Diúltaíodh don iarratas comhpháirtíochta",
     "partnership_suspended": "Comhpháirtíocht ar fionraí",
     "partnership_reactivated": "Comhpháirtíocht athghníomhachtaithe",
@@ -166,7 +166,7 @@
   },
   "moderation": {
     "invalid_decision": "Cinneadh neamhbhailí. Ní mór é a cheadú nó a dhiúltú.",
-    "item_not_found": "Níor aimsíodh an scuaine modhnóireachta.",
+    "item_not_found": "Níor aimsíodh an mhír sa scuaine modhnóireachta.",
     "already_reviewed": "Tá athbhreithniú déanta ar an mír seo cheana féin.",
     "rejection_reason_required": "Tá cúis diúltaithe ag teastáil.",
     "content_decision": "Tá an t-ábhar :decision."
@@ -199,12 +199,12 @@
     "assignment_created": "Cruthaíodh tasc cosanta"
   },
   "review": {
-    "submitted_successfully": "D'éirigh leis an athbhreithniú a chur isteach"
+    "submitted_successfully": "Cuireadh an léirmheas isteach"
   },
   "event": {
     "added_to_waitlist": "Tá an ócáid ​​seo lán. Cuireadh leis an liosta feithimh thú.",
     "reminder_tomorrow": "Meabhrúchán: Tá \"{{title}}\" amárach - {{when}}",
-    "reminder_1h": "Ag tosú go luath: tosaíonn \"{{title}}\" i 1 uair - {{when}}",
+    "reminder_1h": "Ag tosú go luath: tosaíonn \"{{title}}\" i gceann 1 uair an chloig - {{when}}",
     "cancelled_notification": "Cuireadh an imeacht \"{{title}}\" ar ceal.",
     "cancelled_reason_suffix": "Cúis: {{reason}}",
     "rsvp_cancelled": "Cuireadh an imeacht seo ar ceal",
@@ -219,8 +219,8 @@
     "test_delivery": "Is seachadadh crúca gréasáin tástála é seo."
   },
   "volunteer": {
-    "shift_signup_confirmed": "Tá tú cláraithe le haghaidh athrú deonach ar {{date}}",
-    "shift_signup_cancelled": "Cuireadh do chlárú le haghaidh shift deonach ar ceal",
-    "opportunity_cancelled": "Tá deis oibrithe deonacha \"{{title}}\" curtha ar ceal"
+    "shift_signup_confirmed": "Tá tú cláraithe do sheal deonaíochta ar {{date}}",
+    "shift_signup_cancelled": "Cuireadh do chlárú do sheal deonaíochta ar ceal",
+    "opportunity_cancelled": "Cuireadh an deis deonaíochta \"{{title}}\" ar ceal"
   }
 }

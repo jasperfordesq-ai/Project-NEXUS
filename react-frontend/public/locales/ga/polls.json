@@ -23,7 +23,7 @@
   },
   "badges": {
     "ranked": "Rangaithe",
-    "anonymous": "Anaithnid"
+    "anonymous": "Gan ainm"
   },
   "tabs": {
     "open": "Oscailte",
@@ -84,7 +84,7 @@
   "anonymous_voting_desc": "Ceil aitheantas na vótálaithe sna torthaí",
   "ranked_results_title": "Torthaí Babhta ar Bhabhta",
   "round_number": "Babhta {{number}}",
-  "eliminated_candidate": "Díbeartha: {{name}}",
+  "eliminated_candidate": "Curtha as an áireamh: {{name}}",
   "rank_preferences": "Cuir do roghanna in ord",
   "all_categories": "Gach catagóir",
   "ranked_instructions": "Úsáid na saigheada chun na roghanna a chur in ord, ón gceann is fearr leat ag an mbarr go dtí an ceann is lú is maith leat ag an mbun.",
@@ -98,7 +98,7 @@
     "poll_menu": "Tuilleadh gníomhartha do: {{question}}"
   },
   "page_meta": {
-    "title": "Pobalbhreith"
+    "title": "Pobalbhreitheanna"
   },
   "category_filter_label": "Scag de réir catagóire",
   "char_count": "{{used}} as {{max}} carachtar",

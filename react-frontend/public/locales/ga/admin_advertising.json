@@ -38,7 +38,7 @@
     "next": "Ar aghaidh",
     "no": "Níl",
     "pending": "Ar feitheamh",
-    "previous": "Roimhe Seo",
+    "previous": "Roimhe seo",
     "retry": "Bain triail eile as",
     "save": "Sábháil",
     "select_all": "Roghnaigh Uile",
@@ -80,7 +80,7 @@
       "completed": "Críochnaithe",
       "draft": "Dréacht",
       "drafts": "Dréachtaí",
-      "paused": "Sos",
+      "paused": "Ar sos",
       "pending_review": "Athbhreithniú ar Feitheamh",
       "rejected": "Diúltaithe",
       "scheduled": "Sceidealta",
@@ -107,7 +107,7 @@
         "create_campaign": "Cruthaigh feachtas",
         "details": "Sonraí",
         "new_campaign": "Feachtas nua",
-        "pause": "Sos",
+        "pause": "Cuir ar sos",
         "reject": "Diúltaigh",
         "reject_campaign": "Diúltaigh feachtas",
         "submit_for_review": "Cuir isteach le haghaidh athbhreithnithe",
@@ -198,8 +198,8 @@
     },
     "push": {
       "page_title": "Feachtais brú",
-      "chart_opens_title": "Osclaíonn {{count}}",
-      "chart_sends_title": "Seolann {{count}}",
+      "chart_opens_title": "Oscailtí: {{count}}",
+      "chart_sends_title": "Seoltaí: {{count}}",
       "create_title": "Feachtas brú nua",
       "daily_breakdown": "Miondealú laethúil",
       "immediate": "Láithreach",
@@ -237,9 +237,9 @@
         "title": "Feachtais bhrú íoctha (AG57)"
       },
       "metrics": {
-        "opens": "Osclaíonn",
+        "opens": "Oscailtí",
         "revenue": "Ioncam",
-        "sends": "Seolann",
+        "sends": "Seoltaí",
         "sent": "Seolta"
       },
       "placeholders": {
@@ -250,7 +250,7 @@
       },
       "stats": {
         "needs_attention": "Teastaíonn aird",
-        "pending_review": "Athbhreithniú ar feitheamh",
+        "pending_review": "Ag fanacht le hathbhreithniú",
         "revenue_this_month": "Ioncam an mhí seo",
         "sends_this_month": "Seolann an mhí seo",
         "total_campaigns": "Iomlán feachtais"

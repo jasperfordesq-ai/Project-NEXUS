@@ -65,7 +65,7 @@
   "typing_indicator": "Tá {{name}} ag clóscríobh...",
   "online_status": "Ar líne",
   "offline_status": "As líne",
-  "disabled_inline": "Níl teachtaireacht dhíreach cumasaithe don phobal seo. Úsáid an córas iarratais malartú ina ionad.",
+  "disabled_inline": "Níl teachtaireacht dhíreach cumasaithe don phobal seo. Úsáid an córas na n-iarratas malartaithe ina ionad.",
   "exchanges_link": "Malartuithe",
   "cancel": "Cealaigh",
   "recording": "Ag taifeadadh...",
@@ -211,7 +211,7 @@
   "group_edit_name": "Cuir Ainm in Eagar",
   "group_name_updated": "Nuashonraíodh ainm an ghrúpa",
   "group_member_added": "Cuireadh ball leis an ngrúpa",
-  "group_member_removed": "Baineadh ball den ngrúpa",
+  "group_member_removed": "Baineadh ball den ghrúpa",
   "group_left": "D'fhág tú an grúpa",
   "group_tab": "Grúpaí",
   "page_meta": {

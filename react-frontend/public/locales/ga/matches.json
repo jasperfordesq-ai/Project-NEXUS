@@ -37,7 +37,7 @@
     "from_skills_desc": "Níl tairiscint ná iarratas postáilte agat, mar sin déanaimid tú a mheaitseáil de réir na scileanna a liostaigh tú. Athraigh do scileanna, nó postáil tairiscint nó iarratas, chun an méid a fheiceann tú a athrú.",
     "no_coords_title": "Cuir do shuíomh leis chun meaitseálacha i do cheantar a fheiceáil",
     "no_coords_desc": "Ní féidir linn meaitseálacha bunaithe ar fhad a ríomh go dtí go mbeidh suíomh ar do phróifíl. Is féidir leat meaitseálacha bunaithe ar chomharthaí eile a fheiceáil thíos fós.",
-    "paused_title": "Cuirtear an meaitseáil ar sos",
+    "paused_title": "Tá an mheaitseáil ar sos",
     "paused_desc": "Ní bhfaighidh tú moltaí nó fógraí meaitseála nua go dtí go dtosóidh tú ag meaitseáil i do shainroghanna.",
     "mutual_title": "Meaitseálacha cómhalartacha á dtaispeáint",
     "mutual_desc": "Oibríonn na meaitseálacha seo sa dá threo — oireann tusa go mór dóibh agus oireann siadsan go mór duitse.",
@@ -121,10 +121,10 @@
       "active_description": "Tá an meaitseáil curtha ar sos - ní bhfaighidh tú moltaí nó fógraí nua go dtí go n-atosóidh tú."
     },
     "thresholds": {
-      "title": "Fad agus cáilíocht",
+      "title": "Achar agus cáilíocht",
       "no_location_title": "Cuir suíomh leis chun meaitseáil bunaithe ar fhad a úsáid",
       "no_location_desc": "Socraigh do shuíomh i do phróifíl chun meaitseálacha a rangú de réir a ngaire duit.",
-      "distance_label": "Fad uasta",
+      "distance_label": "Achar uasta",
       "quality_label": "Íoschaighdeán meaitseála",
       "distance_value": "{{value}} km",
       "quality_value": "{{value}}%"

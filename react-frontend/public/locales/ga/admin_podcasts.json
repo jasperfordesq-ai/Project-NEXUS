@@ -38,7 +38,7 @@
     "next": "Ar aghaidh",
     "no": "Níl",
     "pending": "Ar feitheamh",
-    "previous": "Roimhe Seo",
+    "previous": "Roimhe seo",
     "retry": "Bain triail eile as",
     "save": "Sábháil",
     "select_all": "Roghnaigh Uile",
@@ -147,7 +147,7 @@
         "open": "Oscailte",
         "resolved": "Réitithe",
         "dismissed": "Curtha ar leataobh",
-        "escalated": "Ardaithe"
+        "escalated": "Curtha ar aghaidh chuig leibhéal níos airde"
       }
     },
     "readiness": {
@@ -294,11 +294,11 @@
       "confirm_reject_message_other": "An bhfuil fonn ort {{count}} mír roghnaithe a dhiúltú? Fillfidh siad ar stádas dréachta do na cruthaitheoirí.",
       "confirm_reject_message_two": "An bhfuil fonn ort {{count}} mír roghnaithe a dhiúltú? Fillfidh siad ar stádas dréachta do na cruthaitheoirí."
     },
-    "count_few": "{{count}} items",
-    "count_many": "{{count}} items",
+    "count_few": "{{count}} mhír",
+    "count_many": "{{count}} mír",
     "count_one": "{{count}} míreanna",
     "count_other": "{{count}} míreanna",
-    "count_two": "{{count}} items",
+    "count_two": "{{count}} mhír",
     "title": "Podchraoltaí",
     "count": "{{count}} míreanna",
     "report_unknown_episode": "Eipeasóid #{{id}}"

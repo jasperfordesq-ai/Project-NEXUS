@@ -60,7 +60,7 @@
   "load_more": "Luchtaigh Tuilleadh",
   "try_again": "Bain Triail Eile As",
   "cancel": "Cealaigh",
-  "featured": "Faoi thrácht",
+  "featured": "Roghnaithe",
   "empty_title": "Níl aon fholúntas le taispeáint",
   "empty_description": "Níl aon fholúntais poist ag freagairt do do chritéir",
   "empty_search": "Níl aon fholúntas ag freagairt do do chuardach",
@@ -153,20 +153,20 @@
     "error": "Níor éirigh linn próifíl an fhostóra seo a lódáil.",
     "employer_jobs": "Poist Fostóra",
     "employees": "{{size}} fostaithe",
-    "meta_description": "Féach próifíl an fhostóra, róil oscailte agus athbhreithnithe pobail thar {{count}} deis reatha.",
+    "meta_description": "Féach próifíl an fhostóra, róil oscailte agus léirmheasanna pobail thar {{count}} deis reatha.",
     "review_submit_failed": "Níor éirigh linn do léirmheas a sheoladh. Bain triail eile as.",
-    "reviews_heading": "Athbhreithnithe Fostóra",
-    "leave_review": "Fág Athbhreithniú",
-    "reviews_count": "{{count}} athbhreithniú",
-    "reviews_count_one": "{{count}} athbhreithniú",
-    "reviews_count_other": "{{count}} athbhreithniú",
-    "star_distribution": "{{star}} réalta: {{count}} athbhreithniú",
-    "star_distribution_one": "{{star}} réalta: {{count}} athbhreithniú",
-    "star_distribution_other": "{{star}} réalta: {{count}} athbhreithniú",
+    "reviews_heading": "Léirmheasanna ar an bhFostóir",
+    "leave_review": "Fág Léirmheas",
+    "reviews_count": "{{count}} léirmheas",
+    "reviews_count_one": "{{count}} léirmheas",
+    "reviews_count_other": "{{count}} léirmheas",
+    "star_distribution": "{{star}} réalta: {{count}} léirmheas",
+    "star_distribution_one": "{{star}} réalta: {{count}} léirmheas",
+    "star_distribution_other": "{{star}} réalta: {{count}} léirmheas",
     "star_option": "{{count}} réalta",
     "star_option_one": "{{count}} réalta",
     "star_option_other": "{{count}} réalta",
-    "write_review": "Scríobh Athbhreithniú",
+    "write_review": "Scríobh Léirmheas",
     "overall_rating": "Rátáil Iomlán",
     "dim_respect": "Meas",
     "dim_communication": "Cumarsáid",
@@ -174,25 +174,25 @@
     "dim_impact": "Tionchar Pobail",
     "review_comment": "Trácht",
     "review_comment_placeholder": "Roinn do thaithí ag obair leis an bhfostóir seo...",
-    "submit_review": "Cuir Athbhreithniú Isteach",
-    "no_reviews": "Gan athbhreithnithe go fóill",
+    "submit_review": "Cuir Léirmheas Isteach",
+    "no_reviews": "Níl aon léirmheas ann fós",
     "anonymous": "Gan ainm",
-    "meta_description_one": "Féach próifíl an fhostóra, róil oscailte agus athbhreithnithe pobail thar {{count}} deis reatha.",
-    "meta_description_other": "Féach próifíl an fhostóra, róil oscailte agus athbhreithnithe pobail thar {{count}} deis reatha.",
+    "meta_description_one": "Féach próifíl an fhostóra, róil oscailte agus léirmheasanna pobail thar {{count}} deis reatha.",
+    "meta_description_other": "Féach próifíl an fhostóra, róil oscailte agus léirmheasanna pobail thar {{count}} deis reatha.",
     "open_roles_count_one": "{{count}} ról oscailte",
     "open_roles_count_other": "{{count}} ról oscailte",
-    "meta_description_few": "Féach próifíl an fhostóra, róil oscailte agus athbhreithnithe pobail thar {{count}} deis reatha.",
-    "meta_description_many": "Féach próifíl an fhostóra, róil oscailte agus athbhreithnithe pobail thar {{count}} deis reatha.",
-    "meta_description_two": "Féach próifíl an fhostóra, róil oscailte agus athbhreithnithe pobail thar {{count}} deis reatha.",
+    "meta_description_few": "Féach próifíl an fhostóra, róil oscailte agus léirmheasanna pobail thar {{count}} deis reatha.",
+    "meta_description_many": "Féach próifíl an fhostóra, róil oscailte agus léirmheasanna pobail thar {{count}} deis reatha.",
+    "meta_description_two": "Féach próifíl an fhostóra, róil oscailte agus léirmheasanna pobail thar {{count}} deis reatha.",
     "open_roles_count_few": "{{count}} ról oscailte",
     "open_roles_count_many": "{{count}} ról oscailte",
     "open_roles_count_two": "{{count}} ról oscailte",
-    "reviews_count_few": "{{count}} athbhreithniú",
-    "reviews_count_many": "{{count}} athbhreithniú",
-    "reviews_count_two": "{{count}} athbhreithniú",
-    "star_distribution_few": "{{star}} réalta: {{count}} athbhreithniú",
-    "star_distribution_many": "{{star}} réalta: {{count}} athbhreithniú",
-    "star_distribution_two": "{{star}} réalta: {{count}} athbhreithniú",
+    "reviews_count_few": "{{count}} léirmheas",
+    "reviews_count_many": "{{count}} léirmheas",
+    "reviews_count_two": "{{count}} léirmheas",
+    "star_distribution_few": "{{star}} réalta: {{count}} léirmheas",
+    "star_distribution_many": "{{star}} réalta: {{count}} léirmheas",
+    "star_distribution_two": "{{star}} réalta: {{count}} léirmheas",
     "star_option_few": "{{count}} réalta",
     "star_option_many": "{{count}} réalta",
     "star_option_two": "{{count}} réalta"
@@ -219,7 +219,7 @@
     "status_history": "Stair Stádais"
   },
   "alerts": {
-    "title": "Foláireamh Poist",
+    "title": "Foláirimh Poist",
     "subtitle": "Faigh fógra nuair a oireann poist nua do do roghanna",
     "create": "Cruthaigh Foláireamh",
     "keywords_label": "Eochairfhocail",
@@ -257,7 +257,7 @@
   "renew": {
     "button": "Athnuaigh",
     "title": "Athnuaigh Folúntas Poist",
-    "description": "Fadaigh an spriocdháta iarratais agus athoscail an liostáil",
+    "description": "Fadaigh an spriocdháta iarratais agus athoscail an liostú",
     "days_label": "Fadaigh de (laethanta)",
     "success": "Post athnuaite go rathúil",
     "error": "Níor éirigh linn an folúntas a athnuachan. Bain triail eile as.",
@@ -273,7 +273,7 @@
     "time_to_fill": "Am leis an bPost a Líonadh",
     "hours": "uaireanta",
     "days": "laethanta",
-    "views_over_time": "Amhairc Thar Am",
+    "views_over_time": "Amhairc le hImeacht Ama",
     "applications_by_stage": "Iarratais de réir Céime",
     "no_data": "Gan sonraí anailísíochta fós",
     "load_error": "Níor éirigh linn na figiúirí a lódáil.",
@@ -281,7 +281,7 @@
     "referral_shares": "Roinntí Iomlána",
     "referral_apps": "Iarratais Atreoraithe",
     "referral_conversion": "Tiontú Atreoraithe",
-    "scorecard_avg": "Meáncárta Scóir",
+    "scorecard_avg": "Meán an Chárta Scóir",
     "export_csv": "Easpórtáil CSV",
     "views_tooltip": "{{date}}: {{count}} amharc",
     "applications_tooltip": "{{week}}: {{count}} iarratas",
@@ -372,9 +372,9 @@
     "days_left_two": "{{count}} lá fágtha"
   },
   "withdraw": {
-    "confirm_title": "Tarraingt siar an iarratas?",
+    "confirm_title": "An t-iarratas a tharraingt siar?",
     "confirm_message": "An bhfuil tú cinnte gur mhaith leat d'iarratas ar {{title}} a tharraingt siar? Ní féidir an gníomh seo a chur ar ceal.",
-    "button": "Tarraingt Siar",
+    "button": "Tarraing Siar",
     "success": "Iarratas tarraingthe siar",
     "cancel": "Cealaigh"
   },
@@ -437,7 +437,7 @@
     "tab_activity": "Loga Gníomhaíochta",
     "no_activity": "Gan ghníomhaíocht go fóill",
     "no_activity_hint": "Beidh imeachtaí le feiceáil anseo de réir mar a théann an próiseas earcaíochta ar aghaidh.",
-    "previous": "Roimhe",
+    "previous": "Roimhe seo",
     "next": "Ar Aghaidh",
     "duration_90": "1.5 uair",
     "salary_monthly": "Míosúil",
@@ -937,7 +937,7 @@
     "no_data": "Níl sonraí iarratais ar fáil don tréimhse roghnaithe",
     "access_denied": "Níl rochtain agat ar an leathanach seo",
     "load_error": "Níor éirigh linn an tuarascáil a lódáil.",
-    "note_privacy": "Déanann an tuairisc seo anailís ar mhéadrachtaí próisis amháin. Ní bhailítear ná ní úsáidtear sonraí déimeagrafacha."
+    "note_privacy": "Déanann an tuarascáil seo anailís ar mhéadrachtaí próisis amháin. Ní bhailítear ná ní úsáidtear sonraí déimeagrafacha."
   },
   "self_scheduling": {
     "title": "Sliotáin Agallaimh",
@@ -985,7 +985,7 @@
     "candidate_pick": "Roghnaigh sliotán ama do d'agallamh"
   },
   "onboarding": {
-    "title": "Fostóir a Chur ar Bord",
+    "title": "Ionduchtú Fostóra",
     "step_welcome": "Fáilte",
     "step_organization": "Eagraíocht",
     "step_first_job": "Postáil Post",
@@ -1024,7 +1024,7 @@
     "tips_title": "Leideanna le haghaidh Tuilleadh Iarratasóirí",
     "tip_1": "Cuir cur síos mionsonraithe le freagrachtaí soiléire",
     "tip_2": "Cuir faisnéis tuarastail nó creidmheasa ama san áireamh ar mhaithe le trédhearcacht",
-    "tip_3": "Liostáil scileanna sonracha chun iarrthóirí cáilithe a mhealladh",
+    "tip_3": "Liostaigh scileanna sonracha chun iarrthóirí cáilithe a mhealladh",
     "tip_4": "Roinn do liostú ar chainéil phobail",
     "go_to_jobs": "Téigh chuig Poist",
     "first_time_banner": "An chéad uair ag postáil?",
@@ -1125,7 +1125,7 @@
       "title": "Cuardach Tallainne"
     },
     "my_applications": {
-      "title": "Mo Iarratais",
+      "title": "M’iarratais",
       "description": "Lean iarratais ar phost, ar obair dheonach agus ar bhanc ama ó dheais príobháideach amháin."
     },
     "analytics": {
@@ -1138,7 +1138,7 @@
       "title": "Foláirimh Poist"
     },
     "employer_onboarding": {
-      "title": "Dul ar Bord Fostóra"
+      "title": "Ionduchtú Fostóra"
     },
     "employer_brand": {
       "title": "Branda Fostóra"

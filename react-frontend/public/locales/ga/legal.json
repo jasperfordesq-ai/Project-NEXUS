@@ -847,10 +847,10 @@
     "deleted_items": {
       "0": "D'ainm, do sheoladh ríomhphoist, d'uimhir ghutháin, do phróifíl, do shuíomh, do bheathaisnéis, do chuid spéiseanna, agus íomhá do phróifíle.",
       "1": "Do phasfhocal, do phaseochracha, rúin fíordheimhnithe dhá fhachtóir, do sheisiúin, do chomharthaí athnuachana, agus na gléasanna cláraithe.",
-      "2": "Do liostaí gníomhacha, fógraí, taifid toilithe, stair chomhrá na hintleachta saorga, agus do roghanna pearsanta.",
+      "2": "Do liostuithe gníomhacha, fógraí, taifid toilithe, stair chomhrá na hintleachta saorga, agus do roghanna pearsanta.",
       "3": "Comhaid agus meáin a d'uaslódáil tú, lena n-áirítear ceangaltáin teachtaireachtaí agus taifeadtaí gutha, mura n-éilíonn scriosadh stórais a theip obair leantach shrianta ó riarthóir.",
       "4": "Glantar ábhar na dteachtaireachtaí a scríobh tú; coinníonn an rannpháirtí eile taifead comhrá gan ainm.",
-      "5": "Baintear do phróifíl agus do liostaí de na hinnéacsanna cuardaigh agus iarrtar ar chomhpháirtithe an líonra comhpháirtíochta seachtracha an phróifíl a tharraingt siar."
+      "5": "Baintear do phróifíl agus do liostuithe de na hinnéacsanna cuardaigh agus iarrtar ar chomhpháirtithe an líonra comhpháirtíochta seachtracha an phróifíl a tharraingt siar."
     },
     "retained_title": "Sonraí a d'fhéadfaí a choinneáil",
     "retained_items": {
@@ -874,7 +874,7 @@
       "0": "CSAM a chruthú, a uaslódáil, a roinnt, a iarraidh, a stóráil nó nasc a dhéanamh leis, lena n-áirítear ábhar sintéiseach nó ríomhghinte.",
       "1": "Cluanaireacht, leanbh a ghnéasú, sracaireacht ghnéasach, gáinneáil, nó teagmháil ghnéasach le leanbh a shocrú.",
       "2": "Treoracha, spreagadh, magadh, nó pobail a dhéanann mí-úsáid nó dúshaothrú gnéasach leanaí a normalú nó a chur chun cinn.",
-      "3": "Próifílí, teachtaireachtaí, liostaí, grúpaí, imeachtaí nó aon ghné eile a úsáid chun leanbh a aithint, a spriocdhíriú, a theagmháil nó a dhúshaothrú.",
+      "3": "Próifílí, teachtaireachtaí, liostuithe, grúpaí, imeachtaí nó aon ghné eile a úsáid chun leanbh a aithint, a spriocdhíriú, a theagmháil nó a dhúshaothrú.",
       "4": "Díoltas a imirt ar dhuine a thuairiscíonn ábhar imní faoi shábháilteacht leanaí, bagairt a dhéanamh air, nó iarracht a aithint."
     },
     "reporting_title": "Conas ábhar imní a thuairisciú",

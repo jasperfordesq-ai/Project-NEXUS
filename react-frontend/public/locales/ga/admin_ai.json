@@ -38,7 +38,7 @@
     "next": "Ar aghaidh",
     "no": "Níl",
     "pending": "Ar feitheamh",
-    "previous": "Roimhe Seo",
+    "previous": "Roimhe seo",
     "retry": "Bain triail eile as",
     "save": "Sábháil",
     "select_all": "Roghnaigh Uile",
@@ -125,17 +125,17 @@
         "auto_applied": "Auto curtha i bhfeidhm",
         "cancelled": "Ar ceal",
         "completed": "Críochnaithe",
-        "expired": "imithe in éag",
+        "expired": "Imithe in éag",
         "failed": "Theip",
         "pending": "Ar feitheamh",
-        "pending_review": "Athbhreithniú ar feitheamh",
+        "pending_review": "Ag fanacht le hathbhreithniú",
         "rejected": "Diúltaithe",
         "running": "Rith"
       },
       "triggered_by": {
         "manual": "Lámhleabhar",
         "scheduled": "Sceidealta",
-        "schedule": "Sceideal"
+        "schedule": "Cuir sa sceideal"
       },
       "config": {
         "enable_title": "Cumasaigh gníomhairí intleachta saorga",
@@ -205,7 +205,7 @@
         "columns": {
           "actions": "Gníomhartha",
           "agent_type": "Cineál gníomhaire",
-          "applied": "Fheidhmeach",
+          "applied": "Curtha i bhfeidhm",
           "duration": "Fad",
           "proposals": "Tograí",
           "started": "Thosaigh",

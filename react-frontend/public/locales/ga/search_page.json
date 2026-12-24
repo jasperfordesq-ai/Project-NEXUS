@@ -1,7 +1,7 @@
 {
   "page_title": "Cuardach",
   "title": "Cuardach",
-  "subtitle": "Faigh liostaí, baill, imeachtaí, agus grúpaí",
+  "subtitle": "Faigh liostuithe, baill, imeachtaí, agus grúpaí",
   "hero_eyebrow": "Cuardach trasna an phobail",
   "results_label": "Torthaí aimsithe",
   "search_placeholder": "Cuardaigh rud ar bith...",
@@ -32,7 +32,7 @@
   "view_all_groups": "Féach ar gach {{count}} grúpa",
   "members_count": "{{count}} comhalta",
   "initial_title": "Tosaigh ag cuardach",
-  "initial_desc": "Cuir isteach téarma cuardaigh chun liostaí, baill, imeachtaí, agus grúpaí a fháil",
+  "initial_desc": "Cuir isteach téarma cuardaigh chun liostuithe, baill, imeachtaí, agus grúpaí a fháil",
   "initial_tip_services": "Seirbhísí",
   "initial_tip_people": "Daoine",
   "initial_tip_events": "Imeachtaí",
@@ -83,7 +83,7 @@
   },
   "page_meta": {
     "title": "Cuardach",
-    "description": "Cuardaigh do phobal le haghaidh liostaí, baill, grúpaí, imeachtaí, agus gníomhaíocht áitiúil úsáideach ar ardán bainc ama Project NEXUS."
+    "description": "Cuardaigh do phobal le haghaidh liostuithe, baill, grúpaí, imeachtaí, agus gníomhaíocht áitiúil úsáideach ar ardán bainc ama Project NEXUS."
   },
   "tabs_aria": "Scagaire cineál toraidh cuardaigh",
   "results_count_announcement": "{{count}} toradh aimsithe",

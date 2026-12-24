@@ -110,7 +110,7 @@
     "exchange_completed": "Malartú Críochnaithe",
     "completed_on": "Críochnaithe ar {{date}}. Cruthaíodh gach idirbheart.",
     "exchange_cancelled": "Malartú Cealaithe",
-    "cancelled_notice": "Cealadh an malartú seo. Níor cruthaíodh aon idirbheart.",
+    "cancelled_notice": "Cealaíodh an malartú seo. Níor cruthaíodh aon idirbheart.",
     "add_participants": "Cuir Rannpháirtithe Leis",
     "start_exchange": "Tosaigh Malartú",
     "confirm_my_hours": "Deimhnigh Mo Chuid Uaireanta",

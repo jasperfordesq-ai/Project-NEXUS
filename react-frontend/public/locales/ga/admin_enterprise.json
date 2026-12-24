@@ -39,7 +39,7 @@
     "no": "Níl",
     "ok": "OK",
     "pending": "Ar feitheamh",
-    "previous": "Roimhe Seo",
+    "previous": "Roimhe seo",
     "retry": "Bain triail eile as",
     "save": "Sábháil",
     "select_all": "Roghnaigh Uile",
@@ -381,7 +381,7 @@
     },
     "version_list": {
       "current": "Reatha",
-      "effective": "Éifeachtach"
+      "effective": "I bhfeidhm"
     },
     "yes": "Tá",
     "auto_refresh_label": "Athnuachan Uathoibríoch",
@@ -397,7 +397,7 @@
     "btn_publish": "Foilsigh",
     "btn_rotate": "Rothlaigh",
     "btn_test_connection": "Ceangal Tástála",
-    "btn_view": "Amharc",
+    "btn_view": "Féach",
     "cancel": "Cealaigh",
     "cannot_save_config_not_loaded": "Ní Féidir an Cumraíocht a shábháil Gan Luchtaithe",
     "chip_draft": "Dréacht",
@@ -581,7 +581,7 @@
     "gdpr_filter_action": "Gníomh",
     "gdpr_filter_by_status": "Scag de réir stádais",
     "gdpr_filter_date_from": "Ó",
-    "gdpr_filter_date_to": "Go",
+    "gdpr_filter_date_to": "Go dtí",
     "gdpr_filter_entity_type": "Aonad",
     "gdpr_generate_export": "Gineadh onnmhairiúcháin",
     "gdpr_granted": "Ceadaithe",
@@ -1225,12 +1225,12 @@
     "lang_ga": "Gaeilge",
     "lang_de": "Gearmáinis",
     "lang_fr": "Fraincis",
-    "lang_it": "Iodálach",
+    "lang_it": "Iodáilis",
     "lang_pt": "Portaingéilis",
     "lang_es": "Spáinnis",
     "lang_nl": "Ollainnis",
     "lang_pl": "Polainnis",
-    "lang_ja": "Seapánach",
+    "lang_ja": "Seapáinis",
     "lang_ar": "Araibis"
   }
 }

@@ -38,7 +38,7 @@
     "next": "Ar aghaidh",
     "no": "Níl",
     "pending": "Ar feitheamh",
-    "previous": "Roimhe Seo",
+    "previous": "Roimhe seo",
     "retry": "Bain triail eile as",
     "save": "Sábháil",
     "select_all": "Roghnaigh Uile",
@@ -144,7 +144,7 @@
       },
       "pagination": {
         "next": "Ar aghaidh",
-        "previous": "Roimhe Seo",
+        "previous": "Roimhe seo",
         "summary": "Ag taispeáint{{from}}–{{to}}de{{total}}"
       },
       "placeholders": {
@@ -482,7 +482,7 @@
       },
       "choices": {
         "approval_authority": {
-          "admin": "Riarachán",
+          "admin": "Riarthóir",
           "coordinator": "Comhordaitheoir",
           "mutual": "frithpháirteach"
         },
@@ -492,7 +492,7 @@
           "transfer_to_nominee": "Aistriú chuig an ainmnitheach"
         },
         "statement_cadence": {
-          "monthly": "go míosúil",
+          "monthly": "Míosúil",
           "quarterly": "Ráithiúil",
           "annual": "Bliantúil"
         }
@@ -661,7 +661,7 @@
       "title": "Teideal",
       "severity": "Déine",
       "sent": "Seolta",
-      "expires": "In éag",
+      "expires": "Téann in éag",
       "push": "Brúigh",
       "dismissed": "Curtha ar leataobh",
       "status": "Stádas",
@@ -851,7 +851,7 @@
         "submitted": "Arna chur isteach",
         "triaged": "Triáiseadh",
         "investigating": "Ag fiosrú",
-        "resolved": "Réitíodh",
+        "resolved": "Réitithe",
         "dismissed": "Curtha ar leataobh"
       },
       "age_hours_one": "{{count}}h",
@@ -931,7 +931,7 @@
     },
     "policy": {
       "title": "Beartas sreabhadh oibre",
-      "save": "Sábháil polasaí",
+      "save": "Sábháil an beartas",
       "review_sla_days_description": "Cuirfear in iúl go bhfuil na huaireanta nach ndéantar athbhreithniú orthu laistigh den iliomad laethanta seo thar téarma sa scuaine.",
       "escalation_sla_days_description": "Déanfar míreanna thar téarma nár gníomhaíodh laistigh den iliomad laethanta breise seo a ardú go huathoibríoch.",
       "monthly_statement_day_description": "Lá den mhí ar a ngintear ráitis na mball (m.sh. 1 = 1ú de gach mí).",
@@ -1051,7 +1051,7 @@
       "columns": {
         "code": "Cód",
         "label": "Lipéad",
-        "expires": "In éag",
+        "expires": "Téann in éag",
         "status": "Stádas",
         "actions": "Gníomhartha"
       },
@@ -1059,7 +1059,7 @@
         "active": "Gníomhach",
         "used": "Úsáidte",
         "used_by": "Arna úsáid ag {{name}}",
-        "expired": "imithe in éag"
+        "expired": "Imithe in éag"
       }
     },
     "stages": {
@@ -1088,12 +1088,12 @@
     },
     "predictive": {
       "title": "Léargais Thuarthacha",
-      "subtitle": "Réamhaisnéisí réamhbhreathnaitheacha agus foláirimh réamhghníomhacha. Breathnaigh ar easnaimh chúraim réigiúnacha sula n-éiríonn siad éigeandálaí.",
+      "subtitle": "Réamhaisnéisí réamhbhreathnaitheacha agus foláirimh réamhghníomhacha. Tabhair faoi deara easnaimh chúraim réigiúnacha sula n-éiríonn siad éigeandálaí.",
       "not_enough_activity": "Níl go leor gníomhaíochta fós le réamhaisnéis. Tar ar ais i gceann cúpla seachtain.",
       "no_forecast": "Níl aon sonraí réamhaisnéise ar fáil go fóill.",
       "hours_forecast": "Réamhaisnéis na n-uaireanta",
       "active_members": "Baill ghníomhacha",
-      "recipients_reached": "Faighteoirí bainte amach",
+      "recipients_reached": "Faighteoirí a sroicheadh",
       "history": "Stair",
       "forecast": "Réamhaisnéis",
       "confidence": "Muinín",
@@ -1107,10 +1107,10 @@
       "overall_percent": "{{value}}% ar an iomlán",
       "helper_churn_note": "{{lapsed}} ó {{prior}} Níor logáil cúntóirí a bhí gníomhach roimhe seo uaireanta le déanaí.",
       "helper_churn_aria": "Cúntóir churn de réir catagóire",
-      "coefficient_drift": "Drift chomhéifeacht chatagóir",
-      "drifting_count": "{{count}} ag sruth",
+      "coefficient_drift": "Síobadh na gcomhéifeachtaí catagóire",
+      "drifting_count": "{{count}} ag síobadh",
       "coefficient_drift_note": "Catagóirí le sruth iomlán > {{threshold}}% atá bratach. Déan athbhreithniú ar chomhéifeachtaí bonnlíne san eagarthóir comhéifeacht chatagóir.",
-      "coefficient_drift_aria": "Drift chomhéifeacht chatagóir",
+      "coefficient_drift_aria": "Síobadh na gcomhéifeachtaí catagóire",
       "proactive_alerts": "Foláirimh réamhghníomhacha",
       "columns": {
         "sub_region": "Fo-réigiún",
@@ -1121,11 +1121,11 @@
         "category": "Catagóir",
         "prior_active": "Réamhghníomhach",
         "lapsed": "imithe i léig",
-        "churn_rate": "Ráta cúinne",
+        "churn_rate": "Ráta tréigthe",
         "baseline": "Bunlíne",
         "expected_hrs": "Uaireanta ionchais",
-        "observed_hrs": "Breathnaíodh uaireanta",
-        "drift": "Sruthán",
+        "observed_hrs": "Uaireanta breathnaithe",
+        "drift": "Síobadh",
         "sample": "Sampla"
       },
       "status": {
@@ -1187,7 +1187,7 @@
       "title": "Caidrimh tacaíochta",
       "description": "Péirí tacaíochta-faighteoirí leanúnacha agus seiceálacha athfhillteacha.",
       "active": "Gníomhach",
-      "paused": "Sos",
+      "paused": "Ar sos",
       "check_ins_due": "Seiceálacha isteach dlite",
       "expected_hours": "Uaireanta ionchais",
       "supporter": "Tacadóir",
@@ -1205,7 +1205,7 @@
       "pair": "{{supporter}} ag tacú le {{recipient}}",
       "started": "Thosaigh {{date}}",
       "next_check_in": "An chéad seiceáil isteach eile {{date}}",
-      "pause": "Sos",
+      "pause": "Cuir ar sos",
       "resume": "Atosaigh",
       "log_date": "Dáta",
       "log_hours": "Uaireanta",
@@ -1223,12 +1223,12 @@
       "frequency": {
         "weekly": "Seachtainiúil",
         "fortnightly": "coicís",
-        "monthly": "go míosúil",
+        "monthly": "Míosúil",
         "ad_hoc": "De réir mar is gá"
       },
       "status": {
         "active": "Gníomhach",
-        "paused": "Sos",
+        "paused": "Ar sos",
         "completed": "Críochnaithe",
         "cancelled": "Ar ceal"
       }
@@ -1334,7 +1334,7 @@
       "last_updated": "Nuashonrú is déanaí: {{date}}",
       "capability": "Cumas",
       "classification": "Aicmiú",
-      "agpl_module": "AGPL modúl",
+      "agpl_module": "Modúl AGPL",
       "default": "Réamhshocrú",
       "overridden": "Sáraithe",
       "notes": "Nótaí",
@@ -1713,7 +1713,7 @@
       "safeguards": "Coimircí"
     },
     "fields": {
-      "controller_name": "Ainm rialtóir",
+      "controller_name": "Ainm an rialaitheora",
       "address": "Seoladh",
       "contact_email": "Ríomhphost teagmhála",
       "data_protection_officer": "Oifigeach cosanta sonraí",
@@ -2155,7 +2155,7 @@
       "created": "Cruthaithe",
       "turnaround": "slánúcháin",
       "within": "Laistigh de",
-      "resolved": "Réitíodh"
+      "resolved": "Réitithe"
     },
     "buckets": {
       "breached": "Sáraíodh",
@@ -2471,7 +2471,7 @@
     },
     "comparison": {
       "comparing": "Comparáid a dhéanamh:",
-      "captured": "(gafa {{date}})",
+      "captured": "(taifeadta {{date}})",
       "impact_achieved": "Tionchar bainte amach",
       "baseline": "Bunlíne",
       "now": "Anois"
@@ -2496,7 +2496,7 @@
     "table": {
       "aria": "KPI Bunlínte",
       "label": "Lipéad",
-      "captured": "Gabhadh",
+      "captured": "Taifeadta",
       "members": "Baill",
       "volunteer_hours": "Uaireanta Oibrithe Deonacha",
       "active_relationships": "Caidreamh Gníomhach",
@@ -2518,8 +2518,8 @@
   },
   "lead_nurture": {
     "meta": {
-      "page_title": "Cothú Luaidhe",
-      "title": "Cothú Luaidhe",
+      "page_title": "Cothú Teagmhálaithe Féideartha",
+      "title": "Cothú Teagmhálaithe Féideartha",
       "subtitle": "Comhpháirtithe ionchasacha a rianú agus a chothú - bardais, infheisteoirí, gnólachtaí, cónaitheoirí, agus eagraíochtaí pobail - ón gcéad teagmháil go dtí an dul ar bord."
     },
     "actions": {
@@ -2566,7 +2566,7 @@
       "segment": "Deighleog",
       "stage": "Céim",
       "source": "Foinse",
-      "captured": "Gabhadh",
+      "captured": "Taifeadta",
       "follow_up": "Leantach",
       "actions": "Gníomhartha"
     },
@@ -2578,7 +2578,7 @@
       "partner": "Comhpháirtí"
     },
     "stages": {
-      "captured": "Gabhadh",
+      "captured": "Taifeadta",
       "contacted": "Teagmháil",
       "engaged": "Gafa",
       "qualified": "Cáilithe",
@@ -2620,7 +2620,7 @@
       "generate_proposal": "Gin togra",
       "accept": "Glac",
       "reject": "Diúltaigh",
-      "view": "Amharc",
+      "view": "Féach",
       "cancel": "Cealaigh",
       "reject_proposal": "Diúltú don mholadh",
       "publish": "Foilsigh"
@@ -2654,7 +2654,7 @@
     },
     "status": {
       "proposed": "Beartaithe",
-      "accepted": "Glactar leis",
+      "accepted": "Glactha",
       "rejected": "Diúltaithe",
       "published": "Foilsithe"
     },
@@ -2800,7 +2800,7 @@
       "refresh": "Athnuaigh",
       "generate_dns_token": "Gin comhartha DNS",
       "apply_attestation": "Cuir fianú i bhfeidhm",
-      "revoke": "chúlghairm",
+      "revoke": "Cúlghair",
       "cancel": "Cealaigh"
     },
     "about": {
@@ -2898,12 +2898,12 @@
       "blocked": "bactha"
     },
     "missing": {
-      "controller_name": "Ainm rialtóir",
-      "controller_contact_email": "Ríomhphost teagmhála rialtóir",
+      "controller_name": "Ainm an rialaitheora",
+      "controller_contact_email": "Ríomhphost teagmhála an rialaitheora",
       "controller_data_protection_officer": "Oifigeach cosanta sonraí",
       "incident_response_contact_email": "Ríomhphost teagmhála freagartha teagmhas",
       "workshop_not_run": "Ceardlann ar bheartas oibriúcháin nach bhfuil á reáchtáil",
-      "policy_appendix_url": "Aguisín polasaí URL",
+      "policy_appendix_url": "URL an aguisín polasaí",
       "safeguarding_escalation_user_id": "Teagmháil um ardú céime a chosaint",
       "acknowledgement": "Admháil an chomhordaitheora",
       "pre_pilot_baseline": "Bunlíne scórchlár réamh-phíolótach",
@@ -3085,7 +3085,7 @@
       "captured_baselines": "Bunlínte gafa"
     },
     "table": {
-      "metric": "méadrach",
+      "metric": "Méadrach",
       "pre_pilot": "Réamhphíolótach",
       "current": "Reatha",
       "change": "Athrú",
@@ -3105,7 +3105,7 @@
     },
     "baselines": {
       "label": "Lipéad",
-      "captured": "Gabhadh",
+      "captured": "Taifeadta",
       "period": "Tréimhse",
       "type": "Cineál",
       "notes": "Nótaí",
@@ -3158,9 +3158,9 @@
       "refresh_aria": "Comhpháirtíochtaí taighde a athnuachan",
       "generate_export": "Gin onnmhairiú",
       "add_partner": "Cuir comhpháirtí leis",
-      "view": "Amharc",
+      "view": "Féach",
       "open": "Oscail",
-      "revoke": "chúlghairm",
+      "revoke": "Cúlghair",
       "cancel": "Cealaigh",
       "create": "Cruthaigh",
       "close": "Dún",
@@ -3251,10 +3251,10 @@
     "statuses": {
       "draft": "Dréacht",
       "active": "Gníomhach",
-      "paused": "Sos",
+      "paused": "Ar sos",
       "ended": "dar críoch",
       "generated": "Gineadh",
-      "superseded": "curtha ina ionad",
+      "superseded": "Curtha ina ionad",
       "revoked": "Cúlghairthe"
     },
     "partner_modal": {
@@ -3493,7 +3493,7 @@
       "status": "Stádas",
       "demo": "Taispeántas",
       "audience": "Lucht Féachana",
-      "metric": "méadrach",
+      "metric": "Méadrach",
       "row_actions": "Gníomhartha as a chéile",
       "actions": "Gníomhartha"
     },
@@ -3568,13 +3568,13 @@
     "demo_stories": {
       "information_distribution": {
         "title": "30% níos lú iarracht maidir le scaipeadh faisnéise",
-        "narrative": "Caitheann comhordaitheoirí thart ar thríú cuid níos lú ama ag scaipeadh nuashonruithe tar éis athrú go NEXUS. Tá fógraí, díriú ar shéimeanna baill, agus rianú dearbhaithe comhtháite in áit amháin.",
+        "narrative": "Caitheann comhordaitheoirí thart ar thríú cuid níos lú ama ag scaipeadh nuashonruithe tar éis athrú go NEXUS. Tá fógraí, díriú ar ghrúpaí ball, agus rianú dearbhaithe comhtháite in áit amháin.",
         "method_caveat": "Sampla léiritheach bunaithe ar éileamh ó chomhphobal comhghaolta; níor tomhas é seo don tionónta seo.",
         "evidence_source": "Leathanach bhaile fearainn chomhghleacaí (léiritheach)"
       },
       "volunteer_engagement": {
         "title": "25% níos mó rannpháirtíochta deonaithe",
-        "narrative": "Tuairiscíonn pobail tástála ráth níos mó rannpháirtíochta deonaithe gníomhach tar éis NEXUS a ghlacadh, tacaíocht a fhaightear ó mheaitseáil níos soiléire, clárú éasca, agus aitheantas infheicthe an Pas Teasa.",
+        "narrative": "Tuairiscíonn pobail tástála ráth níos mó rannpháirtíochta ghníomhaí ó oibrithe deonacha tar éis NEXUS a ghlacadh, tacaíocht a fhaightear ó mheaitseáil níos soiléire, clárú éasca, agus aitheantas infheicthe an Pas Teasa.",
         "method_caveat": "Sampla léiritheach bunaithe ar éileamh ó chomhphobal comhghaolta; níor tomhas é seo don tionónta seo.",
         "evidence_source": "Leathanach bhaile fearainn chomhghleacaí (léiritheach)"
       },

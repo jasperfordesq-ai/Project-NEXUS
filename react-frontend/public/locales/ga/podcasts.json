@@ -50,7 +50,7 @@
     "follower_count_few": "{{count}} leantóir",
     "follower_count_many": "{{count}} leantóir",
     "follower_count_two": "{{count}} leantóir",
-    "unlisted_notice": "Níl na heachtraí a bhfuil lipéad orthu ar fáil d’éisteoirí fós. Is féidir leat iad a fheiceáil mar gur tusa a bhainistíonn an podchraoladh seo."
+    "unlisted_notice": "Níl na heipeasóidí a bhfuil lipéad orthu ar fáil d’éisteoirí fós. Is féidir leat iad a fheiceáil mar gur tusa a bhainistíonn an podchraoladh seo."
   },
   "episode": {
     "load_failed": "Níorbh fhéidir an eipeasóid seo a lódáil",
@@ -70,7 +70,7 @@
     "reaction_failed": "Níorbh fhéidir d'fhreagairt a nuashonrú.",
     "reactions_count_one": "Líon freagairtí: {{count}}",
     "reactions_count_other": "Líon freagairtí: {{count}}",
-    "report": "Tuairisc",
+    "report": "Tuairiscigh",
     "report_title": "Tuairiscigh eipeasóid",
     "report_reason": "Cúis",
     "report_details": "Sonraí do mhodhnóirí",
@@ -91,7 +91,7 @@
     "reactions_count_few": "{{count}} freagairt",
     "reactions_count_many": "{{count}} freagairt",
     "reactions_count_two": "{{count}} freagairt",
-    "unlisted_notice": "Ní féidir le héisteoirí an eachtra seo a fheiceáil ná éisteacht léi fós. Is féidir leatsa mar gur tusa a bhainistíonn an podchraoladh seo. Foilsigh í ón stiúideo podchraolta nuair a bheidh sí réidh."
+    "unlisted_notice": "Ní féidir le héisteoirí an eipeasóid seo a fheiceáil ná éisteacht léi fós. Is féidir leatsa mar gur tusa a bhainistíonn an podchraoladh seo. Foilsigh í ón stiúideo podchraolta nuair a bheidh sí réidh."
   },
   "player": {
     "volume": "Airde fuaime",
@@ -132,16 +132,16 @@
     "audio_https_required": "Úsáid URL fuaime HTTPS. Ní cheadaítear gnáth-HTTP ach i bhforbairt áitiúil.",
     "title": "Stiúideo podchraoltaí",
     "subtitle": "Cruthaigh seónna faoi cheannas na mball, cuir eipeasóidí leis, agus foilsigh iad sa leabharlann podchraoltaí pobail.",
-    "create_show": "Cruthaigh seó",
+    "create_show": "Cruthaigh podchraoladh",
     "manage_show": "Bainistigh seó",
     "add_episode": "Cuir eipeasóid leis",
     "my_shows": "Mo seónna",
     "no_shows": "Níl aon seónna cruthaithe agat fós.",
     "select_show": "Roghnaigh seó",
-    "publish_show": "Foilsigh seó",
+    "publish_show": "Foilsigh an clár",
     "publish_episode": "Foilsigh eipeasóid",
     "archive_show": "Cuir an seó sa chartlann",
-    "delete_show": "Scrios seó",
+    "delete_show": "Scrios an clár",
     "archive_episode": "Cuir an eipeasóid sa chartlann",
     "delete_episode": "Scrios eipeasóid",
     "readiness_title": "Ullmhacht an tseó",
@@ -151,7 +151,7 @@
       "owner_email": "Tá ríomhphost úinéir an eolaire socraithe",
       "description": "Tá achoimre nó cur síos ar an seó",
       "artwork": "Tá URL shaothar ealaíne an tseó socraithe",
-      "published_episode": "Foilsítear eipeasóid cheadaithe amháin ar a laghad"
+      "published_episode": "Tá eipeasóid cheadaithe amháin ar a laghad foilsithe"
     },
     "media_scan_status": "Scanadh: {{status}}",
     "media_processing_status": "Meáin: {{status}}",
@@ -178,9 +178,9 @@
     "uploading": "Fuaim á huaslódáil…",
     "chapter_format_warning_one": "Níl stampa ama ag líne na caibidle {{count}} agus tosóidh sí ag 0:00.",
     "chapter_format_warning_other": "Níl stampa ama ar línte caibidle {{count}} agus tosóidh siad ag 0:00.",
-    "confirm_archive_show": "Cartlann {{title}}? Beidh sé i bhfolach ó liostaí podchraoltaí poiblí.",
+    "confirm_archive_show": "{{title}} a chur sa chartlann? Beidh sé i bhfolach ó liostaí podchraoltaí poiblí.",
     "confirm_delete_show": "An bhfuil fonn ort {{title}} agus a chuid eipeasóid go léir a scriosadh? Ní féidir é seo a chealú.",
-    "confirm_archive_episode": "Cartlann {{title}}? Beidh sé i bhfolach ó liostaí podchraoltaí poiblí.",
+    "confirm_archive_episode": "{{title}} a chur sa chartlann? Beidh sé i bhfolach ó liostaí podchraoltaí poiblí.",
     "confirm_delete_episode": "An bhfuil fonn ort {{title}} a scriosadh? Ní féidir é seo a chealú.",
     "max_file_size": "{{max}} MB ar a mhéad.",
     "file_too_large": "Tá an comhad sin níos mó ná teorainn {{max}} MB an phobail seo.",
@@ -297,8 +297,8 @@
     "summary": "Achoimre",
     "description": "Cur síos",
     "duration_seconds": "Fad i soicindí",
-    "scheduled_for": "Foilsiú sceideal",
-    "episode_type": "Cineál eipeasóid",
+    "scheduled_for": "Sceidealaigh an foilsiú",
+    "episode_type": "Cineál eipeasóide",
     "transcript": "Tras-scríbhinn",
     "chapters": "Caibidlí",
     "chapters_hint": "Caibidil amháin in aghaidh an líne, mar shampla: 00:30 Réamhrá",
@@ -316,7 +316,7 @@
     "archived": "Curtha sa chartlann"
   },
   "moderation": {
-    "pending": "Athbhreithniú ar feitheamh",
+    "pending": "Ag fanacht le hathbhreithniú",
     "approved": "Ceadaithe",
     "rejected": "Diúltaithe",
     "flagged": "Marcáilte"

@@ -1,22 +1,22 @@
 {
   "meta_title": "Fógraí Tionscadail",
   "title": "Tionscadail Phobail",
-  "subtitle": "Rianaigh fógraí bardais agus comharchumainn ar stáitse.",
+  "subtitle": "Rianaigh fógraí céimnithe ó bhardais agus ó chomharchumainn.",
   "create_project": "Cruthaigh tionscadal",
-  "empty": "Níl aon tionscadal ag teacht leis an dearcadh seo.",
+  "empty": "Níl aon tionscadal ag teacht leis an amharc seo.",
   "date_unknown": "Gan socraithe",
   "progress_value": "{{value}}%",
   "about": {
     "title": "Maidir leis an leathanach seo",
-    "body": "Is nuashonruithe neamhphráinneacha iad fógraí tionscadail a phostáiltear chuig an ionad fothaithe pobail agus fógra do chomhaltaí. Úsáid iad le haghaidh nuachta cláir, earcaíocht oibrithe deonacha, fógraí imeachtaí, agus nuashonruithe tionchair. Murab ionann agus foláirimh éigeandála, cuirtear fógraí i scuaine agus seachadtar iad ar ghnáthsceideal fógra an ardáin.",
-    "draft": "Níl sé le feiceáil ag baill; in eagar roimh fhoilsiú.",
+    "body": "Is nuashonruithe neamhphráinneacha iad fógraí tionscadail a phostáiltear chuig fotha an phobail agus chuig ionad fógraí na mball. Úsáid iad le haghaidh nuachta cláir, earcaíocht oibrithe deonacha, fógraí imeachtaí, agus nuashonruithe tionchair. Murab ionann agus foláirimh éigeandála, cuirtear fógraí i scuaine agus seachadtar iad ar ghnáthsceideal fógra an ardáin.",
+    "draft": "Níl sé le feiceáil ag baill; cuir in eagar é mar is mian leat sula bhfoilsítear é.",
     "active": "Foilsithe agus le feiceáil sa bhfotha pobail. Úsáid cuir nuashonrú leis chun nuashonruithe clochmhíle a phostáil do shíntiúsóirí.",
     "paused_completed_label": "Ar shos / críochnaithe",
     "paused_completed": "Cartlannaithe ón bhfotha gníomhach. Cuirtear na síntiúsóirí ar an eolas nuair a chríochnaítear iad."
   },
   "list": {
     "title": "Fógraí tionscadail",
-    "subtitle": "Tionscnaimh agus nuashonruithe cloch mhíle a fhoilsiú ar féidir le baill síntiús a thabhairt dóibh."
+    "subtitle": "Tionscnaimh agus nuashonruithe cloch mhíle a fhoilsiú ar féidir le baill liostáil leo."
   },
   "filters": {
     "status": "Stádas",
@@ -25,7 +25,7 @@
   "status": {
     "draft": "Dréacht",
     "active": "Gníomhach",
-    "paused": "Sos",
+    "paused": "Ar sos",
     "completed": "Críochnaithe",
     "cancelled": "Ar ceal"
   },
@@ -41,7 +41,7 @@
   "actions": {
     "publish": "Foilsigh",
     "add_update": "Cuir nuashonrú leis",
-    "pause": "Sos",
+    "pause": "Cuir ar sos",
     "complete": "Críochnaigh",
     "cancel": "Cealaigh"
   },

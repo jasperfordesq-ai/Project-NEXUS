@@ -120,7 +120,7 @@
     "color_blue": "Gorm",
     "color_green": "Glas",
     "color_yellow": "Buí",
-    "color_pink": "Bé-dhearg",
+    "color_pink": "Bándearg",
     "color_purple": "Corcra",
     "brush_small": "Peann caol",
     "brush_medium": "Peann meánach",
@@ -221,10 +221,10 @@
     "reaction_names": {
       "heart": "Grá",
       "laugh": "Haha",
-      "wow": "Anam",
+      "wow": "Iontach",
       "fire": "Tine",
       "clap": "Bualadh bos",
-      "sad": "Brón"
+      "sad": "Brónach"
     },
     "delete_error": "Níorbh fhéidir linn do scéal a scriosadh. Bain triail eile as.",
     "poll_vote_error": "Níor sábháladh do vóta. Bain triail eile as.",
@@ -265,7 +265,7 @@
     "story_type_image": "Scéal íomhá",
     "story_type_text": "Scéal téacs",
     "story_type_poll": "Scéal pobalbhreithe",
-    "delete_confirm": "An bhfuil fonn ort an buaicphointe seo a scriosadh? Ní féidir é seo a chealú.",
+    "delete_confirm": "Scrios an buaicphointe seo? Ní féidir é seo a chealú.",
     "delete_error": "Níorbh fhéidir an buaicphointe a scriosadh. Bain triail eile as.",
     "pick_stories": "Roghnaigh na scéalta le cur san áireamh",
     "archive_empty": "Níl aon scéalta agat le cur leis. Foilsigh scéal, ansin cuir anseo é fad atá sé beo. Scriostar scéal nuair a chríochnaíonn sé, mura bhfuil sé i mbuaicphointe.",

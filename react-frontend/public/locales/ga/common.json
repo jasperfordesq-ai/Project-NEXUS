@@ -44,7 +44,7 @@
     "federated_messages": "Teachtaireachtaí an líonra comhpháirtíochta",
     "federation_messages_short": "Teachtaireachtaí",
     "federated_listings": "Liostuithe an líonra comhpháirtíochta",
-    "federation_listings_short": "Liostaí",
+    "federation_listings_short": "Liostuithe",
     "federated_events": "Imeachtaí an líonra comhpháirtíochta",
     "federation_events_short": "Imeachtaí",
     "federation_settings": "Socruithe an líonra comhpháirtíochta",
@@ -89,8 +89,8 @@
     "my_listings": "Mo thairiscintí agus m'iarratais"
   },
   "landing_links": {
-    "title": "Déan iniúchadh ar an bpobal seo",
-    "aria_label": "Déan iniúchadh ar rannóga an phobail"
+    "title": "Féach thart ar an bpobal seo",
+    "aria_label": "Féach thart ar rannóga an phobail"
   },
   "location": {
     "powered_by_google": "Cumhachtaithe ag Google",
@@ -134,7 +134,7 @@
     "partner_communities": "Bainc ama nasctha",
     "federated_members": "Baill ó phobail eile",
     "federated_messages": "Teachtaireachtaí trasnphobail",
-    "federated_listings": "Fógraí ó phobail comhpháirtíochta",
+    "federated_listings": "Liostuithe ó phobail chomhpháirtíochta",
     "federated_events": "Imeachtaí ar fud an líonra",
     "federation_settings": "Bainistigh do roghanna an líonra comhpháirtíochta",
     "about": "Maidir leis an bpobal seo",
@@ -254,13 +254,13 @@
   "sections": {
     "main": "Príomhábhar",
     "community": "Pobal",
-    "explore": "Taiscéalaigh",
+    "explore": "Féach Thart",
     "federation": "Líonra comhpháirtíochta",
     "activity": "Gníomhaíocht",
     "partner_communities": "Pobail Chomhpháirtíochta",
     "about": "Maidir linn",
     "support": "Tacaíocht",
-    "legal": "Dlíthiúil",
+    "legal": "Eolas dlíthiúil",
     "admin": "Riarachán",
     "account": "Cuntas",
     "language": "Teanga",
@@ -319,7 +319,7 @@
     "contact_us": "Déan Teagmháil Linn",
     "about": "Faoi",
     "report_bug": "Tuairiscigh Fabht",
-    "legal": "Dlíthiúil",
+    "legal": "Eolas dlíthiúil",
     "cookie_settings": "Socruithe Fianán",
     "built_on_nexus": "Tógtha ar Project NEXUS — Ardán Pobail Foinse Oscailte",
     "agpl_notice": "AGPL-3.0 — Cóipcheart © 2024–{{year}} Jasper Ford",
@@ -434,7 +434,7 @@
     "search_filter": "Cuardach: {{query}}",
     "nearby_filter": "Laistigh de {{radius}} km",
     "clear_search": "Glan an cuardach",
-    "radius_label": "Fad",
+    "radius_label": "Ga",
     "sort_communityrank": "Rang sa Phobal",
     "sort_name": "Ainm",
     "sort_newest": "Is nuaí",
@@ -651,7 +651,7 @@
     },
     "modules": {
       "title": "Cumas nasctha",
-      "subtitle": "Déan iniúchadh ar na seirbhísí agus na spásanna pobail a bhaineann le tacaíocht chúraim.",
+      "subtitle": "Féach ar na seirbhísí agus na spásanna pobail a bhaineann le tacaíocht chúraim.",
       "open": "Oscail",
       "timebank": {
         "title": "Banc ama",
@@ -732,7 +732,7 @@
       "contact_label": "Conas ba cheart dúinn teagmháil a dhéanamh leat?",
       "contact_phone": "Ar an nguthán",
       "contact_message": "Trí theachtaireacht",
-      "contact_either": "Tá ceachtar acu ceart go leor",
+      "contact_either": "Is cuma cé acu",
       "submit": "Iarr cabhair",
       "submitting": "Iarratas á sheoladh...",
       "what_too_long": "Coinnigh d'iarratas faoi bhun 500 carachtar le do thoil."
@@ -987,7 +987,7 @@
     "bold": "Trom",
     "italic": "Iodálach",
     "underline": "Folíne",
-    "bullet_list": "Liosta Urchar",
+    "bullet_list": "Liosta le hurchair",
     "numbered_list": "Liosta Uimhrithe",
     "loading_community": "Pobal á lódáil",
     "partner_communities_navigation": "Nascleanúint pobail chomhpháirtíochta",
@@ -1024,7 +1024,7 @@
     "location_results": "{{count}} moltaí seoltaí ar fáil",
     "search_results": "Tá {{count}} toradh ar fáil",
     "select_category": "Roghnaigh catagóir",
-    "verification_badges": "Suaitheantais fhírúcháin",
+    "verification_badges": "Suaitheantais fíorúcháin",
     "search_skills": "Cuardaigh scileanna",
     "user_menu_trigger": "Roghchlár úsáideora le haghaidh {{name}}",
     "feed_sidebar": "Taobh-bharra pobail",
@@ -1243,7 +1243,7 @@
   },
   "proximity": {
     "label": "Gar dom",
-    "off": "As",
+    "off": "Múchta",
     "radius_option": "{{km}} km",
     "active_label": "Laistigh de {{km}} km",
     "requesting": "Do shuíomh á fháil…",
@@ -1432,12 +1432,12 @@
       "empty": "Níor chuir tú aon tuairisc isteach.",
       "status": {
         "submitted": "Curtha isteach",
-        "triaged": "Triáilte",
+        "triaged": "Measúnaithe",
         "investigating": "Á imscrúdú",
         "resolved": "Réitithe",
         "dismissed": "Curtha ar leataobh"
       },
-      "escalated": "Géaraithe",
+      "escalated": "Curtha ar aghaidh chuig leibhéal níos airde",
       "submitted_at": "Curtha isteach ar {{date}}"
     },
     "back": "Ar ais go dtí an Mol Pobail",
@@ -1455,7 +1455,7 @@
       "title": "Mo Fheachtais Fógraíochta",
       "description": "Cruthaigh agus bainistigh do chuid feachtas fógraíochta áitiúla"
     },
-    "subtitle": "Bain do phobal áitiúil amach le fógraíocht spriocdhírithe.",
+    "subtitle": "Sroich do phobal áitiúil le fógraíocht spriocdhírithe.",
     "create": "Cruthaigh feachtas",
     "form": {
       "name_label": "Ainm an fheachtais",
@@ -1542,14 +1542,14 @@
       "name_label": "Ainm an fheachtais",
       "title_label": "Teideal an fhógra",
       "body_label": "Teachtaireacht an fhógra",
-      "schedule_label": "Sceideal am seolta",
-      "radius_label": "Ga an lucht féachana (km, roghnach)",
+      "schedule_label": "Sceidealaigh an t-am seolta",
+      "radius_label": "Ga an spriocghrúpa (km, roghnach)",
       "tier_label": "Leibhéal muiníne íosta",
       "tier_any": "Aon bhall",
       "tier_member": "Ball",
       "tier_trusted": "Iontaofa",
       "tier_verified": "Fíoraithe",
-      "estimate_audience": "Meas an lucht féachana",
+      "estimate_audience": "Meas méid an spriocghrúpa",
       "estimated_reach": "Raon measta: {{count}} ball",
       "submit": "Cruthaigh feachtas",
       "submitting": "Á chruthú..."
@@ -1569,7 +1569,7 @@
     "errors": {
       "load_failed": "Níorbh fhéidir na feachtais a lódáil. Bain triail eile as.",
       "create_failed": "Níorbh fhéidir an feachtas a chruthú. Bain triail eile as.",
-      "estimate_failed": "Níorbh fhéidir an lucht féachana a mheas."
+      "estimate_failed": "Níorbh fhéidir an spriocghrúpa a mheas."
     },
     "page_title": "Mo Fheachtais Brúfhógraí",
     "page_subtitle": "Seol brúfhógraí spriocdhírithe chuig baill an phobail a roghnaigh iad a fháil.",
@@ -1604,14 +1604,14 @@
     "field_body_desc": "Príomhthéacs an bhrúfhógra.",
     "field_schedule_at": "Sceideal am seolta (roghnach)",
     "field_schedule_at_desc": "Fág bán chun seoladh láithreach tar éis cheadaithe.",
-    "field_radius": "Ga an lucht féachana (roghnach)",
+    "field_radius": "Ga an spriocghrúpa (roghnach)",
     "field_radius_desc": "Spriocdhírigh ar bhaill atá laistigh den achar seo amháin.",
     "field_trust_tier": "Leibhéal muiníne íosta",
     "field_trust_tier_desc": "Sroich baill ag an leibhéal muiníne seo nó os a chionn amháin.",
-    "estimate_label": "Lucht féachana measta",
-    "estimate_button": "Meas an raon",
+    "estimate_label": "Méid measta an spriocghrúpa",
+    "estimate_button": "Meas an líon daoine a shroichfear",
     "estimate_result": "Raon measta: {{count}} ball",
-    "estimate_error": "Níorbh fhéidir an lucht féachana a mheas. Bain triail eile as.",
+    "estimate_error": "Níorbh fhéidir an spriocghrúpa a mheas. Bain triail eile as.",
     "validation_required": "Líon isteach ainm, teideal agus teachtaireacht le do thoil.",
     "created_success": "Cruthaíodh an feachtas brúfhógraí.",
     "create_error": "Níorbh fhéidir an feachtas brúfhógraí a chruthú. Bain triail eile as.",
@@ -1623,7 +1623,7 @@
     "estimate_result_many": "Raon measta: {{count}} ball",
     "estimate_result_two": "Raon measta: {{count}} ball"
   },
-  "push_campaign_opt_in": "Faigh brúfhógraí bolscaireachta",
+  "push_campaign_opt_in": "Faigh brúfhógraí urraithe",
   "push_campaign_opt_in_description": "Lig do ghnólachtaí agus d'eagraíochtaí áitiúla brúfhógraí spriocdhírithe a sheoladh chugat. Is féidir leat diúltú dóibh am ar bith.",
   "coupon": {
     "page_title": "Cúpóin Lascaine",
@@ -1759,7 +1759,7 @@
   },
   "verein_import": {
     "title": "Iompórtáil baill cumainn",
-    "subtitle": "Cuir baill leis go mórdhíol ó CSV. Réamhamharc roimh dheimhniú — ní chruthaítear aon úsáideoirí go dtí go gcliceálann tú Iompórtáil.",
+    "subtitle": "Cuir baill leis i mórchóir ó CSV. Réamhamharc roimh dheimhniú — ní chruthaítear aon úsáideoirí go dtí go gcliceálann tú Iompórtáil.",
     "step1": "1. Uaslódáil CSV",
     "step2": "2. Athbhreithnigh agus deimhnigh",
     "csv_format": "Líne ceanntáisc riachtanach: email,first_name,last_name,phone,role",
@@ -1876,12 +1876,12 @@
   },
   "developers": {
     "page_title": "Forbróirí",
-    "meta_description": "Déan iniúchadh ar API Comhpháirtí Project NEXUS le haghaidh fíordheimhniú OAuth2, críochphointí le raon feidhme, crúcaí gréasáin sínithe agus rochtain chomhtháthaithe.",
+    "meta_description": "Féach ar API Comhpháirtí Project NEXUS le haghaidh fíordheimhniú OAuth2, críochphointí le raon feidhme, crúcaí gréasáin sínithe agus rochtain chomhtháthaithe.",
     "auth_meta_title": "Fíordheimhniú API",
     "endpoints_meta_title": "Críochphointí API",
     "webhooks_meta_title": "API na gCrúcaí Gréasáin",
     "hero_title": "Tóg le NEXUS",
-    "hero_subtitle": "API REST coimeádta do chomhpháirtithe baincéireachta, íocaíochta agus riaracháin bhardasaigh. Dintiúir cliaint OAuth2, crúcaí gréasáin sínithe agus timpeallacht tástála is féidir a úsáid laistigh de chúig nóiméad.",
+    "hero_subtitle": "API REST roghnaithe do chomhpháirtithe baincéireachta, íocaíochta agus riaracháin bhardasaigh. Dintiúir cliaint OAuth2, crúcaí gréasáin sínithe agus timpeallacht tástála is féidir a úsáid laistigh de chúig nóiméad.",
     "request_access_cta": "Iarr rochtain",
     "request_access_body": "Cuireann riarthóir do phobail rochtain Partner API ar fáil. Téigh i dteagmháil leis chun péire client_id / client_secret a fháil.",
     "nav": {
@@ -1895,7 +1895,7 @@
     "feature_curated_title": "Sraith roghnaithe críochphointí",
     "feature_curated_body": "Na sonraí amháin a theastaíonn ó bhainc agus ó chórais riaracháin: úsáideoirí, liostuithe, sparán agus comhiomláin.",
     "feature_webhooks_title": "Crúcaí gréasáin sínithe",
-    "feature_webhooks_body": "Sínithe HMAC-SHA256, athruithe uathoibríocha, sláinte seachadta i do dheais.",
+    "feature_webhooks_body": "Sínithe HMAC-SHA256, atriallacha uathoibríocha, sláinte seachadta i do dheais.",
     "feature_rate_limit_title": "Teorainneacha ráta in aghaidh an chomhpháirtí",
     "feature_rate_limit_body": "Cuótaí in aghaidh an nóiméid in-chumraithe. Áirítear Retry-After le freagraí 429.",
     "auth_intro": "Malartaigh do dhintiúir cliaint ar chomhartha iompróra gearrshaolach agus cuir le gach iarratas é mar Authorization: Bearer <token>.",
@@ -1906,7 +1906,7 @@
     "auth_step3_title": "3. Glaoigh ar an API",
     "auth_step3_body": "Cuir an comhartha leis an gceanntásc Authorization. Tá scóp ag comharthaí — fillfidh an API 403 insufficient_scope má sháraíonn tú do dheonú.",
     "curl_example": "sampla curl",
-    "js_example": "sampla JavaScript",
+    "js_example": "Sampla JavaScript",
     "endpoints_intro": "Críochphointí REST roghnaithe. Tá an réimír /api/partner/v1 ar gach cosán. Tá freagraí ar fad mar JSON le ceanntásc API-Version: 2.0.",
     "scope_label": "Scóp",
     "method_label": "Modh",
@@ -1918,7 +1918,7 @@
       "oauth_revoke": "Cúlghair comhartha iompróra eisithe (RFC 7009).",
       "users_list": "Liostaigh baill ghníomhacha. Cuir an raon feidhme users.pii leis chun seoltaí ríomhphoist a fháil.",
       "users_detail": "Faigh ball amháin de réir ID.",
-      "listings_list": "Liostáil liostálacha gníomhacha (seirbhísí agus iarratais).",
+      "listings_list": "Liostaigh liostuithe gníomhacha (seirbhísí agus iarratais).",
       "wallet_balance": "Léigh iarmhéid creidmheasa ama ball in uaireanta.",
       "wallet_credit": "Cuir uaireanta ama chun sochair tar éis aistriú bainc a bheith glanta. Corp an iarratais: user_id, hours, reference, note?",
       "aggregates_community": "Iomláin phobail de réir raoin (gan PII). Úsáideach do dheaiseanna comhpháirtithe.",
@@ -1958,7 +1958,7 @@
     "feature_footfall_title": "Líon cuairteanna",
     "feature_footfall_body": "Treochtaí anaithnidithe ar líon na n-amharc ar leathanaigh phoiblí an ardáin — tomhais aird, ní céannacht.",
     "pricing_heading": "Praghsanna simplí, trédhearcach",
-    "tier_cta": "Iarr ceanglófar",
+    "tier_cta": "Iarr praghsluachan",
     "privacy_footer": "Déantar gach méadracht a ghrúpáil de réir raoin agus a anaithnidiú. Cuirtear teascáin ar a bhfuil N<10 faoi chois. Ní nochtaimid sonraí faoi úsáideoirí aonair, ainmneacha ná seoltaí do chomhpháirtithe riamh.",
     "tiers": {
       "basic": {
@@ -1983,7 +1983,7 @@
         "price": "Praghsanna saincheaptha",
         "description": "Do rialtais chathrach agus do líonraí comhpháirtíochta. Modúil saincheaptha, brandáil saincheaptha agus bainisteoir ratha tiomnaithe.",
         "feature_1": "Fothaí sonraí saincheaptha & easpórtálacha",
-        "feature_2": "Pdf lipéadaithe bán",
+        "feature_2": "PDFanna le do bhranda féin",
         "feature_3": "Ceardlanna athbhreithnithe ráithiúla",
         "feature_4": "Bainisteoir rath tiomnaithe"
       }
@@ -1997,7 +1997,7 @@
     "error_generic": "Níor éirigh linn d’fhigiúirí a fháil. Bain triail eile as.",
     "retry": "Bain triail eile as",
     "title": "Anailíseolaíocht réigiúnach",
-    "subtitle": "Léargais phríobháideachta-bhuicéadaithe do do réigiún. Athnuaite go laethúil.",
+    "subtitle": "Léargais do do réigiún, grúpáilte chun príobháideachas a chosaint. Athnuaite go laethúil.",
     "period_label": "Tréimhse",
     "period_30d": "30 lá deireanacha",
     "period_90d": "90 lá deireanacha",
@@ -2030,10 +2030,10 @@
     "distinct_visitors": "Cuairteoirí ar leith",
     "suppressed_value": "Faoi chois",
     "suppressed_short": "--",
-    "line_chart_aria": "Cairt líne a thaispeánann gníomhaíocht na gcomhpháirtithe thar am",
+    "line_chart_aria": "Cairt líne a thaispeánann gníomhaíocht na gcomhpháirtithe le himeacht ama",
     "bar_chart_aria": "Barrachairt a thaispeánann méadracht feidhmíochta na gcomhpháirtithe",
     "pie_chart_aria": "Píchairt a thaispeánann dáileadh sonraí na gcomhpháirtithe",
-    "area_chart_aria": "Cairt achair a thaispeánann treochtaí comhpháirtíochta thar am"
+    "area_chart_aria": "Cairt achair a thaispeánann treochtaí comhpháirtíochta le himeacht ama"
   },
   "provisioning": {
     "meta": {
@@ -2044,7 +2044,7 @@
     "hero_subtitle": "Inis dúinn faoi do réigiún. Déanaimid athbhreithniú ar gach iarratas agus freagraímid trí ríomhphost laistigh de 5 lá oibre.",
     "intro": "Soláthraíonn Project NEXUS pobal amháin in aghaidh an réigiúin. Roghnaigh slug URL, roghnaigh do theangacha, agus inis dúinn beagán faoin gcaoi a bhfuil sé ar intinn agat an t-ardán a úsáid.",
     "fields": {
-      "applicant_name": "Do ainm",
+      "applicant_name": "D’ainm",
       "applicant_email": "Do ríomhphost",
       "applicant_phone": "Fón (roghnach)",
       "org_name": "Ainm na heagraíochta / an phobail",
@@ -2062,9 +2062,9 @@
       "captcha": "Seiceáil slándála"
     },
     "categories": {
-      "kiss_cooperative": "Comharchumann Caring Community",
+      "kiss_cooperative": "Comharchumann an Phobail Chúraim",
       "caring_community": "Pobal cúraim",
-      "agoris_node": "Nód Pobal Cúraim",
+      "agoris_node": "Nód an Phobail Chúraim",
       "community": "Pobal ginearálta / banc ama"
     },
     "buckets": {
@@ -2097,7 +2097,7 @@
       "under_review": "Á athbhreithniú",
       "approved": "Ceadaithe — soláthar ar siúl",
       "provisioned": "Soláthraithe — tá do phobal beo",
-      "rejected": "Gan cheadú",
+      "rejected": "Níor ceadaíodh",
       "failed": "Tharla saincheist theicniúil — cuireadh ár bhfoireann ar an eolas"
     },
     "errors": {
@@ -2140,9 +2140,9 @@
       "slot_create_failed": "Níor éirigh linn an tráth bailithe sin a chruthú. Bain triail eile as.",
       "slot_deleted": "Scriosadh an tráth bailithe",
       "slot_delete_confirm": "An bhfuil fonn ort an tráth bailithe seo a scriosadh? Ní féidir é seo a chealú.",
-      "capacity": "Acmhainn",
+      "capacity": "Líon áiteanna",
       "recurring": "Athfhillteach",
-      "recurring_weekly": "Athchuir gach seachtain",
+      "recurring_weekly": "Athdhéan gach seachtain",
       "inactive": "Neamhghníomhach",
       "qr_code": "Cód Bailithe",
       "confirm_pickup": "Deimhnigh an bailiú",
@@ -2155,14 +2155,14 @@
       "status_cancelled": "Cealaithe",
       "status_no_show": "Níor tháinig",
       "show_this_code": "Taispeáin an cód seo don díoltóir",
-      "window": "Fuinneog bhailithe",
+      "window": "Tréimhse bhailithe",
       "choose_slot": "Roghnaigh tráth bailithe",
       "no_slot_selected": "Níl aon tráth bailithe roghnaithe",
       "left": "fágtha"
     },
     "inventory": {
       "section_title": "Fardal",
-      "section_subtitle": "Coinnigh súil ar an stoc agus cosain ar róthrádáil.",
+      "section_subtitle": "Coinnigh súil ar an stoc agus seachain ródhíol.",
       "unlimited": "Stoc gan teorainn",
       "count": "Líon stoic",
       "low_stock_threshold": "Foláireamh stoc íseal ag",
@@ -2172,10 +2172,10 @@
       "count_chip": "Fardal: {{count}}"
     },
     "onboarding": {
-      "partner_badge": "Comhpháirtí Marketplace",
-      "nudge_title": "Críochnaigh do chláraitheoireacht ceannaí",
+      "partner_badge": "Comhpháirtí Margaidh",
+      "nudge_title": "Críochnaigh d’ionduchtú mar cheannaí",
       "nudge_description": "Cuir sonraí gnó, branda agus íocaíochtaí leis chun an suaitheantas Comhpháirtí Marketplace a oscailt.",
-      "start_cta": "Tosaigh ar an gcláraitheoireacht"
+      "start_cta": "Tosaigh an socrú"
     }
   },
   "common": {
@@ -2200,7 +2200,7 @@
     "consent_scope_label": "Cad atá le roinnt",
     "scope_none": "Gan aon rud (an líonra comhpháirtíochta múchta)",
     "scope_events": "Imeachtaí amháin",
-    "scope_members": "Cuirí ball amháin",
+    "scope_members": "Cuirí do bhaill amháin",
     "scope_both": "Imeachtaí agus cuirí ball",
     "municipality_code_label": "Cód bardais",
     "municipality_code_help": "Cód oifigiúil an bhardais (m.sh. cód poist nó cód BFS) — caithfidh sé a bheith ag teacht le cód na gcumann comhpháirtíochta.",
@@ -2246,7 +2246,7 @@
     "sent_empty": "Níor sheol tú aon chuirí cumainn.",
     "from_label": "Ó",
     "target_label": "Cumann",
-    "expires_label": "Mar a éagann",
+    "expires_label": "Téann in éag",
     "status_sent": "Ar feitheamh",
     "status_accepted": "Glactha",
     "status_declined": "Diúltaithe",
@@ -2259,7 +2259,7 @@
       "subtitle": "Imeachtaí ó gach cumann comhpháirtíochta i {{municipality}}.",
       "no_municipality": "Cuir cód bardais ar fáil trí ?code= nó socraigh ceann ar do phróifíl, le do thoil.",
       "empty": "Gan imeachtaí amach romhainn sa bhardas seo.",
-      "prev": "Roimhe",
+      "prev": "Roimhe seo",
       "next": "Ar aghaidh",
       "today": "Inniu",
       "from_label": "Ó",
@@ -2288,7 +2288,7 @@
     "callback_signing_in": "Tú á shíniú isteach…",
     "callback_failed": "Theip ar an síniú isteach. Bain triail eile as.",
     "provider_google": "Google",
-    "provider_apple": "Úll",
+    "provider_apple": "Apple",
     "provider_facebook": "Facebook",
     "connect": "Ceangail",
     "disconnect": "Dícheangail",
@@ -2497,7 +2497,7 @@
   },
   "install": {
     "cta": "Suiteáil aip",
-    "menu_cta": "Faigh an app",
+    "menu_cta": "Faigh an aip",
     "menu_sub": "Cuir le do ghuthán nó ríomhaire é",
     "cta_sub": "Rochtain níos tapúla, oibríonn as líne",
     "cta_ios_sub": "Cuir NEXUS le do scáileán baile",
@@ -2774,34 +2774,34 @@
   },
   "discussion": {
     "delete": "Scrios",
-    "reply": "Freagra"
+    "reply": "Freagair"
   },
   "page_builder": {
     "starter": {
       "kicker": "Leathanach pobail",
       "hero_title": "Tóg leathanach saincheaptha álainn",
       "hero_body": "Úsáid míreanna, cártaí, íomhánna agus glaonna chun gnímh chun scéal do thionónta a insint.",
-      "cta": "Déan iniúchadh ar an bpobal",
+      "cta": "Féach thart ar an bpobal",
       "card_one_title": "Roinn cad atá tábhachtach",
-      "card_one_body": "Tionscadail, seirbhísí, comhpháirtithe, tuarascálacha, beartais nó deiseanna áitiúla a thabhairt isteach.",
+      "card_one_body": "Cuir tionscadail, seirbhísí, comhpháirtithe, tuarascálacha, beartais nó deiseanna áitiúla i láthair.",
       "card_two_title": "Coinnigh sé sofhreagrach",
       "card_two_body": "Réamhamharc ar dheasc, táibléad agus soghluaiste agus tú ag dearadh."
     },
     "blocks": {
       "category_nexus": "Ailt NEXUS",
-      "hero_label": "Alt laoch",
+      "hero_label": "Príomhrannóg ag barr an leathanaigh",
       "hero_kicker": "Scéal pobail",
       "hero_title": "Ceannlíne leathanaigh le láithreacht",
-      "hero_body": "Cuir réamhrá soiléir leis a bhraitheann go sonrach le do bhanc ama.",
+      "hero_body": "Cuir réamhrá soiléir leis a bhaineann go sonrach le do bhanc ama.",
       "hero_cta": "Glao chun gnímh",
       "feature_grid_label": "Greille gné",
       "feature_one_title": "Gné a haon",
       "feature_one_body": "Déan cur síos ar thoradh, ar sheirbhís nó ar ghealltanas.",
       "feature_two_title": "Gné a dó",
-      "feature_two_body": "Coinnigh an chóip coincréite agus éasca le scanadh.",
-      "story_band_label": "Banna scéalta",
+      "feature_two_body": "Bíodh an téacs nithiúil agus éasca le léamh go tapa.",
+      "story_band_label": "Stiall scéil",
       "story_kicker": "Tionchar áitiúil",
-      "story_title": "Inis an scéal i mbanna ábhar flaithiúil",
+      "story_title": "Inis an scéal i rannán fairsing ábhair",
       "story_body": "Bain úsáid as seo le haghaidh tuarascálacha, mínitheoirí cláir, leathanaigh comhpháirtíochta nó treoir."
     }
   },
@@ -2904,7 +2904,7 @@
   },
   "super": {
     "tenant_actions": "Gníomhartha Tionóntaí",
-    "action_view": "Amharc",
+    "action_view": "Féach",
     "disable_hub": "Díchumasaigh Mol",
     "enable_hub": "Cumasaigh Mol",
     "deactivate": "Díghníomhachtaigh",
@@ -2928,7 +2928,7 @@
     "label_campaign_actions": "Gníomhartha Feachtais",
     "edit": "Cuir in eagar",
     "activate": "Gníomhachtaigh",
-    "pause": "Sos",
+    "pause": "Cuir ar sos",
     "resume": "Atosaigh",
     "delete": "Scrios"
   },
@@ -2936,7 +2936,7 @@
     "event_type_message_sent": "Teachtaireacht Seolta",
     "event_type_transaction": "Idirbheart",
     "event_type_connection": "Iarratas ceangail",
-    "event_type_listing_shared": "Liosta roinnte",
+    "event_type_listing_shared": "Liostú roinnte",
     "event_type_listing_unshared": "Liostú neamhroinnte",
     "event_type_listing_viewed": "Breathnaíodh ar an liostú",
     "event_type_partnership_requested": "Comhpháirtíocht iarrtha",
@@ -2949,22 +2949,22 @@
   },
   "enterprise": {
     "config_group_general": "Ginearálta",
-    "config_group_general_desc": "Féiniúlacht Suíomh, logánú, agus buntásc téacs....",
+    "config_group_general_desc": "Aitheantas an tsuímh, logánú agus téacs an bhuntáisc.",
     "config_site_name": "Ainm an tsuímh",
     "config_site_name_desc": "Ainm poiblí a thaispeántar sa cheanntásc, táb brabhsálaí, agus ríomhphoist.",
     "config_site_description": "Cur síos ar an suíomh",
     "config_site_description_desc": "Cliblíne ghearr a úsáidtear i meiteashonraí agus naisc chomhroinnte.",
     "config_contact_email": "Ríomhphost teagmhála",
-    "config_contact_email_desc": "Seoltaí a úsáideann baill chun tacaíocht a bhaint amach.",
+    "config_contact_email_desc": "Seoladh a úsáideann baill chun teagmháil a dhéanamh leis an bhfoireann tacaíochta.",
     "config_contact_phone": "Fón teagmhála",
     "config_contact_phone_desc": "Uimhir theileafóin phoiblí le haghaidh fiosrúcháin tacaíochta.",
     "config_timezone": "Crios ama",
     "config_timezone_desc": "Aitheantóir crios ama IANA a úsáidtear le haghaidh sceidealaithe agus stampaí ama.",
-    "config_footer_text": "Buntásc téacs dlíthiúil",
+    "config_footer_text": "Téacs dlíthiúil an bhuntáisc",
     "config_footer_text_desc": "Uimhir charthanachta, uimhir chláraithe cuideachta nó téacs dlíthiúil eile a thaispeántar sa bhuntásc.",
-    "config_locale": "locale réamhshocraithe",
+    "config_locale": "Teanga réamhshocraithe",
     "config_locale_desc": "Teanga a úsáidtear do bhaill nua go dtí go roghnaíonn siad a gceann féin.",
-    "config_group_registration": "Clárú & dul ar bord",
+    "config_group_registration": "Clárú & ionduchtú",
     "config_group_registration_desc": "Cé atá in ann clárú, cad a fhíoraíonn siad, agus conas a chuirtear fáilte rompu.",
     "config_registration_enabled": "Clárú cumasaithe",
     "config_registration_enabled_desc": "Múch chun clárúcháin a dhúnadh go hiomlán.",
@@ -2978,41 +2978,41 @@
     "config_onboarding_enabled_desc": "Treoraigh baill nua trí shocrú a bpróifíle agus a scileanna tar éis dóibh clárú.",
     "config_configure_steps": "Cumraigh céimeanna",
     "config_group_wallet": "Sparán & creidmheasanna",
-    "config_group_wallet_desc": "Comhardaithe ama-creidmheasa, caipíní aistrithe, agus conas a ainmnítear an t-airgeadra.",
-    "config_starting_balance": "Ag tosú cothromaíocht",
+    "config_group_wallet_desc": "Iarmhéid creidmheasanna ama, uasteorainneacha aistrithe, agus ainm an airgeadra.",
+    "config_starting_balance": "Iarmhéid tosaigh",
     "config_starting_balance_desc": "Creidmheasanna ama tugtha do chomhaltaí nua ar chlárú. Socraigh ar 0 chun é a dhíchumasú.",
     "config_max_transaction": "Aistriú uasta",
     "config_max_transaction_desc": "An t-aistriú aonair is mó idir baill. Socraigh ar 0 gan teorainn.",
     "config_currency_name": "Ainm airgeadra",
-    "config_currency_name_desc": "Taispeáin ainm an airgeadra bhainc ama.",
+    "config_currency_name_desc": "Ainm taispeána airgeadra an bhainc ama.",
     "config_currency_symbol": "Siombail airgeadra",
-    "config_currency_symbol_desc": "Siombail ghearr léirithe in aice leis na comharduithe.",
-    "config_group_content": "Ábhar & measarthacht",
-    "config_group_content_desc": "Rialacha formheasa agus scagairí inneachair le haghaidh liostaí agus postálacha.",
-    "config_auto_approve_listings": "Liostaí a cheadú go huathoibríoch",
-    "config_auto_approve_listings_desc": "Foilsigh liostaí nua láithreach seachas iad a choinneáil le haghaidh athbhreithniú modhnóra.",
-    "config_auto_approve_blog": "Auto-cheadú blogphoist",
+    "config_currency_symbol_desc": "Siombail ghearr léirithe in aice leis na hiarmhéideanna.",
+    "config_group_content": "Ábhar & modhnóireacht",
+    "config_group_content_desc": "Rialacha formheasa agus scagairí inneachair le haghaidh liostuithe agus postálacha.",
+    "config_auto_approve_listings": "Ceadaigh liostuithe go huathoibríoch",
+    "config_auto_approve_listings_desc": "Foilsigh liostuithe nua láithreach seachas iad a choinneáil le haghaidh athbhreithniú modhnóra.",
+    "config_auto_approve_blog": "Ceadaigh postálacha blaig go huathoibríoch",
     "config_auto_approve_blog_desc": "Foilsigh blogphoist nua láithreach seachas iad a choinneáil le haghaidh athbhreithnithe modhnóra.",
     "config_max_listing_images": "Uaslíon íomhánna in aghaidh an liostaithe",
     "config_max_listing_images_desc": "Teorainn uasta ar ghrianghraif atá ceangailte le liostú amháin.",
-    "config_profanity_filter": "Scagaire profanity",
-    "config_profanity_filter_desc": "Cuir bac le haighneachtaí ina bhfuil focail ar liosta na n-ardán profanity.",
+    "config_profanity_filter": "Scagaire eascainí",
+    "config_profanity_filter_desc": "Cuir bac ar aighneachtaí ina bhfuil focail atá ar liosta focal gáirsiúil an ardáin.",
     "config_group_notifications": "Fógraí",
-    "config_group_notifications_desc": "Bealaí seachadta réamhshocraithe le haghaidh cuntas nua agus deireadh achoimre.",
+    "config_group_notifications_desc": "Bealaí seachadta réamhshocraithe do chuntais nua agus minicíocht na n-achoimrí.",
     "config_email_notifications_enabled": "Fógraí ríomhphoist cumasaithe",
     "config_email_notifications_enabled_desc": "Réamhshocrú do chuntais nua. Is féidir le baill a shárú ina socruithe féin.",
     "config_push_notifications_enabled": "Brúfhógraí cumasaithe",
     "config_push_notifications_enabled_desc": "Réamhshocrú do chuntais nua. Is féidir le baill a shárú ina socruithe féin.",
     "config_digest_frequency": "Minicíocht Achoimre",
     "config_digest_frequency_desc": "Cé chomh minic a sheoltar an ríomhphost achoimre gníomhaíochta.",
-    "config_digest_daily": "laethúil",
+    "config_digest_daily": "Go laethúil",
     "config_digest_weekly": "Seachtainiúil",
-    "config_digest_monthly": "go míosúil",
+    "config_digest_monthly": "Go míosúil",
     "config_digest_never": "Riamh",
     "config_group_limits": "Teorainneacha",
-    "config_group_limits_desc": "Teorainneacha per-ball agus méid uaslódála.",
-    "config_max_listings_per_user": "Liostaí uasta in aghaidh an chomhalta",
-    "config_max_listings_per_user_desc": "An chuid is mó de na liostaí is féidir le ball aonair a bheith gníomhach ag an am céanna. Socraigh ar 0 gan teorainn.",
+    "config_group_limits_desc": "Teorainneacha in aghaidh an bhaill agus méid uaslódála.",
+    "config_max_listings_per_user": "Uaslíon liostuithe in aghaidh an bhaill",
+    "config_max_listings_per_user_desc": "An líon is mó liostuithe gníomhacha is féidir a bheith ag ball amháin ag an am céanna. Socraigh ar 0 mura bhfuil teorainn ann.",
     "config_max_groups_per_user": "Uasmhéid grúpaí in aghaidh an bhaill",
     "config_max_groups_per_user_desc": "An líon is mó grúpaí ar féidir le ball amháin dul isteach iontu. Socraigh é ar 0 mura bhfuil teorainn le cur i bhfeidhm.",
     "config_max_file_upload_mb": "Uasmhéid uaslódála (MB)",
@@ -3056,7 +3056,7 @@
   "config": {
     "module_name_dashboard": "Deais",
     "module_name_feed": "Fotha",
-    "module_name_listings": "Liostaí",
+    "module_name_listings": "Liostuithe",
     "module_name_messages": "Teachtaireachtaí",
     "module_name_wallet": "Sparán",
     "module_name_members": "Baill",
@@ -3079,12 +3079,12 @@
     "group_core": "Croílár",
     "group_community": "Pobal",
     "group_features": "Gnéithe",
-    "group_gamification": "Cearrbhachas",
-    "route_about": "Maidir",
+    "group_gamification": "Cluichíocht",
+    "route_about": "Maidir Linn",
     "group_info": "Eolas",
     "route_faq": "FAQ",
-    "route_explore": "Déan iniúchadh",
-    "location_header_main": "Príomhcheannteideal",
+    "route_explore": "Féach thart",
+    "location_header_main": "Príomhcheanntásc",
     "location_header_secondary": "Ceanntásc Tánaisteach",
     "location_footer": "Buntásc",
     "location_sidebar": "Barra Taoibh",
@@ -3093,12 +3093,12 @@
     "type_link_desc": "Nasc le leathanach laistigh den ardán seo",
     "type_external_label": "Nasc Seachtrach",
     "type_external_desc": "Nasc chuig suíomh Gréasáin seachtrach",
-    "type_dropdown_label": "anuas",
-    "type_dropdown_desc": "Roghchlár anuas ina bhfuil míreanna linbh",
+    "type_dropdown_label": "Roghchlár anuas",
+    "type_dropdown_desc": "Roghchlár anuas ina bhfuil fomhíreanna",
     "type_page_label": "Leathanach Saincheaptha",
     "type_page_desc": "Nasc le leathanach saincheaptha ar an ardán seo",
     "type_route_label": "Bealach Ainmnithe",
-    "type_route_desc": "Nasc ag baint úsáide as bealach iarratais ainmnithe",
+    "type_route_desc": "Nasc trí bhealach ainmnithe san fheidhmchlár",
     "type_divider_label": "Roinnteoir",
     "type_divider_desc": "Deighilteoir amhairc idir míreanna roghchláir",
     "live_preview": "Réamhamharc beo",
@@ -3124,12 +3124,12 @@
   },
   "pilot_launch_readiness": {
     "missing": {
-      "controller_name": "Ainm rialtóir",
-      "controller_contact_email": "Ríomhphost teagmhála rialtóir",
+      "controller_name": "Ainm an rialaitheora",
+      "controller_contact_email": "Ríomhphost teagmhála an rialaitheora",
       "controller_data_protection_officer": "Oifigeach cosanta sonraí",
       "incident_response_contact_email": "Ríomhphost teagmhála freagartha teagmhas",
       "workshop_not_run": "Ceardlann ar bheartas oibriúcháin nach bhfuil á reáchtáil",
-      "policy_appendix_url": "Aguisín polasaí URL",
+      "policy_appendix_url": "URL an aguisín polasaí",
       "safeguarding_escalation_user_id": "Teagmháil um ardú céime a chosaint",
       "acknowledgement": "Admháil an chomhordaitheora",
       "pre_pilot_baseline": "Bunlíne scórchlár réamh-phíolótach",
@@ -3164,7 +3164,7 @@
   "kpi_baselines": {
     "comparison": {
       "comparing": "Comparáid a dhéanamh:",
-      "captured": "(gafa {{date}})",
+      "captured": "(taifeadta {{date}})",
       "impact_achieved": "Tionchar bainte amach",
       "baseline": "Bunlíne",
       "now": "Anois"
@@ -3188,7 +3188,7 @@
       "last_updated": "Nuashonrú is déanaí: {{date}}",
       "capability": "Cumas",
       "classification": "Aicmiú",
-      "agpl_module": "AGPL modúl",
+      "agpl_module": "Modúl AGPL",
       "default": "Réamhshocrú",
       "overridden": "Sáraithe",
       "notes": "Nótaí",
@@ -3218,11 +3218,11 @@
         "info": "Eolas"
       },
       "title": "Léargais Thuarthacha",
-      "subtitle": "Réamhaisnéisí réamhbhreathnaitheacha agus foláirimh réamhghníomhacha. Breathnaigh ar easnaimh chúraim réigiúnacha sula n-éiríonn siad éigeandálaí.",
+      "subtitle": "Réamhaisnéisí réamhbhreathnaitheacha agus foláirimh réamhghníomhacha. Tabhair faoi deara easnaimh chúraim réigiúnacha sula n-éiríonn siad éigeandálaí.",
       "no_forecast": "Níl aon sonraí réamhaisnéise ar fáil go fóill.",
       "hours_forecast": "Réamhaisnéis na n-uaireanta",
       "active_members": "Baill ghníomhacha",
-      "recipients_reached": "Faighteoirí bainte amach",
+      "recipients_reached": "Faighteoirí a sroicheadh",
       "sub_region_coverage": "Clúdach fo-réigiún (na laethanta {{days}} deiridh)",
       "under_supplied_count_one": "{{count}} tearcsholáthar",
       "under_supplied_count_other": "{{count}} tearcsholáthar",
@@ -3236,11 +3236,11 @@
         "category": "Catagóir",
         "prior_active": "Réamhghníomhach",
         "lapsed": "imithe i léig",
-        "churn_rate": "Ráta cúinne",
+        "churn_rate": "Ráta tréigthe",
         "baseline": "Bunlíne",
         "expected_hrs": "Uaireanta ionchais",
-        "observed_hrs": "Breathnaíodh uaireanta",
-        "drift": "Sruthán",
+        "observed_hrs": "Uaireanta breathnaithe",
+        "drift": "Síobadh",
         "sample": "Sampla"
       },
       "status": {
@@ -3250,19 +3250,19 @@
       "helper_churn": "Cúntóirí caillte (neamhghníomhach le {{days}} lá nó níos mó)",
       "overall_percent": "{{value}}% ar an iomlán",
       "helper_churn_note": "As {{prior}} cúntóir a bhí gníomhach roimhe seo, níor thaifead {{lapsed}} díobh aon uair le déanaí.",
-      "helper_churn_aria": "Cúntóir churn de réir catagóire",
-      "coefficient_drift": "Drift chomhéifeacht chatagóir",
-      "drifting_count_one": "{{count}} ag sruth",
-      "drifting_count_other": "{{count}} ag sruth",
-      "coefficient_drift_note": "Catagóirí le sruth iomlán > {{threshold}}% atá bratach. Déan athbhreithniú ar chomhéifeachtaí bonnlíne san eagarthóir comhéifeacht chatagóir.",
-      "coefficient_drift_aria": "Drift chomhéifeacht chatagóir",
+      "helper_churn_aria": "Cúntóirí caillte de réir catagóire",
+      "coefficient_drift": "Síobadh na gcomhéifeachtaí catagóire",
+      "drifting_count_one": "{{count}} ag síobadh",
+      "drifting_count_other": "{{count}} ag síobadh",
+      "coefficient_drift_note": "Cuirtear bratach ar chatagóirí a bhfuil síobadh absalóideach > {{threshold}}% iontu. Athbhreithnigh na comhéifeachtaí bonnlíne san eagarthóir comhéifeachtaí catagóire.",
+      "coefficient_drift_aria": "Síobadh na gcomhéifeachtaí catagóire",
       "proactive_alerts": "Foláirimh réamhghníomhacha",
       "under_supplied_count_few": "{{count}} tearcsholáthar",
       "under_supplied_count_many": "{{count}} tearcsholáthar",
       "under_supplied_count_two": "{{count}} tearcsholáthar",
-      "drifting_count_few": "{{count}} ag sruth",
-      "drifting_count_many": "{{count}} ag sruth",
-      "drifting_count_two": "{{count}} ag sruth"
+      "drifting_count_few": "{{count}} ag síobadh",
+      "drifting_count_many": "{{count}} ag síobadh",
+      "drifting_count_two": "{{count}} ag síobadh"
     },
     "empty": {
       "value": "-"
@@ -3275,9 +3275,9 @@
   "billing": {
     "status_active": "Gníomhach",
     "status_trialing": "Triail",
-    "status_past_due": "Past Dlite",
+    "status_past_due": "Thar Téarma",
     "status_cancelled": "Ar ceal",
-    "status_expired": "imithe in éag",
+    "status_expired": "Imithe in éag",
     "status_incomplete": "Neamhiomlán"
   },
   "analytics": {
@@ -3290,7 +3290,7 @@
         "load_data": "Níorbh fhéidir an roinn anailíse seo a lódáil: {{error}}"
       },
       "heatmap": {
-        "description": "Suímh is fearr de réir gníomhaíochta agus dlús na mball."
+        "description": "Príomhshuímh de réir ghníomhaíocht agus dhlús na mball."
       },
       "sections": {
         "geographic_activity_density": "Dlús gníomhaíochta geografach",
@@ -3298,7 +3298,7 @@
         "monthly_engagement_metrics": "Méadracht mhíosúil rannpháirtíochta"
       },
       "columns": {
-        "rank": "Céim",
+        "rank": "Rang",
         "latitude": "Domhanleithead",
         "longitude": "Domhanfhad",
         "members": "Baill",
@@ -3313,20 +3313,20 @@
         "trend": "Treocht",
         "active_members": "Baill ghníomhacha",
         "vol_hours": "Uaireanta oibrithe deonacha",
-        "new_listings": "Liostaí nua",
+        "new_listings": "Liostuithe nua",
         "new_events": "Imeachtaí nua",
         "help_requests": "Iarratais cabhrach",
         "organisation": "Eagraíocht",
         "volunteers": "Oibrithe Deonacha",
         "total": "Iomlán",
-        "resolved": "Réitíodh",
+        "resolved": "Réitithe",
         "resolution_rate": "Ráta réitigh",
         "avg_days_to_resolve": "Meán laethanta le réiteach"
       },
       "empty": {
         "no_geographic_data": "Níl aon sonraí geografacha ar fáil don tréimhse seo.",
         "infinity": "∞",
-        "no_listing_data": "Níl aon sonraí maidir le héileamh liostála ar fáil don tréimhse seo.",
+        "no_listing_data": "Níl aon sonraí faoin éileamh ar liostuithe ar fáil don tréimhse seo.",
         "no_engagement_data": "Níl aon sonraí rannpháirtíochta ar fáil don tréimhse seo.",
         "no_organisation_data": "Níl aon ghníomhaíocht eagraíochta ar fáil don tréimhse seo.",
         "no_help_request_data": "Níl aon sonraí iarratais cabhrach ar fáil don tréimhse seo."
@@ -3359,11 +3359,11 @@
         "resolution_trend_6m": "Treocht réitigh, 6 mhí seo caite"
       },
       "units": {
-        "days_count_one": "Laethanta {{count}}",
-        "days_count_other": "Laethanta {{count}}",
-        "days_count_few": "Laethanta {{count}}",
-        "days_count_many": "Laethanta {{count}}",
-        "days_count_two": "Laethanta {{count}}"
+        "days_count_one": "{{count}} lá",
+        "days_count_other": "{{count}} lá",
+        "days_count_few": "{{count}} lá",
+        "days_count_many": "{{count}} lá",
+        "days_count_two": "{{count}} lá"
       },
       "empty_value": "-"
     }
@@ -3372,19 +3372,19 @@
     "push": {
       "no_daily_data": "Níl aon sonraí laethúla fós.",
       "metrics": {
-        "sends": "Seolann",
-        "opens": "Osclaíonn"
+        "sends": "Seoltaí",
+        "opens": "Oscailtí"
       },
-      "chart_sends_title_one": "Seolann {{count}}",
-      "chart_sends_title_other": "Seolann {{count}}",
-      "chart_opens_title_one": "Osclaíonn {{count}}",
-      "chart_opens_title_other": "Osclaíonn {{count}}",
-      "chart_sends_title_few": "Seolann {{count}}",
-      "chart_sends_title_many": "Seolann {{count}}",
-      "chart_sends_title_two": "Seolann {{count}}",
-      "chart_opens_title_few": "Osclaíonn {{count}}",
-      "chart_opens_title_many": "Osclaíonn {{count}}",
-      "chart_opens_title_two": "Osclaíonn {{count}}"
+      "chart_sends_title_one": "Seoltaí: {{count}}",
+      "chart_sends_title_other": "Seoltaí: {{count}}",
+      "chart_opens_title_one": "Oscailtí: {{count}}",
+      "chart_opens_title_other": "Oscailtí: {{count}}",
+      "chart_sends_title_few": "Seoltaí: {{count}}",
+      "chart_sends_title_many": "Seoltaí: {{count}}",
+      "chart_sends_title_two": "Seoltaí: {{count}}",
+      "chart_opens_title_few": "Oscailtí: {{count}}",
+      "chart_opens_title_many": "Oscailtí: {{count}}",
+      "chart_opens_title_two": "Oscailtí: {{count}}"
     }
   },
   "impersonation": {
@@ -3442,7 +3442,7 @@
     "categories": {
       "safeguarding_concern": {
         "label": "D'fhéadfadh duine a bheith i mbaol",
-        "help": "Tá imní ort go bhfuil duine á ghortú, á shaothrú nó á chur i mbaol"
+        "help": "Tá imní ort go bhfuil duine á ghortú, á dhúshaothrú nó á chur i mbaol"
       },
       "harassment": {
         "label": "Ciapadh nó bulaíocht",

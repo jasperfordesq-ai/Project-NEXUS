@@ -6,26 +6,26 @@
     },
     "vol_10h": {
       "name": "Lámh Chabhrach",
-      "description": "Deonaithe 10 huaire"
+      "description": "Déan 10 n-uaire d’obair dheonach"
     },
     "vol_50h": {
       "name": "Cruthaitheoir Athraithe",
-      "description": "Deonaithe 50 uair"
+      "description": "Déan 50 uair d’obair dheonach"
     },
     "vol_100h": {
-      "name": "Finscéal TimeBank",
-      "description": "Deonaithe 100 uair"
+      "name": "Sárlaoch an Bhainc Ama",
+      "description": "Déan 100 uair d’obair dheonach"
     },
     "vol_250h": {
       "name": "Laoch Deonach",
-      "description": "Deonaithe 250 uair"
+      "description": "Déan 250 uair d’obair dheonach"
     },
     "vol_500h": {
-      "name": "Seaimpí Seirbhíse",
+      "name": "Curadh na hOibre Deonaí",
       "description": "500 uair an chloig de sheirbhís"
     },
     "offer_1": {
-      "name": "Láithreach Tosaigh",
+      "name": "An Chéad Tairiscint",
       "description": "Cuir isteach do chéad tairiscint"
     },
     "offer_5": {
@@ -34,30 +34,30 @@
     },
     "offer_10": {
       "name": "Bronntóir",
-      "description": "Foilseáin 10 tairiscint"
+      "description": "Foilsigh 10 dtairiscint"
     },
     "offer_25": {
       "name": "Máistir Tairisceana",
-      "description": "Foilseáin 25 tairiscint"
+      "description": "Foilsigh 25 tairiscint"
     },
     "request_1": {
-      "name": "An chéad iarraidh",
+      "name": "An Chéad Iarratas",
       "description": "Foilsigh do chéad iarraidh"
     },
     "request_5": {
-      "name": "Labhraí Pobail",
-      "description": "Déan 5 iarraidh"
+      "name": "Cuardaitheoir Pobail",
+      "description": "Déan 5 iarratas"
     },
     "request_10": {
       "name": "Iarrthóir Gníomhach",
       "description": "Déan 10 n-iarratas"
     },
     "earn_1": {
-      "name": "Ar an gcéad uair",
+      "name": "An Chéad Tuilleamh",
       "description": "Faigh do chéad chreidmheas ama"
     },
     "earn_10": {
-      "name": "Tóirteoir",
+      "name": "Duine Díograiseach",
       "description": "Faigh 10 gcreidmheas ama"
     },
     "earn_50": {
@@ -65,7 +65,7 @@
       "description": "Faigh 50 creidmheas ama"
     },
     "earn_100": {
-      "name": "Centiún",
+      "name": "Taoiseach Céad",
       "description": "Faigh 100 creidmheas ama"
     },
     "earn_250": {
@@ -73,7 +73,7 @@
       "description": "Faigh 250 creidmheas ama"
     },
     "spend_1": {
-      "name": "Céad Caiteachais",
+      "name": "An Chéad Chaiteachas",
       "description": "Caithe do chéad chreidmheas ama"
     },
     "spend_10": {
@@ -85,23 +85,23 @@
       "description": "Caith 50 creidmheas ama"
     },
     "transaction_1": {
-      "name": "Malartú Ar an gcéad uair",
+      "name": "An Chéad Mhalartú",
       "description": "Críochnigh do chéad idirbheart"
     },
     "transaction_10": {
       "name": "Trádálaí Gníomhach",
-      "description": "Críochnigh 10 idirbheart"
+      "description": "Déan 10 n-idirbheart"
     },
     "transaction_50": {
       "name": "Máistir Malartaithe",
       "description": "Déan 50 idirbheart"
     },
     "diversity_3": {
-      "name": "Cuidiúir Pobail",
+      "name": "Cuiditheoir Pobail",
       "description": "Cuidigh le 3 dhuine éagsúla"
     },
     "diversity_10": {
-      "name": "Tabhachtach Éagsúil",
+      "name": "Cuiditheoir Ilghnéitheach",
       "description": "Cuidigh le 10 nduine éagsúla"
     },
     "diversity_25": {
@@ -113,7 +113,7 @@
       "description": "Déan do chéad nasc"
     },
     "connect_10": {
-      "name": "Coinín Sóisialta",
+      "name": "Féileacán Sóisialta",
       "description": "Déan 10 nasc"
     },
     "connect_25": {
@@ -133,11 +133,11 @@
       "description": "Seol 50 teachtaireacht"
     },
     "msg_200": {
-      "name": "Saoránach Cumarsáide",
+      "name": "Saineolaí Cumarsáide",
       "description": "Seol 200 teachtaireachtaí"
     },
     "review_1": {
-      "name": "Aiseolas Chéad",
+      "name": "An Chéad Aiseolas",
       "description": "Fág do chéad léirmheas"
     },
     "review_10": {
@@ -149,7 +149,7 @@
       "description": "Fág 25 léirmheas"
     },
     "5star_1": {
-      "name": "Céad 5-Réalt",
+      "name": "An Chéad 5 Réalta",
       "description": "Faigh do chéad léirmheas 5-réalt"
     },
     "5star_10": {
@@ -165,11 +165,11 @@
       "description": "Freastal ar do chéad imeacht"
     },
     "event_attend_10": {
-      "name": "Gnáthchónaí Imeachta",
+      "name": "Gnáthfhreastalaí Imeachtaí",
       "description": "Freastal ar 10 imeacht"
     },
     "event_attend_25": {
-      "name": "Grámhar Imeachtaí",
+      "name": "Díograiseoir Imeachtaí",
       "description": "Freastal ar 25 imeacht"
     },
     "event_host_1": {
@@ -193,27 +193,27 @@
       "description": "Cruthaigh do chéad ghrúpa"
     },
     "post_1": {
-      "name": "Posta Thosaigh",
+      "name": "An Chéad Phostáil",
       "description": "Cruthaigh do chéad phost"
     },
     "post_25": {
       "name": "Cruthaitheoir Ábhar",
-      "description": "Cruthaigh 25 post"
+      "description": "Cruthaigh 25 postáil"
     },
     "post_100": {
-      "name": "Posta Líofa",
-      "description": "Cruthaigh 100 post"
+      "name": "Postálaí Bisiúil",
+      "description": "Cruthaigh 100 postáil"
     },
     "likes_50": {
-      "name": "Ag Faighte Aird",
-      "description": "Faigh 50 maith"
+      "name": "Ag Fáil Airde",
+      "description": "Faigh 50 ‘Is maith liom’"
     },
     "likes_200": {
       "name": "Guth Coitianta",
-      "description": "Faigh 200 maith"
+      "description": "Faigh 200 ‘Is maith liom’"
     },
     "profile_complete": {
-      "name": "Póstaer Phróifíle",
+      "name": "Saineolaí Próifíle",
       "description": "Críochnaigh do phróifíl"
     },
     "member_30d": {
@@ -221,7 +221,7 @@
       "description": "Bí i do bhall ar feadh 30 lá"
     },
     "member_180d": {
-      "name": "Ball Ré Dheireadh Fómhair",
+      "name": "Ball Leathbhliana",
       "description": "Bí i do bhall ar feadh 6 mhí"
     },
     "member_365d": {
@@ -237,11 +237,11 @@
       "description": "Coimeád ar sruth 30-lá"
     },
     "streak_100d": {
-      "name": "Máistir Srutha",
+      "name": "Máistir Sraithe",
       "description": "Coimeád ar sruth 100-lá"
     },
     "streak_365d": {
-      "name": "Finscéal Bhlianúil",
+      "name": "Sárlaoch Bliana",
       "description": "Coimeád ar sruth 365-lá"
     },
     "level_5": {
@@ -249,7 +249,7 @@
       "description": "Bain leibhéal 5 amach"
     },
     "level_10": {
-      "name": "Laoch Pobal",
+      "name": "Laoch Pobail",
       "description": "Bain leibhéal 10 amach"
     },
     "early_adopter": {
