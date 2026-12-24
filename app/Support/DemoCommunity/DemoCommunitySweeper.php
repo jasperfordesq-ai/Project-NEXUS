@@ -8,9 +8,9 @@ declare(strict_types=1);
 
 namespace App\Support\DemoCommunity;
 
+use App\Services\TenantProvisioning\TenantFiles;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use RuntimeException;
 
 /**
@@ -27,16 +27,21 @@ use RuntimeException;
 final class DemoCommunitySweeper
 {
     /**
-     * Tables that carry neither a community id nor a database link to a table
-     * that does: table => [its column, the table that column points at].
+     * Rows that can be found only through the person or page they are about:
+     * the table has no community id, or allows it to be empty, and no database
+     * link takes the row along. Table => [its column, the table that column points at].
      *
      * 🔴 The refill gives people and pages the numbers they had before, so a row
-     * left in one of these (access to billing, for one) would belong to the new
-     * account with that number.
+     * left in one of these (a role, or access to billing) would belong to the
+     * new account with that number.
      */
     private const UNLINKED = [
         'achievement_celebrations' => ['user_id', 'users'],
+        'activity_log' => ['user_id', 'users'],
+        'api_logs' => ['user_id', 'users'],
         'billing_delegates' => ['user_id', 'users'],
+        'email_log' => ['user_id', 'users'],
+        'federation_rate_limits' => ['user_id', 'users'],
         'federation_user_settings' => ['user_id', 'users'],
         'gamification_tour_completions' => ['user_id', 'users'],
         'group_collection_items' => ['group_id', 'groups'],
@@ -47,12 +52,19 @@ final class DemoCommunitySweeper
         'group_wiki_revisions' => ['page_id', 'group_wiki_pages'],
         'identity_provider_mappings' => ['user_id', 'users'],
         'message_link_previews' => ['message_id', 'messages'],
+        'newsletter_queue' => ['user_id', 'users'],
+        'personal_access_tokens' => ['tokenable_id', 'users'],
         'post_link_previews' => ['post_id', 'feed_posts'],
+        'push_log' => ['user_id', 'users'],
+        'sessions' => ['user_id', 'users'],
         'story_highlight_items' => ['highlight_id', 'story_highlights'],
         'user_active_unlockables' => ['user_id', 'users'],
+        'user_blocks' => ['user_id', 'users'],
         'user_email_preferences' => ['user_id', 'users'],
         'user_follows' => ['follower_id', 'users'],
         'user_notification_preferences' => ['user_id', 'users'],
+        'user_permissions' => ['user_id', 'users'],
+        'user_roles' => ['user_id', 'users'],
     ];
 
     /** Raised by the triggers that keep some history tables from being deleted. */
@@ -66,11 +78,14 @@ final class DemoCommunitySweeper
 
         // First the rows found only through their parent, while it still exists.
         // Links are still enforced here, so whatever hangs on them goes as well.
+        // The parents are named one by one: asked for inside the DELETE, the
+        // database reads the whole table, other communities' rows included.
+        $parents = [];
         foreach (self::childrenWithoutCommunity() as [$table, $column, $parent, $parentColumn, $sharedToo]) {
-            DB::table($table)
-                ->when($sharedToo, static fn ($rows) => $rows->whereNull('tenant_id'))
-                ->whereIn($column, DB::table($parent)->select($parentColumn)->where('tenant_id', $tenantId))
-                ->delete();
+            $parents["{$parent}.{$parentColumn}"] ??= DB::table($parent)->where('tenant_id', $tenantId)->pluck($parentColumn)->all();
+            foreach (array_chunk($parents["{$parent}.{$parentColumn}"], 1000) as $some) {
+                DB::table($table)->when($sharedToo, static fn ($rows) => $rows->whereNull('tenant_id'))->whereIn($column, $some)->delete();
+            }
         }
 
         DB::statement('SET FOREIGN_KEY_CHECKS=0');
@@ -92,26 +107,16 @@ final class DemoCommunitySweeper
         return $kept;
     }
 
-    /** Everything uploaded in the community. Most folders use its id, one uses its web name. */
-    public static function removeFiles(int $tenantId): void
+    /**
+     * Everything uploaded in the community, from the platform's one list of
+     * where a community's files are. Ask before the rows are cleared: some
+     * files can only be found through them.
+     */
+    public static function files(int $tenantId): TenantFiles
     {
         self::refuseUnlessDemo($tenantId);
-        $slug = (string) DB::table('tenants')->where('id', $tenantId)->value('slug');
-        if (preg_match('/^[a-z0-9][a-z0-9-]*$/', $slug) !== 1) {
-            throw new RuntimeException("The files of community {$tenantId} were not removed: '{$slug}' is not a folder name.");
-        }
-        foreach ([
-            base_path("httpdocs/uploads/tenants/{$slug}"),
-            base_path("httpdocs/uploads/{$tenantId}"),
-            base_path("httpdocs/uploads/posts/{$tenantId}"),
-            storage_path("app/public/tenant_{$tenantId}"),
-            storage_path("app/private/message-media/{$tenantId}"),
-            storage_path("app/private/groups/{$tenantId}"),
-            storage_path("app/private/job-applications/{$tenantId}"),
-            storage_path("app/private/volunteer-expenses/{$tenantId}"),
-        ] as $folder) {
-            File::deleteDirectory($folder);
-        }
+
+        return TenantFiles::of(DB::table('tenants')->where('id', $tenantId)->first());
     }
 
     private static function refuseUnlessDemo(int $tenantId): void
@@ -197,7 +202,7 @@ final class DemoCommunitySweeper
             }
         }
         foreach (self::UNLINKED as $child => [$column, $parent]) {
-            $children[] = [$child, $column, $parent, 'id', false];
+            $children[] = [$child, $column, $parent, 'id', isset($owned[$child])];
         }
 
         return $children;

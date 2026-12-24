@@ -165,10 +165,10 @@ final class DemoCommunityFiller
     }
 
     /**
-     * @param string $passwordHash the password of the three presenter accounts; nobody else gets one
+     * @param string|null $passwordHash the password of the presenters' accounts, if they get one here; nobody else does
      * @return array<string, int> rows written per table
      */
-    public function fill(string $passwordHash): array
+    public function fill(?string $passwordHash): array
     {
         $this->addPeople($passwordHash);
         $this->addListings();
@@ -205,7 +205,7 @@ final class DemoCommunityFiller
 
     // ------------------------------------------------------------------ people
 
-    private function addPeople(string $passwordHash): void
+    private function addPeople(?string $passwordHash): void
     {
         $themes = [];
         foreach (DemoCommunityPeople::skillThemes() as $slug => [$name, $about, $skills]) {
@@ -228,7 +228,7 @@ final class DemoCommunityFiller
                 'first_name' => $first, 'last_name' => $last, 'name' => "{$first} {$last}",
                 'email' => $this->email($role ?? $key),
                 'password_hash' => $role === null ? null : $passwordHash,
-                'role' => match ($role) {
+                'role' => match (rtrim((string) $role, '2')) {
                     'administrator' => 'admin', 'coordinator' => 'coordinator', default => 'member'
                 },
                 'status' => 'active', 'is_approved' => 1, 'is_verified' => 1, 'email_verified_at' => $joined,
@@ -524,6 +524,7 @@ final class DemoCommunityFiller
             $this->joinGroup($id, $owner, 'owner', 'active', $began);
             $this->earn($owner, 'create_group', "group:{$id}", $began);
             $this->done($owner, 'group_create', $began);
+            $this->done($owner, 'group_join', $began);   // leading a group counts as being in it
 
             foreach ($members as $i => $person) {
                 // Nobody joins a group before they joined the timebank.
@@ -605,9 +606,10 @@ final class DemoCommunityFiller
                 $this->feed('event', $id, $organiser, $added, $title, $text, ['start_date' => $start->toDateTimeString(), 'location' => $place]);
             }
 
-            // The member the presenter signs in as goes to these, and is free to book the others on screen.
-            $always = in_array($title, ['Tuesday coffee morning', 'Sunday walk by the canal', 'Monthly social and quiz'], true) ? ['rosalind'] : [];
-            foreach ($this->pick($title . $week, $going, $past ? 7 - $until : 1, [$organiser, 'rosalind'], $always) as $i => $person) {
+            // The members the presenters sign in as go to these, and are free to book the others on screen.
+            $presenting = [DemoCommunityPeople::PRESENTERS['member'], DemoCommunityPeople::PRESENTERS['member2']];
+            $always = in_array($title, ['Tuesday coffee morning', 'Sunday walk by the canal', 'Monthly social and quiz'], true) ? $presenting : [];
+            foreach ($this->pick($title . $week, $going, $past ? 7 - $until : 1, [$organiser, ...$presenting], $always) as $i => $person) {
                 $booked = $this->ago(max(1, min(28 - $until - $i, $this->joined[$person] - 1)), '20:30');
                 $this->addLater('event_rsvps', ['event_id' => $id, 'user_id' => $this->people[$person], 'status' => $past ? 'attended' : 'going', 'is_federated' => 0, 'checked_in_at' => $past ? $start : null, 'created_at' => $booked]);
                 $this->addLater('event_registrations', [
@@ -884,8 +886,10 @@ final class DemoCommunityFiller
         foreach (DemoCommunityLife::thankYous() as [$from, $to, $days, $words, $shown]) {
             $this->addLater('appreciations', ['sender_id' => $this->people[$from], 'receiver_id' => $this->people[$to], 'message' => $words, 'is_public' => $shown ? 1 : 0, 'created_at' => $this->ago($days, '17:05')]);
         }
-        foreach (['adaeze' => 4, 'meiling' => 2] as $person => $days) {
-            $this->addLater('connections', ['requester_id' => $this->people[$person], 'receiver_id' => $this->people['rosalind'], 'status' => 'pending', 'created_at' => $this->ago($days, '20:50')]);
+        foreach (['rosalind' => ['adaeze' => 4, 'meiling' => 2], 'gillian' => ['eilidh' => 5, 'kathleen' => 2]] as $asked => $people) {
+            foreach ($people as $person => $days) {
+                $this->addLater('connections', ['requester_id' => $this->people[$person], 'receiver_id' => $this->people[$asked], 'status' => 'pending', 'created_at' => $this->ago($days, '20:50')]);
+            }
         }
     }
 

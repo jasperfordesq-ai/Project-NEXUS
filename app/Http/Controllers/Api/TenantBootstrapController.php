@@ -23,6 +23,7 @@ use App\Services\BrokerControlConfigService;
 use App\Services\AuthenticationConfigurationService;
 use App\Support\Billing\BillingLock;
 use App\Support\Billing\JoiningGate;
+use App\Support\DemoCommunity\DemoCommunityGuard;
 use App\Support\Wallet\MemberExchange;
 
 /**
@@ -350,11 +351,17 @@ class TenantBootstrapController extends BaseApiController
         // timebank, are not hours exchanged here.
         $hoursQuery = MemberExchange::only(DB::table('transactions'));
         $listingsQuery = DB::table('listings')->where('status', 'active');
+        // Nobody in the demonstration community is real, so the platform does not count them.
+        $madeUp = $scopedTenantId === null ? DemoCommunityGuard::ids() : [];
 
         if ($scopedTenantId !== null) {
             $membersQuery->where('tenant_id', $scopedTenantId);
             $hoursQuery->where('tenant_id', $scopedTenantId);
             $listingsQuery->where('tenant_id', $scopedTenantId);
+        } else {
+            $membersQuery->whereNotIn('tenant_id', $madeUp);
+            $hoursQuery->whereNotIn('tenant_id', $madeUp);
+            $listingsQuery->whereNotIn('tenant_id', $madeUp);
         }
 
         $activeMembers = (int) $membersQuery->count();
@@ -366,15 +373,17 @@ class TenantBootstrapController extends BaseApiController
             ->whereNotNull('category_id');
         if ($scopedTenantId !== null) {
             $skillsQuery->where('tenant_id', $scopedTenantId);
+        } else {
+            $skillsQuery->whereNotIn('tenant_id', $madeUp);
         }
         $skillsListed = (int) $skillsQuery->distinct('category_id')->count('category_id');
 
         // "Communities" — for a tenant-scoped view this is always 1 (you're
         // looking at that community). For the platform view it's all
-        // non-master tenants.
+        // non-master tenants, without the made-up demonstration.
         $communities = $scopedTenantId !== null
             ? 1
-            : (int) DB::table('tenants')->where('is_active', 1)->where('id', '>', 1)->count();
+            : (int) DB::table('tenants')->where('is_active', 1)->where('id', '>', 1)->whereNotIn('id', $madeUp)->count();
 
         $data = [
             'members' => $activeMembers,

@@ -67,6 +67,16 @@ final class DemoCommunityNumbers
         return $this->numbers[$table][$name][$turn] = (int) DB::table($table)->insertGetId($row);
     }
 
+    /**
+     * The number that the first row called this has had since it was first written.
+     *
+     * @param array<string, mixed> $row
+     */
+    public function numberOf(string $table, array $row): ?int
+    {
+        return $this->numbers[$table][$this->nameOf($row)][0] ?? null;
+    }
+
     public function save(): void
     {
         DB::table('tenant_settings')->updateOrInsert(

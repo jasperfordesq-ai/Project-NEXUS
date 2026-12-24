@@ -256,6 +256,7 @@ final class DemoCommunityLife
             ['kathleen', 'Make a hundred friendly phone calls', 'Some of the people I ring now ring me back, which I am counting.', 64.0, 100.0, 130, 60, false, [[60, 40.0, 'Slow and steady.', 'good'], [10, 64.0, 'More than halfway and I have not run out of things to say.', 'great']]],
             ['arthur', 'Teach ten people to play chess', 'Beating me is not required.', 6.0, 10.0, 160, 90, false, [[37, 50.0, 'Hector is coming on far too quickly.', 'good']]],
             ['winifred', 'Learn one new thing on my phone each week', 'Last week it was video calls. Next week, the map.', 7.0, 12.0, 55, 35, false, [[27, 33.0, 'I sent a photograph to the wrong person. They liked it.', 'okay'], [7, 58.0, 'Video calls!', 'great']]],
+            ['gillian', 'Copy out my mother’s recipes', 'There are forty cards. I can read most of the handwriting.', 14.0, 40.0, 62, 40, false, [[18, 35.0, 'Fourteen done. Nobody can tell me how much “the usual amount” is.', 'good']]],
             ['rosalind', 'Order dinner in Spanish', 'All of it, including the pudding, without pointing.', 6.0, 10.0, 115, 45, false, [[80, 30.0, 'I can order the drinks.', 'motivated'], [21, 60.0, 'Starters are going well. Main courses are ambitious.', 'good']]],
             ['rosalind', 'Walk the whole canal path', 'Nine miles from end to end, not all on the same day.', 5.0, 9.0, 75, 30, false, [[15, 55.0, 'Past the second lock. Kathleen brought the flask.', 'good']]],
         ];
@@ -316,6 +317,9 @@ final class DemoCommunityLife
             ['marcus', 'rosalind', 'rosalind_photos', 1, [['marcus', 'I can help with the photographs. How many are there, roughly?'], ['rosalind', 'Roughly? Eleven thousand.'], ['marcus', 'Right. We may need biscuits.']], 1],
             ['pauline', 'bernadette', null, 4, [['pauline', 'I have put my first offer on the website. Did I do it right?'], ['bernadette', 'You did. I will check it over and it will be up shortly.'], ['pauline', 'Thank you! I was worried that I had pressed the wrong button.']], 1],
             ['owen', 'bernadette', null, 3, [['owen', 'I have sent in the details for the community radio. Is there anything else you need from me?'], ['bernadette', 'I will look at it this week. Do you really need the shipping forecast?'], ['owen', 'Everybody needs the shipping forecast.']], 1],
+            ['gillian', 'noor', 'typing', 2, [['gillian', 'I have forty recipe cards in my mother’s handwriting. Would you type some of them up?'], ['noor', 'I would love to. Old handwriting is my favourite kind.'], ['noor', 'Shall I collect them after our hour of English?']], 1],
+            ['beverley', 'janice', 'cards', 1, [['beverley', 'Somebody noticed that the day you are free has changed. Could you put it in your offer?'], ['janice', 'Of course. It is Thursdays now. Thank you for telling me.']], 1],
+            ['philippa', 'meiling', null, 2, [['philippa', 'The newsletter is ready. Would you read it before it goes out?'], ['meiling', 'Done. One comma has moved. Nothing else.'], ['philippa', 'Two pairs of eyes are always better than one.']], 1],
             ['bernadette', 'philippa', null, 5, [['bernadette', 'Two new people are waiting to join and there is an organisation to check.'], ['philippa', 'Thank you. I will do the organisation if you look after the people.'], ['bernadette', 'Deal.']], 0],
         ];
     }
@@ -332,6 +336,7 @@ final class DemoCommunityLife
             ['winifred', 'rosalind', 29, 'You waited until my light was on. I noticed, and it meant a great deal.', true],
             ['eilidh', 'rosalind', 13, 'You saved my poster, my event and quite possibly my reputation.', true],
             ['pauline', 'rosalind', 15, 'Thank you for sitting with me on my first day.', false],
+            ['noor', 'gillian', 12, 'You never once finished a sentence for me. Thank you for waiting.', true],
             ['zofia', 'imran', 19, 'I got the job. You were right about the opening line.', true],
             ['arthur', 'linda', 38, 'Biscuit and I are both very grateful.', true],
             ['winifred', 'priya', 7, 'You have given me back my sister’s face.', true],

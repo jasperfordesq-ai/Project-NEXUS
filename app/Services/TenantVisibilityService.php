@@ -7,6 +7,7 @@
 namespace App\Services;
 
 use App\Core\SuperPanelAccess;
+use App\Support\DemoCommunity\DemoCommunityGuard;
 use App\Support\Members\PendingApproval;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -514,7 +515,8 @@ class TenantVisibilityService
     public static function getDashboardStats(): array
     {
         try {
-            $visibleIds = self::getVisibleTenantIds();
+            // The made-up demonstration is in the list of communities, but not in these figures.
+            $visibleIds = array_values(array_diff(self::getVisibleTenantIds(), DemoCommunityGuard::ids()));
 
             if (empty($visibleIds)) {
                 return [

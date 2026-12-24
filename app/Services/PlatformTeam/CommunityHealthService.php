@@ -13,6 +13,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Support\DemoCommunity\DemoCommunityGuard;
 
 /**
  * Platform team panel → Community health.
@@ -125,7 +126,8 @@ final class CommunityHealthService
         $value = static fn (?array $byCommunity, int $id, mixed $none = 0): mixed => $byCommunity === null ? null : ($byCommunity[$id] ?? $none);
 
         $communities = [];
-        foreach (DB::table('tenants')->orderBy('name')->orderBy('id')->get(['id', 'name', 'slug', 'is_active']) as $tenant) {
+        // The made-up demonstration is busy every day, which says nothing about how it is doing.
+        foreach (DB::table('tenants')->whereNotIn('id', DemoCommunityGuard::ids())->orderBy('name')->orderBy('id')->get(['id', 'name', 'slug', 'is_active']) as $tenant) {
             $id = (int) $tenant->id;
             $isActive = !empty($tenant->is_active);
             $thisMonth = $value($exchangesThisMonth, $id, ['count' => 0, 'hours' => 0.0]);

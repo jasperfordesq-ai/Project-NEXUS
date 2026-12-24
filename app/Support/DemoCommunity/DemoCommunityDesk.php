@@ -42,7 +42,7 @@ final class DemoCommunityDesk
     {
         return [
             'bernadette' => 690, 'yusuf' => 505, 'desmond' => 470, 'linda' => 440, 'folasade' => 400, 'rosalind' => 390, 'priya' => 380, 'callum' => 360,
-            'sunita' => 300, 'delroy' => 260, 'owen' => 90, 'marcus' => 88, 'hector' => 150, 'stuart' => 125, 'janice' => 70,
+            'gillian' => 370, 'meiling' => 340, 'sunita' => 300, 'delroy' => 260, 'beverley' => 250, 'owen' => 90, 'marcus' => 88, 'hector' => 150, 'stuart' => 125, 'janice' => 70,
         ];
     }
 
@@ -75,6 +75,7 @@ final class DemoCommunityDesk
             'stuart beverley' => ['first_contact', 11, 'Spoke to both. Stuart meant the petrol to fetch the panels, which is fine to share. Showed him how to put it.', 'Asked for money'],
             'rosalind gillian' => ['first_contact', 6, 'A kind offer. Nothing to do.', null],
             'rosalind sunita' => ['first_contact', 4, null, null],
+            'gillian noor' => ['first_contact', 1, null, null],
             'pauline patrick' => ['new_member', null, null, null],
             'winifred delroy' => ['first_contact', null, null, null],
             'marcus rosalind' => ['first_contact', null, null, null],
@@ -92,7 +93,7 @@ final class DemoCommunityDesk
     {
         return [
             ['tomasz', 'tools', 'Gareth has one ladder but two of us have been promised it for the same day.', 'resolved', 27],
-            ['beverley', 'cards', 'Janice has changed the day she is free. Could somebody ask her to update this?', 'open', 2],
+            ['maureen', 'cards', 'Janice has changed the day she is free. Could somebody ask her to update this?', 'open', 2],
         ];
     }
 
@@ -135,6 +136,10 @@ final class DemoCommunityDesk
             ['bernadette', 'pauline', 'Ring Pauline after her first month', 'Ask how the walk went and whether the curtain pole is up.', 'medium', 'pending', 6, 4],
             ['philippa', null, 'Look at the community radio’s application', 'They would like to be listed as an organisation.', 'medium', 'pending', 2, 3],
             ['bernadette', 'winifred', 'Visit Winifred before the decorating starts', 'Meet her and Delroy together and look at the walls.', 'high', 'in_progress', 5, 2],
+            ['beverley', null, 'Ring the two people who are waiting to join', 'Bernadette has read what they wrote. Ask how they heard about us.', 'high', 'pending', 1, 2],
+            ['beverley', null, 'Find a second person for the welcome desk', 'Rosalind cannot be there every week.', 'low', 'pending', 9, 5],
+            ['meiling', null, 'Print the hours report for the members’ meeting', 'One page, in large print.', 'medium', 'pending', 4, 6],
+            ['meiling', null, 'Go through the list of who can sign in as staff', 'Philippa and I do this together.', 'low', 'pending', 15, 3],
             ['philippa', 'patrick', 'Ask Patrick for his new insurance certificate', 'The one we have runs out in a few weeks.', 'high', 'pending', 12, 1],
         ];
     }

@@ -13,9 +13,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Decides whether a community is the made-up one that `tenant:refill-demo`
- * may empty and fill again.
+ * and `tenant:reset-live-demo` may empty and fill again.
  *
- * 🔴 The mark is written only by that command, on a community it made itself.
+ * 🔴 The mark is written only by those commands, on a community they made themselves.
  * It is not enough on its own: the other checks refuse a marked community that
  * real people have started to use. Each one must keep failing closed.
  */
@@ -36,6 +36,18 @@ final class DemoCommunityGuard
             ['tenant_id' => $tenantId, 'setting_key' => self::MARK],
             ['setting_value' => '1', 'setting_type' => 'boolean', 'updated_at' => now()],
         );
+    }
+
+    /**
+     * Every demonstration community. Figures that add all communities together
+     * leave these out, because nobody in them is real.
+     *
+     * @return list<int>
+     */
+    public static function ids(): array
+    {
+        return DB::table('tenant_settings')->where('setting_key', self::MARK)->where('setting_value', '1')
+            ->pluck('tenant_id')->map(static fn (mixed $id): int => (int) $id)->values()->all();
     }
 
     /** Why this community must be left alone, or null when the command may clear it. */
@@ -72,8 +84,10 @@ final class DemoCommunityGuard
 
         // A manager who opened the demo from the community above it acts
         // through a stand-in account, which is not a member and cannot sign in.
+        // Deleting a member leaves an emptied account behind, with a new address.
         $real = $accounts()
             ->where('email', 'not like', '%@' . self::emailDomain((string) $tenant->slug))
+            ->whereNull('anonymized_at')
             ->where(static fn ($account) => $account
                 ->where('status', '<>', ManagerDelegate::STATUS)->orWhereNull('status'))
             ->count();

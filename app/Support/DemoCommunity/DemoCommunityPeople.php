@@ -27,8 +27,14 @@ final class DemoCommunityPeople
     /** The invented town it is in. Every address, hall and story uses this. */
     public const TOWN = 'Brambleford';
 
-    /** The three accounts a presenter signs in as. Only these get a password. */
-    public const PRESENTERS = ['member' => 'rosalind', 'coordinator' => 'bernadette', 'administrator' => 'philippa'];
+    /**
+     * The accounts a presenter signs in as, and the only ones with a password.
+     * Two sets, so that two people can each keep their own password and phone code.
+     */
+    public const PRESENTERS = [
+        'member' => 'rosalind', 'coordinator' => 'bernadette', 'administrator' => 'philippa',
+        'member2' => 'gillian', 'coordinator2' => 'beverley', 'administrator2' => 'meiling',
+    ];
 
     /**
      * key => [first name, last name, days since joining, part of town, tagline, about, offers, would like, free when].
@@ -56,7 +62,7 @@ final class DemoCommunityPeople
             'rosalind' => ['Rosalind', 'Thackray', 425, 'Old Town', 'Always up for learning something new', 'I give lifts and check other people’s spelling. Since I joined I have learned to bake bread, mend a puncture and say good morning in Welsh.', ['Lifts', 'Proofreading'], ['Gardening', 'Baking', 'Languages'], 'Weekday afternoons'],
             'folasade' => ['Folasade', 'Adeniran', 415, 'Millside', 'Hair, colour and good company', 'I have cut hair for twenty years. I visit people at home when the salon is hard to reach.', ['Haircuts', 'Good company'], ['Small repairs', 'Dog walking'], 'Mondays and Wednesdays'],
             'graham' => ['Graham', 'Thistlewood', 400, 'Nether End', 'Allotment fourteen', 'Retired engineer with an allotment that grows more than I can eat. I service mowers and sharpen tools.', ['Tool sharpening', 'Mower servicing', 'Growing vegetables'], ['Haircuts'], 'Most days'],
-            'meiling' => ['Meiling', 'Tsang', 385, 'Canal Row', 'Numbers do not scare me', 'Bookkeeper. I help people set up a simple household budget, and I help small groups keep their accounts straight.', ['Budgeting', 'Bookkeeping'], ['French', 'Spanish'], 'Evenings'],
+            'meiling' => ['Meiling', 'Tsang', 385, 'Canal Row', 'Numbers do not scare me', 'Bookkeeper. I help people set up a simple household budget, and I look after the website and the accounts with Philippa.', ['Budgeting', 'Bookkeeping'], ['French', 'Spanish'], 'Evenings'],
             'patrick' => ['Patrick', 'Geraghty', 370, 'Hollin Park', 'Have van, will help', 'I have a small van and a strong back. Tip runs, sofas and once, a piano.', ['Van and lifting', 'Tip runs'], ['Forms and letters'], 'Saturdays'],
             'eilidh' => ['Eilidh', 'Macrossan', 350, 'Old Town', 'Fiddle and photographs', 'I take photographs at community events and teach beginners the fiddle.', ['Photography', 'Fiddle'], ['Sewing', 'Welsh'], 'Weekends'],
             'harpreet' => ['Harpreet', 'Dhanda', 330, 'Station Quarter', 'It is easier than it looks', 'I run cookery evenings and like showing people that a proper curry is easier than they think.', ['Cooking'], ['Gardening', 'Carpentry'], 'Thursdays and Fridays'],
@@ -64,7 +70,7 @@ final class DemoCommunityPeople
             'ronald' => ['Ronald', 'Ackerley', 300, 'Nether End', 'If it ticks, I can mend it', 'Clocks, radios and record players. I like the quiet jobs.', ['Clock repair', 'Radios'], ['Cooking', 'Lifts'], 'Any time'],
             'zofia' => ['Zofia', 'Nowicka', 290, 'Canal Row', 'Polish lessons and pierogi', 'I came to ' . self::TOWN . ' for a year and never left. I teach Polish, from first words upwards.', ['Polish', 'Cooking'], ['Forms and letters', 'Bicycle repair'], 'Evenings'],
             'delroy' => ['Delroy', 'Pinnock', 275, 'Hollin Park', 'Paint on my shoes since I was twenty', 'Decorator. I would rather paint with you than for you, so that you can do the next room yourself.', ['Decorating', 'Wallpapering'], ['Computer help', 'Haircuts'], 'Weekdays'],
-            'beverley' => ['Beverley', 'Ormerod', 260, 'Old Town', 'Good at lists', 'I sort out cupboards, sheds and garages. I also run the book swap.', ['Decluttering', 'Organising'], ['Van and lifting', 'Clock repair'], 'Weekday mornings'],
+            'beverley' => ['Beverley', 'Ormerod', 260, 'Old Town', 'Good at lists', 'I sort out cupboards, sheds and garages. I also run the book swap, and look after the timebank when Bernadette is away.', ['Decluttering', 'Organising'], ['Van and lifting', 'Clock repair'], 'Weekday mornings'],
             'imran' => ['Imran', 'Chaudry', 245, 'Station Quarter', 'CVs and interview practice', 'I have read a great many job applications and I know what makes one stand out.', ['CV help', 'Interview practice'], ['Baking', 'Budgeting'], 'Evenings'],
             'nerys' => ['Nerys', 'Llewellin', 230, 'Nether End', 'Welsh speaker, keen gardener', 'I teach Welsh to anyone who would like to try. No tests, plenty of songs.', ['Welsh', 'Plant care'], ['Small repairs', 'Lifts'], 'Afternoons'],
             'kathleen' => ['Kathleen', 'Duggleby', 215, 'Millside', 'The kettle is always on', 'I phone people who would like a chat, and I iron while the radio is on.', ['Friendly phone calls', 'Ironing'], ['Lifts', 'Walking company'], 'Most days'],
