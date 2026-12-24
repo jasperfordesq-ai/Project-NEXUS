@@ -56,7 +56,7 @@ return [
         'scotland' => 'Albain',
         'northern_ireland' => 'Tuaisceart Éireann',
         'ireland' => 'Poblacht na hÉireann',
-        'custom' => 'Dlínse chustaim',
+        'custom' => 'Dlínse shaincheaptha',
     ],
     'attestations' => [
         'dbs_enhanced' => 'Deimhníodh DBS ar ardleibhéal (Enhanced) do theagmháil le comhaltaí atá faoi chosaint',
