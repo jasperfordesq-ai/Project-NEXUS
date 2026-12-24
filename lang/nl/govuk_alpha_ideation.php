@@ -98,6 +98,7 @@ return [
         'deadline_hint' => 'Gebruik de tijd van uw gemeenschap (:timezone). Als u de tijd leeg laat, sluit het aan het einde van die dag.',
         'max_ideas_label' => 'Maximaal aantal ideeën per persoon (optioneel)',
         'max_ideas_hint' => 'Laat leeg voor geen limiet.',
+        'max_ideas_invalid' => 'Voer een heel getal in, 1 of meer, of laat dit leeg als er geen limiet is',
         'cover_image_label' => 'Omslagafbeelding-URL (optioneel)',
         'tags_label' => 'Labels (optioneel)',
         'tags_hint' => 'Scheid tags met komma\'s, bijvoorbeeld: design, technologie, duurzaamheid.',

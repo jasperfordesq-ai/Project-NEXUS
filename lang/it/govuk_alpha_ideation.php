@@ -98,6 +98,7 @@ return [
         'deadline_hint' => 'Utilizza l’ora della tua comunità (:timezone). Se lasci vuota l’ora, la scadenza è alla fine di quel giorno.',
         'max_ideas_label' => 'Numero massimo di idee per persona (facoltativo)',
         'max_ideas_hint' => 'Lascia vuoto per nessun limite.',
+        'max_ideas_invalid' => 'Inserisci un numero intero, 1 o più, oppure lascia vuoto se non c’è un limite',
         'cover_image_label' => 'URL dell\'immagine di copertina (facoltativo)',
         'tags_label' => 'Tag (facoltativo)',
         'tags_hint' => 'Separa i tag con virgole, ad esempio: design, tecnologia, sostenibilità.',

@@ -10831,6 +10831,7 @@
                 "deadline_hint": "Use your community’s time (:timezone). If you leave the time empty, it closes at the end of that day.",
                 "max_ideas_label": "Maximum ideas per person (optional)",
                 "max_ideas_hint": "Leave blank for no limit.",
+                "max_ideas_invalid": "Enter a whole number, 1 or more, or leave this empty for no limit",
                 "cover_image_label": "Cover image URL (optional)",
                 "tags_label": "Tags (optional)",
                 "tags_hint": "Separate tags with commas, for example: design, technology, sustainability.",

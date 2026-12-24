@@ -11,6 +11,7 @@ const { translateForRequest } = require('../lib/request-translator');
 const { parseApiInstant } = require('../lib/api-instant');
 const { formatLocaleDate } = require('../lib/localization');
 const { splitDateTime } = require('../lib/date-input');
+const { isIdeasLimit } = require('../lib/ideas-limit');
 const { communityTimeZone } = require('../lib/poll-view');
 const { asyncRoute } = require('../lib/routeHelpers');
 const { isValidationFailureStatus } = require('../lib/validation-status');
@@ -222,6 +223,11 @@ function normalizeChallengeForm(item) {
     coverImage: trimmed(row.cover_image ?? row.coverImage),
     tagsText: challenge.tags.join(', ')
   };
+}
+
+/** Why the number of ideas that was typed came back; '' when there is nothing wrong with it. */
+function maxIdeasErrorText(savedForm, t) {
+  return !savedForm || isIdeasLimit(savedForm.max_ideas_per_user) ? '' : t('govuk_alpha_ideation.form.max_ideas_invalid');
 }
 
 function challengeTransitions(status) {
@@ -663,19 +669,22 @@ router.get('/new', asyncRoute(async (req, res) => {
     };
 
   const deadlines = deadlineFields(challenge, savedForm, req, res);
+  const maxIdeasError = maxIdeasErrorText(savedForm, res.locals.t);
   return res.render('ideation/challenge-form', {
     title: (res.locals.t ? res.locals.t('govuk_alpha_ideation.form.submit_create') : 'Create challenge'),
     activeNav: 'explore',
     mode: 'create',
+    statusOptions: ['draft', 'open', 'voting', 'evaluating', 'closed', 'archived'],
     challenge,
     deadlines,
+    maxIdeasError,
     categories,
     templates,
     status,
     // layouts/base.njk cannot see a validation failure signalled ONLY by a `-invalid`
     // status string, so the "Error:" page-title prefix is passed from the route. A
     // template-level {% set %} would run after the parent rendered <head>.
-    pageHasErrors: isValidationFailureStatus(status) || deadlines.some((deadline) => deadline.errorMessage),
+    pageHasErrors: isValidationFailureStatus(status) || Boolean(maxIdeasError) || deadlines.some((deadline) => deadline.errorMessage),
     errorMessage: status === 'challenge-failed' ? ideationStateMessage(status, res.locals.t) : ''
   });
 }, { redirectOn401: loginRedirect() }));
@@ -951,6 +960,8 @@ router.get('/:id(\\d+)/edit', asyncRoute(async (req, res) => {
   const categories = compact(collectionFrom(categoriesResult).map(normalizeCategory));
   const status = trimmed(req.query.status);
 
+  const storedStatus = trimmed(challenge.status).toLowerCase();
+
   // Echo a rejected edit submission back rather than reverting to saved values.
   const savedForm = consumeChallengeForm(req, `edit:${id}`);
   if (savedForm) {
@@ -966,19 +977,23 @@ router.get('/:id(\\d+)/edit', asyncRoute(async (req, res) => {
   }
 
   const deadlines = deadlineFields(challenge, savedForm, req, res);
+  const maxIdeasError = maxIdeasErrorText(savedForm, res.locals.t);
   return res.render('ideation/challenge-form', {
     title: (res.locals.t ? res.locals.t('govuk_alpha_ideation.form.edit_title') : 'Edit challenge'),
     activeNav: 'explore',
     mode: 'edit',
+    storedStatus,
+    statusOptions: [storedStatus, ...challengeTransitions(storedStatus)],
     challenge,
     deadlines,
+    maxIdeasError,
     categories,
     templates: [],
     status,
     // layouts/base.njk cannot see a validation failure signalled ONLY by a `-invalid`
     // status string, so the "Error:" page-title prefix is passed from the route. A
     // template-level {% set %} would run after the parent rendered <head>.
-    pageHasErrors: isValidationFailureStatus(status) || deadlines.some((deadline) => deadline.errorMessage),
+    pageHasErrors: isValidationFailureStatus(status) || Boolean(maxIdeasError) || deadlines.some((deadline) => deadline.errorMessage),
     errorMessage: status === 'challenge-failed' ? ideationStateMessage(status, res.locals.t) : ''
   });
 }, { redirectOn401: loginRedirect(), notFoundTitle: 'Ideation challenge not found' }));

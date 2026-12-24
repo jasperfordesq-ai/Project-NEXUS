@@ -10831,6 +10831,7 @@
                 "deadline_hint": "Użyj czasu swojej społeczności (:timezone). Jeśli pozostawisz godzinę pustą, termin minie z końcem tego dnia.",
                 "max_ideas_label": "Maksymalna liczba pomysłów na osobę (opcjonalnie)",
                 "max_ideas_hint": "Pozostaw puste, aby nie mieć limitu.",
+                "max_ideas_invalid": "Wpisz liczbę całkowitą, 1 lub więcej, albo pozostaw to pole puste, jeśli nie ma limitu",
                 "cover_image_label": "Adres URL zdjęcia na okładce (opcjonalnie)",
                 "tags_label": "Tagi (opcjonalnie)",
                 "tags_hint": "Tagi oddziel przecinkami, np.: design, technologia, zrównoważony rozwój.",

@@ -98,6 +98,7 @@ return [
         'deadline_hint' => 'Utilisez l’heure de votre communauté (:timezone). Si vous laissez l’heure vide, la clôture a lieu à la fin de cette journée.',
         'max_ideas_label' => 'Maximum d\'idées par personne (facultatif)',
         'max_ideas_hint' => 'Laissez vide pour aucune limite.',
+        'max_ideas_invalid' => 'Saisissez un nombre entier, 1 ou plus, ou laissez ce champ vide s’il n’y a pas de limite',
         'cover_image_label' => 'URL de l\'image de couverture (facultatif)',
         'tags_label' => 'Balises (facultatif)',
         'tags_hint' => 'Séparez les balises par des virgules, par exemple : design, technologie, durabilité.',

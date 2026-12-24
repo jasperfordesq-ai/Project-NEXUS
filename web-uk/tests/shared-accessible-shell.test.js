@@ -22082,8 +22082,7 @@ describe('shared accessible frontend shell', () => {
     expect(updateResponse.headers.location).toBe('/ideation/7/manage?status=challenge-updated');
     expect(api.callIdeationApi).toHaveBeenLastCalledWith('test-token', 'PUT', '/ideation-challenges/7', {
       title: 'Updated parks',
-      description: 'Updated description',
-      status: 'draft'
+      description: 'Updated description'
     });
 
     const statusResponse = await post('/ideation/7/status', { status: 'voting' });

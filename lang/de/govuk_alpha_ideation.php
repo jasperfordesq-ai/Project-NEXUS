@@ -98,6 +98,7 @@ return [
         'deadline_hint' => 'Verwenden Sie die Zeit Ihrer Gemeinschaft (:timezone). Wenn Sie die Uhrzeit leer lassen, endet die Frist am Ende dieses Tages.',
         'max_ideas_label' => 'Maximale Ideenanzahl pro Person (optional)',
         'max_ideas_hint' => 'Für keine Begrenzung leer lassen.',
+        'max_ideas_invalid' => 'Geben Sie eine ganze Zahl ab 1 ein oder lassen Sie das Feld leer, wenn es keine Begrenzung gibt',
         'cover_image_label' => 'Titelbild-URL (optional)',
         'tags_label' => 'Schlagworte (optional)',
         'tags_hint' => 'Trennen Sie Tags durch Kommas, zum Beispiel: Design, Technologie, Nachhaltigkeit.',

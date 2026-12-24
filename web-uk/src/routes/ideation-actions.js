@@ -6,6 +6,7 @@
 const express = require('express');
 const { confirmFirst } = require('../lib/confirm-action');
 const { ApiError, callIdeationApi } = require('../lib/api');
+const { isIdeasLimit } = require('../lib/ideas-limit');
 const { composeDateTime } = require('../lib/date-input');
 const { getRequestProfile } = require('../lib/request-profile');
 const { asyncRoute } = require('../lib/routeHelpers');
@@ -94,7 +95,8 @@ async function runAction(req, res, method, path, data, successRedirect, failureR
     const redirect = typeof successRedirect === 'function'
       ? successRedirect(result)
       : successRedirect;
-    return redirectTo(res, redirect);
+    // null: the caller has more to do before it answers.
+    return redirect === null ? undefined : redirectTo(res, redirect);
   } catch (error) {
     if (redirectOnAuthError(error, res)) return undefined;
     // Give the caller a chance to preserve the submitted form (stash it in the
@@ -129,9 +131,7 @@ function storeChallengeForm(req, formKey, body) {
       max_ideas_per_user: String(body.max_ideas_per_user || ''),
       cover_image: String(body.cover_image || ''),
       tags: String(body.tags || ''),
-      // challengePayload reads body.status, but the form field is challenge_status;
-      // keep both so the re-render works whichever the submission carried.
-      challenge_status: String(body.challenge_status || body.status || '')
+      challenge_status: chosenStatus(body)
     }
   };
 }
@@ -240,37 +240,37 @@ function readDeadlines(body) {
     .map((name) => [name, composeDateTime(body, name, { timeOptional: true })]));
 }
 
-/** Send the form back, with what was typed, when a closing time is not a real one. */
-function refusedDeadline(req, res, formKey, formPath) {
-  if (!Object.values(readDeadlines(req.body)).some((deadline) => deadline.error)) return false;
+/** Send the form back, with what was typed, when a closing time or the number of ideas is not a real one. */
+function refusedAnswer(req, res, formKey, formPath) {
+  if (isIdeasLimit(req.body.max_ideas_per_user)
+    && !Object.values(readDeadlines(req.body)).some((deadline) => deadline.error)) return false;
   storeChallengeForm(req, formKey, req.body);
   redirectTo(res, formPath);
   return true;
 }
 
+/** The radios are called challenge_status: on a page, `status` is the message in the address. */
+function chosenStatus(body) {
+  return trimmed(body.challenge_status || body.status, 64);
+}
+
+/** What the form asked for. An emptied box clears the stored value; one that was not there leaves it alone. */
 function challengePayload(body) {
   const payload = {
-    title: trimmed(body.title, 200),
+    title: trimmed(body.title, 255),
     description: trimmed(body.description, 10000)
   };
 
+  for (const name of ['category', 'prize_description', 'cover_image']) {
+    if (body[name] !== undefined) payload[name] = trimmed(body[name]) || null;
+  }
+  for (const name of ['category_id', 'max_ideas_per_user']) {
+    if (body[name] !== undefined) payload[name] = positiveInteger(body[name]);
+  }
+  if (body.tags !== undefined) payload.tags = stringArray(body.tags);
+
   for (const [name, deadline] of Object.entries(readDeadlines(body))) {
     payload[name] = deadline.value;
-  }
-
-  const categoryId = positiveInteger(body.category_id);
-  if (categoryId !== null) {
-    payload.category_id = categoryId;
-  }
-
-  const status = trimmed(body.status, 64);
-  if (status !== '') {
-    payload.status = status;
-  }
-
-  const tags = stringArray(body.tags);
-  if (tags.length > 0) {
-    payload.tags = tags;
   }
 
   return payload;
@@ -451,13 +451,14 @@ router.post('/campaigns/:id(\\d+)/delete', asyncRoute(async (req, res) => {
 }));
 
 router.post('/new', asyncRoute(async (req, res) => {
-  if (refusedDeadline(req, res, 'create', `${IDEATION_PATH}/new`)) return undefined;
+  if (refusedAnswer(req, res, 'create', `${IDEATION_PATH}/new`)) return undefined;
+  const status = chosenStatus(req.body);
   return runAction(
     req,
     res,
     'POST',
     '/ideation-challenges',
-    challengePayload(req.body),
+    { ...challengePayload(req.body), ...(status && { status }) },
     (result) => challengeRedirect(resultId(result) || 'new', 'challenge-created'),
     ideationSubpageRedirect('new', 'challenge-failed'),
     () => storeChallengeForm(req, 'create', req.body)
@@ -466,19 +467,31 @@ router.post('/new', asyncRoute(async (req, res) => {
 
 router.post('/:id(\\d+)/edit', asyncRoute(async (req, res) => {
   const id = Number(req.params.id);
-  if (refusedDeadline(req, res, `edit:${id}`, `${IDEATION_PATH}/${id}/edit`)) return undefined;
-  return runAction(
+  if (refusedAnswer(req, res, `edit:${id}`, `${IDEATION_PATH}/${id}/edit`)) return undefined;
+  const status = chosenStatus(req.body);
+  const statusBefore = trimmed(req.body.current_status);
+  let saved = false;
+  await runAction(
     req,
     res,
     'PUT',
     `/ideation-challenges/${id}`,
     challengePayload(req.body),
     // Success MUST stay on the manage page (existing contract/test).
-    challengeManageRedirect(id, 'challenge-updated'),
+    () => { saved = true; return null; },
     // On failure, re-render the EDIT FORM (not manage) so the stashed input
     // can be echoed back.
     `${IDEATION_PATH}/${id}/edit?status=challenge-failed`,
     () => storeChallengeForm(req, `edit:${id}`, req.body)
+  );
+  if (!saved) return undefined;
+
+  const updated = challengeManageRedirect(id, 'challenge-updated');
+  if (!status || !statusBefore || status === statusBefore) return redirectTo(res, updated);
+  // Laravel changes a status at its own address, one allowed step at a time.
+  return runAction(
+    req, res, 'PUT', `/ideation-challenges/${id}/status`, { status },
+    updated, challengeManageRedirect(id, 'challenge-status-failed')
   );
 }));
 
@@ -489,7 +502,7 @@ router.post('/:id(\\d+)/status', asyncRoute(async (req, res) => {
     res,
     'PUT',
     `/ideation-challenges/${id}/status`,
-    { status: trimmed(req.body.status, 64) },
+    { status: chosenStatus(req.body) },
     challengeManageRedirect(id, 'challenge-status-updated'),
     challengeManageRedirect(id, 'challenge-status-failed')
   );

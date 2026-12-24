@@ -98,6 +98,7 @@ return [
         'deadline_hint' => 'Use a hora da sua comunidade (:timezone). Se deixar a hora em branco, o prazo termina no final desse dia.',
         'max_ideas_label' => 'Máximo de ideias por pessoa (opcional)',
         'max_ideas_hint' => 'Deixe em branco para não ter limite.',
+        'max_ideas_invalid' => 'Introduza um número inteiro, 1 ou mais, ou deixe em branco se não houver limite',
         'cover_image_label' => 'URL da imagem da capa (opcional)',
         'tags_label' => 'Etiquetas (opcional)',
         'tags_hint' => 'Separe as tags com vírgulas, por exemplo: design, tecnologia, sustentabilidade.',

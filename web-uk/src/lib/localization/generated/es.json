@@ -10831,6 +10831,7 @@
                 "deadline_hint": "Utilice la hora de su comunidad (:timezone). Si deja la hora en blanco, el plazo termina al final de ese día.",
                 "max_ideas_label": "Máximo de ideas por persona (opcional)",
                 "max_ideas_hint": "Déjelo en blanco sin límite.",
+                "max_ideas_invalid": "Introduzca un número entero, 1 o más, o deje el campo vacío si no hay límite",
                 "cover_image_label": "URL de la imagen de portada (opcional)",
                 "tags_label": "Etiquetas (opcional)",
                 "tags_hint": "Separe las etiquetas con comas, por ejemplo: diseño, tecnología, sostenibilidad.",

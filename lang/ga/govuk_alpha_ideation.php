@@ -98,6 +98,7 @@ return [
         'deadline_hint' => 'Úsáid am do phobail (:timezone). Má fhágann tú an t-am bán, dúnfar é ag deireadh an lae sin.',
         'max_ideas_label' => 'Uasmhéid smaointe an duine (roghnach)',
         'max_ideas_hint' => 'Fág folamh gan teorainn.',
+        'max_ideas_invalid' => 'Cuir isteach slánuimhir, 1 nó níos mó, nó fág é seo folamh mura bhfuil teorainn ann',
         'cover_image_label' => 'URL íomhá clúdaigh (roghnach)',
         'tags_label' => 'Clibeanna (roghnach)',
         'tags_hint' => 'Clibeanna ar leith le camóga, mar shampla: dearadh, teicneolaíocht, inbhuanaitheacht.',
