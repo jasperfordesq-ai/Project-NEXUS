@@ -421,6 +421,17 @@
     margin-left: 0;
   }
 
+  // The box that files can be dropped on. The vendor's script builds it.
+  .govuk-file-upload-button__pseudo-button {
+    margin-right: 0;
+    margin-left: govuk-spacing(2);
+  }
+
+  .govuk-file-upload-button__instruction,
+  .govuk-file-upload-button__status {
+    text-align: right;
+  }
+
   // A symbol joined to a box, such as a currency or "miles". The side that touches
   // the box has no line of its own.
   @include govuk-media-query($from: mobile) {

@@ -28,7 +28,7 @@ const RTL = '[dir=rtl] ';
 // Parts no page uses, so they have no mirrored rules. A test below fails if a page starts to
 // use one: add its mirrored rules to main.scss and take it off this list.
 const NOT_USED = [
-  'govuk-exit-this-page', 'govuk-file-upload-button', 'govuk-generic-header', 'govuk-header__',
+  'govuk-exit-this-page', 'govuk-generic-header', 'govuk-header__',
   'govuk-password-input', 'govuk-task-list', 'govuk-footer__licence-logo', 'govuk-panel--interruption',
   'govuk-service-navigation__service-name', 'govuk-!-static-', 'govuk-!-text-align-'
 ];
@@ -236,17 +236,32 @@ describe('the layout of a right-to-left page', () => {
     }
   });
 
-  it.each(NOT_USED)('no page uses %s, which has no mirrored rules', (name) => {
-    const users = [];
+  describe('parts that have no mirrored rules', () => {
+    const sources = new Map();
     const read = (folder) => {
       for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
         const file = path.join(folder, entry.name);
         if (entry.isDirectory()) read(file);
-        else if (/(?<!\.min)\.(njk|js)$/.test(entry.name) && fs.readFileSync(file, 'utf8').includes(name)) users.push(path.relative(ROOT, file));
+        else if (/(?<!\.min)\.(njk|js)$/.test(entry.name)) sources.set(path.relative(ROOT, file), fs.readFileSync(file, 'utf8'));
       }
     };
     read(path.join(ROOT, 'src'));
     read(path.join(ROOT, 'public', 'js'));
-    expect(users).toEqual([]);
+
+    // Some components build their own parts in the browser, so no template names them: the
+    // drop zone of a file box, the "show" buttons of an accordion. Read their scripts too.
+    const modules = new Set([...sources.values()].flatMap((text) => [...text.matchAll(/data-module="govuk-([a-z-]+)"/g)].map(([, name]) => name)));
+    for (const name of modules) {
+      const file = path.join('node_modules', 'govuk-frontend', 'dist', 'govuk', 'components', name, `${name}.mjs`);
+      if (fs.existsSync(path.join(ROOT, file))) sources.set(file, fs.readFileSync(path.join(ROOT, file), 'utf8'));
+    }
+
+    it('reads the scripts of the components in use', () => {
+      expect([...sources.keys()].filter((file) => /(accordion|file-upload)\.mjs$/.test(file))).toHaveLength(2);
+    });
+
+    it.each(NOT_USED)('no page uses %s', (name) => {
+      expect([...sources].filter(([, text]) => text.includes(name)).map(([file]) => file)).toEqual([]);
+    });
   });
 });
