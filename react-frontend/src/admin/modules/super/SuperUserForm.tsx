@@ -99,7 +99,7 @@ export function SuperUserForm() {
         navigate(tenantPath(newId ? `/super-admin/users/${newId}` : '/super-admin/users'));
       }
     } else {
-      toast.error(t('super.failed_to_save_user'));
+      toast.error(res?.errors?.[0]?.message || t('super.failed_to_save_user'));
     }
     setSaving(false);
   };

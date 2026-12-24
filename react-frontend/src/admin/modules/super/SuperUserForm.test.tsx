@@ -180,6 +180,34 @@ describe('SuperUserForm — create mode (no id)', () => {
     });
   });
 
+  it("shows the server's reason when an account is refused", async () => {
+    mockAdminSuper.createUser.mockResolvedValue({
+      success: false,
+      errors: [{ code: 'VALIDATION_ERROR', message: 'Email already exists in the system', field: 'email' }],
+    });
+    render(<SuperUserForm />);
+    await screen.findByRole('button', { name: /create user/i });
+
+    fireEvent.submit(document.querySelector('form')!);
+
+    await waitFor(() => {
+      expect(mockToast.error).toHaveBeenCalledWith('Email already exists in the system');
+    });
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('says that saving failed when the server gives no reason', async () => {
+    mockAdminSuper.createUser.mockResolvedValue({ success: false });
+    render(<SuperUserForm />);
+    await screen.findByRole('button', { name: /create user/i });
+
+    fireEvent.submit(document.querySelector('form')!);
+
+    await waitFor(() => {
+      expect(mockToast.error).toHaveBeenCalledWith('Failed to save user');
+    });
+  });
+
   it('renders breadcrumb nav with aria-label', async () => {
     render(<SuperUserForm />);
     await waitFor(() => {
@@ -221,6 +249,22 @@ describe('SuperUserForm — edit mode (with id)', () => {
     await waitFor(() => {
       expect(mockAdminSuper.getUser).toHaveBeenCalledWith(7);
     });
+  });
+
+  it("shows the server's reason when a change is refused", async () => {
+    mockAdminSuper.updateUser.mockResolvedValue({
+      success: false,
+      errors: [{ code: 'VALIDATION_ERROR', message: 'Email already exists', field: 'email' }],
+    });
+    render(<SuperUserForm />);
+    await screen.findByRole('button', { name: /update user/i });
+
+    fireEvent.submit(document.querySelector('form')!);
+
+    await waitFor(() => {
+      expect(mockToast.error).toHaveBeenCalledWith('Email already exists');
+    });
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('shows Update User button after loading', async () => {
