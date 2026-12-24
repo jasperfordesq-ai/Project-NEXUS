@@ -1826,6 +1826,7 @@ return [
         'apply_title' => 'Solicitar esta oportunidad',
         'apply_message_label' => 'Mensaje al organizador',
         'apply_message_hint' => 'Incluya cualquier cosa útil sobre su disponibilidad o experiencia.',
+        'apply_button' => 'Solicitar',
         'shift_label' => 'Turno preferido',
         'no_shift_preference' => 'Sin turno preferido',
         'apply_created' => 'Su solicitud ha sido enviada.',

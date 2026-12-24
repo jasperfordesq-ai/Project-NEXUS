@@ -512,7 +512,7 @@ router.get('/posts/:id(\\d+)', asyncRoute(withTokenRefresh(async (req, res) => {
   const cachedTranslation = !itemUnavailable ? await translateFields(req, res, token, { type: 'feed_post', id, fields: { body: htmlToPlainText(item.content || '').slice(0, 8000).trim() } }) : null;
   if (!translation && cachedTranslation) translation = { text: cachedTranslation.fields.body, locale: cachedTranslation.locale };
   res.render('feed/post', {
-    title: (res.locals.t ? res.locals.t('govuk_alpha.actions.post') : 'Post'),
+    title: (res.locals.t ? res.locals.t('govuk_alpha.feed_t1.permalink_title') : 'Post'),
     activeNav: 'feed',
     alphaActiveNav: 'feed',
     communityName: res.locals.tenantName || res.locals.serviceName || 'this community',

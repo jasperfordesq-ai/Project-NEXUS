@@ -1826,6 +1826,7 @@ return [
         'apply_title' => 'Meld u aan voor deze mogelijkheid',
         'apply_message_label' => 'Bericht aan de organisator',
         'apply_message_hint' => 'Vermeld alles wat nuttig is over uw beschikbaarheid of ervaring.',
+        'apply_button' => 'Aanmelden',
         'shift_label' => 'Voorkeursdienst',
         'no_shift_preference' => 'Geen voorkeursverschuiving',
         'apply_created' => 'Uw aanvraag is verzonden.',

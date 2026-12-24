@@ -2860,6 +2860,7 @@
                 "apply_title": "Apply for this opportunity",
                 "apply_message_label": "Message to the organiser",
                 "apply_message_hint": "Include anything useful about your availability or experience.",
+                "apply_button": "Apply",
                 "shift_label": "Preferred shift",
                 "no_shift_preference": "No preferred shift",
                 "apply_created": "Your application has been sent.",

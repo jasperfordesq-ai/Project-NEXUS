@@ -1826,6 +1826,7 @@ return [
         'apply_title' => 'Zgłoś się do tej oferty',
         'apply_message_label' => 'Wiadomość do organizatora',
         'apply_message_hint' => 'Dołącz wszystko, co przydatne na temat Twojej dostępności lub doświadczenia.',
+        'apply_button' => 'Zgłoś się',
         'shift_label' => 'Preferowana zmiana',
         'no_shift_preference' => 'Brak preferowanej zmiany',
         'apply_created' => 'Twoje zgłoszenie zostało wysłane.',

@@ -175,6 +175,112 @@
     margin-right: 0;
     margin-left: govuk-spacing(3);
   }
+
+  // Radios and checkboxes. The vendor draws each button with `left`, so on an
+  // Arabic page every button sat at the far left of the form while its label
+  // stood at the right, and nobody could tell which belonged to which.
+  //
+  // The sizes are the vendor's own (components/radios and components/checkboxes,
+  // private to its mixins, so they are repeated here): a 44px touch target around
+  // a 40px control, or a 24px one in the small version, and a 4px reveal border.
+  // tests/right-to-left-form-controls.test.js compares every rule below with the
+  // vendor's, so an upgrade that changes a size fails there.
+  $touch-target: 44px;
+  $small-control: 24px;
+  $small-offset: ($touch-target - $small-control) * 0.5;
+  $label-padding: govuk-spacing(3);
+  $reveal-border: 4px;
+
+  @each $control in ("radios", "checkboxes") {
+    $reveal-margin: ($touch-target - $reveal-border) * 0.5;
+    $small-reveal-margin: ($small-control - $reveal-border) * 0.5;
+
+    .govuk-#{$control}__label::before {
+      right: 2px;
+      left: auto;
+    }
+
+    .govuk-#{$control}__hint {
+      padding-right: $label-padding + $touch-target;
+      padding-left: $label-padding;
+    }
+
+    .govuk-#{$control}__conditional {
+      margin-right: $reveal-margin;
+      margin-left: 0;
+      padding-right: $reveal-margin + $label-padding;
+      padding-left: 0;
+      border-right: $reveal-border solid;
+      border-right-color: govuk-functional-colour(border);
+      border-left: 0;
+    }
+
+    .govuk-#{$control}--small {
+      .govuk-#{$control}__input {
+        margin-right: $small-offset * -1;
+        margin-left: 0;
+      }
+
+      .govuk-#{$control}__label {
+        padding-right: 1px;
+        padding-left: $label-padding;
+      }
+
+      .govuk-#{$control}__label::before {
+        right: 0;
+      }
+
+      .govuk-#{$control}__hint {
+        padding-right: $small-control + $small-offset;
+      }
+
+      .govuk-#{$control}__conditional {
+        margin-right: $small-reveal-margin;
+        padding-right: ($touch-target - $small-offset) - ($small-reveal-margin + $reveal-border);
+      }
+    }
+  }
+
+  // The dot in a chosen radio: a 20px circle in the 44px target, or 10px when small.
+  .govuk-radios__label::after {
+    right: 12px;
+    left: auto;
+  }
+
+  .govuk-radios--small .govuk-radios__label::after {
+    right: 7px;
+  }
+
+  // The tick keeps its shape in Arabic, so it is placed to sit in the box exactly
+  // as it does on a left-to-right page: 1px nearer the edge than a mirror image.
+  .govuk-checkboxes__label::after {
+    right: 11px;
+    left: auto;
+  }
+
+  .govuk-checkboxes--small .govuk-checkboxes__label::after {
+    right: 6px;
+  }
+
+  @include govuk-media-query($from: tablet) {
+    .govuk-radios--inline .govuk-radios__item {
+      margin-right: 0;
+      margin-left: govuk-spacing(4);
+    }
+  }
+
+  // The back link's arrow goes before the words, which is on the right here, and
+  // points right.
+  .govuk-back-link {
+    padding-right: govuk-em(14px, 16);
+    padding-left: 0;
+
+    &::before {
+      right: govuk-em(3px, 16);
+      left: auto;
+      transform: rotate(45deg);
+    }
+  }
 }
 
 // Unread-count chip in the header nav. MOJ-badge shaped (near-square corners,

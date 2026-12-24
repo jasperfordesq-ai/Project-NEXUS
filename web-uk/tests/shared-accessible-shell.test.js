@@ -15645,6 +15645,9 @@ describe('shared accessible frontend shell', () => {
     expect(arabic.text).toContain('dir="rtl"');
     const ar = createTranslator('ar');
     expect(arabic.text).toContain(ar('feed_t1.permalink_heading'));
+    // The page is called "The post"; "Publish" is the button on the feed.
+    expect(arabic.text).toContain(`<title>${ar('feed_t1.permalink_title')} - `);
+    expect(ar('feed_t1.permalink_title')).not.toBe(ar('actions.post'));
     expect(arabic.text).toContain(ar('feed.posted_by', { name: 'Current member' }));
     expect(arabic.text).toContain(ar('feed.no_comments'));
     expect(arabic.text).toContain(ar('feed_t1.status_reaction_added'));
@@ -21027,6 +21030,14 @@ describe('shared accessible frontend shell', () => {
     expect(applyPage.text).toContain('id="shift_id" name="shift_id"');
     expect(applyPage.text).toContain('id="message" name="message"');
     expect(applyPage.text).toContain('>Apply</button>');
+
+    // Applying to volunteer, not the "Apply" that uses a filter.
+    api.getVolunteerOpportunity.mockResolvedValueOnce({ data: opportunity });
+    const german = await request(app)
+      .get('/volunteering/opportunities/77?locale=de')
+      .set('Cookie', signedAuthCookieHeader());
+    expect(german.text).toContain('>Bewerben</button>');
+    expect(german.text).not.toContain('>Anwenden</button>');
 
     api.getVolunteerOpportunity.mockResolvedValueOnce({
       data: {

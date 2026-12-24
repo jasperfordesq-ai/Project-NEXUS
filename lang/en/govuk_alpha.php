@@ -249,6 +249,7 @@ return [
         'apply_filters' => 'Apply filters',
         'clear_filters' => 'Clear filters',
         'load_more' => 'Load more',
+        // The button that publishes. The title of a post's own page is feed_t1.permalink_title.
         'post' => 'Post',
         'search' => 'Search',
         'view_details' => 'View details',
@@ -265,6 +266,7 @@ return [
         'save_changes' => 'Save changes',
         'create_event' => 'Create an event',
         'rsvp' => 'Update RSVP',
+        // The button that uses a filter, code or number. Applying to volunteer is volunteering.apply_button.
         'apply' => 'Apply',
         'log_hours' => 'Log hours',
         'request_exchange' => 'Request exchange',
@@ -1878,6 +1880,8 @@ return [
         'apply_title' => 'Apply for this opportunity',
         'apply_message_label' => 'Message to the organiser',
         'apply_message_hint' => 'Include anything useful about your availability or experience.',
+        // Applying to take part. The button that uses a filter or code is actions.apply.
+        'apply_button' => 'Apply',
         'shift_label' => 'Preferred shift',
         'no_shift_preference' => 'No preferred shift',
         'apply_created' => 'Your application has been sent.',

@@ -1826,6 +1826,7 @@ return [
         'apply_title' => 'Candidate-se a esta oportunidade',
         'apply_message_label' => 'Mensagem para o organizador',
         'apply_message_hint' => 'Inclua qualquer coisa útil sobre sua disponibilidade ou experiência.',
+        'apply_button' => 'Candidatar-se',
         'shift_label' => 'Turno preferido',
         'no_shift_preference' => 'Nenhum turno preferencial',
         'apply_created' => 'Sua inscrição foi enviada.',

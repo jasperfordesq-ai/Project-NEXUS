@@ -1826,6 +1826,7 @@ return [
         'apply_title' => 'Candidati per questa opportunità',
         'apply_message_label' => 'Messaggio all\'organizzatore',
         'apply_message_hint' => 'Includi qualsiasi cosa utile sulla tua disponibilità o esperienza.',
+        'apply_button' => 'Candidati',
         'shift_label' => 'Turno preferito',
         'no_shift_preference' => 'Nessun turno preferito',
         'apply_created' => 'La tua candidatura è stata inviata.',
