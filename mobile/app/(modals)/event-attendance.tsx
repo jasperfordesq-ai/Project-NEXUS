@@ -36,6 +36,7 @@ import { useConfirm } from '@/components/ui/useConfirm';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import EventOfflineCheckinCard from '@/components/events/EventOfflineCheckinCard';
 import { isRefusalStatus } from '@/lib/api/refusal';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import { withRouteGate } from '@/components/withRouteGate';
 
 type AttendanceFilter = 'all' | 'not_checked_in' | 'checked_in' | 'checked_out' | 'no_show';
@@ -481,6 +482,7 @@ function EventAttendanceScreenInner() {
  * the page; the one-line summary stays visible.
  */
 function HowCheckinWorksPanel() {
+  const readable = useReadableColour();
   const { t } = useTranslation(['events']);
   const theme = useTheme();
   const primary = usePrimaryColor();
@@ -511,7 +513,7 @@ function HowCheckinWorksPanel() {
           <View className="gap-2 pt-1" testID="attendance-how-it-works-steps">
             {steps.map((step, index) => (
               <View key={step} className="flex-row gap-2">
-                <Text className="w-5 text-sm font-bold" style={{ color: primary }}>{index + 1}.</Text>
+                <Text className="w-5 text-sm font-bold" style={{ color: readable(primary) }}>{index + 1}.</Text>
                 <Text className="min-w-0 flex-1 text-sm leading-5" style={{ color: theme.text }}>
                   {t(`attendance.howItWorks.steps.${step}`)}
                 </Text>

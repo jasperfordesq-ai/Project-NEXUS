@@ -36,6 +36,7 @@ import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
 import { dateLocale } from '@/lib/utils/dateLocale';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import { withRouteGate } from '@/components/withRouteGate';
 
 const CURRENCIES = ['EUR', 'GBP', 'USD', 'CAD', 'AUD', 'NZD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'JPY'] as const;
@@ -321,6 +322,7 @@ function ShippingOptionRow({
   onDelete: () => void;
   onDefault: () => void;
 }) {
+  const readable = useReadableColour();
   const { t } = useTranslation('marketplace');
   const primary = usePrimaryColor();
   const theme = useTheme();
@@ -343,7 +345,7 @@ function ShippingOptionRow({
               </View>
               {option.is_default ? <Chip size="sm" variant="secondary"><Chip.Label>{t('shipping.default')}</Chip.Label></Chip> : null}
             </View>
-            <Text className="text-lg font-bold" style={{ color: primary }}>{price}</Text>
+            <Text className="text-lg font-bold" style={{ color: readable(primary) }}>{price}</Text>
             <View className="flex-row gap-2">
               <HeroButton className="flex-1" size="sm" variant="secondary" onPress={onEdit}>
                 <Ionicons name="create-outline" size={14} color={primary} />

@@ -23,6 +23,7 @@ import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
 import { describeApiError } from '@/lib/api/describeApiError';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import { useAppToast } from '@/components/ui/AppToast';
 import FormActionFooter from '@/components/ui/FormActionFooter';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
@@ -47,6 +48,7 @@ import ModalErrorBoundary from '@/components/ModalErrorBoundary';
  *  - signing out, because "I do not accept" has to have an answer.
  */
 function LegalAcceptanceScreenInner() {
+  const readable = useReadableColour();
   const { t } = useTranslation(['legal', 'common']);
   const primary = usePrimaryColor();
   const theme = useTheme();
@@ -152,7 +154,7 @@ function LegalAcceptanceScreenInner() {
                 className="self-start rounded-xl px-4 py-2"
                 style={{ backgroundColor: withAlpha(primary, 0.14) }}
               >
-                <Text className="text-sm font-semibold" style={{ color: primary }}>
+                <Text className="text-sm font-semibold" style={{ color: readable(primary) }}>
                   {t('common:buttons.retry')}
                 </Text>
               </Pressable>
@@ -204,7 +206,7 @@ function LegalAcceptanceScreenInner() {
                   }
                   className="flex-row items-center gap-1 self-start pt-1"
                 >
-                  <Text className="text-sm font-semibold" style={{ color: primary }}>
+                  <Text className="text-sm font-semibold" style={{ color: readable(primary) }}>
                     {t('legal:acceptance.readLink', { title: document.title })}
                   </Text>
                   <Ionicons name="chevron-forward" size={15} color={primary} />

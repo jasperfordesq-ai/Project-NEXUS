@@ -4,13 +4,15 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { Button as HeroButton } from 'heroui-native';
-import { forwardRef, isValidElement, useContext, type ComponentProps, type ComponentRef } from 'react';
+import { createContext, forwardRef, isValidElement, useContext, type ComponentProps, type ComponentRef } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, type AccessibilityState, type TextStyle } from 'react-native';
 
-import { useGreyButtonAccent } from '@/lib/theme/accentForeground';
-import { GreyButtonAccentContext, useColourOnButton } from '@/lib/theme/greyButtonAccent';
+import { useIsDark, useReadableAccent, useReadableBrand } from '@/lib/theme/accentForeground';
 
 type HeroButtonProps = ComponentProps<typeof HeroButton>;
+
+/** Tells the label it is on a grey (`secondary`) button, whose words are in the brand colour. */
+const OnGreyButton = createContext(false);
 
 /**
  * The words a screen reader takes from the inside of a button: text pieces join as written,
@@ -76,10 +78,13 @@ function reportsBusy(state: HeroButtonProps['accessibilityState']): state is Acc
 const NativeButtonLabel = forwardRef<ComponentRef<typeof HeroButton.Label>, ComponentProps<typeof HeroButton.Label>>(
   function NativeButtonLabel({ style, ...props }, ref) {
     const { fontScale } = useWindowDimensions();
-    // A colour the screen chose wins, unless it is the brand colour that cannot be read here.
-    const onGrey = useContext(GreyButtonAccentContext);
+    // In dark mode the words of a grey button take the same readable tint as the icons beside
+    // them. A colour the screen chose wins, unless it is the brand colour, too dark to read.
+    const onGrey = useContext(OnGreyButton);
+    const isDark = useIsDark();
+    const readable = useReadableAccent();
     const own = (StyleSheet.flatten(style) as TextStyle | undefined)?.color;
-    const color = useColourOnButton(own) ?? onGrey?.label;
+    const color = useReadableBrand(own) ?? (onGrey && isDark ? readable : undefined);
     // Android can retain old text measurements after Settings changes font size.
     // Remount only the label, preserving the button and surrounding form state.
     return <HeroButton.Label key={fontScale} ref={ref} {...props} style={[{ flexShrink: 1, textAlign: 'center' }, style, color && color !== own ? { color } : null]} />;
@@ -98,10 +103,9 @@ const NativeButton = forwardRef<ComponentRef<typeof HeroButton>, ComponentProps<
       ...(!props.isIconOnly ? { height: 'auto' as const, paddingVertical: 10 } : {}),
     };
     const named = nameForBusy(children, accessibilityLabel, accessibilityState);
-    const greyAccent = useGreyButtonAccent(props.variant);
     return (
       // Always there, so a button that changes variant is not built again under the member's finger.
-      <GreyButtonAccentContext.Provider value={greyAccent}>
+      <OnGreyButton.Provider value={props.variant === 'secondary'}>
         <HeroButton
           ref={ref}
           {...props}
@@ -115,7 +119,7 @@ const NativeButton = forwardRef<ComponentRef<typeof HeroButton>, ComponentProps<
             ? <NativeButtonLabel>{children}</NativeButtonLabel>
             : children}
         </HeroButton>
-      </GreyButtonAccentContext.Provider>
+      </OnGreyButton.Provider>
     );
   },
 );

@@ -43,12 +43,14 @@ import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { withAlpha } from '@/lib/utils/color';
 import { describeApiError } from '@/lib/api/describeApiError';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 function EffectsList({ effects, heading, color, textColor }: { effects: string[]; heading: string; color: string; textColor: string }) {
+  const readable = useReadableColour();
   if (effects.length === 0) return null;
   return (
     <View className="gap-1">
-      <Text className="text-xs font-bold" style={{ color }}>{heading}</Text>
+      <Text className="text-xs font-bold" style={{ color: readable(color) }}>{heading}</Text>
       {effects.map((effect) => (
         <Text key={effect} className="text-sm leading-5" style={{ color: textColor }}>{`• ${effect}`}</Text>
       ))}

@@ -8,6 +8,7 @@ import React from 'react';
 import { Chip } from '@/components/ui/StatusChip';
 import type { ChipSize } from 'heroui-native';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 type BadgeSize = 'sm' | 'md';
 type BadgeVariant = 'solid' | 'outline';
@@ -26,6 +27,7 @@ interface BadgeProps {
 
 export default function Badge({ label, color, size = 'md', variant = 'solid' }: BadgeProps) {
   const primary = usePrimaryColor();
+  const readable = useReadableColour();
   // When a custom color is provided we can't pass it directly to HeroUI's color prop
   // (it only accepts named tokens). Fall back to inline style for custom tenant colors.
   const useCustomColor = !!color;
@@ -45,7 +47,7 @@ export default function Badge({ label, color, size = 'md', variant = 'solid' }: 
         }
       >
         <Chip.Label
-          style={variant === 'solid' ? { color: contrastText(resolvedColor) } : { color: resolvedColor }}
+          style={variant === 'solid' ? { color: contrastText(resolvedColor) } : { color: readable(resolvedColor) }}
         >
           {label}
         </Chip.Label>

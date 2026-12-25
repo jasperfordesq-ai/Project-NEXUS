@@ -24,6 +24,7 @@ import ItemCover from '@/components/ui/ItemCover';
 import CategoryLabel from '@/components/ui/CategoryLabel';
 import { appSeed, colourForSeed, coverSeed } from '@/lib/theme/itemColours';
 import { useCategoryListColours, useItemPalette } from '@/lib/theme/useItemColours';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 /**
  * The price a member sees on a card and at the top of a listing.
@@ -69,6 +70,7 @@ function MarketplaceListingCardRow({
   onSavePress?: () => void;
   isSaving?: boolean;
 }) {
+  const readable = useReadableColour();
   const { t } = useTranslation('marketplace');
   const { tenant } = useTenant();
   const primary = usePrimaryColor();
@@ -167,7 +169,7 @@ function MarketplaceListingCardRow({
           {inventory ? (
             <Chip size="sm" variant="secondary">
               <Ionicons name={inventory.icon} size={12} color={inventory.tone} />
-              <Chip.Label style={{ color: inventory.tone }}>{t(inventory.labelKey, inventory.params)}</Chip.Label>
+              <Chip.Label style={{ color: readable(inventory.tone) }}>{t(inventory.labelKey, inventory.params)}</Chip.Label>
             </Chip>
           ) : null}
         </View>

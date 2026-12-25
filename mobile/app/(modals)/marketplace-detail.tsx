@@ -71,6 +71,7 @@ import { appSeed, colourForSeed } from '@/lib/theme/itemColours';
 import { useItemPalette } from '@/lib/theme/useItemColours';
 import RemoteImage from '@/components/ui/RemoteImage';
 import { acknowledgeMarketplaceCheckout, readMarketplaceCheckout, reserveMarketplaceCheckout, reviseMarketplaceCheckout, type CheckoutIdentity, type CheckoutPayload, type CheckoutOperation } from '@/lib/marketplaceCheckoutOperation';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 function MarketplaceDetailModal() {
   const { user } = useAuth();
@@ -198,6 +199,7 @@ async function findAcceptedOfferAmount(offerId: number, listingId: number): Prom
 }
 
 function MarketplaceDetailScreen({ onUncertain, revision }: { onUncertain: () => void; revision: CheckoutOperation | null }) {
+  const readable = useReadableColour();
   const { t } = useTranslation(['marketplace', 'common']);
   // F-199: `offer_amount` in the link is deliberately not read — see findAcceptedOfferAmount.
   const params = useLocalSearchParams<{ id?: string; offer_id?: string }>();
@@ -1230,7 +1232,7 @@ function MarketplaceDetailScreen({ onUncertain, revision }: { onUncertain: () =>
         <Surface variant="default" className="rounded-panel p-4">
             <View className="mb-4 flex-row items-center justify-between">
               <Text className="text-lg font-bold" style={{ color: theme.text }}>{t('collections.addTitle')}</Text>
-              <CloseButton onPress={() => setCollectionOpen(false)} iconProps={{ size: 20, color: primary }} />
+              <CloseButton onPress={() => setCollectionOpen(false)} iconProps={{ size: 20, color: readable(primary) }} />
             </View>
             {isCollectionLoading ? (
               <View className="py-8"><LoadingSpinner /></View>
@@ -1259,7 +1261,7 @@ function MarketplaceDetailScreen({ onUncertain, revision }: { onUncertain: () =>
         <Surface variant="default" className="rounded-panel p-4">
             <View className="mb-4 flex-row items-center justify-between">
               <Text className="text-lg font-bold" style={{ color: theme.text }}>{t('offers.makeTitle')}</Text>
-              <CloseButton onPress={() => setOfferOpen(false)} iconProps={{ size: 20, color: primary }} />
+              <CloseButton onPress={() => setOfferOpen(false)} iconProps={{ size: 20, color: readable(primary) }} />
             </View>
             <View className="gap-3">
               <FormInput label={t('offers.amount')} value={offerAmount} onChangeText={setOfferAmount} placeholder={t('offers.amountPlaceholder')} keyboardType="decimal-pad" />
@@ -1276,7 +1278,7 @@ function MarketplaceDetailScreen({ onUncertain, revision }: { onUncertain: () =>
         <Surface variant="default" className="rounded-panel p-4">
             <View className="mb-4 flex-row items-center justify-between">
               <Text className="text-lg font-bold" style={{ color: theme.text }}>{t('detail.reportTitle')}</Text>
-              <CloseButton onPress={() => setReportOpen(false)} iconProps={{ size: 20, color: primary }} />
+              <CloseButton onPress={() => setReportOpen(false)} iconProps={{ size: 20, color: readable(primary) }} />
             </View>
             <View style={{ gap: 12 }}>
               <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('detail.reportHint')}</Text>

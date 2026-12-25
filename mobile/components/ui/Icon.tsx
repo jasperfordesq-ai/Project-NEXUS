@@ -29,12 +29,13 @@
 import ExpoIonicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 
-import { useColourOnButton } from '@/lib/theme/greyButtonAccent';
+import { useReadableBrand } from '@/lib/theme/accentForeground';
 
 type IoniconsProps = ComponentProps<typeof ExpoIonicons>;
 
 function DecorativeIonicons(props: IoniconsProps) {
-  const color = useColourOnButton(props.color);
+  // Screens pass the raw brand colour, which is too dark to see on a dark card.
+  const color = useReadableBrand(props.color);
   return <ExpoIonicons accessible={false} importantForAccessibility="no" {...props} color={color} />;
 }
 

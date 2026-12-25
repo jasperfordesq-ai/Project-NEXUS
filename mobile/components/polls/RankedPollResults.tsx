@@ -16,6 +16,7 @@ import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { formatPollPercent } from '@/lib/polls/pollState';
 import { withAlpha } from '@/lib/utils/color';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 interface RankedPollResultsProps {
   results: Results;
@@ -24,6 +25,7 @@ interface RankedPollResultsProps {
 }
 
 export default function RankedPollResults({ results, isOpen, isLargeText }: RankedPollResultsProps) {
+  const readable = useReadableColour();
   const { t } = useTranslation('home');
   const primary = usePrimaryColor();
   const theme = useTheme();
@@ -66,7 +68,7 @@ export default function RankedPollResults({ results, isOpen, isLargeText }: Rank
           accessibilityState={{ expanded: roundsOpen }}
           accessibilityLabel={t(roundsOpen ? 'poll.hideRounds' : 'poll.showRounds')}
         >
-          <Text className="font-semibold" style={{ color: primary }}>{t(roundsOpen ? 'poll.hideRounds' : 'poll.showRounds')}</Text>
+          <Text className="font-semibold" style={{ color: readable(primary) }}>{t(roundsOpen ? 'poll.hideRounds' : 'poll.showRounds')}</Text>
         </NativePressable>
       ) : null}
       {hasRounds && roundsOpen ? (

@@ -40,6 +40,7 @@ import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
 import { describeApiError } from '@/lib/api/describeApiError';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import AccentIcon from '@/components/ui/AccentIcon';
 import { withRouteGate } from '@/components/withRouteGate';
 
@@ -506,6 +507,7 @@ function CreateCollectionModal({
   onClose: () => void;
   onCreate: () => void;
 }) {
+  const readable = useReadableColour();
   const { t } = useTranslation(['marketplace', 'common']);
   const primary = usePrimaryColor();
   const theme = useTheme();
@@ -517,7 +519,7 @@ function CreateCollectionModal({
               <Text className="text-lg font-bold" style={{ color: theme.text }}>{t('collections.createTitle')}</Text>
               <Text className="text-sm" style={{ color: theme.textSecondary }}>{t('collections.createSubtitle')}</Text>
             </View>
-            <CloseButton onPress={onClose} iconProps={{ size: 20, color: primary }} />
+            <CloseButton onPress={onClose} iconProps={{ size: 20, color: readable(primary) }} />
           </View>
 
           <FormInput label={t('collections.name')} value={name} onChangeText={onNameChange} placeholder={t('collections.namePlaceholder')} />

@@ -38,6 +38,7 @@ import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { dateLocale } from '@/lib/utils/dateLocale';
 import { withAlpha } from '@/lib/utils/color';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 const METRICS: GroupChallengeMetric[] = ['posts', 'discussions', 'members', 'files'];
 const REWARDS: GroupChallengeReward[] = [0, 25, 50, 100];
@@ -62,6 +63,7 @@ function isChallenge(value: unknown, groupId: number): value is GroupChallenge {
 export default function GroupChallengesPanel({
   groupId, canManage, canView, refreshToken,
 }: { groupId: number; canManage: boolean; canView: boolean; refreshToken: number }) {
+  const readable = useReadableColour();
   const { t } = useTranslation(['groups', 'common']);
   const tRef = useRef(t); tRef.current = t;
   const theme = useTheme();
@@ -217,7 +219,7 @@ export default function GroupChallengesPanel({
           {challenge.description ? <Text className="text-sm" style={{ color: theme.textSecondary }}>{challenge.description}</Text> : null}
         </View>
         <View className="rounded-full px-2 py-1" style={{ backgroundColor: withAlpha(primary, 0.14) }}>
-          <Text className="text-xs font-semibold" style={{ color: primary }}>{t(`detail.challenges.status.${challenge.status}`)}</Text>
+          <Text className="text-xs font-semibold" style={{ color: readable(primary) }}>{t(`detail.challenges.status.${challenge.status}`)}</Text>
         </View>
       </View>
       <Text className="text-sm" style={{ color: theme.text }}>{t('detail.challenges.progress', { current: challenge.current_value, target: challenge.target_value, metric: t(`detail.challenges.metric.${challenge.metric}`) })}</Text>

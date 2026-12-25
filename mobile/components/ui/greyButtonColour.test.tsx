@@ -78,12 +78,35 @@ describe('a grey button', () => {
     expect(show('secondary')).toEqual({ label: undefined, icon: mockBrand });
   });
 
-  it.each(['primary', 'ghost'] as const)('changes nothing in a %s button', (variant) => {
-    expect(show(variant)).toEqual({ label: undefined, icon: mockBrand });
+  it('sets no label colour on the other buttons, and still lifts a brand-coloured icon on them', () => {
+    for (const variant of ['ghost', 'primary'] as const) {
+      const { label, icon } = show(variant);
+      expect(label).toBeUndefined();
+      expect(contrastRatio(icon!, DARK_GREY)).toBeGreaterThanOrEqual(4.5);
+      screen.unmount();
+    }
   });
 
-  it('changes nothing for an icon outside a button', () => {
+  it('lifts the words of a chosen tab that a screen painted in the brand colour', () => {
+    render(<Button variant="primary"><Button.Label style={{ color: mockBrand }}>Overview</Button.Label></Button>);
+    expect(contrastRatio(colourOf(screen.getByText('Overview'))!, DARK_GREY)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('a brand-coloured icon anywhere else', () => {
+  it('can be read in dark mode', () => {
+    mockScheme = 'dark';
+    render(<Text><Ionicons name="star" color={mockBrand} /></Text>);
+    expect(contrastRatio(colourOf(screen.getByTestId('icon-star'))!, DARK_GREY)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('is the brand colour in light mode, and any other colour is left alone in both', () => {
+    mockScheme = 'light';
     render(<Text><Ionicons name="star" color={mockBrand} /></Text>);
     expect(colourOf(screen.getByTestId('icon-star'))).toBe(mockBrand);
+    screen.unmount();
+    mockScheme = 'dark';
+    render(<Text><Ionicons name="star" color="#22c55e" /></Text>);
+    expect(colourOf(screen.getByTestId('icon-star'))).toBe('#22c55e');
   });
 });

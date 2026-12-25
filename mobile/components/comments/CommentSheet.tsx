@@ -46,6 +46,7 @@ import AccentIcon from '@/components/ui/AccentIcon';
 import { dateLocale } from '@/lib/utils/dateLocale';
 import { announceFeedChange } from '@/lib/feed/feedListEdits';
 import type { FeedItem } from '@/lib/api/feed';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 const MAX_COMMENT_LENGTH = 10000;
 const COUNTER_VISIBLE_FROM = 9000;
@@ -578,6 +579,7 @@ function CommentComposer({
   onCancelContext: () => void;
   onSubmit: () => void;
 }) {
+  const readable = useReadableColour();
   const theme = useTheme();
   const awareHandlers = useBottomSheetAwareHandlers();
   const { onFocus, onBlur } = Platform.OS === 'web'
@@ -593,7 +595,7 @@ function CommentComposer({
             className="flex-row items-center gap-1.5 rounded-full px-3 py-1"
             style={{ backgroundColor: withAlpha(primary, 0.12) }}
           >
-            <Text className="max-w-56 text-xs font-medium" style={{ color: primary }} numberOfLines={1}>
+            <Text className="max-w-56 text-xs font-medium" style={{ color: readable(primary) }} numberOfLines={1}>
               {contextLabel}
             </Text>
             <Pressable
@@ -671,6 +673,7 @@ function CommentRow({
   onToggleLike: (comment: FlatComment) => void;
   onOpenActions: (comment: FlatComment) => void;
 }) {
+  const readable = useReadableColour();
   const theme = useTheme();
   const author = comment.author ?? { id: 0, name: authorFallback, avatar_url: null };
   const marginLeft = Math.min(comment.depth, 2) * 20;
@@ -768,7 +771,7 @@ function CommentRow({
                     color={liked ? primary : theme.textMuted}
                   />
                   {reactionTotal > 0 ? (
-                    <Text className="text-xs font-medium" style={{ color: liked ? primary : theme.textMuted }}>
+                    <Text className="text-xs font-medium" style={{ color: liked ? readable(primary) : theme.textMuted }}>
                       {reactionTotal}
                     </Text>
                   ) : null}

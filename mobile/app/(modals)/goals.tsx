@@ -60,6 +60,7 @@ import {
   saveCreationDraft,
   type CreationDraftScope,
 } from '@/lib/creationDraftStore';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 interface GoalCreationDraft {
   title: string;
@@ -203,6 +204,7 @@ function GoalsHero({
   theme: ReturnType<typeof useTheme>;
   t: (key: string, opts?: Record<string, unknown>) => string;
 }) {
+  const readable = useReadableColour();
   const activeGoals = goals.filter((goal) => goal.status === 'active').length;
   const completedGoals = goals.filter((goal) => goal.status === 'completed').length;
   const totalProgress = goals.length > 0
@@ -235,7 +237,7 @@ function GoalsHero({
             <Text className="text-xs font-semibold uppercase text-muted-foreground">
               {t('stats.averageProgress')}
             </Text>
-            <Text className="text-sm font-bold" style={{ color: primary }}>
+            <Text className="text-sm font-bold" style={{ color: readable(primary) }}>
               {t('percent', { percent: totalProgress })}
             </Text>
           </View>
@@ -270,6 +272,7 @@ function GoalCard({
   onAbandon: (id: number) => void;
   isPending: boolean;
 }) {
+  const readable = useReadableColour();
   const { confirm, confirmDialog } = useConfirm();
   const target = getGoalTarget(goal);
   const current = getGoalProgress(goal);
@@ -323,7 +326,7 @@ function GoalCard({
             <Text className="text-xs font-semibold uppercase text-muted-foreground">
               {target > 0 ? t('progress', { current, target }) : t('noTarget', { current })}
             </Text>
-            <Text className="text-xs font-bold" style={{ color: tone }}>
+            <Text className="text-xs font-bold" style={{ color: readable(tone) }}>
               {t('percent', { percent })}
             </Text>
           </View>

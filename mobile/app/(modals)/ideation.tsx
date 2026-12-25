@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import KeyboardAvoidingView from '@/components/ui/KeyboardAvoidingView';
-import { useAccentForeground } from '@/lib/theme/accentForeground';
+import { useAccentForeground, useReadableColour } from '@/lib/theme/accentForeground';
 import { useCallback, useState } from 'react';
 import { Platform, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -283,6 +283,7 @@ function FilterPill({
   theme: ReturnType<typeof useTheme>;
   onPress: () => void;
 }) {
+  const readable = useReadableColour();
   const accentForeground = useAccentForeground();
   return (
     <HeroButton
@@ -308,7 +309,7 @@ function FilterPill({
           className="rounded-full px-2 py-0.5"
           style={{ backgroundColor: isSelected ? withAlpha(accentForeground, 0.2) : withAlpha(primary, 0.12) }}
         >
-          <Text className="text-[11px] font-semibold" style={{ color: isSelected ? '#fff' : primary }} numberOfLines={1}>
+          <Text className="text-[11px] font-semibold" style={{ color: isSelected ? '#fff' : readable(primary) }} numberOfLines={1}>
             {detail}
           </Text>
         </View>
@@ -318,6 +319,7 @@ function FilterPill({
 }
 
 function ChallengeCard({ challenge }: { challenge: IdeationChallenge }) {
+  const readable = useReadableColour();
   const { t } = useTranslation(['ideation']);
   const theme = useTheme();
   const primary = usePrimaryColor();
@@ -374,7 +376,7 @@ function ChallengeCard({ challenge }: { challenge: IdeationChallenge }) {
               className="min-h-10 flex-row items-center justify-center gap-2 rounded-full px-4"
               style={{ backgroundColor: withAlpha(primary, 0.1), borderColor: withAlpha(primary, 0.18), borderWidth: 1 }}
             >
-              <Text className="text-sm font-bold" style={{ color: primary }}>
+              <Text className="text-sm font-bold" style={{ color: readable(primary) }}>
                 {t('ideation:viewChallenge')}
               </Text>
               <Ionicons name="chevron-forward-outline" size={16} color={primary} />

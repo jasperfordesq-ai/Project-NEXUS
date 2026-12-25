@@ -33,6 +33,7 @@ import { withAlpha } from '@/lib/utils/color';
 import { dateLocale } from '@/lib/utils/dateLocale';
 import { formatLegacyCouponMinorAmount } from '@/lib/utils/marketplaceCurrency';
 import { describeApiError } from '@/lib/api/describeApiError';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import AccentIcon from '@/components/ui/AccentIcon';
 import { withRouteGate } from '@/components/withRouteGate';
 
@@ -45,6 +46,7 @@ function MarketplaceCouponDetailRoute() {
 }
 
 function MarketplaceCouponDetailScreen() {
+  const readable = useReadableColour();
   const { t } = useTranslation(['marketplace', 'common']);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { hasFeature, tenant } = useTenant();
@@ -124,7 +126,7 @@ function MarketplaceCouponDetailScreen() {
                 <Text className="text-lg font-bold" style={{ color: theme.text }}>{t('publicCoupons.showQr')}</Text>
                 <Text className="text-xs" style={{ color: theme.textSecondary }}>{qr?.coupon_code ?? item?.code ?? ''}</Text>
               </View>
-              <CloseButton onPress={() => setIsQrOpen(false)} iconProps={{ size: 20, color: primary }} />
+              <CloseButton onPress={() => setIsQrOpen(false)} iconProps={{ size: 20, color: readable(primary) }} />
             </View>
             {qr ? (
               <View className="items-center gap-3">

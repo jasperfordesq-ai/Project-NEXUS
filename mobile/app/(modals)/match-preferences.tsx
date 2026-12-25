@@ -29,6 +29,7 @@ import { describeApiError } from '@/lib/api/describeApiError';
 import { useApi } from '@/lib/hooks/useApi';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import { withRouteGate } from '@/components/withRouteGate';
 
 const FREQUENCIES: MatchNotificationFrequency[] = [
@@ -329,10 +330,11 @@ function ValueRow({ label, value, primary, text }: {
   primary: string;
   text: string;
 }) {
+  const readable = useReadableColour();
   return (
     <View className="flex-row items-center justify-between gap-3">
       <Text className="min-w-0 flex-1 text-sm font-semibold" style={{ color: text }}>{label}</Text>
-      <Text className="text-sm font-bold" style={{ color: primary }}>{value}</Text>
+      <Text className="text-sm font-bold" style={{ color: readable(primary) }}>{value}</Text>
     </View>
   );
 }

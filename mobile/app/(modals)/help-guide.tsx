@@ -34,6 +34,7 @@ import { useHelpGateContext } from '@/lib/help/useHelpGateContext';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 export default function HelpGuideRoute() {
   return (
@@ -170,9 +171,9 @@ function HelpGuideScreen() {
   );
 }
 
-function InlineText({ line, color, boldColor }: { line: string; color: string; boldColor: string }) {
+function InlineText({ line, textColor, boldColor }: { line: string; textColor: string; boldColor: string }) {
   return (
-    <Text className="text-base leading-6" style={{ color }}>
+    <Text className="text-base leading-6" style={{ color: textColor }}>
       {parseInline(line).map((part, index) => (
         <Text key={index} style={part.bold ? { fontWeight: '700', color: boldColor } : undefined}>
           {part.text}
@@ -191,6 +192,7 @@ function HelpBlockView({
   primary: string;
   theme: ReturnType<typeof useTheme>;
 }) {
+  const readable = useReadableColour();
   switch (block.kind) {
     case 'heading':
       return (
@@ -203,7 +205,7 @@ function HelpBlockView({
         <View className="flex-row gap-3 rounded-2xl p-3" style={{ backgroundColor: withAlpha(primary, 0.1) }}>
           <Ionicons name="bulb-outline" size={20} color={primary} />
           <View className="min-w-0 flex-1">
-            <InlineText line={block.lines.join(' ')} color={theme.text} boldColor={theme.text} />
+            <InlineText line={block.lines.join(' ')} textColor={theme.text} boldColor={theme.text} />
           </View>
         </View>
       );
@@ -215,19 +217,19 @@ function HelpBlockView({
             <View key={index} className="flex-row gap-3">
               {block.kind === 'step' ? (
                 <View className="size-6 items-center justify-center rounded-full" style={{ backgroundColor: withAlpha(primary, 0.14) }}>
-                  <Text className="text-xs font-bold" style={{ color: primary }}>{index + 1}</Text>
+                  <Text className="text-xs font-bold" style={{ color: readable(primary) }}>{index + 1}</Text>
                 </View>
               ) : (
-                <Text className="text-base leading-6" style={{ color: primary }}>{'•'}</Text>
+                <Text className="text-base leading-6" style={{ color: readable(primary) }}>{'•'}</Text>
               )}
               <View className="min-w-0 flex-1">
-                <InlineText line={line} color={theme.textSecondary} boldColor={theme.text} />
+                <InlineText line={line} textColor={theme.textSecondary} boldColor={theme.text} />
               </View>
             </View>
           ))}
         </View>
       );
     default:
-      return <InlineText line={block.lines.join(' ')} color={theme.textSecondary} boldColor={theme.text} />;
+      return <InlineText line={block.lines.join(' ')} textColor={theme.textSecondary} boldColor={theme.text} />;
   }
 }

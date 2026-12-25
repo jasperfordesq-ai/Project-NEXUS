@@ -25,6 +25,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import { dateLocale } from '@/lib/utils/dateLocale';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import { withRouteGate } from '@/components/withRouteGate';
 
 const APPLICATION_STATUSES = new Set([
@@ -318,6 +319,7 @@ function ChartCard({
   theme: ReturnType<typeof useTheme>;
   largeText: boolean;
 }) {
+  const readable = useReadableColour();
   return (
     <HeroCard className="rounded-panel p-0">
       <HeroCard.Body className="gap-4 p-4">
@@ -329,7 +331,7 @@ function ChartCard({
             {items.map((item) => (
               <Surface key={item.key} variant="secondary" className="gap-1 rounded-panel-inner p-3" testID={`job-analytics-chart-row-${item.key}`}>
                 <Text className="text-sm font-semibold" style={{ color: theme.text }}>{item.label}</Text>
-                <Text className="text-base font-bold" style={{ color: tint }}>{formatNumber(item.value)}</Text>
+                <Text className="text-base font-bold" style={{ color: readable(tint) }}>{formatNumber(item.value)}</Text>
               </Surface>
             ))}
           </View>
@@ -420,6 +422,7 @@ function PredictionsCard({
   t: (key: string, opts?: Record<string, unknown>) => string;
   largeText: boolean;
 }) {
+  const readable = useReadableColour();
   return (
     <HeroCard className="rounded-panel p-0">
       <HeroCard.Body className="gap-4 p-4">
@@ -477,7 +480,7 @@ function PredictionsCard({
             ) : null}
             {(predictions.ai_insights ?? []).length > 0 ? (
               <Surface variant="secondary" className="gap-2 rounded-panel-inner p-3">
-                <Text className="text-sm font-bold" style={{ color: primary }}>{t('analytics.ai_insights')}</Text>
+                <Text className="text-sm font-bold" style={{ color: readable(primary) }}>{t('analytics.ai_insights')}</Text>
                 {(predictions.ai_insights ?? []).map((insight) => (
                   <Text key={insight} className="text-sm leading-5" style={{ color: theme.text }}>
                     {insight}

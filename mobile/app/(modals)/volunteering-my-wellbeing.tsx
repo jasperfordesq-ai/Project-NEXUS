@@ -69,6 +69,7 @@ import {
   formatWellbeingDateTime,
   parseWellbeingTime,
 } from '@/lib/utils/wellbeingTime';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 const VOLUNTEERING_HUB = '/(modals)/volunteering' as Href;
 const NOTE_MAX = 500;
@@ -167,6 +168,7 @@ function StatTile({ label, value, tone, testID }: { label: string; value: string
  * page path opens the community's website for this tenant.
  */
 function SupportCard({ support, tenantSlug }: { support: WellbeingSupport; tenantSlug: string | null }) {
+  const readable = useReadableColour();
   const { t } = useTranslation(['volunteeringVolunteer']);
   const theme = useTheme();
   const primary = usePrimaryColor();
@@ -195,7 +197,7 @@ function SupportCard({ support, tenantSlug }: { support: WellbeingSupport; tenan
                   className="rounded-full px-3 py-1.5"
                   style={{ backgroundColor: withAlpha(primary, 0.12) }}
                 >
-                  <Text className="text-sm font-semibold" style={{ color: primary }}>{link.label}</Text>
+                  <Text className="text-sm font-semibold" style={{ color: readable(primary) }}>{link.label}</Text>
                 </Pressable>
               );
             })}
@@ -246,6 +248,7 @@ function OutcomeCard({ notice, text, onDismiss }: { notice: OutcomeNotice; text:
 }
 
 function MyWellbeingContent() {
+  const readable = useReadableColour();
   const { t } = useTranslation(['volunteeringVolunteer', 'common']);
   const { tenant } = useTenant();
   const theme = useTheme();
@@ -535,7 +538,7 @@ function MyWellbeingContent() {
                   </View>
                   {item.note ? <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{item.note}</Text> : null}
                   {item.shared ? (
-                    <Text className="text-xs" style={{ color: primary }}>{t('volunteeringVolunteer:wellbeing.shared')}</Text>
+                    <Text className="text-xs" style={{ color: readable(primary) }}>{t('volunteeringVolunteer:wellbeing.shared')}</Text>
                   ) : null}
                 </HeroCard.Body>
               </HeroCard>

@@ -38,6 +38,7 @@ import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
 import { resolveImageUrl } from '@/lib/utils/resolveImageUrl';
 import { dateLocale } from '@/lib/utils/dateLocale';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import AccentIcon from '@/components/ui/AccentIcon';
 import { withRouteGate } from '@/components/withRouteGate';
 import RemoteImage from '@/components/ui/RemoteImage';
@@ -226,6 +227,7 @@ function getReviewerName(review: ReviewItem, t: (key: string) => string): string
 }
 
 function SellerHeader({ profile, canMessage }: { profile: MarketplaceSellerProfile; canMessage: boolean }) {
+  const readable = useReadableColour();
   const { t } = useTranslation('marketplace');
   const primary = usePrimaryColor();
   const theme = useTheme();
@@ -257,7 +259,7 @@ function SellerHeader({ profile, canMessage }: { profile: MarketplaceSellerProfi
               {profile.marketplace_partner_badge_at ? (
                 <Chip size="sm" variant="secondary" style={{ backgroundColor: withAlpha(primary, 0.15) }}>
                   <Ionicons name="ribbon-outline" size={12} color={primary} />
-                  <Chip.Label style={{ color: primary }}>{t('seller.partnerBadge')}</Chip.Label>
+                  <Chip.Label style={{ color: readable(primary) }}>{t('seller.partnerBadge')}</Chip.Label>
                 </Chip>
               ) : null}
             </View>

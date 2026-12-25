@@ -24,6 +24,7 @@ import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
 import { dateLocale } from '@/lib/utils/dateLocale';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import { withRouteGate } from '@/components/withRouteGate';
 
 function MarketplacePickupsRoute() {
@@ -138,6 +139,7 @@ function MarketplacePickupsScreen() {
 }
 
 function PickupReservationCard({ item }: { item: MarketplacePickupReservation }) {
+  const readable = useReadableColour();
   const { t } = useTranslation('marketplace');
   const primary = usePrimaryColor();
   const theme = useTheme();
@@ -157,7 +159,7 @@ function PickupReservationCard({ item }: { item: MarketplacePickupReservation })
             </Text>
           </View>
           <Chip size="sm" variant="secondary" style={{ backgroundColor: withAlpha(statusTone, 0.14) }}>
-            <Chip.Label style={{ color: statusTone }}>{t(`pickup.status.${item.status}`, { defaultValue: item.status })}</Chip.Label>
+            <Chip.Label style={{ color: readable(statusTone) }}>{t(`pickup.status.${item.status}`, { defaultValue: item.status })}</Chip.Label>
           </Chip>
         </View>
 

@@ -44,6 +44,7 @@ import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { formatRelativeTime } from '@/lib/utils/formatRelativeTime';
 import { withAlpha } from '@/lib/utils/color';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 type PendingMessage = GroupContentCreationOperation<'chatroom-message'>;
 
@@ -62,6 +63,7 @@ export default function GroupChatroomsPanel({
   canView: boolean;
   refreshToken: number;
 }) {
+  const readable = useReadableColour();
   const { t } = useTranslation(['groups', 'common']);
   const tRef = useRef(t);
   tRef.current = t;
@@ -373,7 +375,7 @@ export default function GroupChatroomsPanel({
                     onPress={() => setActiveRoomId(room.id)}
                   >
                     <Ionicons name={room.is_private ? 'lock-closed-outline' : 'chatbubble-outline'} size={15} color={selected ? primary : theme.textSecondary} />
-                    <Text className="max-w-[180px] text-sm font-semibold" style={{ color: selected ? primary : theme.text }} numberOfLines={1}>{room.name}</Text>
+                    <Text className="max-w-[180px] text-sm font-semibold" style={{ color: selected ? readable(primary) : theme.text }} numberOfLines={1}>{room.name}</Text>
                   </NativePressable>
                 );
               })}

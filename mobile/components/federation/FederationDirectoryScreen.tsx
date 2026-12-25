@@ -66,6 +66,7 @@ import {
   completeFederationMessageCreationOperation,
   reserveFederationMessageCreationOperation,
 } from '@/lib/federationMessageCreationOperation';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 type DirectoryMode = 'partners' | 'members' | 'messages' | 'listings' | 'groups' | 'events' | 'settings';
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -450,6 +451,7 @@ function OptInRequiredCard({
 }
 
 function PartnerCard({ partner, t, theme, primary }: { partner: FederatedTenant; t: (key: string, opts?: Record<string, unknown>) => string; theme: ReturnType<typeof useTheme>; primary: string }) {
+  const readable = useReadableColour();
   const { fontScale } = useWindowDimensions();
   const largeText = fontScale > 1.3;
   const connectedDate = formatDate(partner.connected_since ?? partner.partnership_since);
@@ -531,7 +533,7 @@ function PartnerCard({ partner, t, theme, primary }: { partner: FederatedTenant;
               </Chip>
             ) : null}
           </View>
-          <Text className="pl-1 text-sm font-semibold" style={{ color: primary }} numberOfLines={largeText ? undefined : 1}>
+          <Text className="pl-1 text-sm font-semibold" style={{ color: readable(primary) }} numberOfLines={largeText ? undefined : 1}>
             {t('hub.viewCommunity')}
           </Text>
         </HeroCard.Body>

@@ -41,7 +41,7 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 jest.mock('@/lib/hooks/useTheme', () => ({ useTheme: () => ({ text: '#111', textSecondary: '#555', error: '#c00', border: '#ddd' }) }));
-jest.mock('@/lib/theme/accentForeground', () => ({ useAccentForeground: () => '#fff', useGreyButtonAccent: () => null }));
+jest.mock('@/lib/theme/accentForeground', () => ({ useAccentForeground: () => '#fff', useReadableAccent: () => '#fff', useReadableBrand: (colour: unknown) => colour, useIsDark: () => true }));
 jest.mock('@/lib/api/podcasts', () => ({ recordPodcastListen: jest.fn().mockResolvedValue({ recorded: true }) }));
 jest.mock('@/lib/podcasts/playbackPositions', () => ({
   loadPodcastPosition: (...args: unknown[]) => mockLoadPosition(...args),

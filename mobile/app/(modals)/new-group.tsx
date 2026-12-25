@@ -26,6 +26,7 @@ import { describeApiError } from '@/lib/api/describeApiError';
 import { useUnsavedChangesGuard } from '@/lib/hooks/useUnsavedChangesGuard';
 import { prepareImageForUpload } from '@/lib/media/prepareImageForUpload';
 import { completeGroupCreationOperation, reserveGroupCreationOperation } from '@/lib/groupCreationOperation';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import AppTopBar from '@/components/ui/AppTopBar';
 import ChoiceChips from '@/components/ui/ChoiceChips';
 import { useAppToast } from '@/components/ui/AppToast';
@@ -598,6 +599,7 @@ function ParentGroupSelector({
   theme: ReturnType<typeof useTheme>;
   primary: string;
 }) {
+  const readable = useReadableColour();
   const excluded = new Set<number>();
   if (currentGroupId !== null) {
     excluded.add(currentGroupId);
@@ -624,7 +626,7 @@ function ParentGroupSelector({
         <Text className="text-xs" style={{ color: theme.textSecondary }}>{t('create.parentHint')}</Text>
       </View>
       {selected ? (
-        <Text testID="selected-parent-group" className="text-sm font-semibold" style={{ color: primary }}>
+        <Text testID="selected-parent-group" className="text-sm font-semibold" style={{ color: readable(primary) }}>
           {t('create.parentSelected', { name: selected.name })}
         </Text>
       ) : null}

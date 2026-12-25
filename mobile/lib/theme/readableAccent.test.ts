@@ -21,4 +21,8 @@ describe('the community colour used for text and icons on the page', () => {
     expect(readableAccentFor('#be123c', 'light')).toBe('#be123c');
     expect(readableAccentFor('teal', 'dark')).toBe('teal');
   });
+
+  it('leaves a colour that can already be read alone, so a status word matches its icon', () => {
+    for (const colour of ['#22C55E', '#F59E0B', '#51a2ff']) expect(readableAccentFor(colour, 'dark')).toBe(colour);
+  });
 });

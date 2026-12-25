@@ -70,6 +70,7 @@ import AccentIcon from '@/components/ui/AccentIcon';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { withRouteGate } from '@/components/withRouteGate';
 import { mutationIdempotencyKey } from '@/lib/utils/idempotencyKey';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 // ---------------------------------------------------------------------------
 // Type filter options
@@ -335,6 +336,7 @@ function ApplicationCard({
   onOfferAccepted: (offerId: number) => void;
   onOfferRejected: (offerId: number) => void;
 }) {
+  const readable = useReadableColour();
   const [actionLoading, setActionLoading] = useState(false);
   const [messageExpanded, setMessageExpanded] = useState(false);
   const [historyExpanded, setHistoryExpanded] = useState(false);
@@ -465,7 +467,7 @@ function ApplicationCard({
           {jobTitle}
         </Text>
         <View style={{ backgroundColor: color + '22' }} className="rounded px-2 py-0.5 self-start">
-          <Text style={{ color }} className="text-[11px] font-semibold">
+          <Text style={{ color: readable(color) }} className="text-[11px] font-semibold">
             {t(`applications.status.${item.status}`)}
           </Text>
         </View>

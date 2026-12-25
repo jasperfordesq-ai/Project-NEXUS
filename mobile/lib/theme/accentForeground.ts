@@ -25,10 +25,9 @@
  * agree across a spread of brand colours rather than trusting the comment.
  */
 
-import { useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 import { useOptionalPrimaryColor } from '@/lib/context/TenantContext';
-import type { GreyButtonAccent } from '@/lib/theme/greyButtonAccent';
 import { themeStore } from '@/lib/theme/themeStore';
 
 /** White, for a dark accent. Matches `oklch(1 0 0)` in the generated CSS. */
@@ -108,7 +107,7 @@ const DARK_BUTTON_SURFACE = '#27272a';
  */
 export function readableAccentFor(accentHex: string, scheme: 'light' | 'dark'): string {
   if (scheme === 'light' || !/^#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(accentHex)) return accentHex;
-  let colour = liftForDark(accentHex);
+  let colour = accentHex;
   while (contrastRatio(colour, DARK_BUTTON_SURFACE) < 4.5) colour = liftForDark(colour);
   return colour;
 }
@@ -119,15 +118,32 @@ export function useReadableAccent(): string {
   return readableAccentFor(accent, scheme);
 }
 
-/** The colours for a grey button, or null when there is nothing to correct (see greyButtonAccent.ts). */
-export function useGreyButtonAccent(variant: string | undefined): GreyButtonAccent | null {
-  const brand = useOptionalPrimaryColor();
+/**
+ * For plain text in a colour the screen chose (the brand colour, a status): returns it
+ * lightened until it can be read in dark mode, and unchanged in light mode. Not for text ON a
+ * brand-coloured fill; that is `contrastText`.
+ *
+ * Guarded by `components/brandTextColour.test.ts`.
+ */
+export function useReadableColour(): (colour: string) => string {
   const scheme = useSyncExternalStore(themeStore.subscribe, themeStore.getSnapshot, themeStore.getSnapshot);
-  return useMemo(() => {
-    if (scheme !== 'dark' || (variant !== 'secondary' && variant !== 'tertiary')) return null;
-    const readable = readableAccentFor(brand, scheme);
-    return { brand, readable, label: variant === 'secondary' ? readable : undefined };
-  }, [brand, scheme, variant]);
+  return useCallback((colour: string) => readableAccentFor(colour, scheme), [scheme]);
+}
+
+/**
+ * `colour`, or its readable form when it is exactly the community's brand colour. For the
+ * shared icon and button label, which are handed whatever colour a screen chose and must not
+ * touch any other.
+ */
+export function useReadableBrand<T>(colour: T): T | string {
+  const brand = useOptionalPrimaryColor();
+  const readable = useReadableAccent();
+  return typeof colour === 'string' && colour.toLowerCase() === brand.toLowerCase() ? readable : colour;
+}
+
+/** True when the app is showing its dark theme. */
+export function useIsDark(): boolean {
+  return useSyncExternalStore(themeStore.subscribe, themeStore.getSnapshot, themeStore.getSnapshot) === 'dark';
 }
 
 /**

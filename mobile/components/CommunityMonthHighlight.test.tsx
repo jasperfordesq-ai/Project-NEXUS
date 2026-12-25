@@ -12,6 +12,7 @@ let mockListingsOn = true;
 
 jest.mock('@/lib/api/community', () => ({ getCommunityThisMonth: () => mockGet() }));
 jest.mock('@/lib/context/TenantContext', () => ({
+  useOptionalPrimaryColor: () => '#006FEE',
   useOptionalTenantContext: () => (mockTenant ? { tenant: mockTenant, hasModule: (name: string) => name !== 'listings' || mockListingsOn } : null),
 }));
 jest.mock('react-i18next', () => ({

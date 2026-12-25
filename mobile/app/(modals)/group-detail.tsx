@@ -173,6 +173,7 @@ import ItemCover from '@/components/ui/ItemCover';
 import { appSeed, colourForSeed } from '@/lib/theme/itemColours';
 import { useItemPalette } from '@/lib/theme/useItemColours';
 import { groupPictureDescription } from '@/lib/utils/imageDescription';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 const CARD_MIN_HEIGHT = 118;
 
@@ -4309,6 +4310,7 @@ function GroupTasksPanel({
 }
 
 function GroupAnalyticsPanel({ groupId, canView }: { groupId: number; canView: boolean }) {
+  const readable = useReadableColour();
   const { t } = useTranslation(['groups', 'common']);
   const primary = usePrimaryColor();
   const theme = useTheme();
@@ -4458,7 +4460,7 @@ function GroupAnalyticsPanel({ groupId, canView }: { groupId: number; canView: b
                   <Surface key={cohort.month} variant="secondary" className="gap-2 rounded-panel-inner p-3">
                     <View className="flex-row items-center justify-between gap-3">
                       <Text className="text-sm font-semibold" style={{ color: theme.text }}>{cohort.month}</Text>
-                      <Text className="text-sm font-semibold" style={{ color: primary }}>
+                      <Text className="text-sm font-semibold" style={{ color: readable(primary) }}>
                         {formatMetric((cohort.retention_rate ?? 0) / 100, { style: 'percent', maximumFractionDigits: 0 })}
                       </Text>
                     </View>

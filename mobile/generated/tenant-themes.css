@@ -53,6 +53,11 @@
         0 0 1px 0 rgba(0, 0, 0, 0.06);
       --accent-hover: rgb(13 104 97);
       --border-strong: oklch(0 0 0 / 18%);
+      --accent-tag-label: color-mix(in oklab, var(--accent) 80%, var(--black) 20%);
+      --success-tag-label: color-mix(in oklab, var(--success) 70%, var(--black) 30%);
+      --warning-tag-label: color-mix(in oklab, var(--warning) 65%, var(--black) 35%);
+      --danger-tag-label: color-mix(in oklab, var(--danger) 80%, var(--black) 20%);
+      --danger-words: var(--danger);
     }
     @variant t-agoris-dark {
       --background: oklch(12% 0.005 285.823);
@@ -92,6 +97,11 @@
       --field-shadow: 0 0 0 0 transparent inset;
       --accent-hover: rgb(107 171 166);
       --border-strong: oklch(1 0 0 / 20%);
+      --accent-tag-label: color-mix(in oklab, var(--accent) 70%, var(--white) 30%);
+      --success-tag-label: color-mix(in oklab, var(--success) 70%, var(--white) 30%);
+      --warning-tag-label: color-mix(in oklab, var(--warning) 65%, var(--white) 35%);
+      --danger-tag-label: color-mix(in oklab, var(--danger) 60%, var(--white) 40%);
+      --danger-words: color-mix(in oklab, var(--danger) 70%, var(--white) 30%);
     }
     @variant t-awid-light {
       --background: oklch(0.9702 0 0);
@@ -134,6 +144,11 @@
         0 0 1px 0 rgba(0, 0, 0, 0.06);
       --accent-hover: rgb(143 22 80);
       --border-strong: oklch(0 0 0 / 18%);
+      --accent-tag-label: color-mix(in oklab, var(--accent) 80%, var(--black) 20%);
+      --success-tag-label: color-mix(in oklab, var(--success) 70%, var(--black) 30%);
+      --warning-tag-label: color-mix(in oklab, var(--warning) 65%, var(--black) 35%);
+      --danger-tag-label: color-mix(in oklab, var(--danger) 80%, var(--black) 20%);
+      --danger-words: var(--danger);
     }
     @variant t-awid-dark {
       --background: oklch(12% 0.005 285.823);
@@ -173,6 +188,11 @@
       --field-shadow: 0 0 0 0 transparent inset;
       --accent-hover: rgb(204 125 162);
       --border-strong: oklch(1 0 0 / 20%);
+      --accent-tag-label: color-mix(in oklab, var(--accent) 70%, var(--white) 30%);
+      --success-tag-label: color-mix(in oklab, var(--success) 70%, var(--white) 30%);
+      --warning-tag-label: color-mix(in oklab, var(--warning) 65%, var(--white) 35%);
+      --danger-tag-label: color-mix(in oklab, var(--danger) 60%, var(--white) 40%);
+      --danger-words: color-mix(in oklab, var(--danger) 70%, var(--white) 30%);
     }
     @variant t-hour-timebank-light {
       --background: oklch(0.9702 0 0);
@@ -215,6 +235,11 @@
         0 0 1px 0 rgba(0, 0, 0, 0.06);
       --accent-hover: rgb(167 16 53);
       --border-strong: oklch(0 0 0 / 18%);
+      --accent-tag-label: color-mix(in oklab, var(--accent) 80%, var(--black) 20%);
+      --success-tag-label: color-mix(in oklab, var(--success) 70%, var(--black) 30%);
+      --warning-tag-label: color-mix(in oklab, var(--warning) 65%, var(--black) 35%);
+      --danger-tag-label: color-mix(in oklab, var(--danger) 80%, var(--black) 20%);
+      --danger-words: var(--danger);
     }
     @variant t-hour-timebank-dark {
       --background: oklch(12% 0.005 285.823);
@@ -254,6 +279,11 @@
       --field-shadow: 0 0 0 0 transparent inset;
       --accent-hover: rgb(215 109 135);
       --border-strong: oklch(1 0 0 / 20%);
+      --accent-tag-label: color-mix(in oklab, var(--accent) 70%, var(--white) 30%);
+      --success-tag-label: color-mix(in oklab, var(--success) 70%, var(--white) 30%);
+      --warning-tag-label: color-mix(in oklab, var(--warning) 65%, var(--white) 35%);
+      --danger-tag-label: color-mix(in oklab, var(--danger) 60%, var(--white) 40%);
+      --danger-words: color-mix(in oklab, var(--danger) 70%, var(--white) 30%);
     }
     @variant t-nexus-demo-light {
       --background: oklch(0.9702 0 0);
@@ -296,6 +326,11 @@
         0 0 1px 0 rgba(0, 0, 0, 0.06);
       --accent-hover: rgb(18 113 54);
       --border-strong: oklch(0 0 0 / 18%);
+      --accent-tag-label: color-mix(in oklab, var(--accent) 80%, var(--black) 20%);
+      --success-tag-label: color-mix(in oklab, var(--success) 70%, var(--black) 30%);
+      --warning-tag-label: color-mix(in oklab, var(--warning) 65%, var(--black) 35%);
+      --danger-tag-label: color-mix(in oklab, var(--danger) 80%, var(--black) 20%);
+      --danger-words: var(--danger);
     }
     @variant t-nexus-demo-dark {
       --background: oklch(12% 0.005 285.823);
@@ -335,6 +370,11 @@
       --field-shadow: 0 0 0 0 transparent inset;
       --accent-hover: rgb(111 177 135);
       --border-strong: oklch(1 0 0 / 20%);
+      --accent-tag-label: color-mix(in oklab, var(--accent) 70%, var(--white) 30%);
+      --success-tag-label: color-mix(in oklab, var(--success) 70%, var(--white) 30%);
+      --warning-tag-label: color-mix(in oklab, var(--warning) 65%, var(--white) 35%);
+      --danger-tag-label: color-mix(in oklab, var(--danger) 60%, var(--white) 40%);
+      --danger-words: color-mix(in oklab, var(--danger) 70%, var(--white) 30%);
     }
     @variant t-timebanking-org-light {
       --background: oklch(0.9702 0 0);
@@ -377,6 +417,11 @@
         0 0 1px 0 rgba(0, 0, 0, 0.06);
       --accent-hover: rgb(167 16 53);
       --border-strong: oklch(0 0 0 / 18%);
+      --accent-tag-label: color-mix(in oklab, var(--accent) 80%, var(--black) 20%);
+      --success-tag-label: color-mix(in oklab, var(--success) 70%, var(--black) 30%);
+      --warning-tag-label: color-mix(in oklab, var(--warning) 65%, var(--black) 35%);
+      --danger-tag-label: color-mix(in oklab, var(--danger) 80%, var(--black) 20%);
+      --danger-words: var(--danger);
     }
     @variant t-timebanking-org-dark {
       --background: oklch(12% 0.005 285.823);
@@ -416,6 +461,11 @@
       --field-shadow: 0 0 0 0 transparent inset;
       --accent-hover: rgb(215 109 135);
       --border-strong: oklch(1 0 0 / 20%);
+      --accent-tag-label: color-mix(in oklab, var(--accent) 70%, var(--white) 30%);
+      --success-tag-label: color-mix(in oklab, var(--success) 70%, var(--white) 30%);
+      --warning-tag-label: color-mix(in oklab, var(--warning) 65%, var(--white) 35%);
+      --danger-tag-label: color-mix(in oklab, var(--danger) 60%, var(--white) 40%);
+      --danger-words: color-mix(in oklab, var(--danger) 70%, var(--white) 30%);
     }
   }
 }

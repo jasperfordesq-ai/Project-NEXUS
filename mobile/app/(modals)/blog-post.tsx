@@ -42,6 +42,7 @@ import ItemCover from '@/components/ui/ItemCover';
 import CategoryLabel from '@/components/ui/CategoryLabel';
 import { colourForSeed, coverSeed } from '@/lib/theme/itemColours';
 import { useCategoryListColours, useItemPalette } from '@/lib/theme/useItemColours';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import RemoteImage from '@/components/ui/RemoteImage';
 
 
@@ -88,6 +89,7 @@ function BlogPostScreen() {
 }
 
 function BlogPostContent({ slug }: { slug: string }) {
+  const readable = useReadableColour();
   const { t } = useTranslation(['blog', 'home', 'exchanges', 'common']);
   const { openComments, commentId } = useLocalSearchParams<{ openComments?: string; commentId?: string }>();
   const primary = usePrimaryColor();
@@ -328,7 +330,7 @@ function BlogPostContent({ slug }: { slug: string }) {
                     style={{ borderWidth: 1, borderColor: withAlpha(theme.info ?? primary, 0.16) }}
                   >
                     <Ionicons name="information-circle-outline" size={16} color={theme.info ?? primary} />
-                    <Text className="min-w-0 flex-1 text-xs font-medium" style={{ color: theme.info ?? primary }}>
+                    <Text className="min-w-0 flex-1 text-xs font-medium" style={{ color: theme.info ?? readable(primary) }}>
                       {t('detail.readFull')}
                     </Text>
                   </Surface>

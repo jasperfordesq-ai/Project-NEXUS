@@ -190,11 +190,12 @@ function AuthenticatedTabs() {
               as it is: it is what a screen reader announces, and it must not be capped or
               truncated.
             */
-            tabBarLabel: ({ color }: { color: string }) => (
+            // `stateColour` is the readable `activeTint`, or the muted grey.
+            tabBarLabel: ({ color: stateColour }: { color: string }) => (
               <Text
                 numberOfLines={1}
                 maxFontSizeMultiplier={TAB_LABEL_MAX_FONT_SCALE}
-                style={{ color, fontSize: 11, fontWeight: '600', textAlign: 'center' }}
+                style={{ color: stateColour, fontSize: 11, fontWeight: '600', textAlign: 'center' }}
               >
                 {t(i18nKey)}
               </Text>

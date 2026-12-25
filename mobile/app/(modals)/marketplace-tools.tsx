@@ -73,6 +73,7 @@ import {
   formatLegacyCouponMinorAmount,
   formatMarketplaceMinorAmount,
 } from '@/lib/utils/marketplaceCurrency';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import { withRouteGate } from '@/components/withRouteGate';
 
 type ToolTab = 'collections' | 'savedSearches' | 'promotions' | 'pickups' | 'coupons';
@@ -642,6 +643,7 @@ function normalizePickupCapacity(value: string): number {
 }
 
 function PickupsPanel({ refreshNonce }: PanelProps) {
+  const readable = useReadableColour();
   const { t } = useTranslation(['marketplace', 'common']);
   const { show: showToast } = useAppToast();
   const { confirm, confirmDialog } = useConfirm();
@@ -850,7 +852,7 @@ function PickupsPanel({ refreshNonce }: PanelProps) {
                 {t('tools.pickups.lastScanDetail', { order: lastScan.order_id, status: t(`pickup.status.${lastScan.status}`, { defaultValue: lastScan.status }) })}
               </HeroAlert.Description>
             </HeroAlert.Content>
-            <CloseButton onPress={() => setLastScan(null)} iconProps={{ size: 16, color: primary }} />
+            <CloseButton onPress={() => setLastScan(null)} iconProps={{ size: 16, color: readable(primary) }} />
           </HeroAlert>
         ) : null}
       </View>
@@ -939,6 +941,7 @@ function PickupSlotToolCard({
 }
 
 function CouponsPanel({ refreshNonce }: PanelProps) {
+  const readable = useReadableColour();
   const { t } = useTranslation(['marketplace', 'common']);
   const { tenant } = useTenant();
   const { show: showToast } = useAppToast();
@@ -1232,7 +1235,7 @@ function CouponsPanel({ refreshNonce }: PanelProps) {
                 })}
               </HeroAlert.Description>
             </HeroAlert.Content>
-            <CloseButton onPress={() => setLastQrRedemption(null)} iconProps={{ size: 16, color: primary }} />
+            <CloseButton onPress={() => setLastQrRedemption(null)} iconProps={{ size: 16, color: readable(primary) }} />
           </HeroAlert>
         ) : null}
       </Surface>
@@ -1268,7 +1271,7 @@ function CouponsPanel({ refreshNonce }: PanelProps) {
                 <Text className="text-lg font-bold" style={{ color: theme.text }}>{t('tools.coupons.redemptionsTitle')}</Text>
                 <Text className="text-xs" style={{ color: theme.textSecondary }}>{redemptionCoupon?.title ?? ''}</Text>
               </View>
-              <CloseButton onPress={() => setRedemptionCoupon(null)} iconProps={{ size: 20, color: primary }} />
+              <CloseButton onPress={() => setRedemptionCoupon(null)} iconProps={{ size: 20, color: readable(primary) }} />
             </View>
             {isLoadingRedemptions ? (
               <View className="py-10"><LoadingSpinner /></View>
@@ -1345,6 +1348,7 @@ function CouponToolCard({
   onRedemptions: () => void;
   onDelete: () => void;
 }) {
+  const readable = useReadableColour();
   const { t } = useTranslation('marketplace');
   const primary = usePrimaryColor();
   const theme = useTheme();
@@ -1365,7 +1369,7 @@ function CouponToolCard({
               <Chip.Label style={{ color: theme.success }}>{couponDiscountLabel(item, currency, t)}</Chip.Label>
             </Chip>
           </View>
-          <Text className="font-mono text-xs font-semibold" style={{ color: primary }}>{item.code}</Text>
+          <Text className="font-mono text-xs font-semibold" style={{ color: readable(primary) }}>{item.code}</Text>
           {item.description ? <Text className="text-xs leading-4" style={{ color: theme.textSecondary }} numberOfLines={2}>{item.description}</Text> : null}
         </View>
       </View>

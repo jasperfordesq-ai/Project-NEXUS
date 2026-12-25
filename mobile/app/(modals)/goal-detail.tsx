@@ -44,6 +44,7 @@ import { withAlpha } from '@/lib/utils/color';
 import { dateLocale } from '@/lib/utils/dateLocale';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { ApiResponseError } from '@/lib/api/client';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import { withRouteGate } from '@/components/withRouteGate';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -112,6 +113,7 @@ function InsightTile({
 }
 
 function GoalDetailScreen() {
+  const readable = useReadableColour();
   const params = useLocalSearchParams<{ id?: string }>();
   const goalId = Number(Array.isArray(params.id) ? params.id[0] : params.id);
   const { t } = useTranslation(['goals', 'common']);
@@ -349,7 +351,7 @@ function GoalDetailScreen() {
                   <Text className="text-xs font-bold uppercase text-muted-foreground">
                     {target > 0 ? t('progress', { current, target }) : t('noTarget', { current })}
                   </Text>
-                  <Text className="text-sm font-bold" style={{ color: primary }}>{t('percent', { percent })}</Text>
+                  <Text className="text-sm font-bold" style={{ color: readable(primary) }}>{t('percent', { percent })}</Text>
                 </View>
                 <ProgressBar percent={percent} color={primary} />
               </View>

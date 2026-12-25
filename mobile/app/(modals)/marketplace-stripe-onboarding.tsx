@@ -32,6 +32,7 @@ import { withAlpha } from '@/lib/utils/color';
 import { dateLocale } from '@/lib/utils/dateLocale';
 import { formatMarketplaceCurrency } from '@/lib/utils/marketplaceCurrency';
 import { openExternalUrl } from '@/lib/utils/openExternalUrl';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import AccentIcon from '@/components/ui/AccentIcon';
 import { withRouteGate } from '@/components/withRouteGate';
 
@@ -334,11 +335,12 @@ function StatusChip({ label, enabled }: { label: string; enabled: boolean }) {
 }
 
 function BalanceTile({ label, value, tone }: { label: string; value: string; tone: string }) {
+  const readable = useReadableColour();
   const theme = useTheme();
   return (
     <Surface variant="secondary" className="min-w-[46%] flex-1 rounded-panel-inner p-3">
       <Text className="text-xs font-bold uppercase" style={{ color: theme.textSecondary }}>{label}</Text>
-      <Text className="mt-1 text-lg font-bold" style={{ color: tone }}>{value}</Text>
+      <Text className="mt-1 text-lg font-bold" style={{ color: readable(tone) }}>{value}</Text>
     </Surface>
   );
 }

@@ -56,6 +56,7 @@ import { useOpenExternalUrl } from '@/components/ui/useOpenExternalUrl';
 import TwoFactorEnrolment, { type TwoFactorEnrolmentStage } from '@/components/security/TwoFactorEnrolment';
 import { getTwoFactorStatus } from '@/lib/api/twoFactor';
 import { welcomeStepsMustBeFinished, welcomeStepsSwitchedOn } from '@/lib/tenancy/welcomeSteps';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 const DEFAULT_STEPS: OnboardingStep[] = [
   { slug: 'welcome', label_code: 'welcome', required: false },
@@ -94,6 +95,7 @@ function parseSelectOptions(raw?: string | null): { value: string; label: string
 }
 
 function OnboardingScreenInner() {
+  const readable = useReadableColour();
   const { t } = useTranslation(['onboarding', 'common']);
   const translateRef = useRef(t);
   translateRef.current = t;
@@ -503,7 +505,7 @@ function OnboardingScreenInner() {
         <View className="mb-5 gap-2">
           <Text accessibilityRole="header" className="text-center text-2xl font-bold text-foreground">{t('page_title')}</Text>
           <Text className="text-center text-sm text-muted-foreground">{t('subtitle')}</Text>
-          <Text accessibilityLiveRegion="polite" className="text-center text-sm font-semibold" style={{ color: primary }}>
+          <Text accessibilityLiveRegion="polite" className="text-center text-sm font-semibold" style={{ color: readable(primary) }}>
             {progressLabel} · {t(`step_${currentStep.slug}`)}
           </Text>
           <View accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: steps.length, now: stepIndex + 1 }} className="h-2 overflow-hidden rounded-full bg-default-100">

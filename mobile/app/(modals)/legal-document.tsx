@@ -15,6 +15,7 @@ import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
 import { isNotYetInForce, legalDateOnly, parseLegalContent } from '@/lib/utils/legalText';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import AppTopBar from '@/components/ui/AppTopBar';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 
@@ -27,6 +28,7 @@ import ModalErrorBoundary from '@/components/ModalErrorBoundary';
  * on a device with no browser configured that hand-off simply fails.
  */
 function LegalDocumentScreenInner() {
+  const readable = useReadableColour();
   const { t } = useTranslation(['legal', 'common']);
   const { type } = useLocalSearchParams<{ type?: string }>();
   const primary = usePrimaryColor();
@@ -97,7 +99,7 @@ function LegalDocumentScreenInner() {
                 className="self-start rounded-xl px-4 py-2"
                 style={{ backgroundColor: withAlpha(primary, 0.14) }}
               >
-                <Text className="text-sm font-semibold" style={{ color: primary }}>
+                <Text className="text-sm font-semibold" style={{ color: readable(primary) }}>
                   {t('common:buttons.retry')}
                 </Text>
               </Pressable>

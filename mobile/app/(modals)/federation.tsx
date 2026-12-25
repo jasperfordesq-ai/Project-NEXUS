@@ -36,6 +36,7 @@ import { Chip } from '@/components/ui/StatusChip';
 import { dateLocale } from '@/lib/utils/dateLocale';
 import { withRouteGate } from '@/components/withRouteGate';
 import { responsiveActionStyle } from '@/lib/layout/responsiveActions';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -265,6 +266,7 @@ function PartnerCard({
   theme: ReturnType<typeof useTheme>;
   t: (key: string, opts?: Record<string, unknown>) => string;
 }) {
+  const readable = useReadableColour();
   const { fontScale } = useWindowDimensions();
   const largeText = fontScale > 1.3;
   const connectedDate = formatDate(item.connected_since ?? item.partnership_since);
@@ -355,7 +357,7 @@ function PartnerCard({
             ))}
           </View>
 
-          <Text className="pl-1 text-sm font-semibold" style={{ color: primary }} numberOfLines={1}>
+          <Text className="pl-1 text-sm font-semibold" style={{ color: readable(primary) }} numberOfLines={1}>
             {t('hub.viewCommunity')}
           </Text>
         </HeroCard.Body>

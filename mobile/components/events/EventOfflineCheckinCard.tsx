@@ -51,6 +51,7 @@ import { recoverOfflineRegistration } from '@/lib/offlineRegistrationRecovery';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { dateLocale } from '@/lib/utils/dateLocale';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 const OPERATIONS: OfflineAttendanceOperation[] = ['check_in', 'check_out', 'no_show', 'undo'];
 
@@ -69,6 +70,7 @@ function formatUntil(value: string | null | undefined): string | null {
 const GUIDANCE_STEPS = ['setup', 'download', 'record', 'sync'] as const;
 
 export default function EventOfflineCheckinCard({ eventId }: { eventId: number }) {
+  const readable = useReadableColour();
   const { t } = useTranslation(['eventOfflineCheckin', 'notifications', 'events', 'common']);
   const theme = useTheme();
   const primary = usePrimaryColor();
@@ -553,7 +555,7 @@ export default function EventOfflineCheckinCard({ eventId }: { eventId: number }
           <View className="gap-1.5" testID="offline-checkin-steps" accessibilityLabel={t('workspace.stepsLabel')}>
             {GUIDANCE_STEPS.map((step, index) => (
               <View key={step} className="flex-row gap-2">
-                <Text className="w-5 text-sm font-bold" style={{ color: primary }}>{index + 1}.</Text>
+                <Text className="w-5 text-sm font-bold" style={{ color: readable(primary) }}>{index + 1}.</Text>
                 <Text className="min-w-0 flex-1 text-sm leading-5" style={{ color: theme.text }}>{t(`workspace.steps.${step}`)}</Text>
               </View>
             ))}

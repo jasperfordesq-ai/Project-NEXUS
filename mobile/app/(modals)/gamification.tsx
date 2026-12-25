@@ -60,6 +60,7 @@ import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import { dateLocale } from '@/lib/utils/dateLocale';
 import { mutationIdempotencyKey } from '@/lib/utils/idempotencyKey';
 import { describeApiError } from '@/lib/api/describeApiError';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import { withRouteGate } from '@/components/withRouteGate';
 
 type Tab = 'badges' | 'challenges' | 'journeys' | 'leaderboard' | 'score' | 'shop';
@@ -310,6 +311,7 @@ function ProfileSection({
   theme: ReturnType<typeof useTheme>;
   t: (key: string, opts?: Record<string, unknown>) => string;
 }) {
+  const readable = useReadableColour();
   const xp = getProfileXp(profile);
   const level = getProfileLevel(profile);
   const nextLevelXp = getProfileNextLevelXp(profile);
@@ -344,7 +346,7 @@ function ProfileSection({
               <Text className="text-[11px] font-semibold uppercase text-muted-foreground">
                 {t('stats.totalXp')}
               </Text>
-              <Text className="text-[34px] font-bold" style={{ color: primary }}>
+              <Text className="text-[34px] font-bold" style={{ color: readable(primary) }}>
                 {t('xp', { xp })}
               </Text>
             </View>
@@ -967,6 +969,7 @@ function LeaderboardRow({
   theme: ReturnType<typeof useTheme>;
   t: (key: string, opts?: Record<string, unknown>) => string;
 }) {
+  const readable = useReadableColour();
   const rank = getLeaderboardRank(entry);
   const avatar = entry.user.avatar ?? entry.user.avatar_url ?? null;
   const badgesCount = numberOrFallback(entry.badges_count);
@@ -979,7 +982,7 @@ function LeaderboardRow({
     >
       <HeroCard.Body className="flex-row items-center gap-3 p-3">
         <View className="size-10 items-center justify-center rounded-full" style={{ backgroundColor: isCurrentUser ? withAlpha(primary, 0.14) : theme.surface }}>
-          <Text className="text-xs font-bold" style={{ color: isCurrentUser ? primary : theme.textSecondary }}>
+          <Text className="text-xs font-bold" style={{ color: isCurrentUser ? readable(primary) : theme.textSecondary }}>
             #{rank}
           </Text>
         </View>
@@ -993,7 +996,7 @@ function LeaderboardRow({
             {t('level', { level: entry.level })} · {t('leaderboard.badgesCount', { count: badgesCount })}
           </Text>
         </View>
-        <Text className="text-sm font-bold" style={{ color: isCurrentUser ? primary : theme.text }}>
+        <Text className="text-sm font-bold" style={{ color: isCurrentUser ? readable(primary) : theme.text }}>
           {t('xp', { xp: entry.xp })}
         </Text>
       </HeroCard.Body>
@@ -1012,6 +1015,7 @@ function NexusScoreSection({
   theme: ReturnType<typeof useTheme>;
   t: (key: string, opts?: Record<string, unknown>) => string;
 }) {
+  const readable = useReadableColour();
   if (!score) {
     return <EmptyState icon="analytics-outline" message={t('nexusScore.empty')} primary={primary} />;
   }
@@ -1040,7 +1044,7 @@ function NexusScoreSection({
           <View className="flex-row items-end justify-between gap-3">
             <View>
               <Text className="text-[11px] font-semibold uppercase text-muted-foreground">{t('nexusScore.total')}</Text>
-              <Text className="text-[34px] font-bold" style={{ color: primary }}>{t('nexusScore.scoreValue', { score: total, max })}</Text>
+              <Text className="text-[34px] font-bold" style={{ color: readable(primary) }}>{t('nexusScore.scoreValue', { score: total, max })}</Text>
             </View>
             <Chip size="md" variant="secondary" color="accent">
               <Chip.Label>{tierName}</Chip.Label>

@@ -24,6 +24,7 @@ import NativePressable from '@/components/ui/NativePressable';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import { REACTION_EMOJI_MAP } from './ReactionBar';
 
 export default function ReactorsSheet({
@@ -39,6 +40,7 @@ export default function ReactorsSheet({
   reactions: ReactionsSummary | null;
   onClose: () => void;
 }) {
+  const readable = useReadableColour();
   const { t } = useTranslation(['home', 'common']);
   const theme = useTheme();
   const primary = usePrimaryColor();
@@ -113,7 +115,7 @@ export default function ReactorsSheet({
                 ) : (
                   <Text style={{ fontSize: 14 }}>{REACTION_EMOJI_MAP[type]}</Text>
                 )}
-                <Text className="text-xs font-semibold" style={{ color: isActive ? primary : theme.textSecondary }}>
+                <Text className="text-xs font-semibold" style={{ color: isActive ? readable(primary) : theme.textSecondary }}>
                   {reactions?.counts?.[type] ?? 0}
                 </Text>
               </NativePressable>

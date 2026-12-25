@@ -39,6 +39,7 @@ import Input from '@/components/ui/Input';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import { dateLocale } from '@/lib/utils/dateLocale';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import AccentIcon from '@/components/ui/AccentIcon';
 import { withRouteGate } from '@/components/withRouteGate';
 
@@ -794,10 +795,11 @@ function MetaRow({
   theme: ReturnType<typeof useTheme>;
   tint?: string;
 }) {
+  const readable = useReadableColour();
   return (
     <View className="flex-row items-center gap-2.5">
       <Ionicons name={icon} size={16} color={tint ?? theme.textSecondary} />
-      <Text style={{ color: tint ?? theme.text }} className="flex-1 text-sm">{text}</Text>
+      <Text style={{ color: readable(tint ?? theme.text) }} className="flex-1 text-sm">{text}</Text>
     </View>
   );
 }

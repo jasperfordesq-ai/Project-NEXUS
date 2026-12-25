@@ -39,6 +39,7 @@ import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { resolveImageUrl } from '@/lib/utils/resolveImageUrl';
 import { withAlpha } from '@/lib/utils/color';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 const DELIVERY_STATUSES = new Set(['pending', 'accepted', 'declined', 'completed', 'cancelled']);
 
@@ -47,6 +48,7 @@ function translatedDeliveryStatus(status: string, t: (key: string) => string): s
 }
 
 function MarketplaceDeliveriesScreen() {
+  const readable = useReadableColour();
   const { t } = useTranslation(['marketplace', 'common', 'auth']);
   const theme = useTheme();
   const primary = usePrimaryColor();
@@ -198,7 +200,7 @@ function MarketplaceDeliveriesScreen() {
         <Surface variant="default" className="rounded-panel p-4">
           <View className="mb-4 flex-row items-center justify-between">
             <Text className="min-w-0 flex-1 pr-3 text-lg font-bold" style={{ color: theme.text }}>{t('communityDelivery.offerTitle')}</Text>
-            <CloseButton isDisabled={submitting} onPress={() => setSelected(null)} iconProps={{ size: 20, color: primary }} />
+            <CloseButton isDisabled={submitting} onPress={() => setSelected(null)} iconProps={{ size: 20, color: readable(primary) }} />
           </View>
           <Text className="mb-4 text-sm leading-5" style={{ color: theme.textSecondary }}>{t('communityDelivery.offerHint')}</Text>
           <Input label={t('communityDelivery.creditsLabel')} value={credits} onChangeText={setCredits} editable={!submitting} keyboardType="decimal-pad" />

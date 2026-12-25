@@ -58,6 +58,7 @@ import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { dateLocale } from '@/lib/utils/dateLocale';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import AccentIcon from '@/components/ui/AccentIcon';
 import { withRouteGate } from '@/components/withRouteGate';
 
@@ -200,6 +201,7 @@ function ShiftCard({
   onJoinWaitlist: () => void;
   onLeaveWaitlist: () => void;
 }) {
+  const readable = useReadableColour();
   const { t } = useTranslation(['volunteering', 'volunteeringVolunteer']);
   const theme = useTheme();
   const primary = usePrimaryColor();
@@ -270,7 +272,7 @@ function ShiftCard({
         {canSignUp && !isMine && isFull && waitlistOn ? (
           waitlistEntry ? (
             <View className="gap-2" testID={`shift-waitlisted-${shift.id}`}>
-              <Text className="text-sm font-semibold" style={{ color: primary }}>
+              <Text className="text-sm font-semibold" style={{ color: readable(primary) }}>
                 {t('volunteeringVolunteer:waitlist.onList', { position: waitlistEntry.position })}
               </Text>
               <View className={`${largeText ? '' : 'flex-row'} gap-2`} style={largeText ? { flexDirection: 'column' } : undefined}>

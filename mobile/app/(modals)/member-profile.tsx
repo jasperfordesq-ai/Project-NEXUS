@@ -77,6 +77,7 @@ import {
 } from '@/lib/api/gamification';
 import { withRouteGate } from '@/components/withRouteGate';
 import { appResolvedMember } from '@/lib/federation/appResolvedMembers';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 interface MemberProfile {
   id: number | string;
@@ -1528,11 +1529,12 @@ function StatCard({
   link?: StatLink;
   testID?: string;
 }) {
+  const readable = useReadableColour();
   const card = (
     <HeroCard variant="secondary" className="flex-1">
       <HeroCard.Body className="items-center gap-1 px-2 py-3">
         <Ionicons name={icon} size={16} color={primary} />
-        <Text className="text-xl font-bold" style={{ color: primary }}>{value}</Text>
+        <Text className="text-xl font-bold" style={{ color: readable(primary) }}>{value}</Text>
         <View className="flex-row items-center justify-center gap-0.5">
           <Text className="text-center text-[11px] leading-4" style={{ color: theme.textSecondary }} numberOfLines={2}>{label}</Text>
           {/* A phone has no hover, so a card that opens something shows the arrow list rows use. */}

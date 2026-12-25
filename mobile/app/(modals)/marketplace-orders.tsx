@@ -59,6 +59,7 @@ import { useOpenExternalUrl } from '@/components/ui/useOpenExternalUrl';
 import { openExternalUrl } from '@/lib/utils/openExternalUrl';
 import RemoteImage from '@/components/ui/RemoteImage';
 import { responsiveActionStyle } from '@/lib/layout/responsiveActions';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 type OrderMode = 'purchases' | 'sales';
 type OrderStatusTab = 'all' | 'active' | 'completed' | 'cancelled';
@@ -140,6 +141,7 @@ function MarketplaceOrdersModal() {
 }
 
 function MarketplaceOrdersScreen() {
+  const readable = useReadableColour();
   const { t } = useTranslation(['marketplace', 'common', 'auth']);
   const primary = usePrimaryColor();
   const theme = useTheme();
@@ -631,7 +633,7 @@ function MarketplaceOrdersScreen() {
         <Surface variant="default" className="rounded-panel p-4">
             <View className="mb-4 flex-row items-center justify-between">
               <Text className="min-w-0 flex-1 pr-3 text-lg font-bold" style={{ color: theme.text }} numberOfLines={1}>{t('orders.shipTitle')}</Text>
-              <CloseButton onPress={() => setShipOrder(null)} iconProps={{ size: 20, color: primary }} />
+              <CloseButton onPress={() => setShipOrder(null)} iconProps={{ size: 20, color: readable(primary) }} />
             </View>
             <View className="gap-3">
               <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('orders.shipHint')}</Text>
@@ -649,7 +651,7 @@ function MarketplaceOrdersScreen() {
         <Surface variant="default" className="rounded-panel p-4">
             <View className="mb-4 flex-row items-center justify-between">
               <Text className="min-w-0 flex-1 pr-3 text-lg font-bold" style={{ color: theme.text }} numberOfLines={1}>{t('orders.cancelTitle')}</Text>
-              <CloseButton onPress={() => setCancelOrder(null)} iconProps={{ size: 20, color: primary }} />
+              <CloseButton onPress={() => setCancelOrder(null)} iconProps={{ size: 20, color: readable(primary) }} />
             </View>
             <View className="gap-3">
               <OrderInput label={t('orders.cancelReason')} value={cancelReason} onChangeText={setCancelReason} placeholder={t('orders.cancelReasonPlaceholder')} multiline />
@@ -665,7 +667,7 @@ function MarketplaceOrdersScreen() {
         <Surface variant="default" className="rounded-panel p-4">
             <View className="mb-4 flex-row items-center justify-between">
               <Text className="min-w-0 flex-1 pr-3 text-lg font-bold" style={{ color: theme.text }} numberOfLines={1}>{t('orders.rateTitle')}</Text>
-              <CloseButton onPress={() => setRateOrder(null)} iconProps={{ size: 20, color: primary }} />
+              <CloseButton onPress={() => setRateOrder(null)} iconProps={{ size: 20, color: readable(primary) }} />
             </View>
             <View className="gap-3">
               <View className="gap-2">
@@ -703,7 +705,7 @@ function MarketplaceOrdersScreen() {
         <Surface variant="default" className="rounded-panel p-4">
             <View className="mb-4 flex-row items-center justify-between">
               <Text className="min-w-0 flex-1 pr-3 text-lg font-bold" style={{ color: theme.text }} numberOfLines={1}>{t('orders.disputeTitle')}</Text>
-              <CloseButton onPress={() => setDisputeOrder(null)} iconProps={{ size: 20, color: primary }} />
+              <CloseButton onPress={() => setDisputeOrder(null)} iconProps={{ size: 20, color: readable(primary) }} />
             </View>
             <View style={{ gap: 12 }}>
               <View className="gap-2">
@@ -738,7 +740,7 @@ function MarketplaceOrdersScreen() {
                 <Text className="text-lg font-bold" style={{ color: theme.text }} numberOfLines={1}>{t('orders.deliveryOffersTitle')}</Text>
                 <Text className="text-xs" style={{ color: theme.textSecondary }} numberOfLines={1}>{deliveryOrder ? t('orders.number', { number: deliveryOrder.order_number }) : ''}</Text>
               </View>
-              <CloseButton onPress={() => setDeliveryOrder(null)} iconProps={{ size: 20, color: primary }} />
+              <CloseButton onPress={() => setDeliveryOrder(null)} iconProps={{ size: 20, color: readable(primary) }} />
             </View>
             {isLoadingDeliveryOffers ? (
               <View className="py-10"><LoadingSpinner /></View>
@@ -803,6 +805,7 @@ function OrderCard({
   onDispute: () => void;
   onDeliveryOffers: () => void;
 }) {
+  const readable = useReadableColour();
   const { t } = useTranslation('marketplace');
   const { tenant } = useTenant();
   const primary = usePrimaryColor();
@@ -867,7 +870,7 @@ function OrderCard({
                 <Text className="text-sm font-semibold" style={{ color: theme.textSecondary }} numberOfLines={1}>{total}</Text>
               </View>
               <Chip size="sm" variant="secondary" style={{ backgroundColor: withAlpha(statusColor, 0.14) }}>
-                <Chip.Label style={{ color: statusColor }}>{translatedOrderStatus(item.status, t)}</Chip.Label>
+                <Chip.Label style={{ color: readable(statusColor) }}>{translatedOrderStatus(item.status, t)}</Chip.Label>
               </Chip>
             </View>
             {counterparty ? (
@@ -893,7 +896,7 @@ function OrderCard({
             <Ionicons name={orderStatusIcon(item.status)} size={17} color={statusColor} />
           </View>
           <View className="min-w-0 flex-1 gap-1">
-            <Text className="text-xs font-bold uppercase" style={{ color: statusColor }} numberOfLines={1}>
+            <Text className="text-xs font-bold uppercase" style={{ color: readable(statusColor) }} numberOfLines={1}>
               {translatedOrderStatus(item.status, t)}
             </Text>
             <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={3}>

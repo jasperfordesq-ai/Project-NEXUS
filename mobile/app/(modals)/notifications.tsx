@@ -48,6 +48,7 @@ import { openExternalUrl } from '@/lib/utils/openExternalUrl';
 import { staffWebUrl } from '@/lib/utils/staffWebLink';
 import { formatRelativeTime } from '@/lib/utils/formatRelativeTime';
 import { describeApiError } from '@/lib/api/describeApiError';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import AccentIcon from '@/components/ui/AccentIcon';
 import { withRouteGate } from '@/components/withRouteGate';
@@ -84,6 +85,7 @@ function extractNotificationsPage(response: NotificationListResponse) {
 }
 
 function NotificationsScreen() {
+  const readable = useReadableColour();
   const { t } = useTranslation(['notifications', 'common']);
   const primary = usePrimaryColor();
   const theme = useTheme();
@@ -475,7 +477,7 @@ function NotificationsScreen() {
                       {formatRelativeTime(item.created_at)}
                     </Text>
                     <Text className="text-xs" style={{ color: theme.textMuted }}>·</Text>
-                    <Text className="text-xs" style={{ color: categoryTint }} numberOfLines={1}>
+                    <Text className="text-xs" style={{ color: readable(categoryTint) }} numberOfLines={1}>
                       {categoryLabel(category, t)}
                     </Text>
                     {isGrouped ? (

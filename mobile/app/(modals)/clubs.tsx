@@ -112,7 +112,7 @@ function ClubCard({ club }: { club: Club }) {
         </View>
         {club.description ? <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{club.description}</Text> : null}
         {club.meeting_schedule ? <Text className="text-sm" style={{ color: theme.textSecondary }}>{t('meeting_schedule', { schedule: club.meeting_schedule })}</Text> : null}
-        {club.website ? <Text className="text-sm font-semibold text-primary">{t('view')}</Text> : null}
+        {club.website ? <Text className="text-sm font-semibold text-accent-soft-foreground">{t('view')}</Text> : null}
       </HeroCard.Body>
     </HeroCard>
   );

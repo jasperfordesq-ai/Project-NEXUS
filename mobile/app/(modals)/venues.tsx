@@ -83,10 +83,10 @@ function VenueCard({ venue }: { venue: PartnerVenue }) {
             {venue.category ? <Text className="text-xs" style={{ color: theme.textMuted }}>{t(`categories.${venue.category}`, { defaultValue: venue.category })}</Text> : null}
           </View>
         </View>
-        {venue.offer_summary ? <Text className="text-sm font-semibold text-primary">{venue.offer_summary}</Text> : null}
+        {venue.offer_summary ? <Text className="text-sm font-semibold text-accent-soft-foreground">{venue.offer_summary}</Text> : null}
         {venue.description ? <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={4}>{venue.description}</Text> : null}
         {address ? <Text className="text-sm" style={{ color: theme.textMuted }}>{address}</Text> : null}
-        {venue.website ? <Text className="text-sm font-semibold text-primary">{t('directory.visit_website')}</Text> : null}
+        {venue.website ? <Text className="text-sm font-semibold text-accent-soft-foreground">{t('directory.visit_website')}</Text> : null}
       </HeroCard.Body>
     </HeroCard>
   );

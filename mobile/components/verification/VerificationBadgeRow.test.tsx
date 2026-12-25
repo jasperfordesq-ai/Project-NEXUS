@@ -7,7 +7,7 @@ import React from 'react';
 import { render, waitFor } from '@testing-library/react-native';
 
 let mockVerificationEnabled = true;
-jest.mock('@/lib/context/TenantContext', () => ({ useOptionalTenantContext: () => ({ tenant: { features: { identity_verification: mockVerificationEnabled } } }) }));
+jest.mock('@/lib/context/TenantContext', () => ({ useOptionalPrimaryColor: () => '#006FEE', useOptionalTenantContext: () => ({ tenant: { features: { identity_verification: mockVerificationEnabled } } }) }));
 const mockGetUserVerificationBadges = jest.fn();
 
 jest.mock('@/lib/api/verification', () => ({

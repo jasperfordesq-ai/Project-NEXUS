@@ -28,6 +28,7 @@ import {
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { dateLocale } from '@/lib/utils/dateLocale';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 type Credential = NonNullable<MobileEventCheckinCredentialResponse['credential']>;
 
@@ -42,6 +43,7 @@ function mutationKey(prefix: string): string {
 const GUIDANCE_STEPS = ['create', 'save', 'show'] as const;
 
 export default function EventCheckinCredentialCard({ eventId }: { eventId: number }) {
+  const readable = useReadableColour();
   const { t } = useTranslation(['eventOfflineCheckin', 'common']);
   const theme = useTheme();
   const primary = usePrimaryColor();
@@ -240,7 +242,7 @@ export default function EventCheckinCredentialCard({ eventId }: { eventId: numbe
           <View className="gap-1.5" testID="checkin-credential-steps" accessibilityLabel={t('eventOfflineCheckin:credential.stepsLabel')}>
             {GUIDANCE_STEPS.map((step, index) => (
               <View key={step} className="flex-row gap-2">
-                <Text className="w-5 text-sm font-bold" style={{ color: primary }}>{index + 1}.</Text>
+                <Text className="w-5 text-sm font-bold" style={{ color: readable(primary) }}>{index + 1}.</Text>
                 <Text className="min-w-0 flex-1 text-sm leading-5" style={{ color: theme.text }}>
                   {t(`eventOfflineCheckin:credential.steps.${step}`)}
                 </Text>

@@ -54,6 +54,7 @@ import WalletReconciliationNotice from '@/components/wallet/WalletReconciliation
 import { csvCell } from '@/lib/csvCell';
 import { createAuditedExportDirectory } from '@/lib/auditedExportCache';
 import { authenticatedApiIdentity } from '@/lib/api/client';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 type TransactionFilter = 'all' | 'earned' | 'spent' | 'pending';
@@ -663,6 +664,7 @@ function WalletActionPanel({
     name is shown; until it answers, the recipient is a placeholder and Send is disabled.
     The URL's name is deliberately not read at all.
   */
+  const readable = useReadableColour();
   const initialRecipientIdValue = Array.isArray(initialRecipientId) ? initialRecipientId[0] : initialRecipientId;
   void initialRecipientName;
   const initialRecipient = useMemo<WalletUserSearchResult | null>(() => {
@@ -853,7 +855,7 @@ function WalletActionPanel({
             <Text className="text-lg font-bold" style={{ color: theme.text }}>{t(action === 'transfer' ? 'actions.transferTitle' : 'actions.donateTitle')}</Text>
             <Text className="text-sm" style={{ color: theme.textSecondary }}>{t(action === 'transfer' ? 'actions.transferSubtitle' : 'actions.donateSubtitle')}</Text>
           </View>
-          <CloseButton onPress={onClose} accessibilityLabel={t('actions.closeAction')} iconProps={{ size: 18, color: primary }} />
+          <CloseButton onPress={onClose} accessibilityLabel={t('actions.closeAction')} iconProps={{ size: 18, color: readable(primary) }} />
         </View>
 
         {action === 'donate' ? (
@@ -1173,6 +1175,7 @@ function TransactionCard({
   primary: string;
   t: (key: string, opts?: Record<string, unknown>) => string;
 }) {
+  const readable = useReadableColour();
   const isCredit = transaction.type === 'credit';
   const tone = isCredit ? theme.success : theme.error;
   const name = getOtherName(transaction, t('system'));
@@ -1215,7 +1218,7 @@ function TransactionCard({
               <Text className="text-sm font-bold" style={{ color: theme.text }} numberOfLines={1}>{description}</Text>
               <Text className="text-xs" style={{ color: theme.textSecondary }} numberOfLines={1}>{name}</Text>
             </View>
-            <Text className="text-base font-bold" style={{ color: tone }}>{amount}</Text>
+            <Text className="text-base font-bold" style={{ color: readable(tone) }}>{amount}</Text>
           </View>
           <View className="flex-row flex-wrap gap-2">
             <Chip size="sm" variant="secondary">

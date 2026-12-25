@@ -32,6 +32,7 @@ import NativePressable from '@/components/ui/NativePressable';
 import { ConversationSkeleton } from '@/components/ui/Skeleton';
 import { formatRelativeTime } from '@/lib/utils/formatRelativeTime';
 import { describeApiError } from '@/lib/api/describeApiError';
+import { useReadableColour } from '@/lib/theme/accentForeground';
 import AccentIcon from '@/components/ui/AccentIcon';
 import { withRouteGate } from '@/components/withRouteGate';
 
@@ -535,6 +536,7 @@ function ConversationCard({
   onArchive: (conversation: Conversation) => void;
   onOpen: (conversation: Conversation) => void;
 }) {
+  const readable = useReadableColour();
   const lastMsg = conversation.last_message;
   const otherName = displayName(conversation.other_user, unknownMemberLabel);
   const lastMsgBody = lastMsg?.body ?? lastMsg?.content ?? '';
@@ -638,7 +640,7 @@ function ConversationCard({
           <HeroCard.Footer className="flex-row items-center justify-between gap-3 px-4 py-3">
             <View className="flex-row items-center gap-2">
               <Ionicons name={isUnread ? 'mail-unread-outline' : 'mail-open-outline'} size={15} color={isUnread ? primary : theme.textMuted} />
-              <Text className="text-xs" style={{ color: isUnread ? primary : theme.textSecondary }}>
+              <Text className="text-xs" style={{ color: isUnread ? readable(primary) : theme.textSecondary }}>
                 {isUnread ? t('unreadCount', { count: unreadCount }) : t('readStatus')}
               </Text>
             </View>
