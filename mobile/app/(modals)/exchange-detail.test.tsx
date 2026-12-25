@@ -11,6 +11,8 @@ import { act, fireEvent, render, renderHook, waitFor } from '@testing-library/re
 let mockRouteId: string | string[] | undefined = '5';
 let mockUserId = 99;
 let mockTenantId = 2;
+let mockMessaging = true;
+let mockListingConfig: Record<string, unknown> | undefined;
 
 jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
@@ -64,7 +66,9 @@ jest.mock('react-i18next', () => ({
         'common:errors.alertTitle': 'Error',
         'common:buttons.cancel': 'Cancel',
         'detail.imageThumbnail': opts ? `Show listing image ${String(opts.number ?? '')}` : 'Show listing image',
-        'detail.hours': opts ? `${String(opts.count ?? 0)} hrs` : '0 hrs',
+        'exchanges:detail.hours': opts ? `${String((opts.replace as { count?: string } | undefined)?.count ?? opts.count ?? 0)} hrs` : '0 hrs',
+        'mine.visibleUntil': `Visible until ${String(opts?.date ?? '')}`,
+        'mine.rejectedReason': `Reason given: ${String(opts?.reason ?? '')}`,
       };
       return map[key] ?? key;
     },
@@ -74,7 +78,11 @@ jest.mock('react-i18next', () => ({
 
 jest.mock('@/lib/hooks/useTenant', () => ({
   usePrimaryColor: () => '#6366f1',
-  useTenant: () => ({ tenant: { id: mockTenantId }, hasFeature: () => true }),
+  useTenant: () => ({
+    tenant: { id: mockTenantId, listing_config: mockListingConfig },
+    hasFeature: (feature: string) => feature !== 'direct_messaging' || mockMessaging,
+    hasModule: () => true,
+  }),
 }));
 
 jest.mock('@/lib/hooks/useTheme', () => ({
@@ -208,6 +216,7 @@ jest.mock('@/components/comments/CommentSheet', () => {
 
 import ExchangeDetailModal from './exchange-detail';
 import { useFeedListEdits } from '@/lib/feed/feedListEdits';
+import { listingsVersion, onListingSaved } from '@/lib/listings/listingChanges';
 
 const defaultApiState = { data: null, isLoading: false, error: null, refresh: jest.fn() };
 
@@ -215,6 +224,8 @@ beforeEach(() => {
   mockRouteId = '5';
   mockUserId = 99;
   mockTenantId = 2;
+  mockMessaging = true;
+  mockListingConfig = undefined;
   mockUseApi.mockReturnValue(defaultApiState);
   const exchangeApi = jest.requireMock('@/lib/api/exchanges') as Record<string, jest.Mock>;
   exchangeApi.getExchange.mockReset();
@@ -362,16 +373,40 @@ describe('ExchangeDetailModal', () => {
     });
   });
 
-  it('keeps member workflow actions available in the bottom footer', () => {
+  it('keeps member workflow actions available in the bottom footer', async () => {
     mockUseApi.mockReturnValue({ data: { data: mockExchange }, isLoading: false, error: null, refresh: jest.fn() });
 
     const { getByLabelText, getByText } = render(<ExchangeDetailModal />);
+    await waitFor(() => expect(getByLabelText('Request exchange')).toBeEnabled());
 
     expect(getByLabelText('Save')).toBeTruthy();
     expect(getByLabelText('Message')).toBeTruthy();
-    expect(getByLabelText('Request this Service')).toBeTruthy();
-    expect(getByText('Request this Service').props.numberOfLines).toBe(1);
+    expect(getByText('Request exchange').props.numberOfLines).toBe(1);
     expect(getByText('Message').props.numberOfLines).toBe(1);
+  });
+
+  /** "Message" and "Request this service" stood side by side and opened the same empty conversation. */
+  it('offers one plain message button where the community does not use exchange requests', async () => {
+    const { getExchangeWorkflowConfig } = require('@/lib/api/exchanges');
+    getExchangeWorkflowConfig.mockResolvedValue({ data: { exchange_workflow_enabled: false } });
+    mockUseApi.mockReturnValue({ ...defaultApiState, data: { data: mockExchange } });
+    const screen = render(<ExchangeDetailModal />);
+    await waitFor(() => expect(screen.queryByLabelText('Request exchange')).toBeNull());
+    expect(screen.getAllByLabelText('Message')).toHaveLength(1);
+  });
+
+  it('offers no message button where the community has switched messages off', async () => {
+    mockMessaging = false;
+    mockUseApi.mockReturnValue({ ...defaultApiState, data: { data: mockExchange } });
+    const screen = render(<ExchangeDetailModal />);
+    await waitFor(() => expect(screen.getByLabelText('Request exchange')).toBeEnabled());
+    expect(screen.queryByLabelText('Message')).toBeNull();
+  });
+
+  it('offers no save button where the community has switched saving off', () => {
+    mockListingConfig = { 'listing.enable_favourites': false };
+    mockUseApi.mockReturnValue({ ...defaultApiState, data: { data: mockExchange } });
+    expect(render(<ExchangeDetailModal />).queryByTestId('exchange-detail-save-action')).toBeNull();
   });
 
   it('pins the detail content and member action footer to a full-height Android layout', () => {
@@ -412,7 +447,7 @@ describe('ExchangeDetailModal', () => {
     const { getByLabelText, getByTestId, queryByTestId } = render(<ExchangeDetailModal />);
 
     await waitFor(() => {
-      expect(getByLabelText('Request exchange')).toBeTruthy();
+      expect(getByLabelText('Request exchange')).toBeEnabled();
     });
 
     expect(queryByTestId('exchange-request-sheet')).toBeNull();
@@ -436,7 +471,7 @@ describe('ExchangeDetailModal', () => {
     const { getByLabelText, getByTestId, queryByTestId } = render(<ExchangeDetailModal />);
 
     await waitFor(() => {
-      expect(getByLabelText('Request exchange')).toBeTruthy();
+      expect(getByLabelText('Request exchange')).toBeEnabled();
     });
     fireEvent.press(getByLabelText('Request exchange'));
 
@@ -470,7 +505,7 @@ describe('ExchangeDetailModal', () => {
     }));
 
     const { getByLabelText, getByTestId } = render(<ExchangeDetailModal />);
-    await waitFor(() => expect(getByLabelText('Request exchange')).toBeTruthy());
+    await waitFor(() => expect(getByLabelText('Request exchange')).toBeEnabled());
     fireEvent.press(getByLabelText('Request exchange'));
     await waitFor(() => expect(getByTestId('exchange-request-sheet')).toBeTruthy());
 
@@ -521,7 +556,7 @@ describe('ExchangeDetailModal', () => {
       .mockResolvedValueOnce({ data: { id: 79, status: 'requested' } });
 
     const { getByLabelText, getByTestId, queryByTestId } = render(<ExchangeDetailModal />);
-    await waitFor(() => expect(getByLabelText('Request exchange')).toBeTruthy());
+    await waitFor(() => expect(getByLabelText('Request exchange')).toBeEnabled());
     fireEvent.press(getByLabelText('Request exchange'));
     await waitFor(() => expect(getByTestId('exchange-request-sheet')).toBeTruthy());
     fireEvent.press(getByLabelText('Send request'));
@@ -540,7 +575,7 @@ describe('ExchangeDetailModal', () => {
     (createExchangeRequest as jest.Mock).mockReturnValue(new Promise((resolve) => { resolveRequest = resolve; }));
 
     const { getByLabelText, getByTestId, unmount } = render(<ExchangeDetailModal />);
-    await waitFor(() => expect(getByLabelText('Request exchange')).toBeTruthy());
+    await waitFor(() => expect(getByLabelText('Request exchange')).toBeEnabled());
     fireEvent.press(getByLabelText('Request exchange'));
     await waitFor(() => expect(getByTestId('exchange-request-sheet')).toBeTruthy());
     fireEvent.press(getByLabelText('Send request'));
@@ -578,6 +613,7 @@ describe('ExchangeDetailModal', () => {
     reportExchange.mockImplementationOnce(() => new Promise((_, rejectPromise) => { reject = rejectPromise; }));
     const screen = render(<ExchangeDetailModal />);
     fireEvent.press(screen.getByText('Report'));
+    fireEvent.press(screen.getByText('Spam'));
     fireEvent.changeText(screen.getByPlaceholderText('Add details (optional)'), 'Old report draft');
     fireEvent.press(screen.getByLabelText('Submit report'));
     expect(reportExchange).toHaveBeenCalledTimes(1);
@@ -605,6 +641,7 @@ describe('ExchangeDetailModal', () => {
     reportExchange.mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce({});
     const screen = render(<ExchangeDetailModal />);
     fireEvent.press(screen.getByText('Report'));
+    fireEvent.press(screen.getByText('Spam'));
     fireEvent.changeText(screen.getByPlaceholderText('Add details (optional)'), 'Retain these details');
     toast.mockClear();
     await act(async () => fireEvent.press(screen.getByLabelText('Submit report')));
@@ -643,6 +680,136 @@ describe('ExchangeDetailModal', () => {
     await waitFor(() => {
       expect(queryByTestId('exchange-report-sheet')).toBeNull();
     });
+  });
+
+  it('sends no report until a reason is chosen, and limits the details to what the server takes', async () => {
+    mockUseApi.mockReturnValue({ ...defaultApiState, data: { data: mockExchange } });
+    const { reportExchange } = require('@/lib/api/exchanges');
+    const screen = render(<ExchangeDetailModal />);
+    fireEvent.press(screen.getByText('Report'));
+    fireEvent.press(screen.getByLabelText('Submit report'));
+    expect(reportExchange).not.toHaveBeenCalled();
+    expect(screen.getByPlaceholderText('Add details (optional)').props.maxLength).toBe(500);
+  });
+
+  it('says a second report was already made, not that it failed', async () => {
+    mockUseApi.mockReturnValue({ ...defaultApiState, data: { data: mockExchange } });
+    const { ApiResponseError } = require('@/lib/api/client');
+    const { reportExchange } = require('@/lib/api/exchanges');
+    const toast = (jest.requireMock('@/components/ui/AppToast') as { useAppToast: () => { show: jest.Mock } }).useAppToast().show;
+    toast.mockClear();
+    reportExchange.mockRejectedValue(new ApiResponseError(409, 'Already reported', undefined, 'ALREADY_REPORTED'));
+    const screen = render(<ExchangeDetailModal />);
+    fireEvent.press(screen.getByText('Report'));
+    fireEvent.press(screen.getByText('Spam'));
+    await act(async () => fireEvent.press(screen.getByLabelText('Submit report')));
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'detail.reportAlreadyTitle', variant: 'default' }));
+    expect(screen.getByText('Reported')).toBeTruthy();
+  });
+
+  describe('the member\'s own listing', () => {
+    const own = (extra: Record<string, unknown> = {}) => mockUseApi.mockReturnValue({
+      ...defaultApiState, data: { data: { ...mockExchange, user_id: 99, status: 'active', moderation_status: null, expires_at: null, ...extra } },
+    });
+
+    /** Renewing a listing with no end date gave it one, and it was taken down 30 days later. */
+    it('has nothing to renew when it has no end date', () => {
+      own();
+      const screen = render(<ExchangeDetailModal />);
+      expect(screen.getByText('Delete')).toBeTruthy();
+      expect(screen.queryByText('Renew')).toBeNull();
+      expect(screen.queryByText('detail.extend')).toBeNull();
+    });
+
+    it.each([
+      ['an ended listing', { status: 'expired', expires_at: '2026-01-01T00:00:00Z' }, 'Renew'],
+      ['a live listing with an end date', { expires_at: '2027-01-01T00:00:00Z' }, 'detail.extend'],
+    ])('renews %s, says until when, and tells the Listings page', async (_name, extra, label) => {
+      own(extra);
+      const { renewExchange } = require('@/lib/api/exchanges');
+      const toast = (jest.requireMock('@/components/ui/AppToast') as { useAppToast: () => { show: jest.Mock } }).useAppToast().show;
+      toast.mockClear();
+      renewExchange.mockResolvedValue({ data: { renewed: true, new_expires_at: '2027-02-03T00:00:00Z' } });
+      const before = listingsVersion();
+      const screen = render(<ExchangeDetailModal />);
+      await act(async () => fireEvent.press(screen.getByText(label)));
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: expect.stringMatching(/^Visible until .*2027/), variant: 'success' }));
+      expect(listingsVersion()).not.toBe(before);
+    });
+
+    it.each([
+      ['waiting for review', { moderation_status: 'pending_review', expires_at: '2027-01-01' }, 'mine.state.review'],
+      ['not approved', { moderation_status: 'rejected', rejection_reason: 'Too vague', expires_at: '2027-01-01' }, 'mine.state.rejected Reason given: Too vague'],
+      ['closed', { status: 'closed', expires_at: '2027-01-01' }, 'mine.state.closed'],
+    ])('says it is %s, and does not offer to renew it', (_name, extra, sentence) => {
+      own(extra);
+      const screen = render(<ExchangeDetailModal />);
+      expect(screen.getByTestId('exchange-detail-state')).toHaveTextContent(sentence);
+      expect(screen.queryByText('Renew')).toBeNull();
+      expect(screen.queryByText('detail.extend')).toBeNull();
+    });
+
+    it('says nothing extra about a live listing', () => {
+      own();
+      expect(render(<ExchangeDetailModal />).queryByTestId('exchange-detail-state')).toBeNull();
+    });
+
+    it('tells the Listings page when it is deleted', async () => {
+      own();
+      const { deleteExchange } = require('@/lib/api/exchanges');
+      deleteExchange.mockResolvedValue(undefined);
+      const before = listingsVersion();
+      const screen = render(<ExchangeDetailModal />);
+      await act(async () => fireEvent.press(screen.getByText('Delete')));
+      expect(listingsVersion()).not.toBe(before);
+    });
+  });
+
+  it('tells the Listings page that it was saved, even after the member has left', async () => {
+    mockUseApi.mockReturnValue({ ...defaultApiState, data: { data: mockExchange } });
+    const { saveExchange } = require('@/lib/api/exchanges');
+    let finish!: () => void;
+    saveExchange.mockReturnValue(new Promise<void>((resolve) => { finish = resolve; }));
+    const heard = jest.fn();
+    const stop = onListingSaved(heard);
+    const screen = render(<ExchangeDetailModal />);
+    fireEvent.press(screen.getByLabelText('Save'));
+    screen.unmount();
+    await act(async () => { finish(); });
+    expect(heard).toHaveBeenCalledWith(5, true);
+    stop();
+  });
+
+  it('keeps the paragraphs of a description and lists its service details apart', () => {
+    mockUseApi.mockReturnValue({ ...defaultApiState, data: { data: {
+      ...mockExchange,
+      hours_estimate: '1.50',
+      description: '<p>First part.</p><p>Second &amp; last.</p>\n\n---\nExperience: Beginner-friendly\nAccessibility notes: Ground floor\nDeposit: 20 credits',
+    } } });
+    const screen = render(<ExchangeDetailModal />);
+    expect(screen.getByText('First part.\n\nSecond & last.')).toBeTruthy();
+    expect(screen.getByText('form.experienceBeginner')).toBeTruthy();
+    expect(screen.getByText('Ground floor')).toBeTruthy();
+    // A line this version of the app does not know is shown as written, never dropped.
+    expect(screen.getByText('Deposit: 20 credits')).toBeTruthy();
+    expect(screen.getByText('1.5 hrs')).toBeTruthy();
+  });
+
+  it('opens the photo full size', () => {
+    mockUseApi.mockReturnValue({ ...defaultApiState, data: { data: { ...mockExchange, image_url: 'https://example.test/bread.jpg', image_alt: 'A loaf' } } });
+    const { router } = require('expo-router');
+    const screen = render(<ExchangeDetailModal />);
+    fireEvent.press(screen.getByLabelText('A loaf. messages:thread.attachments.openPhoto'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/(modals)/image-viewer', params: { uri: 'https://example.test/bread.jpg', title: mockExchange.title },
+    });
+  });
+
+  it('names a member who has gone, never "?"', () => {
+    mockUseApi.mockReturnValue({ ...defaultApiState, data: { data: { ...mockExchange, user: null } } });
+    const screen = render(<ExchangeDetailModal />);
+    expect(screen.queryByText('?')).toBeNull();
+    expect(screen.getByText('detail.communityMember')).toBeTruthy();
   });
 
   it('opens listing comments in a native bottom sheet', () => {

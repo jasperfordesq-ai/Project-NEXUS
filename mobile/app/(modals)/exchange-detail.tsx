@@ -39,6 +39,11 @@ import {
   type RelatedExchange,
   type Exchange,
 } from '@/lib/api/exchanges';
+import { formatEquipmentDetail, formatExperienceDetail, readListingDescription } from '@/lib/exchanges/serviceDetails';
+import { announceListingSaved, markListingsStale } from '@/lib/listings/listingChanges';
+import { listingHoursLabel } from '@/lib/listings/listingHours';
+import { listingSavingEnabled } from '@/lib/listings/listingSettings';
+import { ownerStateOf } from '@/lib/listings/ownerState';
 import { useApi } from '@/lib/hooks/useApi';
 import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme, type Theme } from '@/lib/hooks/useTheme';
@@ -112,7 +117,7 @@ function ExchangeDetailModal() {
 }
 
 function ExchangeDetailModalInner() {
-  const { t } = useTranslation(['exchanges', 'common']);
+  const { t } = useTranslation(['exchanges', 'common', 'messages']);
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const primary = usePrimaryColor();
   const palette = useItemPalette();
@@ -120,7 +125,7 @@ function ExchangeDetailModalInner() {
   const onPrimary = contrastText(primary);
   const theme = useTheme();
   const bottomInset = useBottomInset();
-  const { tenant } = useTenant();
+  const { tenant, hasFeature, hasModule } = useTenant();
   const { user: currentUser } = useAuth();
   const { show: showToast } = useAppToast();
   const { confirm, confirmDialog } = useConfirm();
@@ -129,7 +134,8 @@ function ExchangeDetailModalInner() {
   const [isRenewing, setIsRenewing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
-  const [workflowEnabled, setWorkflowEnabled] = useState(false);
+  // Null until the server has said whether this community uses exchange requests.
+  const [workflowEnabled, setWorkflowEnabled] = useState<boolean | null>(null);
   const [activeExchange, setActiveExchange] = useState<ActiveExchange | null>(null);
   /*
     🔴 Bumped on every focus so the two checks below re-run. They used to run once per
@@ -154,7 +160,7 @@ function ExchangeDetailModalInner() {
   const [showReportForm, setShowReportForm] = useState(false);
   const [isReporting, setIsReporting] = useState(false);
   const [isReported, setIsReported] = useState(false);
-  const [reportReason, setReportReason] = useState('safety_concern');
+  const [reportReason, setReportReason] = useState('');
   const [reportDetails, setReportDetails] = useState('');
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   // React state is rendered asynchronously. Two taps delivered before the next
@@ -284,7 +290,7 @@ function ExchangeDetailModalInner() {
 
   // Guard against missing user object — API may return exchange without nested user
   const listing = exchange;
-  const exchangeUser = listing.user ?? { id: 0, name: '?', avatar_url: null };
+  const exchangeUser: NonNullable<Exchange['user']> = listing.user ?? { id: 0 };
   const exchangeUserName = listing.author_name
     || exchangeUser.name
     || `${exchangeUser.first_name ?? ''} ${exchangeUser.last_name ?? ''}`.trim()
@@ -305,6 +311,12 @@ function ExchangeDetailModalInner() {
     .filter((image, index, images) => images.findIndex((candidate) => candidate.url === image.url) === index);
   const activeImage = listingImages[Math.min(activeImageIndex, Math.max(listingImages.length - 1, 0))] ?? null;
   const accent = listing.type === 'offer' ? theme.success : theme.warning;
+  const details = readListingDescription(listing.description, t);
+  const hoursLabel = listingHoursLabel(listing.hours_estimate, t);
+  const ownerState = isOwner ? ownerStateOf(listing) : null;
+  // 🔴 Only a listing that ends can be renewed. Offered on every listing, it gave one with no
+  // end date an end date, and the listing was taken down 30 days later.
+  const canRenew = ownerState === 'expired' || (ownerState === 'live' && Boolean(listing.expires_at));
   const categoryLabel = listing.category_name ?? t('category');
   // The same colour as this offer's card and its page on the website.
   const colour = listingColour(listing, themeColours, palette);
@@ -334,15 +346,16 @@ function ExchangeDetailModalInner() {
   const saveCount = listing.save_count ?? 0;
   const responseCount = listing.responses_count ?? 0;
   const contactCount = listing.contact_count ?? 0;
-  const showMemberActions = !isOwner && exchangeUser.id > 0;
+  // The same switches as the conversation screen; without them the button led to "not available".
+  const canMessage = hasModule('messages') && hasFeature('direct_messaging');
+  const canSave = listingSavingEnabled(tenant);
+  const canRequest = workflowEnabled !== false;
+  const showMemberActions = !isOwner && exchangeUser.id > 0 && (canMessage || canSave || canRequest);
   // useBottomInset, not insets.bottom: the raw hook reports 0 inside Android modal
   // screens, which put this footer under the 3-button nav bar.
   const footerBottomPadding = Math.max(16, bottomInset + 12);
   const footerReservedSpace = showMemberActions ? footerBottomPadding + 112 : 32;
-  const primaryActionLabel = workflowEnabled
-    ? activeExchange ? t('detail.exchangeActive') : t('detail.requestExchange')
-    : exchange.type === 'offer' ? t('detail.requestService') : t('detail.offerHelp');
-  const primaryActionIcon = workflowEnabled ? 'repeat-outline' : 'swap-horizontal-outline';
+  const requestActionLabel = activeExchange ? t('detail.exchangeActive') : t('detail.requestExchange');
 
   async function handleShare() {
     try {
@@ -369,6 +382,8 @@ function ExchangeDetailModalInner() {
       } else {
         await unsaveExchange(listing.id);
       }
+      // Before the check below: the member may already be back on the Listings page.
+      announceListingSaved(listing.id, nextSaved);
       if (!isMountedRef.current) return;
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } catch (err) {
@@ -381,6 +396,7 @@ function ExchangeDetailModalInner() {
           // Preserve the original uncertain failure below.
         }
       }
+      if (recovered) announceListingSaved(listing.id, nextSaved);
       if (!isMountedRef.current) return;
       if (recovered) {
         setIsSaved(nextSaved);
@@ -447,6 +463,18 @@ function ExchangeDetailModalInner() {
     setShowComments(true);
   }
 
+  function closeReport() {
+    setIsReported(true);
+    setShowReportForm(false);
+    setReportReason('');
+    setReportDetails('');
+  }
+
+  function showAlreadyReported() {
+    showToast({ title: t('detail.reportAlreadyTitle'), description: t('detail.reportAlreadyMessage'), variant: 'default' });
+    closeReport();
+  }
+
   async function handleReportSubmit() {
     if (!isMountedRef.current || reportingRef.current || isReported || !reportReason.trim()) return;
     reportingRef.current = true;
@@ -458,16 +486,19 @@ function ExchangeDetailModalInner() {
       });
       if (!isMountedRef.current) return;
       if (response.code === 'ALREADY_REPORTED') {
-        showToast({ title: t('detail.reportAlreadyTitle'), description: t('detail.reportAlreadyMessage'), variant: 'default' });
-      } else {
-        showToast({ title: t('detail.reportSentTitle'), description: t('detail.reportSentMessage'), variant: 'success' });
+        showAlreadyReported();
+        return;
       }
-      setIsReported(true);
-      setShowReportForm(false);
-      setReportDetails('');
+      showToast({ title: t('detail.reportSentTitle'), description: t('detail.reportSentMessage'), variant: 'success' });
+      closeReport();
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (err) {
       if (!isMountedRef.current) return;
+      // The server answers a second report with an error; it is not a failure to the member.
+      if (err instanceof ApiResponseError && err.code === 'ALREADY_REPORTED') {
+        showAlreadyReported();
+        return;
+      }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       showToast({ title: t('detail.actionFailedTitle'), description: describeApiError(err, t('detail.reportFailed')), variant: 'danger' });
     } finally {
@@ -476,21 +507,32 @@ function ExchangeDetailModalInner() {
     }
   }
 
+  function announceRenewed(until: string | null | undefined) {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    showToast({
+      title: t('detail.renewedTitle'),
+      description: until ? t('mine.visibleUntil', { date: formatDate(until) }) : undefined,
+      variant: 'success',
+    });
+  }
+
   async function handleRenew() {
     if (renewingRef.current) return;
     renewingRef.current = true;
     setIsRenewing(true);
     try {
-      await renewExchange(listing.id);
+      const response = await renewExchange(listing.id);
+      markListingsStale();
       if (!isMountedRef.current) return;
       refresh();
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      showToast({ title: t('detail.renewedTitle'), description: t('detail.renewedMessage'), variant: 'success' });
+      announceRenewed(response.data?.new_expires_at);
     } catch (err) {
       let recovered = false;
+      let until: string | null | undefined;
       if (err instanceof ApiResponseError && err.status === 0) {
         try {
           const readback = (await getExchange(listing.id)).data;
+          until = readback.expires_at;
           recovered = Number(readback.renewal_count ?? 0) > Number(listing.renewal_count ?? 0)
             || Boolean(readback.renewed_at && readback.renewed_at !== listing.renewed_at)
             || Boolean(readback.expires_at && readback.expires_at !== listing.expires_at);
@@ -498,11 +540,11 @@ function ExchangeDetailModalInner() {
           // Preserve the original uncertain failure below.
         }
       }
+      if (recovered) markListingsStale();
       if (!isMountedRef.current) return;
       if (recovered) {
         refresh();
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        showToast({ title: t('detail.renewedTitle'), description: t('detail.renewedMessage'), variant: 'success' });
+        announceRenewed(until);
       } else {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         showToast({ title: t('detail.actionFailedTitle'), description: describeApiError(err, t('detail.renewFailed')), variant: 'danger' });
@@ -526,6 +568,7 @@ function ExchangeDetailModalInner() {
         setIsDeleting(true);
         try {
           await deleteExchange(listing.id);
+          markListingsStale();
           if (!isMountedRef.current) return;
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           router.replace('/(tabs)/exchanges' as Href);
@@ -538,6 +581,7 @@ function ExchangeDetailModalInner() {
               recovered = readbackError instanceof ApiResponseError && readbackError.status === 404;
             }
           }
+          if (recovered) markListingsStale();
           if (!isMountedRef.current) return;
           if (recovered) {
             void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -630,11 +674,35 @@ function ExchangeDetailModalInner() {
           />
         }
       >
+        {/* It looked exactly like a live listing, so the member assumed others could see it. */}
+        {ownerState && ownerState !== 'live' ? (
+          <Surface testID="exchange-detail-state" variant="secondary" className="flex-row items-start gap-3 rounded-panel-inner p-4">
+            <Ionicons
+              name={ownerState === 'review' ? 'hourglass-outline' : 'alert-circle-outline'}
+              size={18}
+              color={ownerState === 'rejected' ? theme.error : theme.warning}
+            />
+            <Text className="min-w-0 flex-1 text-sm leading-5" style={{ color: theme.text }}>
+              {[
+                t(`mine.state.${ownerState}`),
+                ownerState === 'rejected' && listing.rejection_reason
+                  ? t('mine.rejectedReason', { reason: listing.rejection_reason }) : null,
+              ].filter(Boolean).join(' ')}
+            </Text>
+          </Surface>
+        ) : null}
+
         <HeroCard variant="default" className="overflow-hidden">
           <View className="h-1 w-full" style={{ backgroundColor: accent }} />
           {activeImage ? (
             <View className="gap-2">
-              <RemoteImage uri={activeImage.url} style={{ width: '100%', height: 180 }} contentFit="cover" accessibilityLabel={activeImage.altText ?? listing.title} fallback={cover} />
+              <NativePressable
+                accessibilityLabel={[activeImage.altText ?? listing.title, t('messages:thread.attachments.openPhoto')].filter(Boolean).join('. ')}
+                onPress={() => router.push({ pathname: '/(modals)/image-viewer', params: { uri: activeImage.url, title: listing.title ?? '' } })}
+                feedback="highlight"
+              >
+                <RemoteImage uri={activeImage.url} style={{ width: '100%', height: 180 }} contentFit="cover" fallback={cover} />
+              </NativePressable>
               {listingImages.length > 1 ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12, paddingBottom: 10 }}>
                   {listingImages.map((image, index) => {
@@ -667,12 +735,12 @@ function ExchangeDetailModalInner() {
               <CategoryLabel label={categoryLabel} colour={colour} icon="pricetag-outline" testID="exchange-detail-category" />
             </View>
             <HeroCard.Title className="text-2xl leading-8">{exchange.title ?? ''}</HeroCard.Title>
-            {exchange.description ? (
+            {details.description ? (
               <HeroCard.Description className="text-sm leading-6">
-                {stripHtml(exchange.description)}
+                {details.description}
               </HeroCard.Description>
             ) : null}
-            <ContentTranslation contentType="listing" contentId={exchange.id} fields={{ title: exchange.title, body: stripHtml(exchange.description) }} />
+            <ContentTranslation contentType="listing" contentId={exchange.id} fields={{ title: exchange.title, body: [details.description, details.accessibility, ...details.unknownDetailLines].filter(Boolean).join('\n\n') }} />
           </HeroCard.Body>
         </HeroCard>
 
@@ -680,7 +748,7 @@ function ExchangeDetailModalInner() {
           <DetailMetric
             icon="time-outline"
             label={t('detail.timeEstimate')}
-            value={(exchange.hours_estimate ?? 0) > 0 ? t('detail.hours', { count: exchange.hours_estimate ?? 0 }) : t('detail.flexible')}
+            value={hoursLabel ?? t('detail.flexible')}
             primary={primary}
           />
           <DetailMetric
@@ -691,10 +759,17 @@ function ExchangeDetailModalInner() {
           />
         </View>
 
-        {(serviceTypeLabel || tags.length > 0 || exchange.likes_count || exchange.comments_count) ? (
+        {(serviceTypeLabel || tags.length > 0 || exchange.likes_count || exchange.comments_count
+          || details.experience || details.equipment || details.accessibility || details.unknownDetailLines.length > 0) ? (
           <HeroCard variant="secondary">
             <HeroCard.Body className="gap-3 px-4 py-4">
               <SectionTitle icon="construct-outline" title={t('detail.practicalDetails')} primary={primary} theme={theme} />
+              <ServiceDetail label={t('form.experienceLabel')} value={formatExperienceDetail(details.experience, t)} theme={theme} />
+              <ServiceDetail label={t('form.equipmentLabel')} value={formatEquipmentDetail(details.equipment, t)} theme={theme} />
+              <ServiceDetail label={t('form.accessibilityLabel')} value={details.accessibility} theme={theme} />
+              {details.unknownDetailLines.map((line) => (
+                <Text key={line} className="text-sm leading-5" style={{ color: theme.text }}>{line}</Text>
+              ))}
               <View className="flex-row flex-wrap gap-2">
                 {serviceTypeLabel ? (
                   <Chip color="default" size="sm" variant="soft">
@@ -777,7 +852,9 @@ function ExchangeDetailModalInner() {
             <HeroCard.Body className="gap-2 px-4 py-4">
               <SectionTitle icon="information-circle-outline" title={t('detail.aboutListing')} primary={primary} theme={theme} />
               <InfoRow icon="calendar-outline" label={t('detail.postedOn', { date: formatDate(exchange.created_at) })} theme={theme} />
-              <InfoRow icon={isSaved ? 'bookmark' : 'bookmark-outline'} label={isSaved ? t('detail.saved') : t('detail.notSaved')} theme={theme} />
+              {canSave ? (
+                <InfoRow icon={isSaved ? 'bookmark' : 'bookmark-outline'} label={isSaved ? t('detail.saved') : t('detail.notSaved')} theme={theme} />
+              ) : null}
             </HeroCard.Body>
           </HeroCard>
         ) : null}
@@ -865,26 +942,26 @@ function ExchangeDetailModalInner() {
           <HeroCard variant="secondary">
             <HeroCard.Body className="gap-3 px-4 py-4">
               <SectionTitle icon="settings-outline" title={t('detail.ownerTools')} primary={primary} theme={theme} />
-              <View className="flex-row flex-wrap gap-3">
+              {/* One under another: three in a row split their words in the middle. */}
+              <View className="gap-3">
                 <HeroButton
-                  className="flex-1"
                   variant="secondary"
                   onPress={() => router.push(`/(modals)/edit-exchange?id=${listing.id}` as Href)}
                 >
                   <Ionicons name="create-outline" size={18} color={primary} />
                   <HeroButton.Label>{t('detail.edit')}</HeroButton.Label>
                 </HeroButton>
+                {canRenew ? (
+                  <HeroButton
+                    variant="secondary"
+                    isDisabled={isRenewing}
+                    onPress={() => void handleRenew()}
+                  >
+                    {isRenewing ? <Spinner size="sm" /> : <Ionicons name="refresh-outline" size={18} color={primary} />}
+                    <HeroButton.Label>{ownerState === 'expired' ? t('detail.renew') : t('detail.extend')}</HeroButton.Label>
+                  </HeroButton>
+                ) : null}
                 <HeroButton
-                  className="flex-1"
-                  variant="secondary"
-                  isDisabled={isRenewing}
-                  onPress={() => void handleRenew()}
-                >
-                  {isRenewing ? <Spinner size="sm" /> : <Ionicons name="refresh-outline" size={18} color={primary} />}
-                  <HeroButton.Label>{t('detail.renew')}</HeroButton.Label>
-                </HeroButton>
-                <HeroButton
-                  className="flex-1"
                   variant="danger-soft"
                   isDisabled={isDeleting}
                   onPress={handleDelete}
@@ -932,7 +1009,7 @@ function ExchangeDetailModalInner() {
       />
 
       <BottomSheet
-        visible={!isOwner && workflowEnabled && showRequestForm}
+        visible={!isOwner && workflowEnabled === true && showRequestForm}
         scrollable
         onClose={() => setShowRequestForm(false)}
         snapPoints={['58%', '88%']}
@@ -1018,6 +1095,7 @@ function ExchangeDetailModalInner() {
           <Input
             value={reportDetails}
             onChangeText={setReportDetails}
+            maxLength={500}
             placeholder={t('detail.reportDetailsPlaceholder')}
             placeholderTextColor={theme.textMuted}
             multiline
@@ -1040,7 +1118,7 @@ function ExchangeDetailModalInner() {
             <HeroButton
               variant="danger-soft"
               className="min-w-0 flex-1"
-              isDisabled={isReporting}
+              isDisabled={isReporting || !reportReason}
               accessibilityLabel={t('detail.reportSubmit')}
               onPress={() => void handleReportSubmit()}
             >
@@ -1067,64 +1145,71 @@ function ExchangeDetailModalInner() {
             borderTopColor: theme.border,
           }}
         >
-          <HeroButton
-            testID="exchange-detail-save-action"
-            isIconOnly
-            size="md"
-            variant="secondary"
-            isDisabled={isSaving}
-            accessibilityLabel={isSaved ? t('detail.savedShort') : t('detail.save')}
-            onPress={() => void handleSaveToggle()}
-            style={{ height: 48, width: 48, flexShrink: 0 }}
-          >
-            {isSaving ? (
-              <Spinner size="sm" />
-            ) : (
-              <Ionicons name={isSaved ? 'bookmark' : 'bookmark-outline'} size={20} color={primary} />
-            )}
-          </HeroButton>
-          <HeroButton
-            size="md"
-            variant="secondary"
-            accessibilityLabel={t('detail.messageMember')}
-            onPress={() => handleAction(exchangeUser.id, exchangeUserName)}
-            style={{ flex: 0.72, minWidth: 84, height: 48 }}
-          >
-            <Ionicons name="chatbubble-ellipses-outline" size={18} color={primary} />
-            <HeroButton.Label className="text-[13px] leading-4" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76}>
-              {t('detail.messageMember')}
-            </HeroButton.Label>
-          </HeroButton>
-          <HeroButton
-            size="md"
-            variant="primary"
-            isDisabled={isSubmitting}
-            style={{ flex: 1.78, minWidth: 148, height: 48 }}
-            accessibilityLabel={
-              primaryActionLabel
-            }
-            onPress={() => {
-              if (workflowEnabled) {
+          {canSave ? (
+            <HeroButton
+              testID="exchange-detail-save-action"
+              isIconOnly
+              size="md"
+              variant="secondary"
+              isDisabled={isSaving}
+              accessibilityLabel={isSaved ? t('detail.savedShort') : t('detail.save')}
+              onPress={() => void handleSaveToggle()}
+              style={{ height: 48, width: 48, flexShrink: 0 }}
+            >
+              {isSaving ? (
+                <Spinner size="sm" />
+              ) : (
+                <Ionicons name={isSaved ? 'bookmark' : 'bookmark-outline'} size={20} color={primary} />
+              )}
+            </HeroButton>
+          ) : null}
+          {/* The only way to reply where the community does not use exchange requests. */}
+          {canMessage ? (
+            <HeroButton
+              size="md"
+              variant={canRequest ? 'secondary' : 'primary'}
+              accessibilityLabel={t('detail.messageMember')}
+              onPress={() => handleAction(exchangeUser.id, exchangeUserName)}
+              style={{ flex: canRequest ? 0.72 : 1, minWidth: 84, height: 48 }}
+            >
+              <Ionicons name="chatbubble-ellipses-outline" size={18} color={canRequest ? primary : onPrimary} />
+              <HeroButton.Label
+                className="text-[13px] leading-4"
+                style={canRequest ? undefined : { color: onPrimary }}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.76}
+              >
+                {t('detail.messageMember')}
+              </HeroButton.Label>
+            </HeroButton>
+          ) : null}
+          {canRequest ? (
+            <HeroButton
+              size="md"
+              variant="primary"
+              isDisabled={isSubmitting || workflowEnabled === null}
+              style={{ flex: 1.78, minWidth: 148, height: 48 }}
+              accessibilityLabel={requestActionLabel}
+              onPress={() => {
                 if (activeExchange) {
                   openActiveExchange();
                   return;
                 }
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 setShowRequestForm(true);
-                return;
-              }
-              handleAction(exchangeUser.id, exchangeUserName);
-            }}
-          >
-            <HeroButton.Label className="text-[13px] font-semibold leading-4" style={{ color: onPrimary }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
-              {primaryActionLabel}
-            </HeroButton.Label>
-            {isSubmitting ? (
-              <Spinner size="sm" color={onPrimary} />
-            ) : (
-              <Ionicons name={primaryActionIcon} size={16} color={onPrimary} />
-            )}
-          </HeroButton>
+              }}
+            >
+              <HeroButton.Label className="text-[13px] font-semibold leading-4" style={{ color: onPrimary }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
+                {requestActionLabel}
+              </HeroButton.Label>
+              {isSubmitting ? (
+                <Spinner size="sm" color={onPrimary} />
+              ) : (
+                <Ionicons name="repeat-outline" size={16} color={onPrimary} />
+              )}
+            </HeroButton>
+          ) : null}
         </Surface>
       ) : null}
       {confirmDialog}
@@ -1133,6 +1218,7 @@ function ExchangeDetailModalInner() {
 }
 
 function RelatedListingGroup({ title, listings, primary, theme }: { title: string; listings: RelatedExchange[]; primary: string; theme: Theme }) {
+  const { t } = useTranslation('exchanges');
   return (
     <View className="gap-2">
       <Text className="text-xs font-semibold uppercase text-muted-foreground">{title}</Text>
@@ -1155,8 +1241,8 @@ function RelatedListingGroup({ title, listings, primary, theme }: { title: strin
               <Text className="max-w-56 text-xs font-semibold" style={{ color: theme.text }} numberOfLines={1}>
                 {item.title}
               </Text>
-              {(item.hours_estimate ?? 0) > 0 ? (
-                <Text className="text-[11px]" style={{ color: theme.textMuted }}>{item.hours_estimate}h</Text>
+              {listingHoursLabel(item.hours_estimate, t) ? (
+                <Text className="text-[11px]" style={{ color: theme.textMuted }}>{listingHoursLabel(item.hours_estimate, t)}</Text>
               ) : null}
             </View>
           </HeroButton>
@@ -1208,8 +1294,14 @@ function InfoRow({ icon, label, theme }: { icon: React.ComponentProps<typeof Ion
   );
 }
 
-function stripHtml(value: string): string {
-  return value.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+function ServiceDetail({ label, value, theme }: { label: string; value: string; theme: Theme }) {
+  if (!value) return null;
+  return (
+    <View>
+      <Text className="text-xs font-semibold" style={{ color: theme.textSecondary }}>{label}</Text>
+      <Text className="text-sm leading-5" style={{ color: theme.text }}>{value}</Text>
+    </View>
+  );
 }
 
 function formatDate(iso: string): string {

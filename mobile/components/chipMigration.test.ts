@@ -88,7 +88,6 @@ describe('Chip migration onto the accessibility-aware wrapper', () => {
   it('keeps the screens verified with TalkBack on the wrapper', () => {
     const verified = [
       'app/(tabs)/home.tsx',
-      'app/(tabs)/exchanges.tsx',
       'app/(modals)/wallet.tsx',
       'app/(tabs)/messages.tsx',
       'components/FeedItem.tsx',

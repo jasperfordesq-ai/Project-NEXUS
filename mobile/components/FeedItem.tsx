@@ -31,6 +31,7 @@ import { ApiResponseError } from '@/lib/api/client';
 import BottomSheet from '@/components/ui/BottomSheet';
 import NativePressable from '@/components/ui/NativePressable';
 import type { CommentTargetType } from '@/lib/api/comments';
+import { announceListingSaved } from '@/lib/listings/listingChanges';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
@@ -761,6 +762,7 @@ function FeedItemInner({
     try {
       const result = await toggleBookmark(item.type, item.id);
       apply(result.data.bookmarked);
+      if (item.type === 'listing') announceListingSaved(item.id, result.data.bookmarked);
       // The success buzz belongs AFTER the server agreed; before, a failed save buzzed
       // "success" and then rolled back.
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

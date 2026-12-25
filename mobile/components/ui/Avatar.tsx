@@ -14,6 +14,8 @@ interface AvatarProps {
   name: string | null | undefined;
   alt?: string | null;
   size?: number;
+  /** 24dp, for one line of small text. heroui's own smallest picture is 40dp, whatever `size` asks. */
+  compact?: boolean;
   /**
    * Hide this avatar from a screen reader. Use it wherever the person's name is read out
    * right beside the picture — otherwise the name is announced twice.
@@ -36,7 +38,7 @@ function getInitials(name: string | null | undefined): string {
   return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
 }
 
-export default function Avatar({ uri, name, alt, size = 40, showOnline = false, decorative = false }: AvatarProps) {
+export default function Avatar({ uri, name, alt, size = 40, showOnline = false, decorative = false, compact = false }: AvatarProps) {
   const sizeToken = sizeToToken(size);
   const initials = getInitials(name);
   const resolvedUri = resolveImageUrl(uri);
@@ -66,6 +68,7 @@ export default function Avatar({ uri, name, alt, size = 40, showOnline = false, 
       */}
       <HeroAvatar
         size={sizeToken}
+        className={compact ? 'size-6' : undefined}
         alt=""
         accessibilityLabel={decorative ? undefined : (alt?.trim() || name || undefined)}
       >
@@ -88,7 +91,7 @@ export default function Avatar({ uri, name, alt, size = 40, showOnline = false, 
             sticks: accessibility props on the Fallback, on `HeroAvatar`, and on an ancestor
             View were all tried on the device and all ignored.
           */
-          textProps={{ importantForAccessibility: 'no', accessibilityElementsHidden: true }}
+          textProps={{ importantForAccessibility: 'no', accessibilityElementsHidden: true, ...(compact ? { style: { fontSize: 11, lineHeight: 14 } } : null) }}
         >
           {initials}
         </HeroAvatar.Fallback>

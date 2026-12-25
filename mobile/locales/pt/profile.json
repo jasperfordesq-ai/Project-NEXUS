@@ -29,13 +29,13 @@
     "sources": "Sources",
     "filter": {
       "all": "All",
-      "listing": "Listings",
+      "listing": "Anúncios",
       "volunteering": "Volunteering",
       "group": "Groups",
       "event": "Eventos"
     },
     "source": {
-      "listing": "Listing",
+      "listing": "Anúncio",
       "volunteering": "Volunteering",
       "group": "Group",
       "event": "Evento"
@@ -107,7 +107,7 @@
     "rateStar": "Atribuir {{star}} estrelas",
     "forExchange": "Para {{title}}"
   },
-  "listings": "Listings",
+  "listings": "Anúncios",
   "marketplace": "Mercado & Freecycle",
   "signOut": "sair",
   "signOutConfirmTitle": "sair",
@@ -380,7 +380,7 @@
   "federationMembers": "Membros federados",
   "federationConnections": "Conexões da federação",
   "federationMessages": "Mensagens federadas",
-  "federationListings": "Federado listagens",
+  "federationListings": "Anúncios federados",
   "federationGroups": "Grupos federados",
   "federationEvents": "Eventos federados",
   "federationSettings": "Configurações de federação",

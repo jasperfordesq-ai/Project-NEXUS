@@ -96,8 +96,8 @@
     "offer": "Ofertas",
     "request": "Solicitudes",
     "empty": "Sin anuncios todavía.",
-    "searchPlaceholder": "Buscar listados...",
-    "newListing": "Nueva lista"
+    "searchPlaceholder": "Buscar anuncios...",
+    "newListing": "Nuevo anuncio"
   },
   "events": {
     "upcoming": "Próximas",

@@ -18,9 +18,6 @@ import ts from 'typescript';
 
 const ROOT = path.resolve(__dirname, '..');
 
-/** Being rewritten with the Listings page, which fixes them. Delete this line in that change. */
-const NOT_YET = ['app/(tabs)/exchanges.tsx', 'components/ExchangeCard.tsx'];
-
 function screens(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
@@ -77,7 +74,7 @@ describe('text in the community colour', () => {
         rawBrandText(path.relative(ROOT, file).replace(/\\/g, '/'), fs.readFileSync(file, 'utf8')),
       ),
     );
-    expect(found.filter((place) => !NOT_YET.some((file) => place.startsWith(`${file}:`)))).toEqual([]);
+    expect(found).toEqual([]);
   });
 
   it('never uses `text-primary`, a class that is defined nowhere and so paints nothing', () => {

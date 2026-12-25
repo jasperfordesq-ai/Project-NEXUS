@@ -27,7 +27,7 @@
   },
   "filter": {
     "all": "Tous",
-    "following": "Suivants",
+    "following": "Abonnements",
     "saved": "Enregistrés",
     "posts": "Messages",
     "listings": "Échanges",
@@ -137,7 +137,7 @@
     "memberInitial": "?"
   },
   "feedTypes": {
-    "post": "Publier",
+    "post": "Publication",
     "listing": "Échange",
     "event": "Événement",
     "poll": "Sondage",

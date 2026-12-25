@@ -67,7 +67,7 @@ export function toPlainText(value: string | null | undefined): string {
   }
 
   // A numeric entity the composer sometimes emits for punctuation.
-  text = text.replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)));
+  text = text.replace(/&#(\d+);/g, (written, code) => (Number(code) <= 0x10ffff ? String.fromCodePoint(Number(code)) : written));
 
   // Tidy the whitespace the tags left behind, without collapsing the paragraphs:
   // trailing spaces, then runs of blank lines down to one blank line.

@@ -27,7 +27,7 @@
   },
   "filter": {
     "all": "Tutti",
-    "following": "Segui",
+    "following": "Seguiti",
     "saved": "Salvati",
     "posts": "Post",
     "listings": "Scambi",
@@ -96,8 +96,8 @@
     "offer": "Offerte",
     "request": "Richieste",
     "empty": "Nessun annuncio ancora.",
-    "searchPlaceholder": "Cerca elenchi...",
-    "newListing": "Nuova inserzione"
+    "searchPlaceholder": "Cerca annunci...",
+    "newListing": "Nuovo annuncio"
   },
   "events": {
     "upcoming": "Prossimamente",
@@ -137,7 +137,7 @@
     "memberInitial": "?"
   },
   "feedTypes": {
-    "post": "Pubblica",
+    "post": "Post",
     "listing": "Scambio",
     "event": "Evento",
     "poll": "Sondaggio",

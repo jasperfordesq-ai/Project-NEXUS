@@ -67,6 +67,7 @@ import WalletReconciliationNotice from '@/components/wallet/WalletReconciliation
 import { endorseSkill } from '@/lib/api/endorsements';
 import { sendAppreciation } from '@/lib/api/appreciations';
 import { blockUser } from '@/lib/api/settings';
+import { markListingsStale } from '@/lib/listings/listingChanges';
 import ReportMemberSheet from '@/components/ReportMemberSheet';
 import AccentIcon from '@/components/ui/AccentIcon';
 import {
@@ -462,6 +463,7 @@ function MemberProfileScreenInner() {
         setIsBlocking(true);
         try {
           await blockUser(safeMemberId);
+          markListingsStale(); // their listings are hidden from now on
           showToast({
             title: t('profile.blockSuccessTitle'),
             description: t('profile.blockSuccessMessage'),

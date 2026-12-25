@@ -11,22 +11,26 @@ import RemoteImage from '@/components/ui/RemoteImage';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@/components/ui/Icon';
-import { Card as HeroCard, Separator, Surface } from 'heroui-native';
+import { Card as HeroCard } from 'heroui-native';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import { Chip } from '@/components/ui/StatusChip';
 import CategoryLabel from '@/components/ui/CategoryLabel';
 import ItemCover from '@/components/ui/ItemCover';
 
 import { type Exchange } from '@/lib/api/exchanges';
-import { usePrimaryColor } from '@/lib/hooks/useTenant';
+import { readListingDescription } from '@/lib/exchanges/serviceDetails';
+import { listingHoursLabel } from '@/lib/listings/listingHours';
 import { useTheme } from '@/lib/hooks/useTheme';
+import { useReadableAccent } from '@/lib/theme/accentForeground';
 import { listingColour, useItemPalette, useListingThemeColours } from '@/lib/theme/useItemColours';
 import { resolveImageUrl } from '@/lib/utils/resolveImageUrl';
 import { labelWithImageDescription } from '@/lib/utils/imageDescription';
 import { formatRelativeTime } from '@/lib/utils/formatRelativeTime';
-import { toPlainText } from '@/lib/utils/plainText';
 import Avatar from '@/components/ui/Avatar';
 import NativePressable from '@/components/ui/NativePressable';
+
+const TILE = { width: 76, height: 76, borderRadius: 12 } as const;
+const SAVE_SIZE = 48;
 
 interface ExchangeCardProps {
   exchange: Exchange;
@@ -34,8 +38,8 @@ interface ExchangeCardProps {
 }
 
 function ExchangeCardRow({ exchange, onToggleSave }: ExchangeCardProps) {
-  const { t } = useTranslation('exchanges');
-  const primary = usePrimaryColor();
+  const { t } = useTranslation(['exchanges', 'members']);
+  const accent = useReadableAccent();
   const theme = useTheme();
   const palette = useItemPalette();
   const themeColours = useListingThemeColours();
@@ -44,7 +48,6 @@ function ExchangeCardRow({ exchange, onToggleSave }: ExchangeCardProps) {
     router.push({ pathname: '/(modals)/exchange-detail', params: { id: String(exchange.id) } });
   }
 
-  const hours = exchange.hours_estimate ?? 0;
   /**
    * 🔴 The server sends `author_name` and `author_avatar` alongside the nested `user`, and
    * this card threw both away: when `user` was null it rendered a literal '?', twice — once
@@ -61,165 +64,111 @@ function ExchangeCardRow({ exchange, onToggleSave }: ExchangeCardProps) {
     avatar_url: exchange.author_avatar ?? null,
   };
   const imageUrl = resolveImageUrl(exchange.image_url);
-  const description = toPlainText(exchange.description);
+  // Without the service details at its end: they have their own place on the listing's page.
+  // Two lines only, so its paragraphs run on: a break left the second line as a lone "…".
+  const description = readListingDescription(exchange.description, t).description.replace(/\s+/g, ' ').trim();
   const isOffer = exchange.type === 'offer';
-  const accent = isOffer ? '#10B981' : '#F59E0B';
-  const accentSoft = isOffer ? 'rgba(16, 185, 129, 0.14)' : 'rgba(245, 158, 11, 0.14)';
+  const typeLabel = isOffer ? t('offering') : t('requesting');
+  const typeColour = isOffer ? theme.success : theme.warning;
   const isFavorited = exchange.is_favorited === true;
-  const serviceType = exchange.service_type ?? null;
-  const distanceKm = typeof exchange.distance_km === 'number' ? exchange.distance_km : null;
+  const title = exchange.title ?? '';
+  const hours = listingHoursLabel(exchange.hours_estimate, t);
+  const serviceType = exchange.service_type ? t(`serviceType.${exchange.service_type}`) : null;
+  // Whole kilometres: the server rounds a listing's position to about 1 km, so metres or
+  // decimals would claim more than anyone knows (as on Members).
+  const distance = typeof exchange.distance_km !== 'number' ? null
+    : exchange.distance_km < 1 ? t('members:nearby.underOneKm')
+      : t('members:nearby.kmAway', { distance: formatDecimal(Math.round(exchange.distance_km)) });
+  const place = exchange.location?.trim() || null;
+  const posted = formatRelativeTime(exchange.created_at);
+  const facts = [hours, serviceType, distance, place].filter(Boolean).join(' · ');
   // Its theme's colour, as on the website's offers page (AWID: "clear categories").
   const colour = listingColour(exchange, themeColours, palette);
+  // No photo: a cover in the offer's own colour, never an empty space or a grey box.
   const cover = (
     <ItemCover
       colour={colour}
       icon={isOffer ? 'gift-outline' : 'hand-left-outline'}
-      style={{ width: '100%', height: 112 }}
+      size="sm"
+      style={TILE}
       testID="exchange-card-cover"
     />
   );
 
-  function toggleSave() {
-    onToggleSave?.(exchange.id, isFavorited);
-  }
+  // The card is one button, so a screen reader reads this label and nothing inside it. The
+  // photo's written description joins the title, and only when the photo is shown.
+  const spoken = [
+    imageUrl ? labelWithImageDescription(title, exchange.image_alt) : title,
+    typeLabel, exchange.category_name, hours, serviceType, distance, place, user.name, posted,
+  ].filter(Boolean).join('. ');
 
   return (
-    <NativePressable
-      className="mx-4 my-2"
-      onPress={openDetail}
-      // The card is read as one element, so the photo inside it is never reached on its
-      // own: its written description joins the title, and only when the photo is shown.
-      accessibilityLabel={imageUrl ? labelWithImageDescription(exchange.title ?? '', exchange.image_alt) : exchange.title ?? ''}
-      feedback="highlight"
+    <HeroCard
+      variant="default"
+      // 🔴 p-0 is load-bearing: the Card has its own padding, which this card had twice.
+      className="mx-4 my-1 overflow-hidden rounded-panel p-0"
+      style={{ borderWidth: 1, borderColor: theme.borderSubtle }}
     >
-      <HeroCard variant="default" className="w-full overflow-hidden">
-        <View className="h-1 w-full" style={{ backgroundColor: accent }} />
-        {/* No photo: a cover in the offer's own colour, never an empty space or a grey box. */}
-        {imageUrl ? (
-          <RemoteImage uri={imageUrl} style={{ width: '100%', height: 150 }} fallback={cover} testID="exchange-card-image" />
-        ) : cover}
-
-        <HeroCard.Header className="flex-row items-start justify-between gap-3 px-4 pb-2 pt-4">
-          <View className="min-w-0 flex-1 gap-2">
-            <View className="flex-row flex-wrap items-center gap-2">
+      <NativePressable className="w-full" onPress={openDetail} accessibilityLabel={spoken} feedback="highlight">
+        <View className="flex-row gap-3 p-3">
+          {imageUrl ? (
+            <RemoteImage uri={imageUrl} style={TILE} fallback={cover} testID="exchange-card-image" />
+          ) : cover}
+          <View className="min-w-0 flex-1 gap-1">
+            <View className="flex-row flex-wrap items-center gap-1.5">
               <Chip size="sm" variant="soft" color={isOffer ? 'success' : 'warning'}>
-                <Ionicons name={isOffer ? 'gift-outline' : 'hand-left-outline'} size={12} color={accent} />
-                <Chip.Label>{isOffer ? t('offering') : t('requesting')}</Chip.Label>
+                <Ionicons name={isOffer ? 'gift-outline' : 'hand-left-outline'} size={12} color={typeColour} />
+                <Chip.Label style={{ color: typeColour }}>{typeLabel}</Chip.Label>
               </Chip>
               {exchange.category_name ? (
                 <CategoryLabel label={exchange.category_name} colour={colour} testID="exchange-card-category" />
               ) : null}
             </View>
-            <Text className="text-lg font-bold leading-6" style={{ color: theme.text }} numberOfLines={2}>
-              {exchange.title ?? ''}
+            <Text className="text-base font-bold leading-6" style={{ color: theme.text }} numberOfLines={2}>
+              {title}
             </Text>
+            {/* Stored as HTML when written on the website: shown as plain text, as on the
+                offer's own page (a member read "<p>Garden help…" here until 10 Nov 2026). */}
+            {description ? (
+              <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={2} testID="exchange-card-description">
+                {description}
+              </Text>
+            ) : null}
+            {facts ? (
+              <Text className="text-xs font-semibold leading-4" style={{ color: theme.textSecondary }} numberOfLines={2}>
+                {facts}
+              </Text>
+            ) : null}
+            <View className="min-h-6 flex-row items-center gap-2" style={onToggleSave ? { paddingRight: SAVE_SIZE - 8 } : undefined}>
+              {/* Decorative: the name is written beside it. */}
+              <Avatar uri={user.avatar_url} name={user.name} compact decorative />
+              <Text className="min-w-0 flex-1 text-xs" style={{ color: theme.textSecondary }} numberOfLines={1}>
+                {[user.name, posted].filter(Boolean).join(' · ')}
+              </Text>
+            </View>
           </View>
-          <View className="items-end gap-2">
-            {onToggleSave ? (
-              <HeroButton
-                isIconOnly
-                size="sm"
-                variant={isFavorited ? 'danger-soft' : 'secondary'}
-                onPress={toggleSave}
-                testID={`exchange-save-${exchange.id}`}
-                accessibilityLabel={isFavorited ? t('unsaveListing') : t('saveListing')}
-              >
-                <Ionicons
-                  name={isFavorited ? 'heart' : 'heart-outline'}
-                  size={17}
-                  color={isFavorited ? '#E11D48' : primary}
-                />
-              </HeroButton>
-            ) : null}
-            {/* 🔴 p-0 is load-bearing. HeroUI Native Surface has `p-4` in its BASE
-                class, so a 36dp (`size-9`) box keeps only 36 - 2x16 = 4dp of content
-                box and the 18dp arrow drew at 4dp — measured on device at 10x12px
-                against the heart button's correct 45x47px. It read as an empty grey
-                circle on every listing card. Giving a Surface a size does NOT reset
-                its padding. Guarded by components/surfacePadding.test.ts. */}
-            <Surface variant="secondary" className="size-9 items-center justify-center rounded-full p-0">
-              <Ionicons name="arrow-forward" size={18} color={primary} />
-            </Surface>
-          </View>
-        </HeroCard.Header>
-
-        <HeroCard.Body className="gap-3 px-4 pb-4 pt-0">
-          {/* Stored as HTML when written on the website: shown as plain text, as on the
-              offer's own page (a member read "<p>Garden help…" here until 10 Nov 2026). */}
-          {description ? (
-            <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={3} testID="exchange-card-description">
-              {description}
-            </Text>
-          ) : null}
-
-          <View className="flex-row flex-wrap gap-2">
-            {hours > 0 ? (
-              <Surface variant="secondary" className="flex-row items-center gap-1 rounded-full px-3 py-1.5" style={{ backgroundColor: accentSoft }}>
-                <Ionicons name="time-outline" size={14} color={accent} />
-                <Text className="text-xs font-semibold" style={{ color: accent }}>
-                  {t('detail.hours', { count: hours })}
-                </Text>
-              </Surface>
-            ) : null}
-            {exchange.location ? (
-              <Surface variant="secondary" className="flex-row max-w-full items-center gap-1 rounded-full px-3 py-1.5">
-                <Ionicons name="location-outline" size={14} color={theme.textMuted} />
-                <Text className="max-w-[210px] text-xs" style={{ color: theme.textSecondary }} numberOfLines={1}>
-                  {exchange.location}
-                </Text>
-              </Surface>
-            ) : null}
-            {distanceKm !== null ? (
-              <Surface variant="secondary" className="flex-row items-center gap-1 rounded-full px-3 py-1.5">
-                <Ionicons name="navigate-outline" size={14} color={primary} />
-                <Text className="text-xs font-semibold" style={{ color: primary }}>
-                  {formatDistance(distanceKm, t)}
-                </Text>
-              </Surface>
-            ) : null}
-            {serviceType ? (
-              <Surface variant="secondary" className="flex-row items-center gap-1 rounded-full px-3 py-1.5">
-                <Ionicons name={serviceType === 'remote_only' ? 'desktop-outline' : 'swap-horizontal-outline'} size={14} color={theme.textMuted} />
-                <Text className="text-xs" style={{ color: theme.textSecondary }} numberOfLines={1}>
-                  {t(`serviceType.${serviceType}`)}
-                </Text>
-              </Surface>
-            ) : null}
-          </View>
-        </HeroCard.Body>
-
-        <View className="mx-4">
-          <Separator />
         </View>
-
-        <HeroCard.Footer className="flex-row items-center gap-3 px-4 py-3">
-          <Avatar uri={user.avatar_url} name={user.name} size={28} />
-          <View className="min-w-0 flex-1">
-            <Text className="text-sm font-semibold" style={{ color: theme.text }} numberOfLines={1}>
-              {user.name}
-            </Text>
-            <Text className="text-xs" style={{ color: theme.textSecondary }} numberOfLines={1}>
-              {formatRelativeTime(exchange.created_at)}
-            </Text>
-          </View>
-          <Surface variant="secondary" className="flex-row items-center gap-2 rounded-full px-3 py-1.5">
-            <Text className="text-xs font-semibold" style={{ color: primary }}>
-              {t('viewDetails')}
-            </Text>
-            <Ionicons name="chevron-forward-outline" size={14} color={primary} />
-          </Surface>
-        </HeroCard.Footer>
-      </HeroCard>
-    </NativePressable>
+      </NativePressable>
+      {/*
+        🔴 Beside the card's button, not inside it: VoiceOver reads a button within a button as
+        part of the outer one, so saving could not be reached. A bookmark, as on the listing's
+        own page, where a heart means Like.
+      */}
+      {onToggleSave ? (
+        <HeroButton
+          isIconOnly
+          size="sm"
+          variant="ghost"
+          onPress={() => onToggleSave(exchange.id, isFavorited)}
+          testID={`exchange-save-${exchange.id}`}
+          accessibilityLabel={[isFavorited ? t('unsaveListing') : t('saveListing'), title].filter(Boolean).join('. ')}
+          style={{ position: 'absolute', right: 0, bottom: 0, width: SAVE_SIZE, height: SAVE_SIZE }}
+        >
+          <Ionicons name={isFavorited ? 'bookmark' : 'bookmark-outline'} size={20} color={isFavorited ? accent : theme.textSecondary} />
+        </HeroButton>
+      ) : null}
+    </HeroCard>
   );
-}
-
-function formatDistance(distanceKm: number, t: ReturnType<typeof useTranslation>['t']) {
-  if (distanceKm < 1) {
-    return t('distanceMeters', { distance: Math.round(distanceKm * 1000) });
-  }
-
-  return t('distanceKilometers', { distance: formatDecimal(distanceKm, 1) });
 }
 
 /*
@@ -233,6 +182,8 @@ function formatDistance(distanceKm: number, t: ReturnType<typeof useTranslation>
   compares the fields the card actually draws. That is safe here only because those
   callbacks close over the row's own id and cannot go stale in a way the member can see.
 */
-const ExchangeCard = memo(ExchangeCardRow, (prev, next) => prev.exchange === next.exchange);
+const ExchangeCard = memo(ExchangeCardRow, (prev, next) => (
+  prev.exchange === next.exchange && Boolean(prev.onToggleSave) === Boolean(next.onToggleSave)
+));
 
 export default ExchangeCard;

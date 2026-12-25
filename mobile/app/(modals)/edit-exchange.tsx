@@ -44,6 +44,8 @@ import {
   experienceOptions,
   parseListingDescription,
 } from '@/lib/exchanges/serviceDetails';
+import { markListingsStale } from '@/lib/listings/listingChanges';
+import { ownerStateOf } from '@/lib/listings/ownerState';
 import { useApi } from '@/lib/hooks/useApi';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
@@ -343,6 +345,7 @@ function EditExchangeModalInner() {
         }
         if (!recovered) throw err;
       }
+      markListingsStale();
       if (!isMountedRef.current) return;
       // The listing itself is saved from here on. Its skills and photo are separate
       // requests, each of which can fail on its own — and if one does, this screen is the
@@ -699,12 +702,9 @@ function EditExchangeModalInner() {
                       {t('detail.status')}
                     </Text>
                     <Text style={{ color: theme.text }} className="mt-1 text-sm font-semibold">
-                      {t(`status.${listing.status}`)}
+                      {t(`mine.tab.${ownerStateOf(listing)}`)}
                     </Text>
                   </View>
-                  <Chip color={listing.status === 'expired' ? 'warning' : 'success'} size="sm" variant="soft">
-                    <Chip.Label>{t(`status.${listing.status}`)}</Chip.Label>
-                  </Chip>
                 </View>
               ) : null}
           </FormSection>

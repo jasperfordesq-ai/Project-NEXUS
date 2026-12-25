@@ -70,10 +70,6 @@ const RIGHT_AS_WRITTEN: { because: string; at: string[] }[] = [
     at: ['ga/eventRegistration.json:guests.description'],
   },
   {
-    because: '"Gha" is a radius; "ghá" is a need.',
-    at: ['ga/exchanges.json:nearMeDescription'],
-  },
-  {
     because: '"ja" is the code for Japanese; "já" means "already".',
     at: ['pt/eventRegistration.json:invitations.filters.languages_hint'],
   },

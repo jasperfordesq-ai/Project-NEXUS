@@ -16,6 +16,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from '@/lib/haptics';
 import { useTranslation } from 'react-i18next';
 import { markFeedStale } from '@/lib/feedRefreshSignal';
+import { markListingsStale } from '@/lib/listings/listingChanges';
 import { Card as HeroCard, Spinner } from 'heroui-native';
 import { Chip } from '@/components/ui/StatusChip';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
@@ -170,7 +171,8 @@ function NewExchangeModalInner() {
   // 🔴 A mistaken Back or Cancel used to drop a long description, tags and a chosen
   // image without a word (audit 2026-09-05, F05). Same guard as edit-profile.
   useUnsavedChangesGuard({
-    isDirty,
+    // "Discard this listing?" would be untrue once it is posted.
+    isDirty: isDirty && !partialSave,
     isSaving: submitting || retryingExtras,
     hasSaved,
     confirm,
@@ -229,7 +231,8 @@ function NewExchangeModalInner() {
   }
 
   async function handleSubmit() {
-    if (!isMountedRef.current || submittingRef.current) return;
+    // 🔴 Once the listing exists, only the parts that failed may be sent again.
+    if (!isMountedRef.current || submittingRef.current || partialSave) return;
     const trimmedTitle = title.trim();
     const trimmedDescription = description.trim();
     // Locale-aware: "1,5" is valid input for half the app's locales (audit F06).
@@ -304,6 +307,7 @@ function NewExchangeModalInner() {
       const createdResponse = await createExchange(createPayload, operation.key);
       await completeListingOperation(operation);
       markFeedStale();
+      markListingsStale();
       if (!isMountedRef.current) return;
       created = true;
       const listingId = createdResponse.data?.id;
@@ -709,15 +713,18 @@ function NewExchangeModalInner() {
               />
             </View>
           ) : null}
-          <View className="flex-row gap-3">
-            <HeroButton className="flex-1" variant="secondary" isDisabled={submitting} onPress={() => router.back()}>
-              <HeroButton.Label>{t('detail.cancel')}</HeroButton.Label>
-            </HeroButton>
-            <HeroButton testID="new-exchange-submit" className="flex-1" variant="primary" isDisabled={submitting} onPress={() => void handleSubmit()}>
-              {submitting ? <Spinner size="sm" /> : <AccentIcon name="checkmark-outline" size={18} />}
-              <HeroButton.Label>{type === 'offer' ? t('postOffer') : t('postRequest')}</HeroButton.Label>
-            </HeroButton>
-          </View>
+          {/* Posted already: the notice above has the two ways on. */}
+          {partialSave ? null : (
+            <View className="flex-row gap-3">
+              <HeroButton className="flex-1" variant="secondary" isDisabled={submitting} onPress={() => router.back()}>
+                <HeroButton.Label>{t('detail.cancel')}</HeroButton.Label>
+              </HeroButton>
+              <HeroButton testID="new-exchange-submit" className="flex-1" variant="primary" isDisabled={submitting} onPress={() => void handleSubmit()}>
+                {submitting ? <Spinner size="sm" /> : <AccentIcon name="checkmark-outline" size={18} />}
+                <HeroButton.Label>{type === 'offer' ? t('postOffer') : t('postRequest')}</HeroButton.Label>
+              </HeroButton>
+            </View>
+          )}
         </View>
       </KeyboardAvoidingView>
       {confirmDialog}

@@ -73,6 +73,8 @@ export interface TenantConfig {
   features: Record<string, boolean>;
   modules: Record<string, boolean>;
   volunteering_config?: Record<string, unknown>;
+  /** The community's `listing.*` settings, e.g. `listing.enable_favourites`. */
+  listing_config?: Record<string, unknown>;
   job_config?: JobConfig;
   /** Server-authoritative visibility for configured group sections. */
   group_tabs?: GroupTabConfig;

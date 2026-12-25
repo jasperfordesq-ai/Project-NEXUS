@@ -4,82 +4,61 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import i18next from 'i18next';
 
-const mockShowToast = jest.fn();
-const mockUseFocusEffect = jest.fn();
+import enCommon from '@/locales/en/common.json';
+import enExchanges from '@/locales/en/exchanges.json';
+import enMembers from '@/locales/en/members.json';
+import enNotifications from '@/locales/en/notifications.json';
 
-// --- Mocks ---
+/*
+  The real paging hook, the real API functions and the real English wording, as on Members: the
+  old version of this file replaced all three, so "20 results" for 52 listings, a Retry that
+  went back to the start and a list cut short on return were never seen by a test. Only the
+  network is a stand-in.
+*/
 
-const mockExchangesPush = jest.fn();
-// The distance slider's gesture layer cannot render under jest.
-jest.mock('heroui-native', () => {
-  const actual = jest.requireActual('heroui-native');
-  const { View } = require('react-native');
-  const Slider = ({ children }: { children: React.ReactNode }) => <View>{children}</View>;
-  Slider.Track = ({ children }: { children: React.ReactNode }) => <View>{children}</View>;
-  Slider.Fill = () => <View />;
-  Slider.Thumb = () => <View />;
-  return { ...actual, Slider };
+const mockPush = jest.fn();
+let mockFocus: (() => void | (() => void)) | undefined;
+let mockFocusEffects = 0;
+jest.mock('expo-router', () => {
+  const { useEffect } = require('react');
+  return {
+    useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
+    router: { push: (...args: unknown[]) => mockPush(...args) },
+    // As the real one: runs on focus, and again whenever the callback changes while focused.
+    useFocusEffect: (cb: () => void | (() => void)) => {
+      useEffect(() => { mockFocus = cb; mockFocusEffects += 1; return cb(); }, [cb]);
+    },
+  };
 });
 
-jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
-  useSegments: () => ['(tabs)'],
-  router: { push: (...args: unknown[]) => mockExchangesPush(...args), replace: jest.fn(), back: jest.fn() },
-  useLocalSearchParams: () => ({}),
-  useNavigation: () => ({ setOptions: jest.fn() }),
-  useFocusEffect: (cb: () => void) => mockUseFocusEffect(cb),
-}));
+const mockUseScrollToTop = jest.fn();
+jest.mock('@react-navigation/native', () => ({ useScrollToTop: (ref: unknown) => mockUseScrollToTop(ref) }));
 
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) => {
-      const map: Record<string, string> = {
-        'title': 'Listings',
-        'searchPlaceholder': 'Search listings\u2026',
-        'newListing': 'Create new listing',
-        'empty': 'No listings found.',
-        'detail.actionFailedTitle': 'Action failed',
-        'detail.saveFailed': "We couldn't update your saved listings.",
-        'common:buttons.retry': 'Retry',
-        'categoriesRetry': 'Retry categories',
-        'categoriesLoading': 'Loading categories…',
-        'filterAllCategories': 'All categories',
-      };
-      return map[key] ?? key;
-    },
-    i18n: { language: 'en' },
-  }),
-}));
+const mockI18n = i18next.createInstance();
+let mockLanguage = 'en';
+jest.mock('react-i18next', () => {
+  const t = (key: string, opts?: Record<string, unknown>) => mockI18n.t(key, { ns: ['exchanges', 'common'], ...opts });
+  return { useTranslation: () => ({ t, i18n: { language: mockLanguage } }) };
+});
 
+let mockListingConfig: Record<string, unknown> | undefined;
 jest.mock('@/lib/hooks/useTenant', () => ({
-  usePrimaryColor: () => '#006FEE',
-  useTenant: () => ({ hasFeature: () => true }),
+  useTenant: () => ({ tenant: { slug: 'hour-timebank', listing_config: mockListingConfig }, hasFeature: () => true, hasModule: () => true }),
+  usePrimaryColor: () => '#6366f1',
 }));
 
 jest.mock('@/lib/hooks/useTheme', () => ({
   useTheme: () => ({
-    bg: '#ffffff',
-    surface: '#f8f9fa',
-    text: '#000000',
-    textSecondary: '#666666',
-    textMuted: '#999999',
-    border: '#dddddd',
-    borderSubtle: '#eeeeee',
-    error: '#e53e3e',
-    errorBg: '#fff5f5',
+    bg: '#ffffff', surface: '#f8f9fa', text: '#000000', textSecondary: '#666666', textMuted: '#999999',
+    border: '#dddddd', borderSubtle: '#eeeeee', error: '#e53e3e', errorBg: '#fff5f5', warning: '#aa4c00', success: '#00753c',
   }),
 }));
 
-const mockUsePaginatedApi = jest.fn();
-jest.mock('@/lib/hooks/usePaginatedApi', () => ({
-  usePaginatedApi: (...args: unknown[]) => mockUsePaginatedApi(...args),
-}));
-
-jest.mock('@/lib/hooks/useDebounce', () => ({
-  useDebounce: (value: string) => value,
-}));
+let mockDebounced: ((value: string) => string) | null = null;
+jest.mock('@/lib/hooks/useDebounce', () => ({ useDebounce: (value: string) => (mockDebounced ? mockDebounced(value) : value) }));
 
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn().mockResolvedValue(undefined),
@@ -89,16 +68,25 @@ jest.mock('expo-haptics', () => ({
   NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
 }));
 
-jest.mock('@expo/vector-icons', () => ({
-  Ionicons: 'View',
-}));
+jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
 
-jest.mock('@/lib/api/exchanges', () => ({
-  getExchanges: jest.fn(),
-  getExchangeCategories: jest.fn(),
-  saveExchange: jest.fn(),
-  unsaveExchange: jest.fn(),
-}));
+const mockGet = jest.fn();
+const mockPost = jest.fn();
+const mockDelete = jest.fn();
+jest.mock('@/lib/api/client', () => {
+  class ApiResponseError extends Error {
+    status: number;
+    constructor(status: number, message: string) { super(message); this.status = status; }
+  }
+  return {
+    api: {
+      get: (...args: unknown[]) => mockGet(...args),
+      post: (...args: unknown[]) => mockPost(...args),
+      delete: (...args: unknown[]) => mockDelete(...args),
+    },
+    ApiResponseError,
+  };
+});
 
 jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(),
@@ -107,405 +95,358 @@ jest.mock('expo-location', () => ({
 }));
 
 jest.mock('@/components/ExchangeCard', () => {
-  const MockExchangeCard = ({
-    exchange,
-    onToggleSave,
-  }: {
+  const { Pressable, Text } = require('react-native');
+  return function MockExchangeCard({ exchange, onToggleSave }: {
     exchange: { id: number; title: string; is_favorited?: boolean };
     onToggleSave?: (id: number, saved: boolean) => void;
-  }) => {
-    const { Pressable, Text } = require('react-native');
+  }) {
     return (
       <Pressable
-        accessibilityLabel={`Toggle save ${exchange.title}`}
+        accessibilityLabel={onToggleSave ? `${exchange.is_favorited ? 'Unsave' : 'Save'} ${exchange.title}` : exchange.title}
         onPress={() => onToggleSave?.(exchange.id, Boolean(exchange.is_favorited))}
       >
         <Text>{exchange.title}</Text>
       </Pressable>
     );
   };
-  MockExchangeCard.displayName = 'MockExchangeCard';
-  return MockExchangeCard;
 });
 
-jest.mock('@/components/OfflineBanner', () => () => null);
-jest.mock('@/components/ui/LoadingSpinner', () => () => null);
+const mockShowToast = jest.fn();
 jest.mock('@/components/ui/AppToast', () => ({
   useAppToast: () => ({ show: mockShowToast, hide: jest.fn(), isToastVisible: false }),
 }));
-jest.mock('@/components/ui/Skeleton', () => ({
-  ExchangeCardSkeleton: () => null,
-  ProfileSkeleton: () => null,
-}));
+jest.mock('@/components/ui/Skeleton', () => ({ ExchangeCardSkeleton: () => null }));
 
-// --- Tests ---
-
-import ExchangesScreen from './exchanges';
-import { getExchangeCategories, getExchanges, saveExchange, unsaveExchange } from '@/lib/api/exchanges';
+import { FlatList, Linking, RefreshControl } from 'react-native';
 import * as Location from 'expo-location';
+import { ApiResponseError } from '@/lib/api/client';
+import { announceListingSaved, markListingsStale } from '@/lib/listings/listingChanges';
+import ExchangesScreen from './exchanges';
 
-const defaultPaginatedState = {
-  items: [],
-  isLoading: false,
-  isLoadingMore: false,
-  error: null,
-  hasMore: false,
-  loadMore: jest.fn(),
-  refresh: jest.fn(),
-};
+const row = (id: number, extra: Record<string, unknown> = {}) => ({ id, title: `Listing ${id}`, type: 'offer', is_favorited: false, ...extra });
+const page = (ids: number[], meta: Record<string, unknown> = {}) => ({
+  data: ids.map((id) => row(id)),
+  meta: { per_page: 20, cursor: null, has_more: false, total_items: ids.length, ...meta },
+});
+// 403, not 500: the hook retries a server error by itself after two seconds.
+const refused = () => new ApiResponseError(403, 'Not available');
+
+let listings: jest.Mock;
+let categories: jest.Mock;
+const lastQuery = () => listings.mock.calls.at(-1)?.[0] as Record<string, string>;
+
+beforeAll(() => mockI18n.init({
+  lng: 'en', defaultNS: 'exchanges',
+  resources: { en: { exchanges: enExchanges, common: enCommon, members: enMembers, notifications: enNotifications } },
+  interpolation: { escapeValue: false },
+}));
 
 beforeEach(() => {
   jest.clearAllMocks();
-  // By default behave like a screen that is on-screen but has not been navigated back to.
-  mockUseFocusEffect.mockImplementation((cb: () => void) => { cb(); });
-  mockUsePaginatedApi.mockReturnValue(defaultPaginatedState);
-  (getExchanges as jest.Mock).mockResolvedValue({ data: [], meta: { cursor: null, has_more: false, per_page: 20 } });
-  (getExchangeCategories as jest.Mock).mockResolvedValue({ data: [] });
-  (saveExchange as jest.Mock).mockResolvedValue({});
-  (unsaveExchange as jest.Mock).mockResolvedValue(undefined);
+  mockFocus = undefined;
+  mockFocusEffects = 0;
+  mockLanguage = 'en';
+  mockDebounced = null;
+  mockListingConfig = undefined;
+  listings = jest.fn().mockResolvedValue(page([1, 2]));
+  categories = jest.fn().mockResolvedValue({ data: [{ id: 3, name: 'Gardening', color: '#22aa55' }] });
+  mockGet.mockImplementation((url: string, params: Record<string, string>) => (
+    url.endsWith('/categories') ? categories(params) : listings(params)
+  ));
+  mockPost.mockResolvedValue({});
+  mockDelete.mockResolvedValue(undefined);
   jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue({ status: 'granted' } as never);
-  jest.mocked(Location.getCurrentPositionAsync).mockResolvedValue({
-    coords: { latitude: 53.3498, longitude: -6.2603 },
-  } as never);
+  jest.mocked(Location.getCurrentPositionAsync).mockResolvedValue({ coords: { latitude: 53.3498, longitude: -6.2603 } } as never);
 });
 
-const mockExchange = {
-  id: 5,
-  title: 'Gardening Help Offered',
-  type: 'offer' as const,
-  description: 'I can help with your garden.',
-  time_credits: 2,
-  user: { id: 1, name: 'Alice Smith', avatar_url: null },
-  created_at: '2026-01-10T09:00:00Z',
-  is_favorited: false,
-};
+async function open() {
+  const screen = render(<ExchangesScreen />);
+  await screen.findByText('Listing 1');
+  return screen;
+}
+type Screen = Awaited<ReturnType<typeof open>>;
+const scrollToEnd = (screen: Screen) => act(async () => { screen.UNSAFE_getByType(FlatList).props.onEndReached(); });
+const returnToTab = () => act(async () => { mockFocus?.(); });
 
 describe('ExchangesScreen', () => {
-  it('offers recovery without losing loaded rows after a later request fails', () => {
-    const refresh = jest.fn();
-    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState,
-      items: [mockExchange], error: 'Connection interrupted', hasMore: true, refresh });
-    const screen = render(<ExchangesScreen />);
-    expect(screen.getByText('Gardening Help Offered')).toBeTruthy();
-    expect(screen.getByText('Connection interrupted')).toBeTruthy();
-    fireEvent.press(screen.getByText('Retry'));
-    expect(refresh).toHaveBeenCalledTimes(1);
-    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [mockExchange], refresh });
-    screen.rerender(<ExchangesScreen />);
-    expect(screen.getByText('Gardening Help Offered')).toBeTruthy();
-    expect(screen.queryByText('Connection interrupted')).toBeNull();
+  it('shows the title, the search box and the listings', async () => {
+    const screen = await open();
+    expect(screen.getByText('Listings')).toBeTruthy();
+    expect(screen.getByTestId('listings-search')).toBeTruthy();
+    expect(listings).toHaveBeenCalledTimes(1);
+    expect(lastQuery()).toEqual({ personalised: 'true' });
   });
 
-  it('renders the screen title', () => {
-    const { getByText } = render(<ExchangesScreen />);
-    expect(getByText('Listings')).toBeTruthy();
+  it('says how many listings there are, not how many have loaded', async () => {
+    listings.mockResolvedValue(page([1, 2], { total_items: 52, has_more: true, cursor: 'c2' }));
+    const screen = await open();
+    expect(screen.getByTestId('listings-count')).toHaveTextContent('52 results');
   });
 
-  it('renders the search input', () => {
-    const { getByPlaceholderText, getByTestId } = render(<ExchangesScreen />);
-    expect(getByPlaceholderText('Search listings\u2026')).toBeTruthy();
-    expect(getByTestId('listings-search')).toBeTruthy();
+  it('claims no number when the server sends none', async () => {
+    listings.mockResolvedValue(page([1, 2], { total_items: undefined }));
+    const screen = await open();
+    expect(screen.queryByTestId('listings-count')).toBeNull();
   });
 
-  it('renders empty state when there are no exchanges and not loading', () => {
-    const { getByText } = render(<ExchangesScreen />);
-    expect(getByText('No listings found.')).toBeTruthy();
+  it('keeps one of a listing the server sends twice', async () => {
+    listings.mockResolvedValue(page([1, 1, 2]));
+    const screen = await open();
+    expect(screen.getAllByText('Listing 1')).toHaveLength(1);
   });
 
-  it('does not show empty text while loading', () => {
-    mockUsePaginatedApi.mockReturnValueOnce({
-      items: [],
-      isLoading: true,
-      isLoadingMore: false,
-      error: null,
-      hasMore: false,
-      loadMore: jest.fn(),
-      refresh: jest.fn(),
+  it('goes to the top when the tab is pressed again', async () => {
+    const screen = await open();
+    expect(mockUseScrollToTop.mock.calls.at(-1)?.[0].current).toBe(screen.UNSAFE_getByType(FlatList).instance);
+  });
+
+  describe('loading and failing', () => {
+    it('says the first load failed, without a count, and tries again', async () => {
+      listings.mockRejectedValue(refused());
+      const screen = render(<ExchangesScreen />);
+      await screen.findByText('Not available');
+      expect(screen.queryByTestId('listings-count')).toBeNull();
+      listings.mockResolvedValue(page([1]));
+      fireEvent.press(screen.getByText('Retry'));
+      await screen.findByText('Listing 1');
     });
 
-    const { queryByText } = render(<ExchangesScreen />);
-    expect(queryByText('No listings found.')).toBeNull();
-  });
+    it('loads the next page, and after a failure asks for that page again, not the first', async () => {
+      listings.mockResolvedValue(page([1, 2], { total_items: 3, has_more: true, cursor: 'c2' }));
+      const screen = await open();
+      listings.mockRejectedValue(refused());
+      await scrollToEnd(screen);
+      await screen.findByText('Not available');
+      expect(lastQuery().cursor).toBe('c2');
 
-  it('renders exchange cards when data is loaded', () => {
-    mockUsePaginatedApi.mockReturnValueOnce({
-      items: [mockExchange],
-      isLoading: false,
-      isLoadingMore: false,
-      error: null,
-      hasMore: false,
-      loadMore: jest.fn(),
-      refresh: jest.fn(),
+      // The message changes the height of the list's end, and a FlatList then asks again by itself.
+      const asked = listings.mock.calls.length;
+      await scrollToEnd(screen);
+      expect(listings).toHaveBeenCalledTimes(asked);
+
+      listings.mockResolvedValue(page([3], { total_items: 3 }));
+      fireEvent.press(screen.getByText('Retry'));
+      await screen.findByText('Listing 3');
+      expect(lastQuery().cursor).toBe('c2');
+      expect(screen.getByText('Listing 1')).toBeTruthy();
+      expect(screen.queryByText('Not available')).toBeNull();
     });
 
-    const { getByText } = render(<ExchangesScreen />);
-    expect(getByText('Gardening Help Offered')).toBeTruthy();
-  });
-
-  it('shows visible feedback when saving a listing fails', async () => {
-    mockUsePaginatedApi.mockReturnValue({
-      ...defaultPaginatedState,
-      items: [mockExchange],
-    });
-    (saveExchange as jest.Mock).mockRejectedValueOnce(new Error('offline'));
-
-    const { getByLabelText } = render(<ExchangesScreen />);
-    fireEvent.press(getByLabelText('Toggle save Gardening Help Offered'));
-
-    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith({
-      title: 'Action failed',
-      description: "We couldn't update your saved listings.",
-      variant: 'danger',
-    }));
-  });
-
-  it('shows error text with Retry button when exchanges fail to load', () => {
-    mockUsePaginatedApi.mockReturnValueOnce({
-      items: [],
-      isLoading: false,
-      isLoadingMore: false,
-      error: 'Failed to load listings.',
-      hasMore: false,
-      loadMore: jest.fn(),
-      refresh: jest.fn(),
+    it('says at the top of the list that a refresh failed, and keeps the list', async () => {
+      const screen = await open();
+      listings.mockRejectedValue(refused());
+      await act(async () => { screen.UNSAFE_getByType(RefreshControl).props.onRefresh(); });
+      expect(screen.getByText(enCommon.errors.refreshFailedTitle)).toBeTruthy();
+      expect(screen.getByText('Listing 1')).toBeTruthy();
     });
 
-    const { getByText } = render(<ExchangesScreen />);
-    expect(getByText('Failed to load listings.')).toBeTruthy();
-    expect(getByText('Retry')).toBeTruthy();
+    it('invites the first listing when there are none, and a clearer search when there is one', async () => {
+      listings.mockResolvedValue(page([]));
+      const screen = render(<ExchangesScreen />);
+      await screen.findByText(enExchanges.emptyNoListings);
+      fireEvent.changeText(screen.getByTestId('listings-search'), 'zz');
+      await screen.findByText(enExchanges.emptySubtitle);
+      expect(lastQuery().search).toBe('zz');
+    });
+
+    it('does not say the community has no listings while a cleared search is still settling', async () => {
+      listings.mockResolvedValue(page([]));
+      const screen = render(<ExchangesScreen />);
+      fireEvent.changeText(screen.getByTestId('listings-search'), 'zz');
+      await screen.findByText(enExchanges.emptySubtitle);
+      mockDebounced = () => 'zz'; // the box is empty, the delayed text is not yet
+      fireEvent.changeText(screen.getByTestId('listings-search'), '');
+      expect(screen.queryByText(enExchanges.emptyNoListings)).toBeNull();
+    });
   });
 
-  it('updates the search input value when typed into', () => {
-    const { getByPlaceholderText } = render(<ExchangesScreen />);
-    const input = getByPlaceholderText('Search listings\u2026');
-    fireEvent.changeText(input, 'gardening');
-    expect(input.props.value).toBe('gardening');
+  describe('coming back from a listing', () => {
+    it('keeps the place: nothing is asked for again', async () => {
+      await open();
+      await returnToTab();
+      expect(listings).toHaveBeenCalledTimes(1);
+    });
+
+    it('loads again after a listing was made, changed or removed', async () => {
+      await open();
+      markListingsStale();
+      await returnToTab();
+      expect(listings).toHaveBeenCalledTimes(2);
+      await returnToTab();
+      expect(listings).toHaveBeenCalledTimes(2);
+    });
+
+    it('loads again after a long time away', async () => {
+      const screen = await open();
+      screen.unmount();
+      const now = jest.spyOn(Date, 'now');
+      const start = 1_800_000_000_000;
+      now.mockReturnValue(start);
+      const again = await open();
+      const leave = mockFocus?.();
+      if (typeof leave === 'function') leave();
+      const asked = listings.mock.calls.length;
+      now.mockReturnValue(start + 11 * 60_000);
+      await returnToTab();
+      expect(listings).toHaveBeenCalledTimes(asked + 1);
+      again.unmount();
+      now.mockRestore();
+    });
+
+    it('asks the server once, not twice, for each new choice', async () => {
+      const screen = await open();
+      fireEvent.press(screen.getByTestId('listings-type-offer'));
+      await waitFor(() => expect(lastQuery().type).toBe('offer'));
+      await act(async () => {});
+      expect(listings).toHaveBeenCalledTimes(2);
+      expect(mockFocusEffects).toBe(1);
+    });
   });
 
-  it('uses current device location for the near me filter', async () => {
-    const { getByText } = render(<ExchangesScreen />);
+  describe('saving', () => {
+    it('fills the mark at once, and takes it back with a reason when the save fails', async () => {
+      mockPost.mockRejectedValueOnce(new Error('offline'));
+      const screen = await open();
+      fireEvent.press(screen.getByLabelText('Save Listing 1'));
+      expect(screen.getByLabelText('Unsave Listing 1')).toBeTruthy();
+      await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith({
+        title: 'Action failed', description: enExchanges.detail.saveFailed, variant: 'danger',
+      }));
+      expect(screen.getByLabelText('Save Listing 1')).toBeTruthy();
+    });
 
-    expect(getByText('nearMe')).toBeTruthy();
-    fireEvent.press(getByText('nearMe'));
+    it('follows a listing saved, then unsaved, on its own page', async () => {
+      const screen = await open();
+      fireEvent.press(screen.getByLabelText('Save Listing 1'));
+      await waitFor(() => expect(mockPost).toHaveBeenCalled());
+      act(() => announceListingSaved(1, false));
+      expect(screen.getByLabelText('Save Listing 1')).toBeTruthy();
+      act(() => announceListingSaved(2, true));
+      expect(screen.getByLabelText('Unsave Listing 2')).toBeTruthy();
+    });
 
-    await waitFor(() => {
-      expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalled();
+    it('is not offered where the community has switched saving off', async () => {
+      mockListingConfig = { 'listing.enable_favourites': false };
+      const screen = await open();
+      expect(screen.queryByLabelText('Save Listing 1')).toBeNull();
+    });
+  });
+
+  describe('choosing', () => {
+    it('sends the offer/request type when that choice is made', async () => {
+      const screen = await open();
+      fireEvent.press(screen.getByTestId('listings-type-request'));
+      await waitFor(() => expect(lastQuery().type).toBe('request'));
+      expect(screen.getByTestId('listings-type-request').props.accessibilityState).toMatchObject({ selected: true });
+    });
+
+    it.each([
+      ['1-3 hours', { min_hours: '1', max_hours: '3' }],
+      ['3-6 hours', { min_hours: '3', max_hours: '6' }],
+      ['6+ hours', { min_hours: '6' }],
+      ['Remote', { service_type: 'remote_only,hybrid' }],
+      // The form's own default is Hybrid: "In person" hid most of what is offered in person.
+      ['In person', { service_type: 'physical_only,hybrid,location_dependent' }],
+      ['This week', { posted_within: '7' }],
+      ['Newest', { sort: 'newest', personalised: 'false' }],
+      ['Gardening', { category_id: '3' }],
+    ])('filters by %s', async (label, expected) => {
+      const screen = await open();
+      fireEvent.press(screen.getByTestId('listings-filters'));
+      fireEvent.press(await screen.findByLabelText(label));
+      await waitFor(() => expect(lastQuery()).toMatchObject(expected));
+      expect(screen.getByText('Filters (1)')).toBeTruthy();
+      fireEvent.press(screen.getByText('Clear filters'));
+      await waitFor(() => expect(lastQuery()).toEqual({ personalised: 'true' }));
+    });
+
+    it('offers a retry when the categories fail', async () => {
+      categories.mockRejectedValueOnce(new Error('offline'));
+      const screen = await open();
+      fireEvent.press(screen.getByTestId('listings-filters'));
+      fireEvent.press(await screen.findByLabelText(enExchanges.categoriesRetry));
+      await screen.findByLabelText('Gardening');
+      expect(screen.queryByLabelText(enExchanges.categoriesRetry)).toBeNull();
+    });
+
+    it('asks for the categories and listings again in a new language', async () => {
+      const screen = await open();
+      mockLanguage = 'de';
+      screen.rerender(<ExchangesScreen />);
+      await waitFor(() => expect(categories).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(listings).toHaveBeenCalledTimes(2));
+    });
+  });
+
+  describe('near me', () => {
+    it('uses the phone position, nearest first, so no other order is offered', async () => {
+      const screen = await open();
+      expect(screen.queryByTestId('listings-radius-25')).toBeNull();
+      fireEvent.press(screen.getByTestId('listings-near-me'));
+      await waitFor(() => expect(lastQuery()).toMatchObject({ near_lat: '53.3498', near_lng: '-6.2603', radius_km: '25' }));
       expect(Location.getCurrentPositionAsync).toHaveBeenCalledWith({ accuracy: Location.Accuracy.Balanced });
+      expect(await screen.findByText(enExchanges.nearMeNote)).toBeTruthy();
+      fireEvent.press(screen.getByTestId('listings-filters'));
+      expect(screen.queryByLabelText('Newest')).toBeNull();
+
+      fireEvent.press(screen.getByTestId('listings-radius-50'));
+      await waitFor(() => expect(lastQuery().radius_km).toBe('50'));
+      fireEvent.press(screen.getByTestId('listings-near-me'));
+      await waitFor(() => expect(lastQuery().near_lat).toBeUndefined());
     });
 
-    const latestFetch = mockUsePaginatedApi.mock.calls.at(-1)?.[0] as ((cursor: string | null) => Promise<unknown>) | undefined;
-    expect(latestFetch).toBeDefined();
-    await latestFetch?.(null);
-
-    expect(getExchanges).toHaveBeenCalledWith(null, expect.objectContaining({
-      near_lat: '53.3498',
-      near_lng: '-6.2603',
-      radius_km: '25',
-    }));
-  });
-
-  it.each([
-    [false, true],
-    [true, false],
-  ])('offers phone settings after a location refusal only when the phone will not ask again (canAskAgain %s)', async (canAskAgain, offersSettings) => {
-    const openSettings = jest.spyOn(require('react-native').Linking, 'openSettings').mockResolvedValue(undefined);
-    jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValueOnce({ status: 'denied', canAskAgain } as never);
-    const { getByText, findByText, queryByText } = render(<ExchangesScreen />);
-    fireEvent.press(getByText('nearMe'));
-    await findByText('locationPermissionDenied');
-    if (offersSettings) {
-      fireEvent.press(getByText('notifications:permissionCard.openSettings'));
-      expect(openSettings).toHaveBeenCalledTimes(1);
-    } else {
-      expect(queryByText('notifications:permissionCard.openSettings')).toBeNull();
-    }
-    openSettings.mockRestore();
-  });
-
-  /**
-   * 🔴 Measured on a device 2026-08-22: tapping Offer or Request moved the underline and
-   * recoloured the icon, but the request stayed `GET /v2/listings?personalised=true` with no
-   * `type`, so the list never changed — a "Requesting" card sat under the Offer tab. The API
-   * honours `type` correctly (checked directly), so the fault is here. Journey 3.4.
-   */
-  it('sends the offer/request type when that tab is chosen', async () => {
-    const { getByText } = render(<ExchangesScreen />);
-
-    fireEvent.press(getByText('offer'));
-
-    const latestFetch = mockUsePaginatedApi.mock.calls.at(-1)?.[0] as ((cursor: string | null) => Promise<unknown>) | undefined;
-    await latestFetch?.(null);
-
-    expect(getExchanges).toHaveBeenCalledWith(null, expect.objectContaining({ type: 'offer' }));
-  });
-
-  /**
-   * 🔴 S2-14: the category strip called the API once and, if that call failed, simply
-   * disappeared — the member saw a listings page with no way to filter by category and no
-   * hint that anything had gone wrong. It now offers a retry (audit 2026-09-06).
-   */
-  it('offers a retry when the category list fails, and recovers on the second attempt', async () => {
-    (getExchangeCategories as jest.Mock)
-      .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValueOnce({ data: [{ id: 3, name: 'Gardening', color: '#22aa55' }] });
-
-    const { getByText, queryByText } = render(<ExchangesScreen />);
-    fireEvent.press(getByText('filters'));
-
-    await waitFor(() => expect(getByText('Retry categories')).toBeTruthy());
-    expect(queryByText('Gardening')).toBeNull();
-
-    fireEvent.press(getByText('Retry categories'));
-
-    await waitFor(() => expect(getByText('Gardening')).toBeTruthy());
-    expect(queryByText('Retry categories')).toBeNull();
-  });
-
-  it('filters by a category once one is chosen', async () => {
-    (getExchangeCategories as jest.Mock).mockResolvedValue({
-      data: [{ id: 3, name: 'Gardening', color: '#22aa55' }],
+    it.each([[false, true], [true, false]])('explains a refusal without a distance choice that would do nothing (can ask again: %s)', async (canAskAgain, offersSettings) => {
+      const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+      jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValueOnce({ status: 'denied', canAskAgain } as never);
+      const screen = await open();
+      fireEvent.press(screen.getByTestId('listings-near-me'));
+      await screen.findByText(enExchanges.locationPermissionDenied);
+      expect(screen.queryByTestId('listings-radius-25')).toBeNull();
+      expect(listings).toHaveBeenCalledTimes(1);
+      const settings = screen.queryByText(enNotifications.permissionCard.openSettings);
+      if (offersSettings) {
+        fireEvent.press(settings!);
+        expect(openSettings).toHaveBeenCalledTimes(1);
+      } else {
+        expect(settings).toBeNull();
+      }
+      openSettings.mockRestore();
     });
 
-    const { getByText } = render(<ExchangesScreen />);
-    fireEvent.press(getByText('filters'));
-    await waitFor(() => expect(getByText('Gardening')).toBeTruthy());
-    fireEvent.press(getByText('Gardening'));
-
-    const latestFetch = mockUsePaginatedApi.mock.calls.at(-1)?.[0] as ((cursor: string | null) => Promise<unknown>) | undefined;
-    await latestFetch?.(null);
-
-    expect(getExchanges).toHaveBeenCalledWith(null, expect.objectContaining({ category_id: '3' }));
-  });
-
-  it.each([
-    ['duration.short', { min_hours: '1', max_hours: '3' }],
-    ['duration.halfDay', { min_hours: '3', max_hours: '6' }],
-    ['duration.fullDay', { min_hours: '6' }],
-  ])('translates the %s duration filter into hour bounds', async (label, expected) => {
-    const { getByText } = render(<ExchangesScreen />);
-    fireEvent.press(getByText('filters'));
-    fireEvent.press(getByText(label));
-
-    const latestFetch = mockUsePaginatedApi.mock.calls.at(-1)?.[0] as ((cursor: string | null) => Promise<unknown>) | undefined;
-    await latestFetch?.(null);
-
-    expect(getExchanges).toHaveBeenCalledWith(null, expect.objectContaining(expected));
-  });
-
-  it('sends the in-person service filter as a physical-only search', async () => {
-    const { getByText } = render(<ExchangesScreen />);
-    fireEvent.press(getByText('filters'));
-    fireEvent.press(getByText('service.inPerson'));
-
-    const latestFetch = mockUsePaginatedApi.mock.calls.at(-1)?.[0] as ((cursor: string | null) => Promise<unknown>) | undefined;
-    await latestFetch?.(null);
-
-    expect(getExchanges).toHaveBeenCalledWith(null, expect.objectContaining({ service_type: 'physical_only' }));
-  });
-
-  it('drops a duplicated listing rather than crashing the list on a repeated key', () => {
-    render(<ExchangesScreen />);
-    const extract = mockUsePaginatedApi.mock.calls.at(-1)?.[1] as
-      ((r: unknown) => { items: unknown[]; cursor: string | null; hasMore: boolean }) | undefined;
-    expect(extract).toBeDefined();
-
-    const page = extract?.({
-      data: [mockExchange, { ...mockExchange }, { ...mockExchange, id: 6 }],
-      meta: { cursor: 'next-page', has_more: true, per_page: 20 },
+    it('takes the refusal away once the member searches instead', async () => {
+      jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValueOnce({ status: 'denied', canAskAgain: false } as never);
+      const screen = await open();
+      fireEvent.press(screen.getByTestId('listings-near-me'));
+      await screen.findByText(enExchanges.locationPermissionDenied);
+      fireEvent.changeText(screen.getByTestId('listings-search'), 'spanish');
+      await waitFor(() => expect(screen.queryByText(enExchanges.locationPermissionDenied)).toBeNull());
     });
-
-    expect(page?.items).toHaveLength(2);
-    expect(page?.cursor).toBe('next-page');
-    expect(page?.hasMore).toBe(true);
-  });
-
-  /**
-   * 🔴 S2-10: a listing created, edited or deleted on a child screen was still absent or
-   * present here until a pull to refresh. The first focus must NOT refetch — the initial
-   * load has already done it — but every return must (audit 2026-09-05).
-   */
-  it('refetches when the member returns to the tab, but not on the first render', () => {
-    const refresh = jest.fn();
-    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, refresh });
-
-    let focusCallback: (() => void) | undefined;
-    mockUseFocusEffect.mockImplementation((cb: () => void) => { focusCallback = cb; cb(); });
-
-    render(<ExchangesScreen />);
-    expect(refresh).not.toHaveBeenCalled();
-
-    focusCallback?.();
-    expect(refresh).toHaveBeenCalledTimes(1);
-  });
-
-  it('sends advanced filter params to the listings API', async () => {
-    const { getByText } = render(<ExchangesScreen />);
-
-    fireEvent.press(getByText('filters'));
-    fireEvent.press(getByText('duration.quick'));
-    fireEvent.press(getByText('service.remote'));
-    fireEvent.press(getByText('posted.week'));
-    fireEvent.press(getByText('sort.newest'));
-
-    const latestFetch = mockUsePaginatedApi.mock.calls.at(-1)?.[0] as ((cursor: string | null) => Promise<unknown>) | undefined;
-    expect(latestFetch).toBeDefined();
-    await latestFetch?.(null);
-
-    expect(getExchanges).toHaveBeenCalledWith(null, expect.objectContaining({
-      max_hours: '1',
-      service_type: 'remote_only,hybrid',
-      posted_within: '7',
-      sort: 'newest',
-      personalised: 'false',
-    }));
   });
 
   /*
-    🔴 The member's own exchanges had NO door. `exchange-requests` — the list of what
-    you are giving and receiving, and the ONLY route to `exchange-request-detail` —
-    could be reached by deep link alone, so a member could browse listings but never
-    see the exchanges they were already part of.
+    🔴 `exchange-requests` — what you are giving and receiving, and the ONLY route to
+    `exchange-request-detail` — was reachable by deep link alone until 6 Sep 2026. "My
+    listings" is the way back to the member's own, including expired and refused ones.
   */
-  it('offers a way into the member’s own exchanges', async () => {
-    const view = render(<ExchangesScreen />);
-    await waitFor(() => expect(view.getByTestId('exchanges-my-exchanges')).toBeTruthy());
-
-    fireEvent.press(view.getByTestId('exchanges-my-exchanges'));
-
-    expect(mockExchangesPush).toHaveBeenCalledWith('/(modals)/exchange-requests');
+  it.each([
+    ['exchanges-my-exchanges', 'Exchanges', '/(modals)/exchange-requests'],
+    ['exchanges-my-listings', 'My listings', '/(modals)/my-listings'],
+    ['listings-new', null, '/(modals)/new-exchange'],
+  ])('opens %s', async (testID, words, target) => {
+    const screen = await open();
+    if (words) expect(screen.getByText(words)).toBeTruthy();
+    fireEvent.press(screen.getByTestId(testID));
+    expect(mockPush).toHaveBeenCalledWith(target);
   });
 
-  /*
-    This list shows only live, approved listings. "My listings" is the way back to the
-    member's own — including the expired, under-review and not-approved ones.
-  */
-  it('offers a way into the member’s own listings in every state', async () => {
-    const view = render(<ExchangesScreen />);
-    await waitFor(() => expect(view.getByTestId('exchanges-my-listings')).toBeTruthy());
-
-    fireEvent.press(view.getByTestId('exchanges-my-listings'));
-
-    expect(mockExchangesPush).toHaveBeenCalledWith('/(modals)/my-listings');
-  });
-
-  it('does not claim 0 results when the first load failed', () => {
-    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [], isLoading: false, error: 'Network error. Please check your connection.' });
-    const failed = render(<ExchangesScreen />);
-    expect(failed.queryByText('resultsCount')).toBeNull();
-    failed.unmount();
-    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [], isLoading: false, error: null });
-    const empty = render(<ExchangesScreen />);
-    expect(empty.getByText('resultsCount')).toBeTruthy();
-  });
-
-  it('stacks the header at large text so the title does not break mid-word', () => {
+  it('stacks the header at large text so the title does not break mid-word', async () => {
     const RN = require('react-native');
     const spy = jest.spyOn(RN, 'useWindowDimensions').mockReturnValue({ width: 411, height: 914, scale: 2.6, fontScale: 2 });
-    const large = render(<ExchangesScreen />);
+    const large = await open();
     expect(large.getByTestId('exchanges-header-row').props.className).not.toContain('flex-row');
     large.unmount();
     spy.mockReturnValue({ width: 411, height: 914, scale: 2.6, fontScale: 1 });
-    const normal = render(<ExchangesScreen />);
+    const normal = await open();
     expect(normal.getByTestId('exchanges-header-row').props.className).toContain('flex-row');
     spy.mockRestore();
   });

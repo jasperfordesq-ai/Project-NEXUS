@@ -9,7 +9,10 @@ import { API_V2 } from '@/lib/constants';
 import { Platform } from 'react-native';
 
 export type ExchangeType = 'offer' | 'request';
-export type ExchangeStatus = 'active' | 'expired' | 'deleted' | null;
+export type ExchangeStatus =
+  | 'active' | 'expired' | 'deleted' | 'pending' | 'rejected'
+  | 'inactive' | 'paused' | 'completed' | 'closed'
+  | null;
 
 export interface RelatedExchange {
   id: number;
@@ -39,6 +42,10 @@ export interface Exchange {
   description: string;
   type: ExchangeType;
   status: ExchangeStatus;
+  /** Set when a community checks listings before they are shown; null means it does not. */
+  moderation_status?: 'pending_review' | 'approved' | 'rejected' | null;
+  /** Sent only on the member's own listing. */
+  rejection_reason?: string | null;
   /** Time estimate in hours (hours_estimate from backend) */
   hours_estimate: number | null;
   category_name: string | null;
@@ -190,7 +197,6 @@ export const OWNED_LISTING_GROUPS: readonly OwnedListingGroup[] = ['live', 'revi
 
 export type OwnedListing = Exchange & {
   owner_state?: OwnedListingGroup;
-  rejection_reason?: string | null;
 };
 
 export interface OwnedListingsResponse {
@@ -270,8 +276,11 @@ export function unsaveExchange(id: number): Promise<void> {
   return api.delete<void>(`${API_V2}/listings/${id}/save`);
 }
 
-export function renewExchange(id: number): Promise<{ data?: { renewed?: boolean; new_expires_at?: string } }> {
-  return api.post<{ data?: { renewed?: boolean; new_expires_at?: string } }>(`${API_V2}/listings/${id}/renew`, {});
+/** `new_expires_at` is null for a listing that never ends: there is nothing to extend. */
+type RenewResult = { data?: { renewed?: boolean; new_expires_at?: string | null } };
+
+export function renewExchange(id: number): Promise<RenewResult> {
+  return api.post<RenewResult>(`${API_V2}/listings/${id}/renew`, {});
 }
 
 export function toggleExchangeLike(id: number): Promise<{ data?: ExchangeLikeResult; success?: boolean; status?: string; action?: string; likes_count?: number }> {

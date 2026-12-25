@@ -10,6 +10,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import type { FeedItem as FeedItemType } from '@/lib/api/feed';
 import FeedItem from './FeedItem';
 import { announceFeedChange, announceFeedRemoval } from '@/lib/feed/feedListEdits';
+import { onListingSaved } from '@/lib/listings/listingChanges';
 
 jest.mock('@/lib/feed/feedListEdits', () => ({ announceFeedChange: jest.fn(), announceFeedRemoval: jest.fn() }));
 
@@ -1176,8 +1177,12 @@ describe('what a card remembers, says and offers (home screen review, 25 Dec 202
   it('tells the list about a save', async () => {
     api.toggleBookmark.mockResolvedValue({ data: { bookmarked: true } });
     const { getByLabelText } = render(<FeedItem item={card()} />);
+    const listingsPage = jest.fn();
+    const stop = onListingSaved(listingsPage);
     fireEvent.press(getByLabelText('save'));
     await waitFor(() => expect(announceFeedChange).toHaveBeenLastCalledWith({ type: 'listing', id: 626 }, { is_bookmarked: true }));
+    await waitFor(() => expect(listingsPage).toHaveBeenCalledWith(626, true));
+    stop();
   });
 
   it.each([

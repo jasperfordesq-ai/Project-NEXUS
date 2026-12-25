@@ -129,7 +129,7 @@
     "open": "Apri elemento correlato",
     "title": "{{type}} #{{id}}",
     "type": {
-      "listing": "Elenco",
+      "listing": "Annuncio",
       "event": "Evento",
       "job": "Lavoro",
       "volunteering": "Volontariato"

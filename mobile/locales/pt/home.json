@@ -96,8 +96,8 @@
     "offer": "Ofertas",
     "request": "Pedidos",
     "empty": "Sem anúncios ainda.",
-    "searchPlaceholder": "Pesquisar listagens...",
-    "newListing": "Nova listagem"
+    "searchPlaceholder": "Pesquisar anúncios...",
+    "newListing": "Novo anúncio"
   },
   "events": {
     "upcoming": "Próximos",
@@ -137,7 +137,7 @@
     "memberInitial": "?"
   },
   "feedTypes": {
-    "post": "Postar",
+    "post": "Publicação",
     "listing": "Troca",
     "event": "Evento",
     "poll": "Enquete",

@@ -11,6 +11,8 @@ import gaExchanges from '../../locales/ga/exchanges.json';
 import itExchanges from '../../locales/it/exchanges.json';
 import ptExchanges from '../../locales/pt/exchanges.json';
 
+import { toPlainText } from '@/lib/utils/plainText';
+
 /**
  * The optional "service details" a listing carries — experience level, equipment and
  * accessibility notes.
@@ -107,11 +109,18 @@ function comparable(value: string): string {
   return value.trim().toLowerCase();
 }
 
-/** Field labels, in every bundled locale, plus the English text older listings hold. */
+/**
+ * Field labels, in every bundled locale, plus what both websites write in their eleven
+ * languages where that differs. A label missing here hid a member's accessibility note.
+ */
 const FIELD_LABELS: Record<keyof ServiceDetails, string[]> = {
-  experience: [...localeValues('experienceLabel'), 'Experience'],
-  equipment: [...localeValues('equipmentLabel'), 'Equipment'],
-  accessibility: [...localeValues('accessibilityLabel'), 'Accessibility'],
+  experience: [...localeValues('experienceLabel'), 'الخبرة', '経験', 'Ervaring', 'Doświadczenie'],
+  equipment: [...localeValues('equipmentLabel'), 'Equipamiento', 'المعدات', '機器・道具', 'Benodigdheden', 'Wyposażenie'],
+  accessibility: [
+    ...localeValues('accessibilityLabel'), 'Accessibility notes', 'Hinweise zur Barrierefreiheit', 'Notas de accesibilidad',
+    "Notes d'accessibilité", 'Nótaí inrochtaineachta', "Note sull'accessibilità", 'Notas de acessibilidade',
+    'ملاحظات الوصول', 'アクセシビリティに関するメモ', 'Toegankelijkheidsnotities', 'Uwagi dotyczące dostępności',
+  ],
 };
 
 /** Localised option text -> option key, for every bundled locale and legacy web wording. */
@@ -204,8 +213,17 @@ function lastSeparatorIndex(plain: string): { start: number; end: number } | nul
   return found;
 }
 
+/** For editing: `buildListingDescription` puts back exactly what this takes apart. */
 export function parseListingDescription(value: string, t: Translate): ParsedListingDescription {
-  const plain = stripHtml(value);
+  return splitDetails(stripHtml(value), t);
+}
+
+/** For reading: the member's words with their paragraphs, and the service details apart. */
+export function readListingDescription(value: string | null | undefined, t: Translate): ParsedListingDescription {
+  return splitDetails(toPlainText(value), t);
+}
+
+function splitDetails(plain: string, t: Translate): ParsedListingDescription {
   const empty: ParsedListingDescription = {
     description: plain,
     experience: '',

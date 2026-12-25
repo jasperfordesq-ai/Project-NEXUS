@@ -36,6 +36,8 @@ describe('toPlainText', () => {
   it('turns entities back into the characters they stand for', () => {
     expect(toPlainText('Tea &amp; coffee')).toBe('Tea & coffee');
     expect(toPlainText('It&#39;s fine')).toBe("It's fine");
+    // Not a character at all: it used to stop the whole page from drawing.
+    expect(toPlainText('Ends &#99999999; here')).toBe('Ends &#99999999; here');
     expect(toPlainText('&ldquo;quoted&rdquo;')).toBe('“quoted”');
     expect(toPlainText('a&nbsp;b')).toBe('a b');
   });

@@ -32,7 +32,7 @@ const source = fs.readFileSync(SCREEN, 'utf8');
 
 describe('the listings screen keeps its controls inside the list', () => {
   it('mounts the controls as the list header', () => {
-    expect(source).toMatch(/ListHeaderComponent=\{<View className="px-4 pb-2">\{controls\}<\/View>\}/);
+    expect(source).toMatch(/ListHeaderComponent=\{controls\}/);
   });
 
   it('does not render the controls block as a fixed sibling above the list', () => {

@@ -194,6 +194,7 @@ jest.mock('@/components/OfflineBanner', () => () => null);
 jest.mock('@/lib/observability/report', () => ({ reportException: jest.fn() }));
 
 import NewExchangeModal from './new-exchange';
+import { listingsVersion } from '@/lib/listings/listingChanges';
 import { firePreventedRemoval, isGuardArmed } from '@/lib/test/unsavedGuardHarness';
 
 beforeEach(() => {
@@ -552,6 +553,22 @@ describe('NewExchangeModal — audit 2026-09-05 regressions', () => {
     expect(mockCreateExchange).toHaveBeenCalledTimes(1);
     // The failed skills are still in the form to retry with.
     expect(screen.getByDisplayValue('gardening, pruning')).toBeTruthy();
+  });
+
+  /** "Post offer" stayed beside the notice, and pressing it posted the listing a second time. */
+  it('cannot post the same listing again while the parts that failed are waiting', async () => {
+    mockSetExchangeTags.mockRejectedValue(new Error('tags down'));
+    const screen = render(<NewExchangeModal />);
+    fillValidListing(screen);
+    fireEvent.changeText(screen.getByPlaceholderText('gardening, mentoring'), 'gardening, pruning');
+    fireEvent.press(screen.getByText('Teaching'));
+    const before = listingsVersion();
+    fireEvent.press(screen.getByText('Post Offer'));
+    await waitFor(() => expect(screen.getByTestId('listing-partial-save')).toBeTruthy());
+
+    expect(screen.queryByTestId('new-exchange-submit')).toBeNull();
+    expect(mockCreateExchange).toHaveBeenCalledTimes(1);
+    expect(listingsVersion()).not.toBe(before);
   });
 
   it('retries only the skills against the listing it already created', async () => {

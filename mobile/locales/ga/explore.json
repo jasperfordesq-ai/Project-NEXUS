@@ -1,18 +1,18 @@
 {
   "eyebrow": "Faigh amach",
   "title": "Déan iniúchadh ar do phobal",
-  "subtitle": "Aimsigh moltaí, liostuithe a bhfuil tóir orthu, daoine, imeachtaí, grúpaí agus nuashonruithe úsáideacha ó do bhanc ama.",
+  "subtitle": "Aimsigh moltaí, liostálacha a bhfuil tóir orthu, daoine, imeachtaí, grúpaí agus nuashonruithe úsáideacha ó do bhanc ama.",
   "loading": "Ábhar le hiniúchadh á luchtú...",
   "errorTitle": "Níorbh fhéidir an rannán Iniúchta a luchtú",
   "emptyTitle": "Níl aon rud le hiniúchadh fós",
   "emptySubtitle": "Bain triail as cuardach, nó fill ar ball nuair a bheidh níos mó gníomhaíochta i do phobal.",
   "actions": { "search": "Cuardaigh", "forYou": "Duitse", "seeAll": "Féach orthu go léir" },
-  "tabs": { "all": "Gach rud", "forYou": "Duitse", "listings": "Liostuithe", "people": "Daoine", "events": "Imeachtaí", "groups": "Grúpaí" },
-  "stats": { "members": "Baill", "exchanges": "Malartuithe", "hours": "Uaireanta", "listings": "Liostuithe" },
+  "tabs": { "all": "Gach rud", "forYou": "Duitse", "listings": "Liostálacha", "people": "Daoine", "events": "Imeachtaí", "groups": "Grúpaí" },
+  "stats": { "members": "Baill", "exchanges": "Malartuithe", "hours": "Uaireanta", "listings": "Liostálacha" },
   "sections": {
-    "recommended": { "title": "Molta duit", "subtitle": "Liostuithe agus deiseanna a mheaitseálann le do ghníomhaíocht." },
-    "popularListings": { "title": "Liostuithe a bhfuil tóir orthu", "subtitle": "Tairiscintí agus iarratais atá ag tarraingt airde anois." },
-    "nearYou": { "title": "Gar duit", "subtitle": "Liostuithe a léiríonn go bhfuil siad in aice leat." },
+    "recommended": { "title": "Molta duit", "subtitle": "Liostálacha agus deiseanna a mheaitseálann le do ghníomhaíocht." },
+    "popularListings": { "title": "Liostálacha a bhfuil tóir orthu", "subtitle": "Tairiscintí agus iarratais atá ag tarraingt airde anois." },
+    "nearYou": { "title": "Gar duit", "subtitle": "Liostálacha a léiríonn go bhfuil siad in aice leat." },
     "events": { "title": "Imeachtaí atá le teacht", "subtitle": "Ceardlanna, cruinnithe agus teacht le chéile pobail." },
     "groups": { "title": "Grúpaí gníomhacha", "subtitle": "Spásanna pobail ina raibh gníomhaíocht ballraíochta le déanaí." },
     "people": { "title": "Daoine le bualadh leo", "subtitle": "Baill nua agus naisc mholta." },
@@ -25,6 +25,6 @@
     "polls": { "title": "Pobalbhreitheanna oscailte", "subtitle": "Ceisteanna inar féidir le baill a dtuairim a thabhairt." },
     "resources": { "title": "Acmhainní faoi thrácht", "subtitle": "Cáipéisí, naisc agus ábhar tagartha úsáideach don phobal." }
   },
-  "itemTypes": { "default": "Iniúchadh", "recommended": "Meaitseáil", "popularListings": "Liostú", "nearYou": "In aice láimhe", "events": "Imeacht", "groups": "Grúpa", "people": "Ball", "contributors": "Rannpháirtí", "posts": "Postáil", "volunteering": "Obair dheonach", "organisations": "Eagraíocht", "blog": "Blag", "jobs": "Post", "polls": "Pobalbhreith", "resources": "Acmhainn" },
+  "itemTypes": { "default": "Iniúchadh", "recommended": "Meaitseáil", "popularListings": "Liostáil", "nearYou": "In aice láimhe", "events": "Imeacht", "groups": "Grúpa", "people": "Ball", "contributors": "Rannpháirtí", "posts": "Postáil", "volunteering": "Obair dheonach", "organisations": "Eagraíocht", "blog": "Blag", "jobs": "Post", "polls": "Pobalbhreith", "resources": "Acmhainn" },
   "itemMeta": { "level": "Leibhéal {{level}}" }
 }

@@ -50,10 +50,10 @@ appId: ie.project.nexus
 - inputText: "Bicycle Repair"
 - back
 - extendedWaitUntil:
-    visible: "E2E Fixture Listing.*Bicycle Repair"
+    visible: "E2E Fixture Listing.*Bicycle Repair.*"
     timeout: 20000
-- tapOn: "Save listing"
-- assertVisible: "Unsave listing"
+- tapOn: "Save listing.*"
+- assertVisible: "Unsave listing.*"
 
 # Send a connection request to the second fixture member.
 - openLink: "nexus://members"

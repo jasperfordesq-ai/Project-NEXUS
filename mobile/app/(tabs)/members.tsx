@@ -3,13 +3,12 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import AccentIcon from '@/components/ui/AccentIcon';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { FlatList, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/ui/Icon';
-import { Card as HeroCard, Spinner, Surface } from 'heroui-native';
+import { Spinner, Surface } from 'heroui-native';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 
 import { useTranslation } from 'react-i18next';
@@ -22,6 +21,8 @@ import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import MemberCard from '@/components/MemberCard';
+import { Choice, ChoiceStrip } from '@/components/ui/ChoiceStrip';
+import ListMessage from '@/components/ui/ListMessage';
 import SearchInput from '@/components/ui/SearchInput';
 import ErrorState from '@/components/ui/ErrorState';
 import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
@@ -245,15 +246,15 @@ function MembersScreen() {
       if (isCheckingTown) return <Skeletons />;
       if (townCheckFailed) {
         return (
-          <Message icon="warning-outline" iconColor={theme.error} title={t('nearby.checkFailed')}>
+          <ListMessage icon="warning-outline" iconColor={theme.error} title={t('nearby.checkFailed')}>
             <HeroButton size="sm" variant="primary" onPress={() => void checkTown()}>
               <HeroButton.Label>{t('common:buttons.retry')}</HeroButton.Label>
             </HeroButton>
-          </Message>
+          </ListMessage>
         );
       }
       return town ? (
-        <Message
+        <ListMessage
           icon="map-outline"
           title={t('nearby.placingTitle', { place: town })}
           subtitle={t('nearby.placingSubtitle')}
@@ -264,13 +265,13 @@ function MembersScreen() {
           <HeroButton size="sm" variant="secondary" onPress={() => router.push('/(modals)/edit-profile' as Href)}>
             <HeroButton.Label>{t('nearby.changeTown')}</HeroButton.Label>
           </HeroButton>
-        </Message>
+        </ListMessage>
       ) : (
-        <Message icon="location-outline" title={t('nearby.noTownTitle')} subtitle={t('nearby.noTownSubtitle')}>
+        <ListMessage icon="location-outline" title={t('nearby.noTownTitle')} subtitle={t('nearby.noTownSubtitle')}>
           <HeroButton size="sm" variant="primary" onPress={() => router.push('/(modals)/edit-profile' as Href)}>
             <HeroButton.Label>{t('nearby.addTown')}</HeroButton.Label>
           </HeroButton>
-        </Message>
+        </ListMessage>
       );
     }
 
@@ -278,11 +279,11 @@ function MembersScreen() {
 
     if (error) {
       return (
-        <Message icon="warning-outline" iconColor={theme.error} subtitle={error}>
+        <ListMessage icon="warning-outline" iconColor={theme.error} subtitle={error}>
           <HeroButton size="sm" variant="primary" onPress={refresh}>
             <HeroButton.Label>{t('common:buttons.retry')}</HeroButton.Label>
           </HeroButton>
-        </Message>
+        </ListMessage>
       );
     }
 
@@ -294,7 +295,7 @@ function MembersScreen() {
 
     if (isNearby) {
       return (
-        <Message
+        <ListMessage
           icon="location-outline"
           title={debouncedSearch
             ? t('empty.noResults', { query: debouncedSearch })
@@ -307,20 +308,20 @@ function MembersScreen() {
             </HeroButton>
           ) : null}
           {clearSearch}
-        </Message>
+        </ListMessage>
       );
     }
 
     return debouncedSearch ? (
-      <Message
+      <ListMessage
         icon="search-outline"
         title={t('empty.noResults', { query: debouncedSearch })}
         subtitle={t('empty.subtitle')}
       >
         {clearSearch}
-      </Message>
+      </ListMessage>
     ) : (
-      <Message icon="people-outline" title={t('empty.title')} subtitle={t('empty.nobodyYet')} />
+      <ListMessage icon="people-outline" title={t('empty.title')} subtitle={t('empty.nobodyYet')} />
     );
   }
 
@@ -386,70 +387,6 @@ function Skeletons() {
       <MemberCardSkeleton />
       <MemberCardSkeleton />
     </>
-  );
-}
-
-function ChoiceStrip({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      accessibilityRole="radiogroup"
-      accessibilityLabel={label}
-      contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}
-    >
-      {children}
-    </ScrollView>
-  );
-}
-
-function Choice({ label, icon, selected, onPress, testID }: {
-  label: string;
-  icon?: keyof typeof Ionicons.glyphMap;
-  selected: boolean;
-  onPress: () => void;
-  testID: string;
-}) {
-  const theme = useTheme();
-  return (
-    <HeroButton
-      size="sm"
-      variant={selected ? 'primary' : 'secondary'}
-      onPress={onPress}
-      testID={testID}
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      style={{ minHeight: 48 }}
-    >
-      {icon ? (selected ? <AccentIcon name={icon} size={15} /> : <Ionicons name={icon} size={15} color={theme.textMuted} />) : null}
-      <HeroButton.Label>{label}</HeroButton.Label>
-    </HeroButton>
-  );
-}
-
-function Message({ icon, iconColor, title, subtitle, children }: {
-  icon: keyof typeof Ionicons.glyphMap;
-  iconColor?: string;
-  title?: string;
-  subtitle?: string;
-  children?: ReactNode;
-}) {
-  const primary = usePrimaryColor();
-  const theme = useTheme();
-  return (
-    <HeroCard variant="secondary" className="mx-4 my-4">
-      <HeroCard.Body className="items-center gap-3">
-        <Ionicons name={icon} size={32} color={iconColor ?? primary} />
-        {title ? (
-          <Text className="text-center text-[17px] font-semibold" style={{ color: theme.text }}>{title}</Text>
-        ) : null}
-        {subtitle ? (
-          <Text className="text-center text-sm leading-5" style={{ color: theme.textSecondary }}>{subtitle}</Text>
-        ) : null}
-        {children ? <View className="flex-row flex-wrap justify-center gap-2">{children}</View> : null}
-      </HeroCard.Body>
-    </HeroCard>
   );
 }
 

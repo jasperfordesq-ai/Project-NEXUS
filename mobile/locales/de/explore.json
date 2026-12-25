@@ -1,7 +1,7 @@
 {
   "eyebrow": "Entdecken",
   "title": "Entdecke deine Gemeinschaft",
-  "subtitle": "Finde Empfehlungen, beliebte Einträge, Menschen, Veranstaltungen, Gruppen und nützliche Neuigkeiten aus deiner Zeitbank.",
+  "subtitle": "Finde Empfehlungen, beliebte Inserate, Menschen, Veranstaltungen, Gruppen und nützliche Neuigkeiten aus deiner Zeitbank.",
   "loading": "Entdeckungen werden geladen...",
   "errorTitle": "Entdecken konnte nicht geladen werden",
   "emptyTitle": "Noch nichts zu entdecken",
@@ -14,7 +14,7 @@
   "tabs": {
     "all": "Alle",
     "forYou": "Für dich",
-    "listings": "Einträge",
+    "listings": "Inserate",
     "people": "Menschen",
     "events": "Veranstaltungen",
     "groups": "Gruppen"
@@ -23,20 +23,20 @@
     "members": "Mitglieder",
     "exchanges": "Tauschvorgänge",
     "hours": "Stunden",
-    "listings": "Einträge"
+    "listings": "Inserate"
   },
   "sections": {
     "recommended": {
       "title": "Für Sie empfohlen",
-      "subtitle": "Einträge und Möglichkeiten, die zu deinen Aktivitäten passen."
+      "subtitle": "Inserate und Möglichkeiten, die zu deinen Aktivitäten passen."
     },
     "popularListings": {
-      "title": "Beliebte Einträge",
+      "title": "Beliebte Inserate",
       "subtitle": "Angebote und Gesuche, die gerade viel Aufmerksamkeit erhalten."
     },
     "nearYou": {
       "title": "In deiner Nähe",
-      "subtitle": "Einträge mit Standortangaben in deiner Nähe."
+      "subtitle": "Inserate mit Standortangaben in deiner Nähe."
     },
     "events": {
       "title": "Bevorstehende Veranstaltungen",
@@ -86,7 +86,7 @@
   "itemTypes": {
     "default": "Entdecken",
     "recommended": "Treffer",
-    "popularListings": "Eintrag",
+    "popularListings": "Inserat",
     "nearYou": "In der Nähe",
     "events": "Veranstaltung",
     "groups": "Gruppe",

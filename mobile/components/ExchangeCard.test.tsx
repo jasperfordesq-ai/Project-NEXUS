@@ -23,8 +23,9 @@ jest.mock('expo-image', () => ({
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, opts?: Record<string, unknown>) => {
-      if (key === 'distanceKilometers') return `${String(opts?.distance ?? '')} km away`;
-      if (key === 'detail.hours') return `${String(opts?.count ?? '')} hrs`;
+      const count = (opts?.replace as { count?: string } | undefined)?.count ?? opts?.count;
+      if (key === 'members:nearby.kmAway') return `${String(opts?.distance ?? '')} km away`;
+      if (key === 'exchanges:detail.hours') return `${String(count ?? '')} hrs`;
       return key;
     },
   }),
@@ -42,6 +43,11 @@ jest.mock('@/lib/hooks/useTheme', () => ({
     textSecondary: '#4b5563',
     textMuted: '#6b7280',
     border: '#e5e7eb',
+    borderSubtle: '#eeeeee',
+    success: '#00753c',
+    successBg: '#D1FAE5',
+    warning: '#aa4c00',
+    warningBg: '#FEF3C7',
   }),
 }));
 
@@ -88,7 +94,7 @@ describe('ExchangeCard', () => {
     const { getByLabelText, getByText } = render(<ExchangeCard exchange={exchange} />);
 
     expect(getByText('Garden help')).toBeTruthy();
-    fireEvent.press(getByLabelText('Garden help'));
+    fireEvent.press(getByLabelText(/^Garden help\./));
 
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/(modals)/exchange-detail',
@@ -101,15 +107,15 @@ describe('ExchangeCard', () => {
       <ExchangeCard exchange={{ ...exchange, image_url: '/uploads/listings/garden.jpg', image_alt: 'Raised vegetable beds' }} />,
     );
 
-    expect(getByLabelText('Garden help. Raised vegetable beds')).toBeTruthy();
+    expect(getByLabelText(/^Garden help\. Raised vegetable beds\. offering/)).toBeTruthy();
   });
 
-  it('keeps the title alone when the photo has no description', () => {
+  it('adds nothing about the photo when it has no description', () => {
     const { getByLabelText } = render(
       <ExchangeCard exchange={{ ...exchange, image_url: '/uploads/listings/garden.jpg', image_alt: null }} />,
     );
 
-    expect(getByLabelText('Garden help')).toBeTruthy();
+    expect(getByLabelText(/^Garden help\. offering/)).toBeTruthy();
   });
 
   /**
@@ -147,7 +153,7 @@ describe('ExchangeCard', () => {
       <ExchangeCard exchange={{ ...exchange, description: '<p>Garden help <strong>available</strong>.</p><p>Ask &amp; book.</p>' }} />,
     );
 
-    expect(screen.getByText('Garden help available.\n\nAsk & book.')).toBeTruthy();
+    expect(screen.getByTestId('exchange-card-description').props.children).toBe('Garden help available. Ask & book.');
     expect(screen.queryByText(/<p>|<strong>|&amp;/)).toBeNull();
   });
 
@@ -160,7 +166,27 @@ describe('ExchangeCard', () => {
   it('shows distance returned by nearby listing searches', () => {
     const { getByText } = render(<ExchangeCard exchange={exchange} />);
 
-    expect(getByText('3.4 km away')).toBeTruthy();
+    // Whole kilometres: the server rounds a listing's position to about 1 km.
+    expect(getByText(/3 km away/)).toBeTruthy();
+  });
+
+  it('never claims metres for a listing close by', () => {
+    const { getByText } = render(<ExchangeCard exchange={{ ...exchange, distance_km: 0.12 }} />);
+    expect(getByText(/members:nearby\.underOneKm/)).toBeTruthy();
+  });
+
+  /** The card is one button, so a screen reader hears this label and nothing inside it. */
+  it('tells a screen reader who, what, how long and where, not only the title', () => {
+    const { getByLabelText } = render(<ExchangeCard exchange={{ ...exchange, service_type: 'hybrid' }} />);
+    const label = String(getByLabelText(/^Garden help\./).props.accessibilityLabel);
+    for (const part of ['offering', 'Gardening', '2 hrs', 'serviceType.hybrid', '3 km away', 'Dublin', 'Alice']) {
+      expect(label).toContain(part);
+    }
+  });
+
+  it('writes the hours without ".00"', () => {
+    const { getByText } = render(<ExchangeCard exchange={{ ...exchange, hours_estimate: '1.00' as unknown as number }} />);
+    expect(getByText(/^1 hrs/)).toBeTruthy();
   });
 
   /**
@@ -196,8 +222,22 @@ describe('ExchangeCard', () => {
 
     expect(getByTestId('exchange-save-42')).toBeTruthy();
 
-    fireEvent.press(getByLabelText('saveListing'));
+    // Named, because there is one on every card.
+    fireEvent.press(getByLabelText('saveListing. Garden help'));
 
     expect(onToggleSave).toHaveBeenCalledWith(42, false);
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  /** VoiceOver treats a button inside a button as part of the outer one: it could not be reached. */
+  it('keeps the save button beside the card button, not inside it', () => {
+    const { getByTestId } = render(<ExchangeCard exchange={exchange} onToggleSave={jest.fn()} />);
+    for (let node = getByTestId('exchange-save-42').parent; node; node = node.parent) {
+      expect(String(node.props.accessibilityLabel ?? '')).not.toMatch(/^Garden help/);
+    }
+  });
+
+  it('has no save button when the screen cannot save', () => {
+    expect(render(<ExchangeCard exchange={exchange} />).queryByTestId('exchange-save-42')).toBeNull();
   });
 });

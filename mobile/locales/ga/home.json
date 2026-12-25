@@ -1,7 +1,7 @@
 {
   "tabs": {
     "feed": "Sruth",
-    "listings": "Liostaí",
+    "listings": "Liostálacha",
     "messages": "Teachtaireachtaí",
     "members": "Baill",
     "profile": "Próifíl"
@@ -27,7 +27,7 @@
   },
   "filter": {
     "all": " Gach",
-    "following": "I ndiaidh",
+    "following": "Á leanúint",
     "saved": "Sábháilte",
     "posts": "Postálacha",
     "listings": "Malartuithe",
@@ -92,12 +92,12 @@
     "emptySubtitle": "Beidh do ghníomhaíocht le feiceáil anseo tar éis duit páirt a ghlacadh."
   },
   "listings": {
-    "title": "Liostaí",
+    "title": "Liostálacha",
     "offer": "Tairiscintí",
     "request": "Iarratais",
-    "empty": "Gan liostaí fós.",
-    "searchPlaceholder": "Cuardaigh liostaí...",
-    "newListing": "Liostú nua"
+    "empty": "Gan liostálacha fós.",
+    "searchPlaceholder": "Cuardaigh liostálacha...",
+    "newListing": "Liostáil nua"
   },
   "events": {
     "upcoming": "Le Teacht",
@@ -416,7 +416,7 @@
   },
   "locationPrompt": {
     "title": "Inis dúinn cá bhfuil tú lonnaithe",
-    "subtitle": "Cuir do bhaile nó do chathair leis chun daoine agus liostaí in aice leat a aimsiú.",
+    "subtitle": "Cuir do bhaile nó do chathair leis chun daoine agus liostálacha in aice leat a aimsiú.",
     "label": "Cá bhfuil tú lonnaithe?",
     "placeholder": "Do bhaile nó do chathair",
     "save": "Sábháil",

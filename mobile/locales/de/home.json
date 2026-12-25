@@ -1,7 +1,7 @@
 {
   "tabs": {
     "feed": "Feed",
-    "listings": "Angebote",
+    "listings": "Inserate",
     "messages": "Nachrichten",
     "members": "Mitglieder",
     "profile": "Profil"
@@ -27,10 +27,10 @@
   },
   "filter": {
     "all": "Alle",
-    "following": "Folgende",
+    "following": "Gefolgt",
     "saved": "Gespeichert",
     "posts": "Beiträge",
-    "listings": "Börsen",
+    "listings": "Austausch",
     "events": "Veranstaltungen",
     "polls": "Umfragen",
     "goals": "Ziele",
@@ -92,12 +92,12 @@
     "emptySubtitle": "Deine Aktivitäten erscheinen hier, sobald du dich beteiligt hast."
   },
   "listings": {
-    "title": "Angebote",
+    "title": "Inserate",
     "offer": "Angebote",
     "request": "Gesuche",
-    "empty": "Noch keine Einträge.",
-    "searchPlaceholder": "Einträge durchsuchen...",
-    "newListing": "Neuer Eintrag"
+    "empty": "Noch keine Inserate.",
+    "searchPlaceholder": "Inserate durchsuchen...",
+    "newListing": "Neues Inserat"
   },
   "events": {
     "upcoming": "Bevorstehend",
@@ -138,7 +138,7 @@
   },
   "feedTypes": {
     "post": "Beitrag",
-    "listing": "Exchange",
+    "listing": "Austausch",
     "event": "Veranstaltung",
     "poll": "Umfrage",
     "goal": "Ziel",
@@ -410,7 +410,7 @@
   },
   "locationPrompt": {
     "title": "Sag uns, wo du ansässig bist",
-    "subtitle": "Gib deine Stadt oder deinen Ort an, damit du Menschen und Angebote in deiner Nähe findest.",
+    "subtitle": "Gib deine Stadt oder deinen Ort an, damit du Menschen und Inserate in deiner Nähe findest.",
     "label": "Wo bist du ansässig?",
     "placeholder": "Deine Stadt oder dein Ort",
     "save": "Speichern",
