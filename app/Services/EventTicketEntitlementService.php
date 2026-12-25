@@ -342,7 +342,7 @@ final class EventTicketEntitlementService
             $persistedActor = $this->support->actor($tenantId, $actor, false);
             $candidate = $this->entitlementRow($tenantId, $eventId, $entitlementId, false);
             if ((int) $candidate->user_id === (int) $persistedActor->id) {
-                $this->support->authorizeView($persistedActor, $event);
+                $this->support->authorizeLeaving($persistedActor, $event);
             } else {
                 $this->support->authorizeReconcileTickets($persistedActor, $event);
             }
@@ -513,7 +513,7 @@ final class EventTicketEntitlementService
             throw new EventTicketingException('event_ticket_registration_not_found');
         }
         if ((int) $registration->user_id === (int) $persistedActor->id) {
-            $this->support->authorizeView($persistedActor, $event);
+            $this->support->authorizeLeaving($persistedActor, $event);
         } elseif (! $this->policy->manageRegistration($persistedActor, $event)) {
             throw new EventTicketingException('event_ticket_registration_exit_denied');
         }

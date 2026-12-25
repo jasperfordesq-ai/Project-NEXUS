@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use App\Support\WithheldAuthor;
 
 /**
  * PrerenderService — inspects the pre-render snapshot cache and the job queue.
@@ -3367,6 +3368,7 @@ class PrerenderService
                     ->where(function ($q) {
                         $q->whereNull('status')->orWhereIn('status', ['active', 'completed']);
                     })
+                    ->whereRaw(WithheldAuthor::notWithheldSql('events.user_id'))
                     ->exists();
         }
 

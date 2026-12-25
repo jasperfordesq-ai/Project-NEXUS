@@ -1718,7 +1718,7 @@ class EventsController extends BaseApiController
 
         // Resolve the event inside this community first. A foreign or missing
         // id previously answered an idempotent 204 (CrossCommunityAccessSweepTest).
-        if ($this->eventService->getById($id, $userId) === null) {
+        if (! $this->eventService->mayLeave($id, $userId)) {
             return $this->respondWithError('NOT_FOUND', __('api.event_not_found'), null, 404);
         }
 

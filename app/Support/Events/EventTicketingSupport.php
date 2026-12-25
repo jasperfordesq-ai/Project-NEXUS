@@ -120,6 +120,14 @@ final class EventTicketingSupport
         }
     }
 
+    /** For a member giving up their own ticket. See EventPolicy::viewWhenLeaving(). */
+    public function authorizeLeaving(User $actor, Event $event): void
+    {
+        if (! $this->policy->viewWhenLeaving($actor, $event)) {
+            throw new EventTicketingException('event_ticket_view_denied');
+        }
+    }
+
     public function authorizeView(User $actor, Event $event): void
     {
         if (! $this->policy->view($actor, $event)) {

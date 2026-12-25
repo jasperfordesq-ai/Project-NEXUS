@@ -15,6 +15,7 @@ use App\Models\Notification;
 use App\Models\Poll;
 use App\Models\User;
 use App\Support\AfterCommit;
+use App\Support\WithheldAuthor;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -96,7 +97,9 @@ final class PollNotificationService
     {
         $tenantId = (int) TenantContext::getId();
         $poll = Poll::query()->find($pollId);
-        if ($poll === null || PollService::isOpen($poll) || $poll->results_notified_at !== null) {
+        // Nothing is claimed while the poll is hidden, so the notice can still go later.
+        if ($poll === null || PollService::isOpen($poll) || $poll->results_notified_at !== null
+            || WithheldAuthor::isWithheld((int) $poll->user_id)) {
             return 0;
         }
         $endedAt = $poll->is_active ? $poll->end_date : $poll->closed_at;
@@ -149,6 +152,7 @@ final class PollNotificationService
         $poll = Poll::query()->find($pollId);
         if ($poll === null || ! PollService::isOpen($poll) || $poll->end_date === null
             || $poll->closing_reminder_sent_at !== null
+            || WithheldAuthor::isWithheld((int) $poll->user_id)
             || $poll->end_date->gt(now()->addHours(self::REMINDER_HOURS))
             || $poll->created_at->gt($poll->end_date->copy()->subHours(self::REMINDER_MIN_POLL_HOURS))) {
             return 0;

@@ -32,6 +32,7 @@ use App\Services\WalletService;
 use App\Support\Billing\BillingLock;
 use App\Support\Federation\FederatedMemberName;
 use App\Support\UserDisplayName;
+use App\Support\WithheldAuthor;
 
 /**
  * FederationV2Controller -- Federation v2: cross-tenant discovery, messaging, connections.
@@ -1047,7 +1048,7 @@ class FederationV2Controller extends BaseApiController
                 WHERE fp.status = 'active' AND fp.events_enabled = 1
                 AND e.tenant_id != :tid3 AND e.status = 'active'
                 AND e.federated_visibility IN ('listed', 'joinable')
-            " . $partnerClause . $groupPrivacyClause;
+                AND " . WithheldAuthor::notWithheldSql('e.user_id') . $partnerClause . $groupPrivacyClause;
             $params = array_merge([':tid1' => $tenantId, ':tid2' => $tenantId, ':tid3' => $tenantId], $partnerParams);
 
             if ($upcoming) {

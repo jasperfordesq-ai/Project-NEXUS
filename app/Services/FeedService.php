@@ -22,8 +22,10 @@ use Illuminate\Support\Facades\Schema;
 use App\Core\TenantContext;
 use App\Support\CommunityDeadline;
 use App\Support\Events\EventSearchVisibility;
+use App\Support\Events\EventOrganiserStanding;
 use App\Support\FeedItemTables;
 use App\Support\UserDisplayName;
+use App\Support\WithheldAuthor;
 
 /**
  * FeedService — Laravel DI-based service for social feed operations.
@@ -235,6 +237,9 @@ class FeedService
         if ($groupId !== null && !FeedItemTables::canViewGroup((int) $groupId, $currentUserId, $tenantId)) {
             return ['items' => [], 'cursor' => null, 'has_more' => false];
         }
+        // Staff may look at one suspended member's things, or open one of them.
+        $showWithheld = ($profileUserId !== null || isset($filters['post_id']) || isset($filters['entity_id']))
+            && WithheldAuthor::isStaff($currentUserId, (int) $tenantId);
         $query = $this->feedActivity->newQuery()
             ->join('users as u', function ($join) use ($tenantId) {
                 $join->on('feed_activity.user_id', '=', 'u.id')
@@ -246,6 +251,8 @@ class FeedService
             ->where(fn ($q) => $q->where('feed_activity.source_type', '!=', 'listing')
                 ->orWhereExists(fn ($live) => ListingService::onlyVisible($live->selectRaw('1')->from('listings'), (int) $tenantId)
                     ->whereColumn('listings.id', 'feed_activity.source_id')))
+            // O-383: nothing by a suspended or banned member, of any kind.
+            ->when(! $showWithheld, fn ($q) => WithheldAuthor::exclude($q, 'feed_activity.user_id'))
             // Gamification milestones are not feed content — see EXCLUDED_SOURCE_TYPES.
             ->whereNotIn('feed_activity.source_type', self::EXCLUDED_SOURCE_TYPES)
             ->select([
@@ -279,14 +286,18 @@ class FeedService
         // completed, or recurrence templates. Apply the canonical lifecycle
         // boundary before pagination so stale activity rows cannot consume a
         // page slot, distort has_more, or leak through a single-item lookup.
-        $query->where(function ($items) use ($tenantId): void {
+        $query->where(function ($items) use ($tenantId, $currentUserId, $showWithheld): void {
             $items->where('feed_activity.source_type', '<>', 'event')
-                ->orWhereExists(function ($events) use ($tenantId): void {
+                ->orWhereExists(function ($events) use ($tenantId, $currentUserId, $showWithheld): void {
                     $events->selectRaw('1')
                         ->from('events as visible_events')
                         ->whereColumn('visible_events.id', 'feed_activity.source_id');
                     EventSearchVisibility::applyToQuery($events, $tenantId, 'visible_events');
                     self::excludeFinishedEvents($events, 'visible_events');
+                    // The organiser now, who need not be the member who posted it.
+                    if (! $showWithheld) {
+                        EventOrganiserStanding::apply($events, 'visible_events', (int) $tenantId, $currentUserId);
+                    }
                 });
         });
 
@@ -794,6 +805,7 @@ class FeedService
                 $fallbackRows = DB::table('post_shares')
                     ->where('tenant_id', $tenantId)
                     ->when($currentUserId, fn ($q) => $q->where('user_id', '!=', $currentUserId))
+                    ->tap(static fn ($q) => WithheldAuthor::exclude($q, 'post_shares.user_id'))
                     ->tap($applyTypeFilter)
                     ->select('original_type', 'original_post_id', 'user_id', 'created_at')
                     ->orderByDesc('created_at')

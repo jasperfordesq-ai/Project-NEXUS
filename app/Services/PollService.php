@@ -19,6 +19,7 @@ use App\Support\CalculatedAmount;
 use App\Support\CommunityDeadline;
 use App\Support\FeedItemTables;
 use App\Support\UserDisplayName;
+use App\Support\WithheldAuthor;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -72,7 +73,7 @@ class PollService
         $limit = max(1, min((int) ($filters['limit'] ?? 20), 100));
         $viewerId = ! empty($filters['viewer_id']) ? (int) $filters['viewer_id'] : null;
 
-        $query = self::visibleTo($viewerId);
+        $query = self::visibleTo($viewerId, ! empty($filters['user_id']) && WithheldAuthor::isStaff($viewerId, (int) TenantContext::getId()));
         if ($viewerId !== null) {
             BlockUserService::applyBilateralExclusion($query, (int) TenantContext::getId(), $viewerId, 'polls.user_id');
         }
@@ -120,7 +121,7 @@ class PollService
      */
     public static function getById(int $id, ?int $currentUserId = null, bool $asStaff = false): ?array
     {
-        $poll = ($asStaff ? self::withFeedRow() : self::visibleTo($currentUserId))->find($id);
+        $poll = ($asStaff ? self::withFeedRow() : self::visibleTo($currentUserId, WithheldAuthor::isStaff($currentUserId, (int) TenantContext::getId())))->find($id);
 
         return $poll === null ? null : self::present(new Collection([$poll]), $currentUserId)[$id];
     }
@@ -258,10 +259,17 @@ class PollService
             ->selectRaw(self::HIDDEN_SQL . ' AS feed_hidden');
     }
 
-    /** @return Builder<Poll> */
-    private static function visibleTo(?int $viewerId): Builder
+    /**
+     * @param bool $showWithheld polls by a suspended or banned member too (O-383):
+     *                           staff opening one, or looking at that member's polls
+     * @return Builder<Poll>
+     */
+    private static function visibleTo(?int $viewerId, bool $showWithheld = false): Builder
     {
         $query = self::withFeedRow();
+        if (! $showWithheld) {
+            WithheldAuthor::exclude($query, 'polls.user_id');
+        }
         GroupAccessService::constrainToViewableContent($query, self::GROUP_ID_SQL, $viewerId);
 
         if (! self::isStaff($viewerId)) {

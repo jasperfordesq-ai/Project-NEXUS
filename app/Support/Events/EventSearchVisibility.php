@@ -181,6 +181,10 @@ final class EventSearchVisibility
         $viewerId = $viewerId !== null && $viewerId > 0 ? $viewerId : null;
         $isTenantAdmin = self::viewerIsTenantAdmin($viewerId, $tenantId);
 
+        // Here and not in apply(): what goes into the search index is decided
+        // from apply(), and an event left out there would not come back.
+        EventOrganiserStanding::apply($query, $table, $tenantId, $viewerId);
+
         $query->where(static function ($visibility) use ($groupColumn, $viewerId, $tenantId, $isTenantAdmin): void {
             $visibility->whereNull($groupColumn)
                 ->orWhereExists(static function ($group) use ($groupColumn, $viewerId, $tenantId, $isTenantAdmin): void {

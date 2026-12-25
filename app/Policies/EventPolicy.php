@@ -17,9 +17,12 @@ use App\Models\Event;
 use App\Models\User;
 use App\Support\Authorization\TenantAdminScope;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 use App\Support\Authorization\ManagerDelegate;
+use App\Support\Events\EventOrganiserStanding;
+use App\Support\WithheldAuthor;
 
 /**
  * Tenant-safe, fail-closed authorization boundary for Events.
@@ -54,6 +57,9 @@ class EventPolicy
 
     /** @var array<string, array<string, true>> */
     private array $assignedCapabilityCache = [];
+
+    /** @var array<string, bool> */
+    private array $organiserStandingCache = [];
 
     /** @var array<string, bool|null> */
     private array $tableAvailabilityCache = [];
@@ -134,6 +140,21 @@ class EventPolicy
 
     public function view(User $user, Event $event): bool
     {
+        return $this->decideView($user, $event, true);
+    }
+
+    /**
+     * For a member giving up their place, once it is given up: the place was
+     * what let them see a suspended organiser's event, and losing sight of it
+     * must not undo the cancelling. Never use it to show an event.
+     */
+    public function viewWhenLeaving(User $user, Event $event): bool
+    {
+        return $this->decideView($user, $event, false);
+    }
+
+    private function decideView(User $user, Event $event, bool $organiserMatters): bool
+    {
         if (! $this->hasValidContext($user, $event) || ! $this->hasValidLinkedGroup($event)) {
             return false;
         }
@@ -148,7 +169,26 @@ class EventPolicy
             return false;
         }
 
-        return $this->canViewAudience($user, $event);
+        return $this->canViewAudience($user, $event)
+            && (! $organiserMatters || $this->organiserAllowsView($user, $event));
+    }
+
+    /** O-383: see EventOrganiserStanding. Staff may open the event all the same. */
+    private function organiserAllowsView(User $user, Event $event): bool
+    {
+        $tenantId = (int) $event->getAttribute('tenant_id');
+        $eventId = (int) $event->getKey();
+        $userId = (int) $user->getKey();
+        $cacheKey = $this->eventUserCacheKey($tenantId, $userId, $eventId);
+        try {
+            $this->organiserStandingCache[$cacheKey] ??= EventOrganiserStanding::visibleIds([$eventId], $tenantId, $userId) !== [];
+
+            return $this->organiserStandingCache[$cacheKey] || WithheldAuthor::isStaff($userId, $tenantId);
+        } catch (Throwable $e) {
+            Log::error('[EventPolicy] organiser standing unknown', ['event_id' => $eventId, 'error' => $e->getMessage()]);
+
+            return false;
+        }
     }
 
     /**
@@ -726,6 +766,15 @@ class EventPolicy
         }
 
         try {
+            $seen = array_flip(EventOrganiserStanding::visibleIds($eventIds, $tenantId, (int) $user->getKey()));
+            foreach ($eventIds as $eventId) {
+                $this->organiserStandingCache[$this->eventUserCacheKey($tenantId, (int) $user->getKey(), $eventId)] = isset($seen[$eventId]);
+            }
+        } catch (Throwable) {
+            // Asked again, one event at a time, by organiserAllowsView().
+        }
+
+        try {
             $canonicalAvailable = $this->tableAvailability('event_registrations');
             $legacyAvailable = $this->tableAvailability('event_rsvps');
             if ($canonicalAvailable === null || $legacyAvailable === null) {
@@ -882,6 +931,7 @@ class EventPolicy
         $this->confirmedRegistrationCache = [];
         $this->activeWaitlistCache = [];
         $this->assignedCapabilityCache = [];
+        $this->organiserStandingCache = [];
     }
 
     private function groupCacheKey(int $tenantId, int $groupId): string

@@ -28,6 +28,7 @@ use App\Support\Events\EventLifecycleCompatibility;
 use App\Support\Events\EventLifecycleTransitionContext;
 use App\Support\Events\EventLifecycleTransitionGuard;
 use App\Support\Events\EventLifecycleTransitionResult;
+use App\Support\Events\EventOrganiserStanding;
 use App\Support\Events\EventRegistrationAvailability;
 use App\Support\Events\EventRegistrationCompatibility;
 use App\Support\Members\MemberDirectoryVisibility;
@@ -41,6 +42,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use App\Support\UserDisplayName;
+use App\Support\WithheldAuthor;
 use App\Support\Authorization\ManagerDelegate;
 /**
  * EventService — Laravel DI-based service for event operations.
@@ -304,7 +306,8 @@ class EventService
             });
 
         $isTenantAdmin = self::isTenantAdmin($viewerId);
-        self::applyDiscoveryVisibility($query, $viewerId, $tenantId, $isTenantAdmin);
+        $showWithheld = $organizerId !== null && WithheldAuthor::isStaff($viewerId, $tenantId);
+        self::applyDiscoveryVisibility($query, $viewerId, $tenantId, $isTenantAdmin, $showWithheld);
 
         // Anonymous (public) discovery sees only published events.
         // publication_status is nullable for events created before the lifecycle
@@ -383,7 +386,8 @@ class EventService
         [$siblingVisibilitySql, $siblingVisibilityBindings] = self::eventGroupVisibilitySql(
             'e2',
             $viewerId,
-            $tenantId
+            $tenantId,
+            $showWithheld,
         );
         $siblingVisibilityPredicate = self::visibilityPredicate($siblingVisibilitySql);
         $query->whereNotExists(function ($sub) use (
@@ -566,7 +570,8 @@ class EventService
             [$seriesVisibilitySql, $seriesVisibilityBindings] = self::eventGroupVisibilitySql(
                 'series_events',
                 $viewerId,
-                $tenantIdForSeries
+                $tenantIdForSeries,
+                $showWithheld,
             );
             $countQuery = DB::table('events as series_events')
                 ->selectRaw('COALESCE(series_events.parent_event_id, series_events.id) AS skey, COUNT(*) AS c')
@@ -911,13 +916,19 @@ class EventService
      * belongs to no group, or to an active group the viewer is allowed to see.
      * A null viewer (anonymous) reaches only public-visibility groups, because
      * both the owner and membership branches are viewer-scoped.
+     *
+     * $showWithheld: staff looking at one suspended member's own events.
      */
     private static function applyDiscoveryVisibility(
         Builder $query,
         ?int $viewerId,
         int $tenantId,
         bool $isTenantAdmin,
+        bool $showWithheld = false,
     ): void {
+        if (! $showWithheld) {
+            EventOrganiserStanding::apply($query, 'events', $tenantId, $viewerId);
+        }
         $query->where(function (Builder $visibility) use ($viewerId, $tenantId, $isTenantAdmin) {
             $visibility->whereNull('events.group_id')
                 ->orWhereExists(function ($group) use ($viewerId, $tenantId, $isTenantAdmin) {
@@ -3301,7 +3312,8 @@ class EventService
             return false;
         }
 
-        if (! self::policyAllows($event, $userId, 'view')) {
+        $leaving = in_array($status, ['not_going', 'declined'], true);
+        if (! self::policyAllows($event, $userId, $leaving ? 'viewWhenLeaving' : 'view')) {
             self::$errors[] = ['code' => 'NOT_FOUND', 'message' => __('api.event_not_found')];
             return false;
         }
@@ -4951,6 +4963,14 @@ class EventService
         return $visibleEventIds;
     }
 
+    /** Whether this member may give up a place here, also when they no longer have one. */
+    public static function mayLeave(int $eventId, int $userId): bool
+    {
+        $event = Event::query()->find($eventId);
+
+        return $event !== null && self::policyAllows($event, $userId, 'viewWhenLeaving');
+    }
+
     private static function policyAllows(
         Event $event,
         ?int $userId,
@@ -4968,6 +4988,7 @@ class EventService
 
         return match ($ability) {
             'view' => $policy->view($user, $event),
+            'viewWhenLeaving' => $policy->viewWhenLeaving($user, $event),
             'viewMeetingLink' => $policy->viewMeetingLink($user, $event),
             'viewRoster' => $policy->viewRoster($user, $event),
             'viewWaitlist' => $policy->viewWaitlist($user, $event),
@@ -4988,7 +5009,8 @@ class EventService
     private static function eventGroupVisibilitySql(
         string $eventAlias,
         ?int $viewerId,
-        int $tenantId
+        int $tenantId,
+        bool $showWithheld = false,
     ): array {
         $sql = "AND (
             {$eventAlias}.group_id IS NULL
@@ -5025,8 +5047,12 @@ class EventService
         $sql .= "
             )
         )";
+        if ($showWithheld) {
+            return [$sql, $bindings];
+        }
+        [$organiserSql, $organiserBindings] = EventOrganiserStanding::sql($eventAlias, $tenantId, $viewerId);
 
-        return [$sql, $bindings];
+        return ["{$sql} AND {$organiserSql}", [...$bindings, ...$organiserBindings]];
     }
 
     /**
@@ -5553,6 +5579,7 @@ class EventService
                  FROM event_series s
                  JOIN users u ON s.created_by = u.id AND u.tenant_id = s.tenant_id
                  WHERE s.tenant_id = ?{$cursorSql}
+                   AND " . WithheldAuthor::notWithheldSql('s.created_by') . "
                  ORDER BY COALESCE(s.created_at, '1970-01-01 00:00:00') DESC, s.id DESC
                  LIMIT ?",
                 array_merge(
@@ -5658,6 +5685,10 @@ class EventService
             );
 
             if (!$series) {
+                return null;
+            }
+            // O-383: a suspended member's series, unless something in it may still be seen.
+            if ((int) $series->event_count === 0 && ! WithheldAuthor::mayOpen((int) $series->created_by, $viewerId, (int) $tenantId)) {
                 return null;
             }
 

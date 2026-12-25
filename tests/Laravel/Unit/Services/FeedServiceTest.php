@@ -123,7 +123,7 @@ class FeedServiceTest extends TestCase
                 // FeedItemTables::canViewProfile() looks up the profile owner and
                 // expects a public profile for the user-scoped feed pre-check to pass.
                 $builder->shouldReceive('first')->andReturn(
-                    (object) ['id' => 42, 'privacy_profile' => 'public']
+                    (object) ['id' => 42, 'tenant_id' => 0, 'role' => 'member', 'privacy_profile' => 'public']
                 );
             } else {
                 $builder->shouldReceive('first')->andReturn(null);
@@ -203,9 +203,10 @@ class FeedServiceTest extends TestCase
             $builder->shouldReceive(
                 'where', 'whereIn', 'whereNull', 'whereNotNull', 'whereColumn',
                 'select', 'selectRaw', 'orWhere', 'join', 'leftJoin', 'groupBy',
-                'orderBy', 'orderByDesc', 'limit'
+                'orderBy', 'orderByDesc', 'limit', 'whereRaw'
             )->andReturnSelf();
-            $builder->shouldReceive('exists')->andReturn(true);
+            // `users` is only asked whether the author is suspended or banned.
+            $builder->shouldReceive('exists')->andReturn($table !== 'users');
             $builder->shouldReceive('count')->andReturn(0);
             $builder->shouldReceive('get')->andReturn(collect([]));
             $builder->shouldReceive('pluck')->andReturn(collect([]));

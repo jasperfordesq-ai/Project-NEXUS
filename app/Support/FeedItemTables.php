@@ -6,6 +6,7 @@
 
 namespace App\Support;
 
+use App\Support\Events\EventOrganiserStanding;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -154,6 +155,13 @@ final class FeedItemTables
                 return false;
             }
 
+            // O-383: the same for an event's organiser.
+            if ($targetType === 'event'
+                && EventOrganiserStanding::visibleIds([$targetId], (int) $tenantId, $viewerId) === []
+                && !WithheldAuthor::isStaff($viewerId, (int) $tenantId)) {
+                return false;
+            }
+
             // A poll carries its own group and hidden mark, so losing the feed
             // row does not open it. An older poll may have them on the feed row
             // only, which is checked below.
@@ -213,6 +221,10 @@ final class FeedItemTables
             ->first();
 
         if (!$profile) {
+            return false;
+        }
+
+        if (!WithheldAuthor::mayOpen($profileUserId, $viewerId, (int) $tenantId)) {
             return false;
         }
 
@@ -315,9 +327,10 @@ final class FeedItemTables
 
     private static function canViewPoll(int $pollId, ?int $viewerId, int $tenantId): bool
     {
-        $poll = DB::table('polls')->where('id', $pollId)->where('tenant_id', $tenantId)->first(['group_id', 'is_hidden']);
+        $poll = DB::table('polls')->where('id', $pollId)->where('tenant_id', $tenantId)->first(['user_id', 'group_id', 'is_hidden']);
 
         return $poll !== null && !$poll->is_hidden
+            && WithheldAuthor::mayOpen((int) $poll->user_id, $viewerId, $tenantId)
             && self::canViewGroup($poll->group_id !== null ? (int) $poll->group_id : null, $viewerId, $tenantId);
     }
 
@@ -453,7 +466,8 @@ final class FeedItemTables
             return false;
         }
 
-        return self::canViewPostVisibility((int) $post->user_id, (string) ($post->visibility ?? 'public'), $viewerId, $tenantId);
+        return WithheldAuthor::mayOpen((int) $post->user_id, $viewerId, $tenantId)
+            && self::canViewPostVisibility((int) $post->user_id, (string) ($post->visibility ?? 'public'), $viewerId, $tenantId);
     }
 
     private static function canViewPostVisibility(int $authorId, string $visibility, ?int $viewerId, int $tenantId): bool

@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\NotificationUnsubscribeController;
 use App\I18n\LocaleContext;
 use App\Services\ListingsDigest\ListingsDigestEmail;
 use Carbon\CarbonImmutable;
+use App\Support\WithheldAuthor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -698,6 +699,7 @@ class ListingsDigestService
         try {
             $rows = DB::table('events')
                 ->where('tenant_id', $tenantId)
+                ->tap(static fn ($q) => WithheldAuthor::exclude($q, 'events.user_id'))
                 ->whereNull('group_id')
                 ->where(function ($q) {
                     $q->whereNull('parent_event_id')->orWhere('parent_event_id', 0);

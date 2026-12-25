@@ -14,6 +14,7 @@ use App\Services\FeedSocialService;
 use App\Services\ShareService;
 use App\Support\FeedItemTables;
 use App\Support\CursorSigner;
+use App\Support\WithheldAuthor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use App\Core\TenantContext;
@@ -207,6 +208,7 @@ class FeedSocialController extends BaseApiController
             ->where('ps.original_type', $type)
             ->where('ps.original_post_id', $id)
             ->where('ps.tenant_id', $tenantId)
+            ->tap(static fn ($q) => WithheldAuthor::exclude($q, 'ps.user_id'))
             ->orderByDesc('ps.created_at')
             ->limit($limit)
             ->select('u.id', 'u.first_name', 'u.last_name', 'u.profile_type', 'u.organization_name', 'u.avatar_url', 'ps.comment', 'ps.created_at')
@@ -249,13 +251,12 @@ class FeedSocialController extends BaseApiController
 
         $since = now()->subDays($days);
 
-        $trending = DB::table('hashtags')
-            ->where('tenant_id', $tenantId)
-            ->where('last_used_at', '>=', $since)
-            ->where('post_count', '>', 0)
+        $trending = WithheldAuthor::hashtags($tenantId)
+            ->where('hashtags.last_used_at', '>=', $since)
+            ->where('hashtags.post_count', '>', 0)
             ->orderByDesc('post_count')
             ->limit($limit)
-            ->select('id', 'tag', 'post_count', 'last_used_at')
+            ->addSelect('hashtags.last_used_at')
             ->get()
             ->map(fn ($r) => (array) $r)
             ->all();
@@ -284,12 +285,10 @@ class FeedSocialController extends BaseApiController
         $escapedQuery = preg_replace('/[%_]/', '', $query);
         $likePattern = strtolower($escapedQuery) . '%';
 
-        $results = DB::table('hashtags')
-            ->where('tenant_id', $tenantId)
-            ->where('tag', 'LIKE', $likePattern)
+        $results = WithheldAuthor::hashtags($tenantId)
+            ->where('hashtags.tag', 'LIKE', $likePattern)
             ->orderByDesc('post_count')
             ->limit($limit)
-            ->select('id', 'tag', 'post_count')
             ->get()
             ->map(fn ($r) => (array) $r)
             ->all();
@@ -338,6 +337,7 @@ class FeedSocialController extends BaseApiController
                     ->orWhere('fp.is_hidden', 0);
             });
 
+        WithheldAuthor::exclude($baseQuery, 'fp.user_id');
         $this->applyPostVisibility($baseQuery, $tenantId, $viewerId);
 
         // Count total viewable posts for this hashtag (without cursor/limit)

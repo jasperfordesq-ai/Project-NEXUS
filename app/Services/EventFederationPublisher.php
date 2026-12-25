@@ -12,6 +12,7 @@ use App\Core\TenantContext;
 use App\Enums\EventFederationAction;
 use App\Enums\EventFederationTombstoneReason;
 use App\Models\Event;
+use App\Support\WithheldAuthor;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -49,6 +50,12 @@ final class EventFederationPublisher
             }
         }
         $payload = $this->payloads->build($event, $forcedTombstone);
+        // O-383: hidden here, so no new copy goes out. Taking one back still does.
+        // A change made meanwhile goes with the next one after the account is active.
+        if ($payload['action'] === EventFederationAction::Upsert->value
+            && WithheldAuthor::isWithheld((int) $event->getAttribute('user_id'))) {
+            return ['action' => $payload['action'], 'partners' => 0, 'delivery_ids' => []];
+        }
 
         return $this->enqueuePayload($payload);
     }

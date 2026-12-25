@@ -357,6 +357,24 @@ final class EventTicketEntitlementServiceTest extends TestCase
         self::assertFalse((bool) ($metadata['refund_executed'] ?? true));
     }
 
+    /** O-383: the place is what let them see the event, and it goes first. */
+    public function test_a_member_can_give_up_a_ticketed_place_while_the_organiser_is_suspended(): void
+    {
+        $owner = $this->ticketUser();
+        $member = $this->ticketUser();
+        [$eventId, $start] = $this->ticketEvent((int) $owner->id);
+        $registrationId = $this->ticketRegistration($eventId, (int) $member->id);
+        $ticket = $this->activeTicketType($eventId, $owner, $start, ['allocation_limit' => 4, 'per_member_limit' => 2]);
+        $allocated = (new EventTicketEntitlementService())->allocateSelf($eventId, (int) $ticket->id, $registrationId, $member, 1, 'suspended-organiser-allocation');
+        DB::table('users')->where('id', $owner->id)->update(['status' => 'suspended']);
+
+        $withdrawn = (new EventRegistrationService(ticketEntitlements: new EventTicketEntitlementService()))
+            ->withdraw($eventId, (int) $member->id, $member, 'suspended-organiser-exit', reason: 'Member withdrew.');
+
+        self::assertTrue($withdrawn->changed);
+        self::assertSame('cancelled', DB::table('event_ticket_entitlements')->where('id', (int) $allocated['entitlement']->id)->value('status'));
+    }
+
     public function test_registration_exit_ticket_hook_without_ticket_does_not_depend_on_concrete_ticket_scope(): void
     {
         $owner = $this->ticketUser();

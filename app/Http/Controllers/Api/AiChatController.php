@@ -25,6 +25,7 @@ use App\Services\AI\AiUserMemoryService;
 use App\Services\AI\Tools\ToolRegistry;
 use App\Services\AiSupportContextService;
 use App\Support\Wallet\MemberExchange;
+use App\Support\WithheldAuthor;
 
 /**
  * AiChatController -- AI chat endpoints (chat, stream, history, conversations,
@@ -1896,7 +1897,8 @@ EOT;
         try {
             // upcoming() is a query scope; tenant filter is applied by HasTenantScope
             // (== $tenantId here). Execute it (was returning an unexecuted Builder).
-            $upcomingEvents = Event::upcoming()->limit(5)->get()->all();
+            $upcomingEvents = Event::upcoming()->tap(static fn ($q) => WithheldAuthor::exclude($q, 'events.user_id'))
+                ->limit(5)->get()->all();
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::warning("Newsletter AI: Error fetching events - " . $e->getMessage());
         }

@@ -691,9 +691,9 @@ final class EventPolicyTest extends TestCase
 
         $this->assertCount(100, $batch);
         $this->assertLessThanOrEqual(
-            9,
+            10,
             count($queries),
-            'Batch policy evaluation exceeded its nine bounded schema/fact queries.'
+            'Batch policy evaluation exceeded its ten bounded schema/fact queries.'
         );
         $this->assertSame(
             $this->abilities(new EventPolicy(), $viewer, $confirmedEvent),

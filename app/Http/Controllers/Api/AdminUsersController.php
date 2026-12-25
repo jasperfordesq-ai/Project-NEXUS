@@ -36,6 +36,7 @@ use App\Support\Billing\JoiningGate;
 use App\Support\Tenancy\UserTenantResolver;
 use App\Support\Members\PendingApproval;
 use App\Support\UserDisplayName;
+use App\Support\WithheldAuthor;
 
 /**
  * AdminUsersController — Admin user management (list, view, create, update, approve, suspend, ban, etc.).
@@ -605,6 +606,10 @@ class AdminUsersController extends BaseApiController
             }
         } else {
             DB::update("UPDATE users SET " . implode(', ', $updates) . " WHERE id = ? AND tenant_id = ?", $params);
+        }
+
+        if ($statusForNotification !== null) {
+            WithheldAuthor::forgetStoredAnswers($tenantId, $id);
         }
 
         ActivityLog::log($adminId, 'admin_update_user', "Updated user #{$id}");
@@ -1229,6 +1234,7 @@ class AdminUsersController extends BaseApiController
             return $this->respondWithError('AUTH_INSUFFICIENT_PERMISSIONS', __('api.insufficient_permissions'), null, 403);
         }
         $user = $lockedUser;
+        WithheldAuthor::forgetStoredAnswers($tenantId, $id);
 
         ActivityLog::log($adminId, 'admin_suspend_user', "Suspended user #{$id}: {$reason}");
         $this->auditLogService->logUserSuspended($adminId, $id, $reason);
@@ -1274,6 +1280,7 @@ class AdminUsersController extends BaseApiController
             return $this->respondWithError('AUTH_INSUFFICIENT_PERMISSIONS', __('api.insufficient_permissions'), null, 403);
         }
         $user = $lockedUser;
+        WithheldAuthor::forgetStoredAnswers($tenantId, $id);
 
         ActivityLog::log($adminId, 'admin_ban_user', "Banned user #{$id}: {$reason}");
         $this->auditLogService->logUserBanned($adminId, $id, $reason);
@@ -1364,6 +1371,7 @@ class AdminUsersController extends BaseApiController
             return $this->respondWithError('AUTH_INSUFFICIENT_PERMISSIONS', __('api.insufficient_permissions'), null, 403);
         }
         $user = $lockedUser;
+        WithheldAuthor::forgetStoredAnswers($tenantId, $id);
 
         ActivityLog::log($adminId, 'admin_reactivate_user', "Reactivated user #{$id} ({$user['email']})");
         $this->auditLogService->logUserReactivated($adminId, $id, $user['status'] ?? 'unknown');
@@ -3283,6 +3291,8 @@ class AdminUsersController extends BaseApiController
                 $skippedIds[] = $id;
             }
         }
+
+        WithheldAuthor::forgetStoredAnswers($tenantId, ...$touchedIds);
 
         ActivityLog::log(
             $adminId,

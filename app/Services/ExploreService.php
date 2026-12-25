@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Support\UserDisplayName;
+use App\Support\WithheldAuthor;
 use App\Support\Matching\MatchReasonText;
 use App\Support\Wallet\MemberExchange;
 
@@ -494,6 +495,7 @@ class ExploreService
                 WHERE e.tenant_id = ?
                     AND e.start_time > NOW()
                     AND e.status = 'active'
+                    AND " . WithheldAuthor::notWithheldSql('e.user_id') . "
                     AND (
                         e.group_id IS NULL
                         OR EXISTS (
@@ -598,18 +600,12 @@ class ExploreService
     private function getTrendingHashtags(int $tenantId): array
     {
         try {
-            $rows = DB::select("
-                SELECT
-                    h.id,
-                    h.tag,
-                    h.post_count,
-                    h.last_used_at
-                FROM hashtags h
-                WHERE h.tenant_id = ?
-                    AND h.post_count > 0
-                ORDER BY h.post_count DESC, h.last_used_at DESC
-                LIMIT 10
-            ", [$tenantId]);
+            $rows = WithheldAuthor::hashtags($tenantId)
+                ->where('hashtags.post_count', '>', 0)
+                ->orderByDesc('post_count')->orderByDesc('hashtags.last_used_at')
+                ->limit(10)
+                ->addSelect('hashtags.last_used_at')
+                ->get()->all();
 
             return array_map(fn($row) => [
                 'id' => $row->id,

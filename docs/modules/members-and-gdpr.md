@@ -48,6 +48,30 @@ The `users` Meilisearch index also powers member discovery via the search
 module; see [search.md](search.md). That index excludes `banned`/`suspended`
 status and is tenant-filtered.
 
+### What a suspended or banned member had posted
+
+While `users.status` is `suspended` or `banned`, everything the member put in
+the feed (reposts too), their events, their event series and their polls are
+hidden from members, guests and partner communities. Their listings follow the
+listings rule. The status is checked when something is read
+(`App\Support\WithheldAuthor`, `App\Support\Events\EventOrganiserStanding`),
+so nothing is changed on the items and they return when the account is active
+again. Never write the state onto an item, or leave the item out of a search
+index because of it.
+
+- People with a place in the event (registered, waiting for approval, on the
+  waiting list) or on its team still see it and can cancel. Nobody new can find
+  or join it. While it is hidden, only they hear of a change to it, but everyone
+  who was interested hears that it is cancelled.
+- Administrators, managers from above, brokers and coordinators can open such an
+  item and see the member's own list. They do not meet it in the ordinary lists.
+- A poll cannot be voted on, by staff either, and its notices wait.
+- An event is not sent to outside partners while it is hidden; it can still be
+  withdrawn from them.
+- `delegate`, `inactive` and `pending` accounts hide nothing. Comments,
+  reactions, reviews and group messages by the member stay, and so do the own
+  pages of their jobs, goals, articles and volunteering items.
+
 ---
 
 ## GDPR surface — overview

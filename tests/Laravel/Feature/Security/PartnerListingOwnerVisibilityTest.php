@@ -85,6 +85,24 @@ class PartnerListingOwnerVisibilityTest extends TestCase
         $this->assertSame([1, 1], $this->partnerCounts($owner->tenant_id));
     }
 
+    /** O-383. */
+    public function test_a_partner_community_is_not_shown_a_suspended_members_event(): void
+    {
+        [$owner, , , ] = $this->partnerCommunity();
+        DB::table('federation_partnerships')->where('partner_tenant_id', $owner->tenant_id)->update(['events_enabled' => 1]);
+        $event = (int) DB::table('events')->insertGetId([
+            'tenant_id' => $owner->tenant_id, 'user_id' => $owner->id, 'title' => 'Shared evening', 'description' => 'Shared.',
+            'start_time' => now()->addDays(3), 'end_time' => now()->addDays(3)->addHour(), 'status' => 'active', 'federated_visibility' => 'listed',
+            'occurrence_key' => 'o383-' . bin2hex(random_bytes(6)), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $shown = fn (): array => array_map('intval', array_column($this->apiGet('/v2/federation/events')->assertOk()->json('data'), 'id'));
+        $this->assertSame([$event], $shown());
+
+        $this->hide('suspended', $owner, $event);
+
+        $this->assertSame([], $shown());
+    }
+
     public function test_a_partner_members_page_does_not_name_a_listing_that_is_not_approved(): void
     {
         [$owner, $listing] = $this->partnerCommunity();

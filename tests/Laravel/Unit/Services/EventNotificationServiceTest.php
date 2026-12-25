@@ -179,6 +179,7 @@ class EventNotificationServiceTest extends TestCase
     {
         $event = (object) ['id' => 1, 'title' => 'Test', 'start_time' => '2026-04-01 10:00', 'end_time' => '2026-04-01 11:00', 'location' => 'Cork', 'timezone' => 'Europe/Dublin', 'user_id' => 10];
         DB::shouldReceive('table->where->where->select->first')->andReturn($event);
+        $this->organiserIsActive();
         // Attendees (organizer 10 excluded): 20 and 30 receive a notification.
         DB::shouldReceive('table->join->where->where->whereIn->select->distinct->get')
             ->andReturn(collect([
@@ -203,6 +204,7 @@ class EventNotificationServiceTest extends TestCase
             'user_id' => 10,
         ];
         DB::shouldReceive('table->where->where->select->first')->andReturn($event);
+        $this->organiserIsActive();
         DB::shouldReceive('table->join->where->where->whereIn->select->distinct->get')
             ->andReturn(collect([
                 (object) [
@@ -265,6 +267,7 @@ class EventNotificationServiceTest extends TestCase
             'user_id' => 10,
         ];
         DB::shouldReceive('table->where->where->select->first')->andReturn($event);
+        $this->organiserIsActive();
         DB::shouldReceive('table->join->where->where->whereIn->select->distinct->get')
             ->andReturn(collect([
                 (object) [
@@ -332,6 +335,13 @@ class EventNotificationServiceTest extends TestCase
     // =========================================================================
     // buildReminderMessage() — locale-aware date + location rendering
     // =========================================================================
+
+    /** Everyone is told, not only those with a place (O-383). */
+    private function organiserIsActive(): void
+    {
+        DB::shouldReceive('table->where->where->value')->andReturn(10);
+        DB::shouldReceive('table->where->whereRaw->exists')->andReturn(false);
+    }
 
     /**
      * Invoke the private buildReminderMessage() under a given locale.

@@ -76,6 +76,30 @@ final class EventFederationLifecycleIntegrationTest extends TestCase
         self::assertSame(3, (int) DB::table('events')->where('id', $event->id)->value('federation_version'));
     }
 
+    /** O-383: no new copy goes out while it is hidden here, but one already out can still be taken back. */
+    public function test_a_suspended_organisers_event_is_not_sent_but_can_be_taken_back(): void
+    {
+        $organizer = $this->organizer();
+        $event = $this->event($organizer);
+        $this->partner('suspended-organiser');
+        $publisher = app(EventFederationPublisher::class);
+        $publisher->publish($event);
+        $sent = fn (): array => DB::table('event_federation_deliveries')->where('event_id', $event->id)->orderBy('id')->pluck('action')->all();
+        DB::table('users')->where('id', $organizer->id)->update(['status' => 'suspended']);
+        $change = function (array $columns) use ($event): void {
+            DB::table('events')->where('id', $event->id)->update($columns + ['federation_version' => DB::raw('federation_version + 1')]);
+            $event->refresh();
+        };
+
+        $change(['title' => 'Corrected title']);
+        self::assertSame(['action' => 'upsert', 'partners' => 0, 'delivery_ids' => []], $publisher->publish($event));
+        self::assertSame(['upsert'], $sent());
+
+        $change(['federated_visibility' => 'none']);
+        $publisher->publish($event);
+        self::assertSame(['upsert', 'tombstone'], $sent());
+    }
+
     public function test_recurring_publication_suppresses_template_federation_but_upserts_occurrences(): void
     {
         DB::table('tenant_settings')

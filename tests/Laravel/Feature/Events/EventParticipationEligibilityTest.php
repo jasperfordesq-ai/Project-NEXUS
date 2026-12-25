@@ -212,20 +212,23 @@ final class EventParticipationEligibilityTest extends TestCase
         $this->assertNoParticipationMutation((int) $event->id, (int) $subject->id);
 
         DB::table('events')->where('id', $event->id)->update(['user_id' => $organizer->id]);
-        DB::table('users')->where('id', $organizer->id)->update(['status' => 'suspended']);
-        $event->refresh();
-        try {
-            (new EventRegistrationService())->confirm(
-                (int) $event->id,
-                (int) $subject->id,
-                $subject,
-                'inactive-organizer-denied',
-            );
-            self::fail('An inactive organizer identity was accepted.');
-        } catch (EventParticipationException $exception) {
-            self::assertSame('event_participation_organizer_invalid', $exception->reasonCode);
+        // A suspended or banned organiser's event cannot even be seen (O-383).
+        foreach (['inactive' => 'organizer_invalid', 'suspended' => 'audience_denied', 'banned' => 'audience_denied'] as $status => $reason) {
+            DB::table('users')->where('id', $organizer->id)->update(['status' => $status]);
+            $event->refresh();
+            try {
+                (new EventRegistrationService())->confirm(
+                    (int) $event->id,
+                    (int) $subject->id,
+                    $subject,
+                    "{$status}-organizer-denied",
+                );
+                self::fail("The event of an organizer whose account is {$status} was accepted.");
+            } catch (EventParticipationException $exception) {
+                self::assertSame("event_participation_{$reason}", $exception->reasonCode);
+            }
+            $this->assertNoParticipationMutation((int) $event->id, (int) $subject->id);
         }
-        $this->assertNoParticipationMutation((int) $event->id, (int) $subject->id);
     }
 
     public function test_offer_acceptance_rechecks_policy_and_keeps_offer_unconsumed_on_denial(): void

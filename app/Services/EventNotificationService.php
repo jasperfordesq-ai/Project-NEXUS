@@ -12,6 +12,7 @@ use App\I18n\LocaleContext;
 use App\Models\Notification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Support\Events\EventOrganiserStanding;
 use App\Support\UserDisplayName;
 
 /**
@@ -333,10 +334,13 @@ class EventNotificationService
             $path = '/events/' . $eventId;
             $organizerId = (int) $event->user_id;
             $safeTitle = htmlspecialchars($eventTitle, ENT_QUOTES, 'UTF-8');
+            $toTell = EventOrganiserStanding::membersToTell(
+                [$eventId], (int) $tenantId, array_values($attendees->map(static fn (object $a): int => (int) $a->user_id)->all()),
+            );
 
             foreach ($attendees as $attendee) {
                 $attendeeId = (int) $attendee->user_id;
-                if ($attendeeId === $organizerId) {
+                if ($attendeeId === $organizerId || ! in_array($attendeeId, $toTell, true)) {
                     continue;
                 }
 

@@ -15,6 +15,7 @@ use App\Core\TenantContext;
 use App\I18n\LocaleContext;
 use App\Models\Notification;
 use App\Models\User;
+use App\Support\Events\EventOrganiserStanding;
 use App\Support\Authorization\AdminTier;
 use App\Support\Events\EventSafetyFoundationSupport;
 use App\Support\Events\EventNotificationOutboxHandleResult;
@@ -1130,7 +1131,12 @@ final class EventNotificationOutboxActionHandler implements EventNotificationOut
                 // These states are private. The organizer was added above;
                 // prior participants must not receive an inaccessible link.
             } else {
-                foreach ($this->participantIds($tenantId, $eventId) as $participantId) {
+                $participants = $this->participantIds($tenantId, $eventId);
+                // Everyone hears that it is off, also when it is hidden (O-383).
+                if ($descriptor['state'] !== 'cancelled') {
+                    $participants = EventOrganiserStanding::membersToTell([$eventId], $tenantId, $participants);
+                }
+                foreach ($participants as $participantId) {
                     $add($plans, $participantId, 'member');
                 }
                 foreach ((array) ($payload['affected_recipient_user_ids'] ?? []) as $recipientId) {
@@ -1147,14 +1153,19 @@ final class EventNotificationOutboxActionHandler implements EventNotificationOut
         }
 
         if ($descriptor['kind'] === 'update') {
-            foreach ($this->participantIds($tenantId, $eventId) as $participantId) {
-                if ($participantId !== $organizerId) {
-                    $add($plans, $participantId, 'member');
-                }
-            }
-            foreach ((array) ($payload['affected_recipient_user_ids'] ?? []) as $recipientId) {
-                if ((int) $recipientId !== $organizerId) {
-                    $add($plans, (int) $recipientId, 'member');
+            // A change to a whole series is recorded once, on its first event, with
+            // the people on the other dates named in the payload.
+            $recipients = EventOrganiserStanding::membersToTell(
+                [$eventId, ...array_map('intval', array_values((array) ($payload['metadata']['series']['affected_event_ids'] ?? [])))],
+                $tenantId,
+                [
+                    ...$this->participantIds($tenantId, $eventId),
+                    ...array_map('intval', array_values((array) ($payload['affected_recipient_user_ids'] ?? []))),
+                ],
+            );
+            foreach ($recipients as $recipientId) {
+                if ($recipientId !== $organizerId) {
+                    $add($plans, $recipientId, 'member');
                 }
             }
             return $plans;
