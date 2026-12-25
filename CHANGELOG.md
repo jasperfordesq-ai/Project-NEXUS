@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A reaction on the website shows at once and correctly.** Choosing a second emoji kept the first on the page until a reload, and a reaction was sometimes counted twice. Both chat pages now show the totals the server answers with. In a group chat, members never got the totals for each other's messages, so those reactions were gone after a reload; `GET /v2/messages/reactions/batch` now gives them to the people in the group, and not for deleted messages or across a block.
 - **Phone app messages can be used with a screen reader.** Every message was read out as "Message actions". It now says who wrote it, the words, the time and whether it was read. Playing a voice message, opening a photo or a link, archiving and the message options are offered as actions.
 - **A member who can only be contacted through a coordinator is shown so before anyone types, in the phone app.** The app said so only after Send, without the reason. It now gives the reason, closes the message box and offers "Ask a coordinator", as the website does.
 - **The phone app's messages list says what the last message was.** A photo or a voice message was shown as "No messages yet. Say hello!". `GET /v2/messages` adds `type`, `attachment_count` and `is_deleted` to `last_message`.

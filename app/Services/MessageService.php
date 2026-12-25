@@ -624,7 +624,9 @@ class MessageService
                 $counts[$emoji] = (int) $count;
             }
 
-            if ($counts === []) {
+            // Group chats never had reactions in the JSON alone, and a leftover
+            // there would show an emoji that nobody has.
+            if ($counts === [] && (int) $message->receiver_id > 0) {
                 $counts = self::decodeLegacyReactionCounts($message->getRawOriginal('reactions'));
             }
 

@@ -38,6 +38,7 @@ import { logError } from '@/lib/logger';
 import type { Message } from '@/types/api';
 import { MessageBubble } from './components/MessageBubble';
 import { GroupMembersModal, type GroupParticipant } from './components/GroupMembersModal';
+import { useReactionSender } from './reactionAnswer';
 
 const PAGE_SIZE = 50;
 const MAX_BODY_LENGTH = 10000;
@@ -170,17 +171,19 @@ export function GroupConversationPage() {
 
   const fallbackName = t('unknown_user');
 
+  const reactionSender = useReactionSender();
   const loadReactions = useCallback(async (ids: number[]) => {
     if (ids.length === 0) return;
+    const isStillNewest = reactionSender.startLoad();
     try {
       const res = await api.get<{ reactions?: unknown }>(`/v2/messages/reactions/batch?ids=${ids.slice(0, 100).join(',')}`);
       if (!res.success) return;
       const map = reactionMap(res.data?.reactions);
-      setMessages((prev) => prev.map((m) => (map[m.id] ? { ...m, reactions: map[m.id] } : m)));
+      setMessages((prev) => prev.map((m) => (map[m.id] && isStillNewest(m.id) ? { ...m, reactions: map[m.id] } : m)));
     } catch {
       // Reaction counts are decoration; the thread still works without them.
     }
-  }, []);
+  }, [reactionSender]);
 
   const applyMeta = useCallback((meta: GroupMessagesMeta | undefined) => {
     if (!meta) return;
@@ -330,24 +333,17 @@ export function GroupConversationPage() {
 
   const react = useCallback(async (messageId: number, emoji: string) => {
     try {
-      const res = await api.post<{ action: 'added' | 'removed' }>(`/v2/messages/${messageId}/reactions`, { emoji });
-      if (!res.success || !res.data) {
-        toast.error(res.error || t('group_action_failed'));
+      const { response, update } = await reactionSender.send(messageId, emoji);
+      if (!response.success || !response.data) {
+        toast.error(response.error || t('group_action_failed'));
         return;
       }
-      const delta = res.data.action === 'added' ? 1 : -1;
-      setMessages((prev) => prev.map((m) => {
-        if (m.id !== messageId) return m;
-        const reactions = { ...(m.reactions ?? {}) };
-        const next = (reactions[emoji] ?? 0) + delta;
-        if (next > 0) reactions[emoji] = next; else delete reactions[emoji];
-        return { ...m, reactions };
-      }));
+      setMessages(update);
     } catch (err) {
       logError('Failed to toggle group message reaction', err);
       toast.error(t('group_action_failed'));
     }
-  }, [t, toast]);
+  }, [reactionSender, t, toast]);
 
   const handleMembersChanged = (participants: GroupParticipant[]) => {
     setConversation((prev) => (prev ? {

@@ -108,8 +108,10 @@ class Message extends Model
      * Get public reaction counts for multiple messages (batch).
      *
      * Reactor identities are deliberately not part of the API contract.
+     *
+     * @param list<int> $hiddenGroupSenderIds Members whose group messages the viewer is not shown
      */
-    public static function getReactionsBatch(array $messageIds, ?int $viewerId = null): array
+    public static function getReactionsBatch(array $messageIds, ?int $viewerId = null, array $hiddenGroupSenderIds = []): array
     {
         if (empty($messageIds)) {
             return [];
@@ -132,10 +134,29 @@ class Message extends Model
             ->where('message_reactions.tenant_id', $tenantId)
             ->whereIn('message_reactions.emoji', EmojiConstants::MESSAGE_REACTIONS)
             ->whereIn('message_reactions.message_id', $messageIds)
-            ->when($viewerId !== null, function ($query) use ($viewerId): void {
-                $query->where(function ($q) use ($viewerId): void {
+            ->when($viewerId !== null, function ($query) use ($viewerId, $hiddenGroupSenderIds): void {
+                $query->where(function ($q) use ($viewerId, $hiddenGroupSenderIds): void {
+                    // A group message has no receiver. The same people get its
+                    // totals as get the message in getGroupMessages(): a member
+                    // of the group, or one who left, up to when they left; not
+                    // once it is deleted, nor across a block.
                     $q->where('messages.sender_id', $viewerId)
-                        ->orWhere('messages.receiver_id', $viewerId);
+                        ->orWhere('messages.receiver_id', $viewerId)
+                        ->orWhere(function ($group) use ($viewerId, $hiddenGroupSenderIds): void {
+                            $group->where('messages.is_deleted', false)
+                                ->whereNotIn('messages.sender_id', $hiddenGroupSenderIds)
+                                ->whereExists(function ($member) use ($viewerId): void {
+                                    $member->selectRaw('1')
+                                        ->from('conversation_participants')
+                                        ->whereColumn('conversation_participants.conversation_id', 'messages.conversation_id')
+                                        ->whereColumn('conversation_participants.tenant_id', 'messages.tenant_id')
+                                        ->where('conversation_participants.user_id', $viewerId)
+                                        ->where(function ($when): void {
+                                            $when->whereNull('conversation_participants.left_at')
+                                                ->orWhereColumn('messages.created_at', '<=', 'conversation_participants.left_at');
+                                        });
+                                });
+                        });
                 });
             })
             ->groupBy('message_reactions.message_id', DB::raw('message_reactions.emoji COLLATE utf8mb4_bin'))

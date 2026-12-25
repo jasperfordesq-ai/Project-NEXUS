@@ -602,7 +602,7 @@ class MessagesController extends BaseApiController
         $ids = array_slice($ids, 0, 100);
 
         try {
-            $reactions = Message::getReactionsBatch($ids, $userId);
+            $reactions = Message::getReactionsBatch($ids, $userId, \App\Services\BlockUserService::getBlockedPairIds($userId));
             return $this->success(['reactions' => $reactions]);
         } catch (\Throwable $e) {
             Log::error('Failed to fetch reactions batch', ['error' => $e->getMessage(), 'ids' => $ids]);

@@ -164,13 +164,14 @@ vi.mock('@/components/verification/VerificationBadge', () => ({
 // can assert on it: body, own-ness, read state, attachment count, edited and
 // deleted flags, and the reaction counts.
 vi.mock('./components/MessageBubble', () => ({
-  MessageBubble: ({ message, isOwn, autoTranslatedText }: {
+  MessageBubble: ({ message, isOwn, autoTranslatedText, onReact }: {
     message: {
       id: number; body: string; is_read?: boolean; read_at?: string | null; attachments?: unknown[];
       is_edited?: boolean; is_deleted?: boolean; reactions?: Record<string, number>;
     };
     isOwn: boolean;
     autoTranslatedText?: string | null;
+    onReact?: (id: number, emoji: string) => void;
   }) => (
     <div
       data-testid="message-bubble"
@@ -184,6 +185,9 @@ vi.mock('./components/MessageBubble', () => ({
       data-reactions={JSON.stringify(message.reactions ?? {})}
     >
       {message.body}
+      {['👍', '😂'].map((emoji) => (
+        <button key={emoji} type="button" data-testid={`react-${message.id}-${emoji}`} onClick={() => onReact?.(message.id, emoji)} />
+      ))}
     </div>
   ),
 }));
@@ -503,6 +507,101 @@ describe('ConversationPage realtime', () => {
     });
     expect(screen.getAllByTestId('message-bubble')).toHaveLength(2);
     expect(screen.queryByText('Hello Bob!')).toBeNull();
+  });
+
+  describe('your own reaction', () => {
+    const reactions = () => JSON.parse(bubble(1).dataset.reactions ?? '{}') as Record<string, number>;
+    const answer = (action: string, counts?: Record<string, number>) => ({ success: true, data: { action, ...(counts ? { counts } : {}) } });
+    const press = (emoji: string) => act(async () => { screen.getByTestId(`react-1-${emoji}`).click(); });
+
+    it('shows the new emoji and not the one it replaced', async () => {
+      await renderLoaded();
+      mockApi.post.mockResolvedValueOnce(answer('added', { '👍': 1 }));
+      await press('👍');
+      expect(reactions()).toEqual({ '👍': 1 });
+      mockApi.post.mockResolvedValueOnce(answer('added', { '😂': 1 }));
+      await press('😂');
+      expect(reactions()).toEqual({ '😂': 1 });
+      mockApi.post.mockResolvedValueOnce(answer('removed', {}));
+      await press('😂');
+      expect(reactions()).toEqual({});
+    });
+
+    it('counts once when the live update arrives before the answer', async () => {
+      await renderLoaded();
+      let finish: (value: unknown) => void = () => {};
+      mockApi.post.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+      await press('👍');
+      act(() => { fakePusher.emitMessageReaction(reactionEvent(1, { '👍': 1 })); });
+      await act(async () => { finish(answer('added', { '👍': 1 })); });
+      expect(reactions()).toEqual({ '👍': 1 });
+    });
+
+    it('sends two quick reactions one after the other, also when the first fails', async () => {
+      await renderLoaded();
+      const finish: Array<{ ok: (value: unknown) => void; fail: (error: Error) => void }> = [];
+      const sent = () => mockApi.post.mock.calls.filter(([url]) => String(url).endsWith('/reactions')).map(([, body]) => (body as { emoji: string }).emoji);
+      mockApi.post.mockImplementation(() => new Promise((ok, fail) => { finish.push({ ok, fail }); }));
+      await press('👍');
+      await press('😂');
+      expect(sent()).toEqual(['👍']);
+      await act(async () => { finish[0]?.fail(new Error('offline')); });
+      expect(sent()).toEqual(['👍', '😂']);
+      await act(async () => { finish[1]?.ok(answer('added', { '😂': 1 })); });
+      expect(reactions()).toEqual({ '😂': 1 });
+    });
+
+    it('does not undo what the other member did while the answer was on its way', async () => {
+      await renderLoaded();
+      let finish: (value: unknown) => void = () => {};
+      mockApi.post.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+      await press('👍');
+      act(() => {
+        fakePusher.emitMessageReaction({ ...reactionEvent(1, { '👍': 1 }), actor_id: 1 });
+        fakePusher.emitMessageReaction({ ...reactionEvent(1, { '👍': 1, '❤️': 1 }), emoji: '❤️' });
+      });
+      await act(async () => { finish(answer('added', { '👍': 1 })); });
+      expect(reactions()).toEqual({ '👍': 1, '❤️': 1 });
+    });
+
+    it('is not misled by the late live update of the press before', async () => {
+      await renderLoaded();
+      mockApi.post.mockResolvedValueOnce(answer('added', { '👍': 1 }));
+      await press('👍');
+      let finish: (value: unknown) => void = () => {};
+      mockApi.post.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+      await press('👍');
+      act(() => { fakePusher.emitMessageReaction({ ...reactionEvent(1, { '👍': 1 }), actor_id: 1 }); });
+      await act(async () => { finish(answer('removed', {})); });
+      expect(reactions()).toEqual({});
+    });
+
+    it('survives a catch-up check that was asked for before it', async () => {
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      await renderLoaded();
+      const load = mockApi.get.getMockImplementation() as ((url: string) => unknown) | undefined;
+      let finishPoll: (value: unknown) => void = () => {};
+      mockApi.get.mockImplementation((url: string) => (url.includes('direction=newer')
+        ? new Promise((resolve) => { finishPoll = resolve; })
+        : load?.(url)));
+      await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+      mockApi.post.mockResolvedValueOnce(answer('added', { '👍': 1 }));
+      await press('👍');
+      const row = mockMessages.find((message) => message.id === 1);
+      await act(async () => { finishPoll({ success: true, data: [{ ...row, body: 'Edited meanwhile', is_edited: true, reactions: {} }], meta: {} }); });
+      expect(bubble(1)).toHaveTextContent('Edited meanwhile');
+      expect(reactions()).toEqual({ '👍': 1 });
+    });
+
+    it('still counts by one when the server sends no totals', async () => {
+      await renderLoaded();
+      mockApi.post.mockResolvedValueOnce(answer('added'));
+      await press('👍');
+      expect(reactions()).toEqual({ '👍': 1 });
+      mockApi.post.mockResolvedValueOnce(answer('removed'));
+      await press('👍');
+      expect(reactions()).toEqual({});
+    });
   });
 
   it('sets the reaction counts from message.reaction instead of counting', async () => {

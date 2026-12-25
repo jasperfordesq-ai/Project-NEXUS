@@ -71,6 +71,7 @@ import { ReportConcernModal } from '@/components/safety/ReportConcernModal';
 import { MessageInputArea } from './components/MessageInputArea';
 import type { AttachmentPreview } from './components/MessageInputArea';
 import { appendAttachments } from './attachmentFormData';
+import { useReactionSender } from './reactionAnswer';
 
 interface OtherUser {
   id: number;
@@ -363,6 +364,7 @@ export function ConversationPage() {
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pollingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isMountedRef = useRef(true);
+  const reactionSender = useReactionSender();
   const mediaStreamRef = useRef<MediaStream | null>(null);
 
   // Determine if this is a new conversation (user ID) or existing (conversation ID)
@@ -886,6 +888,7 @@ export function ConversationPage() {
 
     const unsubMessageReaction = pusher.onMessageReaction((event: MessageReactionEvent) => {
       if (!concernsThisThread(event)) return;
+      if (event.actor_id === user?.id) reactionSender.noteOwnEvent(event.message_id, event.emoji, event.action);
       // Set, never add: the counts are the server's totals after the toggle.
       setConversation((prev) => {
         if (!prev) return null;
@@ -1007,6 +1010,7 @@ export function ConversationPage() {
       const since = lastSyncedAtRef.current
         ? `&updated_since=${encodeURIComponent(lastSyncedAtRef.current)}`
         : '';
+      const areReactionsNewest = reactionSender.startLoad();
       const response = await api.get<Message[]>(`/v2/messages/${targetId}?direction=newer&cursor=${cursor}${since}`);
       const syncedAt = (response.meta as { synced_at?: unknown } | undefined)?.synced_at;
       if (response.success && typeof syncedAt === 'string') {
@@ -1056,7 +1060,9 @@ export function ConversationPage() {
             if (!next) return m;
             if (next.body !== m.body && !next.is_deleted) editedIds.push(m.id);
             // Keep the client-side view flag; the server row has no is_own.
-            return { ...next, is_own: m.is_own };
+            // A reaction given while this answer was on its way is newer.
+            const reactions = areReactionsNewest(m.id) || next.is_deleted ? next.reactions : m.reactions;
+            return { ...next, reactions, is_own: m.is_own };
           });
 
           return {
@@ -1069,7 +1075,7 @@ export function ConversationPage() {
     } catch {
       // Silent fail for polling - don't spam console
     }
-  }, [applySafeguardingMeta, invalidateAutoTranslation, targetId]);
+  }, [applySafeguardingMeta, invalidateAutoTranslation, reactionSender, targetId]);
   pollForNewMessagesRef.current = pollForNewMessages;
 
   // Memoize loadConversation
@@ -1770,41 +1776,8 @@ export function ConversationPage() {
    */
   async function handleReaction(messageId: number, emoji: string) {
     try {
-      const response = await api.post<{ action: 'added' | 'removed' }>(`/v2/messages/${messageId}/reactions`, { emoji });
-
-      if (response.success) {
-        // Update the message's reactions locally
-        setConversation((prev) => {
-          if (!prev) return null;
-
-          return {
-            ...prev,
-            messages: prev.messages.map((msg) => {
-              if (msg.id !== messageId) return msg;
-
-              const reactions = { ...(msg.reactions || {}) };
-              const currentCount = reactions[emoji] || 0;
-
-              if (response.data?.action === 'removed') {
-                // Reaction was removed
-                if (currentCount <= 1) {
-                  delete reactions[emoji];
-                } else {
-                  reactions[emoji] = currentCount - 1;
-                }
-              } else if (response.data?.action === 'added') {
-                // Reaction was added
-                reactions[emoji] = currentCount + 1;
-              } else {
-                // Unknown/missing action — don't guess; leave counts unchanged
-                return msg;
-              }
-
-              return { ...msg, reactions };
-            }),
-          };
-        });
-      }
+      const { update } = await reactionSender.send(messageId, emoji);
+      setConversation((prev) => (prev ? { ...prev, messages: update(prev.messages) } : null));
     } catch (error) {
       logError('Failed to react to message', error);
     }

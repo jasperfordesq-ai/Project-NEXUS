@@ -10,7 +10,8 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@/test/test-utils';
+import { act } from 'react';
+import { render, screen, waitFor, within, fireEvent } from '@/test/test-utils';
 import userEvent from '@testing-library/user-event';
 
 const mockApi = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), delete: vi.fn(), put: vi.fn() }));
@@ -240,5 +241,41 @@ describe('GroupConversationPage', () => {
     await user.click(existing);
 
     await waitFor(() => expect(mockApi.post).toHaveBeenCalledWith('/v2/messages/12/reactions', { emoji: '👍' }));
+  });
+
+  it.each([
+    ['does not let totals asked for earlier undo a reaction', { '👍': 3 }, 2],
+    ['takes the totals when an older server answered without any', undefined, 3],
+  ])('%s', async (_name, counts, batchCount) => {
+    let finishBatch: (value: unknown) => void = () => {};
+    const get = mockApi.get.getMockImplementation();
+    mockApi.get.mockImplementation((url: string) => (url.startsWith('/v2/messages/reactions/batch')
+      ? new Promise((resolve) => { finishBatch = resolve; })
+      : get?.(url)));
+    mockApi.post.mockResolvedValue({ success: true, data: { action: 'added', emoji: '👍', counts } });
+    const user = userEvent.setup();
+    render(<GroupConversationPage />);
+    const row = (await screen.findByText('I can bring a spade.')).closest('.group') as HTMLElement;
+    await user.click(within(row).getByRole('button', { name: /add.*reaction/i }));
+    await user.click(within(row).getByRole('button', { name: /👍/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /👍/ })).toHaveTextContent(counts ? '👍3' : '👍'));
+
+    await act(async () => { finishBatch({ success: true, data: { reactions: { 12: [{ emoji: '👍', count: batchCount }] } } }); });
+    expect(screen.getByRole('button', { name: /👍/ })).toHaveTextContent('3');
+  });
+
+  it('shows the totals the server answers with, not its own sum', async () => {
+    mockApi.post.mockResolvedValue({ success: true, data: { action: 'added', emoji: '👍', counts: { '👍': 1, '❤️': 1 } } });
+    const user = userEvent.setup();
+    render(<GroupConversationPage />);
+    await screen.findByText('I can bring a spade.');
+
+    const existing = await screen.findByRole('button', { name: /👍/ });
+    expect(existing).toHaveTextContent('2');
+    await user.click(existing);
+
+    // A total of one is shown as the emoji alone.
+    await waitFor(() => expect(screen.getByRole('button', { name: /👍/ })).not.toHaveTextContent(/\d/));
+    expect(screen.getByRole('button', { name: /❤️/ })).not.toHaveTextContent(/\d/);
   });
 });

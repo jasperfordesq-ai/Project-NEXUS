@@ -126,6 +126,70 @@ final class MessageOwnReactionsTest extends TestCase
         $this->assertArrayNotHasKey('my_reactions', $items[0]);
     }
 
+    /**
+     * A group message has no receiver, so everyone but its writer got no totals:
+     * a reaction to somebody else's message was gone after a reload.
+     */
+    public function test_everyone_in_a_group_gets_the_totals_and_nobody_else_does(): void
+    {
+        $outsider = $this->member();
+        $left = $this->member();
+        $group = (int) DB::table('conversations')->insertGetId([
+            'tenant_id' => $this->testTenantId, 'is_group' => 1, 'group_name' => 'Garden helpers', 'created_by' => $this->sender->id, 'created_at' => now(),
+        ]);
+        foreach ([[$this->sender, null], [$this->receiver, null], [$left, now()->subHour()]] as [$member, $leftAt]) {
+            DB::table('conversation_participants')->insert([
+                'tenant_id' => $this->testTenantId, 'conversation_id' => $group, 'user_id' => $member->id, 'joined_at' => now()->subDay(), 'left_at' => $leftAt,
+            ]);
+        }
+        $row = ['receiver_id' => 0, 'conversation_id' => $group];
+        $before = $this->message($row + ['created_at' => now()->subHours(2)]);
+        $after = $this->message($row);
+        foreach ([$before, $after] as $this->messageId) {
+            $this->toggle($this->sender, '👍');
+            $answer = $this->toggle($this->receiver, '👍')->json('data');
+            $this->assertSame(['👍' => 2], $answer['counts']);
+        }
+
+        $two = [['emoji' => '👍', 'count' => 2]];
+        $seen = [
+            [$this->sender, [$before => $two, $after => $two]],
+            [$this->receiver, [$before => $two, $after => $two]],
+            [$left, [$before => $two]],
+            [$outsider, []],
+        ];
+        foreach ($seen as [$viewer, $expected]) {
+            Sanctum::actingAs($viewer, ['*']);
+            $answer = $this->apiGet("/v2/messages/reactions/batch?ids={$before},{$after}")->assertOk();
+            $this->assertSame($expected, $answer->json('data.reactions'));
+        }
+
+        // Neither page shows these to the receiver, so their totals stay back too.
+        $batch = function () use ($before, $after): array {
+            Sanctum::actingAs($this->receiver, ['*']);
+
+            return $this->apiGet("/v2/messages/reactions/batch?ids={$before},{$after}")->assertOk()->json('data.reactions');
+        };
+        DB::table('messages')->where('id', $after)->update(['is_deleted' => 1]);
+        $this->assertSame([$before => $two], $batch());
+        DB::table('user_blocks')->insert([
+            'tenant_id' => $this->testTenantId, 'user_id' => $this->sender->id, 'blocked_user_id' => $this->receiver->id,
+        ]);
+        $this->assertSame([], $batch());
+    }
+
+    /** An older fault left emojis in the JSON column that no member has any more. */
+    public function test_a_leftover_in_the_old_column_does_not_show_in_a_group(): void
+    {
+        $group = (int) DB::table('conversations')->insertGetId([
+            'tenant_id' => $this->testTenantId, 'is_group' => 1, 'group_name' => 'Garden helpers', 'created_by' => $this->sender->id, 'created_at' => now(),
+        ]);
+        $this->messageId = $this->message(['receiver_id' => 0, 'conversation_id' => $group, 'reactions' => '{"👍":1}']);
+
+        $this->assertSame(['😂' => 1], $this->toggle($this->sender, '😂')->json('data.counts'));
+        $this->assertSame([], $this->toggle($this->sender, '😂')->json('data.counts'));
+    }
+
     public function test_the_number_of_queries_does_not_grow_with_the_thread(): void
     {
         $count = function (): int {
@@ -159,9 +223,10 @@ final class MessageOwnReactionsTest extends TestCase
         return User::factory()->forTenant($this->testTenantId)->create(['status' => 'active', 'is_approved' => true]);
     }
 
-    private function message(): int
+    /** @param array<string, mixed> $overrides */
+    private function message(array $overrides = []): int
     {
-        return (int) DB::table('messages')->insertGetId([
+        return (int) DB::table('messages')->insertGetId($overrides + [
             'tenant_id' => $this->testTenantId, 'sender_id' => $this->sender->id, 'receiver_id' => $this->receiver->id,
             'body' => 'hello', 'is_read' => 1, 'created_at' => now(),
         ]);
