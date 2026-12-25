@@ -2,7 +2,7 @@
   "safety": {
     "actions": {
       "retry": "Bain triail eile as",
-      "acknowledge": "Admhaigh an cód",
+      "acknowledge": "Glac leis an gcód iompair",
       "withdraw_acknowledgement": "Admháil a tharraingt siar",
       "request_guardian_consent": "Iarr toiliú caomhnóra",
       "withdraw_guardian_consent": "Iarratas ar thoiliú a tharraingt siar",

@@ -34,7 +34,7 @@ function placeholders(value: string): string[] {
 
 describe('mobile event lifecycle-history locale content', () => {
   const englishFlat = flatten(english);
-  const genuine = ['title', 'description', 'open', 'loadMore', 'immutable'] as const;
+  const genuine = ['title', 'description', 'loadMore', 'immutable'] as const;
 
   it.each(Object.entries(locales))('%s preserves complete keys and placeholders', (_locale, resource) => {
     const translated = flatten(resource as Record<string, unknown>);

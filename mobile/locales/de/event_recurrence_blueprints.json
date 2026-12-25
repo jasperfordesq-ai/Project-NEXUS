@@ -1,6 +1,6 @@
 {
   "tab": "Künftige Einrichtung",
-  "title": "Einrichtung künftiger Termine",
+  "title": "Einstellungen für künftige Termine",
   "description": "Wählen Sie, welche Veranstaltungsdefinitionen bei neu erstellten Terminen angewendet werden.",
   "definition_only_title": "Nur Definitionen",
   "definition_only_description": "Teilnehmende, Anmeldungen, Anwesenheit, Zahlungen, Erinnerungen, Analysen oder Zustellverläufe werden nie kopiert; bestehende Termine bleiben unverändert.",

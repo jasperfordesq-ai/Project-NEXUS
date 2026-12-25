@@ -1,13 +1,13 @@
 {
   "tickets": {
     "mobile": {
-      "title": "Event tickets",
+      "title": "Tickets",
       "unavailableTitle": "Tickets unavailable",
       "unavailableDescription": "Tickets cannot currently be viewed for this event. Contact the organiser for help.",
       "pendingTitle": "Ticket request awaiting confirmation",
       "pendingDescription": "Retry the original request to check its outcome before starting another. Your original quantity or cancellation reason will be used.",
-      "gatewayDisabledTitle": "Paid and time-credit checkout is disabled",
-      "gatewayDisabledDescription": "This mobile flow supports free ticket allocation only. It never charges money or time credits and does not change your wallet.",
+      "gatewayDisabledTitle": "Free tickets only",
+      "gatewayDisabledDescription": "You can book free tickets in the app.",
       "loading": "Loading event tickets",
       "loadFailedTitle": "Unable to load tickets",
       "loadFailedDescription": "The event ticket catalogue could not be loaded. Try again.",

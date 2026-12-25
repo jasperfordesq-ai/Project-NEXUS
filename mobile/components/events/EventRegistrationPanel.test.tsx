@@ -18,6 +18,8 @@ import {
 const mockConfirm = jest.fn();
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
+jest.mock('@/lib/hooks/useTenant', () => ({ usePrimaryColor: () => '#006FEE', useTenant: () => ({ tenant: { id: 2 } }) }));
+jest.mock('@/lib/hooks/useTheme', () => ({ ...jest.requireActual('@/lib/hooks/useTheme'), useTheme: () => jest.requireActual('@/lib/hooks/useTheme').DARK }));
 jest.mock('@/components/ui/AppToast', () => ({ useAppToast: () => ({ show: jest.fn() }) }));
 jest.mock('@/components/ui/useConfirm', () => ({
   useConfirm: () => ({ confirm: mockConfirm, confirmDialog: null }),
@@ -166,7 +168,7 @@ describe('EventRegistrationPanel', () => {
     });
     const view = render(<EventRegistrationPanel eventId={42} primary="#6366f1" theme={DARK} />);
 
-    fireEvent.changeText(await view.findByLabelText('What support would help?'), 'A quiet space');
+    fireEvent.changeText(await view.findByLabelText('What support would help? (attendee.required)'), 'A quiet space');
     fireEvent.press(view.getByText('Submit answers'));
 
     await waitFor(() => expect(saveRegistrationSubmission).toHaveBeenCalledWith(
@@ -194,7 +196,7 @@ describe('EventRegistrationPanel', () => {
     expect(await view.findByText('Answer this question.')).toBeTruthy();
     expect(saveRegistrationSubmission).not.toHaveBeenCalled();
 
-    fireEvent.changeText(view.getByLabelText('What support would help?'), 'No');
+    fireEvent.changeText(view.getByLabelText('What support would help? (attendee.required)'), 'No');
     fireEvent.press(view.getByText('Submit answers'));
     expect(await view.findByText('Enter at least 3 characters.')).toBeTruthy();
     expect(saveRegistrationSubmission).not.toHaveBeenCalled();

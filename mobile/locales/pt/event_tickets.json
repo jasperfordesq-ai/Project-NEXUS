@@ -1,13 +1,13 @@
 {
   "tickets": {
     "mobile": {
-      "title": "Ingressos para eventos",
+      "title": "Bilhetes",
       "unavailableTitle": "Ingressos indisponíveis",
       "unavailableDescription": "Não é possível consultar os ingressos deste evento no momento. Entre em contato com a organização para obter ajuda.",
       "pendingTitle": "Pedido de ingressos aguardando confirmação",
       "pendingDescription": "Tente novamente o pedido original para verificar o resultado antes de iniciar outro. Será usada a quantidade ou o motivo de cancelamento original.",
-      "gatewayDisabledTitle": "A finalização da compra paga e com crédito por tempo está desativada",
-      "gatewayDisabledDescription": "Este fluxo móvel oferece suporte apenas à alocação gratuita de tickets. Nunca cobra dinheiro ou créditos de tempo e não altera sua carteira.",
+      "gatewayDisabledTitle": "Apenas bilhetes gratuitos",
+      "gatewayDisabledDescription": "Na aplicação pode reservar bilhetes gratuitos.",
       "loading": "Carregando ingressos para eventos",
       "loadFailedTitle": "Não foi possível carregar os tickets",
       "loadFailedDescription": "Não foi possível carregar o catálogo de ingressos do evento. Tente novamente.",

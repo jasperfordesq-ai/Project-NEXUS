@@ -53,7 +53,7 @@ it('formats the update date for the active community region', async () => {
 });
 it.each([undefined, '0', '1e2', '-1', '9007199254740992', ['7']])('does not read invalid link %j', id => {
   mockParams = { id }; const view = render(<Screen />);
-  expect(view.getByText('Invalid event ID.')).toBeTruthy();
+  expect(view.getByText('This event link is not valid.')).toBeTruthy();
   expect(getEventFederationStatus).not.toHaveBeenCalled();
 });
 it('explains the unconfigured state without offering to enable sharing', async () => {

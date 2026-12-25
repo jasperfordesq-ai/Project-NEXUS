@@ -27,6 +27,7 @@ import {
 import { useTheme } from '@/lib/hooks/useTheme';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { dateLocale } from '@/lib/utils/dateLocale';
+import EventDateTimeField from '@/components/events/EventDateTimeField';
 import { eventIsoToLocalInput, eventLocalInputToIso } from '@/lib/utils/eventDateTime';
 import { withRouteGate } from '@/components/withRouteGate';
 
@@ -58,7 +59,7 @@ function EventTemplatesScreen() {
 }
 
 function EventTemplatesScreenInner() {
-  const { t } = useTranslation(['event_templates', 'common']);
+  const { t } = useTranslation(['event_templates', 'events', 'common']);
   const theme = useTheme();
   const { show: showToast } = useAppToast();
   const [templates, setTemplates] = useState<MobileEventTemplate[]>([]);
@@ -477,26 +478,27 @@ function EventTemplatesScreenInner() {
                 <Label>{t('templates.mobile.eventTitle')}</Label>
                 <Input value={title} onChangeText={setTitle} maxLength={255} />
               </TextField>
-              <TextField isRequired>
-                <Label>{t('templates.mobile.start')}</Label>
-                <Input
-                  testID="event-template-start"
-                  value={startTime}
-                  onChangeText={setStartTime}
-                  placeholder={t('templates.mobile.datePlaceholder')}
-                  autoCapitalize="none"
-                />
-              </TextField>
-              <TextField>
-                <Label>{t('templates.mobile.end')}</Label>
-                <Input
-                  testID="event-template-end"
-                  value={endTime}
-                  onChangeText={setEndTime}
-                  placeholder={t('templates.mobile.optionalDatePlaceholder')}
-                  autoCapitalize="none"
-                />
-              </TextField>
+              <EventDateTimeField
+                testID="event-template-start"
+                dateLabel={t('events:create.startDate')}
+                timeLabel={t('events:create.startClock')}
+                value={startTime}
+                onChange={setStartTime}
+              />
+              <EventDateTimeField
+                testID="event-template-end"
+                dateLabel={t('events:create.endDate')}
+                timeLabel={t('events:create.endClock')}
+                value={endTime}
+                startFrom={startTime}
+                firstDay={startTime.slice(0, 10)}
+                onChange={setEndTime}
+              />
+              {endTime ? (
+                <Button variant="ghost" size="sm" className="self-start" onPress={() => setEndTime('')}>
+                  <Button.Label>{t('events:create.removeEnd')}</Button.Label>
+                </Button>
+              ) : null}
               <TextField isRequired>
                 <Label>{t('templates.mobile.timezone')}</Label>
                 <Input value={timezone} onChangeText={setTimezone} autoCapitalize="none" />

@@ -11,7 +11,8 @@ import { prepareEventCommunicationOperation, loadEventCommunicationOperation } f
 const mockStoredValues = new Map<string, string>();
 let mockUserId = 7;
 jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: mockUserId } }) }));
-jest.mock('@/lib/hooks/useTenant', () => ({ useTenant: () => ({ tenant: { id: 2 } }) }));
+jest.mock('@/lib/hooks/useTenant', () => ({ usePrimaryColor: () => '#006FEE', useTenant: () => ({ tenant: { id: 2 } }) }));
+jest.mock('@/components/events/EventDateTimeField', () => require('@/lib/test/eventDateTimeFieldMock'));
 jest.mock('@/lib/storage', () => ({ storage: { get: jest.fn(), set: jest.fn(), getJson: jest.fn(), setJson: jest.fn(), remove: jest.fn() } }));
 
 const mockGet = jest.fn();
@@ -86,7 +87,6 @@ jest.mock('react-i18next', () => {
     schedule_title: 'Schedule message',
     schedule_description: 'Leave blank to send now.',
     schedule_label: 'Date and time',
-    schedule_placeholder: '2030-08-01T10:00',
     confirm_schedule: 'Confirm schedule',
     cancel_title: 'Cancel message',
     cancel_description: 'Cancellation is available only before delivery starts.',

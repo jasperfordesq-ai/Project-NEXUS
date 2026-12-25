@@ -1,6 +1,6 @@
 {
   "tab": "Configuration future",
-  "title": "Configuration des occurrences futures",
+  "title": "Réglages des prochaines dates",
   "description": "Choisissez les définitions d’événement à appliquer lors de la création de nouvelles occurrences.",
   "definition_only_title": "Définitions uniquement",
   "definition_only_description": "Cette action ne copie jamais les participants, inscriptions, présences, paiements, rappels, analyses ou historiques de diffusion, et ne modifie aucune occurrence existante.",

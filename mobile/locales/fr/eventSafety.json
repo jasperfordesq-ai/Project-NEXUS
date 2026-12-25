@@ -2,7 +2,7 @@
   "safety": {
     "actions": {
       "retry": "Essayer à nouveau",
-      "acknowledge": "Reconnaître le code",
+      "acknowledge": "Accepter le code de conduite",
       "withdraw_acknowledgement": "Retirer un accusé de réception",
       "request_guardian_consent": "Demander le consentement du tuteur",
       "withdraw_guardian_consent": "Retirer la demande de consentement",

@@ -67,6 +67,7 @@ const NO_KEYBOARD_AVOIDANCE: Record<string, string> = {
   organisations: 'One search field, pinned at the top of the screen above the list.',
   podcasts: 'One search field, pinned at the top of the screen above the list.',
   exchanges: 'One search field, pinned at the top of the screen above the list.',
+  events: 'One search field, pinned at the top of the screen above the list.',
   'event-attendance': 'One search field, pinned at the top of the attendee list.',
 };
 

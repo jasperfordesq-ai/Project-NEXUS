@@ -3,7 +3,7 @@
     "federation": {
       "title": "Compartición federada del evento",
       "tab": "Federación",
-      "overview": "Revisar la entrega federada",
+      "overview": "Compartir con comunidades asociadas",
       "description": "Supervisa cómo se comparte este evento con comunidades asociadas sin exponer datos privados de asistentes.",
       "refresh": "Actualizar",
       "loading": "Cargando el estado de federación...",

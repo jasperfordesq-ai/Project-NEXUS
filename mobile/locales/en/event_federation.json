@@ -3,7 +3,7 @@
     "federation": {
       "title": "Federated event sharing",
       "tab": "Federation",
-      "overview": "Review federation delivery",
+      "overview": "Sharing with partner communities",
       "description": "Monitor how this event is shared with partner communities without exposing private attendee data.",
       "refresh": "Refresh",
       "loading": "Loading federation status...",

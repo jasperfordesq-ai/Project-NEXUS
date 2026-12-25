@@ -1,6 +1,6 @@
 {
   "tab": "Configuração futura",
-  "title": "Configuração de ocorrências futuras",
+  "title": "Definições das próximas datas",
   "description": "Escolha as definições do evento a aplicar quando forem criadas novas ocorrências.",
   "definition_only_title": "Apenas definições",
   "definition_only_description": "Nunca copia participantes, inscrições, presenças, pagamentos, lembretes, análises ou histórico de entregas e nunca altera ocorrências existentes.",
@@ -9,11 +9,26 @@
   "sections_title": "Definições a manter",
   "sections_description": "Cada secção é selecionada explicitamente. As atribuições de equipa nunca são escolhidas automaticamente.",
   "sections": {
-    "agenda": { "label": "Agenda", "description": "Sessões agendadas, oradores e definições de recursos protegidos." },
-    "ticket_types": { "label": "Tipos de bilhete", "description": "Definições gratuitas ou em rascunho e respetivas janelas de venda." },
-    "registration": { "label": "Inscrição", "description": "Definições de inscrição e formulário atualmente publicado." },
-    "safety": { "label": "Requisitos de segurança", "description": "Requisitos de segurança e elegibilidade atualmente publicados." },
-    "staff": { "label": "Atribuições da equipa", "description": "Opção de alto risco: manter funções ativas em novas ocorrências futuras." }
+    "agenda": {
+      "label": "Agenda",
+      "description": "Sessões agendadas, oradores e definições de recursos protegidos."
+    },
+    "ticket_types": {
+      "label": "Tipos de bilhete",
+      "description": "Definições gratuitas ou em rascunho e respetivas janelas de venda."
+    },
+    "registration": {
+      "label": "Inscrição",
+      "description": "Definições de inscrição e formulário atualmente publicado."
+    },
+    "safety": {
+      "label": "Requisitos de segurança",
+      "description": "Requisitos de segurança e elegibilidade atualmente publicados."
+    },
+    "staff": {
+      "label": "Atribuições da equipa",
+      "description": "Opção de alto risco: manter funções ativas em novas ocorrências futuras."
+    }
   },
   "section_not_permitted": "A sua função no evento não permite manter esta secção.",
   "no_sections_title": "Selecione pelo menos uma secção",
@@ -40,16 +55,37 @@
   },
   "counts": {
     "none": "Não foram encontradas definições nas secções selecionadas.",
-    "sessions": "Sessões", "speakers": "Oradores", "resources": "Recursos", "ticket_types": "Tipos de bilhete",
-    "registration_settings": "Definições de inscrição", "published_forms": "Formulários publicados", "form_questions": "Perguntas do formulário",
-    "safety_requirements": "Requisitos de segurança", "staff_assignments": "Atribuições da equipa"
+    "sessions": "Sessões",
+    "speakers": "Oradores",
+    "resources": "Recursos",
+    "ticket_types": "Tipos de bilhete",
+    "registration_settings": "Definições de inscrição",
+    "published_forms": "Formulários publicados",
+    "form_questions": "Perguntas do formulário",
+    "safety_requirements": "Requisitos de segurança",
+    "staff_assignments": "Atribuições da equipa"
   },
   "errors": {
-    "preview_error": { "title": "Não foi possível preparar a pré-visualização", "description": "Verifique as definições selecionadas e tente novamente." },
-    "preview_expired": { "title": "Pré-visualização expirada", "description": "Atualize-a antes de confirmar. Nada foi guardado." },
-    "preview_stale": { "title": "As definições mudaram após a pré-visualização", "description": "Prepare uma nova pré-visualização com as definições mais recentes." },
-    "commit_conflict": { "title": "A configuração futura não foi guardada", "description": "Outra versão ou pedido incompatível foi guardado primeiro. Atualize e reveja novamente." },
-    "commit_error": { "title": "Não foi possível guardar a configuração futura", "description": "A sua chave estável de repetição foi mantida. Confirme novamente ou atualize a pré-visualização se expirou." }
+    "preview_error": {
+      "title": "Não foi possível preparar a pré-visualização",
+      "description": "Verifique as definições selecionadas e tente novamente."
+    },
+    "preview_expired": {
+      "title": "Pré-visualização expirada",
+      "description": "Atualize-a antes de confirmar. Nada foi guardado."
+    },
+    "preview_stale": {
+      "title": "As definições mudaram após a pré-visualização",
+      "description": "Prepare uma nova pré-visualização com as definições mais recentes."
+    },
+    "commit_conflict": {
+      "title": "A configuração futura não foi guardada",
+      "description": "Outra versão ou pedido incompatível foi guardado primeiro. Atualize e reveja novamente."
+    },
+    "commit_error": {
+      "title": "Não foi possível guardar a configuração futura",
+      "description": "A sua chave estável de repetição foi mantida. Confirme novamente ou atualize a pré-visualização se expirou."
+    }
   },
   "success_created_title": "Configuração futura guardada",
   "success_created_description": "A versão imutável {{version}} será aplicada apenas a novas ocorrências futuras.",

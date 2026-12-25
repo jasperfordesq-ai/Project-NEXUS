@@ -80,15 +80,14 @@ export function ConversationSkeleton(): React.JSX.Element {
 
 export function EventCardSkeleton(): React.JSX.Element {
   return (
-    <View
-      className="flex-row items-start bg-surface gap-3 p-4 rounded-2xl"
-      style={{ shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 4, elevation: 2 }}
-    >
-      <Skeleton variant="shimmer" style={{ width: 48, height: 52, borderRadius: 8 }} />
+    <View className="bg-surface rounded-panel mx-4 my-1 flex-row gap-3 p-3">
+      <Skeleton variant="shimmer" style={{ width: 72, height: 76, borderRadius: 12 }} />
       <View className="flex-1 gap-2">
-        <Skeleton variant="shimmer" style={{ width: '80%', height: 16, borderRadius: 6 }} />
-        <Skeleton variant="shimmer" style={{ width: '60%', height: 12, borderRadius: 6 }} />
-        <Skeleton variant="shimmer" style={{ width: '45%', height: 12, borderRadius: 6 }} />
+        <Skeleton variant="shimmer" style={{ width: '40%', height: 20, borderRadius: 10 }} />
+        <Skeleton variant="shimmer" style={{ width: '85%', height: 16, borderRadius: 6 }} />
+        <Skeleton variant="shimmer" style={{ width: '60%', height: 14, borderRadius: 6 }} />
+        <Skeleton variant="shimmer" style={{ width: '100%', height: 32, borderRadius: 6 }} />
+        <Skeleton variant="shimmer" style={{ width: '50%', height: 14, borderRadius: 6 }} />
       </View>
     </View>
   );

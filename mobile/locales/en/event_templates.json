@@ -9,8 +9,8 @@
       "loadFailedDescription": "The template library could not be loaded. Try again.",
       "emptyTitle": "No templates found",
       "emptyDescription": "Open an event you organise and tap Save as template to start your reusable configuration library.",
-      "captureTitle": "Reusable template",
-      "captureDescription": "Save this event's configuration as a template you can reuse. People, registrations and publication state are never copied.",
+      "captureTitle": "Save as a template",
+      "captureDescription": "Keep the details of this event to start the next one from. The people who signed up are never copied.",
       "captureButton": "Save as template",
       "captureConfirm": "Save template",
       "captureFieldSummary": "{{copied}} configuration fields copied · {{skipped}} left out",
@@ -26,13 +26,9 @@
       "versionAndUses": "Version {{version}} · Uses: {{count}}",
       "useTemplate": "Use template",
       "scheduleTitle": "Schedule the new event",
-      "scheduleDescription": "Review the title, time zone and future schedule. A fresh draft will be created.",
+      "scheduleDescription": "Check the title and choose when it takes place. You get a new draft.",
       "eventTitle": "Event title",
-      "start": "Start",
-      "end": "End (optional)",
       "timezone": "Time zone",
-      "datePlaceholder": "YYYY-MM-DDTHH:mm",
-      "optionalDatePlaceholder": "Optional YYYY-MM-DDTHH:mm",
       "validationTitle": "Check the draft details",
       "validationDescription": "Enter a title, time zone and valid future schedule.",
       "previewFailedTitle": "Unable to review draft",
@@ -67,7 +63,7 @@
         "archived": "Template archived",
         "materialized": "Draft materialized"
       },
-      "validationDateFormat": "Enter the start and end as YYYY-MM-DDTHH:mm, for example 2030-08-01T10:00."
+      "validationDateFormat": "Choose another day or time."
     },
     "checks": {
       "event_template_check_source_manage": "You still have permission to manage the source event",

@@ -9,8 +9,8 @@
       "loadFailedDescription": "A biblioteca de modelos não pôde ser carregada. Tente novamente.",
       "emptyTitle": "Nenhum modelo encontrado",
       "emptyDescription": "Abra um evento que você organiza e toque em Salvar como modelo para começar sua biblioteca de configuração reutilizável.",
-      "captureTitle": "Modelo reutilizável",
-      "captureDescription": "Salve a configuração deste evento como um modelo que você pode reutilizar. Pessoas, inscrições e estado de publicação nunca são copiados.",
+      "captureTitle": "Guardar como modelo",
+      "captureDescription": "Guarde os dados deste evento para começar o próximo a partir deles. As pessoas inscritas nunca são copiadas.",
       "captureButton": "Salvar como modelo",
       "captureConfirm": "Salvar modelo",
       "captureFieldSummary": "{{copied}} campos de configuração copiados · {{skipped}} deixados de fora",
@@ -26,13 +26,9 @@
       "versionAndUses": "Versão {{version}} · Usos: {{count}}",
       "useTemplate": "Usar modelo",
       "scheduleTitle": "Agende o novo evento",
-      "scheduleDescription": "Revise o título, fuso horário e programação futura. Um novo rascunho será criado.",
+      "scheduleDescription": "Verifique o título e escolha quando se realiza. Fica com um novo rascunho.",
       "eventTitle": "Título do evento",
-      "start": "Começar",
-      "end": "Fim (opcional)",
       "timezone": "Fuso horário",
-      "datePlaceholder": "YYYY-MM-DDTHH:mm",
-      "optionalDatePlaceholder": "Opcional YYYY-MM-DDTHH:mm",
       "validationTitle": "Verifique os detalhes do rascunho",
       "validationDescription": "Insira um título, fuso horário e programação futura válida.",
       "previewFailedTitle": "Não foi possível revisar o rascunho",
@@ -67,7 +63,7 @@
         "archived": "Modelo arquivado",
         "materialized": "Rascunho criado"
       },
-      "validationDateFormat": "Introduza o início e o fim no formato YYYY-MM-DDTHH:mm, por exemplo 2030-08-01T10:00."
+      "validationDateFormat": "Escolha outro dia ou outra hora."
     },
     "checks": {
       "event_template_check_source_manage": "Você ainda tem permissão para gerenciar o evento de origem",

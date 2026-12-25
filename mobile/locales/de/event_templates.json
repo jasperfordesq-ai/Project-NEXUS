@@ -1,7 +1,7 @@
 {
   "templates": {
     "mobile": {
-      "title": "Event-Vorlagen",
+      "title": "Vorlagen für Veranstaltungen",
       "safetyTitle": "Vorlagen kopieren nur die Konfiguration",
       "safetyDescription": "Personen, Registrierungen, private Antworten, Anwesenheit, Tickets, Lieferhistorie, Verbandskennungen und Veröffentlichungsstatus werden niemals kopiert.",
       "loading": "Laden von Veranstaltungsvorlagen",
@@ -9,8 +9,8 @@
       "loadFailedDescription": "Die Vorlagenbibliothek konnte nicht geladen werden. Versuchen Sie es erneut.",
       "emptyTitle": "Keine Vorlagen gefunden",
       "emptyDescription": "Öffnen Sie eine Veranstaltung, die Sie organisieren, und tippen Sie auf „Als Vorlage speichern“, um Ihre wiederverwendbare Konfigurationsbibliothek zu beginnen.",
-      "captureTitle": "Wiederverwendbare Vorlage",
-      "captureDescription": "Speichern Sie die Konfiguration dieser Veranstaltung als Vorlage, die Sie erneut verwenden können. Personen, Registrierungen und Veröffentlichungsstatus werden niemals kopiert.",
+      "captureTitle": "Als Vorlage speichern",
+      "captureDescription": "Behalte die Angaben dieser Veranstaltung als Grundlage für die nächste. Wer angemeldet war, wird nie übernommen.",
       "captureButton": "Als Vorlage speichern",
       "captureConfirm": "Vorlage speichern",
       "captureFieldSummary": "{{copied}} Konfigurationsfelder kopiert · {{skipped}} ausgelassen",
@@ -26,13 +26,9 @@
       "versionAndUses": "Version {{version}} · Verwendung: {{count}}",
       "useTemplate": "Vorlage verwenden",
       "scheduleTitle": "Planen Sie die neue Veranstaltung",
-      "scheduleDescription": "Überprüfen Sie den Titel, die Zeitzone und den zukünftigen Zeitplan. Es wird ein neuer Entwurf erstellt.",
+      "scheduleDescription": "Prüfe den Titel und wähle, wann sie stattfindet. Du bekommst einen neuen Entwurf.",
       "eventTitle": "Veranstaltungstitel",
-      "start": "Starten",
-      "end": "Ende (optional)",
       "timezone": "Zeitzone",
-      "datePlaceholder": "YYYY-MM-DDTHH:mm",
-      "optionalDatePlaceholder": "Optional YYYY-MM-DDTHH:mm",
       "validationTitle": "Überprüfen Sie die Entwurfsdetails",
       "validationDescription": "Geben Sie einen Titel, eine Zeitzone und einen gültigen zukünftigen Zeitplan ein.",
       "previewFailedTitle": "Entwurf kann nicht überprüft werden",
@@ -67,7 +63,7 @@
         "archived": "Vorlage archiviert",
         "materialized": "Entwurf erstellt"
       },
-      "validationDateFormat": "Gib Beginn und Ende als YYYY-MM-DDTHH:mm ein, zum Beispiel 2030-08-01T10:00."
+      "validationDateFormat": "Wähle einen anderen Tag oder eine andere Uhrzeit."
     },
     "checks": {
       "event_template_check_source_manage": "Sie haben weiterhin die Berechtigung, das Quellereignis zu verwalten",

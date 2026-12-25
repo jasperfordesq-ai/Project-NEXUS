@@ -1,6 +1,6 @@
 {
   "tab": "Future setup",
-  "title": "Future occurrence setup",
+  "title": "Settings for future dates",
   "description": "Choose which event definitions should be applied when new occurrences are created.",
   "definition_only_title": "Definitions only",
   "definition_only_description": "This never copies attendees, registrations, attendance, payments, reminders, analytics or delivery history, and it never changes existing occurrences.",

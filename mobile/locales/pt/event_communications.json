@@ -1,5 +1,5 @@
 {
-  "title": "Comunicações da organização",
+  "title": "Mensagens a quem participa",
   "privacy_title": "A privacidade do público está protegida",
   "privacy_description": "São apresentados apenas totais agregados de destinatários e entregas. Os dados de contacto individuais nunca aparecem aqui.",
   "new_message": "Nova mensagem",
@@ -30,7 +30,7 @@
   "save_failed_title": "Rascunho não guardado",
   "save_failed_description": "Tente novamente. Nenhuma mensagem foi enviada.",
   "schedule_invalid_title": "Verifique o agendamento",
-  "schedule_invalid_description": "Introduza uma data e hora local válida ou deixe em branco para enviar agora.",
+  "schedule_invalid_description": "Escolha outro dia ou outra hora.",
   "scheduled_title": "Mensagem agendada",
   "scheduled_description": "O público exato e o trabalho dos canais ficam agora fixados como prova de auditoria.",
   "schedule_failed_title": "Mensagem não agendada",
@@ -46,9 +46,8 @@
   "retry_failed_title": "Nova tentativa não colocada em fila",
   "retry_failed_description": "O estado da entrega pode ter mudado. Atualize e tente novamente.",
   "schedule_title": "Agendar mensagem",
-  "schedule_description": "Deixe em branco para enviar assim que possível. A confirmação fixa o público exato.",
-  "schedule_label": "Data e hora local (opcional)",
-  "schedule_placeholder": "2030-08-01T10:00",
+  "schedule_description": "Escolha quando enviar, ou deixe em branco para enviar já. Quem a recebe fica definido ao confirmar.",
+  "schedule_label": "Dia (opcional)",
   "confirm_schedule": "Confirmar agendamento",
   "cancel_title": "Cancelar mensagem",
   "cancel_description": "O cancelamento só está disponível antes do início da entrega.",
@@ -91,10 +90,30 @@
     "failed": "Falha na entrega",
     "retried": "Nova tentativa solicitada"
   },
-  "variants": { "announcement": "Anúncio", "follow_up": "Acompanhamento após o evento", "review_request": "Pedido de avaliação" },
-  "statuses": { "draft": "Rascunho", "scheduled": "Agendada", "sending": "A enviar", "sent": "Enviada", "cancelled": "Cancelada", "failed": "Falhou" },
-  "segments": { "registration_confirmed": "Inscrições confirmadas", "waitlist_active": "Lista de espera ativa", "attendance_attended": "Presentes", "attendance_no_show": "Não compareceram" },
-  "channels": { "email": "E-mail", "in_app": "Notificação na aplicação", "push": "Notificação push" },
+  "variants": {
+    "announcement": "Anúncio",
+    "follow_up": "Acompanhamento após o evento",
+    "review_request": "Pedido de avaliação"
+  },
+  "statuses": {
+    "draft": "Rascunho",
+    "scheduled": "Agendada",
+    "sending": "A enviar",
+    "sent": "Enviada",
+    "cancelled": "Cancelada",
+    "failed": "Falhou"
+  },
+  "segments": {
+    "registration_confirmed": "Inscrições confirmadas",
+    "waitlist_active": "Lista de espera ativa",
+    "attendance_attended": "Presentes",
+    "attendance_no_show": "Não compareceram"
+  },
+  "channels": {
+    "email": "E-mail",
+    "in_app": "Notificação na aplicação",
+    "push": "Notificação push"
+  },
   "unsaved_title": "Descartar esta mensagem?",
   "unsaved_message": "Tem texto por guardar. Se fechar agora, vai perdê-lo.",
   "discard": "Descartar",
@@ -105,5 +124,7 @@
   "recovery_storage_description": "Não foi possível verificar as ações guardadas. Tente novamente antes de fazer alterações.",
   "recovery_reload": "Verificar ações guardadas",
   "draft_audience_summary": "Público: {{segments}}",
-  "draft_delivery_description": "Os totais de destinatários e entregas são definidos quando agenda este rascunho."
+  "draft_delivery_description": "Os totais de destinatários e entregas são definidos quando agenda este rascunho.",
+  "schedule_time": "Hora",
+  "schedule_clear": "Enviar sem esperar"
 }

@@ -52,7 +52,7 @@ async function select(view: ReturnType<typeof render>) {
 }
 it.each([undefined, '0', '1e2', ['7']])('rejects invalid links %j without requests', id => {
   mockParams = { id }; const view = render(<Screen />);
-  expect(view.getByText('Invalid event ID.')).toBeTruthy(); expect(getEvent).not.toHaveBeenCalled(); expect(load).not.toHaveBeenCalled();
+  expect(view.getByText('This event link is not valid.')).toBeTruthy(); expect(getEvent).not.toHaveBeenCalled(); expect(load).not.toHaveBeenCalled();
 });
 it('shows capabilities and history with only subordinate roles for a delegated manager', async () => {
   const view = await ready(); expect(view.getAllByRole('radio')).toHaveLength(3);

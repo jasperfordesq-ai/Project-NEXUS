@@ -1,13 +1,13 @@
 {
   "tickets": {
     "mobile": {
-      "title": "Entradas para eventos",
+      "title": "Entradas",
       "unavailableTitle": "Entradas no disponibles",
       "unavailableDescription": "No se pueden consultar las entradas de este evento en este momento. Contacte con la organización para obtener ayuda.",
       "pendingTitle": "Solicitud de entradas pendiente de confirmación",
       "pendingDescription": "Vuelva a intentar la solicitud original para comprobar el resultado antes de iniciar otra. Se usará la cantidad o el motivo de cancelación original.",
-      "gatewayDisabledTitle": "El pago pagado y con crédito por tiempo está deshabilitado",
-      "gatewayDisabledDescription": "Este flujo móvil solo admite la asignación gratuita de boletos. Nunca cobra dinero ni créditos de tiempo y no cambia su billetera.",
+      "gatewayDisabledTitle": "Solo entradas gratuitas",
+      "gatewayDisabledDescription": "En la aplicación puedes reservar entradas gratuitas.",
       "loading": "Cargando entradas para eventos",
       "loadFailedTitle": "No se pueden cargar boletos",
       "loadFailedDescription": "No se pudo cargar el catálogo de entradas del evento. Intentar otra vez.",

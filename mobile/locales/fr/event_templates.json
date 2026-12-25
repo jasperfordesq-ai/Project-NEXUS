@@ -1,7 +1,7 @@
 {
   "templates": {
     "mobile": {
-      "title": "Modèles d'événements",
+      "title": "Modèles d’événements",
       "safetyTitle": "Configuration de copie de modèles uniquement",
       "safetyDescription": "Les personnes, les inscriptions, les réponses privées, les présences, les tickets, l'historique des livraisons, les identifiants de la fédération et l'état de publication ne sont jamais copiés.",
       "loading": "Chargement des modèles d'événements",
@@ -9,8 +9,8 @@
       "loadFailedDescription": "La bibliothèque de modèles n'a pas pu être chargée. Essayer à nouveau.",
       "emptyTitle": "Aucun modèle trouvé",
       "emptyDescription": "Ouvrez un événement que vous organisez et appuyez sur Enregistrer comme modèle pour commencer votre bibliothèque de configuration réutilisable.",
-      "captureTitle": "Modèle réutilisable",
-      "captureDescription": "Enregistrez la configuration de cet événement comme un modèle que vous pourrez réutiliser. Les personnes, les inscriptions et l'état de publication ne sont jamais copiés.",
+      "captureTitle": "Enregistrer comme modèle",
+      "captureDescription": "Gardez les détails de cet événement pour préparer le prochain. Les personnes inscrites ne sont jamais copiées.",
       "captureButton": "Enregistrer comme modèle",
       "captureConfirm": "Enregistrer le modèle",
       "captureFieldSummary": "{{copied}} champs de configuration copiés · {{skipped}} laissés de côté",
@@ -26,13 +26,9 @@
       "versionAndUses": "Version {{version}} · Utilisations : {{count}}",
       "useTemplate": "Utiliser un modèle",
       "scheduleTitle": "Programmer le nouvel événement",
-      "scheduleDescription": "Vérifiez le titre, le fuseau horaire et le calendrier futur. Un nouveau brouillon sera créé.",
+      "scheduleDescription": "Vérifiez le titre et choisissez quand il a lieu. Vous obtenez un nouveau brouillon.",
       "eventTitle": "Titre de l'événement",
-      "start": "Commencer",
-      "end": "Fin (facultatif)",
       "timezone": "Fuseau horaire",
-      "datePlaceholder": "YYYY-MM-DDTHH:mm",
-      "optionalDatePlaceholder": "En option YYYY-MM-DDTHH:mm",
       "validationTitle": "Vérifiez les détails du projet",
       "validationDescription": "Entrez un titre, un fuseau horaire et un calendrier futur valide.",
       "previewFailedTitle": "Impossible de réviser le brouillon",
@@ -67,7 +63,7 @@
         "archived": "Modèle archivé",
         "materialized": "Brouillon créé"
       },
-      "validationDateFormat": "Saisissez le début et la fin au format YYYY-MM-DDTHH:mm, par exemple 2030-08-01T10:00."
+      "validationDateFormat": "Choisissez un autre jour ou une autre heure."
     },
     "checks": {
       "event_template_check_source_manage": "Vous êtes toujours autorisé à gérer l'événement source",

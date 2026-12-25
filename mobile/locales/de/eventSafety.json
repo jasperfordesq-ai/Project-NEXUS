@@ -2,7 +2,7 @@
   "safety": {
     "actions": {
       "retry": "Versuchen Sie es erneut",
-      "acknowledge": "Bestätigen Sie den Code",
+      "acknowledge": "Verhaltenskodex akzeptieren",
       "withdraw_acknowledgement": "Bestätigung zurückziehen",
       "request_guardian_consent": "Fordern Sie die Zustimmung des Erziehungsberechtigten an",
       "withdraw_guardian_consent": "Einwilligungsanfrage zurückziehen",

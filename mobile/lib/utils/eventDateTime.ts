@@ -277,3 +277,73 @@ export function formatEventSchedule(
     weekdayLabel: part('weekday'),
   };
 }
+
+/** An event that ends the next morning is still one evening, not two days. */
+const OVERNIGHT_MS = 12 * 60 * 60 * 1000;
+
+export interface EventWhen {
+  /** The day or days, in full, with the year. */
+  dates: string;
+  /** Start and end, or null for an all-day event and for one that runs over several days. */
+  times: string | null;
+  /** One short line for a card that already shows the start day on its date tile. */
+  short: string | null;
+}
+
+/**
+ * When an event is, as a member reads it. The time zone is named only when the event's clock
+ * and the phone's differ: "10:00 GMT – 12:00 GMT" is noise to somebody in the same place.
+ */
+export function formatEventWhen(
+  schedule: EventScheduleIdentity,
+  now: Date = new Date(),
+  locale: string = dateLocale(),
+  phoneTimeZone: string = localEventTimeZone(),
+): EventWhen | null {
+  const start = validDate(schedule.start_at);
+  if (!start) return null;
+  const timeZone = safeTimeZone(schedule.timezone);
+  const rawEnd = validDate(schedule.end_at);
+  const hasEnd = rawEnd !== null && rawEnd.getTime() > start.getTime();
+  // The end of an all-day event is the start of the day after.
+  const end = hasEnd ? new Date(rawEnd.getTime() - (schedule.all_day ? 1 : 0)) : null;
+
+  const day = (date: Date): string => {
+    const parts = zonedParts(date, timeZone);
+    return `${parts.year}-${parts.month}-${parts.day}`;
+  };
+  const otherYear = zonedParts(start, timeZone).year !== zonedParts(now, timeZone).year;
+  const differs = (['hour', 'minute', 'day'] as const)
+    .some((unit) => zonedParts(start, timeZone)[unit] !== zonedParts(start, phoneTimeZone)[unit]);
+
+  // locale-exempt: `locale` defaults to dateLocale(), here and in the two below.
+  const long = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone });
+  // locale-exempt: see above.
+  const brief = new Intl.DateTimeFormat(locale, {
+    weekday: 'short', day: 'numeric', month: 'short', timeZone, ...(otherYear ? { year: 'numeric' as const } : {}),
+  });
+  // locale-exempt: see above.
+  const clock = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone });
+  // locale-exempt: see above.
+  const zonedClock = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone, timeZoneName: 'short' });
+  const lastClock = !schedule.all_day && differs ? zonedClock : clock;
+
+  const severalDays = end !== null && day(end) !== day(start)
+    && (schedule.all_day || end.getTime() - start.getTime() > OVERNIGHT_MS);
+  if (severalDays) {
+    if (schedule.all_day) {
+      return { dates: `${long.format(start)} – ${long.format(end)}`, times: null, short: `${brief.format(start)} – ${brief.format(end)}` };
+    }
+    return {
+      dates: `${long.format(start)}, ${clock.format(start)} – ${long.format(end)}, ${lastClock.format(end)}`,
+      times: null,
+      short: `${brief.format(start)}, ${clock.format(start)} – ${brief.format(end)}, ${lastClock.format(end)}`,
+    };
+  }
+
+  const times = schedule.all_day ? null
+    : end ? `${clock.format(start)} – ${lastClock.format(end)}` : lastClock.format(start);
+  // The tile has the day and month, but nobody would guess that it is next year.
+  const short = [otherYear ? brief.format(start) : null, times].filter(Boolean).join(', ');
+  return { dates: long.format(start), times, short: short || null };
+}

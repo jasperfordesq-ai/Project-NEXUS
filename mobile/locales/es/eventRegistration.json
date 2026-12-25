@@ -449,5 +449,13 @@
     "rejected": "Esta invitación ha cambiado. Su solicitud no se ha aplicado. Revise el estado actual antes de elegir otra acción.",
     "review_current": "Revisar invitación actual",
     "completed": "La invitación {{id}} se ha revocado."
+  },
+  "attendee": {
+    "guests": "Tus invitados",
+    "load_error": "No se pudo cargar tu inscripción.",
+    "title": "Tu inscripción",
+    "questions_ahead": "Cuando digas que vas, habrá unas preguntas breves.",
+    "answers_missing": "Responde a las preguntas de abajo.",
+    "required": "Obligatorio"
   }
 }

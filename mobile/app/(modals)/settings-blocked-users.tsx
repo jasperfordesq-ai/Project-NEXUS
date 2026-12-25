@@ -22,6 +22,7 @@ import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import SourceRepositoryLink from '@/components/SourceRepositoryLink';
 import { getBlockedUsers, unblockUser, type BlockedUser } from '@/lib/api/settings';
+import { markEventsStale } from '@/lib/events/eventChanges';
 import { markListingsStale } from '@/lib/listings/listingChanges';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
@@ -95,7 +96,8 @@ function SettingsBlockedUsersScreen() {
     setUnblockingId(user.user_id);
     try {
       await unblockUser(user.user_id);
-      markListingsStale(); // their listings can be seen again
+      markListingsStale(); // their listings and events can be seen again
+      markEventsStale();
       if (!isMountedRef.current) return;
       setUsers((current) => current.filter((item) => item.user_id !== user.user_id));
       showToast({ title: t('blockedUsers.unblocked'), description: t('blockedUsers.unblockedDesc', { name: user.name }), variant: 'success' });

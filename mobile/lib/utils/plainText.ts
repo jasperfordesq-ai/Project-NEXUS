@@ -57,7 +57,8 @@ export function toPlainText(value: string | null | undefined): string {
 
   // Structure a reader notices, before the tags go.
   text = text.replace(/<br\s*\/?>/gi, '\n');
-  text = text.replace(/<\/(p|div|h[1-6]|li|tr|blockquote)>/gi, '\n\n');
+  text = text.replace(/<\/li>\s*/gi, '\n');
+  text = text.replace(/<\/(p|div|h[1-6]|ul|ol|tr|blockquote)>/gi, '\n\n');
   text = text.replace(/<li\b[^>]*>/gi, '• ');
 
   text = text.replace(/<[^>]+>/g, '');

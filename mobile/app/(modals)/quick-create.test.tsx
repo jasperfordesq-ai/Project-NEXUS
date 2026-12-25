@@ -40,6 +40,9 @@ jest.mock('@/lib/hooks/useTenant', () => ({
   }),
 }));
 
+let mockUser: { id: number; can_create_events?: boolean } = { id: 1 };
+jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
+
 jest.mock('@/lib/constants', () => ({
   ...jest.requireActual('@/lib/constants'),
   APP_URL: 'https://app.example.test',
@@ -57,6 +60,14 @@ jest.mock('@/lib/hooks/useTheme', () => ({
 import QuickCreateRoute from './quick-create';
 
 describe('QuickCreateRoute', () => {
+  it('leaves out New event for a member who may not make one', () => {
+    mockUser = { id: 1, can_create_events: false };
+    const screen = render(<QuickCreateRoute />);
+    expect(screen.queryByText('New event')).toBeNull();
+    expect(screen.getByText('New listing')).toBeTruthy();
+    mockUser = { id: 1 };
+  });
+
   let openURL: jest.SpyInstance;
 
   beforeEach(() => {

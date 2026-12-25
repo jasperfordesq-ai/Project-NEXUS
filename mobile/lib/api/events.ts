@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { api, ApiResponseError, type RequestOptions } from '@/lib/api/client';
 import type { PollData } from '@/lib/api/feed';
 import { API_V2 } from '@/lib/constants';
+import { downloadAuthenticatedFile } from '@/lib/volunteering/authenticatedFileDownload';
 
 export const EVENTS_CONTRACT_VERSION = 2 as const;
 export const EVENTS_CONTRACT_HEADER = 'X-Events-Contract' as const;
@@ -197,6 +198,12 @@ export const eventSchema = z.object({
     slug: nullableString,
   }).nullable().optional(),
   distance_km: z.number().nonnegative().optional(),
+  /** Up to three members going, never the viewer. Lists only; first names unless an admin asks. */
+  going_preview: z.array(z.object({
+    id: z.number().int().positive(),
+    name: nullableString,
+    avatar_url: nullableString,
+  }).passthrough()).optional(),
   federated_visibility: z.enum(['none', 'listed', 'joinable', 'bookable']).nullable().optional(),
   /** Organiser opted in to the community's public (signed-out) events pages. Sent only when the tenant has `public_events` on. */
   is_public_listing: z.boolean().optional(),
@@ -579,12 +586,6 @@ const eventCheckInResponseSchema = z.object({
     hours_credited: z.number().nullable().optional(),
   }).passthrough(),
 }).passthrough();
-const joinEventWaitlistResponseSchema = z.object({
-  data: z.object({
-    waitlisted: z.literal(true),
-    position: z.number().int().nonnegative().nullable(),
-  }).passthrough(),
-}).passthrough();
 const eventWaitlistOfferAcceptanceEnvelopeSchema = z.object({
   data: z.object({
     relationship: z.object({
@@ -901,7 +902,8 @@ export interface CreateEventPayload {
   };
 }
 
-export type UpdateEventPayload = CreateEventPayload;
+/** What is left out stays as it is: the start of an event under way, for one, may not be sent again. */
+export type UpdateEventPayload = Partial<CreateEventPayload> & { cover_image?: null; image_url?: null };
 export type EventFederatedVisibilityMutation = 'none' | 'listed' | 'joinable';
 export interface EventRecurrenceRevisionPatch {
   title?: string;
@@ -948,6 +950,11 @@ export interface EventDiscoveryFilters {
    * toggle sends.
    */
   mine?: boolean;
+  /** Words to look for in the title, description and place. */
+  search?: string | null;
+  categoryId?: number | null;
+  /** Events within `radiusKm` of a position, nearest first. Those without a position are left out. */
+  near?: { lat: number; lng: number; radiusKm: number } | null;
 }
 
 export async function getCanonicalEvents(
@@ -958,7 +965,17 @@ export async function getCanonicalEvents(
 ): Promise<CanonicalEventsResponse> {
   const endpoint = `${API_V2}/events`;
   const params: Record<string, string> = { when, per_page: String(perPage) };
+  // An event that is on now belongs with the upcoming ones, not the past. A server without
+  // this option ignores it and splits on the start time.
+  if (when !== 'all') params.include_ongoing = '1';
   if (cursor) params.cursor = cursor;
+  if (filters.search?.trim()) params.q = filters.search.trim();
+  if (filters.categoryId) params.category_id = String(filters.categoryId);
+  if (filters.near) {
+    params.near_lat = String(filters.near.lat);
+    params.near_lng = String(filters.near.lng);
+    params.radius_km = String(filters.near.radiusKm);
+  }
   if (filters.groupId) params.group_id = String(filters.groupId);
   if (filters.stepFree) params.step_free = filters.stepFree;
   if (filters.mine) params.scope = 'mine';
@@ -1094,10 +1111,6 @@ export interface EventWaitlistResponse {
   meta: { has_more: boolean; user_position: number | null };
 }
 
-export interface JoinEventWaitlistResponse {
-  data: { waitlisted: true; position: number | null };
-}
-
 export type EventWaitlistOfferAcceptanceResponse = z.infer<typeof eventWaitlistOfferAcceptanceEnvelopeSchema>;
 
 /** An event's poll is an ordinary poll, so the same card shows it. */
@@ -1133,6 +1146,21 @@ export function removeRsvp(eventId: number): Promise<void> {
   return api.delete<void>(`${API_V2}/events/${eventId}/rsvp`, eventRequestOptions);
 }
 
+const eventCalendarLinksSchema = z.object({
+  data: z.object({ google_url: z.string(), outlook_url: z.string() }).passthrough(),
+}).passthrough();
+
+/** Links that open the event, already filled in, in the member's own Google or Outlook calendar. */
+export async function getEventCalendarLinks(eventId: number): Promise<{ google_url: string; outlook_url: string }> {
+  const endpoint = `${API_V2}/events/${eventId}/calendar-actions`;
+  return parseContract(endpoint, eventCalendarLinksSchema, await api.get<unknown>(endpoint)).data;
+}
+
+/** The event as a calendar file, handed to whichever app the member picks. */
+export function downloadEventCalendarFile(eventId: number): Promise<void> {
+  return downloadAuthenticatedFile(`${API_V2}/events/${eventId}/calendar.ics`, `event-${eventId}.ics`);
+}
+
 export async function getEventReminders(eventId: number): Promise<{ data: EventReminderPreferences }> {
   const endpoint = `${API_V2}/events/${eventId}/reminders`;
   return parseContract(
@@ -1158,11 +1186,12 @@ export async function deleteEventReminders(
   eventId: number,
   expectedRevision: number,
 ): Promise<{ data: EventReminderPreferences }> {
-  const endpoint = `${API_V2}/events/${eventId}/reminders?expected_revision=${encodeURIComponent(String(expectedRevision))}`;
+  const endpoint = `${API_V2}/events/${eventId}/reminders`;
+  // In the body: the server refuses it in the address, so this always failed.
   return parseContract(
     endpoint,
     eventReminderPreferencesEnvelopeSchema,
-    await api.delete<unknown>(endpoint, eventRequestOptions),
+    await api.delete<unknown>(endpoint, { ...eventRequestOptions, body: { expected_revision: expectedRevision } }),
   );
 }
 
@@ -1244,10 +1273,14 @@ export function getEventWaitlist(eventId: number, perPage = 20): Promise<EventWa
   );
 }
 
-export async function joinEventWaitlist(eventId: number): Promise<JoinEventWaitlistResponse> {
+/**
+ * 🔴 Answers like `rsvpEvent`. It was read as `{ waitlisted, position }`, an older shape, so
+ * every member who joined a waiting list was told that it had failed.
+ */
+export async function joinEventWaitlist(eventId: number): Promise<{ data: EventRegistrationResponse }> {
   const endpoint = `${API_V2}/events/${eventId}/waitlist`;
   const response = await api.post<unknown>(endpoint, undefined, eventRequestOptions);
-  return parseContract(endpoint, joinEventWaitlistResponseSchema, response);
+  return parseContract(endpoint, eventRegistrationEnvelopeSchema, response);
 }
 
 export function leaveEventWaitlist(eventId: number): Promise<void> {
@@ -1415,7 +1448,7 @@ export async function updateEvent(id: number, payload: UpdateEventPayload): Prom
 
 export async function updateRecurringEvent(
   id: number,
-  payload: UpdateEventPayload & { scope: 'single' },
+  payload: UpdateEventPayload & { scope: 'single' | 'all' },
 ): Promise<{ data: CanonicalEvent }> {
   const endpoint = `${API_V2}/events/${id}/recurring`;
   const response = await api.put<unknown>(endpoint, payload, eventRequestOptions);
@@ -1451,6 +1484,28 @@ export async function submitEventForReview(eventId: number): Promise<{ data: Can
   const endpoint = `${API_V2}/events/${eventId}/submit`;
   const response = await api.post<unknown>(endpoint, {}, eventRequestOptions);
   return parseContract(endpoint, eventEnvelopeSchema, response);
+}
+
+function lifecycleOptions(idempotencyKey: string) {
+  return { headers: { ...eventRequestOptions.headers, 'Idempotency-Key': idempotencyKey } };
+}
+
+/** Call off a published event. Everybody who signed up is told, with the reason. */
+export async function cancelEvent(eventId: number, reason: string, idempotencyKey: string): Promise<void> {
+  await api.post<unknown>(`${API_V2}/events/${eventId}/cancel`, { reason }, lifecycleOptions(idempotencyKey));
+}
+
+/** Take an event out of sight. Its records are kept. */
+export async function archiveEvent(eventId: number, reason: string, idempotencyKey: string): Promise<void> {
+  await api.delete<unknown>(`${API_V2}/events/${eventId}`, { ...lifecycleOptions(idempotencyKey), body: { reason } });
+}
+
+/** Describe the cover photo for people who use a screen reader. Empty takes the words away. */
+export async function setEventImageDescription(eventId: number, description: string, scope?: 'single' | 'all'): Promise<void> {
+  await api.put<unknown>(`${API_V2}/events/${eventId}/image-description`, {
+    image_alt: description.trim() || null,
+    ...(scope ? { scope } : {}),
+  }, eventRequestOptions);
 }
 
 export async function publishEvent(eventId: number): Promise<{ data: CanonicalEvent }> {
@@ -1502,9 +1557,12 @@ export async function uploadEventImage(
   id: number,
   uri: string,
   scope?: 'single' | 'all',
+  description?: string,
 ): Promise<{ data: { image_url: string } }> {
   const formData = new FormData();
   await appendEventImageFile(formData, uri);
+  // A new photo takes the words sent with it, or none: the old ones described the old photo.
+  if (description?.trim()) formData.append('image_alt', description.trim());
 
   const response = await api.upload<UploadEventImageResponse>(
     `${API_V2}/events/${id}/image${scope ? `?scope=${encodeURIComponent(scope)}` : ''}`,

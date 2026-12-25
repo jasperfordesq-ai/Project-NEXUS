@@ -13,6 +13,8 @@ import { Button as HeroButton } from '@/components/ui/NativeButton';
 
 import AppTopBar from '@/components/ui/AppTopBar';
 import EmptyState from '@/components/ui/EmptyState';
+import { mayCreateEvents } from '@/lib/events/eventState';
+import { useAuth } from '@/lib/hooks/useAuth';
 import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
@@ -180,10 +182,13 @@ const QUICK_CREATE_OPTIONS: QuickCreateOption[] = [
 function QuickCreateRouteInner() {
   const { t } = useTranslation(['common']);
   const { hasFeature, hasModule } = useTenant();
+  const { user } = useAuth();
   const primary = usePrimaryColor();
   const theme = useTheme();
   const visibleOptions = QUICK_CREATE_OPTIONS.filter((option) => {
     if (option.featureGate && !hasFeature(option.featureGate)) return false;
+    // Some communities let only their own team create events; the server would refuse the form.
+    if (option.route === '/(modals)/new-event' && !mayCreateEvents(user)) return false;
     if (option.featureGates?.some((feature) => !hasFeature(feature))) return false;
     if (option.moduleGate && !hasModule(option.moduleGate)) return false;
     return true;

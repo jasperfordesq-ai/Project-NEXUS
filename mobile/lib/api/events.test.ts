@@ -60,6 +60,9 @@ import {
   getEvent,
   getEventAgenda,
   getEventAttendees,
+  archiveEvent,
+  cancelEvent,
+  setEventImageDescription,
   getEventAttendanceRoster,
   getEventCategories,
   getEventRecurrenceCapabilities,
@@ -278,8 +281,18 @@ describe('canonical Events boundary', () => {
       cursor: 'cursor-abc',
       group_id: '9',
       step_free: 'unknown',
+      // An event that is on now is listed with the upcoming ones.
+      include_ongoing: '1',
     }, contractOptions);
     expect(result.data[0].location.label).toBe('Town square');
+  });
+
+  it('sends every choice made on the Events page', async () => {
+    (api.get as jest.Mock).mockResolvedValue(eventListFixture);
+    await getCanonicalEvents('past', null, 20, { search: ' cake ', categoryId: 4, near: { lat: 51.5, lng: -0.1, radiusKm: 25 }, mine: true });
+    expect(api.get).toHaveBeenCalledWith('/api/v2/events', {
+      when: 'past', per_page: '20', include_ongoing: '1', q: 'cake', category_id: '4', near_lat: '51.5', near_lng: '-0.1', radius_km: '25', scope: 'mine',
+    }, contractOptions);
   });
 
   it('keeps the Group tab compatible without leaking legacy shape into Events screens', async () => {
@@ -866,7 +879,7 @@ describe('remaining Events calls', () => {
   it('negotiates check-in, waitlist, RSVP removal, and reminders', async () => {
     (api.post as jest.Mock)
       .mockResolvedValueOnce({ data: { checked_in: true, attendee_id: 44, event_id: 101, credit_status: 'disabled', hours_credited: null } })
-      .mockResolvedValueOnce({ data: { waitlisted: true, position: 3 } });
+      .mockResolvedValueOnce({ data: eventRegistrationFixture });
     (api.delete as jest.Mock)
       .mockResolvedValueOnce(undefined)
       .mockResolvedValueOnce(undefined)
@@ -896,7 +909,26 @@ describe('remaining Events calls', () => {
       overrides: reminderPreferencesFixture.overrides,
       rules: reminderPreferencesFixture.rules,
     }, contractOptions);
-    expect(api.delete).toHaveBeenCalledWith('/api/v2/events/101/reminders?expected_revision=3', contractOptions);
+    // 🔴 In the body: the server refuses it in the address, so putting reminders back always failed.
+    expect(api.delete).toHaveBeenCalledWith('/api/v2/events/101/reminders', { ...contractOptions, body: { expected_revision: 3 } });
+  });
+
+  it('cancels and archives with a reason, as a request that can safely be sent again', async () => {
+    (api.post as jest.Mock).mockResolvedValue({});
+    (api.delete as jest.Mock).mockResolvedValue({});
+    const headers = { ...contractOptions.headers, 'Idempotency-Key': 'key-1' };
+    await cancelEvent(101, 'Storm', 'key-1');
+    expect(api.post).toHaveBeenCalledWith('/api/v2/events/101/cancel', { reason: 'Storm' }, expect.objectContaining({ headers }));
+    await archiveEvent(101, 'Over', 'key-1');
+    expect(api.delete).toHaveBeenCalledWith('/api/v2/events/101', expect.objectContaining({ headers, body: { reason: 'Over' } }));
+  });
+
+  it('describes a cover photo for one date or the whole series, and can take the words away', async () => {
+    (api.put as jest.Mock).mockResolvedValue({});
+    await setEventImageDescription(101, ' A table of seeds ', 'all');
+    expect(api.put).toHaveBeenLastCalledWith('/api/v2/events/101/image-description', { image_alt: 'A table of seeds', scope: 'all' }, contractOptions);
+    await setEventImageDescription(101, ' ');
+    expect(api.put).toHaveBeenLastCalledWith('/api/v2/events/101/image-description', { image_alt: null }, contractOptions);
   });
 
   it('leaves non-Events poll endpoints on their own contract', async () => {

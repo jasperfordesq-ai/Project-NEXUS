@@ -449,5 +449,13 @@
     "rejected": "Tá an cuireadh seo athraithe. Níor cuireadh d’iarratas i bhfeidhm. Athbhreithnigh a staid reatha sula roghnaíonn tú gníomh eile.",
     "review_current": "Athbhreithnigh an cuireadh reatha",
     "completed": "Cuireadh an cuireadh {{id}} ar ceal."
+  },
+  "attendee": {
+    "guests": "D’aíonna",
+    "load_error": "Níorbh fhéidir do chlárú a lódáil.",
+    "title": "Do chlárú",
+    "questions_ahead": "Cuirfear cúpla ceist ort nuair a déarfaidh tú go bhfuil tú ag dul.",
+    "answers_missing": "Freagair na ceisteanna thíos, le do thoil.",
+    "required": "Riachtanach"
   }
 }

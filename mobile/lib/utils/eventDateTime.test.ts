@@ -7,6 +7,7 @@ import {
   eventIsoToLocalInput,
   eventLocalInputToIso,
   formatEventSchedule,
+  formatEventWhen,
   shiftEventLocalDate,
 } from './eventDateTime';
 
@@ -64,5 +65,34 @@ describe('formatEventSchedule', () => {
   it('shifts inclusive all-day dates using calendar arithmetic', () => {
     expect(shiftEventLocalDate('2026-03-08', 1)).toBe('2026-03-09');
     expect(shiftEventLocalDate('2026-03-01', -1)).toBe('2026-02-28');
+  });
+});
+
+describe('formatEventWhen', () => {
+  const at = (start_at: string | null, end_at: string | null, over: object = {}) => formatEventWhen({ start_at, end_at, timezone: 'UTC', all_day: false, ...over });
+
+  it('says one day once, with both times', () => {
+    const when = at('2099-06-15T14:00:00Z', '2099-06-15T17:00:00Z');
+    expect(when?.dates).toMatch(/15 June 2099/);
+    expect(when?.times).toMatch(/14:00 – 17:00/);
+  });
+
+  it('keeps a late evening one evening', () => {
+    expect(at('2099-06-15T20:00:00Z', '2099-06-16T01:00:00Z')?.dates).not.toMatch(/16/);
+  });
+
+  it('gives both days of an event that lasts several', () => {
+    const when = at('2099-06-15T09:00:00Z', '2099-06-17T17:00:00Z');
+    expect(when?.dates).toMatch(/15 June 2099, 09:00 – .*17 June 2099, 17:00/);
+    expect(when?.times).toBeNull();
+  });
+
+  it('counts the last whole day, not the midnight after it', () => {
+    expect(at('2099-06-15T00:00:00Z', '2099-06-17T00:00:00Z', { all_day: true })?.dates).toMatch(/15 June 2099 – .*16 June 2099/);
+    expect(at('2099-06-15T00:00:00Z', '2099-06-16T00:00:00Z', { all_day: true })?.times).toBeNull();
+  });
+
+  it('has nothing to say without a start', () => {
+    expect(at(null, null)).toBeNull();
   });
 });

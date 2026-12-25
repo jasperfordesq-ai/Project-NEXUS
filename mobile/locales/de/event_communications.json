@@ -1,5 +1,5 @@
 {
-  "title": "Organisator-Kommunikation",
+  "title": "Nachrichten an Teilnehmende",
   "privacy_title": "Der Schutz der Zielgruppe ist gewährleistet",
   "privacy_description": "Es werden nur zusammengefasste Empfänger- und Zustellzahlen angezeigt. Einzelne Kontaktdaten erscheinen hier nie.",
   "new_message": "Neue Nachricht",
@@ -30,7 +30,7 @@
   "save_failed_title": "Entwurf nicht gespeichert",
   "save_failed_description": "Versuchen Sie es erneut. Es wurde keine Nachricht gesendet.",
   "schedule_invalid_title": "Zeitplan prüfen",
-  "schedule_invalid_description": "Geben Sie ein gültiges lokales Datum mit Uhrzeit ein oder lassen Sie das Feld für sofortigen Versand leer.",
+  "schedule_invalid_description": "Wähle einen anderen Tag oder eine andere Uhrzeit.",
   "scheduled_title": "Nachricht geplant",
   "scheduled_description": "Die genaue Zielgruppe und Kanalarbeit sind nun als Prüfnachweis festgehalten.",
   "schedule_failed_title": "Nachricht nicht geplant",
@@ -46,9 +46,8 @@
   "retry_failed_title": "Wiederholung nicht eingereiht",
   "retry_failed_description": "Der Zustellstatus könnte sich geändert haben. Aktualisieren Sie und versuchen Sie es erneut.",
   "schedule_title": "Nachricht planen",
-  "schedule_description": "Für schnellstmöglichen Versand leer lassen. Die Bestätigung friert die genaue Zielgruppe ein.",
-  "schedule_label": "Lokales Datum und Uhrzeit (optional)",
-  "schedule_placeholder": "2030-08-01T10:00",
+  "schedule_description": "Wähle, wann sie gesendet wird, oder lass es leer, um sie jetzt zu senden. Wer sie bekommt, steht mit der Bestätigung fest.",
+  "schedule_label": "Tag (freiwillig)",
   "confirm_schedule": "Planung bestätigen",
   "cancel_title": "Nachricht abbrechen",
   "cancel_description": "Ein Abbruch ist nur vor Beginn der Zustellung möglich.",
@@ -125,5 +124,7 @@
   "recovery_storage_description": "Gespeicherte Aktionen konnten nicht geprüft werden. Versuchen Sie es erneut, bevor Sie Änderungen vornehmen.",
   "recovery_reload": "Gespeicherte Aktionen prüfen",
   "draft_audience_summary": "Zielgruppe: {{segments}}",
-  "draft_delivery_description": "Die Anzahl der Empfänger und Zustellungen wird festgelegt, wenn Sie diesen Entwurf planen."
+  "draft_delivery_description": "Die Anzahl der Empfänger und Zustellungen wird festgelegt, wenn Sie diesen Entwurf planen.",
+  "schedule_time": "Uhrzeit",
+  "schedule_clear": "Ohne Wartezeit senden"
 }

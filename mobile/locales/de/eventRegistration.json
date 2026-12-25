@@ -449,5 +449,13 @@
     "rejected": "Diese Einladung wurde geändert. Ihre Anfrage wurde nicht ausgeführt. Prüfen Sie den aktuellen Status, bevor Sie eine weitere Aktion wählen.",
     "review_current": "Aktuelle Einladung prüfen",
     "completed": "Einladung {{id}} wurde widerrufen."
+  },
+  "attendee": {
+    "guests": "Deine Gäste",
+    "load_error": "Deine Anmeldung konnte nicht geladen werden.",
+    "title": "Deine Anmeldung",
+    "questions_ahead": "Nach deiner Zusage gibt es noch ein paar Fragen.",
+    "answers_missing": "Bitte beantworte die Fragen unten.",
+    "required": "Pflichtfeld"
   }
 }

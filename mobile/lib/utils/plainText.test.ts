@@ -30,7 +30,7 @@ describe('toPlainText', () => {
 
   it('keeps line breaks and list items', () => {
     expect(toPlainText('One<br>Two')).toBe('One\nTwo');
-    expect(toPlainText('<ul><li>Bread</li><li>Milk</li></ul>')).toBe('• Bread\n\n• Milk');
+    expect(toPlainText('<ul><li>Bread</li><li>Milk</li></ul>')).toBe('• Bread\n• Milk');
   });
 
   it('turns entities back into the characters they stand for', () => {

@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Alert, Card, Input, Label, Spinner, TextField,  } from 'heroui-native';
 import { Button } from '@/components/ui/NativeButton';
@@ -17,7 +17,8 @@ import AppTopBar from '@/components/ui/AppTopBar';
 import { useAppToast } from '@/components/ui/AppToast';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { useUnsavedChangesGuard } from '@/lib/hooks/useUnsavedChangesGuard';
-import { eventLocalInputToIso, localEventTimeZone } from '@/lib/utils/eventDateTime';
+import EventDateTimeField from '@/components/events/EventDateTimeField';
+import { eventIsoToLocalInput, eventLocalInputToIso, localEventTimeZone } from '@/lib/utils/eventDateTime';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { refusalStatus } from '@/lib/api/refusal';
 import {
@@ -679,7 +680,7 @@ function EventCommunicationsScreenInner({ safeEventId, tenantId, userId }: { saf
       <AppTopBar
         title={t('title')}
         backLabel={t('common:back')}
-        fallbackHref="/(tabs)/events"
+        fallbackHref={safeEventId > 0 ? ({ pathname: '/(modals)/event-manage', params: { id: String(safeEventId) } } as unknown as Href) : '/(tabs)/events'}
       />
       <ScrollView
         // iOS only: without it the keyboard covers the fields below. Android is already
@@ -852,17 +853,20 @@ function EventCommunicationsScreenInner({ safeEventId, tenantId, userId }: { saf
             <Card.Body className="gap-4">
               <Card.Title>{t('schedule_title')}</Card.Title>
               <Card.Description>{t('schedule_description')}</Card.Description>
-              <TextField>
-                <Label>{t('schedule_label')}</Label>
-                <Input
-                  testID="event-communication-scheduled-at"
-                  editable={!mutationsBlocked}
-                  value={scheduledAt}
-                  onChangeText={setScheduledAt}
-                  placeholder={t('schedule_placeholder')}
-                  autoCapitalize="none"
-                />
-              </TextField>
+              <EventDateTimeField
+                testID="event-communication-scheduled-at"
+                dateLabel={t('schedule_label')}
+                timeLabel={t('schedule_time')}
+                disabled={mutationsBlocked}
+                value={scheduledAt}
+                firstDay={eventIsoToLocalInput(new Date().toISOString(), localEventTimeZone()).slice(0, 10)}
+                onChange={setScheduledAt}
+              />
+              {scheduledAt ? (
+                <Button variant="ghost" size="sm" className="self-start" isDisabled={mutationsBlocked} onPress={() => setScheduledAt('')}>
+                  <Button.Label>{t('schedule_clear')}</Button.Label>
+                </Button>
+              ) : null}
             </Card.Body>
             <Card.Footer className="gap-3">
               <Button variant="secondary" isDisabled={isScheduling} onPress={() => setScheduleTarget(null)}>

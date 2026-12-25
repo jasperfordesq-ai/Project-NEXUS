@@ -1,6 +1,6 @@
 {
   "tab": "Socrú amach anseo",
-  "title": "Socrú tarluithe amach anseo",
+  "title": "Socruithe do dhátaí amach anseo",
   "description": "Roghnaigh na sainmhínithe imeachta a chuirfear i bhfeidhm nuair a chruthófar tarluithe nua.",
   "definition_only_title": "Sainmhínithe amháin",
   "definition_only_description": "Ní chóipeáiltear freastalaithe, clárúcháin, tinreamh, íocaíochtaí, meabhrúcháin, anailísíocht ná stair seachadta riamh, agus ní athraítear tarluithe atá ann cheana.",
@@ -9,11 +9,26 @@
   "sections_title": "Sainmhínithe le tabhairt ar aghaidh",
   "sections_description": "Roghnaítear gach rannán go follasach. Ní roghnaítear sannacháin foirne go huathoibríoch riamh.",
   "sections": {
-    "agenda": { "label": "Clár", "description": "Seisiúin sceidealaithe, cainteoirí agus sainmhínithe acmhainní cosanta." },
-    "ticket_types": { "label": "Cineálacha ticéad", "description": "Sainmhínithe ticéad saor in aisce nó dréachta agus a bhfuinneoga díola." },
-    "registration": { "label": "Clárú", "description": "Socruithe clárúcháin agus an fhoirm atá foilsithe faoi láthair." },
-    "safety": { "label": "Riachtanais sábháilteachta", "description": "Na riachtanais sábháilteachta agus incháilitheachta atá foilsithe faoi láthair." },
-    "staff": { "label": "Sannacháin foirne", "description": "Rogha ardriosca: tabhair róil ghníomhacha ar aghaidh chuig tarluithe nua amach anseo." }
+    "agenda": {
+      "label": "Clár",
+      "description": "Seisiúin sceidealaithe, cainteoirí agus sainmhínithe acmhainní cosanta."
+    },
+    "ticket_types": {
+      "label": "Cineálacha ticéad",
+      "description": "Sainmhínithe ticéad saor in aisce nó dréachta agus a bhfuinneoga díola."
+    },
+    "registration": {
+      "label": "Clárú",
+      "description": "Socruithe clárúcháin agus an fhoirm atá foilsithe faoi láthair."
+    },
+    "safety": {
+      "label": "Riachtanais sábháilteachta",
+      "description": "Na riachtanais sábháilteachta agus incháilitheachta atá foilsithe faoi láthair."
+    },
+    "staff": {
+      "label": "Sannacháin foirne",
+      "description": "Rogha ardriosca: tabhair róil ghníomhacha ar aghaidh chuig tarluithe nua amach anseo."
+    }
   },
   "section_not_permitted": "Ní cheadaíonn do ról imeachta duit an rannán seo a thabhairt ar aghaidh.",
   "no_sections_title": "Roghnaigh rannán amháin ar a laghad",
@@ -40,16 +55,37 @@
   },
   "counts": {
     "none": "Níor aimsíodh aon sainmhíniú sna rannáin roghnaithe.",
-    "sessions": "Seisiúin", "speakers": "Cainteoirí", "resources": "Acmhainní", "ticket_types": "Cineálacha ticéad",
-    "registration_settings": "Socruithe clárúcháin", "published_forms": "Foirmeacha foilsithe", "form_questions": "Ceisteanna foirme",
-    "safety_requirements": "Riachtanais sábháilteachta", "staff_assignments": "Sannacháin foirne"
+    "sessions": "Seisiúin",
+    "speakers": "Cainteoirí",
+    "resources": "Acmhainní",
+    "ticket_types": "Cineálacha ticéad",
+    "registration_settings": "Socruithe clárúcháin",
+    "published_forms": "Foirmeacha foilsithe",
+    "form_questions": "Ceisteanna foirme",
+    "safety_requirements": "Riachtanais sábháilteachta",
+    "staff_assignments": "Sannacháin foirne"
   },
   "errors": {
-    "preview_error": { "title": "Níorbh fhéidir an réamhamharc a ullmhú", "description": "Seiceáil na sainmhínithe roghnaithe agus bain triail eile as." },
-    "preview_expired": { "title": "Réamhamharc imithe in éag", "description": "Athnuaigh é roimh dheimhniú. Níor sábháladh aon rud." },
-    "preview_stale": { "title": "D’athraigh na sainmhínithe tar éis an réamhamhairc", "description": "Ullmhaigh réamhamharc nua leis na sainmhínithe is déanaí." },
-    "commit_conflict": { "title": "Níor sábháladh an socrú amach anseo", "description": "Sábháladh leagan eile nó iarratas contrártha ar dtús. Athnuaigh agus seiceáil arís." },
-    "commit_error": { "title": "Níorbh fhéidir an socrú a shábháil", "description": "Coinníodh d’eochair athiarrachta chobhsaí. Deimhnigh arís nó athnuaigh réamhamharc atá imithe in éag." }
+    "preview_error": {
+      "title": "Níorbh fhéidir an réamhamharc a ullmhú",
+      "description": "Seiceáil na sainmhínithe roghnaithe agus bain triail eile as."
+    },
+    "preview_expired": {
+      "title": "Réamhamharc imithe in éag",
+      "description": "Athnuaigh é roimh dheimhniú. Níor sábháladh aon rud."
+    },
+    "preview_stale": {
+      "title": "D’athraigh na sainmhínithe tar éis an réamhamhairc",
+      "description": "Ullmhaigh réamhamharc nua leis na sainmhínithe is déanaí."
+    },
+    "commit_conflict": {
+      "title": "Níor sábháladh an socrú amach anseo",
+      "description": "Sábháladh leagan eile nó iarratas contrártha ar dtús. Athnuaigh agus seiceáil arís."
+    },
+    "commit_error": {
+      "title": "Níorbh fhéidir an socrú a shábháil",
+      "description": "Coinníodh d’eochair athiarrachta chobhsaí. Deimhnigh arís nó athnuaigh réamhamharc atá imithe in éag."
+    }
   },
   "success_created_title": "Socrú amach anseo sábháilte",
   "success_created_description": "Ní chuirfear leagan do-athraithe {{version}} i bhfeidhm ach ar tharluithe nua amach anseo.",

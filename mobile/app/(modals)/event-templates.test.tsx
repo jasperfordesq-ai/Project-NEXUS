@@ -31,6 +31,7 @@ jest.mock('@/components/ModalErrorBoundary', () => ({ children }: { children: Re
 jest.mock('@/components/ui/AppToast', () => ({
   useAppToast: () => ({ show: mockShowToast }),
 }));
+jest.mock('@/components/events/EventDateTimeField', () => require('@/lib/test/eventDateTimeFieldMock'));
 jest.mock('@/lib/hooks/useTheme', () => ({
   useTheme: () => ({ text: '#111111', textMuted: '#777777' }),
 }));
@@ -54,8 +55,6 @@ jest.mock('react-i18next', () => {
     'templates.mobile.auditActions.revised': 'Template revised',
     'templates.mobile.scheduleTitle': 'Schedule draft',
     'templates.mobile.eventTitle': 'Event title',
-    'templates.mobile.start': 'Start',
-    'templates.mobile.end': 'End',
     'templates.mobile.review': 'Review draft',
     'templates.mobile.readyTitle': 'Ready to create a draft',
     'templates.mobile.createDraft': 'Create draft',

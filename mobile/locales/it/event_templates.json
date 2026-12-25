@@ -9,8 +9,8 @@
       "loadFailedDescription": "Impossibile caricare la libreria dei modelli. Riprova.",
       "emptyTitle": "Nessun modello trovato",
       "emptyDescription": "Apri un evento che organizzi e tocca Salva come modello per iniziare la tua libreria di configurazione riutilizzabile.",
-      "captureTitle": "Modello riutilizzabile",
-      "captureDescription": "Salva la configurazione di questo evento come modello che puoi riutilizzare. Le persone, le registrazioni e lo stato di pubblicazione non vengono mai copiati.",
+      "captureTitle": "Salva come modello",
+      "captureDescription": "Conserva i dettagli di questo evento per preparare il prossimo. Le persone iscritte non vengono mai copiate.",
       "captureButton": "Salva come modello",
       "captureConfirm": "Salva il modello",
       "captureFieldSummary": "{{copied}} campi di configurazione copiati · {{skipped}} esclusi",
@@ -26,13 +26,9 @@
       "versionAndUses": "Versione {{version}} · Utilizza: {{count}}",
       "useTemplate": "Usa il modello",
       "scheduleTitle": "Pianifica il nuovo evento",
-      "scheduleDescription": "Controlla il titolo, il fuso orario e il programma futuro. Verrà creata una nuova bozza.",
+      "scheduleDescription": "Controlla il titolo e scegli quando si svolge. Avrai una nuova bozza.",
       "eventTitle": "Titolo dell'evento",
-      "start": "Inizia",
-      "end": "Fine (facoltativo)",
       "timezone": "Fuso orario",
-      "datePlaceholder": "YYYY-MM-DDTHH:mm",
-      "optionalDatePlaceholder": "Opzionale YYYY-MM-DDTHH:mm",
       "validationTitle": "Controlla i dettagli della bozza",
       "validationDescription": "Inserisci un titolo, un fuso orario e una pianificazione futura valida.",
       "previewFailedTitle": "Impossibile rivedere la bozza",
@@ -67,7 +63,7 @@
         "archived": "Modello archiviato",
         "materialized": "Bozza creata"
       },
-      "validationDateFormat": "Inserisci l'inizio e la fine nel formato YYYY-MM-DDTHH:mm, ad esempio 2030-08-01T10:00."
+      "validationDateFormat": "Scegli un altro giorno o un’altra ora."
     },
     "checks": {
       "event_template_check_source_manage": "Hai ancora l'autorizzazione per gestire l'evento di origine",

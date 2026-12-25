@@ -3,7 +3,7 @@
     "federation": {
       "title": "Partage fédéré de l’événement",
       "tab": "Fédération",
-      "overview": "Vérifier la livraison fédérée",
+      "overview": "Partage avec les communautés partenaires",
       "description": "Surveillez le partage de cet événement avec les communautés partenaires sans exposer les données privées des participants.",
       "refresh": "Actualiser",
       "loading": "Chargement de l’état de fédération...",

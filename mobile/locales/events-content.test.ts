@@ -14,30 +14,14 @@ const locales = {
 } as const;
 
 const previouslyCopiedPaths = [
-  'detail.organizerAttendance',
-  'detail.loadingAttendees',
-  'detail.attendeesLoadError',
-  'detail.noAttendees',
   'detail.moreAttendees',
   'detail.waitlistCount',
   'detail.onWaitlistPosition',
-  'detail.checkInProgress',
-  'detail.attendanceLoadError',
-  'detail.noCheckInAttendeesTitle',
-  'detail.noCheckInAttendees',
-  'detail.attendeeGoing',
-  'detail.attendeeInterested',
-  'detail.attendeeCheckedIn',
-  'detail.checkIn',
-  'detail.checkingIn',
-  'detail.checkInError',
-  'detail.checkInAttendeeLabel',
   'detail.joinWaitlist',
   'detail.leaveWaitlist',
   'detail.joinWaitlistError',
   'detail.leaveWaitlistError',
   'detail.eventPolls',
-  'detail.loadingPolls',
   'detail.pollsLoadError',
   'detail.communityMember',
   'reminders.title',
@@ -72,6 +56,11 @@ function placeholders(value: string): string[] {
 describe('mobile Events locale content', () => {
   const englishFlat = flatten(english);
   const attendancePaths = [...englishFlat.keys()].filter((path) => path === 'allDay' || path.startsWith('attendance.'));
+  // Names and formats that rightly read the same in some languages.
+  const mayMatchEnglish = new Set(['page.calendarGoogle', 'page.factValue']);
+  const eventPagePaths = [...englishFlat.keys()].filter((path) => (
+    /^(page|create\.(error|section|saved)|manage\.(group|cancelEvent|archiveEvent))/.test(path) && !mayMatchEnglish.has(path)
+  ));
   const guardedPaths = [...previouslyCopiedPaths, ...attendancePaths];
   const agendaPaths = [...englishFlat.keys()].filter((path) => path.startsWith('agenda.'));
   const recurrencePaths = [...englishFlat.keys()].filter((path) => (
@@ -91,7 +80,6 @@ describe('mobile Events locale content', () => {
     'agenda.room',
     'agenda.speakers',
     'agenda.speakerFallback',
-    'agenda.sessionAccessibility',
     'agenda.type.session',
     'agenda.type.keynote',
     'agenda.visibility.public',
@@ -109,6 +97,15 @@ describe('mobile Events locale content', () => {
       expect(value).toBeDefined();
       expect(value).not.toBe(source);
       expect(placeholders(value ?? '')).toEqual(placeholders(source ?? ''));
+    }
+  });
+
+  it.each(Object.entries(locales))('%s has its own words for the event page and the organiser pages', (_locale, resource) => {
+    const translated = flatten(resource as Record<string, unknown>);
+    for (const path of eventPagePaths) {
+      expect({ path, value: translated.get(path) }).not.toEqual({ path, value: undefined });
+      expect({ path, value: translated.get(path) }).not.toEqual({ path, value: englishFlat.get(path) });
+      expect({ path, holes: placeholders(translated.get(path) ?? '') }).toEqual({ path, holes: placeholders(englishFlat.get(path) ?? '') });
     }
   });
 

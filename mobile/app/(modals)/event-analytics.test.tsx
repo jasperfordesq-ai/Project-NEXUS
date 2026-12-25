@@ -28,7 +28,7 @@ beforeEach(() => {
 });
 it.each([undefined, '0', '1e2', '-1', '9007199254740992', ['7']])('does not load invalid event link %j', id => {
   mockParams = { id }; const view = render(<Screen />);
-  expect(view.getByText('Invalid event ID.')).toBeTruthy();
+  expect(view.getByText('This event link is not valid.')).toBeTruthy();
   expect(getEventAnalytics).not.toHaveBeenCalled();
 });
 it.each(['account', 'community', 'event'])('clears analytics and ignores an old response on %s change', async identity => {

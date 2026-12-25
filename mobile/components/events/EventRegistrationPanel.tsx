@@ -6,8 +6,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { Text, TextInput, View } from 'react-native';
-import { Ionicons } from '@/components/ui/Icon';
-import { Alert, Card, Spinner } from 'heroui-native';
+import { Spinner } from 'heroui-native';
+import { EventSection } from '@/components/events/EventSection';
+import { isRefusalStatus } from '@/lib/api/refusal';
 import { Button } from '@/components/ui/NativeButton';
 import { Chip } from '@/components/ui/StatusChip';
 import { useTranslation } from 'react-i18next';
@@ -41,6 +42,8 @@ interface EventRegistrationPanelProps {
   primary: string;
   theme: Theme;
   refreshSignal?: number;
+  /** The member's place changed in here (an invitation was accepted), so the page is out of date. */
+  onChanged?: () => void;
 }
 
 function mutationKey(prefix: string): string {
@@ -52,6 +55,7 @@ export default function EventRegistrationPanel({
   primary,
   theme,
   refreshSignal = 0,
+  onChanged,
 }: EventRegistrationPanelProps) {
   const { t, i18n } = useTranslation('eventRegistration');
   const { show: showToast } = useAppToast();
@@ -118,6 +122,7 @@ export default function EventRegistrationPanel({
       await acceptRegistrationInvitation(eventId, invitationId, mutationKey('event-invitation-accept'));
       showToast({ title: t('messages.invitation_accepted'), variant: 'success' });
       registrationApi.refresh();
+      onChanged?.();
     } catch (error) {
       showToast({ title: t('messages.invitation_accept_error'), description: describeApiError(error, '') || undefined, variant: 'danger' });
     } finally {
@@ -261,6 +266,16 @@ export default function EventRegistrationPanel({
     return t(`answers.validation.${error.code}`, { count: error.limit, limit: error.limit });
   }
 
+  function questionLabel(question: RegistrationQuestion): string {
+    return question.is_required ? `${question.prompt} (${t('attendee.required')})` : question.prompt;
+  }
+
+  function helpText(question: RegistrationQuestion) {
+    return question.help_text
+      ? <Text className="text-sm" style={{ color: theme.textSecondary }}>{question.help_text}</Text>
+      : null;
+  }
+
   function renderQuestion(question: RegistrationQuestion) {
     const value = answers[question.stable_key];
     const choices = question.choice_options ?? [];
@@ -268,8 +283,8 @@ export default function EventRegistrationPanel({
     if (question.question_type === 'single_choice') {
       return (
         <View key={question.id} className="gap-2">
-          <Text className="font-semibold" style={{ color: theme.text }}>{question.prompt}</Text>
-          {question.help_text ? <Text className="text-sm" style={{ color: theme.textSecondary }}>{question.help_text}</Text> : null}
+          <Text className="font-semibold" style={{ color: theme.text }}>{questionLabel(question)}</Text>
+          {helpText(question)}
           <View className="flex-row flex-wrap gap-2">
             {choices.map((choice) => (
               <Button
@@ -277,6 +292,7 @@ export default function EventRegistrationPanel({
                 size="sm"
                 variant={value === choice ? 'primary' : 'secondary'}
                 onPress={() => updateAnswer(question, choice)}
+                accessibilityState={{ selected: value === choice }}
               >
                 {choice}
               </Button>
@@ -290,7 +306,8 @@ export default function EventRegistrationPanel({
       const selected = Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
       return (
         <View key={question.id} className="gap-2">
-          <Text className="font-semibold" style={{ color: theme.text }}>{question.prompt}</Text>
+          <Text className="font-semibold" style={{ color: theme.text }}>{questionLabel(question)}</Text>
+          {helpText(question)}
           {choices.map((choice) => (
             <Checkbox
               key={choice}
@@ -312,8 +329,9 @@ export default function EventRegistrationPanel({
           <Checkbox
             checked={value === true}
             onPress={() => updateAnswer(question, value !== true)}
-            label={question.prompt}
+            label={questionLabel(question)}
           />
+          {helpText(question)}
           {question.displayed_text ? (
             <Text className="text-xs leading-4" style={{ color: theme.textSecondary }}>
               {question.displayed_text}
@@ -325,23 +343,25 @@ export default function EventRegistrationPanel({
     }
     if (question.question_type === 'short_text') {
       return (
-        <Input
-          key={question.id}
-          label={question.prompt}
-          error={error}
-          value={typeof value === 'string' ? value : ''}
-          onChangeText={(text) => updateAnswer(question, text)}
-          maxLength={Math.min(
-            Number((question.validation_rules as { max_length?: number } | null)?.max_length ?? 500),
-            500,
-          )}
-        />
+        <View key={question.id} className="gap-1">
+          <Input
+            label={questionLabel(question)}
+            error={error}
+            value={typeof value === 'string' ? value : ''}
+            onChangeText={(text) => updateAnswer(question, text)}
+            maxLength={Math.min(
+              Number((question.validation_rules as { max_length?: number } | null)?.max_length ?? 500),
+              500,
+            )}
+          />
+          {helpText(question)}
+        </View>
       );
     }
     return (
       <View key={question.id} className="gap-1">
-        <Text className="font-semibold" style={{ color: theme.text }}>{question.prompt}</Text>
-        {question.help_text ? <Text className="text-sm" style={{ color: theme.textSecondary }}>{question.help_text}</Text> : null}
+        <Text className="font-semibold" style={{ color: theme.text }}>{questionLabel(question)}</Text>
+        {helpText(question)}
         <TextInput
           className="min-h-28 rounded-xl border px-3 py-3 text-base"
           style={{ color: theme.text, borderColor: theme.border, backgroundColor: theme.surface }}
@@ -353,7 +373,7 @@ export default function EventRegistrationPanel({
             Number((question.validation_rules as { max_length?: number } | null)?.max_length ?? 10000),
             10000,
           )}
-          accessibilityLabel={question.prompt}
+          accessibilityLabel={questionLabel(question)}
           accessibilityHint={error ?? question.help_text ?? undefined}
         />
         {error ? <Text className="text-sm" style={{ color: theme.error }} accessibilityRole="alert">{error}</Text> : null}
@@ -361,53 +381,38 @@ export default function EventRegistrationPanel({
     );
   }
 
-  if (registrationApi.isLoading && !state) {
-    return (
-      <Card variant="secondary">
-        <Card.Body className="min-h-28 items-center justify-center p-4">
-          <Spinner accessibilityLabel={t('common.loading')} />
-        </Card.Body>
-      </Card>
-    );
-  }
+  // Most events have none of this, so nothing holds its place while the server is asked.
+  if (registrationApi.isLoading && !state) return null;
 
   if (registrationApi.error && !state) {
+    if (isRefusalStatus(registrationApi.errorStatus)) return null;
     return (
-      <Card variant="secondary">
-        <Card.Body className="gap-3 p-4">
-          <Alert status="danger">
-            <Alert.Indicator />
-            <Alert.Content>
-              <Alert.Title>{t('load_error.title')}</Alert.Title>
-              <Alert.Description>{t('load_error.description')}</Alert.Description>
-            </Alert.Content>
-          </Alert>
-          <Button variant="secondary" onPress={registrationApi.refresh}>{t('common.retry')}</Button>
-        </Card.Body>
-      </Card>
+      <EventSection title={t('attendee.title')} icon="clipboard-outline">
+        <Text className="text-sm" style={{ color: theme.textSecondary }}>{t('attendee.load_error')}</Text>
+        <Button variant="secondary" className="self-start" onPress={registrationApi.refresh}><Button.Label>{t('common.retry')}</Button.Label></Button>
+      </EventSection>
     );
   }
 
-  if (!state || (!state.settings && state.invitations.length === 0)) return null;
+  if (!state) return null;
+  const invitations = state.invitations.filter((invitation) => invitation.status === 'issued');
+  const hasForm = Boolean(state.form && activeRegistration);
+  const mayAddGuest = Boolean(state.settings?.guests_enabled && activeRegistration);
+  // An organiser can have settings with nothing in them for this member to do.
+  if (invitations.length === 0 && !state.form && !mayAddGuest && state.guests.length === 0) return null;
+  const answersMissing = hasForm && submission?.status !== 'submitted'
+    && (state.form?.questions ?? []).some((question) => question.is_required);
 
   return (
     <>
-    <Card variant="secondary" testID="event-registration-panel">
-      <Card.Body className="gap-5 p-4">
-        <View className="flex-row items-start justify-between gap-3">
-          <View className="min-w-0 flex-1 gap-1">
-            <View className="flex-row items-center gap-2">
-              <Ionicons name="clipboard-outline" size={20} color={primary} />
-              <Card.Title>{t('title')}</Card.Title>
-            </View>
-            <Card.Description>{t('description')}</Card.Description>
-          </View>
-          <Button size="sm" variant="ghost" onPress={registrationApi.refresh} accessibilityLabel={t('common.refresh')}>
-            <Ionicons name="refresh-outline" size={18} color={primary} />
-          </Button>
-        </View>
+    <EventSection title={t('attendee.title')} icon="clipboard-outline" testID="event-registration-panel">
+        {answersMissing ? (
+          <Text className="text-sm font-semibold" style={{ color: theme.text }}>{t('attendee.answers_missing')}</Text>
+        ) : state.form && !activeRegistration && invitations.length === 0 ? (
+          <Text className="text-sm" style={{ color: theme.textSecondary }}>{t('attendee.questions_ahead')}</Text>
+        ) : null}
 
-        {state.invitations.filter((invitation) => invitation.status === 'issued').map((invitation) => (
+        {invitations.map((invitation) => (
           <View key={invitation.id} className="gap-3 rounded-xl border border-border p-3">
             <View className="flex-row items-center justify-between gap-2">
               <Text className="font-semibold" style={{ color: theme.text }}>{t('accessible.your_invitations')}</Text>
@@ -468,7 +473,7 @@ export default function EventRegistrationPanel({
 
         {state.guests.length > 0 ? (
           <View className="gap-3 border-t border-border pt-4">
-            <Text className="text-base font-semibold" style={{ color: theme.text }}>{t('guests.title')}</Text>
+            <Text className="text-base font-semibold" style={{ color: theme.text }}>{t('attendee.guests')}</Text>
             {state.guests.map((guest) => (
               <View key={guest.id} className="flex-row items-center justify-between gap-3 rounded-xl border border-border p-3">
                 <View className="min-w-0 flex-1">
@@ -495,7 +500,7 @@ export default function EventRegistrationPanel({
           </View>
         ) : null}
 
-        {state.settings?.guests_enabled && activeRegistration ? (
+        {mayAddGuest ? (
           <View className="gap-3 border-t border-border pt-4">
             <Text className="text-base font-semibold" style={{ color: theme.text }}>{t('accessible.add_guest')}</Text>
             <Input label={t('accessible.guest_name')} value={guestName} onChangeText={setGuestName} maxLength={191} />
@@ -514,8 +519,7 @@ export default function EventRegistrationPanel({
             </Button>
           </View>
         ) : null}
-      </Card.Body>
-    </Card>
+    </EventSection>
     {confirmDialog}
     </>
   );

@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Alert, Card, Input, Label, Spinner, TextField,  } from 'heroui-native';
 import { Button } from '@/components/ui/NativeButton';
@@ -300,7 +300,7 @@ function EventTicketsScreenInner() {
       <AppTopBar
         title={t('tickets.mobile.title')}
         backLabel={t('common:back')}
-        fallbackHref="/(tabs)/events"
+        fallbackHref={Number.isInteger(eventId) && eventId > 0 ? ({ pathname: '/(modals)/event-detail', params: { id: String(eventId) } } as unknown as Href) : '/(tabs)/events'}
       />
       <ScrollView
         // iOS only: without it the keyboard covers the fields below. Android is already

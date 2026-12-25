@@ -100,7 +100,7 @@ describe('requirement form helpers', () => {
 
 it.each([undefined, '0', '1e2', ['7']])('rejects invalid link %j without requests', id => {
   mockParams = { id }; const view = render(<Screen />);
-  expect(view.getByText('Invalid event ID.')).toBeTruthy(); expect(getEvent).not.toHaveBeenCalled(); expect(load).not.toHaveBeenCalled();
+  expect(view.getByText('This event link is not valid.')).toBeTruthy(); expect(getEvent).not.toHaveBeenCalled(); expect(load).not.toHaveBeenCalled();
 });
 
 it('shows a loading state, then the policy, observation notice and review ledger', async () => {

@@ -24,5 +24,5 @@ it.each([undefined, '', '0', '-1', '1.5', '1e2', '0x10', '01', '9007199254740992
   mockId = id;
   const screen = render(<EventPeopleScreen />);
   expect(screen.queryByTestId('people-workspace')).toBeNull();
-  expect(screen.getByText('Invalid event ID.')).toBeTruthy();
+  expect(screen.getByText('This event link is not valid.')).toBeTruthy();
 });

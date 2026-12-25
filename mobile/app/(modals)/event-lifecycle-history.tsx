@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { Ionicons } from '@/components/ui/Icon';
 import { useTranslation } from 'react-i18next';
 import { Card, Spinner } from 'heroui-native';
@@ -128,7 +128,7 @@ function EventLifecycleHistoryScreenInner() {
       <AppTopBar
         title={t('lifecycleHistory.title')}
         backLabel={t('common:back')}
-        fallbackHref="/(tabs)/events"
+        fallbackHref={Number.isInteger(eventId) && eventId > 0 ? ({ pathname: '/(modals)/event-manage', params: { id: String(eventId) } } as unknown as Href) : '/(tabs)/events'}
       />
       <ScrollView
         className="flex-1"

@@ -9,8 +9,8 @@
       "loadFailedDescription": "No se pudo cargar la biblioteca de plantillas. Intentar otra vez.",
       "emptyTitle": "No se encontraron plantillas",
       "emptyDescription": "Abra un evento que organice y pulse Guardar como plantilla para empezar su biblioteca de configuración reutilizable.",
-      "captureTitle": "Plantilla reutilizable",
-      "captureDescription": "Guarde la configuración de este evento como una plantilla que puede reutilizar. Nunca se copian las personas, las inscripciones ni el estado de publicación.",
+      "captureTitle": "Guardar como plantilla",
+      "captureDescription": "Guarda los datos de este evento para empezar el siguiente a partir de ellos. Nunca se copian las personas inscritas.",
       "captureButton": "Guardar como plantilla",
       "captureConfirm": "Guardar plantilla",
       "captureFieldSummary": "{{copied}} campos de configuración copiados · {{skipped}} omitidos",
@@ -26,13 +26,9 @@
       "versionAndUses": "Versión {{version}} · Usos: {{count}}",
       "useTemplate": "Usar plantilla",
       "scheduleTitle": "Agenda el nuevo evento",
-      "scheduleDescription": "Revise el título, zona horaria y programación futura. Se creará un nuevo borrador.",
+      "scheduleDescription": "Revisa el título y elige cuándo se celebra. Tendrás un nuevo borrador.",
       "eventTitle": "Título del evento",
-      "start": "Empezar",
-      "end": "Fin (opcional)",
       "timezone": "Zona horaria",
-      "datePlaceholder": "YYYY-MM-DDTHH:mm",
-      "optionalDatePlaceholder": "Opcional YYYY-MM-DDTHH:mm",
       "validationTitle": "Consulta los detalles del borrador.",
       "validationDescription": "Ingrese un título, zona horaria y horario futuro válido.",
       "previewFailedTitle": "No se puede revisar el borrador",
@@ -67,7 +63,7 @@
         "archived": "Plantilla archivada",
         "materialized": "Borrador creado"
       },
-      "validationDateFormat": "Escribe el inicio y el fin como YYYY-MM-DDTHH:mm, por ejemplo 2030-08-01T10:00."
+      "validationDateFormat": "Elige otro día u otra hora."
     },
     "checks": {
       "event_template_check_source_manage": "Aún tienes permiso para gestionar el evento de origen.",

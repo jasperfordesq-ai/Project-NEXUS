@@ -3,7 +3,7 @@
     "federation": {
       "title": "Föderierte Veranstaltungsfreigabe",
       "tab": "Föderation",
-      "overview": "Föderationszustellung prüfen",
+      "overview": "Teilen mit Partnergemeinschaften",
       "description": "Überwachen Sie die Freigabe dieser Veranstaltung für Partnergemeinschaften, ohne private Teilnehmendendaten offenzulegen.",
       "refresh": "Aktualisieren",
       "loading": "Föderationsstatus wird geladen...",

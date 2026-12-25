@@ -71,6 +71,11 @@ export interface User {
    * home reminder would flash for every member right after login.
    */
   location_missing?: boolean;
+  /**
+   * Whether this member may create events: a community can keep that to its team. Decided by
+   * the server. 🔴 Only an explicit `false` means no; an absent value keeps the button.
+   */
+  can_create_events?: boolean;
 }
 
 /**

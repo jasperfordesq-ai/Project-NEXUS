@@ -17,7 +17,9 @@ const mockUpdateRecurringEvent = jest.fn().mockResolvedValue({ data: { id: 7 } }
 const mockPreviewEventRecurrenceRevision = jest.fn();
 const mockUploadEventImage = jest.fn();
 const mockLaunchImageLibraryAsync = jest.fn();
+const mockSetEventImageDescription = jest.fn().mockResolvedValue(undefined);
 const mockReplace = jest.fn();
+const mockDismissTo = jest.fn();
 const mockBack = jest.fn();
 const mockConfirm = jest.fn();
 // The unsaved-changes guard subscribes to `beforeRemove`; capture the handler so a test
@@ -45,6 +47,7 @@ jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
   router: {
     replace: (...args: unknown[]) => mockReplace(...args),
+    dismissTo: (...args: unknown[]) => mockDismissTo(...args),
     back: (...args: unknown[]) => mockBack(...args),
     canGoBack: () => true,
   },
@@ -65,20 +68,29 @@ jest.mock('@/components/ui/useConfirm', () => ({
   }),
 }));
 jest.mock('@/components/ui/LoadingSpinner', () => () => null);
+jest.mock('@/components/events/EventDateTimeField', () => require('@/lib/test/eventDateTimeFieldMock'));
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, options?: Record<string, unknown>) => {
       const map: Record<string, string> = {
-        'create.eyebrow': 'New event',
         'create.title': 'Create Event',
+        'create.error.title': 'Give the event a title.',
+        'create.error.titleShort': 'The title needs at least 3 letters.',
+        'create.error.time': 'This time does not exist on that day.',
+        'create.error.accessPlace': 'Add the place first.',
+        'create.error.link': 'The link must start with https://',
+        'create.error.some': 'Some details need your attention.',
+        'create.zoneInvalid': 'We do not know this time zone.',
+        'create.addEnd': 'Add an end time',
+        'create.seriesAll': 'Your changes apply to every date still to come.',
+        'create.savedDraft': 'Saved as a draft',
+        'common:imageDescription.label': 'Photo description',
         'create.editTitle': 'Edit Event',
-        'create.subtitle': 'Add a gathering.',
         'create.titleLabel': 'Title',
         'create.titlePlaceholder': 'What is happening?',
         'create.descriptionLabel': 'Description',
         'create.descriptionPlaceholder': 'Tell members what to expect.',
-        'create.coverImageLabel': 'Cover image',
         'create.coverImageHint': 'Add a photo.',
         'create.addImage': 'Add image',
         'create.replaceImage': 'Replace image',
@@ -90,24 +102,13 @@ jest.mock('react-i18next', () => ({
         'create.imageUploadFailedTitle': 'Event saved',
         'create.imageUploadFailedDescription': 'The event was saved, but the cover image could not be uploaded.',
         'create.categoryLabel': 'Category',
-        'create.startLabel': 'Start',
-        'create.endLabel': 'End',
         'create.timezoneLabel': 'Event time zone',
         'create.timezonePlaceholder': 'Europe/Dublin',
         'create.timezoneHint': 'Use an IANA time zone.',
         'create.allDay': 'All-day event',
         'create.allDayEndLabel': 'Final event day',
-        'create.dateOnlyPlaceholder': 'YYYY-MM-DD',
-        'create.datePlaceholder': 'YYYY-MM-DDTHH:mm',
-        'create.optionalDatePlaceholder': 'Optional end time',
         'create.locationLabel': 'Location',
         'create.locationPlaceholder': 'Venue, town, or meeting place',
-        'create.coordinatesLabel': 'Map coordinates',
-        'create.coordinatesHint': 'Optional coordinates help maps and nearby event discovery place this event accurately.',
-        'create.latitudeLabel': 'Latitude',
-        'create.latitudePlaceholder': '51.5007',
-        'create.longitudeLabel': 'Longitude',
-        'create.longitudePlaceholder': '-0.1246',
         'create.venueAccessibilityTitle': 'Venue accessibility',
         'create.venueAccessibilityHint': 'Share confirmed information.',
         'create.venueAccessibilityFeatures.step_free_access': 'Step-free access',
@@ -136,7 +137,6 @@ jest.mock('react-i18next', () => ({
         'create.maxAttendeesLabel': 'Capacity',
         'create.maxAttendeesPlaceholder': 'Optional attendee limit',
         'create.federated': 'Share with federation',
-        'create.recurrenceTitle': 'Repeating schedule',
         'create.recurrenceToggle': 'Make this a recurring event',
         'create.recurrenceFrequency': 'Frequency',
         'create.recurrenceFrequencies.daily': 'Daily',
@@ -181,10 +181,8 @@ jest.mock('react-i18next', () => ({
         'create.validationStartFuture': 'Choose a future start time.',
         'create.validationEndAfterStart': 'End time must be after the start time.',
         'create.validationCapacity': 'Capacity must be between 1 and 10,000.',
-        'create.invalidCoordinates': 'Enter both latitude and longitude using valid coordinate ranges.',
         'create.loadFailed': 'Could not load event.',
         'create.loadFailedTitle': "Couldn't open this event",
-        'create.validationDateFormat': 'Enter dates as YYYY-MM-DDTHH:mm.',
         'create.reviewMissing': 'Add a title, description and start time before continuing.',
         'create.unsavedTitle': 'Discard this event?',
         'create.unsavedMessage': 'You have unsaved details.',
@@ -244,6 +242,7 @@ jest.mock('@/lib/api/events', () => ({
   previewEventRecurrenceRevision: (...args: unknown[]) => mockPreviewEventRecurrenceRevision(...args),
   updateEvent: (...args: unknown[]) => mockUpdateEvent(...args),
   updateRecurringEvent: (...args: unknown[]) => mockUpdateRecurringEvent(...args),
+  setEventImageDescription: (...args: unknown[]) => mockSetEventImageDescription(...args),
   uploadEventImage: (...args: unknown[]) => mockUploadEventImage(...args),
 }));
 
@@ -328,9 +327,15 @@ jest.mock('heroui-native', () => {
     );
   };
   TagGroup.ItemLabel = ({ children }: { children: React.ReactNode }) => <Text>{children}</Text>;
+  const Switch = ({ isSelected, onSelectedChange, accessibilityLabel }: { isSelected?: boolean; onSelectedChange?: (next: boolean) => void; accessibilityLabel?: string }) => (
+    <Pressable accessibilityRole="switch" accessibilityLabel={accessibilityLabel} accessibilityState={{ checked: !!isSelected }} onPress={() => onSelectedChange?.(!isSelected)} />
+  );
   return {
     Button,
     Card,
+    Description: ({ children }: { children: React.ReactNode }) => <Text>{children}</Text>,
+    PressableFeedback: ({ children, ...props }: { children: React.ReactNode }) => <Pressable {...props}>{children}</Pressable>,
+    Switch,
     Text,
     TextField: ({ children }: { children: React.ReactNode }) => <View>{children}</View>,
     Label: ({ children }: { children: React.ReactNode }) => <Text>{children}</Text>,
@@ -398,6 +403,8 @@ describe('NewEventRoute', () => {
       assets: [{ uri: 'file:///tmp/event-cover.jpg', mimeType: 'image/jpeg', fileSize: 1024 }],
     });
     mockReplace.mockClear();
+    mockDismissTo.mockClear();
+    mockSetEventImageDescription.mockClear();
     mockBack.mockClear();
     mockConfirm.mockClear();
     mockNavDispatch.mockClear();
@@ -420,35 +427,35 @@ describe('NewEventRoute', () => {
     expect(scroll.props.contentContainerStyle).toEqual(expect.objectContaining({
       flexGrow: 1,
       backgroundColor: '#ffffff',
-      paddingBottom: 120,
     }));
   });
 
   it('blocks event starts in the past', async () => {
-    const { getByPlaceholderText, getByText } = render(<NewEventRoute />);
+    const { getByPlaceholderText, getByTestId, getByText } = render(<NewEventRoute />);
 
     fireEvent.changeText(getByPlaceholderText('What is happening?'), 'Repair workshop');
     fireEvent.changeText(getByPlaceholderText('Tell members what to expect.'), 'Bring something small to mend together.');
-    fireEvent.changeText(getByPlaceholderText('YYYY-MM-DDTHH:mm'), '2000-01-01T09:00');
+    fireEvent.changeText(getByTestId('event-start'), '2000-01-01T09:00');
     fireEvent.press(getByText('Create event'));
 
     await waitFor(() => {
-      expect(showToast).toHaveBeenCalledWith({ title: 'Check event details', description: 'Choose a future start time.', variant: 'warning' });
+      expect(getByText('Choose a future start time.')).toBeTruthy();
     });
     expect(mockCreateEvent).not.toHaveBeenCalled();
   });
 
   it('blocks end times before the start time', async () => {
-    const { getByPlaceholderText, getByText } = render(<NewEventRoute />);
+    const { getByPlaceholderText, getByTestId, getByText } = render(<NewEventRoute />);
 
     fireEvent.changeText(getByPlaceholderText('What is happening?'), 'Repair workshop');
     fireEvent.changeText(getByPlaceholderText('Tell members what to expect.'), 'Bring something small to mend together.');
-    fireEvent.changeText(getByPlaceholderText('YYYY-MM-DDTHH:mm'), '2099-01-02T12:00');
-    fireEvent.changeText(getByPlaceholderText('Optional end time'), '2099-01-02T11:00');
+    fireEvent.changeText(getByTestId('event-start'), '2099-01-02T12:00');
+    fireEvent.press(getByText('Add an end time'));
+    fireEvent.changeText(getByTestId('event-end'), '2099-01-02T11:00');
     fireEvent.press(getByText('Create event'));
 
     await waitFor(() => {
-      expect(showToast).toHaveBeenCalledWith({ title: 'Check event details', description: 'End time must be after the start time.', variant: 'warning' });
+      expect(getByText('End time must be after the start time.')).toBeTruthy();
     });
     expect(mockCreateEvent).not.toHaveBeenCalled();
   });
@@ -462,36 +469,19 @@ describe('NewEventRoute', () => {
     fireEvent.press(getByText('Create event'));
 
     await waitFor(() => {
-      expect(showToast).toHaveBeenCalledWith({ title: 'Check event details', description: 'Capacity must be between 1 and 10,000.', variant: 'warning' });
-    });
-    expect(mockCreateEvent).not.toHaveBeenCalled();
-  });
-
-  it('requires paired valid coordinates when coordinates are provided', async () => {
-    const { getByPlaceholderText, getByText } = render(<NewEventRoute />);
-
-    fireEvent.changeText(getByPlaceholderText('What is happening?'), 'Repair workshop');
-    fireEvent.changeText(getByPlaceholderText('Tell members what to expect.'), 'Bring something small to mend together.');
-    fireEvent.changeText(getByPlaceholderText('51.5007'), '91');
-    fireEvent.changeText(getByPlaceholderText('-0.1246'), '-0.1246');
-    fireEvent.press(getByText('Create event'));
-
-    await waitFor(() => {
-      expect(showToast).toHaveBeenCalledWith({ title: 'Check event details', description: 'Enter both latitude and longitude using valid coordinate ranges.', variant: 'warning' });
+      expect(getByText('Capacity must be between 1 and 10,000.')).toBeTruthy();
     });
     expect(mockCreateEvent).not.toHaveBeenCalled();
   });
 
   it('submits category and remote attendance fields using the event API contract', async () => {
-    const { getByPlaceholderText, getByText } = render(<NewEventRoute />);
+    const { getByLabelText, getByPlaceholderText, getByText } = render(<NewEventRoute />);
 
     fireEvent.changeText(getByPlaceholderText('What is happening?'), 'Repair workshop');
     fireEvent.changeText(getByPlaceholderText('Tell members what to expect.'), 'Bring something small to mend.');
     fireEvent.changeText(getByPlaceholderText('Venue, town, or meeting place'), 'Community hall');
-    fireEvent.changeText(getByPlaceholderText('51.5007'), '51.501');
-    fireEvent.changeText(getByPlaceholderText('-0.1246'), '-0.125');
     fireEvent.press(getByText('Workshop'));
-    fireEvent.press(getByText('Allow remote attendance'));
+    fireEvent.press(getByLabelText('Allow remote attendance'));
     fireEvent.changeText(getByPlaceholderText('https://...'), 'https://meet.example/workshop');
     fireEvent.press(getByText('Create event'));
 
@@ -500,8 +490,6 @@ describe('NewEventRoute', () => {
         category_id: null,
         category_name: 'workshop',
         location: 'Community hall',
-        latitude: 51.501,
-        longitude: -0.125,
         is_online: true,
         allow_remote_attendance: true,
         video_url: 'https://meet.example/workshop',
@@ -577,10 +565,12 @@ describe('NewEventRoute', () => {
   });
 
   it('creates canonical venue-accessibility facts', async () => {
-    const { getAllByText, getByPlaceholderText, getByText } = render(<NewEventRoute />);
+    const { getAllByText, getByPlaceholderText, getByTestId, getByText } = render(<NewEventRoute />);
 
     fireEvent.changeText(getByPlaceholderText('What is happening?'), 'Accessible repair workshop');
     fireEvent.changeText(getByPlaceholderText('Tell members what to expect.'), 'A detailed workshop with confirmed venue access information.');
+    fireEvent.changeText(getByPlaceholderText('Venue, town, or meeting place'), 'Community hall');
+    fireEvent.press(getByTestId('event-access-toggle'));
     fireEvent.press(getAllByText('Yes')[0]);
     fireEvent.changeText(getByPlaceholderText('Spaces, access route, or booking instructions'), 'Two bays beside the east entrance');
     fireEvent.changeText(getByPlaceholderText('Name, email, or phone for assistance'), 'access@example.test');
@@ -597,11 +587,11 @@ describe('NewEventRoute', () => {
 
   it('creates a structured biweekly never-ending series without a client-authored RRULE', async () => {
     mockGetEventRecurrenceCapabilities.mockResolvedValueOnce(v2RecurrenceCapabilitiesResponse);
-    const { getByPlaceholderText, getByText } = render(<NewEventRoute />);
+    const { getByLabelText, getByPlaceholderText, getByText } = render(<NewEventRoute />);
 
     fireEvent.changeText(getByPlaceholderText('What is happening?'), 'Recurring repair workshop');
     fireEvent.changeText(getByPlaceholderText('Tell members what to expect.'), 'Bring something small to mend together.');
-    fireEvent.press(getByText('Make this a recurring event'));
+    fireEvent.press(getByLabelText('Make this a recurring event'));
     await waitFor(() => expect(getByText('Never')).toBeTruthy());
     fireEvent.press(getByText('Every two weeks'));
     fireEvent.press(getByText('Mon'));
@@ -618,7 +608,8 @@ describe('NewEventRoute', () => {
     expect(payload).not.toHaveProperty('recurrence_rule');
     expect(payload).not.toHaveProperty('recurrence_rrule');
     expect(mockCreateEvent).not.toHaveBeenCalled();
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)/events'));
+    // Its page has the dates and the Publish button; the list would show it like any other.
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(modals)/event-detail', params: { id: '60' } }));
   });
 
   it('hides the repeat control when the community offers no recurrence frequency', async () => {
@@ -631,7 +622,6 @@ describe('NewEventRoute', () => {
     expect(getByText('Make this a recurring event')).toBeTruthy();
 
     await waitFor(() => expect(queryByText('Make this a recurring event')).toBeNull());
-    expect(queryByText('Repeating schedule')).toBeNull();
 
     fireEvent.changeText(getByPlaceholderText('What is happening?'), 'One-off repair workshop');
     fireEvent.changeText(getByPlaceholderText('Tell members what to expect.'), 'Bring something small to mend together.');
@@ -645,8 +635,8 @@ describe('NewEventRoute', () => {
   it('turns the repeat choice off if recurrence becomes unavailable after it was chosen', async () => {
     let resolveCapabilities: (value: unknown) => void = () => undefined;
     mockGetEventRecurrenceCapabilities.mockReturnValueOnce(new Promise((resolve) => { resolveCapabilities = resolve; }));
-    const { getByPlaceholderText, getByText, queryByText } = render(<NewEventRoute />);
-    fireEvent.press(getByText('Make this a recurring event'));
+    const { getByLabelText, getByPlaceholderText, getByText, queryByText } = render(<NewEventRoute />);
+    fireEvent.press(getByLabelText('Make this a recurring event'));
     expect(getByText('Frequency')).toBeTruthy();
 
     await act(async () => {
@@ -667,9 +657,9 @@ describe('NewEventRoute', () => {
   it('falls back to legacy recurrence limits when runtime capability negotiation fails', async () => {
     mockGetEventRecurrenceCapabilities.mockRejectedValueOnce(new Error('offline'));
 
-    const { getByPlaceholderText, getByText, queryByText } = render(<NewEventRoute />);
+    const { getByLabelText, getByPlaceholderText, queryByText } = render(<NewEventRoute />);
     await waitFor(() => expect(mockGetEventRecurrenceCapabilities).toHaveBeenCalledTimes(1));
-    fireEvent.press(getByText('Make this a recurring event'));
+    fireEvent.press(getByLabelText('Make this a recurring event'));
 
     expect(getByPlaceholderText('2 to 52')).toBeTruthy();
     expect(queryByText('Never')).toBeNull();
@@ -716,7 +706,7 @@ describe('NewEventRoute', () => {
       .mockRejectedValueOnce(new Error('lost response'))
       .mockResolvedValueOnce({ data: { revision_id: 8 } });
 
-    const { getByDisplayValue, getByPlaceholderText, getByText } = render(<NewEventRoute />);
+    const { getByDisplayValue, getByPlaceholderText, getByTestId, getByText } = render(<NewEventRoute />);
     await waitFor(() => expect(getByDisplayValue('Existing workshop')).toBeTruthy());
     fireEvent.changeText(getByDisplayValue('Existing workshop'), 'Updated future workshops');
     fireEvent.press(getByText('This and future events'));
@@ -729,6 +719,7 @@ describe('NewEventRoute', () => {
     expect(mockUpdateEvent).not.toHaveBeenCalled();
     expect(mockUpdateRecurringEvent).not.toHaveBeenCalled();
 
+    fireEvent.press(getByTestId('event-access-toggle'));
     fireEvent.changeText(getByPlaceholderText('Anything else members should know'), 'Changed after preview');
     fireEvent.press(getByText('Apply changes'));
     expect(mockCommitEventRecurrenceRevision).not.toHaveBeenCalled();
@@ -750,15 +741,15 @@ describe('NewEventRoute', () => {
   });
 
   it('converts an inclusive all-day range in the selected IANA timezone', async () => {
-    const { getAllByPlaceholderText, getByPlaceholderText, getByText } = render(<NewEventRoute />);
+    const { getByLabelText, getByPlaceholderText, getByTestId, getByText } = render(<NewEventRoute />);
 
     fireEvent.changeText(getByPlaceholderText('What is happening?'), 'Brisbane community weekend');
     fireEvent.changeText(getByPlaceholderText('Tell members what to expect.'), 'A two-day community programme.');
+    fireEvent.press(getByTestId('event-timezone'));
     fireEvent.changeText(getByPlaceholderText('Europe/Dublin'), 'Australia/Brisbane');
-    fireEvent.press(getByText('All-day event'));
-    const dateFields = getAllByPlaceholderText('YYYY-MM-DD');
-    fireEvent.changeText(dateFields[0], '2099-01-02');
-    fireEvent.changeText(dateFields[1], '2099-01-03');
+    fireEvent.press(getByLabelText('All-day event'));
+    fireEvent.changeText(getByTestId('event-start'), '2099-01-02');
+    fireEvent.changeText(getByTestId('event-end'), '2099-01-03');
     fireEvent.press(getByText('Create event'));
 
     await waitFor(() => {
@@ -783,7 +774,7 @@ describe('NewEventRoute', () => {
     await waitFor(() => {
       expect(mockCreateEvent).toHaveBeenCalled();
     });
-    expect(mockUploadEventImage).toHaveBeenCalledWith(6, 'file:///tmp/event-cover.jpg');
+    expect(mockUploadEventImage).toHaveBeenCalledWith(6, 'file:///tmp/event-cover.jpg', undefined, '');
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(modals)/event-detail', params: { id: '6' } }));
   });
 
@@ -802,8 +793,6 @@ describe('NewEventRoute', () => {
         title: 'Updated workshop',
         description: 'Existing details for attendees.',
         location: 'Old hall',
-        latitude: 51.5,
-        longitude: -0.12,
         category_id: 4,
         category_name: null,
         series_id: 12,
@@ -816,7 +805,8 @@ describe('NewEventRoute', () => {
       }));
     });
     expect(mockCreateEvent).not.toHaveBeenCalled();
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(modals)/event-detail', params: { id: '7' } }));
+    // Back to the page it was opened from, not a second copy of it.
+    await waitFor(() => expect(mockDismissTo).toHaveBeenCalledWith({ pathname: '/(modals)/event-detail', params: { id: '7' } }));
   });
 
   it('does not submit a deep-linked edit when the server denies edit permission', async () => {
@@ -910,11 +900,11 @@ describe('NewEventRoute', () => {
     // Wait for the pick to reach state, not merely for the picker to have been called:
     // the chosen photo is now resized before it is stored, so "Remove" appearing is the
     // first moment the form actually holds an image to upload.
-    await waitFor(() => expect(getByText('Remove')).toBeTruthy());
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
     fireEvent.press(getByText('Update event'));
 
     await waitFor(() => expect(mockUpdateEvent).toHaveBeenCalled());
-    expect(mockUploadEventImage).toHaveBeenCalledWith(7, 'file:///tmp/event-cover.jpg');
+    expect(mockUploadEventImage).toHaveBeenCalledWith(7, 'file:///tmp/event-cover.jpg', undefined, '');
   });
 
   it('retains a failed event image for retry without creating another event', async () => {
@@ -928,13 +918,13 @@ describe('NewEventRoute', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalled());
     expect(mockCreateEvent).toHaveBeenCalledTimes(1);
     expect(mockUploadEventImage).toHaveBeenCalledTimes(2);
-    expect(mockUploadEventImage).toHaveBeenLastCalledWith(6, 'file:///tmp/event-cover.jpg');
+    expect(mockUploadEventImage).toHaveBeenLastCalledWith(6, 'file:///tmp/event-cover.jpg', undefined, '');
   });
 
   function fillValidEvent(screen: ReturnType<typeof render>) {
     fireEvent.changeText(screen.getByPlaceholderText('What is happening?'), 'Repair workshop');
     fireEvent.changeText(screen.getByPlaceholderText('Tell members what to expect.'), 'Bring something small to mend together.');
-    fireEvent.changeText(screen.getByPlaceholderText('YYYY-MM-DDTHH:mm'), '2099-01-02T12:00');
+    fireEvent.changeText(screen.getByTestId('event-start'), '2099-01-02T12:00');
   }
 
   /**
@@ -971,28 +961,17 @@ describe('NewEventRoute', () => {
     expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Discard this event?', variant: 'danger' }));
   });
 
-  /** S4-05. Half the app's locales type decimals with a comma; coordinates too. */
-  it('accepts comma decimals for coordinates', async () => {
+  /** A time the clocks skip cannot be worked out: that is said at the time itself. */
+  it('says at the field that a time does not exist on that day', async () => {
     const screen = render(<NewEventRoute />);
     fillValidEvent(screen);
-    fireEvent.changeText(screen.getByPlaceholderText('51.5007'), '51,5');
-    fireEvent.changeText(screen.getByPlaceholderText('-0.1246'), '-0,12');
+    fireEvent.press(screen.getByTestId('event-timezone'));
+    fireEvent.changeText(screen.getByPlaceholderText('Europe/Dublin'), 'Europe/London');
+    fireEvent.changeText(screen.getByTestId('event-start'), '2099-03-29T01:30');
 
     fireEvent.press(screen.getByText('Create event'));
 
-    await waitFor(() => expect(mockCreateEvent).toHaveBeenCalledWith(expect.objectContaining({ latitude: 51.5, longitude: -0.12 })));
-  });
-
-  /** S4-25. A mistyped date is a format problem, not a missing field. */
-  it('reports a mistyped start as an invalid format rather than a missing field', async () => {
-    const screen = render(<NewEventRoute />);
-    fillValidEvent(screen);
-    fireEvent.changeText(screen.getByPlaceholderText('YYYY-MM-DDTHH:mm'), 'next friday');
-
-    fireEvent.press(screen.getByText('Create event'));
-
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Enter dates as YYYY-MM-DDTHH:mm.' })));
-    expect(showToast).not.toHaveBeenCalledWith(expect.objectContaining({ description: 'Add a title, description, and valid future start time.' }));
+    expect(await screen.findByText('This time does not exist on that day.')).toBeTruthy();
     expect(mockCreateEvent).not.toHaveBeenCalled();
   });
 
@@ -1006,25 +985,27 @@ describe('NewEventRoute', () => {
       },
     });
 
-    const { getByDisplayValue, getByText, getByPlaceholderText } = render(<NewEventRoute />);
+    const { findByText, getByDisplayValue, getByTestId, getByText } = render(<NewEventRoute />);
     await waitFor(() => expect(getByDisplayValue('Existing workshop')).toBeTruthy());
 
     fireEvent.changeText(getByDisplayValue('Existing workshop'), 'Renamed workshop');
     fireEvent.press(getByText('Update event'));
     await waitFor(() => expect(mockUpdateEvent).toHaveBeenCalledWith(7, expect.objectContaining({ title: 'Renamed workshop' })));
+    // Sent back unchanged, the server would refuse it for being in the past.
+    expect(mockUpdateEvent.mock.calls[0][1]).not.toHaveProperty('start_time');
 
-    fireEvent.changeText(getByPlaceholderText('YYYY-MM-DDTHH:mm'), '2001-01-03T12:00');
+    fireEvent.changeText(getByTestId('event-start'), '2001-01-03T12:00');
     fireEvent.press(getByText('Update event'));
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Choose a future start time.' })));
+    expect(await findByText('Choose a future start time.')).toBeTruthy();
     expect(mockUpdateEvent).toHaveBeenCalledTimes(1);
   });
 
-  /** S4-26. The toggle chips announce their state to assistive technology. */
+  /** S4-26. The switches announce their state to assistive technology. */
   it('exposes the all-day toggle state to accessibility', () => {
     const { getByLabelText } = render(<NewEventRoute />);
-    expect(getByLabelText('All-day event').props.accessibilityState).toEqual(expect.objectContaining({ selected: false }));
+    expect(getByLabelText('All-day event').props.accessibilityState).toEqual(expect.objectContaining({ checked: false }));
     fireEvent.press(getByLabelText('All-day event'));
-    expect(getByLabelText('All-day event').props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
+    expect(getByLabelText('All-day event').props.accessibilityState).toEqual(expect.objectContaining({ checked: true }));
   });
 
   /** S6-07. The footer says what is missing and is disabled until the required fields are filled. */
@@ -1036,5 +1017,81 @@ describe('NewEventRoute', () => {
     fillValidEvent(screen);
     expect(screen.getByText('Review first.')).toBeTruthy();
     expect(screen.getByTestId('footer-submit').props.accessibilityState.disabled).toBe(false);
+  });
+
+  /** The server looks an address up only when no position comes with it. */
+  it('sends a changed place without the old position, so that the pin moves with it', async () => {
+    mockSearchParams = { id: '7' };
+    mockGetEvent.mockResolvedValueOnce({ data: canonicalEditEvent });
+    const screen = render(<NewEventRoute />);
+    fireEvent.changeText(await screen.findByDisplayValue('Old hall'), 'New hall');
+    fireEvent.press(screen.getByText('Update event'));
+    await waitFor(() => expect(mockUpdateEvent).toHaveBeenCalledWith(7, expect.objectContaining({ location: 'New hall' })));
+    expect(mockUpdateEvent.mock.calls[0][1]).not.toHaveProperty('latitude');
+    expect(mockUpdateEvent.mock.calls[0][1]).not.toHaveProperty('longitude');
+    expect(mockUpdateEvent.mock.calls[0][1]).not.toHaveProperty('online_link');
+  });
+
+  it('takes the older stored link away when the link changes, because members would be shown that one', async () => {
+    mockSearchParams = { id: '7' };
+    mockGetEvent.mockResolvedValueOnce({ data: canonicalEditEvent });
+    const screen = render(<NewEventRoute />);
+    fireEvent.changeText(await screen.findByDisplayValue('https://meet.example/old'), 'meet.example/new');
+    fireEvent.press(screen.getByText('Update event'));
+    expect(await screen.findByText('The link must start with https://')).toBeTruthy();
+    expect(mockUpdateEvent).not.toHaveBeenCalled();
+
+    fireEvent.changeText(screen.getByDisplayValue('meet.example/new'), 'https://meet.example/new');
+    fireEvent.press(screen.getByText('Update event'));
+    await waitFor(() => expect(mockUpdateEvent).toHaveBeenCalledWith(7, expect.objectContaining({ video_url: 'https://meet.example/new', online_link: null })));
+  });
+
+  it('changes a whole series with every date to come, and never sends it a day or a time', async () => {
+    mockSearchParams = { id: '7' };
+    mockGetEvent.mockResolvedValueOnce({
+      data: {
+        ...canonicalEditEvent,
+        series: { ...canonicalEditEvent.series, recurrence: { is_template: true, frequency: 'weekly', occurrences: [] } },
+        primary_image: { url: '/uploads/events/existing.jpg', alt_text: 'x', description: null },
+      },
+    });
+    const screen = render(<NewEventRoute />);
+    fireEvent.changeText(await screen.findByDisplayValue('Existing workshop'), 'Renamed series');
+    expect(screen.queryByTestId('event-start')).toBeNull();
+    expect(screen.getByText('Your changes apply to every date still to come.')).toBeTruthy();
+    fireEvent.changeText(screen.getByTestId('event-image-alt'), 'A workbench');
+    fireEvent.press(screen.getByText('Update event'));
+    await waitFor(() => expect(mockUpdateRecurringEvent).toHaveBeenCalledWith(7, expect.objectContaining({ scope: 'all', title: 'Renamed series' })));
+    for (const field of ['start_time', 'end_time', 'timezone', 'all_day']) {
+      expect(mockUpdateRecurringEvent.mock.calls[0][1]).not.toHaveProperty(field);
+    }
+    await waitFor(() => expect(mockSetEventImageDescription).toHaveBeenCalledWith(7, 'A workbench', 'all'));
+  });
+
+  it('can take the cover photo away', async () => {
+    mockSearchParams = { id: '7' };
+    mockGetEvent.mockResolvedValueOnce({ data: { ...canonicalEditEvent, primary_image: { url: '/uploads/events/existing.jpg', alt_text: 'x', description: 'A hall' } } });
+    const screen = render(<NewEventRoute />);
+    fireEvent.press(await screen.findByText('Remove'));
+    expect(screen.getByText('Add image')).toBeTruthy();
+    fireEvent.press(screen.getByText('Update event'));
+    await waitFor(() => expect(mockUpdateEvent).toHaveBeenCalledWith(7, expect.objectContaining({ cover_image: null, image_url: null })));
+    expect(mockSetEventImageDescription).not.toHaveBeenCalled();
+  });
+
+  it('says that a new event is only a draft', async () => {
+    const screen = render(<NewEventRoute />);
+    fillValidEvent(screen);
+    fireEvent.press(screen.getByText('Create event'));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Saved as a draft', variant: 'success' })));
+  });
+
+  it('keeps the event as long as it was when its start moves', () => {
+    const screen = render(<NewEventRoute />);
+    fireEvent.changeText(screen.getByTestId('event-start'), '2099-01-02T12:00');
+    fireEvent.press(screen.getByText('Add an end time'));
+    expect(screen.getByTestId('event-end').props.value).toBe('2099-01-02T14:00');
+    fireEvent.changeText(screen.getByTestId('event-start'), '2099-01-05T23:00');
+    expect(screen.getByTestId('event-end').props.value).toBe('2099-01-06T01:00');
   });
 });

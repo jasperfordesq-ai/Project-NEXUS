@@ -449,5 +449,13 @@
     "rejected": "Este convite foi alterado. O seu pedido não foi aplicado. Reveja o estado atual antes de escolher outra ação.",
     "review_current": "Rever convite atual",
     "completed": "O convite {{id}} foi revogado."
+  },
+  "attendee": {
+    "guests": "Os seus convidados",
+    "load_error": "Não foi possível carregar a sua inscrição.",
+    "title": "A sua inscrição",
+    "questions_ahead": "Depois de dizer que vai, haverá algumas perguntas.",
+    "answers_missing": "Responda às perguntas abaixo.",
+    "required": "Obrigatório"
   }
 }

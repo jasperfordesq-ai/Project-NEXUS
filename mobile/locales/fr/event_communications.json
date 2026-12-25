@@ -1,5 +1,5 @@
 {
-  "title": "Communications de l’organisation",
+  "title": "Messages aux participants",
   "privacy_title": "La confidentialité du public est protégée",
   "privacy_description": "Seuls les totaux agrégés des destinataires et des livraisons sont affichés. Les coordonnées individuelles n’apparaissent jamais ici.",
   "new_message": "Nouveau message",
@@ -30,7 +30,7 @@
   "save_failed_title": "Brouillon non enregistré",
   "save_failed_description": "Réessayez. Aucun message n’a été envoyé.",
   "schedule_invalid_title": "Vérifiez la programmation",
-  "schedule_invalid_description": "Saisissez une date et une heure locales valides ou laissez vide pour envoyer maintenant.",
+  "schedule_invalid_description": "Choisissez un autre jour ou une autre heure.",
   "scheduled_title": "Message programmé",
   "scheduled_description": "Le public exact et le travail des canaux sont désormais figés comme preuve d’audit.",
   "schedule_failed_title": "Message non programmé",
@@ -46,9 +46,8 @@
   "retry_failed_title": "Nouvelle tentative non mise en file",
   "retry_failed_description": "L’état de livraison a peut-être changé. Actualisez et réessayez.",
   "schedule_title": "Programmer le message",
-  "schedule_description": "Laissez vide pour envoyer dès que possible. La confirmation fige le public exact.",
-  "schedule_label": "Date et heure locales (facultatif)",
-  "schedule_placeholder": "2030-08-01T10:00",
+  "schedule_description": "Choisissez quand l’envoyer, ou laissez vide pour l’envoyer maintenant. Les destinataires sont fixés à la confirmation.",
+  "schedule_label": "Jour (facultatif)",
   "confirm_schedule": "Confirmer la programmation",
   "cancel_title": "Annuler le message",
   "cancel_description": "L’annulation est possible uniquement avant le début de la livraison.",
@@ -125,5 +124,7 @@
   "recovery_storage_description": "Impossible de vérifier les actions enregistrées. Réessayez avant de faire des modifications.",
   "recovery_reload": "Vérifier les actions enregistrées",
   "draft_audience_summary": "Public : {{segments}}",
-  "draft_delivery_description": "Le nombre de destinataires et d’envois est déterminé lorsque vous programmez ce brouillon."
+  "draft_delivery_description": "Le nombre de destinataires et d’envois est déterminé lorsque vous programmez ce brouillon.",
+  "schedule_time": "Heure",
+  "schedule_clear": "Envoyer sans attendre"
 }

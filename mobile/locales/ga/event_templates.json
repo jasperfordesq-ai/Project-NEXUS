@@ -9,8 +9,8 @@
       "loadFailedDescription": "Níorbh fhéidir an leabharlann teimpléid a lódáil. Bain triail eile as.",
       "emptyTitle": "Níor aimsíodh teimpléid",
       "emptyDescription": "Oscail imeacht atá á eagrú agat agus tapáil Sábháil mar theimpléad chun tús a chur le do leabharlann cumraíochta ath-inúsáidte.",
-      "captureTitle": "Teimpléad ath-inúsáidte",
-      "captureDescription": "Sábháil cumraíocht an imeachta seo mar theimpléad is féidir leat a athúsáid. Ní chóipéáiltear daoine, clárúcháin ná staid an fhoilseacháin riamh.",
+      "captureTitle": "Sábháil mar theimpléad",
+      "captureDescription": "Coinnigh sonraí an imeachta seo chun tús a chur leis an gcéad cheann eile. Ní chóipeáiltear na daoine a chláraigh riamh.",
       "captureButton": "Sábháil mar theimpléad",
       "captureConfirm": "Sábháil an teimpléad",
       "captureFieldSummary": "{{copied}} réimse cumraíochta cóipeáilte · {{skipped}} fágtha ar lár",
@@ -26,13 +26,9 @@
       "versionAndUses": "Leagan {{version}} · Úsáidí: {{count}}",
       "useTemplate": "Úsáid teimpléad",
       "scheduleTitle": "Sceideal an imeacht nua",
-      "scheduleDescription": "Léirmheas an teideal, an crios ama agus an sceideal don todhchaí. Cruthófar dréacht úr.",
+      "scheduleDescription": "Seiceáil an teideal agus roghnaigh cathain a bheidh sé ar siúl. Gheobhaidh tú dréacht nua.",
       "eventTitle": "Teideal an imeachta",
-      "start": "Tosaigh",
-      "end": "Deireadh (roghnach)",
       "timezone": "Crios ama",
-      "datePlaceholder": "YYYY-MM-DDTHH:mm",
-      "optionalDatePlaceholder": "Roghnach YYYY-MM-DDTHH:mm",
       "validationTitle": "Seiceáil sonraí an dréachta",
       "validationDescription": "Cuir isteach teideal, crios ama agus sceideal bailí don todhchaí.",
       "previewFailedTitle": "Ní féidir an dréacht a athbhreithniú",
@@ -67,7 +63,7 @@
         "archived": "Teimpléad curtha sa chartlann",
         "materialized": "Dréacht cruthaithe"
       },
-      "validationDateFormat": "Cuir isteach an tús agus an deireadh san fhormáid YYYY-MM-DDTHH:mm, mar shampla 2030-08-01T10:00."
+      "validationDateFormat": "Roghnaigh lá nó am eile."
     },
     "checks": {
       "event_template_check_source_manage": "Tá cead agat fós an t-imeacht foinse a bhainistiú",

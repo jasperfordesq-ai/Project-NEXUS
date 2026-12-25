@@ -1,6 +1,6 @@
 {
   "tab": "Configuración futura",
-  "title": "Configuración de futuras instancias",
+  "title": "Ajustes de las próximas fechas",
   "description": "Elige qué definiciones del evento se aplicarán al crear nuevas instancias.",
   "definition_only_title": "Solo definiciones",
   "definition_only_description": "Nunca copia asistentes, inscripciones, asistencia, pagos, recordatorios, analíticas ni historial de entregas, y no modifica instancias existentes.",
@@ -9,11 +9,26 @@
   "sections_title": "Definiciones que se conservarán",
   "sections_description": "Cada sección se selecciona expresamente. Las asignaciones de personal nunca se eligen automáticamente.",
   "sections": {
-    "agenda": { "label": "Agenda", "description": "Sesiones programadas, ponentes y definiciones de recursos protegidos." },
-    "ticket_types": { "label": "Tipos de entrada", "description": "Definiciones gratuitas o en borrador y sus periodos de venta." },
-    "registration": { "label": "Inscripción", "description": "Ajustes de inscripción y formulario publicado actual." },
-    "safety": { "label": "Requisitos de seguridad", "description": "Requisitos de seguridad y elegibilidad publicados actualmente." },
-    "staff": { "label": "Asignaciones de personal", "description": "Opción de alto riesgo: conservar roles activos en futuras instancias nuevas." }
+    "agenda": {
+      "label": "Agenda",
+      "description": "Sesiones programadas, ponentes y definiciones de recursos protegidos."
+    },
+    "ticket_types": {
+      "label": "Tipos de entrada",
+      "description": "Definiciones gratuitas o en borrador y sus periodos de venta."
+    },
+    "registration": {
+      "label": "Inscripción",
+      "description": "Ajustes de inscripción y formulario publicado actual."
+    },
+    "safety": {
+      "label": "Requisitos de seguridad",
+      "description": "Requisitos de seguridad y elegibilidad publicados actualmente."
+    },
+    "staff": {
+      "label": "Asignaciones de personal",
+      "description": "Opción de alto riesgo: conservar roles activos en futuras instancias nuevas."
+    }
   },
   "section_not_permitted": "Tu rol en el evento no permite conservar esta sección.",
   "no_sections_title": "Selecciona al menos una sección",
@@ -40,16 +55,37 @@
   },
   "counts": {
     "none": "No se encontraron definiciones en las secciones seleccionadas.",
-    "sessions": "Sesiones", "speakers": "Ponentes", "resources": "Recursos", "ticket_types": "Tipos de entrada",
-    "registration_settings": "Ajustes de inscripción", "published_forms": "Formularios publicados", "form_questions": "Preguntas del formulario",
-    "safety_requirements": "Requisitos de seguridad", "staff_assignments": "Asignaciones de personal"
+    "sessions": "Sesiones",
+    "speakers": "Ponentes",
+    "resources": "Recursos",
+    "ticket_types": "Tipos de entrada",
+    "registration_settings": "Ajustes de inscripción",
+    "published_forms": "Formularios publicados",
+    "form_questions": "Preguntas del formulario",
+    "safety_requirements": "Requisitos de seguridad",
+    "staff_assignments": "Asignaciones de personal"
   },
   "errors": {
-    "preview_error": { "title": "No se pudo preparar la vista previa", "description": "Comprueba las definiciones seleccionadas e inténtalo de nuevo." },
-    "preview_expired": { "title": "La vista previa ha caducado", "description": "Actualízala antes de confirmar. No se ha guardado nada." },
-    "preview_stale": { "title": "Las definiciones cambiaron después de la vista previa", "description": "Prepara una nueva vista previa con las definiciones más recientes." },
-    "commit_conflict": { "title": "No se guardó la configuración futura", "description": "Se guardó antes otra versión o solicitud incompatible. Actualiza y vuelve a revisarla." },
-    "commit_error": { "title": "No se pudo guardar la configuración futura", "description": "Se conserva tu clave estable de reintento. Confirma de nuevo o actualiza la vista previa si caducó." }
+    "preview_error": {
+      "title": "No se pudo preparar la vista previa",
+      "description": "Comprueba las definiciones seleccionadas e inténtalo de nuevo."
+    },
+    "preview_expired": {
+      "title": "La vista previa ha caducado",
+      "description": "Actualízala antes de confirmar. No se ha guardado nada."
+    },
+    "preview_stale": {
+      "title": "Las definiciones cambiaron después de la vista previa",
+      "description": "Prepara una nueva vista previa con las definiciones más recientes."
+    },
+    "commit_conflict": {
+      "title": "No se guardó la configuración futura",
+      "description": "Se guardó antes otra versión o solicitud incompatible. Actualiza y vuelve a revisarla."
+    },
+    "commit_error": {
+      "title": "No se pudo guardar la configuración futura",
+      "description": "Se conserva tu clave estable de reintento. Confirma de nuevo o actualiza la vista previa si caducó."
+    }
   },
   "success_created_title": "Configuración futura guardada",
   "success_created_description": "La versión inmutable {{version}} solo se aplicará a futuras instancias nuevas.",

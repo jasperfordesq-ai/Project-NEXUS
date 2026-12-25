@@ -449,5 +449,13 @@
     "rejected": "Cette invitation a changé. Votre demande n’a pas été appliquée. Vérifiez son état actuel avant de choisir une autre action.",
     "review_current": "Vérifier l’invitation actuelle",
     "completed": "L’invitation {{id}} a été révoquée."
+  },
+  "attendee": {
+    "guests": "Vos invités",
+    "load_error": "Impossible de charger votre inscription.",
+    "title": "Votre inscription",
+    "questions_ahead": "Quelques questions vous seront posées une fois votre participation annoncée.",
+    "answers_missing": "Veuillez répondre aux questions ci-dessous.",
+    "required": "Obligatoire"
   }
 }

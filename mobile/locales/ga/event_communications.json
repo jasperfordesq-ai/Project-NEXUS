@@ -1,5 +1,5 @@
 {
-  "title": "Cumarsáid an eagraí",
+  "title": "Teachtaireachtaí chuig na freastalaithe",
   "privacy_title": "Tá príobháideachas an lucht féachana cosanta",
   "privacy_description": "Ní thaispeántar ach iomláin chomhiomlánaithe faighteoirí agus seachadtaí. Ní thaispeántar sonraí teagmhála aonair anseo riamh.",
   "new_message": "Teachtaireacht nua",
@@ -30,7 +30,7 @@
   "save_failed_title": "Níor sábháladh an dréacht",
   "save_failed_description": "Bain triail eile as. Níor seoladh aon teachtaireacht.",
   "schedule_invalid_title": "Seiceáil an sceideal",
-  "schedule_invalid_description": "Cuir dáta agus am áitiúil bailí isteach nó fág bán chun seoladh anois.",
+  "schedule_invalid_description": "Roghnaigh lá nó am eile.",
   "scheduled_title": "Teachtaireacht sceidealaithe",
   "scheduled_description": "Tá an lucht beacht agus obair na gcainéal reoite anois mar fhianaise iniúchta.",
   "schedule_failed_title": "Níor sceidealaíodh an teachtaireacht",
@@ -46,9 +46,8 @@
   "retry_failed_title": "Níor cuireadh an atriail sa scuaine",
   "retry_failed_description": "Seans gur athraigh an stádas seachadta. Athnuaigh agus bain triail eile as.",
   "schedule_title": "Sceideal an teachtaireacht",
-  "schedule_description": "Fág bán chun seoladh chomh luath agus is féidir. Reoitear an lucht beacht nuair a dheimhnítear.",
-  "schedule_label": "Dáta agus am áitiúil (roghnach)",
-  "schedule_placeholder": "2030-08-01T10:00",
+  "schedule_description": "Roghnaigh cathain a sheolfar é, nó fág é le seoladh anois. Socraítear cé a gheobhaidh é nuair a dheimhníonn tú.",
+  "schedule_label": "Lá (roghnach)",
   "confirm_schedule": "Deimhnigh an sceideal",
   "cancel_title": "Cealaigh an teachtaireacht",
   "cancel_description": "Ní féidir cealú ach sula dtosaíonn an seachadadh.",
@@ -91,10 +90,30 @@
     "failed": "Theip ar an seachadadh",
     "retried": "Atriail iarrtha"
   },
-  "variants": { "announcement": "Fógra", "follow_up": "Obair leantach i ndiaidh na himeachta", "review_request": "Iarratas ar léirmheas" },
-  "statuses": { "draft": "Dréacht", "scheduled": "Sceidealaithe", "sending": "Á sheoladh", "sent": "Seolta", "cancelled": "Cealaithe", "failed": "Teipthe" },
-  "segments": { "registration_confirmed": "Clárúcháin deimhnithe", "waitlist_active": "Liosta feithimh gníomhach", "attendance_attended": "D’fhreastail", "attendance_no_show": "Níor fhreastail" },
-  "channels": { "email": "Ríomhphost", "in_app": "Fógra san aip", "push": "Brúfhógra" },
+  "variants": {
+    "announcement": "Fógra",
+    "follow_up": "Obair leantach i ndiaidh na himeachta",
+    "review_request": "Iarratas ar léirmheas"
+  },
+  "statuses": {
+    "draft": "Dréacht",
+    "scheduled": "Sceidealaithe",
+    "sending": "Á sheoladh",
+    "sent": "Seolta",
+    "cancelled": "Cealaithe",
+    "failed": "Teipthe"
+  },
+  "segments": {
+    "registration_confirmed": "Clárúcháin deimhnithe",
+    "waitlist_active": "Liosta feithimh gníomhach",
+    "attendance_attended": "D’fhreastail",
+    "attendance_no_show": "Níor fhreastail"
+  },
+  "channels": {
+    "email": "Ríomhphost",
+    "in_app": "Fógra san aip",
+    "push": "Brúfhógra"
+  },
   "unsaved_title": "An teachtaireacht seo a chaitheamh i dtraipisí?",
   "unsaved_message": "Tá focail neamhshábháilte agat. Má dhúnann tú anois, caillfear iad.",
   "discard": "Caith i dtraipisí",
@@ -105,5 +124,7 @@
   "recovery_storage_description": "Níorbh fhéidir na gníomhartha sábháilte a sheiceáil. Bain triail eile as sula ndéanann tú athruithe.",
   "recovery_reload": "Seiceáil gníomhartha sábháilte",
   "draft_audience_summary": "Lucht faighte: {{segments}}",
-  "draft_delivery_description": "Socraítear líon na bhfaighteoirí agus na seachadtaí nuair a sceidealaíonn tú an dréacht seo."
+  "draft_delivery_description": "Socraítear líon na bhfaighteoirí agus na seachadtaí nuair a sceidealaíonn tú an dréacht seo.",
+  "schedule_time": "Am",
+  "schedule_clear": "Seol gan fanacht"
 }

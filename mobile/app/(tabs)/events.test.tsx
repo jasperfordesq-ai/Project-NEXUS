@@ -4,51 +4,41 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
 
 // --- Mocks ---
 
 const mockRouterPush = jest.fn();
 let mockSearchParams: Record<string, string | undefined> = {};
 const mockGetCanonicalEvents = jest.fn();
+const mockGetEventCategories = jest.fn();
+const mockSetParams = jest.fn();
+const mockRequestPermission = jest.fn();
+const mockGetPosition = jest.fn();
+let mockUser: { id: number; can_create_events?: boolean } = { id: 1 };
+let mockFocusEffects: (() => void | (() => void))[] = [];
 
 jest.mock('expo-router', () => ({
-  useFocusEffect: jest.fn(),
+  useFocusEffect: (effect: () => void | (() => void)) => {
+    mockFocusEffects.push(effect);
+    require('react').useEffect(effect, [effect]);
+  },
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
   useSegments: () => ['(tabs)'],
   router: { push: (...args: unknown[]) => mockRouterPush(...args), replace: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => mockSearchParams,
-  useNavigation: () => ({ setOptions: jest.fn() }),
+  useNavigation: () => mockNavigation,
 }));
+const mockNavigation = { setOptions: jest.fn(), setParams: (...args: unknown[]) => mockSetParams(...args) };
 
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, opts?: Record<string, unknown>) => {
-      const map: Record<string, string> = {
-        'upcoming': 'Upcoming',
-        'past': 'Past',
-        'loadError': 'Could not load events.',
-        'noEvents': opts ? `No ${String(opts.when ?? '')} events.` : 'No events.',
-        'going': 'Going',
-        'postponed': 'Postponed',
-        'completed': 'Completed',
-        'cancelled': 'Cancelled',
-        'online': 'Online',
-        'allDay': 'All day',
-        'accessibilityFilter.label': 'Step-free venue access',
-        'accessibilityFilter.hint': 'Filter by the organiser\'s confirmed venue information.',
-        'accessibilityFilter.options.any': 'Any venue',
-        'accessibilityFilter.options.yes': 'Step-free access confirmed',
-        'accessibilityFilter.options.no': 'Not step-free',
-        'accessibilityFilter.options.unknown': 'Not known',
-        'goingCount': opts ? `${String(opts.count ?? 0)} going` : '0 going',
-        'common:buttons.retry': 'Retry',
-      };
-      return map[key] ?? key;
-    },
-    i18n: { language: 'en' },
-  }),
+jest.mock('@react-navigation/native', () => ({ ...jest.requireActual('@react-navigation/native'), useScrollToTop: jest.fn() }));
+jest.mock('expo-location', () => ({
+  Accuracy: { Balanced: 3 },
+  requestForegroundPermissionsAsync: (...args: unknown[]) => mockRequestPermission(...args),
+  getCurrentPositionAsync: (...args: unknown[]) => mockGetPosition(...args),
 }));
+jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
+jest.mock('@/lib/hooks/useDebounce', () => ({ useDebounce: (value: unknown) => value }));
 
 jest.mock('@/lib/hooks/useTenant', () => ({
   usePrimaryColor: () => '#006FEE',
@@ -70,8 +60,13 @@ jest.mock('@/lib/hooks/useTheme', () => ({
 }));
 
 const mockUsePaginatedApi = jest.fn();
+const mockMutateItems = jest.fn();
 jest.mock('@/lib/hooks/usePaginatedApi', () => ({
-  usePaginatedApi: (...args: unknown[]) => mockUsePaginatedApi(...args),
+  // The page says which choices it answers; the screen ignores a page that answers others.
+  usePaginatedApi: (fetcher: unknown, extract: unknown, deps: unknown[]) => {
+    const state = mockUsePaginatedApi(fetcher, extract, deps);
+    return { mutateItems: mockMutateItems, response: state.isLoading || state.error ? null : { listKey: deps[0] }, ...state, ...(state.answersOther ? { response: { listKey: 'other' } } : {}) };
+  },
 }));
 
 // The community's event-category colours (loaded list). Empty unless a test sets one.
@@ -93,8 +88,8 @@ jest.mock('@expo/vector-icons', () => ({
 }));
 
 jest.mock('@/lib/api/events', () => ({
-  getEvents: jest.fn(),
   getCanonicalEvents: (...args: unknown[]) => mockGetCanonicalEvents(...args),
+  getEventCategories: (...args: unknown[]) => mockGetEventCategories(...args),
 }));
 
 jest.mock('@/components/ui/LoadingSpinner', () => () => null);
@@ -107,6 +102,7 @@ jest.mock('@/components/ui/Skeleton', () => ({
 // --- Tests ---
 
 import EventsScreen from './events';
+import { announceEvent, markEventsStale } from '@/lib/events/eventChanges';
 
 const defaultPaginatedState = {
   items: [],
@@ -122,8 +118,28 @@ beforeEach(() => {
   mockRouterPush.mockReset();
   mockSearchParams = {};
   mockGetCanonicalEvents.mockReset();
-  mockUsePaginatedApi.mockReturnValue(defaultPaginatedState);
+  mockGetEventCategories.mockReset().mockReturnValue(new Promise(() => undefined));
+  mockSetParams.mockReset();
+  mockMutateItems.mockReset();
+  mockRequestPermission.mockReset();
+  mockGetPosition.mockReset();
+  mockUser = { id: 1 };
+  mockFocusEffects = [];
+  mockUsePaginatedApi.mockReset().mockReturnValue(defaultPaginatedState);
 });
+
+/** The screen's own request, as the paging hook would make it, for the choices now showing. */
+function latestFetcher() {
+  return mockUsePaginatedApi.mock.calls.at(-1)?.[0] as (cursor: string | null) => Promise<unknown>;
+}
+
+/** Fail a page through the screen's own request: that is where it learns which page it was. */
+async function failPage(screen: { rerender: (ui: React.ReactElement) => void }, cursor: string | null, state: object) {
+  mockGetCanonicalEvents.mockRejectedValueOnce(new Error('offline'));
+  await act(async () => { await latestFetcher()(cursor).catch(() => undefined); });
+  mockUsePaginatedApi.mockImplementation((_fetcher, _extract, deps: unknown[]) => ({ ...defaultPaginatedState, response: { listKey: deps[0] }, ...state }));
+  screen.rerender(<EventsScreen />);
+}
 
 const sharedEvent = require('../../../contracts/events/v2/event-list-response.json').data[0];
 const mockEvent = {
@@ -160,8 +176,9 @@ describe('EventsScreen', () => {
     expect(tile.backgroundColor).toBe(band.background);
     expect(tile.backgroundColor).not.toBe('blue');
     expect(StyleSheet.flatten(screen.getByText('Social').props.style)).toEqual(expect.objectContaining({ color: band.text }));
-    // No picture: a cover in the event's colour, not an empty space.
-    expect(screen.getByTestId('event-card-cover', { includeHiddenElements: true })).toBeTruthy();
+    // No picture: the date stands alone, with no empty space under it.
+    expect(screen.queryByTestId('event-card-cover', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId('event-card-image', { includeHiddenElements: true })).toBeNull();
   });
 
   it("takes its category's colour from the community's event categories once they are loaded, as the website does", () => {
@@ -186,33 +203,13 @@ describe('EventsScreen', () => {
     expect(getByText('Past')).toBeTruthy();
   });
 
-  it('offers a structured step-free filter and binds it to discovery requests', async () => {
-    const { getByText, getByTestId } = render(<EventsScreen />);
-
-    expect(getByText('Step-free venue access')).toBeTruthy();
-    expect(getByText('Any venue')).toBeTruthy();
-
-    const initialFetcher = mockUsePaginatedApi.mock.calls.at(-1)?.[0] as (cursor: string | null) => Promise<unknown>;
-    await initialFetcher('cursor-1');
-    expect(mockGetCanonicalEvents).toHaveBeenLastCalledWith('upcoming', 'cursor-1', 20, { stepFree: null });
-
-    fireEvent(getByTestId('events-step-free-select'), 'valueChange', {
-      value: 'yes',
-      label: 'Step-free access confirmed',
-    });
-
-    const filteredFetcher = mockUsePaginatedApi.mock.calls.at(-1)?.[0] as (cursor: string | null) => Promise<unknown>;
-    await filteredFetcher(null);
-    expect(mockGetCanonicalEvents).toHaveBeenLastCalledWith('upcoming', null, 20, { stepFree: 'yes' });
-  });
-
   it('renders empty state when there are no events and not loading', () => {
     const { getByText } = render(<EventsScreen />);
-    expect(getByText(/No .* events\./)).toBeTruthy();
+    expect(getByText('No upcoming events')).toBeTruthy();
   });
 
   it('does not show empty state while loading', () => {
-    mockUsePaginatedApi.mockReturnValueOnce({
+    mockUsePaginatedApi.mockReturnValue({
       items: [],
       isLoading: true,
       isLoadingMore: false,
@@ -223,27 +220,11 @@ describe('EventsScreen', () => {
     });
 
     const { queryByText } = render(<EventsScreen />);
-    expect(queryByText(/No .* events\./)).toBeNull();
-  });
-
-  it('reads the organiser-written cover description after the event title', () => {
-    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState,
-      items: [{ ...mockEvent, primary_image: { url: '/uploads/events/cover.jpg', alt_text: 'Community Bake Sale', description: 'Trays of fresh scones' } }] });
-
-    const { getByLabelText } = render(<EventsScreen />);
-    expect(getByLabelText('Community Bake Sale. Trays of fresh scones')).toBeTruthy();
-  });
-
-  it('does not read the title twice when the cover has no written description', () => {
-    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState,
-      items: [{ ...mockEvent, primary_image: { url: '/uploads/events/cover.jpg', alt_text: 'Community Bake Sale', description: null } }] });
-
-    const { getByLabelText } = render(<EventsScreen />);
-    expect(getByLabelText('Community Bake Sale')).toBeTruthy();
+    expect(queryByText('No upcoming events')).toBeNull();
   });
 
   it('renders event cards when events are loaded', () => {
-    mockUsePaginatedApi.mockReturnValueOnce({
+    mockUsePaginatedApi.mockReturnValue({
       items: [mockEvent],
       isLoading: false,
       isLoadingMore: false,
@@ -258,7 +239,7 @@ describe('EventsScreen', () => {
   });
 
   it('renders all-day dates in the event IANA timezone instead of the device timezone', () => {
-    mockUsePaginatedApi.mockReturnValueOnce({
+    mockUsePaginatedApi.mockReturnValue({
       items: [{
         ...mockEvent,
         schedule: {
@@ -278,14 +259,14 @@ describe('EventsScreen', () => {
     });
 
     const { getByText, queryByText } = render(<EventsScreen />);
-    expect(getByText('Aug')).toBeTruthy();
+    expect(getByText(/^Aug/)).toBeTruthy();
     expect(getByText('10')).toBeTruthy();
-    expect(getByText('All day')).toBeTruthy();
+    expect(getByText(/10 Aug.*11 Aug/)).toBeTruthy();
     expect(queryByText('9')).toBeNull();
   });
 
   it('shows the canonical postponed state on an event card', () => {
-    mockUsePaginatedApi.mockReturnValueOnce({
+    mockUsePaginatedApi.mockReturnValue({
       items: [{
         ...mockEvent,
         schedule: {
@@ -308,7 +289,7 @@ describe('EventsScreen', () => {
   });
 
   it('opens event details from HeroUI Native-backed event cards', () => {
-    mockUsePaginatedApi.mockReturnValueOnce({
+    mockUsePaginatedApi.mockReturnValue({
       items: [mockEvent],
       isLoading: false,
       isLoadingMore: false,
@@ -328,7 +309,7 @@ describe('EventsScreen', () => {
   });
 
   it('shows RSVP going badge on an event the user has RSVPed to', () => {
-    mockUsePaginatedApi.mockReturnValueOnce({
+    mockUsePaginatedApi.mockReturnValue({
       items: [{
         ...mockEvent,
         relationship: {
@@ -348,60 +329,8 @@ describe('EventsScreen', () => {
     expect(getByText('Going')).toBeTruthy();
   });
 
-  it('shows error message with Retry button when events fail to load', () => {
-    mockUsePaginatedApi.mockReturnValueOnce({
-      items: [],
-      isLoading: false,
-      isLoadingMore: false,
-      error: 'The events service is unavailable right now.',
-      hasMore: false,
-      loadMore: jest.fn(),
-      refresh: jest.fn(),
-    });
-
-    const { getByText } = render(<EventsScreen />);
-    expect(getByText('Could not load events.')).toBeTruthy();
-    // The server's own reason is shown too, like every other list screen (A/F-21).
-    expect(getByText('The events service is unavailable right now.')).toBeTruthy();
-    expect(getByText('Retry')).toBeTruthy();
-  });
-
-  /**
-   * 🔴 A failed LATER page used to swap the whole list for the error card, and Retry
-   * restarted from page one (audit 2026-09-07, C/F-5).
-   */
-  it('keeps the loaded events on screen when a later page fails, and retries just that page', () => {
-    const loadMore = jest.fn();
-    const refresh = jest.fn();
-    mockUsePaginatedApi.mockReturnValueOnce({
-      items: [mockEvent],
-      isLoading: false,
-      isLoadingMore: false,
-      error: 'Page two failed.',
-      hasMore: true,
-      loadMore,
-      refresh,
-    });
-
-    const { getByText, getByTestId } = render(<EventsScreen />);
-
-    expect(getByText('Community Bake Sale')).toBeTruthy();
-    expect(getByTestId('events-load-more-error')).toBeTruthy();
-    fireEvent.press(getByText('Retry'));
-    expect(loadMore).toHaveBeenCalled();
-    expect(refresh).not.toHaveBeenCalled();
-  });
-
-  it('switches to Past tab when tapped', () => {
-    const { getByText } = render(<EventsScreen />);
-    const pastTab = getByText('Past');
-    fireEvent.press(pastTab);
-    // Tab is still rendered and accessible after switching
-    expect(getByText('Past')).toBeTruthy();
-  });
-
   it('renders online label for online events', () => {
-    mockUsePaginatedApi.mockReturnValueOnce({
+    mockUsePaginatedApi.mockReturnValue({
       items: [{
         ...mockEvent,
         location: { ...mockEvent.location, label: null, mode: 'online' },
@@ -420,15 +349,124 @@ describe('EventsScreen', () => {
   });
 });
 
+describe('EventsScreen choices', () => {
+  it('asks for what is chosen, and says how many filters are on', async () => {
+    mockGetEventCategories.mockResolvedValue({ data: [{ id: 4, name: 'Social', slug: 'social', color: 'blue' }] });
+    const screen = render(<EventsScreen />);
+    await latestFetcher()('cursor-1');
+    expect(mockGetCanonicalEvents).toHaveBeenLastCalledWith('upcoming', 'cursor-1', 20, { stepFree: null });
+
+    fireEvent.press(screen.getByTestId('events-filters'));
+    fireEvent.press(screen.getByTestId('events-step-free-yes'));
+    fireEvent.press(await screen.findByTestId('events-category-4'));
+    fireEvent.press(screen.getByTestId('events-when-past'));
+    fireEvent.changeText(screen.getByTestId('events-search'), 'cake ');
+    await latestFetcher()(null);
+    expect(mockGetCanonicalEvents).toHaveBeenLastCalledWith('past', null, 20, { stepFree: 'yes', categoryId: 4, search: 'cake' });
+    expect(screen.getByText('Filters (2)')).toBeTruthy();
+  });
+
+  it('asks for the place only when Near me is pressed, and takes the choice back on a second press', async () => {
+    mockRequestPermission.mockResolvedValue({ status: 'granted' });
+    mockGetPosition.mockResolvedValue({ coords: { latitude: 51.5, longitude: -0.1 } });
+    const screen = render(<EventsScreen />);
+    expect(mockRequestPermission).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId('events-near-me'));
+    fireEvent.press(await screen.findByTestId('events-radius-10'));
+    await latestFetcher()(null);
+    expect(mockGetCanonicalEvents).toHaveBeenLastCalledWith('upcoming', null, 20, { stepFree: null, near: { lat: 51.5, lng: -0.1, radiusKm: 10 } });
+    fireEvent.press(screen.getByTestId('events-near-me'));
+    expect(screen.queryByTestId('events-radius-10')).toBeNull();
+  });
+
+  it('says so when the phone will not give the place, with the way to its settings', async () => {
+    mockRequestPermission.mockResolvedValue({ status: 'denied', canAskAgain: false });
+    const screen = render(<EventsScreen />);
+    fireEvent.press(screen.getByTestId('events-near-me'));
+    expect(await screen.findByText('Open settings')).toBeTruthy();
+    expect(mockGetPosition).not.toHaveBeenCalled();
+  });
+
+  it('never shows the answer to other choices', () => {
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [mockEvent], answersOther: true });
+    const { queryByText } = render(<EventsScreen />);
+    expect(queryByText('Community Bake Sale')).toBeNull();
+    expect(queryByText('No upcoming events')).toBeNull();
+  });
+
+  it('counts the events only once they are all here', () => {
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [mockEvent], hasMore: true });
+    const screen = render(<EventsScreen />);
+    expect(screen.queryByTestId('events-count')).toBeNull();
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [mockEvent] });
+    screen.rerender(<EventsScreen />);
+    expect(screen.getByTestId('events-count').props.children).toBe('1 event');
+  });
+
+  it('offers New event only to a member who may make one', () => {
+    expect(render(<EventsScreen />).getByTestId('events-new')).toBeTruthy();
+    mockUser = { id: 1, can_create_events: false };
+    const screen = render(<EventsScreen />);
+    expect(screen.queryByTestId('events-new')).toBeNull();
+    expect(screen.queryByText('Create event')).toBeNull();
+  });
+});
+
+describe('EventsScreen when a request fails', () => {
+  it('says why, with Retry, when there is nothing to show', async () => {
+    const refresh = jest.fn();
+    const screen = render(<EventsScreen />);
+    await failPage(screen, null, { error: 'The events service is unavailable right now.', refresh });
+    expect(screen.getByText('The events service is unavailable right now.')).toBeTruthy();
+    fireEvent.press(screen.getByText('Retry'));
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  /**
+   * 🔴 A failed LATER page used to swap the whole list for the error card, and Retry
+   * restarted from page one (audit 2026-09-07, C/F-5).
+   */
+  it('keeps the loaded events when a later page fails, and retries just that page', async () => {
+    const loadMore = jest.fn();
+    const refresh = jest.fn();
+    const screen = render(<EventsScreen />);
+    await failPage(screen, 'cursor-2', { items: [mockEvent], error: 'Page two failed.', hasMore: true, loadMore, refresh });
+    expect(screen.getByText('Community Bake Sale')).toBeTruthy();
+    expect(screen.getByTestId('events-load-more-error')).toBeTruthy();
+    fireEvent.press(screen.getByText('Retry'));
+    expect(loadMore).toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('EventsScreen after a visit to an event', () => {
+  it('changes just that row, keeping what only the list knows', () => {
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [mockEvent] });
+    render(<EventsScreen />);
+    act(() => announceEvent({ ...mockEvent, title: 'Renamed', distance_km: undefined }));
+    const change = mockMutateItems.mock.calls[0][0] as (rows: unknown[]) => { title: string; distance_km?: number }[];
+    const rows = change([{ ...mockEvent, distance_km: 3 }, { ...mockEvent, id: 11 }]);
+    expect(rows[0]).toEqual(expect.objectContaining({ title: 'Renamed', distance_km: 3 }));
+    expect(rows[1].title).toBe('Community Bake Sale');
+  });
+
+  it('loads again only when something was made, removed or cancelled', async () => {
+    const refresh = jest.fn();
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [mockEvent], refresh });
+    render(<EventsScreen />);
+    act(() => { mockFocusEffects.at(-1)?.(); });
+    expect(refresh).not.toHaveBeenCalled();
+    markEventsStale();
+    act(() => { mockFocusEffects.at(-1)?.(); });
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+  });
+});
+
 /*
   My Events — events the member organises or is going to (GET /v2/events?scope=mine).
   The member's own profile opens it with ?scope=mine.
 */
 describe('EventsScreen My Events', () => {
-  function latestFetcher() {
-    return mockUsePaginatedApi.mock.calls.at(-1)?.[0] as (cursor: string | null) => Promise<unknown>;
-  }
-
   it('toggles My Events on and off, keeping Upcoming/Past', async () => {
     const { getByTestId } = render(<EventsScreen />);
 
@@ -448,6 +486,8 @@ describe('EventsScreen My Events', () => {
   it('opens straight on My Events from ?scope=mine', async () => {
     mockSearchParams = { scope: 'mine' };
     render(<EventsScreen />);
+    // Taken off the address, or the same link would do nothing the second time.
+    expect(mockSetParams).toHaveBeenCalledWith({ scope: undefined });
 
     await latestFetcher()(null);
     expect(mockGetCanonicalEvents).toHaveBeenLastCalledWith('upcoming', null, 20, { stepFree: null, mine: true });

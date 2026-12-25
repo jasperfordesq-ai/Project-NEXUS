@@ -3,498 +3,506 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, RefreshControl, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { FlatList, Linking, RefreshControl, Text, useWindowDimensions, View } from 'react-native';
+import { useScrollToTop } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
-import { Ionicons } from '@/components/ui/Icon';
-import * as Haptics from '@/lib/haptics';
-import { Card as HeroCard, Select, Separator, Spinner, Surface } from 'heroui-native';
-import { Tabs } from '@/components/ui/NativeTabs';
-import { Button as HeroButton } from '@/components/ui/NativeButton';
-import { Chip } from '@/components/ui/StatusChip';
+import { router, useFocusEffect, useLocalSearchParams, useNavigation, type Href } from 'expo-router';
+import * as Location from 'expo-location';
+import { Spinner } from 'heroui-native';
 import { useTranslation } from 'react-i18next';
 
+import EventCard from '@/components/events/EventCard';
+import AccentIcon from '@/components/ui/AccentIcon';
+import { Choice, ChoiceStrip } from '@/components/ui/ChoiceStrip';
+import ErrorState from '@/components/ui/ErrorState';
+import { Ionicons } from '@/components/ui/Icon';
+import ListMessage from '@/components/ui/ListMessage';
+import { Button as HeroButton } from '@/components/ui/NativeButton';
+import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
+import SearchInput from '@/components/ui/SearchInput';
+import { EventCardSkeleton } from '@/components/ui/Skeleton';
+import { withRouteGate } from '@/components/withRouteGate';
 import {
   getCanonicalEvents,
+  getEventCategories,
   type CanonicalEvent,
   type CanonicalEventsResponse,
+  type EventCategory,
   type EventStepFreeFilter,
 } from '@/lib/api/events';
+import { eventsVersion, onEventAnnounced } from '@/lib/events/eventChanges';
+import { mayCreateEvents } from '@/lib/events/eventState';
+import * as Haptics from '@/lib/haptics';
+import { useAuth } from '@/lib/hooks/useAuth';
+import { useDebounce } from '@/lib/hooks/useDebounce';
 import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
-import { useTheme, type Theme } from '@/lib/hooks/useTheme';
-import { withAlpha } from '@/lib/utils/color';
-import { resolveImageUrl } from '@/lib/utils/resolveImageUrl';
-import { EventCardSkeleton } from '@/components/ui/Skeleton';
-import NativePressable from '@/components/ui/NativePressable';
-import { dateLocale } from '@/lib/utils/dateLocale';
-import { formatEventSchedule } from '@/lib/utils/eventDateTime';
-import { withRouteGate } from '@/components/withRouteGate';
-import RemoteImage from '@/components/ui/RemoteImage';
-import ItemCover from '@/components/ui/ItemCover';
-import CategoryLabel from '@/components/ui/CategoryLabel';
-import { bandColours, colourForSeed, coverColours, coverSeed } from '@/lib/theme/itemColours';
-import { useCategoryListColours, useColourScheme, useItemPalette } from '@/lib/theme/useItemColours';
-import { labelWithImageDescription } from '@/lib/utils/imageDescription';
+import { useTheme } from '@/lib/hooks/useTheme';
 
-function extractEventsPage(r: CanonicalEventsResponse) {
-  return {
-    items: r.data,
-    cursor: r.meta.cursor ?? null,
-    hasMore: r.meta.has_more,
-  };
+/** A page of events, marked with the choices (search, filters, place) it answers. */
+type EventsPage = CanonicalEventsResponse & { listKey: string };
+
+function extractEventsPage(response: EventsPage) {
+  return { items: response.data, cursor: response.meta.cursor ?? null, hasMore: response.meta.has_more };
 }
 
-type EventTab = 'upcoming' | 'past';
+type When = 'upcoming' | 'past';
 type StepFreeSelection = 'any' | EventStepFreeFilter;
-type TFunction = (key: string, options?: Record<string, unknown>) => string;
-const STEP_FREE_OPTIONS: readonly StepFreeSelection[] = ['any', 'yes', 'no', 'unknown'];
 
-function isStepFreeSelection(value: unknown): value is StepFreeSelection {
-  return typeof value === 'string' && STEP_FREE_OPTIONS.includes(value as StepFreeSelection);
-}
+const WHEN_OPTIONS: readonly When[] = ['upcoming', 'past'];
+const STEP_FREE_OPTIONS: readonly StepFreeSelection[] = ['any', 'yes', 'no', 'unknown'];
+const RADIUS_OPTIONS = [5, 10, 25, 50, 100] as const;
+const DEFAULT_RADIUS_KM = 25;
+
+/** Away longer than this, a member is shown what is new rather than where they were. */
+const FRESH_FOR_MS = 10 * 60_000;
 
 function EventsScreen() {
-  const { t } = useTranslation(['events', 'common']);
-  const primary = usePrimaryColor();
+  const { t, i18n } = useTranslation(['events', 'exchanges', 'common']);
+  const { user } = useAuth();
+  const brand = usePrimaryColor();
   const theme = useTheme();
-  const [when, setWhen] = useState<EventTab>('upcoming');
-  const [stepFree, setStepFree] = useState<StepFreeSelection>('any');
+  const { fontScale } = useWindowDimensions();
+  const stackHeader = fontScale > 1.3;
+  const mayCreate = mayCreateEvents(user);
+  const listRef = useRef<FlatList<CanonicalEvent>>(null);
+  useScrollToTop(listRef);
+
   /*
-    "My Events" — only events the member organises or is going to (`scope=mine` on the
-    API, combinable with Upcoming/Past). `?scope=mine` opens the screen on it: the
-    member's own profile links here from its Events card, and so does the website's
-    /events?scope=mine. The effect follows a later link while the tab is already mounted.
+    "My events" — only events the member organises or is going to (`scope=mine`), whichever of
+    Upcoming and Past is showing. The member's own profile opens the page on it with
+    ?scope=mine, also while this tab is already open. The word is taken off the address once
+    it has been obeyed, or the same link would do nothing the second time.
   */
+  const navigation = useNavigation();
   const { scope } = useLocalSearchParams<{ scope?: string }>();
   const [mine, setMine] = useState(scope === 'mine');
   useEffect(() => {
-    if (scope === 'mine') setMine(true);
-  }, [scope]);
+    if (scope !== 'mine') return;
+    setMine(true);
+    navigation.setParams({ scope: undefined } as never);
+  }, [navigation, scope]);
 
-  const fetcher = useCallback(
-    (cursor: string | null) => getCanonicalEvents(when, cursor, 20, {
-      stepFree: stepFree === 'any' ? null : stepFree,
-      ...(mine ? { mine: true } : {}),
-    }),
-    [when, stepFree, mine],
-  );
+  const [when, setWhen] = useState<When>('upcoming');
+  const [search, setSearch] = useState('');
+  const [categoryId, setCategoryId] = useState<number | null>(null);
+  const [categories, setCategories] = useState<EventCategory[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [categoriesError, setCategoriesError] = useState(false);
+  const [categoriesAttempt, setCategoriesAttempt] = useState(0);
+  const [stepFree, setStepFree] = useState<StepFreeSelection>('any');
+  const [showFilters, setShowFilters] = useState(false);
+  const [position, setPosition] = useState<{ lat: number; lng: number } | null>(null);
+  const [radiusKm, setRadiusKm] = useState<number>(DEFAULT_RADIUS_KM);
+  const [isLocating, setIsLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  // The phone will not ask again after a permanent refusal, so the only way back is the app's
+  // page in the phone settings.
+  const [locationBlocked, setLocationBlocked] = useState(false);
+  // Which request failed, and for which choices: a failed refresh is said at the top of the
+  // list, a failed next page at its end, and neither under choices made since.
+  const [failure, setFailure] = useState<{ listKey: string; page: 'first' | 'next' } | null>(null);
+  const debouncedSearch = useDebounce(search, 400).trim();
 
-  const { items, isLoading, isLoadingMore, hasMore, refresh, loadMore, error } =
-    usePaginatedApi<CanonicalEvent, CanonicalEventsResponse>(fetcher, extractEventsPage, [when, stepFree, mine]);
+  // The server names categories in the member's language, so a new language asks again.
+  const language = i18n.language;
+  useEffect(() => {
+    let cancelled = false;
+    setCategoriesLoading(true);
+    setCategoriesError(false);
+    getEventCategories()
+      .then((response) => { if (!cancelled) setCategories(response.data ?? []); })
+      .catch(() => { if (!cancelled) setCategoriesError(true); })
+      .finally(() => { if (!cancelled) setCategoriesLoading(false); });
+    return () => { cancelled = true; };
+  }, [categoriesAttempt, language]);
 
-  function handleMineToggle() {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setMine((current) => !current);
-  }
-  const refreshOnFocus = refresh;
+  const listKey = [
+    language, when, mine, categoryId, stepFree,
+    position ? `${position.lat},${position.lng},${radiusKm}` : '',
+    debouncedSearch,
+  ].join('|');
+  const currentListKey = useRef(listKey);
+  useEffect(() => { currentListKey.current = listKey; }, [listKey]);
+
+  const fetchEvents = useCallback(async (cursor: string | null): Promise<EventsPage> => {
+    try {
+      const page = await getCanonicalEvents(when, cursor, 20, {
+        stepFree: stepFree === 'any' ? null : stepFree,
+        ...(mine ? { mine: true } : {}),
+        ...(categoryId !== null ? { categoryId } : {}),
+        ...(debouncedSearch ? { search: debouncedSearch } : {}),
+        ...(position ? { near: { ...position, radiusKm } } : {}),
+      });
+      return { ...page, listKey };
+    } catch (err) {
+      if (currentListKey.current === listKey) setFailure({ listKey, page: cursor === null ? 'first' : 'next' });
+      throw err;
+    }
+  }, [categoryId, debouncedSearch, listKey, mine, position, radiusKm, stepFree, when]);
+
+  const { items: loadedItems, response, isLoading: isFetching, isLoadingMore, error: loadError, hasMore, loadMore, refresh, mutateItems } =
+    usePaginatedApi<CanonicalEvent, EventsPage>(fetchEvents, extractEventsPage, [listKey]);
+  // The hook starts the new request just AFTER the screen has drawn the new choice, so an
+  // answer to another choice, or its error, counts as still loading (as on Listings).
+  const isAnswered = response?.listKey === listKey;
+  const items = isAnswered ? loadedItems : [];
+  const error = failure?.listKey === listKey ? loadError : null;
+  const isLoading = isFetching || (!isAnswered && !error);
+  const nextPageFailed = Boolean(error) && failure?.page === 'next';
+
   /*
-    🔴 S4-09: an RSVP, a join, or something created on a child screen was invisible here
-    until the member pulled to refresh — the list still offered "Apply" for an opportunity
-    they had applied to. Refetch on every return; the first mount already fetched.
+    🔴 Coming back from an event keeps the member's place. Loading again on every return cut
+    the list to its first 20. What changed on the event's own page arrives through
+    `onEventAnnounced`; the list loads again only when `eventsVersion()` moved or after a long
+    time away. Through a ref, or the effect would ask the server again on every new choice.
   */
-  const hasFocusedOnceRef = useRef(false);
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
+  const seenVersion = useRef(eventsVersion());
+  const leftAt = useRef<number | null>(null);
   useFocusEffect(
     useCallback(() => {
-      if (!hasFocusedOnceRef.current) {
-        hasFocusedOnceRef.current = true;
+      const wasAwayLong = leftAt.current !== null && Date.now() - leftAt.current > FRESH_FOR_MS;
+      if (seenVersion.current !== eventsVersion() || wasAwayLong) {
+        seenVersion.current = eventsVersion();
+        refreshRef.current();
+      }
+      return () => { leftAt.current = Date.now(); };
+    }, []),
+  );
+  useEffect(() => onEventAnnounced((changed) => {
+    // One event read on its own has no distance and no faces: those stay as they were listed.
+    mutateItems((rows) => rows.map((row) => (row.id === changed.id
+      ? { ...changed, distance_km: row.distance_km, going_preview: row.going_preview, series: row.series }
+      : row)));
+  }), [mutateItems]);
+
+  const filterCount = [categoryId !== null, stepFree !== 'any'].filter(Boolean).length;
+  // From the delayed text, which is what the answer on screen was asked for.
+  const isNarrowed = Boolean(debouncedSearch) || filterCount > 0 || position !== null;
+
+  const clearLocationProblem = useCallback(() => {
+    setLocationError(null);
+    setLocationBlocked(false);
+  }, []);
+
+  const resetFilters = useCallback(() => {
+    setSearch('');
+    setCategoryId(null);
+    setStepFree('any');
+    setShowFilters(false);
+    setPosition(null);
+    setRadiusKm(DEFAULT_RADIUS_KM);
+    clearLocationProblem();
+  }, [clearLocationProblem]);
+
+  const handleNearMePress = useCallback(async () => {
+    clearLocationProblem();
+    if (position) {
+      setPosition(null);
+      return;
+    }
+    setIsLocating(true);
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== 'granted') {
+        setLocationError(t('nearMe.permissionDenied'));
+        setLocationBlocked(permission.canAskAgain === false);
         return;
       }
-      refreshOnFocus();
-    }, [refreshOnFocus]),
+      const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setPosition({ lat: current.coords.latitude, lng: current.coords.longitude });
+      void Haptics.selectionAsync();
+    } catch {
+      setLocationError(t('exchanges:locationUnavailable'));
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    } finally {
+      setIsLocating(false);
+    }
+  }, [clearLocationProblem, position, t]);
+
+  const openCreate = useCallback(() => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push('/(modals)/new-event' as Href);
+  }, []);
+
+  // The server sends no total, so a number is shown only once the whole list is here: "20
+  // events" with more to come would be untrue. With no rows the message below says why.
+  const countLabel = items.length === 0
+    ? isLoading ? t('resultsLoading') : null
+    : hasMore ? null : t('resultsCount', { count: items.length });
+
+  const controls = (
+    <View className="gap-2 pb-2">
+      <View
+        testID="events-header-row"
+        // At large text the title and the buttons cannot share a row: the title would break mid-word.
+        className={stackHeader ? 'gap-2 px-4' : 'flex-row items-center justify-between gap-3 px-4'}
+      >
+        <View className="min-w-0 shrink">
+          <Text accessibilityRole="header" className="text-xl font-bold" style={{ color: theme.text }}>{t('title')}</Text>
+          {countLabel ? (
+            <Text testID="events-count" accessibilityLiveRegion="polite" className="text-xs" style={{ color: theme.textSecondary }}>
+              {countLabel}
+            </Text>
+          ) : null}
+        </View>
+        <View className="flex-row flex-wrap items-center gap-2">
+          <HeroButton
+            size="sm"
+            variant={showFilters ? 'primary' : 'secondary'}
+            testID="events-filters"
+            onPress={() => setShowFilters((current) => !current)}
+            accessibilityState={{ expanded: showFilters }}
+            style={{ minHeight: 48 }}
+          >
+            {showFilters ? <AccentIcon name="options-outline" size={15} /> : <Ionicons name="options-outline" size={15} color={theme.textMuted} />}
+            <HeroButton.Label>
+              {filterCount > 0 ? t('exchanges:filtersWithCount', { count: filterCount }) : t('exchanges:filters')}
+            </HeroButton.Label>
+          </HeroButton>
+          {mayCreate ? (
+            <HeroButton isIconOnly size="md" variant="primary" testID="events-new" onPress={openCreate} accessibilityLabel={t('createEvent')}>
+              <AccentIcon name="add" size={20} />
+            </HeroButton>
+          ) : null}
+        </View>
+      </View>
+
+      <ChoiceStrip
+        label={t('whenLabel')}
+        trailing={
+          <>
+            <Choice
+              testID="events-my-events-toggle"
+              label={t('myEvents.button')}
+              icon="person-outline"
+              selected={mine}
+              onPress={() => setMine((current) => !current)}
+            />
+            <Choice
+              testID="events-near-me"
+              label={t('exchanges:nearMe')}
+              icon="location-outline"
+              selected={position !== null}
+              busy={isLocating}
+              onPress={() => void handleNearMePress()}
+            />
+          </>
+        }
+      >
+        {WHEN_OPTIONS.map((option) => (
+          <Choice key={option} testID={`events-when-${option}`} label={t(option)} selected={when === option} onPress={() => setWhen(option)} />
+        ))}
+      </ChoiceStrip>
+
+      {position ? (
+        <View className="gap-1">
+          <ChoiceStrip label={t('exchanges:radiusLabel')}>
+            {RADIUS_OPTIONS.map((option) => (
+              <Choice
+                key={option}
+                testID={`events-radius-${option}`}
+                label={t('exchanges:radiusKm', { radius: option })}
+                selected={radiusKm === option}
+                onPress={() => setRadiusKm(option)}
+              />
+            ))}
+          </ChoiceStrip>
+          <Text className="px-4 text-xs leading-4" style={{ color: theme.textSecondary }}>{t('nearMe.note')}</Text>
+        </View>
+      ) : null}
+
+      {locationError ? (
+        <View className="flex-row flex-wrap items-center gap-2 px-4" accessibilityRole="alert">
+          <Text className="text-sm leading-5" style={{ color: theme.error }}>{locationError}</Text>
+          {locationBlocked ? (
+            <HeroButton size="sm" variant="secondary" onPress={() => { void Linking.openSettings().catch(() => undefined); }}>
+              <HeroButton.Label>{t('notifications:permissionCard.openSettings')}</HeroButton.Label>
+            </HeroButton>
+          ) : null}
+        </View>
+      ) : null}
+
+      {showFilters ? (
+        <View className="gap-3 py-1">
+          {categories.length > 0 || categoriesLoading || categoriesError ? (
+            <FilterSection label={t('exchanges:category')}>
+              {categoriesError ? (
+                <Choice
+                  label={t('exchanges:categoriesRetry')}
+                  icon="refresh-outline"
+                  selected={false}
+                  onPress={() => setCategoriesAttempt((n) => n + 1)}
+                />
+              ) : null}
+              <Choice
+                label={categories.length === 0 && categoriesLoading ? t('exchanges:categoriesLoading') : t('exchanges:filterAllCategories')}
+                selected={categoryId === null}
+                onPress={() => setCategoryId(null)}
+              />
+              {categories.map((category) => (
+                <Choice
+                  key={category.id}
+                  testID={`events-category-${category.id}`}
+                  label={category.name}
+                  selected={categoryId === category.id}
+                  onPress={() => setCategoryId(category.id)}
+                />
+              ))}
+            </FilterSection>
+          ) : null}
+          <FilterSection label={t('accessibilityFilter.label')} hint={t('accessibilityFilter.hint')}>
+            {STEP_FREE_OPTIONS.map((option) => (
+              <Choice
+                key={option}
+                testID={`events-step-free-${option}`}
+                label={t(`accessibilityFilter.options.${option}`)}
+                selected={stepFree === option}
+                onPress={() => setStepFree(option)}
+              />
+            ))}
+          </FilterSection>
+        </View>
+      ) : null}
+
+      {/* With no rows the message below has the same button. */}
+      {isNarrowed && items.length > 0 ? (
+        <View className="flex-row px-4">
+          <HeroButton size="sm" variant="ghost" onPress={resetFilters}>
+            <Ionicons name="close-outline" size={16} color={theme.textMuted} />
+            <HeroButton.Label style={{ color: theme.textSecondary }}>{t('exchanges:clearFilters')}</HeroButton.Label>
+          </HeroButton>
+        </View>
+      ) : null}
+
+      {error && items.length > 0 && failure?.page === 'first' ? (
+        <View className="px-4"><RefreshFailedNotice error={error} onRetry={refresh} isRetrying={isLoading} /></View>
+      ) : null}
+    </View>
   );
 
-
-  function handleTabChange(tab: EventTab) {
-    if (tab !== when) {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      setWhen(tab);
+  function renderEmpty() {
+    if (isLoading) {
+      return <><EventCardSkeleton /><EventCardSkeleton /><EventCardSkeleton /><EventCardSkeleton /><EventCardSkeleton /></>;
     }
+    if (error) {
+      return (
+        <ListMessage icon="warning-outline" iconColor={theme.error} title={t('loadError')} subtitle={error}>
+          <HeroButton size="sm" variant="primary" onPress={refresh}>
+            <HeroButton.Label>{t('common:buttons.retry')}</HeroButton.Label>
+          </HeroButton>
+        </ListMessage>
+      );
+    }
+    if (isNarrowed) {
+      return (
+        <ListMessage icon="search-outline" title={t('emptyFiltered')} subtitle={t('exchanges:emptySubtitle')}>
+          <HeroButton size="sm" variant="secondary" onPress={resetFilters}>
+            <HeroButton.Label>{t('exchanges:clearFilters')}</HeroButton.Label>
+          </HeroButton>
+        </ListMessage>
+      );
+    }
+    const other: When = when === 'upcoming' ? 'past' : 'upcoming';
+    return (
+      <ListMessage
+        icon="calendar-outline"
+        title={t(when === 'upcoming' ? 'emptyUpcoming' : 'emptyPast')}
+        subtitle={mine ? t('myEvents.hint') : undefined}
+      >
+        {/* Somebody who has been to things may have nothing coming up, and the other way round. */}
+        {mine ? (
+          <>
+            <HeroButton size="sm" variant="secondary" testID="events-empty-other" onPress={() => setWhen(other)}>
+              <HeroButton.Label>{t(other === 'past' ? 'showPast' : 'showUpcoming')}</HeroButton.Label>
+            </HeroButton>
+            <HeroButton size="sm" variant="secondary" onPress={() => setMine(false)}>
+              <HeroButton.Label>{t('showEveryones')}</HeroButton.Label>
+            </HeroButton>
+          </>
+        ) : mayCreate && when === 'upcoming' ? (
+          <HeroButton size="sm" variant="primary" onPress={openCreate}>
+            <AccentIcon name="add" size={16} />
+            <HeroButton.Label>{t('createEvent')}</HeroButton.Label>
+          </HeroButton>
+        ) : null}
+      </ListMessage>
+    );
   }
 
   return (
     <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
-      {error && items.length === 0 ? (
-        <View className="flex-1">
-          <EventsHeader t={t} primary={primary} theme={theme} when={when} onTabChange={handleTabChange} stepFree={stepFree} onStepFreeChange={setStepFree} mine={mine} onMineToggle={handleMineToggle} count={error && items.length === 0 ? null : items.length} isLoading={isLoading} />
-          <HeroCard variant="secondary" className="mx-4 my-8">
-            <HeroCard.Body className="items-center gap-4">
-              <Ionicons name="warning-outline" size={30} color={primary} />
-              <Text className="text-center text-sm leading-5" style={{ color: theme.textSecondary }}>{t('loadError')}</Text>
-              {/* The server's own reason, like every other list screen (audit 2026-09-07, A/F-21). */}
-              <Text className="text-center text-xs leading-4" style={{ color: theme.textMuted }}>{error}</Text>
-              <HeroButton variant="primary" onPress={() => void refresh()}>
-                <HeroButton.Label>{t('common:buttons.retry')}</HeroButton.Label>
-              </HeroButton>
-            </HeroCard.Body>
-          </HeroCard>
-        </View>
-      ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(item) => String(item.id)}
-          renderItem={({ item }) => (
-            <EventCard
-              event={item}
-              primary={primary}
-              t={t}
-              onPress={() =>
-                router.push({ pathname: '/(modals)/event-detail', params: { id: String(item.id) } })
-              }
-            />
-          )}
-          refreshControl={
-            <RefreshControl
-              refreshing={isLoading && items.length > 0}
-              onRefresh={() => void refresh()}
-              tintColor={primary}
-              colors={[primary]}
-            />
-          }
-          onEndReached={() => { if (hasMore) void loadMore(); }}
-          onEndReachedThreshold={0.4}
-          ListHeaderComponent={
-            <EventsHeader t={t} primary={primary} theme={theme} when={when} onTabChange={handleTabChange} stepFree={stepFree} onStepFreeChange={setStepFree} mine={mine} onMineToggle={handleMineToggle} count={error && items.length === 0 ? null : items.length} isLoading={isLoading} />
-          }
-          ListEmptyComponent={
-            isLoading ? (
-              <><EventCardSkeleton /><EventCardSkeleton /><EventCardSkeleton /></>
-            ) : (
-              <HeroCard variant="secondary" className="mx-4 my-8">
-                <HeroCard.Body className="items-center gap-3">
-                  <Ionicons name="calendar-outline" size={34} color={primary} />
-                  <Text className="text-center text-[17px] font-semibold" style={{ color: theme.text }}>
-                    {t('noEvents', { when: t(when).toLowerCase() })}
-                  </Text>
-                  <Text className="text-center text-sm leading-5" style={{ color: theme.textSecondary }}>
-                    {mine ? t('myEvents.empty') : when === 'upcoming' ? t('emptyUpcoming') : t('emptyPast')}
-                  </Text>
-                </HeroCard.Body>
-              </HeroCard>
-            )
-          }
-          ListFooterComponent={
-            isLoadingMore ? (
-              <View className="py-4 items-center"><Spinner size="sm" /></View>
-            ) : error && items.length > 0 ? (
-              /*
-                🔴 A failed LATER page used to swap the whole list for the error card and
-                Retry restarted from page one (audit 2026-09-07, C/F-5). Keep what loaded;
-                offer to fetch the missing page.
-              */
-              <View className="items-center gap-2 px-4 py-4" testID="events-load-more-error">
-                <Text className="text-center text-xs" style={{ color: theme.textSecondary }}>{error}</Text>
-                <HeroButton size="sm" variant="secondary" onPress={() => void loadMore()}>
-                  <HeroButton.Label>{t('common:buttons.retry')}</HeroButton.Label>
-                </HeroButton>
-              </View>
-            ) : !hasMore && items.length > 0 && !isLoading ? (
-              <View className="py-4 items-center">
-                <Text className="text-xs" style={{ color: theme.textSecondary }}>{t('common:endOfList')}</Text>
-              </View>
-            ) : null
-          }
-          contentContainerStyle={items.length === 0 ? { flexGrow: 1, paddingBottom: 112 } : { paddingBottom: 112 }}
+      {/* 🔴 The only thing pinned: everything else scrolls with the list (as on Listings). */}
+      <View className="px-4 pb-2 pt-3">
+        <SearchInput
+          testID="events-search"
+          value={search}
+          onChangeText={setSearch}
+          placeholder={t('searchPlaceholder')}
+          clearLabel={t('exchanges:clearSearch')}
+          returnKeyType="search"
+          containerClassName="mb-0"
         />
-      )}
+      </View>
+
+      <FlatList<CanonicalEvent>
+        ref={listRef}
+        data={items}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={({ item }) => <EventCard event={item} />}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        ListHeaderComponent={controls}
+        refreshControl={
+          <RefreshControl
+            refreshing={isLoading && items.length > 0}
+            onRefresh={() => {
+              setCategoriesAttempt((n) => n + 1);
+              refresh();
+            }}
+            tintColor={brand}
+            colors={[brand]}
+          />
+        }
+        // 🔴 After a failure only Retry asks again: a FlatList calls this each time its footer
+        // changes height, so the message itself would set off the next request.
+        onEndReached={() => { if (!nextPageFailed) loadMore(); }}
+        onEndReachedThreshold={0.3}
+        initialNumToRender={6}
+        maxToRenderPerBatch={8}
+        windowSize={11}
+        ListEmptyComponent={renderEmpty()}
+        ListFooterComponent={
+          items.length === 0 ? null
+          : nextPageFailed ? (
+            <View testID="events-load-more-error">
+              <ErrorState subtitle={error ?? undefined} onRetry={loadMore} isRetrying={isLoading || isLoadingMore} />
+            </View>
+          ) : isLoadingMore ? (
+            <View className="items-center py-4"><Spinner size="sm" /></View>
+          ) : !hasMore && !isLoading && !error ? (
+            <View className="items-center py-4">
+              <Text className="text-xs" style={{ color: theme.textSecondary }}>{t('common:endOfList')}</Text>
+            </View>
+          ) : null
+        }
+        contentContainerStyle={{ paddingBottom: 112 }}
+      />
     </SafeAreaView>
   );
 }
 
-function EventsHeader({
-  t,
-  primary,
-  theme,
-  when,
-  onTabChange,
-  stepFree,
-  onStepFreeChange,
-  mine,
-  onMineToggle,
-  count,
-  isLoading,
-}: {
-  t: TFunction;
-  primary: string;
-  theme: Theme;
-  when: EventTab;
-  onTabChange: (tab: EventTab) => void;
-  stepFree: StepFreeSelection;
-  onStepFreeChange: (value: StepFreeSelection) => void;
-  mine: boolean;
-  onMineToggle: () => void;
-  count: number | null;
-  isLoading: boolean;
-}) {
-  return (
-    <View className="gap-3 pb-2">
-      <HeroCard variant="default" className="mx-4 mt-4 overflow-hidden">
-        <View className="h-1 w-full" style={{ backgroundColor: '#F59E0B' }} />
-        <HeroCard.Body className="gap-4 px-4 py-4">
-          <View className="flex-row items-start justify-between gap-4">
-            <View className="min-w-0 flex-1">
-              <View className="mb-2 flex-row items-center gap-2">
-                <View className="h-8 w-8 items-center justify-center rounded-full" style={{ backgroundColor: 'rgba(245, 158, 11, 0.16)' }}>
-                  <Ionicons name="calendar-outline" size={18} color="#F59E0B" />
-                </View>
-                <Text className="text-xs font-semibold uppercase" style={{ color: theme.textSecondary }}>
-                  {t('heroEyebrow')}
-                </Text>
-              </View>
-              <Text className="text-2xl font-bold leading-8" style={{ color: theme.text }}>
-                {t('title')}
-              </Text>
-              <Text className="mt-1 text-sm leading-5" style={{ color: theme.textSecondary }}>
-                {t('subtitle')}
-              </Text>
-            </View>
-            <HeroButton
-              size="sm"
-              variant="secondary"
-              isIconOnly
-              onPress={() => {
-                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                router.push('/(modals)/new-event' as Href);
-              }}
-              accessibilityLabel={t('createEvent')}
-            >
-              <Ionicons name="add-outline" size={18} color={primary} />
-            </HeroButton>
-          </View>
-        </HeroCard.Body>
-      </HeroCard>
-
-      <Surface variant="default" className="mx-4 gap-3 rounded-panel-inner p-3">
-        <View className="flex-row items-center justify-between gap-3">
-          <View className="min-w-0 flex-1">
-            <Text className="text-base font-semibold" style={{ color: theme.text }}>
-              {t('browse')}
-            </Text>
-            <Text className="mt-0.5 text-sm" style={{ color: theme.textSecondary }} numberOfLines={2}>
-              {t('filtersIntro')}
-            </Text>
-          </View>
-          {/* null = the load failed with nothing shown; "0 results" would be untrue. */}
-          {count === null && !isLoading ? null : (
-            <Chip size="sm" variant="soft" color="warning">
-              <Ionicons name="calendar-outline" size={12} color="#F59E0B" />
-              <Chip.Label>{isLoading ? t('resultsLoading') : t('resultsCount', { count: count ?? 0 })}</Chip.Label>
-            </Chip>
-          )}
-        </View>
-
-        <Tabs value={when} onValueChange={(value) => onTabChange(value as EventTab)} variant="secondary">
-          <Tabs.List>
-            <Tabs.Indicator />
-            <Tabs.Trigger value="upcoming">
-              <Ionicons name="sparkles-outline" size={15} color={when === 'upcoming' ? primary : theme.textMuted} />
-              <Tabs.Label>{t('upcoming')}</Tabs.Label>
-            </Tabs.Trigger>
-            <Tabs.Trigger value="past">
-              <Ionicons name="archive-outline" size={15} color={when === 'past' ? primary : theme.textMuted} />
-              <Tabs.Label>{t('past')}</Tabs.Label>
-            </Tabs.Trigger>
-          </Tabs.List>
-        </Tabs>
-
-        {/* A toggle, as on the website: it narrows whichever of Upcoming/Past is showing. */}
-        <HeroButton
-          testID="events-my-events-toggle"
-          size="sm"
-          variant={mine ? 'primary' : 'secondary'}
-          onPress={onMineToggle}
-          accessibilityState={{ selected: mine }}
-        >
-          <Ionicons name={mine ? 'person' : 'person-outline'} size={15} color={mine ? theme.onPrimary : primary} />
-          <HeroButton.Label>{t('myEvents.button')}</HeroButton.Label>
-        </HeroButton>
-
-        <View className="gap-1.5">
-          <Text className="text-sm font-medium" style={{ color: theme.text }}>
-            {t('accessibilityFilter.label')}
-          </Text>
-          <Text className="text-xs leading-4" style={{ color: theme.textSecondary }}>
-            {t('accessibilityFilter.hint')}
-          </Text>
-          <Select
-            testID="events-step-free-select"
-            value={{ value: stepFree, label: t(`accessibilityFilter.options.${stepFree}`) }}
-            onValueChange={(option) => {
-              const selected = Array.isArray(option) ? option[0] : option;
-              if (isStepFreeSelection(selected?.value)) onStepFreeChange(selected.value);
-            }}
-            presentation="bottom-sheet"
-          >
-            <Select.Trigger testID="events-step-free-filter" accessibilityLabel={t('accessibilityFilter.label')}>
-              <Select.Value placeholder={t('accessibilityFilter.options.any')} />
-              <Select.TriggerIndicator />
-            </Select.Trigger>
-            <Select.Portal>
-              <Select.Overlay />
-              <Select.Content presentation="bottom-sheet" snapPoints={['42%']}>
-                <Select.ListLabel>{t('accessibilityFilter.label')}</Select.ListLabel>
-                {STEP_FREE_OPTIONS.map((option) => (
-                  <Select.Item
-                    key={option}
-                    value={option}
-                    label={t(`accessibilityFilter.options.${option}`)}
-                    testID={`events-step-free-${option}`}
-                  >
-                    <Select.ItemLabel />
-                    <Select.ItemIndicator />
-                  </Select.Item>
-                ))}
-              </Select.Content>
-            </Select.Portal>
-          </Select>
-        </View>
-      </Surface>
-    </View>
-  );
-}
-
-function EventCard({
-  event,
-  primary,
-  t,
-  onPress,
-}: {
-  event: CanonicalEvent;
-  primary: string;
-  t: TFunction;
-  onPress: () => void;
-}) {
+function FilterSection({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   const theme = useTheme();
-  const palette = useItemPalette();
-  const scheme = useColourScheme();
-  const eventCategoryColour = useCategoryListColours('event');
-  const schedule = formatEventSchedule(event.schedule, dateLocale());
-  const month = schedule.monthLabel ?? '-';
-  const day = schedule.dayLabel ?? '-';
-  const weekday = schedule.weekdayLabel ?? '';
-  const time = schedule.allDay ? t('allDay') : schedule.timeLabel ?? '-';
-  const coverImage = resolveImageUrl(event.primary_image?.url);
-  // The website's colour for this event's date tile: events in one category share
-  // it, others have their own (AWID: "clear categories"). 🔴 `category.colour` is a
-  // stored NAME ('blue' by default), not a hex: used as a colour it painted the strip
-  // pure #0000ff and, through withAlpha's fallback, the date tile grey.
-  // Its category's colour from the community's list of event categories (no two alike),
-  // else the event's own seed colour — exactly as the website's events page.
-  const colour = eventCategoryColour(event.category?.id) ?? colourForSeed(coverSeed.event(event.id, event.category?.id), palette);
-  const band = bandColours(colour, scheme);
-  const accent = coverColours(colour, scheme).dot;
-  const cover = (
-    <ItemCover colour={colour} icon="calendar-outline" style={{ width: '100%', height: 104 }} testID="event-card-cover" />
-  );
-  const lifecycleChip = event.schedule.operational_state === 'cancelled'
-    ? { label: t('cancelled'), color: 'danger' as const }
-    : event.schedule.operational_state === 'postponed'
-      ? { label: t('postponed'), color: 'warning' as const }
-      : event.schedule.operational_state === 'completed'
-        ? { label: t('completed'), color: 'success' as const }
-        : null;
-  const isRemote = event.online_access.mode !== 'in_person';
-  const locationLabel = event.online_access.mode === 'online' ? t('online') : event.location.label;
-
   return (
-    <NativePressable
-      className="mx-4 my-2"
-      onPress={() => {
-        onPress();
-      }}
-      // The card is read as one element, so the cover inside it is never reached on its own.
-      // The organiser's description joins the title; `primary_image.alt_text` is NOT used,
-      // because it falls back to the title and would read the title twice.
-      accessibilityLabel={coverImage ? labelWithImageDescription(event.title ?? '', event.primary_image?.description) : event.title ?? ''}
-      feedback="highlight"
-    >
-      <HeroCard variant="default" className="w-full overflow-hidden">
-        <View className="h-1 w-full" style={{ backgroundColor: accent }} />
-        {coverImage ? (
-          <RemoteImage uri={coverImage} style={{ width: '100%', height: 138 }} contentFit="cover" fallback={cover} />
-        ) : cover}
-        <HeroCard.Body className="gap-3 px-4 py-4">
-          <View className="flex-row gap-3">
-            <View
-              className="w-14 items-center justify-center rounded-xl border px-2 py-2"
-              style={{ backgroundColor: band.background, borderColor: withAlpha(accent, 0.28) }}
-              testID="event-card-date"
-            >
-              <Text className="text-[11px] font-semibold uppercase" style={{ color: band.text }}>{month}</Text>
-              <Text className="text-2xl font-bold" style={{ color: band.text }}>{day}</Text>
-              {weekday ? <Text className="text-[10px]" style={{ color: band.text }}>{weekday}</Text> : null}
-            </View>
-
-            <View className="min-w-0 flex-1 gap-2">
-              <View className="flex-row flex-wrap items-center gap-2">
-                {event.category?.name ? (
-                  <CategoryLabel label={event.category.name} colour={colour} testID="event-card-category" />
-                ) : null}
-                {lifecycleChip ? (
-                  <Chip size="sm" variant="soft" color={lifecycleChip.color}>
-                    <Chip.Label>{lifecycleChip.label}</Chip.Label>
-                  </Chip>
-                ) : event.relationship.capacity.is_full ? (
-                  <Chip size="sm" variant="soft" color="danger">
-                    <Chip.Label>{t('full')}</Chip.Label>
-                  </Chip>
-                ) : event.relationship.registration.state === 'confirmed' ? (
-                  <Chip size="sm" variant="soft" color="success">
-                    <Chip.Label>{t('going')}</Chip.Label>
-                  </Chip>
-                ) : event.relationship.engagement.state === 'interested' ? (
-                  <Chip size="sm" variant="soft" color="warning">
-                    <Chip.Label>{t('interested')}</Chip.Label>
-                  </Chip>
-                ) : null}
-                {event.series.named?.title ? (
-                  <Chip size="sm" variant="soft" color="default">
-                    <Chip.Label>{event.series.named.title}</Chip.Label>
-                  </Chip>
-                ) : null}
-              </View>
-              <Text className="text-base font-bold leading-6" style={{ color: theme.text }} numberOfLines={2}>
-                {event.title}
-              </Text>
-              {event.description ? (
-                <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={2}>
-                  {event.description}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-
-          <View className="flex-row flex-wrap gap-2">
-            <Surface variant="secondary" className="flex-row items-center gap-1 rounded-full px-3 py-1.5">
-              <Ionicons name="time-outline" size={14} color={theme.textMuted} />
-              <Text className="text-xs" style={{ color: theme.textSecondary }}>{time}</Text>
-            </Surface>
-            {locationLabel || isRemote ? (
-              <Surface variant="secondary" className="flex-row max-w-full items-center gap-1 rounded-full px-3 py-1.5">
-                <Ionicons name={isRemote ? 'videocam-outline' : 'location-outline'} size={14} color={theme.textMuted} />
-                <Text className="max-w-[220px] text-xs" style={{ color: theme.textSecondary }} numberOfLines={1}>
-                  {locationLabel ?? t('online')}
-                </Text>
-              </Surface>
-            ) : null}
-          </View>
-        </HeroCard.Body>
-
-        <View className="mx-4">
-          <Separator />
-        </View>
-        <HeroCard.Footer className="flex-row items-center justify-between gap-3 px-4 py-3">
-          <View className="flex-row items-center gap-2">
-            <Ionicons name="people-outline" size={16} color={theme.textMuted} />
-            <Text className="text-sm" style={{ color: theme.textSecondary }}>
-              {t('attendees', { going: event.metrics.confirmed_count, interested: event.metrics.interested_count })}
-            </Text>
-          </View>
-          <Ionicons name="arrow-forward" size={17} color={primary} />
-        </HeroCard.Footer>
-      </HeroCard>
-    </NativePressable>
+    <View className="gap-1">
+      <Text className="px-4 text-xs font-bold" style={{ color: theme.textSecondary }}>{label}</Text>
+      {hint ? <Text className="px-4 text-xs leading-4" style={{ color: theme.textSecondary }}>{hint}</Text> : null}
+      <ChoiceStrip label={label}>{children}</ChoiceStrip>
+    </View>
   );
 }
 

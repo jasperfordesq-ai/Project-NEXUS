@@ -1,6 +1,6 @@
 {
   "tab": "Configurazione futura",
-  "title": "Configurazione delle occorrenze future",
+  "title": "Impostazioni per le date future",
   "description": "Scegli quali definizioni dell’evento applicare quando vengono create nuove occorrenze.",
   "definition_only_title": "Solo definizioni",
   "definition_only_description": "Non copia mai partecipanti, iscrizioni, presenze, pagamenti, promemoria, analisi o cronologie di consegna e non modifica le occorrenze esistenti.",
@@ -9,11 +9,26 @@
   "sections_title": "Definizioni da riportare",
   "sections_description": "Ogni sezione viene scelta esplicitamente. Le assegnazioni dello staff non sono mai selezionate automaticamente.",
   "sections": {
-    "agenda": { "label": "Programma", "description": "Sessioni pianificate, relatori e definizioni delle risorse protette." },
-    "ticket_types": { "label": "Tipi di biglietto", "description": "Definizioni gratuite o in bozza e relative finestre di vendita." },
-    "registration": { "label": "Iscrizione", "description": "Impostazioni di iscrizione e modulo attualmente pubblicato." },
-    "safety": { "label": "Requisiti di sicurezza", "description": "Requisiti di sicurezza e idoneità attualmente pubblicati." },
-    "staff": { "label": "Assegnazioni dello staff", "description": "Opzione ad alto rischio: riporta i ruoli attivi nelle nuove occorrenze future." }
+    "agenda": {
+      "label": "Programma",
+      "description": "Sessioni pianificate, relatori e definizioni delle risorse protette."
+    },
+    "ticket_types": {
+      "label": "Tipi di biglietto",
+      "description": "Definizioni gratuite o in bozza e relative finestre di vendita."
+    },
+    "registration": {
+      "label": "Iscrizione",
+      "description": "Impostazioni di iscrizione e modulo attualmente pubblicato."
+    },
+    "safety": {
+      "label": "Requisiti di sicurezza",
+      "description": "Requisiti di sicurezza e idoneità attualmente pubblicati."
+    },
+    "staff": {
+      "label": "Assegnazioni dello staff",
+      "description": "Opzione ad alto rischio: riporta i ruoli attivi nelle nuove occorrenze future."
+    }
   },
   "section_not_permitted": "Il tuo ruolo nell’evento non può riportare questa sezione.",
   "no_sections_title": "Seleziona almeno una sezione",
@@ -40,16 +55,37 @@
   },
   "counts": {
     "none": "Nessuna definizione trovata nelle sezioni selezionate.",
-    "sessions": "Sessioni", "speakers": "Relatori", "resources": "Risorse", "ticket_types": "Tipi di biglietto",
-    "registration_settings": "Impostazioni di iscrizione", "published_forms": "Moduli pubblicati", "form_questions": "Domande del modulo",
-    "safety_requirements": "Requisiti di sicurezza", "staff_assignments": "Assegnazioni dello staff"
+    "sessions": "Sessioni",
+    "speakers": "Relatori",
+    "resources": "Risorse",
+    "ticket_types": "Tipi di biglietto",
+    "registration_settings": "Impostazioni di iscrizione",
+    "published_forms": "Moduli pubblicati",
+    "form_questions": "Domande del modulo",
+    "safety_requirements": "Requisiti di sicurezza",
+    "staff_assignments": "Assegnazioni dello staff"
   },
   "errors": {
-    "preview_error": { "title": "Impossibile preparare l’anteprima", "description": "Controlla le definizioni selezionate e riprova." },
-    "preview_expired": { "title": "Anteprima scaduta", "description": "Aggiorna l’anteprima prima di confermare. Non è stato salvato nulla." },
-    "preview_stale": { "title": "Le definizioni sono cambiate dopo l’anteprima", "description": "Prepara una nuova anteprima con le definizioni più recenti." },
-    "commit_conflict": { "title": "Configurazione futura non salvata", "description": "È stata salvata prima un’altra versione o richiesta in conflitto. Aggiorna e ricontrolla." },
-    "commit_error": { "title": "Impossibile salvare la configurazione futura", "description": "La chiave stabile di ripetizione è conservata. Conferma di nuovo o aggiorna l’anteprima se è scaduta." }
+    "preview_error": {
+      "title": "Impossibile preparare l’anteprima",
+      "description": "Controlla le definizioni selezionate e riprova."
+    },
+    "preview_expired": {
+      "title": "Anteprima scaduta",
+      "description": "Aggiorna l’anteprima prima di confermare. Non è stato salvato nulla."
+    },
+    "preview_stale": {
+      "title": "Le definizioni sono cambiate dopo l’anteprima",
+      "description": "Prepara una nuova anteprima con le definizioni più recenti."
+    },
+    "commit_conflict": {
+      "title": "Configurazione futura non salvata",
+      "description": "È stata salvata prima un’altra versione o richiesta in conflitto. Aggiorna e ricontrolla."
+    },
+    "commit_error": {
+      "title": "Impossibile salvare la configurazione futura",
+      "description": "La chiave stabile di ripetizione è conservata. Conferma di nuovo o aggiorna l’anteprima se è scaduta."
+    }
   },
   "success_created_title": "Configurazione futura salvata",
   "success_created_description": "La versione immutabile {{version}} si applicherà solo alle nuove occorrenze future.",

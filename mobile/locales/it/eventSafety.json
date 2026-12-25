@@ -2,7 +2,7 @@
   "safety": {
     "actions": {
       "retry": "Riprova",
-      "acknowledge": "Riconoscere il codice",
+      "acknowledge": "Accetta il codice di condotta",
       "withdraw_acknowledgement": "Ritirare il riconoscimento",
       "request_guardian_consent": "Richiedi il consenso del tutore",
       "withdraw_guardian_consent": "Ritirare la richiesta di consenso",

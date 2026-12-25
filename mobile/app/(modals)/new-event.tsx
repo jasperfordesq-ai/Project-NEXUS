@@ -3,7 +3,7 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
@@ -13,7 +13,7 @@ import { Ionicons } from '@/components/ui/Icon';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { randomUUID } from 'expo-crypto';
-import { Card as HeroCard, Text } from 'heroui-native';
+import { Text } from 'heroui-native';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import * as Haptics from '@/lib/haptics';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +28,7 @@ import {
   getEventRecurrenceCapabilities,
   previewEventRecurrenceRevision,
   updateEvent,
+  setEventImageDescription,
   updateRecurringEvent,
   uploadEventImage,
   type CanonicalEvent,
@@ -42,7 +43,6 @@ import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { resolveImageUrl } from '@/lib/utils/resolveImageUrl';
 import { withAlpha } from '@/lib/utils/color';
-import { parseDecimalInput } from '@/lib/utils/decimal';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { useUnsavedChangesGuard } from '@/lib/hooks/useUnsavedChangesGuard';
 import { prepareImageForUpload } from '@/lib/media/prepareImageForUpload';
@@ -53,6 +53,11 @@ import {
   localEventTimeZone,
   shiftEventLocalDate,
 } from '@/lib/utils/eventDateTime';
+import EventDateTimeField from '@/components/events/EventDateTimeField';
+import { EventLinkRow } from '@/components/events/EventSection';
+import { FormSection } from '@/components/ui/FormSection';
+import { markEventsStale } from '@/lib/events/eventChanges';
+import { useScrollToFirstError } from '@/lib/hooks/useScrollToFirstError';
 import AppTopBar from '@/components/ui/AppTopBar';
 import ChoiceChips, { toOptions } from '@/components/ui/ChoiceChips';
 import { useAppToast } from '@/components/ui/AppToast';
@@ -118,7 +123,13 @@ function tomorrowLocalValue(timeZone = DEFAULT_EVENT_TIME_ZONE) {
     new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
     timeZone,
   );
-  return value ? `${value.slice(0, 13)}:00` : '';
+  // Ten in the morning rather than whatever hour it is now, which at night nobody means.
+  return value ? `${value.slice(0, 10)}T10:00` : '';
+}
+
+function addHours(local: string, hours: number): string {
+  const start = Date.parse(`${local}:00Z`);
+  return Number.isNaN(start) ? '' : new Date(start + hours * 60 * 60 * 1000).toISOString().slice(0, 16);
 }
 
 function toApiDate(value: string, timeZone: string, allDay: boolean, isEnd: boolean) {
@@ -133,6 +144,15 @@ function toApiDate(value: string, timeZone: string, allDay: boolean, isEnd: bool
 function resolveEventCategory(event: CanonicalEvent): string {
   if (event.category?.id) return String(event.category.id);
   return event.category?.slug?.trim().toLowerCase() ?? '';
+}
+
+type Field = 'title' | 'description' | 'timezone' | 'start' | 'end' | 'location' | 'link' | 'capacity';
+type FieldErrors = Partial<Record<Field, string>>;
+/** Top to bottom, as on the page: the first one with something wrong is brought into view. */
+const FIELD_ORDER: readonly Field[] = ['title', 'description', 'start', 'end', 'timezone', 'location', 'link', 'capacity'];
+
+function eventPage(id: number): Href {
+  return { pathname: '/(modals)/event-detail', params: { id: String(id) } } as unknown as Href;
 }
 
 function NewEventRoute() {
@@ -168,8 +188,6 @@ function NewEventScreen() {
   const [category, setCategory] = useState('');
   const [categories, setCategories] = useState<EventCategory[]>([]);
   const [location, setLocation] = useState('');
-  const [latitude, setLatitude] = useState('');
-  const [longitude, setLongitude] = useState('');
   const [venueAccessibility, setVenueAccessibility] = useState<VenueAccessibilityDraft>({ ...EMPTY_VENUE_ACCESSIBILITY });
   const [videoUrl, setVideoUrl] = useState('');
   const [maxAttendees, setMaxAttendees] = useState('');
@@ -188,6 +206,8 @@ function NewEventScreen() {
     SAFE_RECURRENCE_CAPABILITIES,
   );
   const [isRecurringSeries, setIsRecurringSeries] = useState(false);
+  /** The page of the whole series: it has no day of its own, and changes reach every date to come. */
+  const [isSeriesTemplate, setIsSeriesTemplate] = useState(false);
   const [recurrenceEditScope, setRecurrenceEditScope] = useState<RecurrenceEditScope>('single');
   const [revisionPreview, setRevisionPreview] = useState<EventRecurrenceRevisionPreview | null>(null);
   const [revisionPatch, setRevisionPatch] = useState<EventRecurrenceRevisionPatch | null>(null);
@@ -203,6 +223,14 @@ function NewEventScreen() {
     /** The stored start instant, so an unchanged past start is not re-validated as "future" (S4-18). */
     startIso: string | null;
   } | null>(null);
+  const originalRef = useRef<{ location: string; link: string; imageAlt: string }>({ location: '', link: '', imageAlt: '' });
+  const [imageAlt, setImageAlt] = useState('');
+  const [removeCover, setRemoveCover] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [zoneOpen, setZoneOpen] = useState(false);
+  const [accessOpen, setAccessOpen] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const errorScroll = useScrollToFirstError<Field>(scrollRef);
   const [selectedImageUri, setSelectedImageUri] = useState<string | null>(null);
   const [existingCoverImage, setExistingCoverImage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -363,8 +391,6 @@ function NewEventScreen() {
     setEndTime(visibleEndLocal);
     setCategory(resolveEventCategory(event));
     setLocation(event.location.label ?? '');
-    setLatitude(event.location.latitude !== null ? String(event.location.latitude) : '');
-    setLongitude(event.location.longitude !== null ? String(event.location.longitude) : '');
     setVenueAccessibility({
       step_free_access: event.location.accessibility.step_free_access,
       accessible_toilet: event.location.accessibility.accessible_toilet,
@@ -377,7 +403,12 @@ function NewEventScreen() {
       assistance_contact: event.location.accessibility.assistance_contact ?? '',
       notes: event.location.accessibility.notes ?? '',
     });
-    setVideoUrl(event.online_access.video_url ?? event.online_access.join_url ?? '');
+    const link = event.online_access.video_url ?? event.online_access.join_url ?? '';
+    setVideoUrl(link);
+    const words = event.primary_image?.description ?? '';
+    setImageAlt(words);
+    setRemoveCover(false);
+    originalRef.current = { location: event.location.label ?? '', link, imageAlt: words };
     setMaxAttendees(event.relationship.capacity.limit !== null ? String(event.relationship.capacity.limit) : '');
     setAllowRemoteAttendance(event.location.mode !== 'in_person');
     setIsPublicListing(event.is_public_listing === true);
@@ -389,7 +420,37 @@ function NewEventScreen() {
     setExistingCoverImage(event.primary_image?.url ?? null);
     setSeriesId(event.series.named?.id ?? null);
     setIsRecurringSeries(event.series.recurrence !== null);
+    setIsSeriesTemplate(event.series.recurrence?.is_template === true);
     setSelectedImageUri(null);
+  }
+
+  /** Typing or choosing something takes its complaint away. */
+  function edit<Value>(field: Field, change: (value: Value) => void) {
+    return (value: Value) => {
+      change(value);
+      setFieldErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
+    };
+  }
+
+  /** Moving the start takes the end along, so that the event stays as long as it was. */
+  function changeStart(next: string) {
+    setEndTime((end) => {
+      if (!end || end.length !== next.length) return end;
+      const asTime = (value: string) => Date.parse(value.length === 10 ? `${value}T00:00:00Z` : `${value}:00Z`);
+      const moved = new Date(asTime(end) + asTime(next) - asTime(startTime));
+      return Number.isNaN(moved.getTime()) ? end : moved.toISOString().slice(0, end.length);
+    });
+    setStartTime(next);
+  }
+
+  function removeImage() {
+    // Taking away a photo just chosen brings the saved one back; its words with it.
+    if (selectedImageUri) {
+      setSelectedImageUri(null);
+      setImageAlt(originalRef.current.imageAlt);
+    } else {
+      setRemoveCover(true);
+    }
   }
 
   function toggleAllDay() {
@@ -399,16 +460,16 @@ function NewEventScreen() {
       ? current.slice(0, 10)
       : (current.length === 10 ? `${current}T09:00` : current));
     setEndTime((current) => next
-      ? current.slice(0, 10)
+      ? (current || startTime).slice(0, 10)
       : (current.length === 10 ? `${current}T10:00` : current));
   }
 
   function currentRevisionFingerprint(): string {
     return JSON.stringify([
       title, description, timezone, allDay, startTime, endTime, category,
-      location, latitude, longitude, videoUrl, maxAttendees,
+      location, videoUrl, maxAttendees,
       allowRemoteAttendance, federatedVisibility, seriesId, selectedImageUri,
-      venueAccessibility, publicEventsEnabled ? isPublicListing : null,
+      venueAccessibility, publicEventsEnabled ? isPublicListing : null, imageAlt, removeCover,
     ]);
   }
 
@@ -473,6 +534,9 @@ function NewEventScreen() {
       }
 
       setSelectedImageUri(prepared.uri);
+      setRemoveCover(false);
+      // The words described the photo that was here before.
+      setImageAlt('');
     } catch (err) {
       showToast({ title: t('create.imagePickFailedTitle'), description: describeApiError(err, t('create.imagePickFailedDescription')), variant: 'danger' });
     }
@@ -485,58 +549,49 @@ function NewEventScreen() {
     }
 
     const eventTimezone = timezone.trim();
-    const startInput = startTime.trim();
     const endInput = endTime.trim();
-    if (!title.trim() || !description.trim() || !eventTimezone || !startInput || (allDay && !endInput)) {
-      showToast({ title: t('create.validationTitle'), description: t('create.validationRequired'), variant: 'warning' });
-      return;
-    }
-    if (!isValidTimeZone(eventTimezone)) {
-      showToast({ title: t('create.validationTitle'), description: t('create.validationRequired'), variant: 'warning' });
-      return;
-    }
+    const errors: FieldErrors = {};
+    if (!title.trim()) errors.title = t('create.error.title');
+    else if (title.trim().length < 3) errors.title = t('create.error.titleShort');
+    if (!description.trim()) errors.description = t('create.error.description');
 
-    const start = toApiDate(startTime, eventTimezone, allDay, false);
-    const end = endInput ? toApiDate(endTime, eventTimezone, allDay, true) : null;
-    // A typed date that does not parse is a FORMAT problem, not a missing field — saying
-    // "required" over a filled box sent members in circles (S4-25).
-    if (!start || (endInput && !end)) {
-      showToast({ title: t('create.validationTitle'), description: t('create.validationDateFormat'), variant: 'warning' });
-      return;
-    }
-
-    const startDate = new Date(start);
+    let start = '';
+    let end: string | null = null;
     // An event that has already started may still be edited as long as its start is left
     // alone; only a start the member actually changed has to be in the future (S4-18).
-    const startUnchanged = isEditing && originalScheduleRef.current?.startIso !== null
-      && originalScheduleRef.current?.startIso !== undefined
-      && new Date(originalScheduleRef.current.startIso).getTime() === startDate.getTime();
-    if (startDate <= new Date() && !startUnchanged) {
-      showToast({ title: t('create.validationTitle'), description: t('create.validationStartFuture'), variant: 'warning' });
-      return;
-    }
-
-    if (end && new Date(end) <= startDate) {
-      showToast({ title: t('create.validationTitle'), description: t('create.validationEndAfterStart'), variant: 'warning' });
-      return;
+    let startUnchanged = false;
+    if (!isSeriesTemplate) {
+      if (!isValidTimeZone(eventTimezone)) {
+        errors.timezone = t('create.zoneInvalid');
+      } else {
+        start = toApiDate(startTime, eventTimezone, allDay, false);
+        end = endInput ? toApiDate(endTime, eventTimezone, allDay, true) : null;
+        const originalStart = originalScheduleRef.current?.startIso;
+        startUnchanged = isEditing && Boolean(start) && Boolean(originalStart)
+          && new Date(originalStart as string).getTime() === new Date(start).getTime();
+        // Chosen with the pickers, a time that cannot be worked out is one the clocks skip.
+        if (!start) errors.start = t('create.error.time');
+        else if (!startUnchanged && new Date(start) <= new Date()) errors.start = t('create.validationStartFuture');
+        if (endInput && !end) errors.end = t('create.error.time');
+        else if (allDay && !end) errors.end = t('create.error.endDay');
+        else if (start && end && new Date(end) <= new Date(start)) errors.end = t('create.validationEndAfterStart');
+      }
     }
 
     const parsedMaxAttendees = maxAttendees.trim() ? Number(maxAttendees) : null;
-    if (parsedMaxAttendees !== null && (!Number.isFinite(parsedMaxAttendees) || parsedMaxAttendees < 1 || parsedMaxAttendees > 10000)) {
-      showToast({ title: t('create.validationTitle'), description: t('create.validationCapacity'), variant: 'warning' });
-      return;
+    if (parsedMaxAttendees !== null && (!Number.isInteger(parsedMaxAttendees) || parsedMaxAttendees < 1 || parsedMaxAttendees > 10000)) {
+      errors.capacity = t('create.validationCapacity');
     }
+    if (allowRemoteAttendance && videoUrl.trim() && videoUrl.trim() !== originalRef.current.link && !/^https:\/\/\S+$/i.test(videoUrl.trim())) errors.link = t('create.error.link');
+    const describesAccess = Object.values(venueAccessibility).some((value) => (typeof value === 'string' ? value.trim() !== '' : value !== null));
+    if (describesAccess && !location.trim()) errors.location = t('create.error.accessPlace');
 
-    const hasLatitude = latitude.trim().length > 0;
-    const hasLongitude = longitude.trim().length > 0;
-    const latitudeValue = parseDecimalInput(latitude);
-    const longitudeValue = parseDecimalInput(longitude);
-    if (
-      hasLatitude !== hasLongitude
-      || (hasLatitude && (latitudeValue === null || latitudeValue < -90 || latitudeValue > 90))
-      || (hasLongitude && (longitudeValue === null || longitudeValue < -180 || longitudeValue > 180))
-    ) {
-      showToast({ title: t('create.validationTitle'), description: t('create.invalidCoordinates'), variant: 'warning' });
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      if (errors.timezone) setZoneOpen(true);
+      errorScroll.reveal(FIELD_ORDER, errors);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      showToast({ title: t('create.validationTitle'), description: t('create.error.some'), variant: 'warning' });
       return;
     }
 
@@ -568,17 +623,14 @@ function NewEventScreen() {
     try {
       const selectedCategory = categories.find((option) => String(option.id) === category);
       const numericCategoryId = /^\d+$/.test(category) ? Number(category) : null;
-      const payload: CreateEventPayload = {
+      const content = {
         title: title.trim(),
         description: description.trim(),
-        start_time: start,
-        end_time: end,
-        timezone: eventTimezone,
-        all_day: allDay,
         group_id: isEditing ? undefined : groupId,
+        // 🔴 The place goes without a position: the server looks up a new or changed one, and
+        // leaves the pin where it is otherwise. Sending the old position kept a moved event
+        // on the map at its old venue.
         location: location.trim() || null,
-        latitude: latitudeValue,
-        longitude: longitudeValue,
         category_id: selectedCategory?.id ?? numericCategoryId,
         category_name: selectedCategory || numericCategoryId ? null : category || null,
         series_id: seriesId,
@@ -599,8 +651,18 @@ function NewEventScreen() {
           assistance_contact: venueAccessibility.assistance_contact.trim() || null,
           notes: venueAccessibility.notes.trim() || null,
         },
+        ...(publicEventsEnabled ? { is_public_listing: isPublicListing } : {}),
+        // An older link is kept beside this one and would be shown to members first.
+        ...(isEditing && (!allowRemoteAttendance || videoUrl.trim() !== originalRef.current.link) ? { online_link: null } : {}),
+        ...(removeCover && !selectedImageUri ? { cover_image: null, image_url: null } : {}),
       };
-      if (publicEventsEnabled) payload.is_public_listing = isPublicListing;
+      const payload: CreateEventPayload = {
+        ...content,
+        start_time: start,
+        end_time: end,
+        timezone: eventTimezone,
+        all_day: allDay,
+      };
 
       if (!isEditing && isRecurring) {
         payload.recurrence_frequency = recurrenceFrequency === 'biweekly' ? 'weekly' : recurrenceFrequency;
@@ -617,13 +679,14 @@ function NewEventScreen() {
         title: payload.title,
         description: payload.description,
         location: payload.location,
-        latitude: payload.latitude,
-        longitude: payload.longitude,
+        // This way of saving does not look places up, so a new place takes the old pin away.
+        ...(location.trim() !== originalRef.current.location.trim() ? { latitude: null, longitude: null } : {}),
         category_id: payload.category_id,
         max_attendees: payload.max_attendees,
         is_online: allowRemoteAttendance,
         allow_remote_attendance: allowRemoteAttendance,
         video_url: payload.video_url,
+        ...('online_link' in content ? { online_link: null } : {}),
         accessibility_step_free: venueAccessibility.step_free_access,
         accessibility_toilet: venueAccessibility.accessible_toilet,
         accessibility_hearing_loop: venueAccessibility.hearing_loop,
@@ -648,13 +711,13 @@ function NewEventScreen() {
         effectivePatch.local_end_time = endClock;
       }
 
-      if (isEditing && isRecurringSeries && recurrenceEditScope === 'this_and_future') {
+      if (isEditing && isRecurringSeries && !isSeriesTemplate && recurrenceEditScope === 'this_and_future') {
         if (!recurrenceCapabilities.supports_effective_revisions) {
           showToast({ title: t('create.validationTitle'), description: t('create.revisionUnavailable'), variant: 'warning' });
           setRecurrenceEditScope('single');
           return;
         }
-        if (selectedImageUri) {
+        if (selectedImageUri || removeCover || imageAlt.trim() !== originalRef.current.imageAlt.trim()) {
           showToast({ title: t('create.validationTitle'), description: t('create.revisionImageUnsupported'), variant: 'warning' });
           return;
         }
@@ -676,11 +739,17 @@ function NewEventScreen() {
 
       let id = eventId;
       let createdRecurring = false;
-      if (isEditing && isRecurringSeries) {
-        const result = await updateRecurringEvent(eventId, { ...payload, scope: 'single' });
+      // 🔴 A start that has passed is refused even when it is the one already stored.
+      const { start_time: sentStart, ...withoutStart } = payload;
+      const changes = startUnchanged ? withoutStart : { ...withoutStart, start_time: sentStart };
+      if (isEditing && isSeriesTemplate) {
+        const result = await updateRecurringEvent(eventId, { ...content, scope: 'all' });
+        id = result.data.id;
+      } else if (isEditing && isRecurringSeries) {
+        const result = await updateRecurringEvent(eventId, { ...changes, scope: 'single' });
         id = result.data.id;
       } else if (isEditing) {
-        const result = await updateEvent(eventId, payload);
+        const result = await updateEvent(eventId, changes);
         id = result.data.id;
       } else if (isRecurring) {
         const result = await createRecurringEvent(payload);
@@ -693,24 +762,31 @@ function NewEventScreen() {
       saved = true;
       setHasSaved(true);
       markFeedStale();
+      markEventsStale();
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       if (id) {
+        const imageScope = createdRecurring || (isEditing && isSeriesTemplate) ? 'all' : isEditing && isRecurringSeries ? 'single' : undefined;
         if (selectedImageUri) {
-          const imageScope = isEditing && isRecurringSeries ? 'single' : createdRecurring ? 'all' : undefined;
           try {
-            if (imageScope) await uploadEventImage(id, selectedImageUri, imageScope);
-            else await uploadEventImage(id, selectedImageUri);
+            await uploadEventImage(id, selectedImageUri, imageScope, imageAlt);
           } catch (err) {
             showToast({ title: t('create.imageUploadFailedTitle'), description: describeApiError(err, t('create.imageUploadFailedDescription')), variant: 'danger' });
-            setPendingImage({ id, scope: imageScope, destination: createdRecurring
-              ? '/(tabs)/events'
-              : { pathname: '/(modals)/event-detail', params: { id: String(id) } } });
+            setPendingImage({ id, scope: imageScope, destination: eventPage(id) });
             return;
           }
+        } else if (isEditing && !removeCover && existingCoverImage && imageAlt.trim() !== originalRef.current.imageAlt.trim()) {
+          try {
+            await setEventImageDescription(id, imageAlt, imageScope);
+          } catch (err) {
+            // Everything else is saved, so the page still closes; this says what is not.
+            showToast({ title: t('create.imagePickFailedTitle'), description: describeApiError(err, t('create.failedDescription')), variant: 'danger' });
+          }
         }
-        successDestination = createdRecurring
-          ? '/(tabs)/events'
-          : { pathname: '/(modals)/event-detail', params: { id: String(id) } };
+        // A new event is a draft nobody else can see. Its page has the Publish button.
+        showToast(isEditing
+          ? { title: t('create.savedChanges'), variant: 'success' }
+          : { title: t('create.savedDraft'), description: t('create.savedDraftHint'), variant: 'success' });
+        successDestination = eventPage(id);
       } else {
         // No id came back, so there is nothing to land on — the else branch below leaves the form.
       }
@@ -741,7 +817,9 @@ function NewEventScreen() {
     // also the right history: going "back" to a form whose contents have already been
     // posted is a duplicate-post trap in itself.
     if (successDestination) {
-      setTimeout(() => router.replace(successDestination), 0);
+      // After an edit the event is usually still open behind the form: go back to that page
+      // (it reads itself again) instead of putting a second copy on top of it.
+      setTimeout(() => (isEditing ? router.dismissTo(successDestination) : router.replace(successDestination)), 0);
     } else {
       setTimeout(() => {
         if (typeof router.canGoBack === 'function' && router.canGoBack()) router.back();
@@ -777,7 +855,9 @@ function NewEventScreen() {
       setRevisionPatch(null);
       setRevisionFingerprint(null);
       revisionIdempotencyKeyRef.current = null;
-      router.replace({ pathname: '/(modals)/event-detail', params: { id: String(eventId) } });
+      markEventsStale();
+      showToast({ title: t('create.savedChanges'), variant: 'success' });
+      router.dismissTo(eventPage(eventId));
     } catch (err) {
       showToast({ title: t('create.failedTitle'), description: describeApiError(err, t('create.revisionCommitFailed')), variant: 'danger' });
     } finally {
@@ -813,8 +893,7 @@ function NewEventScreen() {
       onRetry={async () => {
         if (!selectedImageUri) return false;
         try {
-          if (pendingImage.scope) await uploadEventImage(pendingImage.id, selectedImageUri, pendingImage.scope);
-          else await uploadEventImage(pendingImage.id, selectedImageUri);
+          await uploadEventImage(pendingImage.id, selectedImageUri, pendingImage.scope, imageAlt);
           return true;
         } catch (err) {
           if (isMountedRef.current) showToast({ title: t('create.imageUploadFailedTitle'), description: describeApiError(err, t('create.imageUploadFailedDescription')), variant: 'danger' });
@@ -861,91 +940,66 @@ function NewEventScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
       <ScrollView
+        ref={scrollRef}
         testID="new-event-scroll"
         className="flex-1"
         style={{ flex: 1, backgroundColor: theme.bg }}
-        contentContainerStyle={{ flexGrow: 1, padding: 16, paddingBottom: 120, backgroundColor: theme.bg }}
+        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 32, gap: 12, backgroundColor: theme.bg }}
         keyboardShouldPersistTaps="handled"
       >
-        <HeroCard className="mb-4 overflow-hidden rounded-panel p-0">
-          <View className="h-1.5" style={{ backgroundColor: '#f59e0b' }} />
-          <HeroCard.Body className="gap-4 p-4">
-            <View className="flex-row items-start gap-3">
-              <View className="size-13 items-center justify-center rounded-3xl" style={{ backgroundColor: withAlpha('#f59e0b', 0.14) }}>
-                <Ionicons name="calendar-outline" size={25} color="#f59e0b" />
-              </View>
-              <View className="min-w-0 flex-1">
-                <Text className="text-xs font-bold uppercase" style={{ color: theme.textSecondary }}>{t('create.eyebrow')}</Text>
-                <Text className="text-2xl font-bold" style={{ color: theme.text }}>{isEditing ? t('create.editTitle') : t('create.title')}</Text>
-                <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('create.subtitle')}</Text>
-              </View>
-            </View>
-          </HeroCard.Body>
-        </HeroCard>
+        <FormSection title={t('create.section.basics')} icon="calendar-outline">
+          <Anchored refFor={errorScroll.anchor('title')}>
+            <FormField label={t('create.titleLabel')} value={title} onChangeText={edit('title', setTitle)} placeholder={t('create.titlePlaceholder')} error={fieldErrors.title} maxLength={255} theme={theme} />
+          </Anchored>
+          <Anchored refFor={errorScroll.anchor('description')}>
+            <FormField label={t('create.descriptionLabel')} value={description} onChangeText={edit('description', setDescription)} placeholder={t('create.descriptionPlaceholder')} error={fieldErrors.description} theme={theme} multiline />
+          </Anchored>
+          <ChoiceChips
+            label={t('create.categoryLabel')}
+            options={categoryOptions.map((option) => ({ value: option.id, label: option.label }))}
+            selected={category}
+            onSelect={(value) => setCategory(value)}
+            allowDeselect
+          />
+        </FormSection>
 
-        <HeroCard className="rounded-panel p-0">
-          <HeroCard.Body className="gap-4 p-4">
-            <FormField label={t('create.titleLabel')} value={title} onChangeText={setTitle} placeholder={t('create.titlePlaceholder')} theme={theme} />
-            <FormField label={t('create.descriptionLabel')} value={description} onChangeText={setDescription} placeholder={t('create.descriptionPlaceholder')} theme={theme} multiline />
-            <View className="gap-3 rounded-panel-inner border p-3" style={{ borderColor: theme.border, backgroundColor: theme.bg }}>
-              <View className="flex-row items-start gap-3">
-                <View className="size-10 items-center justify-center rounded-2xl" style={{ backgroundColor: withAlpha(primary, 0.12) }}>
-                  <Ionicons name="image-outline" size={18} color={primary} />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <Text className="text-sm font-bold" style={{ color: theme.text }}>{t('create.coverImageLabel')}</Text>
-                  <Text className="text-xs leading-5" style={{ color: theme.textMuted }}>{t('create.coverImageHint')}</Text>
-                </View>
-              </View>
-              {selectedImageUri || existingCoverImage ? (
-                <View className="overflow-hidden rounded-panel-inner border" style={{ borderColor: theme.border }}>
-                  <Image
-                    source={{ uri: selectedImageUri ?? resolveImageUrl(existingCoverImage) ?? undefined }}
-                    style={{ width: '100%', height: 180, backgroundColor: theme.surface }}
-                    contentFit="cover"
-                  />
-                  <View className="flex-row gap-2 p-3" style={{ backgroundColor: theme.surface }}>
-                    <HeroButton className="flex-1" variant="secondary" onPress={() => void pickCoverImage()}>
-                      <Ionicons name="image-outline" size={16} color={primary} />
-                      <HeroButton.Label>{t('create.replaceImage')}</HeroButton.Label>
-                    </HeroButton>
-                    {selectedImageUri ? (
-                      <HeroButton className="flex-1" variant="danger-soft" onPress={() => setSelectedImageUri(null)}>
-                        <Ionicons name="trash-outline" size={16} color={theme.error} />
-                        <HeroButton.Label>{t('create.removeImage')}</HeroButton.Label>
+        <FormSection title={t('create.section.when')} icon="time-outline">
+          {isSeriesTemplate ? (
+            <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} testID="event-series-all">{t('create.seriesAll')}</Text>
+          ) : (
+            <>
+              <SwitchRow label={t('create.allDay')} value={allDay} onChange={toggleAllDay} testID="event-all-day" />
+              <Anchored refFor={errorScroll.anchor('start')}>
+                <EventDateTimeField dateLabel={t('create.startDate')} timeLabel={t('create.startClock')} value={startTime} dateOnly={allDay} error={fieldErrors.start} onChange={edit('start', changeStart)} testID="event-start" />
+              </Anchored>
+              <Anchored refFor={errorScroll.anchor('end')}>
+                {endTime || allDay ? (
+                  <View className="gap-2">
+                    <EventDateTimeField dateLabel={t(allDay ? 'create.allDayEndLabel' : 'create.endDate')} timeLabel={t('create.endClock')} value={endTime} startFrom={startTime} dateOnly={allDay} firstDay={startTime.slice(0, 10)} error={fieldErrors.end} onChange={edit('end', setEndTime)} testID="event-end" />
+                    {allDay ? null : (
+                      <HeroButton variant="ghost" size="sm" className="self-start" onPress={() => setEndTime('')} testID="event-end-remove">
+                        <HeroButton.Label>{t('create.removeEnd')}</HeroButton.Label>
                       </HeroButton>
-                    ) : null}
+                    )}
                   </View>
-                </View>
-              ) : (
-                <HeroButton variant="secondary" onPress={() => void pickCoverImage()}>
-                  <Ionicons name="image-outline" size={16} color={primary} />
-                  <HeroButton.Label>{t('create.addImage')}</HeroButton.Label>
-                </HeroButton>
-              )}
-            </View>
-            <ChoiceChips
-              label={t('create.categoryLabel')}
-              options={categoryOptions.map((option) => ({ value: option.id, label: option.label }))}
-              selected={category}
-              onSelect={(value) => setCategory(value)}
-              allowDeselect
-            />
-            <FormField label={t('create.timezoneLabel')} value={timezone} onChangeText={setTimezone} placeholder={t('create.timezonePlaceholder')} theme={theme} />
-            <Text className="text-xs leading-5" style={{ color: theme.textMuted }}>{t('create.timezoneHint')}</Text>
-            <ToggleChip
-              label={t('create.allDay')}
-              selected={allDay}
-              onPress={toggleAllDay}
-              primary={primary}
-            />
-            <FormField label={t('create.startLabel')} value={startTime} onChangeText={setStartTime} placeholder={t(allDay ? 'create.dateOnlyPlaceholder' : 'create.datePlaceholder')} theme={theme} />
-            <FormField label={t(allDay ? 'create.allDayEndLabel' : 'create.endLabel')} value={endTime} onChangeText={setEndTime} placeholder={t(allDay ? 'create.dateOnlyPlaceholder' : 'create.optionalDatePlaceholder')} theme={theme} />
+                ) : (
+                  <HeroButton variant="secondary" className="self-start" onPress={() => setEndTime(addHours(startTime, 2))} testID="event-end-add">
+                    <Ionicons name="add-outline" size={18} color={primary} />
+                    <HeroButton.Label>{t('create.addEnd')}</HeroButton.Label>
+                  </HeroButton>
+                )}
+              </Anchored>
+              <Anchored refFor={errorScroll.anchor('timezone')}>
+                {zoneOpen ? (
+                  <FormField label={t('create.timezoneLabel')} value={timezone} onChangeText={edit('timezone', setTimezone)} placeholder={t('create.timezonePlaceholder')} helper={t('create.timezoneHint')} error={fieldErrors.timezone} autoCapitalize="none" theme={theme} />
+                ) : (
+                  <EventLinkRow icon="globe-outline" title={t('create.zoneLine', { zone: timezone.replace(/_/g, ' ') })} accessibilityLabel={`${t('create.zoneLine', { zone: timezone.replace(/_/g, ' ') })}. ${t('create.zoneChange')}`} trailingIcon="create-outline" onPress={() => setZoneOpen(true)} testID="event-timezone" />
+                )}
+              </Anchored>
             {/* Hidden when the community has switched recurring events off. */}
             {!isEditing && recurrenceAvailable ? (
-              <View className="gap-3 rounded-panel-inner border p-3" style={{ borderColor: theme.border, backgroundColor: withAlpha(primary, 0.06) }}>
-                <Text className="text-sm font-bold" style={{ color: theme.text }}>{t('create.recurrenceTitle')}</Text>
-                <ToggleChip label={t('create.recurrenceToggle')} selected={isRecurring} onPress={() => setIsRecurring((value) => !value)} primary={primary} />
+              <View className="gap-3">
+                <SwitchRow label={t('create.recurrenceToggle')} value={isRecurring} onChange={setIsRecurring} testID="event-recurring" />
                 {isRecurring ? (
                   <>
                     <ChoiceChips
@@ -972,7 +1026,7 @@ function NewEventScreen() {
                     {recurrenceEndType === 'after_count' ? (
                       <FormField label={t('create.recurrenceCount')} value={recurrenceCount} onChangeText={setRecurrenceCount} placeholder={t('create.recurrenceCountPlaceholder', { max: recurrenceCapabilities.max_occurrences })} theme={theme} keyboardType="number-pad" />
                     ) : recurrenceEndType === 'on_date' ? (
-                      <FormField label={t('create.recurrenceEndDate')} value={recurrenceEndDate} onChangeText={setRecurrenceEndDate} placeholder={t('create.dateOnlyPlaceholder')} theme={theme} />
+                      <EventDateTimeField dateLabel={t('create.recurrenceEndDate')} value={recurrenceEndDate} startFrom={startTime.slice(0, 10)} dateOnly firstDay={startTime.slice(0, 10)} onChange={setRecurrenceEndDate} testID="event-recurrence-end" />
                     ) : (
                       <Text className="text-xs leading-5" style={{ color: theme.textMuted }}>{t('create.recurrenceNeverHint')}</Text>
                     )}
@@ -980,7 +1034,7 @@ function NewEventScreen() {
                 ) : null}
               </View>
             ) : null}
-            {isEditing && isRecurringSeries ? (
+            {isEditing && isRecurringSeries && !isSeriesTemplate ? (
               <View className="gap-3 rounded-panel-inner border p-3" style={{ borderColor: theme.border, backgroundColor: withAlpha(primary, 0.06) }}>
                 <Text className="text-sm font-bold" style={{ color: theme.text }}>{t('create.recurrenceEditScope')}</Text>
                 <ChoiceChips
@@ -1021,36 +1075,23 @@ function NewEventScreen() {
                 )}
               </View>
             ) : null}
-            <FormField label={t('create.locationLabel')} value={location} onChangeText={setLocation} placeholder={t('create.locationPlaceholder')} theme={theme} />
-            <View className="gap-3 rounded-panel-inner border p-3" style={{ borderColor: theme.border, backgroundColor: withAlpha(primary, 0.06) }}>
-              <View className="flex-row items-start gap-3">
-                <View className="size-10 items-center justify-center rounded-2xl" style={{ backgroundColor: withAlpha(primary, 0.14) }}>
-                  <Ionicons name="navigate-outline" size={18} color={primary} />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <Text className="text-sm font-bold" style={{ color: theme.text }}>{t('create.coordinatesLabel')}</Text>
-                  <Text className="text-xs leading-5" style={{ color: theme.textSecondary }}>{t('create.coordinatesHint')}</Text>
-                </View>
-              </View>
-              <View className="flex-row gap-3">
-                <View className="min-w-0 flex-1">
-                  <FormField label={t('create.latitudeLabel')} value={latitude} onChangeText={setLatitude} placeholder={t('create.latitudePlaceholder')} theme={theme} keyboardType="decimal-pad" />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <FormField label={t('create.longitudeLabel')} value={longitude} onChangeText={setLongitude} placeholder={t('create.longitudePlaceholder')} theme={theme} keyboardType="decimal-pad" />
-                </View>
-              </View>
-            </View>
-            <View className="gap-3 rounded-panel-inner border p-3" style={{ borderColor: theme.border, backgroundColor: theme.bg }}>
-              <View className="flex-row items-start gap-3">
-                <View className="size-10 items-center justify-center rounded-2xl" style={{ backgroundColor: withAlpha(primary, 0.14) }}>
-                  <Ionicons name="accessibility-outline" size={18} color={primary} />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <Text className="text-sm font-bold" style={{ color: theme.text }}>{t('create.venueAccessibilityTitle')}</Text>
-                  <Text className="text-xs leading-5" style={{ color: theme.textSecondary }}>{t('create.venueAccessibilityHint')}</Text>
-                </View>
-              </View>
+            </>
+          )}
+        </FormSection>
+
+        <FormSection title={t('create.section.where')} icon="location-outline">
+          <Anchored refFor={errorScroll.anchor('location')}>
+            <FormField label={t('create.locationLabel')} value={location} onChangeText={edit('location', setLocation)} placeholder={t('create.locationPlaceholder')} helper={t('create.locationMapHint')} error={fieldErrors.location} maxLength={255} theme={theme} />
+          </Anchored>
+          <SwitchRow label={t('create.remoteAttendance')} value={allowRemoteAttendance} onChange={setAllowRemoteAttendance} testID="event-remote" />
+          {allowRemoteAttendance ? (
+            <Anchored refFor={errorScroll.anchor('link')}>
+              <FormField label={t('create.videoUrlLabel')} value={videoUrl} onChangeText={edit('link', setVideoUrl)} placeholder={t('create.videoUrlPlaceholder')} error={fieldErrors.link} keyboardType="url" autoCapitalize="none" theme={theme} />
+            </Anchored>
+          ) : null}
+          <EventLinkRow icon="accessibility-outline" title={t('create.venueAccessibilityTitle')} detail={t('create.venueAccessibilityHint')} onPress={() => setAccessOpen((value) => !value)} expanded={accessOpen} trailingIcon={accessOpen ? 'chevron-up' : 'chevron-down'} testID="event-access-toggle" />
+          {accessOpen ? (
+            <>
               {(['step_free_access', 'accessible_toilet', 'hearing_loop', 'quiet_space', 'seating_available', 'accessible_parking'] as AccessibilityBooleanKey[]).map((key) => (
                 <AccessibilityChoice
                   key={key}
@@ -1068,42 +1109,66 @@ function NewEventScreen() {
               <FormField label={t('create.venueAccessibilityAssistanceContact')} value={venueAccessibility.assistance_contact} onChangeText={(value) => setVenueAccessibility((current) => ({ ...current, assistance_contact: value }))} placeholder={t('create.venueAccessibilityAssistancePlaceholder')} theme={theme} />
               <FormField label={t('create.venueAccessibilityNotes')} value={venueAccessibility.notes} onChangeText={(value) => setVenueAccessibility((current) => ({ ...current, notes: value }))} placeholder={t('create.venueAccessibilityNotesPlaceholder')} theme={theme} multiline />
               <Text className="text-xs leading-5" style={{ color: theme.textMuted }}>{t('create.venueAccessibilityPrivacy')}</Text>
-            </View>
-            <ToggleChip label={t('create.remoteAttendance')} selected={allowRemoteAttendance} onPress={() => setAllowRemoteAttendance((value) => !value)} primary={primary} />
-            {allowRemoteAttendance ? (
-              <FormField label={t('create.videoUrlLabel')} value={videoUrl} onChangeText={setVideoUrl} placeholder={t('create.videoUrlPlaceholder')} theme={theme} />
-            ) : null}
-            {publicEventsEnabled ? (
-              <View className="gap-1">
-                <View className="min-h-11 flex-row items-center justify-between gap-3">
-                  <Text className="flex-1 text-sm font-semibold" style={{ color: theme.text }}>{t('create.publicListing')}</Text>
-                  <Toggle value={isPublicListing} onValueChange={setIsPublicListing} accessibilityLabel={t('create.publicListing')} />
-                </View>
-                <Text className="text-xs leading-5" style={{ color: theme.textMuted }}>{t('create.publicListingHint')}</Text>
-              </View>
-            ) : null}
-            <FormField label={t('create.maxAttendeesLabel')} value={maxAttendees} onChangeText={setMaxAttendees} placeholder={t('create.maxAttendeesPlaceholder')} theme={theme} keyboardType="number-pad" />
+            </>
+          ) : null}
+        </FormSection>
 
-            <View className="flex-row flex-wrap gap-2">
-              <ToggleChip
-                label={t('create.federated')}
-                selected={federatedVisibility === 'listed' || federatedVisibility === 'joinable'}
-                onPress={() => setFederatedVisibility((value) => (
-                  value === 'listed' || value === 'joinable' ? 'none' : 'joinable'
-                ))}
-                primary={primary}
+        <FormSection title={t('create.imageShort')} icon="image-outline">
+          {selectedImageUri || (existingCoverImage && !removeCover) ? (
+            <>
+              <Image
+                source={{ uri: selectedImageUri ?? resolveImageUrl(existingCoverImage) ?? undefined }}
+                style={{ width: '100%', height: 170, borderRadius: 12, backgroundColor: theme.surface }}
+                contentFit="cover"
+                accessible={false}
               />
-            </View>
+              <View className="flex-row flex-wrap gap-2">
+                <HeroButton className="grow" variant="secondary" onPress={() => void pickCoverImage()}>
+                  <Ionicons name="image-outline" size={18} color={primary} />
+                  <HeroButton.Label>{t('create.replaceImage')}</HeroButton.Label>
+                </HeroButton>
+                <HeroButton className="grow" variant="danger-soft" onPress={removeImage} testID="event-image-remove">
+                  <Ionicons name="trash-outline" size={18} color={theme.error} />
+                  <HeroButton.Label>{t('create.removeImage')}</HeroButton.Label>
+                </HeroButton>
+              </View>
+              <Input label={t('common:imageDescription.label')} value={imageAlt} onChangeText={setImageAlt} maxLength={255} testID="event-image-alt" />
+            </>
+          ) : (
+            <>
+              <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('create.coverImageHint')}</Text>
+              <HeroButton variant="secondary" onPress={() => void pickCoverImage()}>
+                <Ionicons name="image-outline" size={18} color={primary} />
+                <HeroButton.Label>{t('create.addImage')}</HeroButton.Label>
+              </HeroButton>
+            </>
+          )}
+        </FormSection>
 
-          </HeroCard.Body>
-        </HeroCard>
+        <FormSection title={t('create.section.places')} icon="people-outline">
+          <Anchored refFor={errorScroll.anchor('capacity')}>
+            <FormField label={t('create.maxAttendeesLabel')} value={maxAttendees} onChangeText={edit('capacity', setMaxAttendees)} placeholder={t('create.maxAttendeesPlaceholder')} error={fieldErrors.capacity} keyboardType="number-pad" theme={theme} />
+          </Anchored>
+          {publicEventsEnabled ? (
+            <SwitchRow label={t('create.publicListing')} hint={t('create.publicListingHint')} value={isPublicListing} onChange={setIsPublicListing} testID="event-public" />
+          ) : null}
+          {/* The server ignores this unless the community shares with others. */}
+          {hasFeature('federation') ? (
+            <SwitchRow
+              label={t('create.federated')}
+              value={federatedVisibility === 'listed' || federatedVisibility === 'joinable'}
+              onChange={(on) => setFederatedVisibility(on ? 'joinable' : 'none')}
+              testID="event-federated"
+            />
+          ) : null}
+        </FormSection>
       </ScrollView>
         <FormActionFooter
           title={isEditing ? t('create.editReviewTitle') : t('create.reviewTitle')}
           subtitle={!requiredFieldsFilled
             ? t('create.reviewMissing')
             : isEditing ? t('create.editReviewSubtitle') : t('create.reviewSubtitle')}
-          submitLabel={isEditing && isRecurringSeries && recurrenceEditScope === 'this_and_future'
+          submitLabel={isEditing && isRecurringSeries && !isSeriesTemplate && recurrenceEditScope === 'this_and_future'
             ? t('create.revisionPreview')
             : isEditing
               ? t('create.updateSubmit')
@@ -1120,50 +1185,33 @@ function NewEventScreen() {
   );
 }
 
-function FormField({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  theme,
-  multiline = false,
-  keyboardType,
-}: {
-  label: string;
-  value: string;
-  onChangeText: (value: string) => void;
-  placeholder: string;
-  theme: ReturnType<typeof useTheme>;
-  multiline?: boolean;
-  keyboardType?: 'default' | 'number-pad' | 'decimal-pad';
-}) {
+/** Marks where a field starts, so that the page can be scrolled to it when it needs attention. */
+function Anchored({ refFor, children }: { refFor: (view: View | null) => void; children: ReactNode }) {
+  return <View ref={refFor} collapsable={false}>{children}</View>;
+}
+
+function FormField({ placeholder, theme, multiline = false, ...rest }: React.ComponentProps<typeof Input> & { theme: ReturnType<typeof useTheme> }) {
   return (
-    <View>
-      <Input
-        label={label}
-        style={{ color: theme.text, minHeight: multiline ? 112 : undefined, textAlignVertical: multiline ? 'top' : 'center' }}
-        placeholder={placeholder}
-        placeholderTextColor={theme.textMuted}
-        value={value}
-        onChangeText={onChangeText}
-        multiline={multiline}
-        keyboardType={keyboardType}
-      />
-    </View>
+    <Input
+      style={{ color: theme.text, minHeight: multiline ? 112 : undefined, textAlignVertical: multiline ? 'top' : 'center' }}
+      placeholder={placeholder}
+      placeholderTextColor={theme.textMuted}
+      multiline={multiline}
+      {...rest}
+    />
   );
 }
 
-function ToggleChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void; primary: string }) {
+function SwitchRow({ label, hint, value, onChange, testID }: { label: string; hint?: string; value: boolean; onChange: (value: boolean) => void; testID: string }) {
+  const theme = useTheme();
   return (
-    <HeroButton
-      size="sm"
-      variant={selected ? 'primary' : 'secondary'}
-      onPress={onPress}
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-    >
-      <HeroButton.Label>{label}</HeroButton.Label>
-    </HeroButton>
+    <View className="gap-1" testID={testID}>
+      <View className="min-h-12 flex-row items-center justify-between gap-3">
+        <Text className="min-w-0 flex-1 text-base" style={{ color: theme.text }}>{label}</Text>
+        <Toggle value={value} onValueChange={onChange} accessibilityLabel={label} />
+      </View>
+      {hint ? <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{hint}</Text> : null}
+    </View>
   );
 }
 

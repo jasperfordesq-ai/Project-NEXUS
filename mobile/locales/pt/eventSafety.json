@@ -2,7 +2,7 @@
   "safety": {
     "actions": {
       "retry": "Tente novamente",
-      "acknowledge": "Reconheça o código",
+      "acknowledge": "Aceitar o código de conduta",
       "withdraw_acknowledgement": "Retirar reconhecimento",
       "request_guardian_consent": "Solicitar consentimento do responsável",
       "withdraw_guardian_consent": "Retirar solicitação de consentimento",
