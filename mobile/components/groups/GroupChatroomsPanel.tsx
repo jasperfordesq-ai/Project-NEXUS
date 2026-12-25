@@ -4,10 +4,12 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { AppState, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { Card as HeroCard, Spinner, Surface } from 'heroui-native';
 import { useTranslation } from 'react-i18next';
 
+import { SectionTitle } from '@/components/groups/panels/shared';
 import Avatar from '@/components/ui/Avatar';
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
@@ -40,13 +42,25 @@ import {
   reserveGroupContentCreationOperation,
   type GroupContentCreationOperation,
 } from '@/lib/groupContentCreationOperation';
-import { usePrimaryColor } from '@/lib/hooks/useTenant';
+import { definitelyRefused } from '@/lib/groups/definitelyRefused';
+import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
+import { getRealtimeClient } from '@/lib/realtime';
 import { formatRelativeTime } from '@/lib/utils/formatRelativeTime';
 import { withAlpha } from '@/lib/utils/color';
 import { useReadableColour } from '@/lib/theme/accentForeground';
 
 type PendingMessage = GroupContentCreationOperation<'chatroom-message'>;
+
+const REFRESH_MS = 15_000;
+
+/** The newest page (newest first) with the older messages already on screen still behind it. */
+function withOlderMessages(newest: GroupChatroomMessage[], current: GroupChatroomMessage[]): GroupChatroomMessage[] {
+  const oldest = Math.min(...newest.map(item => item.id));
+  // No overlap: more than a page arrived since, and joining the two would hide the gap.
+  if (!current.some(item => item.id >= oldest)) return newest;
+  return [...newest, ...current.filter(item => item.id < oldest)];
+}
 
 export default function GroupChatroomsPanel({
   groupId,
@@ -69,6 +83,8 @@ export default function GroupChatroomsPanel({
   tRef.current = t;
   const theme = useTheme();
   const primary = usePrimaryColor();
+  const { tenant } = useTenant();
+  const tenantId = tenant?.id;
   const { show: showToast } = useAppToast();
   const { confirm, confirmDialog } = useConfirm();
   const mounted = useRef(true);
@@ -80,6 +96,8 @@ export default function GroupChatroomsPanel({
   );
   const [messages, setMessages] = useState<GroupChatroomMessage[]>([]);
   const [pinnedIds, setPinnedIds] = useState<Set<number>>(new Set());
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
   const [cursor, setCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingRooms, setLoadingRooms] = useState(false);
@@ -120,6 +138,17 @@ export default function GroupChatroomsPanel({
     }
   }, [canView, groupId]);
 
+  const showNewest = useCallback((response: Awaited<ReturnType<typeof getGroupChatroomMessages>>) => {
+    const newest = Array.isArray(response.data) ? response.data : [];
+    const next = withOlderMessages(newest, messagesRef.current);
+    setMessages(next);
+    // With older pages kept, the cursor already held is the one that continues them.
+    if (next.length === newest.length) {
+      setCursor(response.meta?.cursor ?? null);
+      setHasMore(response.meta?.has_more === true);
+    }
+  }, []);
+
   const loadMessages = useCallback(async (roomId: number, nextCursor: string | null = null) => {
     const version = ++requestVersion.current;
     nextCursor ? setLoadingMore(true) : setLoadingMessages(true);
@@ -130,10 +159,14 @@ export default function GroupChatroomsPanel({
         nextCursor ? Promise.resolve(null) : getPinnedGroupChatroomMessages(groupId, roomId),
       ]);
       if (!mounted.current || version !== requestVersion.current) return;
-      const incoming = Array.isArray(response.data) ? response.data : [];
-      setMessages(current => nextCursor ? [...current, ...incoming.filter(item => !current.some(old => old.id === item.id))] : incoming);
-      setCursor(response.meta?.cursor ?? null);
-      setHasMore(response.meta?.has_more === true);
+      if (nextCursor) {
+        const older = Array.isArray(response.data) ? response.data : [];
+        setMessages(current => [...current, ...older.filter(item => !current.some(old => old.id === item.id))]);
+        setCursor(response.meta?.cursor ?? null);
+        setHasMore(response.meta?.has_more === true);
+      } else {
+        showNewest(response);
+      }
       if (pinnedResponse) {
         setPinnedIds(new Set((Array.isArray(pinnedResponse.data) ? pinnedResponse.data : []).map(item => item.id)));
       }
@@ -147,13 +180,45 @@ export default function GroupChatroomsPanel({
         setLoadingMore(false);
       }
     }
-  }, [groupId]);
+  }, [groupId, showNewest]);
+
+  /** Brings in new messages without a spinner; a failure waits for the next turn. */
+  const refreshQuietly = useCallback(async (roomId: number) => {
+    const version = requestVersion.current;
+    const response = await getGroupChatroomMessages(roomId, null).catch(() => null);
+    if (response && mounted.current && version === requestVersion.current) showNewest(response);
+  }, [showNewest]);
+
+  useFocusEffect(useCallback(() => {
+    if (!canView || !activeRoomId) return undefined;
+    const refresh = () => {
+      if (AppState.currentState === 'active') void refreshQuietly(activeRoomId);
+    };
+    // Private channels are never announced, and the live connection can be down: the timer covers both.
+    const timer = setInterval(refresh, REFRESH_MS);
+    const client = tenantId ? getRealtimeClient() : null;
+    const channelName = `private-tenant.${tenantId}.group.${groupId}`;
+    const onPosted = (event: { chatroom_id?: number }) => {
+      if (Number(event?.chatroom_id) === activeRoomId) refresh();
+    };
+    client?.subscribe(channelName).bind('chatroom.message_posted', onPosted);
+    return () => {
+      clearInterval(timer);
+      client?.channel(channelName)?.unbind('chatroom.message_posted', onPosted);
+      client?.unsubscribe(channelName);
+    };
+  }, [activeRoomId, canView, groupId, refreshQuietly, tenantId]));
 
   useEffect(() => { void loadRooms(); }, [loadRooms]);
   useEffect(() => {
-    if (refreshToken > 0) void loadRooms();
-  }, [loadRooms, refreshToken]);
+    if (refreshToken === 0) return;
+    void loadRooms();
+    if (activeRoomId) void loadMessages(activeRoomId);
+    // Only the pull itself reloads: a change of channel loads its own messages below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshToken]);
   useEffect(() => {
+    messagesRef.current = [];
     setMessages([]);
     setPinnedIds(new Set());
     setCursor(null);
@@ -191,8 +256,9 @@ export default function GroupChatroomsPanel({
     if (!activeRoomId || !messageBody.trim() || sending.current) return;
     sending.current = true;
     setIsSending(true);
+    let operation: PendingMessage | null = null;
     try {
-      const operation = await reserveGroupContentCreationOperation(groupId, 'chatroom-message', {
+      operation = await reserveGroupContentCreationOperation(groupId, 'chatroom-message', {
         chatroomId: activeRoomId,
         body: messageBody,
       });
@@ -206,6 +272,11 @@ export default function GroupChatroomsPanel({
       showToast({ title: t('detail.chatrooms.sent'), variant: 'success' });
       await loadMessages(activeRoomId);
     } catch (error) {
+      // A refusal is final: the words stay in the box to change, with nothing left to retry.
+      if (operation && definitelyRefused(error)) {
+        await discardGroupContentCreationOperation(operation).catch(() => undefined);
+        if (mounted.current) setPendingMessage(null);
+      }
       if (mounted.current) showToast({ title: t('detail.chatrooms.sendError'), description: describeApiError(error, t('detail.chatrooms.retryHint')), variant: 'danger' });
     } finally {
       sending.current = false;
@@ -243,8 +314,9 @@ export default function GroupChatroomsPanel({
     const name = channelName.trim();
     if (!name || creating) return;
     setCreating(true);
+    let operation: GroupContentCreationOperation<'chatroom'> | null = null;
     try {
-      const operation = await reserveGroupContentCreationOperation(groupId, 'chatroom', { name });
+      operation = await reserveGroupContentCreationOperation(groupId, 'chatroom', { name });
       if (mounted.current) setPendingChannel(operation);
       const response = await createGroupChatroom(groupId, { name: operation.payload.name }, operation.key);
       await completeGroupContentCreationOperation(operation);
@@ -256,6 +328,10 @@ export default function GroupChatroomsPanel({
       await loadRooms();
       if (mounted.current) setActiveRoomId(response.data.id);
     } catch (error) {
+      if (operation && definitelyRefused(error)) {
+        await discardGroupContentCreationOperation(operation).catch(() => undefined);
+        if (mounted.current) setPendingChannel(null);
+      }
       if (mounted.current) showToast({ title: t('detail.chatrooms.createError'), description: describeApiError(error, t('detail.chatrooms.createError')), variant: 'danger' });
     } finally {
       if (mounted.current) setCreating(false);
@@ -325,75 +401,69 @@ export default function GroupChatroomsPanel({
 
   return (
     <View className="gap-4" testID="group-chatrooms-panel">
-      <HeroCard className="rounded-panel p-0">
-        <HeroCard.Body className="gap-4 p-4">
-          <View className="flex-row items-center justify-between gap-3">
-            <View className="min-w-0 flex-1">
-              <Text className="text-base font-semibold" style={{ color: theme.text }}>{t('detail.chatrooms.title')}</Text>
-              <Text className="text-sm" style={{ color: theme.textSecondary }}>{t('detail.chatrooms.subtitle')}</Text>
+      <SectionTitle
+        title={t('detail.chatrooms.title')}
+        action={canManage ? (
+          <HeroButton size="sm" variant={showCreate ? 'secondary' : 'primary'} testID="group-chatroom-create-toggle" onPress={() => setShowCreate(value => !value)}>
+            <HeroButton.Label>{showCreate ? t('common:buttons.cancel') : t('detail.chatrooms.create')}</HeroButton.Label>
+          </HeroButton>
+        ) : undefined}
+      />
+      {showCreate ? (
+        <Surface variant="secondary" className="gap-2 rounded-panel-inner p-3">
+          <Input label={t('detail.chatrooms.nameLabel')} value={channelName} maxLength={100} onChangeText={setChannelName} />
+          <HeroButton testID="group-chatroom-create" isDisabled={!channelName.trim() || creating || Boolean(channelRecoveryError)} onPress={() => void createChannel()}>
+            {creating ? <Spinner size="sm" /> : null}
+            <HeroButton.Label>{t('detail.chatrooms.create')}</HeroButton.Label>
+          </HeroButton>
+          {pendingChannel ? (
+            <View className="gap-2">
+              <Text className="text-xs" style={{ color: theme.textSecondary }}>{t('detail.chatrooms.channelRecoveryNotice')}</Text>
+              <HeroButton size="sm" variant="ghost" onPress={() => void discardPendingChannel()}>
+                <HeroButton.Label>{t('detail.chatrooms.discardChannel')}</HeroButton.Label>
+              </HeroButton>
             </View>
-            {canManage ? (
-              <HeroButton size="sm" variant="secondary" testID="group-chatroom-create-toggle" onPress={() => setShowCreate(value => !value)}>
-                <Ionicons name={showCreate ? 'close-outline' : 'add-outline'} size={17} color={primary} />
-                <HeroButton.Label>{showCreate ? t('common:buttons.cancel') : t('detail.chatrooms.create')}</HeroButton.Label>
-              </HeroButton>
-            ) : null}
-          </View>
-          {showCreate ? (
-            <Surface variant="secondary" className="gap-2 rounded-panel-inner p-3">
-              <Input label={t('detail.chatrooms.nameLabel')} value={channelName} maxLength={100} onChangeText={setChannelName} />
-              <HeroButton testID="group-chatroom-create" isDisabled={!channelName.trim() || creating || Boolean(channelRecoveryError)} onPress={() => void createChannel()}>
-                {creating ? <Spinner size="sm" /> : <HeroButton.Label>{t('detail.chatrooms.create')}</HeroButton.Label>}
-              </HeroButton>
-              {pendingChannel ? (
-                <View className="gap-2">
-                  <Text className="text-xs" style={{ color: theme.textSecondary }}>{t('detail.chatrooms.channelRecoveryNotice')}</Text>
-                  <HeroButton size="sm" variant="ghost" onPress={() => void discardPendingChannel()}>
-                    <HeroButton.Label>{t('detail.chatrooms.discardChannel')}</HeroButton.Label>
-                  </HeroButton>
-                </View>
-              ) : null}
-              {channelRecoveryError ? <Text accessibilityRole="alert" className="text-xs" style={{ color: theme.error }}>{channelRecoveryError}</Text> : null}
-            </Surface>
           ) : null}
-          {rooms.length === 0 ? (
-            <EmptyState icon="chatbubbles-outline" title={t('detail.chatrooms.emptyChannelsTitle')} subtitle={t('detail.chatrooms.emptyChannelsSubtitle')} />
-          ) : (
-            <View className="flex-row flex-wrap gap-2">
-              {rooms.map(room => {
-                const selected = room.id === activeRoomId;
-                return (
-                  <NativePressable
-                    key={room.id}
-                    testID={`group-chatroom-${room.id}`}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected, disabled: Boolean(pendingMessage && pendingMessage.payload.chatroomId !== room.id) }}
-                    accessibilityLabel={t('detail.chatrooms.openChannel', { name: room.name })}
-                    className="flex-row items-center gap-2 rounded-full px-3 py-2"
-                    style={{ backgroundColor: selected ? withAlpha(primary, 0.18) : theme.surface }}
-                    disabled={Boolean(pendingMessage && pendingMessage.payload.chatroomId !== room.id)}
-                    onPress={() => setActiveRoomId(room.id)}
-                  >
-                    <Ionicons name={room.is_private ? 'lock-closed-outline' : 'chatbubble-outline'} size={15} color={selected ? primary : theme.textSecondary} />
-                    <Text className="max-w-[180px] text-sm font-semibold" style={{ color: selected ? readable(primary) : theme.text }} numberOfLines={1}>{room.name}</Text>
-                  </NativePressable>
-                );
-              })}
-            </View>
-          )}
-        </HeroCard.Body>
-      </HeroCard>
+          {channelRecoveryError ? <Text accessibilityRole="alert" className="text-xs" style={{ color: theme.error }}>{channelRecoveryError}</Text> : null}
+        </Surface>
+      ) : null}
+      {rooms.length === 0 ? (
+        <EmptyState icon="chatbubbles-outline" title={t('detail.chatrooms.emptyChannelsTitle')} subtitle={t('detail.chatrooms.emptyChannelsSubtitle')} />
+      ) : (
+        <View className="flex-row flex-wrap gap-2">
+          {rooms.map(room => {
+            const selected = room.id === activeRoomId;
+            return (
+              <NativePressable
+                key={room.id}
+                testID={`group-chatroom-${room.id}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected, disabled: Boolean(pendingMessage && pendingMessage.payload.chatroomId !== room.id) }}
+                accessibilityLabel={t('detail.chatrooms.openChannel', { name: room.name })}
+                className="justify-center rounded-full px-3 py-2"
+                contentClassName="flex-row items-center gap-2"
+                style={{ backgroundColor: selected ? withAlpha(primary, 0.18) : theme.surface }}
+                disabled={Boolean(pendingMessage && pendingMessage.payload.chatroomId !== room.id)}
+                onPress={() => setActiveRoomId(room.id)}
+              >
+                <Ionicons name={room.is_private ? 'lock-closed-outline' : 'chatbubble-outline'} size={15} color={selected ? primary : theme.textSecondary} />
+                <Text className="max-w-[180px] text-sm font-semibold" style={{ color: selected ? readable(primary) : theme.text }} numberOfLines={1}>{room.name}</Text>
+              </NativePressable>
+            );
+          })}
+        </View>
+      )}
 
       {activeRoom ? (
         <HeroCard className="rounded-panel p-0">
           <HeroCard.Body className="gap-4 p-4">
             <View className="flex-row items-start justify-between gap-3">
               <View className="min-w-0 flex-1">
-                <Text className="text-lg font-semibold" style={{ color: theme.text }}>{activeRoom.name}</Text>
+                <Text accessibilityRole="header" className="text-lg font-semibold" style={{ color: theme.text }}>{activeRoom.name}</Text>
                 {activeRoom.description ? <Text className="text-sm" style={{ color: theme.textSecondary }}>{activeRoom.description}</Text> : null}
               </View>
               {canManage && !activeRoom.is_default ? (
-                <HeroButton size="sm" variant="ghost" accessibilityLabel={t('detail.chatrooms.deleteChannelTitle')} onPress={() => removeChannel(activeRoom)}>
+                <HeroButton size="sm" variant="ghost" accessibilityLabel={t('detail.chatrooms.deleteNamed', { name: activeRoom.name })} onPress={() => removeChannel(activeRoom)}>
                   <Ionicons name="trash-outline" size={18} color={theme.error} />
                 </HeroButton>
               ) : null}
@@ -403,6 +473,12 @@ export default function GroupChatroomsPanel({
             {loadError && messages.length === 0 ? <ErrorState subtitle={loadError} onRetry={() => void loadMessages(activeRoom.id)} isRetrying={loadingMessages} /> : null}
             {!loadingMessages && !loadError && messages.length === 0 ? (
               <EmptyState icon="chatbubble-ellipses-outline" title={t('detail.chatrooms.emptyTitle')} subtitle={t('detail.chatrooms.emptySubtitle')} />
+            ) : null}
+            {hasMore ? (
+              <HeroButton variant="secondary" testID="group-chatroom-load-older" isDisabled={loadingMore || !cursor} accessibilityState={{ busy: loadingMore, disabled: loadingMore || !cursor }} onPress={() => cursor && void loadMessages(activeRoom.id, cursor)}>
+                {loadingMore ? <Spinner size="sm" /> : null}
+                <HeroButton.Label>{t('detail.chatrooms.loadOlder')}</HeroButton.Label>
+              </HeroButton>
             ) : null}
             {[...messages].reverse().map(message => (
               <Surface key={message.id} variant="secondary" className="gap-2 rounded-panel-inner p-3" testID={`group-chatroom-message-${message.id}`}>
@@ -422,12 +498,22 @@ export default function GroupChatroomsPanel({
                 {(canManage || message.user_id === currentUserId) ? (
                   <View className="flex-row justify-end gap-2">
                     {canManage ? (
-                      <HeroButton size="sm" variant="ghost" onPress={() => void togglePin(message)}>
+                      <HeroButton
+                        size="sm"
+                        variant="ghost"
+                        accessibilityLabel={t(pinnedIds.has(message.id) ? 'detail.chatrooms.unpinNamed' : 'detail.chatrooms.pinNamed', { name: message.author?.name ?? t('common:unknown') })}
+                        onPress={() => void togglePin(message)}
+                      >
                         <Ionicons name={pinnedIds.has(message.id) ? 'pin-outline' : 'pin'} size={15} color={primary} />
                         <HeroButton.Label>{pinnedIds.has(message.id) ? t('detail.chatrooms.unpin') : t('detail.chatrooms.pin')}</HeroButton.Label>
                       </HeroButton>
                     ) : null}
-                    <HeroButton size="sm" variant="ghost" onPress={() => removeMessage(message)}>
+                    <HeroButton
+                      size="sm"
+                      variant="ghost"
+                      accessibilityLabel={t('detail.chatrooms.deleteMessageNamed', { name: message.author?.name ?? t('common:unknown') })}
+                      onPress={() => removeMessage(message)}
+                    >
                       <Ionicons name="trash-outline" size={15} color={theme.error} />
                       <HeroButton.Label style={{ color: theme.error }}>{t('common:buttons.delete')}</HeroButton.Label>
                     </HeroButton>
@@ -435,11 +521,6 @@ export default function GroupChatroomsPanel({
                 ) : null}
               </Surface>
             ))}
-            {hasMore ? (
-              <HeroButton variant="secondary" isDisabled={loadingMore || !cursor} onPress={() => cursor && void loadMessages(activeRoom.id, cursor)}>
-                {loadingMore ? <Spinner size="sm" /> : <HeroButton.Label>{t('common:buttons.loadMore')}</HeroButton.Label>}
-              </HeroButton>
-            ) : null}
             {loadError && messages.length > 0 ? <ErrorState subtitle={loadError} onRetry={() => void loadMessages(activeRoom.id, cursor)} isRetrying={loadingMore} /> : null}
 
             {(pendingMessage || messageRecoveryError) ? (
@@ -463,7 +544,8 @@ export default function GroupChatroomsPanel({
               onChangeText={setMessageBody}
             />
             <HeroButton testID="group-chatroom-send" isDisabled={!messageBody.trim() || isSending || Boolean(messageRecoveryError)} onPress={() => void sendMessage()}>
-              {isSending ? <Spinner size="sm" /> : <><Ionicons name="send-outline" size={17} color={theme.onPrimary} /><HeroButton.Label>{t('detail.chatrooms.send')}</HeroButton.Label></>}
+              {isSending ? <Spinner size="sm" /> : <Ionicons name="send-outline" size={17} color={theme.onPrimary} />}
+              <HeroButton.Label>{t('detail.chatrooms.send')}</HeroButton.Label>
             </HeroButton>
           </HeroCard.Body>
         </HeroCard>

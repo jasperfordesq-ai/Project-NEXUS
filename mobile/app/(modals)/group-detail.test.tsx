@@ -7,17 +7,19 @@ jest.mock('@/lib/observability/report', () => ({ reportException: jest.fn() }));
 
 import React from 'react';
 import * as ReactNative from 'react-native';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen as rtlScreen, waitFor } from '@testing-library/react-native';
+import { useFocusEffect } from 'expo-router';
 
 // --- Mocks ---
 
 const mockRouterPush = jest.fn();
+const mockRouterBack = jest.fn();
 let mockRouteParams: Record<string, string> = { id: '1' };
 
 jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
-  router: { push: (...args: unknown[]) => mockRouterPush(...args), replace: jest.fn(), back: jest.fn() },
+  router: { push: (...args: unknown[]) => mockRouterPush(...args), replace: jest.fn(), back: () => mockRouterBack(), canGoBack: () => true },
   useLocalSearchParams: () => mockRouteParams,
   useNavigation: () => ({ setOptions: jest.fn() }),
 }));
@@ -93,7 +95,6 @@ jest.mock('react-i18next', () => ({
         'detail.tabs.automation': 'Automation',
         'detail.tabs.marketplace': 'Marketplace',
         'detail.files.title': 'Group files',
-        'detail.files.subtitle': 'Documents and resources.',
         'detail.files.upload': 'Upload file',
         'detail.files.uploadLabel': 'Choose a file to share with this group',
         'detail.files.uploading': 'Uploading file',
@@ -111,11 +112,8 @@ jest.mock('react-i18next', () => ({
         'detail.files.deleteMessage': opts ? `Delete ${String(opts.name ?? '')}?` : 'Delete file?',
         'detail.files.deleteError': 'Could not delete file.',
         'detail.media.title': 'Group media',
-        'detail.media.subtitle': 'Photos and videos.',
         'detail.media.empty': 'No media yet.',
         'detail.media.joinToView': 'Join to view media.',
-        'detail.media.open': 'Open',
-        'detail.media.openLabel': 'Open media',
         'detail.media.delete': 'Delete',
         'detail.media.deleteTitle': 'Delete media',
         'detail.media.deleteMessage': 'Delete media?',
@@ -135,7 +133,6 @@ jest.mock('react-i18next', () => ({
         'detail.media.type.image': 'Photo',
         'detail.media.type.video': 'Video',
         'detail.qa.title': 'Group Q&A',
-        'detail.qa.subtitle': 'Ask practical questions.',
         'detail.qa.ask': 'Ask',
         'detail.qa.titlePlaceholder': 'Question title',
         'detail.qa.bodyPlaceholder': 'Add context...',
@@ -170,7 +167,6 @@ jest.mock('react-i18next', () => ({
         'detail.qa.answers': opts ? `${String(opts.count ?? 0)} answers` : '0 answers',
         'detail.qa.votes': opts ? `${String(opts.count ?? 0)} votes` : '0 votes',
         'detail.wiki.title': 'Group wiki',
-        'detail.wiki.subtitle': 'Build a shared knowledge base.',
         'detail.wiki.newPage': 'New page',
         'detail.wiki.titlePlaceholder': 'Page title',
         'detail.wiki.contentPlaceholder': 'Write the page content...',
@@ -200,15 +196,11 @@ jest.mock('react-i18next', () => ({
         'detail.wiki.noRevisions': 'No revisions yet.',
         'detail.wiki.revisionFallback': 'Revision',
         'detail.tasks.title': 'Group tasks',
-        'detail.tasks.subtitle': 'Track shared work.',
         'detail.tasks.newTask': 'New task',
         'detail.tasks.titlePlaceholder': 'Task title',
         'detail.tasks.descriptionPlaceholder': 'Add task details...',
-        'detail.tasks.dueDatePlaceholder': 'Due date, for example 2026-06-30',
         'detail.tasks.priorityLabel': 'Priority',
         'detail.tasks.assigneeLabel': 'Assign to',
-        'detail.tasks.quickPriority': 'Priority',
-        'detail.tasks.quickAssignee': 'Assignee',
         'detail.tasks.unassigned': 'Unassigned',
         'detail.tasks.create': 'Create task',
         'detail.tasks.validation': 'Add a task title.',
@@ -241,7 +233,6 @@ jest.mock('react-i18next', () => ({
         'detail.tasks.stats.done': opts ? `${String(opts.count ?? 0)} done` : '0 done',
         'detail.tasks.stats.overdue': opts ? `${String(opts.count ?? 0)} overdue` : '0 overdue',
         'detail.analytics.title': 'Group analytics',
-        'detail.analytics.subtitle': 'Monitor membership.',
         'detail.analytics.adminOnly': 'Only group admins can view analytics.',
         'detail.analytics.loadError': 'Could not load analytics.',
         'detail.analytics.empty': 'No analytics yet.',
@@ -305,6 +296,8 @@ jest.mock('react-i18next', () => ({
         'common:buttons.cancel': 'Cancel',
         'common:errors.alertTitle': 'Error',
       };
+      // Keys whose words carry a name show it, so a test can see whose it was.
+      if (opts?.name && !map[key]) return [key, opts.action, opts.name].filter(Boolean).join(':');
       return map[key] ?? key;
     },
     i18n: { language: 'en' },
@@ -353,6 +346,7 @@ type PaginatedExtract = { items: unknown[]; cursor: string | null; hasMore: bool
 /** Every `loadMore` handed out this render, so a test can prove a button is wired to one. */
 const mockLoadMoreCalls: jest.Mock[] = [];
 const mockPaginatedOptions: ({ enabled?: boolean } | undefined)[] = [];
+const mockFetchers: ((cursor: string | null) => unknown)[] = [];
 const mockWithPaginationDefaults = (response: unknown): unknown => {
   if (!response || typeof response !== 'object') return response;
   const body = response as Record<string, unknown>;
@@ -367,13 +361,14 @@ const mockWithPaginationDefaults = (response: unknown): unknown => {
 };
 jest.mock('@/lib/hooks/usePaginatedApi', () => ({
   usePaginatedApi: (
-    _fetchFn: unknown,
+    fetchFn: (cursor: string | null) => unknown,
     extractor: (response: unknown) => PaginatedExtract,
     _deps: unknown,
     options?: { enabled?: boolean },
   ) => {
     mockPaginatedOptions.push(options);
-    const state = mockUseApi() as { data?: unknown; isLoading?: boolean; error?: string | null; refresh?: () => void } | undefined;
+    mockFetchers.push(fetchFn);
+    const state = mockUseApi() as { data?: unknown; isLoading?: boolean; error?: string | null; errorStatus?: number | null; refresh?: () => void; hasLoadedMore?: boolean } | undefined;
     const extracted = state?.data
       ? extractor(mockWithPaginationDefaults(state.data))
       : { items: [], cursor: null, hasMore: false };
@@ -382,9 +377,11 @@ jest.mock('@/lib/hooks/usePaginatedApi', () => ({
       isLoading: state?.isLoading ?? false,
       isLoadingMore: false,
       error: state?.error ?? null,
-      errorStatus: null,
+      errorStatus: state?.errorStatus ?? null,
       errorCode: null,
+      response: state?.data ?? null,
       hasMore: extracted.hasMore ?? false,
+      hasLoadedMore: state?.hasLoadedMore ?? false,
       loadMore: (() => { const fn = jest.fn(); mockLoadMoreCalls.push(fn); return fn; })(),
       refresh: state?.refresh ?? jest.fn(),
     };
@@ -425,8 +422,8 @@ jest.mock('@expo/vector-icons', () => ({
 
 jest.mock('@/components/groups/GroupNotificationPreferencesCard', () => {
   const { View } = require('react-native');
-  return ({ groupId, refreshToken }: { groupId: number; refreshToken: number }) => (
-    <View testID="group-notification-preferences" accessibilityLabel={`${groupId}:${refreshToken}`} />
+  return ({ groupId }: { groupId: number }) => (
+    <View testID="group-notification-preferences" accessibilityLabel={String(groupId)} />
   );
 });
 
@@ -504,6 +501,7 @@ jest.mock('@/lib/api/groups', () => ({
   createGroupAnnouncement: jest.fn().mockResolvedValue({ data: {} }),
   updateGroupAnnouncement: jest.fn().mockResolvedValue({ data: {} }),
   deleteGroupAnnouncement: jest.fn().mockResolvedValue({ data: { deleted: true } }),
+  deleteGroup: jest.fn().mockResolvedValue(undefined),
   joinGroup: jest.fn().mockResolvedValue({}),
   leaveGroup: jest.fn().mockResolvedValue({}),
 }));
@@ -562,6 +560,15 @@ jest.mock('@/lib/groupMediaDraftAsset', () => ({
   removeGroupMediaDraftAsset: jest.fn().mockResolvedValue(undefined),
 }));
 
+jest.mock('@/lib/groups/listVersion', () => ({ markGroupsChanged: jest.fn() }));
+
+// The real menu waits for its closing animation before it acts.
+jest.mock('@/components/ui/ActionSheet', () => {
+  const { Text, View } = require('react-native');
+  return ({ visible, actions }: { visible: boolean; actions: { label: string; onPress: () => void }[] }) =>
+    visible ? <View>{actions.map((action) => <Text key={action.label} onPress={action.onPress}>{action.label}</Text>)}</View> : null;
+});
+
 jest.mock('@/components/ui/Avatar', () => 'View');
 jest.mock('@/components/ui/LoadingSpinner', () => () => null);
 
@@ -608,9 +615,16 @@ async function sayYesToTheDialog() {
   await call[0].onConfirm();
 }
 
+/** Open a section that is listed under More. */
+function openSection(screen: Pick<ReturnType<typeof render>, 'getByTestId'>, key: string) {
+  fireEvent.press(screen.getByTestId('group-tab-more'));
+  fireEvent.press(screen.getByTestId(`group-more-${key}`));
+}
+
 // --- Tests ---
 
 import GroupDetailScreen from './group-detail';
+import { markGroupsChanged } from '@/lib/groups/listVersion';
 import {
   answerGroupQuestion,
   acceptGroupAnswer,
@@ -619,6 +633,7 @@ import {
   createGroupQuestion,
   createGroupTask,
   createGroupWikiPage,
+  deleteGroup,
   deleteGroupFile,
   deleteGroupMedia,
   deleteGroupWikiPage,
@@ -635,6 +650,7 @@ import {
   getGroupQuestion,
   getGroup,
   joinGroup,
+  leaveGroup,
   updateGroupTask,
   updateGroupWikiPage,
   updateGroupAnnouncement,
@@ -669,6 +685,7 @@ beforeEach(() => {
   mockRouteParams = { id: '1' };
   mockGroupTabs = {};
   mockPaginatedOptions.length = 0;
+  mockFetchers.length = 0;
   mockAuthUser = { id: 99, name: 'Current User' };
   mockUseApi.mockReturnValue(defaultApiState);
   mockRouterPush.mockClear();
@@ -726,12 +743,11 @@ const mockGroupDetail = {
   description: 'A club for gardening enthusiasts.',
   long_description: null,
   visibility: 'public' as const,
-  cover_image: null,
+  image_url: null,
+  cover_image_url: null,
   member_count: 12,
-  posts_count: 5,
   is_featured: false,
   is_member: false,
-  tags: [],
   created_at: '2026-01-01T00:00:00Z',
   recent_members: [],
   /*
@@ -842,11 +858,11 @@ describe('GroupDetailScreen', () => {
     const eventsState = { data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() };
     const states = [groupState, emptyListState, emptyListState, emptyAnnouncementsState, emptyFilesState, emptyQuestionsState, eventsState];
     let call = 0;
-    mockUseApi.mockImplementation(() => states[call++] ?? emptyListState);
+    mockUseApi.mockImplementation(() => states[call++ % states.length] ?? emptyListState);
 
     const { getByText } = render(<GroupDetailScreen />);
 
-    expect(getByText('Join to discuss.')).toBeTruthy();
+    expect(getByText('No discussions.')).toBeTruthy();
   });
 
   it('hides disabled group sections, disables their read and resolves a disabled deep link to overview', () => {
@@ -874,7 +890,7 @@ describe('GroupDetailScreen', () => {
     const eventsState = { data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() };
     const states = [groupState, emptyListState, emptyListState, emptyAnnouncementsState, emptyFilesState, emptyQuestionsState, eventsState];
     let call = 0;
-    mockUseApi.mockImplementation(() => states[call++] ?? emptyListState);
+    mockUseApi.mockImplementation(() => states[call++ % states.length] ?? emptyListState);
 
     const { getByText, getByTestId, queryByTestId, queryByText } = render(<GroupDetailScreen />);
 
@@ -884,16 +900,12 @@ describe('GroupDetailScreen', () => {
       expect(queryByTestId(`group-tab-${hidden}`)).toBeNull();
     }
     expect(queryByText('Group files')).toBeNull();
-    expect(getByText('No description.')).toBeTruthy();
+    expect(getByText('A club for gardening enthusiasts.')).toBeTruthy();
     expect(getByTestId('group-tab-overview')).toBeTruthy();
-    expect(mockPaginatedOptions.slice(0, 5).map((options) => options?.enabled)).toEqual([
-      false,
-      true,
-      false,
-      false,
-      false,
-    ]);
-    expect(mockUseApi.mock.calls.some((call) => call[2]?.enabled === false)).toBe(true);
+    // Discussions are allowed here but not asked for until their section is opened.
+    expect(mockPaginatedOptions.slice(-6).every((options) => options?.enabled === false)).toBe(true);
+    fireEvent.press(getByTestId('group-tab-discussion'));
+    expect(mockPaginatedOptions.slice(-6).map((options) => options?.enabled)).toEqual([false, true, false, false, false, false]);
   });
 
   it('shows per-group notification controls only to an active member', () => {
@@ -909,11 +921,21 @@ describe('GroupDetailScreen', () => {
     };
 
     const member = renderForMembership(true);
+    expect(member.queryByTestId('group-notification-preferences')).toBeNull();
+    fireEvent.press(member.getByTestId('group-notification-settings'));
     expect(member.getByTestId('group-notification-preferences')).toBeTruthy();
     member.unmount();
 
+    const fromMenu = renderForMembership(true);
+    fireEvent.press(fromMenu.getByLabelText('detail.menu'));
+    fireEvent.press(fromMenu.getAllByText('detail.notificationSettings')[1]!);
+    expect(fromMenu.getByTestId('group-notification-preferences')).toBeTruthy();
+    fromMenu.unmount();
+
     const outsider = renderForMembership(false);
-    expect(outsider.queryByTestId('group-notification-preferences')).toBeNull();
+    expect(outsider.queryByTestId('group-notification-settings')).toBeNull();
+    fireEvent.press(outsider.getByLabelText('detail.menu'));
+    expect(outsider.queryByText('detail.notificationSettings')).toBeNull();
   });
 
   it('names who runs the group, from the creator the server actually sends', () => {
@@ -1006,7 +1028,7 @@ describe('GroupDetailScreen', () => {
     expect(getByText('Join')).toBeTruthy();
   });
 
-  it('renders leave button when user is already a member', () => {
+  it('puts Leave in the menu, not on the page, for a member', () => {
     mockUseApi.mockReturnValue({
       data: { data: { ...mockGroupDetail, is_member: true } },
       isLoading: false,
@@ -1014,8 +1036,11 @@ describe('GroupDetailScreen', () => {
       refresh: jest.fn(),
     });
 
-    const { getByText } = render(<GroupDetailScreen />);
-    expect(getByText('Leave')).toBeTruthy();
+    const { getByLabelText, getByText, queryByText } = render(<GroupDetailScreen />);
+    expect(getByText('Joined')).toBeTruthy();
+    expect(queryByText('detail.leaveGroup')).toBeNull();
+    fireEvent.press(getByLabelText('detail.menu'));
+    expect(getByText('detail.leaveGroup')).toBeTruthy();
   });
 
   it('renders group description when loaded', () => {
@@ -1044,8 +1069,10 @@ describe('GroupDetailScreen', () => {
 
     await waitFor(() => {
       expect(joinGroup).toHaveBeenCalledWith(1);
-      expect(getByText('Leave')).toBeTruthy();
+      expect(getByText('Joined')).toBeTruthy();
     });
+    expect(markGroupsChanged).toHaveBeenCalledTimes(1);
+    expect(mockShowToast).toHaveBeenCalledWith({ title: 'detail.membership.joinedNow', variant: 'success' });
   });
 
   it('serializes rapid membership actions before the busy state renders', async () => {
@@ -1067,11 +1094,11 @@ describe('GroupDetailScreen', () => {
     });
 
     expect(joinGroup).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText('Leave')).toBeNull();
+    expect(screen.queryByText('Joined')).toBeNull();
     await act(async () => {
       resolveJoin({ data: { status: 'active', action: 'joined' } });
     });
-    expect(screen.getByText('Leave')).toBeTruthy();
+    expect(screen.getByText('Joined')).toBeTruthy();
   });
 
   it('accepts a joined state after response loss only when group readback proves it', async () => {
@@ -1096,8 +1123,8 @@ describe('GroupDetailScreen', () => {
 
     await waitFor(() => {
       expect(getGroup).toHaveBeenCalledWith(1);
-      expect(screen.getByText('Leave')).toBeTruthy();
-      expect(screen.getByText('13')).toBeTruthy();
+      expect(screen.getByText('Joined')).toBeTruthy();
+      expect(screen.getByTestId('group-meta')).toHaveTextContent(/13 members/);
     });
   });
 
@@ -1116,11 +1143,12 @@ describe('GroupDetailScreen', () => {
 
     const { getByText, queryByText, getByTestId } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Join'));
+    fireEvent.press(getByText('detail.membership.askToJoin'));
 
     await waitFor(() => expect(joinGroup).toHaveBeenCalledWith(1));
     await waitFor(() => expect(getByTestId('group-join-requested')).toBeTruthy());
-    expect(queryByText('Leave')).toBeNull();
+    expect(queryByText('Joined')).toBeNull();
+    expect(getByText('detail.membership.cancelRequest')).toBeTruthy();
   });
 
   it('shows an edit action for group admins', () => {
@@ -1137,12 +1165,13 @@ describe('GroupDetailScreen', () => {
       refresh: jest.fn(),
     });
 
-    const { getByText } = render(<GroupDetailScreen />);
+    const { getByLabelText, getByText } = render(<GroupDetailScreen />);
 
+    fireEvent.press(getByLabelText('detail.menu'));
     fireEvent.press(getByText('Edit group'));
 
     expect(mockRouterPush).toHaveBeenCalledWith({ pathname: '/(modals)/edit-group', params: { id: '1' } });
-    fireEvent.press(getByText('Manage invitations'));
+    fireEvent.press(getByText('detail.invitePeople'));
     expect(mockRouterPush).toHaveBeenCalledWith({ pathname: '/(modals)/group-invitations', params: { id: '1' } });
   });
 
@@ -1153,8 +1182,10 @@ describe('GroupDetailScreen', () => {
       error: null,
       refresh: jest.fn(),
     });
-    const { queryByText } = render(<GroupDetailScreen />);
-    expect(queryByText('Manage invitations')).toBeNull();
+    const { getByLabelText, queryByText } = render(<GroupDetailScreen />);
+    fireEvent.press(getByLabelText('detail.menu'));
+    expect(queryByText('detail.leaveGroup')).toBeTruthy();
+    expect(queryByText('detail.invitePeople')).toBeNull();
   });
 
   it('opens group event details from HeroUI Native-backed event cards', () => {
@@ -1239,7 +1270,7 @@ describe('GroupDetailScreen', () => {
 
     const { getByPlaceholderText, getByTestId, getByText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Announcements'));
+    openSection(rtlScreen, 'announcements');
     await waitFor(() => expect(getByTestId('group-announcement-composer-toggle').props.accessibilityState.disabled).toBe(false));
     fireEvent.press(getByTestId('group-announcement-composer-toggle'));
     fireEvent.changeText(getByPlaceholderText('Announcement title'), 'Spring update');
@@ -1250,7 +1281,8 @@ describe('GroupDetailScreen', () => {
     expect(getByPlaceholderText('Announcement title').props.editable).toBe(false);
     expect(getByPlaceholderText('Write the announcement...').props.editable).toBe(false);
     if (rejectFirst) {
-      await waitFor(() => expect(getByText('Publish announcement')).toBeTruthy());
+      await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' })));
+      await act(async () => {});
       expect(getByPlaceholderText('Announcement title').props.value).toBe('Spring update');
       expect(getByPlaceholderText('Write the announcement...').props.value).toBe('Seeds arrive Friday.');
       expect(getByPlaceholderText('Announcement title').props.editable).toBe(false);
@@ -1299,7 +1331,7 @@ describe('GroupDetailScreen', () => {
     });
 
     const { getByPlaceholderText, getByText } = render(<GroupDetailScreen />);
-    fireEvent.press(getByText('Announcements'));
+    openSection(rtlScreen, 'announcements');
 
     await waitFor(() => expect(getByText('An unfinished announcement was restored. Retry it before creating another announcement.')).toBeTruthy());
     expect(getByPlaceholderText('Announcement title').props.value).toBe('Saved notice');
@@ -1329,7 +1361,7 @@ describe('GroupDetailScreen', () => {
     jest.mocked(createGroupAnnouncement).mockRejectedValueOnce(new ApiResponseError(422, 'Please shorten the title.'));
 
     const { getByPlaceholderText, getByTestId, getByText } = render(<GroupDetailScreen />);
-    fireEvent.press(getByText('Announcements'));
+    openSection(rtlScreen, 'announcements');
     await waitFor(() => expect(getByTestId('group-announcement-composer-toggle').props.accessibilityState.disabled).toBe(false));
     fireEvent.press(getByTestId('group-announcement-composer-toggle'));
     fireEvent.changeText(getByPlaceholderText('Announcement title'), 'A title the server rejects');
@@ -1602,7 +1634,7 @@ describe('GroupDetailScreen', () => {
 
     const { getByText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Announcements'));
+    openSection(rtlScreen, 'announcements');
     fireEvent.press(getByText('Unpin'));
 
     await waitFor(() => {
@@ -1656,7 +1688,7 @@ describe('GroupDetailScreen', () => {
 
     const { getByText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Files'));
+    openSection(rtlScreen, 'files');
 
     expect(getByText('Group files')).toBeTruthy();
     expect(getByText('Planting guide.pdf')).toBeTruthy();
@@ -1695,7 +1727,7 @@ describe('GroupDetailScreen', () => {
     );
 
     const { getByText } = render(<GroupDetailScreen />);
-    fireEvent.press(getByText('Files'));
+    openSection(rtlScreen, 'files');
     fireEvent.press(getByText('Upload file'));
 
     await waitFor(() => expect(pickGroupFile).toHaveBeenCalled());
@@ -1761,7 +1793,7 @@ describe('GroupDetailScreen', () => {
     jest.mocked(uploadGroupFile).mockRejectedValueOnce(new Error('Response lost'));
 
     const { getByText } = render(<GroupDetailScreen />);
-    fireEvent.press(getByText('Files'));
+    openSection(rtlScreen, 'files');
     fireEvent.press(getByText('Upload file'));
 
     await waitFor(() => expect(uploadGroupFile).toHaveBeenCalled());
@@ -1825,7 +1857,7 @@ describe('GroupDetailScreen', () => {
 
     const { getByText, unmount } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Files'));
+    openSection(rtlScreen, 'files');
     fireEvent.press(getByText('Delete'));
 
     // Asked, not done. A stale confirmation must not submit after departure.
@@ -1871,7 +1903,7 @@ describe('GroupDetailScreen', () => {
 
     const { findByText, getByText, findByTestId, queryByText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Media'));
+    openSection(rtlScreen, 'media');
 
     expect(await findByText('Spring garden')).toBeTruthy();
     expect(getByText('Photos')).toBeTruthy();
@@ -1925,7 +1957,7 @@ describe('GroupDetailScreen', () => {
 
     const { findByText, getByText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Media'));
+    openSection(rtlScreen, 'media');
     expect(await findByText('Spring garden')).toBeTruthy();
     fireEvent.press(getByText('Delete'));
 
@@ -1950,7 +1982,7 @@ describe('GroupDetailScreen', () => {
 
     const { getByText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Media'));
+    openSection(rtlScreen, 'media');
     await waitFor(() => expect(loadGroupContentCreationOperation).toHaveBeenCalledWith(1, 'gallery-media'));
     await act(async () => {});
     act(() => {
@@ -1986,7 +2018,7 @@ describe('GroupDetailScreen', () => {
 
     const { getByText, getByLabelText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Media'));
+    openSection(rtlScreen, 'media');
     await waitFor(() => expect(loadGroupContentCreationOperation).toHaveBeenCalledWith(1, 'gallery-media'));
     await act(async () => {});
     fireEvent.changeText(getByLabelText('detail.media.captionLabel'), 'Planting day at the allotment');
@@ -2034,7 +2066,7 @@ describe('GroupDetailScreen', () => {
     });
 
     const screen = render(<GroupDetailScreen />);
-    fireEvent.press(screen.getByText('Media'));
+    openSection(rtlScreen, 'media');
     await screen.findByText('An unfinished media upload was restored. Retry it before selecting another file.');
     fireEvent.press(screen.getByText('Retry upload'));
 
@@ -2085,7 +2117,7 @@ describe('GroupDetailScreen', () => {
     });
 
     const { findByTestId, getByTestId, queryByLabelText, getByText } = render(<GroupDetailScreen />);
-    fireEvent.press(getByText('Media'));
+    openSection(rtlScreen, 'media');
 
     expect((await findByTestId('group-media-image-81')).props.accessibilityLabel).toBe('Spring garden');
     expect(getByTestId('group-media-image-82').props.accessibilityLabel).toBe('detail.media.photoAlt');
@@ -2134,7 +2166,7 @@ describe('GroupDetailScreen', () => {
     });
 
     const screen = render(<GroupDetailScreen />);
-    fireEvent.press(screen.getByText('Media'));
+    openSection(rtlScreen, 'media');
     await screen.findByText('An unfinished media upload was restored. Retry it before selecting another file.');
     expect(screen.getByText('saved-video.mp4')).toBeTruthy();
     fireEvent.press(screen.getByText('Retry upload'));
@@ -2198,7 +2230,7 @@ describe('GroupDetailScreen', () => {
 
     const { getByPlaceholderText, getByTestId, getByText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Q&A'));
+    openSection(rtlScreen, 'qa');
     expect(getByText('Group Q&A')).toBeTruthy();
     expect(getByText('How do we compost safely?')).toBeTruthy();
     expect(getByText('Answered')).toBeTruthy();
@@ -2212,7 +2244,8 @@ describe('GroupDetailScreen', () => {
     expect(getByPlaceholderText('Question title').props.editable).toBe(false);
     expect(getByPlaceholderText('Add context...').props.editable).toBe(false);
     if (rejectFirst) {
-      await waitFor(() => expect(getByText('Publish question')).toBeTruthy());
+      await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' })));
+      await act(async () => {});
       expect(getByPlaceholderText('Question title').props.value).toBe('Which compost bin works best?');
       expect(getByPlaceholderText('Add context...').props.value).toBe('We need a lidded bin for the shared garden.');
       expect(getByPlaceholderText('Question title').props.editable).toBe(false);
@@ -2252,7 +2285,7 @@ describe('GroupDetailScreen', () => {
     });
 
     const { getByPlaceholderText, getByText } = render(<GroupDetailScreen />);
-    fireEvent.press(getByText('Q&A'));
+    openSection(rtlScreen, 'qa');
     await waitFor(() => expect(getByText('An unfinished question was restored. Retry it before asking another question.')).toBeTruthy());
     expect(getByPlaceholderText('Question title').props.value).toBe('Saved question');
     expect(getByPlaceholderText('Question title').props.editable).toBe(false);
@@ -2322,7 +2355,7 @@ describe('GroupDetailScreen', () => {
 
     const { findByText, getByLabelText, getByPlaceholderText, getByText, queryByText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Q&A'));
+    openSection(rtlScreen, 'qa');
     fireEvent.press(getByText('How do we compost safely?'));
     expect(await findByText('Use a lidded bin.')).toBeTruthy();
 
@@ -2339,6 +2372,7 @@ describe('GroupDetailScreen', () => {
     fireEvent.changeText(getByPlaceholderText('Write an answer...'), 'Add brown material and keep it covered.');
     await act(async () => {});
     refreshQuestions.mockClear();
+    const readsBefore = jest.mocked(getGroupQuestion).mock.calls.length;
     if (failReadback) jest.mocked(getGroupQuestion).mockRejectedValueOnce(new Error('Readback unavailable'));
     let resolveRead!: (value: Awaited<ReturnType<typeof getGroupQuestion>>) => void;
     if (outcome === 'changed-question') {
@@ -2351,8 +2385,11 @@ describe('GroupDetailScreen', () => {
       expect(answerGroupQuestion).toHaveBeenCalledWith(1, 41, {
         body: 'Add brown material and keep it covered.',
       }, expect.any(String));
-      expect(refreshQuestions).toHaveBeenCalled();
+      // One question changed, so one question is read again: the list keeps the reader's place.
+      expect(getGroupQuestion).toHaveBeenLastCalledWith(1, 41);
+      expect(jest.mocked(getGroupQuestion).mock.calls.length).toBeGreaterThan(readsBefore);
     });
+    if (!failReadback) expect(refreshQuestions).not.toHaveBeenCalled();
     if (outcome === 'changed-question') {
       await waitFor(() => expect(resolveRead).toBeDefined());
       // Collapse and reopen while the accepted answer's readback is still in flight.
@@ -2398,7 +2435,7 @@ describe('GroupDetailScreen', () => {
     });
 
     const { getByTestId, getByText } = render(<GroupDetailScreen />);
-    fireEvent.press(getByText('Q&A'));
+    openSection(rtlScreen, 'qa');
     await waitFor(() => expect(getByTestId('group-answer-recovery')).toBeTruthy());
     expect(getByText('Question #987')).toBeTruthy();
     expect(getByText('Use the tools stored in the north shed.')).toBeTruthy();
@@ -2474,7 +2511,7 @@ describe('GroupDetailScreen', () => {
 
     const { findByText, getByText, getByLabelText, queryByText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Q&A'));
+    openSection(rtlScreen, 'qa');
     fireEvent.press(getByText('How do we compost safely?'));
     expect(await findByText('Use a lidded bin.')).toBeTruthy();
     let resolveMutation!: (value: never) => void;
@@ -2571,7 +2608,7 @@ describe('GroupDetailScreen', () => {
 
     const { findByText, getByText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Q&A'));
+    openSection(rtlScreen, 'qa');
     fireEvent.press(getByText('How do we compost safely?'));
     expect(await findByText('Use a lidded bin.')).toBeTruthy();
     fireEvent.press(getByText('Accept answer'));
@@ -2588,7 +2625,7 @@ describe('GroupDetailScreen', () => {
       isLoading: false, error: null, refresh: jest.fn(),
     });
     const screen = render(<GroupDetailScreen />);
-    fireEvent.press(screen.getByText('Wiki'));
+    openSection(rtlScreen, 'wiki');
     expect(await screen.findByText('Could not load wiki pages.')).toBeTruthy();
     expect(screen.queryByText('No wiki pages yet.')).toBeNull();
     jest.mocked(getGroupWikiPages).mockResolvedValueOnce({ data: [] });
@@ -2642,7 +2679,7 @@ describe('GroupDetailScreen', () => {
 
     const { findAllByText, findByText, getByText, getByLabelText, queryByText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Wiki'));
+    openSection(rtlScreen, 'wiki');
 
     expect((await findAllByText('Compost guide')).length).toBeGreaterThan(0);
     expect(await findByText('Use a lidded bin.')).toBeTruthy();
@@ -2656,7 +2693,7 @@ describe('GroupDetailScreen', () => {
     }));
     fireEvent.press(getByText('Revisions'));
     if (outcome !== 'normal') {
-      fireEvent.press(getByLabelText('Compost guide'));
+      fireEvent.press(getByLabelText(/^Compost guide/));
       await findByText('Use a lidded bin.');
       mockShowToast.mockClear();
       await act(async () => {
@@ -2712,12 +2749,12 @@ describe('GroupDetailScreen', () => {
 
     const { findAllByText, getByText, getByLabelText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Wiki'));
+    openSection(rtlScreen, 'wiki');
     await findAllByText('Compost guide');
     fireEvent.press(getByText('Delete'));
 
     expect(deleteGroupWikiPage).not.toHaveBeenCalled();
-    if (changeSelection) fireEvent.press(getByLabelText('Compost guide'));
+    if (changeSelection) fireEvent.press(getByLabelText(/^Compost guide/));
     await act(async () => { await sayYesToTheDialog(); });
     if (changeSelection) {
       expect(deleteGroupWikiPage).not.toHaveBeenCalled();
@@ -2736,7 +2773,7 @@ describe('GroupDetailScreen', () => {
     jest.mocked(getGroupWikiPage).mockImplementation(async (_id, slug) => ({ data: slug === second.slug ? second : first }));
     mockUseApi.mockReturnValue({ data: { data: { ...mockGroupDetail, is_member: true, viewer_membership: { status: 'active', role: 'admin', is_admin: true } } }, isLoading: false, error: null, refresh: jest.fn() });
     const screen = render(<GroupDetailScreen />);
-    fireEvent.press(screen.getByText('Wiki'));
+    openSection(rtlScreen, 'wiki');
     await screen.findByText(first.content);
     let resolveCreate!: (value: Awaited<ReturnType<typeof createGroupWikiPage>>) => void;
     let resolveDelete!: (value: Awaited<ReturnType<typeof deleteGroupWikiPage>>) => void;
@@ -2752,7 +2789,7 @@ describe('GroupDetailScreen', () => {
       fireEvent.press(screen.getByText('Delete'));
       act(() => { confirmation = mockConfirm.mock.calls[0][0].onConfirm(); });
     }
-    fireEvent.press(screen.getByLabelText(second.title));
+    fireEvent.press(screen.getByTestId(`group-wiki-page-${second.id}`));
     await screen.findByText(second.content);
     await act(async () => {
       if (action === 'create') resolveCreate({ data: { ...first, id: 62, title: 'Tool care', slug: 'tool-care', content: 'Clean tools.' } });
@@ -2782,7 +2819,7 @@ describe('GroupDetailScreen', () => {
     });
 
     const screen = render(<GroupDetailScreen />);
-    fireEvent.press(screen.getByText('Wiki'));
+    openSection(rtlScreen, 'wiki');
     await screen.findByText('An unfinished wiki page was restored. Retry it before creating another page.');
     expect(screen.getByPlaceholderText('Page title').props.value).toBe('Saved wiki page');
     expect(screen.getByPlaceholderText('Page title').props.editable).toBe(false);
@@ -2831,7 +2868,7 @@ describe('GroupDetailScreen', () => {
 
     const { findAllByText, getAllByPlaceholderText, getByPlaceholderText, getByText, getByLabelText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Wiki'));
+    openSection(rtlScreen, 'wiki');
     await findAllByText('Compost guide');
 
     fireEvent.press(getByText('New page'));
@@ -2862,7 +2899,7 @@ describe('GroupDetailScreen', () => {
       });
     });
     if (changeSelection) {
-      fireEvent.press(getByLabelText('Compost guide'));
+      fireEvent.press(getByLabelText(/^Compost guide/));
       await waitFor(() => expect(getByText('Use a lidded bin.')).toBeTruthy());
       await act(async () => { resolveSave({ data: {
         id: 62, title: 'Tool care', slug: 'tool-care', content: 'Keep it covered.',
@@ -2886,7 +2923,7 @@ describe('GroupDetailScreen', () => {
         .mockResolvedValueOnce({ data: [], meta: { cursor: null, has_more: false } });
     }
     const screen = render(<GroupDetailScreen />);
-    fireEvent.press(screen.getByText(tab === 'media' ? 'Media' : 'Tasks'));
+    openSection(rtlScreen, tab);
     const control = `group-${tab}-load-more`;
     await screen.findByTestId(control);
     const request = tab === 'media' ? getGroupMedia : getGroupTasks;
@@ -2904,7 +2941,7 @@ describe('GroupDetailScreen', () => {
     jest.mocked(getGroupTaskStats).mockResolvedValue({ data: { total: 1, todo: 1, in_progress: 0, done: 0, overdue: 0 } });
     mockUseApi.mockReturnValue({ data: { data: { ...mockGroupDetail, is_member: true } }, isLoading: false, error: null, refresh: jest.fn() });
     const screen = render(<GroupDetailScreen />);
-    fireEvent.press(screen.getByText('Tasks'));
+    openSection(rtlScreen, 'tasks');
     await screen.findByText(task.title);
     expect(screen.getByText('1 total')).toBeTruthy();
     jest.mocked(getGroupTasks).mockRejectedValueOnce(new Error('Task filter failed'));
@@ -2950,7 +2987,7 @@ describe('GroupDetailScreen', () => {
 
     const { findByText, getByLabelText, getByText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Tasks'));
+    openSection(rtlScreen, 'tasks');
 
     expect(await findByText('Water seedlings')).toBeTruthy();
     if (statsFail) expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'warning', title: 'common:errors.refreshFailedTitle' }));
@@ -2959,8 +2996,8 @@ describe('GroupDetailScreen', () => {
     let resolveUpdate!: (value: Awaited<ReturnType<typeof updateGroupTask>>) => void;
     jest.mocked(updateGroupTask).mockReturnValueOnce(new Promise((resolve) => { resolveUpdate = resolve; }));
     act(() => {
-      fireEvent.press(getByLabelText('To do'));
-      fireEvent.press(getByLabelText('To do'));
+      fireEvent.press(getByLabelText('Water seedlings. To do'));
+      fireEvent.press(getByLabelText('Water seedlings. To do'));
     });
 
     await waitFor(() => {
@@ -3012,8 +3049,9 @@ describe('GroupDetailScreen', () => {
 
     const { findByText, getByText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Tasks'));
+    openSection(rtlScreen, 'tasks');
     expect(await findByText('Water seedlings')).toBeTruthy();
+    fireEvent.press(rtlScreen.getByTestId('group-task-edit-70'));
     fireEvent.press(getByText('Urgent'));
 
     await waitFor(() => {
@@ -3075,9 +3113,10 @@ describe('GroupDetailScreen', () => {
 
     const { findByText, getByText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Tasks'));
+    openSection(rtlScreen, 'tasks');
     expect(await findByText('Water seedlings')).toBeTruthy();
 
+    fireEvent.press(rtlScreen.getByTestId('group-task-edit-70'));
     fireEvent.press(getByText('Bob Builder'));
     await waitFor(() => {
       expect(updateGroupTask).toHaveBeenCalledWith(70, { assigned_to: 11 });
@@ -3120,8 +3159,9 @@ describe('GroupDetailScreen', () => {
     mockUseApi.mockImplementation(() => states[call++ % states.length]);
 
     const screen = render(<GroupDetailScreen />);
-    fireEvent.press(screen.getByText('Tasks'));
+    openSection(rtlScreen, 'tasks');
     await screen.findByText('Water seedlings');
+    fireEvent.press(screen.getByTestId('group-task-edit-70'));
     expect(screen.getByText('Member 9')).toBeTruthy();
     expect(screen.getByText('Off-page Assignee')).toBeTruthy();
 
@@ -3166,7 +3206,8 @@ describe('GroupDetailScreen', () => {
     mockUseApi.mockReturnValue({ data: { data: { ...mockGroupDetail, is_member: true } }, isLoading: false, error: null, refresh: jest.fn() });
 
     const screen = render(<GroupDetailScreen />);
-    fireEvent.press(screen.getByText('Tasks'));
+    openSection(rtlScreen, 'tasks');
+    fireEvent.press(await screen.findByTestId('group-task-edit-70'));
     await screen.findByText('Off-page Assignee');
     fireEvent.changeText(screen.getByTestId('group-task-assignee-70-search'), 'zo');
     fireEvent.press(screen.getByTestId('group-task-assignee-70-search-button'));
@@ -3212,7 +3253,7 @@ describe('GroupDetailScreen', () => {
     });
 
     const screen = render(<GroupDetailScreen />);
-    fireEvent.press(screen.getByText('Tasks'));
+    openSection(rtlScreen, 'tasks');
     await screen.findByText('Creator task');
 
     expect(screen.getByTestId('group-task-status-71')).toBeTruthy();
@@ -3243,13 +3284,14 @@ describe('GroupDetailScreen', () => {
 
     const { getByPlaceholderText, getByText, getByTestId } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Tasks'));
+    openSection(rtlScreen, 'tasks');
     await waitFor(() => expect(getGroupTasks).toHaveBeenCalledWith(1, { status: 'all', cursor: null }));
     await waitFor(() => expect(getByTestId('group-task-composer-toggle').props.accessibilityState.disabled).toBe(false));
     fireEvent.press(getByTestId('group-task-composer-toggle'));
     fireEvent.changeText(getByPlaceholderText('Task title'), 'Mulch vegetable beds');
     fireEvent.changeText(getByPlaceholderText('Add task details...'), 'Use the compost near shed two.');
-    fireEvent.changeText(getByPlaceholderText('Due date, for example 2026-06-30'), '2026-06-30');
+    fireEvent.press(getByTestId('group-task-due-date'));
+    fireEvent(getByTestId('group-task-due-date-picker'), 'change', { nativeEvent: { timestamp: new Date(2026, 5, 30, 12).getTime(), utcOffset: 0 } });
     fireEvent.press(getByText('High'));
     fireEvent.press(getByText('Create task'));
 
@@ -3306,11 +3348,11 @@ describe('GroupDetailScreen', () => {
     });
 
     const screen = render(<GroupDetailScreen />);
-    fireEvent.press(screen.getByText('Tasks'));
+    openSection(rtlScreen, 'tasks');
 
     await screen.findByDisplayValue('Resume garden rota');
     expect(screen.getByDisplayValue('Keep this exact draft.')).toBeTruthy();
-    expect(screen.getByDisplayValue('2026-07-01')).toBeTruthy();
+    expect(screen.getByTestId('group-task-due-date').props.accessibilityLabel).toContain('2026');
     fireEvent.press(screen.getByText('Create task'));
 
     await waitFor(() => {
@@ -3334,7 +3376,7 @@ describe('GroupDetailScreen', () => {
     });
 
     const screen = render(<GroupDetailScreen />);
-    fireEvent.press(screen.getByText('Tasks'));
+    openSection(rtlScreen, 'tasks');
     await waitFor(() => expect(loadGroupTaskCreationOperation).toHaveBeenCalledWith(1));
     await waitFor(() => expect(screen.getByTestId('group-task-composer-toggle').props.accessibilityState.disabled).toBe(false));
     fireEvent.press(screen.getByTestId('group-task-composer-toggle'));
@@ -3368,7 +3410,7 @@ describe('GroupDetailScreen', () => {
     });
 
     const screen = render(<GroupDetailScreen />);
-    fireEvent.press(screen.getByText('Tasks'));
+    openSection(rtlScreen, 'tasks');
     await screen.findByTestId('group-task-recovery-error');
     expect(screen.getByTestId('group-task-composer-toggle').props.accessibilityState.disabled).toBe(true);
     retryAllowed = true;
@@ -3379,7 +3421,7 @@ describe('GroupDetailScreen', () => {
   });
 
   it('clears a durable task operation after a definite server rejection so the draft can be corrected', async () => {
-    jest.mocked(createGroupTask).mockRejectedValueOnce(new ApiResponseError(422, 'Invalid due date'));
+    jest.mocked(createGroupTask).mockRejectedValueOnce(new ApiResponseError(422, 'Invalid title'));
     mockUseApi.mockReturnValue({
       data: { data: { ...mockGroupDetail, is_member: true } },
       isLoading: false,
@@ -3388,12 +3430,11 @@ describe('GroupDetailScreen', () => {
     });
 
     const screen = render(<GroupDetailScreen />);
-    fireEvent.press(screen.getByText('Tasks'));
+    openSection(rtlScreen, 'tasks');
     await waitFor(() => expect(loadGroupTaskCreationOperation).toHaveBeenCalledWith(1));
     await waitFor(() => expect(screen.getByTestId('group-task-composer-toggle').props.accessibilityState.disabled).toBe(false));
     fireEvent.press(screen.getByTestId('group-task-composer-toggle'));
     fireEvent.changeText(screen.getByPlaceholderText('Task title'), 'Correctable task');
-    fireEvent.changeText(screen.getByPlaceholderText('Due date, for example 2026-06-30'), 'bad-date');
     fireEvent.press(screen.getByText('Create task'));
 
     await waitFor(() => expect(discardGroupTaskCreationOperation).toHaveBeenCalledWith(expect.objectContaining({ key: 'group-task-operation-key' })));
@@ -3468,7 +3509,7 @@ describe('GroupDetailScreen', () => {
 
     const { findByText, getAllByText, getByText } = render(<GroupDetailScreen />);
 
-    fireEvent.press(getByText('Analytics'));
+    openSection(rtlScreen, 'analytics');
 
     expect(await findByText('Group analytics')).toBeTruthy();
     expect(getByText('Top contributors')).toBeTruthy();
@@ -3586,6 +3627,9 @@ describe('GroupDetailScreen', () => {
     const { screen } = renderMembersTabAsAdmin([otherMember]);
 
     fireEvent.press(screen.getByTestId('group-member-role-21'));
+    // Asked first: one tap used to hand over the group.
+    expect(updateGroupMemberRole).not.toHaveBeenCalled();
+    await act(async () => { await sayYesToTheDialog(); });
 
     await waitFor(() => expect(updateGroupMemberRole).toHaveBeenCalledWith(1, 21, 'admin'));
   });
@@ -3595,6 +3639,9 @@ describe('GroupDetailScreen', () => {
     const { screen } = renderMembersTabAsAdmin([{ ...otherMember, role: 'admin' }]);
 
     fireEvent.press(screen.getByTestId('group-member-role-21'));
+    // Asked first: one tap used to hand over the group.
+    expect(updateGroupMemberRole).not.toHaveBeenCalled();
+    await act(async () => { await sayYesToTheDialog(); });
 
     await waitFor(() => expect(updateGroupMemberRole).toHaveBeenCalledWith(1, 21, 'member'));
   });
@@ -3649,6 +3696,410 @@ describe('GroupDetailScreen', () => {
     expect(screen.getByTestId('group-member-remove-23')).toBeTruthy();
     expect(screen.queryByTestId('group-member-role-24')).toBeNull();
     expect(screen.queryByTestId('group-member-remove-24')).toBeNull();
+  });
+
+  describe('the page as a member, a visitor and a manager see it', () => {
+    type ListName = 'members' | 'discussions' | 'announcements' | 'files' | 'questions' | 'events';
+    const LIST_ORDER: ListName[] = ['members', 'discussions', 'announcements', 'files', 'questions', 'events'];
+    const asMember = { is_member: true, viewer_membership: { status: 'active', role: 'member', is_admin: false } };
+    const asManager = { is_member: true, viewer_membership: { status: 'active', role: 'admin', is_admin: true } };
+
+    /** One stubbed answer per hook call, in the screen's own order. */
+    function renderGroup(
+      group: Record<string, unknown>,
+      { tab, lists = {}, groupState = {} }: { tab?: string; lists?: Partial<Record<ListName, Record<string, unknown>>>; groupState?: Record<string, unknown> } = {},
+    ) {
+      const base = { isLoading: false, error: null };
+      const listStates = LIST_ORDER.map((name) => ({
+        ...base,
+        refresh: jest.fn(),
+        data: { data: ['announcements', 'files', 'questions'].includes(name) ? { items: [], cursor: null, has_more: false } : [] },
+        ...lists[name],
+      }));
+      const state = { ...base, refresh: jest.fn(), data: { data: { ...mockGroupDetail, ...group } }, ...groupState };
+      const joinRequests = { ...base, refresh: jest.fn(), data: { data: [] } };
+      let call = 0;
+      mockUseApi.mockImplementation((...args: unknown[]) => {
+        // `useApi` passes its arguments through; the paginated stub passes none.
+        if (args.length > 0) {
+          if (String(args[0]).includes('getGroupJoinRequests')) return joinRequests;
+          call = 0;
+          return state;
+        }
+        return listStates[call++ % listStates.length];
+      });
+      mockRouteParams = tab ? { id: '1', tab } : { id: '1' };
+      const screen = render(<GroupDetailScreen />);
+      return { screen, state, lists: Object.fromEntries(LIST_ORDER.map((name, index) => [name, listStates[index]])) as Record<ListName, (typeof listStates)[number]> };
+    }
+
+    const openMenu = (screen: ReturnType<typeof render>) => fireEvent.press(screen.getByLabelText('detail.menu'));
+    const enabledLists = () => mockPaginatedOptions.slice(-6).map((options) => options?.enabled);
+
+    // 15
+    it('keeps the page up while it refreshes, and says so when the refresh fails', () => {
+      const { screen, state } = renderGroup(asMember, { groupState: { isLoading: true, error: 'No connection' } });
+      expect(screen.getByTestId('group-name')).toHaveTextContent('Garden Club');
+      expect(screen.getByTestId('refresh-failed-notice')).toBeTruthy();
+      expect(state.refresh).not.toHaveBeenCalled();
+    });
+
+    it('still closes the page when the server withdraws access during a refresh', () => {
+      const { screen } = renderGroup(asMember, { groupState: { error: 'No', errorStatus: 403 } });
+      expect(screen.getByTestId('group-detail-refused')).toBeTruthy();
+      expect(screen.queryByTestId('group-name')).toBeNull();
+    });
+
+    // 16
+    it.each([
+      ['members', 'members', 'group-members-error', 'No members.'],
+      ['discussion', 'discussions', 'group-discussions-error', 'No discussions.'],
+      ['announcements', 'announcements', 'group-announcements-error', 'No announcements.'],
+      ['events', 'events', 'group-events-error', 'No events yet.'],
+    ] as const)('does not call a failed %s list empty', (tab, list, errorTestID, emptyText) => {
+      const { screen } = renderGroup(asMember, { tab, lists: { [list]: { error: 'No connection' } } });
+      expect(screen.getByTestId(errorTestID)).toBeTruthy();
+      expect(screen.queryByText(emptyText)).toBeNull();
+    });
+
+    it('says a list is for members when the server refuses it', () => {
+      const { screen } = renderGroup(asMember, { tab: 'members', lists: { members: { error: 'Forbidden', errorStatus: 403 } } });
+      expect(screen.getByText('Join to see members.')).toBeTruthy();
+      expect(screen.queryByTestId('group-members-error')).toBeNull();
+    });
+
+    it('keeps the rows and offers a retry when the next page fails', () => {
+      const { screen } = renderGroup(asMember, {
+        tab: 'members',
+        lists: { members: { error: 'No connection', data: { data: [otherMember], meta: { cursor: 'next', has_more: true } } } },
+      });
+      expect(screen.getByText('Bea Member')).toBeTruthy();
+      expect(screen.getByText('No connection')).toBeTruthy();
+      expect(screen.getByTestId('group-members-load-more').props.accessibilityLabel).toBe('common:buttons.retry');
+    });
+
+    // 17
+    it('refreshes the group and the open section when the member comes back to it', () => {
+      const { state, lists } = renderGroup(asMember, { tab: 'discussion' });
+      const onFocus = jest.mocked(useFocusEffect).mock.calls[0]![0] as () => void;
+      act(() => { onFocus(); });
+      expect(state.refresh).not.toHaveBeenCalled();
+      act(() => { onFocus(); });
+      expect(state.refresh).toHaveBeenCalledTimes(1);
+      expect(lists.discussions.refresh).toHaveBeenCalledTimes(1);
+      expect(lists.members.refresh).not.toHaveBeenCalled();
+    });
+
+    it('leaves a list alone on return once the member has loaded more of it, but not on a pull', async () => {
+      const { screen, state, lists } = renderGroup(asMember, { tab: 'discussion', lists: { discussions: { hasLoadedMore: true } } });
+      const onFocus = jest.mocked(useFocusEffect).mock.calls[0]![0] as () => void;
+      act(() => { onFocus(); });
+      act(() => { onFocus(); });
+      expect(state.refresh).toHaveBeenCalledTimes(1);
+      expect(lists.discussions.refresh).not.toHaveBeenCalled();
+      await act(async () => { screen.getByTestId('group-detail-scroll').props.refreshControl.props.onRefresh(); });
+      expect(lists.discussions.refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('still shows who is in a dormant group, and nothing else', () => {
+      const { screen } = renderGroup({ ...asMember, status: 'dormant' }, { tab: 'members' });
+      expect(screen.getByTestId('group-tab-members').props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
+      expect(screen.queryByTestId('group-tab-discussion')).toBeNull();
+    });
+
+    it('loads the analytics again on a pull', async () => {
+      const { screen } = renderGroup(asManager, { tab: 'analytics' });
+      await waitFor(() => expect(getGroupAnalytics).toHaveBeenCalledTimes(1));
+      await act(async () => { screen.getByTestId('group-detail-scroll').props.refreshControl.props.onRefresh(); });
+      expect(getGroupAnalytics).toHaveBeenCalledTimes(2);
+    });
+
+    // 18
+    it('never offers Leave to the owner, whether or not the server says who may leave', () => {
+      const { screen } = renderGroup({ is_member: true, viewer_membership: { status: 'active', role: 'owner', is_admin: true } });
+      openMenu(screen);
+      expect(screen.queryByText('detail.leaveGroup')).toBeNull();
+      expect(screen.getByText('Edit group')).toBeTruthy();
+    });
+
+    it('follows the server when it says a member cannot leave', () => {
+      const { screen } = renderGroup({ ...asMember, viewer_membership: { ...asMember.viewer_membership, capabilities: { can_leave: false } } });
+      openMenu(screen);
+      expect(screen.queryByText('detail.leaveGroup')).toBeNull();
+    });
+
+    it('asks before leaving, then takes one off the count and says it worked', async () => {
+      const { screen } = renderGroup(asMember);
+      openMenu(screen);
+      fireEvent.press(screen.getByText('detail.leaveGroup'));
+      expect(leaveGroup).not.toHaveBeenCalled();
+      await act(async () => { await sayYesToTheDialog(); });
+      expect(leaveGroup).toHaveBeenCalledWith(1);
+      expect(screen.getByTestId('group-meta')).toHaveTextContent(/11 members/);
+      expect(screen.getByText('Join')).toBeTruthy();
+      expect(mockShowToast).toHaveBeenCalledWith({ title: 'detail.membership.leftNow', variant: 'success' });
+      expect(markGroupsChanged).toHaveBeenCalledTimes(1);
+    });
+
+    // 19
+    it('lets a member take back a request to join without touching the member count', async () => {
+      const { screen } = renderGroup({ visibility: 'private', viewer_membership: { status: 'pending', role: null, is_admin: false } });
+      fireEvent.press(screen.getByText('detail.membership.cancelRequest'));
+      expect(leaveGroup).not.toHaveBeenCalled();
+      await act(async () => { await sayYesToTheDialog(); });
+      expect(leaveGroup).toHaveBeenCalledWith(1);
+      expect(screen.getByTestId('group-meta')).toHaveTextContent(/12 members/);
+      expect(screen.queryByTestId('group-join-requested')).toBeNull();
+      expect(markGroupsChanged).toHaveBeenCalledTimes(1);
+    });
+
+    it('explains instead of offering Join to someone who is banned', () => {
+      const { screen } = renderGroup({ viewer_membership: { status: 'banned', role: null, is_admin: false } });
+      expect(screen.getByTestId('group-banned')).toBeTruthy();
+      expect(screen.queryByTestId('group-membership-action')).toBeNull();
+    });
+
+    it('lets an invited member accept even where nobody can ask to join', async () => {
+      const { screen } = renderGroup({ visibility: 'secret', viewer_membership: { status: 'invited', role: null, is_admin: false, capabilities: { can_join: false } } });
+      fireEvent.press(screen.getByText('detail.membership.acceptInvitation'));
+      await waitFor(() => expect(joinGroup).toHaveBeenCalledWith(1));
+    });
+
+    it('hides Join when the server says it is not possible', () => {
+      const { screen } = renderGroup({ viewer_membership: { status: 'none', role: null, is_admin: false, capabilities: { can_join: false } } });
+      expect(screen.queryByTestId('group-membership-action')).toBeNull();
+    });
+
+    // 20 and 24
+    it('puts a small picture beside the name, and a wide photo only when the group has a cover', () => {
+      const plain = renderGroup({ image_url: 'https://example.test/small.jpg' });
+      expect(plain.screen.getByTestId('group-detail-picture')).toBeTruthy();
+      expect(plain.screen.queryByTestId('group-detail-cover')).toBeNull();
+      plain.screen.unmount();
+
+      const covered = renderGroup({ cover_image_url: 'https://example.test/wide.jpg', cover_image_alt: 'Raised beds in June' });
+      expect(covered.screen.getByTestId('group-detail-cover').props.accessibilityLabel).toBe('Raised beds in June');
+      expect(covered.screen.queryByTestId('group-detail-picture')).toBeNull();
+      expect(covered.screen.queryByText('Posts')).toBeNull();
+    });
+
+    it('shows the card with the name on Overview only, and names the group in the top bar elsewhere', () => {
+      const { screen } = renderGroup(asMember);
+      expect(screen.getByTestId('group-identity')).toBeTruthy();
+      expect(screen.getByTestId('app-top-bar-title')).toHaveTextContent('Group Detail');
+      fireEvent.press(screen.getByTestId('group-tab-members'));
+      expect(screen.queryByTestId('group-identity')).toBeNull();
+      expect(screen.getByTestId('app-top-bar-title')).toHaveTextContent('Garden Club');
+    });
+
+    // 21
+    it('keeps the main sections in the strip and the rest under More', () => {
+      const { screen } = renderGroup(asMember);
+      for (const key of ['overview', 'feed', 'discussion', 'events', 'members']) {
+        expect(screen.getByTestId(`group-tab-${key}`)).toBeTruthy();
+      }
+      expect(screen.queryByTestId('group-tab-wiki')).toBeNull();
+      openSection(screen, 'wiki');
+      // The one that is open joins the strip, as chosen.
+      expect(screen.getByTestId('group-tab-wiki').props.accessibilityState.selected).toBe(true);
+      expect(screen.getByTestId('group-tab-overview').props.accessibilityState.selected).toBe(false);
+    });
+
+    it('does not show a visitor the sections that would only tell them to join', () => {
+      const { screen } = renderGroup({}, { tab: 'files' });
+      expect(screen.getByTestId('group-tab-discussion')).toBeTruthy();
+      expect(screen.queryByTestId('group-tab-members')).toBeNull();
+      expect(screen.queryByTestId('group-tab-more')).toBeNull();
+      expect(screen.queryByTestId('group-tab-files')).toBeNull();
+      // The link falls back to Overview.
+      expect(screen.getByTestId('group-tab-overview').props.accessibilityState.selected).toBe(true);
+    });
+
+    it('scrolls the strip to a section opened from a link', () => {
+      const scrollTo = jest.spyOn(ReactNative.ScrollView.prototype as unknown as { scrollTo: (to: unknown) => void }, 'scrollTo');
+      const { screen } = renderGroup(asMember, { tab: 'wiki' });
+      fireEvent(screen.getByTestId('group-tab-slot-wiki'), 'layout', { nativeEvent: { layout: { x: 480, y: 0, width: 80, height: 40 } } });
+      expect(scrollTo).toHaveBeenCalledWith({ x: 416, animated: true });
+    });
+
+    // 22 and 44
+    it('never calls a secret group public', () => {
+      const { screen } = renderGroup({ visibility: 'secret' });
+      expect(screen.getByTestId('group-meta')).toHaveTextContent(/^secret · 12 members$/);
+    });
+
+    // 23 and 58
+    it('shows an announcement in full, with its paragraphs', () => {
+      const content = `<p>First.</p><p>${'Long text. '.repeat(60)}</p><p>Last line.</p>`;
+      const { screen } = renderGroup(asMember, {
+        tab: 'announcements',
+        lists: { announcements: { data: { data: { items: [{ id: 22, title: 'Rota', content, is_pinned: false, created_at: null, author: null }], cursor: null, has_more: false } } } },
+      });
+      const body = screen.getByText(/Last line\./);
+      expect(body.props.numberOfLines).toBeUndefined();
+      expect(String(body.props.children)).toContain('First.\n');
+      expect(screen.queryByTestId('group-announcement-edit-22')).toBeNull();
+    });
+
+    it('lets a manager correct an announcement, sending only what changed', async () => {
+      const { screen, lists } = renderGroup(asManager, {
+        tab: 'announcements',
+        lists: { announcements: { data: { data: { items: [{ id: 22, title: 'Rota', content: '<p><b>Bring</b> gloves.</p>', is_pinned: false, created_at: null, author: null }], cursor: null, has_more: false } } } },
+      });
+      expect(screen.getByTestId('group-announcement-delete-22').props.accessibilityLabel).toBe('detail.actionFor:Delete:Rota');
+      fireEvent.press(screen.getByTestId('group-announcement-edit-22'));
+      expect(screen.getByTestId('group-announcement-edit-content').props.value).toBe('Bring gloves.');
+      fireEvent.changeText(screen.getByTestId('group-announcement-edit-title'), 'June rota');
+      fireEvent.press(screen.getByTestId('group-announcement-edit-save'));
+      await waitFor(() => expect(updateGroupAnnouncement).toHaveBeenCalledWith(1, 22, { title: 'June rota' }));
+      await waitFor(() => expect(screen.queryByTestId('group-announcement-edit-title')).toBeNull());
+      expect(lists.announcements.refresh).toHaveBeenCalled();
+    });
+
+    // 25, 68 and 69
+    it('opens the profile of the organiser and of a member', () => {
+      const overview = renderGroup(asMember);
+      fireEvent.press(overview.screen.getByTestId('group-organiser'));
+      expect(mockRouterPush).toHaveBeenCalledWith({ pathname: '/(modals)/member-profile', params: { id: '674' } });
+      overview.screen.unmount();
+
+      const { screen } = renderGroup(asManager, { tab: 'members', lists: { members: { data: { data: [otherMember] } } } });
+      expect(screen.getByTestId('group-member-21').props.accessibilityLabel).toBe('detail.viewProfile:Bea Member. Member');
+      fireEvent.press(screen.getByTestId('group-member-21'));
+      expect(mockRouterPush).toHaveBeenLastCalledWith({ pathname: '/(modals)/member-profile', params: { id: '21' } });
+      expect(screen.getByTestId('group-member-remove-21').props.accessibilityLabel).toBe('detail.actionFor:detail.manage.remove:Bea Member');
+      expect(screen.getByText('Bea Member').props.numberOfLines).not.toBe(1);
+    });
+
+    // 26
+    it('searches the member list on the server and says when nobody matches', () => {
+      jest.useFakeTimers();
+      try {
+        const { screen } = renderGroup(asMember, { tab: 'members' });
+        fireEvent.changeText(screen.getByTestId('group-member-search'), 'zed');
+        act(() => { jest.advanceTimersByTime(500); });
+        expect(screen.getByText('detail.noMatchingMembers')).toBeTruthy();
+        mockFetchers[mockFetchers.length - 6]!(null);
+        expect(getGroupMembers).toHaveBeenLastCalledWith(1, null, { query: 'zed' });
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('offers more events when there are more, and reads each one in full', () => {
+      const seedSwap = { id: 77, title: 'Seed swap', description: '<p>Bring seeds.</p>', start_date: '2026-06-01T12:00:00Z', location: 'Community hall', is_online: false, attendees_count: 4 };
+      const { screen } = renderGroup(asMember, { tab: 'events', lists: { events: { data: { data: [seedSwap], meta: { cursor: 'next', has_more: true } } } } });
+      expect(screen.getByTestId('group-events-load-more')).toBeTruthy();
+      const label = screen.getByTestId('group-event-77').props.accessibilityLabel as string;
+      for (const part of ['Seed swap', 'Community hall', '4 going', 'Bring seeds.']) expect(label).toContain(part);
+    });
+
+    // 27
+    it('shows the member list to an administrator who has not joined', () => {
+      const { screen } = renderGroup({ viewer_membership: { status: 'none', role: null, is_admin: true } }, {
+        tab: 'members',
+        lists: { members: { data: { data: [otherMember] } } },
+      });
+      expect(screen.getByText('Bea Member')).toBeTruthy();
+      expect(enabledLists()[0]).toBe(true);
+    });
+
+    // 28
+    it('hides the group feed when the community has switched it off', () => {
+      mockGroupTabs = { tab_feed: false };
+      const { screen } = renderGroup(asMember, { tab: 'feed' });
+      expect(screen.queryByTestId('group-tab-feed')).toBeNull();
+      expect(screen.getByTestId('group-identity')).toBeTruthy();
+    });
+
+    // 49
+    it('says a new group is waiting for approval and leaves out the sections the server would refuse', () => {
+      const { screen } = renderGroup({ ...asMember, status: 'pending_review', viewer_membership: { status: 'active', role: 'owner', is_admin: false } }, { tab: 'members' });
+      expect(screen.getByTestId('group-status-notice')).toHaveTextContent('detail.status.pending_review');
+      expect(screen.queryByTestId('group-sections')).toBeNull();
+      expect(enabledLists().slice(0, 1)).toEqual([false]);
+    });
+
+    it('says nothing about the state of an active group', () => {
+      expect(renderGroup({ ...asMember, status: 'active' }).screen.queryByTestId('group-status-notice')).toBeNull();
+    });
+
+    // 52
+    it('deletes the group only for someone the server allows, after a clear question, and leaves the page', async () => {
+      const member = renderGroup(asMember);
+      openMenu(member.screen);
+      expect(member.screen.queryByText('detail.deleteGroup.action')).toBeNull();
+      member.screen.unmount();
+
+      const { screen } = renderGroup({ is_member: true, status: 'pending_review', viewer_membership: { status: 'active', role: 'owner', is_admin: false, capabilities: { can_delete: true, can_leave: false } } });
+      openMenu(screen);
+      fireEvent.press(screen.getByText('detail.deleteGroup.action'));
+      expect(deleteGroup).not.toHaveBeenCalled();
+      expect(mockConfirm).toHaveBeenLastCalledWith(expect.objectContaining({ variant: 'danger', message: 'detail.deleteGroup.message:Garden Club' }));
+      await act(async () => { await sayYesToTheDialog(); });
+      expect(deleteGroup).toHaveBeenCalledWith(1);
+      expect(markGroupsChanged).toHaveBeenCalledTimes(1);
+      expect(mockRouterBack).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays on the page when the group could not be deleted', async () => {
+      jest.mocked(deleteGroup).mockRejectedValueOnce(new ApiResponseError(500, 'Server error'));
+      const { screen } = renderGroup({ ...asMember, viewer_membership: { ...asMember.viewer_membership, capabilities: { can_delete: true } } });
+      openMenu(screen);
+      fireEvent.press(screen.getByText('detail.deleteGroup.action'));
+      await act(async () => { await sayYesToTheDialog(); });
+      expect(mockRouterBack).not.toHaveBeenCalled();
+      expect(markGroupsChanged).not.toHaveBeenCalled();
+      expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' }));
+    });
+
+    it('treats a delete with no answer as done only when the group is gone', async () => {
+      jest.mocked(deleteGroup).mockRejectedValueOnce(new ApiResponseError(0, 'response lost'));
+      jest.mocked(getGroup).mockRejectedValueOnce(new ApiResponseError(404, 'Not found'));
+      const { screen } = renderGroup({ ...asMember, viewer_membership: { ...asMember.viewer_membership, capabilities: { can_delete: true } } });
+      openMenu(screen);
+      fireEvent.press(screen.getByText('detail.deleteGroup.action'));
+      await act(async () => { await sayYesToTheDialog(); });
+      expect(mockRouterBack).toHaveBeenCalledTimes(1);
+    });
+
+    // 65
+    it('reads out a whole discussion card', () => {
+      const { screen } = renderGroup(asMember, {
+        tab: 'discussion',
+        lists: { discussions: { data: { data: [{ id: 13, title: 'Water butts', is_pinned: true, reply_count: 3, author: { id: 5, name: 'Olive', avatar_url: null }, created_at: null }] } } },
+      });
+      expect(screen.getByTestId('group-discussion-13').props.accessibilityLabel).toBe('detail.discussionReplies.openLabel. Pinned. Olive. 3 replies');
+    });
+
+    // 66
+    it('gives the page headings to jump between and shows the name in full', () => {
+      const { screen } = renderGroup(asMember);
+      expect(screen.getByTestId('group-name').props.accessibilityRole).toBe('header');
+      expect(screen.getByTestId('group-name').props.numberOfLines).toBeUndefined();
+      expect(screen.getByText('About').props.accessibilityRole).toBe('header');
+    });
+
+    // 70
+    it('keeps a visible label over the discussion boxes', async () => {
+      const { screen } = renderGroup(asMember, { tab: 'discussion' });
+      await waitFor(() => expect(screen.getByTestId('group-discussion-composer-open').props.accessibilityState.disabled).toBe(false));
+      fireEvent.press(screen.getByTestId('group-discussion-composer-open'));
+      expect(screen.getByText('detail.titleLabel')).toBeTruthy();
+      expect(screen.getByText('detail.messageLabel')).toBeTruthy();
+    });
+
+    it('asks the server for a list only when its section is first opened, then keeps it', () => {
+      const { screen } = renderGroup(asMember);
+      expect(enabledLists()).toEqual([false, false, false, false, false, false]);
+      fireEvent.press(screen.getByTestId('group-tab-discussion'));
+      expect(enabledLists()).toEqual([false, true, false, false, false, false]);
+      fireEvent.press(screen.getByTestId('group-tab-events'));
+      expect(enabledLists()).toEqual([false, true, false, false, false, true]);
+      // Tasks picks an assignee from the member list.
+      openSection(screen, 'tasks');
+      expect(enabledLists()).toEqual([true, true, false, false, false, true]);
+    });
   });
 
   /**

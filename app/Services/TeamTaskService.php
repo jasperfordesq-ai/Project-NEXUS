@@ -180,7 +180,10 @@ class TeamTaskService
         }
 
         $description = $data['description'] ?? null;
-        $dueDate = $data['due_date'] ?? null;
+        $dueDate = $this->resolveDueDate($data);
+        if ($dueDate === false) {
+            return null;
+        }
         $identity = GroupContentCreationReceiptService::identity($data['idempotency_key'] ?? null, [
             'assigned_to' => $assignedTo,
             'description' => $description,
@@ -360,7 +363,11 @@ class TeamTaskService
         }
 
         if (array_key_exists('due_date', $data)) {
-            $update['due_date'] = $data['due_date'];
+            $dueDate = $this->resolveDueDate($data);
+            if ($dueDate === false) {
+                return false;
+            }
+            $update['due_date'] = $dueDate;
         }
 
         if (empty($update)) {
@@ -523,6 +530,29 @@ class TeamTaskService
         }
 
         return true;
+    }
+
+    /**
+     * The due date as a real calendar day, null for none, or false when it is neither.
+     */
+    private function resolveDueDate(array $data): string|false|null
+    {
+        $value = $data['due_date'] ?? null;
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $date = is_string($value) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $value) : false;
+        if ($date !== false && $date->format('Y-m-d') === $value) {
+            return $value;
+        }
+
+        $this->errors[] = [
+            'code' => 'VALIDATION_ERROR',
+            'message' => __('svc_notifications_2.team_task.invalid_due_date'),
+            'field' => 'due_date',
+        ];
+        return false;
     }
 
     /**

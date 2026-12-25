@@ -51,6 +51,8 @@ describe('native intent route rewriting', () => {
       .toBe('/(modals)/my-listings?tab=expired');
     expect(mapSystemPathToNativeRoute('/groups?scope=joined')).toBe('/(modals)/groups?scope=joined');
     expect(mapSystemPathToNativeRoute('/groups')).toBe('/(modals)/groups');
+    expect(mapSystemPathToNativeRoute('/groups?type=3&visibility=private&q=garden'))
+      .toBe('/(modals)/groups?visibility=private&type=3&q=garden');
     expect(mapSystemPathToNativeRoute('/events?scope=mine')).toBe('/(tabs)/events?scope=mine');
     expect(mapSystemPathToNativeRoute('/events')).toBe('/(tabs)/events');
     // Only the one known value is carried; anything else opens the plain list.
@@ -104,12 +106,18 @@ describe('native intent route rewriting', () => {
     // the discussion itself (push audit, 2026-10-18).
     expect(mapSystemPathToNativeRoute('/groups/8?tab=discussion&discussion_id=48'))
       .toBe('/(modals)/feed-item-detail?type=discussion&id=48');
+    // The accessible site's own address for a discussion opened the group and dropped the discussion.
+    expect(mapSystemPathToNativeRoute('/groups/8/discussions/48'))
+      .toBe('/(modals)/group-discussion?id=8&discussionId=48');
+    expect(mapSystemPathToNativeRoute('/groups/8/discussions')).toBe('/(modals)/group-detail?id=8');
   });
 
   it('maps create aliases to native create surfaces', () => {
     expect(mapSystemPathToNativeRoute('/listings/new')).toBe('/(modals)/new-exchange');
     expect(mapSystemPathToNativeRoute('/events/create')).toBe('/(modals)/new-event');
     expect(mapSystemPathToNativeRoute('/groups/new')).toBe('/(modals)/new-group');
+    expect(mapSystemPathToNativeRoute('/groups/edit/8')).toBe('/(modals)/edit-group?id=8');
+    expect(mapSystemPathToNativeRoute('/groups/8/edit')).toBe('/(modals)/edit-group?id=8');
     expect(mapSystemPathToNativeRoute('/polls/12')).toBe('/(modals)/poll-detail?id=12');
     expect(mapSystemPathToNativeRoute('/polls/new')).toBe('/(modals)/polls?create=1');
     expect(mapSystemPathToNativeRoute('/challenges/new')).toBe('/(modals)/new-challenge');

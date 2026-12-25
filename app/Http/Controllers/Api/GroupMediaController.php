@@ -213,11 +213,11 @@ final class GroupMediaController extends BaseApiController
                     ->where('tenant_id', $tenantId)
                     ->lockForUpdate()
                     ->first();
-                if ($group === null || $this->authorizeParent($id, $userId, true) !== null) {
-                    return ['id' => null, 'replayed' => false, 'conflict' => false];
-                }
-                if (! $this->quotaAvailable($id, $tenantId, $validated['size'])) {
-                    return ['id' => null, 'replayed' => false, 'conflict' => false];
+                $refusal = $group === null
+                    ? $this->respondWithError('NOT_FOUND', __('api.group_not_found'), null, 404)
+                    : $this->authorizeParent($id, $userId, true) ?? $this->quotaRefusal($id, $tenantId, $validated['size']);
+                if ($refusal !== null) {
+                    return ['id' => null, 'replayed' => false, 'conflict' => false, 'refusal' => $refusal];
                 }
 
                 $now = now();
@@ -286,7 +286,7 @@ final class GroupMediaController extends BaseApiController
         }
         if ($mediaId === null) {
             Storage::disk('local')->delete($path);
-            return $this->respondWithError('UPLOAD_FAILED', __('api.group_media_store_failed'), 'file', 409);
+            return $mutation['refusal'] ?? $this->respondWithError('UPLOAD_FAILED', __('api.group_media_store_failed'), 'file', 409);
         }
 
         $row = DB::table('group_media as m')
@@ -465,7 +465,8 @@ final class GroupMediaController extends BaseApiController
         ];
     }
 
-    private function quotaAvailable(int $groupId, int $tenantId, int $incomingBytes): bool
+    /** 422, not 409: apps read 409 as "may have been saved" and keep the member on Retry. */
+    private function quotaRefusal(int $groupId, int $tenantId, int $incomingBytes): ?JsonResponse
     {
         $groupBytes = (int) DB::table('group_files')
             ->where('tenant_id', $tenantId)
@@ -476,12 +477,14 @@ final class GroupMediaController extends BaseApiController
                 ->where('group_id', $groupId)
                 ->sum('file_size');
         if ($groupBytes + $incomingBytes > GroupFileService::MAX_GROUP_STORAGE) {
-            return false;
+            return $this->respondWithError('GROUP_QUOTA_EXCEEDED', __('api.group_storage_quota_exceeded'), 'file', 422);
         }
 
         $tenantBytes = (int) DB::table('group_files')->where('tenant_id', $tenantId)->sum('file_size')
             + (int) DB::table('group_media')->where('tenant_id', $tenantId)->sum('file_size');
-        return $tenantBytes + $incomingBytes <= GroupFileService::MAX_TENANT_STORAGE;
+        return $tenantBytes + $incomingBytes > GroupFileService::MAX_TENANT_STORAGE
+            ? $this->respondWithError('TENANT_QUOTA_EXCEEDED', __('api.tenant_group_storage_quota_exceeded'), 'file', 422)
+            : null;
     }
 
     private function authorizeParent(int $groupId, int $userId, bool $write): ?JsonResponse

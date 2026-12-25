@@ -449,10 +449,20 @@ export function mapSystemPathToNativeRoute(rawPath: string | null): string | nul
     case 'groups':
       if (id === 'invite' && detail) return appendParams('/(modals)/group-invite', { ...params, token: detail });
       if (isCreateAlias(id)) return appendParams('/(modals)/new-group', params);
+      if (id === 'edit' && detail) return appendParams('/(modals)/edit-group', { ...params, id: detail });
+      if (id && detail === 'edit') return appendParams('/(modals)/edit-group', { ...params, id });
       if (id && detail === 'chat') return appendParams('/(modals)/group-detail', { id, tab: 'chatrooms', ...params });
+      if (id && detail === 'discussions' && /^\d+$/.test(segments[2] ?? '')) {
+        return appendParams('/(modals)/group-discussion', { id, discussionId: segments[2] });
+      }
       if (id) return appendParams('/(modals)/group-detail', { ...params, id });
-      // /groups?scope=joined is the website's My Groups filter (and the own-profile Groups card).
-      return appendParams('/(modals)/groups', { scope: params.scope === 'joined' ? 'joined' : undefined });
+      // The website's own filters. scope=joined is My Groups (and the own-profile Groups card).
+      return appendParams('/(modals)/groups', {
+        scope: params.scope === 'joined' ? 'joined' : undefined,
+        visibility: params.visibility,
+        type: params.type,
+        q: params.q,
+      });
 
     case 'members':
       return id ? appendParams('/(modals)/member-profile', { ...params, id }) : '/(modals)/members';

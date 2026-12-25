@@ -22,24 +22,14 @@ function flatten(value: Record<string, unknown>, prefix = ''): Map<string, strin
 }
 
 describe('mobile Irish group creation locale content', () => {
-  it('does not fall back to English except for coordinate examples', () => {
+  it('does not fall back to English', () => {
     const englishFlat = flatten(english);
     const irishFlat = flatten(irish);
-    const invariantPaths = new Set([
-      'create.latitudePlaceholder',
-      'create.longitudePlaceholder',
-    ]);
-    const reviewedPaths = [...englishFlat.keys()].filter((path) =>
-      path.startsWith('create.')
-      || path.startsWith('stats.')
-      || ['subtitle', 'heroEyebrow', 'posts', 'posts_other'].includes(path),
-    );
+    const reviewedPaths = [...englishFlat.keys()].filter((path) => path.startsWith('create.'));
 
     for (const path of reviewedPaths) {
       expect(irishFlat.get(path)).toBeDefined();
-      if (!invariantPaths.has(path)) {
-        expect(irishFlat.get(path)).not.toBe(englishFlat.get(path));
-      }
+      expect(irishFlat.get(path)).not.toBe(englishFlat.get(path));
     }
   });
 });

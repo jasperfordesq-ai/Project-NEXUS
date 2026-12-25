@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { Card as HeroCard, Spinner, Text } from 'heroui-native';
+import { Spinner, Text } from 'heroui-native';
 import { useTranslation } from 'react-i18next';
 
 import ErrorState from '@/components/ui/ErrorState';
@@ -26,10 +26,8 @@ const FREQUENCIES: readonly GroupNotificationFrequency[] = ['instant', 'digest',
 
 export default function GroupNotificationPreferencesCard({
   groupId,
-  refreshToken,
 }: {
   groupId: number;
-  refreshToken: number;
 }) {
   const { t } = useTranslation(['groups', 'common']);
   const theme = useTheme();
@@ -76,7 +74,7 @@ export default function GroupNotificationPreferencesCard({
 
   useEffect(() => {
     void load();
-  }, [load, refreshToken]);
+  }, [load]);
 
   async function save() {
     if (!draft || savingRef.current) return;
@@ -112,51 +110,49 @@ export default function GroupNotificationPreferencesCard({
   ));
 
   return (
-    <HeroCard className="rounded-panel p-0" testID="group-notification-preferences">
-      <HeroCard.Body className="gap-4 p-4">
-        <Text className="text-base font-semibold" style={{ color: theme.text }}>
-          {t('detail.notifications.title')}
-        </Text>
-        {loading ? (
-          <View className="min-h-[120px] items-center justify-center"><Spinner size="md" /></View>
-        ) : loadError ? (
-          <ErrorState subtitle={loadError} onRetry={() => void load()} isRetrying={loading} />
-        ) : draft ? (
-          <>
-            <ChoiceChips<GroupNotificationFrequency>
-              testID="group-notification-frequency"
-              label={t('detail.notifications.frequencyLabel')}
-              selected={draft.frequency}
-              options={toOptions(FREQUENCIES, frequency => t(`detail.notifications.${frequency}`))}
-              onSelect={frequency => {
-                if (frequency) setDraft(current => current ? { ...current, frequency } : current);
-              }}
-            />
-            <Toggle
-              value={draft.email_enabled}
-              disabled={saving || draft.frequency === 'muted'}
-              onValueChange={email_enabled => setDraft(current => current ? { ...current, email_enabled } : current)}
-              label={t('detail.notifications.email')}
-            />
-            <Toggle
-              value={draft.push_enabled}
-              disabled={saving || draft.frequency === 'muted'}
-              onValueChange={push_enabled => setDraft(current => current ? { ...current, push_enabled } : current)}
-              label={t('detail.notifications.push')}
-            />
-            {saveError ? (
-              <Text accessibilityRole="alert" className="text-sm" style={{ color: theme.error }}>{saveError}</Text>
-            ) : null}
-            <HeroButton
-              testID="group-notification-save"
-              isDisabled={!changed || saving}
-              onPress={() => void save()}
-            >
-              {saving ? <Spinner size="sm" /> : <HeroButton.Label>{t('common:buttons.save')}</HeroButton.Label>}
-            </HeroButton>
-          </>
-        ) : null}
-      </HeroCard.Body>
-    </HeroCard>
+    <View className="gap-4 pb-4" testID="group-notification-preferences">
+      {loading ? (
+        <View className="min-h-[120px] items-center justify-center"><Spinner size="md" /></View>
+      ) : loadError ? (
+        <ErrorState subtitle={loadError} onRetry={() => void load()} isRetrying={loading} />
+      ) : draft ? (
+        <>
+          <ChoiceChips<GroupNotificationFrequency>
+            testID="group-notification-frequency"
+            label={t('detail.notifications.frequencyLabel')}
+            selected={draft.frequency}
+            options={toOptions(FREQUENCIES, frequency => t(`detail.notifications.${frequency}`))}
+            onSelect={frequency => {
+              if (frequency) setDraft(current => current ? { ...current, frequency } : current);
+            }}
+          />
+          <Toggle
+            value={draft.email_enabled}
+            disabled={saving || draft.frequency === 'muted'}
+            onValueChange={email_enabled => setDraft(current => current ? { ...current, email_enabled } : current)}
+            label={t('detail.notifications.email')}
+          />
+          <Toggle
+            value={draft.push_enabled}
+            disabled={saving || draft.frequency === 'muted'}
+            onValueChange={push_enabled => setDraft(current => current ? { ...current, push_enabled } : current)}
+            label={t('detail.notifications.push')}
+          />
+          {saveError ? (
+            <Text accessibilityRole="alert" className="text-sm" style={{ color: theme.error }}>{saveError}</Text>
+          ) : null}
+          <HeroButton
+            testID="group-notification-save"
+            isDisabled={!changed || saving}
+            accessibilityLabel={t('common:buttons.save')}
+            accessibilityState={{ busy: saving, disabled: !changed || saving }}
+            onPress={() => void save()}
+          >
+            {saving ? <Spinner size="sm" /> : null}
+            <HeroButton.Label>{t('common:buttons.save')}</HeroButton.Label>
+          </HeroButton>
+        </>
+      ) : null}
+    </View>
   );
 }

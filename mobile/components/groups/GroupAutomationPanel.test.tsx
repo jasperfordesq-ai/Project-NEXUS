@@ -189,3 +189,14 @@ it('uses list readback to confirm a response-lost cancellation', async () => {
   await waitFor(() => expect(mockApi.list).toHaveBeenCalledTimes(3));
   expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Scheduled post cancelled', variant: 'success' }));
 });
+
+it('reads the scheduled posts again on a pull, and leaves a half-typed welcome message alone', async () => {
+  mockApi.getWelcome.mockResolvedValue({ data: { enabled: true, message: 'Hello' } });
+  render(<GroupAutomationPanel groupId={23} discussionEnabled announcementsEnabled />);
+  await waitFor(() => expect(screen.getByDisplayValue('Hello')).toBeTruthy());
+  fireEvent.changeText(screen.getByDisplayValue('Hello'), 'Half a thought');
+  screen.rerender(<GroupAutomationPanel groupId={23} discussionEnabled announcementsEnabled refreshToken={1} />);
+  await waitFor(() => expect(mockApi.list).toHaveBeenCalledTimes(2));
+  expect(mockApi.getWelcome).toHaveBeenCalledTimes(1);
+  expect(screen.getByDisplayValue('Half a thought')).toBeTruthy();
+});

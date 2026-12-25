@@ -1190,12 +1190,12 @@ class IdeationChallengesController extends BaseApiController
 
     // ========================================
     // GROUP CHATROOM ENDPOINTS — now native
+    // Group tools, not ideas: the route group's `feature:groups` and `group.tab` gates apply.
     // ========================================
 
     /** GET /api/v2/groups/{id}/chatrooms */
     public function listChatrooms($id): JsonResponse
     {
-        $this->ensureFeature();
         $chatrooms = $this->groupChatroomService->getChatrooms((int) $id, null, $this->getUserId());
         if ($chatrooms === null) {
             $errors = $this->groupChatroomService->getErrors();
@@ -1208,7 +1208,6 @@ class IdeationChallengesController extends BaseApiController
     /** POST /api/v2/groups/{id}/chatrooms */
     public function createChatroom($id): JsonResponse
     {
-        $this->ensureFeature();
         $userId = $this->getUserId();
         $this->rateLimit('group_chatroom', 10, 60);
 
@@ -1241,7 +1240,6 @@ class IdeationChallengesController extends BaseApiController
     /** DELETE /api/v2/group-chatrooms/{id} */
     public function deleteChatroom($id): JsonResponse
     {
-        $this->ensureFeature();
         $userId = $this->getUserId();
         $this->rateLimit('group_chatroom', 10, 60);
 
@@ -1258,7 +1256,6 @@ class IdeationChallengesController extends BaseApiController
     /** GET /api/v2/group-chatrooms/{id}/messages */
     public function chatroomMessages($id): JsonResponse
     {
-        $this->ensureFeature();
         $filters = [
             'limit' => $this->queryInt('per_page', 50, 1, 100),
         ];
@@ -1278,7 +1275,6 @@ class IdeationChallengesController extends BaseApiController
     /** POST /api/v2/group-chatrooms/{id}/messages */
     public function postChatroomMessage($id): JsonResponse
     {
-        $this->ensureFeature();
         $userId = $this->getUserId();
         $this->rateLimit('chatroom_message', 30, 60);
 
@@ -1301,7 +1297,6 @@ class IdeationChallengesController extends BaseApiController
     /** DELETE /api/v2/group-chatroom-messages/{id} */
     public function deleteChatroomMessage($id): JsonResponse
     {
-        $this->ensureFeature();
         $userId = $this->getUserId();
         $this->rateLimit('chatroom_message', 10, 60);
 
@@ -1318,7 +1313,6 @@ class IdeationChallengesController extends BaseApiController
     /** POST /api/v2/groups/{groupId}/chatrooms/{chatroomId}/pin/{messageId} */
     public function pinChatroomMessage($groupId, $chatroomId, $messageId): JsonResponse
     {
-        $this->ensureFeature();
         $userId = $this->getUserId();
         $this->rateLimit('chatroom_pin', 20, 60);
 
@@ -1335,7 +1329,6 @@ class IdeationChallengesController extends BaseApiController
     /** DELETE /api/v2/groups/{groupId}/chatrooms/{chatroomId}/pin/{messageId} */
     public function unpinChatroomMessage($groupId, $chatroomId, $messageId): JsonResponse
     {
-        $this->ensureFeature();
         $userId = $this->getUserId();
         $this->rateLimit('chatroom_pin', 20, 60);
 
@@ -1352,7 +1345,6 @@ class IdeationChallengesController extends BaseApiController
     /** GET /api/v2/groups/{groupId}/chatrooms/{chatroomId}/pinned */
     public function pinnedChatroomMessages($groupId, $chatroomId): JsonResponse
     {
-        $this->ensureFeature();
         $pinned = $this->groupChatroomService->getPinnedMessages((int) $groupId, (int) $chatroomId, $this->getUserId());
         if ($pinned === null) {
             $errors = $this->groupChatroomService->getErrors();
@@ -1363,13 +1355,12 @@ class IdeationChallengesController extends BaseApiController
     }
 
     // ========================================
-    // TEAM TASK ENDPOINTS — now native
+    // TEAM TASK ENDPOINTS — now native (gated on groups, as the chatrooms above)
     // ========================================
 
     /** GET /api/v2/groups/{id}/tasks */
     public function listTasks($id): JsonResponse
     {
-        $this->ensureFeature();
         $filters = [
             'limit' => $this->queryInt('per_page', 50, 1, 100),
         ];
@@ -1395,7 +1386,6 @@ class IdeationChallengesController extends BaseApiController
     /** POST /api/v2/groups/{id}/tasks */
     public function createTask($id): JsonResponse
     {
-        $this->ensureFeature();
         $userId = $this->getUserId();
         $this->rateLimit('team_task', 20, 60);
 
@@ -1419,7 +1409,6 @@ class IdeationChallengesController extends BaseApiController
     /** GET /api/v2/team-tasks/{id} */
     public function showTask($id): JsonResponse
     {
-        $this->ensureFeature();
         $task = $this->teamTaskService->getById((int) $id, $this->getUserId());
 
         if (!$task) {
@@ -1436,7 +1425,6 @@ class IdeationChallengesController extends BaseApiController
     /** PUT /api/v2/team-tasks/{id} */
     public function updateTask($id): JsonResponse
     {
-        $this->ensureFeature();
         $userId = $this->getUserId();
         $this->rateLimit('team_task', 30, 60);
 
@@ -1459,7 +1447,6 @@ class IdeationChallengesController extends BaseApiController
     /** DELETE /api/v2/team-tasks/{id} */
     public function deleteTask($id): JsonResponse
     {
-        $this->ensureFeature();
         $userId = $this->getUserId();
         $this->rateLimit('team_task', 10, 60);
 
@@ -1476,7 +1463,6 @@ class IdeationChallengesController extends BaseApiController
     /** GET /api/v2/groups/{id}/task-stats */
     public function taskStats($id): JsonResponse
     {
-        $this->ensureFeature();
         $stats = $this->teamTaskService->getStats((int) $id, $this->getUserId());
         if (!empty($this->teamTaskService->getErrors())) {
             $errors = $this->teamTaskService->getErrors();

@@ -32,6 +32,8 @@ jest.mock('@/lib/groupContentCreationOperation', () => ({
   discardGroupContentCreationOperation: (...args: unknown[]) => mockOperation.discard(...args),
 }));
 
+import { ApiResponseError } from '@/lib/api/client';
+
 import GroupChallengesPanel from './GroupChallengesPanel';
 
 const challenge = {
@@ -105,4 +107,21 @@ it('cancels an active challenge and refreshes authoritative state', async () => 
   fireEvent.press(screen.getByText('detail.challenges.cancelAction'));
   await waitFor(() => expect(mockApi.cancel).toHaveBeenCalledWith(23, 4));
   await waitFor(() => expect(mockApi.list).toHaveBeenCalledTimes(2));
+});
+
+it.each([[422, true], [409, false]])('after a %s the saved challenge is dropped: %s', async (status, dropped) => {
+  mockOperation.discard.mockClear().mockResolvedValue(undefined);
+  mockApi.create.mockRejectedValueOnce(new ApiResponseError(status, 'Refused'));
+  const screen = render(<GroupChallengesPanel groupId={23} canManage canView refreshToken={0} />);
+  await screen.findByText('Helpful posts');
+  fireEvent.press(screen.getByText('detail.challenges.create'));
+  fireEvent.changeText(screen.getByLabelText('detail.challenges.titleLabel'), 'New group challenge');
+  fireEvent.changeText(screen.getByLabelText('detail.challenges.targetLabel'), '5');
+  fireEvent.press(screen.getByText('detail.challenges.endDateLabel'));
+  const picker = screen.UNSAFE_getByType('DateTimePicker' as never);
+  act(() => picker.props.onChange({ type: 'set' }, new Date(Date.now() + 7 * 86400000)));
+  await act(async () => { fireEvent.press(screen.getByTestId('group-challenge-create')); });
+  expect(mockOperation.discard).toHaveBeenCalledTimes(dropped ? 1 : 0);
+  expect(Boolean(screen.queryByTestId('group-challenge-recovery'))).toBe(!dropped);
+  expect(screen.getByDisplayValue('New group challenge')).toBeTruthy();
 });

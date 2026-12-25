@@ -159,6 +159,73 @@ class GroupServiceTest extends TestCase
         $this->assertNull($viewerResult['cursor']);
     }
 
+    /** "My groups" and the Private choice on the phone and the website (audit of 25 Dec 2026). */
+    public function test_getAll_lists_subgroups_of_a_member_and_secret_groups_under_private(): void
+    {
+        Queue::fake();
+        $viewer = User::factory()->forTenant($this->testTenantId)->create();
+        $owner = User::factory()->forTenant($this->testTenantId)->create();
+        TenantContext::setById($this->testTenantId);
+
+        $insertGroup = fn (string $visibility, ?int $parentId = null, ?int $ownerId = null): int => (int) DB::table('groups')->insertGetId([
+            'tenant_id' => $this->testTenantId,
+            'owner_id' => $ownerId ?? $owner->id,
+            'name' => 'my-groups-' . uniqid(),
+            'visibility' => $visibility,
+            'parent_id' => $parentId,
+            'is_featured' => 0,
+            'status' => 'active',
+            'is_active' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $parent = $insertGroup('public');
+        $joinedChild = $insertGroup('public', $parent);
+        $otherChild = $insertGroup('public', $parent);
+        $privateChild = $insertGroup('private', $parent);
+        $joinedPrivate = $insertGroup('private');
+        $joinedSecret = $insertGroup('secret');
+        $ownedSecret = $insertGroup('secret', null, (int) $viewer->id);
+        $pendingSecret = $insertGroup('secret');
+        $hiddenSecret = $insertGroup('secret');
+        foreach ([$joinedChild => 'active', $privateChild => 'active', $joinedPrivate => 'active', $joinedSecret => 'active', $pendingSecret => 'pending'] as $groupId => $status) {
+            DB::table('group_members')->insert([
+                'tenant_id' => $this->testTenantId,
+                'group_id' => $groupId,
+                'user_id' => $viewer->id,
+                'role' => 'member',
+                'status' => $status,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $ids = static function (int $viewerId, array $filters): array {
+            $found = array_column(GroupService::getAll($filters + ['viewer_user_id' => $viewerId, 'limit' => 100])['items'], 'id');
+            sort($found);
+
+            return $found;
+        };
+        $viewerId = (int) $viewer->id;
+
+        // Every group the member belongs to, those inside another group included.
+        $this->assertSame([$joinedChild, $privateChild, $joinedPrivate, $joinedSecret], $ids($viewerId, ['user_id' => $viewerId]));
+        // Another member still may not ask which groups they belong to.
+        $this->assertSame([], $ids((int) $owner->id, ['user_id' => $viewerId]));
+
+        // Secret groups only for those who may already see them; a waiting request is not enough.
+        $this->assertSame([$joinedPrivate, $joinedSecret, $ownedSecret], $ids($viewerId, ['visibility' => 'private']));
+        $this->assertSame([$joinedSecret, $ownedSecret], $ids($viewerId, ['visibility' => 'secret']));
+        $stranger = (int) User::factory()->forTenant($this->testTenantId)->create()->id;
+        $this->assertSame([], $ids($stranger, ['visibility' => 'private']));
+        $this->assertSame([], array_column(GroupService::getAll(['visibility' => 'private'])['items'], 'id'));
+
+        // The general list still shows top-level groups only, and never a secret one by mistake.
+        $public = $ids($viewerId, ['visibility' => 'public']);
+        $this->assertNotContains($otherChild, $public);
+        $this->assertNotContains($hiddenSecret, $public);
+    }
+
     public function test_join_safeguarding_denial_writes_no_membership(): void
     {
         $owner = User::factory()->forTenant($this->testTenantId)->create();

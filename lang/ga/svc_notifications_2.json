@@ -54,6 +54,7 @@
   "team_task.title_required": "Tá teideal riachtanach",
   "team_task.invalid_status": "Stádas neamhbhailí",
   "team_task.invalid_priority": "Tosaíocht neamhbhailí",
+  "team_task.invalid_due_date": "Cuir isteach dáta dlite bailí nó fág an réimse folamh.",
   "team_task.task_not_found": "Níor aimsíodh an tasc",
   "team_task.title_cannot_be_empty": "Ní féidir leis an teideal a bheith folamh",
   "team_document.no_file_provided": "Níor soláthraíodh aon chomhad",

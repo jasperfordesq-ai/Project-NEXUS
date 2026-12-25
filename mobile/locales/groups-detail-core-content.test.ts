@@ -27,7 +27,7 @@ describe('mobile Irish group-detail core content', () => {
     const irishFlat = flatten(irish);
     const reviewedNestedSections = ['detail.tabs.'];
     const reviewedCorePaths = new Set([
-      'admin', 'groupAdmin', 'tags', 'emptyAbout', 'emptyDiscussions', 'emptyMembers',
+      'admin', 'groupAdmin', 'emptyAbout', 'emptyDiscussions', 'emptyMembers',
       'emptyAnnouncements', 'emptyEvents', 'joinToDiscuss', 'joinToSeeMembers',
       'joinToSeeAnnouncements', 'pinned', 'newAnnouncement', 'newAnnouncementHint',
       'createAnnouncement', 'announcementTitlePlaceholder', 'announcementContentPlaceholder',
@@ -37,7 +37,7 @@ describe('mobile Irish group-detail core content', () => {
       'startDiscussion', 'startDiscussionHint', 'newDiscussion', 'discussionTitlePlaceholder',
       'discussionContentPlaceholder', 'publishDiscussion', 'discussionRequired',
       'discussionCreateError', 'replies', 'replies_other', 'eventsHeading', 'eventsSubtitle',
-      'createEvent', 'eventAttending', 'eventOnline', 'eventDateFallback', 'ownerTools', 'edit',
+      'createEvent', 'eventAttending', 'eventOnline', 'eventDateFallback', 'edit',
     ].map((path) => `detail.${path}`));
     const reviewedPaths = [...englishFlat.keys()].filter((path) =>
       reviewedCorePaths.has(path)

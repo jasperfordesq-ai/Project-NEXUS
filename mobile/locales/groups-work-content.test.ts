@@ -29,7 +29,6 @@ describe('mobile Irish group tasks and marketplace content', () => {
       'detail.tasks.',
       'detail.marketplace.',
       'detail.roles.',
-      'detail.stats.',
     ];
     const reviewedPaths = [...englishFlat.keys()].filter((path) =>
       reviewedPrefixes.some((prefix) => path.startsWith(prefix)),

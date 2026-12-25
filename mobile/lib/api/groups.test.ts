@@ -41,7 +41,10 @@ import {
   handleGroupJoinRequest,
   getGroups,
   getGroup,
+  deleteGroupImage,
   getGroupFormCapabilities,
+  updateGroupImageDescription,
+  uploadGroupImage,
   getGroupNotificationPreferences,
   getGroupScheduledPosts,
   getGroupWelcomeConfig,
@@ -63,6 +66,7 @@ import {
   getGroupWikiRevisions,
   joinGroup,
   leaveGroup,
+  deleteGroup,
   postGroupDiscussionMessage,
   revokeGroupInvite,
   sendGroupEmailInvites,
@@ -148,6 +152,12 @@ describe('getGroups', () => {
     expect(api.get).toHaveBeenCalledWith('/api/v2/groups', { per_page: '20', visibility: 'public' });
   });
 
+  it('asks for one group type', async () => {
+    (api.get as jest.Mock).mockResolvedValue(mockGroupsResponse);
+    await getGroups(null, { typeId: 3 });
+    expect(api.get).toHaveBeenCalledWith('/api/v2/groups', { per_page: '20', type_id: '3' });
+  });
+
   it('includes all optional params together with cursor', async () => {
     (api.get as jest.Mock).mockResolvedValue(mockGroupsResponse);
     await getGroups('next-cursor', { search: 'sport', visibility: 'private' });
@@ -213,6 +223,31 @@ describe('getGroupFormCapabilities', () => {
     expect(api.get).toHaveBeenCalledWith('/api/v2/groups/form-capabilities');
   });
 
+  it('reads who may start a group and the group types', async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: {
+      templates: [], parent_candidates: [], fields: {},
+      group_types: [{ id: 3, name: 'Local hubs', color: null }, null, { id: 'x' }],
+      capabilities: { can_create: false },
+    } });
+    await expect(getGroupFormCapabilities()).resolves.toMatchObject({
+      canCreate: false, groupTypes: [{ id: 3, name: 'Local hubs', color: null }],
+    });
+  });
+
+  it('reads the privacy choices, the length limits and a template type', async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: {
+      templates: [{ id: 1, name: 'Support circle', default_visibility: 'secret', default_type_id: 4 }],
+      parent_candidates: [], fields: {},
+      allowed_visibility: ['public', 'secret', 'unknown'],
+      limits: { name_min: 3, name_max: 255, description_min: 10, description_max: 5000 },
+    } });
+    await expect(getGroupFormCapabilities()).resolves.toMatchObject({
+      allowedVisibility: ['public', 'secret'],
+      limits: { name_min: 3, name_max: 255, description_min: 10, description_max: 5000 },
+      templates: [{ default_visibility: 'secret', default_type_id: 4 }],
+    });
+  });
+
   it('rejects malformed parent candidates instead of exposing them', async () => {
     (api.get as jest.Mock).mockResolvedValue({ data: {
       templates: [],
@@ -220,6 +255,30 @@ describe('getGroupFormCapabilities', () => {
       fields: { parent: true },
     } });
     await expect(getGroupFormCapabilities()).rejects.toThrow('Invalid group form capabilities response');
+  });
+});
+
+describe('group pictures', () => {
+  beforeEach(() => { jest.clearAllMocks(); });
+
+  it('sends the picture with its description to the right place', async () => {
+    (api.upload as jest.Mock).mockResolvedValue({ data: { image_url: '/uploads/g.jpg' } });
+    const append = jest.spyOn(FormData.prototype, 'append');
+    await uploadGroupImage(9, 'file:///tmp/g.jpg', { kind: 'cover', description: ' A garden ' });
+    expect(api.upload).toHaveBeenCalledWith('/api/v2/groups/9/image?type=cover', expect.any(FormData));
+    expect(append).toHaveBeenCalledWith('image_alt', 'A garden');
+    append.mockClear();
+    await uploadGroupImage(9, 'file:///tmp/g.jpg');
+    expect(api.upload).toHaveBeenLastCalledWith('/api/v2/groups/9/image?type=avatar', expect.any(FormData));
+    expect(append).not.toHaveBeenCalledWith('image_alt', expect.anything());
+    append.mockRestore();
+  });
+
+  it('removes and describes one picture', async () => {
+    await deleteGroupImage(9, 'cover');
+    expect(api.delete).toHaveBeenCalledWith('/api/v2/groups/9/image?type=cover');
+    await updateGroupImageDescription(9, 'avatar', ' A bench ');
+    expect(api.put).toHaveBeenCalledWith('/api/v2/groups/9/image-description', { type: 'avatar', image_alt: 'A bench' });
   });
 });
 
@@ -766,6 +825,15 @@ describe('leaveGroup', () => {
     (api.delete as jest.Mock).mockResolvedValue(undefined);
     await leaveGroup(7);
     expect(api.delete).toHaveBeenCalledWith('/api/v2/groups/7/membership');
+  });
+});
+
+describe('deleteGroup', () => {
+  it('sends DELETE for the group itself, not for a membership', async () => {
+    jest.clearAllMocks();
+    (api.delete as jest.Mock).mockResolvedValue(undefined);
+    await deleteGroup(7);
+    expect(api.delete).toHaveBeenCalledWith('/api/v2/groups/7');
   });
 });
 

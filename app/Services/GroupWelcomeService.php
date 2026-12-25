@@ -115,13 +115,15 @@ class GroupWelcomeService
 
         $owner = DB::table('users')->where('id', $group->owner_id)->where('tenant_id', $tenantId)->first();
 
-        // Replace template variables
+        // `{name}` is what the phone app's hint used to offer, so saved messages contain it.
+        $memberName = $user->name ?? __('api.group_welcome_member_fallback');
         $message = str_replace(
-            ['{member_name}', '{group_name}', '{admin_name}'],
+            ['{member_name}', '{name}', '{group_name}', '{admin_name}'],
             [
                 // E-122: the new member reads this; their own name is theirs to
                 // see, the group owner's is shown as that member may see it.
-                $user->name ?? __('api.group_welcome_member_fallback'),
+                $memberName,
+                $memberName,
                 $group->name,
                 ($owner ? \App\Support\Names\RecipientName::of($owner, (int) $userId, '') : '') ?: __('api.group_welcome_admin_fallback'),
             ],

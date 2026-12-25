@@ -28,6 +28,11 @@ jest.mock('react-i18next', () => ({
       'groups:invite_accept.accepting': 'Accepting…',
       'groups:invite_accept.go_to_group': 'Go to group',
       'groups:invite_accept.error_invalid': 'This invitation link is not valid.',
+      'groups:invite_accept.error_email_mismatch': 'This email invitation belongs to a different account.',
+      'groups:invite_accept.error_expired': 'This invitation has expired.',
+      'groups:invite_accept.error_revoked': 'This invitation has been revoked.',
+      'groups:invite_accept.error_capacity': 'This group has reached its member limit.',
+      'groups:browseGroups': 'Browse groups',
       'common:buttons.retry': 'Try again',
       'groups:members': `${String(values?.count ?? 0)} members`,
       'common:back': 'Back',
@@ -89,11 +94,11 @@ describe('GroupInviteScreen', () => {
   });
 
   it('shows the reason when accepting is refused', async () => {
-    jest.mocked(acceptGroupInvite).mockRejectedValue(new Error('This invitation has expired'));
+    jest.mocked(acceptGroupInvite).mockRejectedValue(new ApiResponseError(409, 'Capacity', undefined, 'CAPACITY_FULL'));
     const { getByText } = render(<GroupInviteScreen />);
     await waitFor(() => expect(getByText('Accept invitation')).toBeTruthy());
     fireEvent.press(getByText('Accept invitation'));
-    await waitFor(() => expect(getByText('This invitation has expired')).toBeTruthy());
+    await waitFor(() => expect(getByText('This group has reached its member limit.')).toBeTruthy());
   });
 
   it('rejects a malformed token without calling the API', () => {
@@ -114,6 +119,29 @@ describe('GroupInviteScreen', () => {
     await waitFor(() => expect(getByTestId('group-invite-refused')).toBeTruthy());
     expect(queryByText('Try again')).toBeNull();
     expect(getGroupInvitePreview).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [403, 'EMAIL_MISMATCH', 'This email invitation belongs to a different account.'],
+    [410, 'EXPIRED', 'This invitation has expired.'],
+    [410, 'REVOKED', 'This invitation has been revoked.'],
+  ])('gives the real reason for a %s %s, and a way on instead of a retry', async (status, code, message) => {
+    jest.mocked(getGroupInvitePreview).mockRejectedValue(new ApiResponseError(status, 'Server words', undefined, code));
+    const { getByText, queryByText } = render(<GroupInviteScreen />);
+    await waitFor(() => expect(getByText(message)).toBeTruthy());
+    expect(queryByText('Try again')).toBeNull();
+    fireEvent.press(getByText('Browse groups'));
+    expect(mockReplace).toHaveBeenCalledWith('/(modals)/groups');
+  });
+
+  it('shows the group picture and reads out its description', async () => {
+    const withPicture = preview('none');
+    jest.mocked(getGroupInvitePreview).mockResolvedValue({
+      ...withPicture, group: { ...withPicture.group, image_url: 'https://example.test/g.jpg', image_alt: 'Raised beds in spring' },
+    } as never);
+    const { getByTestId } = render(<GroupInviteScreen />);
+    await waitFor(() => expect(getByTestId('group-invite-picture')).toBeTruthy());
+    expect(getByTestId('group-invite-picture').props.accessibilityLabel).toBe('Raised beds in spring');
   });
 
   it('still offers a retry for a server failure, which retrying can fix', async () => {

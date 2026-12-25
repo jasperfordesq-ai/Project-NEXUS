@@ -40,7 +40,6 @@ const RAW_IMAGE_ALLOWED: Record<string, string> = {
   'app/(modals)/edit-exchange.tsx': 'Local preview of a photo the member just picked, before upload.',
   'app/(modals)/new-event.tsx': 'Local preview of a photo the member just picked.',
   'app/(modals)/new-exchange.tsx': 'Local preview of a photo the member just picked.',
-  'app/(modals)/new-group.tsx': 'Local preview of a photo the member just picked.',
   'app/(modals)/new-marketplace-listing.tsx': 'Local previews of photos the member just picked.',
   'app/(modals)/marketplace-merchant-onboarding.tsx': 'Local preview of the logo just picked.',
   'app/(modals)/onboarding.tsx': 'Local preview of the avatar just picked.',
@@ -48,6 +47,7 @@ const RAW_IMAGE_ALLOWED: Record<string, string> = {
   'components/messages/PendingPhotos.tsx': 'Local previews of the photos just picked for a message, before upload.',
   'components/messages/MessagePhoto.tsx':
     'A message photo is fetched as a source OBJECT with sign-in headers, which RemoteImage (uri-only) cannot express. It has its own failure state, with a retry.',
+  'components/groups/GroupPhotoViewer.tsx': 'A group gallery photo, full screen and zoomable, with its own failure state.',
   'components/messages/PhotoViewer.tsx': 'The full-screen view of that same photo, zoomable, with its own failure state.',
 };
 

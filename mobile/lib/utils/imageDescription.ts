@@ -27,16 +27,26 @@ export function labelWithImageDescription(label: string, description: unknown): 
   return label ? `${label}. ${written}` : written;
 }
 
-/**
- * A group shows its cover when it has one and its picture otherwise, and each has its own
- * description. Mirrors the `cover_image ?? image_url` choice the screens make.
- */
-export function groupPictureDescription(group: {
+export interface GroupPictures {
+  /** What the server sends. `cover_image` is the older name, kept for older answers. */
+  cover_image_url?: string | null;
   cover_image?: string | null;
   image_url?: string | null;
   image_alt?: string | null;
   cover_image_alt?: string | null;
-}): string | null {
-  if (group.cover_image != null) return imageDescription(group.cover_image_alt);
-  return imageDescription(group.image_alt);
+}
+
+/**
+ * A wide group photo is the cover when there is one and the group's picture otherwise, and
+ * each has its own description.
+ */
+export function groupPictureDescription(group: GroupPictures): string | null {
+  return imageDescription(group.cover_image_url || group.cover_image ? group.cover_image_alt : group.image_alt);
+}
+
+/** A small square group picture: the group's own picture first, then its cover, with the matching description. */
+export function groupThumbnail(group: GroupPictures): { uri: string | null; description: string | null } {
+  if (group.image_url) return { uri: group.image_url, description: imageDescription(group.image_alt) };
+  const cover = group.cover_image_url || group.cover_image || null;
+  return { uri: cover, description: cover ? imageDescription(group.cover_image_alt) : null };
 }

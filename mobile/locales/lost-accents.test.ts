@@ -33,10 +33,6 @@ const ENOUGH_USES = 3;
 /** Right as they are. One that is no longer needed fails the last test, so take it out then. */
 const RIGHT_AS_WRITTEN: { because: string; at: string[] }[] = [
   {
-    because: '"Plane" asks the reader to plan; "Pläne" are plans.',
-    at: ['de/groups.json:detail.automation.subtitle'],
-  },
-  {
     because: '"Erhalt" is the receipt of something; "erhält" means "receives".',
     at: [
       'de/marketplace.json:orders.confirmDeliveryAction',

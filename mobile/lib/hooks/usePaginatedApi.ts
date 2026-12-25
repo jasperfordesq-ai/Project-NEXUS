@@ -51,6 +51,8 @@ export interface PaginatedApiState<TItem, TResponse = unknown> {
    */
   errorCode: string | null;
   hasMore: boolean;
+  /** The member has loaded further pages: a refresh would take those rows away. */
+  hasLoadedMore: boolean;
   loadMore: () => void;
   refresh: () => void;
   /**
@@ -185,6 +187,7 @@ export function usePaginatedApi<TItem, TResponse>(
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
+  const [hasLoadedMore, setHasLoadedMore] = useState(false);
 
   // Tracks the cursor for the next page. null means "start from the beginning".
   const cursorRef = useRef<string | null>(null);
@@ -245,7 +248,9 @@ export function usePaginatedApi<TItem, TResponse>(
         if (isInitial) {
           // A first page can repeat a row within itself just as an appended one can.
           setItems(appendUnique([], newItems, getKeyRef.current));
+          setHasLoadedMore(false);
         } else {
+          setHasLoadedMore(true);
           setItems((prev) => appendUnique(prev, newItems, getKeyRef.current));
         }
 
@@ -332,6 +337,7 @@ export function usePaginatedApi<TItem, TResponse>(
       setErrorStatus(null);
       setErrorCode(null);
       setHasMore(false);
+      setHasLoadedMore(false);
       return;
     }
 
@@ -343,6 +349,7 @@ export function usePaginatedApi<TItem, TResponse>(
     setResponse(null);
     // Nor is its next page: if this first load fails, an empty list must not go on asking for one.
     setHasMore(false);
+    setHasLoadedMore(false);
     void fetchPage(null, true);
 
     return () => {
@@ -388,5 +395,5 @@ export function usePaginatedApi<TItem, TResponse>(
     setItems((current) => updater(current));
   }, []);
 
-  return { items, response, isLoading, isLoadingMore, error, errorStatus, errorCode, hasMore, loadMore, refresh, mutateItems };
+  return { items, response, isLoading, isLoadingMore, error, errorStatus, errorCode, hasMore, hasLoadedMore, loadMore, refresh, mutateItems };
 }

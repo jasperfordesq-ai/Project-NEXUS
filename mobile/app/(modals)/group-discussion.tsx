@@ -415,6 +415,7 @@ function GroupDiscussionScreenInner() {
               <HeroCard.Body className="gap-3 p-4">
                 <View className="flex-row items-start justify-between gap-3">
                   <Text
+                    accessibilityRole="header"
                     className="min-w-0 flex-1 text-lg font-semibold"
                     style={{ color: theme.text }}
                   >
@@ -532,6 +533,7 @@ function GroupDiscussionScreenInner() {
               <TextArea
                 value={draft}
                 onChangeText={setDraft}
+                label={t('detail.discussionReplies.label')}
                 placeholder={t('detail.discussionReplies.placeholder')}
                 numberOfLines={3}
                 editable={!sending && recoveryState === 'ready' && !pendingOperation}

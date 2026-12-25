@@ -7,6 +7,7 @@
 namespace Tests\Laravel\Feature\Controllers;
 
 use App\Services\GroupAuditService;
+use App\Services\GroupFileService;
 use App\Models\Group;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -96,6 +97,40 @@ class GroupMediaControllerTest extends TestCase
             self::assertArrayNotHasKey('file_path', $details);
             self::assertArrayNotHasKey('url', $details);
         }
+    }
+
+    public function test_upload_says_when_the_group_storage_is_full(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+        $owner = $this->authenticatedUser();
+        $group = Group::factory()->forTenant($this->testTenantId)->create([
+            'owner_id' => $owner->id,
+            'status' => 'active',
+            'is_active' => true,
+        ]);
+        DB::table('group_media')->insert([
+            'group_id' => $group->id,
+            'tenant_id' => $this->testTenantId,
+            'file_path' => "groups/{$this->testTenantId}/{$group->id}/media/full.mp4",
+            'media_type' => 'video',
+            'original_name' => 'full.mp4',
+            'mime_type' => 'video/mp4',
+            'file_size' => GroupFileService::MAX_GROUP_STORAGE,
+            'uploaded_by' => $owner->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->apiPost("/v2/groups/{$group->id}/media", [
+            'file' => UploadedFile::fake()->image('one-more.png', 4, 4),
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.0.code', 'GROUP_QUOTA_EXCEEDED')
+            ->assertJsonPath('errors.0.message', __('api.group_storage_quota_exceeded'));
+
+        self::assertSame(1, DB::table('group_media')->where('group_id', $group->id)->count());
+        self::assertSame([], Storage::disk('local')->allFiles("groups/{$this->testTenantId}/{$group->id}/media"));
     }
 
     public function test_upload_replays_same_operation_without_duplicate_media_or_storage(): void

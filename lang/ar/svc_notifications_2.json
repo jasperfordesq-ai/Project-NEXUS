@@ -54,6 +54,7 @@
   "team_task.title_required": "العنوان مطلوب",
   "team_task.invalid_status": "حالة غير صالحة",
   "team_task.invalid_priority": "أولوية غير صالحة",
+  "team_task.invalid_due_date": "أدخل تاريخ استحقاق صحيحًا أو اترك الحقل فارغًا.",
   "team_task.task_not_found": "لم يُعثر على المهمة",
   "team_task.title_cannot_be_empty": "لا يمكن أن يكون العنوان فارغًا",
   "team_document.no_file_provided": "لم يتم تقديم ملف",

@@ -54,6 +54,7 @@
   "team_task.title_required": "Le titre est obligatoire",
   "team_task.invalid_status": "Statut non valide",
   "team_task.invalid_priority": "Priorité non valide",
+  "team_task.invalid_due_date": "Saisissez une date d'échéance valide ou laissez le champ vide.",
   "team_task.task_not_found": "Tâche introuvable",
   "team_task.title_cannot_be_empty": "Le titre ne peut pas être vide",
   "team_document.no_file_provided": "Aucun fichier fourni",

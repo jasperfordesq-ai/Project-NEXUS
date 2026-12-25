@@ -28,7 +28,7 @@ const mockConfirm = jest.fn<void, [{ title: string; message?: string; variant?: 
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string, opts?: Record<string, unknown>) => (
-    opts && 'count' in opts ? `${key}:${String(opts.count)}` : key
+    opts && 'count' in opts ? `${key}:${String(opts.count)}` : opts?.action ? `${opts.action}:${opts.name}` : key
   ) }),
 }));
 jest.mock('@/lib/hooks/useTheme', () => ({
@@ -56,8 +56,8 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
 jest.mock('heroui-native', () => {
   const React = require('react');
   const { Pressable, Text, View } = require('react-native');
-  const Button = ({ children, onPress, isDisabled, testID }: { children: React.ReactNode; onPress?: () => void; isDisabled?: boolean; testID?: string }) => (
-    <Pressable testID={testID} onPress={isDisabled ? undefined : onPress}><View>{children}</View></Pressable>
+  const Button = ({ children, onPress, isDisabled, testID, accessibilityLabel }: { children: React.ReactNode; onPress?: () => void; isDisabled?: boolean; testID?: string; accessibilityLabel?: string }) => (
+    <Pressable testID={testID} accessibilityLabel={accessibilityLabel} onPress={isDisabled ? undefined : onPress}><View>{children}</View></Pressable>
   );
   Button.Label = ({ children }: { children: React.ReactNode }) => <Text>{children}</Text>;
   const Card = ({ children, testID }: { children: React.ReactNode; testID?: string }) => <View testID={testID}>{children}</View>;
@@ -184,6 +184,27 @@ describe('GroupJoinRequestsCard', () => {
     await waitFor(() => expect(mockHandleRequest).toHaveBeenCalledWith(1, 21, 'accept', 'decision-1-21-accept'));
     // The member list and the group's own counts are now stale.
     expect(onAccepted).toHaveBeenCalled();
+  });
+
+  it('keeps the waiting people on screen while it refreshes, and when the refresh fails', async () => {
+    const props = { groupId: 1, canManage: true, onAccepted: jest.fn() };
+    const screen = render(<GroupJoinRequestsCard {...props} refreshToken={0} />);
+    await screen.findByText('Bea Waiting');
+    expect(mockRefresh).not.toHaveBeenCalled();
+    api({ isLoading: true });
+    screen.rerender(<GroupJoinRequestsCard {...props} refreshToken={1} />);
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Bea Waiting')).toBeTruthy();
+    api({ error: 'No connection' });
+    screen.rerender(<GroupJoinRequestsCard {...props} refreshToken={1} />);
+    expect(screen.getByText('Bea Waiting')).toBeTruthy();
+  });
+
+  it('gives a long name two lines and says whose request each button answers', async () => {
+    const screen = render(<GroupJoinRequestsCard groupId={1} canManage onAccepted={jest.fn()} />);
+    expect((await screen.findByText('Bea Waiting')).props.numberOfLines).toBe(2);
+    expect(screen.getByTestId('group-accept-21').props.accessibilityLabel).toBe('detail.manage.accept:Bea Waiting');
+    expect(screen.getByTestId('group-decline-21').props.accessibilityLabel).toBe('detail.manage.decline:Bea Waiting');
   });
 
   it('asks before turning somebody away', async () => {

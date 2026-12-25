@@ -3,7 +3,7 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { groupPictureDescription, imageDescription, labelWithImageDescription } from './imageDescription';
+import { groupPictureDescription, groupThumbnail, imageDescription, labelWithImageDescription } from './imageDescription';
 
 describe('imageDescription', () => {
   it('returns the trimmed description a member wrote', () => {
@@ -53,7 +53,26 @@ describe('groupPictureDescription', () => {
     })).toBe('Group logo');
   });
 
+  it('knows the cover by the name the server sends', () => {
+    expect(groupPictureDescription({
+      cover_image_url: '/uploads/cover.jpg', image_url: '/uploads/avatar.jpg', image_alt: 'Group logo', cover_image_alt: 'A picnic',
+    })).toBe('A picnic');
+  });
+
   it('returns null when the picture shown has no description', () => {
     expect(groupPictureDescription({ cover_image: null, image_url: '/uploads/avatar.jpg', image_alt: null })).toBeNull();
+  });
+});
+
+describe('groupThumbnail', () => {
+  const both = { image_url: '/own.jpg', image_alt: 'A spade', cover_image_url: '/cover.jpg', cover_image_alt: 'A field' };
+
+  it('is the group picture, then the cover, each with its own description', () => {
+    expect(groupThumbnail(both)).toEqual({ uri: '/own.jpg', description: 'A spade' });
+    expect(groupThumbnail({ ...both, image_url: null })).toEqual({ uri: '/cover.jpg', description: 'A field' });
+  });
+
+  it('describes nothing when there is no picture', () => {
+    expect(groupThumbnail({ image_alt: 'A spade', cover_image_alt: 'A field' })).toEqual({ uri: null, description: null });
   });
 });

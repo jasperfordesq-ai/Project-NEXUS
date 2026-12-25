@@ -61,8 +61,10 @@ class GroupService
             ->with(['creator:id,first_name,last_name,profile_type,organization_name,avatar_url', 'type:id,name,color,is_active'])
             ->withCount('activeMembers');
 
-        // Show featured groups (regardless of hierarchy) + top-level non-featured groups
-        if (empty($filters['parent_id'])) {
+        // Show featured groups (regardless of hierarchy) + top-level non-featured groups.
+        // "The groups this member belongs to" lists every one of them, groups inside
+        // other groups included: the member's profile counts them all.
+        if (empty($filters['parent_id']) && empty($filters['user_id'])) {
             $query->where(function (Builder $q) {
                 $q->where('is_featured', true)
                   ->orWhere(function (Builder $q2) {
@@ -652,9 +654,12 @@ class GroupService
             }
             $data['template_id'] = (int) $template['id'];
             $data['visibility'] ??= (string) $template['default_visibility'];
-            $data['type_id'] ??= $template['default_type_id'] !== null
-                ? (int) $template['default_type_id']
-                : null;
+            // An explicit null is the member's own "No type".
+            if (! array_key_exists('type_id', $data)) {
+                $data['type_id'] = $template['default_type_id'] !== null
+                    ? (int) $template['default_type_id']
+                    : null;
+            }
             $data['_template_features'] = is_array($template['features'] ?? null)
                 ? $template['features']
                 : [];

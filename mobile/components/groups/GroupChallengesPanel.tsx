@@ -9,6 +9,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { Card as HeroCard, Spinner, Surface } from 'heroui-native';
 import { useTranslation } from 'react-i18next';
 
+import { SectionTitle } from '@/components/groups/panels/shared';
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
 import Input from '@/components/ui/Input';
@@ -34,6 +35,7 @@ import {
   reserveGroupContentCreationOperation,
   type GroupContentCreationOperation,
 } from '@/lib/groupContentCreationOperation';
+import { definitelyRefused } from '@/lib/groups/definitelyRefused';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { dateLocale } from '@/lib/utils/dateLocale';
@@ -154,8 +156,9 @@ export default function GroupChallengesPanel({
       return;
     }
     setValidationError(null); setCreating(true);
+    let operation: PendingChallenge | null = null;
     try {
-      const operation = await reserveGroupContentCreationOperation(groupId, 'challenge', {
+      operation = await reserveGroupContentCreationOperation(groupId, 'challenge', {
         title, description, metric, targetValue: numericTarget, rewardXp: reward, endsAt: endsAt.toISOString(),
       });
       if (mounted.current) setPending(operation);
@@ -173,7 +176,13 @@ export default function GroupChallengesPanel({
       showToast({ title: t('detail.challenges.created'), variant: 'success' });
       await load();
     } catch (error) {
-      if (mounted.current) showToast({ title: t('detail.challenges.createError'), description: describeApiError(error, t('detail.challenges.retryHint')), variant: 'danger' });
+      // A refusal is final: the form stays filled in to change, with nothing left to retry.
+      const refused = operation !== null && definitelyRefused(error);
+      if (operation && refused) {
+        await discardGroupContentCreationOperation(operation).catch(() => undefined);
+        if (mounted.current) setPending(null);
+      }
+      if (mounted.current) showToast({ title: t('detail.challenges.createError'), description: describeApiError(error, t(refused ? 'detail.challenges.createError' : 'detail.challenges.retryHint')), variant: 'danger' });
     } finally {
       if (mounted.current) setCreating(false);
     }
@@ -230,18 +239,18 @@ export default function GroupChallengesPanel({
         <Text className="text-xs" style={{ color: theme.textSecondary }}>{t('detail.challenges.ends', { date: formatDate(challenge.ends_at) })}</Text>
         <Text className="text-xs" style={{ color: theme.textSecondary }}>{t('detail.challenges.reward', { xp: challenge.reward_xp })}</Text>
       </View>
-      {canManage && challenge.status === 'active' ? <HeroButton size="sm" variant="ghost" isDisabled={cancellingId !== null} onPress={() => cancel(challenge)}>
+      {canManage && challenge.status === 'active' ? <HeroButton size="sm" variant="ghost" isDisabled={cancellingId !== null} accessibilityLabel={t('detail.challenges.cancelNamed', { title: challenge.title })} onPress={() => cancel(challenge)}>
         <Ionicons name="close-circle-outline" size={16} color={theme.error} /><HeroButton.Label style={{ color: theme.error }}>{t('detail.challenges.cancelAction')}</HeroButton.Label>
       </HeroButton> : null}
     </Surface>;
   };
 
   return <View className="gap-4" testID="group-challenges-panel">
+    <SectionTitle
+      title={t('detail.challenges.title')}
+      action={canManage ? <HeroButton size="sm" variant={showCreate ? 'secondary' : 'primary'} onPress={() => setShowCreate(value => !value)}><HeroButton.Label>{showCreate ? t('common:buttons.cancel') : t('detail.challenges.create')}</HeroButton.Label></HeroButton> : undefined}
+    />
     <HeroCard className="rounded-panel p-0"><HeroCard.Body className="gap-4 p-4">
-      <View className="flex-row items-center justify-between gap-3">
-        <View className="min-w-0 flex-1"><Text accessibilityRole="header" className="text-lg font-semibold" style={{ color: theme.text }}>{t('detail.challenges.title')}</Text><Text className="text-sm" style={{ color: theme.textSecondary }}>{t('detail.challenges.subtitle')}</Text></View>
-        {canManage ? <HeroButton size="sm" variant="secondary" onPress={() => setShowCreate(value => !value)}><HeroButton.Label>{showCreate ? t('common:buttons.cancel') : t('detail.challenges.create')}</HeroButton.Label></HeroButton> : null}
-      </View>
       {showCreate ? <Surface variant="secondary" className="gap-3 rounded-panel-inner p-3">
         <Input label={t('detail.challenges.titleLabel')} value={title} maxLength={120} editable={!creating} onChangeText={setTitle} />
         <TextArea label={t('detail.challenges.descriptionLabel')} value={description} maxLength={2000} editable={!creating} onChangeText={setDescription} />
@@ -254,7 +263,7 @@ export default function GroupChallengesPanel({
         {pickerOpen ? <><DateTimePicker value={endsAt ?? new Date(Date.now() + 86400000)} mode="date" minimumDate={new Date(Date.now() + 86400000)} onChange={(event, value) => { if (Platform.OS !== 'ios') setPickerOpen(false); if (event.type === 'set' && value) setEndsAt(value); }} />{Platform.OS === 'ios' ? <HeroButton variant="ghost" onPress={() => { if (!endsAt) setEndsAt(new Date(Date.now() + 86400000)); setPickerOpen(false); }}><HeroButton.Label>{t('common:buttons.done')}</HeroButton.Label></HeroButton> : null}</> : null}
         {validationError ? <Text accessibilityRole="alert" style={{ color: theme.error }}>{validationError}</Text> : null}
         {(pending || recoveryError) ? <Surface variant="secondary" className="gap-2 rounded-panel-inner p-3" testID="group-challenge-recovery"><Text className="font-semibold" style={{ color: theme.text }}>{t('detail.challenges.recoveryTitle')}</Text><Text style={{ color: theme.textSecondary }}>{recoveryError ?? t('detail.challenges.recoveryNotice')}</Text>{pending ? <HeroButton variant="ghost" onPress={() => void discard()}><HeroButton.Label>{t('detail.challenges.discard')}</HeroButton.Label></HeroButton> : null}</Surface> : null}
-        <HeroButton testID="group-challenge-create" isDisabled={creating || Boolean(recoveryError)} onPress={() => void submit()}>{creating ? <Spinner size="sm" /> : <HeroButton.Label>{t('detail.challenges.create')}</HeroButton.Label>}</HeroButton>
+        <HeroButton testID="group-challenge-create" isDisabled={creating || Boolean(recoveryError)} onPress={() => void submit()}>{creating ? <Spinner size="sm" /> : null}<HeroButton.Label>{t('detail.challenges.create')}</HeroButton.Label></HeroButton>
       </Surface> : null}
       {loadError ? <ErrorState subtitle={loadError} onRetry={load} isRetrying={loading} /> : null}
       {items.length === 0 ? <EmptyState icon="trophy-outline" title={t('detail.challenges.emptyTitle')} subtitle={canManage ? t('detail.challenges.emptyManager') : t('detail.challenges.emptyMember')} /> : null}

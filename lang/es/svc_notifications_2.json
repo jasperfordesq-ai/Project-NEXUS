@@ -54,6 +54,7 @@
   "team_task.title_required": "El título es obligatorio",
   "team_task.invalid_status": "Estado no válido",
   "team_task.invalid_priority": "Prioridad no válida",
+  "team_task.invalid_due_date": "Introduce una fecha límite válida o deja el campo vacío.",
   "team_task.task_not_found": "Tarea no encontrada",
   "team_task.title_cannot_be_empty": "El título no puede estar vacío",
   "team_document.no_file_provided": "No se ha proporcionado ningún archivo",

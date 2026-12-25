@@ -54,6 +54,7 @@
   "team_task.title_required": "Tytuł jest wymagany",
   "team_task.invalid_status": "Nieprawidłowy stan",
   "team_task.invalid_priority": "Nieprawidłowy priorytet",
+  "team_task.invalid_due_date": "Podaj prawidłowy termin lub zostaw to pole puste.",
   "team_task.task_not_found": "Nie znaleziono zadania",
   "team_task.title_cannot_be_empty": "Tytuł nie może być pusty",
   "team_document.no_file_provided": "Nie podano pliku",

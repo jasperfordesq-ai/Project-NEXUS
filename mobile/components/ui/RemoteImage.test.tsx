@@ -32,6 +32,11 @@ describe('RemoteImage', () => {
     screen.rerender(<RemoteImage uri="https://example.test/replacement.jpg" testID="photo" />);
     expect(screen.getByTestId('photo').props.source.uri).toBe('https://example.test/replacement.jpg');
   });
+  it('asks for a members-only picture with the sign-in it was given', () => {
+    const headers = { Authorization: 'Bearer t' };
+    const screen = render(<RemoteImage uri="https://example.test/photo.jpg" headers={headers} testID="photo" />);
+    expect(screen.getByTestId('photo').props.source).toEqual({ uri: 'https://example.test/photo.jpg', headers });
+  });
   it('renders the picture when there is one', () => {
     const { getByTestId, queryByTestId } = render(
       <RemoteImage uri="https://example.test/photo.jpg" testID="listing-photo" style={{ width: 100, height: 100 }} />,
@@ -90,4 +95,12 @@ describe('RemoteImage', () => {
 
     expect(getByTestId('listing-photo-fallback', { includeHiddenElements: true }).props.accessibilityElementsHidden).toBe(true);
   });
+});
+
+// expo-image is not one of Uniwind's own components: a bare `className` on it is ignored on a
+// phone, so the picture had no height and was never requested (group gallery, 2026-12-25).
+it('gives a picture sized by className to the wrapper that turns it into a size', () => {
+  const source = require('fs').readFileSync(require('path').join(__dirname, 'RemoteImage.tsx'), 'utf8');
+  expect(source).toContain('withUniwind(Image)');
+  expect(source).toMatch(/className \? StyledImage : Image/);
 });

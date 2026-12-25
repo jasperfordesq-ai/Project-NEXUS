@@ -48,6 +48,18 @@ const pickers = files.filter((file) => /launchImageLibraryAsync|launchCameraAsyn
  */
 const VIDEO_ONLY: Record<string, string> = {};
 
+/** A file that hands its picks to a helper, which has to do the shrinking itself. */
+const SHRINKS_THROUGH: Record<string, { call: string; helper: string }> = {
+  'GroupMediaPanel.tsx': { call: 'prepareGalleryFile(', helper: 'lib/groups/galleryFile.ts' },
+};
+
+function shrinks(file: SourceFile): boolean {
+  const through = SHRINKS_THROUGH[file.name];
+  if (!through) return file.source.includes('prepareImageForUpload');
+  return file.source.includes(through.call)
+    && fs.readFileSync(path.join(appDir, '..', through.helper), 'utf8').includes('await prepareImageForUpload(');
+}
+
 describe('picked photos are shrunk before upload', () => {
   it('finds the pickers it is meant to police', () => {
     expect(pickers.length).toBeGreaterThanOrEqual(10);
@@ -55,7 +67,7 @@ describe('picked photos are shrunk before upload', () => {
 
   it('every screen that picks a photo routes it through prepareImageForUpload', () => {
     const missing = pickers
-      .filter((file) => !file.source.includes('prepareImageForUpload') && !VIDEO_ONLY[file.name])
+      .filter((file) => !shrinks(file) && !VIDEO_ONLY[file.name])
       .map((file) => file.name);
 
     expect(missing).toEqual([]);

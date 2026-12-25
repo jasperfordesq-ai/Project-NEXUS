@@ -6,14 +6,24 @@
 import { useState, type ReactNode } from 'react';
 import { View, type StyleProp, type ImageStyle, type ViewStyle } from 'react-native';
 import { Image, type ImageContentFit } from 'expo-image';
+import { withUniwind } from 'uniwind';
 
 import { Ionicons } from '@/components/ui/Icon';
 import { useTheme } from '@/lib/hooks/useTheme';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 
+/**
+ * 🔴 Uniwind styles React Native's own components only. expo-image is not one, so a bare `<Image
+ * className="h-28 w-full">` ignored its size on a phone: it had no height, was invisible and was
+ * never even requested (seen on a device 2026-12-25, group gallery). Jest cannot see this.
+ */
+const StyledImage = withUniwind(Image);
+
 interface RemoteImageProps {
   uri: string | null | undefined;
+  /** Sent with the request. Only for a picture on our own API: a sign-in must not reach another site. */
+  headers?: Record<string, string>;
   style?: StyleProp<ImageStyle>;
   className?: string;
   contentFit?: ImageContentFit;
@@ -45,6 +55,7 @@ interface RemoteImageProps {
  */
 export default function RemoteImage({
   uri,
+  headers,
   style,
   className,
   contentFit = 'cover',
@@ -84,9 +95,12 @@ export default function RemoteImage({
   // labelled picture is an image element; an unlabelled one stays out of the reading order.
   const labelled = Boolean(accessibilityLabel);
 
+  // Only a picture sized by `className` needs the wrapper.
+  const Picture = className ? StyledImage : Image;
+
   return (
-    <Image
-      source={{ uri }}
+    <Picture
+      source={headers ? { uri, headers } : { uri }}
       style={style}
       className={className}
       contentFit={contentFit}

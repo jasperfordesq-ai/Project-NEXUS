@@ -14,12 +14,44 @@ export interface GroupMember {
   avatar_url: string | null;
 }
 
+/** `secret` = not listed: only its members, its owner and the community's admins see it. */
+export type GroupVisibility = 'public' | 'private' | 'secret';
+
+/** What the server says the signed-in member may do in a group. */
+export interface GroupViewerCapabilities {
+  can_join: boolean;
+  can_leave: boolean;
+  can_cancel_request: boolean;
+  can_invite: boolean;
+  can_manage_members: boolean;
+  can_manage_admins: boolean;
+  can_delete: boolean;
+}
+
+export interface GroupViewerMembership {
+  /** none | invited | pending | active | banned */
+  status?: string | null;
+  role?: string | null;
+  is_admin?: boolean;
+  capabilities?: Partial<GroupViewerCapabilities>;
+}
+
+export interface GroupTypeRef {
+  id: number;
+  name: string;
+  color: string | null;
+}
+
 export interface Group {
   id: number;
   name: string;
   description: string | null;
-  visibility: 'public' | 'private';
-  cover_image: string | null;
+  visibility: GroupVisibility;
+  /** active | pending_review | dormant | archived | rejected */
+  status?: string | null;
+  /** Not sent by the server, which sends `cover_image_url`; kept for older cached answers. */
+  cover_image?: string | null;
+  cover_image_url?: string | null;
   image_url?: string | null;
   /** Screen-reader description of the group picture (image_url); null when none was written. */
   image_alt?: string | null;
@@ -27,7 +59,11 @@ export interface Group {
   cover_image_alt?: string | null;
   is_featured: boolean;
   member_count: number;
-  posts_count: number;
+  /** Never sent by the server: do not show a count that is not there (it read "0 posts" on every group). */
+  posts_count?: number;
+  /** Sent as { id, name, color } by GroupService::enrichGroupData (Sentry NEXUS-MOBILE-9). */
+  type?: GroupTypeRef | string | null;
+  viewer_membership?: GroupViewerMembership | null;
   is_member: boolean;
   owner_id?: number | null;
   location?: string | null;
@@ -37,7 +73,8 @@ export interface Group {
   parent_id?: number | null;
   has_children?: boolean;
   created_at: string;
-  recent_members: GroupMember[];
+  /** Only for groups whose members this member may see. */
+  recent_members?: GroupMember[];
 }
 
 export interface GroupDetail extends Group {
@@ -52,11 +89,6 @@ export interface GroupDetail extends Group {
   admin?: GroupMember | null;
   creator?: GroupMember | null;
   tags?: string[];
-  viewer_membership?: {
-    status?: string | null;
-    role?: string | null;
-    is_admin?: boolean;
-  } | null;
   sub_groups?: GroupSubgroup[];
 }
 
@@ -65,7 +97,7 @@ export interface GroupSubgroup {
   name: string;
   description: string | null;
   image_url: string | null;
-  visibility: 'public' | 'private';
+  visibility: GroupVisibility;
   member_count: number;
   type_id: number | null;
   parent_id: number;
@@ -276,6 +308,8 @@ export interface GroupWikiPage {
   parent_id: number | null;
   sort_order: number;
   is_published: boolean;
+  created_by?: number;
+  last_edited_by?: number | null;
   author?: GroupWikiAuthor | null;
   created_at?: string | null;
   updated_at: string | null;
@@ -346,6 +380,7 @@ export interface GroupMediaItem {
   uploaded_by: number | null;
   uploader_name?: string | null;
   created_at: string | null;
+  capabilities?: { can_delete?: boolean };
 }
 
 export interface GroupAnalyticsOverview {
@@ -436,7 +471,8 @@ export interface GroupTemplate {
   name: string;
   description?: string | null;
   icon?: string | null;
-  default_visibility?: 'public' | 'private' | string | null;
+  default_visibility?: GroupVisibility | string | null;
+  default_type_id?: number | null;
 }
 
 export interface GroupParentCandidate {
@@ -445,10 +481,26 @@ export interface GroupParentCandidate {
   parent_id: number | null;
 }
 
+/** The community's own limits. Any of them may be missing from an older server. */
+export interface GroupFormLimits {
+  name_min?: number;
+  name_max?: number;
+  description_min?: number;
+  description_max?: number;
+  location_max?: number;
+}
+
 export interface GroupFormCapabilities {
   templates: GroupTemplate[];
   parentCandidates: GroupParentCandidate[];
   canSelectParent: boolean;
+  /** False only when the server says this member may not start a group; undefined = not said. */
+  canCreate?: boolean;
+  /** The community's active group types, in the order its admins chose. */
+  groupTypes?: GroupTypeRef[];
+  /** The privacy choices this community allows; undefined = not said. */
+  allowedVisibility?: GroupVisibility[];
+  limits?: GroupFormLimits;
 }
 
 export interface GroupsResponse {
@@ -515,12 +567,15 @@ export interface CreateGroupAnnouncementPayload {
 export interface CreateGroupPayload {
   name: string;
   description?: string;
-  visibility?: 'public' | 'private';
+  visibility?: GroupVisibility;
   location?: string | null;
   latitude?: number | null;
   longitude?: number | null;
   federated_visibility?: 'none' | 'listed' | 'joinable';
   parent_id?: number | null;
+  type_id?: number | null;
+  /** Create only: the server applies the template's features and welcome message. */
+  template_id?: number;
   idempotency_key?: string;
 }
 
@@ -530,7 +585,7 @@ export interface CreateGroupPayload {
  */
 export function getGroups(
   cursor: string | null,
-  params?: { search?: string; visibility?: string; memberUserId?: number },
+  params?: { search?: string; visibility?: string; memberUserId?: number; typeId?: number },
 ): Promise<GroupsResponse> {
   const query: Record<string, string> = { per_page: '20' };
   if (cursor) query['cursor'] = cursor;
@@ -538,6 +593,7 @@ export function getGroups(
   if (params?.visibility) query['visibility'] = params.visibility;
   // "My Groups": the groups this member belongs to — what the website's My Groups filter sends.
   if (params?.memberUserId !== undefined) query['user_id'] = String(params.memberUserId);
+  if (params?.typeId !== undefined) query['type_id'] = String(params.typeId);
   return api.get<GroupsResponse>(`${API_V2}/groups`, query);
 }
 
@@ -570,6 +626,7 @@ function parseGroupFormCapabilities(value: unknown): GroupFormCapabilities {
       description: typeof item.description === 'string' ? item.description : null,
       icon: typeof item.icon === 'string' ? item.icon : null,
       default_visibility: typeof item.default_visibility === 'string' ? item.default_visibility : null,
+      default_type_id: Number(item.default_type_id) > 0 ? Number(item.default_type_id) : undefined,
     };
   });
   const parentCandidates = payload.parent_candidates.map((raw): GroupParentCandidate => {
@@ -581,7 +638,23 @@ function parseGroupFormCapabilities(value: unknown): GroupFormCapabilities {
     }
     return { id: item.id as number, name: item.name, parent_id: item.parent_id as number | null };
   });
-  return { templates, parentCandidates, canSelectParent: fields.parent === true };
+  const allowed = payload.capabilities as { can_create?: unknown } | null | undefined;
+  const visibilities = Array.isArray(payload.allowed_visibility)
+    ? (['public', 'private', 'secret'] as const).filter((value) => (payload.allowed_visibility as unknown[]).includes(value))
+    : [];
+  return {
+    templates,
+    parentCandidates,
+    canSelectParent: fields.parent === true,
+    canCreate: typeof allowed?.can_create === 'boolean' ? allowed.can_create : undefined,
+    groupTypes: Array.isArray(payload.group_types)
+      ? (payload.group_types as GroupTypeRef[]).filter((type) => typeof type?.id === 'number' && Boolean(type.name))
+      : undefined,
+    allowedVisibility: visibilities.length > 0 ? visibilities : undefined,
+    limits: payload.limits && typeof payload.limits === 'object'
+      ? Object.fromEntries(Object.entries(payload.limits).filter(([, value]) => typeof value === 'number'))
+      : undefined,
+  };
 }
 
 export async function getGroupFormCapabilities(): Promise<GroupFormCapabilities> {
@@ -753,20 +826,40 @@ async function appendGroupFile(formData: FormData, asset: GroupFileUploadAsset):
   formData.append('file', { uri: asset.uri, name: asset.fileName, type } as unknown as Blob);
 }
 
+/** `avatar` is the group's own picture; `cover` is the wide photo set on the website. */
+export type GroupImageKind = 'avatar' | 'cover';
+
 /**
- * POST /api/v2/groups/{id}/image — upload or replace a group image.
+ * POST /api/v2/groups/{id}/image — upload or replace a group image. A new picture takes the
+ * description sent with it, or none.
  */
-export async function uploadGroupImage(id: number, uri: string): Promise<{ data: { image_url: string } }> {
+export async function uploadGroupImage(
+  id: number,
+  uri: string,
+  options: { kind?: GroupImageKind; description?: string } = {},
+): Promise<{ data: { image_url: string } }> {
   const formData = new FormData();
   await appendGroupImageFile(formData, uri);
+  if (options.description?.trim()) formData.append('image_alt', options.description.trim());
 
-  const response = await api.upload<UploadGroupImageResponse>(`${API_V2}/groups/${id}/image`, formData);
+  const response = await api.upload<UploadGroupImageResponse>(
+    `${API_V2}/groups/${id}/image?type=${options.kind ?? 'avatar'}`,
+    formData,
+  );
   const imageUrl = response.data?.image_url ?? response.image_url ?? null;
   if (!imageUrl) {
     throw new ApiResponseError(502, response.message ?? i18n.t('common:errors.uploadIncomplete'));
   }
 
   return { data: { image_url: imageUrl } };
+}
+
+export function deleteGroupImage(id: number, kind: GroupImageKind): Promise<unknown> {
+  return api.delete(`${API_V2}/groups/${id}/image?type=${kind}`);
+}
+
+export function updateGroupImageDescription(id: number, kind: GroupImageKind, description: string): Promise<unknown> {
+  return api.put(`${API_V2}/groups/${id}/image-description`, { type: kind, image_alt: description.trim() });
 }
 
 /**
@@ -1370,15 +1463,20 @@ export function joinGroup(id: number): Promise<JoinGroupResult> {
   return api.post<JoinGroupResult>(`${API_V2}/groups/${id}/join`, {});
 }
 
+/** DELETE /api/v2/groups/{id} — delete the whole group, for its owner or an administrator. */
+export function deleteGroup(id: number): Promise<void> {
+  return api.delete<void>(`${API_V2}/groups/${id}`);
+}
+
 /**
- * DELETE /api/v2/groups/{id}/membership — leave a group.
+ * DELETE /api/v2/groups/{id}/membership — leave a group, or take back a request to join it.
  */
 export function leaveGroup(id: number): Promise<void> {
   return api.delete<void>(`${API_V2}/groups/${id}/membership`);
 }
 
 export interface GroupInvitePreview {
-  group: { id: number; name: string; image_url?: string | null; visibility: 'public' | 'private'; member_count: number };
+  group: { id: number; name: string; image_url?: string | null; image_alt?: string | null; visibility: GroupVisibility; member_count: number };
   membership: { status: string };
   invite: { id: number; type: string; status: string; expires_at?: string | null; email_bound?: boolean };
 }

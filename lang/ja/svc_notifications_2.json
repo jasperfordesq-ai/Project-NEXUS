@@ -54,6 +54,7 @@
   "team_task.title_required": "タイトルは必須です",
   "team_task.invalid_status": "状態が正しくありません",
   "team_task.invalid_priority": "優先度が正しくありません",
+  "team_task.invalid_due_date": "有効な期限日を入力するか、空欄のままにしてください。",
   "team_task.task_not_found": "タスクが見つかりません",
   "team_task.title_cannot_be_empty": "タイトルを空にすることはできません",
   "team_document.no_file_provided": "ファイルが指定されていません",

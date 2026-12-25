@@ -54,6 +54,7 @@
   "team_task.title_required": "Ein Titel ist erforderlich",
   "team_task.invalid_status": "Ungültiger Status",
   "team_task.invalid_priority": "Ungültige Priorität",
+  "team_task.invalid_due_date": "Gib ein gültiges Fälligkeitsdatum ein oder lass das Feld leer.",
   "team_task.task_not_found": "Aufgabe nicht gefunden",
   "team_task.title_cannot_be_empty": "Der Titel darf nicht leer sein",
   "team_document.no_file_provided": "Keine Datei angegeben",

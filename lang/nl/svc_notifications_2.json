@@ -54,6 +54,7 @@
   "team_task.title_required": "Titel is verplicht",
   "team_task.invalid_status": "Ongeldige status",
   "team_task.invalid_priority": "Ongeldige prioriteit",
+  "team_task.invalid_due_date": "Vul een geldige einddatum in of laat het veld leeg.",
   "team_task.task_not_found": "Taak niet gevonden",
   "team_task.title_cannot_be_empty": "Titel mag niet leeg zijn",
   "team_document.no_file_provided": "Geen bestand opgegeven",

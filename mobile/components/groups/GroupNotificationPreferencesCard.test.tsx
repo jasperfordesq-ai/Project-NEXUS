@@ -48,7 +48,7 @@ beforeEach(() => {
 });
 
 it('loads only the selected group and sends the complete edited contract', async () => {
-  const screen = render(<GroupNotificationPreferencesCard groupId={23} refreshToken={0} />);
+  const screen = render(<GroupNotificationPreferencesCard groupId={23} />);
   await waitFor(() => expect(mockGet).toHaveBeenCalledWith(23));
 
   fireEvent.press(screen.getByTestId('group-notification-frequency-digest'));
@@ -65,7 +65,7 @@ it('loads only the selected group and sends the complete edited contract', async
 
 it('fails closed on read error and retries without exposing editable defaults', async () => {
   mockGet.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(INITIAL);
-  const screen = render(<GroupNotificationPreferencesCard groupId={23} refreshToken={0} />);
+  const screen = render(<GroupNotificationPreferencesCard groupId={23} />);
 
   expect(await screen.findByTestId('preference-retry')).toBeTruthy();
   expect(screen.queryByTestId('group-notification-frequency-instant')).toBeNull();
@@ -76,7 +76,7 @@ it('fails closed on read error and retries without exposing editable defaults', 
 
 it('keeps edits available after a failed save and disables channels while muted', async () => {
   mockUpdate.mockRejectedValueOnce(new Error('offline'));
-  const screen = render(<GroupNotificationPreferencesCard groupId={23} refreshToken={0} />);
+  const screen = render(<GroupNotificationPreferencesCard groupId={23} />);
   await screen.findByTestId('group-notification-frequency-instant');
 
   fireEvent.press(screen.getByTestId('group-notification-frequency-muted'));
@@ -87,9 +87,10 @@ it('keeps edits available after a failed save and disables channels while muted'
   expect(screen.getByTestId('group-notification-frequency-muted').props.accessibilityState?.selected).toBe(true);
 });
 
-it('reloads the authoritative values on the parent refresh signal', async () => {
-  const screen = render(<GroupNotificationPreferencesCard groupId={23} refreshToken={0} />);
-  await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(1));
-  screen.rerender(<GroupNotificationPreferencesCard groupId={23} refreshToken={1} />);
-  await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2));
+it('keeps an unsaved choice while the page behind it refreshes', async () => {
+  const screen = render(<GroupNotificationPreferencesCard groupId={23} />);
+  fireEvent.press(await screen.findByTestId('group-notification-frequency-digest'));
+  screen.rerender(<GroupNotificationPreferencesCard groupId={23} />);
+  expect(mockGet).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId('group-notification-frequency-digest').props.accessibilityState?.selected).toBe(true);
 });

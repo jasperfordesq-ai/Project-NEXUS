@@ -58,6 +58,7 @@
   "team_task.title_required": "Title is required",
   "team_task.invalid_status": "Invalid status",
   "team_task.invalid_priority": "Invalid priority",
+  "team_task.invalid_due_date": "Enter a real date for the due date, or leave it empty.",
   "team_task.task_not_found": "Task not found",
   "team_task.title_cannot_be_empty": "Title cannot be empty",
   "team_document.no_file_provided": "No file provided",

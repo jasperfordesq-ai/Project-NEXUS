@@ -1,6 +1,7 @@
 {
   "global": {
     "common.json:appName": "Registered product name",
+    "groups.json:detail.challenges.reward": "A number and the product XP unit",
     "exchanges.json:radiusKm": "International kilometre unit",
     "members.json:nearby.radiusOption": "International kilometre unit",
     "profile.json:matchPreferences.thresholds.distance_value": "International kilometre unit template"
@@ -23,10 +24,11 @@
       "exchanges.json:groupExchanges.participants_one": "Participant is the same word in French",
       "exchanges.json:groupExchanges.participants_other": "Participants is the same word in French",
       "groups.json:detail.analytics.breakdown.discussions": "Discussions is the same word in French",
+      "groups.json:detail.analytics.breakdown.discussions_one": "Discussion is the same word in French",
       "groups.json:detail.analytics.participants": "Participant is the same word in French",
       "groups.json:detail.analytics.participants_one": "Participant is the same word in French",
       "groups.json:detail.analytics.participants_other": "Participants is the same word in French",
-      "groups.json:detail.qa.votes_other": "Votes is the same word in French",
+      "groups.json:detail.marketplace.active_one": "Active is the same word in French",
       "ideation.json:ideas.votes": "Votes is the same word in French",
       "jobs.json:owner.interviewMinutes_one": "Minute is the same word in French",
       "jobs.json:owner.interviewMinutes_other": "Minutes is the same word in French",
@@ -41,6 +43,10 @@
       "organisations.json:count_other": "Organisation is the same word in French"
     },
     "it": {
+      "groups.json:detail.analytics.breakdown.files_one": "File is the same word in Italian",
+      "groups.json:detail.analytics.breakdown.posts_one": "Post is the same word in Italian",
+      "groups.json:detail.analytics.postCount": "Post is the same word in Italian, singular and plural",
+      "groups.json:detail.analytics.postCount_one": "Post is the same word in Italian, singular and plural",
       "resources.json:downloads_one": "Download is established Italian product terminology"
     },
     "ga": {

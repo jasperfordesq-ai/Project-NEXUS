@@ -126,6 +126,13 @@ describe('GroupDiscussionScreen', () => {
     }
   });
 
+  it('has a heading and a visible label over the reply box', async () => {
+    const screen = render(<GroupDiscussionScreen />);
+    await screen.findByText('I can do Tuesday morning.');
+    expect(screen.getByText('Your reply')).toBeTruthy();
+    expect(screen.UNSAFE_getAllByProps({ accessibilityRole: 'header' }).length).toBeGreaterThan(0);
+  });
+
   it('retains an uncertain reply operation and retries with the same key', async () => {
     mockPostMessage.mockRejectedValueOnce(new ApiResponseError(503, 'Reply status unknown'));
     const screen = render(<GroupDiscussionScreen />);

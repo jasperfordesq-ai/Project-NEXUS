@@ -64,10 +64,13 @@ function formatRequestedAt(value: string | null | undefined): string {
 export default function GroupJoinRequestsCard({
   groupId,
   canManage,
+  refreshToken = 0,
   onAccepted,
 }: {
   groupId: number;
   canManage: boolean;
+  /** Goes up when the page is pulled to refresh; the card itself stays on screen. */
+  refreshToken?: number;
   /** Someone was let in: the member list and the group's own counts are now stale. */
   onAccepted: () => void;
 }) {
@@ -94,6 +97,10 @@ export default function GroupJoinRequestsCard({
     { enabled: canManage && groupId > 0 },
   );
   const requests: GroupJoinRequest[] = requestsApi.data?.data ?? [];
+  const refreshRequests = requestsApi.refresh;
+  useEffect(() => {
+    if (refreshToken > 0) refreshRequests();
+  }, [refreshRequests, refreshToken]);
   const allowed = canManage && !isRefusalStatus(requestsApi.errorStatus);
   const scopeRef = useRef({ groupId, allowed });
   if (scopeRef.current.groupId !== groupId || scopeRef.current.allowed !== allowed) {
@@ -278,7 +285,8 @@ export default function GroupJoinRequestsCard({
     );
   }
 
-  if (requestsApi.isLoading) {
+  // Only the first load: a refresh keeps the people already listed.
+  if (requestsApi.isLoading && !requestsApi.data) {
     return (
       <HeroCard className="rounded-panel p-0">
         <HeroCard.Body className="min-h-[96px] items-center justify-center">
@@ -288,7 +296,7 @@ export default function GroupJoinRequestsCard({
     );
   }
 
-  if (requestsApi.error) {
+  if (requestsApi.error && !requestsApi.data) {
     return (
       <HeroCard className="rounded-panel p-0" testID="group-join-requests-error">
         <HeroCard.Body className="gap-3 p-4">
@@ -308,28 +316,32 @@ export default function GroupJoinRequestsCard({
   return (
     <HeroCard className="rounded-panel p-0" testID="group-join-requests">
       <HeroCard.Body className="gap-3 p-4">
-        <Text className="text-base font-semibold" style={{ color: theme.text }}>
+        <Text accessibilityRole="header" className="text-base font-semibold" style={{ color: theme.text }}>
           {t('detail.manage.requestsTitle', { count: requests.length })}
         </Text>
         {requests.map((request) => {
           const name = request.user?.name || request.name || t('common:unknown');
           const isBusy = busyUserId === request.user_id;
           return (
-            <View key={request.user_id} className="flex-row items-center gap-3">
-              <Avatar uri={request.user?.avatar ?? request.avatar_url ?? undefined} name={name} size={40} />
-              <View className="min-w-0 flex-1">
-                <Text className="text-sm font-semibold" style={{ color: theme.text }} numberOfLines={1}>
-                  {name}
-                </Text>
-                <Text className="mt-0.5 text-xs" style={{ color: theme.textSecondary }} numberOfLines={1}>
-                  {formatRequestedAt(request.requested_at ?? request.created_at)}
-                </Text>
+            <View key={request.user_id} className="gap-3">
+              <View className="flex-row items-center gap-3">
+                <Avatar uri={request.user?.avatar ?? request.avatar_url ?? undefined} name={name} size={40} decorative />
+                <View className="min-w-0 flex-1">
+                  <Text className="text-sm font-semibold" style={{ color: theme.text }} numberOfLines={2}>
+                    {name}
+                  </Text>
+                  <Text className="mt-0.5 text-xs" style={{ color: theme.textSecondary }}>
+                    {formatRequestedAt(request.requested_at ?? request.created_at)}
+                  </Text>
+                </View>
               </View>
-              <View className="gap-2">
+              <View className="flex-row flex-wrap gap-2">
                 <HeroButton
                   size="sm"
                   isDisabled={busyUserId !== null}
                   testID={`group-accept-${request.user_id}`}
+                  accessibilityLabel={t('detail.actionFor', { action: t('detail.manage.accept'), name })}
+                  accessibilityState={{ busy: isBusy, disabled: busyUserId !== null }}
                   onPress={() => void answer(request, 'accept')}
                 >
                   <HeroButton.Label>
@@ -341,6 +353,7 @@ export default function GroupJoinRequestsCard({
                   variant="secondary"
                   isDisabled={busyUserId !== null}
                   testID={`group-decline-${request.user_id}`}
+                  accessibilityLabel={t('detail.actionFor', { action: t('detail.manage.decline'), name })}
                   onPress={() => confirmDecline(request)}
                 >
                   <HeroButton.Label>{t('detail.manage.decline')}</HeroButton.Label>

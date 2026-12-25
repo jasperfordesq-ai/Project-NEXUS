@@ -3,24 +3,21 @@
   "share": "Roinn grúpa",
   "title": "Grúpaí",
   "clearSearch": "Glan cuardach",
-  "searchPlaceholder": "Cuardach grúpaí…",
+  "searchPlaceholder": "Cuardaigh grúpaí…",
   "newGroup": "Grúpa nua",
   "empty": "Níor aimsíodh aon ghrúpa.",
   "featured": "Roghnaithe",
-  "members": "{{count}} comhalta",
-  "members_one": "{{count}} comhalta",
-  "members_other": "{{count}} comhalta",
-  "posts": "{{count}} postáil",
-  "posts_one": "{{count}} postáil",
-  "posts_other": "{{count}} postáil",
+  "members": "{{count}} ball",
+  "members_one": "{{count}} ball",
+  "members_other": "{{count}} ball",
   "public": "Poiblí",
   "private": "Príobháideach",
-  "joined": "Ballraíocht",
+  "joined": "Is ball thú",
   "join": "Bí páirteach",
   "leave": "Fág",
   "leaveConfirmTitle": "Fág an grúpa",
   "leaveConfirmMessage": "An bhfuil tú cinnte gur mhaith leat an grúpa seo a fhágáil?",
-  "joinError": "Níorbh fhéidir an grúpa a chlárú.",
+  "joinError": "Níorbh fhéidir dul isteach sa ghrúpa.",
   "leaveError": "Níorbh fhéidir an grúpa a fhágáil.",
   "detail": {
     "pinned": "Pionnáilte",
@@ -58,11 +55,11 @@
       "feed": "Fotha",
       "challenges": "Dúshláin",
       "automation": "Uathoibriú",
-      "subgroups": "Foghrúpaí"
+      "subgroups": "Foghrúpaí",
+      "more": "Tuilleadh"
     },
     "chatrooms": {
       "title": "Cainéil an ghrúpa",
-      "subtitle": "Comhráite príobháideacha do bhaill ghníomhacha an ghrúpa.",
       "create": "Cainéal nua",
       "nameLabel": "Ainm an chainéil",
       "loadError": "Níorbh fhéidir cainéil an ghrúpa a lódáil.",
@@ -93,14 +90,18 @@
       "createError": "Níorbh fhéidir an cainéal a chruthú.",
       "channelRecoveryNotice": "Tá do chainéal neamhchríochnaithe sábháilte. Bain triail eile as sula gcruthaíonn tú ceann eile.",
       "discardChannel": "Caith an cainéal sábháilte uait",
-      "pin": "Bioráin",
-      "unpin": "Díbioráin",
-      "pinned": "Bioráilte",
-      "pinError": "Níorbh fhéidir an teachtaireacht bhioráilte a nuashonrú."
+      "pin": "Pionnáil",
+      "unpin": "Díphionnáil",
+      "pinned": "Pionnáilte",
+      "pinError": "Níorbh fhéidir an teachtaireacht phionnáilte a nuashonrú.",
+      "loadOlder": "Taispeáin teachtaireachtaí níos sine",
+      "pinNamed": "Pionnáil an teachtaireacht ó {{name}}",
+      "unpinNamed": "Díphionnáil an teachtaireacht ó {{name}}",
+      "deleteMessageNamed": "Scrios an teachtaireacht ó {{name}}",
+      "deleteNamed": "Scrios an cainéal: {{name}}"
     },
     "files": {
       "title": "Comhaid an ghrúpa",
-      "subtitle": "Cáipéisí agus acmhainní roinnte le baill an ghrúpa.",
       "upload": "Uaslódáil comhad",
       "uploadLabel": "Roghnaigh comhad le roinnt leis an ngrúpa seo",
       "uploading": "Comhad á uaslódáil",
@@ -118,15 +119,13 @@
       "deleteMessage": "An bhfuil fonn ort {{name}} a scriosadh ón ngrúpa seo?",
       "deleteError": "Níorbh fhéidir an comhad a scriosadh.",
       "downloadFailed": "Níorbh fhéidir an comhad a íoslódáil.",
-      "sharingUnavailable": "Ní féidir leis an ngléas seo comhaid íoslódáilte a oscailt."
+      "sharingUnavailable": "Ní féidir leis an ngléas seo comhaid íoslódáilte a oscailt.",
+      "deleted": "Scriosadh an comhad."
     },
     "media": {
       "title": "Meáin an ghrúpa",
-      "subtitle": "Grianghraif agus físeáin roinnte le baill an ghrúpa.",
       "empty": "Níl aon ábhar meán roinnte leis an ngrúpa seo fós.",
       "joinToView": "Glac páirt sa ghrúpa seo chun na meáin a fheiceáil.",
-      "open": "Oscail",
-      "openLabel": "Oscail an t-ábhar meán",
       "delete": "Scrios",
       "deleteTitle": "Scrios an t-ábhar meán",
       "deleteMessage": "An bhfuil fonn ort an mhír mheán seo a scriosadh ón ngrúpa?",
@@ -139,8 +138,6 @@
       "recoveryError": "Níorbh fhéidir an t-uaslódáil meán neamhchríochnaithe a athbhunú.",
       "recoveryNotice": "Athbhunaíodh uaslódáil meán neamhchríochnaithe. Bain triail eile as sula roghnaíonn tú comhad eile.",
       "retryUpload": "Bain triail eile as an uaslódáil",
-      "permissionTitle": "Tá rochtain ar an leabharlann grianghraf ag teastáil",
-      "permissionMessage": "Ceadaigh rochtain ar an leabharlann grianghraf chun meáin a roinnt leis an ngrúpa.",
       "captionLabel": "Fotheideal (roghnach)",
       "captionPlaceholder": "Cuir comhthéacs leis do bhaill an ghrúpa",
       "photoAlt": "Grianghraf grúpa",
@@ -152,11 +149,17 @@
       "type": {
         "image": "Grianghraf",
         "video": "Físeán"
-      }
+      },
+      "uploaded": "Roinnte leis an ngrúpa.",
+      "deleted": "Baineadh den ghrúpa é.",
+      "discard": "Caith an uaslódáil i leataobh",
+      "openError": "Níorbh fhéidir an mhír seo a oscailt.",
+      "openPhoto": "Oscail an grianghraf: {{name}}",
+      "openVideo": "Oscail an físeán: {{name}}",
+      "deleteNamed": "Scrios: {{name}}"
     },
     "qa": {
       "title": "Ceisteanna agus freagraí an ghrúpa",
-      "subtitle": "Cuir ceisteanna praiticiúla agus roinn freagraí le baill.",
       "ask": "Cuir ceist",
       "titlePlaceholder": "Teideal na ceiste",
       "bodyPlaceholder": "Cuir comhthéacs le do cheist...",
@@ -193,11 +196,13 @@
       "answers_other": "{{count}} freagra",
       "votes": "{{count}} vóta",
       "votes_one": "{{count}} vóta",
-      "votes_other": "{{count}} vóta"
+      "votes_other": "{{count}} vóta",
+      "bodyLabel": "Sonraí",
+      "answerLabel": "Do fhreagra",
+      "acceptNamed": "Glac leis an bhfreagra ó {{name}}"
     },
     "wiki": {
       "title": "Vicí an ghrúpa",
-      "subtitle": "Cuir bunachar eolais comhroinnte le chéile don ghrúpa seo.",
       "newPage": "Leathanach nua",
       "titlePlaceholder": "Teideal an leathanaigh",
       "contentPlaceholder": "Scríobh ábhar an leathanaigh...",
@@ -225,21 +230,19 @@
       "revisions": "Leaganacha",
       "hideRevisions": "Folaigh na leaganacha",
       "noRevisions": "Níl aon leagan eile ann fós.",
-      "revisionFallback": "Leagan"
+      "revisionFallback": "Leagan",
+      "changeSummaryLabel": "Cad a d’athraigh tú? (roghnach)",
+      "deleted": "Scriosadh an leathanach vicí."
     },
     "tasks": {
       "title": "Tascanna an ghrúpa",
-      "subtitle": "Eagraigh obair chomhroinnte agus coinnigh súil ar dhul chun cinn.",
       "newTask": "Tasc nua",
       "titlePlaceholder": "Teideal an taisc",
       "descriptionPlaceholder": "Cuir sonraí an taisc leis...",
-      "dueDatePlaceholder": "Spriocdháta, mar shampla 2026-06-30",
       "priorityLabel": "Tosaíocht",
       "assigneeLabel": "Sann do",
       "assigneeSearchPlaceholder": "Cuardaigh baill an ghrúpa",
       "assigneeSearchError": "Níorbh fhéidir baill an ghrúpa a chuardach.",
-      "quickPriority": "Tosaíocht",
-      "quickAssignee": "Sannaí",
       "unassigned": "Gan sannadh",
       "create": "Cruthaigh tasc",
       "validation": "Cuir teideal an taisc leis roimh shábháil.",
@@ -278,13 +281,22 @@
         "todo": "{{count}} le déanamh",
         "in_progress": "{{count}} ar siúl",
         "done": "{{count}} déanta",
-        "overdue": "{{count}} thar téarma"
+        "overdue": "{{count}} thar téarma",
+        "todo_one": "{{count}} le déanamh",
+        "done_one": "{{count}} déanta",
+        "overdue_one": "{{count}} thar téarma"
       },
-      "dueDateInvalid": "Cuir isteach an dáta dlite san fhormáid YYYY-MM-DD, mar shampla 2026-06-30."
+      "descriptionLabel": "Sonraí (roghnach)",
+      "dueDateLabel": "Spriocdháta",
+      "noDueDate": "Gan spriocdháta",
+      "clearDueDate": "Bain an spriocdháta",
+      "statusHint": "Athraíonn sé seo an tasc go: {{status}}",
+      "editNamed": "Cuir an tasc in eagar: {{title}}",
+      "deleteNamed": "Scrios an tasc: {{title}}",
+      "deleted": "Scriosadh an tasc."
     },
     "analytics": {
       "title": "Anailísíocht an ghrúpa",
-      "subtitle": "Déan monatóireacht ar bhallraíocht, rannpháirtíocht agus feidhmíocht ábhair.",
       "adminOnly": "Ní féidir ach le riarthóirí an ghrúpa an anailísíocht a fheiceáil.",
       "loadError": "Níorbh fhéidir anailísíocht an ghrúpa a luchtú.",
       "empty": "Níl aon sonraí anailísíochta ar fáil don ghrúpa seo fós.",
@@ -327,25 +339,28 @@
         "members": "{{count}} ball",
         "members_one": "{{count}} ball",
         "average": "Meán: {{count}}",
-        "percentile": "Peircintíl: {{count}}"
+        "percentile": "Níos mó ná {{count}}% de na grúpaí"
       },
       "breakdown": {
         "discussions": "{{count}} plé",
         "posts": "{{count}} postáil",
         "events": "{{count}} imeacht",
         "files": "{{count}} comhad",
-        "member_joins": "{{count}} ball nua"
+        "member_joins": "{{count}} ball nua",
+        "discussions_one": "{{count}} plé",
+        "posts_one": "{{count}} postáil",
+        "events_one": "{{count}} imeacht",
+        "files_one": "{{count}} comhad",
+        "member_joins_one": "{{count}} ball nua"
       }
     },
     "title": "Grúpa",
     "about": "Faoin ngrúpa",
-    "members": "Comhaltaí",
     "notFound": "Grúpa gan aimsiú.",
     "invalidId": "Aitheantas grúpa neamhbhailí.",
     "goBack": "Ar ais",
     "admin": "Riarthóir an ghrúpa",
     "groupAdmin": "Riarthóir an ghrúpa",
-    "tags": "Clibeanna",
     "emptyAbout": "Níl cur síos curtha leis ag an ngrúpa seo fós.",
     "emptyDiscussions": "Níl tús curtha le haon phlé fós.",
     "emptyMembers": "Níl aon bhall gníomhach liostaithe fós.",
@@ -375,7 +390,6 @@
     "eventDateFallback": "Dáta le deimhniú",
     "marketplace": {
       "title": "Áit mhargaidh an ghrúpa",
-      "subtitle": "Brabhsáil liostuithe ó bhaill an ghrúpa seo.",
       "active": "{{count}} gníomhach",
       "total": "{{count}} liostaithe",
       "sellers": "{{count}} díoltóir",
@@ -384,23 +398,17 @@
       "joinToView": "Glac páirt sa ghrúpa seo chun liostuithe áit mhargaidh an ghrúpa a fheiceáil.",
       "empty": "Níl aon liostú áit mhargaidh ón ngrúpa seo fós.",
       "loadFailed": "Níorbh fhéidir liostuithe áit mhargaidh an ghrúpa a luchtú.",
-      "loadMoreFailed": "Níorbh fhéidir tuilleadh liostuithe áit mhargaidh an ghrúpa a luchtú."
+      "loadMoreFailed": "Níorbh fhéidir tuilleadh liostuithe áit mhargaidh an ghrúpa a luchtú.",
+      "active_one": "{{count}} gníomhach",
+      "total_one": "{{count}} liostaithe"
     },
     "roles": {
       "owner": "Úinéir",
       "admin": "Riarthóir",
       "member": "Ball"
     },
-    "stats": {
-      "members": "Baill",
-      "posts": "Postálacha"
-    },
-    "ownerTools": "Uirlisí grúpa",
+    "stats": {},
     "edit": "Cuir an grúpa in eagar",
-    "sectionLoadError": "Níorbh fhéidir an chuid seo a lódáil.",
-    "composerUnsavedTitle": "An dréacht seo a chaitheamh i dtraipisí?",
-    "composerUnsavedMessage": "Tá téacs neamhsheolta agat. Má dhúnann tú anois, caillfear é.",
-    "composerDiscard": "Caith i dtraipisí",
     "discussionReplies": {
       "title": "Freagraí",
       "empty": "Níl aon fhreagra fós. Bí ar an gcéad duine a fhreagraíonn.",
@@ -414,10 +422,11 @@
       "posting": "Á phostáil…",
       "replyPending": "Seans gur postáladh do fhreagra cheana. Bain triail eile as an bhfreagra sábháilte chun é a dheimhniú gan é a phostáil faoi dhó.",
       "retryReply": "Bain triail eile as an bhfreagra sábháilte",
-      "recoveryUnavailable": "Níl aisghabháil an fhreagra shábháilte ar fáil. Bain triail eile as sula bpostálann tú.",
+      "recoveryUnavailable": "Níorbh fhéidir linn a sheiceáil an bhfuil freagra ann nár seoladh. Bain triail eile as sula bpostálann tú.",
       "tooLong": "Tá an freagra seo rófhada. Giorraigh é sula bpostálann tú.",
       "unavailable": "Níl an plé seo ar fáil a thuilleadh.",
-      "noAccess": "Níl rochtain agat ar an bplé seo."
+      "noAccess": "Níl rochtain agat ar an bplé seo.",
+      "label": "Do fhreagra"
     },
     "manage": {
       "requestsTitle": "Tá {{count}} duine ag fanacht le dul isteach",
@@ -426,7 +435,7 @@
       "accept": "Lig isteach",
       "decline": "Diúltaigh",
       "working": "Á dhéanamh…",
-      "accepted": "Cuireadh leis an ngrúpa iad",
+      "accepted": "Cuireadh an duine leis an ngrúpa",
       "declined": "Diúltaíodh don iarratas",
       "declineTitle": "Diúltaigh don iarratas seo?",
       "declineMessage": "Ní inseofar an fáth do {{name}}, agus bheadh orthu iarratas a dhéanamh arís.",
@@ -436,11 +445,15 @@
       "remove": "Bain amach",
       "removeTitle": "Bain amach as an ngrúpa?",
       "removeMessage": "Caillfidh {{name}} rochtain ar an ngrúpa seo agus ar gach rud a roinntear ann.",
-      "removed": "Baineadh amach as an ngrúpa é",
+      "removed": "Baineadh an duine as an ngrúpa",
       "actionFailed": "Níor éirigh leis sin. Bain triail eile as.",
       "decisionPending": "Níorbh fhéidir linn a dheimhniú ar sábháladh an cinneadh sin. Bain triail eile as chun é a sheiceáil go sábháilte.",
       "retryDecision": "Bain triail eile as an gcinneadh",
-      "recoveryUnavailable": "Níorbh fhéidir do chinneadh neamhchríochnaithe faoin iarratas ballraíochta a athchóiriú. Bain triail eile as sula ndéanfaidh tú cinneadh eile."
+      "recoveryUnavailable": "Níorbh fhéidir do chinneadh neamhchríochnaithe faoin iarratas ballraíochta a athchóiriú. Bain triail eile as sula ndéanfaidh tú cinneadh eile.",
+      "promoteTitle": "Riarthóir a dhéanamh de {{name}}?",
+      "promoteMessage": "Is féidir le riarthóirí an grúpa a chur in eagar, daoine a ligean isteach agus baill a bhaint.",
+      "demoteTitle": "Cearta riarthóra a bhaint de {{name}}?",
+      "demoteMessage": "Fanfaidh an duine sa ghrúpa mar ghnáthbhall."
     },
     "notifications": {
       "title": "Sainroghanna fógraí",
@@ -465,7 +478,6 @@
     },
     "challenges": {
       "title": "Dúshláin",
-      "subtitle": "Oibrígí le chéile i dtreo sprioc chomhroinnte an ghrúpa.",
       "create": "Cruthaigh dúshlán",
       "loadError": "Theip ar lódáil na ndúshlán",
       "emptyTitle": "Níl aon dúshláin fós",
@@ -477,7 +489,7 @@
       "titleLabel": "Teideal",
       "descriptionLabel": "Cur síos",
       "metricLabel": "Méadracht",
-      "targetLabel": "Luach Spriocdhírithe",
+      "targetLabel": "Sprioc",
       "rewardLabel": "Duais XP",
       "endDateLabel": "Dáta deiridh",
       "created": "Dúshlán cruthaithe",
@@ -490,7 +502,7 @@
       "discard": "Caith an dúshlán sábháilte uait",
       "progress": "{{current}} as {{target}} {{metric}}",
       "ends": "Críochnaíonn {{date}}",
-      "reward": "{{xp}} pointe XP",
+      "reward": "{{xp}} XP",
       "cancelTitle": "An dúshlán a chealú?",
       "cancelMessage": "An bhfuil fonn ort stop a chur le dul chun cinn “{{title}}”? Coinneofar an dul chun cinn atá ann i stair an ghrúpa.",
       "cancelAction": "Cealaigh an dúshlán",
@@ -511,15 +523,15 @@
         "completed": "Críochnaithe",
         "expired": "Imithe in éag",
         "cancelled": "Curtha ar ceal"
-      }
+      },
+      "cancelNamed": "Cealaigh an dúshlán: {{title}}"
     },
     "automation": {
       "title": "Foilsiú sceidealaithe",
-      "subtitle": "Pleanáil plé agus fógraí don ghrúpa.",
       "create": "Sceidealaigh postáil",
       "loadError": "Níorbh fhéidir na postálacha sceidealaithe a lódáil.",
       "noTypesTitle": "Níl foilsiú sceidealaithe ar fáil",
-      "noTypesSubtitle": "Cumasaigh Plé nó Fógraí i gcumraíocht an ghrúpa.",
+      "noTypesSubtitle": "Tá plé agus fógraí múchta anseo, mar sin níl aon rud le sceidealú.",
       "typeLabel": "Cineál postála",
       "titleLabel": "Teideal",
       "contentLabel": "Ábhar",
@@ -547,7 +559,7 @@
       "welcomeTitle": "Teachtaireacht fáilte",
       "welcomeEnabled": "Seol teachtaireacht fáilte chuig baill nua",
       "welcomeMessageLabel": "Teachtaireacht",
-      "welcomeHint": "Is féidir {name} agus {group_name} a úsáid.",
+      "welcomeHint": "Scríobh {member_name} san áit ar cheart ainm an bhaill nua a bheith. Is féidir {group_name} agus {admin_name} a úsáid freisin.",
       "welcomeLoadError": "Níorbh fhéidir an teachtaireacht fáilte a lódáil.",
       "welcomeSaved": "Sábháladh an teachtaireacht fáilte",
       "welcomeSaveError": "Níorbh fhéidir sábháil na teachtaireachta fáilte a dheimhniú.",
@@ -559,26 +571,70 @@
         "daily": "Gach lá",
         "weekly": "Gach seachtain",
         "monthly": "Gach mí"
-      }
+      },
+      "cancelNamed": "Cealaigh an phostáil sceidealaithe: {{title}}"
     },
     "subgroups": {
       "title": "Foghrúpaí",
-      "subtitle": "Déan iniúchadh ar ghrúpaí laistigh den phobal seo.",
+      "subtitle": "Grúpaí níos lú laistigh den ghrúpa seo.",
       "open": "Oscail {{name}}"
-    }
+    },
+    "moreSections": "Tuilleadh rannán",
+    "menu": "Roghanna an ghrúpa",
+    "invitePeople": "Tabhair cuireadh do dhaoine",
+    "leaveGroup": "Fág an grúpa",
+    "notificationSettings": "Socruithe fógraí",
+    "membership": {
+      "acceptInvitation": "Glac leis an gcuireadh",
+      "cancelRequest": "Cealaigh an t-iarratas",
+      "cancelRequestTitle": "D’iarratas a chealú?",
+      "cancelRequestMessage": "Ní fheicfidh na heagraithe a thuilleadh gur iarr tú páirt a ghlacadh. Is féidir leat iarraidh arís níos déanaí.",
+      "keepRequest": "Coinnigh an t-iarratas",
+      "requestCancelled": "Cealaíodh an t-iarratas",
+      "cancelRequestError": "Níorbh fhéidir d’iarratas a chealú.",
+      "joinedNow": "Ghlac tú páirt sa ghrúpa",
+      "leftNow": "D’fhág tú an grúpa",
+      "banned": "Ní féidir leat páirt a ghlacadh sa ghrúpa seo. Má cheapann tú gur botún é seo, déan teagmháil leis na daoine atá ina bhun.",
+      "askToJoin": "Iarr dul isteach"
+    },
+    "status": {
+      "pending_review": "Ag fanacht le faomhadh. Go dtí sin, ní fheicfidh ach úinéir an ghrúpa agus riarthóirí an phobail an grúpa seo.",
+      "dormant": "Níl an grúpa seo gníomhach faoi láthair.",
+      "archived": "Cuireadh an grúpa seo sa chartlann agus níltear á úsáid a thuilleadh.",
+      "rejected": "Níor faomhadh an grúpa seo."
+    },
+    "deleteGroup": {
+      "action": "Scrios an grúpa",
+      "title": "An grúpa seo a scriosadh do chách?",
+      "message": "Scriosfar “{{name}}” agus gach rud ann, lena n-áirítear plé, fógraí, comhaid agus grianghraif, do gach ball. Ní féidir é seo a chealú.",
+      "confirm": "Scrios go buan",
+      "done": "Scriosadh an grúpa",
+      "error": "Níorbh fhéidir an grúpa a scriosadh."
+    },
+    "actionFor": "{{action}}: {{name}}",
+    "viewProfile": "Féach ar phróifíl {{name}}",
+    "searchMembers": "Cuardaigh baill an ghrúpa…",
+    "noMatchingMembers": "Níl aon duine sa ghrúpa seo a mheaitseálann “{{query}}”.",
+    "titleLabel": "Teideal",
+    "messageLabel": "Teachtaireacht",
+    "editAnnouncement": "Cuir in eagar",
+    "editAnnouncementTitle": "Cuir an fógra in eagar",
+    "announcementUpdated": "Nuashonraíodh an fógra",
+    "announcementDeleted": "Scriosadh an fógra",
+    "announcementPublished": "Foilsíodh an fógra",
+    "readMore": "Léigh tuilleadh",
+    "showLess": "Taispeáin níos lú",
+    "eventAttending_one": "{{count}} ag freastal"
   },
   "create": {
     "templateLabel": "Teimpléad grúpa",
-    "eyebrow": "Grúpa nua",
     "title": "Cruthaigh grúpa",
     "editTitle": "Cuir grúpa in eagar",
-    "subtitle": "Cuir spás pobail ar bun do phlé, do nuashonruithe agus do ghníomhaíocht chomhroinnte.",
     "nameLabel": "Ainm an ghrúpa",
     "namePlaceholder": "Tabhair ainm do do ghrúpa",
     "descriptionLabel": "Cur síos",
     "descriptionPlaceholder": "Cad chuige an grúpa seo?",
     "imageLabel": "Íomhá an ghrúpa",
-    "imageHint": "Cuir íomhá sho-aitheanta leis an ngrúpa seo.",
     "addImage": "Cuir íomhá leis",
     "replaceImage": "Athraigh an íomhá",
     "removeImage": "Bain",
@@ -590,24 +646,14 @@
     "imageUploadFailedDescription": "Sábháladh an grúpa, ach níorbh fhéidir an íomhá a uaslódáil.",
     "locationLabel": "Suíomh",
     "locationPlaceholder": "Áit nó ceantar roghnach",
-    "coordinatesLabel": "Comhordanáidí léarscáile",
-    "coordinatesHint": "Cabhraíonn comhordanáidí roghnacha le léarscáileanna an grúpa seo a shuíomh go cruinn agus é a thaispeáint i gcuardach grúpaí in aice láimhe.",
-    "latitudeLabel": "Domhanleithead",
-    "latitudePlaceholder": "51.5007",
-    "longitudeLabel": "Domhanfhad",
-    "longitudePlaceholder": "-0.1246",
-    "visibilityLabel": "Infheictheacht",
-    "federated": "Liostaigh sa chónaidhm",
+    "visibilityLabel": "Cé a fheiceann an grúpa agus cé a théann isteach ann",
+    "federated": "Taispeáin do phobail chomhpháirtíochta",
     "reviewTitle": "Réidh le foilsiú?",
     "editReviewTitle": "Réidh le sábháil?",
-    "reviewSubtitle": "Seiceáil ainm, infheictheacht, suíomh agus liostú cónaidhme an ghrúpa sula gcruthaíonn tú é.",
+    "reviewSubtitle": "Is féidir leat na sonraí a athrú níos déanaí.",
     "submit": "Cruthaigh grúpa",
     "updateSubmit": "Nuashonraigh an grúpa",
     "validationTitle": "Seiceáil sonraí an ghrúpa",
-    "validationRequired": "Cuir ainm agus cur síos ar an ngrúpa leis sula leanann tú ar aghaidh.",
-    "validationNameLength": "Ba cheart idir 3 agus 100 carachtar a bheith in ainm an ghrúpa.",
-    "validationDescriptionLength": "Ba cheart idir 20 agus 2000 carachtar a bheith i gcur síos an ghrúpa.",
-    "invalidCoordinates": "Cuir domhanleithead agus domhanfhad araon isteach laistigh de raonta bailí.",
     "failedTitle": "Níor cruthaíodh an grúpa",
     "loadFailedTitle": "Níor luchtaíodh an grúpa",
     "loadFailed": "Níorbh fhéidir linn sonraí an ghrúpa a luchtú. Bain triail eile as.",
@@ -620,11 +666,39 @@
     "parentLabel": "Máthairghrúpa",
     "parentHint": "Cuir an grúpa seo taobh istigh de ghrúpa eile atá á bhainistiú agat.",
     "parentSelected": "Roghnaithe: {{name}}",
-    "parentLoadFailed": "Níorbh fhéidir na máthairghrúpaí a lódáil.",
     "parentSearchLabel": "Cuardaigh máthairghrúpaí",
     "parentSearchPlaceholder": "Cuardaigh grúpaí atá á mbainistiú agat",
     "noParent": "Gan mháthairghrúpa",
-    "parentEmpty": "Níl aon mháthairghrúpa meaitseála ann."
+    "parentEmpty": "Níl aon mháthairghrúpa meaitseála ann.",
+    "templateHint": "Líonann teimpléad cuid de na socruithe duit.",
+    "noTemplate": "Gan teimpléad",
+    "typeLabel": "Cineál grúpa",
+    "noType": "Gan chineál",
+    "visibilityHelp": {
+      "public": "Is féidir le gach duine i do phobal an grúpa seo a fheiceáil agus dul isteach ann.",
+      "private": "Ní liostaítear é do dhaoine lasmuigh den ghrúpa. Is féidir le duine ar bith i do phobal a bhfuil an nasc aige iarraidh dul isteach, agus is tusa a shocraíonn.",
+      "secret": "Ní fheiceann ach baill an ghrúpa agus riarthóirí do phobail an grúpa seo. Téann daoine isteach trí chuireadh."
+    },
+    "federatedHelp": "Is féidir le baill de phobail atá ag obair le do phobal an grúpa seo a aimsiú freisin.",
+    "editReviewSubtitle": "Feicfear d’athruithe a luaithe a shábhálann tú iad.",
+    "nameRequired": "Cuir isteach ainm don ghrúpa.",
+    "descriptionRequired": "Abair cad chuige an grúpa.",
+    "nameLengthMin": "Bain úsáid as {{min}} carachtar ar a laghad san ainm.",
+    "nameLengthMax": "Ná húsáid níos mó ná {{max}} carachtar san ainm.",
+    "descriptionLengthMin": "Bain úsáid as {{min}} carachtar ar a laghad sa chur síos.",
+    "descriptionLengthMax": "Ná húsáid níos mó ná {{max}} carachtar sa chur síos.",
+    "locationLengthMax": "Ná húsáid níos mó ná {{max}} carachtar sa suíomh.",
+    "removeImageTitle": "An íomhá seo a bhaint?",
+    "removeImageMessage": "Baintear den ghrúpa láithreach í.",
+    "removeImageFailed": "Níor baineadh an íomhá",
+    "imageDescriptionFailed": "Sábháladh an grúpa, ach níor sábháladh an cur síos seo. Bain triail eile as.",
+    "notAllowedTitle": "Ní féidir leat grúpa a chruthú anseo",
+    "notAllowed": "I do phobal, is iad na riarthóirí amháin a chruthaíonn grúpaí. Iarr orthu má tá ceann uait.",
+    "sentForApprovalTitle": "Seolta le faomhadh",
+    "sentForApproval": "Seiceálann riarthóirí do phobail grúpaí nua. Feicfidh daoine eile do ghrúpa nuair a bheidh sé faofa.",
+    "choicesLoadFailed": "Níorbh fhéidir roinnt roghanna a lódáil.",
+    "parentMore": "Tá tuilleadh ann. Clóscríobh cuid den ainm chun an ceann atá uait a aimsiú.",
+    "editUnsavedTitle": "Do chuid athruithe a chaitheamh i dtraipisí?"
   },
   "filter": {
     "all": "Gach ceann",
@@ -632,18 +706,8 @@
     "private": "Príobháideach",
     "joined": "Mo ghrúpaí"
   },
-  "subtitle": "Aimsigh spásanna pobail, glac páirt i bplé agus comhoibrigh le baill eile.",
-  "heroEyebrow": "Spásanna pobail",
-  "stats": {
-    "groups": "Grúpaí",
-    "featured": "Faoi thrácht",
-    "members": "Baill",
-    "joined": "Ball de",
-    "loadedNote": "Baineann na comhairimh leis na grúpaí atá lódáilte go dtí seo."
-  },
   "invite_manage": {
     "title": "Bainistigh cuirí",
-    "open": "Bainistigh cuirí",
     "access_denied": "Níl cead agat cuirí a bhainistiú.",
     "invalid_group": "Níl an grúpa seo ar fáil.",
     "load_error": "Níorbh fhéidir na cuirí a lódáil.",
@@ -674,12 +738,13 @@
       "already_member": "Ina bhall cheana",
       "already_invited": "Tugadh cuireadh cheana",
       "limit_reached": "Teorainn cuirí bainte amach"
-    }
+    },
+    "unsaved_title": "Imeacht gan seoladh?",
+    "unsaved_message": "Caillfear na seoltaí ríomhphoist agus an teachtaireacht a chlóscríobh tú."
   },
   "invite_accept": {
     "title": "Cuireadh grúpa",
     "description": "Athbhreithnigh agus glac le do chuireadh chun dul isteach sa ghrúpa seo.",
-    "checking": "An cuireadh á sheiceáil...",
     "accept": "Glac leis an gcuireadh",
     "accepting": "Ag dul isteach...",
     "success_title": "Glacadh leis an gcuireadh",
@@ -695,5 +760,18 @@
   },
   "joinRequestedTitle": "Iarratas seolta",
   "joinRequestedBody": "Grúpa príobháideach é seo. Déanfaidh eagraí athbhreithniú ar d’iarratas.",
-  "joinRequestedLabel": "Iarrtha"
+  "joinRequestedLabel": "Iarrtha",
+  "secret": "Rúnda",
+  "list": {
+    "filterLabel": "Taispeáin grúpaí",
+    "showAll": "Taispeáin gach grúpa",
+    "noResults": "Níl aon ghrúpa ag teacht le “{{query}}”",
+    "noResultsHint": "Bain triail as focal níos giorra nó focal eile.",
+    "noneJoined": "Níl tú i do bhall d’aon ghrúpa fós",
+    "noneJoinedHint": "Taispeánfar anseo na grúpaí a nglacann tú páirt iontu.",
+    "nonePrivate": "Níl tú in aon ghrúpa príobháideach",
+    "nonePrivateHint": "Ní thaispeántar anseo ach na grúpaí príobháideacha a bhfuil tú i do bhall díobh.",
+    "none": "Níl aon ghrúpa anseo fós"
+  },
+  "browseGroups": "Brabhsáil na grúpaí"
 }

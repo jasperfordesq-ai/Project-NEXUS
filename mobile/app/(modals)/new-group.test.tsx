@@ -11,6 +11,10 @@ const mockGetGroup = jest.fn();
 const mockGetGroupFormCapabilities = jest.fn();
 const mockUpdateGroup = jest.fn();
 const mockUploadGroupImage = jest.fn();
+const mockDeleteGroupImage = jest.fn();
+const mockUpdateGroupImageDescription = jest.fn();
+let mockCanGoBack = true;
+let mockFederationOn = true;
 const mockReserveGroupCreationOperation = jest.fn();
 const mockCompleteGroupCreationOperation = jest.fn();
 const mockLaunchImageLibraryAsync = jest.fn();
@@ -26,7 +30,7 @@ jest.mock('expo-router', () => ({
   router: {
     replace: (...args: unknown[]) => mockReplace(...args),
     back: (...args: unknown[]) => mockBack(...args),
-    canGoBack: () => true,
+    canGoBack: () => mockCanGoBack,
   },
   useLocalSearchParams: () => mockSearchParams,
   useNavigation: () => ({
@@ -41,17 +45,10 @@ jest.mock('@/components/ui/useConfirm', () => ({
   useConfirm: () => ({ confirm: (...args: unknown[]) => mockConfirm(...args), confirmDialog: null }),
 }));
 jest.mock('@/components/ui/LoadingSpinner', () => () => null);
-jest.mock('@/components/ui/AccentIcon', () => {
-  const React = require('react');
-  const { View } = require('react-native');
-  return () => <View testID="accent-icon" />;
-});
-
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, options?: Record<string, unknown>) => {
       const map: Record<string, string> = {
-        'create.eyebrow': 'New group',
         'create.loadFailedTitle': "Couldn't open this group",
         'create.loadFailed': 'Could not load group.',
         'create.unsavedTitle': 'Discard this group?',
@@ -62,13 +59,11 @@ jest.mock('react-i18next', () => ({
         'common:buttons.cancel': 'Cancel',
         'create.title': 'Create Group',
         'create.editTitle': 'Edit Group',
-        'create.subtitle': 'Start a community space.',
         'create.nameLabel': 'Group name',
         'create.namePlaceholder': 'Name your group',
         'create.descriptionLabel': 'Description',
         'create.descriptionPlaceholder': 'What is this group for?',
         'create.imageLabel': 'Group image',
-        'create.imageHint': 'Add a recognisable image for this group.',
         'create.addImage': 'Add image',
         'create.replaceImage': 'Replace image',
         'create.removeImage': 'Remove',
@@ -80,17 +75,10 @@ jest.mock('react-i18next', () => ({
         'create.imageUploadFailedDescription': 'The group was saved, but the image could not be uploaded.',
         'create.locationLabel': 'Location',
         'create.locationPlaceholder': 'Optional place or area',
-        'create.coordinatesLabel': 'Map coordinates',
-        'create.coordinatesHint': 'Optional coordinates help maps and nearby group discovery place this group accurately.',
-        'create.latitudeLabel': 'Latitude',
-        'create.latitudePlaceholder': '51.5007',
-        'create.longitudeLabel': 'Longitude',
-        'create.longitudePlaceholder': '-0.1246',
         'create.templateLabel': 'Group template',
         'create.parentLabel': 'Parent group',
         'create.parentHint': 'Place this group inside another group you manage.',
         'create.parentSelected': `Selected: ${String(options?.name ?? '')}`,
-        'create.parentLoadFailed': 'Parent groups could not be loaded.',
         'create.parentSearchLabel': 'Search parent groups',
         'create.parentSearchPlaceholder': 'Search groups you manage',
         'create.noParent': 'No parent group',
@@ -103,12 +91,21 @@ jest.mock('react-i18next', () => ({
         'create.submit': 'Create group',
         'create.updateSubmit': 'Update group',
         'create.validationTitle': 'Check group details',
-        'create.validationRequired': 'Add a group name and description before continuing.',
-        'create.validationNameLength': 'Use 3 to 100 characters for the group name.',
-        'create.validationDescriptionLength': 'Use 20 to 2000 characters for the group description.',
-        'create.invalidCoordinates': 'Enter both latitude and longitude using valid coordinate ranges.',
         public: 'Public',
         private: 'Private',
+        secret: 'Secret',
+        'create.visibilityHelp.public': 'Everyone can join.',
+        'create.visibilityHelp.private': 'You approve who joins.',
+        'create.visibilityHelp.secret': 'Only members can see it.',
+        'create.nameRequired': 'Enter a name for the group.',
+        'create.descriptionRequired': 'Say what the group is for.',
+        'create.nameLengthMin': `Use at least ${String(options?.min)} characters for the name.`,
+        'create.descriptionLengthMin': `Use at least ${String(options?.min)} characters for the description.`,
+        'create.descriptionLengthMax': `Use no more than ${String(options?.max)} characters for the description.`,
+        'create.notAllowedTitle': 'You cannot create a group here',
+        'create.sentForApprovalTitle': 'Sent for approval',
+        'create.sentForApproval': 'The admins check new groups.',
+        'create.editReviewSubtitle': 'Your changes show as soon as you save them.',
         'common:back': 'Back',
       };
       return map[key] ?? key;
@@ -118,7 +115,7 @@ jest.mock('react-i18next', () => ({
 }));
 
 jest.mock('@/lib/hooks/useTenant', () => ({
-  useTenant: () => ({ tenant: { slug: 'hour-timebank' }, hasFeature: () => true, hasModule: () => true }), usePrimaryColor: () => '#6366f1' }));
+  useTenant: () => ({ tenant: { slug: 'hour-timebank' }, hasFeature: (key: string) => key !== 'federation' || mockFederationOn, hasModule: () => true }), usePrimaryColor: () => '#6366f1' }));
 jest.mock('@/lib/hooks/useTheme', () => ({
   useTheme: () => ({
     bg: '#ffffff',
@@ -136,6 +133,8 @@ jest.mock('@/lib/api/groups', () => ({
   getGroupFormCapabilities: (...args: unknown[]) => mockGetGroupFormCapabilities(...args),
   updateGroup: (...args: unknown[]) => mockUpdateGroup(...args),
   uploadGroupImage: (...args: unknown[]) => mockUploadGroupImage(...args),
+  deleteGroupImage: (...args: unknown[]) => mockDeleteGroupImage(...args),
+  updateGroupImageDescription: (...args: unknown[]) => mockUpdateGroupImageDescription(...args),
 }));
 jest.mock('@/lib/groupCreationOperation', () => ({
   reserveGroupCreationOperation: (...args: unknown[]) => mockReserveGroupCreationOperation(...args),
@@ -144,7 +143,8 @@ jest.mock('@/lib/groupCreationOperation', () => ({
 jest.mock('@/lib/haptics', () => ({
   notificationAsync: jest.fn().mockResolvedValue(undefined),
   impactAsync: jest.fn().mockResolvedValue(undefined),
-  NotificationFeedbackType: { Success: 'success' },
+  selectionAsync: jest.fn().mockResolvedValue(undefined),
+  NotificationFeedbackType: { Success: 'success', Error: 'error' },
   ImpactFeedbackStyle: { Light: 'light' },
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
@@ -186,22 +186,6 @@ jest.mock('heroui-native', () => {
   Button.Label = ({ children }: { children: React.ReactNode }) => <Text>{children}</Text>;
   const Card = ({ children }: { children: React.ReactNode }) => <View>{children}</View>;
   Card.Body = ({ children }: { children: React.ReactNode }) => <View>{children}</View>;
-  const TagGroupContext = React.createContext(null);
-  const TagGroup = ({ children, onSelectionChange }: { children: React.ReactNode; onSelectionChange?: (keys: Set<string | number>) => void }) => (
-    <TagGroupContext.Provider value={{ onSelectionChange }}>
-      <View>{children}</View>
-    </TagGroupContext.Provider>
-  );
-  TagGroup.List = ({ children }: { children: React.ReactNode }) => <View>{children}</View>;
-  TagGroup.Item = ({ children, id }: { children: React.ReactNode; id: string | number }) => {
-    const ctx = React.useContext(TagGroupContext);
-    return (
-      <Pressable onPress={() => ctx?.onSelectionChange?.(new Set([id]))}>
-        <View>{children}</View>
-      </Pressable>
-    );
-  };
-  TagGroup.ItemLabel = ({ children }: { children: React.ReactNode }) => <Text>{children}</Text>;
   return {
     Button,
     Card,
@@ -210,12 +194,18 @@ jest.mock('heroui-native', () => {
     Label: ({ children }: { children: React.ReactNode }) => <Text>{children}</Text>,
     Input: React.forwardRef((props: Record<string, unknown>, ref: React.Ref<unknown>) => <TextInput ref={ref} {...props} />),
     FieldError: ({ children }: { children: React.ReactNode }) => <Text>{children}</Text>,
-    TagGroup,
+    TextArea: React.forwardRef((props: Record<string, unknown>, ref: React.Ref<unknown>) => <TextInput ref={ref} {...props} />),
+    PressableFeedback: ({ children, ...props }: { children: React.ReactNode }) => <Pressable {...props}>{children}</Pressable>,
+    Switch: ({ isSelected, onSelectedChange, accessibilityLabel }: { isSelected: boolean; onSelectedChange: (value: boolean) => void; accessibilityLabel?: string }) => (
+      <Pressable accessibilityRole="switch" accessibilityLabel={accessibilityLabel} accessibilityState={{ checked: isSelected }} onPress={() => onSelectedChange(!isSelected)} />
+    ),
   };
 });
 
 import NewGroupRoute from './new-group';
 import { useAppToast } from '@/components/ui/AppToast';
+import { ApiResponseError } from '@/lib/api/client';
+import { groupsListVersion } from '@/lib/groups/listVersion';
 import { firePreventedRemoval, isGuardArmed } from '@/lib/test/unsavedGuardHarness';
 
 const showToast = useAppToast().show as jest.Mock;
@@ -228,6 +218,10 @@ describe('NewGroupRoute', () => {
     mockUpdateGroup.mockReset();
     mockUpdateGroup.mockResolvedValue({ data: { id: 484 } });
     mockUploadGroupImage.mockReset().mockResolvedValue({ data: { image_url: '/uploads/groups/group.jpg' } });
+    mockDeleteGroupImage.mockReset().mockResolvedValue(undefined);
+    mockUpdateGroupImageDescription.mockReset().mockResolvedValue({});
+    mockCanGoBack = true;
+    mockFederationOn = true;
     mockReserveGroupCreationOperation.mockReset().mockResolvedValue({
       storageKey: 'nexus_group_creation_hash', key: 'mobile-group-create-stable', createdAt: 1,
     });
@@ -265,94 +259,178 @@ describe('NewGroupRoute', () => {
     }));
   });
 
-  it('requires a description before creating a group', async () => {
-    const { getByPlaceholderText, getByText } = render(<NewGroupRoute />);
+  it('says beside the box what is missing, instead of in a message that disappears', async () => {
+    const { getByPlaceholderText, getByText, queryByText } = render(<NewGroupRoute />);
+
+    fireEvent.press(getByText('Create group'));
+    expect(getByText('Enter a name for the group.')).toBeTruthy();
+    expect(getByText('Say what the group is for.')).toBeTruthy();
+    expect(showToast).not.toHaveBeenCalled();
+    expect(mockCreateGroup).not.toHaveBeenCalled();
 
     fireEvent.changeText(getByPlaceholderText('Name your group'), 'Repair club');
-    fireEvent.press(getByText('Create group'));
-
-    await waitFor(() => {
-      expect(showToast).toHaveBeenCalledWith({ title: 'Check group details', description: 'Add a group name and description before continuing.', variant: 'warning' });
-    });
-    expect(mockCreateGroup).not.toHaveBeenCalled();
+    expect(queryByText('Enter a name for the group.')).toBeNull();
+    expect(getByText('Say what the group is for.')).toBeTruthy();
   });
 
-  it('requires the group name to meet the frontend length limits', async () => {
+  it("checks lengths against the community's own limits", async () => {
+    mockGetGroupFormCapabilities.mockResolvedValue({
+      templates: [], parentCandidates: [], canSelectParent: false,
+      limits: { name_min: 4, name_max: 255, description_min: 30, description_max: 60 },
+    });
     const { getByPlaceholderText, getByText } = render(<NewGroupRoute />);
+    await act(async () => {});
 
     fireEvent.changeText(getByPlaceholderText('Name your group'), 'Go');
-    fireEvent.changeText(getByPlaceholderText('What is this group for?'), 'A group for sharing repair skills and local mending sessions.');
+    fireEvent.changeText(getByPlaceholderText('What is this group for?'), 'Too short.');
     fireEvent.press(getByText('Create group'));
+    expect(getByText('Use at least 4 characters for the name.')).toBeTruthy();
+    expect(getByText('Use at least 30 characters for the description.')).toBeTruthy();
 
-    await waitFor(() => {
-      expect(showToast).toHaveBeenCalledWith({ title: 'Check group details', description: 'Use 3 to 100 characters for the group name.', variant: 'warning' });
-    });
+    fireEvent.changeText(getByPlaceholderText('What is this group for?'), 'x'.repeat(61));
+    fireEvent.press(getByText('Create group'));
+    expect(getByText('Use no more than 60 characters for the description.')).toBeTruthy();
     expect(mockCreateGroup).not.toHaveBeenCalled();
   });
 
-  it('requires the group description to meet the frontend length limits', async () => {
+  it('leaves the lengths to the server when it has not said what they are, and shows its answer in the box', async () => {
+    mockCreateGroup.mockRejectedValueOnce(new ApiResponseError(422, 'A longer description is needed.', undefined, 'VALIDATION_ERROR', 'description'));
     const { getByPlaceholderText, getByText } = render(<NewGroupRoute />);
 
     fireEvent.changeText(getByPlaceholderText('Name your group'), 'Repair club');
     fireEvent.changeText(getByPlaceholderText('What is this group for?'), 'Too short.');
     fireEvent.press(getByText('Create group'));
 
-    await waitFor(() => {
-      expect(showToast).toHaveBeenCalledWith({ title: 'Check group details', description: 'Use 20 to 2000 characters for the group description.', variant: 'warning' });
-    });
-    expect(mockCreateGroup).not.toHaveBeenCalled();
+    await waitFor(() => expect(getByText('A longer description is needed.')).toBeTruthy());
+    expect(showToast).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  it('submits group visibility and federation settings', async () => {
-    const { getByPlaceholderText, getByText } = render(<NewGroupRoute />);
+  it('creates a public group shown to partner communities', async () => {
+    const listVersion = groupsListVersion();
+    const { getByLabelText, getByPlaceholderText, getByText } = render(<NewGroupRoute />);
 
     fireEvent.changeText(getByPlaceholderText('Name your group'), 'Repair club');
     fireEvent.changeText(getByPlaceholderText('What is this group for?'), 'A group for sharing repair skills and local mending sessions.');
     fireEvent.changeText(getByPlaceholderText('Optional place or area'), 'Community hall');
-    fireEvent.changeText(getByPlaceholderText('51.5007'), '51.501');
-    fireEvent.changeText(getByPlaceholderText('-0.1246'), '-0.125');
-    fireEvent.press(getByText('Private'));
-    fireEvent.press(getByText('List in federation'));
+    fireEvent.press(getByLabelText('List in federation'));
     fireEvent.press(getByText('Create group'));
 
     await waitFor(() => {
-      expect(mockCreateGroup).toHaveBeenCalledWith(expect.objectContaining({
+      expect(mockCreateGroup).toHaveBeenCalledWith({
         name: 'Repair club',
         description: 'A group for sharing repair skills and local mending sessions.',
-        visibility: 'private',
+        visibility: 'public',
         location: 'Community hall',
-        latitude: 51.501,
-        longitude: -0.125,
         federated_visibility: 'listed',
-      }), 'mobile-group-create-stable');
+      }, 'mobile-group-create-stable');
     });
     expect(mockReserveGroupCreationOperation).toHaveBeenCalledWith(expect.stringContaining('"name":"Repair club"'));
     expect(mockCompleteGroupCreationOperation).toHaveBeenCalledWith(expect.objectContaining({ key: 'mobile-group-create-stable' }));
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(modals)/group-detail', params: { id: '484' } }));
+    expect(groupsListVersion()).toBeGreaterThan(listVersion);
   });
 
-  it('loads group templates for new groups and applies default visibility', async () => {
-    mockGetGroupFormCapabilities.mockResolvedValueOnce({
-      templates: [
-        { id: 12, name: 'Private circle', icon: 'lock', default_visibility: 'private' },
-      ],
+  it('offers partner communities only for a public group, and only where the community works with others', () => {
+    const screen = render(<NewGroupRoute />);
+    expect(screen.getByLabelText('List in federation')).toBeTruthy();
+    fireEvent.press(screen.getByText('Private'));
+    expect(screen.queryByLabelText('List in federation')).toBeNull();
+    screen.unmount();
+
+    mockFederationOn = false;
+    expect(render(<NewGroupRoute />).queryByLabelText('List in federation')).toBeNull();
+  });
+
+  it('offers only the privacy the community allows, with what each one means', async () => {
+    mockGetGroupFormCapabilities.mockResolvedValue({
+      templates: [], parentCandidates: [], canSelectParent: false, allowedVisibility: ['public', 'private', 'secret'],
+    });
+    const all = render(<NewGroupRoute />);
+    await waitFor(() => expect(all.getByLabelText('Secret. Only members can see it.')).toBeTruthy());
+    fireEvent.press(all.getByText('Secret'));
+    fillValidGroup(all);
+    fireEvent.press(all.getByText('Create group'));
+    await waitFor(() => expect(mockCreateGroup).toHaveBeenCalledWith(expect.objectContaining({ visibility: 'secret' }), 'mobile-group-create-stable'));
+    all.unmount();
+
+    mockGetGroupFormCapabilities.mockResolvedValue({
+      templates: [], parentCandidates: [], canSelectParent: false, allowedVisibility: ['public'],
+    });
+    const onlyPublic = render(<NewGroupRoute />);
+    await waitFor(() => expect(onlyPublic.queryByText('Private')).toBeNull());
+    expect(onlyPublic.queryByText('Visibility')).toBeNull();
+  });
+
+  it('explains, instead of showing the form, when the member may not create groups', async () => {
+    mockGetGroupFormCapabilities.mockResolvedValue({ templates: [], parentCandidates: [], canSelectParent: false, canCreate: false });
+    const screen = render(<NewGroupRoute />);
+    await waitFor(() => expect(screen.getByText('You cannot create a group here')).toBeTruthy());
+    expect(screen.queryByText('Create group')).toBeNull();
+    expect(screen.queryByPlaceholderText('Name your group')).toBeNull();
+  });
+
+  it('says a new group was sent for approval when the community checks them first', async () => {
+    mockCreateGroup.mockResolvedValueOnce({ data: { id: 484, status: 'pending_review' } });
+    const screen = render(<NewGroupRoute />);
+    fillValidGroup(screen);
+    fireEvent.press(screen.getByText('Create group'));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Sent for approval' })));
+  });
+
+  it('sends the chosen template with its privacy and type, and lets go of it again', async () => {
+    mockGetGroupFormCapabilities.mockResolvedValue({
+      templates: [{ id: 12, name: 'Support circle', default_visibility: 'secret', default_type_id: 4 }],
       parentCandidates: [],
       canSelectParent: false,
+      allowedVisibility: ['public', 'private', 'secret'],
+      groupTypes: [{ id: 3, name: 'Local hubs', color: null }, { id: 4, name: 'Support groups', color: null }],
     });
+    const screen = render(<NewGroupRoute />);
+    fireEvent.press(await screen.findByText('Support circle'));
+    fillValidGroup(screen);
+    fireEvent.press(screen.getByText('Create group'));
+    await waitFor(() => expect(mockCreateGroup).toHaveBeenCalledWith(
+      expect.objectContaining({ template_id: 12, visibility: 'secret', type_id: 4 }), 'mobile-group-create-stable',
+    ));
+    screen.unmount();
+    mockCreateGroup.mockClear();
 
-    const { getByPlaceholderText, getByText } = render(<NewGroupRoute />);
+    const second = render(<NewGroupRoute />);
+    fireEvent.press(await second.findByText('Support circle'));
+    fireEvent.press(second.getByText('create.noTemplate'));
+    fireEvent.press(second.getByText('Local hubs'));
+    fillValidGroup(second);
+    fireEvent.press(second.getByText('Create group'));
+    await waitFor(() => expect(mockCreateGroup).toHaveBeenCalled());
+    expect(mockCreateGroup.mock.calls[0][0]).not.toHaveProperty('template_id');
+    expect(mockCreateGroup.mock.calls[0][0]).toHaveProperty('type_id', 3);
+  });
 
-    await waitFor(() => expect(getByText('Private circle')).toBeTruthy());
-    fireEvent.press(getByText('Private circle'));
-    fireEvent.changeText(getByPlaceholderText('Name your group'), 'Repair club');
-    fireEvent.changeText(getByPlaceholderText('What is this group for?'), 'A group for sharing repair skills and local mending sessions.');
-    fireEvent.press(getByText('Create group'));
-
-    await waitFor(() => {
-      expect(mockCreateGroup).toHaveBeenCalledWith(expect.objectContaining({
-        visibility: 'private',
-      }), 'mobile-group-create-stable');
+  it('says so when the member wants the template without its type', async () => {
+    mockGetGroupFormCapabilities.mockResolvedValue({
+      templates: [{ id: 12, name: 'Support circle', default_visibility: 'public', default_type_id: 4 }],
+      parentCandidates: [], canSelectParent: false,
+      groupTypes: [{ id: 4, name: 'Support groups', color: null }],
     });
+    const screen = render(<NewGroupRoute />);
+    fireEvent.press(await screen.findByText('Support circle'));
+    fireEvent.press(screen.getByText('create.noType'));
+    fillValidGroup(screen);
+    fireEvent.press(screen.getByText('Create group'));
+    await waitFor(() => expect(mockCreateGroup).toHaveBeenCalledWith(expect.objectContaining({ template_id: 12, type_id: null }), expect.anything()));
+  });
+
+  it('ignores a template privacy the community does not allow', async () => {
+    mockGetGroupFormCapabilities.mockResolvedValue({
+      templates: [{ id: 12, name: 'Support circle', default_visibility: 'secret' }],
+      parentCandidates: [], canSelectParent: false, allowedVisibility: ['public'],
+    });
+    const screen = render(<NewGroupRoute />);
+    fireEvent.press(await screen.findByText('Support circle'));
+    fillValidGroup(screen);
+    fireEvent.press(screen.getByText('Create group'));
+    await waitFor(() => expect(mockCreateGroup).toHaveBeenCalledWith(expect.objectContaining({ visibility: 'public' }), 'mobile-group-create-stable'));
   });
 
   it('selects a searchable authorised parent and binds it to the durable create intent', async () => {
@@ -379,33 +457,34 @@ describe('NewGroupRoute', () => {
     expect(mockReserveGroupCreationOperation).toHaveBeenCalledWith(expect.stringContaining('"parent_id":21'));
   });
 
-  it('requires paired valid coordinates when coordinates are provided', async () => {
-    const { getByPlaceholderText, getByText } = render(<NewGroupRoute />);
-
-    fireEvent.changeText(getByPlaceholderText('Name your group'), 'Repair club');
-    fireEvent.changeText(getByPlaceholderText('What is this group for?'), 'A group for sharing repair skills and local mending sessions.');
-    fireEvent.changeText(getByPlaceholderText('51.5007'), '51.501');
-    fireEvent.press(getByText('Create group'));
-
-    await waitFor(() => {
-      expect(showToast).toHaveBeenCalledWith({ title: 'Check group details', description: 'Enter both latitude and longitude using valid coordinate ranges.', variant: 'warning' });
+  it('shows a few parent groups until the member searches', async () => {
+    mockGetGroupFormCapabilities.mockResolvedValue({
+      templates: [], canSelectParent: true,
+      parentCandidates: Array.from({ length: 12 }, (_, index) => ({ id: index + 100, name: `Hub ${index + 1}`, parent_id: null })),
     });
-    expect(mockCreateGroup).not.toHaveBeenCalled();
+    const screen = render(<NewGroupRoute />);
+    await waitFor(() => expect(screen.getByText('Hub 5')).toBeTruthy());
+    expect(screen.queryByText('Hub 6')).toBeNull();
+    expect(screen.getByText('create.parentMore')).toBeTruthy();
+    fireEvent.changeText(screen.getByPlaceholderText('Search groups you manage'), 'hub 12');
+    expect(screen.getByText('Hub 12')).toBeTruthy();
+    expect(screen.queryByText('create.parentMore')).toBeNull();
   });
 
+
   it('uploads a selected group image after creating the group', async () => {
-    const { getByPlaceholderText, getByText } = render(<NewGroupRoute />);
+    const { findByTestId, getByPlaceholderText, getByText } = render(<NewGroupRoute />);
 
     fireEvent.changeText(getByPlaceholderText('Name your group'), 'Repair club');
     fireEvent.changeText(getByPlaceholderText('What is this group for?'), 'A group for sharing repair skills and local mending sessions.');
     fireEvent.press(getByText('Add image'));
-    await waitFor(() => expect(mockLaunchImageLibraryAsync).toHaveBeenCalled());
+    fireEvent.changeText(await findByTestId('group-picture-description'), 'Two people mending a lamp');
     fireEvent.press(getByText('Create group'));
 
     await waitFor(() => {
       expect(mockCreateGroup).toHaveBeenCalled();
     });
-    expect(mockUploadGroupImage).toHaveBeenCalledWith(484, 'file:///tmp/group.jpg');
+    expect(mockUploadGroupImage).toHaveBeenCalledWith(484, 'file:///tmp/group.jpg', { kind: 'avatar', description: 'Two people mending a lamp' });
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(modals)/group-detail', params: { id: '484' } }));
   });
 
@@ -428,7 +507,7 @@ describe('NewGroupRoute', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalled());
     expect(mockCreateGroup).toHaveBeenCalledTimes(1);
     expect(mockUploadGroupImage).toHaveBeenCalledTimes(action === 'continue' ? 1 : 2);
-    expect(mockUploadGroupImage).toHaveBeenLastCalledWith(484, action === 'replace' ? 'file:///tmp/replacement.jpg' : 'file:///tmp/group.jpg');
+    expect(mockUploadGroupImage).toHaveBeenLastCalledWith(484, action === 'replace' ? 'file:///tmp/replacement.jpg' : 'file:///tmp/group.jpg', expect.anything());
   });
 
   it('does not navigate from an image retry after the recovery screen unmounts', async () => {
@@ -465,7 +544,7 @@ describe('NewGroupRoute', () => {
     });
     mockUpdateGroup.mockResolvedValue({ data: { id: 9 } });
 
-    const { getByDisplayValue, getByPlaceholderText, getByText } = render(<NewGroupRoute />);
+    const { getByDisplayValue, getByLabelText, getByPlaceholderText, getByText } = render(<NewGroupRoute />);
 
     await waitFor(() => {
       expect(getByDisplayValue('Garden crew')).toBeTruthy();
@@ -474,28 +553,113 @@ describe('NewGroupRoute', () => {
     expect(mockGetGroupFormCapabilities).toHaveBeenCalled();
     expect(getByDisplayValue('A group for coordinating seasonal planting and shared gardening days.')).toBeTruthy();
     expect(getByDisplayValue('Community garden')).toBeTruthy();
-    expect(getByDisplayValue('52.1')).toBeTruthy();
-    expect(getByDisplayValue('-6.3')).toBeTruthy();
 
     fireEvent.changeText(getByPlaceholderText('Name your group'), 'Garden exchange');
     fireEvent.changeText(getByPlaceholderText('What is this group for?'), 'A group for coordinating tool swaps, planting help, and shared gardening days.');
     fireEvent.press(getByText('Public'));
-    fireEvent.press(getByText('List in federation'));
+    fireEvent.press(getByLabelText('List in federation'));
     fireEvent.press(getByText('Update group'));
 
     await waitFor(() => {
-      expect(mockUpdateGroup).toHaveBeenCalledWith(9, expect.objectContaining({
+      expect(mockUpdateGroup).toHaveBeenCalledWith(9, {
         name: 'Garden exchange',
         description: 'A group for coordinating tool swaps, planting help, and shared gardening days.',
         visibility: 'public',
-        location: 'Community garden',
-        latitude: 52.1,
-        longitude: -6.3,
         federated_visibility: 'none',
-      }));
+      });
     });
     expect(mockCreateGroup).not.toHaveBeenCalled();
+    // Back to the group page that opened the form, not a second copy on top of it.
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  const secretGroup = {
+    id: 9, name: 'Quiet circle', description: 'A place to talk.', visibility: 'secret', location: 'Dublin',
+    latitude: 53.3, longitude: -6.2, federated_visibility: 'none', type: { id: 3, name: 'Local hubs', color: null },
+  };
+
+  /** 🔴 A typo fixed on the phone used to make a secret group public. */
+  it('never changes the privacy of a secret group the member only renamed', async () => {
+    mockSearchParams = { id: '9' };
+    mockGetGroup.mockResolvedValue({ data: secretGroup });
+    // Even where the community has since switched private groups off.
+    mockGetGroupFormCapabilities.mockResolvedValue({ templates: [], parentCandidates: [], canSelectParent: false, allowedVisibility: ['public'] });
+    const screen = render(<NewGroupRoute />);
+    await waitFor(() => expect(screen.getByDisplayValue('Quiet circle')).toBeTruthy());
+
+    expect(screen.getByLabelText('Secret. Only members can see it.').props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
+    fireEvent.changeText(screen.getByPlaceholderText('Name your group'), 'Quiet Circle');
+    fireEvent.press(screen.getByText('Update group'));
+    await waitFor(() => expect(mockUpdateGroup).toHaveBeenCalledWith(9, { name: 'Quiet Circle' }));
+  });
+
+  /** The first save went through, so "private again" is a change even though the form opened on private. */
+  it.each([
+    ['the picture description then fails', () => mockUpdateGroupImageDescription.mockRejectedValueOnce(new Error('offline'))],
+    ['no answer comes back', () => mockUpdateGroup.mockRejectedValueOnce(new Error('offline'))],
+  ])('sends the old privacy again after a save where %s', async (_what, fail) => {
+    mockSearchParams = { id: '9' };
+    mockGetGroup.mockResolvedValue({ data: { ...secretGroup, image_url: '/uploads/g.jpg', image_alt: 'A bench' } });
+    mockGetGroupFormCapabilities.mockResolvedValue({ templates: [], parentCandidates: [], canSelectParent: false, allowedVisibility: ['public', 'private', 'secret'] });
+    fail();
+    const screen = render(<NewGroupRoute />);
+    fireEvent.changeText(await screen.findByDisplayValue('A bench'), 'A wooden bench');
+    fireEvent.press(screen.getByLabelText(/^Public/));
+    await act(async () => { fireEvent.press(screen.getByText('Update group')); });
+    expect(mockUpdateGroup).toHaveBeenLastCalledWith(9, expect.objectContaining({ visibility: 'public' }));
+
+    fireEvent.press(screen.getByLabelText(/^Secret/));
+    await act(async () => { fireEvent.press(screen.getByText('Update group')); });
+    expect(mockUpdateGroup).toHaveBeenLastCalledWith(9, expect.objectContaining({ visibility: 'secret' }));
+  });
+
+  it('sends a changed location without the old map position', async () => {
+    mockSearchParams = { id: '9' };
+    mockGetGroup.mockResolvedValue({ data: secretGroup });
+    const screen = render(<NewGroupRoute />);
+    fireEvent.changeText(await screen.findByDisplayValue('Dublin'), 'Cork');
+    fireEvent.press(screen.getByText('Update group'));
+    await waitFor(() => expect(mockUpdateGroup).toHaveBeenCalledWith(9, { name: 'Quiet circle', location: 'Cork' }));
+  });
+
+  it('changes the group type, and talks about an edit', async () => {
+    mockSearchParams = { id: '9' };
+    mockCanGoBack = false;
+    mockGetGroup.mockResolvedValue({ data: secretGroup });
+    mockGetGroupFormCapabilities.mockResolvedValue({
+      templates: [], parentCandidates: [], canSelectParent: false,
+      groupTypes: [{ id: 3, name: 'Local hubs', color: null }, { id: 4, name: 'Support groups', color: null }],
+    });
+    const screen = render(<NewGroupRoute />);
+    fireEvent.press(await screen.findByText('Support groups'));
+    expect(screen.getByText('Your changes show as soon as you save them.')).toBeTruthy();
+    fireEvent.press(screen.getByText('Update group'));
+    await waitFor(() => expect(mockUpdateGroup).toHaveBeenCalledWith(9, { name: 'Quiet circle', type_id: 4 }));
+    // Opened from a link, there is nothing to go back to.
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(modals)/group-detail', params: { id: '9' } }));
+  });
+
+  it('removes a saved picture after asking, and can describe one', async () => {
+    mockSearchParams = { id: '9' };
+    mockGetGroup.mockResolvedValue({ data: { ...secretGroup, image_url: '/uploads/g.jpg', image_alt: 'A bench', cover_image_url: '/uploads/c.jpg', cover_image_alt: 'A garden' } });
+    const screen = render(<NewGroupRoute />);
+    await waitFor(() => expect(screen.getByDisplayValue('A bench')).toBeTruthy());
+
+    fireEvent.changeText(screen.getByTestId('group-picture-description'), 'A wooden bench');
+    fireEvent.press(screen.getByText('Update group'));
+    await waitFor(() => expect(mockUpdateGroupImageDescription).toHaveBeenCalledWith(9, 'avatar', 'A wooden bench'));
+
+    fireEvent.press(screen.getByText('Remove'));
+    expect(mockDeleteGroupImage).not.toHaveBeenCalled();
+    await act(async () => { await mockConfirm.mock.calls[0][0].onConfirm(); });
+    expect(mockDeleteGroupImage).toHaveBeenCalledWith(9, 'avatar');
+    // The cover photo is next, with its own description.
+    expect(screen.getByDisplayValue('A garden')).toBeTruthy();
+    fireEvent.press(screen.getByText('Remove'));
+    await act(async () => { await mockConfirm.mock.calls[1][0].onConfirm(); });
+    expect(mockDeleteGroupImage).toHaveBeenLastCalledWith(9, 'cover');
+    expect(screen.getByText('Add image')).toBeTruthy();
   });
 
   it('excludes the edited group and its descendants and keeps the parent after a refused edit', async () => {
@@ -549,18 +713,17 @@ describe('NewGroupRoute', () => {
     });
     mockUpdateGroup.mockResolvedValue({ data: { id: 9 } });
 
-    const { getByText } = render(<NewGroupRoute />);
+    const { getByTestId, getByText } = render(<NewGroupRoute />);
 
     await waitFor(() => expect(getByText('Replace image')).toBeTruthy());
     fireEvent.press(getByText('Replace image'));
     // Wait for the pick to reach state, not merely for the picker to have been called:
-    // the chosen photo is now resized before it is stored, so "Remove" appearing is the
-    // first moment the form actually holds an image to upload.
-    await waitFor(() => expect(getByText('Remove')).toBeTruthy());
+    // the chosen photo is resized before it is stored.
+    await waitFor(() => expect(getByTestId('group-picture').props.source.uri).toBe('file:///tmp/group.jpg'));
     fireEvent.press(getByText('Update group'));
 
     await waitFor(() => expect(mockUpdateGroup).toHaveBeenCalled());
-    expect(mockUploadGroupImage).toHaveBeenCalledWith(9, 'file:///tmp/group.jpg');
+    expect(mockUploadGroupImage).toHaveBeenCalledWith(9, 'file:///tmp/group.jpg', { kind: 'avatar', description: '' });
   });
 
   function fillValidGroup(screen: ReturnType<typeof render>) {
@@ -613,37 +776,15 @@ describe('NewGroupRoute', () => {
     expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Discard this group?' }));
   });
 
-  /** S4-05. Comma decimals for coordinates. */
-  it('accepts comma decimals for coordinates', async () => {
-    const screen = render(<NewGroupRoute />);
-    fillValidGroup(screen);
-    fireEvent.changeText(screen.getByPlaceholderText('51.5007'), '52,1');
-    fireEvent.changeText(screen.getByPlaceholderText('-0.1246'), '-6,3');
-    fireEvent.press(screen.getByText('Create group'));
+  /** S4-22 / S4-26. The selected privacy announces its state. */
+  it('marks the selected privacy for assistive technology', () => {
+    const { getByLabelText } = render(<NewGroupRoute />);
+    const isSelected = (label: string) => getByLabelText(label).props.accessibilityState.selected;
+    expect(isSelected('Public. Everyone can join.')).toBe(true);
+    expect(isSelected('Private. You approve who joins.')).toBe(false);
 
-    await waitFor(() => expect(mockCreateGroup).toHaveBeenCalledWith(
-      expect.objectContaining({ latitude: 52.1, longitude: -6.3 }),
-      'mobile-group-create-stable',
-    ));
-  });
-
-  /** S4-22 / S4-26. The selected visibility uses the accent foreground and announces its state. */
-  it('marks the selected visibility for assistive technology and paints its icon with the accent foreground', () => {
-    const { getByLabelText, getAllByTestId } = render(<NewGroupRoute />);
-    expect(getByLabelText('Public').props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
-    expect(getByLabelText('Private').props.accessibilityState).toEqual(expect.objectContaining({ selected: false }));
-    // Public (selected) is the only accent-painted icon among the three toggles.
-    expect(getAllByTestId('accent-icon')).toHaveLength(1);
-
-    fireEvent.press(getByLabelText('Private'));
-    expect(getByLabelText('Private').props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
-  });
-
-  /** S6-07. Footer copy and disabled state follow the required fields. */
-  it('derives the footer copy and disabled state from the required fields', () => {
-    const screen = render(<NewGroupRoute />);
-    expect(screen.getByTestId('footer-submit').props.accessibilityState.disabled).toBe(true);
-    fillValidGroup(screen);
-    expect(screen.getByTestId('footer-submit').props.accessibilityState.disabled).toBe(false);
+    fireEvent.press(getByLabelText('Private. You approve who joins.'));
+    expect(isSelected('Private. You approve who joins.')).toBe(true);
+    expect(isSelected('Public. Everyone can join.')).toBe(false);
   });
 });

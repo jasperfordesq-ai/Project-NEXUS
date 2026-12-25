@@ -4,20 +4,26 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import { Share } from 'react-native';
 
 let mockParams: Record<string, string> = { id: '7' };
 const mockConfirm = jest.fn();
 
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams }));
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useNavigation: () => ({ dispatch: jest.fn() }) }));
 jest.mock('@/components/withRouteGate', () => ({ withRouteGate: (screen: unknown) => screen }));
 jest.mock('@/components/ModalErrorBoundary', () => ({ children }: { children: React.ReactNode }) => children);
 jest.mock('@/components/ui/AppTopBar', () => () => null);
-jest.mock('@/components/ui/Input', () => ({ testID, label, ...props }: Record<string, unknown>) => {
-  const { TextInput } = require('react-native');
-  return <TextInput testID={testID} accessibilityLabel={label} {...props} />;
+jest.mock('@/components/ui/LoadingSpinner', () => () => {
+  const { View } = require('react-native');
+  return <View testID="loading-spinner" />;
 });
+function mockField({ testID, label, error, ...props }: Record<string, unknown>) {
+  const { Text, TextInput, View } = require('react-native');
+  return <View testID={`${testID}-field`}><TextInput testID={testID} accessibilityLabel={label} {...props} />{error ? <Text>{error}</Text> : null}</View>;
+}
+jest.mock('@/components/ui/Input', () => mockField);
+jest.mock('@/components/ui/TextArea', () => mockField);
 jest.mock('@/components/ui/useConfirm', () => ({ useConfirm: () => ({ confirm: mockConfirm, confirmDialog: null }) }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => ({
   'groups:invite_manage.title': 'Manage invitations', 'groups:invite_manage.invalid_group': 'Invalid group',
@@ -40,6 +46,7 @@ jest.mock('@/lib/api/groups', () => ({
 import Screen, { parseGroupInviteEmails } from './group-invitations';
 import { createGroupInviteLink, getGroupInvites, revokeGroupInvite, sendGroupEmailInvites } from '@/lib/api/groups';
 import { ApiResponseError } from '@/lib/api/client';
+import { isGuardArmed } from '@/lib/test/unsavedGuardHarness';
 
 const linkInvite = { id: 4, type: 'link', email: null, status: 'pending', invite_url: 'https://example.test/invite/token',
   expires_at: '2026-10-10T00:00:00Z', created_at: '2026-09-26T00:00:00Z', invited_by: 2, inviter_name: 'Manager', capabilities: { can_revoke: true } };
@@ -88,6 +95,37 @@ describe('group invitation manager', () => {
     view.unmount();
     await act(async () => { release(linkInvite as never); });
     expect(Share.share).not.toHaveBeenCalled();
+  });
+
+  it('shows the loading spinner, not a bare line of text, while it opens', async () => {
+    const view = render(<Screen />);
+    expect(view.getByTestId('loading-spinner')).toBeTruthy();
+    expect(view.queryByText('Loading')).toBeNull();
+    await waitFor(() => expect(view.getByText('No pending invitations')).toBeTruthy());
+  });
+
+  it('asks before typed addresses are lost, and stops asking once they are sent', async () => {
+    jest.mocked(sendGroupEmailInvites).mockResolvedValue([{ email: 'member@example.test', status: 'sent' }] as never);
+    const view = render(<Screen />);
+    await waitFor(() => expect(view.getByText('No pending invitations')).toBeTruthy());
+    expect(isGuardArmed()).toBe(false);
+    fireEvent.changeText(view.getByTestId('group-invite-emails'), 'member@example.test');
+    expect(isGuardArmed()).toBe(true);
+    fireEvent.press(view.getByText('Send invitations'));
+    await view.findByText('member@example.test: Sent');
+    expect(isGuardArmed()).toBe(false);
+  });
+
+  it('shows each mistake in the box it belongs to', async () => {
+    const view = render(<Screen />);
+    await waitFor(() => expect(view.getByText('No pending invitations')).toBeTruthy());
+    fireEvent.changeText(view.getByTestId('group-invite-expiry'), '91');
+    fireEvent.press(view.getByText('Create and share link'));
+    expect(within(view.getByTestId('group-invite-expiry-field')).getByText('groups:invite_manage.expiry_error')).toBeTruthy();
+    fireEvent.changeText(view.getByTestId('group-invite-emails'), 'bad');
+    fireEvent.press(view.getByText('Send invitations'));
+    expect(within(view.getByTestId('group-invite-emails-field')).getByText('Enter valid email addresses')).toBeTruthy();
+    expect(view.queryByText('groups:invite_manage.expiry_error')).toBeNull();
   });
 
   it('keeps an invalid email draft and does not call the server', async () => {

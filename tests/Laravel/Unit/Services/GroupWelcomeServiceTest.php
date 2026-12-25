@@ -121,6 +121,19 @@ class GroupWelcomeServiceTest extends TestCase
         $this->assertFalse(GroupWelcomeService::sendWelcome(99999999, (int) $member->id));
     }
 
+    public function test_sendWelcome_fills_in_the_short_name_the_phone_app_used_to_suggest(): void
+    {
+        ['group' => $group, 'member' => $member] = $this->welcomeFixture();
+        GroupWelcomeService::setConfig((int) $group->id, true, 'Hi {name}, welcome to {group_name}');
+
+        $this->assertTrue(GroupWelcomeService::sendWelcome((int) $group->id, (int) $member->id));
+        $this->assertSame('Hi Alice, welcome to Timebank', DB::table('notifications')
+            ->where('tenant_id', $this->testTenantId)
+            ->where('user_id', $member->id)
+            ->where('type', 'group_welcome')
+            ->value('message'));
+    }
+
     public function test_sendWelcome_inserts_notification_and_substitutes_vars(): void
     {
         ['group' => $group, 'member' => $member] = $this->welcomeFixture();

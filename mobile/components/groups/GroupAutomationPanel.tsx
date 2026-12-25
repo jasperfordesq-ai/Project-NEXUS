@@ -9,6 +9,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { Card as HeroCard, Spinner, Surface } from 'heroui-native';
 import { useTranslation } from 'react-i18next';
 
+import { SectionTitle } from '@/components/groups/panels/shared';
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
 import Input from '@/components/ui/Input';
@@ -36,6 +37,7 @@ import {
   reserveGroupContentCreationOperation,
   type GroupContentCreationOperation,
 } from '@/lib/groupContentCreationOperation';
+import { definitelyRefused } from '@/lib/groups/definitelyRefused';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { dateLocale } from '@/lib/utils/dateLocale';
 
@@ -72,11 +74,14 @@ export default function GroupAutomationPanel({
   discussionEnabled,
   announcementsEnabled,
   onAuthorityLost,
+  refreshToken = 0,
 }: {
   groupId: number;
   discussionEnabled: boolean;
   announcementsEnabled: boolean;
   onAuthorityLost?: () => void;
+  /** Counts up on a pull or a return to the page. What is on screen stays while it loads. */
+  refreshToken?: number;
 }) {
   const { t } = useTranslation(['groups', 'common']);
   const tRef = useRef(t); tRef.current = t;
@@ -161,6 +166,11 @@ export default function GroupAutomationPanel({
   }, [groupId, onAuthorityLost, showToast]);
 
   useEffect(() => { void loadPosts(); void loadWelcome(); }, [loadPosts, loadWelcome]);
+  // The welcome message is left alone: it is a form, and loading it again would undo typing.
+  useEffect(() => {
+    if (refreshToken > 0) void loadPosts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshToken]);
   useEffect(() => {
     let active = true;
     void loadGroupContentCreationOperation(groupId, 'scheduled-post').then(operation => {
@@ -209,10 +219,8 @@ export default function GroupAutomationPanel({
       await loadPosts();
     } catch (error) {
       let displayError = error;
-      const definitelyRejected = error instanceof ApiResponseError
-        && (error.operationOutcome === 'not_applied'
-          || (error.status >= 400 && error.status < 500 && ![408, 409, 425, 429].includes(error.status)));
-      if (operation && definitelyRejected) {
+      const refused = definitelyRefused(error);
+      if (operation && refused) {
         try {
           await discardGroupContentCreationOperation(operation);
           if (mounted.current) setPending(null);
@@ -221,7 +229,7 @@ export default function GroupAutomationPanel({
         }
       }
       if (mounted.current && isManagerAuthorityLoss(error)) onAuthorityLost?.();
-      const fallback = definitelyRejected
+      const fallback = refused
         ? (displayError === error && error instanceof ApiResponseError && error.code && SAFEGUARDING_REFUSAL_CODES.has(error.code)
           ? t('detail.automation.safeguardingRefusal')
           : t('detail.automation.refusalHint'))
@@ -282,8 +290,11 @@ export default function GroupAutomationPanel({
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   return <View className="gap-4" testID="group-automation-panel">
+    <SectionTitle
+      title={t('detail.automation.title')}
+      action={allowedTypes.length > 0 ? <HeroButton size="sm" variant={showCreate ? 'secondary' : 'primary'} onPress={() => setShowCreate(value => !value)}><HeroButton.Label>{showCreate ? t('common:buttons.cancel') : t('detail.automation.create')}</HeroButton.Label></HeroButton> : undefined}
+    />
     <HeroCard className="rounded-panel p-0"><HeroCard.Body className="gap-4 p-4">
-      <View className="flex-row items-center justify-between gap-3"><View className="min-w-0 flex-1"><Text accessibilityRole="header" className="text-lg font-semibold" style={{ color: theme.text }}>{t('detail.automation.title')}</Text><Text className="text-sm" style={{ color: theme.textSecondary }}>{t('detail.automation.subtitle')}</Text></View>{allowedTypes.length > 0 ? <HeroButton size="sm" variant="secondary" onPress={() => setShowCreate(value => !value)}><HeroButton.Label>{showCreate ? t('common:buttons.cancel') : t('detail.automation.create')}</HeroButton.Label></HeroButton> : null}</View>
       {allowedTypes.length === 0 ? <EmptyState icon="calendar-outline" title={t('detail.automation.noTypesTitle')} subtitle={t('detail.automation.noTypesSubtitle')} /> : null}
       {showCreate && allowedTypes.length > 0 ? <Surface variant="secondary" className="gap-3 rounded-panel-inner p-3">
         <Text className="text-sm font-semibold" style={{ color: theme.text }}>{t('detail.automation.typeLabel')}</Text>
@@ -297,14 +308,14 @@ export default function GroupAutomationPanel({
         {recurring ? <View className="gap-2">{RECURRENCES.map(value => <NativePressable key={value} accessibilityRole="radio" accessibilityState={{ checked: recurrence === value, disabled: creating }} disabled={creating} onPress={() => setRecurrence(value)}><View className="rounded-xl border border-border p-3"><Text style={{ color: theme.text }}>{recurrence === value ? '◉ ' : '○ '}{t(`detail.automation.recurrence.${value}`)}</Text></View></NativePressable>)}</View> : null}
         {validationError ? <Text accessibilityRole="alert" style={{ color: theme.error }}>{validationError}</Text> : null}
         {(pending || recoveryError) ? <Surface variant="secondary" className="gap-2 rounded-panel-inner p-3" testID="group-automation-recovery"><Text className="font-semibold" style={{ color: theme.text }}>{t('detail.automation.recoveryTitle')}</Text><Text style={{ color: theme.textSecondary }}>{recoveryError ?? t('detail.automation.recoveryNotice')}</Text>{pending ? <HeroButton variant="ghost" onPress={() => void discard()}><HeroButton.Label>{t('detail.automation.discard')}</HeroButton.Label></HeroButton> : null}</Surface> : null}
-        <HeroButton testID="group-automation-create" isDisabled={creating || Boolean(recoveryError)} onPress={() => void submit()}>{creating ? <Spinner size="sm" /> : <HeroButton.Label>{t('detail.automation.create')}</HeroButton.Label>}</HeroButton>
+        <HeroButton testID="group-automation-create" isDisabled={creating || Boolean(recoveryError)} onPress={() => void submit()}>{creating ? <Spinner size="sm" /> : null}<HeroButton.Label>{t('detail.automation.create')}</HeroButton.Label></HeroButton>
       </Surface> : null}
       {loading && posts.length === 0 ? <View className="min-h-[120px] items-center justify-center"><Spinner size="md" /></View> : null}
       {loadError ? <ErrorState subtitle={loadError} onRetry={loadPosts} isRetrying={loading} /> : null}
       {!loading && !loadError && posts.length === 0 ? <EmptyState icon="calendar-outline" title={t('detail.automation.emptyTitle')} subtitle={t('detail.automation.emptySubtitle')} /> : null}
-      {posts.map(post => <Surface key={post.id} variant="secondary" className="gap-2 rounded-panel-inner p-4" testID={`group-scheduled-post-${post.id}`}><Text className="font-semibold" style={{ color: theme.text }}>{post.title}</Text><Text className="text-sm" style={{ color: theme.textSecondary }}>{t(`detail.automation.type.${post.post_type}`)} · {formatDateTime(post.scheduled_at)}</Text>{post.is_recurring && post.recurrence_pattern ? <Text className="text-xs" style={{ color: theme.textSecondary }}>{t(`detail.automation.recurrence.${post.recurrence_pattern}`)}</Text> : null}<HeroButton size="sm" variant="ghost" isDisabled={cancellingId !== null} onPress={() => cancel(post)}><HeroButton.Label style={{ color: theme.error }}>{t('detail.automation.cancelAction')}</HeroButton.Label></HeroButton></Surface>)}
+      {posts.map(post => <Surface key={post.id} variant="secondary" className="gap-2 rounded-panel-inner p-4" testID={`group-scheduled-post-${post.id}`}><Text className="font-semibold" style={{ color: theme.text }}>{post.title}</Text><Text className="text-sm" style={{ color: theme.textSecondary }}>{t(`detail.automation.type.${post.post_type}`)} · {formatDateTime(post.scheduled_at)}</Text>{post.is_recurring && post.recurrence_pattern ? <Text className="text-xs" style={{ color: theme.textSecondary }}>{t(`detail.automation.recurrence.${post.recurrence_pattern}`)}</Text> : null}<HeroButton size="sm" variant="ghost" isDisabled={cancellingId !== null} accessibilityLabel={t('detail.automation.cancelNamed', { title: post.title })} onPress={() => cancel(post)}><HeroButton.Label style={{ color: theme.error }}>{t('detail.automation.cancelAction')}</HeroButton.Label></HeroButton></Surface>)}
     </HeroCard.Body></HeroCard>
-    <HeroCard className="rounded-panel p-0"><HeroCard.Body className="gap-4 p-4"><Text accessibilityRole="header" className="text-lg font-semibold" style={{ color: theme.text }}>{t('detail.automation.welcomeTitle')}</Text>{welcomeLoading ? <Spinner size="md" /> : <><NativePressable accessibilityRole="switch" accessibilityState={{ checked: welcomeEnabled, disabled: welcomeSaving }} disabled={welcomeSaving} onPress={() => setWelcomeEnabled(value => !value)}><View className="rounded-xl border border-border p-3"><Text style={{ color: theme.text }}>{welcomeEnabled ? '☑ ' : '☐ '}{t('detail.automation.welcomeEnabled')}</Text></View></NativePressable><TextArea label={t('detail.automation.welcomeMessageLabel')} value={welcomeMessage} editable={!welcomeSaving && welcomeEnabled} onChangeText={setWelcomeMessage} /><Text className="text-xs" style={{ color: theme.textSecondary }}>{t('detail.automation.welcomeHint')}</Text><HeroButton testID="group-welcome-save" isDisabled={welcomeSaving} onPress={() => void saveWelcome()}>{welcomeSaving ? <Spinner size="sm" /> : <HeroButton.Label>{t('common:buttons.save')}</HeroButton.Label>}</HeroButton></>}</HeroCard.Body></HeroCard>
+    <HeroCard className="rounded-panel p-0"><HeroCard.Body className="gap-4 p-4"><Text accessibilityRole="header" className="text-lg font-semibold" style={{ color: theme.text }}>{t('detail.automation.welcomeTitle')}</Text>{welcomeLoading ? <Spinner size="md" /> : <><NativePressable accessibilityRole="switch" accessibilityState={{ checked: welcomeEnabled, disabled: welcomeSaving }} disabled={welcomeSaving} onPress={() => setWelcomeEnabled(value => !value)}><View className="rounded-xl border border-border p-3"><Text style={{ color: theme.text }}>{welcomeEnabled ? '☑ ' : '☐ '}{t('detail.automation.welcomeEnabled')}</Text></View></NativePressable><TextArea label={t('detail.automation.welcomeMessageLabel')} value={welcomeMessage} editable={!welcomeSaving && welcomeEnabled} onChangeText={setWelcomeMessage} /><Text className="text-xs" style={{ color: theme.textSecondary }}>{t('detail.automation.welcomeHint')}</Text><HeroButton testID="group-welcome-save" isDisabled={welcomeSaving} onPress={() => void saveWelcome()}>{welcomeSaving ? <Spinner size="sm" /> : null}<HeroButton.Label>{t('common:buttons.save')}</HeroButton.Label></HeroButton></>}</HeroCard.Body></HeroCard>
     {confirmDialog}
   </View>;
 }

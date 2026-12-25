@@ -85,3 +85,8 @@ it('honours the parent pull-to-refresh signal', () => {
   screen.rerender(<GroupFeedPanel groupId={23} canView refreshToken={1} />);
   expect(mockRefresh).toHaveBeenCalledTimes(1);
 });
+
+it('does not ask twice when the section is opened after an earlier refresh', () => {
+  render(<GroupFeedPanel groupId={23} canView refreshToken={2} />);
+  expect(mockRefresh).not.toHaveBeenCalled();
+});

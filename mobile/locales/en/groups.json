@@ -3,8 +3,6 @@
   "share": "Share group",
   "title": "Groups",
   "clearSearch": "Clear search",
-  "subtitle": "Find community spaces, join discussions, and collaborate with members.",
-  "heroEyebrow": "Community spaces",
   "searchPlaceholder": "Search groups…",
   "newGroup": "New group",
   "empty": "No groups found.",
@@ -12,9 +10,6 @@
   "members": "{{count}} member",
   "members_one": "{{count}} member",
   "members_other": "{{count}} members",
-  "posts": "{{count}} post",
-  "posts_one": "{{count}} post",
-  "posts_other": "{{count}} posts",
   "public": "Public",
   "private": "Private",
   "joined": "Joined",
@@ -24,20 +19,11 @@
   "leaveConfirmMessage": "Are you sure you want to leave this group?",
   "joinError": "Could not join group.",
   "leaveError": "Could not leave group.",
-  "stats": {
-    "groups": "Groups",
-    "featured": "Featured",
-    "members": "Members",
-    "joined": "Joined",
-    "loadedNote": "Counts cover the groups loaded so far."
-  },
   "detail": {
     "title": "Group",
     "about": "About",
-    "members": "Members",
     "admin": "Group admin",
     "groupAdmin": "Group admin",
-    "tags": "Tags",
     "emptyAbout": "This group has not added a description yet.",
     "emptyDiscussions": "No discussions have been started yet.",
     "emptyMembers": "No active members are listed yet.",
@@ -100,11 +86,11 @@
       "feed": "Feed",
       "challenges": "Challenges",
       "automation": "Automation",
-      "subgroups": "Subgroups"
+      "subgroups": "Subgroups",
+      "more": "More"
     },
     "chatrooms": {
       "title": "Group channels",
-      "subtitle": "Private conversations for active group members.",
       "create": "New channel",
       "nameLabel": "Channel name",
       "loadError": "Could not load the group channels.",
@@ -138,11 +124,15 @@
       "pin": "Pin",
       "unpin": "Unpin",
       "pinned": "Pinned",
-      "pinError": "Could not update the pinned message."
+      "pinError": "Could not update the pinned message.",
+      "loadOlder": "Show older messages",
+      "pinNamed": "Pin the message from {{name}}",
+      "unpinNamed": "Unpin the message from {{name}}",
+      "deleteMessageNamed": "Delete the message from {{name}}",
+      "deleteNamed": "Delete channel: {{name}}"
     },
     "files": {
       "title": "Group files",
-      "subtitle": "Documents and resources shared with group members.",
       "upload": "Upload file",
       "uploadLabel": "Choose a file to share with this group",
       "uploading": "Uploading file",
@@ -160,15 +150,13 @@
       "deleteMessage": "Delete {{name}} from this group?",
       "deleteError": "Could not delete the file.",
       "downloadFailed": "Could not download the file.",
-      "sharingUnavailable": "This device cannot open downloaded files."
+      "sharingUnavailable": "This device cannot open downloaded files.",
+      "deleted": "File deleted."
     },
     "media": {
       "title": "Group media",
-      "subtitle": "Photos and videos shared with group members.",
       "empty": "No media has been shared with this group yet.",
       "joinToView": "Join this group to view media.",
-      "open": "Open",
-      "openLabel": "Open media",
       "delete": "Delete",
       "deleteTitle": "Delete media",
       "deleteMessage": "Delete this media item from the group?",
@@ -181,8 +169,6 @@
       "recoveryError": "Could not restore the unfinished media upload.",
       "recoveryNotice": "An unfinished media upload was restored. Retry it before selecting another file.",
       "retryUpload": "Retry upload",
-      "permissionTitle": "Photo library access needed",
-      "permissionMessage": "Allow photo library access to share group media.",
       "captionLabel": "Caption (optional)",
       "captionPlaceholder": "Add context for group members",
       "photoAlt": "Group photo",
@@ -194,11 +180,17 @@
       "type": {
         "image": "Photo",
         "video": "Video"
-      }
+      },
+      "uploaded": "Shared with the group.",
+      "deleted": "Removed from the group.",
+      "discard": "Discard upload",
+      "openError": "Could not open this item.",
+      "openPhoto": "Open photo: {{name}}",
+      "openVideo": "Open video: {{name}}",
+      "deleteNamed": "Delete: {{name}}"
     },
     "qa": {
       "title": "Group Q&A",
-      "subtitle": "Ask practical questions and share answers with members.",
       "ask": "Ask",
       "titlePlaceholder": "Question title",
       "bodyPlaceholder": "Add context for your question...",
@@ -235,11 +227,13 @@
       "answers_other": "{{count}} answers",
       "votes": "{{count}} vote",
       "votes_one": "{{count}} vote",
-      "votes_other": "{{count}} votes"
+      "votes_other": "{{count}} votes",
+      "bodyLabel": "Details",
+      "answerLabel": "Your answer",
+      "acceptNamed": "Accept the answer from {{name}}"
     },
     "wiki": {
       "title": "Group wiki",
-      "subtitle": "Build a shared knowledge base for this group.",
       "newPage": "New page",
       "titlePlaceholder": "Page title",
       "contentPlaceholder": "Write the page content...",
@@ -267,21 +261,19 @@
       "revisions": "Revisions",
       "hideRevisions": "Hide revisions",
       "noRevisions": "No revisions yet.",
-      "revisionFallback": "Revision"
+      "revisionFallback": "Revision",
+      "changeSummaryLabel": "What did you change? (optional)",
+      "deleted": "Wiki page deleted."
     },
     "tasks": {
       "title": "Group tasks",
-      "subtitle": "Organise shared work and keep track of progress.",
       "newTask": "New task",
       "titlePlaceholder": "Task title",
       "descriptionPlaceholder": "Add task details...",
-      "dueDatePlaceholder": "Due date, for example 2026-06-30",
       "priorityLabel": "Priority",
       "assigneeLabel": "Assign to",
       "assigneeSearchPlaceholder": "Search group members",
       "assigneeSearchError": "Could not search group members.",
-      "quickPriority": "Priority",
-      "quickAssignee": "Assignee",
       "unassigned": "Unassigned",
       "create": "Create task",
       "validation": "Add a task title before saving.",
@@ -320,13 +312,22 @@
         "todo": "{{count}} to do",
         "in_progress": "{{count}} in progress",
         "done": "{{count}} done",
-        "overdue": "{{count}} overdue"
+        "overdue": "{{count}} overdue",
+        "todo_one": "{{count}} to do",
+        "done_one": "{{count}} done",
+        "overdue_one": "{{count}} overdue"
       },
-      "dueDateInvalid": "Enter the due date as YYYY-MM-DD, for example 2026-06-30."
+      "descriptionLabel": "Details (optional)",
+      "dueDateLabel": "Due date",
+      "noDueDate": "No due date",
+      "clearDueDate": "Remove due date",
+      "statusHint": "Changes the task to: {{status}}",
+      "editNamed": "Edit task: {{title}}",
+      "deleteNamed": "Delete task: {{title}}",
+      "deleted": "Task deleted."
     },
     "analytics": {
       "title": "Group analytics",
-      "subtitle": "Monitor membership, engagement, and content performance.",
       "adminOnly": "Only group admins can view analytics.",
       "loadError": "Could not load group analytics.",
       "empty": "No analytics are available for this group yet.",
@@ -369,19 +370,23 @@
         "members": "{{count}} members",
         "members_one": "{{count}} member",
         "average": "{{count}} average",
-        "percentile": "{{count}} percentile"
+        "percentile": "Larger than {{count}}% of groups"
       },
       "breakdown": {
         "discussions": "{{count}} discussions",
         "posts": "{{count}} posts",
         "events": "{{count}} events",
         "files": "{{count}} files",
-        "member_joins": "{{count}} joins"
+        "member_joins": "{{count}} joins",
+        "discussions_one": "{{count}} discussion",
+        "posts_one": "{{count}} post",
+        "events_one": "{{count}} event",
+        "files_one": "{{count}} file",
+        "member_joins_one": "{{count}} join"
       }
     },
     "marketplace": {
       "title": "Group marketplace",
-      "subtitle": "Browse listings from members of this group.",
       "active": "{{count}} active",
       "total": "{{count}} listed",
       "sellers": "{{count}} sellers",
@@ -390,26 +395,20 @@
       "joinToView": "Join this group to view group marketplace listings.",
       "empty": "No marketplace listings from this group yet.",
       "loadFailed": "Could not load group marketplace listings.",
-      "loadMoreFailed": "Could not load more group marketplace listings."
+      "loadMoreFailed": "Could not load more group marketplace listings.",
+      "active_one": "{{count}} active",
+      "total_one": "{{count}} listed"
     },
     "roles": {
       "owner": "Owner",
       "admin": "Admin",
       "member": "Member"
     },
-    "stats": {
-      "members": "Members",
-      "posts": "Posts"
-    },
-    "ownerTools": "Group tools",
+    "stats": {},
     "edit": "Edit group",
     "notFound": "Group not found.",
     "invalidId": "Invalid group ID.",
     "goBack": "Go back",
-    "sectionLoadError": "This section could not be loaded.",
-    "composerUnsavedTitle": "Discard this draft?",
-    "composerUnsavedMessage": "You have unsent text. Closing now will lose it.",
-    "composerDiscard": "Discard",
     "discussionReplies": {
       "title": "Replies",
       "empty": "No replies yet. Be the first to reply.",
@@ -423,10 +422,11 @@
       "posting": "Posting…",
       "replyPending": "Your reply may already have been posted. Retry the saved reply to confirm it without posting twice.",
       "retryReply": "Retry saved reply",
-      "recoveryUnavailable": "Saved reply recovery is unavailable. Retry before posting.",
+      "recoveryUnavailable": "We could not check for an unsent reply. Try again before posting.",
       "tooLong": "This reply is too long. Shorten it before posting.",
       "unavailable": "This discussion is no longer available.",
-      "noAccess": "You do not have access to this discussion."
+      "noAccess": "You do not have access to this discussion.",
+      "label": "Your reply"
     },
     "manage": {
       "requestsTitle": "{{count}} people are waiting to join",
@@ -449,7 +449,11 @@
       "actionFailed": "That did not work. Please try again.",
       "decisionPending": "We could not confirm whether that decision was saved. Retry to check safely.",
       "retryDecision": "Retry decision",
-      "recoveryUnavailable": "Your unfinished join-request decision could not be restored. Retry before making another decision."
+      "recoveryUnavailable": "Your unfinished join-request decision could not be restored. Retry before making another decision.",
+      "promoteTitle": "Make {{name}} an admin?",
+      "promoteMessage": "Admins can edit the group, let people in and remove members.",
+      "demoteTitle": "Remove {{name}} as an admin?",
+      "demoteMessage": "They will stay in the group as an ordinary member."
     },
     "notifications": {
       "title": "Notification preferences",
@@ -474,7 +478,6 @@
     },
     "challenges": {
       "title": "Challenges",
-      "subtitle": "Work together towards a shared group target.",
       "create": "Create Challenge",
       "loadError": "Failed to load challenges",
       "emptyTitle": "No challenges yet",
@@ -520,15 +523,15 @@
         "completed": "Completed",
         "expired": "Expired",
         "cancelled": "Cancelled"
-      }
+      },
+      "cancelNamed": "Cancel challenge: {{title}}"
     },
     "automation": {
       "title": "Scheduled publishing",
-      "subtitle": "Plan discussions and announcements for the group.",
       "create": "Schedule post",
       "loadError": "Scheduled posts could not be loaded.",
       "noTypesTitle": "Scheduled publishing is unavailable",
-      "noTypesSubtitle": "Enable Discussions or Announcements in the group configuration to schedule content.",
+      "noTypesSubtitle": "Discussions and announcements are switched off here, so there is nothing to schedule.",
       "typeLabel": "Post type",
       "titleLabel": "Title",
       "contentLabel": "Content",
@@ -556,7 +559,7 @@
       "welcomeTitle": "Welcome message",
       "welcomeEnabled": "Send a welcome message to new members",
       "welcomeMessageLabel": "Message",
-      "welcomeHint": "You can use {name} and {group_name}.",
+      "welcomeHint": "Write {member_name} where the new member’s name should appear. You can also use {group_name} and {admin_name}.",
       "welcomeLoadError": "The welcome message could not be loaded.",
       "welcomeSaved": "Welcome message saved",
       "welcomeSaveError": "The welcome message save could not be confirmed.",
@@ -568,13 +571,60 @@
         "daily": "Every day",
         "weekly": "Every week",
         "monthly": "Every month"
-      }
+      },
+      "cancelNamed": "Cancel scheduled post: {{title}}"
     },
     "subgroups": {
       "title": "Subgroups",
-      "subtitle": "Explore groups within this community.",
+      "subtitle": "Smaller groups inside this group.",
       "open": "Open {{name}}"
-    }
+    },
+    "moreSections": "More sections",
+    "menu": "Group options",
+    "invitePeople": "Invite people",
+    "leaveGroup": "Leave group",
+    "notificationSettings": "Notification settings",
+    "membership": {
+      "acceptInvitation": "Accept invitation",
+      "cancelRequest": "Cancel request",
+      "cancelRequestTitle": "Cancel your request?",
+      "cancelRequestMessage": "The organisers will no longer see that you asked to join. You can ask again later.",
+      "keepRequest": "Keep request",
+      "requestCancelled": "Request cancelled",
+      "cancelRequestError": "Could not cancel your request.",
+      "joinedNow": "You joined the group",
+      "leftNow": "You left the group",
+      "banned": "You cannot join this group. If you think this is a mistake, contact the people who run it.",
+      "askToJoin": "Ask to join"
+    },
+    "status": {
+      "pending_review": "Waiting for approval. Until then, only its owner and the community’s admins can see this group.",
+      "dormant": "This group is not active at the moment.",
+      "archived": "This group has been archived and is no longer in use.",
+      "rejected": "This group was not approved."
+    },
+    "deleteGroup": {
+      "action": "Delete group",
+      "title": "Delete this group for everyone?",
+      "message": "“{{name}}” and everything in it, including its discussions, announcements, files and photos, will be deleted for every member. This cannot be undone.",
+      "confirm": "Delete for good",
+      "done": "Group deleted",
+      "error": "Could not delete the group."
+    },
+    "actionFor": "{{action}}: {{name}}",
+    "viewProfile": "View {{name}}’s profile",
+    "searchMembers": "Search this group’s members…",
+    "noMatchingMembers": "No one in this group matches “{{query}}”.",
+    "titleLabel": "Title",
+    "messageLabel": "Message",
+    "editAnnouncement": "Edit",
+    "editAnnouncementTitle": "Edit announcement",
+    "announcementUpdated": "Announcement updated",
+    "announcementDeleted": "Announcement deleted",
+    "announcementPublished": "Announcement published",
+    "readMore": "Read more",
+    "showLess": "Show less",
+    "eventAttending_one": "{{count}} attending"
   },
   "filter": {
     "all": "All",
@@ -583,16 +633,13 @@
     "joined": "My Groups"
   },
   "create": {
-    "eyebrow": "New group",
     "title": "Create Group",
     "editTitle": "Edit Group",
-    "subtitle": "Start a community space for discussions, updates, and shared activity.",
     "nameLabel": "Group name",
     "namePlaceholder": "Name your group",
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "What is this group for?",
     "imageLabel": "Group image",
-    "imageHint": "Add a recognisable image for this group.",
     "addImage": "Add image",
     "replaceImage": "Replace image",
     "removeImage": "Remove",
@@ -604,25 +651,15 @@
     "imageUploadFailedDescription": "The group was saved, but the image could not be uploaded.",
     "locationLabel": "Location",
     "locationPlaceholder": "Optional place or area",
-    "coordinatesLabel": "Map coordinates",
-    "coordinatesHint": "Optional coordinates help maps and nearby group discovery place this group accurately.",
-    "latitudeLabel": "Latitude",
-    "latitudePlaceholder": "51.5007",
-    "longitudeLabel": "Longitude",
-    "longitudePlaceholder": "-0.1246",
     "templateLabel": "Group template",
-    "visibilityLabel": "Visibility",
-    "federated": "List in federation",
+    "visibilityLabel": "Who can see and join",
+    "federated": "Show to partner communities",
     "reviewTitle": "Ready to publish?",
     "editReviewTitle": "Ready to save?",
-    "reviewSubtitle": "Check the group name, visibility, location, and federation listing before creating it.",
+    "reviewSubtitle": "You can change the details later.",
     "submit": "Create group",
     "updateSubmit": "Update group",
     "validationTitle": "Check group details",
-    "validationRequired": "Add a group name and description before continuing.",
-    "validationNameLength": "Use 3 to 100 characters for the group name.",
-    "validationDescriptionLength": "Use 20 to 2000 characters for the group description.",
-    "invalidCoordinates": "Enter both latitude and longitude using valid coordinate ranges.",
     "failedTitle": "Group not created",
     "loadFailedTitle": "Group not loaded",
     "loadFailed": "We could not load the group details. Please try again.",
@@ -635,15 +672,42 @@
     "parentLabel": "Parent group",
     "parentHint": "Place this group inside another group you manage.",
     "parentSelected": "Selected: {{name}}",
-    "parentLoadFailed": "Parent groups could not be loaded.",
     "parentSearchLabel": "Search parent groups",
     "parentSearchPlaceholder": "Search groups you manage",
     "noParent": "No parent group",
-    "parentEmpty": "No matching parent groups."
+    "parentEmpty": "No matching parent groups.",
+    "templateHint": "A template fills in some of the settings for you.",
+    "noTemplate": "No template",
+    "typeLabel": "Group type",
+    "noType": "No type",
+    "visibilityHelp": {
+      "public": "Everyone in your community can see this group and join it.",
+      "private": "Not listed for people outside the group. Anyone in your community who has the link can ask to join, and you decide.",
+      "secret": "Only its members and your community's admins can see this group. People join by invitation."
+    },
+    "federatedHelp": "Members of communities that work with yours can find this group too.",
+    "editReviewSubtitle": "Your changes show as soon as you save them.",
+    "nameRequired": "Enter a name for the group.",
+    "descriptionRequired": "Say what the group is for.",
+    "nameLengthMin": "Use at least {{min}} characters for the name.",
+    "nameLengthMax": "Use no more than {{max}} characters for the name.",
+    "descriptionLengthMin": "Use at least {{min}} characters for the description.",
+    "descriptionLengthMax": "Use no more than {{max}} characters for the description.",
+    "locationLengthMax": "Use no more than {{max}} characters for the location.",
+    "removeImageTitle": "Remove this picture?",
+    "removeImageMessage": "It is removed from the group straight away.",
+    "removeImageFailed": "Picture not removed",
+    "imageDescriptionFailed": "The group was saved, but not this description. Please try again.",
+    "notAllowedTitle": "You cannot create a group here",
+    "notAllowed": "In your community, only the admins create groups. Ask them if you would like one.",
+    "sentForApprovalTitle": "Sent for approval",
+    "sentForApproval": "Your community's admins check new groups. Others will see yours once it is approved.",
+    "choicesLoadFailed": "Some choices could not be loaded.",
+    "parentMore": "There are more. Type part of a name to find the one you want.",
+    "editUnsavedTitle": "Discard your changes?"
   },
   "invite_manage": {
     "title": "Manage invitations",
-    "open": "Manage invitations",
     "access_denied": "You do not have permission to manage invitations.",
     "invalid_group": "This group is not available.",
     "load_error": "Invitations could not be loaded.",
@@ -674,12 +738,13 @@
       "already_member": "Already a member",
       "already_invited": "Already invited",
       "limit_reached": "Invitation limit reached"
-    }
+    },
+    "unsaved_title": "Leave without sending?",
+    "unsaved_message": "The email addresses and message you typed will be lost."
   },
   "invite_accept": {
     "title": "Group Invitation",
     "description": "Review and accept your invitation to join this group.",
-    "checking": "Checking invitation...",
     "accept": "Accept Invitation",
     "accepting": "Joining...",
     "success_title": "Invitation Accepted",
@@ -695,5 +760,18 @@
   },
   "joinRequestedTitle": "Request sent",
   "joinRequestedBody": "This is a private group. An organiser will review your request.",
-  "joinRequestedLabel": "Requested"
+  "joinRequestedLabel": "Requested",
+  "secret": "Secret",
+  "list": {
+    "filterLabel": "Show groups",
+    "showAll": "Show all groups",
+    "noResults": "No groups match “{{query}}”",
+    "noResultsHint": "Try a shorter or different word.",
+    "noneJoined": "You have not joined a group yet",
+    "noneJoinedHint": "Groups you join appear here.",
+    "nonePrivate": "You are not in a private group",
+    "nonePrivateHint": "Only the private groups you belong to are shown here.",
+    "none": "There are no groups here yet"
+  },
+  "browseGroups": "Browse groups"
 }

@@ -47,9 +47,6 @@ const ALLOWED_WITHOUT_SINGULAR = [
   'gamification:showcase.selectedCount',
   'groups:detail.analytics.comparison.average',
   'groups:detail.analytics.comparison.percentile',
-  'groups:detail.eventAttending',
-  'groups:detail.marketplace.active',
-  'groups:detail.marketplace.total',
   'home:activity.netBalance',
   'jobs:analytics.current_value',
   'jobs:analytics.stage_count',
@@ -72,7 +69,7 @@ const ALLOWED_WITHOUT_SINGULAR = [
   'wallet:signedHours',
 ];
 
-const BUDGET = 38;
+const BUDGET = 35;
 
 type Catalogue = Record<string, string>;
 

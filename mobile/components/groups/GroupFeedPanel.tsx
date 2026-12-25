@@ -3,7 +3,7 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Card as HeroCard, Spinner, Text } from 'heroui-native';
@@ -34,10 +34,13 @@ export default function GroupFeedPanel({
   groupId,
   canView,
   refreshToken,
+  returnToken = 0,
 }: {
   groupId: number;
   canView: boolean;
   refreshToken: number;
+  /** Counts up when the member comes back to the page from another screen. */
+  returnToken?: number;
 }) {
   const { t } = useTranslation(['groups', 'common']);
   const primary = usePrimaryColor();
@@ -55,11 +58,24 @@ export default function GroupFeedPanel({
 
   useFeedListEdits(feed.mutateItems);
 
+  const seenRefresh = useRef(refreshToken);
   useEffect(() => {
-    if (refreshToken > 0 && canView) feed.refresh();
+    // Opening the section loads it already; only a later refresh asks again.
+    if (seenRefresh.current === refreshToken) return;
+    seenRefresh.current = refreshToken;
+    if (canView) feed.refresh();
     // refreshToken is the parent's explicit pull-to-refresh signal.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshToken]);
+
+  const seenReturn = useRef(returnToken);
+  useEffect(() => {
+    if (seenReturn.current === returnToken) return;
+    seenReturn.current = returnToken;
+    // Coming back from a post keeps the member's place once they have loaded more.
+    if (canView && !feed.hasLoadedMore) feed.refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [returnToken]);
 
   if (!canView) {
     return <EmptyState icon="lock-closed-outline" title={t('detail.feed.joinTitle')} subtitle={t('detail.feed.joinSubtitle')} />;
@@ -77,7 +93,7 @@ export default function GroupFeedPanel({
               <Ionicons name="newspaper-outline" size={23} color={primary} />
             </View>
             <View className="min-w-0 flex-1">
-              <Text className="text-base font-semibold" style={{ color: theme.text }}>{t('detail.feed.title')}</Text>
+              <Text accessibilityRole="header" className="text-base font-semibold" style={{ color: theme.text }}>{t('detail.feed.title')}</Text>
               <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('detail.feed.subtitle')}</Text>
             </View>
           </View>
@@ -105,8 +121,9 @@ export default function GroupFeedPanel({
           {feed.items.map(item => <FeedItem key={`${item.type}:${item.id}`} item={item} />)}
           {feed.error ? <ErrorState subtitle={feed.error} onRetry={feed.loadMore} isRetrying={feed.isLoadingMore} /> : null}
           {feed.hasMore ? (
-            <HeroButton testID="group-feed-load-more" variant="secondary" isDisabled={feed.isLoadingMore} onPress={feed.loadMore}>
-              {feed.isLoadingMore ? <Spinner size="sm" /> : <HeroButton.Label>{t('common:buttons.loadMore')}</HeroButton.Label>}
+            <HeroButton testID="group-feed-load-more" variant="secondary" isDisabled={feed.isLoadingMore} onPress={feed.loadMore} accessibilityLabel={t('common:buttons.loadMore')} accessibilityState={{ busy: feed.isLoadingMore }}>
+              {feed.isLoadingMore ? <Spinner size="sm" /> : null}
+              <HeroButton.Label>{t('common:buttons.loadMore')}</HeroButton.Label>
             </HeroButton>
           ) : null}
         </>
