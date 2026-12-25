@@ -308,8 +308,15 @@ class PrerenderService
                 $entry->isDir() && str_starts_with($entry->getFilename(), '.')
             )
         );
+        // CATCH_GET_CHILD: a folder can be listed and then removed before the
+        // walk descends into it (prerender-tenants.sh creates and deletes a
+        // `.failure-update-*` folder here without the cache lock, and a
+        // vanished folder no longer reports isDir(), so the filter above
+        // cannot exclude it). Skip such a folder rather than abort (NEXUS-PHP-7M).
         $it = new \RecursiveIteratorIterator(
-            $visibleTrees
+            $visibleTrees,
+            \RecursiveIteratorIterator::LEAVES_ONLY,
+            \RecursiveIteratorIterator::CATCH_GET_CHILD
         );
 
         foreach ($it as $file) {

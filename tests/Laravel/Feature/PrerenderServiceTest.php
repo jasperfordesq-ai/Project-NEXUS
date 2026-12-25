@@ -114,6 +114,36 @@ class PrerenderServiceTest extends TestCase
         $this->assertSame('fresh', $rows[0]['age_staleness']);
     }
 
+    /**
+     * NEXUS-PHP-7M: prerender-tenants.sh creates and deletes a temporary
+     * `.failure-update-*` folder inside the cache while `inventory()` walks
+     * it. A folder listed by the walk but gone before the walk descends into
+     * it threw "Failed to open directory" and aborted prerender:detect-drift.
+     * Here every host folder except the one being read is deleted mid-walk.
+     */
+    public function test_inventory_survives_a_folder_deleted_during_the_walk(): void
+    {
+        foreach (['a', 'b', 'c', 'd', 'e', '.failure-update-1-1'] as $host) {
+            $this->writeSnapshot("{$host}.example/about/index.html", '<html><body>x</body></html>');
+        }
+
+        $deleted = false;
+        $rows = (new PrerenderService())->inventory(null, false, function (array $row) use (&$deleted): bool {
+            if (!$deleted) {
+                $deleted = true;
+                foreach (glob($this->tmpCache . '/{,.}*.example', GLOB_BRACE) ?: [] as $dir) {
+                    if (basename($dir) !== $row['host']) {
+                        $this->rrmdir($dir);
+                    }
+                }
+            }
+            return false;
+        });
+
+        $this->assertTrue($deleted);
+        $this->assertCount(1, $rows);
+    }
+
     public function test_inspect_extracts_structured_seo_data(): void
     {
         $html = <<<'HTML'
