@@ -1,9 +1,5 @@
 {
   "title": "Miembros",
-  "heroEyebrow": "Directorio de la comunidad",
-  "subtitle": "Encuentre vecinos, habilidades, intereses compartidos y miembros confiables del banco de tiempo.",
-  "directory": "Directorio de miembros",
-  "filtersIntro": "Busque por nombre, texto de perfil o detalles de miembros locales.",
   "resultsLoading": "Cargando",
   "memberCount": "{{count}} miembro",
   "memberCount_one": "{{count}} miembro",
@@ -63,10 +59,35 @@
     "placeholder": "Buscar miembros…"
   },
   "filters": {
+    "label": "Mostrar miembros por",
     "all": "Todos",
-    "nearby": "Cerca",
-    "online": "En línea",
-    "newMembers": "Nuevos"
+    "nearMe": "Cerca de mí",
+    "newMembers": "Nuevos",
+    "mostActive": "Más activos",
+    "topRated": "Mejor valorados",
+    "byName": "Por nombre"
+  },
+  "nearby": {
+    "radiusLabel": "Distancia",
+    "radiusOption": "{{radius}} km",
+    "count": "{{count}} miembros a menos de {{radius}} km",
+    "count_one": "{{count}} miembro a menos de {{radius}} km",
+    "count_other": "{{count}} miembros a menos de {{radius}} km",
+    "within": "Miembros a menos de {{radius}} km",
+    "measuredFrom": "Medido desde {{place}}, el lugar de tu perfil",
+    "underOneKm": "A menos de 1 km",
+    "kmAway": "A {{distance}} km",
+    "emptyTitle": "No hay miembros a menos de {{radius}} km",
+    "emptySubtitle": "Aquí solo aparecen los miembros que han indicado dónde viven.",
+    "widen": "Buscar a menos de {{radius}} km",
+    "noTownTitle": "Añade tu localidad para ver quién está cerca",
+    "noTownSubtitle": "La distancia se mide desde la localidad de tu perfil.",
+    "addTown": "Añadir mi localidad",
+    "placingTitle": "Buscando {{place}} en el mapa",
+    "placingSubtitle": "Suele tardar uno o dos minutos. Si tarda más, comprueba cómo está escrita tu localidad.",
+    "checkAgain": "Comprobar de nuevo",
+    "changeTown": "Cambiar mi localidad",
+    "checkFailed": "No hemos podido comprobar tu localidad. Inténtalo de nuevo."
   },
   "profile": {
     "timeCredits": "{{count}} crédito de tiempo",
@@ -271,14 +292,18 @@
   "empty": {
     "title": "No se encontraron miembros",
     "subtitle": "Intenta ajustar tu búsqueda o filtros",
-    "noResults": "No se encontraron miembros para \"{{query}}\""
+    "noResults": "No se encontraron miembros para \"{{query}}\"",
+    "nobodyYet": "Los miembros aparecerán aquí cuando se unan."
   },
   "memberCard": {
     "accessibilityLabel": "Ver el perfil de {{name}}",
-    "noTagline": "Miembro de la comunidad"
+    "hoursGiven": "{{count}} horas dadas",
+    "hoursGiven_one": "{{count}} hora dada",
+    "hoursGiven_other": "{{count}} horas dadas",
+    "hoursReceived": "{{count}} horas recibidas",
+    "hoursReceived_one": "{{count}} hora recibida",
+    "hoursReceived_other": "{{count}} horas recibidas",
+    "rating": "Valoración de {{rating}} sobre 5"
   },
-  "loading": "Cargando miembros…",
-  "hrsGiven": "horas aportadas",
-  "hoursGivenShort": "{{count}} aportadas",
-  "hoursTotalShort": "{{count}}total"
+  "loading": "Cargando miembros…"
 }

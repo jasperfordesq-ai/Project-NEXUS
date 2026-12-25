@@ -9,18 +9,15 @@ import { formatDecimal } from '@/lib/utils/decimal';
 import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@/components/ui/Icon';
-import { Card as HeroCard, Surface } from 'heroui-native';
+import { Card as HeroCard } from 'heroui-native';
 
-import { Chip } from '@/components/ui/StatusChip';
 import { useTranslation } from 'react-i18next';
 
 import { type Member } from '@/lib/api/members';
 import Avatar from '@/components/ui/Avatar';
 import VerificationBadgeRow from '@/components/verification/VerificationBadgeRow';
 import NativePressable from '@/components/ui/NativePressable';
-import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
-import { withAlpha } from '@/lib/utils/color';
 
 interface MemberCardProps {
   member: Member;
@@ -31,22 +28,46 @@ const written = (hours: number) => ({ count: formatDecimal(hours) });
 
 function MemberCardRow({ member }: MemberCardProps) {
   const { t } = useTranslation(['members', 'common']);
-  const primary = usePrimaryColor();
   const theme = useTheme();
 
   const displayName = member.name?.trim() ||
     [member.first_name, member.last_name].filter(Boolean).join(' ') ||
     t('common:labels.member');
-  const totalGiven = member.total_hours_given ?? 0;
-  const totalExchanged = totalGiven + (member.total_hours_received ?? 0);
+  const given = member.total_hours_given ?? 0;
+  const received = member.total_hours_received ?? 0;
+
+  // Whole kilometres: the server measures to a position rounded to about 1 km, so metres
+  // or decimals would claim more than anyone knows.
+  const distance = typeof member.distance !== 'number' ? null
+    : member.distance < 1 ? t('nearby.underOneKm')
+      : t('nearby.kmAway', { distance: formatDecimal(Math.round(member.distance)) });
+  const place = [distance, member.location?.trim()].filter(Boolean).join(' · ');
+  // Someone who has not exchanged yet gets no "0 hours" line.
+  const hours = [
+    given > 0 ? t('memberCard.hoursGiven', { count: given, replace: written(given) }) : null,
+    received > 0 ? t('memberCard.hoursReceived', { count: received, replace: written(received) }) : null,
+  ].filter(Boolean).join(' · ');
+  const rating = member.rating != null ? formatDecimal(member.rating, 1, 1) : null;
+
+  // The card is one button, so a screen reader reads this label and nothing inside it.
+  const spoken = [
+    t('memberCard.accessibilityLabel', { name: displayName }),
+    ...(member.verification_badges ?? []).map((badge) =>
+      t(`common:verification.badge.${badge.type ?? badge.badge_type}`, { defaultValue: badge.label ?? '' })),
+    member.tagline?.trim(),
+    distance,
+    member.location?.trim(),
+    rating ? t('memberCard.rating', { rating }) : null,
+    hours,
+  ].filter(Boolean).join('. ');
 
   return (
     <NativePressable
-      className="mx-4 my-1.5"
+      className="mx-4 my-1"
       onPress={() => {
         router.push({ pathname: '/(modals)/member-profile', params: { id: String(member.id) } });
       }}
-      accessibilityLabel={t('memberCard.accessibilityLabel', { name: displayName })}
+      accessibilityLabel={spoken}
       feedback="highlight"
     >
       <HeroCard
@@ -54,71 +75,51 @@ function MemberCardRow({ member }: MemberCardProps) {
         className="w-full overflow-hidden rounded-panel p-0"
         style={{ borderWidth: 1, borderColor: theme.borderSubtle }}
       >
-        <View className="absolute bottom-0 left-0 top-0 w-1.5" style={{ backgroundColor: primary }} />
-        <HeroCard.Body className="gap-3 p-4 pl-5">
-          <View className="flex-row items-start gap-3">
-            <View
-              className="rounded-full p-1"
-              style={{ backgroundColor: withAlpha(primary, 0.1), borderColor: withAlpha(primary, 0.18), borderWidth: 1 }}
-            >
-              {/* Decorative: the card is already labelled with this member's name. */}
-              <Avatar uri={member.avatar ?? member.avatar_url ?? null} name={displayName} size={56} decorative />
+        <HeroCard.Body className="flex-row items-start gap-3 p-3">
+          {/* Decorative: the card is already labelled with this member's name. */}
+          <Avatar uri={member.avatar ?? member.avatar_url ?? null} name={displayName} size={48} decorative />
+          <View className="min-h-12 min-w-0 flex-1 justify-center gap-1">
+            <View className="flex-row items-center gap-2">
+              <Text className="min-w-0 flex-1 text-base font-bold leading-6" style={{ color: theme.text }} numberOfLines={2}>
+                {displayName}
+              </Text>
+              {rating ? (
+                <View className="flex-row items-center gap-1">
+                  <Ionicons name="star" size={13} color={theme.warning} />
+                  <Text className="text-xs font-semibold" style={{ color: theme.textSecondary }}>{rating}</Text>
+                </View>
+              ) : null}
+              <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
             </View>
-            <View className="min-w-0 flex-1 gap-2">
-              <View className="flex-row items-start justify-between gap-2">
-                <Text className="min-w-0 flex-1 text-[17px] font-bold leading-6" style={{ color: theme.text }} numberOfLines={1}>
-                  {displayName}
+
+            {member.tagline?.trim() ? (
+              <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={2}>
+                {member.tagline.trim()}
+              </Text>
+            ) : null}
+
+            {place ? (
+              <View className="flex-row items-center gap-1">
+                <Ionicons name="location-outline" size={13} color={theme.textMuted} />
+                <Text className="min-w-0 flex-1 text-xs leading-4" style={{ color: theme.textSecondary }} numberOfLines={2}>
+                  {place}
                 </Text>
-                <Ionicons name="chevron-forward" size={17} color={theme.textMuted} />
               </View>
+            ) : null}
 
-              <View className="flex-row">
-                <VerificationBadgeRow userId={member.id} showUnverified />
+            {hours ? (
+              <View className="flex-row items-center gap-1">
+                <Ionicons name="time-outline" size={13} color={theme.textMuted} />
+                <Text className="min-w-0 flex-1 text-xs leading-4" style={{ color: theme.textSecondary }}>{hours}</Text>
               </View>
+            ) : null}
 
-              {member.tagline ? (
-                <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={2}>
-                  {member.tagline}
-                </Text>
-              ) : (
-                <Text className="text-sm leading-5" style={{ color: theme.textMuted }} numberOfLines={2}>
-                  {t('memberCard.noTagline')}
-                </Text>
-              )}
-
-              <View className="flex-row flex-wrap gap-2">
-                {member.location ? (
-                  <Surface variant="secondary" className="max-w-full flex-row items-center gap-1 rounded-full px-3 py-1.5">
-                    <Ionicons name="location-outline" size={13} color={theme.textMuted} />
-                    <Text className="max-w-[190px] text-xs font-medium" style={{ color: theme.textSecondary }} numberOfLines={1}>
-                      {member.location}
-                    </Text>
-                  </Surface>
-                ) : null}
-                {member.rating != null ? (
-                  <Surface variant="secondary" className="flex-row items-center gap-1 rounded-full px-3 py-1.5">
-                    <Ionicons name="star" size={13} color={theme.warning} />
-                    <Text className="text-xs font-medium" style={{ color: theme.textSecondary }}>
-                      {formatDecimal(member.rating, 1, 1)}
-                    </Text>
-                  </Surface>
-                ) : null}
-              </View>
-            </View>
-          </View>
-
-          <View
-            className="flex-row flex-wrap gap-2 rounded-2xl px-3 py-2"
-            style={{ backgroundColor: withAlpha(primary, 0.06), borderColor: withAlpha(primary, 0.12), borderWidth: 1 }}
-          >
-            <Chip size="sm" variant="soft" color="default">
-              <Ionicons name="arrow-up-outline" size={12} color={primary} />
-              <Chip.Label>{t('hoursGivenShort', { count: totalGiven, replace: written(totalGiven) })}</Chip.Label>
-            </Chip>
-            <Chip size="sm" variant="soft" color="default">
-              <Ionicons name="swap-horizontal-outline" size={12} color={theme.textMuted} />
-              <Chip.Label>{t('hoursTotalShort', { count: totalExchanged, replace: written(totalExchanged) })}</Chip.Label>
-            </Chip>
+            {/*
+              Only what has been checked; "Not ID verified" on every other card read as a
+              warning about ordinary members. The badges arrive with the list; an older server
+              sends none, and the row then asks for them itself.
+            */}
+            <VerificationBadgeRow userId={member.id} badges={member.verification_badges} showUnverified={false} />
           </View>
         </HeroCard.Body>
       </HeroCard>

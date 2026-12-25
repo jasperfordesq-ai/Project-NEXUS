@@ -1,9 +1,5 @@
 {
   "title": "Members",
-  "heroEyebrow": "Community directory",
-  "subtitle": "Find neighbours, skills, shared interests, and trusted timebank members.",
-  "directory": "Member directory",
-  "filtersIntro": "Search by name, profile text, or local member details.",
   "resultsLoading": "Loading",
   "memberCount": "{{count}} member",
   "memberCount_one": "{{count}} member",
@@ -63,10 +59,35 @@
     "placeholder": "Search members…"
   },
   "filters": {
+    "label": "Show members by",
     "all": "All",
-    "nearby": "Nearby",
-    "online": "Online",
-    "newMembers": "New"
+    "nearMe": "Near me",
+    "newMembers": "New",
+    "mostActive": "Most active",
+    "topRated": "Top rated",
+    "byName": "By name"
+  },
+  "nearby": {
+    "radiusLabel": "Distance",
+    "radiusOption": "{{radius}} km",
+    "count": "{{count}} members within {{radius}} km",
+    "count_one": "{{count}} member within {{radius}} km",
+    "count_other": "{{count}} members within {{radius}} km",
+    "within": "Members within {{radius}} km",
+    "measuredFrom": "Measured from {{place}}, the place on your profile",
+    "underOneKm": "Less than 1 km away",
+    "kmAway": "{{distance}} km away",
+    "emptyTitle": "No members within {{radius}} km",
+    "emptySubtitle": "Only members who have said where they are based appear here.",
+    "widen": "Search within {{radius}} km",
+    "noTownTitle": "Add your town to see who is near you",
+    "noTownSubtitle": "Near me measures from the town on your profile.",
+    "addTown": "Add my town",
+    "placingTitle": "Finding {{place}} on the map",
+    "placingSubtitle": "This usually takes a minute or two. If it takes longer, check how your town is written.",
+    "checkAgain": "Check again",
+    "changeTown": "Change my town",
+    "checkFailed": "We could not check your town. Please try again."
   },
   "profile": {
     "timeCredits": "{{count}} time credit",
@@ -271,14 +292,18 @@
   "empty": {
     "title": "No members found",
     "subtitle": "Try adjusting your search or filters",
-    "noResults": "No members found for \"{{query}}\""
+    "noResults": "No members found for \"{{query}}\"",
+    "nobodyYet": "Members will appear here as they join."
   },
   "memberCard": {
     "accessibilityLabel": "View {{name}}'s profile",
-    "noTagline": "Community member"
+    "hoursGiven": "{{count}} hours given",
+    "hoursGiven_one": "{{count}} hour given",
+    "hoursGiven_other": "{{count}} hours given",
+    "hoursReceived": "{{count}} hours received",
+    "hoursReceived_one": "{{count}} hour received",
+    "hoursReceived_other": "{{count}} hours received",
+    "rating": "Rated {{rating}} out of 5"
   },
-  "loading": "Loading members…",
-  "hrsGiven": "hrs given",
-  "hoursGivenShort": "{{count}} given",
-  "hoursTotalShort": "{{count}} total"
+  "loading": "Loading members…"
 }

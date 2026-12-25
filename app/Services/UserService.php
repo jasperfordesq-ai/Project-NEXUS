@@ -295,6 +295,18 @@ class UserService
         // (members:geocode-pending): forget that the old one was tried.
         if ($user->isDirty('location')) {
             $user->geocode_attempted_at = null;
+
+            // A new town with no new position: the stored one belongs to the old
+            // town, and the lookup only picks up members who have none, so
+            // "near me" would measure from the old town for ever. The phone app
+            // sends the town alone; the website's form resends the old position
+            // when a town is typed rather than picked. Both land here.
+            $sameTown = mb_strtolower(trim((string) $user->getRawOriginal('location')))
+                === mb_strtolower(trim((string) $user->location));
+            if (! $sameTown && ! $user->isDirty(['latitude', 'longitude'])) {
+                $user->latitude = null;
+                $user->longitude = null;
+            }
         }
 
         $user->save();
@@ -1182,7 +1194,7 @@ class UserService
     /**
      * Get nearby users using Haversine distance formula.
      *
-     * @return array{items: array, has_more: bool}
+     * @return array{items: array, has_more: bool, total: int}
      */
     public static function getNearby(float $lat, float $lon, array $filters = [], ?int $currentUserId = null): array
     {
@@ -1228,8 +1240,7 @@ class UserService
             ->where(function ($q) {
                 $q->where('privacy_search', 1)->orWhereNull('privacy_search');
             })
-            ->havingRaw('distance <= ?', [$radiusKm])
-            ->orderBy('distance');
+            ->whereRaw("$haversine <= ?", [$lat, $lon, $lat, $radiusKm]);
 
         if ($search !== '') {
             $memberIds = SearchService::searchUsersStatic($search, $tenantId);
@@ -1269,7 +1280,11 @@ class UserService
         // F-081: connections-only profiles appear only to their connections.
         MemberProfileVisibility::applyToQuery($query, (int) $tenantId, $currentUserId, 'users', $viewerIsAdmin);
 
-        $items = $query->offset($offset)->limit($limit + 1)->get();
+        $total = (clone $query)->toBase()->getCountForPagination();
+
+        // Distances are to rounded positions, so neighbours tie exactly; the id
+        // keeps the order fixed, or paging could repeat one and skip another.
+        $items = $query->orderBy('distance')->orderBy('id')->offset($offset)->limit($limit + 1)->get();
 
         $hasMore = $items->count() > $limit;
         if ($hasMore) {
@@ -1340,6 +1355,7 @@ class UserService
         return [
             'items'    => $result,
             'has_more' => $hasMore,
+            'total'    => $total,
         ];
     }
 

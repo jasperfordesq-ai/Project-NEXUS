@@ -20,7 +20,7 @@ jest.mock('@/lib/constants', () => ({
 }));
 
 import { api } from '@/lib/api/client';
-import { getMembers, getMember } from './members';
+import { getMembers, getMember, getNearbyMembers } from './members';
 import type { MemberListResponse, Member } from './members';
 
 const mockMember: Member = {
@@ -92,6 +92,31 @@ describe('getMembers', () => {
     const result = await getMembers();
     expect(result.data[0].is_verified).toBe(true);
     expect(result.data[0].total_hours_given).toBe(15);
+  });
+});
+
+describe('getMembers sort', () => {
+  beforeEach(() => { jest.clearAllMocks(); (api.get as jest.Mock).mockResolvedValue(mockMemberListResponse); });
+
+  it.each(['joined', 'hours_given', 'rating'] as const)('asks for %s with the highest first', async (sort) => {
+    await getMembers(0, undefined, sort);
+    expect(api.get).toHaveBeenCalledWith('/api/v2/users', { offset: '0', sort, order: 'desc' });
+  });
+
+  it('asks for names from A', async () => {
+    await getMembers(0, undefined, 'name');
+    expect(api.get).toHaveBeenCalledWith('/api/v2/users', { offset: '0', sort: 'name' });
+  });
+});
+
+describe('getNearbyMembers', () => {
+  it('sends the point and radius, and supplies the offset the server leaves out', async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: [mockMember], meta: { total_items: 51, per_page: 50, has_more: false } });
+    const result = await getNearbyMembers({ latitude: 51.9, longitude: -8.47, radiusKm: 25, offset: 50, search: 'carol' });
+    expect(api.get).toHaveBeenLastCalledWith('/api/v2/members/nearby', {
+      lat: '51.9', lon: '-8.47', radius_km: '25', limit: '50', offset: '50', q: 'carol',
+    });
+    expect(result.meta.offset).toBe(50);
   });
 });
 

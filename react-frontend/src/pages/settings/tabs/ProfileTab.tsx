@@ -373,7 +373,11 @@ export function ProfileTab({
             label={t('profile.location')}
             placeholder={t('profile.location_placeholder')}
             value={profileData.location}
-            onChange={(val) => onProfileDataChange((prev) => ({ ...prev, location: val }))}
+            // Typed text is not the place picked before it, so that place's position goes;
+            // the server then looks the typed town up.
+            onChange={(val) => onProfileDataChange((prev) => ({
+              ...prev, location: val, latitude: undefined, longitude: undefined,
+            }))}
             onPlaceSelect={(place) => {
               onProfileDataChange((prev) => ({
                 ...prev,

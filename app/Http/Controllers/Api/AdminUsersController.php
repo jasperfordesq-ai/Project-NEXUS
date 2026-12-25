@@ -452,10 +452,13 @@ class AdminUsersController extends BaseApiController
                 }
                 if ($field === 'location') {
                     // A changed town is a new question for the background map
-                    // lookup. MySQL evaluates SET left to right, so this must come
-                    // BEFORE `location = ?` to compare against the old value.
-                    $updates[] = 'geocode_attempted_at = IF(location <=> ?, geocode_attempted_at, NULL)';
-                    $params[] = $value;
+                    // lookup, which only looks at members with no position, so the
+                    // old one goes too. MySQL evaluates SET left to right, so this
+                    // must come BEFORE `location = ?` to compare with the old value.
+                    foreach (['geocode_attempted_at', 'latitude', 'longitude'] as $column) {
+                        $updates[] = "{$column} = IF(location <=> ?, {$column}, NULL)";
+                        $params[] = $value;
+                    }
                 }
                 $updates[] = "{$field} = ?";
                 $params[] = $value;

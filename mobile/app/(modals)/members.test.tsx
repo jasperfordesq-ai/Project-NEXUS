@@ -35,6 +35,11 @@ jest.mock('@/lib/hooks/useTenant', () => ({
   usePrimaryColor: () => '#6366f1',
 }));
 
+jest.mock('@/lib/hooks/useAuth', () => ({
+  useAuth: () => ({ user: null, refreshUser: jest.fn(), captureSessionGuard: () => () => true }),
+}));
+jest.mock('@/lib/api/auth', () => ({ getMe: jest.fn() }));
+
 jest.mock('@/lib/hooks/useTheme', () => ({
   useTheme: () => ({
     bg: '#ffffff',
@@ -50,11 +55,16 @@ jest.mock('@/lib/hooks/useTheme', () => ({
 
 const mockUsePaginatedApi = jest.fn();
 jest.mock('@/lib/hooks/usePaginatedApi', () => ({
-  usePaginatedApi: (...args: unknown[]) => mockUsePaginatedApi(...args),
+  // Like the real hook, the answer belongs to the choice it was asked for (deps[0]).
+  usePaginatedApi: (fetchFn: unknown, extractor: unknown, deps: unknown[], options: unknown) => ({
+    response: { data: [], meta: { total_items: null }, listKey: deps[0] },
+    ...mockUsePaginatedApi(fetchFn, extractor, deps, options),
+  }),
 }));
 
 jest.mock('@/lib/api/members', () => ({
   getMembers: jest.fn(),
+  getNearbyMembers: jest.fn(),
 }));
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));

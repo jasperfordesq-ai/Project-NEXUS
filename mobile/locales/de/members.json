@@ -1,13 +1,9 @@
 {
   "title": "Mitglieder",
-  "heroEyebrow": "Community-Verzeichnis",
-  "subtitle": "Nachbarn, Fähigkeiten, gemeinsame Interessen und vertrauenswürdige Timebank-Mitglieder finden.",
-  "directory": "Mitgliederverzeichnis",
-  "filtersIntro": "Nach Namen, Profiltext oder lokalen Mitgliedsdetails suchen.",
   "resultsLoading": "Laden",
-  "memberCount": "{{count}}-Mitglied",
+  "memberCount": "{{count}} Mitglieder",
   "memberCount_one": "{{count}} Mitglied",
-  "memberCount_other": "{{count}}-Mitglieder",
+  "memberCount_other": "{{count}} Mitglieder",
   "verifiedCount": "{{count}} verifiziert",
   "hoursCount": "{{count}} Stunden ausgetauscht",
   "clearSearch": "Suche löschen",
@@ -63,10 +59,35 @@
     "placeholder": "Mitglieder suchen…"
   },
   "filters": {
+    "label": "Mitglieder anzeigen nach",
     "all": "Alle",
-    "nearby": "In der Nähe",
-    "online": "Online",
-    "newMembers": "Neu"
+    "nearMe": "In meiner Nähe",
+    "newMembers": "Neu",
+    "mostActive": "Am aktivsten",
+    "topRated": "Am besten bewertet",
+    "byName": "Nach Name"
+  },
+  "nearby": {
+    "radiusLabel": "Entfernung",
+    "radiusOption": "{{radius}} km",
+    "count": "{{count}} Mitglieder im Umkreis von {{radius}} km",
+    "count_one": "{{count}} Mitglied im Umkreis von {{radius}} km",
+    "count_other": "{{count}} Mitglieder im Umkreis von {{radius}} km",
+    "within": "Mitglieder im Umkreis von {{radius}} km",
+    "measuredFrom": "Gemessen ab {{place}}, dem Ort in deinem Profil",
+    "underOneKm": "Weniger als 1 km entfernt",
+    "kmAway": "{{distance}} km entfernt",
+    "emptyTitle": "Keine Mitglieder im Umkreis von {{radius}} km",
+    "emptySubtitle": "Hier erscheinen nur Mitglieder, die ihren Ort angegeben haben.",
+    "widen": "Im Umkreis von {{radius}} km suchen",
+    "noTownTitle": "Gib deinen Ort an, um zu sehen, wer in deiner Nähe ist",
+    "noTownSubtitle": "Gemessen wird ab dem Ort in deinem Profil.",
+    "addTown": "Meinen Ort angeben",
+    "placingTitle": "{{place}} wird auf der Karte gesucht",
+    "placingSubtitle": "Das dauert meist ein bis zwei Minuten. Wenn es länger dauert, prüfe die Schreibweise deines Ortes.",
+    "checkAgain": "Erneut prüfen",
+    "changeTown": "Meinen Ort ändern",
+    "checkFailed": "Dein Ort konnte nicht geprüft werden. Bitte versuche es erneut."
   },
   "profile": {
     "timeCredits": "{{count}} Zeitguthaben",
@@ -271,14 +292,18 @@
   "empty": {
     "title": "Keine Mitglieder gefunden",
     "subtitle": "Versuche, deine Suche oder Filter anzupassen",
-    "noResults": "Keine Mitglieder gefunden für \"{{query}}\""
+    "noResults": "Keine Mitglieder gefunden für \"{{query}}\"",
+    "nobodyYet": "Mitglieder erscheinen hier, sobald sie beitreten."
   },
   "memberCard": {
     "accessibilityLabel": "Profil von {{name}} anzeigen",
-    "noTagline": "Community-Mitglied"
+    "hoursGiven": "{{count}} Stunden gegeben",
+    "hoursGiven_one": "{{count}} Stunde gegeben",
+    "hoursGiven_other": "{{count}} Stunden gegeben",
+    "hoursReceived": "{{count}} Stunden erhalten",
+    "hoursReceived_one": "{{count}} Stunde erhalten",
+    "hoursReceived_other": "{{count}} Stunden erhalten",
+    "rating": "Mit {{rating}} von 5 bewertet"
   },
-  "loading": "Mitglieder werden geladen…",
-  "hrsGiven": "Stunden gegeben",
-  "hoursGivenShort": "{{count}} gegeben",
-  "hoursTotalShort": "{{count}} gesamt"
+  "loading": "Mitglieder werden geladen…"
 }

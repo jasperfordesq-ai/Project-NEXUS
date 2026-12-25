@@ -59,8 +59,6 @@ const ALLOWED_WITHOUT_SINGULAR = [
   'marketplace:myListings.active',
   'marketplace:myListings.sold',
   'marketplace:publicCoupons.perMember',
-  'members:hoursGivenShort',
-  'members:hoursTotalShort',
   'messages:archivedCount',
   'messages:unreadCount',
   'messages:visibleCount',
@@ -76,7 +74,7 @@ const ALLOWED_WITHOUT_SINGULAR = [
   'wallet:signedHours',
 ];
 
-const BUDGET = 42;
+const BUDGET = 40;
 
 type Catalogue = Record<string, string>;
 

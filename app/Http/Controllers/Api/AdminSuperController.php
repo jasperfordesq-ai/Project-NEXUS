@@ -1424,14 +1424,17 @@ class AdminSuperController extends BaseApiController
                 : '';
 
             DB::update(
-                // geocode_attempted_at is cleared when the town changes (a new
-                // question for members:geocode-pending). It sits BEFORE
+                // The map position and geocode_attempted_at are cleared when the
+                // town changes (a new question for members:geocode-pending, which
+                // skips anyone who has a position). They sit BEFORE
                 // `location = ?` because MySQL evaluates SET left to right.
                 "UPDATE users SET first_name = ?, last_name = ?, email = ?, role = ?,"
-                    . " geocode_attempted_at = IF(location <=> ?, geocode_attempted_at, NULL), location = ?, phone = ?"
+                    . " geocode_attempted_at = IF(location <=> ?, geocode_attempted_at, NULL),"
+                    . " latitude = IF(location <=> ?, latitude, NULL), longitude = IF(location <=> ?, longitude, NULL),"
+                    . " location = ?, phone = ?"
                     . $clearAdminFlagsSql
                     . ", updated_at = NOW() WHERE id = ?",
-                [$firstName, $lastName, $email, $role, $location ?: null, $location ?: null, $phone ?: null, $id]
+                [$firstName, $lastName, $email, $role, $location ?: null, $location ?: null, $location ?: null, $location ?: null, $phone ?: null, $id]
             );
 
             if (!$this->superAdminAuditService->log(

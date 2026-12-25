@@ -6,6 +6,7 @@
 import { api } from '@/lib/api/client';
 import { API_V2 } from '@/lib/constants';
 import type { Exchange } from '@/lib/api/exchanges';
+import type { VerificationBadge } from '@/lib/api/verification';
 
 export interface Member {
   id: number;
@@ -32,12 +33,17 @@ export interface Member {
   rating: number | null;
   total_hours_given: number;
   total_hours_received: number;
+  /** Kilometres, only from the nearby list. Measured to a position rounded to about 1 km. */
+  distance?: number | null;
+  /** Sent with both lists since December 2026; absent from an older server. */
+  verification_badges?: VerificationBadge[];
 }
 
 export interface MemberListResponse {
   data: Member[];
   meta: {
-    total_items: number;
+    /** Null when the server did not count: an older one does not count nearby members. */
+    total_items: number | null;
     per_page: number;
     offset: number;
     has_more: boolean;
@@ -67,14 +73,46 @@ export interface MemberReview {
   verified?: boolean;
 }
 
+/** Orders the directory offers. Left out, the server uses the community's own default. */
+export type MemberSort = 'name' | 'joined' | 'hours_given' | 'rating';
+
 /** GET /api/v2/users — paginated member directory for the current tenant */
 export function getMembers(
   offset = 0,
   search?: string,
+  sort?: MemberSort,
 ): Promise<MemberListResponse> {
   const params: Record<string, string> = { offset: String(offset) };
   if (search) params.q = search;
+  if (sort) {
+    params.sort = sort;
+    // The server sorts upwards unless told otherwise: oldest, idlest and unrated first.
+    if (sort !== 'name') params.order = 'desc';
+  }
   return api.get<MemberListResponse>(`${API_V2}/users`, params);
+}
+
+/** GET /api/v2/members/nearby — members within `radiusKm` of a point, nearest first */
+export async function getNearbyMembers(
+  { latitude, longitude, radiusKm, offset = 0, search }: {
+    latitude: number;
+    longitude: number;
+    radiusKm: number;
+    offset?: number;
+    search?: string;
+  },
+): Promise<MemberListResponse> {
+  const params: Record<string, string> = {
+    lat: String(latitude),
+    lon: String(longitude),
+    radius_km: String(radiusKm),
+    limit: '50',
+    offset: String(offset),
+  };
+  if (search) params.q = search;
+  const response = await api.get<MemberListResponse>(`${API_V2}/members/nearby`, params);
+  // This endpoint does not repeat the offset, and paging needs it to ask for the next page.
+  return { ...response, meta: { ...response.meta, offset } };
 }
 
 /** GET /api/v2/users/:id */

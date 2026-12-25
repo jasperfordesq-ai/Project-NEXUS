@@ -1,13 +1,12 @@
 {
   "title": "Baill",
-  "heroEyebrow": "Eolaire an phobail",
-  "subtitle": "Aimsigh comharsana, scileanna, leasanna comhroinnte, agus baill iontaofa an bhainc ama.",
-  "directory": " Eolaire ball",
-  "filtersIntro": "Cuardaigh de réir ainm, téacs próifíle, nó sonraí ball áitiúil.",
   "resultsLoading": "Lódáil",
   "memberCount": "{{count}} ball",
-  "memberCount_one": "{{count}} ball",
-  "memberCount_other": "{{count}} baill",
+  "memberCount_one": "{{count}} bhall",
+  "memberCount_two": "{{count}} bhall",
+  "memberCount_few": "{{count}} bhall",
+  "memberCount_many": "{{count}} mball",
+  "memberCount_other": "{{count}} ball",
   "verifiedCount": "{{count}} fíoraithe",
   "hoursCount": "{{count}} uair malartaithe",
   "clearSearch": "Glan cuardach",
@@ -63,10 +62,38 @@
     "placeholder": "Cuardaigh baill…"
   },
   "filters": {
+    "label": "Taispeáin baill de réir",
     "all": "Gach ceann",
-    "nearby": "In aice láimhe",
-    "online": "Ar líne",
-    "newMembers": "Nua"
+    "nearMe": "In aice liom",
+    "newMembers": "Nua",
+    "mostActive": "Is gníomhaí",
+    "topRated": "Is airde rátáil",
+    "byName": "De réir ainm"
+  },
+  "nearby": {
+    "radiusLabel": "Fad",
+    "radiusOption": "{{radius}} km",
+    "count": "{{count}} ball laistigh de {{radius}} km",
+    "count_one": "{{count}} bhall laistigh de {{radius}} km",
+    "count_two": "{{count}} bhall laistigh de {{radius}} km",
+    "count_few": "{{count}} bhall laistigh de {{radius}} km",
+    "count_many": "{{count}} mball laistigh de {{radius}} km",
+    "count_other": "{{count}} ball laistigh de {{radius}} km",
+    "within": "Baill laistigh de {{radius}} km",
+    "measuredFrom": "Tomhaiste ó {{place}}, an áit ar do phróifíl",
+    "underOneKm": "Níos lú ná 1 km uait",
+    "kmAway": "{{distance}} km uait",
+    "emptyTitle": "Níl aon bhall laistigh de {{radius}} km",
+    "emptySubtitle": "Ní thaispeántar anseo ach baill a dúirt cá bhfuil siad lonnaithe.",
+    "widen": "Cuardaigh laistigh de {{radius}} km",
+    "noTownTitle": "Cuir do bhaile leis chun a fheiceáil cé atá in aice leat",
+    "noTownSubtitle": "Déantar an fad a thomhas ón mbaile ar do phróifíl.",
+    "addTown": "Cuir mo bhaile leis",
+    "placingTitle": "{{place}} á lorg ar an léarscáil",
+    "placingSubtitle": "Tógann sé seo nóiméad nó dhó de ghnáth. Má thógann sé níos faide, seiceáil conas atá do bhaile scríofa.",
+    "checkAgain": "Seiceáil arís",
+    "changeTown": "Athraigh mo bhaile",
+    "checkFailed": "Níorbh fhéidir do bhaile a sheiceáil. Bain triail eile as."
   },
   "profile": {
     "timeCredits": "{{count}} creidmheas ama",
@@ -271,14 +298,24 @@
   "empty": {
     "title": "Gan baill aimsithe",
     "subtitle": "Bain triail as do chuardach nó scagairí a athrú",
-    "noResults": "Gan baill aimsithe do \"{{query}}\""
+    "noResults": "Gan baill aimsithe do \"{{query}}\"",
+    "nobodyYet": "Beidh baill le feiceáil anseo de réir mar a chláraíonn siad."
   },
   "memberCard": {
     "accessibilityLabel": "Féach ar phróifíl {{name}}",
-    "noTagline": "Ball den Chomhphobal"
+    "hoursGiven": "{{count}} uair tugtha",
+    "hoursGiven_one": "{{count}} uair tugtha",
+    "hoursGiven_two": "{{count}} uair tugtha",
+    "hoursGiven_few": "{{count}} huaire tugtha",
+    "hoursGiven_many": "{{count}} n-uaire tugtha",
+    "hoursGiven_other": "{{count}} uair tugtha",
+    "hoursReceived": "{{count}} uair faighte",
+    "hoursReceived_one": "{{count}} uair faighte",
+    "hoursReceived_two": "{{count}} uair faighte",
+    "hoursReceived_few": "{{count}} huaire faighte",
+    "hoursReceived_many": "{{count}} n-uaire faighte",
+    "hoursReceived_other": "{{count}} uair faighte",
+    "rating": "Rátáil {{rating}} as 5"
   },
-  "loading": "Ag luchtú baill…",
-  "hrsGiven": "uair tugtha",
-  "hoursGivenShort": "{{count}} tugtha",
-  "hoursTotalShort": "{{count}} iomlán"
+  "loading": "Ag luchtú baill…"
 }

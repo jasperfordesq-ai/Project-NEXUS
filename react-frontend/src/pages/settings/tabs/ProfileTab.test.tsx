@@ -47,8 +47,11 @@ vi.mock('@/components/location', () => ({
 }));
 
 vi.mock('@/components/location/PlaceAutocompleteInput', () => ({
-  PlaceAutocompleteInput: ({ label }: { label: string }) => (
-    <div data-testid="place-autocomplete">{label}</div>
+  PlaceAutocompleteInput: ({ label, onChange }: { label: string; onChange: (value: string) => void }) => (
+    <div data-testid="place-autocomplete">
+      {label}
+      <button type="button" onClick={() => onChange('Galway')}>type-galway</button>
+    </div>
   ),
 }));
 
@@ -117,6 +120,17 @@ describe('ProfileTab', () => {
 
   // AWID accessibility report item 6 (30 Oct 2026): a member can describe
   // their profile photo for screen-reader users.
+  it('drops the position of the place picked before when another town is typed', () => {
+    const onProfileDataChange = vi.fn();
+    render(<ProfileTab {...defaultProps} onProfileDataChange={onProfileDataChange} />);
+    fireEvent.click(screen.getByText('type-galway'));
+    const update = onProfileDataChange.mock.calls[0]?.[0] as (prev: ProfileFormData) => ProfileFormData;
+    const next = update({ ...defaultProps.profileData, location: 'Cork', latitude: 51.9, longitude: -8.47 });
+    expect(next.location).toBe('Galway');
+    expect(next.latitude).toBeUndefined();
+    expect(next.longitude).toBeUndefined();
+  });
+
   it('offers a description field only once there is a photo', () => {
     const { unmount } = render(<ProfileTab {...defaultProps} />);
     expect(screen.queryByLabelText('profile.photo_alt_label')).toBeNull();

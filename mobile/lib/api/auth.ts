@@ -25,6 +25,12 @@ export interface User {
   avatar_url: string | null;
   bio: string | null;
   location: string | null;
+  /**
+   * Where the server placed `location` on the map; own profile only. Null for a minute or so
+   * after the town changes, and for a town the map service cannot find.
+   */
+  latitude?: number | null;
+  longitude?: number | null;
   phone: string | null;
   /** Time credit balance in hours */
   balance: number;

@@ -22,7 +22,9 @@ use App\Services\ListingService;
 use App\Services\MailchimpService;
 use App\Services\Translation\MemberContentAutoTranslate;
 use App\Models\User;
+use App\Services\BlockUserService;
 use App\Services\MemberRankingService;
+use App\Services\MemberVerificationBadgeService;
 use App\Services\OnboardingConfigService;
 use App\Services\GamificationService;
 use App\Services\GroupAccessService;
@@ -46,6 +48,7 @@ class UsersController extends BaseApiController
         private readonly UserService $userService,
         private readonly MemberRankingService $memberRankingService,
         private readonly EventConfigurationService $eventConfiguration,
+        private readonly MemberVerificationBadgeService $verificationBadges,
     ) {}
 
     // ================================================================
@@ -1255,7 +1258,7 @@ class UsersController extends BaseApiController
 
         $result = $this->userService->getNearby($lat, $lon, $filters, $currentUserId);
 
-        return $this->respondWithData($result['items'], [
+        return $this->respondWithData($this->withVerificationBadges($result['items'], $currentUserId), [
             'search' => [
                 'type'      => 'nearby',
                 'lat'       => $lat,
@@ -1746,7 +1749,7 @@ class UsersController extends BaseApiController
 
             $visibilityStats = $this->directoryVisibilityStats($tenantId, $viewerId);
             $totalCount = $search === '' ? $visibilityStats['directory_total'] : $totalCount;
-            return $this->respondWithData($users, array_merge([
+            return $this->respondWithData($this->withVerificationBadges($users, $viewerId), array_merge([
                 'total_items' => $totalCount,
                 'per_page'    => $limit,
                 'offset'      => $offset,
@@ -1761,7 +1764,9 @@ class UsersController extends BaseApiController
             'hours_given' => 'tg.total_given',
         ];
         $orderByField = $validSorts[$sort] ?? 'u.name';
-        $orderBy = "$orderByField $order";
+        // Many members share a value (no rating, no hours, the same name); the id
+        // keeps pages from repeating one of them and skipping another.
+        $orderBy = "$orderByField $order, u.id ASC";
 
         $params = [$tenantId, 'active'];
         $whereClause = 'u.tenant_id = ? AND u.status = ? AND u.is_approved = 1';
@@ -1932,12 +1937,38 @@ class UsersController extends BaseApiController
             return $u;
         }, $users);
 
-        return $this->respondWithData($users, array_merge([
+        return $this->respondWithData($this->withVerificationBadges($users, $viewerId), array_merge([
             'total_items' => $totalCount,
             'per_page'    => $limit,
             'offset'      => $offset,
             'has_more'    => ($offset + $limit) < $totalCount,
         ], $this->directoryVisibilityStats($tenantId, $viewerId)));
+    }
+
+    /**
+     * Add each listed member's verification badges in one query.
+     *
+     * The phone app used to ask for them one card at a time, and the per-member
+     * endpoint allows 30 a minute, so later cards in a 50-row page lost theirs.
+     * Same rule as that endpoint: nothing is said between two people with a block.
+     *
+     * @param  array<int, array<string, mixed>> $rows
+     * @return array<int, array<string, mixed>>
+     */
+    private function withVerificationBadges(array $rows, ?int $viewerId): array
+    {
+        $badges = [];
+        if ($rows !== [] && TenantContext::hasFeature('identity_verification')) {
+            $ids = array_map('intval', array_column($rows, 'id'));
+            $ids = array_values(BlockUserService::withoutBlockedPairs((int) $viewerId, $ids));
+            $badges = $this->verificationBadges->getBatchUserBadges($ids);
+        }
+
+        return array_map(static function (array $row) use ($badges): array {
+            $row['verification_badges'] = $badges[(int) $row['id']] ?? [];
+
+            return $row;
+        }, $rows);
     }
 
     /**

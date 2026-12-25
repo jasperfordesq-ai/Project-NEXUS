@@ -2,6 +2,7 @@
   "global": {
     "common.json:appName": "Registered product name",
     "exchanges.json:radiusKm": "International kilometre unit",
+    "members.json:nearby.radiusOption": "International kilometre unit",
     "profile.json:matchPreferences.thresholds.distance_value": "International kilometre unit template"
   },
   "byLocale": {
