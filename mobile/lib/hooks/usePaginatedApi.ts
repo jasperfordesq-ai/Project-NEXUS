@@ -341,6 +341,8 @@ export function usePaginatedApi<TItem, TResponse>(
     // refresh keeps what is loaded until the new page replaces it.
     setItems([]);
     setResponse(null);
+    // Nor is its next page: if this first load fails, an empty list must not go on asking for one.
+    setHasMore(false);
     void fetchPage(null, true);
 
     return () => {

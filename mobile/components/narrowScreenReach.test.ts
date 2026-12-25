@@ -110,8 +110,14 @@ describe('the feed card action row cannot drop a button off the edge', () => {
     expect(footer?.[1]).toContain('flex-wrap');
   });
 
-  it('drops the word labels on a narrow screen so the row stays one tidy line', () => {
-    expect(read('components/FeedItem.tsx')).toMatch(/const compactActions = screenWidth < \d+;/);
+  it('keeps words out of the row, so it stays one tidy line at every width', () => {
+    // Until 25 Dec 2026 the words were dropped only below 380dp. With them the row needed
+    // 375dp and a 411dp phone had 315, so Save sat on a line of its own there.
+    const source = read('components/FeedItem.tsx');
+    const row = source.slice(source.indexOf('<HeroCard.Footer'), source.indexOf('</HeroCard.Footer>'));
+    expect(row).toContain('handleShare');
+    expect(row).not.toMatch(/>\s*\{?t\('(?:share|comment)'\)/);
+    expect(row).not.toMatch(/: t\('comment'\)\}\s*<\/HeroButton\.Label>/);
   });
 
   it('keeps an accessible name on the buttons whose label it hides', () => {

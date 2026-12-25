@@ -4,10 +4,11 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { contrastText , withAlpha } from '@/lib/utils/color';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FlatList, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
+import { useScrollToTop } from '@react-navigation/native';
 import { Ionicons } from '@/components/ui/Icon';
 import { Card as HeroCard, Surface } from 'heroui-native';
 import { Tabs } from '@/components/ui/NativeTabs';
@@ -20,7 +21,7 @@ import ErrorState from '@/components/ui/ErrorState';
 import { excludeGamificationMilestones, getFeed, type FeedFilter, type FeedItem as FeedItemType, type FeedMode, type FeedResponse } from '@/lib/api/feed';
 import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
 import { useAuth } from '@/lib/hooks/useAuth';
-import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
+import { useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { useRealtimeContext } from '@/lib/context/RealtimeContext';
 import FeedItem, { type FeedCommentTarget, type FeedReactorsTarget } from '@/components/FeedItem';
@@ -28,11 +29,16 @@ import CommentSheet from '@/components/comments/CommentSheet';
 import ReactorsSheet from '@/components/reactions/ReactorsSheet';
 import LocationMissingCard from '@/components/LocationMissingCard';
 import PushPermissionCard from '@/components/PushPermissionCard';
-import CommunityMonthHighlight from '@/components/CommunityMonthHighlight';
+import CommunityMonthHighlight, { useCommunityMonthTotals } from '@/components/CommunityMonthHighlight';
 import TenantBanner from '@/components/TenantBanner';
 import { FeedItemSkeleton } from '@/components/ui/Skeleton';
 import FAB from '@/components/ui/FAB';
 import EmptyState from '@/components/ui/EmptyState';
+import AccentIcon from '@/components/ui/AccentIcon';
+import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
+import { useFeedListEdits } from '@/lib/feed/feedListEdits';
+import { useNewPostsNotice } from '@/lib/feed/useNewPostsNotice';
+import { useAccentForeground, useReadableAccent } from '@/lib/theme/accentForeground';
 import * as Haptics from '@/lib/haptics';
 import { feedVersion } from '@/lib/feedRefreshSignal';
 import NativePressable from '@/components/ui/NativePressable';
@@ -74,11 +80,14 @@ const FILTER_OPTIONS: { key: FeedFilter; icon: keyof typeof Ionicons.glyphMap }[
 
 const LISTING_SUBFILTERS = ['offer', 'request'] as const;
 
+/** The month in the community comes after this many posts: above them it pushed the first one off most screens. */
+const POSTS_BEFORE_MONTH = 3;
+
 export default function HomeScreen() {
   const { fontScale } = useWindowDimensions();
   const largeText = fontScale > 1.3;
   const { t } = useTranslation(['home', 'common', 'exchanges']);
-  const { displayName } = useAuth();
+  const { displayName, user } = useAuth();
   const { hasModule, tenant } = useTenant();
   /*
     A community with the feed module OFF still had its whole feed fetched and rendered here —
@@ -86,25 +95,21 @@ export default function HomeScreen() {
     still loading, offline cold start) keeps the feed, like every other gate in the app.
   */
   const feedUnavailable = tenant !== null && !hasModule('feed');
-  const primary = usePrimaryColor();
+  const primary = useReadableAccent();
+  const onAccent = useAccentForeground();
   const theme = useTheme();
   const [feedMode, setFeedMode] = useState<FeedMode>('ranking');
   const [filter, setFilter] = useState<FeedFilter>('all');
   const [subFilter, setSubFilter] = useState<string | null>(null);
   const [commentTarget, setCommentTarget] = useState<FeedCommentTarget | null>(null);
   const [reactorsTarget, setReactorsTarget] = useState<FeedReactorsTarget | null>(null);
-  const [commentCountOverrides, setCommentCountOverrides] = useState<Record<string, number>>({});
-  // Mirror for stable callbacks — handleOpenComments must not be recreated on
-  // every count change or the memoized FeedItem rows all re-render.
-  const commentCountOverridesRef = useRef<Record<string, number>>({});
-  commentCountOverridesRef.current = commentCountOverrides;
 
   const fetchFeed = useCallback(
     (cursor: string | null) => getFeed(1, cursor, { filter, mode: feedMode, subtype: subFilter }),
     [feedMode, filter, subFilter],
   );
 
-  const { items, isLoading, isLoadingMore, error, hasMore, loadMore, refresh } =
+  const { items, isLoading, isLoadingMore, error, hasMore, loadMore, refresh, mutateItems } =
     usePaginatedApi<FeedItemType, FeedResponse>(fetchFeed, extractFeedPage, [feedMode, filter, subFilter], {
       enabled: !feedUnavailable,
       /*
@@ -116,17 +121,74 @@ export default function HomeScreen() {
       getKey: (item) => `${item.type}-${item.id}`,
     });
 
+  useFeedListEdits(mutateItems);
+
+  const listRef = useRef<FlatList<FeedItemType>>(null);
+  useScrollToTop(listRef);
+
+  /*
+    The hook reports one `error` for a refresh and for the next page, so each result is kept
+    when its request ends. A failed refresh stays true while older posts are loaded below it:
+    the newest ones are still missing.
+  */
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [moreFailed, setMoreFailed] = useState(false);
+  const errorRef = useRef(error);
+  errorRef.current = error;
+  const hasItemsRef = useRef(false);
+  hasItemsRef.current = items.length > 0;
+  useEffect(() => {
+    setMoreFailed(false);
+    // While a retry runs the notice stays, with its own spinner.
+    if (!isLoading) setRefreshError(hasItemsRef.current ? errorRef.current : null);
+  }, [isLoading]);
+  const wasLoadingMoreRef = useRef(false);
+  // Before the screen is drawn, so the list never sees a failed page without its message.
+  useLayoutEffect(() => {
+    if (wasLoadingMoreRef.current && !isLoadingMore) setMoreFailed(Boolean(errorRef.current));
+    wasLoadingMoreRef.current = isLoadingMore;
+  }, [isLoadingMore]);
+  // 🔴 After a failure only Retry asks again. A FlatList calls this each time its footer changes
+  // height, so the message itself set off the next request, for as long as the member stayed there.
+  const loadMoreOnScroll = useCallback(() => {
+    if (!moreFailed) loadMore();
+  }, [loadMore, moreFailed]);
+
+  const { hasNewPosts, check: checkForNewPosts } = useNewPostsNotice({
+    // Saved items are the member's own list; nobody else adds to it.
+    enabled: !feedUnavailable && filter !== 'saved',
+    items,
+    isLoading,
+    failed: Boolean(error),
+    ownUserId: user?.id ?? null,
+    fetchLatest: useCallback(
+      () => getFeed(1, null, { filter, mode: 'recent', subtype: subFilter, perPage: 5 })
+        .then((response) => excludeGamificationMilestones(response.data ?? [])),
+      [filter, subFilter],
+    ),
+  });
+
   const [isRefreshing, setIsRefreshing] = useState(false);
   const wasRefreshingRef = useRef(false);
   // Pull to refresh also re-reads the month's community totals.
   const [highlightRefreshKey, setHighlightRefreshKey] = useState(0);
 
   const handleRefresh = useCallback(() => {
+    setHighlightRefreshKey((key) => key + 1);
+    // Nothing is fetched here, so nothing would end the spinner.
+    if (feedUnavailable) return;
     setIsRefreshing(true);
     wasRefreshingRef.current = true;
-    setHighlightRefreshKey((key) => key + 1);
     refresh();
-  }, [refresh]);
+  }, [feedUnavailable, refresh]);
+  const monthTotals = useCommunityMonthTotals(highlightRefreshKey);
+
+  const showNewPosts = useCallback(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+    // For You is ranked and may put a new post far down. Recent always starts with it.
+    if (feedMode === 'recent') handleRefresh();
+    else setFeedMode('recent');
+  }, [feedMode, handleRefresh]);
 
   /*
     🔴 Re-read on focus ONLY when a writer says the feed moved on.
@@ -143,8 +205,10 @@ export default function HomeScreen() {
       if (current !== seenFeedVersion.current) {
         seenFeedVersion.current = current;
         refresh();
+      } else {
+        checkForNewPosts();
       }
-    }, [refresh]),
+    }, [checkForNewPosts, refresh]),
   );
 
   useEffect(() => {
@@ -159,11 +223,7 @@ export default function HomeScreen() {
     unreadNotifications > 99 ? '99+' : unreadNotifications > 0 ? String(unreadNotifications) : null;
 
   const handleOpenComments = useCallback((target: FeedCommentTarget) => {
-    const key = `${target.targetType}-${target.targetId}`;
-    setCommentTarget({
-      ...target,
-      initialCount: commentCountOverridesRef.current[key] ?? target.initialCount,
-    });
+    setCommentTarget(target);
   }, []);
 
   const handleOpenReactors = useCallback((target: FeedReactorsTarget) => {
@@ -171,24 +231,34 @@ export default function HomeScreen() {
   }, []);
 
   const handleCommentCountChange = useCallback((count: number) => {
-    if (!commentTarget) return;
-    const key = `${commentTarget.targetType}-${commentTarget.targetId}`;
-    setCommentCountOverrides((previous) => ({ ...previous, [key]: count }));
-    setCommentTarget({ ...commentTarget, initialCount: count });
-  }, [commentTarget]);
+    setCommentTarget((current) => (current ? { ...current, initialCount: count } : current));
+  }, []);
 
-  const renderItem = useCallback(({ item }: { item: FeedItemType }) => {
-    const commentKey = `${item.type}-${item.id}`;
+  const monthIndex = Math.min(POSTS_BEFORE_MONTH, items.length) - 1;
+  const renderItem = useCallback(({ item, index }: { item: FeedItemType; index: number }) => {
     return (
-      <FeedItem
-        item={item}
-        commentsCountOverride={commentCountOverrides[commentKey]}
-        onOpenComments={handleOpenComments}
-        onOpenReactors={handleOpenReactors}
-      />
+      <>
+        <FeedItem
+          item={item}
+          onOpenComments={handleOpenComments}
+          onOpenReactors={handleOpenReactors}
+        />
+        {/*
+          "November in {community}": what everyone has shared so far this month, as on the
+          website's dashboard (AWID feedback, Nov 2026: "energy, warmth, and community"). It
+          renders nothing in a quiet month or when the totals cannot load.
+        */}
+        {index === monthIndex ? <CommunityMonthHighlight totals={monthTotals} /> : null}
+      </>
     );
-  }, [commentCountOverrides, handleOpenComments, handleOpenReactors]);
+  }, [handleOpenComments, handleOpenReactors, monthIndex, monthTotals]);
   const keyExtractor = useCallback((item: FeedItemType) => `${item.type}-${item.id}`, []);
+
+  const isFiltered = filter !== 'all' || subFilter !== null;
+  const clearFilters = useCallback(() => {
+    setFilter('all');
+    setSubFilter(null);
+  }, []);
 
   const handleFilterChange = useCallback((nextFilter: FeedFilter) => {
     setFilter(nextFilter);
@@ -208,10 +278,14 @@ export default function HomeScreen() {
    * nowhere to draw.
    */
   return (
-    <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
+    // No bottom edge: the tab bar already keeps clear of the phone's own bar, and both of them
+    // doing it left a blank band above the tabs.
+    <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       <TenantBanner />
 
+      <View className="flex-1" style={{ flex: 1 }}>
       <FlatList<FeedItemType>
+        ref={listRef}
         testID="feed-list"
         // The location reminder in the header has a text field and a Save button. Without these a
         // tap on Save with the keyboard open only closed the keyboard (two taps), and on iOS the
@@ -224,9 +298,11 @@ export default function HomeScreen() {
         refreshControl={
           <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor={primary} colors={[primary]} />
         }
-        onEndReached={loadMore}
+        onEndReached={loadMoreOnScroll}
         onEndReachedThreshold={0.7}
         removeClippedSubviews
+        // Cards are tall: four fill any phone, and the default of ten is drawn before the first is seen.
+        initialNumToRender={4}
         maxToRenderPerBatch={8}
         windowSize={5}
         ListHeaderComponent={
@@ -281,11 +357,6 @@ export default function HomeScreen() {
                   <Text className="text-xs font-semibold" style={{ color: primary }} numberOfLines={1}>
                     {t('feed.greeting', { name: (displayName || '').split(' ')[0] || t('common:labels.friend') })}
                   </Text>
-                  {!feedUnavailable ? (
-                    <Text className={`text-xs ${largeText ? '' : 'leading-4'}`} style={{ color: theme.textSecondary }} numberOfLines={largeText ? undefined : 1}>
-                      {t('feed.subtitle')}
-                    </Text>
-                  ) : null}
                 </View>
                 {/*
                   🔴 The only in-app door to hashtag discovery. `feed-hashtags` — and
@@ -397,16 +468,13 @@ export default function HomeScreen() {
                         </Tabs.Trigger>
                       </Tabs.List>
                     </Tabs>
-                    {filter !== 'all' || subFilter ? (
+                    {isFiltered ? (
                       <HeroButton
                         isIconOnly
                         size="sm"
                         variant="ghost"
                         className="h-12 w-12 rounded-2xl"
-                        onPress={() => {
-                          setFilter('all');
-                          setSubFilter(null);
-                        }}
+                        onPress={clearFilters}
                         accessibilityLabel={t('filter.clear')}
                         style={{ backgroundColor: withAlpha(primary, 0.08) }}
                       >
@@ -454,14 +522,14 @@ export default function HomeScreen() {
                         key={option.key}
                         size="sm"
                         className="min-h-12 px-3"
-                        variant={filter === option.key ? 'secondary' : 'soft'}
+                        variant={filter === option.key ? 'primary' : 'soft'}
                         color={filter === option.key ? 'accent' : 'default'}
                         onPress={() => handleFilterChange(option.key)}
                         accessibilityRole="button"
                         accessibilityState={{ selected: filter === option.key }}
                         accessibilityLabel={t(`filter.${option.key}`)}
                       >
-                        <Ionicons name={option.icon} size={13} color={filter === option.key ? primary : theme.textSecondary} />
+                        <Ionicons name={option.icon} size={13} color={filter === option.key ? onAccent : theme.textSecondary} />
                         <Chip.Label>{t(`filter.${option.key}`)}</Chip.Label>
                       </Chip>
                     ))}
@@ -534,13 +602,13 @@ export default function HomeScreen() {
                 </Surface>
               </NativePressable>
             ) : null}
-            {/*
-              "November in {community}": what everyone has shared so far this month, as on the
-              website's dashboard (AWID feedback, Nov 2026: "energy, warmth, and community").
-              Not part of the feed, so it shows where the feed is switched off too, and it
-              renders nothing in a quiet month or when the totals cannot load.
-            */}
-            <CommunityMonthHighlight refreshKey={highlightRefreshKey} />
+            {refreshError && items.length > 0 ? (
+              <View className="mx-4 mt-3">
+                <RefreshFailedNotice error={refreshError} onRetry={handleRefresh} isRetrying={isLoading} />
+              </View>
+            ) : null}
+            {/* Normally after the first few posts (see renderItem); here when there are none. */}
+            {feedUnavailable || (items.length === 0 && !isLoading) ? <CommunityMonthHighlight totals={monthTotals} /> : null}
           </View>
         }
         ListEmptyComponent={
@@ -570,6 +638,15 @@ export default function HomeScreen() {
                 </HeroButton>
               </HeroCard.Body>
             </HeroCard>
+          ) : isFiltered ? (
+            <EmptyState
+              icon="funnel-outline"
+              title={t('feed.emptyFilteredTitle')}
+              subtitle={t('feed.emptyFilteredSubtitle')}
+              actionLabel={t('feed.showAll')}
+              onAction={clearFilters}
+              testID="feed-empty-filtered"
+            />
           ) : (
             <HeroCard variant="secondary" className="mx-4 my-8">
               <HeroCard.Body className="items-center gap-2">
@@ -581,8 +658,8 @@ export default function HomeScreen() {
           )
         }
         ListFooterComponent={
-          error && items.length > 0 ? (
-            <ErrorState subtitle={error} onRetry={refresh} isRetrying={isLoading || isLoadingMore} />
+          moreFailed && items.length > 0 ? (
+            <ErrorState subtitle={error ?? undefined} onRetry={loadMore} isRetrying={isLoadingMore} />
           ) : isLoadingMore ? (
             <>
               <FeedItemSkeleton />
@@ -594,8 +671,18 @@ export default function HomeScreen() {
             </View>
           ) : null
         }
-        contentContainerStyle={{ paddingBottom: 28 }}
+        // Room to scroll the last card clear of the round "+" button.
+        contentContainerStyle={{ paddingBottom: 88 }}
       />
+      {hasNewPosts ? (
+        <View className="absolute left-0 right-0 top-2 items-center px-4" pointerEvents="box-none" accessibilityLiveRegion="polite">
+          <HeroButton size="sm" className="h-12 rounded-full" onPress={showNewPosts} testID="feed-new-posts">
+            <AccentIcon name="arrow-up" size={16} />
+            <HeroButton.Label>{t('feed.newPosts')}</HeroButton.Label>
+          </HeroButton>
+        </View>
+      ) : null}
+      </View>
 
       {/*
         🔴 An explicit name, because the default is "Action button" — measured with TalkBack

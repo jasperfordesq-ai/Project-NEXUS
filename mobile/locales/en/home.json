@@ -15,7 +15,11 @@
     "subtitle": "Here's what's happening in your timebank",
     "emptyTitle": "No activity yet. Say hello to your community!",
     "emptySubtitle": "Start connecting with your community to see posts here.",
-    "currentView": "{{filter}} view"
+    "currentView": "{{filter}} view",
+    "newPosts": "New posts. Tap to see them.",
+    "emptyFilteredTitle": "Nothing here yet",
+    "emptyFilteredSubtitle": "Nothing matches this view right now.",
+    "showAll": "Show all posts"
   },
   "mode": {
     "forYou": "For You",
@@ -150,7 +154,9 @@
     "unlike": "Unlike",
     "like": "Like",
     "podcast_show": "Podcast show",
-    "podcast_episode": "Podcast episode"
+    "podcast_episode": "Podcast episode",
+    "volunteer_hours": "Volunteer hours",
+    "course": "Course"
   },
   "poll": {
     "totalVotes": "{{count}} votes",
@@ -300,7 +306,8 @@
     "profile": "View profile",
     "blog": "Read post",
     "podcastShow": "View podcast show",
-    "podcastEpisode": "Listen to episode"
+    "podcastEpisode": "Listen to episode",
+    "course": "View course"
   },
   "stats": {
     "reactions": "{{count}} reaction",
@@ -417,5 +424,8 @@
     "hours": "Hours shared",
     "members": "New members",
     "listings": "New offers and requests"
-  }
+  },
+  "volunteerHoursTitle": "Hours volunteered: {{hours}}",
+  "reviewOf": "Review of {{name}}",
+  "reviewStars": "{{rating}} out of 5 stars"
 }

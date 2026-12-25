@@ -23,6 +23,7 @@ import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import FeedItem, { type FeedReactorsTarget } from '@/components/FeedItem';
+import { useFeedListEdits } from '@/lib/feed/feedListEdits';
 import { withRouteGate } from '@/components/withRouteGate';
 
 function normalizeTag(value: string | string[] | undefined): string {
@@ -50,11 +51,12 @@ function FeedHashtagScreen() {
   const [reactorsTarget, setReactorsTarget] = useState<FeedReactorsTarget | null>(null);
   const feedEnabled = hasModule('feed') && Boolean(tag);
   const fetchPosts = useCallback((cursor: string | null) => getHashtagFeed(tag, cursor), [tag]);
-  const { items, response, isLoading, isLoadingMore, error, hasMore, loadMore, refresh } =
+  const { items, response, isLoading, isLoadingMore, error, hasMore, loadMore, refresh, mutateItems } =
     usePaginatedApi(fetchPosts, extractHashtagPage, [tag], {
       enabled: feedEnabled,
       getKey: (item) => `${item.type}-${item.id}`,
     });
+  useFeedListEdits(mutateItems);
   const postCount = response?.meta?.total_items ?? items.length;
   const renderItem = useCallback(({ item }: { item: FeedItemType }) => <FeedItem item={item} onOpenReactors={setReactorsTarget} />, []);
 

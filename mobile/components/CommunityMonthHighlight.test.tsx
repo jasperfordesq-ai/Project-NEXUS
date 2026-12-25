@@ -22,7 +22,11 @@ jest.mock('react-i18next', () => ({
 }));
 jest.mock('@/lib/utils/dateLocale', () => ({ dateLocale: () => 'en-IE' }));
 
-import CommunityMonthHighlight from './CommunityMonthHighlight';
+import CommunityMonthHighlight, { useCommunityMonthTotals } from './CommunityMonthHighlight';
+
+function LoadedHighlight({ refreshKey }: { refreshKey?: number }) {
+  return <CommunityMonthHighlight totals={useCommunityMonthTotals(refreshKey)} />;
+}
 
 beforeEach(() => {
   mockGet.mockReset();
@@ -33,7 +37,7 @@ beforeEach(() => {
 describe('CommunityMonthHighlight', () => {
   it('shows what the community has shared this month, under "{month} in {community}"', async () => {
     mockGet.mockResolvedValue({ data: { month: '2026-11', hours_shared: 12.5, new_members: 3, new_listings: 7 } });
-    const screen = render(<CommunityMonthHighlight />);
+    const screen = render(<LoadedHighlight />);
 
     expect(await screen.findByTestId('community-month-highlight')).toBeTruthy();
     expect(screen.getByText('November in hOUR Timebank')).toBeTruthy();
@@ -44,7 +48,7 @@ describe('CommunityMonthHighlight', () => {
 
   it('leaves out a total still at zero — "0" reads as a scolding, not a welcome', async () => {
     mockGet.mockResolvedValue({ data: { month: '2026-11', hours_shared: 4, new_members: 0, new_listings: 0 } });
-    const screen = render(<CommunityMonthHighlight />);
+    const screen = render(<LoadedHighlight />);
 
     expect(await screen.findByTestId('community-month-hours')).toBeTruthy();
     expect(screen.queryByTestId('community-month-members')).toBeNull();
@@ -53,7 +57,7 @@ describe('CommunityMonthHighlight', () => {
 
   it('shows nothing at all in a quiet month', async () => {
     mockGet.mockResolvedValue({ data: { month: '2026-11', hours_shared: 0, new_members: 0, new_listings: 0 } });
-    const screen = render(<CommunityMonthHighlight />);
+    const screen = render(<LoadedHighlight />);
 
     await waitFor(() => expect(mockGet).toHaveBeenCalled());
     expect(screen.queryByTestId('community-month-highlight')).toBeNull();
@@ -61,7 +65,7 @@ describe('CommunityMonthHighlight', () => {
 
   it('shows nothing when the totals cannot be loaded', async () => {
     mockGet.mockRejectedValue(new Error('offline'));
-    const screen = render(<CommunityMonthHighlight />);
+    const screen = render(<LoadedHighlight />);
 
     await waitFor(() => expect(mockGet).toHaveBeenCalled());
     expect(screen.queryByTestId('community-month-highlight')).toBeNull();
@@ -70,7 +74,7 @@ describe('CommunityMonthHighlight', () => {
   it('leaves out new offers and requests where the community has them switched off', async () => {
     mockListingsOn = false;
     mockGet.mockResolvedValue({ data: { month: '2026-11', hours_shared: 2, new_members: 1, new_listings: 9 } });
-    const screen = render(<CommunityMonthHighlight />);
+    const screen = render(<LoadedHighlight />);
 
     expect(await screen.findByTestId('community-month-members')).toBeTruthy();
     expect(screen.queryByTestId('community-month-listings')).toBeNull();
@@ -78,10 +82,10 @@ describe('CommunityMonthHighlight', () => {
 
   it('reads the totals again when Home is pulled to refresh', async () => {
     mockGet.mockResolvedValue({ data: { month: '2026-11', hours_shared: 2, new_members: 1, new_listings: 1 } });
-    const screen = render(<CommunityMonthHighlight refreshKey={0} />);
+    const screen = render(<LoadedHighlight refreshKey={0} />);
     await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(1));
 
-    screen.rerender(<CommunityMonthHighlight refreshKey={1} />);
+    screen.rerender(<LoadedHighlight refreshKey={1} />);
     await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2));
   });
 });

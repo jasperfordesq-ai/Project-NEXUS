@@ -92,6 +92,44 @@ export function accentForegroundFor(accentHex: string): string {
 }
 
 /**
+ * HeroUI's `bg-default` in dark mode: grey buttons and the chip behind a chosen reaction.
+ * It is the lightest thing the accent is written on there, lighter than any card, so a
+ * colour that can be read on it can be read on the card too.
+ */
+const DARK_BUTTON_SURFACE = '#27272a';
+
+/**
+ * The community's colour for text and icons ON the page rather than on a button.
+ *
+ * In dark mode a deep brand colour is close to unreadable on the dark cards: #be123c is about
+ * 2.8:1 there, and WCAG AA asks for 4.5:1. It is moved towards white, by the same step the
+ * buttons use, until it can be read. In light mode it is the brand colour unchanged.
+ */
+export function readableAccentFor(accentHex: string, scheme: 'light' | 'dark'): string {
+  if (scheme === 'light' || !/^#?(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(accentHex)) return accentHex;
+  let colour = liftForDark(accentHex);
+  while (contrastRatio(colour, DARK_BUTTON_SURFACE) < 4.5) colour = liftForDark(colour);
+  return colour;
+}
+
+export function useReadableAccent(): string {
+  const accent = useOptionalPrimaryColor();
+  const scheme = useSyncExternalStore(themeStore.subscribe, themeStore.getSnapshot, themeStore.getSnapshot);
+  return readableAccentFor(accent, scheme);
+}
+
+/**
+ * The style for the label of a `variant="secondary"` button. HeroUI mixes that label with
+ * BLACK in both schemes, which is right on a light button and measured 2.65:1 on a dark one.
+ * Nothing is overridden in light mode.
+ */
+export function useSecondaryLabelStyle(): { color: string } | undefined {
+  const accent = useOptionalPrimaryColor();
+  const scheme = useSyncExternalStore(themeStore.subscribe, themeStore.getSnapshot, themeStore.getSnapshot);
+  return scheme === 'dark' ? { color: readableAccentFor(accent, scheme) } : undefined;
+}
+
+/**
  * The colour an icon should use inside a primary (accent-filled) button, so it matches the
  * label beside it.
  *

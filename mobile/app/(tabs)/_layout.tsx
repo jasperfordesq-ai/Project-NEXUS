@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
+import { useReadableAccent } from '@/lib/theme/accentForeground';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { useAuthContext } from '@/lib/context/AuthContext';
 import { useRealtimeContext } from '@/lib/context/RealtimeContext';
@@ -103,7 +104,7 @@ export default function TabsLayout() {
 
 function AuthenticatedTabs() {
   const { t } = useTranslation();
-  const primary = usePrimaryColor();
+  const activeTint = useReadableAccent();
   const theme = useTheme();
   const { unreadMessages, refreshCounts } = useRealtimeContext();
   const pathname = usePathname();
@@ -150,7 +151,7 @@ function AuthenticatedTabs() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: primary,
+        tabBarActiveTintColor: activeTint,
         tabBarInactiveTintColor: theme.textSecondary,
         tabBarStyle: {
           backgroundColor: theme.surface,

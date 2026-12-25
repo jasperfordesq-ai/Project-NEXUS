@@ -15,7 +15,11 @@
     "subtitle": "Voici ce qui se passe dans votre banque de temps",
     "emptyTitle": "Aucune activité pour le moment. Dites bonjour à votre communauté !",
     "emptySubtitle": "Commencez à vous connecter avec votre communauté pour voir des publications ici.",
-    "currentView": "{{filter}} voir"
+    "currentView": "{{filter}} voir",
+    "newPosts": "Nouvelles publications. Appuyez pour les voir.",
+    "emptyFilteredTitle": "Rien ici pour le moment",
+    "emptyFilteredSubtitle": "Rien ne correspond à cette vue pour le moment.",
+    "showAll": "Afficher toutes les publications"
   },
   "mode": {
     "forYou": "Pour vous",
@@ -150,7 +154,9 @@
     "unlike": "Je n'aime plus",
     "like": "J'aime",
     "podcast_show": "Podcast",
-    "podcast_episode": "Épisode de podcast"
+    "podcast_episode": "Épisode de podcast",
+    "volunteer_hours": "Heures de bénévolat",
+    "course": "Cours"
   },
   "poll": {
     "totalVotes": "{{count}} votes exprimés",
@@ -302,7 +308,8 @@
     "profile": "Voir le profil",
     "blog": "Lire message",
     "podcastShow": "Voir le podcast",
-    "podcastEpisode": "Écouter l’épisode"
+    "podcastEpisode": "Écouter l’épisode",
+    "course": "Voir le cours"
   },
   "stats": {
     "reactions": "{{count}} réaction",
@@ -419,5 +426,8 @@
     "hours": "Heures partagées",
     "members": "Nouveaux membres",
     "listings": "Nouvelles offres et demandes"
-  }
+  },
+  "volunteerHoursTitle": "Heures de bénévolat : {{hours}}",
+  "reviewOf": "Avis sur {{name}}",
+  "reviewStars": "{{rating}} étoiles sur 5"
 }

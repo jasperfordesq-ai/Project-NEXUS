@@ -336,6 +336,24 @@ describe('usePaginatedApi', () => {
 // readable pair that replaces that.
 // ---------------------------------------------------------------------------
 
+describe('usePaginatedApi — a new view that fails to load', () => {
+  it('has no next page to ask for: that belonged to the view before', async () => {
+    const fetchFn = jest.fn()
+      .mockResolvedValueOnce(makeResponse(['all'], 'page-two', true))
+      .mockRejectedValueOnce(new ApiResponseError(422, 'Refused'));
+    let filter = 'all';
+    const { result, rerender } = renderHook(() => usePaginatedApi(fetchFn, extractor, [filter]));
+    await waitFor(() => expect(result.current.hasMore).toBe(true));
+
+    filter = 'saved';
+    rerender({});
+    await waitFor(() => expect(result.current.error).toBe('Refused'));
+    expect(result.current.hasMore).toBe(false);
+    act(() => result.current.loadMore());
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('usePaginatedApi — machine-readable failure detail', () => {
   it('reports the status and the code the API sent', async () => {
     const fetchFn = jest

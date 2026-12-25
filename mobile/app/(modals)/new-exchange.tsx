@@ -15,6 +15,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from '@/lib/haptics';
 import { useTranslation } from 'react-i18next';
+import { markFeedStale } from '@/lib/feedRefreshSignal';
 import { Card as HeroCard, Spinner } from 'heroui-native';
 import { Chip } from '@/components/ui/StatusChip';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
@@ -302,6 +303,7 @@ function NewExchangeModalInner() {
       if (!isMountedRef.current) return;
       const createdResponse = await createExchange(createPayload, operation.key);
       await completeListingOperation(operation);
+      markFeedStale();
       if (!isMountedRef.current) return;
       created = true;
       const listingId = createdResponse.data?.id;

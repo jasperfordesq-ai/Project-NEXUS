@@ -15,7 +15,11 @@
     "subtitle": "Seo cad atá ag tarlú i do bhanc ama",
     "emptyTitle": "Níl aon ghníomhaíocht fós. Abair hello le do phobal!",
     "emptySubtitle": "Tosaigh ag nascadh le do phobal chun postálacha a fheiceáil anseo.",
-    "currentView": "{{filter}} amharc"
+    "currentView": "{{filter}} amharc",
+    "newPosts": "Postálacha nua. Tapáil chun iad a fheiceáil.",
+    "emptyFilteredTitle": "Níl aon rud anseo fós",
+    "emptyFilteredSubtitle": "Níl aon rud ag teacht leis an amharc seo faoi láthair.",
+    "showAll": "Taispeáin gach postáil"
   },
   "mode": {
     "forYou": "Ar do shon",
@@ -150,7 +154,9 @@
     "unlike": "Ní Maith Liom",
     "like": "Cosúil le",
     "podcast_show": "Clár podchraolta",
-    "podcast_episode": "Eipeasóid phodchraolta"
+    "podcast_episode": "Eipeasóid phodchraolta",
+    "volunteer_hours": "Uaireanta oibre deonaí",
+    "course": "Cúrsa"
   },
   "poll": {
     "totalVotes": "{{count}} vóta",
@@ -306,7 +312,8 @@
     "profile": "Féach ar phróifíl",
     "blog": "Léigh postáil",
     "podcastShow": "Féach ar an gclár podchraolta",
-    "podcastEpisode": "Éist leis an eipeasóid"
+    "podcastEpisode": "Éist leis an eipeasóid",
+    "course": "Féach ar an gcúrsa"
   },
   "stats": {
     "reactions": "{{count}} freagairt",
@@ -423,5 +430,8 @@
     "hours": "Uaireanta roinnte",
     "members": "Baill nua",
     "listings": "Tairiscintí agus iarratais nua"
-  }
+  },
+  "volunteerHoursTitle": "Uaireanta oibre deonaí: {{hours}}",
+  "reviewOf": "Léirmheas: {{name}}",
+  "reviewStars": "{{rating}} réalta as 5"
 }

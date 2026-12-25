@@ -67,6 +67,8 @@ import RemoteImage from '@/components/ui/RemoteImage';
 import ItemCover from '@/components/ui/ItemCover';
 import CategoryLabel from '@/components/ui/CategoryLabel';
 import { listingColour, useItemPalette, useListingThemeColours } from '@/lib/theme/useItemColours';
+import type { ReactionsSummary } from '@/lib/api/feed';
+import { announceFeedLike } from '@/lib/feed/feedListEdits';
 
 interface DetailStateProps {
   title: string;
@@ -403,11 +405,14 @@ function ExchangeDetailModalInner() {
     setLikesCount((current) => wasLiked ? Math.max(0, current - 1) : current + 1);
     try {
       const response = await toggleExchangeLike(listing.id);
-      if (!isMountedRef.current) return;
-      const payload = (response.data ?? response) as { liked?: boolean; status?: string; action?: string; likes_count?: number };
+      const payload = (response.data ?? response) as { liked?: boolean; status?: string; action?: string; likes_count?: number; reactions?: ReactionsSummary };
       const nextLiked = payload.liked ?? (payload.status === 'liked' || payload.action === 'liked' || !wasLiked);
+      const nextCount = payload.likes_count ?? Math.max(0, previousCount + (nextLiked ? 1 : -1));
+      // Before the check below: the member may already be back in the feed.
+      announceFeedLike({ type: 'listing', id: listing.id }, Boolean(nextLiked), nextCount, payload.reactions);
+      if (!isMountedRef.current) return;
       setIsLiked(Boolean(nextLiked));
-      setLikesCount(payload.likes_count ?? previousCount + (nextLiked ? 1 : -1));
+      setLikesCount(nextCount);
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } catch (err) {
       let recovered: Exchange | null = null;
@@ -419,10 +424,12 @@ function ExchangeDetailModalInner() {
           // Preserve the original uncertain failure below.
         }
       }
+      const recoveredCount = recovered?.likes_count ?? (wasLiked ? Math.max(0, previousCount - 1) : previousCount + 1);
+      if (recovered) announceFeedLike({ type: 'listing', id: listing.id }, !wasLiked, recoveredCount);
       if (!isMountedRef.current) return;
       if (recovered) {
-        setIsLiked(Boolean(recovered.is_liked));
-        setLikesCount(recovered.likes_count ?? (wasLiked ? Math.max(0, previousCount - 1) : previousCount + 1));
+        setIsLiked(!wasLiked);
+        setLikesCount(recoveredCount);
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       } else {
         setIsLiked(wasLiked);

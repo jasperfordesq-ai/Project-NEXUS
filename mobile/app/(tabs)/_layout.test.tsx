@@ -49,6 +49,7 @@ jest.mock('@/lib/hooks/useTheme', () => ({
 let mockCapabilities: { features: Record<string, boolean>; modules: Record<string, boolean> } | null = null;
 jest.mock('@/lib/context/TenantContext', () => ({
   useOptionalTenantCapabilities: () => mockCapabilities,
+  useOptionalPrimaryColor: () => '#006FEE',
 }));
 
 jest.mock('@/lib/context/RealtimeContext', () => ({

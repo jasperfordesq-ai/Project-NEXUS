@@ -30,7 +30,24 @@
   "tenants": {
     "agoris": {
       "accent": "#0f766e",
-      "note": "Teal. The only local tenant with a real primary_color, so it is the test case for a community whose colour is nothing like the platform default."
+      "note": "Teal. The first community built in, and the test case for a colour that is nothing like the platform default."
+    },
+    "hour-timebank": {
+      "accent": "#be123c",
+      "note": "Read from the live site on 25 Dec 2026."
+    },
+    "timebanking-org": {
+      "accent": "#be123c",
+      "note": "Read from the live site on 25 Dec 2026."
+    },
+    "awid": {
+      "accent": "#a3195b",
+      "accentDark": "#c56b95",
+      "note": "Read from the live site on 25 Dec 2026. The dark accent is a step lighter than the generator's own, which gave button labels 4.42:1 (AA asks for 4.5:1)."
+    },
+    "nexus-demo": {
+      "accent": "#15803d",
+      "note": "Read from the live site on 25 Dec 2026."
     }
   }
 }

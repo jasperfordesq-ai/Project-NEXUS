@@ -37,6 +37,7 @@ import { toggleLike, type PollData } from '@/lib/api/feed';
 import { closePoll, deletePoll, getPoll, type Poll } from '@/lib/api/polls';
 import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
+import { announceFeedLike } from '@/lib/feed/feedListEdits';
 import { announcePollChange } from '@/lib/polls/pollChanges';
 import { buildWebUrl } from '@/lib/utils/webUrl';
 
@@ -132,6 +133,7 @@ function PollDetailScreen({ pollId }: { pollId: number | null }) {
     likingRef.current = true;
     try {
       const { data } = await toggleLike('poll', poll.id);
+      announceFeedLike({ type: 'poll', id: poll.id }, data.action === 'liked', data.likes_count, data.reactions);
       if (mountedRef.current) {
         setPoll((current) => (current ? { ...current, is_liked: data.action === 'liked', likes_count: data.likes_count } : current));
       }

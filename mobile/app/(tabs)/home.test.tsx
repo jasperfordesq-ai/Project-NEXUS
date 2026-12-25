@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { act, render, fireEvent } from '@testing-library/react-native';
 
 // --- Mocks ---
 
@@ -14,6 +14,18 @@ const mockRouterPush = jest.fn();
 // "this community switched the feed off" from "we do not know yet".
 const mockHasModule = jest.fn((_module: string) => true);
 let mockTenant: { id: number; slug: string } | null = { id: 2, slug: 'hour-timebank' };
+
+const mockUseScrollToTop = jest.fn();
+jest.mock('@react-navigation/native', () => ({ useScrollToTop: (ref: unknown) => mockUseScrollToTop(ref) }));
+
+const mockMonthTotals = jest.fn();
+jest.mock('@/lib/api/community', () => ({ getCommunityThisMonth: () => mockMonthTotals() }));
+
+let mockNewPosts = { hasNewPosts: false, check: jest.fn() };
+const mockUseNewPostsNotice = jest.fn();
+jest.mock('@/lib/feed/useNewPostsNotice', () => ({
+  useNewPostsNotice: (options: unknown) => { mockUseNewPostsNotice(options); return mockNewPosts; },
+}));
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
@@ -31,7 +43,6 @@ jest.mock('react-i18next', () => ({
     t: (key: string, opts?: Record<string, unknown>) => {
       const map: Record<string, string> = {
         'feed.greeting': opts ? `Hello, ${String(opts.name ?? '')}` : 'Hello, Friend',
-        'feed.subtitle': "Here's what's happening in your timebank",
         'feed.emptyTitle': 'No activity yet. Say hello to your community!',
         'notifications.title': 'Notifications',
         'notifications.titleWithCount': `Notifications, ${String(opts?.unread ?? '')} unread`,
@@ -134,18 +145,15 @@ jest.mock('@/lib/api/exchanges', () => ({
 jest.mock('@/components/FeedItem', () => {
   const MockFeedItem = ({
     item,
-    commentsCountOverride,
     onOpenComments,
   }: {
     item: { id: number; type?: string; content?: string; comments_count?: number };
-    commentsCountOverride?: number;
     onOpenComments?: (target: { targetType: string; targetId: number; initialCount: number }) => void;
   }) => {
     const { Pressable, Text } = require('react-native');
     return (
       <>
         <Text>{item.content ?? `feed-item-${item.id}`}</Text>
-        {commentsCountOverride != null ? <Text>{`override-count-${commentsCountOverride}`}</Text> : null}
         <Pressable
           accessibilityLabel={`open-comments-${item.id}`}
           onPress={() => onOpenComments?.({
@@ -168,11 +176,13 @@ jest.mock('@/components/comments/CommentSheet', () => {
     visible,
     targetType,
     targetId,
+    initialCount,
     onCountChange,
   }: {
     visible: boolean;
     targetType: string;
     targetId: number;
+    initialCount?: number;
     onCountChange?: (count: number) => void;
   }) => {
     const { Pressable, Text } = require('react-native');
@@ -180,6 +190,7 @@ jest.mock('@/components/comments/CommentSheet', () => {
     return (
       <>
         <Text>{`home-comments-${targetType}-${targetId}`}</Text>
+        <Text>{`sheet-count-${initialCount}`}</Text>
         <Pressable accessibilityLabel="mock-comment-count-change" onPress={() => onCountChange?.(7)}>
           <Text>count-change</Text>
         </Pressable>
@@ -214,6 +225,7 @@ const defaultPaginatedState = {
   hasMore: false,
   loadMore: jest.fn(),
   refresh: jest.fn(),
+  mutateItems: jest.fn(),
 };
 
 beforeEach(() => {
@@ -228,6 +240,8 @@ beforeEach(() => {
   mockHasModule.mockReturnValue(true);
   mockTenant = { id: 2, slug: 'hour-timebank' };
   mockAuthUser = { id: 1, email: 'alice@example.com', name: 'Alice Smith' };
+  mockNewPosts = { hasNewPosts: false, check: jest.fn() };
+  mockMonthTotals.mockResolvedValue({ data: { month: '2026-12', hours_shared: 0, new_members: 0, new_listings: 0 } });
 });
 
 const mockFeedItem = {
@@ -267,29 +281,113 @@ describe('HomeScreen', () => {
     });
   });
 
-  it('offers recovery without losing loaded rows after a later request fails', () => {
+  it('says at the top that a refresh failed, and keeps the posts it has', () => {
     const refresh = jest.fn();
-    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState,
-      items: [mockFeedItem], error: 'Connection interrupted', hasMore: true, refresh });
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [mockFeedItem], isLoading: true, refresh });
     const screen = render(<HomeScreen />);
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [mockFeedItem], error: 'Connection interrupted', refresh });
+    screen.rerender(<HomeScreen />);
+
     expect(screen.getByText('Hello, timebank!')).toBeTruthy();
-    expect(screen.getByText('Connection interrupted')).toBeTruthy();
+    expect(screen.getByTestId('refresh-failed-notice')).toBeTruthy();
+    // Said once, where the member is, not at the end of a long list.
+    expect(screen.queryByText('Connection interrupted')).toBeNull();
     fireEvent.press(screen.getByText('Retry'));
     expect(refresh).toHaveBeenCalledTimes(1);
+
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [mockFeedItem], isLoading: true, refresh });
+    screen.rerender(<HomeScreen />);
+    expect(screen.getByTestId('refresh-failed-notice')).toBeTruthy();
+
     mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [mockFeedItem], refresh });
     screen.rerender(<HomeScreen />);
-    expect(screen.getByText('Hello, timebank!')).toBeTruthy();
+    expect(screen.queryByTestId('refresh-failed-notice')).toBeNull();
+  });
+
+  it('keeps saying the refresh failed while older posts are loaded, and shows no error for them', () => {
+    const page = { ...defaultPaginatedState, items: [mockFeedItem], hasMore: true };
+    mockUsePaginatedApi.mockReturnValue({ ...page, isLoading: true });
+    const screen = render(<HomeScreen />);
+    const step = (state: object) => {
+      mockUsePaginatedApi.mockReturnValue({ ...page, ...state });
+      screen.rerender(<HomeScreen />);
+    };
+    step({ error: 'Connection interrupted' });
+    step({ error: 'Connection interrupted', isLoadingMore: true });
+    expect(screen.getByTestId('refresh-failed-notice')).toBeTruthy();
     expect(screen.queryByText('Connection interrupted')).toBeNull();
+
+    // The older page arrived. The newest posts are still missing.
+    step({});
+    expect(screen.getByTestId('refresh-failed-notice')).toBeTruthy();
+
+    step({ isLoading: true });
+    step({});
+    expect(screen.queryByTestId('refresh-failed-notice')).toBeNull();
+  });
+
+  it('tries the next page again, not the whole feed, when loading more failed', () => {
+    const refresh = jest.fn();
+    const loadMore = jest.fn();
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [mockFeedItem], hasMore: true, isLoadingMore: true, refresh, loadMore });
+    const screen = render(<HomeScreen />);
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [mockFeedItem], hasMore: true, error: 'Connection interrupted', refresh, loadMore });
+    screen.rerender(<HomeScreen />);
+
+    expect(screen.queryByTestId('refresh-failed-notice')).toBeNull();
+    expect(screen.getByText('Connection interrupted')).toBeTruthy();
+    fireEvent.press(screen.getByText('Retry'));
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('leaves the next try to the member after loading more failed, instead of asking for ever', () => {
+    const loadMore = jest.fn();
+    const page = { ...defaultPaginatedState, items: [mockFeedItem], hasMore: true, loadMore };
+    mockUsePaginatedApi.mockReturnValue({ ...page, isLoadingMore: true });
+    const screen = render(<HomeScreen />);
+    const step = (state: object) => {
+      mockUsePaginatedApi.mockReturnValue({ ...page, ...state });
+      screen.rerender(<HomeScreen />);
+    };
+    step({ error: 'Connection interrupted' });
+    // The list asks again each time the footer changes height.
+    screen.getByTestId('feed-list').props.onEndReached();
+    expect(loadMore).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByText('Retry'));
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    // The message stays put while that runs, so the footer keeps its height.
+    step({ error: 'Connection interrupted', isLoadingMore: true });
+    expect(screen.getByText('Connection interrupted')).toBeTruthy();
+
+    step({});
+    expect(screen.queryByText('Connection interrupted')).toBeNull();
+    screen.getByTestId('feed-list').props.onEndReached();
+    expect(loadMore).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not call a first load that failed a failed refresh', () => {
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, isLoading: true });
+    const screen = render(<HomeScreen />);
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, error: 'Connection interrupted' });
+    screen.rerender(<HomeScreen />);
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [mockFeedItem] });
+    screen.rerender(<HomeScreen />);
+    expect(screen.queryByTestId('refresh-failed-notice')).toBeNull();
+  });
+
+  it('ends the pull-to-refresh spinner where the feed is switched off', () => {
+    mockHasModule.mockReturnValue(false);
+    const screen = render(<HomeScreen />);
+    const control = () => screen.getByTestId('feed-list').props.refreshControl.props;
+    act(() => control().onRefresh());
+    expect(control().refreshing).toBe(false);
   });
 
   it('renders the greeting with the user first name', () => {
     const { getByText } = render(<HomeScreen />);
     expect(getByText('Hello, Alice', { exact: false })).toBeTruthy();
-  });
-
-  it('renders the feed subtitle', () => {
-    const { getByText } = render(<HomeScreen />);
-    expect(getByText("Here's what's happening in your timebank")).toBeTruthy();
   });
 
   it('keeps dashboard summary cards off the feed-first landing page', () => {
@@ -356,7 +454,7 @@ describe('HomeScreen', () => {
     expect(getByText('home-comments-post-1')).toBeTruthy();
   });
 
-  it('keeps updated comment counts in the home feed target map', () => {
+  it('hands the open comment sheet its own new count', () => {
     mockUsePaginatedApi.mockReturnValue({
       items: [{ ...mockFeedItem, comments_count: 2 }],
       isLoading: false,
@@ -373,11 +471,11 @@ describe('HomeScreen', () => {
     fireEvent.press(getByLabelText('mock-comment-count-change'));
 
     expect(getByText('home-comments-post-1')).toBeTruthy();
-    expect(getByText('override-count-7')).toBeTruthy();
+    expect(getByText('sheet-count-7')).toBeTruthy();
   });
 
   it('shows error message with Retry button when feed fails to load', () => {
-    mockUsePaginatedApi.mockReturnValueOnce({
+    mockUsePaginatedApi.mockReturnValue({
       items: [],
       isLoading: false,
       isLoadingMore: false,
@@ -449,7 +547,7 @@ describe('HomeScreen', () => {
     🔴 The feed's furniture must go with the feed.
 
     Switching the module off blanked only the LIST. The "Community Feed" heading, the
-    "here's what's happening in your timebank" subtitle, the hashtag door, the For You /
+    hashtag door, the For You /
     Recent tabs and the filter chips all stayed, sitting above a padlock that said the
     feature was off — a working-looking feed screen with a hole in the middle, and
     controls that filtered nothing. The hashtag button was worse than cosmetic: its
@@ -460,14 +558,13 @@ describe('HomeScreen', () => {
     a lone icon, and the notification bell, which is the only door to notifications on
     this screen.
   */
-  it('hides the feed heading, subtitle, hashtag door and filters when the feed is switched off', () => {
+  it('hides the feed heading, hashtag door and filters when the feed is switched off', () => {
     mockHasModule.mockReturnValue(false);
 
     const { queryByTestId, queryByText, queryByLabelText } = render(<HomeScreen />);
 
     expect(queryByTestId('feed-unavailable')).toBeTruthy();
     expect(queryByText('feed.title')).toBeNull();
-    expect(queryByText("Here's what's happening in your timebank")).toBeNull();
     expect(queryByTestId('home-hashtags')).toBeNull();
     expect(queryByText('mode.forYou')).toBeNull();
     expect(queryByText('mode.recent')).toBeNull();
@@ -493,7 +590,6 @@ describe('HomeScreen', () => {
     expect(queryByTestId('feed-unavailable')).toBeNull();
     expect(queryByTestId('feed-composer-trigger')).toBeTruthy();
     expect(queryByTestId('home-hashtags')).toBeTruthy();
-    expect(queryByText("Here's what's happening in your timebank")).toBeTruthy();
   });
 
   /*
@@ -510,7 +606,8 @@ describe('HomeScreen', () => {
     const { getByTestId } = render(<HomeScreen />);
     const list = getByTestId('feed-list');
 
-    expect(list.props.onEndReached).toBe(loadMore);
+    list.props.onEndReached();
+    expect(loadMore).toHaveBeenCalledTimes(1);
     // A threshold of 0 only fires at the very bottom, which reads as a dead scroll.
     expect(list.props.onEndReachedThreshold).toBeGreaterThan(0);
   });
@@ -616,5 +713,93 @@ describe('HomeScreen', () => {
     fireEvent.press(getByTestId('home-hashtags'));
 
     expect(mockRouterPush).toHaveBeenCalledWith('/(modals)/feed-hashtags');
+  });
+
+  it('goes back to the top when Home is tapped again', () => {
+    render(<HomeScreen />);
+    expect(mockUseScrollToTop).toHaveBeenCalledWith(expect.objectContaining({ current: expect.anything() }));
+  });
+
+  it('keeps the loaded posts in step with what a member does on a card', () => {
+    const { announceFeedChange } = require('@/lib/feed/feedListEdits');
+    const mutateItems = jest.fn();
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [mockFeedItem], mutateItems });
+    render(<HomeScreen />);
+
+    announceFeedChange({ type: 'post', id: 1 }, { is_liked: true });
+
+    expect(mutateItems.mock.calls[0]![0]([mockFeedItem])[0]).toMatchObject({ id: 1, is_liked: true });
+  });
+
+  it('offers new posts, and shows them when asked', () => {
+    const refresh = jest.fn();
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [mockFeedItem], refresh });
+    const screen = render(<HomeScreen />);
+    expect(screen.queryByTestId('feed-new-posts')).toBeNull();
+
+    mockNewPosts = { hasNewPosts: true, check: jest.fn() };
+    screen.rerender(<HomeScreen />);
+    fireEvent.press(screen.getByTestId('feed-new-posts'));
+
+    // For You is ranked, so the new post could be far down it. Recent always starts with it.
+    expect(mockUsePaginatedApi.mock.lastCall![2]).toEqual(['recent', 'all', null]);
+    expect(refresh).not.toHaveBeenCalled();
+
+    // Already in Recent: read it again.
+    fireEvent.press(screen.getByTestId('feed-new-posts'));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('checks for new posts in the view on screen, newest first', async () => {
+    const { getFeed } = require('@/lib/api/feed');
+    getFeed.mockResolvedValue({ data: [mockFeedItem, { ...mockFeedItem, id: 2, type: 'level_up' }], meta: {} });
+    render(<HomeScreen />);
+    const options = mockUseNewPostsNotice.mock.calls[0]![0] as { fetchLatest: () => Promise<{ id: number }[]> };
+
+    await expect(options.fetchLatest()).resolves.toEqual([mockFeedItem]);
+    expect(getFeed).toHaveBeenCalledWith(1, null, { filter: 'all', mode: 'recent', subtype: null, perPage: 5 });
+  });
+
+  it('offers the way back when a filter finds nothing', () => {
+    const screen = render(<HomeScreen />);
+    expect(screen.queryByText('feed.showAll')).toBeNull();
+
+    fireEvent.press(screen.getByLabelText('filter.polls'));
+    expect(screen.getByText('feed.emptyFilteredTitle')).toBeTruthy();
+    fireEvent.press(screen.getByText('feed.showAll'));
+
+    expect(screen.getByText('No activity yet. Say hello to your community!')).toBeTruthy();
+  });
+
+  describe('the month in the community', () => {
+    const posts = [1, 2, 3, 4].map((id) => ({ ...mockFeedItem, id, content: `post ${id}` }));
+    beforeEach(() => mockMonthTotals.mockResolvedValue({ data: { month: '2026-12', hours_shared: 4, new_members: 2, new_listings: 0 } }));
+
+    it('comes after the first posts instead of pushing them down', async () => {
+      mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: posts });
+      const screen = render(<HomeScreen />);
+      await screen.findByTestId('community-month-highlight');
+
+      const order = screen.root
+        .findAll((node) => typeof node.type === 'string'
+          && (node.props.testID === 'community-month-highlight' || /^post \d$/.test(String(node.props.children))))
+        .map((node) => (node.props.testID ? 'month' : String(node.props.children)));
+      expect(order).toEqual(['post 1', 'post 2', 'post 3', 'month', 'post 4']);
+      expect(screen.getAllByTestId('community-month-highlight')).toHaveLength(1);
+    });
+
+    it('comes after the last post of a short list', async () => {
+      mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: posts.slice(0, 1) });
+      expect(await render(<HomeScreen />).findByTestId('community-month-highlight')).toBeTruthy();
+    });
+
+    it('is still there when the community has no posts, or its feed is switched off', async () => {
+      const empty = render(<HomeScreen />);
+      expect(await empty.findByTestId('community-month-highlight')).toBeTruthy();
+      empty.unmount();
+
+      mockHasModule.mockReturnValue(false);
+      expect(await render(<HomeScreen />).findByTestId('community-month-highlight')).toBeTruthy();
+    });
   });
 });

@@ -40,18 +40,15 @@ interface Tile {
   icon: IoniconName;
 }
 
-interface Props {
-  /** Change it to read the totals again (the Home tab's pull to refresh). */
-  refreshKey?: number;
-}
-
-export default function CommunityMonthHighlight({ refreshKey = 0 }: Props) {
-  const { t } = useTranslation('home');
-  const theme = useTheme();
-  const scheme = useColourScheme();
-  const palette = useItemPalette();
-  const tenantContext = useOptionalTenantContext();
-  const tenant = tenantContext?.tenant ?? null;
+/**
+ * The month's totals, or null until they load. Read by the SCREEN, not by the card: on Home
+ * the card is one row of a long list, which removes and redraws rows as they scroll, and each
+ * redraw would ask the server again.
+ *
+ * @param refreshKey change it to read the totals again (Home's pull to refresh)
+ */
+export function useCommunityMonthTotals(refreshKey = 0): CommunityMonthTotals | null {
+  const tenantId = useOptionalTenantContext()?.tenant?.id;
   const [totals, setTotals] = useState<CommunityMonthTotals | null>(null);
 
   useEffect(() => {
@@ -66,7 +63,18 @@ export default function CommunityMonthHighlight({ refreshKey = 0 }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [refreshKey, tenant?.id]);
+  }, [refreshKey, tenantId]);
+
+  return totals;
+}
+
+export default function CommunityMonthHighlight({ totals }: { totals: CommunityMonthTotals | null }) {
+  const { t } = useTranslation('home');
+  const theme = useTheme();
+  const scheme = useColourScheme();
+  const palette = useItemPalette();
+  const tenantContext = useOptionalTenantContext();
+  const tenant = tenantContext?.tenant ?? null;
 
   // Unknown configuration (cold start) shows offers, like every other gate in the app.
   const showListings = !tenant || tenantContext?.hasModule('listings') !== false;
@@ -98,7 +106,7 @@ export default function CommunityMonthHighlight({ refreshKey = 0 }: Props) {
   return (
     <Surface
       variant="default"
-      className="mx-3 mt-2 gap-3 rounded-panel px-4 py-4"
+      className="mx-4 my-2 gap-3 rounded-panel px-4 py-4"
       style={{ borderWidth: 1, borderColor: theme.borderSubtle }}
       testID="community-month-highlight"
     >

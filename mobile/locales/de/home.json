@@ -15,7 +15,11 @@
     "subtitle": "Hier ist, was in Ihrer Zeitbank passiert",
     "emptyTitle": "Noch keine Aktivität. Begrüßen Sie Ihre Community!",
     "emptySubtitle": "Verbinde dich mit deiner Community, um hier Beiträge zu sehen.",
-    "currentView": "{{filter}} anzeigen"
+    "currentView": "{{filter}} anzeigen",
+    "newPosts": "Neue Beiträge. Tippen, um sie anzuzeigen.",
+    "emptyFilteredTitle": "Hier ist noch nichts",
+    "emptyFilteredSubtitle": "Zurzeit passt nichts zu dieser Ansicht.",
+    "showAll": "Alle Beiträge anzeigen"
   },
   "mode": {
     "forYou": "Für Sie",
@@ -150,7 +154,9 @@
     "unlike": "Gefällt mir nicht mehr",
     "like": "Gefällt mir",
     "podcast_show": "Podcast",
-    "podcast_episode": "Podcastfolge"
+    "podcast_episode": "Podcastfolge",
+    "volunteer_hours": "Freiwilligenstunden",
+    "course": "Kurs"
   },
   "poll": {
     "totalVotes": "{{count}} Stimmen",
@@ -300,7 +306,8 @@
     "profile": "Profil anzeigen",
     "blog": "Beitrag lesen",
     "podcastShow": "Podcast ansehen",
-    "podcastEpisode": "Folge anhören"
+    "podcastEpisode": "Folge anhören",
+    "course": "Kurs ansehen"
   },
   "stats": {
     "reactions": "{{count}} Reaktion",
@@ -417,5 +424,8 @@
     "hours": "Geteilte Stunden",
     "members": "Neue Mitglieder",
     "listings": "Neue Angebote und Anfragen"
-  }
+  },
+  "volunteerHoursTitle": "Ehrenamtlich geleistete Stunden: {{hours}}",
+  "reviewOf": "Bewertung für {{name}}",
+  "reviewStars": "{{rating}} von 5 Sternen"
 }

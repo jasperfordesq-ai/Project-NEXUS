@@ -16,6 +16,7 @@ import { Button as HeroButton } from '@/components/ui/NativeButton';
 import AccentIcon from '@/components/ui/AccentIcon';
 import { Ionicons } from '@/components/ui/Icon';
 import { excludeGamificationMilestones, getFeed, type FeedItem as FeedItemType, type FeedResponse } from '@/lib/api/feed';
+import { useFeedListEdits } from '@/lib/feed/feedListEdits';
 import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
@@ -51,6 +52,8 @@ export default function GroupFeedPanel({
     [groupId, canView],
     { enabled: canView && groupId > 0, clearOnRefusal: true, getKey: item => `${item.type}:${item.id}` },
   );
+
+  useFeedListEdits(feed.mutateItems);
 
   useEffect(() => {
     if (refreshToken > 0 && canView) feed.refresh();

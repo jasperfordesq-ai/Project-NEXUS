@@ -14,6 +14,7 @@ import { Card as HeroCard, Spinner } from 'heroui-native';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import { Chip } from '@/components/ui/StatusChip';
 import { useTranslation } from 'react-i18next';
+import { markFeedStale } from '@/lib/feedRefreshSignal';
 
 import AppTopBar from '@/components/ui/AppTopBar';
 import { useAppToast } from '@/components/ui/AppToast';
@@ -28,7 +29,7 @@ import PollEndDateField from '@/components/polls/PollEndDateField';
 import PollWordFields from '@/components/polls/PollWordFields';
 import { getFeed, getFeedAuthor, type FeedItem, type PollData } from '@/lib/api/feed';
 import { createPoll, getPollCategories, listPolls, type Poll, type PollListResponse } from '@/lib/api/polls';
-import { onPollChange } from '@/lib/polls/pollChanges';
+import { announcePollChange, onPollChange } from '@/lib/polls/pollChanges';
 import {
   POLL_LIMITS,
   dayFromToday,
@@ -329,6 +330,7 @@ function PollsScreen({ draftScope, groupId, invalidGroupId }: { draftScope: Crea
       } as const;
       const operation = await reservePollCreationOperation(JSON.stringify(payload));
       await createPoll(payload, operation.key);
+      markFeedStale();
       draftSaveEnabledRef.current = false;
       const cleared = await clearDraft();
       if (!cleared) {
@@ -432,9 +434,9 @@ function PollsScreen({ draftScope, groupId, invalidGroupId }: { draftScope: Crea
 
   const renderItem = useCallback(
     ({ item }: { item: Poll }) => (
-      <PollListCard poll={item} primary={primary} t={t} onVoted={(updated) => keepChange(item.id, updated)} />
+      <PollListCard poll={item} primary={primary} t={t} onVoted={(updated) => announcePollChange({ type: 'updated', poll: { ...item, ...updated } })} />
     ),
-    [keepChange, primary, t],
+    [primary, t],
   );
 
   const emptyMessage = category

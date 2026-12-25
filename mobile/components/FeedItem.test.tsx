@@ -9,6 +9,9 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import type { FeedItem as FeedItemType } from '@/lib/api/feed';
 import FeedItem from './FeedItem';
+import { announceFeedChange, announceFeedRemoval } from '@/lib/feed/feedListEdits';
+
+jest.mock('@/lib/feed/feedListEdits', () => ({ announceFeedChange: jest.fn(), announceFeedRemoval: jest.fn() }));
 
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
@@ -20,9 +23,13 @@ jest.mock('expo-router', () => ({
   },
 }));
 
+const mockTranslate = jest.fn();
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, opts?: Record<string, unknown>) => opts?.defaultValue ? String(opts.defaultValue) : key,
+    t: (key: string, opts?: Record<string, unknown>) => {
+      mockTranslate(key, opts);
+      return opts?.defaultValue ? String(opts.defaultValue) : key;
+    },
   }),
 }));
 
@@ -73,6 +80,7 @@ const mockMute = jest.fn();
 const mockReport = jest.fn();
 
 jest.mock('@/lib/api/feedModeration', () => ({
+  canModerateFeedType: jest.requireActual('@/lib/api/feedModeration').canModerateFeedType,
   hideFeedItem: (...args: unknown[]) => mockHide(...args),
   markFeedItemNotInterested: (...args: unknown[]) => mockNotInterested(...args),
   muteFeedAuthor: (...args: unknown[]) => mockMute(...args),
@@ -272,7 +280,7 @@ describe('FeedItem', () => {
     // The translation stub in this file returns the key, so this asserts the control is
     // rendered — the wording itself is covered by the locale content tests.
     expect(getByText('readMore')).toBeTruthy();
-    expect(getByText(long.trim()).props.numberOfLines).toBe(4);
+    expect(getByText(long.trim()).props.numberOfLines).toBe(5);
   });
 
   /**
@@ -367,8 +375,8 @@ describe('FeedItem', () => {
     } as FeedItemType;
     const { router } = require('expo-router');
 
-    const { getByText } = render(<FeedItem item={item} />);
-    fireEvent.press(getByText('comment'));
+    const { getByLabelText, getByText } = render(<FeedItem item={item} />);
+    fireEvent.press(getByLabelText('comment'));
 
     expect(getByText('comments-listing-501')).toBeTruthy();
     expect(router.push).not.toHaveBeenCalled();
@@ -398,8 +406,8 @@ describe('FeedItem', () => {
     } as FeedItemType;
     const { router } = require('expo-router');
 
-    const { getAllByText, getByText } = render(<FeedItem item={item} />);
-    fireEvent.press(getAllByText('stats.comments')[0]);
+    const { getByText } = render(<FeedItem item={item} />);
+    fireEvent.press(getByText('4'));
 
     expect(getByText('comments-listing-502')).toBeTruthy();
     expect(router.push).not.toHaveBeenCalled();
@@ -1125,5 +1133,138 @@ describe('feed link previews', () => {
     fireEvent.press(getByTestId('feed-link-preview'));
 
     expect(openURL).not.toHaveBeenCalled();
+  });
+});
+
+describe('what a card remembers, says and offers (home screen review, 25 Dec 2026)', () => {
+  const api = require('@/lib/api/feed') as Record<string, jest.Mock>;
+  const card = (overrides: Record<string, unknown> = {}) => ({
+    id: 626, type: 'listing', title: 'Garden help', content: 'Two hours of weeding.', image_url: null,
+    user_id: 1, author_name: 'Alice Smith', author_avatar: null, is_liked: false, likes_count: 0,
+    comments_count: 0, created_at: '2026-12-20T09:00:00Z', location: null, rating: null, start_date: null,
+    job_type: null, commitment: null, submission_deadline: null, receiver: null, ...overrides,
+  }) as unknown as FeedItemType;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    [mockHide, mockNotInterested, mockMute].forEach((mock) => mock.mockReset().mockResolvedValue({ data: {} }));
+  });
+
+  // The list throws away cards that are far off screen. A like kept only inside the card was
+  // forgotten on the way back, and the next tap on the heart removed the saved like.
+  it('tells the list about a like, at once and again when the server answers', async () => {
+    const reactions = { counts: { like: 1 }, total: 1, user_reaction: 'like' };
+    api.toggleReaction.mockResolvedValue({ data: { reactions } });
+    const { getByLabelText } = render(<FeedItem item={card()} />);
+
+    fireEvent.press(getByLabelText('likePost'));
+
+    expect(announceFeedChange).toHaveBeenCalledWith({ type: 'listing', id: 626 },
+      expect.objectContaining({ is_liked: true, likes_count: 1 }));
+    await waitFor(() => expect(announceFeedChange).toHaveBeenLastCalledWith({ type: 'listing', id: 626 },
+      { reactions, is_liked: true, likes_count: 1 }));
+  });
+
+  it('takes a like back from the list when it could not be saved', async () => {
+    api.toggleReaction.mockRejectedValue(new Error('offline'));
+    const { getByLabelText } = render(<FeedItem item={card()} />);
+    fireEvent.press(getByLabelText('likePost'));
+    await waitFor(() => expect(announceFeedChange).toHaveBeenLastCalledWith({ type: 'listing', id: 626 },
+      expect.objectContaining({ is_liked: false, likes_count: 0 })));
+  });
+
+  it('tells the list about a save', async () => {
+    api.toggleBookmark.mockResolvedValue({ data: { bookmarked: true } });
+    const { getByLabelText } = render(<FeedItem item={card()} />);
+    fireEvent.press(getByLabelText('save'));
+    await waitFor(() => expect(announceFeedChange).toHaveBeenLastCalledWith({ type: 'listing', id: 626 }, { is_bookmarked: true }));
+  });
+
+  it.each([
+    ['hidePost', undefined],
+    ['notInterested', undefined],
+    ['muteAuthor', 1],
+  ])('asks the list to drop the row after %s', async (label, authorId) => {
+    const { getByLabelText, getByText } = render(<FeedItem item={card()} />);
+    fireEvent.press(getByLabelText('moreOptions'));
+    fireEvent.press(getByText(label));
+    await waitFor(() => expect(announceFeedRemoval).toHaveBeenCalledWith({ type: 'listing', id: 626 }, authorId));
+  });
+
+  it('does not offer to hide or report what you wrote yourself', () => {
+    const { getByLabelText, queryByText } = render(<FeedItem item={card({ user_id: 999 })} />);
+    fireEvent.press(getByLabelText('moreOptions'));
+    ['notInterested', 'hidePost', 'muteAuthor', 'reportPost'].forEach((label) => expect(queryByText(label)).toBeNull());
+  });
+
+  // The server reads a kind it does not know as "post", so hiding hour log 626 would have
+  // hidden post 626, somebody else's.
+  it('does not offer hide or report on a kind the server would take for a post', () => {
+    const { getByLabelText, queryByText } = render(<FeedItem item={card({ type: 'volunteer_hours', hours: 3 })} />);
+    fireEvent.press(getByLabelText('moreOptions'));
+    ['notInterested', 'hidePost', 'reportPost'].forEach((label) => expect(queryByText(label)).toBeNull());
+    expect(queryByText('muteAuthor')).toBeTruthy();
+  });
+
+  it('shares an address the website has', async () => {
+    const { Share } = require('react-native');
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    const { getByLabelText } = render(<FeedItem item={card({ type: 'post', id: 42 })} />);
+    fireEvent.press(getByLabelText('share'));
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    expect((share.mock.calls[0]![0] as { url: string }).url).toMatch(/\/hour-timebank\/feed\/posts\/42$/);
+    share.mockRestore();
+  });
+
+  it('says when an event is', () => {
+    const { getByTestId } = render(<FeedItem item={card({ type: 'event', start_date: '2027-01-03T15:00:00Z' })} />);
+    expect(getByTestId('feed-event-start')).toBeTruthy();
+  });
+
+  it.each([['offer', 'exchanges:offer'], ['request', 'exchanges:request'], [null, 'listing']])(
+    'labels a listing of kind %s as %s', (listingType, label) => {
+      const { getByText } = render(<FeedItem item={card({ listing_type: listingType })} />);
+      expect(getByText(label as string)).toBeTruthy();
+    });
+
+  it('shows a review’s stars and who it is about', () => {
+    const { getByLabelText, getByText } = render(
+      <FeedItem item={card({ type: 'review', rating: 4, receiver: { id: 3, name: 'Bea' } })} />,
+    );
+    expect(getByLabelText('reviewStars')).toBeTruthy();
+    expect(getByText('reviewOf')).toBeTruthy();
+  });
+
+  it('puts an hour log into words instead of the English the server keeps', () => {
+    const { getByText, queryByText } = render(
+      <FeedItem item={card({ type: 'volunteer_hours', title: 'Volunteered 3.00 hours', content: null, hours: 3, organization: 'Food Bank' })} />,
+    );
+    expect(getByText('volunteerHoursTitle')).toBeTruthy();
+    expect(getByText('Food Bank')).toBeTruthy();
+    expect(queryByText('Volunteered 3.00 hours')).toBeNull();
+  });
+
+  it('does not round a quarter of an hour of volunteering', () => {
+    render(<FeedItem item={card({ type: 'volunteer_hours', title: 'x', content: null, hours: 1.25 })} />);
+    expect(mockTranslate).toHaveBeenCalledWith('volunteerHoursTitle', { hours: '1.25' });
+  });
+
+  it('opens a course', () => {
+    const { router } = require('expo-router');
+    const { getByText } = render(<FeedItem item={card({ type: 'course', id: 12 })} />);
+    fireEvent.press(getByText('detail.course'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/course-detail', params: { id: '12' } });
+  });
+
+  it('shows the number of comments once', () => {
+    const { getAllByLabelText, getByText } = render(<FeedItem item={card({ comments_count: 4 })} />);
+    expect(getAllByLabelText('stats.comments')).toHaveLength(1);
+    expect(getByText('4')).toBeTruthy();
+  });
+
+  it('offers one way to open a long post, not two', () => {
+    const { getByText, queryByText } = render(<FeedItem item={card({ type: 'post', title: null, content: 'word '.repeat(120) })} />);
+    expect(getByText('readMore')).toBeTruthy();
+    expect(queryByText('detail.post')).toBeNull();
   });
 });

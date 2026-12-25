@@ -17,6 +17,7 @@ import { Card as HeroCard, Text } from 'heroui-native';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import * as Haptics from '@/lib/haptics';
 import { useTranslation } from 'react-i18next';
+import { markFeedStale } from '@/lib/feedRefreshSignal';
 
 import {
   createEvent,
@@ -691,6 +692,7 @@ function NewEventScreen() {
       }
       saved = true;
       setHasSaved(true);
+      markFeedStale();
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       if (id) {
         if (selectedImageUri) {

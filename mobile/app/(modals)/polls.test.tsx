@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, waitFor } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 
 let mockPollSearchParams: Record<string, string | string[]> = {};
@@ -186,6 +186,7 @@ import { router } from 'expo-router';
 import PollsScreen from './polls';
 import { createPoll, getPollCategories, listPolls } from '@/lib/api/polls';
 import { announcePollChange } from '@/lib/polls/pollChanges';
+import { useFeedListEdits } from '@/lib/feed/feedListEdits';
 import { dayFromToday } from '@/lib/polls/pollForm';
 import { completePollCreationOperation } from '@/lib/pollCreationOperation';
 import { useAppToast } from '@/components/ui/AppToast';
@@ -223,6 +224,18 @@ describe('PollsScreen', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  it('a vote cast in this list shows on the same poll in the feed', () => {
+    const mutate = jest.fn();
+    renderHook(() => useFeedListEdits(mutate));
+    mockUsePaginatedApi.mockReturnValue({ ...defaultState, items: [{ id: 1, question: 'Bike shelter?', total_votes: 3, options: [] }] });
+    const screen = render(<PollsScreen />);
+    fireEvent.press(screen.getByTestId('vote-1'));
+    expect(screen.getByText('4 votes')).toBeTruthy();
+
+    const edit = mutate.mock.lastCall![0] as (items: object[]) => object[];
+    expect(edit([{ type: 'poll', id: 1 }])[0]).toMatchObject({ poll_data: { total_votes: 4 } });
   });
 
   it('retries the failed poll page without losing earlier polls', async () => {

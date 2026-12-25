@@ -15,7 +15,11 @@
     "subtitle": "Aqui está o que está acontecendo em seu banco de tempo",
     "emptyTitle": "Nenhuma atividade ainda. Diga olá à sua comunidade!",
     "emptySubtitle": "Começa a ligar-te à tua comunidade para ver publicações aqui.",
-    "currentView": "{{filter}} visualizar"
+    "currentView": "{{filter}} visualizar",
+    "newPosts": "Novas publicações. Toque para ver.",
+    "emptyFilteredTitle": "Ainda não há nada aqui",
+    "emptyFilteredSubtitle": "Nada corresponde a esta visualização no momento.",
+    "showAll": "Mostrar todas as publicações"
   },
   "mode": {
     "forYou": "Para Si",
@@ -150,7 +154,9 @@
     "unlike": "Remover gosto",
     "like": "Curtir",
     "podcast_show": "Podcast",
-    "podcast_episode": "Episódio de podcast"
+    "podcast_episode": "Episódio de podcast",
+    "volunteer_hours": "Horas de voluntariado",
+    "course": "Curso"
   },
   "poll": {
     "totalVotes": "{{count}} votos",
@@ -302,7 +308,8 @@
     "profile": "Ver perfil",
     "blog": "Ler postagem",
     "podcastShow": "Ver podcast",
-    "podcastEpisode": "Ouvir episódio"
+    "podcastEpisode": "Ouvir episódio",
+    "course": "Ver curso"
   },
   "stats": {
     "reactions": "{{count}} reação",
@@ -419,5 +426,8 @@
     "hours": "Horas partilhadas",
     "members": "Novos membros",
     "listings": "Novas ofertas e pedidos"
-  }
+  },
+  "volunteerHoursTitle": "Horas de voluntariado: {{hours}}",
+  "reviewOf": "Avaliação sobre {{name}}",
+  "reviewStars": "{{rating}} de 5 estrelas"
 }

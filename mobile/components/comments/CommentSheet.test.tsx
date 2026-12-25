@@ -4,10 +4,11 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 
 import CommentSheet from './CommentSheet';
+import { useFeedListEdits } from '@/lib/feed/feedListEdits';
 import type { ConfirmOptions } from '@/components/ui/useConfirm';
 
 const mockGetComments = jest.fn();
@@ -389,6 +390,15 @@ describe('CommentSheet', () => {
     expect(onCountChange).not.toHaveBeenCalled();
     expect(mockShowToast).not.toHaveBeenCalled();
     expect(mockGetComments).toHaveBeenCalledTimes(1);
+  });
+  it('tells every open feed list how many comments there are now', async () => {
+    const mutate = jest.fn();
+    renderHook(() => useFeedListEdits(mutate));
+    await openSheetWithComments([makeComment()]);
+    const edit = mutate.mock.lastCall![0] as (items: unknown[]) => unknown[];
+    expect(edit([{ type: 'listing', id: 213, comments_count: 0 }, { type: 'post', id: 213, comments_count: 0 }])).toEqual([
+      { type: 'listing', id: 213, comments_count: 1 }, { type: 'post', id: 213, comments_count: 0 },
+    ]);
   });
   it('keeps existing comments and offers read-only retry after a post-send reload fails', async () => {
     const screen = await openSheetWithComments([makeComment()]);

@@ -19,11 +19,11 @@ import { useTranslation } from 'react-i18next';
 
 import { getFeedAuthor, isGamificationMilestone, toggleBookmark, toggleLike, toggleReaction, type FeedItem as FeedItemType, type PollData, type ReactionsSummary, type ReactionType } from '@/lib/api/feed';
 import {
+  canModerateFeedType,
   hideFeedItem,
   markFeedItemNotInterested,
   muteFeedAuthor,
   reportFeedItem,
-  type FeedTargetType,
 } from '@/lib/api/feedModeration';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { toPlainText } from '@/lib/utils/plainText';
@@ -32,7 +32,7 @@ import BottomSheet from '@/components/ui/BottomSheet';
 import NativePressable from '@/components/ui/NativePressable';
 import type { CommentTargetType } from '@/lib/api/comments';
 import { useAuth } from '@/lib/hooks/useAuth';
-import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
+import { useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { resolveImageUrl } from '@/lib/utils/resolveImageUrl';
 import { imageDescription } from '@/lib/utils/imageDescription';
@@ -47,15 +47,17 @@ import PollCard from '@/components/PollCard';
 import { formatRelativeTime } from '@/lib/utils/formatRelativeTime';
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
 import { withAlpha } from '@/lib/utils/color';
+import { formatDecimal } from '@/lib/utils/decimal';
+import { feedStartLabel, needsReadMore, webPathForFeedItem } from '@/lib/feed/feedCard';
+import { announceFeedChange, announceFeedRemoval } from '@/lib/feed/feedListEdits';
+import { useReadableAccent, useSecondaryLabelStyle } from '@/lib/theme/accentForeground';
 
 interface FeedItemProps {
   item: FeedItemType;
   disableDetailNavigation?: boolean;
   initialCommentsOpen?: boolean;
   initialCommentId?: number | null;
-  commentsCountOverride?: number;
   onOpenComments?: (target: FeedCommentTarget) => void;
-  onCommentsCountChange?: (target: FeedCommentTarget, count: number) => void;
   /** Screen-level handler that opens the shared reactors sheet. Sheets cannot
    *  render from inside a FlatList row (portal never becomes visible), so the
    *  host screen owns the sheet — same architecture as onOpenComments. */
@@ -174,9 +176,22 @@ const TYPE_CONFIG: Record<
     icon: 'library-outline',
     strip: ['#14B8A6', '#06B6D4', '#14B8A6'],
   },
+  volunteer_hours: {
+    chipColor: 'success',
+    icon: 'hourglass-outline',
+    strip: ['#22C55E', '#10B981', '#22C55E'],
+  },
+  course: {
+    chipColor: 'accent',
+    icon: 'school-outline',
+    strip: ['#0EA5E9', '#3B82F6', '#0EA5E9'],
+  },
 };
 
 const DEFAULT_TYPE_CONFIG = TYPE_CONFIG.post;
+
+/** Lines of a post shown in a list before "Read more". */
+const PREVIEW_LINES = 5;
 
 const COMMENTABLE_TYPES = new Set<FeedItemType['type']>([
   'post',
@@ -271,23 +286,6 @@ function getTypeIcon(type: FeedItemType['type'] | string): keyof typeof Ionicons
   return getTypeConfig(type).icon;
 }
 
-/**
- * The web route a feed item lives at, so a shared link opens the item and not the app root.
- * Types the web app has no dedicated page for fall back to the feed, which at least lands
- * the recipient in the right community.
- */
-function webPathForFeedItem(type: string, id: number): string {
-  switch (type) {
-    case 'listing': return `/listings/${id}`;
-    case 'event': return `/events/${id}`;
-    case 'job': return `/jobs/${id}`;
-    case 'blog': return `/blog/${id}`;
-    case 'volunteer': return `/volunteering/${id}`;
-    case 'goal': return `/goals/${id}`;
-    default: return `/feed/${id}`;
-  }
-}
-
 function getDetailTarget(item: FeedItemType) {
   switch (item.type) {
     case 'listing':
@@ -320,6 +318,8 @@ function getDetailTarget(item: FeedItemType) {
             labelKey: 'detail.podcastEpisode',
           }
         : null;
+    case 'course':
+      return { pathname: '/(modals)/course-detail', params: { id: String(item.id) }, labelKey: 'detail.course' };
     case 'poll':
       return { pathname: '/(modals)/poll-detail', params: { id: String(item.id) }, labelKey: 'pollsScreen.viewPoll' };
     case 'post':
@@ -359,9 +359,7 @@ function FeedItemInner({
   disableDetailNavigation = false,
   initialCommentsOpen = false,
   initialCommentId = null,
-  commentsCountOverride,
   onOpenComments,
-  onCommentsCountChange,
   onOpenReactors,
 }: FeedItemProps) {
   const { t } = useTranslation(['home', 'exchanges', 'common']);
@@ -386,37 +384,20 @@ function FeedItemInner({
   const [reportSheetVisible, setReportSheetVisible] = useState(false);
   const [reportReason, setReportReason] = useState<ReportReason>('safety_concern');
   const [isReporting, setIsReporting] = useState(false);
-  const primary = usePrimaryColor();
+  const primary = useReadableAccent();
   const { tenant } = useTenant();
   const theme = useTheme();
+  const secondaryLabelStyle = useSecondaryLabelStyle();
   const reduceMotion = useReducedMotion();
 
-  /**
-   * 🔴 Word labels come off the action row on narrow phones.
-   *
-   * The row is four controls wide at its widest and two of them carry words ("Comment",
-   * "Share"). At 411dp — the emulator, and every Pixel — that fits. At 360dp, a very
-   * common Android width, the save button was pushed off the card edge and clipped away
-   * with nothing to show it existed. Measured 2026-08-20 at both densities on one build.
-   *
-   * The footer also carries `flex-wrap`, which alone is enough to stop anything being
-   * clipped — but it produces a lopsided two-line row, so this keeps a single tidy line
-   * instead and leaves the wrap as the backstop for a width nobody anticipated.
-   *
-   * 🔴 Dropping a Label REMOVES the button's accessible name, because that is what a
-   * screen reader was reading. Both buttons therefore gain an explicit
-   * `accessibilityLabel` below — without it this "fix" would have made the row worse for
-   * anyone using TalkBack while looking fine to everyone else.
-   */
-  const { width: screenWidth } = useWindowDimensions();
-  const compactActions = screenWidth < 380;
+  const { width: screenWidth, fontScale } = useWindowDimensions();
 
   const [liked, setLiked] = useState(item.is_liked ?? false);
   const [likesCount, setLikesCount] = useState(item.likes_count ?? 0);
   const [reactions, setReactions] = useState<ReactionsSummary | null>(item.reactions ?? null);
   const [reactionBarVisible, setReactionBarVisible] = useState(false);
   const isReactingRef = useRef(false);
-  const [localCommentsCount, setLocalCommentsCount] = useState(item.comments_count ?? 0);
+  const [commentsCount, setCommentsCount] = useState(item.comments_count ?? 0);
   const [pollData, setPollData] = useState<PollData | null | undefined>(item.poll_data);
   const [bookmarked, setBookmarked] = useState(item.is_bookmarked ?? false);
   const [actionSheetVisible, setActionSheetVisible] = useState(false);
@@ -426,16 +407,21 @@ function FeedItemInner({
     if (initialCommentsOpen) setCommentsVisible(true);
   }, [initialCommentsOpen, item.id, item.type]);
 
+  const publish = useCallback((patch: Partial<FeedItemType>) => {
+    announceFeedChange({ type: item.type, id: item.id }, patch);
+  }, [item.id, item.type]);
+
   // Server truth wins after a refresh: when the parent hands us a NEW item
-  // object (refetch), reseed the interaction state. Optimistic updates are
-  // safe — they never replace the item reference.
+  // object (refetch), reseed the interaction state. 🔴 `publish` also makes a new
+  // object, so EVERY change of this state must be published with it, optimistic ones
+  // and roll-backs included — otherwise this puts the old value back on screen.
   useEffect(() => {
     setLiked(item.is_liked ?? false);
     setLikesCount(item.likes_count ?? 0);
     setReactions(item.reactions ?? null);
     setBookmarked(item.is_bookmarked ?? false);
     setPollData(item.poll_data);
-    setLocalCommentsCount(item.comments_count ?? 0);
+    setCommentsCount(item.comments_count ?? 0);
   }, [item]);
 
   // FlatList recycles rows — never let a pending tap/hold timer fire against
@@ -461,20 +447,21 @@ function FeedItemInner({
   const heartBtnScale = useRef(new Animated.Value(1)).current;
 
   const performLike = useCallback(async () => {
-    const wasLiked = liked;
-    setLiked(!wasLiked);
-    setLikesCount((n) => (wasLiked ? n - 1 : n + 1));
+    const apply = (isLiked: boolean, count: number) => {
+      setLiked(isLiked);
+      setLikesCount(count);
+      publish({ is_liked: isLiked, likes_count: count });
+    };
+    apply(!liked, likesCount + (liked ? -1 : 1));
 
     try {
       const result = await toggleLike(item.type, item.id);
-      setLiked(result.data.action === 'liked');
-      setLikesCount(result.data.likes_count);
+      apply(result.data.action === 'liked', result.data.likes_count);
     } catch (err) {
-      setLiked(wasLiked);
-      setLikesCount((n) => (wasLiked ? n + 1 : n - 1));
+      apply(liked, likesCount);
       showToast({ title: t('common:errors.alertTitle'), description: describeApiError(err, t('reaction.failed')), variant: 'danger' });
     }
-  }, [liked, item.id, item.type, showToast, t]);
+  }, [liked, likesCount, item.id, item.type, publish, showToast, t]);
 
   const isReactable = REACTABLE_TYPES.has(item.type);
   /**
@@ -496,6 +483,10 @@ function FeedItemInner({
     setReactionBarVisible(false);
 
     const previous = reactions ?? { counts: {}, total: 0, user_reaction: null };
+    const apply = (next: ReactionsSummary) => {
+      setReactions(next);
+      publish({ reactions: next, is_liked: next.user_reaction !== null, likes_count: next.total });
+    };
     const counts = { ...previous.counts };
     let newUserReaction: string | null;
     if (previous.user_reaction === type) {
@@ -509,21 +500,21 @@ function FeedItemInner({
       newUserReaction = type;
     }
     const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
-    setReactions({ ...previous, counts, total, user_reaction: newUserReaction });
+    apply({ ...previous, counts, total, user_reaction: newUserReaction });
 
     try {
       const result = await toggleReaction(item.type, item.id, type);
       if (result.data?.reactions) {
-        setReactions(result.data.reactions);
+        apply(result.data.reactions);
       }
     } catch (err) {
-      setReactions(previous);
+      apply(previous);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       showToast({ title: t('common:errors.alertTitle'), description: describeApiError(err, t('reaction.failed')), variant: 'danger' });
     } finally {
       isReactingRef.current = false;
     }
-  }, [item.id, item.type, reactions, showToast, t]);
+  }, [item.id, item.type, publish, reactions, showToast, t]);
 
   function showHeartOverlay() {
     if (reduceMotion) return;
@@ -675,6 +666,16 @@ function FeedItemInner({
   */
   const isDetailView = disableDetailNavigation;
   const postBody = toPlainText(item.content);
+  // The server keeps an English sentence as an hour log's title; this one is in the reader's language.
+  const title = item.type === 'volunteer_hours' && typeof item.hours === 'number'
+    ? t('volunteerHoursTitle', { hours: formatDecimal(item.hours, 2) })
+    : toPlainText(item.title ?? '');
+  const typeLabel = item.type === 'listing' && (item.listing_type === 'offer' || item.listing_type === 'request')
+    ? t(`exchanges:${item.listing_type}`)
+    : t(`feedTypes.${item.type}`, { defaultValue: item.type });
+  const startLabel = item.type === 'event' ? feedStartLabel(item.start_date) : null;
+  const rating = item.type === 'review' && item.rating ? Math.max(1, Math.min(5, Math.round(item.rating))) : null;
+  const reviewedName = item.type === 'review' ? item.receiver?.name : null;
 
   /*
    * 🔴 The stray "..." floating on a line of its own under a card (photographed 2026-08-28).
@@ -689,9 +690,12 @@ function FeedItemInner({
    * on the member's words.
    */
   const previewBody = isDetailView ? postBody : postBody.replace(/\n{2,}/g, '\n');
+  const showReadMore = !isDetailView
+    && needsReadMore(previewBody, Boolean(item.content_truncated), { width: screenWidth, fontScale, maxLines: PREVIEW_LINES });
+  // "Read more" and "View post" open the same page: one of them is enough.
+  const showDetailButton = detailTarget !== null && !(item.type === 'post' && showReadMore);
   const isCommentable = COMMENTABLE_TYPES.has(item.type);
   const canBookmark = BOOKMARKABLE_TYPES.has(item.type);
-  const commentsCount = commentsCountOverride ?? localCommentsCount;
   const reactionTotal = reactions?.total ?? likesCount;
   const userReactionEmoji = userReaction ? REACTION_EMOJI_MAP[userReaction] : null;
   const likeButtonActive = isReactable ? userReaction !== null : liked;
@@ -733,13 +737,6 @@ function FeedItemInner({
     setCommentsVisible(true);
   }
 
-  function handleCommentsCountChange(count: number) {
-    setLocalCommentsCount(count);
-    if (commentTarget) {
-      onCommentsCountChange?.(commentTarget, count);
-    }
-  }
-
   const handleShare = useCallback(async () => {
     try {
       // `item.content` is stored HTML for web-written posts; the display path already
@@ -748,45 +745,49 @@ function FeedItemInner({
         🔴 S3-08: the share carried the words and no link at all, so a recipient had no way
         to open the post — or to find the community it belongs to.
       */
-      const link = buildWebUrl(tenant?.slug, webPathForFeedItem(item.type, item.id));
+      const link = buildWebUrl(tenant?.slug, webPathForFeedItem(item));
       const body = `${toPlainText(item.title ?? '')}\n${toPlainText(item.content ?? '')}`.trim();
       await Share.share({ message: `${body}\n\n${link}`.trim(), url: link });
     } catch {
       // User cancelled or share failed.
     }
-  }, [item.content, item.id, item.title, item.type, tenant?.slug]);
+  }, [item, tenant?.slug]);
 
   const handleSave = useCallback(async () => {
-    const wasBookmarked = bookmarked;
-    setBookmarked(!wasBookmarked);
+    const apply = (isBookmarked: boolean) => {
+      setBookmarked(isBookmarked);
+      publish({ is_bookmarked: isBookmarked });
+    };
+    apply(!bookmarked);
     try {
       const result = await toggleBookmark(item.type, item.id);
-      setBookmarked(result.data.bookmarked);
+      apply(result.data.bookmarked);
       // The success buzz belongs AFTER the server agreed; before, a failed save buzzed
       // "success" and then rolled back.
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (err) {
-      setBookmarked(wasBookmarked);
+      apply(bookmarked);
       showToast({ title: t('common:errors.alertTitle'), description: describeApiError(err, t('saveFailed')), variant: 'danger' });
     }
-  }, [bookmarked, item.id, item.type, showToast, t]);
+  }, [bookmarked, item.id, item.type, publish, showToast, t]);
 
-  const moderationTargetType = item.type as FeedTargetType;
+  // Null where the server has no such kind, and on the member's own content (as on the website).
+  const isOwn = author.id !== 0 && author.id === currentUserId;
+  const moderationTargetType = !isOwn && canModerateFeedType(item.type) ? item.type : null;
 
   const runModeration = useCallback(
-    async (fn: () => Promise<unknown>, successTitle: string, hideCard: boolean) => {
+    async (fn: () => Promise<unknown>, successTitle: string, mutedAuthorId?: number) => {
       try {
         await fn();
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         showToast({ title: successTitle, variant: 'success' });
-        if (hideCard) {
-          // 🔴 On a detail screen there is nothing behind the card, so dismissing it in
-          // place leaves the member staring at an empty page with a header. Measured on a
-          // device on 2026-08-22. `disableDetailNavigation` is only set by the detail
-          // screen, so it is the signal for "this card IS the page".
-          if (disableDetailNavigation && typeof router.back === 'function') router.back();
-          else setDismissed(true);
-        }
+        announceFeedRemoval({ type: item.type, id: item.id }, mutedAuthorId);
+        // 🔴 On a detail screen there is nothing behind the card, so dismissing it in
+        // place leaves the member staring at an empty page with a header. Measured on a
+        // device on 2026-08-22. `disableDetailNavigation` is only set by the detail
+        // screen, so it is the signal for "this card IS the page".
+        if (disableDetailNavigation && typeof router.back === 'function') router.back();
+        else setDismissed(true);
       } catch (err) {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         showToast({
@@ -796,11 +797,11 @@ function FeedItemInner({
         });
       }
     },
-    [disableDetailNavigation, showToast, t],
+    [disableDetailNavigation, item.id, item.type, showToast, t],
   );
 
   const submitReport = useCallback(async () => {
-    if (isReporting) return;
+    if (isReporting || !moderationTargetType) return;
     setIsReporting(true);
     try {
       await reportFeedItem(item.id, reportReason, moderationTargetType);
@@ -855,7 +856,8 @@ function FeedItemInner({
 
   return (
     <View className="mx-4 my-2">
-      <HeroCard variant="default" className="overflow-hidden">
+      {/* `p-0`: HeroUI's own 16dp plus this card's 16dp left phones with a very narrow column. */}
+      <HeroCard variant="default" className="overflow-hidden rounded-panel p-0">
         <View
           className="h-1 w-full"
           style={[
@@ -872,7 +874,13 @@ function FeedItemInner({
               : null,
           ]}
         />
-        <Pressable onPress={handleDoubleTap}>
+        {/*
+          🔴 Not one single stop on iPhone. A Pressable is `accessible` by default, and iOS then
+          offers VoiceOver the whole block as one element and hides the buttons inside it — "…"
+          (hide, mute, report), "Read more" and the link button. Android keeps inner buttons
+          reachable, and reads the text as one clear pass, so it stays as it was there.
+        */}
+        <Pressable onPress={handleDoubleTap} accessible={Platform.OS !== 'ios'}>
           <HeroCard.Header className="flex-row items-center gap-3 px-4 pb-2 pt-4">
             {/*
               Decorative here: the name is the very next thing read, so a labelled avatar
@@ -896,7 +904,7 @@ function FeedItemInner({
                 {item.type !== 'post' ? (
                   <Chip size="sm" variant="soft" color={getTypeColor(item.type)}>
                     <Ionicons name={getTypeIcon(item.type)} size={12} color={typeConfig.strip[1]} />
-                    <Chip.Label>{t(`feedTypes.${item.type}`, { defaultValue: item.type })}</Chip.Label>
+                    <Chip.Label>{typeLabel}</Chip.Label>
                   </Chip>
                 ) : null}
                 {item.is_official ? (
@@ -920,10 +928,33 @@ function FeedItemInner({
           </HeroCard.Header>
 
           <HeroCard.Body className="gap-3 px-4 pb-4 pt-1">
-            {item.title ? (
-              <Text className="text-base font-bold leading-6" style={{ color: theme.text }}>
-                {toPlainText(item.title)}
+            {title ? (
+              <Text className="text-lg font-bold leading-6" style={{ color: theme.text }}>
+                {title}
               </Text>
+            ) : null}
+            {startLabel ? (
+              <View testID="feed-event-start" className="flex-row items-center gap-2">
+                <Ionicons name="calendar-outline" size={18} color={primary} />
+                <Text className="min-w-0 flex-1 text-base font-semibold" style={{ color: theme.text }}>{startLabel}</Text>
+              </View>
+            ) : null}
+            {rating || reviewedName ? (
+              <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
+                {rating ? (
+                  <View accessible accessibilityRole="image" accessibilityLabel={t('reviewStars', { rating })} className="flex-row gap-0.5">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Ionicons key={star} name={star <= rating ? 'star' : 'star-outline'} size={18} color={theme.warning} />
+                    ))}
+                  </View>
+                ) : null}
+                {reviewedName ? (
+                  <Text className="text-sm font-semibold" style={{ color: theme.text }}>{t('reviewOf', { name: reviewedName })}</Text>
+                ) : null}
+              </View>
+            ) : null}
+            {item.type === 'volunteer_hours' && item.organization ? (
+              <Text className="text-base" style={{ color: theme.text }}>{item.organization}</Text>
             ) : null}
             {postBody ? (
               <View className="gap-1">
@@ -943,13 +974,13 @@ function FeedItemInner({
                   shown in full and the button is not rendered at all.
                 */}
                 <Text
-                  className="text-sm leading-5"
-                  style={{ color: theme.textSecondary }}
-                  numberOfLines={isDetailView ? undefined : (item.content_truncated ? 4 : 5)}
+                  className="text-base leading-6"
+                  style={{ color: theme.text }}
+                  numberOfLines={isDetailView ? undefined : PREVIEW_LINES}
                 >
                   {previewBody}
                 </Text>
-                {!isDetailView && (postBody.length > 150 || item.content_truncated) ? (
+                {showReadMore ? (
                   <HeroButton
                     size="sm"
                     variant="ghost"
@@ -966,7 +997,7 @@ function FeedItemInner({
               </View>
             ) : null}
 
-            <ContentTranslation contentType={`feed_${item.type ?? 'post'}`} contentId={item.id} fields={{ body: postBody, title: toPlainText(item.title ?? '') }} />
+            <ContentTranslation contentType={`feed_${item.type ?? 'post'}`} contentId={item.id} fields={{ body: postBody, title: item.type === 'volunteer_hours' ? '' : title }} />
 
             {imageItems && imageItems.length > 0 ? (
               <View className="overflow-hidden rounded-panel-inner">
@@ -1062,7 +1093,10 @@ function FeedItemInner({
               <PollCard
                 pollData={pollData}
                 itemId={item.id}
-                onVoted={(updated) => setPollData(updated)}
+                onVoted={(updated) => {
+                  setPollData(updated);
+                  publish({ poll_data: updated });
+                }}
                 // The card's own title is the poll question for a poll item, so asking the
                 // poll to print it again put the same line on screen twice.
                 showQuestion={(item.title ?? '').trim() !== (pollData.question ?? '').trim()}
@@ -1079,10 +1113,10 @@ function FeedItemInner({
               </View>
             ) : null}
 
-            {detailTarget ? (
+            {showDetailButton && detailTarget ? (
               <HeroButton size="sm" className="h-12" variant="secondary" onPress={navigateToDetail}>
                 <Ionicons name={getTypeIcon(item.type)} size={16} color={primary} />
-                <HeroButton.Label>{t(detailTarget.labelKey)}</HeroButton.Label>
+                <HeroButton.Label style={secondaryLabelStyle}>{t(detailTarget.labelKey)}</HeroButton.Label>
                 <Ionicons name="arrow-forward" size={15} color={primary} />
               </HeroButton>
             ) : null}
@@ -1110,7 +1144,7 @@ function FeedItemInner({
           <Separator />
         </View>
 
-        {reactionTotal > 0 || commentsCount > 0 || (item.views_count ?? 0) > 0 || (item.share_count ?? 0) > 0 ? (
+        {reactionTotal > 0 || (!isCommentable && commentsCount > 0) || (item.views_count ?? 0) > 0 || (item.share_count ?? 0) > 0 ? (
           <View className="flex-row items-center justify-between gap-3 px-4 pt-3">
             {/*
               `min-w-0 shrink`: when "Name and N others" plus the comment count is wider
@@ -1141,38 +1175,23 @@ function FeedItemInner({
                 </Text>
               ) : null}
             </View>
-            {commentsCount > 0 ? (
-              isCommentable ? (
-                <HeroButton
-                  size="sm"
-                  variant="ghost"
-                  className="px-0"
-                  onPress={handleCommentPress}
-                  accessibilityLabel={t('stats.comments', { count: commentsCount })}
-                >
-                  <HeroButton.Label style={{ color: theme.textSecondary }}>
-                    {t('stats.comments', { count: commentsCount })}
-                  </HeroButton.Label>
-                </HeroButton>
-              ) : (
-                <Text className="text-xs" style={{ color: theme.textSecondary }}>
-                  {t('stats.comments', { count: commentsCount })}
-                </Text>
-              )
+            {/* With a comment button, the figure stands beside its icon and nowhere else. */}
+            {!isCommentable && commentsCount > 0 ? (
+              <Text className="text-xs" style={{ color: theme.textSecondary }}>
+                {t('stats.comments', { count: commentsCount })}
+              </Text>
             ) : null}
           </View>
         ) : null}
 
         {/*
-          🔴 `flex-wrap` is not cosmetic. This row is four controls wide at its widest
-          (reaction, comment, share, save) and two of them carry text labels. That fits a
-          411dp phone — the emulator and every Pixel — and on a **360dp** phone, a very
-          common Android width, the save button was pushed past the card edge and clipped
-          away entirely. Measured on 2026-08-20 by rendering the same card at both
-          densities: present at 411dp, gone at 360dp. Wrapping means the row gets shorter
-          rather than shorter-by-one-button, and nothing changes on a wide screen.
+          Icons and figures only, at every width. With the words "Comment" and "Share" the row
+          needed 375dp and a 411dp phone had 315, so Save fell onto a line of its own; on a
+          360dp phone it was once clipped away altogether. Every button here has an
+          `accessibilityLabel`, because without a word in it that is all a screen reader has.
+          `flex-wrap` stays as the backstop for large text.
         */}
-        <HeroCard.Footer className="flex-row flex-wrap items-center gap-2 px-4 py-3">
+        <HeroCard.Footer className="flex-row flex-wrap items-center gap-2 px-2 py-1">
           {/*
             🔴 Gated on `canRespond`. This control used to render on EVERY card, including
             milestone cards where both the reaction and the like endpoint answer 400
@@ -1232,24 +1251,14 @@ function FeedItemInner({
               accessibilityLabel={commentsCount > 0 ? t('stats.comments', { count: commentsCount }) : t('comment')}
             >
               <Ionicons name="chatbubble-outline" size={17} color={theme.textMuted} />
-              {/* Compact keeps the COUNT — that is information — and drops only the word. */}
-              {!compactActions || commentsCount > 0 ? (
-                <HeroButton.Label style={{ color: commentsVisible ? primary : theme.textMuted }}>
-                  {compactActions
-                    ? commentsCount
-                    : commentsCount > 0
-                      ? t('stats.comments', { count: commentsCount })
-                      : t('comment')}
-                </HeroButton.Label>
+              {commentsCount > 0 ? (
+                <HeroButton.Label style={{ color: commentsVisible ? primary : theme.textMuted }}>{commentsCount}</HeroButton.Label>
               ) : null}
             </HeroButton>
           ) : null}
 
           <HeroButton size="sm" className="h-12 min-w-12" variant="ghost" onPress={() => void handleShare()} accessibilityLabel={t('share')}>
             <Ionicons name="share-social-outline" size={17} color={theme.textMuted} />
-            {compactActions ? null : (
-              <HeroButton.Label style={{ color: theme.textMuted }}>{t('share')}</HeroButton.Label>
-            )}
           </HeroButton>
 
           {canBookmark ? (
@@ -1291,43 +1300,41 @@ function FeedItemInner({
           { label: t('share'), icon: 'share-outline', onPress: () => void handleShare() },
           ...(canBookmark ? [{ label: bookmarked ? t('unsave') : t('save'), icon: bookmarked ? 'bookmark' : 'bookmark-outline', onPress: () => void handleSave() }] : []),
           ...(detailTarget ? [{ label: t(detailTarget.labelKey), icon: 'arrow-forward-outline', onPress: navigateToDetail }] : []),
-          {
+          ...(moderationTargetType ? [{
             label: t('notInterested'),
-            icon: 'eye-off-outline',
+            icon: 'eye-off-outline' as const,
             onPress: () => void runModeration(
               () => markFeedItemNotInterested(item.id, moderationTargetType),
               t('notInterestedToast'),
-              false,
             ),
           },
           {
             label: t('hidePost'),
-            icon: 'close-circle-outline',
+            icon: 'close-circle-outline' as const,
             onPress: () => void runModeration(
               () => hideFeedItem(item.id, moderationTargetType),
               t('hiddenToast'),
-              true,
             ),
-          },
+          }] : []),
           // Muting is about a PERSON, so it is only offered on someone else's content —
           // and the label names them, because "Mute" alone does not say whom.
-          ...(author.id && author.id !== currentUserId
+          ...(author.id && !isOwn
             ? [{
                 label: t('muteAuthor', { name: authorName }),
-                icon: 'volume-mute-outline',
+                icon: 'volume-mute-outline' as const,
                 onPress: () => void runModeration(
-                  () => muteFeedAuthor(author.id as number),
+                  () => muteFeedAuthor(author.id),
                   t('mutedToast', { name: authorName }),
-                  true,
+                  author.id,
                 ),
               }]
             : []),
-          {
+          ...(moderationTargetType ? [{
             label: t('reportPost'),
-            icon: 'flag-outline',
+            icon: 'flag-outline' as const,
             destructive: true,
             onPress: () => setReportSheetVisible(true),
-          },
+          }] : []),
         ]}
       />
 
@@ -1404,7 +1411,7 @@ function FeedItemInner({
             deleteFailed: t('exchanges:detail.commentDeleteFailed'),
           }}
           onClose={() => setCommentsVisible(false)}
-          onCountChange={handleCommentsCountChange}
+          onCountChange={setCommentsCount}
         />
       ) : null}
     </View>
@@ -1439,12 +1446,10 @@ function FeedItemGuarded(props: FeedItemProps) {
 
 const FeedItem = memo(FeedItemGuarded, (prev, next) =>
   prev.item === next.item &&
-  prev.commentsCountOverride === next.commentsCountOverride &&
   prev.initialCommentsOpen === next.initialCommentsOpen &&
   prev.initialCommentId === next.initialCommentId &&
   prev.disableDetailNavigation === next.disableDetailNavigation &&
   prev.onOpenComments === next.onOpenComments &&
-  prev.onCommentsCountChange === next.onCommentsCountChange &&
   prev.onOpenReactors === next.onOpenReactors,
 );
 

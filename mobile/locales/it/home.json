@@ -15,7 +15,11 @@
     "subtitle": "Ecco cosa succede nella tua banca del tempo",
     "emptyTitle": "Ancora nessuna attività. Saluta la tua community!",
     "emptySubtitle": "Inizia a connetterti con la tua comunità per vedere i post qui.",
-    "currentView": "{{filter}} visualizza"
+    "currentView": "{{filter}} visualizza",
+    "newPosts": "Nuovi post. Tocca per vederli.",
+    "emptyFilteredTitle": "Qui non c’è ancora niente",
+    "emptyFilteredSubtitle": "Al momento nulla corrisponde a questa vista.",
+    "showAll": "Mostra tutti i post"
   },
   "mode": {
     "forYou": "Per te",
@@ -150,7 +154,9 @@
     "unlike": "Non mi piace più",
     "like": "Mi piace",
     "podcast_show": "Podcast",
-    "podcast_episode": "Episodio podcast"
+    "podcast_episode": "Episodio podcast",
+    "volunteer_hours": "Ore di volontariato",
+    "course": "Corso"
   },
   "poll": {
     "totalVotes": "{{count}} voti",
@@ -302,7 +308,8 @@
     "profile": "Vedi profilo",
     "blog": "Leggi post",
     "podcastShow": "Visualizza il podcast",
-    "podcastEpisode": "Ascolta l’episodio"
+    "podcastEpisode": "Ascolta l’episodio",
+    "course": "Vedi il corso"
   },
   "stats": {
     "reactions": "{{count}} reazione",
@@ -419,5 +426,8 @@
     "hours": "Ore condivise",
     "members": "Nuovi membri",
     "listings": "Nuove offerte e richieste"
-  }
+  },
+  "volunteerHoursTitle": "Ore di volontariato: {{hours}}",
+  "reviewOf": "Recensione su {{name}}",
+  "reviewStars": "{{rating}} stelle su 5"
 }

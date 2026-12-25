@@ -22,7 +22,9 @@ export type FeedItemType =
   | 'badge_earned'
   | 'level_up'
   | 'podcast_show'
-  | 'podcast_episode';
+  | 'podcast_episode'
+  | 'volunteer_hours'
+  | 'course';
 
 export type FeedFilter =
   | 'all'
@@ -173,6 +175,10 @@ export interface FeedItem {
   submission_deadline: string | null;
   receiver: { id: number; name: string } | null;
   organization?: string | null;
+  /** Listings only: whether the member offers this or asks for it. */
+  listing_type?: 'offer' | 'request' | null;
+  /** Hour logs only. */
+  hours?: number | null;
   credits_offered?: number | null;
   ideas_count?: number | null;
   badge_name?: string | null;
@@ -428,6 +434,8 @@ export interface LikeResult {
    *  the button the moment the server responded (2026-06-11 bug). */
   action: 'liked' | 'unliked';
   likes_count: number;
+  /** Everybody's reactions after this like, as the feed sends them. */
+  reactions?: ReactionsSummary;
 }
 
 /**

@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { RefreshControl, StyleSheet } from 'react-native';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, waitFor } from '@testing-library/react-native';
 
 // --- Mocks ---
 let mockRouteId: string | string[] | undefined = '5';
@@ -207,6 +207,7 @@ jest.mock('@/components/comments/CommentSheet', () => {
 // --- Tests ---
 
 import ExchangeDetailModal from './exchange-detail';
+import { useFeedListEdits } from '@/lib/feed/feedListEdits';
 
 const defaultApiState = { data: null, isLoading: false, error: null, refresh: jest.fn() };
 
@@ -251,6 +252,22 @@ describe('ExchangeDetailModal', () => {
     const { checkActiveExchange, getExchangeWorkflowConfig } = require('@/lib/api/exchanges');
     expect(checkActiveExchange).not.toHaveBeenCalled();
     expect(getExchangeWorkflowConfig).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])('a like given here fills the heart in the feed behind it (page already left: %s)', async (left) => {
+    const mutate = jest.fn();
+    renderHook(() => useFeedListEdits(mutate));
+    let finish!: () => void;
+    const { toggleExchangeLike } = require('@/lib/api/exchanges');
+    toggleExchangeLike.mockReturnValue(new Promise((resolve) => { finish = () => resolve({ data: { action: 'liked', likes_count: 3 } }); }));
+    mockUseApi.mockReturnValue({ ...defaultApiState, data: { data: mockExchange } });
+    const screen = render(<ExchangeDetailModal />);
+    fireEvent.press(screen.getByText('Like'));
+    if (left) screen.unmount();
+    await act(async () => { finish(); });
+
+    const edit = mutate.mock.lastCall![0] as (items: object[]) => object[];
+    expect(edit([{ type: 'listing', id: 5 }])[0]).toMatchObject({ is_liked: true, likes_count: 3, reactions: { user_reaction: 'like' } });
   });
 
   it('offers retry after a transient listing load failure and renders the recovered listing', () => {

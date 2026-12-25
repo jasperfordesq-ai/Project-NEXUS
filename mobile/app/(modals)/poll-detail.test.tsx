@@ -3,7 +3,7 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 import React from 'react';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, waitFor } from '@testing-library/react-native';
 
 let mockParams: Record<string, string> = { id: '12' };
 const mockConfirm = jest.fn((options: { onConfirm: () => void | Promise<void> }) => { void options.onConfirm(); });
@@ -48,6 +48,8 @@ import { reportFeedItem } from '@/lib/api/feedModeration';
 import { closePoll, deletePoll, getPoll, updatePoll, type Poll } from '@/lib/api/polls';
 import { dateToDay, dayFromToday, dayToDate } from '@/lib/polls/pollForm';
 import { onPollChange } from '@/lib/polls/pollChanges';
+import { useFeedListEdits } from '@/lib/feed/feedListEdits';
+import { toggleLike } from '@/lib/api/feed';
 import PollDetailScreen from './poll-detail';
 
 const showToast = useAppToast().show as jest.Mock;
@@ -93,6 +95,19 @@ describe('PollDetailScreen', () => {
     mockParams = { id: 'abc' };
     expect(render(<PollDetailScreen />).getByText('pollsScreen.notFoundTitle')).toBeTruthy();
     expect(getPoll).not.toHaveBeenCalled();
+  });
+
+  it('a like given here fills the heart in the feed behind it', async () => {
+    const mutate = jest.fn();
+    renderHook(() => useFeedListEdits(mutate));
+    jest.mocked(toggleLike).mockResolvedValue({ data: { action: 'liked', likes_count: 1 } } as never);
+    const screen = render(<PollDetailScreen />);
+    await screen.findByText('Which day suits?');
+    fireEvent.press(screen.getByLabelText('likePost, 0'));
+    await waitFor(() => expect(mutate).toHaveBeenCalled());
+
+    const edit = mutate.mock.lastCall![0] as (items: object[]) => object[];
+    expect(edit([{ type: 'poll', id: 12 }])[0]).toMatchObject({ is_liked: true, reactions: { user_reaction: 'like' } });
   });
 
   it('closes the poll after a confirmation and tells the list', async () => {

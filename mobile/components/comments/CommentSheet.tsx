@@ -44,6 +44,8 @@ import { formatRelativeTime } from '@/lib/utils/formatRelativeTime';
 import { describeApiError } from '@/lib/api/describeApiError';
 import AccentIcon from '@/components/ui/AccentIcon';
 import { dateLocale } from '@/lib/utils/dateLocale';
+import { announceFeedChange } from '@/lib/feed/feedListEdits';
+import type { FeedItem } from '@/lib/api/feed';
 
 const MAX_COMMENT_LENGTH = 10000;
 const COUNTER_VISIBLE_FROM = 9000;
@@ -102,8 +104,13 @@ function CommentSheetContent({
   initialCount = 0,
   strings,
   onClose,
-  onCountChange,
+  onCountChange: onCountChangeProp,
 }: CommentSheetProps) {
+  // Every open feed list shows this number too, whichever page the comments were opened from.
+  const onCountChange = useCallback((count: number) => {
+    announceFeedChange({ type: targetType as FeedItem['type'], id: targetId }, { comments_count: count });
+    onCountChangeProp?.(count);
+  }, [onCountChangeProp, targetId, targetType]);
   const primary = usePrimaryColor();
   // 🔴 Read here, OUTSIDE the portal, and handed back to the sheet's contents below: the
   // portal host sits above these providers, and each comment row's Translate control needs
@@ -189,7 +196,7 @@ function CommentSheetContent({
         return reconcile(nextComments);
       });
       setLoadedTargetKey(targetKey);
-      onCountChange?.(nextCount);
+      onCountChange(nextCount);
     } catch (err) {
       if (!isMounted.current || version !== loadVersion.current) return;
       setLoadError({ targetKey, message: describeApiError(err, strings.loadFailed) });
@@ -257,7 +264,7 @@ function CommentSheetContent({
           setReplyTarget(null);
         }
         const optimisticCount = Math.max(initialCount, countComments(comments)) + 1;
-        onCountChange?.(optimisticCount);
+        onCountChange(optimisticCount);
       }
       await loadSheetComments(true);
       if (!isMounted.current) return;

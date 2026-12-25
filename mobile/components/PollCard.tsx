@@ -24,7 +24,7 @@ import {
   pollResultsVisible,
   votedOptionId,
 } from '@/lib/polls/pollState';
-import { usePrimaryColor } from '@/lib/hooks/useTenant';
+import { useReadableAccent } from '@/lib/theme/accentForeground';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
 import NativePressable from '@/components/ui/NativePressable';
@@ -51,7 +51,7 @@ interface PollCardProps {
 export default function PollCard({ pollData, itemId, onVoted, showQuestion = true, showDescription = true, submitVote = voteFeedPoll }: PollCardProps) {
   const { t } = useTranslation('home');
   const { show: showToast } = useAppToast();
-  const primary = usePrimaryColor();
+  const primary = useReadableAccent();
   const theme = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const isLargeText = width < 320 || fontScale > 1.3;

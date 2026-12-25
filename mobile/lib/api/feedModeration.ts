@@ -32,7 +32,24 @@ import { api } from './client';
 const API_V2 = '/api/v2';
 
 /** What kind of feed entry an id belongs to. The server needs this to find the row. */
-export type FeedTargetType = 'post' | 'listing' | 'event' | 'volunteering' | 'poll';
+export type FeedTargetType =
+  | 'post' | 'listing' | 'event' | 'poll' | 'goal' | 'review' | 'job'
+  | 'challenge' | 'volunteer' | 'resource' | 'blog' | 'discussion';
+
+const TARGET_TYPES = new Set<string>([
+  'post', 'listing', 'event', 'poll', 'goal', 'review', 'job',
+  'challenge', 'volunteer', 'resource', 'blog', 'discussion',
+] satisfies FeedTargetType[]);
+
+/**
+ * Whether hide, not-interested and report can be offered on this kind of card.
+ *
+ * 🔴 The server reads a kind it does not know as `post`. Hiding or reporting hour log 626
+ * would therefore have hidden or reported POST 626, which is somebody else's.
+ */
+export function canModerateFeedType(type: string): type is FeedTargetType {
+  return TARGET_TYPES.has(type);
+}
 
 /** POST /api/v2/feed/posts/:id/hide — removes it from this member's feed only. */
 export function hideFeedItem(

@@ -3,7 +3,7 @@
 
 declare module 'uniwind' {
     export interface UniwindConfig {
-        themes: readonly ['light', 'dark', 't-agoris-light', 't-agoris-dark']
+        themes: readonly ['light', 'dark', 't-agoris-light', 't-agoris-dark', 't-awid-light', 't-awid-dark', 't-hour-timebank-light', 't-hour-timebank-dark', 't-nexus-demo-light', 't-nexus-demo-dark', 't-timebanking-org-light', 't-timebanking-org-dark']
     }
 }
 
