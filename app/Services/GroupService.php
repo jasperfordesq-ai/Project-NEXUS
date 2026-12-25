@@ -72,9 +72,17 @@ class GroupService
         }
 
         if (! empty($filters['visibility'])) {
-            $visibility = $filters['visibility'];
-            $query->where('visibility', $visibility);
-            if (in_array($visibility, ['private', 'secret'], true)) {
+            // F-730: the database compares without regard to case or trailing spaces, PHP does
+            // not. `Private`, `SECRET` or `visibility[]=private` therefore matched the rows and
+            // skipped the rule below, which listed those groups to any signed-in member.
+            $visibility = is_string($filters['visibility']) ? strtolower(trim($filters['visibility'])) : '';
+            if (! in_array($visibility, ['public', 'private', 'secret'], true)) {
+                $query->whereRaw('1 = 0');
+            }
+            // "Private" also lists the secret groups the viewer may already see (the rule
+            // below is the same for both); otherwise no filter would ever show them.
+            $query->whereIn('visibility', $visibility === 'private' ? ['private', 'secret'] : [$visibility]);
+            if ($visibility !== 'public') {
                 if ($viewerUserId && self::isPlatformAdmin($viewerUserId)) {
                     // Tenant/platform admins may audit private groups in their tenant.
                 } elseif ($viewerUserId) {
