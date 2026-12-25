@@ -4,8 +4,11 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { Button as HeroButton } from 'heroui-native';
-import { forwardRef, isValidElement, type ComponentProps, type ComponentRef } from 'react';
-import { Platform, useWindowDimensions, type AccessibilityState } from 'react-native';
+import { forwardRef, isValidElement, useContext, type ComponentProps, type ComponentRef } from 'react';
+import { Platform, StyleSheet, useWindowDimensions, type AccessibilityState, type TextStyle } from 'react-native';
+
+import { useGreyButtonAccent } from '@/lib/theme/accentForeground';
+import { GreyButtonAccentContext, useColourOnButton } from '@/lib/theme/greyButtonAccent';
 
 type HeroButtonProps = ComponentProps<typeof HeroButton>;
 
@@ -73,9 +76,13 @@ function reportsBusy(state: HeroButtonProps['accessibilityState']): state is Acc
 const NativeButtonLabel = forwardRef<ComponentRef<typeof HeroButton.Label>, ComponentProps<typeof HeroButton.Label>>(
   function NativeButtonLabel({ style, ...props }, ref) {
     const { fontScale } = useWindowDimensions();
+    // A colour the screen chose wins, unless it is the brand colour that cannot be read here.
+    const onGrey = useContext(GreyButtonAccentContext);
+    const own = (StyleSheet.flatten(style) as TextStyle | undefined)?.color;
+    const color = useColourOnButton(own) ?? onGrey?.label;
     // Android can retain old text measurements after Settings changes font size.
     // Remount only the label, preserving the button and surrounding form state.
-    return <HeroButton.Label key={fontScale} ref={ref} {...props} style={[{ flexShrink: 1, textAlign: 'center' }, style]} />;
+    return <HeroButton.Label key={fontScale} ref={ref} {...props} style={[{ flexShrink: 1, textAlign: 'center' }, style, color && color !== own ? { color } : null]} />;
   },
 );
 
@@ -91,20 +98,24 @@ const NativeButton = forwardRef<ComponentRef<typeof HeroButton>, ComponentProps<
       ...(!props.isIconOnly ? { height: 'auto' as const, paddingVertical: 10 } : {}),
     };
     const named = nameForBusy(children, accessibilityLabel, accessibilityState);
+    const greyAccent = useGreyButtonAccent(props.variant);
     return (
-      <HeroButton
-        ref={ref}
-        {...props}
-        accessibilityLabel={named.accessibilityLabel}
-        accessibilityState={named.accessibilityState}
-        style={typeof style === 'function'
-          ? (state) => [style(state), sizing]
-          : [style, sizing]}
-      >
-        {typeof children === 'string' || typeof children === 'number'
-          ? <NativeButtonLabel>{children}</NativeButtonLabel>
-          : children}
-      </HeroButton>
+      // Always there, so a button that changes variant is not built again under the member's finger.
+      <GreyButtonAccentContext.Provider value={greyAccent}>
+        <HeroButton
+          ref={ref}
+          {...props}
+          accessibilityLabel={named.accessibilityLabel}
+          accessibilityState={named.accessibilityState}
+          style={typeof style === 'function'
+            ? (state) => [style(state), sizing]
+            : [style, sizing]}
+        >
+          {typeof children === 'string' || typeof children === 'number'
+            ? <NativeButtonLabel>{children}</NativeButtonLabel>
+            : children}
+        </HeroButton>
+      </GreyButtonAccentContext.Provider>
     );
   },
 );

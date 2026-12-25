@@ -25,9 +25,10 @@
  * agree across a spread of brand colours rather than trusting the comment.
  */
 
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 
 import { useOptionalPrimaryColor } from '@/lib/context/TenantContext';
+import type { GreyButtonAccent } from '@/lib/theme/greyButtonAccent';
 import { themeStore } from '@/lib/theme/themeStore';
 
 /** White, for a dark accent. Matches `oklch(1 0 0)` in the generated CSS. */
@@ -118,15 +119,15 @@ export function useReadableAccent(): string {
   return readableAccentFor(accent, scheme);
 }
 
-/**
- * The style for the label of a `variant="secondary"` button. HeroUI mixes that label with
- * BLACK in both schemes, which is right on a light button and measured 2.65:1 on a dark one.
- * Nothing is overridden in light mode.
- */
-export function useSecondaryLabelStyle(): { color: string } | undefined {
-  const accent = useOptionalPrimaryColor();
+/** The colours for a grey button, or null when there is nothing to correct (see greyButtonAccent.ts). */
+export function useGreyButtonAccent(variant: string | undefined): GreyButtonAccent | null {
+  const brand = useOptionalPrimaryColor();
   const scheme = useSyncExternalStore(themeStore.subscribe, themeStore.getSnapshot, themeStore.getSnapshot);
-  return scheme === 'dark' ? { color: readableAccentFor(accent, scheme) } : undefined;
+  return useMemo(() => {
+    if (scheme !== 'dark' || (variant !== 'secondary' && variant !== 'tertiary')) return null;
+    const readable = readableAccentFor(brand, scheme);
+    return { brand, readable, label: variant === 'secondary' ? readable : undefined };
+  }, [brand, scheme, variant]);
 }
 
 /**

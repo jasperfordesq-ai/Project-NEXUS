@@ -29,10 +29,13 @@
 import ExpoIonicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 
+import { useColourOnButton } from '@/lib/theme/greyButtonAccent';
+
 type IoniconsProps = ComponentProps<typeof ExpoIonicons>;
 
 function DecorativeIonicons(props: IoniconsProps) {
-  return <ExpoIonicons accessible={false} importantForAccessibility="no" {...props} />;
+  const color = useColourOnButton(props.color);
+  return <ExpoIonicons accessible={false} importantForAccessibility="no" {...props} color={color} />;
 }
 
 /**

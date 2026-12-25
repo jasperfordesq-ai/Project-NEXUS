@@ -50,7 +50,7 @@ import { withAlpha } from '@/lib/utils/color';
 import { formatDecimal } from '@/lib/utils/decimal';
 import { feedStartLabel, needsReadMore, webPathForFeedItem } from '@/lib/feed/feedCard';
 import { announceFeedChange, announceFeedRemoval } from '@/lib/feed/feedListEdits';
-import { useReadableAccent, useSecondaryLabelStyle } from '@/lib/theme/accentForeground';
+import { useReadableAccent } from '@/lib/theme/accentForeground';
 
 interface FeedItemProps {
   item: FeedItemType;
@@ -387,7 +387,6 @@ function FeedItemInner({
   const primary = useReadableAccent();
   const { tenant } = useTenant();
   const theme = useTheme();
-  const secondaryLabelStyle = useSecondaryLabelStyle();
   const reduceMotion = useReducedMotion();
 
   const { width: screenWidth, fontScale } = useWindowDimensions();
@@ -1116,7 +1115,7 @@ function FeedItemInner({
             {showDetailButton && detailTarget ? (
               <HeroButton size="sm" className="h-12" variant="secondary" onPress={navigateToDetail}>
                 <Ionicons name={getTypeIcon(item.type)} size={16} color={primary} />
-                <HeroButton.Label style={secondaryLabelStyle}>{t(detailTarget.labelKey)}</HeroButton.Label>
+                <HeroButton.Label>{t(detailTarget.labelKey)}</HeroButton.Label>
                 <Ionicons name="arrow-forward" size={15} color={primary} />
               </HeroButton>
             ) : null}
