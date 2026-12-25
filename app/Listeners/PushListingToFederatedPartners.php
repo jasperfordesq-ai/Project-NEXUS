@@ -76,7 +76,7 @@ class PushListingToFederatedPartners implements ShouldQueue
             // member who withdrew consent still had their listing's title,
             // description and local user id handed to every active partner on
             // the next edit.
-            $ownerConsented = $this->ownerConsentedToFederation((int) ($event->user->id ?? 0));
+            $ownerConsented = $this->ownerConsentedToFederation((int) ($event->user->id ?? 0), (int) $event->tenantId);
 
             $shareable = $isPublished && $isShared && $ownerConsented;
 
@@ -154,7 +154,7 @@ class PushListingToFederatedPartners implements ShouldQueue
      * `federation_user_settings` row has never opted in, so the absence of a
      * row is a refusal, not a default-allow.
      */
-    private function ownerConsentedToFederation(int $ownerId): bool
+    private function ownerConsentedToFederation(int $ownerId, int $tenantId): bool
     {
         if ($ownerId <= 0) {
             return false;
@@ -165,6 +165,10 @@ class PushListingToFederatedPartners implements ShouldQueue
             ->where('federation_optin', 1)
             ->where('profile_visible_federated', 1)
             ->where('appear_in_federated_search', 1)
+            // F-728: nor may a suspended or banned member's listing be sent.
+            ->whereExists(fn ($owner) => $owner->selectRaw('1')->from('users')
+                ->whereColumn('users.id', 'federation_user_settings.user_id')
+                ->where('users.tenant_id', $tenantId)->where('users.status', 'active'))
             ->exists();
     }
 

@@ -53,7 +53,7 @@ class ListingRecommendationService
             Cache::put($key, $order, self::ORDER_TTL);
         }
 
-        $items = ListingService::cardsByIds(array_slice($order['ids'], $offset, $limit), $userId);
+        $items = ListingService::cardsByIds(array_slice($order['ids'], $offset, $limit), $userId, ! empty($filters['staff_review']));
         foreach ($items as &$item) {
             $item['reciprocity_match'] = $order['matches'][$item['id']] ?? null;
         }
@@ -113,7 +113,7 @@ class ListingRecommendationService
     private function buildOrder(array $filters, int $userId): array
     {
         $ids = ListingService::matchingIds($filters);
-        $ranked = $this->rank(ListingService::cardsByIds(array_slice($ids, 0, self::POOL), $userId), $userId);
+        $ranked = $this->rank(ListingService::cardsByIds(array_slice($ids, 0, self::POOL), $userId, ! empty($filters['staff_review'])), $userId);
 
         return [
             'ids'     => [...array_map('intval', array_column($ranked, 'id')), ...array_slice($ids, self::POOL)],

@@ -241,8 +241,11 @@ class FeedService
                      ->where('u.tenant_id', '=', $tenantId);
             })
             ->where('feed_activity.is_visible', true)
-            // F-728: a suspended member's listing cannot be opened, so it is not shown.
-            ->where(fn ($q) => $q->where('feed_activity.source_type', '!=', 'listing')->orWhere('u.status', 'active'))
+            // F-728: only a listing that can be opened. Its feed row may be out of
+            // date: until 25 Dec 2026 an expired listing kept a visible one.
+            ->where(fn ($q) => $q->where('feed_activity.source_type', '!=', 'listing')
+                ->orWhereExists(fn ($live) => ListingService::onlyVisible($live->selectRaw('1')->from('listings'), (int) $tenantId)
+                    ->whereColumn('listings.id', 'feed_activity.source_id')))
             // Gamification milestones are not feed content — see EXCLUDED_SOURCE_TYPES.
             ->whereNotIn('feed_activity.source_type', self::EXCLUDED_SOURCE_TYPES)
             ->select([

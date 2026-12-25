@@ -715,9 +715,11 @@ class FederationV2Controller extends BaseApiController
                        AND u.status = 'active' AND u.onboarding_completed = 1) as partner_member_count,
                     (SELECT COUNT(*) FROM listings li
                      JOIN federation_user_settings fusl ON fusl.user_id = li.user_id
+                     JOIN users lu ON lu.id = li.user_id AND lu.status = 'active'
                      WHERE li.tenant_id = CASE WHEN fp.tenant_id = ? THEN fp.partner_tenant_id ELSE fp.tenant_id END
                        AND li.status = 'active'
                        AND li.federated_visibility IN ('listed', 'bookable')
+                       AND (li.moderation_status IS NULL OR li.moderation_status = 'approved')
                        AND fusl.federation_optin = 1
                        AND fusl.profile_visible_federated = 1
                        AND fusl.appear_in_federated_search = 1) as partner_listing_count
@@ -872,9 +874,11 @@ class FederationV2Controller extends BaseApiController
                        AND u.status = 'active' AND u.onboarding_completed = 1) as partner_member_count,
                     (SELECT COUNT(*) FROM listings li
                      JOIN federation_user_settings fusl ON fusl.user_id = li.user_id
+                     JOIN users lu ON lu.id = li.user_id AND lu.status = 'active'
                      WHERE li.tenant_id = CASE WHEN fp.tenant_id = ? THEN fp.partner_tenant_id ELSE fp.tenant_id END
                        AND li.status = 'active'
                        AND li.federated_visibility IN ('listed', 'bookable')
+                       AND (li.moderation_status IS NULL OR li.moderation_status = 'approved')
                        AND fusl.federation_optin = 1
                        AND fusl.profile_visible_federated = 1
                        AND fusl.appear_in_federated_search = 1) as partner_listing_count
@@ -2172,6 +2176,7 @@ class FederationV2Controller extends BaseApiController
                      LEFT JOIN categories c ON c.id = l.category_id
                      WHERE l.user_id = ? AND l.tenant_id = ? AND l.status = 'active'
                        AND l.federated_visibility IN ('listed', 'bookable')
+                       AND (l.moderation_status IS NULL OR l.moderation_status = 'approved')
                      ORDER BY l.created_at DESC LIMIT 10",
                     [(int) $m['id'], (int) $m['tenant_id']]
                 );

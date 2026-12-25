@@ -1518,6 +1518,7 @@ class UserService
                 ->where('user_id', $userId)
                 ->where('tenant_id', $tenantId)
                 ->where(function ($q) { $q->whereNull('status')->orWhere('status', 'active'); })
+                ->where(function ($q) { $q->whereNull('moderation_status')->orWhere('moderation_status', 'approved'); })
                 ->count(),
             'transactions_count' => DB::table('transactions')
                 ->where('tenant_id', $tenantId)

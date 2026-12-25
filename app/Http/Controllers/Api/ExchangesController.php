@@ -214,6 +214,10 @@ class ExchangesController extends BaseApiController
             if ($ownerId !== null && (int) $ownerId === $userId) {
                 return $this->respondWithError('EXCHANGE_OWN_LISTING', __('govuk_alpha.listings.own_listing'), 'listing_id', 400);
             }
+            // Gone, or hidden from this member: the answer its own page gives.
+            if (\App\Services\ListingService::getById((int) $data['listing_id'], false, $userId) === null) {
+                return $this->respondWithError('NOT_FOUND', __('api.listing_not_found'), 'listing_id', 404);
+            }
 
             return $this->respondWithError('EXCHANGE_ERROR', __('api.exchange_create_failed'), null, 400);
         }

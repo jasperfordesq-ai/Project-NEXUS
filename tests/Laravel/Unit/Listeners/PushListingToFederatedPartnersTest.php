@@ -151,16 +151,18 @@ class PushListingToFederatedPartnersTest extends TestCase
         return $listing;
     }
 
-    /** Build a user stub for use as event->user. */
-    private function makeUser(int $id = 1): User
+    /** An active member of the community (F-728), for use as event->user. */
+    private function makeUser(): User
     {
+        $user = User::factory()->forTenant(self::TENANT_ID)->create(['status' => 'active']);
+
         // F-413: the push now requires the listing OWNER's account-level
         // federation consent, which every PULL path already required. Record
         // that consent for the stub owner so these cases keep exercising the
         // gate they were written for (status, moderation, visibility, partner
         // flag) rather than stopping at the new consent check.
         DB::table('federation_user_settings')->updateOrInsert(
-            ['user_id' => $id],
+            ['user_id' => $user->id],
             [
                 'federation_optin'           => 1,
                 'profile_visible_federated'  => 1,
@@ -169,8 +171,6 @@ class PushListingToFederatedPartnersTest extends TestCase
             ]
         );
 
-        $user = new User();
-        $user->id = $id;
         return $user;
     }
 
@@ -303,7 +303,7 @@ class PushListingToFederatedPartnersTest extends TestCase
         $listing = $this->makeListing(['id' => 7002, 'title' => 'Gardening help']);
 
         $listener = $this->makeListener();
-        $listener->handle(new ListingCreated($listing, $this->makeUser(10), self::TENANT_ID));
+        $listener->handle(new ListingCreated($listing, $this->makeUser(), self::TENANT_ID));
 
         Http::assertSent(function ($request) {
             $body = $request->data();
@@ -321,7 +321,7 @@ class PushListingToFederatedPartnersTest extends TestCase
         $listing = $this->makeListing(['id' => 7003, 'title' => 'Updated offer']);
 
         $listener = $this->makeListener();
-        $listener->handle(new ListingUpdated($listing, $this->makeUser(10), self::TENANT_ID));
+        $listener->handle(new ListingUpdated($listing, $this->makeUser(), self::TENANT_ID));
 
         Http::assertSent(function ($request) {
             $body = $request->data();
@@ -337,7 +337,7 @@ class PushListingToFederatedPartnersTest extends TestCase
         $listing = $this->makeListing(['id' => 7004]);
 
         $listener = $this->makeListener();
-        $listener->handle(new ListingCreated($listing, $this->makeUser(10), self::TENANT_ID));
+        $listener->handle(new ListingCreated($listing, $this->makeUser(), self::TENANT_ID));
 
         Http::assertSent(function ($request) {
             $body = $request->data();
@@ -353,7 +353,7 @@ class PushListingToFederatedPartnersTest extends TestCase
         $listing = $this->makeListing(['id' => 7005, 'federated_visibility' => 'bookable']);
 
         $listener = $this->makeListener();
-        $listener->handle(new ListingCreated($listing, $this->makeUser(10), self::TENANT_ID));
+        $listener->handle(new ListingCreated($listing, $this->makeUser(), self::TENANT_ID));
 
         Http::assertSent(function ($request) {
             $body = $request->data();

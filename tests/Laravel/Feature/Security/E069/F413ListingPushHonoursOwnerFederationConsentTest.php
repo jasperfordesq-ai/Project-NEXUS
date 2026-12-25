@@ -115,6 +115,21 @@ final class F413ListingPushHonoursOwnerFederationConsentTest extends TestCase
             && (int) ($request['id'] ?? 0) === (int) $listing->id);
     }
 
+    /** F-728: a suspended member's listing is not sent, whatever they had agreed to. */
+    public function test_listing_of_a_suspended_member_is_not_pushed(): void
+    {
+        $this->partner('f728-suspended');
+
+        $owner = $this->member();
+        $this->federationSettings((int) $owner->id, optedIn: true);
+        $listing = $this->listing((int) $owner->id, 'listed');
+        DB::table('users')->where('id', $owner->id)->update(['status' => 'suspended']);
+
+        $this->runListener($listing, $owner);
+
+        Http::assertNothingSent();
+    }
+
     /**
      * NEGATIVE CONTROL — proves the observable can distinguish. The gate the
      * listener always applied (`federated_visibility`) still stops the push.

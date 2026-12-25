@@ -13,6 +13,7 @@ use App\Core\TenantContext;
 use App\I18n\LocaleContext;
 use App\Http\Requests\Listings\ListListingsRequest;
 use App\Http\Resources\PublicListingResource;
+use App\Models\Listing;
 use App\Models\ListingImage;
 use App\Models\Notification;
 use App\Services\AiChatService;
@@ -125,6 +126,8 @@ class ListingsController extends BaseApiController
 
         if ($userId !== null) {
             $filters['current_user_id'] = $userId;
+            // One member's list, opened by staff from that member's profile.
+            $filters['staff_review'] = ! empty($filters['user_id']) && ListingService::isListingStaff($userId);
         }
 
         // Proximity / radius filter (near_lat, near_lng, radius_km)
@@ -788,7 +791,9 @@ class ListingsController extends BaseApiController
 
         // Resolve the listing inside this community first. A foreign or missing
         // id previously answered `saved: false` (CrossCommunityAccessSweepTest).
-        if (! $this->listingService->getById($id, false, $userId)) {
+        // Not through getById(): a save stays the member's own to take back when
+        // the listing is hidden from them (F-728).
+        if (! Listing::whereKey($id)->where('tenant_id', TenantContext::getId())->exists()) {
             return $this->respondWithError('NOT_FOUND', __('api.listing_not_found'), null, 404);
         }
 
@@ -820,7 +825,7 @@ class ListingsController extends BaseApiController
         $this->rateLimit('listing_tags_popular', 60, 60);
         $limit = $this->queryInt('limit', 20, 1, 50);
 
-        $tags = $this->listingSkillTagService->getPopularTags($limit);
+        $tags = $this->listingSkillTagService->getPopularTags($limit, $this->getOptionalUserId());
 
         return $this->respondWithData($tags);
     }
@@ -838,7 +843,7 @@ class ListingsController extends BaseApiController
         }
 
         $limit = $this->queryInt('limit', 10, 1, 20);
-        $tags = $this->listingSkillTagService->autocompleteTags($prefix, $limit);
+        $tags = $this->listingSkillTagService->autocompleteTags($prefix, $limit, $this->getOptionalUserId());
 
         return $this->respondWithData($tags);
     }

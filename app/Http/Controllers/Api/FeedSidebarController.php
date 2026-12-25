@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use App\Core\TenantContext;
 use App\Services\BlockUserService;
+use App\Services\ListingService;
 use App\Services\PresenceService;
 use App\Support\Events\EventSearchVisibility;
 use App\Support\Members\MemberDirectoryVisibility;
@@ -44,10 +45,7 @@ class FeedSidebarController extends BaseApiController
             $stats = Cache::remember($cacheKey, 120, function () use ($tenantId) {
                 // Active members only, like the front page: not people waiting to be approved.
                 $members = (int) DB::table('users')->where('tenant_id', $tenantId)->where('status', 'active')->count();
-                $listings = (int) DB::table('listings')
-                    ->where('tenant_id', $tenantId)
-                    ->where('status', 'active')
-                    ->count();
+                $listings = ListingService::visibleRows($tenantId)->count();
 
                 $events = 0;
                 try {
@@ -325,7 +323,7 @@ class FeedSidebarController extends BaseApiController
             $data['community_stats'] = Cache::remember($cacheKey, 120, function () use ($tenantId) {
                 $stats = [
                     'members'  => (int) DB::table('users')->where('tenant_id', $tenantId)->where('status', 'active')->count(),
-                    'listings' => (int) DB::table('listings')->where('tenant_id', $tenantId)->where('status', 'active')->count(),
+                    'listings' => ListingService::visibleRows($tenantId)->count(),
                 ];
                 try { $stats['events'] = (int) DB::table('events')->where('tenant_id', $tenantId)->count(); } catch (\Exception $e) { $stats['events'] = 0; }
                 try {
@@ -343,11 +341,7 @@ class FeedSidebarController extends BaseApiController
         // 2. Top categories
         try {
             $data['top_categories'] = DB::table('categories as c')
-                ->join('listings as l', function ($join) use ($tenantId) {
-                    $join->on('l.category_id', '=', 'c.id')
-                         ->where('l.tenant_id', $tenantId)
-                         ->where('l.status', 'active');
-                })
+                ->joinSub(ListingService::visibleRows($tenantId, $userId)->select(['listings.id', 'listings.category_id']), 'l', 'l.category_id', '=', 'c.id')
                 ->where('c.tenant_id', $tenantId)
                 ->where('c.type', 'listing')
                 ->select('c.id', 'c.name', 'c.slug', 'c.color', DB::raw('COUNT(l.id) as count'))

@@ -98,6 +98,20 @@ class ListingExpiryServiceTest extends TestCase
 
     // ── processExpiredListings: future-expiry listing is not touched ──────────
 
+    /** The feed row stayed visible: it was looked up without a community number. */
+    public function test_an_expired_listing_leaves_the_feed(): void
+    {
+        $id = $this->insertListing(['expires_at' => now()->subDay()]);
+        DB::table('feed_activity')->insert([
+            'tenant_id' => self::TENANT_ID, 'user_id' => $this->userId, 'source_type' => 'listing', 'source_id' => $id,
+            'title' => 'Test', 'is_visible' => 1, 'created_at' => now(),
+        ]);
+
+        $this->service->processExpiredListings();
+
+        $this->assertDatabaseHas('feed_activity', ['source_type' => 'listing', 'source_id' => $id, 'is_visible' => 0]);
+    }
+
     public function test_process_expired_listings_does_not_expire_future_expiry_listing(): void
     {
         $listingId = $this->insertListing([

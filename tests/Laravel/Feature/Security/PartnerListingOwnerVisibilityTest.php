@@ -77,10 +77,25 @@ class PartnerListingOwnerVisibilityTest extends TestCase
     {
         [$owner, $listing, $other] = $this->partnerCommunity();
         $this->assertEqualsCanonicalizing([$listing, $other], $this->partnerPage());
+        $this->assertSame([2, 2], $this->partnerCounts($owner->tenant_id));
 
         $this->hide($reason, $owner, $listing);
 
         $this->assertSame([$other], $this->partnerPage());
+        $this->assertSame([1, 1], $this->partnerCounts($owner->tenant_id));
+    }
+
+    public function test_a_partner_members_page_does_not_name_a_listing_that_is_not_approved(): void
+    {
+        [$owner, $listing] = $this->partnerCommunity();
+        DB::table('users')->where('id', $owner->id)->update(['onboarding_completed' => 1]);
+        DB::table('federation_partnerships')->where('partner_tenant_id', $owner->tenant_id)->update(['profiles_enabled' => 1]);
+        $named = fn (): array => array_column($this->apiGet("/v2/federation/members/{$owner->id}")->assertOk()->json('data.listings'), 'id');
+        $this->assertSame([$listing], $named());
+
+        $this->hide('unapproved', $owner, $listing);
+
+        $this->assertSame([], $named());
     }
 
     public function test_a_block_reaches_across_communities_both_ways(): void
@@ -129,6 +144,25 @@ class PartnerListingOwnerVisibilityTest extends TestCase
         $this->apiGet("/v1/federation/listings/{$listing}", ['X-API-Key' => $key])->assertNotFound();
     }
 
+    #[DataProvider('reasons')]
+    public function test_the_rounded_total_for_an_outside_partner_leaves_it_out(string $reason): void
+    {
+        DB::table('listings')->where('tenant_id', $this->testTenantId)->update(['status' => 'closed']);
+        $owner = $this->member($this->testTenantId);
+        $listing = $this->listing($owner);
+        $other = $this->member($this->testTenantId);
+        for ($i = 0; $i < 9; $i++) {
+            $this->listing($other);
+        }
+        TenantContext::setById($this->testTenantId);
+        $total = fn (): int => app(PartnerV1Controller::class)->communityAggregates()->getData(true)['data']['active_listings_bucket'];
+        $this->assertSame(10, $total());
+
+        $this->hide($reason, $owner, $listing);
+
+        $this->assertSame(0, $total());
+    }
+
     /** @return array{User, int, int, User} */
     private function partnerCommunity(): array
     {
@@ -152,6 +186,14 @@ class PartnerListingOwnerVisibilityTest extends TestCase
         Sanctum::actingAs($viewer, ['*']);
 
         return [$owner, $this->listing($owner), $this->listing($this->member($partner)), $viewer];
+    }
+
+    /** @return array{int, int} the count in the list of partners, and on the partner's own page */
+    private function partnerCounts(int $partner): array
+    {
+        $listed = collect($this->apiGet('/v2/federation/partners')->assertOk()->json('data'))->firstWhere('id', $partner);
+
+        return [$listed['listing_count'], $this->apiGet("/v2/federation/partners/{$partner}")->assertOk()->json('data.listing_count')];
     }
 
     /** @return list<int> */

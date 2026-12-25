@@ -139,6 +139,12 @@ class ExchangeWorkflowService
             return null;
         }
 
+        // Only on a listing the requester could open: not one that ran out, was
+        // refused, or belongs to a suspended member (F-728).
+        if (! ListingService::visibleRows((int) $tenantId, $requesterId)->where('listings.id', $listingId)->exists()) {
+            return null;
+        }
+
         if (! self::contactPolicyAllowsBoth(
             $requesterId,
             $providerId,

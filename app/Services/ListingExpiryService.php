@@ -45,7 +45,8 @@ class ListingExpiryService
                 })
                 ->whereNotNull('expires_at')
                 ->where('expires_at', '<=', now())
-                ->select(['id', 'title', 'type', 'user_id', 'expires_at'])
+                // Whole rows: saving one also updates its feed row and its search
+                // entry, which need the community number and the text.
                 ->get();
         } catch (\Exception $e) {
             Log::error("[ListingExpiryService] Query error: " . $e->getMessage());

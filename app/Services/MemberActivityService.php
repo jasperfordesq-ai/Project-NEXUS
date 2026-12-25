@@ -371,12 +371,14 @@ class MemberActivityService
             ->where('user_id', $userId)
             ->where('type', 'offer')
             ->where('status', 'active')
+            ->where(fn ($q) => $q->whereNull('moderation_status')->orWhere('moderation_status', 'approved'))
             ->count();
 
         $requests = Listing::query()
             ->where('user_id', $userId)
             ->where('type', 'request')
             ->where('status', 'active')
+            ->where(fn ($q) => $q->whereNull('moderation_status')->orWhere('moderation_status', 'approved'))
             ->count();
 
         return [

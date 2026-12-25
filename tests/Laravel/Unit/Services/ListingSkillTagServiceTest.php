@@ -65,42 +65,10 @@ class ListingSkillTagServiceTest extends TestCase
         $this->assertSame([], $this->service->findListingsByTags([]));
     }
 
-    public function test_getPopularTags_returns_array(): void
-    {
-        DB::shouldReceive('table')->andReturnSelf();
-        DB::shouldReceive('join')->andReturnSelf();
-        DB::shouldReceive('where')->andReturnSelf();
-        DB::shouldReceive('selectRaw')->andReturnSelf();
-        DB::shouldReceive('groupBy')->andReturnSelf();
-        DB::shouldReceive('orderByDesc')->andReturnSelf();
-        DB::shouldReceive('limit')->andReturnSelf();
-        DB::shouldReceive('get')->andReturn(collect([
-            (object) ['tag' => 'gardening', 'count' => 5],
-        ]));
-
-        $result = $this->service->getPopularTags(20);
-        $this->assertCount(1, $result);
-        $this->assertSame('gardening', $result[0]['tag']);
-    }
-
+    // What is suggested, and whose words are left out, is checked against the
+    // database in Security/ListingOwnerVisibilityTest.
     public function test_autocompleteTags_short_prefix_returns_empty(): void
     {
         $this->assertSame([], $this->service->autocompleteTags('a'));
-    }
-
-    public function test_autocompleteTags_valid_prefix(): void
-    {
-        // autocompleteTags() now joins listings (active/approved scoping) and
-        // aliases the skill-tags table as "lst".
-        DB::shouldReceive('table')->with('listing_skill_tags as lst')->andReturnSelf();
-        DB::shouldReceive('join')->andReturnSelf();
-        DB::shouldReceive('where')->andReturnSelf();
-        DB::shouldReceive('distinct')->andReturnSelf();
-        DB::shouldReceive('orderBy')->andReturnSelf();
-        DB::shouldReceive('limit')->andReturnSelf();
-        DB::shouldReceive('pluck')->andReturn(collect(['gardening', 'garden-work']));
-
-        $result = $this->service->autocompleteTags('gard');
-        $this->assertCount(2, $result);
     }
 }

@@ -10,6 +10,7 @@ use App\Services\GroupConfigurationService;
 use App\Services\Identity\RegistrationPolicyService;
 use App\Services\JobConfigurationService;
 use App\Services\ListingConfigurationService;
+use App\Services\ListingService;
 use App\Services\PoweredByBadgeService;
 use App\Services\RedisCache;
 use App\Services\VolunteeringConfigurationService;
@@ -348,7 +349,7 @@ class TenantBootstrapController extends BaseApiController
         // The credits a new member starts with, and hours brought in from another
         // timebank, are not hours exchanged here.
         $hoursQuery = MemberExchange::only(DB::table('transactions'));
-        $listingsQuery = DB::table('listings')->where('status', 'active');
+        $listingsQuery = ListingService::visibleRows(null);
         // Nobody in the demonstration community is real, so the platform does not count them.
         $madeUp = $scopedTenantId === null ? DemoCommunityGuard::ids() : [];
 
@@ -366,8 +367,7 @@ class TenantBootstrapController extends BaseApiController
         $hoursExchanged = (int) $hoursQuery->sum('amount');
         $activeListings = (int) $listingsQuery->count();
 
-        $skillsQuery = DB::table('listings')
-            ->where('status', 'active')
+        $skillsQuery = ListingService::visibleRows(null)
             ->whereNotNull('category_id');
         if ($scopedTenantId !== null) {
             $skillsQuery->where('tenant_id', $scopedTenantId);

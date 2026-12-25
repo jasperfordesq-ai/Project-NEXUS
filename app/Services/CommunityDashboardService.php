@@ -57,8 +57,7 @@ class CommunityDashboardService
             $totalListings = (int) Listing::where('tenant_id', $tenantId)->count();
 
             // Still open to members: not completed, withdrawn or awaiting approval.
-            $activeListings = (int) Listing::where('tenant_id', $tenantId)
-                ->where('status', 'active')->count();
+            $activeListings = ListingService::visibleRows($tenantId)->count();
 
             $totalConnections = (int) Connection::where('tenant_id', $tenantId)
                 ->where('status', 'accepted')->count();

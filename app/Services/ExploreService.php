@@ -396,7 +396,7 @@ class ExploreService
                 LEFT JOIN categories cat ON cat.id = l.category_id
                 JOIN users u ON u.id = l.user_id AND u.tenant_id = ? AND u.status = 'active'
                 WHERE l.tenant_id = ?
-                    AND l.status = 'active'
+                    AND l.status = 'active' AND (l.moderation_status IS NULL OR l.moderation_status = 'approved')
                     AND l.created_at >= DATE_SUB(NOW(), INTERVAL 365 DAY)
                     AND CHAR_LENGTH(COALESCE(l.description, '')) >= 30
                     AND (cat.name IS NULL OR LOWER(TRIM(l.title)) <> LOWER(TRIM(CONVERT(cat.name USING utf8mb4) COLLATE utf8mb4_unicode_ci)))
@@ -787,7 +787,10 @@ class ExploreService
 
         try {
             $row = DB::selectOne(
-                "SELECT COUNT(*) AS cnt FROM listings WHERE tenant_id = ? AND status = 'active'",
+                // Only what a member could open (F-728), so the total matches the listings page.
+                "SELECT COUNT(*) AS cnt FROM listings l
+                 JOIN users u ON u.id = l.user_id AND u.status = 'active'
+                 WHERE l.tenant_id = ? AND l.status = 'active' AND (l.moderation_status IS NULL OR l.moderation_status = 'approved')",
                 [$tenantId]
             );
             $activeListings = (int) ($row->cnt ?? 0);
@@ -966,7 +969,7 @@ class ExploreService
                 FROM listings l
                 LEFT JOIN categories cat ON cat.id = l.category_id
                 JOIN users u ON u.id = l.user_id AND u.tenant_id = ? AND u.status = 'active'
-                WHERE l.tenant_id = ? AND l.status = 'active' AND l.user_id != ? AND l.id IN ({$placeholders})
+                WHERE l.tenant_id = ? AND l.status = 'active' AND (l.moderation_status IS NULL OR l.moderation_status = 'approved') AND l.user_id != ? AND l.id IN ({$placeholders})
             ", $params);
 
             // ─── Score each candidate using blended signals ───
@@ -1128,7 +1131,7 @@ class ExploreService
                 LEFT JOIN categories cat ON cat.id = l.category_id
                 JOIN users u ON u.id = l.user_id AND u.tenant_id = ? AND u.status = 'active'
                 WHERE l.tenant_id = ?
-                    AND l.status = 'active'
+                    AND l.status = 'active' AND (l.moderation_status IS NULL OR l.moderation_status = 'approved')
                     AND l.user_id != ?
             ";
             $params = [$tenantId, $tenantId, $userId];
@@ -1269,7 +1272,7 @@ class ExploreService
                 LEFT JOIN categories cat ON cat.id = l.category_id
                 JOIN users u ON u.id = l.user_id AND u.tenant_id = ? AND u.status = 'active'
                 WHERE l.tenant_id = ?
-                    AND l.status = 'active'
+                    AND l.status = 'active' AND (l.moderation_status IS NULL OR l.moderation_status = 'approved')
                     AND l.user_id != ?
                     AND u.latitude IS NOT NULL
                     AND u.longitude IS NOT NULL{$notBlocked}
@@ -2312,7 +2315,7 @@ class ExploreService
             $total = DB::selectOne(
                 "SELECT COUNT(*) AS cnt FROM listings l
                  JOIN users u ON u.id = l.user_id AND u.tenant_id = ? AND u.status = 'active'
-                 WHERE l.tenant_id = ? AND l.status = 'active'{$notBlocked}",
+                 WHERE l.tenant_id = ? AND l.status = 'active' AND (l.moderation_status IS NULL OR l.moderation_status = 'approved'){$notBlocked}",
                 [$tenantId, $tenantId, ...$blockedIds]
             );
 
@@ -2341,7 +2344,7 @@ class ExploreService
                 LEFT JOIN categories cat ON cat.id = l.category_id
                 JOIN users u ON u.id = l.user_id AND u.tenant_id = ? AND u.status = 'active'
                 WHERE l.tenant_id = ?
-                    AND l.status = 'active'{$notBlocked}
+                    AND l.status = 'active' AND (l.moderation_status IS NULL OR l.moderation_status = 'approved'){$notBlocked}
                 ORDER BY (COALESCE(l.view_count, 0) + COALESCE(l.save_count, 0)) DESC
                 LIMIT ? OFFSET ?
             ", [$tenantId, $tenantId, ...$blockedIds, $perPage, $offset]);
@@ -2396,7 +2399,7 @@ class ExploreService
             $total = DB::selectOne(
                 "SELECT COUNT(*) AS cnt FROM listings l
                  JOIN users u ON u.id = l.user_id AND u.tenant_id = ? AND u.status = 'active'
-                 WHERE l.tenant_id = ? AND l.category_id = ? AND l.status = 'active'{$notBlocked}",
+                 WHERE l.tenant_id = ? AND l.category_id = ? AND l.status = 'active' AND (l.moderation_status IS NULL OR l.moderation_status = 'approved'){$notBlocked}",
                 [$tenantId, $tenantId, $category->id, ...$blockedIds]
             );
 
@@ -2420,7 +2423,7 @@ class ExploreService
                 JOIN users u ON u.id = l.user_id AND u.tenant_id = ? AND u.status = 'active'
                 WHERE l.tenant_id = ?
                     AND l.category_id = ?
-                    AND l.status = 'active'{$notBlocked}
+                    AND l.status = 'active' AND (l.moderation_status IS NULL OR l.moderation_status = 'approved'){$notBlocked}
                 ORDER BY l.created_at DESC
                 LIMIT ? OFFSET ?
             ", [$tenantId, $tenantId, $category->id, ...$blockedIds, $perPage, $offset]);

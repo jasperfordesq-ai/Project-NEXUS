@@ -8,11 +8,14 @@ namespace Tests\Laravel\Feature\Security;
 
 use App\Models\Listing;
 use App\Models\User;
+use App\Services\EmailDispatchService;
 use App\Services\AI\Tools\SearchListingsTool;
 use App\Services\AI\Tools\SemanticSearchTool;
+use App\Services\ExchangeWorkflowService;
 use App\Services\ExploreService;
 use App\Services\ListingService;
 use App\Services\SearchService;
+use App\Support\FeedItemTables;
 use App\Support\SavedItemVisibility;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
@@ -97,10 +100,21 @@ class ListingOwnerVisibilityTest extends TestCase
         ];
     }
 
+    /** @return array<string, array{string}> */
+    public static function reasonsAndNotApproved(): array
+    {
+        return self::reasons() + ['refused by a moderator' => ['rejected'], 'waiting for a moderator' => ['pending_review']];
+    }
+
     private function hide(string $reason): void
     {
         if (in_array($reason, ['suspended', 'banned'], true)) {
             DB::table('users')->where('id', $this->owner->id)->update(['status' => $reason]);
+
+            return;
+        }
+        if (in_array($reason, ['rejected', 'pending_review'], true)) {
+            DB::table('listings')->where('id', $this->theirs)->update(['moderation_status' => $reason]);
 
             return;
         }
@@ -175,7 +189,7 @@ class ListingOwnerVisibilityTest extends TestCase
         $this->assertStringNotContainsString('"id":' . $this->theirs . ',', json_encode($suggested->json('data.listings') ?? []));
     }
 
-    #[DataProvider('reasons')]
+    #[DataProvider('reasonsAndNotApproved')]
     public function test_explore_and_the_assistant_leave_them_out(string $reason): void
     {
         $this->hide($reason);
@@ -195,6 +209,7 @@ class ListingOwnerVisibilityTest extends TestCase
 
         $category = $this->apiGet('/v2/explore/category/zebrawort-theme');
         $category->assertOk();
+        $this->assertSame(1, app(ExploreService::class)->getListingsByCategory($this->testTenantId, 'zebrawort-theme', 1, 20, $this->viewer->id)['total']);
         $this->assertStringNotContainsString('"id":' . $this->theirs . ',', $category->getContent());
         $this->assertStringContainsString('"id":' . $this->other . ',', $category->getContent());
 
@@ -213,6 +228,160 @@ class ListingOwnerVisibilityTest extends TestCase
         $offers = $this->apiGet("/v2/listings/{$this->theirs}")->assertOk()->json('data.member_offers');
 
         $this->assertSame([$shown], array_column($offers, 'id'));
+    }
+
+    public function test_the_communitys_listing_total_counts_only_listings_members_can_see(): void
+    {
+        $total = function (): int {
+            return (new \ReflectionMethod(ExploreService::class, 'getCommunityStats'))
+                ->invoke(app(ExploreService::class), $this->testTenantId)['active_listings'];
+        };
+        $before = $total();
+
+        $this->hide('rejected');
+        $this->assertSame($before - 1, $total());
+
+        DB::table('listings')->where('id', $this->theirs)->update(['moderation_status' => 'approved']);
+        $this->hide('suspended');
+        $this->assertSame($before - 1, $total());
+    }
+
+    /** Every "active listings" figure a member, a visitor or a goal reads. */
+    public function test_the_other_listing_totals_and_the_category_list_agree_with_the_listings_page(): void
+    {
+        $figures = function (): array {
+            Cache::flush();
+            app(\App\Services\RedisCache::class)->delete("platform_stats_public:tenant:{$this->testTenantId}");
+            $sidebar = $this->apiGet('/v2/feed/sidebar')->assertOk();
+            $theme = collect($sidebar->json('data.top_categories'))->firstWhere('id', $this->theme);
+
+            return [
+                'sidebar' => $sidebar->json('data.community_stats.listings'),
+                'community' => $this->apiGet('/v2/community/stats')->assertOk()->json('data.listings'),
+                'front page' => $this->apiGet('/v2/platform/stats')->assertOk()->json('data.listings'),
+                'dashboard' => app(\App\Services\CommunityDashboardService::class)->getCommunityImpact($this->testTenantId)['active_listings'],
+                'category' => $theme['count'] ?? 0,
+            ];
+        };
+        $this->assertSame(array_fill_keys(['sidebar', 'community', 'front page', 'dashboard', 'category'], 2), array_map('intval', $figures()));
+
+        foreach (['suspended', 'rejected'] as $reason) {
+            $this->hide($reason);
+            $this->assertSame(array_fill_keys(['sidebar', 'community', 'front page', 'dashboard', 'category'], 1), array_map('intval', $figures()), $reason);
+            DB::table('users')->where('id', $this->owner->id)->update(['status' => 'active']);
+            DB::table('listings')->where('id', $this->theirs)->update(['moderation_status' => 'approved']);
+        }
+
+        // Shown to one member, so a block counts here too.
+        $this->hide('blocked');
+        $this->assertSame(1, (int) $figures()['category']);
+    }
+
+    public function test_a_members_listing_count_leaves_out_what_is_not_approved(): void
+    {
+        $count = fn (): int => (int) $this->apiGet("/v2/users/{$this->owner->id}")->assertOk()->json('data.stats.listings_count');
+        $this->assertSame(1, $count());
+
+        $this->hide('rejected');
+
+        $this->assertSame(0, $count());
+    }
+
+    #[DataProvider('reasons')]
+    public function test_the_skill_words_of_hidden_listings_are_not_suggested(string $reason): void
+    {
+        DB::table('listing_skill_tags')->insert(['tenant_id' => $this->testTenantId, 'listing_id' => $this->theirs, 'tag' => self::WORD]);
+        $words = fn (): array => [
+            in_array(self::WORD, array_column($this->apiGet('/v2/listings/tags/popular?limit=50')->assertOk()->json('data'), 'tag'), true),
+            in_array(self::WORD, $this->apiGet('/v2/listings/tags/autocomplete?q=zebra')->assertOk()->json('data'), true),
+        ];
+        $this->assertSame([true, true], $words());
+
+        $this->hide($reason);
+
+        $this->assertSame([false, false], $words());
+    }
+
+    #[DataProvider('reasonsAndNotApproved')]
+    public function test_nobody_can_ask_for_an_exchange_on_it(string $reason): void
+    {
+        $this->hide($reason);
+
+        $this->assertNull(ExchangeWorkflowService::createRequest($this->viewer->id, $this->theirs, ['proposed_hours' => 1]));
+
+        $this->assertDatabaseMissing('exchange_requests', ['listing_id' => $this->theirs]);
+        $this->assertNotNull(ExchangeWorkflowService::createRequest($this->viewer->id, $this->other, ['proposed_hours' => 1]));
+    }
+
+    public function test_nobody_can_ask_for_an_exchange_on_a_listing_that_ran_out(): void
+    {
+        DB::table('listings')->where('id', $this->theirs)->update(['status' => 'expired']);
+
+        $this->assertNull(ExchangeWorkflowService::createRequest($this->viewer->id, $this->theirs, ['proposed_hours' => 1]));
+    }
+
+    /** Comments, likes and shares ask this one question first. */
+    #[DataProvider('reasons')]
+    public function test_its_comments_and_likes_close_with_it(string $reason): void
+    {
+        $this->assertDatabaseHas('feed_activity', ['source_type' => 'listing', 'source_id' => $this->theirs, 'is_visible' => 1]);
+        $this->assertTrue(FeedItemTables::canView('listing', $this->theirs, $this->viewer->id));
+
+        $this->hide($reason);
+
+        $this->assertFalse(FeedItemTables::canView('listing', $this->theirs, $this->viewer->id));
+        $this->assertTrue(FeedItemTables::canView('listing', $this->theirs, (int) $this->member(['role' => 'admin'])->id), 'staff');
+        $this->assertSame(in_array($reason, ['blocked', 'blocked_by'], true), FeedItemTables::canView('listing', $this->theirs), 'a visitor');
+    }
+
+    #[DataProvider('reasonsAndNotApproved')]
+    public function test_nobody_who_saved_it_is_emailed_about_a_change_to_it(string $reason): void
+    {
+        $mail = new class extends EmailDispatchService {
+            /** @var list<string> */
+            public array $to = [];
+
+            public function send(string $to, string $subject, string $body, array $options = []): bool
+            {
+                $this->to[] = $to;
+
+                return true;
+            }
+        };
+        $this->app->instance(EmailDispatchService::class, $mail);
+        DB::table('user_saved_listings')->insert(['tenant_id' => $this->testTenantId, 'user_id' => $this->viewer->id, 'listing_id' => $this->theirs, 'created_at' => now()]);
+        $change = fn () => app(ListingService::class)->update($this->theirs, ['location' => 'Cork ' . bin2hex(random_bytes(3))]);
+        $change();
+        $this->assertContains($this->viewer->email, $mail->to);
+
+        $mail->to = [];
+        $this->hide($reason);
+        $change();
+
+        $this->assertNotContains($this->viewer->email, $mail->to);
+    }
+
+    #[DataProvider('reasons')]
+    public function test_a_member_can_always_take_back_their_own_save(string $reason): void
+    {
+        $this->apiPost("/v2/listings/{$this->theirs}/save", [])->assertOk();
+        $this->hide($reason);
+
+        $this->apiDelete("/v2/listings/{$this->theirs}/save")->assertOk()->assertJsonPath('data.saved', false);
+
+        $this->assertDatabaseMissing('user_saved_listings', ['user_id' => $this->viewer->id, 'listing_id' => $this->theirs]);
+    }
+
+    public function test_the_listings_page_shows_staff_one_suspended_members_listings_but_nobody_else(): void
+    {
+        $this->hide('suspended');
+        $url = "/v2/listings?user_id={$this->owner->id}";
+        $this->assertShows([], $url);
+
+        Sanctum::actingAs($this->member(['role' => 'broker']), ['*']);
+        $this->assertShows([$this->theirs], $url);
+        // Only on that member's own list: the general page stays as members see it.
+        $this->assertShows([$this->other], '/v2/listings?sort=newest');
     }
 
     public function test_staff_can_still_open_a_suspended_members_listing(): void

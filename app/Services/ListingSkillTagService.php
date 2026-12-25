@@ -162,7 +162,7 @@ class ListingSkillTagService
      *
      * @return array<array{tag: string, count: int}>
      */
-    public function getPopularTags(int $limit = 20): array
+    public function getPopularTags(int $limit = 20, ?int $viewerId = null): array
     {
         $tenantId = TenantContext::getId();
 
@@ -175,6 +175,7 @@ class ListingSkillTagService
                      });
             })
             ->where('lst.tenant_id', $tenantId)
+            ->tap(fn ($q) => ListingService::applyOwnerVisibility($q, (int) $tenantId, $viewerId, 'l')) // F-728
             ->selectRaw('lst.tag, COUNT(*) as count')
             ->groupBy('lst.tag')
             ->orderByDesc('count')
@@ -189,7 +190,7 @@ class ListingSkillTagService
      *
      * @return string[]
      */
-    public function autocompleteTags(string $prefix, int $limit = 10): array
+    public function autocompleteTags(string $prefix, int $limit = 10, ?int $viewerId = null): array
     {
         $tenantId = TenantContext::getId();
         $normalized = $this->normalizeTag($prefix);
@@ -208,6 +209,7 @@ class ListingSkillTagService
             })
             ->where('lst.tenant_id', $tenantId)
             ->where('lst.tag', 'LIKE', $normalized . '%')
+            ->tap(fn ($q) => ListingService::applyOwnerVisibility($q, (int) $tenantId, $viewerId, 'l')) // F-728
             ->distinct()
             ->orderBy('lst.tag')
             ->limit($limit)

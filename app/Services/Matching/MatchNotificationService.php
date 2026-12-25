@@ -583,6 +583,7 @@ class MatchNotificationService
         $rows = DB::select(
             "SELECT user_id, type, title, category_id FROM listings
              WHERE tenant_id = ? AND status = 'active' AND user_id IN (?, ?)
+               AND (moderation_status IS NULL OR moderation_status = 'approved')
              ORDER BY created_at DESC",
             [$tenantId, $ownerId, $memberId]
         );

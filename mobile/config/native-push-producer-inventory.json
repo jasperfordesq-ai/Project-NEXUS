@@ -589,9 +589,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/FederationV2Controller.php:3166:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/FederationV2Controller.php:3171:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/FederationV2Controller.php",
-            "line": 3166,
+            "line": 3171,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $receiverId",
@@ -602,9 +602,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/FederationV2Controller.php:4368:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/FederationV2Controller.php:4373:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/FederationV2Controller.php",
-            "line": 4368,
+            "line": 4373,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $receiverIdInt",
@@ -745,9 +745,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/ListingsController.php:1113:NotificationDispatcher::notifyModerationAdmins",
+            "id": "app/Http/Controllers/Api/ListingsController.php:1118:NotificationDispatcher::notifyModerationAdmins",
             "file": "app/Http/Controllers/Api/ListingsController.php",
-            "line": 1113,
+            "line": 1118,
             "transport": "NotificationDispatcher::notifyModerationAdmins",
             "role": "producer",
             "recipient_expression": null,
@@ -836,9 +836,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/PartnerApi/PartnerV1Controller.php:327:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/PartnerApi/PartnerV1Controller.php:328:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/PartnerApi/PartnerV1Controller.php",
-            "line": 327,
+            "line": 328,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",
@@ -1538,9 +1538,9 @@
             "data_expression": "$data"
         },
         {
-            "id": "app/Services/ExchangeWorkflowService.php:168:NotificationDispatcher::send",
+            "id": "app/Services/ExchangeWorkflowService.php:174:NotificationDispatcher::send",
             "file": "app/Services/ExchangeWorkflowService.php",
-            "line": 168,
+            "line": 174,
             "transport": "NotificationDispatcher::send",
             "role": "producer",
             "recipient_expression": "$providerId",
@@ -1551,9 +1551,9 @@
             "data_expression": "['exchange_id' => $exchange->id, 'listing_title' => $listing->title ?? '', 'proposed_hours' => $proposedHours]"
         },
         {
-            "id": "app/Services/ExchangeWorkflowService.php:225:NotificationDispatcher::send",
+            "id": "app/Services/ExchangeWorkflowService.php:231:NotificationDispatcher::send",
             "file": "app/Services/ExchangeWorkflowService.php",
-            "line": 225,
+            "line": 231,
             "transport": "NotificationDispatcher::send",
             "role": "producer",
             "recipient_expression": "$requesterId",
@@ -1564,9 +1564,9 @@
             "data_expression": "$notificationData"
         },
         {
-            "id": "app/Services/ExchangeWorkflowService.php:227:NotificationDispatcher::notifyAdmins",
+            "id": "app/Services/ExchangeWorkflowService.php:233:NotificationDispatcher::notifyAdmins",
             "file": "app/Services/ExchangeWorkflowService.php",
-            "line": 227,
+            "line": 233,
             "transport": "NotificationDispatcher::notifyAdmins",
             "role": "producer",
             "recipient_expression": null,
@@ -1577,9 +1577,9 @@
             "data_expression": "$notificationData"
         },
         {
-            "id": "app/Services/ExchangeWorkflowService.php:230:NotificationDispatcher::send",
+            "id": "app/Services/ExchangeWorkflowService.php:236:NotificationDispatcher::send",
             "file": "app/Services/ExchangeWorkflowService.php",
-            "line": 230,
+            "line": 236,
             "transport": "NotificationDispatcher::send",
             "role": "producer",
             "recipient_expression": "$requesterId",
@@ -1590,9 +1590,9 @@
             "data_expression": "$notificationData"
         },
         {
-            "id": "app/Services/ExchangeWorkflowService.php:267:NotificationDispatcher::send",
+            "id": "app/Services/ExchangeWorkflowService.php:273:NotificationDispatcher::send",
             "file": "app/Services/ExchangeWorkflowService.php",
-            "line": 267,
+            "line": 273,
             "transport": "NotificationDispatcher::send",
             "role": "producer",
             "recipient_expression": "(int) $exchange->requester_id",
@@ -1603,9 +1603,9 @@
             "data_expression": "['exchange_id' => $exchangeId, 'listing_title' => $exchange->listing->title ?? '', 'reason' => $safeReason]"
         },
         {
-            "id": "app/Services/ExchangeWorkflowService.php:312:NotificationDispatcher::send",
+            "id": "app/Services/ExchangeWorkflowService.php:318:NotificationDispatcher::send",
             "file": "app/Services/ExchangeWorkflowService.php",
-            "line": 312,
+            "line": 318,
             "transport": "NotificationDispatcher::send",
             "role": "producer",
             "recipient_expression": "(int) $exchange->requester_id",
@@ -1616,9 +1616,9 @@
             "data_expression": "$notificationData"
         },
         {
-            "id": "app/Services/ExchangeWorkflowService.php:313:NotificationDispatcher::send",
+            "id": "app/Services/ExchangeWorkflowService.php:319:NotificationDispatcher::send",
             "file": "app/Services/ExchangeWorkflowService.php",
-            "line": 313,
+            "line": 319,
             "transport": "NotificationDispatcher::send",
             "role": "producer",
             "recipient_expression": "(int) $exchange->provider_id",
@@ -1629,9 +1629,9 @@
             "data_expression": "$notificationData"
         },
         {
-            "id": "app/Services/ExchangeWorkflowService.php:345:NotificationDispatcher::send",
+            "id": "app/Services/ExchangeWorkflowService.php:351:NotificationDispatcher::send",
             "file": "app/Services/ExchangeWorkflowService.php",
-            "line": 345,
+            "line": 351,
             "transport": "NotificationDispatcher::send",
             "role": "producer",
             "recipient_expression": "(int) $exchange->requester_id",
@@ -1642,9 +1642,9 @@
             "data_expression": "$notificationData"
         },
         {
-            "id": "app/Services/ExchangeWorkflowService.php:346:NotificationDispatcher::send",
+            "id": "app/Services/ExchangeWorkflowService.php:352:NotificationDispatcher::send",
             "file": "app/Services/ExchangeWorkflowService.php",
-            "line": 346,
+            "line": 352,
             "transport": "NotificationDispatcher::send",
             "role": "producer",
             "recipient_expression": "(int) $exchange->provider_id",
@@ -1655,9 +1655,9 @@
             "data_expression": "$notificationData"
         },
         {
-            "id": "app/Services/ExchangeWorkflowService.php:396:NotificationDispatcher::send",
+            "id": "app/Services/ExchangeWorkflowService.php:402:NotificationDispatcher::send",
             "file": "app/Services/ExchangeWorkflowService.php",
-            "line": 396,
+            "line": 402,
             "transport": "NotificationDispatcher::send",
             "role": "producer",
             "recipient_expression": "$otherPartyId",
@@ -1668,9 +1668,9 @@
             "data_expression": "$notificationData"
         },
         {
-            "id": "app/Services/ExchangeWorkflowService.php:445:NotificationDispatcher::send",
+            "id": "app/Services/ExchangeWorkflowService.php:451:NotificationDispatcher::send",
             "file": "app/Services/ExchangeWorkflowService.php",
-            "line": 445,
+            "line": 451,
             "transport": "NotificationDispatcher::send",
             "role": "producer",
             "recipient_expression": "$otherPartyId",
@@ -1681,9 +1681,9 @@
             "data_expression": "$notificationData"
         },
         {
-            "id": "app/Services/ExchangeWorkflowService.php:604:NotificationDispatcher::send",
+            "id": "app/Services/ExchangeWorkflowService.php:610:NotificationDispatcher::send",
             "file": "app/Services/ExchangeWorkflowService.php",
-            "line": 604,
+            "line": 610,
             "transport": "NotificationDispatcher::send",
             "role": "producer",
             "recipient_expression": "$recipientId",
@@ -1694,9 +1694,9 @@
             "data_expression": "$notificationData"
         },
         {
-            "id": "app/Services/ExchangeWorkflowService.php:1109:NotificationDispatcher::send",
+            "id": "app/Services/ExchangeWorkflowService.php:1115:NotificationDispatcher::send",
             "file": "app/Services/ExchangeWorkflowService.php",
-            "line": 1109,
+            "line": 1115,
             "transport": "NotificationDispatcher::send",
             "role": "producer",
             "recipient_expression": "$requesterId",
@@ -1707,9 +1707,9 @@
             "data_expression": "$notificationData"
         },
         {
-            "id": "app/Services/ExchangeWorkflowService.php:1110:NotificationDispatcher::send",
+            "id": "app/Services/ExchangeWorkflowService.php:1116:NotificationDispatcher::send",
             "file": "app/Services/ExchangeWorkflowService.php",
-            "line": 1110,
+            "line": 1116,
             "transport": "NotificationDispatcher::send",
             "role": "producer",
             "recipient_expression": "$providerId",
@@ -1720,9 +1720,9 @@
             "data_expression": "$notificationData"
         },
         {
-            "id": "app/Services/ExchangeWorkflowService.php:1510:NotificationDispatcher::send",
+            "id": "app/Services/ExchangeWorkflowService.php:1516:NotificationDispatcher::send",
             "file": "app/Services/ExchangeWorkflowService.php",
-            "line": 1510,
+            "line": 1516,
             "transport": "NotificationDispatcher::send",
             "role": "producer",
             "recipient_expression": "$counterpartyId",
@@ -1733,9 +1733,9 @@
             "data_expression": "$data"
         },
         {
-            "id": "app/Services/ExchangeWorkflowService.php:1527:NotificationDispatcher::notifyAdmins",
+            "id": "app/Services/ExchangeWorkflowService.php:1533:NotificationDispatcher::notifyAdmins",
             "file": "app/Services/ExchangeWorkflowService.php",
-            "line": 1527,
+            "line": 1533,
             "transport": "NotificationDispatcher::notifyAdmins",
             "role": "producer",
             "recipient_expression": null,

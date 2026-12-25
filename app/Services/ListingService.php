@@ -61,16 +61,41 @@ class ListingService
         return self::applyLive($query);
     }
 
-    /** Neither closed nor held by moderation. */
-    private static function applyLive(Builder $query): Builder
+    /**
+     * Neither closed nor held by moderation.
+     *
+     * @template TQuery of Builder|QueryBuilder
+     * @param TQuery $query
+     * @return TQuery
+     */
+    private static function applyLive(Builder|QueryBuilder $query, string $table = 'listings'): Builder|QueryBuilder
     {
         return $query
-            ->where(function (Builder $q) {
-                $q->whereNull('status')->orWhere('status', 'active');
+            ->where(function ($q) use ($table) {
+                $q->whereNull("{$table}.status")->orWhere("{$table}.status", 'active');
             })
-            ->where(function (Builder $q) {
-                $q->whereNull('moderation_status')->orWhere('moderation_status', 'approved');
+            ->where(function ($q) use ($table) {
+                $q->whereNull("{$table}.moderation_status")->orWhere("{$table}.moderation_status", 'approved');
             });
+    }
+
+    /**
+     * The listings a member can see, for counting (F-728). Without a community
+     * number it covers the whole platform.
+     */
+    public static function visibleRows(?int $tenantId, ?int $viewerId = null): QueryBuilder
+    {
+        return self::onlyVisible(DB::table('listings'), $tenantId, $viewerId);
+    }
+
+    /** The same rule, for a query that already reads from `listings`. */
+    public static function onlyVisible(QueryBuilder $query, ?int $tenantId, ?int $viewerId = null): QueryBuilder
+    {
+        if ($tenantId !== null) {
+            $query->where('listings.tenant_id', $tenantId);
+        }
+
+        return self::applyOwnerVisibility(self::applyLive($query), (int) $tenantId, $viewerId);
     }
 
     /**
@@ -259,7 +284,7 @@ class ListingService
         $hasMore = count($ids) > $offset + $limit;
 
         return [
-            'items'    => self::cardsByIds(array_slice($ids, $offset, $limit), $currentUserId),
+            'items'    => self::cardsByIds(array_slice($ids, $offset, $limit), $currentUserId, ! empty($filters['staff_review'])),
             'cursor'   => $hasMore ? base64_encode('meili:' . ($offset + $limit)) : null,
             'has_more' => $hasMore,
         ];
@@ -289,13 +314,13 @@ class ListingService
      * @param list<int> $ids
      * @return list<array<string, mixed>>
      */
-    public static function cardsByIds(array $ids, ?int $currentUserId): array
+    public static function cardsByIds(array $ids, ?int $currentUserId, bool $staffReview = false): array
     {
         if ($ids === []) {
             return [];
         }
 
-        $listings = self::filteredQuery(['current_user_id' => $currentUserId])->with(self::CARD_RELATIONS)->whereIn('id', $ids)->get()->keyBy('id');
+        $listings = self::filteredQuery(['current_user_id' => $currentUserId, 'staff_review' => $staffReview])->with(self::CARD_RELATIONS)->whereIn('id', $ids)->get()->keyBy('id');
         $savedIds = $currentUserId ? array_flip(self::getSavedListingIds($currentUserId)) : [];
         $ratings = self::authorRatingsFor($listings->pluck('user_id')->all());
         $viewerIsAdmin = MemberProfileVisibility::viewerIsAdmin($currentUserId);
@@ -1370,7 +1395,10 @@ class ListingService
             $listingOwner = (int) ($listing->user_id ?? 0);
             $listingTitle = $listing->title ?? '';
 
-            $savedUsers = DB::table('user_saved_listings as usl')
+            // Not about a listing its readers cannot open (F-728).
+            $visible = self::visibleRows((int) $tenantId)->where('listings.id', $id)->exists();
+
+            $savedUsers = ! $visible ? collect() : BlockUserService::applyBilateralExclusion(DB::table('user_saved_listings as usl'), (int) $tenantId, $listingOwner, 'usl.user_id')
                 ->join('users as u', 'usl.user_id', '=', 'u.id')
                 ->where('usl.listing_id', $id)
                 ->where('usl.tenant_id', $tenantId)

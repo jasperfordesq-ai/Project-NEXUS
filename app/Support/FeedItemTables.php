@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use App\Core\TenantContext;
+use App\Services\ListingService;
 
 /**
  * FeedItemTables — canonical map of feed-surface target_type → backing table.
@@ -147,6 +148,12 @@ final class FeedItemTables
                 return false;
             }
 
+            // F-728: a listing's row says nothing of its owner, who may be
+            // suspended, or on either side of a block with the viewer.
+            if ($targetType === 'listing' && !self::canViewListingOwner($targetId, $viewerId, $tenantId)) {
+                return false;
+            }
+
             // A poll carries its own group and hidden mark, so losing the feed
             // row does not open it. An older poll may have them on the feed row
             // only, which is checked below.
@@ -178,6 +185,14 @@ final class FeedItemTables
             Log::warning("[FeedItemTables] visibility check failed for {$targetType}: " . $e->getMessage());
             return false;
         }
+    }
+
+    private static function canViewListingOwner(int $listingId, ?int $viewerId, int $tenantId): bool
+    {
+        $listing = DB::table('listings')->where('id', $listingId)->where('tenant_id', $tenantId);
+
+        return ListingService::applyOwnerVisibility($listing, $tenantId, $viewerId)->exists()
+            || ($viewerId !== null && ListingService::isListingStaff($viewerId));
     }
 
     public static function canViewProfile(int $profileUserId, ?int $viewerId = null): bool

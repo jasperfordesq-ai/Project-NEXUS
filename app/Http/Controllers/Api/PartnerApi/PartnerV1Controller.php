@@ -11,6 +11,7 @@ namespace App\Http\Controllers\Api\PartnerApi;
 use App\Core\TenantContext;
 use App\Http\Controllers\Api\BaseApiController;
 use App\Models\Notification;
+use App\Services\ListingService;
 use App\Services\NotificationDispatcher;
 use App\Services\PartnerApi\PartnerWebhookDispatcher;
 use App\Services\WebhookDispatchService;
@@ -364,10 +365,7 @@ class PartnerV1Controller extends BaseApiController
             ->where('status', 'active')
             ->count();
 
-        $listingCount = (int) DB::table('listings')
-            ->where('tenant_id', $tenantId)
-            ->where('status', 'active')
-            ->count();
+        $listingCount = ListingService::visibleRows((int) $tenantId)->count();
 
         // Bucket totals to avoid leaking exact-numbers signal at small N.
         $bucket = static function (int $n): int {
