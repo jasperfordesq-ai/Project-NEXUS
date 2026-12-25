@@ -37,6 +37,11 @@ import type { SubmitVolunteerExpensePayload, VolunteerExpense } from '@/lib/api/
  * over the server defaults, so a key is only ever absent on an old cached bootstrap.
  */
 export type VolunteerSwitch =
+  | 'tab_opportunities'
+  | 'tab_applications'
+  | 'tab_hours'
+  | 'tab_certificates'
+  | 'tab_swaps'
   | 'tab_waitlist'
   | 'tab_wellbeing'
   | 'tab_alerts'

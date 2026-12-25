@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The phone app's Volunteering page is slimmer and easier to find your way around.** Search and the section buttons stay at the top, three to four opportunities fit on the first screen instead of one or two, and seven less used sections are in a "More" list. Upcoming and past shifts are apart, and "Express Interest" stays in view on an opportunity's page.
 - **The phone app's Organisations page shows more organisations at once.** The search box stays at the top, the large panel of figures is gone, and the cards are slimmer: pressing any part of one opens it. The page says how many organisations there are, and a rating shows how many people gave it. "Verified" is gone, because it was on every organisation.
 - **The phone app's Listings page shows more listings at once.** Search, filters and the way to your own listings take less room, the cards are smaller and clearer, and the page says how many listings there are in all, not only how many have loaded. On a listing's page the photo opens full size, the paragraphs of the description are kept, and Edit, Renew and Delete stand one under another so that their words are never cut.
 - **One word for "listing" in each language of the phone app.** German, Spanish, French, Irish, Italian and Portuguese used several, and over a hundred other wrong or half-translated labels around listings and group exchanges are corrected.
@@ -44,6 +45,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Volunteering in the phone app uses the community's own currency.** Donations and expenses were shown and sent in euro everywhere, so the server refused a pledge in a community that uses pounds.
+- **Volunteering forms in the phone app can be filled in with the keyboard open.** It covered the lower fields of the hours, expenses and donations forms. The date of volunteering is now chosen from a calendar.
+- **The phone app's Volunteering page shows what is true now.** An application appears in the list and in My Applications at once, an opportunity that has ended no longer offers to apply, a past shift cannot be cancelled or swapped, and a withdrawn certificate says so instead of failing to open. Accepting, rejecting or cancelling a swap asks first, and sections a community has switched off are not offered.
+- **Volunteering wording in six languages of the phone app.** About sixty phrases in each of German, Spanish, French, Irish, Italian and Portuguese were still English or had the wrong meaning.
 - **An organisation's page in the phone app lists its volunteering opportunities.** It gave only their number, and a member had to search for them under Volunteering. Pressing one opens it, and it says when you have already applied. The page also has a button to email the organisation, shows its rating, and no longer gives the description and the figures twice.
 - **Searching organisations in the phone app works with the keyboard open.** The search box and the results were hidden behind it, and the first press on a button only closed it. Coming back from an organisation keeps your place in the list.
 - **The phone app offers Organisations only where it works.** The server needs Volunteering switched on as well, so in a community without it the page opened onto a refusal.

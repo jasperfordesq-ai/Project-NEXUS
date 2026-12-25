@@ -51,10 +51,10 @@
   "noApplications": "Níl feidhmchlár ar bith fós.",
   "withdraw": "Tarraing siar",
   "withdrawError": "Níorbh fhéidir an feidhmchlár seo a tharraingt siar.",
-  "appliedOn": "Cuireadh i bhfeidhm {{date}}",
+  "appliedOn": "Iarratas déanta {{date}}",
   "logHours": "Uaireanta logála",
-  "logHoursHint": "Roghnaigh eagraíocht agus cuir leis na huaireanta a chuir tú leis inniu.",
-  "noLoggableOrganisations": "Níl eagraíocht nó feidhmchlár ceadaithe agat chun uaireanta a logáil isteach fós.",
+  "logHoursHint": "Roghnaigh eagraíocht agus cuir isteach na huaireanta a thug tú.",
+  "noLoggableOrganisations": "Níl eagraíocht ná iarratas ceadaithe agat fós chun uaireanta a thaifeadadh.",
   "hoursPlaceholder": "Uaireanta",
   "hoursDescriptionPlaceholder": "Cad ar chabhraigh tú leis?",
   "submitHours": "Cuir isteach uaireanta",
@@ -96,7 +96,8 @@
     "expenses": "Costais",
     "donations": "Síntiúis",
     "swaps": "Malartuithe sealanna",
-    "organisations": "Eagraíochtaí"
+    "organisations": "Eagraíochtaí",
+    "more": "Tuilleadh"
   },
   "myShifts": {
     "empty": "Níl aon seal oibre deimhnithe fós.",
@@ -109,7 +110,11 @@
     "openOpportunityLabel": "Oscail an deis {{title}}",
     "cancelLabel": "Cealaigh an seal oibre le haghaidh {{title}}",
     "cancelConfirmTitle": "An seal oibre seo a chealú?",
-    "cancelConfirmMessage": "Scaoilfear d'áit do dhuine eile."
+    "cancelConfirmMessage": "Scaoilfear d'áit do dhuine eile.",
+    "upcoming": "Le teacht",
+    "past": "Sealanna caite",
+    "noUpcoming": "Níl aon seal le teacht.",
+    "emptyHint": "Nuair a ghlacann eagraí leat, roghnaigh seal ar leathanach na deise."
   },
   "certificates": {
     "openFailed": "Níorbh fhéidir an teastas seo a oscailt. Bain triail eile as.",
@@ -126,7 +131,12 @@
     "open": "Oscail an teastas",
     "openLabel": "Oscail teastas {{code}}",
     "downloadFailed": "Níorbh fhéidir an teastas a íoslódáil.",
-    "sharingUnavailable": "Ní féidir leis an ngléas seo comhaid íoslódáilte a oscailt."
+    "sharingUnavailable": "Ní féidir leis an ngléas seo comhaid íoslódáilte a oscailt.",
+    "revoked": "Tarraingthe siar",
+    "revokedNote": "Tharraing do phobal an teastas seo siar, mar sin ní féidir é a oscailt a thuilleadh. Má cheapann tú gur botún é seo, déan teagmháil le do phobal.",
+    "generatedTitle": "Teastas réidh",
+    "generatedBody": "Is féidir leat é a oscailt ón liosta thíos.",
+    "emptyHint": "Teastaíonn uaireanta atá deimhnithe ag eagraíocht uait ar dtús."
   },
   "expenses": {
     "submit": "Cuir éileamh costais isteach",
@@ -156,7 +166,11 @@
       "approved": "Ceadaithe",
       "rejected": "Diúltaithe",
       "paid": "Íoctha"
-    }
+    },
+    "amountLabel": "Méid ({{currency}})",
+    "typeLabel": "Cineál costais",
+    "submittedTitle": "Costas seolta",
+    "submittedBody": "Seiceálfaidh an eagraíocht é. Is féidir leat é a leanúint thíos."
   },
   "donations": {
     "heading": "Tabhartais",
@@ -504,7 +518,8 @@
       "message": "Seol teachtaireacht chuig {{name}}",
       "viewProfile": "Féach ar an bpróifíl",
       "confidentiality": "Caith leis seo faoi rún. Ná roinn é ach leo siúd a bhfuil gá acu lena fhios, agus ná postáil faoi riamh."
-    }
+    },
+    "toolHint": "Na heagraíochtaí a reáchtálann tú nó a chláraigh tú."
   },
   "swaps": {
     "heading": "Malartuithe sealanna oibre",
@@ -525,9 +540,9 @@
     "accept": "Glac leis",
     "reject": "Diúltaigh",
     "cancel": "Cealaigh an t-iarratas",
-    "acceptError": "Níorbh fhéidir glacadh leis an malartú seo.",
-    "rejectError": "Níorbh fhéidir an malartú seo a dhiúltú.",
-    "cancelError": "Níorbh fhéidir an t-iarratas ar mhalartú seo a chealú.",
+    "acceptError": "Níorbh fhéidir glacadh leis an mbabhtáil seo.",
+    "rejectError": "Níorbh fhéidir an bhabhtáil seo a dhiúltú.",
+    "cancelError": "Níorbh fhéidir an t-iarratas babhtála seo a chealú.",
     "status": {
       "pending": "Ar feitheamh",
       "accepted": "Glactha",
@@ -548,8 +563,15 @@
     "requestSentTitle": "Iarratas babhtála seolta",
     "requestSentBody": "D'iarr muid ar an oibrí deonach eile. Cuirfear in iúl duit nuair a fhreagraíonn sé.",
     "requestError": "Níorbh fhéidir an iarratas babhtála sin a sheoladh.",
-    "cancelConfirmTitle": "An t-iarratas malartaithe seo a chealú?",
-    "cancelConfirmMessage": "Ní iarrfar ar an saorálaí eile malartú a thuilleadh."
+    "cancelConfirmTitle": "An t-iarratas babhtála seo a chealú?",
+    "cancelConfirmMessage": "Ní iarrfar ar an saorálaí eile babhtáil a thuilleadh.",
+    "emptyHint": "Chun babhtáil a iarraidh, roghnaigh “{{ask}}” ar cheann de do shealanna.",
+    "acceptConfirmTitle": "Glac leis an mbabhtáil seo?",
+    "acceptConfirmMessage": "Tabharfaidh tú suas {{yours}} agus glacfaidh tú {{theirs}}.",
+    "rejectConfirmTitle": "Diúltaigh don bhabhtáil seo?",
+    "rejectConfirmMessage": "Coinneoidh tú do sheal féin.",
+    "answerSentTitle": "Seoladh do fhreagra",
+    "cancelledTitle": "Iarratas babhtála curtha ar ceal"
   },
   "shiftCancelledTitle": "Seal curtha ar ceal",
   "shiftCancelledMessage": "Níl tú cláraithe don seal seo a thuilleadh.",
@@ -572,11 +594,23 @@
   "confirmWithdrawTitle": "An t-iarratas seo a tharraingt siar?",
   "confirmWithdrawMessage": "Ní fheicfidh an eagraíocht d'iarratas a thuilleadh.",
   "withdrawConfirmTitle": "Tarraing siar an t-iarratas seo?",
-  "withdrawConfirmMessage": "Tarraingeofar siar d’iarratas ar {{title}} agus ní féidir é a chur ar ais.",
+  "withdrawConfirmMessage": "Tarraingeofar siar d’iarratas ar {{title}}. Is féidir leat iarratas a dhéanamh arís fad is atá an deis oscailte.",
   "hoursDateLabel": "An lá a rinne tú obair dheonach",
   "hoursDatePlaceholder": "Dáta, mar shampla 2026-06-30",
   "hoursDateInvalid": "Cuir isteach an dáta mar BBBB-MM-LL, mar shampla 2026-06-30.",
   "hoursDateFuture": "Ní féidir leat uaireanta a chlárú do dháta sa todhchaí.",
   "hoursLoggedTitle": "Uaireanta seolta lena seiceáil",
-  "hoursLoggedMessage": "Caithfidh an eagraíocht do chuid uaireanta a dhearbhú sula n-éiríonn siad ina gcreidmheasanna ama."
+  "hoursLoggedMessage": "Caithfidh an eagraíocht do chuid uaireanta a dhearbhú sula n-éiríonn siad ina gcreidmheasanna ama.",
+  "noMatches": "Níl aon deis ann do “{{query}}”",
+  "noMatchesHint": "Bain triail as focal eile, nó glan an cuardach.",
+  "emptyHint": "Feicfidh tú deiseanna nua anseo nuair a chuireann eagraíochtaí leis an liosta.",
+  "applied": "Iarratas déanta",
+  "dateFrom": "Ó {{date}}",
+  "dateUntil": "Go dtí {{date}}",
+  "findOpportunities": "Aimsigh deis",
+  "noApplicationsHint": "Nuair a chuireann tú spéis i ndeis in iúl, is féidir leat d’iarratas a leanúint anseo.",
+  "withdrawnTitle": "Iarratas tarraingthe siar",
+  "applicationApprovedTitle": "Glacadh leat",
+  "applicationApprovedHint": "Má tá sealanna liostaithe ag an eagraí, roghnaigh ceann ar an leathanach seo.",
+  "shiftPast": "Tá an seal seo thart."
 }

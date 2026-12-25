@@ -8,7 +8,7 @@
   "yourOpportunity": "Ihre Gelegenheit",
   "ownerOpportunityTitle": "Inhaber anzeigen",
   "ownerOpportunityHint": "Sie verwalten diese Gelegenheit, daher werden Bewerbungen von Freiwilligen über die Organizer-Tools bearbeitet.",
-  "editOpportunity": "Möglichkeit bearbeiten",
+  "editOpportunity": "Gelegenheit bearbeiten",
   "applications": {
     "decisionNoteRequired": "Vor der Ablehnung ist eine Notiz erforderlich.",
     "decisionNoteLabel": "Entscheidungsnotiz",
@@ -25,23 +25,23 @@
     "actionFailed": "Diese Bewerbung konnte nicht aktualisiert werden.",
     "messageFallback": "Keine Nachricht hinzugefügt."
   },
-  "searchPlaceholder": "Möglichkeiten suchen…",
+  "searchPlaceholder": "Gelegenheiten suchen…",
   "clearSearch": "Suche löschen",
-  "empty": "Keine Möglichkeiten gefunden.",
+  "empty": "Keine Gelegenheiten gefunden.",
   "noDescription": "Es wurde keine Beschreibung hinzugefügt noch nicht.",
-  "remote": "Remote",
+  "remote": "Online",
   "hoursPerWeek": "{{hours}} Std./Woche",
   "deadline": "Bewerbung bis {{date}}",
   "deadlineShort": "{{date}}",
   "tryAgain": "Versuchen Sie es erneut",
-  "viewOpportunity": "View",
+  "viewOpportunity": "Ansehen",
   "openOpportunityLabel": "{{title}} öffnen",
   "applyOpportunityLabel": "Für {{title}} bewerben",
   "applyToVolunteer": "Bewerben Sie sich als Freiwilliger",
   "coverMessageHint": "Fügen Sie eine kurze Notiz für den Organisator hinzu.",
   "coverMessagePlaceholder": "Sagen Sie dem Organisator, warum Sie interessiert sind…",
   "applicationSubmitted": "Bewerbung eingereicht",
-  "applicationSubmittedHint": "Der Organisator kann jetzt Ihre Bewertung abgeben Bewerbung.",
+  "applicationSubmittedHint": "Der Organisator kann Ihre Bewerbung jetzt prüfen.",
   "apply": "Bewerben",
   "applyError": "Konnte sich für diese Gelegenheit nicht bewerben.",
   "signInRequiredTitle": "Anmeldung erforderlich",
@@ -51,10 +51,10 @@
   "noApplications": "Noch keine Bewerbungen.",
   "withdraw": "Zurückziehen",
   "withdrawError": "Diese Bewerbung konnte nicht zurückgezogen werden.",
-  "appliedOn": "Angewendet {{date}}",
+  "appliedOn": "Beworben am {{date}}",
   "logHours": "Stunden protokollieren",
-  "logHoursHint": "Wählen Sie eine Organisation und fügen Sie die Stunden hinzu, die Sie beigetragen haben heute.",
-  "noLoggableOrganisations": "Sie haben noch keine genehmigte Organisation oder Anwendung zum Protokollieren von Stunden.",
+  "logHoursHint": "Wählen Sie eine Organisation und tragen Sie Ihre geleisteten Stunden ein.",
+  "noLoggableOrganisations": "Sie haben noch keine genehmigte Organisation oder Bewerbung, für die Sie Stunden erfassen können.",
   "hoursPlaceholder": "Stunden",
   "hoursDescriptionPlaceholder": "Womit haben Sie geholfen?",
   "submitHours": "Stunden einreichen",
@@ -67,7 +67,7 @@
   "shiftSpots": "{{count}} Plätze verfügbar",
   "shiftSpots_one": "{{count}} Platz verfügbar",
   "shiftSpots_other": "{{count}} Plätze verfügbar",
-  "shiftCapacity": "{{count}} unterzeichnet up",
+  "shiftCapacity": "{{count}} angemeldet",
   "signUpForShift": "Für Schicht anmelden",
   "shiftSignupTitle": "Schicht beigetreten",
   "shiftSignupMessage": "Sie haben sich für diese Schicht angemeldet.",
@@ -76,14 +76,14 @@
   "meta": {
     "location": "Standort",
     "commitment": "Arbeitsumfang",
-    "starts": "Starts",
+    "starts": "Beginn",
     "ends": "Endet",
-    "spots": "Spots",
+    "spots": "Plätze",
     "posted": "Aufgegeben"
   },
   "stats": {
     "opportunities": "Gelegenheiten",
-    "applications": "Anwendungen",
+    "applications": "Bewerbungen",
     "hours": "Verifizierte Stunden",
     "loadedNote": "Die Zahl der Gelegenheiten bezieht sich auf das bisher Geladene."
   },
@@ -92,32 +92,37 @@
     "applications": "Meine Bewerbungen",
     "shifts": "Meine Schichten",
     "hours": "Meine Stunden",
-    "certificates": "Certificates",
-    "expenses": "Expenses",
-    "donations": "Donations",
-    "swaps": "Swaps",
-    "organisations": "Organisations"
+    "certificates": "Bescheinigungen",
+    "expenses": "Ausgaben",
+    "donations": "Spenden",
+    "swaps": "Tausch",
+    "organisations": "Organisationen",
+    "more": "Mehr"
   },
   "myShifts": {
     "empty": "Noch keine bestätigten Schichten.",
     "date": "{{date}}",
     "dateUnknown": "Datum nicht verfügbar",
     "timeRange": "{{start}}-{{end}}",
-    "confirmed": "Confirmed",
+    "confirmed": "Bestätigt",
     "cancel": "Schicht absagen",
     "cancelError": "Diese Schicht konnte nicht abgesagt werden.",
     "openOpportunityLabel": "Möglichkeit für {{title}} öffnen",
     "cancelLabel": "Schicht für {{title}} absagen",
     "cancelConfirmTitle": "Diese Schicht absagen?",
-    "cancelConfirmMessage": "Dein Platz wird für jemand anderen freigegeben."
+    "cancelConfirmMessage": "Dein Platz wird für jemand anderen freigegeben.",
+    "upcoming": "Demnächst",
+    "past": "Vergangene Schichten",
+    "noUpcoming": "Keine anstehenden Schichten.",
+    "emptyHint": "Sobald Sie angenommen wurden, wählen Sie auf der Seite der Gelegenheit eine Schicht aus."
   },
   "certificates": {
-    "openFailed": "Dieses Zertifikat konnte nicht geöffnet werden. Bitte versuche es erneut.",
+    "openFailed": "Diese Bescheinigung konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.",
     "title": "Bescheinigungen über Freiwilligenarbeit",
     "description": "Erstelle und öffne verifizierte Bescheinigungen für genehmigte Stunden der Freiwilligenarbeit.",
     "generate": "Bescheinigung erstellen",
     "generateError": "Eine Bescheinigung konnte nicht erstellt werden. Möglicherweise benötigst du zuerst genehmigte Stunden.",
-    "emptyTitle": "Noch keine Zertifikate",
+    "emptyTitle": "Noch keine Bescheinigungen",
     "verifiedHours": "{{count}} bestätigte Stunden",
     "verifiedHours_one": "{{count}} bestätigte Stunde",
     "dateRange": "{{start}} - {{end}}",
@@ -125,8 +130,13 @@
     "organizationHours": "{{name}}: {{hours}} Std.",
     "open": "Bescheinigung öffnen",
     "openLabel": "Bescheinigung {{code}} öffnen",
-    "downloadFailed": "Das Zertifikat konnte nicht heruntergeladen werden.",
-    "sharingUnavailable": "Dieses Gerät kann heruntergeladene Dateien nicht öffnen."
+    "downloadFailed": "Die Bescheinigung konnte nicht heruntergeladen werden.",
+    "sharingUnavailable": "Dieses Gerät kann heruntergeladene Dateien nicht öffnen.",
+    "revoked": "Zurückgezogen",
+    "revokedNote": "Ihre Community hat diese Bescheinigung zurückgezogen, daher kann sie nicht mehr geöffnet werden. Wenn das ein Irrtum ist, wenden Sie sich bitte an Ihre Community.",
+    "generatedTitle": "Bescheinigung fertig",
+    "generatedBody": "Sie können sie unten in der Liste öffnen.",
+    "emptyHint": "Dafür brauchen Sie zuerst Stunden, die eine Organisation bestätigt hat."
   },
   "expenses": {
     "submit": "Ausgabe einreichen",
@@ -135,28 +145,32 @@
     "validation": "Wähle eine Organisation aus, gib einen Betrag ein und füge eine Beschreibung hinzu.",
     "submitError": "Diese Ausgabe konnte nicht eingereicht werden.",
     "emptyTitle": "Noch keine Ausgaben",
-    "amountPlaceholder": "Amount",
+    "amountPlaceholder": "Betrag",
     "currencyPlaceholder": "EUR",
     "descriptionPlaceholder": "Wofür war diese Ausgabe?",
     "dateUnknown": "Datum nicht verfügbar",
     "stats": {
-      "claimed": "Claimed",
-      "approved": "Approved"
+      "claimed": "Eingereicht",
+      "approved": "Genehmigt"
     },
     "types": {
-      "travel": "Travel",
-      "meals": "Meals",
-      "supplies": "Supplies",
-      "equipment": "Equipment",
-      "parking": "Parking",
-      "other": "Other"
+      "travel": "Fahrtkosten",
+      "meals": "Verpflegung",
+      "supplies": "Material",
+      "equipment": "Ausrüstung",
+      "parking": "Parken",
+      "other": "Sonstiges"
     },
     "status": {
-      "pending": "Pending",
-      "approved": "Approved",
-      "rejected": "Rejected",
-      "paid": "Paid"
-    }
+      "pending": "Ausstehend",
+      "approved": "Genehmigt",
+      "rejected": "Abgelehnt",
+      "paid": "Ausgezahlt"
+    },
+    "amountLabel": "Betrag ({{currency}})",
+    "typeLabel": "Art der Ausgabe",
+    "submittedTitle": "Ausgabe eingereicht",
+    "submittedBody": "Die Organisation prüft sie. Unten können Sie den Stand verfolgen."
   },
   "donations": {
     "heading": "Spenden",
@@ -184,7 +198,7 @@
     "anonymous_toggle_on": "Anonyme Spende",
     "anonymous_toggle_off": "Anonym spenden",
     "cancel": "Abbrechen",
-    "confirm": "Spende bestätigen",
+    "confirm": "Zusage erfassen",
     "invalid_amount": "Bitte geben Sie einen gültigen Betrag ein.",
     "submit_success": "Spende aufgezeichnet!",
     "submit_error": "Spende konnte nicht aufgezeichnet werden.",
@@ -195,14 +209,14 @@
       "paypal": "PayPal"
     },
     "status": {
-      "pending": "Pending",
-      "completed": "Completed",
-      "failed": "Failed",
-      "refunded": "Refunded"
+      "pending": "Ausstehend",
+      "completed": "Abgeschlossen",
+      "failed": "Fehlgeschlagen",
+      "refunded": "Erstattet"
     },
     "stats": {
-      "raised": "Raised",
-      "donors": "Donors"
+      "raised": "Gesammelt",
+      "donors": "Spender"
     },
     "day_status": {
       "active": "Aktiv",
@@ -268,9 +282,9 @@
     "activeGivingDays": "Aktive Spendentage",
     "makeDonation": "Spende erfassen",
     "makeDonationHint": "Erfasse eine Spendenzusage oder eine Offline-Spende für eine Freiwilligenkampagne.",
-    "amountPlaceholder": "Amount",
+    "amountPlaceholder": "Betrag",
     "messagePlaceholder": "Optionale Nachricht",
-    "anonymousOn": "Anonymous",
+    "anonymousOn": "Anonym",
     "anonymousOff": "Meinen Namen anzeigen",
     "submit": "Spende einreichen",
     "validation": "Gib einen gültigen Spendenbetrag ein.",
@@ -279,7 +293,7 @@
     "progress": "{{percent}}%",
     "raisedOfGoal": "{{raised}} von {{goal}} gesammelt",
     "selectCampaign": "Kampagne auswählen",
-    "selected": "Selected",
+    "selected": "Ausgewählt",
     "submitSuccessTitle": "Zusage erfasst",
     "submitSuccess": "Ihre Spende wurde erfasst und wird der Kampagne zugerechnet, sobald sie bestätigt ist."
   },
@@ -386,38 +400,38 @@
     "walletBalance": "{{count}} Std. verfügbar",
     "managerTools": "Werkzeuge für Verantwortliche",
     "openDashboardLabel": "Übersicht für {{name}} öffnen",
-    "manage": "Manage",
+    "manage": "Verwalten",
     "reviewApplications": "Bewerbungen prüfen",
     "reviewHours": "Stunden prüfen",
     "postOpportunity": "Möglichkeit veröffentlichen",
     "tabs": {
-      "overview": "Overview",
-      "applications": "Applications",
+      "overview": "Übersicht",
+      "applications": "Bewerbungen",
       "hours": "Stundenprüfung",
-      "volunteers": "Volunteers",
-      "wallet": "Wallet",
-      "settings": "Settings",
+      "volunteers": "Freiwillige",
+      "wallet": "Guthaben",
+      "settings": "Einstellungen",
       "wellbeing": "Wohlbefinden"
     },
     "stats": {
-      "volunteers": "Volunteers",
-      "pendingApplications": "Applications",
+      "volunteers": "Freiwillige",
+      "pendingApplications": "Bewerbungen",
       "pendingHours": "Zu prüfende Stunden",
-      "walletBalance": "Wallet",
+      "walletBalance": "Guthaben",
       "approvedHours": "Genehmigte Stunden",
       "activeOpportunities": "Aktive Möglichkeiten"
     },
     "status": {
-      "active": "Active",
-      "approved": "Approved",
-      "pending": "Pending",
-      "declined": "Declined"
+      "active": "Aktiv",
+      "approved": "Genehmigt",
+      "pending": "Ausstehend",
+      "declined": "Abgelehnt"
     },
     "roles": {
-      "owner": "Owner",
-      "admin": "Admin",
-      "member": "Member",
-      "volunteer": "Volunteer"
+      "owner": "Inhaber",
+      "admin": "Verwaltung",
+      "member": "Mitglied",
+      "volunteer": "Freiwillige Person"
     },
     "applications": {
       "empty": "Keine Bewerbungen zur Prüfung.",
@@ -427,7 +441,7 @@
     "hours": {
       "empty": "Keine Stunden warten auf ihre Prüfung.",
       "approve": "Stunden genehmigen",
-      "decline": "Decline",
+      "decline": "Ablehnen",
       "actionError": "Dieser Stundeneintrag konnte nicht aktualisiert werden."
     },
     "volunteers": {
@@ -441,13 +455,13 @@
       "autoPayToggle": "Automatische Entlöhnung umschalten",
       "autoPayOn": "Die automatische Zahlung ist aktiviert. Genehmigte Stunden werden Freiwilligen gutgeschrieben und diesem Wallet belastet.",
       "autoPayOff": "Genehmigte Stunden werden weiterhin Freiwilligen gutgeschrieben und diesem Wallet belastet. Dieser Schalter hält die Zahlung nicht zurück.",
-      "amountPlaceholder": "Amount",
+      "amountPlaceholder": "Betrag",
       "notePlaceholder": "Optionale Notiz",
       "deposit": "Guthaben einzahlen",
       "validation": "Gib einen Betrag größer als null ein.",
       "depositError": "Zeitguthaben konnten nicht eingezahlt werden.",
       "autoPayError": "Die automatische Zahlung konnte nicht aktualisiert werden.",
-      "transactions": "Transactions",
+      "transactions": "Buchungen",
       "empty": "Noch keine Wallet-Transaktionen.",
       "transactionFallback": "Wallet-Transaktion",
       "autoPayAlways": "Genehmigte Stunden werden Freiwilligen immer gutgeschrieben und diesem Wallet belastet.",
@@ -459,7 +473,7 @@
     "settings": {
       "heading": "Organisationseinstellungen",
       "namePlaceholder": "Name der Organisation",
-      "descriptionPlaceholder": "Description",
+      "descriptionPlaceholder": "Beschreibung",
       "emailPlaceholder": "Kontakt-E-Mail",
       "websitePlaceholder": "Website",
       "save": "Organisation speichern",
@@ -498,7 +512,8 @@
       "message": "{{name}} schreiben",
       "viewProfile": "Profil ansehen",
       "confidentiality": "Behandle dies vertraulich. Teile es nur mit Personen, die es wissen müssen, und veröffentliche nie etwas darüber."
-    }
+    },
+    "toolHint": "Die Organisationen, die Sie leiten oder registriert haben."
   },
   "swaps": {
     "heading": "Schichttausch",
@@ -516,21 +531,21 @@
     "proposedShift": "Vorgeschlagene Schicht",
     "shiftGaveUp": "Abgegebene Schicht",
     "shiftNowHave": "Deine neue Schicht",
-    "accept": "Accept",
-    "reject": "Reject",
+    "accept": "Annehmen",
+    "reject": "Ablehnen",
     "cancel": "Anfrage zurückziehen",
     "acceptError": "Dieser Tausch konnte nicht angenommen werden.",
     "rejectError": "Dieser Tausch konnte nicht abgelehnt werden.",
     "cancelError": "Diese Tauschanfrage konnte nicht zurückgezogen werden.",
     "status": {
-      "pending": "Pending",
-      "accepted": "Accepted",
-      "rejected": "Rejected",
+      "pending": "Ausstehend",
+      "accepted": "Angenommen",
+      "rejected": "Abgelehnt",
       "admin_pending": "Prüfung durch Admin",
-      "admin_approved": "Approved",
-      "admin_rejected": "Declined",
-      "cancelled": "Cancelled",
-      "expired": "Expired"
+      "admin_approved": "Genehmigt",
+      "admin_rejected": "Abgelehnt",
+      "cancelled": "Storniert",
+      "expired": "Abgelaufen"
     },
     "ask": "Tausch anfragen",
     "askLabel": "Ihre Schicht bei {{title}} zum Tausch anbieten",
@@ -543,7 +558,14 @@
     "requestSentBody": "Wir haben die andere Person gefragt. Sie erfahren es, sobald sie antwortet.",
     "requestError": "Diese Tauschanfrage konnte nicht gesendet werden.",
     "cancelConfirmTitle": "Diese Tauschanfrage zurückziehen?",
-    "cancelConfirmMessage": "Die andere Person wird dann nicht mehr um einen Tausch gebeten."
+    "cancelConfirmMessage": "Die andere Person wird dann nicht mehr um einen Tausch gebeten.",
+    "emptyHint": "Um zu tauschen, wählen Sie bei einer Ihrer Schichten „{{ask}}“.",
+    "acceptConfirmTitle": "Diesen Tausch annehmen?",
+    "acceptConfirmMessage": "Sie geben {{yours}} ab und übernehmen {{theirs}}.",
+    "rejectConfirmTitle": "Diesen Tausch ablehnen?",
+    "rejectConfirmMessage": "Sie behalten Ihre eigene Schicht.",
+    "answerSentTitle": "Ihre Antwort wurde gesendet",
+    "cancelledTitle": "Tauschanfrage zurückgezogen"
   },
   "shiftCancelledTitle": "Schicht abgesagt",
   "shiftCancelledMessage": "Du bist für diese Schicht nicht mehr angemeldet.",
@@ -566,11 +588,23 @@
   "confirmWithdrawTitle": "Diese Bewerbung zurückziehen?",
   "confirmWithdrawMessage": "Die Organisation sieht deine Bewerbung dann nicht mehr.",
   "withdrawConfirmTitle": "Bewerbung zurückziehen?",
-  "withdrawConfirmMessage": "Deine Bewerbung für {{title}} wird zurückgezogen und lässt sich nicht wiederherstellen.",
+  "withdrawConfirmMessage": "Ihre Bewerbung für {{title}} wird zurückgezogen. Sie können sich erneut bewerben, solange die Gelegenheit offen ist.",
   "hoursDateLabel": "Tag deines Einsatzes",
   "hoursDatePlaceholder": "Datum, zum Beispiel 2026-06-30",
   "hoursDateInvalid": "Gib das Datum als JJJJ-MM-TT an, zum Beispiel 2026-06-30.",
   "hoursDateFuture": "Für ein Datum in der Zukunft kannst du keine Stunden eintragen.",
   "hoursLoggedTitle": "Stunden zur Prüfung geschickt",
-  "hoursLoggedMessage": "Die Organisation muss deine Stunden bestätigen, bevor daraus Zeitguthaben wird."
+  "hoursLoggedMessage": "Die Organisation muss deine Stunden bestätigen, bevor daraus Zeitguthaben wird.",
+  "noMatches": "Keine Gelegenheiten für „{{query}}“ gefunden",
+  "noMatchesHint": "Versuchen Sie ein anderes Wort oder löschen Sie die Suche.",
+  "emptyHint": "Neue Gelegenheiten erscheinen hier, sobald Organisationen sie eintragen.",
+  "applied": "Beworben",
+  "dateFrom": "Ab {{date}}",
+  "dateUntil": "Bis {{date}}",
+  "findOpportunities": "Gelegenheit finden",
+  "noApplicationsHint": "Wenn Sie Ihr Interesse an einer Gelegenheit bekunden, können Sie Ihre Bewerbung hier verfolgen.",
+  "withdrawnTitle": "Bewerbung zurückgezogen",
+  "applicationApprovedTitle": "Sie wurden angenommen",
+  "applicationApprovedHint": "Wenn Schichten eingetragen sind, wählen Sie eine auf dieser Seite aus.",
+  "shiftPast": "Diese Schicht ist vorbei."
 }

@@ -12,23 +12,23 @@
   "tryDifferentSearch": "Versuchen Sie eine andere Suche.",
   "noDescription": "Diese Organisation hat noch keine Beschreibung hinzugefügt.",
   "registerButton": "Organisation registrieren",
-  "opportunities": "{{count}} Möglichkeit",
-  "opportunities_one": "{{count}} Möglichkeit",
-  "opportunities_other": "{{count}} Möglichkeiten",
+  "opportunities": "{{count}} Gelegenheit",
+  "opportunities_one": "{{count}} Gelegenheit",
+  "opportunities_other": "{{count}} Gelegenheiten",
   "volunteers": "{{count}} Freiwillige*r",
   "volunteers_one": "{{count}} Freiwillige*r",
   "volunteers_other": "{{count}} Freiwillige",
   "hoursLogged": "{{hours}} Std. erfasst",
   "website": "Website besuchen",
   "stats": {
-    "opportunities": "Möglichkeiten",
+    "opportunities": "Gelegenheiten",
     "volunteers": "Freiwillige",
     "hours": "Erfasste Stunden"
   },
   "register": {
     "title": "Organisation registrieren",
     "eyebrow": "Freiwilligenorganisation",
-    "subtitle": "Erstellen Sie ein Organisationsprofil zur Überprüfung durch den Administrator, bevor Sie Möglichkeiten veröffentlichen.",
+    "subtitle": "Erstellen Sie ein Organisationsprofil zur Überprüfung durch den Administrator, bevor Sie Gelegenheiten veröffentlichen.",
     "nameLabel": "Name der Organisation",
     "namePlaceholder": "Netzwerk für gemeinsame Fähigkeiten",
     "descriptionLabel": "Beschreibung",
@@ -72,7 +72,7 @@
     "invalidIdHint": "Wir konnten nicht identifizieren, welche Organisation geöffnet werden soll.",
     "browseOrganisations": "Organisationen durchsuchen",
     "email": "E-Mail senden",
-    "noOpportunities": "Zurzeit keine Möglichkeiten.",
+    "noOpportunities": "Zurzeit keine Gelegenheiten.",
     "applied": "Beworben"
   }
 }

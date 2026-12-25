@@ -27,6 +27,7 @@ import { withRouteGate } from '@/components/withRouteGate';
 import { deleteOpportunity } from '@/lib/api/volunteeringOrganiser';
 import { describeApiError } from '@/lib/api/describeApiError';
 import * as Haptics from '@/lib/haptics';
+import { markOpportunitiesStale } from '@/lib/volunteering/opportunityChanges';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { useBottomInset } from '@/lib/ui/rootInsets';
 
@@ -55,6 +56,7 @@ function EditVolunteeringScreen() {
     setDeleting(true);
     try {
       await deleteOpportunity(id);
+      markOpportunitiesStale();
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       showToast({ title: t('deleteOpportunity.doneTitle'), description: t('deleteOpportunity.doneMessage'), variant: 'success' });
       // The detail screen below this one shows a record that no longer exists; land on the list instead.

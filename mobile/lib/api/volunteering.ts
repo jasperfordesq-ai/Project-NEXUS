@@ -51,7 +51,8 @@ export interface VolunteerOpportunity {
   created_at: string;
   has_applied?: boolean;
   is_active?: boolean;
-  category?: string | null;
+  /** An object with a name in the list; the name alone for a single opportunity. */
+  category?: string | { id: number; name: string; color?: string | null } | null;
   start_date?: string | null;
   end_date?: string | null;
   shifts?: VolunteerShift[];
@@ -167,6 +168,8 @@ export interface VolunteerCertificate {
   organizations: { name: string; hours: number; shifts?: number }[];
   generated_at: string;
   downloaded_at: string | null;
+  /** Set when the community has withdrawn it: the server then refuses to produce it. */
+  revoked_at?: string | null;
 }
 
 export type VolunteerExpenseType = 'travel' | 'meals' | 'supplies' | 'equipment' | 'parking' | 'other';

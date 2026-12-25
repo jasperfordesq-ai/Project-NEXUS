@@ -32,7 +32,7 @@ const SEARCH_DIRS = ['app', 'components'];
  */
 const TO_FIXED_ALLOWED: Record<string, string> = {
   'lib/utils/decimal.ts': 'The Intl fallback itself. This IS the deterministic path.',
-  'app/(modals)/volunteering.tsx': 'The catch arm behind Intl.NumberFormat, for an environment without Intl.',
+  'lib/volunteering/format.ts': 'The catch arm behind Intl.NumberFormat, for an environment without Intl.',
 };
 
 function sourceFiles(dir: string): { relative: string; source: string }[] {

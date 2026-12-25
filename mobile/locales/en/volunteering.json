@@ -53,7 +53,7 @@
   "withdrawError": "Could not withdraw this application.",
   "appliedOn": "Applied {{date}}",
   "logHours": "Log hours",
-  "logHoursHint": "Choose an organisation and add the hours you contributed today.",
+  "logHoursHint": "Choose an organisation and add the hours you gave.",
   "noLoggableOrganisations": "You do not have an approved organisation or application to log hours against yet.",
   "hoursPlaceholder": "Hours",
   "hoursDescriptionPlaceholder": "What did you help with?",
@@ -96,7 +96,8 @@
     "expenses": "Expenses",
     "donations": "Donations",
     "swaps": "Swaps",
-    "organisations": "Organisations"
+    "organisations": "Organisations",
+    "more": "More"
   },
   "myShifts": {
     "empty": "No confirmed shifts yet.",
@@ -109,7 +110,11 @@
     "openOpportunityLabel": "Open opportunity for {{title}}",
     "cancelLabel": "Cancel shift for {{title}}",
     "cancelConfirmTitle": "Cancel this shift?",
-    "cancelConfirmMessage": "Your place will be released for someone else."
+    "cancelConfirmMessage": "Your place will be released for someone else.",
+    "upcoming": "Coming up",
+    "past": "Past shifts",
+    "noUpcoming": "No shifts coming up.",
+    "emptyHint": "Once an organiser accepts you, choose a shift on the opportunity’s page."
   },
   "certificates": {
     "openFailed": "This certificate could not be opened. Please try again.",
@@ -126,7 +131,12 @@
     "open": "Open certificate",
     "openLabel": "Open certificate {{code}}",
     "downloadFailed": "Could not download the certificate.",
-    "sharingUnavailable": "This device cannot open downloaded files."
+    "sharingUnavailable": "This device cannot open downloaded files.",
+    "revoked": "Withdrawn",
+    "revokedNote": "Your community has withdrawn this certificate, so it can no longer be opened. If you think this is a mistake, contact your community.",
+    "generatedTitle": "Certificate ready",
+    "generatedBody": "You can open it from the list below.",
+    "emptyHint": "You need hours that an organisation has confirmed first."
   },
   "expenses": {
     "submit": "Submit expense",
@@ -156,7 +166,11 @@
       "approved": "Approved",
       "rejected": "Rejected",
       "paid": "Paid"
-    }
+    },
+    "amountLabel": "Amount ({{currency}})",
+    "typeLabel": "Type of expense",
+    "submittedTitle": "Expense sent",
+    "submittedBody": "The organisation will check it. You can follow it below."
   },
   "donations": {
     "heading": "Donations",
@@ -498,7 +512,8 @@
       "message": "Message {{name}}",
       "viewProfile": "View profile",
       "confidentiality": "Treat this as confidential. Share it only with people who need to know, and never post about it."
-    }
+    },
+    "toolHint": "The organisations you run or have registered."
   },
   "swaps": {
     "heading": "Shift swaps",
@@ -543,7 +558,14 @@
     "requestSentBody": "We have asked the other volunteer. You will be told when they answer.",
     "requestError": "Could not send that swap request.",
     "cancelConfirmTitle": "Cancel this swap request?",
-    "cancelConfirmMessage": "The other volunteer will no longer be asked to swap."
+    "cancelConfirmMessage": "The other volunteer will no longer be asked to swap.",
+    "emptyHint": "To ask for a swap, choose “{{ask}}” on one of your shifts.",
+    "acceptConfirmTitle": "Accept this swap?",
+    "acceptConfirmMessage": "You give up {{yours}} and take {{theirs}}.",
+    "rejectConfirmTitle": "Reject this swap?",
+    "rejectConfirmMessage": "You keep your own shift.",
+    "answerSentTitle": "Your answer has been sent",
+    "cancelledTitle": "Swap request cancelled"
   },
   "shiftCancelledTitle": "Shift cancelled",
   "shiftCancelledMessage": "You are no longer signed up for this shift.",
@@ -566,11 +588,23 @@
   "confirmWithdrawTitle": "Withdraw this application?",
   "confirmWithdrawMessage": "The organisation will no longer see your application.",
   "withdrawConfirmTitle": "Withdraw this application?",
-  "withdrawConfirmMessage": "Your application for {{title}} will be pulled and cannot be put back.",
+  "withdrawConfirmMessage": "Your application for {{title}} will be withdrawn. You can apply again while the opportunity is open.",
   "hoursDateLabel": "Date you volunteered",
   "hoursDatePlaceholder": "Date, for example 2026-06-30",
   "hoursDateInvalid": "Enter the date as YYYY-MM-DD, for example 2026-06-30.",
   "hoursDateFuture": "You cannot log hours for a date in the future.",
   "hoursLoggedTitle": "Hours sent for checking",
-  "hoursLoggedMessage": "The organisation has to confirm your hours before they become time credits."
+  "hoursLoggedMessage": "The organisation has to confirm your hours before they become time credits.",
+  "noMatches": "No opportunities match “{{query}}”",
+  "noMatchesHint": "Try a different word, or clear the search.",
+  "emptyHint": "New opportunities appear here when organisations add them.",
+  "applied": "Applied",
+  "dateFrom": "From {{date}}",
+  "dateUntil": "Until {{date}}",
+  "findOpportunities": "Find an opportunity",
+  "noApplicationsHint": "When you express interest in an opportunity, you can follow your application here.",
+  "withdrawnTitle": "Application withdrawn",
+  "applicationApprovedTitle": "You have been accepted",
+  "applicationApprovedHint": "If the organiser has listed shifts, choose one on this page.",
+  "shiftPast": "This shift has passed."
 }

@@ -34,7 +34,7 @@
   "deadline": "Candidatura até {{date}}",
   "deadlineShort": "{{date}}",
   "tryAgain": "Tente novamente",
-  "viewOpportunity": "View",
+  "viewOpportunity": "Ver",
   "openOpportunityLabel": "Abrir {{title}}",
   "applyOpportunityLabel": "Candidatar-se a {{title}}",
   "applyToVolunteer": "Inscreva-se como voluntário",
@@ -51,10 +51,10 @@
   "noApplications": "Nenhuma inscrição ainda.",
   "withdraw": "Retirar",
   "withdrawError": "Não foi possível retirar esta oportunidade aplicativo.",
-  "appliedOn": "Aplicado {{date}}",
+  "appliedOn": "Inscrição enviada em {{date}}",
   "logHours": "Registrar horas",
-  "logHoursHint": "Escolha uma organização e adicione as horas que você contribuiu hoje.",
-  "noLoggableOrganisations": "Você ainda não tem uma organização ou aplicativo aprovado para registrar horas.",
+  "logHoursHint": "Escolha uma organização e adicione as horas que dedicou.",
+  "noLoggableOrganisations": "Ainda não tem uma organização ou inscrição aprovada para registar horas.",
   "hoursPlaceholder": "Horas",
   "hoursDescriptionPlaceholder": "Em que você ajudou?",
   "submitHours": "Enviar horas",
@@ -92,24 +92,29 @@
     "applications": "Minhas inscrições",
     "shifts": "Os meus turnos",
     "hours": "As Minhas Horas",
-    "certificates": "Certificates",
-    "expenses": "Expenses",
-    "donations": "Donations",
-    "swaps": "Swaps",
-    "organisations": "Organisations"
+    "certificates": "Certificados",
+    "expenses": "Despesas",
+    "donations": "Donativos",
+    "swaps": "Trocas",
+    "organisations": "Organizações",
+    "more": "Mais"
   },
   "myShifts": {
     "empty": "Ainda não há turnos confirmados.",
     "date": "{{date}}",
     "dateUnknown": "Data indisponível",
     "timeRange": "{{start}}-{{end}}",
-    "confirmed": "Confirmed",
+    "confirmed": "Confirmado",
     "cancel": "Cancelar turno",
     "cancelError": "Não foi possível cancelar este turno.",
     "openOpportunityLabel": "Abrir oportunidade {{title}}",
     "cancelLabel": "Cancelar turno de {{title}}",
     "cancelConfirmTitle": "Cancelar este turno?",
-    "cancelConfirmMessage": "O seu lugar ficará livre para outra pessoa."
+    "cancelConfirmMessage": "O seu lugar ficará livre para outra pessoa.",
+    "upcoming": "Próximos",
+    "past": "Turnos anteriores",
+    "noUpcoming": "Não tem turnos próximos.",
+    "emptyHint": "Quando um organizador o aceitar, escolha um turno na página da oportunidade."
   },
   "certificates": {
     "openFailed": "Não foi possível abrir este certificado. Tenta novamente.",
@@ -126,7 +131,12 @@
     "open": "Abrir certificado",
     "openLabel": "Abrir certificado {{code}}",
     "downloadFailed": "Não foi possível transferir o certificado.",
-    "sharingUnavailable": "Este dispositivo não consegue abrir ficheiros transferidos."
+    "sharingUnavailable": "Este dispositivo não consegue abrir ficheiros transferidos.",
+    "revoked": "Retirado",
+    "revokedNote": "A sua comunidade retirou este certificado e já não é possível abri-lo. Se acha que é um engano, contacte a sua comunidade.",
+    "generatedTitle": "Certificado pronto",
+    "generatedBody": "Pode abri-lo na lista abaixo.",
+    "emptyHint": "Primeiro precisa de horas confirmadas por uma organização."
   },
   "expenses": {
     "submit": "Enviar despesa",
@@ -135,28 +145,32 @@
     "validation": "Escolha uma organização, introduza um montante e acrescente uma descrição.",
     "submitError": "Não foi possível enviar esta despesa.",
     "emptyTitle": "Sem despesas ainda",
-    "amountPlaceholder": "Amount",
+    "amountPlaceholder": "Montante",
     "currencyPlaceholder": "EUR",
     "descriptionPlaceholder": "A que se destinou esta despesa?",
     "dateUnknown": "Data indisponível",
     "stats": {
-      "claimed": "Claimed",
-      "approved": "Approved"
+      "claimed": "Pedido",
+      "approved": "Aprovado"
     },
     "types": {
-      "travel": "Travel",
-      "meals": "Meals",
-      "supplies": "Supplies",
-      "equipment": "Equipment",
-      "parking": "Parking",
-      "other": "Other"
+      "travel": "Transporte",
+      "meals": "Refeições",
+      "supplies": "Materiais",
+      "equipment": "Equipamento",
+      "parking": "Estacionamento",
+      "other": "Outro"
     },
     "status": {
-      "pending": "Pending",
-      "approved": "Approved",
-      "rejected": "Rejected",
-      "paid": "Paid"
-    }
+      "pending": "Pendente",
+      "approved": "Aprovada",
+      "rejected": "Rejeitada",
+      "paid": "Paga"
+    },
+    "amountLabel": "Montante ({{currency}})",
+    "typeLabel": "Tipo de despesa",
+    "submittedTitle": "Despesa enviada",
+    "submittedBody": "A organização vai verificá-la. Pode acompanhá-la abaixo."
   },
   "donations": {
     "heading": "Doações",
@@ -184,7 +198,7 @@
     "anonymous_toggle_on": "A doar anonimamente",
     "anonymous_toggle_off": "Doar anonimamente",
     "cancel": "Cancelar",
-    "confirm": "Confirmar Doação",
+    "confirm": "Registar promessa",
     "invalid_amount": "Introduza um montante válido.",
     "submit_success": "Doação registada!",
     "submit_error": "Falha ao registar doação.",
@@ -195,14 +209,14 @@
       "paypal": "PayPal"
     },
     "status": {
-      "pending": "Pending",
-      "completed": "Completed",
-      "failed": "Failed",
-      "refunded": "Refunded"
+      "pending": "Pendente",
+      "completed": "Concluído",
+      "failed": "Falhou",
+      "refunded": "Reembolsado"
     },
     "stats": {
-      "raised": "Raised",
-      "donors": "Donors"
+      "raised": "Angariado",
+      "donors": "Doadores"
     },
     "day_status": {
       "active": "Ativo",
@@ -269,9 +283,9 @@
     "activeGivingDays": "Dias de angariação ativos",
     "makeDonation": "Registar um donativo",
     "makeDonationHint": "Registe uma promessa ou um donativo offline para uma campanha de voluntariado.",
-    "amountPlaceholder": "Amount",
+    "amountPlaceholder": "Montante",
     "messagePlaceholder": "Mensagem opcional",
-    "anonymousOn": "Anonymous",
+    "anonymousOn": "Anónimo",
     "anonymousOff": "Mostrar o meu nome",
     "submit": "Enviar donativo",
     "validation": "Introduza um montante válido para o donativo.",
@@ -280,7 +294,7 @@
     "progress": "{{percent}}%",
     "raisedOfGoal": "{{raised}} angariados de {{goal}}",
     "selectCampaign": "Escolher campanha",
-    "selected": "Selected",
+    "selected": "Selecionada",
     "submitSuccessTitle": "Promessa registada",
     "submitSuccess": "O seu donativo foi registado e será contabilizado na campanha depois de ser confirmado."
   },
@@ -387,38 +401,38 @@
     "walletBalance": "{{count}} h disponíveis",
     "managerTools": "Ferramentas de gestão",
     "openDashboardLabel": "Abrir o painel de {{name}}",
-    "manage": "Manage",
+    "manage": "Gerir",
     "reviewApplications": "Revisar aplicações",
     "reviewHours": "Rever horas",
     "postOpportunity": "Publicar oportunidade",
     "tabs": {
-      "overview": "Overview",
-      "applications": "Applications",
+      "overview": "Visão geral",
+      "applications": "Inscrições",
       "hours": "Revisão de horas",
-      "volunteers": "Volunteers",
-      "wallet": "Wallet",
-      "settings": "Settings",
+      "volunteers": "Voluntários",
+      "wallet": "Carteira",
+      "settings": "Definições",
       "wellbeing": "Bem-estar"
     },
     "stats": {
-      "volunteers": "Volunteers",
-      "pendingApplications": "Applications",
+      "volunteers": "Voluntários",
+      "pendingApplications": "Inscrições",
       "pendingHours": "Horas por rever",
-      "walletBalance": "Wallet",
+      "walletBalance": "Carteira",
       "approvedHours": "Horário aprovado",
       "activeOpportunities": "Oportunidades ativas"
     },
     "status": {
-      "active": "Active",
-      "approved": "Approved",
-      "pending": "Pending",
-      "declined": "Declined"
+      "active": "Ativa",
+      "approved": "Aprovada",
+      "pending": "Pendente",
+      "declined": "Recusada"
     },
     "roles": {
-      "owner": "Owner",
-      "admin": "Admin",
-      "member": "Member",
-      "volunteer": "Volunteer"
+      "owner": "Proprietário",
+      "admin": "Administrador",
+      "member": "Membro",
+      "volunteer": "Voluntário"
     },
     "applications": {
       "empty": "Não há candidaturas para rever.",
@@ -428,7 +442,7 @@
     "hours": {
       "empty": "Não há horas a aguardar revisão.",
       "approve": "Aprovar horas",
-      "decline": "Decline",
+      "decline": "Recusar",
       "actionError": "Não foi possível atualizar este registo de horas."
     },
     "volunteers": {
@@ -442,13 +456,13 @@
       "autoPayToggle": "Alternar pagamento automático",
       "autoPayOn": "O pagamento automático está ativado. As horas aprovadas são creditadas aos voluntários e debitadas desta carteira.",
       "autoPayOff": "As horas aprovadas continuam a ser creditadas aos voluntários e debitadas desta carteira. Este botão não retém o pagamento.",
-      "amountPlaceholder": "Amount",
+      "amountPlaceholder": "Montante",
       "notePlaceholder": "Nota opcional",
       "deposit": "Créditos de depósito",
       "validation": "Introduza um montante superior a zero.",
       "depositError": "Não foi possível depositar os créditos.",
       "autoPayError": "Não foi possível atualizar o pagamento automático.",
-      "transactions": "Transactions",
+      "transactions": "Transações",
       "empty": "Ainda não há transações na carteira.",
       "transactionFallback": "Transação da carteira",
       "autoPayAlways": "As horas aprovadas são sempre creditadas aos voluntários e debitadas desta carteira.",
@@ -460,9 +474,9 @@
     "settings": {
       "heading": "Definições da organização",
       "namePlaceholder": "Nome da organização",
-      "descriptionPlaceholder": "Description",
+      "descriptionPlaceholder": "Descrição",
       "emailPlaceholder": "E-mail de contato",
-      "websitePlaceholder": "Website",
+      "websitePlaceholder": "Site",
       "save": "Guardar organização",
       "validation": "O nome da organização é obrigatório.",
       "saveError": "Não foi possível guardar os detalhes da organização."
@@ -499,7 +513,8 @@
       "message": "Enviar mensagem a {{name}}",
       "viewProfile": "Ver perfil",
       "confidentiality": "Trate isto como confidencial. Partilhe apenas com quem precisa de saber e nunca publique nada sobre isto."
-    }
+    },
+    "toolHint": "As organizações que gere ou registou."
   },
   "swaps": {
     "heading": "Trocas de turnos",
@@ -517,21 +532,21 @@
     "proposedShift": "Turno proposto",
     "shiftGaveUp": "Turno que cedeu",
     "shiftNowHave": "Turno que tem agora",
-    "accept": "Accept",
-    "reject": "Reject",
+    "accept": "Aceitar",
+    "reject": "Rejeitar",
     "cancel": "Cancelar o pedido",
     "acceptError": "Não foi possível aceitar esta troca.",
     "rejectError": "Não foi possível rejeitar esta troca.",
     "cancelError": "Não foi possível cancelar este pedido de troca.",
     "status": {
-      "pending": "Pending",
-      "accepted": "Accepted",
-      "rejected": "Rejected",
+      "pending": "Pendente",
+      "accepted": "Aceite",
+      "rejected": "Rejeitado",
       "admin_pending": "Revisão do administrador",
-      "admin_approved": "Approved",
-      "admin_rejected": "Declined",
-      "cancelled": "Cancelled",
-      "expired": "Expired"
+      "admin_approved": "Aprovado",
+      "admin_rejected": "Recusado",
+      "cancelled": "Cancelado",
+      "expired": "Expirado"
     },
     "ask": "Pedir troca",
     "askLabel": "Pedir para trocar o seu turno em {{title}}",
@@ -544,7 +559,14 @@
     "requestSentBody": "Perguntámos à outra pessoa. Será avisado quando responder.",
     "requestError": "Não foi possível enviar esse pedido de troca.",
     "cancelConfirmTitle": "Cancelar este pedido de troca?",
-    "cancelConfirmMessage": "Deixará de ser pedida a troca à outra pessoa voluntária."
+    "cancelConfirmMessage": "Deixará de ser pedida a troca à outra pessoa voluntária.",
+    "emptyHint": "Para pedir uma troca, escolha “{{ask}}” num dos seus turnos.",
+    "acceptConfirmTitle": "Aceitar esta troca?",
+    "acceptConfirmMessage": "Deixa {{yours}} e fica com {{theirs}}.",
+    "rejectConfirmTitle": "Rejeitar esta troca?",
+    "rejectConfirmMessage": "Mantém o seu turno.",
+    "answerSentTitle": "A sua resposta foi enviada",
+    "cancelledTitle": "Pedido de troca cancelado"
   },
   "shiftCancelledTitle": "Turno cancelado",
   "shiftCancelledMessage": "Já não está inscrito neste turno.",
@@ -567,11 +589,23 @@
   "confirmWithdrawTitle": "Retirar esta candidatura?",
   "confirmWithdrawMessage": "A organização deixará de ver a sua candidatura.",
   "withdrawConfirmTitle": "Retirar esta candidatura?",
-  "withdrawConfirmMessage": "A sua candidatura a {{title}} será retirada e não poderá ser reposta.",
+  "withdrawConfirmMessage": "A sua inscrição em {{title}} será retirada. Pode inscrever-se novamente enquanto a oportunidade estiver aberta.",
   "hoursDateLabel": "Dia em que fez voluntariado",
   "hoursDatePlaceholder": "Data, por exemplo 2026-06-30",
   "hoursDateInvalid": "Escreva a data como AAAA-MM-DD, por exemplo 2026-06-30.",
   "hoursDateFuture": "Não pode registar horas para uma data futura.",
   "hoursLoggedTitle": "Horas enviadas para verificação",
-  "hoursLoggedMessage": "A organização tem de confirmar as suas horas antes de se tornarem créditos de tempo."
+  "hoursLoggedMessage": "A organização tem de confirmar as suas horas antes de se tornarem créditos de tempo.",
+  "noMatches": "Nenhuma oportunidade para “{{query}}”",
+  "noMatchesHint": "Experimente outra palavra ou limpe a pesquisa.",
+  "emptyHint": "As novas oportunidades aparecem aqui quando as organizações as adicionam.",
+  "applied": "Inscrição enviada",
+  "dateFrom": "A partir de {{date}}",
+  "dateUntil": "Até {{date}}",
+  "findOpportunities": "Encontrar uma oportunidade",
+  "noApplicationsHint": "Quando manifestar interesse numa oportunidade, pode acompanhar aqui a sua inscrição.",
+  "withdrawnTitle": "Inscrição retirada",
+  "applicationApprovedTitle": "Foi aceite",
+  "applicationApprovedHint": "Se o organizador tiver indicado turnos, escolha um nesta página.",
+  "shiftPast": "Este turno já passou."
 }

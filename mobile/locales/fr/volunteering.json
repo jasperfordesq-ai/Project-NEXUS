@@ -13,7 +13,7 @@
     "decisionNoteRequired": "Une note est requise avant de refuser.",
     "decisionNoteLabel": "Note de décision",
     "decisionNotePlaceholder": "Partagez la raison ou les prochaines étapes pour le bénévole.",
-    "heading": "Applications",
+    "heading": "Candidatures",
     "emptyOwner": "Aucune candidature en attente pour le moment.",
     "loadFailed": "Impossible de charger les candidatures.",
     "approve": "Approuver",
@@ -34,7 +34,7 @@
   "deadline": "Candidature avant le {{date}}",
   "deadlineShort": "{{date}}",
   "tryAgain": "Essayez encore une fois",
-  "viewOpportunity": "View",
+  "viewOpportunity": "Voir",
   "openOpportunityLabel": "Ouvrir {{title}}",
   "applyOpportunityLabel": "Postuler pour {{title}}",
   "applyToVolunteer": "Postuler pour devenir bénévole",
@@ -51,18 +51,18 @@
   "noApplications": "Aucune candidature pour l'instant.",
   "withdraw": "Retirer",
   "withdrawError": "Impossible retirer cette candidature.",
-  "appliedOn": "Appliqué {{date}}",
+  "appliedOn": "Candidature envoyée le {{date}}",
   "logHours": "Enregistrer les heures",
-  "logHoursHint": "Choisissez une organisation et ajoutez les heures que vous avez contribuées aujourd'hui.",
-  "noLoggableOrganisations": "Vous n'avez pas d'organisation ou d'application approuvée pour enregistrer les heures. encore.",
+  "logHoursHint": "Choisissez une organisation et ajoutez les heures que vous avez données.",
+  "noLoggableOrganisations": "Vous n’avez pas encore d’organisation ou de candidature approuvée pour enregistrer des heures.",
   "hoursPlaceholder": "Heures",
-  "hoursDescriptionPlaceholder": "Pourquoi avez-vous aidé ?",
+  "hoursDescriptionPlaceholder": "À quoi avez-vous aidé ?",
   "submitHours": "Soumettre les heures",
   "hoursRequired": "Choisissez une organisation et entrez un nombre d'heures valide.",
   "hoursLogError": "Impossible d'enregistrer ces heures.",
   "byOrganisation": "Par organisation",
   "hoursValue": "{{count}}h",
-  "shifts": "Changements",
+  "shifts": "Créneaux",
   "shiftDateUnavailable": "Changement",
   "shiftSpots": "{{count}} place disponible",
   "shiftSpots_one": "{{count}} place disponible",
@@ -78,12 +78,12 @@
     "commitment": "Engagement",
     "starts": "Début",
     "ends": "Fin",
-    "spots": "Spots",
+    "spots": "Places",
     "posted": "Publiée le"
   },
   "stats": {
     "opportunities": "Opportunités",
-    "applications": "Applications",
+    "applications": "Candidatures",
     "hours": "Heures vérifiées",
     "loadedNote": "Le nombre d'opportunités porte sur ce qui a été chargé jusqu'ici."
   },
@@ -92,32 +92,37 @@
     "applications": "Mes candidatures",
     "shifts": "Mes créneaux",
     "hours": "Mes heures",
-    "certificates": "Certificates",
-    "expenses": "Expenses",
-    "donations": "Donations",
-    "swaps": "Swaps",
-    "organisations": "Organisations"
+    "certificates": "Attestations",
+    "expenses": "Dépenses",
+    "donations": "Dons",
+    "swaps": "Échanges",
+    "organisations": "Organisations",
+    "more": "Plus"
   },
   "myShifts": {
     "empty": "Aucun créneau confirmé pour le moment.",
     "date": "{{date}}",
     "dateUnknown": "Date indisponible",
     "timeRange": "{{start}}-{{end}}",
-    "confirmed": "Confirmed",
+    "confirmed": "Confirmé",
     "cancel": "Annuler le créneau",
     "cancelError": "Impossible d’annuler ce créneau.",
     "openOpportunityLabel": "Ouvrir la mission {{title}}",
     "cancelLabel": "Annuler le créneau pour {{title}}",
     "cancelConfirmTitle": "Annuler ce créneau ?",
-    "cancelConfirmMessage": "Votre place sera libérée pour quelqu'un d'autre."
+    "cancelConfirmMessage": "Votre place sera libérée pour quelqu'un d'autre.",
+    "upcoming": "À venir",
+    "past": "Créneaux passés",
+    "noUpcoming": "Aucun créneau à venir.",
+    "emptyHint": "Une fois accepté(e) par un organisateur, choisissez un créneau sur la page de l’opportunité."
   },
   "certificates": {
-    "openFailed": "Ce certificat n'a pas pu être ouvert. Veuillez réessayer.",
+    "openFailed": "Cette attestation n’a pas pu être ouverte. Veuillez réessayer.",
     "title": "Attestations de bénévolat",
     "description": "Créez et ouvrez des attestations vérifiées pour les heures de bénévolat approuvées.",
     "generate": "Créer une attestation",
     "generateError": "Impossible de créer une attestation. Des heures approuvées peuvent être nécessaires au préalable.",
-    "emptyTitle": "Aucun certificat pour le moment",
+    "emptyTitle": "Aucune attestation pour le moment",
     "verifiedHours": "{{count}} heures vérifiées",
     "verifiedHours_one": "{{count}} heure vérifiée",
     "dateRange": "{{start}} - {{end}}",
@@ -125,8 +130,13 @@
     "organizationHours": "{{name}} : {{hours}} h",
     "open": "Ouvrir l’attestation",
     "openLabel": "Ouvrir l’attestation {{code}}",
-    "downloadFailed": "Impossible de télécharger le certificat.",
-    "sharingUnavailable": "Cet appareil ne peut pas ouvrir les fichiers téléchargés."
+    "downloadFailed": "Impossible de télécharger l’attestation.",
+    "sharingUnavailable": "Cet appareil ne peut pas ouvrir les fichiers téléchargés.",
+    "revoked": "Retirée",
+    "revokedNote": "Votre communauté a retiré cette attestation, elle ne peut donc plus être ouverte. Si vous pensez qu’il s’agit d’une erreur, contactez votre communauté.",
+    "generatedTitle": "Attestation prête",
+    "generatedBody": "Vous pouvez l’ouvrir dans la liste ci-dessous.",
+    "emptyHint": "Il vous faut d’abord des heures confirmées par une organisation."
   },
   "expenses": {
     "submit": "Envoyer une dépense",
@@ -135,28 +145,32 @@
     "validation": "Choisissez une organisation, saisissez un montant et ajoutez une description.",
     "submitError": "Impossible d’envoyer cette dépense.",
     "emptyTitle": "Aucune dépense pour le moment",
-    "amountPlaceholder": "Amount",
+    "amountPlaceholder": "Montant",
     "currencyPlaceholder": "EUR",
     "descriptionPlaceholder": "À quoi correspond cette dépense ?",
     "dateUnknown": "Date indisponible",
     "stats": {
-      "claimed": "Claimed",
-      "approved": "Approved"
+      "claimed": "Demandé",
+      "approved": "Approuvé"
     },
     "types": {
-      "travel": "Travel",
-      "meals": "Meals",
-      "supplies": "Supplies",
-      "equipment": "Equipment",
-      "parking": "Parking",
-      "other": "Other"
+      "travel": "Transport",
+      "meals": "Repas",
+      "supplies": "Fournitures",
+      "equipment": "Équipement",
+      "parking": "Stationnement",
+      "other": "Autre"
     },
     "status": {
-      "pending": "Pending",
-      "approved": "Approved",
-      "rejected": "Rejected",
-      "paid": "Paid"
-    }
+      "pending": "En attente",
+      "approved": "Approuvée",
+      "rejected": "Refusée",
+      "paid": "Payée"
+    },
+    "amountLabel": "Montant ({{currency}})",
+    "typeLabel": "Type de dépense",
+    "submittedTitle": "Dépense envoyée",
+    "submittedBody": "L’organisation va la vérifier. Vous pouvez la suivre ci-dessous."
   },
   "donations": {
     "heading": "Dons",
@@ -184,7 +198,7 @@
     "anonymous_toggle_on": "Don anonyme",
     "anonymous_toggle_off": "Faire un don anonymement",
     "cancel": "Annuler",
-    "confirm": "Confirmer le don",
+    "confirm": "Enregistrer la promesse",
     "invalid_amount": "Veuillez saisir un montant valide.",
     "submit_success": "Don enregistré !",
     "submit_error": "Échec de l'enregistrement du don.",
@@ -195,14 +209,14 @@
       "paypal": "PayPal"
     },
     "status": {
-      "pending": "Pending",
-      "completed": "Completed",
-      "failed": "Failed",
-      "refunded": "Refunded"
+      "pending": "En attente",
+      "completed": "Terminé",
+      "failed": "Échoué",
+      "refunded": "Remboursé"
     },
     "stats": {
-      "raised": "Raised",
-      "donors": "Donors"
+      "raised": "Collecté",
+      "donors": "Donateurs"
     },
     "day_status": {
       "active": "Actif",
@@ -269,9 +283,9 @@
     "activeGivingDays": "Jours de collecte actifs",
     "makeDonation": "Enregistrer un don",
     "makeDonationHint": "Enregistrez une promesse ou un don hors ligne pour une campagne de bénévolat.",
-    "amountPlaceholder": "Amount",
+    "amountPlaceholder": "Montant",
     "messagePlaceholder": "Message facultatif",
-    "anonymousOn": "Anonymous",
+    "anonymousOn": "Anonyme",
     "anonymousOff": "Afficher mon nom",
     "submit": "Envoyer le don",
     "validation": "Saisissez un montant de don valide.",
@@ -280,7 +294,7 @@
     "progress": "{{percent}}%",
     "raisedOfGoal": "{{raised}} collectés sur {{goal}}",
     "selectCampaign": "Choisir une campagne",
-    "selected": "Selected",
+    "selected": "Sélectionnée",
     "submitSuccessTitle": "Promesse enregistrée",
     "submitSuccess": "Votre don a été enregistré et sera comptabilisé pour la campagne dès sa confirmation."
   },
@@ -387,38 +401,38 @@
     "walletBalance": "{{count}} h disponibles",
     "managerTools": "Outils de gestion",
     "openDashboardLabel": "Ouvrir le tableau de bord de {{name}}",
-    "manage": "Manage",
+    "manage": "Gérer",
     "reviewApplications": "Examiner les demandes",
     "reviewHours": "Examiner les heures",
     "postOpportunity": "Publier une mission",
     "tabs": {
-      "overview": "Overview",
-      "applications": "Applications",
+      "overview": "Vue d’ensemble",
+      "applications": "Candidatures",
       "hours": "Examen des heures",
-      "volunteers": "Volunteers",
-      "wallet": "Wallet",
-      "settings": "Settings",
+      "volunteers": "Bénévoles",
+      "wallet": "Portefeuille",
+      "settings": "Paramètres",
       "wellbeing": "Bien-être"
     },
     "stats": {
-      "volunteers": "Volunteers",
-      "pendingApplications": "Applications",
+      "volunteers": "Bénévoles",
+      "pendingApplications": "Candidatures",
       "pendingHours": "Heures à examiner",
-      "walletBalance": "Wallet",
+      "walletBalance": "Portefeuille",
       "approvedHours": "Heures approuvées",
       "activeOpportunities": "Opportunités actives"
     },
     "status": {
       "active": "Active",
-      "approved": "Approved",
-      "pending": "Pending",
-      "declined": "Declined"
+      "approved": "Approuvée",
+      "pending": "En attente",
+      "declined": "Refusée"
     },
     "roles": {
-      "owner": "Owner",
-      "admin": "Admin",
-      "member": "Member",
-      "volunteer": "Volunteer"
+      "owner": "Propriétaire",
+      "admin": "Administrateur",
+      "member": "Membre",
+      "volunteer": "Bénévole"
     },
     "applications": {
       "empty": "Aucune candidature à examiner.",
@@ -428,7 +442,7 @@
     "hours": {
       "empty": "Aucune heure n’attend d’être examinée.",
       "approve": "Approuver les heures",
-      "decline": "Decline",
+      "decline": "Refuser",
       "actionError": "Impossible de mettre à jour cette saisie d’heures."
     },
     "volunteers": {
@@ -442,7 +456,7 @@
       "autoPayToggle": "Activer le paiement automatique",
       "autoPayOn": "Le paiement automatique est activé. Les heures approuvées sont créditées aux bénévoles et débitées de ce portefeuille.",
       "autoPayOff": "Les heures approuvées restent créditées aux bénévoles et débitées de ce portefeuille. Cet interrupteur ne retient pas le paiement.",
-      "amountPlaceholder": "Amount",
+      "amountPlaceholder": "Montant",
       "notePlaceholder": "Note facultative",
       "deposit": "Crédits de dépôt",
       "validation": "Saisissez un montant supérieur à zéro.",
@@ -462,7 +476,7 @@
       "namePlaceholder": "Nom de l'organisation",
       "descriptionPlaceholder": "Description",
       "emailPlaceholder": "Adresse e-mail de contact",
-      "websitePlaceholder": "Website",
+      "websitePlaceholder": "Site web",
       "save": "Enregistrer l’organisation",
       "validation": "Le nom de l’organisation est obligatoire.",
       "saveError": "Impossible d’enregistrer les informations de l’organisation."
@@ -499,7 +513,8 @@
       "message": "Écrire à {{name}}",
       "viewProfile": "Voir le profil",
       "confidentiality": "Traitez ceci comme confidentiel. Ne le partagez qu'avec les personnes qui ont besoin de savoir, et n'en parlez jamais publiquement."
-    }
+    },
+    "toolHint": "Les organisations que vous gérez ou avez enregistrées."
   },
   "swaps": {
     "heading": "Échanges de créneaux",
@@ -517,21 +532,21 @@
     "proposedShift": "Créneau proposé",
     "shiftGaveUp": "Créneau que vous avez cédé",
     "shiftNowHave": "Créneau que vous avez maintenant",
-    "accept": "Accept",
-    "reject": "Reject",
+    "accept": "Accepter",
+    "reject": "Refuser",
     "cancel": "Annuler la demande",
     "acceptError": "Impossible d’accepter cet échange.",
     "rejectError": "Impossible de refuser cet échange.",
     "cancelError": "Impossible d’annuler cette demande d’échange.",
     "status": {
-      "pending": "Pending",
-      "accepted": "Accepted",
-      "rejected": "Rejected",
+      "pending": "En attente",
+      "accepted": "Accepté",
+      "rejected": "Refusé",
       "admin_pending": "Examen par un responsable",
-      "admin_approved": "Approved",
-      "admin_rejected": "Declined",
-      "cancelled": "Cancelled",
-      "expired": "Expired"
+      "admin_approved": "Approuvé",
+      "admin_rejected": "Refusé",
+      "cancelled": "Annulé",
+      "expired": "Expiré"
     },
     "ask": "Proposer un échange",
     "askLabel": "Proposer d’échanger votre créneau sur {{title}}",
@@ -544,7 +559,14 @@
     "requestSentBody": "Nous avons interrogé l’autre bénévole. Vous serez informé de sa réponse.",
     "requestError": "Impossible d’envoyer cette demande d’échange.",
     "cancelConfirmTitle": "Annuler cette demande d'échange ?",
-    "cancelConfirmMessage": "L'autre bénévole ne sera plus sollicité pour l'échange."
+    "cancelConfirmMessage": "L'autre bénévole ne sera plus sollicité pour l'échange.",
+    "emptyHint": "Pour demander un échange, choisissez « {{ask}} » sur l’un de vos créneaux.",
+    "acceptConfirmTitle": "Accepter cet échange ?",
+    "acceptConfirmMessage": "Vous laissez {{yours}} et prenez {{theirs}}.",
+    "rejectConfirmTitle": "Refuser cet échange ?",
+    "rejectConfirmMessage": "Vous gardez votre créneau.",
+    "answerSentTitle": "Votre réponse a été envoyée",
+    "cancelledTitle": "Demande d’échange annulée"
   },
   "shiftCancelledTitle": "Créneau annulé",
   "shiftCancelledMessage": "Vous n'êtes plus inscrit à ce créneau.",
@@ -567,11 +589,23 @@
   "confirmWithdrawTitle": "Retirer cette candidature ?",
   "confirmWithdrawMessage": "L'organisation ne verra plus votre candidature.",
   "withdrawConfirmTitle": "Retirer cette candidature ?",
-  "withdrawConfirmMessage": "Votre candidature pour {{title}} sera retirée et ne pourra pas être rétablie.",
+  "withdrawConfirmMessage": "Votre candidature pour {{title}} sera retirée. Vous pourrez postuler à nouveau tant que l’opportunité est ouverte.",
   "hoursDateLabel": "Jour de votre bénévolat",
   "hoursDatePlaceholder": "Date, par exemple 2026-06-30",
   "hoursDateInvalid": "Saisissez la date sous la forme AAAA-MM-JJ, par exemple 2026-06-30.",
   "hoursDateFuture": "Vous ne pouvez pas déclarer des heures pour une date future.",
   "hoursLoggedTitle": "Heures envoyées pour vérification",
-  "hoursLoggedMessage": "L'organisation doit confirmer vos heures avant qu'elles ne deviennent des crédits temps."
+  "hoursLoggedMessage": "L'organisation doit confirmer vos heures avant qu'elles ne deviennent des crédits temps.",
+  "noMatches": "Aucune opportunité pour « {{query}} »",
+  "noMatchesHint": "Essayez un autre mot ou effacez la recherche.",
+  "emptyHint": "Les nouvelles opportunités apparaissent ici dès que les organisations les ajoutent.",
+  "applied": "Candidature envoyée",
+  "dateFrom": "À partir du {{date}}",
+  "dateUntil": "Jusqu’au {{date}}",
+  "findOpportunities": "Trouver une opportunité",
+  "noApplicationsHint": "Lorsque vous manifestez votre intérêt pour une opportunité, vous pouvez suivre votre candidature ici.",
+  "withdrawnTitle": "Candidature retirée",
+  "applicationApprovedTitle": "Vous avez été accepté(e)",
+  "applicationApprovedHint": "Si l’organisateur a indiqué des créneaux, choisissez-en un sur cette page.",
+  "shiftPast": "Ce créneau est passé."
 }

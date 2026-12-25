@@ -61,6 +61,8 @@ import { dateLocale } from '@/lib/utils/dateLocale';
 import { useReadableColour } from '@/lib/theme/accentForeground';
 import AccentIcon from '@/components/ui/AccentIcon';
 import { withRouteGate } from '@/components/withRouteGate';
+import { hasEnded, hasStarted, parseDay } from '@/lib/volunteering/format';
+import { announceApplied } from '@/lib/volunteering/opportunityChanges';
 
 type ApiOpportunity = VolunteerOpportunity & {
   organization?: VolunteeringOrganisation | null;
@@ -73,6 +75,11 @@ function formatDate(value?: string | null, mode: 'short' | 'long' = 'long') {
   return new Intl.DateTimeFormat(dateLocale(), mode === 'short'
     ? { weekday: 'short', month: 'short', day: 'numeric' }
     : { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+}
+
+/** The role's first and last day are stored days, not moments (see `parseDay`). */
+function formatStoredDay(value?: string | null) {
+  return formatDate(parseDay(value)?.toISOString());
 }
 
 function formatTime(value?: string | null) {
@@ -97,6 +104,9 @@ function normalizedSkills(skills: VolunteerOpportunity['skills_needed']): string
 }
 
 function isOpenOpportunity(opportunity: ApiOpportunity) {
+  // The server keeps a role open until somebody closes it, however long ago it ended. One with
+  // a shift still to come is open whatever its last day says.
+  if (hasEnded(opportunity) && !(opportunity.shifts ?? []).some((shift) => !hasStarted(shift))) return false;
   if (typeof opportunity.is_active === 'boolean') return opportunity.is_active;
   return opportunity.status !== 'closed' && opportunity.status !== 'filled';
 }
@@ -212,10 +222,13 @@ function ShiftCard({
   const end = formatTime(shift.end_time);
   // The website's rule: a shift with no capacity is open; one with 0 places is full.
   const isFull = shift.spots_available !== null && shift.spots_available <= 0;
+  // Once a shift has begun the server refuses to join, leave or wait for it, so nothing is offered.
+  const isPast = hasStarted(shift);
+  const canAct = canSignUp && !isPast;
 
   return (
     <HeroCard className="rounded-panel p-0">
-      <HeroCard.Body className="gap-3 p-4" style={{ minHeight: 128 }}>
+      <HeroCard.Body className="gap-3 p-4">
         <View testID={`volunteer-shift-${shift.id}-header`} className={`${largeText ? 'items-start' : 'flex-row items-start'} gap-3`}>
           <View className="size-12 items-center justify-center rounded-panel-inner" style={{ backgroundColor: withAlpha(primary, 0.14) }}>
             <Ionicons name="calendar-outline" size={22} color={primary} />
@@ -227,8 +240,8 @@ function ShiftCard({
             <Text className="mt-1 text-sm" style={{ color: theme.textSecondary }} numberOfLines={largeText ? undefined : 1}>
               {[start, end].filter(Boolean).join(' - ')}
             </Text>
-            <Text className="mt-1 text-xs" style={{ color: theme.textMuted }} numberOfLines={largeText ? undefined : 1}>
-              {shift.spots_available === null
+            <Text className="mt-1 text-xs" style={{ color: theme.textSecondary }} numberOfLines={largeText ? undefined : 1}>
+              {isPast ? t('shiftPast') : shift.spots_available === null
                 ? t('shiftCapacity', { count: shift.signup_count })
                 : t('shiftSpots', { count: shift.spots_available })}
             </Text>
@@ -237,13 +250,13 @@ function ShiftCard({
             <Chip size="sm" color="success" testID={`shift-mine-${shift.id}`}>
               <Chip.Label>{t('myShifts.confirmed')}</Chip.Label>
             </Chip>
-          ) : isFull ? (
+          ) : isFull && !isPast ? (
             <Chip size="sm" variant="secondary" color="default" testID={`shift-full-${shift.id}`}>
               <Chip.Label>{t('volunteeringVolunteer:waitlist.full')}</Chip.Label>
             </Chip>
           ) : null}
         </View>
-        {canSignUp && isMine ? (
+        {canAct && isMine ? (
           <HeroButton
             size="sm"
             variant="tertiary"
@@ -256,7 +269,7 @@ function ShiftCard({
             <HeroButton.Label>{t('myShifts.cancel')}</HeroButton.Label>
           </HeroButton>
         ) : null}
-        {canSignUp && !isMine && !isFull ? (
+        {canAct && !isMine && !isFull ? (
           <HeroButton size="sm" variant="secondary" isDisabled={busy} onPress={onSignUp} accessibilityState={{ busy: signingUp }}>
             {signingUp ? <Spinner size="sm" /> : null}
             <HeroButton.Label>{t('signUpForShift')}</HeroButton.Label>
@@ -269,7 +282,7 @@ function ShiftCard({
           and this follows it. Position and the claim action live on the Waiting lists
           screen; this card only needs to say "you are on it".
         */}
-        {canSignUp && !isMine && isFull && waitlistOn ? (
+        {canAct && !isMine && isFull && waitlistOn ? (
           waitlistEntry ? (
             <View className="gap-2" testID={`shift-waitlisted-${shift.id}`}>
               <Text className="text-sm font-semibold" style={{ color: readable(primary) }}>
@@ -567,6 +580,8 @@ function VolunteeringDetailScreenInner() {
     interestPending.current = true;
     setInterestLoading(true);
     const finishAcceptedApplication = () => {
+      // Told first: the member may have gone back to the list before the answer came.
+      announceApplied(opportunity.id, true);
       if (!mountedRef.current) return;
       setInterestSent(true);
       setApplyMessage('');
@@ -889,8 +904,10 @@ function VolunteeringDetailScreenInner() {
   }
 
   const statusTone = open ? theme.success : opportunity.status === 'filled' ? theme.warning : theme.textMuted;
-  const startDate = formatDate(opportunity.start_date);
-  const endDate = formatDate(opportunity.end_date);
+  const startDate = formatStoredDay(opportunity.start_date);
+  const endDate = formatStoredDay(opportunity.end_date);
+  const category = typeof opportunity.category === 'string' ? opportunity.category : opportunity.category?.name;
+  const isApproved = opportunity.application?.status === 'approved';
   const createdDate = formatDate(opportunity.created_at);
 
   return (
@@ -920,7 +937,7 @@ function VolunteeringDetailScreenInner() {
                 <Text className="text-xs font-semibold uppercase" style={{ color: theme.textSecondary }}>
                   {t('opportunityEyebrow')}
                 </Text>
-                <Text className="mt-1 text-2xl font-bold" style={{ color: theme.text }} numberOfLines={largeText ? undefined : 3}>
+                <Text className="mt-1 text-2xl font-bold" style={{ color: theme.text }}>
                   {opportunity.title}
                 </Text>
               </View>
@@ -951,9 +968,9 @@ function VolunteeringDetailScreenInner() {
                   <Chip.Label>{t('remote')}</Chip.Label>
                 </Chip>
               ) : null}
-              {opportunity.category ? (
+              {category ? (
                 <Chip size="sm" variant="secondary" color="default">
-                  <Chip.Label>{opportunity.category}</Chip.Label>
+                  <Chip.Label>{category}</Chip.Label>
                 </Chip>
               ) : null}
               {hasApplied ? (
@@ -971,6 +988,20 @@ function VolunteeringDetailScreenInner() {
             </View>
           </HeroCard.Body>
         </HeroCard>
+
+        {/* 🔴 An accepted volunteer used to be told the organiser had yet to look at the application. */}
+        {!opportunity.is_owner && hasApplied ? (
+          <HeroCard className="rounded-panel p-0" testID="volunteer-application-status">
+            <HeroCard.Body className="p-4">
+              <Text className="text-base font-semibold" style={{ color: theme.text }}>
+                {t(isApproved ? 'applicationApprovedTitle' : 'applicationSubmitted')}
+              </Text>
+              <Text className="mt-1 text-sm leading-5" style={{ color: theme.textSecondary }}>
+                {t(isApproved ? 'applicationApprovedHint' : 'applicationSubmittedHint')}
+              </Text>
+            </HeroCard.Body>
+          </HeroCard>
+        ) : null}
 
         <HeroCard className="rounded-panel p-0">
           <HeroCard.Body className="gap-3 p-4">
@@ -1111,33 +1142,25 @@ function VolunteeringDetailScreenInner() {
               </View>
             </HeroCard.Body>
           </HeroCard>
-        ) : (
-          <HeroCard className="rounded-panel p-0">
-            <HeroCard.Body className="gap-4 p-4">
-              <View>
-                <Text className="text-base font-semibold" style={{ color: theme.text }}>
-                  {hasApplied ? t('applicationSubmitted') : t('applyToVolunteer')}
-                </Text>
-                <Text className="mt-1 text-sm" style={{ color: theme.textSecondary }}>
-                  {hasApplied ? t('applicationSubmittedHint') : t('coverMessageHint')}
-                </Text>
-              </View>
-              <HeroButton
-                isDisabled={!open || hasApplied || interestLoading}
-                onPress={() => setApplySheetOpen(true)}
-                accessibilityState={{ busy: interestLoading }}
-              >
-                {interestLoading
-                  ? <Spinner size="sm" />
-                  : <AccentIcon name={hasApplied ? 'checkmark-circle-outline' : 'send-outline'} size={18} />}
-                <HeroButton.Label>
-                  {hasApplied ? t('interestSent') : open ? t('expressInterest') : t('status.closed')}
-                </HeroButton.Label>
-              </HeroButton>
-            </HeroCard.Body>
-          </HeroCard>
-        )}
+        ) : null}
       </ScrollView>
+      {/* Pinned, as on events and jobs: the button was below every shift, off the first screen. */}
+      {!opportunity.is_owner && !hasApplied ? (
+        <View
+          testID="volunteer-apply-footer"
+          className="px-4 py-3"
+          style={{ backgroundColor: theme.bg, borderTopWidth: 1, borderTopColor: theme.borderSubtle }}
+        >
+          <HeroButton
+            isDisabled={!open || interestLoading}
+            onPress={() => setApplySheetOpen(true)}
+            accessibilityState={{ busy: interestLoading }}
+          >
+            {interestLoading ? <Spinner size="sm" /> : <AccentIcon name="send-outline" size={18} />}
+            <HeroButton.Label>{open ? t('expressInterest') : t(statusLabelKey(opportunity))}</HeroButton.Label>
+          </HeroButton>
+        </View>
+      ) : null}
       <BottomSheet visible={!opportunity.is_owner && applySheetOpen} onClose={() => setApplySheetOpen(false)} snapPoints={['52%', '84%']} scrollable>
         <View className="gap-4 py-2">
           <View>

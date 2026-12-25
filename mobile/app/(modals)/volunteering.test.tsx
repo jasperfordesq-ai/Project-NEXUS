@@ -5,13 +5,17 @@
 
 import React from 'react';
 import * as ReactNative from 'react-native';
-import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen as shown, waitFor } from '@testing-library/react-native';
 
 // --- Mocks ---
 
 jest.mock('@/lib/observability/report', () => ({ reportException: jest.fn() }));
 
 let mockParams: Record<string, string> = {};
+/** The last screen that asked to know when it is shown and left. */
+const mockFocus: { enter?: () => void | (() => void); leave?: () => void } = {};
+let mockTenant: Record<string, unknown> = {};
+let mockFeaturesOff: string[] = [];
 /*
   The real sheet renders through heroui's portal, which react-test-renderer does not mount.
   Same stand-in as chat/exchange-detail/group-detail use, so the sheet's CONTENTS are
@@ -42,7 +46,11 @@ jest.mock('expo-router', () => ({
   // BottomSheet (used by the swap sheet) defers its own state on focus.
   useFocusEffect: (callback: () => void | (() => void)) => {
     const React = require('react');
-    React.useEffect(() => callback(), [callback]);
+    React.useEffect(() => {
+      mockFocus.enter = callback;
+      mockFocus.leave = callback() ?? undefined;
+      return () => mockFocus.leave?.();
+    }, [callback]);
   },
 }));
 
@@ -56,9 +64,14 @@ jest.mock('react-i18next', () => ({
         'searchPlaceholder': 'Search opportunities…',
         'clearSearch': 'Clear search',
         'empty': 'No opportunities found.',
-        'stats.opportunities': 'Opportunities',
-        'stats.applications': 'Applications',
-        'stats.hours': 'Verified hours',
+        'tabs.more': 'More',
+        'applied': 'Applied',
+        'certificates.revoked': 'Withdrawn',
+        'certificates.revokedNote': 'Your community has withdrawn this certificate.',
+        'myShifts.past': 'Past shifts',
+        'findOpportunities': 'Find an opportunity',
+        'expenses.amountLabel': opts ? `Amount (${String(opts.currency ?? '')})` : 'Amount',
+        'organisations:opportunities': opts ? `${String((opts.replace as { count?: string } | undefined)?.count ?? opts.count)} opportunities` : '',
         'tabs.opportunities': 'Opportunities',
         'tabs.applications': 'My Applications',
         'tabs.shifts': 'My Shifts',
@@ -162,7 +175,8 @@ jest.mock('react-i18next', () => ({
         'donations.messagePlaceholder': 'Optional message',
         'donations.anonymousOn': 'Anonymous',
         'donations.anonymousOff': 'Show my name',
-        'donations.submit': 'Submit donation',
+        'donations.confirm': 'Record pledge',
+        'donations.anonymous_toggle': 'Donate anonymously',
         'donations.validation': 'Enter a valid donation amount.',
         'donations.submitError': 'Could not submit this donation.',
         'swaps.ask': 'Ask to swap',
@@ -241,7 +255,7 @@ jest.mock('react-i18next', () => ({
 
 jest.mock('@/lib/hooks/useTenant', () => ({
   usePrimaryColor: () => '#6366f1',
-  useTenant: () => ({ hasFeature: () => true }),
+  useTenant: () => ({ tenant: mockTenant, hasFeature: (feature: string) => !mockFeaturesOff.includes(feature) }),
 }));
 
 jest.mock('@/lib/hooks/useTheme', () => ({
@@ -293,6 +307,8 @@ const mockUsePaginatedApi = jest.fn();
 type MockPaginatedExtract = { items: unknown[]; cursor: string | null; hasMore: boolean };
 /** The dependency list each auth-gated paginated call was created with, in order. */
 const mockPaginatedDeps: unknown[][] = [];
+const mockPaginatedOptions: { enabled?: boolean }[] = [];
+const mockMutateItems = jest.fn();
 const mockWithPaginationDefaults = (response: unknown): unknown => {
   if (!response || typeof response !== 'object') return response;
   const body = response as Record<string, unknown>;
@@ -312,7 +328,12 @@ jest.mock('@/lib/hooks/usePaginatedApi', () => ({
     deps?: unknown,
     options?: unknown,
   ) => {
-    if (options === undefined) return mockUsePaginatedApi(fetchFn, extractor, deps);
+    if (options === undefined) {
+      const list = mockUsePaginatedApi(fetchFn, extractor, deps) as { isLoading?: boolean };
+      // Each answer carries the search it answers; the tests here search for nothing.
+      return { response: list.isLoading ? null : { search: '' }, mutateItems: mockMutateItems, ...list };
+    }
+    mockPaginatedOptions.push(options as { enabled?: boolean });
     mockPaginatedDeps.push(Array.isArray(deps) ? deps : []);
     const state = mockUseApi() as { data?: unknown; isLoading?: boolean; error?: string | null; refresh?: () => void } | undefined;
     const extracted = state?.data
@@ -320,6 +341,8 @@ jest.mock('@/lib/hooks/usePaginatedApi', () => ({
       : { items: [], cursor: null, hasMore: false };
     return {
       items: extracted.items ?? [],
+      response: state?.data ?? null,
+      mutateItems: mockMutateItems,
       isLoading: state?.isLoading ?? false,
       isLoadingMore: false,
       error: state?.error ?? null,
@@ -336,6 +359,8 @@ jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn().mockResolvedValue(undefined),
   ImpactFeedbackStyle: { Light: 'light' },
 }));
+
+jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
 
 jest.mock('@expo/vector-icons', () => ({
   Ionicons: 'View',
@@ -405,7 +430,9 @@ jest.mock('@/components/ui/ConfirmDialog', () => {
   };
 });
 
-import { cancelShiftSignup, cancelShiftSwap, getOpportunity, logVolunteerHours, respondToShiftSwap, submitVolunteerDonation, withdrawApplication } from '@/lib/api/volunteering';
+import { router } from 'expo-router';
+import { cancelShiftSignup, cancelShiftSwap, expressInterest, getOpportunity, logVolunteerHours, respondToShiftSwap, submitVolunteerDonation, withdrawApplication } from '@/lib/api/volunteering';
+import { announceApplied } from '@/lib/volunteering/opportunityChanges';
 import VolunteeringScreen from './volunteering';
 import { useAppToast } from '@/components/ui/AppToast';
 
@@ -419,10 +446,21 @@ const defaultPaginatedState = {
   refresh: jest.fn(),
 };
 
+/** The five sections that are not in the strip open from More. */
+function openFromMore(section: string) {
+  fireEvent.press(shown.getByTestId('volunteering-section-tools'));
+  fireEvent.press(shown.getByTestId(`volunteering-more-${section}`));
+}
+
 beforeEach(() => {
+  mockTenant = { currency: 'GBP' };
+  mockFeaturesOff = [];
+  mockPaginatedOptions.length = 0;
+  mockMutateItems.mockClear();
   mockUsePaginatedApi.mockReturnValue(defaultPaginatedState);
+  // An answer with nothing in it. No answer at all counts as still loading.
   mockUseApi.mockReturnValue({
-    data: null,
+    data: { data: [] },
     isLoading: false,
     error: null,
     refresh: jest.fn(),
@@ -539,17 +577,17 @@ describe('VolunteeringScreen', () => {
   it('tells the member when a donation pledge has been recorded', async () => {
     mockParams = { tab: 'donations' };
     const { show } = useAppToast() as unknown as { show: jest.Mock };
-    const { getByText, getByPlaceholderText } = render(<VolunteeringScreen />);
+    const { getByText, getByTestId } = render(<VolunteeringScreen />);
 
-    fireEvent.changeText(getByPlaceholderText('Amount'), '25');
-    fireEvent.press(getByText('Submit donation'));
+    fireEvent.changeText(getByTestId('volunteering-donation-amount'), '25');
+    fireEvent.press(getByText('Record pledge'));
 
     await waitFor(() =>
       expect(show).toHaveBeenCalledWith(
         expect.objectContaining({ title: 'Pledge recorded', variant: 'success' }),
       ),
     );
-    await waitFor(() => expect(getByPlaceholderText('Amount').props.value).toBe(''));
+    await waitFor(() => expect(getByTestId('volunteering-donation-amount').props.value).toBe(''));
   });
 
   it('serializes donation taps and reuses the same intent key after a lost response', async () => {
@@ -560,9 +598,9 @@ describe('VolunteeringScreen', () => {
       .mockReturnValueOnce(new Promise((_resolve, reject) => { rejectFirst = reject; }))
       .mockResolvedValueOnce({ data: {} as never });
     const screen = render(<VolunteeringScreen />);
-    fireEvent.changeText(screen.getByPlaceholderText('Amount'), '25');
+    fireEvent.changeText(screen.getByTestId('volunteering-donation-amount'), '25');
 
-    const submitButton = screen.getByText('Submit donation');
+    const submitButton = screen.getByText('Record pledge');
     fireEvent.press(submitButton);
     fireEvent.press(submitButton);
     expect(submitVolunteerDonation).toHaveBeenCalledTimes(1);
@@ -570,25 +608,25 @@ describe('VolunteeringScreen', () => {
     expect(firstKey).toEqual(expect.any(String));
 
     rejectFirst(new Error('response lost'));
-    await waitFor(() => expect(screen.getByText('Submit donation')).toBeTruthy());
-    fireEvent.press(screen.getByText('Submit donation'));
+    await waitFor(() => expect(screen.getByText('Record pledge')).toBeTruthy());
+    fireEvent.press(screen.getByText('Record pledge'));
     await waitFor(() => expect(submitVolunteerDonation).toHaveBeenCalledTimes(2));
     expect(jest.mocked(submitVolunteerDonation).mock.calls[1]?.[1]).toBe(firstKey);
-    await waitFor(() => expect(screen.getByPlaceholderText('Amount').props.value).toBe(''));
+    await waitFor(() => expect(screen.getByTestId('volunteering-donation-amount').props.value).toBe(''));
   });
 
   it('keeps a donation draft across tab switches and protects route leave', async () => {
     mockParams = { tab: 'donations' };
     const screen = render(<VolunteeringScreen />);
-    fireEvent.changeText(screen.getByPlaceholderText('Amount'), '31.50');
+    fireEvent.changeText(screen.getByTestId('volunteering-donation-amount'), '31.50');
     await waitFor(() => expect(mockUnsavedGuard).toHaveBeenLastCalledWith(expect.objectContaining({ isDirty: true })));
 
     const opportunitiesTab = screen.getAllByText('Opportunities').at(-1);
     expect(opportunitiesTab).toBeDefined();
     fireEvent.press(opportunitiesTab!);
-    fireEvent.press(screen.getByText('Donations'));
+    openFromMore('donations');
 
-    expect(screen.getByPlaceholderText('Amount').props.value).toBe('31.50');
+    expect(screen.getByTestId('volunteering-donation-amount').props.value).toBe('31.50');
   });
 
   /**
@@ -603,8 +641,8 @@ describe('VolunteeringScreen', () => {
       application_id: 240,
       opportunity_id: 128,
       opportunity_title: 'Saturday garden session',
-      start_time: '2026-08-26T10:00:00Z',
-      end_time: '2026-08-26T12:00:00Z',
+      start_time: '2099-08-26T10:00:00Z',
+      end_time: '2099-08-26T12:00:00Z',
       capacity: 1,
       signup_count: 1,
       spots_available: 0,
@@ -633,7 +671,7 @@ describe('VolunteeringScreen', () => {
     it('offers only future shifts that somebody is actually on', async () => {
       mockGetOpportunityShifts.mockResolvedValue({
         data: [
-          { id: 66, start_time: '2026-08-26T10:00:00Z', end_time: '2026-08-26T12:00:00Z', capacity: 1, signup_count: 1, spots_available: 0 },
+          { id: 66, start_time: '2099-08-26T10:00:00Z', end_time: '2099-08-26T12:00:00Z', capacity: 1, signup_count: 1, spots_available: 0 },
           { id: 67, start_time: '2099-08-29T10:00:00Z', end_time: '2099-08-29T12:00:00Z', capacity: 1, signup_count: 1, spots_available: 0 },
           { id: 68, start_time: '2099-08-31T10:00:00Z', end_time: '2099-08-31T12:00:00Z', capacity: 1, signup_count: 0, spots_available: 1 },
           { id: 69, start_time: '2000-01-01T10:00:00Z', end_time: '2000-01-01T12:00:00Z', capacity: 1, signup_count: 1, spots_available: 0 },
@@ -772,16 +810,6 @@ describe('VolunteeringScreen', () => {
     expect(getByText('Green Spaces')).toBeTruthy();
   });
 
-  it('shows a dash, not a false 0, for counts that have not loaded', () => {
-    mockUsePaginatedApi.mockReturnValueOnce({ items: [], response: null, isLoading: true, isLoadingMore: false, error: null, hasMore: false, loadMore: jest.fn(), refresh: jest.fn() });
-    const loading = render(<VolunteeringScreen />);
-    expect(within(loading.getByTestId('volunteering-stat-opportunities')).getByText('—')).toBeTruthy();
-    loading.unmount();
-    mockUsePaginatedApi.mockReturnValueOnce({ items: [mockOpportunity], response: { data: [mockOpportunity] }, isLoading: false, isLoadingMore: false, error: null, hasMore: false, loadMore: jest.fn(), refresh: jest.fn() });
-    const loaded = render(<VolunteeringScreen />);
-    expect(within(loaded.getByTestId('volunteering-stat-opportunities')).getByText('1')).toBeTruthy();
-  });
-
   it('does not render empty state when loading', () => {
     mockUsePaginatedApi.mockReturnValueOnce({
       items: [],
@@ -797,59 +825,169 @@ describe('VolunteeringScreen', () => {
     expect(queryByText('No opportunities found.')).toBeNull();
   });
 
-  it('renders status badge on opportunity card', () => {
-    mockUsePaginatedApi.mockReturnValueOnce({
-      items: [mockOpportunity],
-      isLoading: false,
-      isLoadingMore: false,
-      error: null,
-      hasMore: false,
-      loadMore: jest.fn(),
-      refresh: jest.fn(),
-    });
-
-    const { getByText } = render(<VolunteeringScreen />);
-    expect(getByText('Open')).toBeTruthy();
+  it('says on the card only what sets a role apart: applied, or closed because its last day has passed', () => {
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [
+      mockOpportunity,
+      { ...mockOpportunity, id: 11, title: 'Applied role', has_applied: true },
+      { ...mockOpportunity, id: 12, title: 'Ended role', end_date: '2020-01-01T00:00:00Z' },
+    ] });
+    const { getByTestId, getByText, queryByText, queryByTestId } = render(<VolunteeringScreen />);
+    expect(queryByText('Open')).toBeNull();
+    expect(queryByTestId('volunteering-opportunity-status-10')).toBeNull();
+    expect(getByText('Applied')).toBeTruthy();
+    expect(getByText('Closed')).toBeTruthy();
+    expect(getByTestId('volunteering-opportunity-12').props.accessibilityLabel).toContain('Closed');
   });
 
-  it('stacks the hub, statistics, opportunity identity and actions at 200% text', () => {
-    const dimensions = jest.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({
-      width: 360,
-      height: 800,
-      scale: 1,
-      fontScale: 2,
-    });
-    mockUsePaginatedApi.mockReturnValueOnce({
-      items: [{
-        ...mockOpportunity,
-        title: 'A very long community gardening opportunity title that must remain readable',
-        description: 'A deliberately long explanation that must expand instead of being clamped when the member uses enlarged system text.',
-        location: 'A deliberately long community-centre location that must not become a tiny chip',
-      }],
-      isLoading: false,
-      isLoadingMore: false,
-      error: null,
-      hasMore: false,
-      loadMore: jest.fn(),
-      refresh: jest.fn(),
-    });
+  it('🔴 a tap on a card opens the role and never sends an application', () => {
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [mockOpportunity] });
+    const { getByTestId, queryByText } = render(<VolunteeringScreen />);
+    fireEvent.press(getByTestId('volunteering-opportunity-10'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/volunteering-detail', params: { id: '10' } });
+    expect(expressInterest).not.toHaveBeenCalled();
+    expect(queryByText('Apply')).toBeNull();
+  });
 
-    const screen = render(<VolunteeringScreen />);
+  it('marks the one card when the member applies on the role page, without loading the list again', () => {
+    const refresh = jest.fn();
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, refresh, items: [mockOpportunity] });
+    render(<VolunteeringScreen />);
+    act(() => announceApplied(10, true));
+    const update = mockMutateItems.mock.calls.at(-1)?.[0] as (rows: unknown[]) => unknown[];
+    expect(update([{ id: 10 }, { id: 11 }])).toEqual([{ id: 10, has_applied: true }, { id: 11 }]);
+    expect(refresh).not.toHaveBeenCalled();
+  });
 
-    expect(screen.getByTestId('volunteering-hero-identity')).toHaveStyle({ flexDirection: 'column' });
-    expect(screen.getByTestId('volunteering-stat-opportunities')).toHaveStyle({ width: '100%' });
-    expect(screen.getByTestId('volunteering-stat-applications')).toHaveStyle({ width: '100%' });
-    expect(screen.getByTestId('volunteering-stat-hours')).toHaveStyle({ width: '100%' });
-    expect(screen.getByTestId('volunteering-opportunity-identity-10')).toHaveStyle({ flexDirection: 'column' });
-    expect(screen.getByTestId('volunteering-opportunity-description-10')).toHaveProp('numberOfLines', 0);
-    expect(screen.getByLabelText('openOpportunityLabel')).toHaveStyle({ width: '100%' });
-    expect(screen.getByLabelText('applyOpportunityLabel')).toHaveStyle({ width: '100%' });
-
-    screen.unmount();
+  it('🔴 sends a pledge in the community\'s own currency, and offers no currency box', async () => {
+    jest.mocked(submitVolunteerDonation).mockReset().mockResolvedValue({ data: {} as never });
     mockParams = { tab: 'donations' };
-    const donations = render(<VolunteeringScreen />);
-    expect(donations.getByTestId('volunteering-donation-amount-row')).toHaveStyle({ flexDirection: 'column' });
-    donations.unmount();
+    const { getByTestId, getByText, queryByPlaceholderText, unmount } = render(<VolunteeringScreen />);
+    expect(getByText('Amount (GBP)')).toBeTruthy();
+    expect(queryByPlaceholderText('EUR')).toBeNull();
+    fireEvent.changeText(getByTestId('volunteering-donation-amount'), '25');
+    await act(async () => { fireEvent.press(getByText('Record pledge')); });
+    expect(submitVolunteerDonation).toHaveBeenCalledWith(expect.objectContaining({ amount: 25, currency: 'GBP' }), expect.any(String));
+    unmount();
+  });
+
+  it('🔴 lets the server choose the currency when the community\'s is not known', async () => {
+    jest.mocked(submitVolunteerDonation).mockReset().mockResolvedValue({ data: {} as never });
+    mockTenant = {};
+    mockParams = { tab: 'donations' };
+    const { getByTestId, getByText } = render(<VolunteeringScreen />);
+    fireEvent.changeText(getByTestId('volunteering-donation-amount'), '25');
+    await act(async () => { fireEvent.press(getByText('Record pledge')); });
+    expect(jest.mocked(submitVolunteerDonation).mock.calls[0][0]).not.toHaveProperty('currency');
+  });
+
+  it('🔴 hides the sections a community has switched off', () => {
+    mockTenant = { volunteering_config: {
+      'volunteering.tab_hours': false, 'volunteering.tab_swaps': false, 'volunteering.expenses_enabled': false,
+    } };
+    mockFeaturesOff = ['organisations'];
+    const { getByTestId, queryByTestId, queryByText } = render(<VolunteeringScreen />);
+    expect(queryByTestId('volunteering-section-hours')).toBeNull();
+    expect(queryByText('Browse organisations')).toBeNull();
+    fireEvent.press(getByTestId('volunteering-section-tools'));
+    expect(getByTestId('volunteering-more-donations')).toBeTruthy();
+    for (const key of ['swaps', 'expenses', 'organisations']) expect(queryByTestId(`volunteering-more-${key}`)).toBeNull();
+    // Without the feature the server refuses "my organisations", so it is not asked.
+    expect(mockPaginatedOptions[2]).toEqual({ enabled: false });
+  });
+
+  it('a link to a section that is switched off lands on Opportunities', async () => {
+    mockTenant = { volunteering_config: { 'volunteering.tab_donations': false } };
+    mockParams = { tab: 'donations' };
+    const { findByTestId } = render(<VolunteeringScreen />);
+    expect(await findByTestId('volunteering-search')).toBeTruthy();
+  });
+
+  it('asks for a section only once it is opened', () => {
+    const { getByTestId } = render(<VolunteeringScreen />);
+    // applications, shifts, organisations, expenses, donations, swaps
+    expect(mockPaginatedOptions.slice(0, 6).map((options) => options.enabled)).toEqual([false, false, true, false, false, false]);
+    mockPaginatedOptions.length = 0;
+    fireEvent.press(getByTestId('volunteering-section-applications'));
+    expect(mockPaginatedOptions.slice(0, 6).map((options) => options.enabled)).toEqual([true, false, true, false, false, false]);
+  });
+
+  it('🔴 puts the next shift first and offers nothing on a finished one', () => {
+    const row = (id: number, title: string, start: string, end: string) => ({
+      id, application_id: id, opportunity_id: 128, opportunity_title: title, start_time: start, end_time: end,
+      capacity: 4, signup_count: 1, spots_available: 3, location: null,
+    });
+    mockUseApi.mockImplementation(() => ({ data: { data: { items: [
+      row(3, 'Finished', '2020-01-01T10:00:00Z', '2020-01-01T12:00:00Z'),
+      row(2, 'Later', '2099-03-01T10:00:00Z', '2099-03-01T12:00:00Z'),
+      row(1, 'Sooner', '2099-02-01T10:00:00Z', '2099-02-01T12:00:00Z'),
+    ] } }, isLoading: false, error: null, refresh: jest.fn() }));
+    mockParams = { tab: 'shifts' };
+    const { getAllByTestId, getByText, queryByTestId, getByTestId } = render(<VolunteeringScreen />);
+    expect(getAllByTestId(/^volunteering-shift-\d+$/).map((node) => node.props.testID)).toEqual([
+      'volunteering-shift-1', 'volunteering-shift-2', 'volunteering-shift-3',
+    ]);
+    expect(getByText('Past shifts')).toBeTruthy();
+    expect(getByTestId('volunteering-cancel-shift-1')).toBeTruthy();
+    expect(getByTestId('shift-code-1')).toBeTruthy();
+    for (const id of ['volunteering-cancel-shift-3', 'shift-swap-ask-3', 'shift-code-3']) expect(queryByTestId(id)).toBeNull();
+  });
+
+  it('keeps the check-in code to hand after a shift ends, for signing out', () => {
+    const hour = 60 * 60_000;
+    mockUseApi.mockImplementation(() => ({ data: { data: { items: [{
+      id: 5, application_id: 5, opportunity_id: 128, opportunity_title: 'Just over', location: null,
+      start_time: new Date(Date.now() - 3 * hour).toISOString(), end_time: new Date(Date.now() - hour).toISOString(),
+      capacity: 4, signup_count: 1, spots_available: 3,
+    }] } }, isLoading: false, error: null, refresh: jest.fn() }));
+    mockParams = { tab: 'shifts' };
+    const { getByTestId, queryByTestId } = render(<VolunteeringScreen />);
+    expect(getByTestId('shift-code-5')).toBeTruthy();
+    expect(queryByTestId('volunteering-cancel-shift-5')).toBeNull();
+  });
+
+  it('🔴 loads an opened section again after the member has been on another page', () => {
+    const refreshes = Array.from({ length: 9 }, () => jest.fn());
+    let call = 0;
+    mockUseApi.mockImplementation(() => ({ data: { data: [] }, isLoading: false, error: null, refresh: refreshes[call++ % 9] }));
+    const { getByTestId } = render(<VolunteeringScreen />);
+    fireEvent.press(getByTestId('volunteering-section-applications'));
+    fireEvent.press(getByTestId('volunteering-section-opportunities'));
+    expect(refreshes[0]).not.toHaveBeenCalled();
+    // Away on the role's page, and back.
+    act(() => { mockFocus.leave?.(); mockFocus.leave = mockFocus.enter?.() ?? undefined; });
+    expect(refreshes[0]).not.toHaveBeenCalled();
+    fireEvent.press(getByTestId('volunteering-section-applications'));
+    expect(refreshes[0]).toHaveBeenCalledTimes(1);
+  });
+
+  it('🔴 says a certificate was withdrawn and does not offer to open it', () => {
+    const certificate = (id: number, revoked_at: string | null) => ({
+      id, verification_code: `CODE${id}`, verification_url: '', total_hours: 12, date_range: { start: '2026-05-01', end: '2026-05-31' },
+      organizations: [], generated_at: '2026-06-01T00:00:00Z', downloaded_at: null, revoked_at,
+    });
+    mockUseApi.mockImplementation(() => ({
+      data: { data: { items: [certificate(1, null), certificate(2, '2026-06-02T00:00:00Z')] } }, isLoading: false, error: null, refresh: jest.fn(),
+    }));
+    mockParams = { tab: 'certificates' };
+    const { getByText, getByLabelText, queryByLabelText } = render(<VolunteeringScreen />);
+    expect(getByText('Withdrawn')).toBeTruthy();
+    expect(getByText('Your community has withdrawn this certificate.')).toBeTruthy();
+    expect(getByLabelText('Open certificate CODE1')).toBeTruthy();
+    expect(queryByLabelText('Open certificate CODE2')).toBeNull();
+  });
+
+  it('says there may be more until the last page is in', () => {
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [mockOpportunity], hasMore: true });
+    const { getByText } = render(<VolunteeringScreen />);
+    expect(getByText('1+ opportunities')).toBeTruthy();
+  });
+
+  it('lets the card grow at 200% text instead of cutting its title', () => {
+    const dimensions = jest.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({ width: 360, height: 800, scale: 1, fontScale: 2 });
+    const title = 'A very long community gardening opportunity title that must remain readable';
+    mockUsePaginatedApi.mockReturnValue({ ...defaultPaginatedState, items: [{ ...mockOpportunity, title }] });
+    const { getByText } = render(<VolunteeringScreen />);
+    expect(getByText(title).props.numberOfLines).toBeUndefined();
     dimensions.mockRestore();
   });
 
@@ -889,7 +1027,7 @@ describe('VolunteeringScreen', () => {
 
     const { getByText } = render(<VolunteeringScreen />);
 
-    fireEvent.press(getByText('Organisations'));
+    openFromMore('organisations');
 
     expect(getByText('Green Spaces')).toBeTruthy();
     expect(getByText('Community gardens and food growing.')).toBeTruthy();
@@ -1014,16 +1152,16 @@ describe('VolunteeringScreen', () => {
       return response;
     });
 
-    const { getByPlaceholderText, getByText } = render(<VolunteeringScreen />);
+    const { getByTestId, getByText } = render(<VolunteeringScreen />);
 
     fireEvent.press(getByText('My Hours'));
-    fireEvent.changeText(getByPlaceholderText('Hours'), '1,5');
+    fireEvent.changeText(getByTestId('volunteering-hours-amount'), '1,5');
     fireEvent.press(getByText('Submit hours'));
 
     await waitFor(() =>
       expect(logVolunteerHours).toHaveBeenCalledWith(expect.objectContaining({ hours: 1.5 }), expect.any(String)),
     );
-    await waitFor(() => expect(getByPlaceholderText('Hours').props.value).toBe(''));
+    await waitFor(() => expect(getByTestId('volunteering-hours-amount').props.value).toBe(''));
   });
 
   it('🔴 records the day the work was actually done, and says it needs checking', async () => {
@@ -1063,11 +1201,12 @@ describe('VolunteeringScreen', () => {
       return response;
     });
 
-    const { getByPlaceholderText, getByTestId, getByText } = render(<VolunteeringScreen />);
+    const { getByTestId, getByText } = render(<VolunteeringScreen />);
 
     fireEvent.press(getByText('My Hours'));
-    fireEvent.changeText(getByTestId('volunteering-hours-date'), '2020-03-04');
-    fireEvent.changeText(getByPlaceholderText('Hours'), '2');
+    fireEvent.press(getByTestId('volunteering-hours-date'));
+    fireEvent(getByTestId('volunteering-hours-date-picker'), 'change', { type: 'set' }, new Date(2020, 2, 4, 12));
+    fireEvent.changeText(getByTestId('volunteering-hours-amount'), '2');
     fireEvent.press(getByText('Submit hours'));
 
     await waitFor(() =>
@@ -1078,7 +1217,7 @@ describe('VolunteeringScreen', () => {
         expect.objectContaining({ title: 'Hours sent for checking', variant: 'success' }),
       ),
     );
-    await waitFor(() => expect(getByPlaceholderText('Hours').props.value).toBe(''));
+    await waitFor(() => expect(getByTestId('volunteering-hours-amount').props.value).toBe(''));
   });
 
   it('🔴 refuses a date in the future rather than sending it', async () => {
@@ -1115,11 +1254,12 @@ describe('VolunteeringScreen', () => {
       return response;
     });
 
-    const { getByPlaceholderText, getByTestId, getByText } = render(<VolunteeringScreen />);
+    const { getByTestId, getByText } = render(<VolunteeringScreen />);
 
     fireEvent.press(getByText('My Hours'));
-    fireEvent.changeText(getByTestId('volunteering-hours-date'), '2099-01-01');
-    fireEvent.changeText(getByPlaceholderText('Hours'), '2');
+    fireEvent.press(getByTestId('volunteering-hours-date'));
+    fireEvent(getByTestId('volunteering-hours-date-picker'), 'change', { type: 'set' }, new Date(2099, 0, 1, 12));
+    fireEvent.changeText(getByTestId('volunteering-hours-amount'), '2');
     fireEvent.press(getByText('Submit hours'));
 
     expect(logVolunteerHours).not.toHaveBeenCalled();
@@ -1144,8 +1284,8 @@ describe('VolunteeringScreen', () => {
                 opportunity_title: 'Garden Helper',
                 location: 'Dublin',
                 application_id: 21,
-                start_time: '2026-06-01T10:00:00Z',
-                end_time: '2026-06-01T12:00:00Z',
+                start_time: '2099-06-01T10:00:00Z',
+                end_time: '2099-06-01T12:00:00Z',
                 capacity: 8,
                 signup_count: 3,
                 spots_available: 5,
@@ -1211,7 +1351,6 @@ describe('VolunteeringScreen', () => {
     fireEvent.press(getByText('My Shifts'));
 
     expect(getByText('Garden Helper')).toBeTruthy();
-    expect(getByText('Confirmed')).toBeTruthy();
     expect(getByText('Cancel shift')).toBeTruthy();
   });
 
@@ -1339,9 +1478,8 @@ describe('VolunteeringScreen', () => {
 
     const { getByText } = render(<VolunteeringScreen />);
 
-    fireEvent.press(getByText('Swaps'));
+    openFromMore('swaps');
 
-    expect(getByText('Shift swaps')).toBeTruthy();
     expect(getByText('From Alex Volunteer')).toBeTruthy();
     expect(getByText('Garden Helper')).toBeTruthy();
     expect(getByText('Food Pantry')).toBeTruthy();
@@ -1430,9 +1568,8 @@ describe('VolunteeringScreen', () => {
 
     const { getByText } = render(<VolunteeringScreen />);
 
-    fireEvent.press(getByText('Certificates'));
+    openFromMore('certificates');
 
-    expect(getByText('Volunteer certificates')).toBeTruthy();
     expect(getByText('12 verified hours')).toBeTruthy();
     expect(getByText('ABC123')).toBeTruthy();
   });
@@ -1479,7 +1616,7 @@ describe('VolunteeringScreen', () => {
 
     const { getAllByText, getByText } = render(<VolunteeringScreen />);
 
-    fireEvent.press(getByText('Expenses'));
+    openFromMore('expenses');
 
     expect(getAllByText('Submit expense').length).toBeGreaterThan(0);
     expect(getByText('Bus ticket')).toBeTruthy();
@@ -1544,12 +1681,12 @@ describe('VolunteeringScreen', () => {
 
     const { getAllByText, getByText } = render(<VolunteeringScreen />);
 
-    fireEvent.press(getByText('Donations'));
+    openFromMore('donations');
 
     expect(getByText('Spring Giving Day')).toBeTruthy();
     expect(getByText('For the campaign')).toBeTruthy();
     expect(getByText('Completed')).toBeTruthy();
-    expect(getAllByText('Submit donation').length).toBeGreaterThan(0);
+    expect(getAllByText('Record pledge').length).toBeGreaterThan(0);
   });
   /**
    * 🔴 The swap payload is REQUESTER-relative and the card labelled it viewer-relative,
@@ -1614,25 +1751,25 @@ describe('VolunteeringScreen', () => {
   it('shows the recipient THEIR OWN shift under "your shift" on a received swap', () => {
     swapPanelApi('received');
 
-    const { getByText, getByTestId } = render(<VolunteeringScreen />);
-    fireEvent.press(getByText('Swaps'));
+    const { getByTestId } = render(<VolunteeringScreen />);
+    openFromMore('swaps');
 
     // The viewer is the recipient, so their shift is `proposed_shift`.
-    expect(getByTestId('swap-own-detail-77').props.children.join('')).toContain('Care Hub');
+    expect(getByTestId('swap-own-detail-77')).toHaveTextContent(/Care Hub/);
     expect(getByTestId('swap-other-label-77').props.children).toBe('Their shift');
-    expect(getByTestId('swap-other-detail-77').props.children.join('')).toContain('Green Spaces');
+    expect(getByTestId('swap-other-detail-77')).toHaveTextContent(/Green Spaces/);
   });
 
   it('shows the requester their own shift under "your shift" on a sent swap', () => {
     swapPanelApi('sent');
 
-    const { getByText, getByTestId } = render(<VolunteeringScreen />);
-    fireEvent.press(getByText('Swaps'));
+    const { getByTestId } = render(<VolunteeringScreen />);
+    openFromMore('swaps');
 
     // The viewer is the requester, so their shift is `original_shift`.
-    expect(getByTestId('swap-own-detail-77').props.children.join('')).toContain('Green Spaces');
+    expect(getByTestId('swap-own-detail-77')).toHaveTextContent(/Green Spaces/);
     expect(getByTestId('swap-other-label-77').props.children).toBe('Proposed shift');
-    expect(getByTestId('swap-other-detail-77').props.children.join('')).toContain('Care Hub');
+    expect(getByTestId('swap-other-detail-77')).toHaveTextContent(/Care Hub/);
   });
 
   /*
@@ -1643,28 +1780,28 @@ describe('VolunteeringScreen', () => {
   it('relabels both shifts once a sent swap has been accepted', () => {
     swapPanelApi('sent', undefined, 'accepted');
 
-    const { getByText, getByTestId, queryByText } = render(<VolunteeringScreen />);
-    fireEvent.press(getByText('Swaps'));
+    const { getByTestId, queryByText } = render(<VolunteeringScreen />);
+    openFromMore('swaps');
 
     // The requester gave up `original_shift` and now holds `proposed_shift`.
     expect(getByTestId('swap-own-label-77').props.children).toBe('Shift you gave up');
-    expect(getByTestId('swap-own-detail-77').props.children.join('')).toContain('Green Spaces');
+    expect(getByTestId('swap-own-detail-77')).toHaveTextContent(/Green Spaces/);
     expect(getByTestId('swap-other-label-77').props.children).toBe('Shift you now have');
-    expect(getByTestId('swap-other-detail-77').props.children.join('')).toContain('Care Hub');
+    expect(getByTestId('swap-other-detail-77')).toHaveTextContent(/Care Hub/);
     expect(queryByText('Your shift')).toBeNull();
   });
 
   it('relabels both shifts once an admin has approved a received swap', () => {
     swapPanelApi('received', undefined, 'admin_approved');
 
-    const { getByText, getByTestId, queryByText } = render(<VolunteeringScreen />);
-    fireEvent.press(getByText('Swaps'));
+    const { getByTestId, queryByText } = render(<VolunteeringScreen />);
+    openFromMore('swaps');
 
     // The recipient gave up `proposed_shift` and now holds `original_shift`.
     expect(getByTestId('swap-own-label-77').props.children).toBe('Shift you gave up');
-    expect(getByTestId('swap-own-detail-77').props.children.join('')).toContain('Care Hub');
+    expect(getByTestId('swap-own-detail-77')).toHaveTextContent(/Care Hub/);
     expect(getByTestId('swap-other-label-77').props.children).toBe('Shift you now have');
-    expect(getByTestId('swap-other-detail-77').props.children.join('')).toContain('Green Spaces');
+    expect(getByTestId('swap-other-detail-77')).toHaveTextContent(/Green Spaces/);
     expect(queryByText('Their shift')).toBeNull();
   });
 
@@ -1674,7 +1811,7 @@ describe('VolunteeringScreen', () => {
     swapPanelApi('sent', { id: null, name: null, avatar_url: null });
 
     const { getByText, queryByText } = render(<VolunteeringScreen />);
-    fireEvent.press(getByText('Swaps'));
+    openFromMore('swaps');
 
     expect(getByText('Sent to the volunteer on that shift (named once they agree)')).toBeTruthy();
     expect(queryByText('Sent to ')).toBeNull();
@@ -1684,7 +1821,7 @@ describe('VolunteeringScreen', () => {
     swapPanelApi('sent', { id: 5, name: 'Jordan Helper', avatar_url: null });
 
     const { getByText } = render(<VolunteeringScreen />);
-    fireEvent.press(getByText('Swaps'));
+    openFromMore('swaps');
 
     expect(getByText('Sent to Jordan Helper')).toBeTruthy();
   });
@@ -1695,9 +1832,11 @@ describe('VolunteeringScreen', () => {
     jest.mocked(respondToShiftSwap).mockReturnValueOnce(new Promise((resolve) => { resolveResponse = resolve; }));
     swapPanelApi('received');
     const screen = render(<VolunteeringScreen />);
-    fireEvent.press(screen.getByText('Swaps'));
+    openFromMore('swaps');
 
     fireEvent.press(screen.getByText('Accept'));
+    expect(respondToShiftSwap).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId('volunteering-confirm-swap-accept-77'));
     fireEvent.press(screen.getByText('Reject'));
     expect(respondToShiftSwap).toHaveBeenCalledTimes(1);
     expect(respondToShiftSwap).toHaveBeenCalledWith(77, 'accept');
@@ -1714,9 +1853,11 @@ describe('VolunteeringScreen', () => {
       .mockResolvedValueOnce({ data: { id: 77, status: 'accepted' } });
     swapPanelApi('received');
     const screen = render(<VolunteeringScreen />);
-    fireEvent.press(screen.getByText('Swaps'));
+    openFromMore('swaps');
 
     fireEvent.press(screen.getByText('Accept'));
+    expect(respondToShiftSwap).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId('volunteering-confirm-swap-accept-77'));
 
     await waitFor(() => expect(respondToShiftSwap).toHaveBeenCalledTimes(2));
     expect(respondToShiftSwap).toHaveBeenNthCalledWith(1, 77, 'accept');
@@ -1732,9 +1873,11 @@ describe('VolunteeringScreen', () => {
     jest.mocked(cancelShiftSwap).mockReset().mockResolvedValue(undefined);
     swapPanelApi('sent', { id: 1, name: 'Current User', avatar_url: null }, 'admin_pending');
     const screen = render(<VolunteeringScreen />);
-    fireEvent.press(screen.getByText('Swaps'));
+    openFromMore('swaps');
 
     fireEvent.press(screen.getByTestId('volunteering-swap-cancel-77'));
+    expect(cancelShiftSwap).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId('volunteering-confirm-swap-cancel-77'));
 
     await waitFor(() => expect(cancelShiftSwap).toHaveBeenCalledWith(77));
   });
@@ -1747,9 +1890,10 @@ describe('VolunteeringScreen', () => {
       .mockResolvedValueOnce(undefined);
     swapPanelApi('sent');
     const screen = render(<VolunteeringScreen />);
-    fireEvent.press(screen.getByText('Swaps'));
+    openFromMore('swaps');
 
     fireEvent.press(screen.getByText('Cancel request'));
+    fireEvent.press(screen.getByTestId('volunteering-confirm-swap-cancel-77'));
 
     await waitFor(() => expect(cancelShiftSwap).toHaveBeenCalledTimes(2));
     expect(cancelShiftSwap).toHaveBeenNthCalledWith(1, 77);
@@ -1774,9 +1918,11 @@ describe('VolunteeringScreen', () => {
       return apiCall % 9 === 0 ? { ...(response as object), refresh } : response;
     });
     const screen = render(<VolunteeringScreen />);
-    fireEvent.press(screen.getByText('Swaps'));
+    openFromMore('swaps');
 
     fireEvent.press(screen.getByText('Accept'));
+    expect(respondToShiftSwap).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId('volunteering-confirm-swap-accept-77'));
 
     await waitFor(() => expect(respondToShiftSwap).toHaveBeenCalledTimes(2));
     expect(refresh).toHaveBeenCalled();
@@ -1825,7 +1971,7 @@ describe('VolunteeringScreen', () => {
 
     const { getByTestId, getByText, queryByText } = render(<VolunteeringScreen />);
 
-    fireEvent.press(getByText('Organisations'));
+    openFromMore('organisations');
 
     expect(getByTestId('volunteering-declined-organisations')).toBeTruthy();
     expect(getByText('This registration was not approved.')).toBeTruthy();

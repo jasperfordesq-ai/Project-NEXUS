@@ -233,6 +233,8 @@ import { ApiResponseError } from '@/lib/api/client';
 const defaultApiState = { data: null, isLoading: false, error: null, refresh: jest.fn() };
 
 beforeEach(() => {
+  // The shifts below are in August 2026. Fixed, or the tests change as the days pass.
+  jest.spyOn(Date, 'now').mockReturnValue(new Date('2026-07-15T12:00:00Z').getTime());
   mockOpportunityId = '10';
   mockDeclineNoteRequired = false;
   mockUserId = 7;
@@ -923,5 +925,44 @@ describe('VolunteeringDetailScreen', () => {
     const opts = mockConfirm.mock.calls[0][0] as { onConfirm: () => void };
     await act(async () => { opts.onConfirm(); });
     expect(mockLeaveWaitlist).toHaveBeenCalledWith(9);
+  });
+
+  it('🔴 offers nothing on a shift that has already begun', () => {
+    jest.spyOn(Date, 'now').mockReturnValue(new Date('2026-08-02T09:30:00Z').getTime());
+    mockUseApi.mockReturnValue({
+      data: { data: { ...mockOpportunity, has_applied: true, application: { id: 21, status: 'approved', shift_id: null } } },
+      isLoading: false, error: null, refresh: jest.fn(),
+    });
+    const { getByText, queryByText } = render(<VolunteeringDetailScreen />);
+    expect(getByText('shiftPast')).toBeTruthy();
+    expect(queryByText('Sign up for shift')).toBeNull();
+  });
+
+  it('🔴 tells an accepted volunteer they are accepted, not that the organiser has yet to look', () => {
+    mockUseApi.mockReturnValue({
+      data: { data: { ...mockOpportunity, has_applied: true, application: { id: 21, status: 'approved', shift_id: null } } },
+      isLoading: false, error: null, refresh: jest.fn(),
+    });
+    const { getByText, queryByText, queryByTestId } = render(<VolunteeringDetailScreen />);
+    expect(getByText('applicationApprovedTitle')).toBeTruthy();
+    expect(queryByText('The organiser can review it.')).toBeNull();
+    expect(queryByTestId('volunteer-apply-footer')).toBeNull();
+  });
+
+  it('closes a role the day after its last day', () => {
+    mockUseApi.mockReturnValue({
+      data: { data: { ...mockOpportunity, shifts: [], end_date: '2026-07-14T00:00:00Z' } }, isLoading: false, error: null, refresh: jest.fn(),
+    });
+    const { getAllByText, queryByText } = render(<VolunteeringDetailScreen />);
+    // The tag, and the button in place of "Express Interest".
+    expect(getAllByText('Closed')).toHaveLength(2);
+    expect(queryByText('Express Interest')).toBeNull();
+  });
+
+  it('keeps a role open past its last day while a shift is still to come', () => {
+    mockUseApi.mockReturnValue({
+      data: { data: { ...mockOpportunity, end_date: '2026-07-14T00:00:00Z' } }, isLoading: false, error: null, refresh: jest.fn(),
+    });
+    expect(render(<VolunteeringDetailScreen />).getByText('Express Interest')).toBeTruthy();
   });
 });

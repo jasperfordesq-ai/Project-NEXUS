@@ -12,6 +12,7 @@ import { Ionicons } from '@/components/ui/Icon';
 import { Spinner, Surface, Text } from 'heroui-native';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import * as Haptics from '@/lib/haptics';
+import { markOpportunitiesStale } from '@/lib/volunteering/opportunityChanges';
 import { useTranslation } from 'react-i18next';
 
 import { createOpportunity, getMyOrganisations, getOpportunity, updateOpportunity, type VolunteerOpportunity, type VolunteeringOrganisation } from '@/lib/api/volunteering';
@@ -250,6 +251,7 @@ function NewVolunteeringScreen() {
         }, creationOperation?.key);
       if (creationOperation) await completeVolunteerOpportunityCreationOperation(creationOperation);
       setHasSaved(true);
+      markOpportunitiesStale();
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       const id = result.data?.id ?? opportunityId;
       if (id) {

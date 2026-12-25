@@ -56,7 +56,6 @@ const NO_KEYBOARD_AVOIDANCE: Record<string, string> = {
   'exchange-request-detail': 'Its fields are inside a BottomSheet.',
   'exchange-detail': 'Its fields are inside a BottomSheet.',
   'group-detail': 'Its composers are inside a BottomSheet.',
-  volunteering: 'Its fields are inside a BottomSheet.',
   'profile-collections': 'Its one field is inside a BottomSheet.',
   jobs: 'Search field at the top; the alert form carries automaticallyAdjustKeyboardInsets.',
   members: 'Re-export of the members tab.',
