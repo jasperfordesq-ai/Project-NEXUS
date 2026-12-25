@@ -12,6 +12,7 @@ use App\Models\MarketplaceListing;
 use App\Models\User;
 use App\Policies\EventPolicy;
 use App\Services\GroupAccessService;
+use App\Services\ListingService;
 use App\Services\MarketplaceListingService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -64,7 +65,10 @@ final class SavedItemVisibility
         }
     }
 
-    /** Mirrors ListingService::getById(): non-active or unapproved listings are owner-only. */
+    /**
+     * Mirrors ListingService::getById(): non-active or unapproved listings are
+     * owner-only, and so is one by a member who is suspended or blocked (F-728).
+     */
     private static function canViewListing(int $id, int $viewerId, int $tenantId): bool
     {
         $listing = DB::table('listings')
@@ -80,7 +84,8 @@ final class SavedItemVisibility
         }
 
         return in_array($listing->status ?? null, [null, 'active'], true)
-            && in_array($listing->moderation_status ?? null, [null, 'approved'], true);
+            && in_array($listing->moderation_status ?? null, [null, 'approved'], true)
+            && ListingService::applyOwnerVisibility(DB::table('listings')->where('id', $id), $tenantId, $viewerId)->exists();
     }
 
     private static function canViewEvent(int $id, int $viewerId, int $tenantId): bool

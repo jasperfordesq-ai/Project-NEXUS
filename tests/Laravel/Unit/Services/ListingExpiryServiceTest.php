@@ -308,6 +308,7 @@ class ListingExpiryServiceTest extends TestCase
     {
         $listingId = $this->insertListing([
             'status'        => 'active',
+            'expires_at'    => now()->addDays(5)->format('Y-m-d H:i:s'),
             'renewal_count' => 12,   // MAX_RENEWALS = 12
         ]);
 
@@ -322,7 +323,7 @@ class ListingExpiryServiceTest extends TestCase
 
     public function test_renew_listing_returns_forbidden_not_for_admin_user(): void
     {
-        $listingId = $this->insertListing(['status' => 'active', 'renewal_count' => 12]);
+        $listingId = $this->insertListing(['status' => 'active', 'expires_at' => now()->addDays(5)->format('Y-m-d H:i:s'), 'renewal_count' => 12]);
 
         // Insert an admin user for the tenant.
         $uid3 = uniqid('admin_', true);

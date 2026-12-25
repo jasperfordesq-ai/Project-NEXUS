@@ -1335,8 +1335,12 @@ class FederationExternalWebhookController extends BaseApiController
                     ->where('fus.federation_optin', '=', 1)
                     ->where('fus.profile_visible_federated', '=', 1);
             })
+            ->join('users as u', fn ($join) => $join->on('u.id', '=', 'l.user_id')->where('u.status', 'active'))
             ->where('l.tenant_id', $tenantId)
             ->where('l.status', 'active')
+            // As on the other partner pages: approved, and shared by its owner.
+            ->where(fn ($q) => $q->whereNull('l.moderation_status')->orWhere('l.moderation_status', 'approved'))
+            ->whereIn('l.federated_visibility', ['listed', 'bookable'])
             ->whereNull('l.deleted_at');
 
         if ($typeFilter) {

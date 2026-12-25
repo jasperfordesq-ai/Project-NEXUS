@@ -7,6 +7,7 @@
 namespace App\Services\AI\Tools;
 
 use App\Core\TenantContext;
+use App\Services\ListingService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -79,6 +80,8 @@ class SearchListingsTool extends AbstractTool
                 $q->where('title', 'LIKE', $like)
                   ->orWhere('description', 'LIKE', $like);
             });
+
+        ListingService::applyOwnerVisibility($q, (int) $tenantId, $userId);
 
         if (in_array($type, ['offer', 'request'], true)) {
             $q->where('type', $type);

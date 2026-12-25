@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Services\SearchService;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -49,8 +50,19 @@ class ListingService
      * Public so that every read which shows listings to a member — including the
      * hourly saved-search alert in App\Console\Commands\ProcessSavedSearchAlerts —
      * applies this one rule instead of hand-writing its own copy of it.
+     *
+     * Pass the viewer wherever there is one: a block between them and the
+     * listing's owner, in either direction, hides the listing.
      */
-    public static function applyPublicVisibility(Builder $query): Builder
+    public static function applyPublicVisibility(Builder $query, ?int $viewerId = null): Builder
+    {
+        self::applyOwnerVisibility($query, (int) TenantContext::getId(), $viewerId);
+
+        return self::applyLive($query);
+    }
+
+    /** Neither closed nor held by moderation. */
+    private static function applyLive(Builder $query): Builder
     {
         return $query
             ->where(function (Builder $q) {
@@ -59,6 +71,27 @@ class ListingService
             ->where(function (Builder $q) {
                 $q->whereNull('moderation_status')->orWhere('moderation_status', 'approved');
             });
+    }
+
+    /**
+     * A listing is only as visible as the member who posted it (F-728): never
+     * one by a suspended, banned or otherwise inactive member, and never one by
+     * a member on either side of a block with the viewer.
+     *
+     * @template TQuery of Builder|QueryBuilder
+     * @param TQuery $query
+     * @return TQuery
+     */
+    public static function applyOwnerVisibility(Builder|QueryBuilder $query, int $tenantId, ?int $viewerId = null, string $table = 'listings'): Builder|QueryBuilder
+    {
+        $query->whereExists(function ($owner) use ($table): void {
+            $owner->selectRaw('1')
+                ->from('users as listing_owner')
+                ->whereColumn('listing_owner.id', "{$table}.user_id")
+                ->where('listing_owner.status', 'active');
+        });
+
+        return BlockUserService::applyBilateralExclusion($query, $tenantId, (int) $viewerId, "{$table}.user_id");
     }
 
     /** What a listing card needs loaded alongside the listing. */
@@ -77,8 +110,11 @@ class ListingService
     {
         $query = Listing::query();
 
-        if (empty($filters['include_deleted'])) {
-            self::applyPublicVisibility($query);
+        if (! empty($filters['staff_review'])) {
+            // Staff reading a suspended member's profile still see their listings.
+            self::applyLive($query);
+        } elseif (empty($filters['include_deleted'])) {
+            self::applyPublicVisibility($query, isset($filters['current_user_id']) ? (int) $filters['current_user_id'] : null);
         }
 
         if (! empty($filters['type'])) {
@@ -174,31 +210,59 @@ class ListingService
     }
 
     /**
-     * "Newest first" with a word search. The search engine answers in
-     * best-match order, so take what it matched and let the ordinary query put
-     * it in date order. Unchanged when it does not apply or the engine is down.
+     * With a word search, ask the search engine which listings match and hand
+     * its answer (best match first) to the ordinary query as `search_ids`. The
+     * query then applies every other filter, "near me" and who may see what, so
+     * the list and its count agree and a filter never loses the engine's
+     * matches. Unchanged when there is no search or the engine is down: the
+     * query then looks for the typed words itself.
      */
-    private static function withNewestSearchIds(array $filters): array
+    private static function withSearchIds(array $filters): array
     {
-        if (($filters['sort'] ?? null) !== 'newest' || empty($filters['search'])
-            || isset($filters['search_ids'])
-            || !empty($filters['min_hours']) || !empty($filters['max_hours'])
-            || !empty($filters['service_type']) || !empty($filters['posted_within'])
-            || !empty($filters['with_coordinates']) || !empty($filters['near_lat'])) {
+        if (empty($filters['search']) || isset($filters['search_ids'])) {
             return $filters;
         }
 
-        // The other filters are applied by the query itself. 1,000 is the most
-        // the engine returns for one search.
-        $engineFilters = is_string($filters['type'] ?? null) && $filters['type'] !== ''
-            ? [SearchService::buildEqFilter('listings', 'type', $filters['type'])]
-            : [];
+        $engineFilters = [];
+        if (! empty($filters['type']) && is_string($filters['type'])) {
+            $engineFilters[] = SearchService::buildEqFilter('listings', 'type', $filters['type']);
+        }
+        if (! empty($filters['skills'])) {
+            $skills = is_array($filters['skills']) ? $filters['skills'] : explode(',', $filters['skills']);
+            foreach (array_filter(array_map(fn ($s) => strtolower(trim($s)), $skills)) as $skill) {
+                $engineFilters[] = SearchService::buildEqFilter('listings', 'skill_tags', $skill);
+            }
+        }
+
+        // 1,000 is the most the engine returns for one search.
         $found = SearchService::searchListingIds((string) $filters['search'], TenantContext::getId(), $engineFilters, 1000, 0);
         if ($found !== null) {
             $filters['search_ids'] = array_map('intval', $found['ids']);
         }
 
         return $filters;
+    }
+
+    /**
+     * One page of a word search, best match first.
+     *
+     * @return array{items: list<array<string, mixed>>, cursor: string|null, has_more: bool}
+     */
+    private static function bestMatchPage(array $filters, int $limit, ?int $currentUserId): array
+    {
+        $allowed = self::filteredQuery($filters)->pluck('id')->flip();
+        $ids = array_values(array_filter($filters['search_ids'], static fn (int $id): bool => $allowed->has($id)));
+
+        // Offset cursor (format: "meili:<offset>")
+        $decoded = base64_decode((string) ($filters['cursor'] ?? ''), true);
+        $offset = is_string($decoded) && str_starts_with($decoded, 'meili:') ? max(0, (int) substr($decoded, 6)) : 0;
+        $hasMore = count($ids) > $offset + $limit;
+
+        return [
+            'items'    => self::cardsByIds(array_slice($ids, $offset, $limit), $currentUserId),
+            'cursor'   => $hasMore ? base64_encode('meili:' . ($offset + $limit)) : null,
+            'has_more' => $hasMore,
+        ];
     }
 
     /**
@@ -231,7 +295,7 @@ class ListingService
             return [];
         }
 
-        $listings = self::filteredQuery([])->with(self::CARD_RELATIONS)->whereIn('id', $ids)->get()->keyBy('id');
+        $listings = self::filteredQuery(['current_user_id' => $currentUserId])->with(self::CARD_RELATIONS)->whereIn('id', $ids)->get()->keyBy('id');
         $savedIds = $currentUserId ? array_flip(self::getSavedListingIds($currentUserId)) : [];
         $ratings = self::authorRatingsFor($listings->pluck('user_id')->all());
         $viewerIsAdmin = MemberProfileVisibility::viewerIsAdmin($currentUserId);
@@ -424,153 +488,15 @@ class ListingService
             : null;
         $viewerIsAdmin = MemberProfileVisibility::viewerIsAdmin($currentUserId);
 
-        // ── Meilisearch search path ──────────────────────────────────────────
-        // When a search term is present and Meilisearch is available, use it for
-        // typo-tolerant, relevance-ranked ID retrieval, then hydrate from SQL.
-        // Falls through to the SQL path below if Meilisearch is unavailable.
-        // Skip Meilisearch when faceted filters are active — they're applied
-        // post-search in SQL which breaks pagination (IDs filtered out → fewer
-        // items than limit). The SQL path handles all filters correctly.
-        $hasFacetedFilters = !empty($filters['min_hours']) || !empty($filters['max_hours'])
-            || !empty($filters['service_type']) || !empty($filters['posted_within'])
-            || !empty($filters['with_coordinates']) || !empty($filters['near_lat']);
-        $filters = self::withNewestSearchIds($filters);
-        if (!empty($filters['search']) && !$hasFacetedFilters && !isset($filters['search_ids'])) {
-            $tenantId = \App\Core\TenantContext::getId();
-
-            // Decode Meilisearch offset cursor (format: "meili:<offset>")
-            $meiliOffset = 0;
-            if (is_string($cursor)) {
-                $decoded = base64_decode($cursor, true);
-                if ($decoded !== false && str_starts_with($decoded, 'meili:')) {
-                    $meiliOffset = (int) substr($decoded, 6);
-                }
-            }
-
-            // Filters expressible in Meilisearch
-            $meiliFilters = [];
-
-            if (!empty($filters['category_id'])) {
-                $meiliFilters[] = 'category_id = ' . (int) $filters['category_id'];
-            } elseif (!empty($filters['category_slug'])) {
-                // Resolve slug → id so Meilisearch can apply the category filter
-                $catId = self::resolveCategorySlug((string) $filters['category_slug']);
-                if ($catId) {
-                    $meiliFilters[] = 'category_id = ' . $catId;
-                } else {
-                    return ['items' => [], 'cursor' => null, 'has_more' => false];
-                }
-            }
-
-            if (!empty($filters['type']) && is_string($filters['type'])) {
-                $meiliFilters[] = SearchService::buildEqFilter('listings', 'type', $filters['type']);
-            }
-
-            if (!empty($filters['user_id'])) {
-                $meiliFilters[] = 'user_id = ' . (int) $filters['user_id'];
-            }
-
-            if (!empty($filters['skills'])) {
-                $skills = is_array($filters['skills'])
-                    ? $filters['skills']
-                    : explode(',', $filters['skills']);
-                foreach (array_filter(array_map(fn($s) => strtolower(trim($s)), $skills)) as $skill) {
-                    $meiliFilters[] = SearchService::buildEqFilter('listings', 'skill_tags', $skill);
-                }
-            }
-
-            $meiliResult = SearchService::searchListingIds(
-                $filters['search'], $tenantId, $meiliFilters, $limit + 1, $meiliOffset
-            );
-
-            if ($meiliResult !== null) {
-                $ids     = $meiliResult['ids'];
-                $hasMore = count($ids) > $limit;
-                if ($hasMore) {
-                    array_pop($ids);
-                }
-
-                if (empty($ids)) {
-                    return ['items' => [], 'cursor' => null, 'has_more' => false];
-                }
-
-                $q = Listing::query()
-                    ->with(['user:id,first_name,last_name,organization_name,profile_type,avatar_url,tagline,is_verified',
-                            'category:id,name,color,slug,icon'])
-                    ->whereIn('id', $ids);
-
-                self::applyPublicVisibility($q);
-
-                // Multi-type arrays can't be expressed in the Meilisearch filter above
-                if (!empty($filters['type']) && is_array($filters['type'])) {
-                    $q->whereIn('type', $filters['type']);
-                }
-
-                // Faceted filters — applied post-Meilisearch on SQL hydration
-                if (!empty($filters['min_hours'])) {
-                    $q->where('hours_estimate', '>=', (float) $filters['min_hours']);
-                }
-                if (!empty($filters['max_hours'])) {
-                    $q->where('hours_estimate', '<=', (float) $filters['max_hours']);
-                }
-                if (!empty($filters['service_type'])) {
-                    $types = is_string($filters['service_type']) ? explode(',', $filters['service_type']) : $filters['service_type'];
-                    $q->whereIn('service_type', $types);
-                }
-                if (!empty($filters['posted_within'])) {
-                    $q->where('created_at', '>=', now()->subDays((int) $filters['posted_within']));
-                }
-
-                $listingsById = $q->get()->keyBy('id');
-
-                $savedIds = [];
-                if ($currentUserId && $listingsById->isNotEmpty()) {
-                    $savedIds = DB::table('user_saved_listings')
-                        ->where('user_id', $currentUserId)
-                        ->where('tenant_id', $tenantId)
-                        ->whereIn('listing_id', $listingsById->keys())
-                        ->pluck('listing_id')->flip()->all();
-                }
-
-                // Batch author ratings to avoid N+1 in the loop below
-                $authorRatings = [];
-                if ($listingsById->isNotEmpty()) {
-                    $userIds = $listingsById->pluck('user_id')->filter()->unique()->values()->all();
-                    if (!empty($userIds)) {
-                        $ratings = DB::table('reviews')
-                            ->whereIn('receiver_id', $userIds)
-                            ->where('tenant_id', $tenantId)
-                            ->select('receiver_id', DB::raw('AVG(rating) as avg_rating'))
-                            ->groupBy('receiver_id')
-                            ->get();
-                        foreach ($ratings as $r) {
-                            $authorRatings[(int) $r->receiver_id] = round((float) $r->avg_rating, 1);
-                        }
-                    }
-                }
-
-                // Preserve Meilisearch relevance order
-                $items = [];
-                foreach ($ids as $id) {
-                    $listing = $listingsById[$id] ?? null;
-                    if ($listing) {
-                        $items[] = self::formatListingItem($listing, $savedIds, $currentUserId, $authorRatings, $viewerIsAdmin);
-                    }
-                }
-
-                return [
-                    'items'    => $items,
-                    'cursor'   => $hasMore ? base64_encode('meili:' . ($meiliOffset + $limit)) : null,
-                    'has_more' => $hasMore,
-                ];
-            }
-            // Meilisearch unavailable — fall through to SQL path
-        }
-        // ── End Meilisearch path ─────────────────────────────────────────────
+        $filters = self::withSearchIds($filters);
 
         // Delegate to haversine proximity search when coordinates are provided
         if (!empty($filters['near_lat']) && !empty($filters['near_lng']) && !empty($filters['radius_km'])) {
             return self::getNearby((float) $filters['near_lat'], (float) $filters['near_lng'], $filters);
+        }
+
+        if (isset($filters['search_ids']) && ($filters['sort'] ?? null) !== 'newest') {
+            return self::bestMatchPage($filters, $limit, $currentUserId);
         }
 
         $query = self::filteredQuery($filters)->with(self::CARD_RELATIONS);
@@ -741,46 +667,7 @@ class ListingService
      */
     public static function countAll(array $filters = []): int
     {
-        // Use Meilisearch's estimated total when a search term is present,
-        // BUT only when no faceted filters are active (hours, service_type,
-        // posted_within) since Meilisearch can't apply those — its total
-        // would be inaccurate.
-        $hasFacetedFilters = !empty($filters['min_hours']) || !empty($filters['max_hours'])
-            || !empty($filters['service_type']) || !empty($filters['posted_within'])
-            || !empty($filters['with_coordinates']) || !empty($filters['near_lat']);
-        $filters = self::withNewestSearchIds($filters);
-        if (!empty($filters['search']) && !$hasFacetedFilters && !isset($filters['search_ids'])) {
-            $tenantId     = \App\Core\TenantContext::getId();
-            $meiliFilters = [];
-            if (!empty($filters['category_id'])) {
-                $meiliFilters[] = 'category_id = ' . (int) $filters['category_id'];
-            } elseif (!empty($filters['category_slug'])) {
-                $catId = self::resolveCategorySlug((string) $filters['category_slug']);
-                if ($catId) {
-                    $meiliFilters[] = 'category_id = ' . $catId;
-                } else {
-                    return 0;
-                }
-            }
-            if (!empty($filters['type']) && is_string($filters['type'])) {
-                $meiliFilters[] = SearchService::buildEqFilter('listings', 'type', $filters['type']);
-            }
-            if (!empty($filters['user_id'])) {
-                $meiliFilters[] = 'user_id = ' . (int) $filters['user_id'];
-            }
-            if (!empty($filters['skills'])) {
-                $skills = is_array($filters['skills'])
-                    ? $filters['skills']
-                    : explode(',', $filters['skills']);
-                foreach (array_filter(array_map(fn($s) => strtolower(trim($s)), $skills)) as $skill) {
-                    $meiliFilters[] = SearchService::buildEqFilter('listings', 'skill_tags', $skill);
-                }
-            }
-            $meiliResult = SearchService::searchListingIds($filters['search'], $tenantId, $meiliFilters, 1, 0);
-            if ($meiliResult !== null) {
-                return $meiliResult['total'];
-            }
-        }
+        $filters = self::withSearchIds($filters);
 
         // The same query the list uses, so the count always matches the list:
         // a hand-written copy here once ignored the theme, search, duration,
@@ -822,13 +709,15 @@ class ListingService
             return null;
         }
 
-        // Draft/pending/suspended listings are only visible to their owner and
+        // Draft/pending/suspended listings, and those of a member who is
+        // suspended or on either side of a block, are only visible to their owner and
         // to community staff, who can edit them (and reach them from the admin
         // Listings screen). The staff lookup runs only for a hidden listing.
         $listingStatus = $listing->status ?? 'active';
         $moderationStatus = $listing->moderation_status;
         $hidden = !in_array($listingStatus, ['active', null], true)
-            || ($moderationStatus !== null && $moderationStatus !== 'approved');
+            || ($moderationStatus !== null && $moderationStatus !== 'approved')
+            || ! self::applyOwnerVisibility(DB::table('listings')->where('id', $id), (int) TenantContext::getId(), $currentUserId)->exists();
         if (
             $hidden
             && $listing->user_id !== $currentUserId
@@ -980,6 +869,7 @@ class ListingService
             }
         }
 
+        $filters = self::withSearchIds($filters);
         $query = self::nearbyQuery($lat, $lon, $radiusKm, $filters)
             ->with(self::CARD_RELATIONS)
             ->selectRaw('listings.*, ' . self::distanceSql() . ' AS distance_km', [$lat, $lon, $lat])
@@ -1130,17 +1020,13 @@ class ListingService
             return false;
         }
 
-        // Verify listing exists in tenant and is in a saveable state
-        $listing = Listing::query()
+        // Only a listing this member may see: saving one tells its owner.
+        $visible = self::applyPublicVisibility(Listing::query(), $userId)
             ->where('id', $listingId)
             ->where('tenant_id', TenantContext::getId())
-            ->first();
+            ->exists();
 
-        if (! $listing || ($listing->status ?? 'active') !== 'active') {
-            return false;
-        }
-
-        if ($listing->moderation_status !== null && $listing->moderation_status !== 'approved') {
+        if (! $visible) {
             return false;
         }
 

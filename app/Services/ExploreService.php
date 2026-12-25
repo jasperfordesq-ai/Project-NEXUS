@@ -107,9 +107,16 @@ class ExploreService
             }
         }
 
-        $globalData['active_polls'] = self::pollsWithoutBlocked($globalData['active_polls'], $userId);
+        $globalData['active_polls'] = self::withoutBlockedAuthors($globalData['active_polls'], $userId, 4);
+        $globalData['popular_listings'] = self::withoutBlockedAuthors($globalData['popular_listings'], $userId, 8);
 
         return self::withLocalizedReasons(array_merge($globalData, $userData));
+    }
+
+    /** Drop a member's own cached sections, so blocking someone shows at once. */
+    public static function forgetMember(int $userId): void
+    {
+        Cache::forget('nexus:explore:' . (int) TenantContext::getId() . ":{$userId}");
     }
 
     /**
@@ -367,6 +374,7 @@ class ExploreService
                     l.id,
                     l.title,
                     l.type,
+                    l.user_id,
                     l.image_url,
                     l.image_alt,
                     l.location,
@@ -393,11 +401,13 @@ class ExploreService
                     AND CHAR_LENGTH(COALESCE(l.description, '')) >= 30
                     AND (cat.name IS NULL OR LOWER(TRIM(l.title)) <> LOWER(TRIM(CONVERT(cat.name USING utf8mb4) COLLATE utf8mb4_unicode_ci)))
                 ORDER BY (COALESCE(l.view_count, 0) + COALESCE(l.save_count, 0)) DESC
-                LIMIT 8
+                -- More than the eight shown, to fill gaps left by blocked authors.
+                LIMIT 16
             ", [$tenantId, $tenantId]);
 
             return array_map(fn($row) => [
                 'id' => $row->id,
+                'author_id' => (int) ($row->user_id ?? 0),
                 'title' => $row->title,
                 'type' => $row->type,
                 'image_url' => $row->image_url,
@@ -1198,7 +1208,7 @@ class ExploreService
         } catch (\Throwable $e) {
             // Table may not exist
         }
-        return array_unique($ids);
+        return array_unique(array_merge($ids, array_map('intval', BlockUserService::getBlockedPairIds($userId))));
     }
 
     /**
@@ -1238,6 +1248,7 @@ class ExploreService
                 // Table may not exist — use default
             }
 
+            [$notBlocked, $blockedIds] = BlockUserService::blockedPairSql($userId, 'l.user_id');
             $rows = DB::select("
                 SELECT
                     l.id, l.title, l.type, l.image_url, l.location,
@@ -1261,11 +1272,11 @@ class ExploreService
                     AND l.status = 'active'
                     AND l.user_id != ?
                     AND u.latitude IS NOT NULL
-                    AND u.longitude IS NOT NULL
+                    AND u.longitude IS NOT NULL{$notBlocked}
                 HAVING distance_km <= ?
                 ORDER BY distance_km ASC
                 LIMIT 6
-            ", [$lat, $lng, $lat, $tenantId, $tenantId, $userId, $maxDistance]);
+            ", [$lat, $lng, $lat, $tenantId, $tenantId, $userId, ...$blockedIds, $maxDistance]);
 
             return array_map(fn($row) => [
                 'id' => $row->id,
@@ -1546,22 +1557,22 @@ class ExploreService
     }
 
     /**
-     * The four polls this member sees: none by somebody they blocked or who
-     * blocked them.
+     * What this member sees of a section cached for the whole community: nothing
+     * by somebody they blocked or who blocked them.
      *
-     * @param array<int, array<string, mixed>> $polls
+     * @param array<int, array<string, mixed>> $items
      * @return list<array<string, mixed>>
      */
-    private static function pollsWithoutBlocked(array $polls, int $userId): array
+    private static function withoutBlockedAuthors(array $items, int $userId, int $max): array
     {
-        $blocked = $polls === [] ? [] : array_map('intval', BlockUserService::getBlockedPairIds($userId));
-        $shown = array_filter($polls, static fn (array $poll): bool => !in_array((int) ($poll['author_id'] ?? 0), $blocked, true));
+        $blocked = $items === [] ? [] : array_map('intval', BlockUserService::getBlockedPairIds($userId));
+        $shown = array_filter($items, static fn (array $item): bool => !in_array((int) ($item['author_id'] ?? 0), $blocked, true));
 
-        return array_map(static function (array $poll): array {
-            unset($poll['author_id']);
+        return array_map(static function (array $item): array {
+            unset($item['author_id']);
 
-            return $poll;
-        }, array_slice($shown, 0, 4));
+            return $item;
+        }, array_slice($shown, 0, $max));
     }
 
     /**
@@ -2292,14 +2303,17 @@ class ExploreService
     /**
      * Get popular listings with pagination.
      */
-    public function getPopularListingsPaginated(int $tenantId, int $page = 1, int $perPage = 20): array
+    public function getPopularListingsPaginated(int $tenantId, int $page = 1, int $perPage = 20, int $viewerId = 0): array
     {
         $offset = ($page - 1) * $perPage;
 
         try {
+            [$notBlocked, $blockedIds] = BlockUserService::blockedPairSql($viewerId, 'l.user_id');
             $total = DB::selectOne(
-                "SELECT COUNT(*) AS cnt FROM listings WHERE tenant_id = ? AND status = 'active'",
-                [$tenantId]
+                "SELECT COUNT(*) AS cnt FROM listings l
+                 JOIN users u ON u.id = l.user_id AND u.tenant_id = ? AND u.status = 'active'
+                 WHERE l.tenant_id = ? AND l.status = 'active'{$notBlocked}",
+                [$tenantId, $tenantId, ...$blockedIds]
             );
 
             $rows = DB::select("
@@ -2327,10 +2341,10 @@ class ExploreService
                 LEFT JOIN categories cat ON cat.id = l.category_id
                 JOIN users u ON u.id = l.user_id AND u.tenant_id = ? AND u.status = 'active'
                 WHERE l.tenant_id = ?
-                    AND l.status = 'active'
+                    AND l.status = 'active'{$notBlocked}
                 ORDER BY (COALESCE(l.view_count, 0) + COALESCE(l.save_count, 0)) DESC
                 LIMIT ? OFFSET ?
-            ", [$tenantId, $tenantId, $perPage, $offset]);
+            ", [$tenantId, $tenantId, ...$blockedIds, $perPage, $offset]);
 
             return [
                 'items' => array_map(fn($row) => [
@@ -2364,7 +2378,7 @@ class ExploreService
     /**
      * Browse listings by category slug.
      */
-    public function getListingsByCategory(int $tenantId, string $slug, int $page = 1, int $perPage = 20): array
+    public function getListingsByCategory(int $tenantId, string $slug, int $page = 1, int $perPage = 20, int $viewerId = 0): array
     {
         $offset = ($page - 1) * $perPage;
 
@@ -2378,9 +2392,12 @@ class ExploreService
                 return ['items' => [], 'total' => 0, 'page' => $page, 'per_page' => $perPage, 'category' => null];
             }
 
+            [$notBlocked, $blockedIds] = BlockUserService::blockedPairSql($viewerId, 'l.user_id');
             $total = DB::selectOne(
-                "SELECT COUNT(*) AS cnt FROM listings WHERE tenant_id = ? AND category_id = ? AND status = 'active'",
-                [$tenantId, $category->id]
+                "SELECT COUNT(*) AS cnt FROM listings l
+                 JOIN users u ON u.id = l.user_id AND u.tenant_id = ? AND u.status = 'active'
+                 WHERE l.tenant_id = ? AND l.category_id = ? AND l.status = 'active'{$notBlocked}",
+                [$tenantId, $tenantId, $category->id, ...$blockedIds]
             );
 
             $rows = DB::select("
@@ -2403,10 +2420,10 @@ class ExploreService
                 JOIN users u ON u.id = l.user_id AND u.tenant_id = ? AND u.status = 'active'
                 WHERE l.tenant_id = ?
                     AND l.category_id = ?
-                    AND l.status = 'active'
+                    AND l.status = 'active'{$notBlocked}
                 ORDER BY l.created_at DESC
                 LIMIT ? OFFSET ?
-            ", [$tenantId, $tenantId, $category->id, $perPage, $offset]);
+            ", [$tenantId, $tenantId, $category->id, ...$blockedIds, $perPage, $offset]);
 
             return [
                 'items' => array_map(fn($row) => [

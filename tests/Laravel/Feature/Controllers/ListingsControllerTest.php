@@ -32,6 +32,9 @@ class ListingsControllerTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // These listings are never sent to a search engine, so the database must
+        // answer word searches even where one is running.
+        (new \ReflectionProperty(\App\Services\SearchService::class, 'available'))->setValue(null, false);
         // A typed place with no coordinates is looked up (ListingService); never
         // reach the real map service from a test.
         Http::fake(['nominatim.openstreetmap.org/*' => Http::response([], 200)]);
@@ -39,6 +42,7 @@ class ListingsControllerTest extends TestCase
 
     protected function tearDown(): void
     {
+        (new \ReflectionProperty(\App\Services\SearchService::class, 'available'))->setValue(null, null);
         Cache::forget("listing_config:{$this->testTenantId}");
         parent::tearDown();
     }

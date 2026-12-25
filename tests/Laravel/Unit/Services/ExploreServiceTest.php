@@ -96,6 +96,8 @@ class ExploreServiceTest extends TestCase
         Cache::shouldReceive('get')->andReturn(null);
         Cache::shouldReceive('put')->zeroOrMoreTimes();
 
+        // The cached list is still checked against the member's blocks.
+        \Illuminate\Support\Facades\Schema::shouldReceive('hasColumn')->andReturn(true);
         DB::shouldReceive('select')->andReturn([]);
         DB::shouldReceive('selectOne')->andReturn((object) ['cnt' => 0, 'total' => 0]);
         DB::shouldReceive('table')->andReturn(\Mockery::mock(\Illuminate\Database\Query\Builder::class, function ($mock) {

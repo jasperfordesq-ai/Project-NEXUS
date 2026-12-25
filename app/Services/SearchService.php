@@ -1026,7 +1026,7 @@ class SearchService
      * @param  array<int, array<string, mixed>> $hits
      * @return list<array<string, mixed>>
      */
-    private function visibleListingHits(array $hits, int $tenantId): array
+    private function visibleListingHits(array $hits, int $tenantId, ?int $viewerId = null): array
     {
         $ids = array_values(array_unique(array_filter(
             array_map(static fn (array $hit): int => (int) ($hit['id'] ?? 0), $hits),
@@ -1041,10 +1041,7 @@ class SearchService
             ->where('listings.tenant_id', $tenantId)
             ->whereIn('listings.id', $ids)
             ->whereNull('listings.deleted_at')
-            ->where(function (Builder $q) {
-                $q->whereNull('status')->orWhere('status', 'active');
-            })
-            ->where(fn (Builder $q) => self::applyListingModeration($q))
+            ->tap(fn (Builder $q) => ListingService::applyPublicVisibility($q, $viewerId))
             ->get(['id', 'tenant_id', 'user_id', 'title', 'description', 'location', 'type', 'category_id', 'status', 'moderation_status'])
             ->keyBy('id');
 
@@ -1182,7 +1179,7 @@ class SearchService
             ])->getHits();
             // A stored document can outlive its listing (F-666): re-read every
             // hit from the database, as the other branches do.
-            $hits = $this->visibleListingHits($hits, (int) $tenantId);
+            $hits = $this->visibleListingHits($hits, (int) $tenantId, $viewerId);
 
             $results['listings'] = array_map(fn(array $h) => [...$h, 'result_type' => 'listing'], self::publicListingHits($hits, (int) $tenantId));
         }
@@ -1255,10 +1252,7 @@ class SearchService
                     $q->where('title', 'LIKE', $like)
                       ->orWhere('description', 'LIKE', $like);
                 })
-                ->where(function (Builder $q) {
-                    $q->whereNull('status')->orWhere('status', 'active');
-                })
-                ->where(fn (Builder $q) => self::applyListingModeration($q))
+                ->tap(fn (Builder $q) => ListingService::applyPublicVisibility($q, $viewerId))
                 ->orderByDesc('id')
                 ->limit($limit)
                 ->get()
@@ -1395,7 +1389,7 @@ class SearchService
                 'filter' => implode(' AND ', $filterParts),
                 'limit'  => $limit,
             ])->getHits();
-            $hits = $this->visibleListingHits($hits, (int) $tenantId);
+            $hits = $this->visibleListingHits($hits, (int) $tenantId, $viewerId);
             foreach (self::publicListingHits($hits, (int) $tenantId) as $h) {
                 $allItems[] = [...$h, 'type' => 'listing', 'listing_type' => $h['type'] ?? null];
             }
@@ -1502,10 +1496,7 @@ class SearchService
                     $q->where('title', 'LIKE', $like)
                       ->orWhere('description', 'LIKE', $like);
                 })
-                ->where(function (Builder $q) {
-                    $q->whereNull('status')->orWhere('status', 'active');
-                })
-                ->where(fn (Builder $q) => self::applyListingModeration($q));
+                ->tap(fn (Builder $q) => ListingService::applyPublicVisibility($q, $viewerId));
 
             if (!empty($filters['category_id'])) {
                 $lq->where('category_id', (int) $filters['category_id']);
@@ -1757,7 +1748,7 @@ class SearchService
             'limit'                => $limit,
             'attributesToRetrieve' => ['id', 'title', 'type'],
         ])->getHits();
-        $listings = $this->visibleListingHits($listings, (int) $tenantId);
+        $listings = $this->visibleListingHits($listings, (int) $tenantId, $viewerId);
 
         $userHits = $client->index('users')->search($term, [
             'filter'               => "tenant_id = {$tenantId} AND status != 'banned' AND status != 'suspended'",
@@ -1820,10 +1811,7 @@ class SearchService
 
         $listings = $this->listing->newQuery()
             ->where('title', 'LIKE', $like)
-            ->where(function (Builder $q) {
-                $q->whereNull('status')->orWhere('status', 'active');
-            })
-            ->where(fn (Builder $q) => self::applyListingModeration($q))
+            ->tap(fn (Builder $q) => ListingService::applyPublicVisibility($q, $viewerId))
             ->select('id', 'title', 'type')
             ->orderByDesc('id')
             ->limit($limit)
@@ -2131,12 +2119,6 @@ class SearchService
                     });
             }
         });
-    }
-
-    /** Listings still awaiting (or refused by) moderation are not discoverable. */
-    private static function applyListingModeration(Builder $query): void
-    {
-        $query->whereNull('moderation_status')->orWhere('moderation_status', 'approved');
     }
 
     // =========================================================================

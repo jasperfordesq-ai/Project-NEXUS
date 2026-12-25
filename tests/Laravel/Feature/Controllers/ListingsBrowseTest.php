@@ -25,11 +25,20 @@ class ListingsBrowseTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // These listings are never sent to a search engine, so the database must
+        // answer word searches even where one is running.
+        (new \ReflectionProperty(\App\Services\SearchService::class, 'available'))->setValue(null, false);
         // Start from an empty board so page numbers and counts are exact.
         DB::table('listings')->where('tenant_id', $this->testTenantId)->update(['status' => 'closed']);
         $this->owner = $this->member();
         $this->viewer = $this->member();
         Sanctum::actingAs($this->viewer, ['*']);
+    }
+
+    protected function tearDown(): void
+    {
+        (new \ReflectionProperty(\App\Services\SearchService::class, 'available'))->setValue(null, null);
+        parent::tearDown();
     }
 
     private function member(): User

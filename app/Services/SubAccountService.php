@@ -1345,7 +1345,7 @@ class SubAccountService
             return null;
         }
 
-        $listing = ListingService::getById($listingId);
+        $listing = ListingService::getById($listingId, false, $childUserId);
         if (! $listing || (int) ($listing['user_id'] ?? 0) !== $childUserId) {
             $this->errors[] = ['code' => 'NOT_FOUND', 'message' => __('api.listing_not_found')];
             return null;

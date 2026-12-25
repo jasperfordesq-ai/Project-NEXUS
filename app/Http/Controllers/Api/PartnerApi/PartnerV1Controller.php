@@ -124,8 +124,10 @@ class PartnerV1Controller extends BaseApiController
 
         $rows = DB::table('listings as l')
             ->join('federation_user_settings as fus', 'fus.user_id', '=', 'l.user_id')
+            ->join('users as u', fn ($join) => $join->on('u.id', '=', 'l.user_id')->where('u.status', 'active'))
             ->where('l.tenant_id', $tenantId)
             ->where('l.status', 'active')
+            ->where(fn ($q) => $q->whereNull('l.moderation_status')->orWhere('l.moderation_status', 'approved'))
             ->whereIn('l.federated_visibility', ['listed', 'bookable'])
             ->where('fus.federation_optin', 1)
             ->where('fus.profile_visible_federated', 1)
@@ -140,8 +142,10 @@ class PartnerV1Controller extends BaseApiController
 
         $total = (int) DB::table('listings as l')
             ->join('federation_user_settings as fus', 'fus.user_id', '=', 'l.user_id')
+            ->join('users as u', fn ($join) => $join->on('u.id', '=', 'l.user_id')->where('u.status', 'active'))
             ->where('l.tenant_id', $tenantId)
             ->where('l.status', 'active')
+            ->where(fn ($q) => $q->whereNull('l.moderation_status')->orWhere('l.moderation_status', 'approved'))
             ->whereIn('l.federated_visibility', ['listed', 'bookable'])
             ->where('fus.federation_optin', 1)
             ->where('fus.profile_visible_federated', 1)

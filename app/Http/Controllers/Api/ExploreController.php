@@ -96,12 +96,12 @@ class ExploreController extends BaseApiController
      */
     public function popularListings(): JsonResponse
     {
-        $this->requireAuth();
+        $viewerId = $this->requireAuth();
         $tenantId = $this->getTenantId();
         $page = $this->queryInt('page', 1, 1);
         $perPage = $this->queryInt('per_page', 20, 1, 100);
 
-        $result = $this->exploreService->getPopularListingsPaginated($tenantId, $page, $perPage);
+        $result = $this->exploreService->getPopularListingsPaginated($tenantId, $page, $perPage, $viewerId);
         // Category names in the reader's language (cached sections hold the stored names).
         $result = is_array($result) ? TaxonomyNameLocalizer::localizePayload($result) : $result;
 
@@ -118,12 +118,12 @@ class ExploreController extends BaseApiController
      */
     public function category(string $slug): JsonResponse
     {
-        $this->requireAuth();
+        $viewerId = $this->requireAuth();
         $tenantId = $this->getTenantId();
         $page = $this->queryInt('page', 1, 1);
         $perPage = $this->queryInt('per_page', 20, 1, 100);
 
-        $result = $this->exploreService->getListingsByCategory($tenantId, $slug, $page, $perPage);
+        $result = $this->exploreService->getListingsByCategory($tenantId, $slug, $page, $perPage, $viewerId);
         // Category names in the reader's language (cached sections hold the stored names).
         $result = is_array($result) ? TaxonomyNameLocalizer::localizePayload($result) : $result;
 

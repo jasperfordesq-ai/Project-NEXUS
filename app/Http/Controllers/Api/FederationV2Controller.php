@@ -1401,8 +1401,20 @@ class FederationV2Controller extends BaseApiController
                 AND l.status = 'active' AND l.tenant_id != :tid3
                 AND l.federated_visibility IN ('listed', 'bookable')
                 AND fus.federation_optin = 1 AND fus.profile_visible_federated = 1 AND fus.appear_in_federated_search = 1
+                AND u.status = 'active' AND (l.moderation_status IS NULL OR l.moderation_status = 'approved')
             " . $partnerClause;
             $params = array_merge([':tid1' => $tenantId, ':tid2' => $tenantId, ':tid3' => $tenantId], $partnerParams);
+
+            // F-728: a block holds between communities too, either way round
+            // (the rule of BlockUserService::isBlockedEitherAcrossCommunities).
+            $fromWhere .= "
+                AND NOT EXISTS (
+                    SELECT 1 FROM user_blocks ub
+                    JOIN users blocker ON blocker.id = ub.user_id AND blocker.tenant_id = ub.tenant_id
+                    WHERE (ub.user_id = :viewer1 AND ub.blocked_user_id = l.user_id)
+                       OR (ub.user_id = l.user_id AND ub.blocked_user_id = :viewer2)
+                )";
+            $params[':viewer1'] = $params[':viewer2'] = (int) $this->getUserId();
 
             if (!empty($q)) {
                 $fromWhere .= " AND (l.title LIKE :q1 OR l.description LIKE :q2)";

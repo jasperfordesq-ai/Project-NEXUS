@@ -149,7 +149,7 @@ class ProcessSavedSearchAlerts extends Command
         // Build the query to find new matching listings. The visibility rule is
         // the canonical one every other listing read uses, so the member is never
         // told about listings moderators rejected or have not yet approved.
-        $query = ListingService::applyPublicVisibility(Listing::query())
+        $query = ListingService::applyPublicVisibility(Listing::query(), (int) $search->user_id)
             ->where('tenant_id', $tenantId)
             // A GDPR-erased listing carries deleted_at; it must not be counted.
             ->whereNull('deleted_at')

@@ -293,6 +293,9 @@ class ListingsController extends BaseApiController
                     ->where(function ($q) {
                         $q->whereNull('status')->orWhere('status', 'active');
                     })
+                    ->where(function ($q) {
+                        $q->whereNull('moderation_status')->orWhere('moderation_status', 'approved');
+                    })
                     ->select(['id', 'title', 'type', 'hours_estimate'])
                     ->orderByDesc('created_at')
                     ->limit(6)
@@ -465,7 +468,7 @@ class ListingsController extends BaseApiController
             return $this->respondWithErrors($errors, 422);
         }
 
-        $listing = $this->listingService->getById($id);
+        $listing = $this->listingService->getById($id, false, $userId);
 
         return $this->respondWithData($listing);
     }
@@ -679,7 +682,10 @@ class ListingsController extends BaseApiController
     {
         $limit = $this->queryInt('per_page', 10, 1, 50);
 
-        $items = $this->listingFeaturedService->getFeaturedListings($limit);
+        $items = $this->listingFeaturedService->getFeaturedListings(
+            $limit,
+            $this->getOptionalUserId() ?? $this->resolveSanctumUserOptionally()
+        );
 
         return $this->respondWithData($items);
     }
@@ -846,7 +852,7 @@ class ListingsController extends BaseApiController
         $id = (int) $id;
         $userId = $this->requireAuth();
 
-        $listing = $this->listingService->getById($id);
+        $listing = $this->listingService->getById($id, false, $userId);
 
         if (!$listing) {
             return $this->respondWithError('NOT_FOUND', __('api.listing_not_found'), null, 404);
@@ -901,7 +907,7 @@ class ListingsController extends BaseApiController
         $userId = $this->requireAuth();
         $this->rateLimit('listing_analytics', 60, 60);
 
-        $listing = $this->listingService->getById($id);
+        $listing = $this->listingService->getById($id, false, $userId);
         if (!$listing) {
             return $this->respondWithError('NOT_FOUND', __('api.listing_not_found'), null, 404);
         }
@@ -926,7 +932,7 @@ class ListingsController extends BaseApiController
         $userId = $this->requireAuth();
         $this->rateLimit('listing_tags', 30, 60);
 
-        $listing = $this->listingService->getById($id);
+        $listing = $this->listingService->getById($id, false, $userId);
         if (!$listing) {
             return $this->respondWithError('NOT_FOUND', __('api.listing_not_found'), null, 404);
         }
@@ -970,7 +976,7 @@ class ListingsController extends BaseApiController
         $this->rateLimit('listing_image_upload', 10, 60);
 
         // Verify listing exists and user can modify it
-        $listing = $this->listingService->getById($id);
+        $listing = $this->listingService->getById($id, false, $userId);
         if (!$listing) {
             return $this->respondWithError('NOT_FOUND', __('api.listing_not_found'), null, 404);
         }
@@ -1046,7 +1052,8 @@ class ListingsController extends BaseApiController
 
         $tenantId = TenantContext::getId();
 
-        // Validate the listing exists and is active
+        // Validate the listing exists and is active. No viewer is passed: a
+        // member may still report a listing after blocking its owner.
         $listing = $this->listingService->getById($id);
         if (!$listing) {
             return $this->respondWithError('NOT_FOUND', __('api.listing_not_found'), null, 404);
@@ -1136,7 +1143,7 @@ class ListingsController extends BaseApiController
         $userId = $this->requireAuth();
         $this->rateLimit('listing_images_upload', 10, 60);
 
-        $listing = $this->listingService->getById($id);
+        $listing = $this->listingService->getById($id, false, $userId);
         if (!$listing) {
             return $this->respondWithError('NOT_FOUND', __('api.listing_not_found'), null, 404);
         }
@@ -1247,7 +1254,7 @@ class ListingsController extends BaseApiController
     {
         $userId = $this->requireAuth();
 
-        $listing = $this->listingService->getById($id);
+        $listing = $this->listingService->getById($id, false, $userId);
         if (!$listing) {
             return $this->respondWithError('NOT_FOUND', __('api.listing_not_found'), null, 404);
         }
@@ -1303,7 +1310,7 @@ class ListingsController extends BaseApiController
     {
         $userId = $this->requireAuth();
 
-        $listing = $this->listingService->getById($id);
+        $listing = $this->listingService->getById($id, false, $userId);
         if (!$listing) {
             return $this->respondWithError('NOT_FOUND', __('api.listing_not_found'), null, 404);
         }

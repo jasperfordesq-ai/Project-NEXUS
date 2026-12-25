@@ -115,9 +115,10 @@ class ListingFeaturedService
     /**
      * Get featured listings for the tenant.
      */
-    public function getFeaturedListings(int $limit = 10): array
+    public function getFeaturedListings(int $limit = 10, ?int $viewerId = null): array
     {
         $tenantId = tenant_id();
+        [$notBlocked, $blockedIds] = BlockUserService::blockedPairSql((int) $viewerId, 'l.user_id');
 
         // Category names in the reader's language (TaxonomyNameLocalizer).
         return array_map(function ($r) {
@@ -139,9 +140,10 @@ class ListingFeaturedService
                AND (l.moderation_status IS NULL OR l.moderation_status = 'approved')
                AND l.is_featured = 1
                AND (l.featured_until IS NULL OR l.featured_until > NOW())
+               AND u.status = 'active'{$notBlocked}
              ORDER BY l.created_at DESC
              LIMIT ?",
-            [$tenantId, $limit]
+            [$tenantId, ...$blockedIds, $limit]
         ));
     }
 

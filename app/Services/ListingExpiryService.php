@@ -194,6 +194,21 @@ class ListingExpiryService
             }
         }
 
+        // Renewing brings back a listing that ran out, or moves its end date. It
+        // must not put back one that was refused, is waiting for approval, or was
+        // closed or deleted.
+        $status = $listing->status ?? 'active';
+        if (!in_array($status, ['active', 'expired'], true)
+            || !in_array($listing->moderation_status, [null, 'approved'], true)) {
+            return ['success' => false, 'error' => __('api.listing_renewal_failed'), 'error_code' => 'not_renewable', 'new_expires_at' => null];
+        }
+
+        // Most listings have no end date and stay up until their owner takes them
+        // down. Giving one a date here took it down 30 days later.
+        if ($status === 'active' && $listing->expires_at === null) {
+            return ['success' => true, 'error' => null, 'error_code' => null, 'new_expires_at' => null];
+        }
+
         // Check renewal limit
         $currentCount = (int) ($listing->renewal_count ?? 0);
         if ($currentCount >= self::MAX_RENEWALS) {

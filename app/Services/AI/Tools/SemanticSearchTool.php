@@ -9,6 +9,7 @@ namespace App\Services\AI\Tools;
 use App\Core\TenantContext;
 use App\Services\EmbeddingService;
 use App\Services\BlockUserService;
+use App\Services\ListingService;
 use App\Support\Events\EventSearchVisibility;
 use App\Support\Members\MemberDirectoryVisibility;
 use App\Support\Members\MemberProfileVisibility;
@@ -184,6 +185,7 @@ class SemanticSearchTool extends AbstractTool
                         $q->whereNull('moderation_status')
                             ->orWhere('moderation_status', 'approved');
                     });
+                ListingService::applyOwnerVisibility($query, $tenantId, $userId);
                 break;
 
             case 'user':

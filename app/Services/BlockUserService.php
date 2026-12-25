@@ -105,6 +105,9 @@ class BlockUserService
             }
         }
 
+        ExploreService::forgetMember($userId);
+        ExploreService::forgetMember($blockedUserId);
+
         // Auto-disconnect if connected
         try {
             $tenantId = TenantContext::getId();
@@ -152,10 +155,15 @@ class BlockUserService
      */
     public static function unblock(int $userId, int $blockedUserId): bool
     {
-        return self::scopedBlocks()
+        $removed = self::scopedBlocks()
             ->where('user_id', $userId)
             ->where('blocked_user_id', $blockedUserId)
             ->delete() > 0;
+
+        ExploreService::forgetMember($userId);
+        ExploreService::forgetMember($blockedUserId);
+
+        return $removed;
     }
 
     /**
@@ -304,6 +312,22 @@ class BlockUserService
             $userIds,
             static fn (int|string $id): bool => ! in_array((int) $id, $blocked, true),
         );
+    }
+
+    /**
+     * The same exclusion for a hand-written query: SQL to add to its WHERE, and
+     * the values for the placeholders in it.
+     *
+     * @return array{0: string, 1: list<int>}
+     */
+    public static function blockedPairSql(int $viewerId, string $candidateIdColumn): array
+    {
+        $blocked = $viewerId > 0 ? array_values(array_map('intval', self::getBlockedPairIds($viewerId))) : [];
+        if ($blocked === []) {
+            return ['', []];
+        }
+
+        return [" AND {$candidateIdColumn} NOT IN (" . implode(',', array_fill(0, count($blocked), '?')) . ')', $blocked];
     }
 
     /**

@@ -291,6 +291,7 @@ class UsersController extends BaseApiController
         // coordinates; everyone else gets them rounded (F-082).
         if ($viewerId !== null) {
             $filters['current_user_id'] = $viewerId;
+            $filters['staff_review'] = ListingService::isListingStaff($viewerId);
         }
 
         if ($type && in_array($type, ['offer', 'request'])) {

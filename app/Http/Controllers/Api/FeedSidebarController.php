@@ -442,6 +442,7 @@ class FeedSidebarController extends BaseApiController
                     ->join('users as u', 'l.user_id', '=', 'u.id')
                     ->where('l.tenant_id', $tenantId)
                     ->where('u.tenant_id', $tenantId)
+                    ->where('u.status', 'active') // F-728
                     ->where('l.user_id', '!=', $userId)
                     ->where('l.status', 'active')
                     ->whereNull('l.deleted_at')
