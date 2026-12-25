@@ -171,11 +171,6 @@ class EventService
     ) {}
 
     /**
-     * Get events with cursor-based pagination.
-     *
-     * @return array{items: array, cursor: string|null, has_more: bool}
-     */
-    /**
      * Limit a query to events the user organises or has RSVP'd "going" to.
      */
     private static function whereMine($query, string $alias, int $userId): void
@@ -193,6 +188,38 @@ class EventService
         });
     }
 
+    /**
+     * Limit a query to the upcoming or past part of the discovery list.
+     *
+     * By default the two are split on the start time alone, so an event leaves "upcoming" the
+     * moment it starts, and a festival or an all-day event is "past" while it is on. With
+     * $includeOngoing the split is on the end instead (exclusive for an all-day event); an
+     * event with no end is still over once it has started.
+     */
+    private static function whereDiscoveryWindow($query, string $alias, string $when, string $at, bool $includeOngoing): void
+    {
+        if ($when === 'upcoming') {
+            $query->where(function ($window) use ($alias, $at, $includeOngoing) {
+                $window->where("{$alias}.start_time", '>=', $at);
+                if ($includeOngoing) {
+                    $window->orWhere("{$alias}.end_time", '>', $at);
+                }
+            });
+        } elseif ($when === 'past') {
+            $query->where("{$alias}.start_time", '<', $at);
+            if ($includeOngoing) {
+                $query->where(function ($over) use ($alias, $at) {
+                    $over->whereNull("{$alias}.end_time")->orWhere("{$alias}.end_time", '<=', $at);
+                });
+            }
+        }
+    }
+
+    /**
+     * Get events with cursor-based pagination.
+     *
+     * @return array{items: array, cursor: string|null, has_more: bool}
+     */
     public static function getAll(array $filters = []): array
     {
         $limit = max(1, min((int) ($filters['limit'] ?? 20), 100));
@@ -215,6 +242,9 @@ class EventService
         // "My events": events the viewer organises or has said they are going
         // to. A guest asking for it gets nothing rather than everything.
         $mineUserId = !empty($filters['mine']) ? ($viewerId ?? 0) : null;
+        // Opt-in: an event that has started but not finished counts as upcoming, not past.
+        // The phone app asks for it. Clients that do not keep the start-time split.
+        $includeOngoing = !empty($filters['include_ongoing']) && $when !== 'all';
 
         $coordinateInputs = [
             'near_lat' => $filters['near_lat'] ?? null,
@@ -250,6 +280,8 @@ class EventService
             'tenant_id' => $tenantId,
             'viewer_id' => $viewerId,
             'when' => $when,
+            // Only when asked for, so cursors already handed out stay valid.
+            ...($includeOngoing ? ['include_ongoing' => true] : []),
             'category_id' => $categoryId,
             'series_id' => $seriesId,
             'group_id' => $groupId,
@@ -336,11 +368,7 @@ class EventService
             });
         }
 
-        if ($when === 'upcoming') {
-            $query->where('start_time', '>=', $snapshotAt);
-        } elseif ($when === 'past') {
-            $query->where('start_time', '<', $snapshotAt);
-        }
+        self::whereDiscoveryWindow($query, 'events', $when, $snapshotAt, $includeOngoing);
 
         if ($categoryId !== null) {
             $query->where('category_id', $categoryId);
@@ -393,6 +421,7 @@ class EventService
         $query->whereNotExists(function ($sub) use (
             $when,
             $snapshotAt,
+            $includeOngoing,
             $siblingVisibilityPredicate,
             $siblingVisibilityBindings,
             $categoryId,
@@ -459,21 +488,25 @@ class EventService
             // their state) but must not stand in for a series that still has
             // a running occurrence: a running sibling in the window always
             // wins, and only siblings of the same kind compete on time.
+            // The series' template row starts at the same moment as its first date and is older,
+            // so on a tie it used to stand for the series, and nobody can sign up on it. A
+            // client that asks for `include_ongoing` gets the real date instead.
+            $tie = static fn (string $direction): string => $includeOngoing
+                ? '(COALESCE(e2.is_recurring_template, 0) < COALESCE(events.is_recurring_template, 0)'
+                    . ' OR (COALESCE(e2.is_recurring_template, 0) = COALESCE(events.is_recurring_template, 0)'
+                    . " AND e2.id {$direction} events.id))"
+                : "e2.id {$direction} events.id";
             $siblingIsRunning = "COALESCE(e2.status, 'active') = 'active'";
             $rowIsRunning = "COALESCE(events.status, 'active') = 'active'";
-            $sub->where(function ($preferred) use ($when, $snapshotAt, $siblingIsRunning, $rowIsRunning) {
-                $preferred->where(function ($running) use ($when, $snapshotAt, $siblingIsRunning, $rowIsRunning) {
+            $sub->where(function ($preferred) use ($when, $snapshotAt, $includeOngoing, $siblingIsRunning, $rowIsRunning, $tie) {
+                $preferred->where(function ($running) use ($when, $snapshotAt, $includeOngoing, $siblingIsRunning, $rowIsRunning) {
                     $running->whereRaw($siblingIsRunning)->whereRaw("NOT ({$rowIsRunning})");
-                    if ($when === 'past') {
-                        $running->where('e2.start_time', '<', $snapshotAt);
-                    } elseif ($when !== 'all') {
-                        $running->where('e2.start_time', '>=', $snapshotAt);
-                    }
-                })->orWhere(function ($sameKind) use ($when, $snapshotAt, $siblingIsRunning, $rowIsRunning) {
+                    self::whereDiscoveryWindow($running, 'e2', $when, $snapshotAt, $includeOngoing);
+                })->orWhere(function ($sameKind) use ($when, $snapshotAt, $includeOngoing, $siblingIsRunning, $rowIsRunning, $tie) {
                     $sameKind->whereRaw("({$siblingIsRunning}) = ({$rowIsRunning})");
                     if ($when === 'past') {
-                        $sameKind->where('e2.start_time', '<', $snapshotAt)
-                            ->whereRaw('(e2.start_time > events.start_time OR (e2.start_time = events.start_time AND e2.id > events.id))');
+                        self::whereDiscoveryWindow($sameKind, 'e2', $when, $snapshotAt, $includeOngoing);
+                        $sameKind->whereRaw('(e2.start_time > events.start_time OR (e2.start_time = events.start_time AND ' . $tie('>') . '))');
                     } elseif ($when === 'all') {
                         $sameKind->whereRaw(
                             '((e2.start_time >= ? AND (events.start_time < ? OR e2.start_time < events.start_time OR (e2.start_time = events.start_time AND e2.id < events.id)))'
@@ -481,8 +514,8 @@ class EventService
                             [$snapshotAt, $snapshotAt, $snapshotAt, $snapshotAt]
                         );
                     } else {
-                        $sameKind->where('e2.start_time', '>=', $snapshotAt)
-                            ->whereRaw('(e2.start_time < events.start_time OR (e2.start_time = events.start_time AND e2.id < events.id))');
+                        self::whereDiscoveryWindow($sameKind, 'e2', $when, $snapshotAt, $includeOngoing);
+                        $sameKind->whereRaw('(e2.start_time < events.start_time OR (e2.start_time = events.start_time AND ' . $tie('<') . '))');
                     }
                 });
             });
@@ -584,10 +617,16 @@ class EventService
                         ->orWhereIn('series_events.parent_event_id', $seriesRoots);
                 })
                 ->whereRaw(self::visibilityPredicate($seriesVisibilitySql), $seriesVisibilityBindings);
-            if ($when === 'past') {
-                $countQuery->where('series_events.start_time', '<', $snapshotAt);
-            } elseif ($when === 'upcoming') {
-                $countQuery->where('series_events.start_time', '>=', $snapshotAt);
+            self::whereDiscoveryWindow($countQuery, 'series_events', $when, $snapshotAt, $includeOngoing);
+            if ($includeOngoing) {
+                // The template repeats its first date; the event's own page leaves it out too.
+                $countQuery->whereRaw(
+                    'NOT (COALESCE(series_events.is_recurring_template, 0) = 1 AND EXISTS ('
+                    . 'SELECT 1 FROM events first_date WHERE first_date.tenant_id = series_events.tenant_id'
+                    . ' AND first_date.parent_event_id = series_events.id'
+                    . ' AND first_date.start_time = series_events.start_time'
+                    . " AND COALESCE(first_date.status, 'active') = 'active'))"
+                );
             }
             $countRows = $countQuery
                 ->groupByRaw('COALESCE(series_events.parent_event_id, series_events.id)')
@@ -3323,7 +3362,11 @@ class EventService
             return false;
         }
 
-        if (($event->status ?? 'active') === 'cancelled') {
+        // The old `status` column says 'cancelled' for a postponed event too.
+        $isCancelled = in_array($event->getRawOriginal('operational_status'), [null, ''], true)
+            ? ($event->status ?? 'active') === 'cancelled'
+            : $event->getRawOriginal('operational_status') === EventOperationalState::Cancelled->value;
+        if ($isCancelled) {
             self::$errors[] = ['code' => 'EVENT_CANCELLED', 'message' => __('svc_notifications_2.event.rsvp_cancelled')];
             return false;
         }

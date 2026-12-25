@@ -245,6 +245,75 @@ final class EventDiscoveryContractTest extends TestCase
         $this->assertSame([$laterChild], $this->ids($response));
     }
 
+    /** The phone app asks for this; a client that does not keeps the start-time split. */
+    public function test_an_event_that_is_on_now_is_upcoming_only_when_asked_for(): void
+    {
+        $organizer = $this->authenticate();
+        $categoryId = $this->category('On now');
+        $festival = $this->event($organizer->id, 'Festival, day two', '2030-01-09 09:00:00', [
+            'category_id' => $categoryId, 'end_time' => '2030-01-12 17:00:00',
+        ]);
+        $next = $this->event($organizer->id, 'Next week', '2030-01-17 10:00:00', ['category_id' => $categoryId]);
+        $over = $this->event($organizer->id, 'Over', '2030-01-10 09:00:00', ['category_id' => $categoryId]);
+        $noEnd = $this->event($organizer->id, 'Began, no end given', '2030-01-10 11:00:00', [
+            'category_id' => $categoryId, 'end_time' => null,
+        ]);
+        $url = fn (string $when, string $extra = ''): string => "/v2/events?when={$when}&category_id={$categoryId}&per_page=10{$extra}";
+
+        $this->assertSame([$next], $this->ids($this->apiGet($url('upcoming'))));
+        $this->assertSame([$noEnd, $over, $festival], $this->ids($this->apiGet($url('past'))));
+        $this->assertSame([$festival, $next], $this->ids($this->apiGet($url('upcoming', '&include_ongoing=1'))));
+        $this->assertSame([$noEnd, $over], $this->ids($this->apiGet($url('past', '&include_ongoing=1'))));
+    }
+
+    public function test_a_series_with_a_date_on_now_shows_that_date_once_across_pages(): void
+    {
+        $organizer = $this->authenticate();
+        $categoryId = $this->category('Series on now');
+        $templateId = $this->event($organizer->id, 'Weekly', '2030-01-03 11:30:00', [
+            'category_id' => $categoryId, 'is_recurring_template' => 1,
+        ]);
+        $onNow = $this->event($organizer->id, 'Weekly', '2030-01-10 11:30:00', [
+            'category_id' => $categoryId, 'parent_event_id' => $templateId,
+        ]);
+        $this->event($organizer->id, 'Weekly', '2030-01-17 11:30:00', [
+            'category_id' => $categoryId, 'parent_event_id' => $templateId,
+        ]);
+        $later = $this->event($organizer->id, 'Later', '2030-01-20 10:00:00', ['category_id' => $categoryId]);
+        $url = "/v2/events?include_ongoing=1&category_id={$categoryId}&per_page=1";
+
+        $first = $this->apiGet($url);
+        $first->assertOk()->assertJsonPath('data.0.series_count', 2);
+        $second = $this->apiGet($url . '&cursor=' . rawurlencode((string) $first->json('meta.cursor')));
+
+        $second->assertOk()->assertJsonPath('meta.has_more', false);
+        $this->assertSame([$onNow, $later], array_merge($this->ids($first), $this->ids($second)));
+    }
+
+    public function test_a_new_series_opens_on_its_first_date_and_counts_it_once_for_the_phone(): void
+    {
+        $organizer = $this->authenticate();
+        $categoryId = $this->category('Series not begun');
+        $start = '2030-03-01 10:00:00';
+        $templateId = $this->event($organizer->id, 'Course', $start, [
+            'category_id' => $categoryId, 'is_recurring_template' => 1,
+        ]);
+        $firstDate = $this->event($organizer->id, 'Course', $start, [
+            'category_id' => $categoryId, 'parent_event_id' => $templateId,
+        ]);
+        $this->event($organizer->id, 'Course', '2030-03-08 10:00:00', [
+            'category_id' => $categoryId, 'parent_event_id' => $templateId,
+        ]);
+
+        $phone = $this->apiGet("/v2/events?include_ongoing=1&category_id={$categoryId}");
+        $phone->assertOk()->assertJsonPath('data.0.series_count', 2);
+        $this->assertSame([$firstDate], $this->ids($phone));
+
+        // Clients that do not ask keep the answer they have always had.
+        $website = $this->apiGet("/v2/events?category_id={$categoryId}");
+        $this->assertSame([$templateId], $this->ids($website));
+    }
+
     public function test_recurring_collapse_ignores_inactive_siblings_and_counts_only_active_occurrences(): void
     {
         $organizer = $this->authenticate();

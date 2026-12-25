@@ -234,6 +234,12 @@ class EventsController extends BaseApiController
                 null,
                 400,
             ),
+            'event_registration_window_closed' => $this->respondWithError(
+                'EVENT_REGISTRATION_CLOSED',
+                __('event_registration.window_closed'),
+                null,
+                409,
+            ),
             'event_registration_offer_acceptance_required' => $this->respondWithError(
                 'RSVP_FAILED',
                 __('api.event_rsvp_update_failed'),
@@ -713,6 +719,9 @@ class EventsController extends BaseApiController
         }
         if ($this->query('scope') === 'mine') {
             $filters['mine'] = true;
+        }
+        if ($this->query('include_ongoing') === '1') {
+            $filters['include_ongoing'] = true;
         }
         if ($this->query('q') !== null) {
             $filters['search'] = $this->query('q');
@@ -1830,6 +1839,10 @@ class EventsController extends BaseApiController
             return $this->respondWithError('NOT_FOUND', __('api.event_not_found'), null, 404);
         }
         $expectedRevision = $this->input('expected_revision');
+        // Phone apps already installed send it in the address, where every value is text.
+        if (is_string($expectedRevision) && preg_match('/^\d{1,9}$/', $expectedRevision) === 1) {
+            $expectedRevision = (int) $expectedRevision;
+        }
         if (! is_int($expectedRevision) || $expectedRevision < 0) {
             return $this->respondWithError('VALIDATION_ERROR', __('api.event_reminders_update_failed'), null, 422);
         }
