@@ -187,6 +187,8 @@ describe('QuickCreateRoute', () => {
       ['job_vacancies', 'New job'],
       ['volunteering', 'New volunteering opportunity'],
       ['organisations', 'Register an organisation'],
+      // The server refuses organisations too when volunteering is off.
+      ['volunteering', 'Register an organisation'],
       ['courses', 'New course'],
       ['podcasts', 'New podcast'],
     ])('hides the option when the %s feature is switched off', (feature, label) => {

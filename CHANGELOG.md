@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The phone app's Organisations page shows more organisations at once.** The search box stays at the top, the large panel of figures is gone, and the cards are slimmer: pressing any part of one opens it. The page says how many organisations there are, and a rating shows how many people gave it. "Verified" is gone, because it was on every organisation.
 - **The phone app's Listings page shows more listings at once.** Search, filters and the way to your own listings take less room, the cards are smaller and clearer, and the page says how many listings there are in all, not only how many have loaded. On a listing's page the photo opens full size, the paragraphs of the description are kept, and Edit, Renew and Delete stand one under another so that their words are never cut.
 - **One word for "listing" in each language of the phone app.** German, Spanish, French, Irish, Italian and Portuguese used several, and over a hundred other wrong or half-translated labels around listings and group exchanges are corrected.
 - **The first posts are higher up on the phone app's home page, and the cards are tidier.** The month's figures come after the third post, the text of a post is larger and darker, and like, comment, share and save fit on one line. The filter in use is filled with the community's colour, and an empty filter offers "Show all posts".
@@ -43,6 +44,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **An organisation's page in the phone app lists its volunteering opportunities.** It gave only their number, and a member had to search for them under Volunteering. Pressing one opens it, and it says when you have already applied. The page also has a button to email the organisation, shows its rating, and no longer gives the description and the figures twice.
+- **Searching organisations in the phone app works with the keyboard open.** The search box and the results were hidden behind it, and the first press on a button only closed it. Coming back from an organisation keeps your place in the list.
+- **The phone app offers Organisations only where it works.** The server needs Volunteering switched on as well, so in a community without it the page opened onto a refusal.
+- **Wrong labels about organisations in the phone app are corrected in German, Spanish, French, Irish, Italian and Portuguese.** The Spanish for "Partners" was a word for part of a ship, also on the Federation page, and the registration form had English and garbled text.
 - **Renewing a listing no longer makes it disappear.** "Renew" was offered for listings that had no end date and gave them one, so they expired a month later. The phone app now offers it only for a listing that has expired or has an end date. An older copy of the app that still asks for the rest leaves the listing as it is.
 - **A listing that runs out leaves the feed.** It used to stay there, because the nightly job looked for its feed entry without the community's number. Entries left behind by earlier runs no longer show either.
 - **The phone app keeps your place in the listings.** Coming back from a listing used to throw away everything after the first twenty. A save made on a card, on the listing's page or in the feed now shows in all three.

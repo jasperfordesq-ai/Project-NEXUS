@@ -55,6 +55,8 @@ interface SectionMeta {
   tone: string;
   tab: ExploreTab;
   featureGate?: string;
+  /** Every one of these must be on. */
+  featureGates?: string[];
   /** Core module the section's content comes from; hidden when the community has it off. */
   moduleGate?: string;
   seeAllRoute?: Href;
@@ -70,7 +72,7 @@ const SECTION_META: SectionMeta[] = [
   { key: 'contributors', titleKey: 'sections.contributors.title', subtitleKey: 'sections.contributors.subtitle', icon: 'trophy-outline', tone: '#f59e0b', tab: 'people', featureGate: 'gamification', seeAllRoute: '/(modals)/gamification' as Href },
   { key: 'posts', titleKey: 'sections.posts.title', subtitleKey: 'sections.posts.subtitle', icon: 'chatbubble-ellipses-outline', tone: '#22c55e', tab: 'forYou', moduleGate: 'feed', seeAllRoute: '/(tabs)/home' as Href },
   { key: 'volunteering', titleKey: 'sections.volunteering.title', subtitleKey: 'sections.volunteering.subtitle', icon: 'heart-outline', tone: '#e11d48', tab: 'all', featureGate: 'volunteering', seeAllRoute: '/(modals)/volunteering' as Href },
-  { key: 'organisations', titleKey: 'sections.organisations.title', subtitleKey: 'sections.organisations.subtitle', icon: 'business-outline', tone: '#6366f1', tab: 'all', featureGate: 'organisations', seeAllRoute: '/(modals)/organisations' as Href },
+  { key: 'organisations', titleKey: 'sections.organisations.title', subtitleKey: 'sections.organisations.subtitle', icon: 'business-outline', tone: '#6366f1', tab: 'all', featureGates: ['organisations', 'volunteering'], seeAllRoute: '/(modals)/organisations' as Href },
   { key: 'blog', titleKey: 'sections.blog.title', subtitleKey: 'sections.blog.subtitle', icon: 'newspaper-outline', tone: '#f97316', tab: 'all', featureGate: 'blog', seeAllRoute: '/(modals)/blog' as Href },
   { key: 'jobs', titleKey: 'sections.jobs.title', subtitleKey: 'sections.jobs.subtitle', icon: 'briefcase-outline', tone: '#2563eb', tab: 'all', featureGate: 'job_vacancies', seeAllRoute: '/(modals)/jobs' as Href },
   { key: 'polls', titleKey: 'sections.polls.title', subtitleKey: 'sections.polls.subtitle', icon: 'stats-chart-outline', tone: '#7c3aed', tab: 'all', featureGate: 'polls', seeAllRoute: '/(modals)/polls' as Href },
@@ -139,6 +141,7 @@ function ExploreScreen() {
   const sections = useMemo(
     () => SECTION_META
       .filter((section) => (!section.featureGate || hasFeature(section.featureGate))
+        && (section.featureGates ?? []).every((feature) => hasFeature(feature))
         && (!section.moduleGate || hasModule(section.moduleGate))
         && countItems(data, section.key) > 0)
       .filter((section) => visibleForTab(section, activeTab)),

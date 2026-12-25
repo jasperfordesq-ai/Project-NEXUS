@@ -22,7 +22,7 @@
     "statusInactive": "Federación inactivo",
     "shortActive": "Activo",
     "shortInactive": "Inactivo",
-    "statPartners": "Fogonadura",
+    "statPartners": "Socios",
     "statMessages": "Mensajes",
     "statExchanges": "Intercambios",
     "statStatus": "Estado",
@@ -39,7 +39,7 @@
     "viewCommunity": "Ver comunidad",
     "quick": {
       "partners": {
-        "title": "Fogonadura",
+        "title": "Socios",
         "description": "Buscar comunidades conectadas"
       },
       "members": {

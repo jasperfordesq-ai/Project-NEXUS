@@ -1,30 +1,17 @@
 {
   "title": "Organisations",
   "detailTitle": "Organisation Details",
-  "share": "Share organisation",
-  "subtitle": "Discover volunteer organisations in your community.",
-  "heroEyebrow": "Trusted local partners",
   "searchPlaceholder": "Search organisations...",
   "clearSearch": "Clear search",
-  "empty": "No organisations found in your community.",
-  "emptyTitle": "No organisations found",
+  "count": "{{count}} organisation",
+  "count_one": "{{count}} organisation",
+  "count_other": "{{count}} organisations",
+  "empty": "Organisations that join your community will be listed here.",
+  "emptyTitle": "No organisations yet",
+  "noResults": "No organisations found for \"{{query}}\"",
   "tryDifferentSearch": "Try a different search.",
-  "noDescription": "Community partner profile.",
-  "verified": "Verified",
-  "status": {
-    "approved": "Approved",
-    "active": "Active",
-    "pending": "Pending review",
-    "declined": "Declined"
-  },
-  "viewOrganisation": "View organisation",
-  "registerButton": "Register Organisation",
-  "members": "{{count}} member",
-  "members_one": "{{count}} member",
-  "members_other": "{{count}} members",
-  "listings": "{{count}} listing",
-  "listings_one": "{{count}} listing",
-  "listings_other": "{{count}} listings",
+  "noDescription": "This organisation has not added a description yet.",
+  "registerButton": "Register organisation",
   "opportunities": "{{count}} opportunity",
   "opportunities_one": "{{count}} opportunity",
   "opportunities_other": "{{count}} opportunities",
@@ -34,15 +21,13 @@
   "hoursLogged": "{{hours}}h logged",
   "website": "Visit website",
   "stats": {
-    "organisations": "Partners",
-    "verified": "Verified",
     "opportunities": "Opportunities",
     "volunteers": "Volunteers",
-    "loadedNote": "Counts cover the organisations loaded so far."
+    "hours": "Hours logged"
   },
   "register": {
     "title": "Register organisation",
-    "eyebrow": "Volunteer partner",
+    "eyebrow": "Volunteer organisation",
     "subtitle": "Create an organisation profile for admin review before posting opportunities.",
     "nameLabel": "Organisation name",
     "namePlaceholder": "Community skills network",
@@ -77,9 +62,7 @@
     "discard": "Discard"
   },
   "detail": {
-    "title": "Organisation",
     "about": "About",
-    "contact": "Contact",
     "websiteFailedTitle": "This website could not be opened",
     "websiteFailedMessage": "The organisation gave the address {{url}}. Your phone could not open it — the address may be wrong, or you may have no browser installed.",
     "share": "Share",
@@ -88,6 +71,8 @@
     "invalidId": "Invalid organisation ID.",
     "invalidIdHint": "We could not identify which organisation to open.",
     "browseOrganisations": "Browse organisations",
-    "goBack": "Go back"
+    "email": "Send email",
+    "noOpportunities": "No opportunities at the moment.",
+    "applied": "Applied"
   }
 }

@@ -502,6 +502,8 @@ describe('MoreScreen (More tab)', () => {
     expect(queryByText('Events')).toBeNull();
     expect(queryByText('Groups')).toBeNull();
     expect(queryByText('Volunteering')).toBeNull();
+    // The server refuses organisations too when volunteering is off.
+    expect(queryByText('Organisations')).toBeNull();
     expect(queryByText('Blog')).toBeNull();
     expect(queryByText('AI Assistant')).toBeNull();
     expect(queryByText('Federation')).toBeNull();

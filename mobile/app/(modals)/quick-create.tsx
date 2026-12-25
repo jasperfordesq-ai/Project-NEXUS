@@ -28,6 +28,8 @@ interface QuickCreateOption {
   route: string;
   tone: string;
   featureGate?: string;
+  /** Every one of these must be on. */
+  featureGates?: string[];
   moduleGate?: string;
 }
 
@@ -155,7 +157,7 @@ const QUICK_CREATE_OPTIONS: QuickCreateOption[] = [
     icon: 'business-outline',
     route: '/(modals)/new-organisation',
     tone: '#4f46e5',
-    featureGate: 'organisations',
+    featureGates: ['organisations', 'volunteering'],
   },
   {
     labelKey: 'quickCreate.newCourse',
@@ -182,6 +184,7 @@ function QuickCreateRouteInner() {
   const theme = useTheme();
   const visibleOptions = QUICK_CREATE_OPTIONS.filter((option) => {
     if (option.featureGate && !hasFeature(option.featureGate)) return false;
+    if (option.featureGates?.some((feature) => !hasFeature(feature))) return false;
     if (option.moduleGate && !hasModule(option.moduleGate)) return false;
     return true;
   });

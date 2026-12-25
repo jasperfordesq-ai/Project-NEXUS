@@ -5,29 +5,27 @@
 
 import { api } from '@/lib/api/client';
 import { API_V2 } from '@/lib/constants';
+import type { VolunteeringResponse } from '@/lib/api/volunteering';
 
+/**
+ * What `GET /v2/volunteering/organisations` and `/{id}` send, checked against the server on
+ * 25 Dec 2026. Neither sends a location, a "verified" flag, or member or listing counts, all of
+ * which this type used to offer and the screens used to draw.
+ */
 export interface Organisation {
   id: number;
   name: string;
   description: string | null;
-  /**
-   * 🔴 `GET /v2/volunteering/organisations/{id}` sends `logo_url`, not `logo` — measured
-   * 2026-08-24. Both are kept because the list and detail endpoints have differed in the
-   * past, and every consumer already reads `logo ?? logo_url`.
-   */
-  logo?: string | null;
   logo_url?: string | null;
   website: string | null;
   contact_email?: string | null;
-  /** NOT sent by the organisation endpoints — measured 2026-08-24. */
-  location?: string | null;
-  members_count?: number;
-  listings_count?: number;
   opportunity_count?: number;
   total_hours?: number;
   volunteer_count?: number;
+  /** 0 when nobody has given a rating. */
   average_rating?: number | null;
-  verified?: boolean;
+  review_count?: number;
+  /** Always approved or active: the server answers 404 for any other, also to its owner. */
   status?: string | null;
   created_at: string;
 }
@@ -67,6 +65,21 @@ export function getOrganisations(
  */
 export function getOrganisation(id: number): Promise<{ data: Organisation }> {
   return api.get<{ data: Organisation }>(`${API_V2}/volunteering/organisations/${id}`);
+}
+
+/**
+ * GET /api/v2/volunteering/opportunities — the open opportunities of one organisation,
+ * as the website lists them on its page for the organisation.
+ */
+export function getOrganisationOpportunities(
+  organisationId: number,
+  cursor: string | null,
+): Promise<VolunteeringResponse> {
+  return api.get<VolunteeringResponse>(`${API_V2}/volunteering/opportunities`, {
+    organization_id: String(organisationId),
+    per_page: '50',
+    ...(cursor ? { cursor } : {}),
+  });
 }
 
 /**

@@ -222,6 +222,12 @@ describe('ExploreScreen', () => {
       expect(mockRouterPush).toHaveBeenCalledWith({ pathname, params });
     });
 
+    it.each(['organisations', 'volunteering'])('leaves organisations out when %s is off, as the server refuses them', (off) => {
+      mockHasFeature.mockImplementation((feature: string) => feature !== off);
+      const { queryByText } = render(<ExploreScreen />);
+      expect(queryByText('Looks after the coast')).toBeNull();
+    });
+
     it('strips the markup out of a trending post rather than printing the tags', () => {
       const { getAllByText, queryByText } = render(<ExploreScreen />);
 

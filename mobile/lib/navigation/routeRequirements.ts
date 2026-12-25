@@ -140,9 +140,9 @@ export const ROUTE_REQUIREMENTS: Readonly<Record<string, RouteRequirement>> = {
   // ---- connections ------------------------------------------------------------------
   connections: F('connections'),
 
-  // ---- volunteering and organisations (React gates organisations behind volunteering;
-  //      the platform has a dedicated `organisations` flag and the native More menu
-  //      already uses it, so that flag is the one honoured here) ---------------------
+  // ---- volunteering and organisations (the server answers an organisation request only
+  //      when BOTH switches are on, and the website asks for both, so these screens do
+  //      too; with volunteering off they opened onto a refusal) -------------------------
   volunteering: F('volunteering'),
   'volunteering-detail': F('volunteering'),
   'volunteering-org-dashboard': F('volunteering'),
@@ -173,9 +173,9 @@ export const ROUTE_REQUIREMENTS: Readonly<Record<string, RouteRequirement>> = {
   'volunteer-incident-report': F('volunteering'),
   'volunteering-my-accessibility': F('volunteering'),
   'volunteering-my-group-signups': F('volunteering'),
-  organisations: F('organisations'),
-  'organisation-detail': F('organisations'),
-  'new-organisation': F('organisations'),
+  organisations: F('organisations', 'volunteering'),
+  'organisation-detail': F('organisations', 'volunteering'),
+  'new-organisation': F('organisations', 'volunteering'),
 
   // ---- jobs -------------------------------------------------------------------------
   jobs: F('job_vacancies'),

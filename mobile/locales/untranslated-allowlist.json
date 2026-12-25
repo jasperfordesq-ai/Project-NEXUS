@@ -35,7 +35,10 @@
       "marketplace.json:orders.deliveryEstimate_one": "Minute is the same word in French",
       "volunteeringVolunteer.json:waitlist.capacity": "place/places is the French word for a place on a shift",
       "volunteeringVolunteer.json:waitlist.capacity_one": "place/places is the French word for a place on a shift",
-      "volunteeringVolunteer.json:waitlist.capacity_other": "place/places is the French word for a place on a shift"
+      "volunteeringVolunteer.json:waitlist.capacity_other": "place/places is the French word for a place on a shift",
+      "organisations.json:count": "Organisation is the same word in French",
+      "organisations.json:count_one": "Organisation is the same word in French",
+      "organisations.json:count_other": "Organisation is the same word in French"
     },
     "it": {
       "resources.json:downloads_one": "Download is established Italian product terminology"

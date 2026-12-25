@@ -7,57 +7,34 @@ import React from 'react';
 import { Linking, RefreshControl } from 'react-native';
 import * as ReactNative from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import i18next from 'i18next';
+
+import enCommon from '@/locales/en/common.json';
+import enMembers from '@/locales/en/members.json';
+import enOrganisations from '@/locales/en/organisations.json';
+import enVolunteering from '@/locales/en/volunteering.json';
 import { ApiResponseError } from '@/lib/api/client';
 
 // --- Mocks ---
 let mockRouteId: string | string[] | undefined = '3';
+let mockFocus: (() => void | (() => void)) | undefined;
 
 jest.mock('expo-router', () => ({
-  useFocusEffect: jest.fn(),
+  useFocusEffect: (cb: () => void | (() => void)) => {
+    const { useEffect } = require('react');
+    useEffect(() => { mockFocus = cb; return cb(); }, [cb]);
+  },
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
   useLocalSearchParams: () => ({ id: mockRouteId }),
   useNavigation: () => ({ setOptions: jest.fn() }),
 }));
 
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, opts?: Record<string, unknown>) => {
-      const map: Record<string, string> = {
-        'detail.title': 'Organisation',
-        'detailTitle': 'Organisation Details',
-        'detail.about': 'About',
-        'detail.contact': 'Contact',
-        'detail.websiteFailedTitle': 'This website could not be opened',
-        'detail.websiteFailedMessage': 'The organisation gave the address. Your phone could not open it.',
-        'detail.share': 'Share',
-        'detail.invalidId': 'Invalid organisation ID.',
-        'detail.notFound': 'Organisation not found.',
-        'detail.notFoundHint': 'This organisation may have been removed.',
-        'detail.browseOrganisations': 'Browse organisations',
-        'detail.goBack': 'Go Back',
-        'verified': 'Verified',
-        'status.approved': 'Approved',
-        'status.active': 'Active',
-        'status.pending': 'Pending review',
-        'status.declined': 'Declined',
-        'website': 'Visit Website',
-        'members': opts ? `${String(opts.count ?? 0)} members` : '0 members',
-        'listings': opts ? `${String(opts.count ?? 0)} listings` : '0 listings',
-        'opportunities': opts ? `${String(opts.count ?? 0)} opportunities` : '0 opportunities',
-        'volunteers': opts ? `${String(opts.count ?? 0)} volunteers` : '0 volunteers',
-        'hoursLogged': opts ? `${String(opts.hours ?? 0)}h logged` : '0h logged',
-        'common:errors.alertTitle': 'Error',
-        'common:errors.loadFailedTitle': "Couldn't load this",
-        'common:buttons.retry': 'Retry',
-        'common:errors.refreshFailedTitle': 'Couldn’t refresh',
-        'common:errors.refreshFailedSubtitle': 'You’re still seeing what loaded earlier.',
-        'common:back': 'Back',
-      };
-      return map[key] ?? key;
-    },
-    i18n: { language: 'en' },
-  }),
-}));
+// The real English wording, so a key missing from the files fails here.
+const mockI18n = i18next.createInstance();
+jest.mock('react-i18next', () => {
+  const t = (key: string, opts?: Record<string, unknown>) => mockI18n.t(key, { ns: ['organisations', 'common'], ...opts });
+  return { useTranslation: () => ({ t, i18n: { language: 'en' } }) };
+});
 
 jest.mock('@/lib/hooks/useTenant', () => ({
   usePrimaryColor: () => '#6366f1',
@@ -82,6 +59,8 @@ jest.mock('@/lib/hooks/useTheme', () => ({
     border: '#dddddd',
     borderSubtle: '#eeeeee',
     error: '#e53e3e',
+    warning: '#aa4c00',
+    success: '#00753c',
   }),
 }));
 
@@ -93,6 +72,7 @@ jest.mock('@/lib/hooks/useApi', () => ({
 
 jest.mock('@/lib/api/organisations', () => ({
   getOrganisation: jest.fn(),
+  getOrganisationOpportunities: jest.fn(),
 }));
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
@@ -114,7 +94,8 @@ jest.mock('@/components/ui/AppToast', () => {
 // --- Tests ---
 
 import OrganisationDetailScreen from './organisation-detail';
-import { getOrganisation } from '@/lib/api/organisations';
+import { router } from 'expo-router';
+import { getOrganisation, getOrganisationOpportunities } from '@/lib/api/organisations';
 import { useAppToast } from '@/components/ui/AppToast';
 
 const mockOrg = {
@@ -122,18 +103,34 @@ const mockOrg = {
   created_at: '2026-09-19T00:00:00Z',
   name: 'Dublin Community Hub',
   description: 'A vibrant hub for community services in Dublin.',
-  logo: null,
-  location: 'Dublin, Ireland',
+  logo_url: null,
   website: 'https://dublincommunityhub.ie',
-  verified: true,
-  members_count: 42,
-  listings_count: 15,
+  contact_email: 'hello@dublincommunityhub.ie',
+  status: 'active',
+  volunteer_count: 42,
+  opportunity_count: 15,
+  total_hours: 12.5,
+  average_rating: 4.5,
+  review_count: 2,
 };
 
+const opportunity = (id: number, extra: Record<string, unknown> = {}) => ({
+  id, title: `Opportunity ${id}`, description: null, location: 'Phibsborough', is_remote: false,
+  status: 'open', start_date: '2027-03-09T00:00:00.000000Z', has_applied: false, created_at: '2026-09-19T00:00:00Z', ...extra,
+});
+const opportunities = (rows: unknown[], meta: Record<string, unknown> = {}) =>
+  ({ data: rows, meta: { cursor: null, has_more: false, ...meta } }) as never;
+
+beforeAll(() => mockI18n.init({
+  lng: 'en', defaultNS: 'organisations',
+  resources: { en: { organisations: enOrganisations, common: enCommon, members: enMembers, volunteering: enVolunteering } },
+  interpolation: { escapeValue: false },
+}));
 beforeEach(() => {
   mockRouteId = '3';
   mockRealRead = false;
   jest.mocked(getOrganisation).mockReset();
+  jest.mocked(getOrganisationOpportunities).mockReset().mockResolvedValue(opportunities([]));
   mockUseApi.mockReturnValue({ data: null, isLoading: false, error: null, refresh: jest.fn() });
 });
 
@@ -145,7 +142,7 @@ describe('OrganisationDetailScreen', () => {
     jest.mocked(useAppToast().show).mockClear();
     const screen = render(<OrganisationDetailScreen />);
     fireEvent.press(screen.getAllByLabelText('Share')[0]);
-    await waitFor(() => expect(useAppToast().show).toHaveBeenCalledWith({ title: 'common:errors.generic', variant: 'danger' }));
+    await waitFor(() => expect(useAppToast().show).toHaveBeenCalledWith({ title: enCommon.errors.generic, variant: 'danger' }));
     fireEvent.press(screen.getAllByLabelText('Share')[0]);
     await waitFor(() => expect(share).toHaveBeenCalledTimes(2));
     expect(useAppToast().show).toHaveBeenCalledTimes(1);
@@ -159,7 +156,7 @@ describe('OrganisationDetailScreen', () => {
     jest.mocked(useAppToast().show).mockClear();
     const screen = render(<OrganisationDetailScreen />);
     fireEvent.press(screen.getAllByLabelText('Share')[0]);
-    fireEvent.press(screen.getAllByLabelText('Share')[1]);
+    fireEvent.press(screen.getAllByLabelText('Share')[0]);
     expect(share).toHaveBeenCalledTimes(1);
     screen.unmount();
     await act(async () => rejectShare(new Error('Late failure')));
@@ -175,7 +172,7 @@ describe('OrganisationDetailScreen', () => {
     expect(getOrganisation).not.toHaveBeenCalled();
   });
 
-  it.each(['Share', 'Visit Website'])('ignores a retained %s action after departure', async label => {
+  it.each(['Send email', 'Visit website'])('ignores a retained %s action after departure', async label => {
     const share = jest.spyOn(ReactNative.Share, 'share').mockClear().mockResolvedValue({ action: 'sharedAction' });
     const open = jest.spyOn(Linking, 'openURL').mockClear().mockResolvedValue(undefined);
     mockUseApi.mockReturnValue({ data: { data: mockOrg }, isLoading: false, error: null, refresh: jest.fn() });
@@ -206,7 +203,7 @@ describe('OrganisationDetailScreen', () => {
     mockUseApi.mockReturnValue({ data: { data: mockOrg }, isLoading: false, error: null, refresh: jest.fn() });
     jest.mocked(useAppToast().show).mockClear();
     const screen = render(<OrganisationDetailScreen />);
-    fireEvent.press(screen.getByText('Visit Website'));
+    fireEvent.press(screen.getByText('Visit website'));
     screen.unmount();
     await act(async () => rejectOpen(new Error('No browser')));
     expect(useAppToast().show).not.toHaveBeenCalled();
@@ -239,7 +236,7 @@ describe('OrganisationDetailScreen', () => {
     await screen.findByTestId('organisation-detail-refused');
     expect(screen.queryByText(mockOrg.name)).toBeNull();
     expect(screen.queryByText(mockOrg.description)).toBeNull();
-    expect(screen.queryByText('Visit Website')).toBeNull();
+    expect(screen.queryByText('Visit website')).toBeNull();
     expect(screen.queryAllByLabelText('Share')).toHaveLength(0);
     expect(getOrganisation).toHaveBeenCalledTimes(2);
   });
@@ -268,16 +265,10 @@ describe('OrganisationDetailScreen', () => {
     expect(getByText('Dublin Community Hub')).toBeTruthy();
   });
 
-  it('renders the Verified badge for verified organisations', () => {
-    mockUseApi.mockReturnValue({
-      data: { data: mockOrg },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { getByText } = render(<OrganisationDetailScreen />);
-    expect(getByText('Verified')).toBeTruthy();
+  it('puts no label on an organisation that is simply listed, as on the list', () => {
+    mockUseApi.mockReturnValue({ data: { data: mockOrg }, isLoading: false, error: null, refresh: jest.fn() });
+    const { queryByText } = render(<OrganisationDetailScreen />);
+    expect(queryByText(/verified|^active$/i)).toBeNull();
   });
 
   it('renders the description text', () => {
@@ -289,35 +280,44 @@ describe('OrganisationDetailScreen', () => {
     });
 
     const { getAllByText } = render(<OrganisationDetailScreen />);
-    expect(getAllByText('A vibrant hub for community services in Dublin.').length).toBeGreaterThan(0);
+    expect(getAllByText('A vibrant hub for community services in Dublin.')).toHaveLength(1);
   });
 
-  it('maps the API volunteer and opportunity metrics instead of showing unrelated zero member/listing tiles', () => {
-    mockUseApi.mockReturnValue({
-      data: { data: { ...mockOrg, members_count: undefined, listings_count: undefined, volunteer_count: 42, opportunity_count: 15 } },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { getByText, queryByText } = render(<OrganisationDetailScreen />);
-    expect(getByText('42 volunteers')).toBeTruthy();
-    expect(getByText('15 opportunities')).toBeTruthy();
-    expect(queryByText('0 members')).toBeNull();
-    expect(queryByText('0 listings')).toBeNull();
+  it('shows each number once, with its own name, and in the member\'s number format', () => {
+    mockUseApi.mockReturnValue({ data: { data: mockOrg }, isLoading: false, error: null, refresh: jest.fn() });
+    const { getByText, getByLabelText, queryByText } = render(<OrganisationDetailScreen />);
+    expect(getByText('42')).toBeTruthy();
+    expect(getByText('Volunteers')).toBeTruthy();
+    expect(getByLabelText('42 volunteers')).toBeTruthy();
+    expect(getByText('12.5')).toBeTruthy();
+    expect(queryByText('42 volunteers')).toBeNull();
   });
 
-  it('renders translated backend organisation statuses', () => {
+  it('shows no row of noughts for a new organisation', () => {
     mockUseApi.mockReturnValue({
-      data: { data: { ...mockOrg, verified: false, status: 'pending' } },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
+      data: { data: { ...mockOrg, volunteer_count: 0, opportunity_count: 0, total_hours: 0, average_rating: 0, review_count: 0 } },
+      isLoading: false, error: null, refresh: jest.fn(),
     });
+    const { queryByTestId, queryByText } = render(<OrganisationDetailScreen />);
+    expect(queryByTestId('organisation-detail-stats')).toBeNull();
+    expect(queryByText(/0\.0/)).toBeNull();
+  });
 
-    const { getByText, queryByText } = render(<OrganisationDetailScreen />);
-    expect(getByText('Pending review')).toBeTruthy();
-    expect(queryByText('pending')).toBeNull();
+  it('keeps the rating from the list, with how many people gave it', () => {
+    mockUseApi.mockReturnValue({ data: { data: mockOrg }, isLoading: false, error: null, refresh: jest.fn() });
+    const { getByText, getByLabelText } = render(<OrganisationDetailScreen />);
+    expect(getByText('4.5 · 2 reviews')).toBeTruthy();
+    expect(getByLabelText('Rated 4.5 out of 5. 2 reviews')).toBeTruthy();
+  });
+
+  it('opens an email to the organisation, and lets the address be copied', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    mockUseApi.mockReturnValue({ data: { data: mockOrg }, isLoading: false, error: null, refresh: jest.fn() });
+    const { getByText } = render(<OrganisationDetailScreen />);
+    expect(getByText('hello@dublincommunityhub.ie').props.selectable).toBe(true);
+    fireEvent.press(getByText('Send email'));
+    await waitFor(() => expect(open).toHaveBeenCalledWith('mailto:hello@dublincommunityhub.ie'));
+    open.mockRestore();
   });
 
   it('stacks the identity, actions and metrics without truncating content at large text', () => {
@@ -395,6 +395,65 @@ describe('OrganisationDetailScreen', () => {
     expect(getByText('Browse organisations')).toBeTruthy();
   });
 
+  describe('opportunities', () => {
+    beforeEach(() => {
+      mockUseApi.mockReturnValue({ data: { data: mockOrg }, isLoading: false, error: null, refresh: jest.fn() });
+    });
+
+    it('lists what the organisation needs, and opens it', async () => {
+      jest.mocked(getOrganisationOpportunities).mockResolvedValue(opportunities([opportunity(71), opportunity(72, { is_remote: true, start_date: null })]));
+      const screen = render(<OrganisationDetailScreen />);
+      fireEvent.press(await screen.findByText('Opportunity 71'));
+      expect(getOrganisationOpportunities).toHaveBeenCalledWith(3, null);
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/volunteering-detail', params: { id: '71' } });
+      expect(screen.getByText('Remote')).toBeTruthy();
+    });
+
+    it('names the place and the day it was given, wherever the phone is', async () => {
+      jest.mocked(getOrganisationOpportunities).mockResolvedValue(opportunities([opportunity(71)]));
+      const screen = render(<OrganisationDetailScreen />);
+      expect(await screen.findByText(/^Phibsborough · .*\b9\b.*2027/)).toBeTruthy();
+    });
+
+    it('says when the member has applied, and checks again on coming back', async () => {
+      jest.mocked(getOrganisationOpportunities)
+        .mockResolvedValueOnce(opportunities([opportunity(71)]))
+        .mockResolvedValueOnce(opportunities([opportunity(71, { has_applied: true })]));
+      const screen = render(<OrganisationDetailScreen />);
+      await screen.findByText('Opportunity 71');
+      expect(screen.queryByText('Applied')).toBeNull();
+      await act(async () => { mockFocus?.(); });
+      expect(await screen.findByText('Applied')).toBeTruthy();
+    });
+
+    it('says so when there are none', async () => {
+      const screen = render(<OrganisationDetailScreen />);
+      expect(await screen.findByText('No opportunities at the moment.')).toBeTruthy();
+    });
+
+    it('does not say there are none when they could not be loaded', async () => {
+      jest.mocked(getOrganisationOpportunities)
+        .mockRejectedValueOnce(new ApiResponseError(422, 'Temporary failure'))
+        .mockResolvedValueOnce(opportunities([opportunity(71)]));
+      const screen = render(<OrganisationDetailScreen />);
+      await screen.findByText('Temporary failure');
+      expect(screen.queryByText('No opportunities at the moment.')).toBeNull();
+      fireEvent.press(screen.getByText('Retry'));
+      expect(await screen.findByText('Opportunity 71')).toBeTruthy();
+    });
+
+    it('loads the rest when there are more', async () => {
+      jest.mocked(getOrganisationOpportunities)
+        .mockResolvedValueOnce(opportunities([opportunity(71)], { cursor: 'next', has_more: true }))
+        .mockResolvedValueOnce(opportunities([opportunity(70)]));
+      const screen = render(<OrganisationDetailScreen />);
+      fireEvent.press(await screen.findByText('Load more'));
+      await screen.findByText('Opportunity 70');
+      expect(getOrganisationOpportunities).toHaveBeenLastCalledWith(3, 'next');
+      expect(screen.getByText('Opportunity 71')).toBeTruthy();
+    });
+  });
+
   describe('opening the organisation website', () => {
     /*
       🔴 Both halves of the old opener were unwrapped promises. `canOpenURL` throws on
@@ -427,7 +486,7 @@ describe('OrganisationDetailScreen', () => {
       openURL.mockResolvedValue(undefined);
 
       const { getByText } = render(<OrganisationDetailScreen />);
-      fireEvent.press(getByText('Visit Website'));
+      fireEvent.press(getByText('Visit website'));
 
       await waitFor(() => expect(openURL).toHaveBeenCalledWith('https://dublincommunityhub.ie'));
     });
@@ -437,7 +496,7 @@ describe('OrganisationDetailScreen', () => {
       openURL.mockResolvedValue(undefined);
 
       const { getByText } = render(<OrganisationDetailScreen />);
-      fireEvent.press(getByText('Visit Website'));
+      fireEvent.press(getByText('Visit website'));
 
       await waitFor(() => expect(openURL).toHaveBeenCalledWith(mockOrg.website));
       expect(useAppToast().show).not.toHaveBeenCalled();
@@ -453,7 +512,7 @@ describe('OrganisationDetailScreen', () => {
       openURL.mockResolvedValue(undefined);
       mockUseApi.mockReturnValue({ data: { data: { ...mockOrg, website } }, isLoading: false, error: null, refresh: jest.fn() });
       const screen = render(<OrganisationDetailScreen />);
-      fireEvent.press(screen.getByText('Visit Website'));
+      fireEvent.press(screen.getByText('Visit website'));
       await waitFor(() => expect(openURL).toHaveBeenCalledWith(expected));
       expect(useAppToast().show).not.toHaveBeenCalled();
     });
@@ -463,7 +522,7 @@ describe('OrganisationDetailScreen', () => {
       openURL.mockResolvedValue(undefined);
       mockUseApi.mockReturnValue({ data: { data: { ...mockOrg, website } }, isLoading: false, error: null, refresh: jest.fn() });
       const screen = render(<OrganisationDetailScreen />);
-      fireEvent.press(screen.getByText('Visit Website'));
+      fireEvent.press(screen.getByText('Visit website'));
       await waitFor(() => expect(useAppToast().show).toHaveBeenCalledWith(expect.objectContaining({ title: 'This website could not be opened' })));
       expect(openURL).not.toHaveBeenCalled();
     });
@@ -473,7 +532,7 @@ describe('OrganisationDetailScreen', () => {
       openURL.mockRejectedValue(new Error('no browser installed'));
 
       const { getByText } = render(<OrganisationDetailScreen />);
-      fireEvent.press(getByText('Visit Website'));
+      fireEvent.press(getByText('Visit website'));
 
       await waitFor(() => expect(useAppToast().show).toHaveBeenCalledWith(expect.objectContaining({
         title: 'This website could not be opened',

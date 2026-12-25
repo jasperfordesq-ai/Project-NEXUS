@@ -20,19 +20,17 @@ jest.mock('@/lib/constants', () => ({
 }));
 
 import { api } from '@/lib/api/client';
-import { createOrganisation, getOrganisations, getOrganisation } from './organisations';
+import { createOrganisation, getOrganisations, getOrganisation, getOrganisationOpportunities } from './organisations';
 import type { OrganisationsResponse, Organisation } from './organisations';
 
 const mockOrganisation: Organisation = {
   id: 5,
   name: 'Community Care Ltd',
   description: 'A care-focused community organisation.',
-  logo: null,
+  logo_url: null,
   website: 'https://communitycare.example',
-  location: 'Cork',
-  members_count: 42,
-  listings_count: 8,
-  verified: true,
+  volunteer_count: 42,
+  opportunity_count: 8,
   created_at: '2025-06-01T00:00:00Z',
 };
 
@@ -40,6 +38,18 @@ const mockOrganisationsResponse: OrganisationsResponse = {
   data: [mockOrganisation],
   meta: { has_more: false, cursor: null },
 };
+
+describe('getOrganisationOpportunities', () => {
+  beforeEach(() => { jest.clearAllMocks(); });
+
+  it('asks for one organisation only, with the spelling the server reads', async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: [], meta: { has_more: false, cursor: null } });
+    await getOrganisationOpportunities(5, null);
+    expect(api.get).toHaveBeenLastCalledWith('/api/v2/volunteering/opportunities', { organization_id: '5', per_page: '50' });
+    await getOrganisationOpportunities(5, 'next');
+    expect(api.get).toHaveBeenLastCalledWith('/api/v2/volunteering/opportunities', { organization_id: '5', per_page: '50', cursor: 'next' });
+  });
+});
 
 describe('getOrganisations', () => {
   beforeEach(() => { jest.clearAllMocks(); });
@@ -96,7 +106,6 @@ describe('getOrganisation', () => {
     const result = await getOrganisation(5);
     expect(api.get).toHaveBeenCalledWith('/api/v2/volunteering/organisations/5');
     expect(result.data.name).toBe('Community Care Ltd');
-    expect(result.data.verified).toBe(true);
   });
 });
 
