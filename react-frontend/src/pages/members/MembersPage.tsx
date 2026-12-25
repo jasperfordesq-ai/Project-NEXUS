@@ -123,8 +123,10 @@ function buildMembersQuery(v: MembersQueryValues): { endpoint: string; params: U
   if (v.q) params.set('q', v.q);
   if (!v.nearby) {
     params.set('sort', v.sort);
-    // Quick filters imply descending order for joined and hours_given
-    if (v.sort === 'joined' || v.sort === 'hours_given') {
+    // The API sorts upwards unless told otherwise. "Newest", "Most active" and
+    // "Top rated" all mean highest first; without this, Top rated opened with
+    // the members nobody had rated, then the lowest rated.
+    if (v.sort === 'joined' || v.sort === 'hours_given' || v.sort === 'rating') {
       params.set('order', 'desc');
     }
   }

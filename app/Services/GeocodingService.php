@@ -435,6 +435,183 @@ class GeocodingService
         return $result;
     }
 
+    /** Most places asked for per name. A full answer may be cut short, so it proves nothing. */
+    private const PLACES_LIMIT = 40;
+
+    /**
+     * Members whose stored position is not at ANY place that bears their town's
+     * name, so it was left behind when they changed town (until 25 December 2026
+     * a changed town kept the old position). Changes nothing.
+     *
+     * Comparing with the single best match would be unsafe: "Newport" is in Wales
+     * and in Rhode Island, and a member who picked the right one from a list would
+     * be moved to the other. So every match counts, each with the area it covers,
+     * and a member is reported only when outside all of them by more than the margin.
+     * A name the map does not know, or knows too often, is left alone as unsure.
+     * The map can still lack a small place that a member picked from Google's list,
+     * so the result is for a person to look over, not proof.
+     *
+     * A member with a position and no town at all (they emptied the box) is wrong
+     * too; that needs no map, and `km` is then null and `places` 0.
+     *
+     * @return array{checked: int, agree: int, unsure: int, not_checked: int,
+     *     wrong: list<array{id: int, tenant_id: int, location: string|null, latitude: string, longitude: string, km: float|null, places: int}>}
+     */
+    public static function findMisplacedMembers(float $marginKm, ?int $tenantId = null): array
+    {
+        $members = DB::table('users')
+            ->select('id', 'tenant_id', 'location', 'latitude', 'longitude')
+            ->whereNotNull('latitude')->whereNotNull('longitude')
+            ->when($tenantId !== null, static fn ($query) => $query->where('tenant_id', $tenantId))
+            ->orderBy('id')->get();
+
+        $result = ['checked' => 0, 'agree' => 0, 'unsure' => 0, 'not_checked' => 0, 'wrong' => []];
+        $providerErrorsInARow = 0;
+
+        foreach ($members as $index => $member) {
+            $row = [
+                'id' => (int) $member->id,
+                'tenant_id' => (int) $member->tenant_id,
+                'location' => $member->location === null ? null : (string) $member->location,
+                'latitude' => (string) $member->latitude,
+                'longitude' => (string) $member->longitude,
+            ];
+            if (trim((string) $member->location) === '') {
+                $result['checked']++;
+                $result['wrong'][] = [...$row, 'km' => null, 'places' => 0];
+                continue;
+            }
+
+            $areas = self::areasNamed((string) $member->location);
+            if ($areas === null) {
+                $result['not_checked']++;
+                if (++$providerErrorsInARow >= self::MAX_CONSECUTIVE_PROVIDER_ERRORS) {
+                    $result['not_checked'] += count($members) - $index - 1;
+                    break;
+                }
+                continue;
+            }
+
+            $providerErrorsInARow = 0;
+            $result['checked']++;
+            if ($areas === [] || count($areas) >= self::PLACES_LIMIT) {
+                $result['unsure']++;
+                continue;
+            }
+
+            $km = min(array_map(
+                static fn (array $area): float => self::kmOutside($area, (float) $member->latitude, (float) $member->longitude),
+                $areas
+            ));
+            if ($km <= $marginKm) {
+                $result['agree']++;
+                continue;
+            }
+
+            $result['wrong'][] = [...$row, 'km' => $km, 'places' => count($areas)];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Forget a position found by findMisplacedMembers(), so members:geocode-pending
+     * looks the town up. The member's listings that carry the same town and the same
+     * position go with it; the 30-minute listings lookup refills those. Does nothing
+     * if the member has changed their town or position since the check.
+     *
+     * @param array{id: int, tenant_id: int, location: string|null, latitude: string, longitude: string} $member
+     */
+    public static function forgetPosition(array $member): bool
+    {
+        return DB::transaction(static function () use ($member): bool {
+            $same = [
+                'tenant_id' => $member['tenant_id'],
+                'location' => $member['location'],
+                'latitude' => $member['latitude'],
+                'longitude' => $member['longitude'],
+            ];
+            $forgotten = DB::table('users')->where('id', $member['id'])->where($same)
+                ->update(['latitude' => null, 'longitude' => null, 'geocode_attempted_at' => null]);
+            if ($forgotten < 1) {
+                return false;
+            }
+
+            DB::table('listings')->where('user_id', $member['id'])->where($same)->where('status', '!=', 'deleted')
+                ->update(['latitude' => null, 'longitude' => null]);
+
+            return true;
+        });
+    }
+
+    /**
+     * The areas of every place with this name; [] if there is none, null if the
+     * map service failed. Same rate limit and cache times as lookup().
+     *
+     * @return list<array{south: float, north: float, west: float, east: float}>|null
+     */
+    private static function areasNamed(string $name): ?array
+    {
+        $name = trim($name);
+        if ($name === '') {
+            return [];
+        }
+
+        $cacheKey = 'geocode-areas:' . md5(mb_strtolower($name));
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        try {
+            self::throttle();
+            $response = Http::withHeaders(['User-Agent' => self::USER_AGENT])->timeout(10)
+                ->get(self::NOMINATIM_URL, ['q' => $name, 'format' => 'json', 'limit' => self::PLACES_LIMIT, 'addressdetails' => 0]);
+            $places = $response->successful() ? $response->json() : null;
+            if (!is_array($places)) {
+                Log::warning('Geocoding API error', ['status' => $response->status()]);
+                return null;
+            }
+        } catch (\Throwable $e) {
+            // Not the message: it repeats the address that was asked about.
+            Log::warning('Geocoding exception', ['error' => $e::class]);
+            return null;
+        }
+
+        $areas = [];
+        foreach ($places as $place) {
+            // Nominatim's order: south, north, west, east. A place without an area is a point.
+            $box = $place['boundingbox'] ?? null;
+            if (!is_array($box) || count($box) !== 4) {
+                if (!isset($place['lat'], $place['lon'])) {
+                    continue;
+                }
+                $box = [$place['lat'], $place['lat'], $place['lon'], $place['lon']];
+            }
+            [$south, $north, $west, $east] = array_map('floatval', array_values($box));
+            $areas[] = ['south' => $south, 'north' => $north, 'west' => $west, 'east' => $east];
+        }
+
+        Cache::put($cacheKey, $areas, self::CACHE_TTL);
+
+        return $areas;
+    }
+
+    /**
+     * How far a point is outside an area, in km; 0 inside it.
+     *
+     * @param array{south: float, north: float, west: float, east: float} $area
+     */
+    private static function kmOutside(array $area, float $latitude, float $longitude): float
+    {
+        $nearestLat = max($area['south'], min($area['north'], $latitude));
+        $nearestLon = max($area['west'], min($area['east'], $longitude));
+        $a = sin(deg2rad($nearestLat - $latitude) / 2) ** 2
+            + cos(deg2rad($latitude)) * cos(deg2rad($nearestLat)) * sin(deg2rad($nearestLon - $longitude) / 2) ** 2;
+
+        return 6371 * 2 * asin(min(1.0, sqrt($a)));
+    }
+
     /**
      * Batch geocode listings that have a location but no coordinates.
      *

@@ -234,6 +234,18 @@ describe('MembersPage', () => {
     expect(await screen.findByText('Sorted for you')).toBeInTheDocument();
   });
 
+  it.each(['rating', 'hours_given', 'joined'])('asks for %s with the highest first', async (sort) => {
+    window.history.replaceState({}, '', `/?sort=${sort}`);
+    render(<MembersPage />);
+
+    await waitFor(() =>
+      expect(mockApiGet).toHaveBeenCalledWith(
+        expect.stringContaining(`/v2/users?sort=${sort}&order=desc`),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      ),
+    );
+  });
+
   it('allows Near me when a user has zero coordinates', async () => {
     mockUseAuth.mockReturnValue({
       user: { id: 7, latitude: 0, longitude: 0 },
