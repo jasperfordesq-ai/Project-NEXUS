@@ -121,4 +121,24 @@ describe('NativePressable', () => {
 
     expect(getByLabelText('Hour Timebank').props.accessibilityState).toMatchObject({ selected: true });
   });
+
+  it.each(['scale', 'none'] as const)('passes screen reader actions through (feedback: %s)', (feedback) => {
+    const onAction = jest.fn();
+    const { getByLabelText } = render(
+      <NativePressable
+        accessibilityLabel="Conversation"
+        accessibilityActions={[{ name: 'archive', label: 'Archive' }]}
+        onAccessibilityAction={onAction}
+        feedback={feedback}
+        onPress={() => {}}
+      >
+        <Text>Conversation</Text>
+      </NativePressable>,
+    );
+
+    const row = getByLabelText('Conversation');
+    expect(row.props.accessibilityActions).toEqual([{ name: 'archive', label: 'Archive' }]);
+    fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'archive' } });
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
 });

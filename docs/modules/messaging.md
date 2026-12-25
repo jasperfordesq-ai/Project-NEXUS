@@ -88,6 +88,8 @@ React entry points:
 
 `MessageService::getConversations()` returns a cursor-paginated list of the current user's conversations (default 20 per page, max 100). The `archived` query parameter filters to archived conversations. `MessageService::getMessages()` returns a cursor-paginated thread (default 50, max 100) with a `direction` parameter (`older` or `newer`) for bi-directional scroll.
 
+Each conversation's `last_message` says what there is to show: `type` (`text`, `voice`, `photo`, `file` or `deleted`), `attachment_count` and `is_deleted`. A message with words is `text` even when it has attachments; `photo` means every attachment is an image; a message deleted for everyone always has `attachment_count` 0. `body` is unchanged. A message the member deleted only for themselves is never the preview, in the inbox or in the archived list, and a conversation with nothing else left is not listed.
+
 Opening a conversation (`GET /api/v2/messages/{id}`) automatically marks it as read, unless the client is polling for newer messages (direction=newer with a cursor).
 
 Every thread response carries `meta.synced_at` (the server's clock, taken before the query ran). A `direction=newer` poll that sends it back as `updated_since` also receives the rows at or below its cursor that were **edited or deleted for everyone** at or after that time, so a client without a live connection still catches up on those; it replaces such rows in place and appends the rest. Reactions are not covered by the poll (a removed reaction leaves no timestamp on the row) and a "delete for me" simply disappears from the next full load. An unparseable `updated_since` is ignored and the poll behaves as a plain "newer" poll.
@@ -132,7 +134,9 @@ Group create, add-participant and send apply the same sender restrictions as a d
 
 ### Reactions
 
-`POST /api/v2/messages/{id}/reactions` toggles an emoji reaction. Only emojis in `App\Support\EmojiConstants::MESSAGE_REACTIONS` are accepted. Reactions are stored in both the `message_reactions` table (per-user tracking) and the `messages.reactions` JSON column (backward compatibility). Each toggle on a one-to-one message broadcasts `message.reaction` with the counts after the toggle. `GET /api/v2/messages/reactions/batch?ids=1,2,3` fetches reactions for up to 100 messages in one request.
+`POST /api/v2/messages/{id}/reactions` toggles an emoji reaction. Only emojis in `App\Support\EmojiConstants::MESSAGE_REACTIONS` are accepted. Reactions are stored in both the `message_reactions` table (per-user tracking) and the `messages.reactions` JSON column (backward compatibility). Each toggle on a one-to-one message broadcasts `message.reaction` with the counts after the toggle, and answers with the same `counts` (an object, empty when none are left) plus `my_reactions`, the emojis the caller now has on the message. Each message in a thread response also carries `my_reactions`. Both list only the caller's own: no response says who else reacted, and the supporter view of a member's messages omits the field.
+
+The unique key on `message_reactions` uses a collation that holds every supported emoji except the heart equal, so a member can store the heart and one other emoji on a message. Choosing a second one replaces the first; counts are grouped byte by byte, so different members' emojis are counted apart. `GET /api/v2/messages/reactions/batch?ids=1,2,3` fetches reactions for up to 100 messages in one request.
 
 ## Attachments
 
@@ -376,6 +380,8 @@ Messages can carry a reference to a platform entity via `context_type` and `cont
 Valid `context_type` values: `listing`, `event`, `job`, `volunteering`, `group`.
 
 The service populates the `listing_id` column as well as `context_type`/`context_id` when the context type is `listing`, for backward compatibility.
+
+A send (text, attachments or voice) may carry `listing_id`. It is saved when the listing belongs to the community and is the sender's or the recipient's own, open or closed; otherwise (a third member's listing included) it is ignored and the message is still sent. The saved value also drives the high-risk listing rule for broker copies.
 
 ## Federation cross-community messaging
 

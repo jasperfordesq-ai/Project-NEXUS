@@ -247,5 +247,15 @@
   },
   "imageDescription": {
     "label": "Photo description (for screen readers)"
+  },
+  "relativeTime": {
+    "now": "now",
+    "justNow": "just now",
+    "minutesShort": "{{n}}m",
+    "hoursShort": "{{n}}h",
+    "daysShort": "{{n}}d",
+    "minutesAgo": "{{n}}m ago",
+    "hoursAgo": "{{n}}h ago",
+    "daysAgo": "{{n}}d ago"
   }
 }

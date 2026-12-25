@@ -119,11 +119,13 @@ class Message extends Model
 
         // Scope both sides of the join: the message establishes conversation
         // membership, while the reaction-row check rejects corrupt tenant data.
+        // Grouped byte by byte: the column's own collation holds nearly every
+        // emoji equal, which added one member's 👍 and another's 😂 together.
         $results = DB::table('message_reactions')
             ->join('messages', 'message_reactions.message_id', '=', 'messages.id')
             ->select([
                 'message_reactions.message_id',
-                'message_reactions.emoji',
+                DB::raw('message_reactions.emoji COLLATE utf8mb4_bin as emoji'),
                 DB::raw('COUNT(*) as count'),
             ])
             ->where('messages.tenant_id', $tenantId)
@@ -136,7 +138,7 @@ class Message extends Model
                         ->orWhere('messages.receiver_id', $viewerId);
                 });
             })
-            ->groupBy('message_reactions.message_id', 'message_reactions.emoji')
+            ->groupBy('message_reactions.message_id', DB::raw('message_reactions.emoji COLLATE utf8mb4_bin'))
             ->orderBy('message_reactions.message_id')
             ->orderByRaw('MIN(message_reactions.created_at)')
             ->get();

@@ -45,8 +45,10 @@ const RAW_IMAGE_ALLOWED: Record<string, string> = {
   'app/(modals)/marketplace-merchant-onboarding.tsx': 'Local preview of the logo just picked.',
   'app/(modals)/onboarding.tsx': 'Local preview of the avatar just picked.',
   'components/support/SupportScreenshotPicker.tsx': 'Local previews of the Help & support screenshots just picked, before upload.',
-  'app/(modals)/thread.tsx':
-    'Two cases, neither a plain server url: a local preview of an attachment being sent, and a message image fetched as a source OBJECT with auth headers, which RemoteImage (uri-only) cannot express.',
+  'components/messages/PendingPhotos.tsx': 'Local previews of the photos just picked for a message, before upload.',
+  'components/messages/MessagePhoto.tsx':
+    'A message photo is fetched as a source OBJECT with sign-in headers, which RemoteImage (uri-only) cannot express. It has its own failure state, with a retry.',
+  'components/messages/PhotoViewer.tsx': 'The full-screen view of that same photo, zoomable, with its own failure state.',
 };
 
 function sourceFiles(dir: string): { relative: string; source: string }[] {

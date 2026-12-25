@@ -89,6 +89,7 @@ class MessagesController extends BaseApiController
         $filters = [
             'limit'     => $this->queryInt('per_page', 50, 1, 100),
             'direction' => $this->query('direction', 'older'),
+            'with_my_reactions' => true,
         ];
         if ($this->query('cursor')) {
             $filters['cursor'] = $this->query('cursor');
@@ -527,7 +528,7 @@ class MessagesController extends BaseApiController
             return $this->respondWithError('VALIDATION_ERROR', __('api.message_invalid_emoji'), 'emoji', 400);
         }
 
-        $result = $this->messageService->toggleReaction($id, $userId, $emoji);
+        $result = $this->messageService->toggleReactionWithTotals($id, $userId, $emoji);
 
         if ($result === null) {
             $errors = $this->messageService->getErrors();
@@ -541,9 +542,12 @@ class MessagesController extends BaseApiController
         }
 
         return $this->respondWithData([
-            'action'     => $result ? 'added' : 'removed',
-            'emoji'      => $emoji,
-            'message_id' => $id,
+            'action'       => $result['added'] ? 'added' : 'removed',
+            'emoji'        => $emoji,
+            'message_id'   => $id,
+            // An object even when empty, as in the live `message.reaction` event.
+            'counts'       => (object) $result['counts'],
+            'my_reactions' => $result['my_reactions'],
         ]);
     }
 
@@ -767,6 +771,7 @@ class MessagesController extends BaseApiController
                 (int) $audioResult['duration'],
                 $idempotencyKey,
                 $requestHash,
+                request()->input('listing_id'),
             );
 
             if (!$message) {

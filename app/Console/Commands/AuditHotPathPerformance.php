@@ -198,10 +198,10 @@ final class AuditHotPathPerformance extends Command
             ],
             [
                 'name' => 'messages conversations',
-                'sql' => 'SELECT MAX(id) AS latest_id, partner_id FROM ((SELECT id, receiver_id AS partner_id FROM messages WHERE tenant_id = ? AND is_federated = 0 AND sender_id = ? AND archived_by_sender IS NULL) UNION ALL (SELECT id, sender_id AS partner_id FROM messages WHERE tenant_id = ? AND is_federated = 0 AND receiver_id = ? AND archived_by_receiver IS NULL)) conversation_messages GROUP BY partner_id ORDER BY latest_id DESC LIMIT 21',
+                'sql' => 'SELECT MAX(id) AS latest_id, partner_id FROM ((SELECT id, receiver_id AS partner_id FROM messages WHERE tenant_id = ? AND is_federated = 0 AND sender_id = ? AND archived_by_sender IS NULL AND is_deleted_sender = 0) UNION ALL (SELECT id, sender_id AS partner_id FROM messages WHERE tenant_id = ? AND is_federated = 0 AND receiver_id = ? AND archived_by_receiver IS NULL AND is_deleted_receiver = 0)) conversation_messages GROUP BY partner_id ORDER BY latest_id DESC LIMIT 21',
                 'bindings' => [$tenantId, $userId, $tenantId, $userId],
                 'strict' => true,
-                'requires' => ['messages' => ['tenant_id', 'is_federated', 'sender_id', 'receiver_id', 'archived_by_sender', 'archived_by_receiver', 'id']],
+                'requires' => ['messages' => ['tenant_id', 'is_federated', 'sender_id', 'receiver_id', 'archived_by_sender', 'archived_by_receiver', 'is_deleted_sender', 'is_deleted_receiver', 'id']],
             ],
             [
                 'name' => 'messages unread counts',

@@ -1201,7 +1201,7 @@ function MarketplaceDetailScreen({ onUncertain, revision }: { onUncertain: () =>
                   className="flex-1"
                   variant="primary"
                   testID="marketplace-ask-to-borrow"
-                  onPress={() => router.push({ pathname: '/(modals)/thread', params: { recipientId: String(listing.user?.id), listing: String(listing.id) } } as unknown as Href)}
+                  onPress={() => router.push({ pathname: '/(modals)/thread', params: { recipientId: String(listing.user?.id), context_type: 'marketplace', context_id: String(listing.id) } } as unknown as Href)}
                 >
                   <AccentIcon name="chatbubble-outline" size={17} />
                   <HeroButton.Label>{t('borrow.askToBorrow')}</HeroButton.Label>

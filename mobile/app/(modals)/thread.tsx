@@ -4,19 +4,16 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import KeyboardAvoidingView from '@/components/ui/KeyboardAvoidingView';
-import { formatDecimal } from '@/lib/utils/decimal';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { dismissThreadNotifications } from '@/lib/notifications';
 import {
+  AccessibilityInfo,
   AppState,
   FlatList,
-  Image,
-  Keyboard,
   Platform,
   RefreshControl,
   Text,
   View,
-  Pressable,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBottomInset } from '@/lib/ui/rootInsets';
@@ -26,41 +23,48 @@ import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } fr
 import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from '@/lib/haptics';
-import { Card as HeroCard, Spinner, Surface } from 'heroui-native';
-import { Chip } from '@/components/ui/StatusChip';
+import { Spinner, Surface } from 'heroui-native';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 
 import { useTranslation } from 'react-i18next';
-import ContentTranslation from '@/components/ContentTranslation';
-import { deleteMessage, displayName, getMessagingRestrictionStatus, getOrCreateThread, getThread, markConversationRead, sendMessage, sendMessageWithAttachments, sendVoiceMessage as sendVoiceMessageApi, toggleMessageReaction, updateMessage, type Message, type ConversationOtherUser, type MessageAttachmentUpload, type MessagingRestrictionStatus, type SendMessageOptions } from '@/lib/api/messages';
+import { deleteMessage, displayName, getMessagingRestrictionStatus, getOrCreateThread, getThread, markConversationRead, sendMessage, sendMessageWithAttachments, sendVoiceMessage as sendVoiceMessageApi, threadCursorFor, toggleMessageReaction, updateMessage, type Message, type MessageAttachment, type MessageListResponse, type MessagingRestrictionStatus, type SendMessageOptions } from '@/lib/api/messages';
 import { isRefusalStatus } from '@/lib/api/refusal';
 import { useApi } from '@/lib/hooks/useApi';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
+import { useThreadPolling } from '@/lib/hooks/useThreadPolling';
 import { useRealtimeContext, type MessageReadEvent } from '@/lib/context/RealtimeContext';
 import { readEventCovers } from '@/lib/messages/readReceipts';
-import { contrastText, readReceiptColor, withAlpha } from '@/lib/utils/color';
-import { dateLocale } from '@/lib/utils/dateLocale';
-import AppTopBar from '@/components/ui/AppTopBar';
+import { spokenContent } from '@/lib/messages/bubbleLabel';
+import { compareMessages, mergeRefreshedPage, newestMessageId, oldestMessageId, upsertMessages } from '@/lib/messages/mergeThread';
+import { parsePositiveInt, resolveMessageThreadContext, resolveThreadContext } from '@/lib/messages/threadContext';
 import ActionSheet from '@/components/ui/ActionSheet';
 import ReportMemberSheet from '@/components/ReportMemberSheet';
 import { useAppToast } from '@/components/ui/AppToast';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { useUnsavedChangesGuard } from '@/lib/hooks/useUnsavedChangesGuard';
 import { useTypingSender, type TypingSender } from '@/lib/hooks/useTypingSender';
-import TypingRow from '@/components/messages/TypingRow';
+import DateSeparator from '@/components/messages/DateSeparator';
+import JumpToLatest from '@/components/messages/JumpToLatest';
+import MessageBubble from '@/components/messages/MessageBubble';
+import PendingPhotos, { type PendingAttachment } from '@/components/messages/PendingPhotos';
+import PhotoViewer from '@/components/messages/PhotoViewer';
 import ReactionRow from '@/components/messages/ReactionRow';
-import NativePressable from '@/components/ui/NativePressable';
-import { MESSAGE_EDIT_WINDOW_MS, REACTION_EMOJIS } from '@/lib/messages/reactions';
-import { buildThreadRows, type GroupPosition, type ThreadRow } from '@/lib/messages/threadRows';
-import Avatar from '@/components/ui/Avatar';
+import { ReviewNoticeBar, ReviewNoticeText } from '@/components/messages/ReviewNotice';
+import { RestrictionNotice, SafeguardingNotice } from '@/components/messages/SafeguardingNotice';
+import ThreadContextLine from '@/components/messages/ThreadContextLine';
+import ThreadHeader from '@/components/messages/ThreadHeader';
+import { CenteredState, ThreadShell } from '@/components/messages/ThreadStates';
+import TypingRow from '@/components/messages/TypingRow';
+import VoiceComposerBar from '@/components/messages/VoiceComposerBar';
+import { useOpenExternalUrl } from '@/components/ui/useOpenExternalUrl';
+import { MESSAGE_EDIT_WINDOW_MS } from '@/lib/messages/reactions';
+import { buildThreadRows, type ThreadRow } from '@/lib/messages/threadRows';
 import Input from '@/components/ui/Input';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
-import VoiceMessageBubble from '@/components/VoiceMessageBubble';
-import { resolveMediaUrl } from '@/lib/utils/resolveImageUrl';
-import { ApiResponseError, authenticatedMediaRequest } from '@/lib/api/client';
+import { ApiResponseError } from '@/lib/api/client';
 import { openAuthenticatedMessageMedia } from '@/lib/messageMedia';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { isUploadAborted } from '@/lib/api/uploadWithProgress';
@@ -84,20 +88,19 @@ import {
   retainMessageDraftMedia,
 } from '@/lib/messageDraftMedia';
 
-type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
-
 const MAX_ATTACHMENTS = 5;
+/** The server's limit. The member is told how much is left once they come near it. */
+const MAX_MESSAGE_LENGTH = 10_000;
+const LENGTH_WARNING_FROM = 9_000;
+/** Refusals the conversation itself explains, with a way to ask for help: read it again. */
+const SAFEGUARDING_CODES = new Set(['VETTING_REQUIRED', 'SAFEGUARDING_CONTACT_RESTRICTED']);
 
-const THREAD_CONTEXT_CONFIG = {
-  listing: { icon: 'list-outline', labelKey: 'context.type.listing', pathname: '/(modals)/exchange-detail', color: '#06b6d4' },
-  event: { icon: 'calendar-outline', labelKey: 'context.type.event', pathname: '/(modals)/event-detail', color: '#6366f1' },
-  job: { icon: 'briefcase-outline', labelKey: 'context.type.job', pathname: '/(modals)/job-detail', color: '#f59e0b' },
-  volunteering: { icon: 'heart-outline', labelKey: 'context.type.volunteering', pathname: '/(modals)/volunteering-detail', color: '#ef4444' },
-} as const satisfies Record<string, { icon: IoniconName; labelKey: string; pathname: string; color: string }>;
+/** What was typed after Send was tapped. Text that no longer starts with what was sent is all new. */
+function textAddedSince(sent: string, now: string): string {
+  if (now === sent) return '';
+  return now.startsWith(sent) ? now.slice(sent.length).trimStart() : now;
+}
 
-type ThreadContextType = keyof typeof THREAD_CONTEXT_CONFIG;
-type ThreadContext = { type: ThreadContextType; id: number };
-type PendingAttachment = MessageAttachmentUpload & { id: string; width?: number | null; height?: number | null; size?: number | null };
 type FailedMessageDraft = { body: string; attachments: PendingAttachment[] };
 type PendingVoiceDraft = { uri: string; durationSeconds: number };
 type PersistedMessageDraft = { text: string; attachments?: PendingAttachment[]; failedDrafts?: FailedMessageDraft[]; voice?: PendingVoiceDraft | null };
@@ -175,22 +178,26 @@ function ThreadScreenInner() {
   ), [messageDraftScope, listingId, contextType, contextId, safeThreadLookupId]);
   const draftScopeResolutionRef = useRef<Promise<{ scope: CreationDraftScope; draft: PersistedMessageDraft | null }> | null>(null);
 
+  const [messages, setMessages] = useState<Message[]>([]);
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
+  // The newest message on screen when the last whole page was asked for (see mergeRefreshedPage).
+  const newestWhenAskedRef = useRef<number | null>(null);
+
+  const loadNewestPage = () => {
+    newestWhenAskedRef.current = newestMessageId(messagesRef.current);
+    return isNewConversation ? getOrCreateThread(safeThreadLookupId) : getThread(safeThreadLookupId);
+  };
   const { data, isLoading, error, errorStatus, refresh } = useApi(
-    () => (isNewConversation ? getOrCreateThread(safeThreadLookupId) : getThread(safeThreadLookupId)),
+    loadNewestPage,
     [safeThreadLookupId, isNewConversation],
     { enabled: isValidId },
   );
-  // Once the conversation is open, its "new message" alerts in the tray have done their
-  // job: clear them so five pushes from one member do not outlive the reply (push audit,
-  // 2026-10-18). Matched by the server's thread_id and by the /messages/<id> link.
-  useEffect(() => {
-    if (!isValidId || isNewConversation) return;
-    void dismissThreadNotifications(String(safeThreadLookupId));
-  }, [isValidId, isNewConversation, safeThreadLookupId]);
-
   // The other member, as the server describes them — the deep link may have carried no
-  // name, and never carries an avatar (B/F-20).
-  const otherUser = (data?.meta as { conversation?: { other_user?: ConversationOtherUser } } | undefined)?.conversation?.other_user;
+  // name, and never carries an avatar (B/F-20). A later look at the conversation is newer.
+  const [polled, setPolled] = useState<{ after: typeof data; conversation: MessageListResponse['meta']['conversation'] } | null>(null);
+  const conversation = (polled?.after === data ? polled?.conversation : null) ?? data?.meta?.conversation;
+  const otherUser = conversation?.other_user;
   useEffect(() => {
     if (!otherUser) return;
     const name = displayName(otherUser, '');
@@ -203,14 +210,15 @@ function ThreadScreenInner() {
     [contextId, contextType, listingId, messageThreadContext],
   );
 
-  const [messages, setMessages] = useState<Message[]>([]);
   /*
     🔴 S3-13: the thread fetched ONE page (the server sends 50) and offered no way back, so
     a long conversation was silently truncated with nothing on screen to say so. The API has
-    always accepted a cursor and returned `meta.has_more`; these hold the older pages.
+    always accepted a cursor and returned `meta.has_more`. Older pages join the one list, so
+    an edit, a deletion or a reaction reaches a message whichever page it came from.
   */
-  const [olderMessages, setOlderMessages] = useState<Message[]>([]);
   const [earlierCursor, setEarlierCursor] = useState<string | null>(null);
+  const earlierCursorRef = useRef(earlierCursor);
+  earlierCursorRef.current = earlierCursor;
   const [isLoadingEarlier, setIsLoadingEarlier] = useState(false);
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
@@ -226,16 +234,31 @@ function ThreadScreenInner() {
   const [isAppActive, setIsAppActive] = useState(appActiveRef.current);
   const recoveredVersionRef = useRef(recoveryVersion);
   // Bumped when the app returns from the background, so the thread catches up even when
-  // realtime is down or has not resubscribed (recoveryVersion only moves on resubscription).
+  // realtime is down or has not resubscribed (recoveryVersion only moves on resubscription),
+  // and when a live event was too long to carry its text.
   const [resumeVersion, setResumeVersion] = useState(0);
   const recoveredResumeRef = useRef(0);
-  const lastAppStateRef = useRef<string>(AppState.currentState);
+  const wasInBackgroundRef = useRef(AppState.currentState === 'background');
   const [messagingRestriction, setMessagingRestriction] = useState<MessagingRestrictionStatus | null>(null);
+  // The server's own words when it refused a send; the status check only ever gives staff notes.
+  const [refusalReason, setRefusalReason] = useState<string | null>(null);
+  const [restrictionVersion, setRestrictionVersion] = useState(0);
+  // Scrolled well up: the way back down is offered even when nothing new has arrived.
+  const [isScrolledUp, setIsScrolledUp] = useState(false);
+  const [isPulling, setIsPulling] = useState(false);
+  const [openPhoto, setOpenPhoto] = useState<MessageAttachment | null>(null);
+  const openExternalUrl = useOpenExternalUrl();
+  useEffect(() => {
+    if (!isLoading) setIsPulling(false);
+  }, [isLoading]);
   /*
     Messages that arrived while the member was reading older history (or while the screen
     was covered). Shown as a "N new messages" pill; cleared when they reach the bottom.
   */
   const [unseenCount, setUnseenCount] = useState(0);
+  // Counts live reaction events, so a toggle knows whether one overtook its own answer.
+  const liveReactionsRef = useRef(0);
+  const isNearBottomRef = useRef(true);
   /*
     The other member is typing. Cleared when they stop, when their message lands, and
     after 5 s regardless — a lost "stopped" must not leave them typing for ever.
@@ -271,12 +294,6 @@ function ThreadScreenInner() {
     setQuickReactFor((current) => (current === messageId ? null : messageId));
   }, []);
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
-  /*
-    "You reacted": which emoji THIS member has on each message. The server sends
-    `my_reactions` when it knows; a local toggle overrides it from then on, so the pill
-    reads as selected the moment it is tapped rather than after the next fetch.
-  */
-  const [myReactions, setMyReactions] = useState<Record<number, string[]>>({});
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
   const [failedDrafts, setFailedDrafts] = useState<FailedMessageDraft[]>([]);
   const [isRecording, setIsRecording] = useState(false);
@@ -374,7 +391,6 @@ function ThreadScreenInner() {
     cancelLabel: t('common:buttons.cancel'),
     onDiscard: discardPersistedMessageDraft,
   });
-  const [attachmentSheetVisible, setAttachmentSheetVisible] = useState(false);
   /*
     🔴 A photo upload showed a spinner with no number, no estimate and no way out: the
     shared client is built on `fetch`, which reports nothing at all while a body is
@@ -403,49 +419,99 @@ function ThreadScreenInner() {
   const recordingMountedRef = useRef(true);
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const enrichedMessages = useMemo(() => {
-    if (!isValidId || !data?.data) return null;
-    const currentUserId = authUser?.id;
-    return data.data
-      .map((message) => ({
-        ...message,
-        is_own: message.is_own ?? (currentUserId != null && message.sender_id === currentUserId),
-        sender: message.sender ?? { id: message.sender_id ?? 0, first_name: null, last_name: null, avatar_url: null },
-      }))
-      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-  }, [authUser?.id, data, isValidId]);
-
+  // Once the conversation is open, its "new message" alerts in the tray have done their
+  // job: clear them so five pushes from one member do not outlive the reply (push audit,
+  // 2026-10-18), however it was opened, and again on coming back to it from the background.
+  // Matched by the server's thread_id and by the /messages/<id> link.
   useEffect(() => {
-    if (enrichedMessages) {
-      setMessages(enrichedMessages);
+    if (!isValidId || !isFocused || !isAppActive) return;
+    void dismissThreadNotifications(String(safeThreadLookupId));
+  }, [isAppActive, isFocused, isValidId, safeThreadLookupId]);
+
+  const currentUserId = authUser?.id;
+  const complete = useCallback((message: Message): Message => ({
+    ...message,
+    is_own: message.is_own ?? (currentUserId != null && message.sender_id === currentUserId),
+    sender: message.sender ?? { id: message.sender_id ?? 0, first_name: null, last_name: null, avatar_url: null },
+  }), [currentUserId]);
+
+  /*
+    Every message this screen has been given, from any source. Live updates, polling and a
+    refresh can all bring the same one; it is announced and counted once.
+  */
+  const seenIdsRef = useRef<Set<number> | null>(null);
+  /*
+    🔴 The newest message up to which the server has told us everything. A message this phone
+    has just sent, or one from a live event, does not move it: another may have been stored just
+    before it that never reached this screen, and asking from there would skip it for good.
+  */
+  const confirmedIdRef = useRef<number | null>(null);
+  const confirmUpTo = useCallback((incoming: readonly Message[]) => {
+    const newest = newestMessageId(incoming);
+    if (newest !== null && newest > (confirmedIdRef.current ?? -Infinity)) confirmedIdRef.current = newest;
+  }, []);
+  const noteArrivals = useCallback((incoming: readonly Message[]) => {
+    const seen = seenIdsRef.current;
+    // Null until the first page is in: that is the conversation being opened, not news.
+    if (!seen) return;
+    seenIdsRef.current = new Set([...seen, ...incoming.map((message) => message.id)]);
+    // An older one is history that has only now come into view (another was removed, or it was edited).
+    const confirmed = confirmedIdRef.current ?? -Infinity;
+    const arrivals = incoming.filter((message) => (
+      !message.is_own && !message.is_deleted && message.id > confirmed && !seen.has(message.id)
+    ));
+    if (arrivals.length === 0) return;
+    const visible = isFocusedRef.current && appActiveRef.current;
+    if (visible) {
+      const latest = arrivals[arrivals.length - 1];
+      AccessibilityInfo.announceForAccessibility(arrivals.length === 1
+        ? t('thread.incoming', { name: displayName(latest.sender, unknownMemberLabel), text: spokenContent(latest, t) })
+        : t('thread.newMessages', { count: arrivals.length }));
     }
-  }, [enrichedMessages]);
+    // Not on screen, or on screen but reading older history: offer a way down to them.
+    if (!visible || !isNearBottomRef.current) setUnseenCount((count) => count + arrivals.length);
+  }, [t, unknownMemberLabel]);
 
+  /*
+    🔴 A refresh used to REPLACE the list and throw the older pages away, so pulling to
+    refresh, or simply coming back to the app, moved the reader to the end. The newest page is
+    now merged in: see lib/messages/mergeThread.ts.
+  */
+  const hasEarlierPagesRef = useRef(false);
+  const syncedAtRef = useRef<string | null>(null);
+  const applyNewestPage = useCallback((page: MessageListResponse, newestIdWhenAsked: number | null) => {
+    const incoming = (page.data ?? []).map(complete).sort(compareMessages);
+    if (seenIdsRef.current) noteArrivals(incoming);
+    else seenIdsRef.current = new Set(incoming.map((message) => message.id));
+    const hasMore = Boolean(page.meta?.has_more);
+    setMessages((loaded) => mergeRefreshedPage(loaded, { messages: incoming, hasMore, newestIdWhenAsked }));
+    const confirmed = confirmedIdRef.current;
+    confirmUpTo(incoming);
+    if (!page.meta) return;
+    syncedAtRef.current = page.meta.synced_at ?? syncedAtRef.current;
+    // Keep the place "Load earlier" had reached, unless so much arrived that there is a gap
+    // between this page and what is on screen: then it starts from here and fills the gap.
+    const leavesGap = confirmed !== null && incoming.every((message) => message.id > confirmed);
+    if (!hasEarlierPagesRef.current || (hasMore && leavesGap)) setEarlierCursor(hasMore ? page.meta.cursor : null);
+  }, [complete, confirmUpTo, noteArrivals]);
+
+  // Each answer once: applying an old one again would undo what has happened since.
+  const appliedDataRef = useRef<typeof data>(null);
   useEffect(() => {
-    // A fresh first page resets the older-history stack; `has_more` is the server's word
-    // for "there is more above this".
-    if (!data?.meta) return;
-    setOlderMessages([]);
-    setEarlierCursor(data.meta.has_more ? data.meta.cursor : null);
-  }, [data?.meta]);
+    if (!isValidId || !data?.data || appliedDataRef.current === data) return;
+    appliedDataRef.current = data;
+    applyNewestPage(data, newestWhenAskedRef.current);
+  }, [applyNewestPage, data, isValidId]);
 
   const loadEarlier = useCallback(async () => {
     if (!earlierCursor || isLoadingEarlier || !isValidId) return;
     setIsLoadingEarlier(true);
     try {
       const response = await getThread(safeThreadLookupId, earlierCursor);
-      const currentUserId = authUser?.id;
-      const older = (response.data ?? [])
-        .map((message) => ({
-          ...message,
-          is_own: message.is_own ?? (currentUserId != null && message.sender_id === currentUserId),
-          sender: message.sender ?? { id: message.sender_id ?? 0, first_name: null, last_name: null, avatar_url: null },
-        }))
-        .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-      setOlderMessages((current) => {
-        const seen = new Set(current.map((message) => message.id));
-        return [...older.filter((message) => !seen.has(message.id)), ...current];
-      });
+      const older = (response.data ?? []).map(complete);
+      hasEarlierPagesRef.current = true;
+      seenIdsRef.current = new Set([...(seenIdsRef.current ?? []), ...older.map((message) => message.id)]);
+      setMessages((loaded) => upsertMessages(loaded, older));
       setEarlierCursor(response.meta?.has_more ? response.meta.cursor : null);
     } catch (err) {
       showToast({
@@ -456,27 +522,27 @@ function ThreadScreenInner() {
     } finally {
       setIsLoadingEarlier(false);
     }
-  }, [authUser?.id, earlierCursor, isLoadingEarlier, isValidId, safeThreadLookupId, showToast, t]);
+  }, [complete, earlierCursor, isLoadingEarlier, isValidId, safeThreadLookupId, showToast, t]);
 
-  /*
-    Older pages first, then the live page. The live page is the one realtime appends to, so
-    keeping them in separate state means an incoming message cannot be lost behind history.
-  */
-  const visibleMessages = useMemo(() => {
-    if (olderMessages.length === 0) return messages;
-    const seen = new Set(messages.map((message) => message.id));
-    return [...olderMessages.filter((message) => !seen.has(message.id)), ...messages];
-  }, [messages, olderMessages]);
-  const visibleMessagesRef = useRef(visibleMessages);
-  visibleMessagesRef.current = visibleMessages;
   // Day chips and bubble grouping are derived, never stored; the list renders these rows.
   const threadRows = useMemo(
-    () => buildThreadRows(visibleMessages, { now: Date.now(), t }),
-    [t, visibleMessages],
+    () => buildThreadRows(messages, { now: Date.now(), t }),
+    [t, messages],
   );
-  const myReactionsFor = useCallback((message: Message): string[] => (
-    myReactions[message.id] ?? message.my_reactions ?? []
-  ), [myReactions]);
+  /*
+    A deletion for both sides leaves a line in its place. Nothing is left to edit, react to,
+    copy or look at.
+  */
+  const removeLocally = useCallback((messageId: number, scope: 'self' | 'everyone') => {
+    setMessages((loaded) => (scope === 'self'
+      ? loaded.filter((message) => message.id !== messageId)
+      : loaded.map((message) => (message.id === messageId
+        ? { ...message, body: '', content: undefined, is_deleted: true, reactions: {}, my_reactions: [], attachments: [], audio_url: null }
+        : message))));
+    setEditingMessage((current) => (current?.id === messageId ? null : current));
+    setOptionsMessage((current) => (current?.id === messageId ? null : current));
+    setQuickReactFor((current) => (current === messageId ? null : current));
+  }, []);
 
   // Fetching a thread marks it read server-side (MessagesController::show calls
   // markAsRead), so the badge is now stale by however many messages this
@@ -494,7 +560,6 @@ function ThreadScreenInner() {
     the list handles the other direction — older messages loading above the first visible
     one no longer move it.
   */
-  const isNearBottomRef = useRef(true);
   const readerHasScrolledRef = useRef(false);
   const [preserveHistoryPosition, setPreserveHistoryPosition] = useState(false);
   const messageContentHeightRef = useRef(0);
@@ -507,17 +572,20 @@ function ThreadScreenInner() {
   }, []);
   const lastMessage = messages[messages.length - 1];
   useEffect(() => {
-    if (messages.length === 0) return;
-    if (!isNearBottomRef.current && !lastMessage?.is_own) return;
+    // Keyed on the LAST message, not on how many there are: older pages arriving above must
+    // not send a reader to the end because the newest message happens to be their own.
+    if (lastMessage?.id === undefined) return;
+    if (!isNearBottomRef.current && !lastMessage.is_own) return;
     isNearBottomRef.current = true;
     readerHasScrolledRef.current = false;
     setPreserveHistoryPosition(false);
+    setIsScrolledUp(false);
     setUnseenCount((count) => (count === 0 ? count : 0));
     const timer = setTimeout(() => {
       followMessageLayout();
     }, 80);
     return () => clearTimeout(timer);
-  }, [messages.length, lastMessage?.id, lastMessage?.is_own, followMessageLayout]);
+  }, [lastMessage?.id, lastMessage?.is_own, followMessageLayout]);
 
   /*
     🔴 RECEIVING and ACKNOWLEDGING are separate things, and were not (audit 2026-09-06,
@@ -639,9 +707,13 @@ function ThreadScreenInner() {
         })();
       }
       // Only a real return from the background counts, not an 'inactive' blip (system
-      // dialog, notification shade) where nothing could have been missed.
-      if (lastAppStateRef.current === 'background' && next === 'active') setResumeVersion((version) => version + 1);
-      lastAppStateRef.current = next;
+      // dialog, notification shade) where nothing could have been missed. An iPhone passes
+      // through 'inactive' on the way back, so the background is remembered until then.
+      if (next === 'background') wasInBackgroundRef.current = true;
+      if (next === 'active' && wasInBackgroundRef.current) {
+        wasInBackgroundRef.current = false;
+        setResumeVersion((version) => version + 1);
+      }
       appActiveRef.current = next === 'active';
       setIsAppActive(next === 'active');
     });
@@ -650,7 +722,6 @@ function ThreadScreenInner() {
 
   useEffect(() => {
     if (!isValidId || !safeThreadLookupId) return undefined;
-    const byCreated = (a: Message, b: Message) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
     return subscribeToConversation(safeThreadLookupId, {
       message: (incoming) => {
         // Read from refs, not from captured values: this handler is registered once and has
@@ -664,42 +735,34 @@ function ThreadScreenInner() {
             echo IS that message: replace the bubble rather than showing it twice. Never
             force `is_read` on an own message: that is the other member's tick to earn.
           */
-          setMessages((prev) => {
-            if (prev.some((message) => message.id === incoming.id)) return prev;
-            const own: Message = { ...incoming, is_own: true };
-            const pendingIndex = prev.findIndex((message) => isPendingTwin(message, own));
-            if (pendingIndex >= 0) return prev.map((message, index) => (index === pendingIndex ? own : message));
-            return [...prev, own].sort(byCreated);
-          });
+          setMessages((loaded) => upsertMessages(loaded, [{ ...incoming, is_own: true }]));
+          if (incoming.is_truncated) setResumeVersion((version) => version + 1);
           return true;
         }
         // Their message has landed, so they are no longer typing it.
         setOtherTypingState(false);
-        setMessages((prev) => {
-          if (prev.some((message) => message.id === incoming.id)) return prev;
-          const next = visible ? { ...incoming, is_read: true } : incoming;
-          return [...prev, next].sort(byCreated);
-        });
+        const arrived = complete(incoming);
+        noteArrivals([arrived]);
+        setMessages((loaded) => upsertMessages(loaded, [visible ? { ...arrived, is_read: true } : arrived]));
+        // Too long for a live event, which carried only the start: fetch the rest. Waits until
+        // the member can see the screen, because reading the conversation marks it read.
+        if (incoming.is_truncated) setResumeVersion((version) => version + 1);
         if (visible) {
           void markConversationRead(safeThreadLookupId)
             .then(() => refreshCounts(true))
             .catch(() => null);
         }
-        // Not on screen, or on screen but reading older history: offer a way down to it.
-        if (!visible || !isNearBottomRef.current) setUnseenCount((count) => count + 1);
         // An own message never counted towards the badge. One from the other side counts
         // unless a thread the member can actually see has just shown it to them.
         return visible;
       },
       read: (event: MessageReadEvent) => {
-        // The other member read what we sent: flip the ticks in scope, in both pages.
-        const flip = (list: Message[]) => list.map((message) => {
+        // The other member read what we sent: flip the ticks in scope.
+        setMessages((loaded) => loaded.map((message) => {
           if (!message.is_own || message.is_read || message.local_status === 'sending') return message;
           if (!readEventCovers(event, message.id)) return message;
           return { ...message, is_read: true, read_at: event.read_at ?? message.read_at ?? new Date().toISOString() };
-        });
-        setMessages(flip);
-        setOlderMessages(flip);
+        }));
       },
       typing: (event) => {
         setOtherTypingState(event.is_typing);
@@ -707,69 +770,79 @@ function ThreadScreenInner() {
       updated: (event) => {
         // A body the server had to cut is not worth showing; the full row comes with a refetch.
         if (event.is_truncated) {
-          void refresh();
+          setResumeVersion((version) => version + 1);
           return;
         }
-        const patch = (list: Message[]) => list.map((message) => (
-          message.id === event.id ? { ...message, body: event.body, is_edited: true } : message
-        ));
-        setMessages(patch);
-        setOlderMessages(patch);
+        setMessages((loaded) => loaded.map((message) => (
+          message.id === event.id && !message.is_deleted
+            ? { ...message, body: event.body, is_edited: true, is_truncated: false }
+            : message
+        )));
       },
       deleted: (event) => {
         // The context only forwards a `self` delete when THIS member did it (elsewhere).
-        if (event.scope === 'self') {
-          const drop = (list: Message[]) => list.filter((message) => message.id !== event.id);
-          setMessages(drop);
-          setOlderMessages(drop);
-        } else {
-          const tombstone = (list: Message[]) => list.map((message) => (
-            message.id === event.id
-              ? { ...message, body: '', is_deleted: true, reactions: {}, attachments: [], audio_url: null }
-              : message
-          ));
-          setMessages(tombstone);
-          setOlderMessages(tombstone);
-        }
-        // Nothing to edit, react to or copy from any more.
-        setEditingMessage((current) => (current?.id === event.id ? null : current));
-        setOptionsMessage((current) => (current?.id === event.id ? null : current));
-        setQuickReactFor((current) => (current === event.id ? null : current));
+        removeLocally(event.id, event.scope === 'self' ? 'self' : 'everyone');
       },
       reaction: (event) => {
+        liveReactionsRef.current += 1;
         // Set, never add: the counts are the server's totals after the toggle.
-        const apply = (list: Message[]) => list.map((message) => (
-          message.id === event.message_id ? { ...message, reactions: { ...event.counts } } : message
-        ));
-        setMessages(apply);
-        setOlderMessages(apply);
-        // My own toggle from another device keeps the "you reacted" pill honest here too.
-        if (event.actor_id === authUser?.id) {
-          setMyReactions((prev) => {
-            const message = visibleMessagesRef.current.find((item) => item.id === event.message_id);
-            const base = prev[event.message_id] ?? message?.my_reactions ?? [];
-            const next = event.action === 'removed'
-              ? base.filter((item) => item !== event.emoji)
-              : Array.from(new Set([...base, event.emoji]));
-            return { ...prev, [event.message_id]: next };
-          });
-        }
+        setMessages((loaded) => loaded.map((message) => (message.id === event.message_id ? {
+          ...message,
+          reactions: { ...event.counts },
+          // My own toggle from another device keeps the "you reacted" pill honest here too.
+          my_reactions: event.actor_id === currentUserId
+            ? toggled(message.my_reactions, event.emoji, event.action !== 'removed')
+            : message.my_reactions,
+        } : message)));
       },
     });
-  }, [authUser?.id, isValidId, refresh, refreshCounts, safeThreadLookupId, setOtherTypingState, subscribeToConversation]);
+  }, [complete, currentUserId, isValidId, noteArrivals, refreshCounts, removeLocally, safeThreadLookupId, setOtherTypingState, subscribeToConversation]);
+
+  /** One quiet look at the conversation; `full` re-reads the newest page. See useThreadPolling. */
+  const lookForNews = useCallback(async (full: boolean) => {
+    const confirmed = confirmedIdRef.current;
+    if (full || confirmed === null) {
+      const newestWhenAsked = newestMessageId(messagesRef.current);
+      const page = await getThread(safeThreadLookupId);
+      if (!recordingMountedRef.current) return;
+      applyNewestPage(page, newestWhenAsked);
+      setPolled({ after: data, conversation: page.meta?.conversation });
+      return;
+    }
+    const answer = await getThread(safeThreadLookupId, threadCursorFor(confirmed), {
+      direction: 'newer',
+      updatedSince: syncedAtRef.current,
+    });
+    if (!recordingMountedRef.current) return;
+    syncedAtRef.current = answer.meta?.synced_at ?? syncedAtRef.current;
+    setPolled({ after: data, conversation: answer.meta?.conversation });
+    if (!answer.data?.length) return;
+    // Changes to messages on earlier pages come too. While those pages are not loaded, showing
+    // one would leave a hole under it; "Load earlier" brings it as it now is.
+    const oldestLoaded = oldestMessageId(messagesRef.current);
+    const incoming = answer.data.map(complete).filter((message) => (
+      message.id > confirmed || !earlierCursorRef.current || (oldestLoaded !== null && message.id >= oldestLoaded)
+    ));
+    noteArrivals(incoming);
+    confirmUpTo(incoming);
+    // Anything new from the other member is marked read by the effect below, while visible.
+    setMessages((loaded) => upsertMessages(loaded, incoming));
+  }, [applyNewestPage, complete, confirmUpTo, data, noteArrivals, safeThreadLookupId]);
+  useThreadPolling(safeThreadLookupId, isValidId && Boolean(data) && isFocused && isAppActive, isSending, lookForNews);
 
   /*
     Returning to a thread that took messages while it was covered clears them once, here,
-    rather than leaving the member to shake off a stale badge by tapping something.
+    rather than leaving the member to shake off a stale badge by tapping something. Never
+    while the app is in the background: the screen stays focused there, unseen.
   */
   useEffect(() => {
-    if (!isFocused || !isValidId || !safeThreadLookupId) return;
+    if (!isFocused || !isAppActive || !isValidId || !safeThreadLookupId) return;
     if (!messages.some((message) => !message.is_own && message.is_read === false)) return;
     setMessages((prev) => prev.map((message) => (message.is_own ? message : { ...message, is_read: true })));
     void markConversationRead(safeThreadLookupId)
       .then(() => refreshCounts(true))
       .catch(() => null);
-  }, [isFocused, isValidId, messages, refreshCounts, safeThreadLookupId]);
+  }, [isAppActive, isFocused, isValidId, messages, refreshCounts, safeThreadLookupId]);
 
   useEffect(() => {
     recordingMountedRef.current = true;
@@ -787,6 +860,7 @@ function ThreadScreenInner() {
     readerHasScrolledRef.current = false;
     setPreserveHistoryPosition(false);
     setUnseenCount(0);
+    setIsScrolledUp(false);
     flatListRef.current?.scrollToEnd({ animated: true });
   }, []);
 
@@ -798,12 +872,10 @@ function ThreadScreenInner() {
   const resolvedRecipientId = useMemo(() => {
     if (!isValidId) return null;
     if (isNewConversation && safeThreadLookupId > 0) return safeThreadLookupId;
-    const thread = data as (typeof data & { meta?: { conversation?: { other_user?: { id?: number } } } }) | undefined;
-    const metaId = thread?.meta?.conversation?.other_user?.id;
-    if (metaId) return metaId;
+    if (otherUser?.id) return otherUser.id;
     const incoming = data?.data?.find((message) => !message.is_own);
     return incoming?.sender?.id ?? incoming?.sender_id ?? null;
-  }, [data, isNewConversation, isValidId, safeThreadLookupId]);
+  }, [data, isNewConversation, isValidId, otherUser?.id, safeThreadLookupId]);
 
   useEffect(() => {
     if (!isValidId) return undefined;
@@ -823,7 +895,33 @@ function ThreadScreenInner() {
     return () => {
       cancelled = true;
     };
-  }, [isValidId, resolvedRecipientId]);
+  }, [isValidId, resolvedRecipientId, restrictionVersion]);
+
+  // Told on opening, before anything is typed. An older server says nothing here; the member
+  // then learns it from the refusal, as before.
+  const safeguarding = conversation?.safeguarding?.restricted ? conversation.safeguarding : null;
+  const isComposerClosed = Boolean(safeguarding) || messagingRestriction?.messaging_disabled === true;
+  const recheckRestrictions = useCallback(() => {
+    setRefusalReason(null);
+    setRestrictionVersion((version) => version + 1);
+    refresh();
+  }, [refresh]);
+  /*
+    A refused send also closes the box here, for the older server that says nothing about
+    safeguarding. When the conversation says contact is now allowed, that must be asked again:
+    the notice with the button has gone, so nothing else on the screen would.
+  */
+  const wasSafeguardedRef = useRef(false);
+  const isSafeguarded = Boolean(safeguarding);
+  useEffect(() => {
+    if (isSafeguarded) {
+      wasSafeguardedRef.current = true;
+    } else if (wasSafeguardedRef.current) {
+      wasSafeguardedRef.current = false;
+      setRefusalReason(null);
+      setRestrictionVersion((version) => version + 1);
+    }
+  }, [isSafeguarded]);
 
   // Same rule and cause-agnostic wording as the websites: shown unless the
   // community copies nothing AND no supporter may view this conversation, so a
@@ -833,14 +931,19 @@ function ThreadScreenInner() {
 
   const typingSender = useTypingSender(
     resolvedRecipientId,
-    !messagingRestriction?.messaging_disabled && isFocused,
+    !isComposerClosed && isFocused,
   );
   typingSenderRef.current = typingSender;
 
   const newConversationOptions = useMemo<SendMessageOptions | undefined>(() => {
     if (!isNewConversation) return undefined;
     const options: SendMessageOptions = {};
-    if (listingId) options.listing_id = listingId;
+    if (listingId) {
+      options.listing_id = listingId;
+      // An older server keeps only the general pair, so a listing is sent both ways.
+      options.context_type = 'listing';
+      options.context_id = listingId;
+    }
     if (contextType && contextId) {
       options.context_type = contextType;
       options.context_id = contextId;
@@ -848,10 +951,54 @@ function ThreadScreenInner() {
     return Object.keys(options).length > 0 ? options : undefined;
   }, [contextId, contextType, isNewConversation, listingId]);
 
+  /**
+   * Tells the member why a text or a voice message was not sent.
+   *
+   * 🔴 A refusal is not a failure, and must not invite a retry.
+   *
+   * The legal-acceptance gate is attached per write route, so sending a message is one of
+   * the actions it refuses. `lib/api/client.ts` already opens the acceptance screen
+   * centrally for `LEGAL_ACCEPTANCE_REQUIRED` — so the member gets the screen that
+   * explains it AND, on top of it, a red "Message failed to send. Tap to retry." Measured
+   * on a device 2026-08-22. Retrying changes nothing until they accept, and two
+   * simultaneous explanations of the same event is worse than one.
+   *
+   * The caller has restored what was being sent, so accepting and pressing send loses
+   * nothing.
+   */
+  const reportSendFailure = useCallback((err: unknown, fallback: string) => {
+    if (err instanceof ApiResponseError && err.code === 'LEGAL_ACCEPTANCE_REQUIRED') {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      return;
+    }
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    const description = describeApiError(err, fallback);
+    /*
+      🔴 A 403 is a policy answer, not a fault: this member is blocked, needs vetting, is
+      under a safeguarding restriction, or messaging is switched off for them. It used
+      to be shown as "Message could not be sent. Please try again" — and retried forever
+      (audit 2026-09-07, B/F-05). Show the server's sentence, and close the composer the
+      way a known restriction does, so the next tap is not another refusal.
+    */
+    if (err instanceof ApiResponseError && err.status === 403) {
+      setRefusalReason(description);
+      setMessagingRestriction((previous) => ({
+        ...previous,
+        messaging_disabled: true,
+        under_monitoring: previous?.under_monitoring ?? false,
+        restriction_reason: err.message,
+      }));
+      // The conversation carries the checks needed and the way to ask a coordinator.
+      if (err.code && SAFEGUARDING_CODES.has(err.code)) refresh();
+    }
+    showToast({ title: t('errors.sendFailed'), description, variant: 'danger' });
+  }, [refresh, showToast, t]);
+
   const handleSend = useCallback(async () => {
-    const body = inputTextRef.current.trim();
+    const typed = inputTextRef.current;
+    const body = typed.trim();
     if ((!body && pendingAttachments.length === 0) || sendInFlightRef.current || resolvedRecipientId === null) return;
-    if (messagingRestriction?.messaging_disabled) {
+    if (isComposerClosed) {
       showToast({ title: t('thread.messagingRestrictedTitle'), description: t('thread.messagingRestrictedContact'), variant: 'warning' });
       return;
     }
@@ -902,7 +1049,7 @@ function ThreadScreenInner() {
     const preparedForRecovery = await writeCurrentMessageDraft(true);
     if (!preparedForRecovery) {
       sendInFlightRef.current = false;
-      showToast({ title: t('errors.sendFailed'), description: t('errors.sendFailed'), variant: 'danger' });
+      showToast({ title: t('errors.sendFailed'), description: t('thread.sendFailed'), variant: 'danger' });
       return;
     }
     let operation: Awaited<ReturnType<typeof reserveMessageOperation>>;
@@ -914,7 +1061,7 @@ function ThreadScreenInner() {
       sendInFlightRef.current = false;
       if (recordingMountedRef.current) {
         setIsSending(false);
-        showToast({ title: t('errors.sendFailed'), description: describeApiError(err, t('errors.sendFailed')), variant: 'danger' });
+        showToast({ title: t('errors.sendFailed'), description: describeApiError(err, t('thread.sendFailed')), variant: 'danger' });
       }
       return;
     }
@@ -932,7 +1079,7 @@ function ThreadScreenInner() {
       id: Date.now(),
       body,
       sender: { id: -1, name: t('common:labels.you'), avatar_url: null },
-      created_at: new Date().toISOString(),
+      created_at: sendingTime(messagesRef.current),
       is_own: true,
       is_voice: false,
       audio_url: null,
@@ -943,11 +1090,13 @@ function ThreadScreenInner() {
     };
 
     setMessages((prev) => [...prev, optimistic]);
-    inputTextRef.current = '';
-    attachmentsRef.current = [];
-    setInputText('');
-    setPendingAttachments([]);
-    Keyboard.dismiss();
+    // The box stays open while the draft is being sealed: what was added since the tap is the
+    // start of the next message, and stays.
+    const sentIds = new Set(pendingAttachments.map((attachment) => attachment.id));
+    inputTextRef.current = textAddedSince(typed, inputTextRef.current);
+    attachmentsRef.current = attachmentsRef.current.filter((attachment) => !sentIds.has(attachment.id));
+    setInputText(inputTextRef.current);
+    setPendingAttachments(attachmentsRef.current);
     setIsSending(true);
 
     const controller = pendingAttachments.length > 0 ? new AbortController() : null;
@@ -972,12 +1121,7 @@ function ThreadScreenInner() {
         await completeMessageOperation(operation);
       }
       if (!recordingMountedRef.current) return;
-      setMessages((prev) => {
-        if (prev.some((message) => message.id === res.data.id)) {
-          return prev.filter((message) => message.id !== optimistic.id);
-        }
-        return prev.map((message) => (message.id === optimistic.id ? { ...res.data, is_own: true } : message));
-      });
+      setMessages((loaded) => settleSent(loaded, optimistic.id, res.data));
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (err) {
       if (!recordingMountedRef.current) return;
@@ -997,19 +1141,6 @@ function ThreadScreenInner() {
         });
       }
 
-      /**
-       * 🔴 A refusal is not a failure, and must not invite a retry.
-       *
-       * The legal-acceptance gate is attached per write route, so sending a message is one of
-       * the actions it refuses. `lib/api/client.ts` already opens the acceptance screen
-       * centrally for `LEGAL_ACCEPTANCE_REQUIRED` — so the member gets the screen that
-       * explains it AND, on top of it, a red "Message failed to send. Tap to retry." Measured
-       * on a device 2026-08-22. Retrying changes nothing until they accept, and two
-       * simultaneous explanations of the same event is worse than one.
-       *
-       * The message body is still restored above, so accepting and pressing send loses
-       * nothing.
-       */
       /*
         🔴 The member stopping their own upload is not a failure and must not be
         reported as one. The composer has already been restored above, so cancelling
@@ -1020,37 +1151,7 @@ function ThreadScreenInner() {
         return;
       }
 
-      const refusedPendingAcceptance =
-        err instanceof ApiResponseError && err.code === 'LEGAL_ACCEPTANCE_REQUIRED';
-
-      void Haptics.notificationAsync(
-        refusedPendingAcceptance
-          ? Haptics.NotificationFeedbackType.Warning
-          : Haptics.NotificationFeedbackType.Error,
-      );
-
-      if (!refusedPendingAcceptance) {
-        /*
-          🔴 A 403 is a policy answer, not a fault: this member is blocked, needs vetting, is
-          under a safeguarding restriction, or messaging is switched off for them. It used
-          to be shown as "Message could not be sent. Please try again" — and retried forever
-          (audit 2026-09-07, B/F-05). Show the server's sentence, and close the composer the
-          way a known restriction does, so the next tap is not another refusal.
-        */
-        const refusedByPolicy = err instanceof ApiResponseError && err.status === 403;
-        if (refusedByPolicy) {
-          setMessagingRestriction((previous) => ({
-            messaging_disabled: true,
-            under_monitoring: previous?.under_monitoring ?? false,
-            restriction_reason: err.message,
-          }));
-        }
-        showToast({
-          title: t('errors.sendFailed'),
-          description: describeApiError(err, t('thread.sendFailed')),
-          variant: 'danger',
-        });
-      }
+      reportSendFailure(err, t('thread.sendFailed'));
     } finally {
       sendInFlightRef.current = false;
       if (recordingMountedRef.current) {
@@ -1059,10 +1160,10 @@ function ThreadScreenInner() {
       }
       uploadAbortRef.current = null;
     }
-  }, [editingMessage, messagingRestriction?.messaging_disabled, newConversationOptions, pendingAttachments, resolvedRecipientId, showToast, t, typingSender, writeCurrentMessageDraft]);
+  }, [editingMessage, isComposerClosed, newConversationOptions, pendingAttachments, reportSendFailure, resolvedRecipientId, showToast, t, typingSender, writeCurrentMessageDraft]);
 
   const startEditingMessage = useCallback((message: Message) => {
-    if (!message.is_own || message.is_voice || message.is_deleted || isSending || editingMessage) return;
+    if (!message.is_own || message.is_voice || message.is_deleted || message.local_status || isSending || editingMessage) return;
     const draft = { body: inputTextRef.current, attachments: attachmentsRef.current };
     if (draft.body || draft.attachments.length) {
       setFailedDrafts((drafts) => {
@@ -1095,26 +1196,17 @@ function ThreadScreenInner() {
       onConfirm: async () => {
         try {
           await deleteMessage(message.id, scope);
-          setMessages((prev) => {
-            if (scope === 'self') {
-              return prev.filter((item) => item.id !== message.id);
-            }
-            return prev.map((item) => (
-              item.id === message.id
-                ? { ...item, body: t('thread.deletedMessage'), is_deleted: true }
-                : item
-            ));
-          });
+          removeLocally(message.id, scope);
         } catch (err) {
           showToast({ title: t('errors.deleteFailedTitle'), description: describeApiError(err, t('errors.deleteFailed')), variant: 'danger' });
         }
       },
     });
-  }, [confirm, showToast, t]);
+  }, [confirm, removeLocally, showToast, t]);
 
   // Voice messages open it too (reactions and delete); a deleted message has nothing to offer.
   const openMessageOptions = useCallback((message: Message) => {
-    if (message.is_deleted) return;
+    if (message.is_deleted || message.local_status) return;
     setOptionsMessage(message);
   }, []);
 
@@ -1321,7 +1413,7 @@ function ThreadScreenInner() {
 
   const handleSendVoice = useCallback(async () => {
     if (!voiceUri || sendInFlightRef.current || resolvedRecipientId === null) return;
-    if (messagingRestriction?.messaging_disabled) {
+    if (isComposerClosed) {
       showToast({ title: t('thread.messagingRestrictedTitle'), description: t('thread.messagingRestrictedContact'), variant: 'warning' });
       return;
     }
@@ -1359,10 +1451,11 @@ function ThreadScreenInner() {
       id: Date.now(),
       body: '',
       sender: { id: -1, name: t('common:labels.you'), avatar_url: null },
-      created_at: new Date().toISOString(),
+      created_at: sendingTime(messagesRef.current),
       is_own: true,
       is_voice: true,
       audio_url: voiceUri,
+      audio_duration: recordingSeconds || null,
       reactions: {},
       is_read: false,
       local_status: 'sending',
@@ -1393,7 +1486,7 @@ function ThreadScreenInner() {
         await completeMessageOperation(operation);
       }
       if (!recordingMountedRef.current) return;
-      setMessages((prev) => prev.map((message) => (message.id === optimistic.id ? { ...response.data, is_own: true } : message)));
+      setMessages((loaded) => settleSent(loaded, optimistic.id, response.data));
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (err) {
       if (!recordingMountedRef.current) return;
@@ -1402,51 +1495,49 @@ function ThreadScreenInner() {
       voiceUriRef.current = voiceUri;
       recordingSecondsRef.current = voiceSeconds;
       setRecordingSeconds(voiceSeconds);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      showToast({ title: t('errors.sendFailed'), description: describeApiError(err, t('thread.voice.sendFailed')), variant: 'danger' });
+      reportSendFailure(err, t('thread.voice.sendFailed'));
     } finally {
       sendInFlightRef.current = false;
       if (recordingMountedRef.current) setIsSending(false);
     }
-  }, [messagingRestriction?.messaging_disabled, newConversationOptions, recordingSeconds, resolvedRecipientId, showToast, t, typingSender, voiceUri, writeCurrentMessageDraft]);
+  }, [isComposerClosed, newConversationOptions, recordingSeconds, reportSendFailure, resolvedRecipientId, showToast, t, typingSender, voiceUri, writeCurrentMessageDraft]);
 
-  const handleAttachmentOpenFailed = useCallback((err: unknown) => {
-    showToast({
-      title: t('common:errors.alertTitle'),
-      description: describeApiError(err, t('thread.attachmentOpenFailed')),
-      variant: 'danger',
+  const openFile = useCallback((file: MessageAttachment) => {
+    if (!file.url) return;
+    // 🔴 S3-12: an unhandled rejection here (a failed download, or a device with no share
+    // sheet) meant the tap simply did nothing.
+    openAuthenticatedMessageMedia(file.url, file.name || t('thread.attachments.file')).catch((err: unknown) => {
+      showToast({
+        title: t('common:errors.alertTitle'),
+        description: describeApiError(err, t('thread.attachmentOpenFailed')),
+        variant: 'danger',
+      });
     });
   }, [showToast, t]);
+  const openLink = useCallback((url: string) => { void openExternalUrl(url); }, [openExternalUrl]);
 
   const handleReaction = useCallback(async (messageId: number, emoji: string) => {
     setQuickReactFor(null);
     void Haptics.selectionAsync();
+    const liveBefore = liveReactionsRef.current;
     try {
-      const response = await toggleMessageReaction(messageId, emoji);
-      const action = response.data?.action ?? 'added';
-      setMyReactions((prev) => {
-        const message = visibleMessagesRef.current.find((item) => item.id === messageId);
-        const base = prev[messageId] ?? message?.my_reactions ?? [];
-        const next = action === 'removed' ? base.filter((item) => item !== emoji) : Array.from(new Set([...base, emoji]));
-        return { ...prev, [messageId]: next };
-      });
-      const applyCount = (message: Message): Message => {
+      const result = (await toggleMessageReaction(messageId, emoji)).data;
+      const added = result?.action !== 'removed';
+      // An older server sends no totals. Its live event carries them, to this phone as well,
+      // so count by hand only when none has arrived: doing both showed 2 for one reaction.
+      const alreadyApplied = liveReactionsRef.current !== liveBefore;
+      setMessages((loaded) => loaded.map((message) => {
         if (message.id !== messageId) return message;
-        const reactions = { ...(message.reactions ?? {}) };
-        const current = reactions[emoji] ?? 0;
-        if (action === 'removed') {
-          if (current <= 1) {
-            delete reactions[emoji];
-          } else {
-            reactions[emoji] = current - 1;
-          }
-        } else {
-          reactions[emoji] = current + 1;
-        }
-        return { ...message, reactions };
-      };
-      setMessages((prev) => prev.map(applyCount));
-      setOlderMessages((prev) => prev.map(applyCount));
+        const reactions = { ...message.reactions };
+        const next = (reactions[emoji] ?? 0) + (added ? 1 : -1);
+        if (next > 0) reactions[emoji] = next;
+        else delete reactions[emoji];
+        return {
+          ...message,
+          reactions: result?.counts ?? (alreadyApplied ? message.reactions : reactions),
+          my_reactions: result?.my_reactions ?? toggled(message.my_reactions, emoji, added),
+        };
+      }));
     } catch (err) {
       showToast({ title: t('errors.reactionFailedTitle'), description: describeApiError(err, t('errors.reactionFailed')), variant: 'danger' });
     }
@@ -1455,7 +1546,7 @@ function ThreadScreenInner() {
   if (!isValidId) {
     return (
       <ThreadShell title={t('threadTitle')} backLabel={t('common:back')}>
-        <CenteredState icon="alert-circle-outline" text={t('thread.invalidConversation')} primary={primary} />
+        <CenteredState icon="alert-circle-outline" text={t('thread.invalidConversation')} />
       </ThreadShell>
     );
   }
@@ -1475,7 +1566,7 @@ function ThreadScreenInner() {
     // succeed on a 404, so offer the way back instead (B/F-14).
     return (
       <ThreadShell title={threadTitle} backLabel={t('common:back')}>
-        <CenteredState icon="chatbubble-ellipses-outline" text={t('thread.notFound')} primary={primary} testID="thread-not-found">
+        <CenteredState icon="chatbubble-ellipses-outline" text={t('thread.notFound')} testID="thread-not-found">
           <HeroButton variant="secondary" onPress={() => router.back()}>
             <HeroButton.Label>{t('common:back')}</HeroButton.Label>
           </HeroButton>
@@ -1487,7 +1578,7 @@ function ThreadScreenInner() {
   if (error && !data) {
     return (
       <ThreadShell title={threadTitle} backLabel={t('common:back')}>
-        <CenteredState icon="warning-outline" text={t('thread.loadError')} primary={primary}>
+        <CenteredState icon="warning-outline" text={t('thread.loadError')}>
           <HeroButton variant="primary" onPress={() => void refresh()}>
             <HeroButton.Label>{t('common:buttons.retry')}</HeroButton.Label>
           </HeroButton>
@@ -1496,147 +1587,131 @@ function ThreadScreenInner() {
     );
   }
 
+  const canSendText = Boolean(inputText.trim()) || pendingAttachments.length > 0;
+
   return (
     <SafeAreaView testID="thread-screen" className="flex-1 bg-background" style={{ flex: 1, backgroundColor: theme.bg }}>
-      <AppTopBar title={threadTitle} backLabel={t('common:back')} fallbackHref="/(tabs)/messages" />
+      <ThreadHeader
+        name={threadTitle}
+        avatarUrl={otherUser?.avatar_url ?? null}
+        isOnline={otherUser?.is_online ?? false}
+        isTyping={otherTyping}
+        onOpenProfile={otherUser?.id ? openOtherProfile : undefined}
+      />
       <KeyboardAvoidingView
         className="flex-1"
         style={{ flex: 1, backgroundColor: theme.bg }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
       >
-        {/* The header is the way to the other member's profile, once the server has named them. */}
-        <ThreadHeaderCard
-          pressable={Boolean(otherUser?.id)}
-          accessibilityLabel={t('thread.viewProfile', { name: threadTitle })}
-          onPress={openOtherProfile}
-        >
-          <Avatar uri={otherUser?.avatar_url ?? null} name={threadTitle} size={42} showOnline={otherUser?.is_online ?? false} />
-          <View className="min-w-0 flex-1">
-            <Text className="text-base font-semibold" style={{ color: theme.text }} numberOfLines={1}>
-              {threadTitle}
-            </Text>
-            <Text className="text-xs" style={{ color: theme.textSecondary }} numberOfLines={1}>
-              {otherTyping
-                ? t('thread.typing', { name: threadTitle })
-                : messages.length > 0 ? t('thread.messageCount', { count: messages.length }) : t('thread.noMessages')}
-            </Text>
-          </View>
-          <Ionicons name={otherUser?.id ? 'chevron-forward' : 'lock-closed-outline'} size={16} color={theme.textMuted} />
-        </ThreadHeaderCard>
-
-        {threadContext ? (
-          <ThreadContextCard context={threadContext} t={t} theme={theme} primary={primary} />
+        {threadContext ? <ThreadContextLine context={threadContext} /> : null}
+        {showReviewNotice ? <ReviewNoticeBar /> : null}
+        {safeguarding ? (
+          <SafeguardingNotice safeguarding={safeguarding} partnerId={resolvedRecipientId} onContactAllowed={recheckRestrictions} />
+        ) : isComposerClosed ? (
+          <RestrictionNotice reason={refusalReason} />
         ) : null}
 
-        {messagingRestriction?.messaging_disabled ? (
-          <RestrictionNotice primary={primary} t={t} theme={theme} />
-        ) : null}
-
-        {showReviewNotice ? (
-          <View className="mx-4 mb-2 flex-row items-start gap-2 rounded-panel-inner px-3 py-2" style={{ backgroundColor: withAlpha(theme.warning, 0.1) }}>
-            <Ionicons name="shield-checkmark-outline" size={15} color={theme.warning} style={{ marginTop: 1 }} />
-            <Text className="min-w-0 flex-1 text-xs leading-5" style={{ color: theme.textSecondary }}>
-              {t('thread.reviewNotice')}
-            </Text>
-          </View>
-        ) : null}
-
-        <FlatList<ThreadRow>
-          ref={flatListRef}
-          data={threadRows}
-          keyExtractor={(row) => row.key}
-          maintainVisibleContentPosition={preserveHistoryPosition ? { minIndexForVisible: 0 } : undefined}
-          onLayout={followMessageLayout}
-          onContentSizeChange={(_width, height) => {
-            messageContentHeightRef.current = height;
-            followMessageLayout();
-          }}
-          onScrollBeginDrag={() => {
-            readerHasScrolledRef.current = true;
-            isNearBottomRef.current = false;
-            setPreserveHistoryPosition(true);
-          }}
-          onScroll={({ nativeEvent }) => {
-            // Initial native measurements can report y=0 before the last bubbles
-            // are laid out. Only a reader gesture should cancel following them.
-            if (!readerHasScrolledRef.current) return;
-            const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
-            isNearBottomRef.current = contentSize.height - layoutMeasurement.height - contentOffset.y < 120;
-            // Back at the bottom: everything that arrived meanwhile is now in view.
-            if (isNearBottomRef.current) setUnseenCount((count) => (count === 0 ? count : 0));
-          }}
-          scrollEventThrottle={100}
-          /*
-            🔴 S3-13: a "Load earlier messages" header, because a long conversation used to
-            stop at the server's first page of 50 with nothing to say more existed. It is a
-            deliberate tap, not an onEndReached: this list is inverted in reading order and
-            an automatic fetch at the top fights the scroll position.
-          */
-          ListHeaderComponent={
-            earlierCursor ? (
-              <View className="items-center py-3">
-                <HeroButton
-                  size="sm"
-                  variant="secondary"
-                  isDisabled={isLoadingEarlier}
-                  onPress={() => void loadEarlier()}
-                  accessibilityLabel={t('thread.loadEarlier')}
-                >
-                  {isLoadingEarlier ? <Spinner size="sm" /> : null}
-                  <HeroButton.Label>{t('thread.loadEarlier')}</HeroButton.Label>
-                </HeroButton>
+        <View className="flex-1">
+          <FlatList<ThreadRow>
+            ref={flatListRef}
+            data={threadRows}
+            keyExtractor={(row) => row.key}
+            maintainVisibleContentPosition={preserveHistoryPosition ? { minIndexForVisible: 0 } : undefined}
+            onLayout={followMessageLayout}
+            onContentSizeChange={(_width, height) => {
+              messageContentHeightRef.current = height;
+              followMessageLayout();
+            }}
+            onScrollBeginDrag={() => {
+              readerHasScrolledRef.current = true;
+              isNearBottomRef.current = false;
+              setPreserveHistoryPosition(true);
+            }}
+            onScroll={({ nativeEvent }) => {
+              // Initial native measurements can report y=0 before the last bubbles
+              // are laid out. Only a reader gesture should cancel following them.
+              if (!readerHasScrolledRef.current) return;
+              const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
+              const below = contentSize.height - layoutMeasurement.height - contentOffset.y;
+              isNearBottomRef.current = below < 120;
+              setIsScrolledUp(below > Math.max(240, layoutMeasurement.height));
+              // Back at the bottom: everything that arrived meanwhile is now in view.
+              if (isNearBottomRef.current) setUnseenCount((count) => (count === 0 ? count : 0));
+            }}
+            scrollEventThrottle={100}
+            /*
+              🔴 S3-13: a "Load earlier messages" header, because a long conversation used to
+              stop at the server's first page of 50 with nothing to say more existed. It is a
+              deliberate tap, not an onEndReached: this list is inverted in reading order and
+              an automatic fetch at the top fights the scroll position.
+            */
+            ListHeaderComponent={
+              <View>
+                {earlierCursor ? (
+                  <View className="items-center py-2">
+                    <HeroButton
+                      size="sm"
+                      variant="secondary"
+                      isDisabled={isLoadingEarlier}
+                      onPress={() => void loadEarlier()}
+                      accessibilityLabel={t('thread.loadEarlier')}
+                    >
+                      {isLoadingEarlier ? <Spinner size="sm" /> : null}
+                      <HeroButton.Label>{t('thread.loadEarlier')}</HeroButton.Label>
+                    </HeroButton>
+                  </View>
+                ) : null}
+                {showReviewNotice ? <ReviewNoticeText /> : null}
               </View>
-            ) : null
-          }
-          renderItem={({ item: row }) => (
-            row.kind === 'date' ? (
-              <DateSeparator label={row.label} />
-            ) : (
-              <MessageBubble
-                item={row.message}
-                groupPosition={row.groupPosition}
-                primary={primary}
-                theme={theme}
-                t={t}
-                unknownMemberLabel={unknownMemberLabel}
-                showQuickReactions={quickReactFor === row.message.id}
-                myReactions={myReactionsFor(row.message)}
-                onToggleQuickReactions={toggleQuickReact}
-                onReact={handleReaction}
-                onOptions={openMessageOptions}
-                onAttachmentOpenFailed={handleAttachmentOpenFailed}
+            }
+            // Tapping a message or a button with the keyboard up acts on it, first time.
+            keyboardShouldPersistTaps="handled"
+            renderItem={({ item: row }) => (
+              row.kind === 'date' ? (
+                <DateSeparator label={row.label} />
+              ) : (
+                <MessageBubble
+                  item={row.message}
+                  groupPosition={row.groupPosition}
+                  showQuickReactions={quickReactFor === row.message.id}
+                  onToggleQuickReactions={toggleQuickReact}
+                  onReact={handleReaction}
+                  onOptions={openMessageOptions}
+                  onOpenPhoto={setOpenPhoto}
+                  onOpenFile={openFile}
+                  onOpenLink={openLink}
+                  isRecording={isRecording}
+                />
+              )
+            )}
+            style={{ flex: 1, backgroundColor: theme.bg }}
+            contentContainerStyle={{
+              flexGrow: 1,
+              justifyContent: messages.length ? 'flex-start' : 'center',
+              backgroundColor: theme.bg,
+              paddingHorizontal: 12,
+              paddingVertical: 8,
+            }}
+            ListEmptyComponent={
+              <Text className="px-5 py-6 text-center text-sm leading-5" style={{ color: theme.textSecondary }}>{t('thread.noMessages')}</Text>
+            }
+            refreshControl={
+              <RefreshControl
+                // Only for a pull: catching up on its own must not throw a spinner at the reader.
+                refreshing={isPulling && isLoading}
+                onRefresh={() => {
+                  setIsPulling(true);
+                  recheckRestrictions();
+                }}
+                tintColor={primary}
+                colors={[primary]}
               />
-            )
-          )}
-          style={{ flex: 1, backgroundColor: theme.bg }}
-          contentContainerStyle={{
-            flexGrow: 1,
-            justifyContent: messages.length ? 'flex-start' : 'center',
-            backgroundColor: theme.bg,
-            paddingHorizontal: 12,
-            paddingVertical: 12,
-          }}
-          ListEmptyComponent={<EmptyThread primary={primary} text={t('thread.noMessages')} />}
-          refreshControl={
-            <RefreshControl
-              refreshing={isLoading && messages.length > 0}
-              onRefresh={refresh}
-              tintColor={primary}
-              colors={[primary]}
-            />
-          }
-          showsVerticalScrollIndicator={false}
-        />
-
-        {unseenCount > 0 ? (
-          <View className="items-center pb-1" accessibilityLiveRegion="polite">
-            <HeroButton size="sm" variant="primary" accessibilityLabel={t('thread.scrollToLatest')} onPress={jumpToLatest}>
-              <AccentIcon name="arrow-down" size={14} />
-              <HeroButton.Label>{t('thread.newMessages', { count: unseenCount })}</HeroButton.Label>
-            </HeroButton>
-          </View>
-        ) : null}
+            }
+            showsVerticalScrollIndicator={false}
+          />
+          <JumpToLatest visible={isScrolledUp} unseen={unseenCount} onPress={jumpToLatest} />
+        </View>
 
         <TypingRow visible={otherTyping} name={threadTitle} />
 
@@ -1654,37 +1729,22 @@ function ThreadScreenInner() {
         ) : null}
 
         {isRecording || voiceUri ? (
-          <Surface variant="secondary" className="mx-3 mb-2 flex-row items-center gap-3 rounded-panel-inner px-3 py-2">
-            <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: withAlpha(theme.error, isRecording ? 0.18 : 0.1) }}>
-              <Ionicons name={isRecording ? 'radio-button-on' : 'mic-outline'} size={20} color={isRecording ? theme.error : primary} />
-            </View>
-            <View className="min-w-0 flex-1">
-              <Text className="text-xs font-semibold" style={{ color: theme.text }}>
-                {isRecording ? t('thread.voice.recording') : t('thread.voice.ready')}
-              </Text>
-              <Text className="text-xs" style={{ color: theme.textMuted }}>
-                {formatRecordingTime(recordingSeconds)}
-              </Text>
-            </View>
-            {isRecording ? (
-              <HeroButton size="sm" variant="primary" onPress={() => void handleStopRecording()} accessibilityLabel={t('thread.voice.stop')}>
-                <HeroButton.Label>{t('thread.voice.stop')}</HeroButton.Label>
-              </HeroButton>
-            ) : (
-              <HeroButton isIconOnly size="sm" variant="primary" onPress={() => void handleSendVoice()} isDisabled={isSending} accessibilityLabel={t('thread.voice.send')}>
-                {isSending ? <Spinner size="sm" /> : <AccentIcon name="send" size={16} />}
-              </HeroButton>
-            )}
-            <HeroButton isIconOnly size="sm" variant="ghost" onPress={() => void handleCancelVoice()} accessibilityLabel={t('thread.voice.cancel')}>
-              <Ionicons name="close-circle-outline" size={18} color={theme.textMuted} />
-            </HeroButton>
-          </Surface>
+          <VoiceComposerBar
+            isRecording={isRecording}
+            uri={voiceUri}
+            seconds={recordingSeconds}
+            isSending={isSending}
+            canSend={!isComposerClosed}
+            onStop={() => void handleStopRecording()}
+            onSend={() => void handleSendVoice()}
+            onCancel={() => void handleCancelVoice()}
+          />
         ) : null}
 
         <Surface
           variant="default"
-          className="border-t border-border/50 px-3 py-2.5"
-          style={{ paddingBottom: Math.max(10, bottomInset) }}
+          className="border-t border-border/50 px-3 py-2"
+          style={{ paddingBottom: Math.max(8, bottomInset) }}
         >
           {/*
             Shown only while photos are actually going out. A percentage AND a way to
@@ -1746,72 +1806,25 @@ function ThreadScreenInner() {
               </View>
             </View>
           ) : null}
-          {pendingAttachments.length > 0 ? (
-            <View className="mb-2 gap-2">
-              {pendingAttachments.map((attachment) => (
-                <View key={attachment.id} className="flex-row items-start gap-2">
-                  <HeroCard variant="secondary" className="w-[96px] overflow-hidden rounded-panel-inner p-0">
-                    <Image source={{ uri: attachment.uri }} className="h-[64px] w-full" resizeMode="cover" />
-                    <HeroCard.Body className="gap-1 px-2 py-1.5">
-                      <Text className="text-[11px] font-medium" style={{ color: theme.text }} numberOfLines={1}>
-                        {attachment.name}
-                      </Text>
-                      <HeroButton
-                        size="sm"
-                        variant="ghost"
-                        accessibilityLabel={t('thread.attachments.remove', { name: attachment.name })}
-                        className="min-h-0 justify-start px-0 py-0"
-                        onPress={() => removePendingAttachment(attachment.id)}
-                      >
-                        <HeroButton.Label className="text-[11px]">{t('thread.attachments.removeLabel')}</HeroButton.Label>
-                      </HeroButton>
-                    </HeroCard.Body>
-                  </HeroCard>
-                  {/* AWID accessibility report, point 6: every photo a member sends can be described. */}
-                  <Input
-                    containerClassName="mb-0 flex-1"
-                    inputClassName="min-h-[44px] rounded-panel-inner border border-border px-3 py-2 text-[14px]"
-                    style={{ color: theme.text, backgroundColor: theme.bg }}
-                    value={attachment.alt ?? ''}
-                    onChangeText={(value) => changePendingAttachmentAlt(attachment.id, value)}
-                    placeholder={t('thread.attachments.altLabel')}
-                    placeholderTextColor={theme.textMuted}
-                    maxLength={255}
-                    accessibilityLabel={t('thread.attachments.altLabel')}
-                  />
-                </View>
-              ))}
-            </View>
+          <PendingPhotos attachments={pendingAttachments} onRemove={removePendingAttachment} onChangeAlt={changePendingAttachmentAlt} />
+          {inputText.length >= LENGTH_WARNING_FROM ? (
+            <Text testID="characters-left" className="mb-1 text-right text-xs" style={{ color: theme.textSecondary }}>
+              {t('thread.charactersLeft', { count: Math.max(0, MAX_MESSAGE_LENGTH - inputText.length) })}
+            </Text>
           ) : null}
           <View className="flex-row items-end gap-2">
             <HeroButton
               isIconOnly
-              size="lg"
               variant="secondary"
-              onPress={() => {
-                Keyboard.dismiss();
-                setAttachmentSheetVisible(true);
-              }}
-              isDisabled={Boolean(editingMessage) || Boolean(voiceUri) || isRecording || pendingAttachments.length >= MAX_ATTACHMENTS || messagingRestriction?.messaging_disabled}
+              onPress={() => void handlePickImages()}
+              isDisabled={Boolean(editingMessage) || Boolean(voiceUri) || isRecording || pendingAttachments.length >= MAX_ATTACHMENTS || isComposerClosed}
               accessibilityLabel={t('thread.attachments.add')}
             >
               <Ionicons name="attach-outline" size={20} color={theme.textSecondary} />
             </HeroButton>
-            {!inputText.trim() && pendingAttachments.length === 0 && !voiceUri ? (
-              <HeroButton
-                isIconOnly
-                size="lg"
-                variant="secondary"
-                onPress={() => void handleStartRecording()}
-                isDisabled={Boolean(editingMessage) || isRecording || messagingRestriction?.messaging_disabled}
-                accessibilityLabel={t('thread.voice.record')}
-              >
-                <Ionicons name="mic-outline" size={20} color={theme.textSecondary} />
-              </HeroButton>
-            ) : null}
             <Input
               containerClassName="mb-0 flex-1"
-              inputClassName="min-h-[44px] max-h-[120px] flex-1 rounded-[22px] border border-border px-4 pb-2.5 pt-2.5 text-[15px]"
+              inputClassName="min-h-[48px] max-h-[120px] flex-1 rounded-[24px] border border-border px-4 pb-3 pt-3 text-[15px]"
               style={{ color: theme.text, backgroundColor: theme.bg }}
               value={inputText}
               onChangeText={handleInputTextChange}
@@ -1819,38 +1832,44 @@ function ThreadScreenInner() {
               placeholder={t('thread.inputPlaceholder')}
               placeholderTextColor={theme.textMuted}
               multiline
-              maxLength={1000}
+              maxLength={MAX_MESSAGE_LENGTH}
+              editable={!isComposerClosed}
               returnKeyType="default"
               accessibilityLabel={t('thread.inputPlaceholder')}
             />
-            <HeroButton
-              isIconOnly
-              size="lg"
-              variant="primary"
-              onPress={handleSend}
-              isDisabled={isSending || (!inputText.trim() && pendingAttachments.length === 0) || messagingRestriction?.messaging_disabled}
-              accessibilityLabel={editingMessage ? t('thread.saveEdit') : t('thread.send')}
-            >
-              {isSending ? <Spinner size="sm" /> : <AccentIcon name={editingMessage ? 'checkmark' : 'send'} size={18} />}
-            </HeroButton>
+            {/* One button at the end: the microphone while there is nothing to send. */}
+            {canSendText || isSending || editingMessage ? (
+              <HeroButton
+                isIconOnly
+                variant="primary"
+                onPress={handleSend}
+                isDisabled={isSending || !canSendText || isComposerClosed}
+                accessibilityLabel={editingMessage ? t('thread.saveEdit') : t('thread.send')}
+              >
+                {isSending ? <Spinner size="sm" /> : <AccentIcon name={editingMessage ? 'checkmark' : 'send'} size={18} />}
+              </HeroButton>
+            ) : (
+              <HeroButton
+                isIconOnly
+                variant="secondary"
+                onPress={() => void handleStartRecording()}
+                isDisabled={isRecording || Boolean(voiceUri) || isComposerClosed}
+                accessibilityLabel={t('thread.voice.record')}
+              >
+                <Ionicons name="mic-outline" size={20} color={theme.textSecondary} />
+              </HeroButton>
+            )}
           </View>
         </Surface>
       </KeyboardAvoidingView>
-      <ActionSheet
-        visible={attachmentSheetVisible}
-        onClose={() => setAttachmentSheetVisible(false)}
-        title={t('thread.attachments.title')}
-        actions={[
-          { label: t('thread.attachments.photoLibrary'), icon: 'image-outline', onPress: () => void handlePickImages() },
-        ]}
-      />
+      <PhotoViewer photo={openPhoto} onClose={() => setOpenPhoto(null)} />
       <ActionSheet
         visible={Boolean(optionsMessage)}
         onClose={() => setOptionsMessage(null)}
         title={t('thread.messageOptions')}
         header={optionsMessage && !optionsMessage.is_deleted ? (
           <ReactionRow
-            mine={myReactionsFor(optionsMessage)}
+            mine={messages.find((message) => message.id === optionsMessage.id)?.my_reactions ?? []}
             onReact={(emoji) => {
               const target = optionsMessage;
               setOptionsMessage(null);
@@ -1868,142 +1887,6 @@ function ThreadScreenInner() {
       />
       {confirmDialog}
     </SafeAreaView>
-  );
-}
-
-function AuthenticatedMessageImage({ path }: { path: string }) {
-  const [source, setSource] = useState<{ uri: string; headers: Record<string, string> } | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    void authenticatedMediaRequest(path).then((request) => {
-      if (active) setSource(request);
-    }).catch(() => {
-      if (active) setSource(null);
-    });
-    return () => { active = false; };
-  }, [path]);
-
-  return source ? (
-    <Image source={source} className="h-[132px] w-[180px] rounded-panel-inner" resizeMode="cover" />
-  ) : (
-    <View className="h-[132px] w-[180px] rounded-panel-inner bg-default-100" />
-  );
-}
-
-function ThreadHeaderCard({
-  pressable,
-  accessibilityLabel,
-  onPress,
-  children,
-}: {
-  pressable: boolean;
-  accessibilityLabel: string;
-  onPress: () => void;
-  children: React.ReactNode;
-}) {
-  const card = (
-    <Surface variant="secondary" className="flex-row items-center gap-3 rounded-panel-inner p-3">
-      {children}
-    </Surface>
-  );
-  if (!pressable) return <View className="mx-4 mb-2 mt-3">{card}</View>;
-  return (
-    <NativePressable className="mx-4 mb-2 mt-3" accessibilityLabel={accessibilityLabel} onPress={onPress} feedback="highlight">
-      {card}
-    </NativePressable>
-  );
-}
-
-/** A small centred day chip. Announced as a heading so a screen reader can skip by day. */
-function DateSeparator({ label }: { label: string }) {
-  return (
-    <View className="items-center py-2" accessibilityRole="header" accessible accessibilityLabel={label}>
-      <Chip size="sm" variant="soft" color="default">
-        <Chip.Label>{label}</Chip.Label>
-      </Chip>
-    </View>
-  );
-}
-
-function RestrictionNotice({
-  primary,
-  t,
-  theme,
-}: {
-  primary: string;
-  t: (key: string, options?: Record<string, unknown>) => string;
-  theme: ReturnType<typeof useTheme>;
-}) {
-  return (
-    <HeroCard variant="secondary" className="mx-4 mb-2 overflow-hidden rounded-panel p-0">
-      <View className="h-1 w-full" style={{ backgroundColor: theme.error }} />
-      <HeroCard.Body className="flex-row items-start gap-3 px-4 py-3">
-        <View className="h-10 w-10 items-center justify-center rounded-panel-inner" style={{ backgroundColor: withAlpha(theme.error, 0.12) }}>
-          <Ionicons name="warning-outline" size={21} color={theme.error} />
-        </View>
-        <View className="min-w-0 flex-1 gap-1">
-          <Text className="text-sm font-semibold" style={{ color: theme.text }}>
-            {t('thread.messagingRestrictedTitle')}
-          </Text>
-          <Text className="text-xs leading-5" style={{ color: theme.textSecondary }}>
-            {t('thread.messagingRestrictedContact')}
-          </Text>
-        </View>
-        <Ionicons name="lock-closed-outline" size={16} color={primary} />
-      </HeroCard.Body>
-    </HeroCard>
-  );
-}
-
-function ThreadContextCard({
-  context,
-  t,
-  theme,
-  primary,
-}: {
-  context: ThreadContext;
-  t: (key: string, options?: Record<string, unknown>) => string;
-  theme: ReturnType<typeof useTheme>;
-  primary: string;
-}) {
-  const config = THREAD_CONTEXT_CONFIG[context.type];
-  const typeLabel = t(config.labelKey);
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t('context.open')}
-      className="mx-4 mb-2"
-      style={{ alignSelf: 'stretch', minHeight: 48 }}
-      testID="thread-context-card"
-      onPress={() => {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        router.push({ pathname: config.pathname, params: { id: String(context.id) } } as never);
-      }}
-    >
-      <HeroCard variant="secondary" className="overflow-hidden rounded-panel p-0">
-        <HeroCard.Body className="flex-row items-center gap-3 px-4 py-3">
-          <View className="h-11 w-11 items-center justify-center rounded-panel-inner" style={{ backgroundColor: withAlpha(config.color, 0.14) }}>
-            <Ionicons name={config.icon} size={22} color={config.color} />
-          </View>
-          <View className="min-w-0 flex-1 gap-1">
-            <View className="flex-row flex-wrap items-center gap-2">
-              <Text className="text-xs font-semibold uppercase" style={{ color: theme.textMuted }}>
-                {t('context.regarding')}
-              </Text>
-              <Chip size="sm" variant="secondary">
-                <Chip.Label>{typeLabel}</Chip.Label>
-              </Chip>
-            </View>
-            <Text className="text-sm font-semibold" style={{ color: theme.text }} numberOfLines={1}>
-              {t('context.title', { type: typeLabel, id: context.id })}
-            </Text>
-          </View>
-          <Ionicons name="open-outline" size={18} color={primary} />
-        </HeroCard.Body>
-      </HeroCard>
-    </Pressable>
   );
 }
 
@@ -2056,384 +1939,27 @@ function buildMessageActions(
   ];
 }
 
-function MessageBubble({
-  item,
-  groupPosition,
-  primary,
-  theme,
-  t,
-  unknownMemberLabel,
-  showQuickReactions,
-  myReactions,
-  onToggleQuickReactions,
-  onReact,
-  onOptions,
-  onAttachmentOpenFailed,
-}: {
-  item: Message;
-  groupPosition: GroupPosition;
-  primary: string;
-  theme: ReturnType<typeof useTheme>;
-  t: (key: string, options?: Record<string, unknown>) => string;
-  unknownMemberLabel: string;
-  showQuickReactions: boolean;
-  /** Emoji this member has on the message, so their pill reads as selected. */
-  myReactions: readonly string[];
-  onToggleQuickReactions: (messageId: number) => void;
-  onReact: (messageId: number, emoji: string) => void;
-  onOptions: (message: Message) => void;
-  onAttachmentOpenFailed: (error: unknown) => void;
-}) {
-  const isOwn = item.is_own;
-  // Own bubbles are painted with the community colour; white text on a pale one is unreadable.
-  const onPrimary = contrastText(primary);
-  const senderName = displayName(item.sender, unknownMemberLabel);
-  const reactions = item.reactions ?? {};
-  const hasReactions = Object.keys(reactions).length > 0;
-  const body = item.body || item.content || '';
-  // Grouped bubbles sit closer together and share one avatar, on the last of the run.
-  const grouped = groupPosition !== 'single';
-  const showAvatar = groupPosition === 'single' || groupPosition === 'last';
-
-  return (
-    <View
-      testID={`message-row-${item.id}-${groupPosition}`}
-      className={`${grouped ? 'my-0.5' : 'my-1.5'} flex-row items-end gap-2 ${isOwn ? 'justify-end pl-12' : 'justify-start pr-12'}`}
-    >
-      {!isOwn ? (
-        showAvatar
-          ? <Avatar uri={item.sender?.avatar_url ?? null} name={senderName} size={32} />
-          : <View style={{ width: 32 }} />
-      ) : null}
-      <View className={`max-w-[82%] gap-1.5 ${isOwn ? 'items-end' : 'items-start'}`}>
-        <Pressable
-          onPress={() => onToggleQuickReactions(item.id)}
-          onLongPress={item.is_deleted ? undefined : () => onOptions(item)}
-          accessibilityRole="button"
-          accessibilityLabel={t('thread.messageActions')}
-          accessibilityState={{ expanded: showQuickReactions }}
-          className="rounded-[20px] px-4 pb-2.5 pt-3 shadow-sm"
-          style={isOwn
-            ? { backgroundColor: primary, borderBottomRightRadius: 4 }
-            : { backgroundColor: theme.surface, borderBottomLeftRadius: 4, borderColor: theme.borderSubtle, borderWidth: 1 }}
-        >
-          {item.is_deleted ? (
-            <Text className="text-[14px] italic" style={{ color: isOwn ? withAlpha(onPrimary, 0.8) : theme.text }}>
-              {t('thread.deletedMessage')}
-            </Text>
-          ) : item.is_voice && item.audio_url ? (
-            <VoiceMessageBubble
-              audioUrl={resolveMediaUrl(item.audio_url) ?? item.audio_url}
-              durationMs={typeof item.audio_duration === 'number' && item.audio_duration > 0 ? item.audio_duration * 1000 : undefined}
-              isOwn={isOwn}
-              primaryColor={primary}
-              textColor={theme.text}
-              textColorSecondary={theme.textSecondary}
-            />
-          ) : item.is_voice ? (
-            <View className="flex-row items-center gap-1.5">
-              <Ionicons name="mic" size={16} color={isOwn ? withAlpha(onPrimary, 0.9) : theme.textSecondary} />
-              <Text className="text-[14px] italic" style={{ color: isOwn ? onPrimary : theme.text }}>
-                {t('thread.voiceMessage')}
-              </Text>
-            </View>
-          ) : (
-            <Text className="text-[15px] leading-6" style={{ color: isOwn ? onPrimary : theme.text }}>
-              {body}
-            </Text>
-          )}
-          {!item.is_deleted && item.attachments?.length ? (
-            <View className={`${body ? 'mt-2' : ''} gap-2`}>
-              {item.attachments.map((attachment) => {
-                const isImage = attachment.type === 'image' || attachment.mime_type?.startsWith('image/');
-                const attachmentLabel = attachment.name || t('thread.attachments.file');
-                // A photo is never announced by its file name; its sender's description
-                // when there is one (AWID accessibility report, point 6). A document keeps
-                // its name, which is what tells it apart.
-                const description = (attachment.alt_text ?? '').trim();
-                const openLabel = !isImage
-                  ? t('thread.attachments.open', { name: attachmentLabel })
-                  : description
-                    ? t('thread.attachments.openPhotoDescribed', { description })
-                    : t('thread.attachments.openPhoto');
-                return (
-                  <HeroButton
-                    key={String(attachment.id)}
-                    variant="ghost"
-                    accessibilityLabel={openLabel}
-                    className="self-start rounded-panel-inner p-0"
-                    onPress={() => {
-                      if (!attachment.url) return;
-                      // 🔴 S3-12: an unhandled rejection here (a failed download, or a device
-                      // with no share sheet) meant the tap simply did nothing.
-                      void openAuthenticatedMessageMedia(attachment.url, attachmentLabel).catch((err) => {
-                        onAttachmentOpenFailed(err);
-                      });
-                    }}
-                  >
-                    {isImage ? (
-                      <AuthenticatedMessageImage path={attachment.url} />
-                    ) : (
-                      <View className="max-w-[220px] flex-row items-center gap-2 rounded-panel-inner px-3 py-2" style={{ backgroundColor: isOwn ? 'rgba(255,255,255,0.14)' : theme.bg }}>
-                        <Ionicons name="document-text-outline" size={18} color={isOwn ? '#fff' : theme.textSecondary} />
-                        <View className="min-w-0 flex-1">
-                          <Text className="text-xs font-medium" style={{ color: isOwn ? onPrimary : theme.text }} numberOfLines={1}>
-                            {attachmentLabel}
-                          </Text>
-                          {attachment.size ? (
-                            <Text className="text-[10px]" style={{ color: isOwn ? 'rgba(255,255,255,0.7)' : theme.textMuted }}>
-                              {formatFileSize(attachment.size)}
-                            </Text>
-                          ) : null}
-                        </View>
-                      </View>
-                    )}
-                  </HeroButton>
-                );
-              })}
-            </View>
-          ) : null}
-          {item.is_edited && !item.is_deleted ? (
-            <Text className="mt-0.5 text-[10px]" style={{ color: isOwn ? 'rgba(255,255,255,0.6)' : theme.textMuted }}>
-              {t('thread.edited')}
-            </Text>
-          ) : null}
-          <View className="mt-1 flex-row items-center justify-end gap-1">
-            <Text
-              className="text-[10px]"
-              style={isOwn
-                ? { color: withAlpha(onPrimary, 0.75), textAlign: 'right' }
-                : { color: theme.textMuted, textAlign: 'right' }}
-            >
-              {formatTime(item.created_at)}
-            </Text>
-            {isOwn ? <MessageReceipt item={item} primary={primary} onPrimary={onPrimary} t={t} /> : null}
-          </View>
-        </Pressable>
-        {/*
-          Translate another member's message (AWID report, Oct 2026: the app could
-          translate only partner-community messages). The shared control hides itself
-          when the text is already in the reader's language, as on both websites.
-        */}
-        {!isOwn && !item.is_deleted && !item.is_voice && body ? (
-          <ContentTranslation contentType="message" contentId={item.id} fields={{ body }} />
-        ) : null}
-        {hasReactions ? (
-          <View className="flex-row flex-wrap gap-1.5">
-            {Object.entries(reactions).map(([emoji, count]) => {
-              // Mine reads as selected and in the community colour; the number only matters
-              // once somebody else has joined in.
-              const mine = myReactions.includes(emoji);
-              return (
-                <HeroButton
-                  key={emoji}
-                  size="sm"
-                  variant="outline"
-                  accessibilityRole="button"
-                  accessibilityLabel={mine ? t('thread.reactedWith', { emoji }) : t('thread.toggleReaction', { emoji })}
-                  accessibilityState={{ selected: mine }}
-                  className="rounded-full px-2 py-1"
-                  style={mine ? { borderColor: primary, backgroundColor: withAlpha(primary, 0.12) } : undefined}
-                  onPress={() => onReact(item.id, emoji)}
-                >
-                  <Text className="text-xs">{emoji}</Text>
-                  {count > 1 ? (
-                    <Text className="text-[11px] font-semibold" style={{ color: theme.textSecondary }}>{count}</Text>
-                  ) : null}
-                </HeroButton>
-              );
-            })}
-          </View>
-        ) : null}
-        {!item.is_deleted && showQuickReactions ? (
-          <View className="flex-row flex-wrap gap-1">
-            {REACTION_EMOJIS.map((emoji) => (
-              <HeroButton
-                key={emoji}
-                isIconOnly
-                size="sm"
-                variant={myReactions.includes(emoji) ? 'primary' : 'secondary'}
-                accessibilityRole="button"
-                accessibilityLabel={t('thread.reactWith', { emoji })}
-                accessibilityState={{ selected: myReactions.includes(emoji) }}
-                className="h-10 w-10 rounded-full"
-                style={{ width: 40, height: 40, minWidth: 40, minHeight: 40 }}
-                hitSlop={4}
-                onPress={() => onReact(item.id, emoji)}
-              >
-                <Text className="text-base">{emoji}</Text>
-              </HeroButton>
-            ))}
-            <HeroButton
-              isIconOnly
-              size="sm"
-              variant="secondary"
-              accessibilityRole="button"
-              accessibilityLabel={t('thread.messageOptions')}
-              className="h-10 w-10 rounded-full"
-              style={{ width: 40, height: 40, minWidth: 40, minHeight: 40 }}
-              hitSlop={4}
-              onPress={() => onOptions(item)}
-            >
-              <Ionicons name="ellipsis-horizontal" size={16} color={theme.textSecondary} />
-            </HeroButton>
-          </View>
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
-/*
-  Read receipts, two states only: one tick = the server has it, two ticks = the other member
-  has read it. There is no "delivered" — the API has no such state and inventing one would
-  tell the sender something nobody knows. A clock shows while the optimistic bubble waits for
-  the server. Own messages only; a received message carries no receipt.
-*/
-type ReceiptState = 'sending' | 'sent' | 'read';
-
-function receiptState(item: Message): ReceiptState {
-  if (item.local_status === 'sending') return 'sending';
-  if (item.is_read || item.read_at) return 'read';
-  return 'sent';
-}
-
-function MessageReceipt({
-  item,
-  primary,
-  onPrimary,
-  t,
-}: {
-  item: Message;
-  primary: string;
-  onPrimary: string;
-  t: (key: string, options?: Record<string, unknown>) => string;
-}) {
-  const state = receiptState(item);
-  const icon: IoniconName = state === 'sending' ? 'time-outline' : state === 'read' ? 'checkmark-done' : 'checkmark';
-  const color = state === 'read' ? readReceiptColor(primary) : withAlpha(onPrimary, 0.75);
-  return (
-    <Ionicons
-      name={icon}
-      size={13}
-      color={color}
-      accessible
-      importantForAccessibility="yes"
-      accessibilityRole="image"
-      accessibilityLabel={t(`thread.receipt.${state}`)}
-      testID={`receipt-${state}-${item.id}`}
-    />
-  );
-}
-
-function EmptyThread({ primary, text }: { primary: string; text: string }) {
-  return (
-    <HeroCard variant="secondary" className="mx-4 my-8">
-      <HeroCard.Body className="items-center gap-3 px-5 py-6">
-        <Ionicons name="chatbubble-ellipses-outline" size={34} color={primary} />
-        <Text className="text-center text-sm leading-5 text-muted-foreground">{text}</Text>
-      </HeroCard.Body>
-    </HeroCard>
-  );
-}
-
-function ThreadShell({ title, backLabel, children }: { title: string; backLabel: string; children: React.ReactNode }) {
-  const theme = useTheme();
-
-  return (
-    <SafeAreaView className="flex-1 bg-background" style={{ flex: 1, backgroundColor: theme.bg }}>
-      <AppTopBar title={title} backLabel={backLabel} fallbackHref="/(tabs)/messages" />
-      <View className="flex-1 items-center justify-center px-6" style={{ flex: 1, backgroundColor: theme.bg }}>{children}</View>
-    </SafeAreaView>
-  );
-}
-
-function CenteredState({
-  icon,
-  text,
-  primary,
-  children,
-  testID,
-}: {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
-  text: string;
-  primary: string;
-  children?: React.ReactNode;
-  testID?: string;
-}) {
-  return (
-    <HeroCard variant="secondary" className="w-full" testID={testID}>
-      <HeroCard.Body className="items-center gap-4 px-5 py-6">
-        <Ionicons name={icon} size={34} color={primary} />
-        <Text className="text-center text-sm leading-5 text-muted-foreground">{text}</Text>
-        {children}
-      </HeroCard.Body>
-    </HeroCard>
-  );
-}
-
 function firstParam(value: string | string[] | undefined): string | undefined {
   if (Array.isArray(value)) return value[0];
   return value;
 }
 
-/** Is `pending` the optimistic bubble for the server's `incoming` copy of the same message? */
-function isPendingTwin(pending: Message, incoming: Message): boolean {
-  if (pending.local_status !== 'sending' || pending.is_voice !== Boolean(incoming.is_voice)) return false;
-  if ((pending.body ?? '').trim() !== (incoming.body ?? incoming.content ?? '').trim()) return false;
-  if ((pending.attachments?.length ?? 0) !== (incoming.attachments?.length ?? 0)) return false;
-  const gap = Math.abs(new Date(pending.created_at).getTime() - new Date(incoming.created_at).getTime());
-  return Number.isFinite(gap) && gap < 60_000;
+/** The member's own reactions after one of them is switched on or off. */
+function toggled(mine: readonly string[] | undefined, emoji: string, on: boolean): string[] {
+  const others = (mine ?? []).filter((item) => item !== emoji);
+  return on ? [...others, emoji] : others;
 }
 
-function resolveThreadContext(listingId: number | undefined, contextType: string | undefined, contextId: number | undefined): ThreadContext | null {
-  if (listingId) return { type: 'listing', id: listingId };
-  if (!contextType || !contextId || !isThreadContextType(contextType)) return null;
-  return { type: contextType, id: contextId };
+/** Swaps the waiting bubble for the server's message, which a live copy may have brought first. */
+function settleSent(loaded: readonly Message[], pendingId: number, sent: Message): Message[] {
+  const known = loaded.find((message) => message.id === sent.id);
+  return upsertMessages(loaded.filter((message) => message.id !== pendingId), [{ ...known, ...sent, is_own: true }]);
 }
 
-function resolveMessageThreadContext(messages: Message[] | undefined): ThreadContext | null {
-  if (!messages?.length) return null;
-  for (const message of messages) {
-    const listingId = parsePositiveIntValue(message.listing_id);
-    const contextId = parsePositiveIntValue(message.context_id);
-    const context = resolveThreadContext(listingId, message.context_type ?? undefined, contextId);
-    if (context) return context;
-  }
-  return null;
-}
-
-function isThreadContextType(value: string): value is ThreadContextType {
-  return Object.prototype.hasOwnProperty.call(THREAD_CONTEXT_CONFIG, value);
-}
-
-function parsePositiveInt(value: string | undefined): number | undefined {
-  if (!value) return undefined;
-  const parsed = Number.parseInt(value, 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
-}
-
-function parsePositiveIntValue(value: number | string | null | undefined): number | undefined {
-  if (value == null) return undefined;
-  const parsed = typeof value === 'number' ? value : Number.parseInt(value, 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
-}
-
-function formatTime(iso: string): string {
-  const date = new Date(iso);
-  return date.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
-}
-
-function formatFileSize(size: number): string {
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${formatDecimal(size / 1024, 1, 1)} KB`;
-  return `${formatDecimal(size / (1024 * 1024), 1, 1)} MB`;
-}
-
-function formatRecordingTime(seconds: number): string {
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-  return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
+/** Now, but never before the newest message: a phone whose clock is slow must not send upwards. */
+function sendingTime(loaded: readonly Message[]): string {
+  const newest = loaded.length ? new Date(loaded[loaded.length - 1].created_at).getTime() : 0;
+  return new Date(Math.max(Date.now(), newest || 0)).toISOString();
 }
 
 export default withRouteGate(ThreadScreen, 'thread');

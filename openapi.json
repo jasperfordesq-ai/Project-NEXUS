@@ -13905,6 +13905,11 @@
                     "type": "string",
                     "format": "binary",
                     "description": "A WebM, OGG, MP3, WAV, M4A, MP4, or AAC recording up to 10 MiB."
+                  },
+                  "listing_id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The listing the message is about. Ignored unless it belongs to the sender or the recipient."
                   }
                 }
               }

@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { AppState, FlatList, KeyboardAvoidingView, Platform } from 'react-native';
+import { AccessibilityInfo, AppState, FlatList, Keyboard, KeyboardAvoidingView, Platform } from 'react-native';
 
 // --- Mocks ---
 
@@ -124,17 +124,34 @@ jest.mock('react-i18next', () => ({
         'thread.voice.draftStorageWarning': 'The voice note is ready, but it may not survive if the app closes.',
         'thread.sendFailed': 'Message not sent.',
         'thread.goBack': 'Go back',
-        'thread.messageCount': '2 messages',
         'thread.messagingRestrictedTitle': 'Messaging paused',
         'thread.messagingRestrictedContact': 'Please contact your community team before sending more messages.',
         'thread.reviewNotice': 'Messages in this conversation may be reviewed by a coordinator for safeguarding, or visible to someone a participant trusts to support them.',
         'thread.messageOptions': 'Message options',
-        'thread.messageActions': 'Message actions',
+        'thread.online': 'Online',
+        'thread.bubbleLabel.you': 'You',
+        'thread.bubbleLabel.photos': `${String(options?.count ?? '')} photos`,
+        'thread.bubbleLabel.photoDescribed': `Photo: ${String(options?.description ?? '')}`,
+        'thread.bubbleLabel.voice': `Voice message, ${String(options?.length ?? '')}`,
+        'thread.bubbleLabel.time': `Sent at ${String(options?.time ?? '')}`,
+        'thread.bubbleHint': 'Press and hold for message options',
+        'thread.incoming': `New message from ${String(options?.name ?? '')}: ${String(options?.text ?? '')}`,
+        'thread.reactionCount': `${String(options?.emoji ?? '')}, ${String(options?.count ?? '')} reactions`,
+        'thread.notice.title': 'Messages may be reviewed for safeguarding',
+        'thread.notice.show': 'Show safeguarding notice',
+        'thread.notice.hide': 'Hide safeguarding notice',
+        'thread.safeguarding.checks': `Checks needed: ${String(options?.checks ?? '')}`,
+        'thread.safeguarding.request': 'Ask a coordinator',
+        'thread.safeguarding.requested': 'A coordinator has been told.',
+        'thread.safeguarding.requestFailed': 'Your request could not be sent.',
+        'thread.charactersLeft': `${String(options?.count ?? '')} characters left`,
+        'thread.context.unavailable': 'No longer available',
+        'thread.context.openItem': `Open ${String(options?.type ?? '')}: ${String(options?.title ?? '')}`,
+        'thread.photo.close': 'Close photo',
+        'voice.playLength': `Play voice message, ${String(options?.length ?? '')}`,
         'thread.loadEarlier': 'Load earlier messages',
         'thread.loadEarlierFailed': 'Earlier messages could not be loaded.',
         'thread.attachments.add': 'Add attachment',
-        'thread.attachments.title': 'Add attachment',
-        'thread.attachments.photoLibrary': 'Photo library',
         'thread.attachments.remove': `Remove ${String(options?.name ?? '')}`,
         'thread.attachments.uploading': `Sending photos… ${String(options?.percent ?? '')}%`,
         'thread.attachments.cancelUpload': 'Cancel upload',
@@ -177,14 +194,12 @@ jest.mock('react-i18next', () => ({
         'thread.reactions.title': 'React to this message',
         'thread.copy': 'Copy text',
         'thread.copied': 'Message copied',
-        'thread.toggleReaction': `Toggle ${String(options?.emoji ?? '')} reaction`,
-        'context.regarding': 'Regarding',
         'context.open': 'Open context',
-        'context.title': `${String(options?.type ?? '')} #${String(options?.id ?? '')}`,
         'context.type.listing': 'Listing',
         'context.type.event': 'Event',
         'context.type.job': 'Job',
         'context.type.volunteering': 'Volunteering',
+        'context.type.marketplace': 'Marketplace item',
         'errors.sendFailed': 'Send failed',
         'errors.editFailedTitle': 'Edit failed',
         'errors.editFailed': 'Could not update this message.',
@@ -285,6 +300,19 @@ const mockSendVoiceMessage = jest.fn().mockResolvedValue({
 });
 
 const mockGetThread = jest.fn();
+const mockRequestCoordinator = jest.fn();
+
+let mockAlertListener: ((notification: unknown) => void) | null = null;
+jest.mock('expo-notifications', () => ({
+  addNotificationReceivedListener: (listener: (notification: unknown) => void) => {
+    mockAlertListener = listener;
+    return { remove: jest.fn() };
+  },
+}));
+let mockConnectionState: string | null = null;
+jest.mock('@/lib/realtime', () => ({
+  getRealtimeClient: () => (mockConnectionState ? { connection: { state: mockConnectionState } } : null),
+}));
 
 jest.mock('@/lib/api/messages', () => ({
   getThread: (...args: unknown[]) => mockGetThread(...args),
@@ -299,6 +327,8 @@ jest.mock('@/lib/api/messages', () => ({
   updateMessage: (...args: unknown[]) => mockUpdateMessage(...args),
   deleteMessage: (...args: unknown[]) => mockDeleteMessage(...args),
   displayName: (user: any, fallback = 'Unknown') => user?.name ?? fallback,
+  threadCursorFor: (id: number) => `cursor-${id}`,
+  requestCoordinator: (...args: unknown[]) => mockRequestCoordinator(...args),
 }));
 
 jest.mock('expo-haptics', () => ({
@@ -363,8 +393,8 @@ jest.mock('@/components/OfflineBanner', () => () => null);
 jest.mock('@/components/VoiceMessageBubble', () => {
   const React = require('react');
   const { View } = require('react-native');
-  return (props: { durationMs?: number }) =>
-    React.createElement(View, { testID: `voice-bubble-${props.durationMs ?? 'none'}` });
+  return (props: { durationMs?: number; isDisabled?: boolean }) =>
+    React.createElement(View, { testID: `voice-bubble-${props.durationMs ?? 'none'}`, accessibilityState: { disabled: Boolean(props.isDisabled) } });
 });
 
 jest.mock('@/components/ui/AppToast', () => {
@@ -392,6 +422,7 @@ import ThreadScreen from './thread';
 import { useAppToast } from '@/components/ui/AppToast';
 import AppKeyboardAvoidingView from '@/components/ui/KeyboardAvoidingView';
 import { sendMessage } from '@/lib/api/messages';
+import { ApiResponseError } from '@/lib/api/client';
 
 const mockMessages = [
   {
@@ -672,7 +703,7 @@ describe('ThreadScreen', () => {
     expect(mockRefreshCounts).not.toHaveBeenCalled();
   });
 
-  it('renders the message input and send button', () => {
+  it('gives the microphone the send button\'s place until there is something to send', () => {
     mockUseApi.mockReturnValue({
       data: { data: mockMessages },
       isLoading: false,
@@ -680,9 +711,13 @@ describe('ThreadScreen', () => {
       refresh: jest.fn(),
     });
 
-    const { getByLabelText, getByPlaceholderText } = render(<ThreadScreen />);
-    expect(getByPlaceholderText('Type a message...')).toBeTruthy();
+    const { getByLabelText, getByPlaceholderText, queryByLabelText } = render(<ThreadScreen />);
+    expect(getByLabelText('Record voice message')).toBeTruthy();
+    expect(queryByLabelText('Send')).toBeNull();
+
+    fireEvent.changeText(getByPlaceholderText('Type a message...'), 'Hello');
     expect(getByLabelText('Send')).toBeTruthy();
+    expect(queryByLabelText('Record voice message')).toBeNull();
   });
 
   it('keeps the native chat frame full height with an explicit background', () => {
@@ -1068,7 +1103,7 @@ describe('ThreadScreen', () => {
   it('preserves a composer draft and photo when editing an older message', async () => {
     const screen = await attachAPhoto();
     fireEvent.changeText(screen.getByPlaceholderText('Type a message...'), 'Unsent photo caption');
-    fireEvent.press(screen.getAllByLabelText('Message actions')[1]);
+    fireEvent.press(screen.getAllByTestId(/^message-bubble-/)[1]);
     fireEvent.press(screen.getAllByLabelText('Message options')[0]);
     fireEvent.press(screen.getByLabelText('Edit'));
     expect(screen.queryByLabelText('Remove photo.jpg')).toBeNull();
@@ -1084,7 +1119,6 @@ describe('ThreadScreen', () => {
     mockRequestMediaLibraryPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: false });
     const screen = render(<ThreadScreen />);
     fireEvent.press(screen.getByLabelText('Add attachment'));
-    fireEvent.press(screen.getByLabelText('Photo library'));
     await waitFor(() => expect(mockLaunchImageLibraryAsync).toHaveBeenCalledTimes(1));
     expect(mockRequestMediaLibraryPermissionsAsync).not.toHaveBeenCalled();
   });
@@ -1093,8 +1127,7 @@ describe('ThreadScreen', () => {
     let finish!: (value: unknown) => void;
     mockLaunchImageLibraryAsync.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
     const screen = render(<ThreadScreen />);
-    fireEvent.press(screen.getByLabelText('Add attachment'));
-    const pick = screen.getByLabelText('Photo library');
+    const pick = screen.getByLabelText('Add attachment');
     act(() => { fireEvent.press(pick); fireEvent.press(pick); });
     expect(mockLaunchImageLibraryAsync).toHaveBeenCalledTimes(1);
     await act(async () => finish({ canceled: true, assets: null }));
@@ -1105,11 +1138,9 @@ describe('ThreadScreen', () => {
     const screen = render(<ThreadScreen />);
     fireEvent.changeText(screen.getByPlaceholderText('Type a message...'), 'Keep my caption');
     fireEvent.press(screen.getByLabelText('Add attachment'));
-    fireEvent.press(screen.getByLabelText('Photo library'));
     await waitFor(() => expect(useAppToast().show).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' })));
     expect(screen.getByPlaceholderText('Type a message...').props.value).toBe('Keep my caption');
-    if (!screen.queryByLabelText('Photo library')) fireEvent.press(screen.getByLabelText('Add attachment'));
-    fireEvent.press(screen.getByLabelText('Photo library'));
+    fireEvent.press(screen.getByLabelText('Add attachment'));
     await waitFor(() => expect(mockLaunchImageLibraryAsync).toHaveBeenCalledTimes(stage === 'picker' ? 2 : 1));
   });
 
@@ -1118,7 +1149,6 @@ describe('ThreadScreen', () => {
     mockLaunchImageLibraryAsync.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
     const screen = render(<ThreadScreen />);
     fireEvent.press(screen.getByLabelText('Add attachment'));
-    fireEvent.press(screen.getByLabelText('Photo library'));
     await waitFor(() => expect(mockLaunchImageLibraryAsync).toHaveBeenCalled());
     screen.unmount();
     await act(async () => finish({ canceled: false, assets: [{ uri: 'file:///tmp/late.jpg', fileName: 'late.jpg' }] }));
@@ -1131,7 +1161,6 @@ describe('ThreadScreen', () => {
     mockRetainMessageDraftMedia.mockReturnValueOnce(new Promise((resolve) => { finishCopy = resolve; }));
     const screen = render(<ThreadScreen />);
     fireEvent.press(screen.getByLabelText('Add attachment'));
-    fireEvent.press(screen.getByLabelText('Photo library'));
     await waitFor(() => expect(mockRetainMessageDraftMedia).toHaveBeenCalled());
     screen.unmount();
     await act(async () => finishCopy('file:///documents/message-drafts-v1/late.jpg'));
@@ -1165,7 +1194,6 @@ describe('ThreadScreen', () => {
     await waitFor(() => expect(mockLoadCreationDraft).toHaveBeenCalled());
     await act(async () => {});
     fireEvent.press(screen.getByLabelText('Add attachment'));
-    fireEvent.press(screen.getByLabelText('Photo library'));
     await waitFor(() => expect(screen.getByText('photo.jpg')).toBeTruthy());
     return screen;
   }
@@ -1263,7 +1291,6 @@ describe('ThreadScreen', () => {
     const { getByLabelText, getByPlaceholderText, getByText } = render(<ThreadScreen />);
 
     fireEvent.press(getByLabelText('Add attachment'));
-    fireEvent.press(getByLabelText('Photo library'));
 
     await waitFor(() => {
       expect(getByText('photo.jpg')).toBeTruthy();
@@ -1516,7 +1543,8 @@ describe('ThreadScreen', () => {
     const ui = render(<ThreadScreen />);
 
     await waitFor(() => expect(ui.getByText('Voice message ready')).toBeTruthy());
-    expect(ui.getByText('0:12')).toBeTruthy();
+    // Its own player, to listen before sending.
+    expect(ui.getByTestId('voice-bubble-12000')).toBeTruthy();
     expect(mockExistingMessageDraftMedia).toHaveBeenCalledWith('file:///documents/message-drafts-v1/restored-voice.m4a');
     fireEvent.press(ui.getByLabelText('Cancel voice message'));
     await waitFor(() => expect(mockRemoveMessageDraftMedia).toHaveBeenCalledWith('file:///documents/message-drafts-v1/restored-voice.m4a'));
@@ -1642,10 +1670,9 @@ describe('ThreadScreen', () => {
       expect(getByText('Please contact your community team before sending more messages.')).toBeTruthy();
     });
 
-    fireEvent.changeText(getByPlaceholderText('Type a message...'), 'Can I send?');
-    fireEvent.press(getByLabelText('Send'));
-
-    expect(sendMessage).not.toHaveBeenCalled();
+    expect(getByPlaceholderText('Type a message...').props.editable).toBe(false);
+    expect(getByLabelText('Record voice message').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    expect(getByLabelText('Add attachment').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
   });
 
   it('edits an own text message through message options', async () => {
@@ -1656,10 +1683,10 @@ describe('ThreadScreen', () => {
       refresh: jest.fn(),
     });
 
-    const { getAllByLabelText, getByDisplayValue, getByLabelText, getByText } = render(<ThreadScreen />);
+    const { getAllByLabelText, getAllByTestId, getByDisplayValue, getByLabelText, getByText } = render(<ThreadScreen />);
 
     // Quick actions are hidden until the bubble is tapped (audit 2026-09-05).
-    fireEvent.press(getAllByLabelText('Message actions')[1]);
+    fireEvent.press(getAllByTestId(/^message-bubble-/)[1]);
     fireEvent.press(getAllByLabelText('Message options')[0]);
     fireEvent.press(getByLabelText('Edit'));
 
@@ -1682,9 +1709,9 @@ describe('ThreadScreen', () => {
       refresh: jest.fn(),
     });
 
-    const { getAllByLabelText, queryByText } = render(<ThreadScreen />);
+    const { getAllByLabelText, getAllByTestId, queryByText } = render(<ThreadScreen />);
 
-    fireEvent.press(getAllByLabelText('Message actions')[0]);
+    fireEvent.press(getAllByTestId(/^message-bubble-/)[0]);
     fireEvent.press(getAllByLabelText('Message options')[0]);
     await act(async () => {
       fireEvent.press(getAllByLabelText('Delete for me')[0]);
@@ -1712,14 +1739,11 @@ describe('ThreadScreen', () => {
 
     const { getByLabelText, getByText, getByTestId } = render(<ThreadScreen />);
 
-    expect(getByText('Regarding')).toBeTruthy();
-    expect(getByText('Job #44')).toBeTruthy();
-    expect(getByTestId('thread-context-card').props.style).toEqual(expect.objectContaining({
-      alignSelf: 'stretch',
-      minHeight: 48,
-    }));
+    // Until its title is known, and when it cannot be read, its kind alone: never a number.
+    expect(getByText('Job')).toBeTruthy();
+    expect(getByTestId('thread-context-card').props.style).toEqual(expect.objectContaining({ minHeight: 48 }));
 
-    fireEvent.press(getByLabelText('Open context'));
+    fireEvent.press(getByLabelText('Job, Open context'));
 
     expect(mockRouterPush).toHaveBeenCalledWith({
       pathname: '/(modals)/job-detail',
@@ -1742,10 +1766,9 @@ describe('ThreadScreen', () => {
 
     const { getByLabelText, getByText } = render(<ThreadScreen />);
 
-    expect(getByText('Regarding')).toBeTruthy();
-    expect(getByText('Event #12')).toBeTruthy();
+    expect(getByText('Event')).toBeTruthy();
 
-    fireEvent.press(getByLabelText('Open context'));
+    fireEvent.press(getByLabelText('Event, Open context'));
 
     expect(mockRouterPush).toHaveBeenCalledWith({
       pathname: '/(modals)/event-detail',
@@ -1793,15 +1816,15 @@ describe('ThreadScreen', () => {
       refresh: jest.fn(),
     });
 
-    const { getAllByLabelText, queryByText } = render(<ThreadScreen />);
+    const { getAllByLabelText, getAllByTestId, queryByText } = render(<ThreadScreen />);
 
-    fireEvent.press(getAllByLabelText('Message actions')[0]);
+    fireEvent.press(getAllByTestId(/^message-bubble-/)[0]);
     fireEvent.press(getAllByLabelText(`React with ${thumbsUpReaction}`)[0]);
 
     await waitFor(() => {
       expect(mockToggleMessageReaction).toHaveBeenCalledWith(1, thumbsUpReaction);
       // Mine, and the only one: a selected pill with no count.
-      expect(getAllByLabelText(`You reacted with ${thumbsUpReaction}`)[0].props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
+      expect(getAllByLabelText(new RegExp(`You reacted with ${thumbsUpReaction}$`))[0].props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
     });
     expect(queryByText('1')).toBeNull();
   });
@@ -1950,16 +1973,16 @@ describe('ThreadScreen', () => {
       refresh: jest.fn(),
     });
 
-    const { getAllByLabelText, queryAllByLabelText } = render(<ThreadScreen />);
+    const { getAllByTestId, queryAllByLabelText } = render(<ThreadScreen />);
 
     // Nothing is expanded on first render — the thread reads as messages, not buttons.
     expect(queryAllByLabelText(`React with ${thumbsUpReaction}`)).toHaveLength(0);
 
-    fireEvent.press(getAllByLabelText('Message actions')[0]);
+    fireEvent.press(getAllByTestId(/^message-bubble-/)[0]);
     expect(queryAllByLabelText(`React with ${thumbsUpReaction}`)).toHaveLength(1);
 
     // Tapping the same bubble again folds it away.
-    fireEvent.press(getAllByLabelText('Message actions')[0]);
+    fireEvent.press(getAllByTestId(/^message-bubble-/)[0]);
     expect(queryAllByLabelText(`React with ${thumbsUpReaction}`)).toHaveLength(0);
   });
 });
@@ -1988,7 +2011,8 @@ describe('read receipts', () => {
   it('shows a double tick once the server says the message is read', () => {
     const screen = renderWith([{ ...mockMessages[1], is_read: true }]);
     expect(screen.getByTestId('receipt-read-2')).toBeTruthy();
-    expect(screen.getByLabelText('Read')).toBeTruthy();
+    // Said once, by the bubble itself; the tick is not a second stop.
+    expect(screen.getByTestId('message-bubble-2').props.accessibilityLabel).toMatch(/^You, Hi back!, Sent at .*, Read$/);
   });
 
   it('shows a double tick when only read_at is set', () => {
@@ -2000,7 +2024,6 @@ describe('read receipts', () => {
     const screen = renderWith([{ ...mockMessages[0], is_read: false }]);
     expect(screen.queryByTestId('receipt-sent-1')).toBeNull();
     expect(screen.queryByTestId('receipt-read-1')).toBeNull();
-    expect(screen.queryByLabelText('Sent')).toBeNull();
   });
 
   it('shows a single tick until message.read arrives, then a double tick', () => {
@@ -2082,21 +2105,21 @@ describe('read receipts', () => {
       mockConversationHandlers?.reaction?.({ message_id: 2, emoji: thumbsUpReaction, action: 'added', actor_id: 5, counts: { [thumbsUpReaction]: 2 }, sender_id: 1, receiver_id: 5 });
     });
     expect(screen.getByText('2')).toBeTruthy();
-    expect(screen.getAllByLabelText(`Toggle ${thumbsUpReaction} reaction`)[0].props.accessibilityState).toEqual(expect.objectContaining({ selected: false }));
+    expect(screen.getByLabelText(`${thumbsUpReaction}, 2 reactions`).props.accessibilityState).toEqual(expect.objectContaining({ selected: false }));
 
     // I reacted from my other phone: the pill reads as mine.
     act(() => {
       mockConversationHandlers?.reaction?.({ message_id: 2, emoji: thumbsUpReaction, action: 'added', actor_id: 1, counts: { [thumbsUpReaction]: 3 }, sender_id: 1, receiver_id: 5 });
     });
     expect(screen.getByText('3')).toBeTruthy();
-    expect(screen.getAllByLabelText(`You reacted with ${thumbsUpReaction}`)[0].props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
+    expect(screen.getAllByLabelText(new RegExp(`You reacted with ${thumbsUpReaction}$`))[0].props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
 
     // A later event with fewer counts wins outright — no local arithmetic.
     act(() => {
       mockConversationHandlers?.reaction?.({ message_id: 2, emoji: thumbsUpReaction, action: 'removed', actor_id: 1, counts: {}, sender_id: 1, receiver_id: 5 });
     });
     expect(screen.queryByText('3')).toBeNull();
-    expect(screen.queryByLabelText(`You reacted with ${thumbsUpReaction}`)).toBeNull();
+    expect(screen.queryByLabelText(new RegExp(`You reacted with ${thumbsUpReaction}$`))).toBeNull();
   });
 
   it('shows the sending clock on an optimistic message, then the sent tick after the server replies', async () => {
@@ -2108,11 +2131,11 @@ describe('read receipts', () => {
     fireEvent.press(screen.getByLabelText('Send'));
 
     await waitFor(() => expect(sendMessage).toHaveBeenCalled());
-    expect(screen.getByLabelText('Sending')).toBeTruthy();
+    expect(screen.getByTestId(/^receipt-sending-/)).toBeTruthy();
 
     await act(async () => { finish({ data: { id: 99 } }); });
     await waitFor(() => expect(screen.getByTestId('receipt-sent-99')).toBeTruthy());
-    expect(screen.queryByLabelText('Sending')).toBeNull();
+    expect(screen.queryByTestId(/^receipt-sending-/)).toBeNull();
   });
 });
 
@@ -2155,7 +2178,7 @@ describe('live thread updates', () => {
 
     expect(screen.getAllByText('Echo me')).toHaveLength(1);
     expect(screen.getByTestId('receipt-sent-300')).toBeTruthy();
-    expect(screen.queryByLabelText('Sending')).toBeNull();
+    expect(screen.queryByTestId(/^receipt-sending-/)).toBeNull();
 
     await act(async () => { finish({ data: { id: 300 } }); });
     expect(screen.getAllByText('Echo me')).toHaveLength(1);
@@ -2320,7 +2343,7 @@ describe('reactions made discoverable', () => {
 
   it('long-press on an own text message opens the sheet with six reactions, Copy, Edit and Delete', () => {
     const screen = renderWith([recentMessages[1]]);
-    fireEvent(screen.getAllByLabelText('Message actions')[0], 'longPress');
+    fireEvent(screen.getAllByTestId(/^message-bubble-/)[0], 'longPress');
 
     const sheet = screen.getByLabelText('Message options');
     expect(sheet).toBeTruthy();
@@ -2333,7 +2356,7 @@ describe('reactions made discoverable', () => {
 
   it('a reaction picked from the sheet is sent and the sheet closes', async () => {
     const screen = renderWith([recentMessages[1]]);
-    fireEvent(screen.getAllByLabelText('Message actions')[0], 'longPress');
+    fireEvent(screen.getAllByTestId(/^message-bubble-/)[0], 'longPress');
     fireEvent.press(screen.getByLabelText(`React with ${allSix[2]}`));
 
     await waitFor(() => expect(mockToggleMessageReaction).toHaveBeenCalledWith(2, allSix[2]));
@@ -2342,7 +2365,7 @@ describe('reactions made discoverable', () => {
 
   it('voice long-press offers reactions and delete only', () => {
     const screen = renderWith([recentMessages[2]]);
-    fireEvent(screen.getAllByLabelText('Message actions')[0], 'longPress');
+    fireEvent(screen.getAllByTestId(/^message-bubble-/)[0], 'longPress');
 
     expect(screen.getByLabelText('Message options')).toBeTruthy();
     allSix.forEach((emoji) => expect(screen.getByLabelText(`React with ${emoji}`)).toBeTruthy());
@@ -2353,7 +2376,7 @@ describe('reactions made discoverable', () => {
 
   it('Edit is absent for an own message older than 24 h, Copy stays', () => {
     const screen = renderWith([mockMessages[1]]);
-    fireEvent(screen.getAllByLabelText('Message actions')[0], 'longPress');
+    fireEvent(screen.getAllByTestId(/^message-bubble-/)[0], 'longPress');
 
     expect(screen.getByLabelText('Copy text')).toBeTruthy();
     expect(screen.queryByLabelText('Edit')).toBeNull();
@@ -2361,7 +2384,7 @@ describe('reactions made discoverable', () => {
 
   it('a received message offers Report message, which opens the report sheet for that message', () => {
     const screen = renderWith([mockMessages[0]]);
-    fireEvent(screen.getAllByLabelText('Message actions')[0], 'longPress');
+    fireEvent(screen.getAllByTestId(/^message-bubble-/)[0], 'longPress');
 
     fireEvent.press(screen.getByLabelText('common:memberReport.reportMessage'));
     expect(screen.queryByLabelText('Message options')).toBeNull();
@@ -2370,19 +2393,19 @@ describe('reactions made discoverable', () => {
 
   it('your own message does not offer Report message', () => {
     const screen = renderWith([recentMessages[1]]);
-    fireEvent(screen.getAllByLabelText('Message actions')[0], 'longPress');
+    fireEvent(screen.getAllByTestId(/^message-bubble-/)[0], 'longPress');
     expect(screen.queryByLabelText('common:memberReport.reportMessage')).toBeNull();
   });
 
   it('a deleted message opens nothing', () => {
     const screen = renderWith([{ ...mockMessages[1], is_deleted: true }]);
-    fireEvent(screen.getAllByLabelText('Message actions')[0], 'longPress');
+    fireEvent(screen.getAllByTestId(/^message-bubble-/)[0], 'longPress');
     expect(screen.queryByLabelText('Message options')).toBeNull();
   });
 
   it('tap reveals six quick reactions and the options button', () => {
     const screen = renderWith([mockMessages[0]]);
-    fireEvent.press(screen.getAllByLabelText('Message actions')[0]);
+    fireEvent.press(screen.getAllByTestId(/^message-bubble-/)[0]);
 
     allSix.forEach((emoji) => expect(screen.getByLabelText(`React with ${emoji}`)).toBeTruthy());
     expect(screen.getByLabelText('Message options')).toBeTruthy();
@@ -2394,16 +2417,16 @@ describe('reactions made discoverable', () => {
       { ...mockMessages[1], reactions: { [allSix[1]]: 2 } },
     ]);
 
-    const mine = screen.getByLabelText(`You reacted with ${allSix[0]}`);
+    const mine = screen.getByLabelText(`${allSix[0]}, 1 reactions. You reacted with ${allSix[0]}`);
     expect(mine.props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
     expect(screen.queryByText('1')).toBeNull();
-    expect(screen.getByLabelText(`Toggle ${allSix[1]} reaction`)).toBeTruthy();
+    expect(screen.getByLabelText(`${allSix[1]}, 2 reactions`)).toBeTruthy();
     expect(screen.getByText('2')).toBeTruthy();
   });
 
   it('Copy writes the clipboard and confirms with a toast', async () => {
     const screen = renderWith([mockMessages[1]]);
-    fireEvent(screen.getAllByLabelText('Message actions')[0], 'longPress');
+    fireEvent(screen.getAllByTestId(/^message-bubble-/)[0], 'longPress');
     fireEvent.press(screen.getByLabelText('Copy text'));
 
     await waitFor(() => expect(mockClipboardSet).toHaveBeenCalledWith('Hi back!'));
@@ -2448,7 +2471,7 @@ describe('thread polish', () => {
     jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => {});
     const screen = renderThread();
     await act(async () => {});
-    expect(screen.queryByLabelText('Jump to the latest messages')).toBeNull();
+    expect(screen.queryByTestId('thread-jump-to-latest')).toBeNull();
 
     // The member scrolls up into history.
     const list = screen.UNSAFE_getByType(FlatList);
@@ -2462,12 +2485,12 @@ describe('thread polish', () => {
       });
     });
 
-    const pill = screen.getByLabelText('Jump to the latest messages');
+    const pill = screen.getByTestId('thread-jump-to-latest');
     expect(screen.getByText('1 new messages')).toBeTruthy();
 
     fireEvent.press(pill);
     expect(scrollToEnd).toHaveBeenCalled();
-    expect(screen.queryByLabelText('Jump to the latest messages')).toBeNull();
+    expect(screen.queryByTestId('thread-jump-to-latest')).toBeNull();
     screen.unmount();
   });
 
@@ -2484,16 +2507,16 @@ describe('thread polish', () => {
         created_at: new Date().toISOString(), is_own: false, is_voice: false, audio_url: null, reactions: {}, is_read: false,
       });
     });
-    expect(screen.getByLabelText('Jump to the latest messages')).toBeTruthy();
+    expect(screen.getByTestId('thread-jump-to-latest')).toBeTruthy();
 
     act(() => list.props.onScroll({ nativeEvent: { contentOffset: { y: 1400 }, contentSize: { height: 2000 }, layoutMeasurement: { height: 600 } } }));
-    expect(screen.queryByLabelText('Jump to the latest messages')).toBeNull();
+    expect(screen.queryByTestId('thread-jump-to-latest')).toBeNull();
     screen.unmount();
   });
 
   it('opens the other member\'s profile from the header', () => {
     const screen = renderThread();
-    fireEvent.press(screen.getByLabelText("View Alice's profile"));
+    fireEvent.press(screen.getByLabelText("View Alice's profile, Online"));
     expect(mockRouterPush).toHaveBeenCalledWith({ pathname: '/(modals)/member-profile', params: { id: '5' } });
   });
 });
@@ -2534,4 +2557,509 @@ it('offers Translate under another member\'s message, never under my own or a vo
   expect(getByTestId('translate-message-1')).toBeTruthy();
   expect(queryByTestId('translate-message-2')).toBeNull();
   expect(queryByTestId('translate-message-7')).toBeNull();
+});
+
+/*
+  Messages audit, 25 December 2026. Each of these failed before the change it names.
+*/
+describe('conversation audit, 25 December 2026', () => {
+  const conversation = (extra: Record<string, unknown> = {}) => ({ other_user: { id: 5, name: 'Alice' }, ...extra });
+  const message = (id: number, extra: Record<string, unknown> = {}) => ({
+    ...mockMessages[0],
+    id,
+    body: `Message ${id}`,
+    created_at: new Date(Date.UTC(2026, 2, 10, 9, id)).toISOString(),
+    ...extra,
+  });
+  const answer = (messages: unknown[], meta: Record<string, unknown> = {}) => ({
+    data: messages,
+    meta: { per_page: 50, has_more: false, cursor: null, conversation: conversation(), ...meta },
+  });
+  const refresh = jest.fn();
+  const show = (data: unknown) => {
+    mockUseApi.mockReturnValue({ data, isLoading: false, error: null, refresh });
+  };
+  let onAppState: ((state: string) => void) | undefined;
+  let announce: jest.SpyInstance;
+
+  beforeEach(() => {
+    refresh.mockClear();
+    mockGetThread.mockReset();
+    mockRequestCoordinator.mockReset().mockResolvedValue({ data: { success: true } });
+    mockConnectionState = null;
+    mockAlertListener = null;
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, handler) => {
+      onAppState = handler as unknown as (state: string) => void;
+      return { remove: jest.fn() };
+    });
+    announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+  });
+  afterEach(() => { jest.useRealTimers(); announce.mockRestore(); });
+
+  const incoming = (id: number, extra: Record<string, unknown> = {}) => (
+    message(id, { sender_id: 5, is_read: false, ...extra }) as unknown as MockThreadMessage
+  );
+
+  it('clears the phone alerts when the conversation is opened from a profile or a listing', async () => {
+    mockThreadSearchParams = { recipientId: '42' };
+    show(answer([]));
+    render(<ThreadScreen />);
+    await waitFor(() => expect(mockDismissThreadNotifications).toHaveBeenCalledWith('42'));
+  });
+
+  it('keeps the older pages and their way up when the newest page is read again', async () => {
+    show(answer([message(30), message(31)], { has_more: true, cursor: 'c30' }));
+    mockGetThread.mockResolvedValueOnce(answer([message(10), message(11)], { has_more: true, cursor: 'c10' }));
+    const screen = render(<ThreadScreen />);
+    fireEvent.press(screen.getByLabelText('Load earlier messages'));
+    await waitFor(() => expect(screen.getByText('Message 10')).toBeTruthy());
+
+    show(answer([message(30), message(31), message(32)], { has_more: true, cursor: 'c30' }));
+    screen.rerender(<ThreadScreen />);
+    await waitFor(() => expect(screen.getByText('Message 32')).toBeTruthy());
+    expect(screen.getByText('Message 10')).toBeTruthy();
+
+    // "Load earlier" carries on from where it had reached, not from the newest page.
+    mockGetThread.mockResolvedValueOnce(answer([message(5)]));
+    fireEvent.press(screen.getByLabelText('Load earlier messages'));
+    await waitFor(() => expect(mockGetThread).toHaveBeenLastCalledWith(5, 'c10'));
+  });
+
+  it('shows an edit, a deletion and a reaction on a message from an older page', async () => {
+    mockUpdateMessage.mockResolvedValueOnce({ data: { id: 10, body: 'Edited old', is_edited: true } });
+    mockToggleMessageReaction.mockResolvedValueOnce({ data: { action: 'added', emoji: thumbsUpReaction, message_id: 10, counts: { [thumbsUpReaction]: 4 }, my_reactions: [thumbsUpReaction] } });
+    show(answer([message(30)], { has_more: true, cursor: 'c30' }));
+    const sentNow = new Date().toISOString();
+    mockGetThread.mockResolvedValueOnce(answer([message(10, { is_own: true, created_at: sentNow }), message(11)]));
+    const screen = render(<ThreadScreen />);
+    fireEvent.press(screen.getByLabelText('Load earlier messages'));
+    await waitFor(() => expect(screen.getByText('Message 10')).toBeTruthy());
+
+    fireEvent(screen.getByTestId('message-bubble-10'), 'longPress');
+    fireEvent.press(screen.getByLabelText('Edit'));
+    fireEvent.changeText(screen.getByDisplayValue('Message 10'), 'Edited old');
+    fireEvent.press(screen.getByLabelText('Save edit'));
+    await waitFor(() => expect(screen.getByText('Edited old')).toBeTruthy());
+
+    fireEvent.press(screen.getByTestId('message-bubble-10'));
+    fireEvent.press(screen.getAllByLabelText(`React with ${thumbsUpReaction}`)[0]);
+    await waitFor(() => expect(screen.getByText('4')).toBeTruthy());
+
+    fireEvent(screen.getByTestId('message-bubble-11'), 'longPress');
+    await act(async () => { fireEvent.press(screen.getByLabelText('Delete for me')); });
+    expect(screen.queryByText('Message 11')).toBeNull();
+  });
+
+  it('counts one reaction once when the live update overtakes the answer of an older server', async () => {
+    let finish!: (value: unknown) => void;
+    mockToggleMessageReaction.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    show(answer([message(30)]));
+    const screen = render(<ThreadScreen />);
+    fireEvent.press(screen.getByTestId('message-bubble-30'));
+    fireEvent.press(screen.getByLabelText(`React with ${thumbsUpReaction}`));
+    act(() => {
+      mockConversationHandlers?.reaction?.({ message_id: 30, emoji: thumbsUpReaction, action: 'added', actor_id: 1, counts: { [thumbsUpReaction]: 1 } });
+    });
+    await act(async () => { finish({ data: { action: 'added', emoji: thumbsUpReaction, message_id: 30 } }); });
+    expect(screen.getByLabelText(`${thumbsUpReaction}, 1 reactions. You reacted with ${thumbsUpReaction}`)).toBeTruthy();
+    expect(screen.queryByText('2')).toBeNull();
+  });
+
+  it('never marks a message read while the app is in the background', async () => {
+    show(answer([message(30)]));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    mockMarkConversationRead.mockClear();
+    act(() => onAppState?.('background'));
+    act(() => { mockConversationHandlers?.message?.(incoming(31)); });
+    expect(screen.getByText('Message 31')).toBeTruthy();
+    expect(mockMarkConversationRead).not.toHaveBeenCalled();
+    expect(announce).not.toHaveBeenCalled();
+
+    act(() => onAppState?.('active'));
+    await waitFor(() => expect(mockMarkConversationRead).toHaveBeenCalledWith(5));
+  });
+
+  it('catches up after a return through "inactive", as an iPhone reports it, but not after a blip', async () => {
+    show(answer([message(30)]));
+    render(<ThreadScreen />);
+    await act(async () => {});
+    act(() => onAppState?.('inactive'));
+    act(() => onAppState?.('active'));
+    expect(refresh).not.toHaveBeenCalled();
+    act(() => onAppState?.('background'));
+    act(() => onAppState?.('inactive'));
+    act(() => onAppState?.('active'));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces a message once, whether it comes live or from polling', async () => {
+    jest.useFakeTimers();
+    show(answer([message(30)]));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    act(() => { mockConversationHandlers?.message?.(incoming(31)); });
+    mockGetThread.mockResolvedValue(answer([message(31, { is_read: false }), message(32, { is_read: false })], { synced_at: 'T2' }));
+    await act(async () => { jest.advanceTimersByTime(6_000); });
+    expect(announce.mock.calls).toEqual([['New message from Alice: Message 31'], ['New message from Alice: Message 32']]);
+    await act(async () => { jest.advanceTimersByTime(6_000); });
+    expect(announce).toHaveBeenCalledTimes(2);
+    screen.unmount();
+  });
+
+  it('looks for news every 6 s without live updates, marks it read itself, and stops when unseen', async () => {
+    jest.useFakeTimers();
+    show(answer([message(30)], { synced_at: 'T1' }));
+    mockGetThread.mockResolvedValue(answer([message(31, { is_read: false })], { synced_at: 'T2' }));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    mockMarkConversationRead.mockClear();
+    await act(async () => { jest.advanceTimersByTime(6_000); });
+    expect(mockGetThread).toHaveBeenLastCalledWith(5, 'cursor-30', { direction: 'newer', updatedSince: 'T1' });
+    expect(screen.getByText('Message 31')).toBeTruthy();
+    expect(mockMarkConversationRead).toHaveBeenCalledWith(5);
+
+    await act(async () => { jest.advanceTimersByTime(6_000); });
+    expect(mockGetThread).toHaveBeenLastCalledWith(5, 'cursor-31', { direction: 'newer', updatedSince: 'T2' });
+
+    act(() => onAppState?.('background'));
+    const asked = mockGetThread.mock.calls.length;
+    await act(async () => { jest.advanceTimersByTime(60_000); });
+    expect(mockGetThread).toHaveBeenCalledTimes(asked);
+    screen.unmount();
+  });
+
+  it('looks every 30 s while live updates work, and at once when an alert for this conversation arrives', async () => {
+    jest.useFakeTimers();
+    mockConnectionState = 'connected';
+    show(answer([message(30)]));
+    mockGetThread.mockResolvedValue(answer([]));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    await act(async () => { jest.advanceTimersByTime(24_000); });
+    expect(mockGetThread).not.toHaveBeenCalled();
+    await act(async () => { jest.advanceTimersByTime(6_000); });
+    expect(mockGetThread).toHaveBeenCalledTimes(1);
+
+    const alert = (data: Record<string, unknown>) => ({ request: { content: { data } } });
+    await act(async () => { mockAlertListener?.(alert({ type: 'new_message', thread_id: 'message:77' })); });
+    expect(mockGetThread).toHaveBeenCalledTimes(1);
+    await act(async () => { mockAlertListener?.(alert({ type: 'new_message', thread_id: 'message:5' })); });
+    expect(mockGetThread).toHaveBeenCalledTimes(2);
+    screen.unmount();
+  });
+
+  it('fetches the rest of a live message that was too long to carry', async () => {
+    show(answer([message(30)]));
+    render(<ThreadScreen />);
+    await act(async () => {});
+    act(() => { mockConversationHandlers?.message?.(incoming(31, { is_truncated: true })); });
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('says why contact is restricted before anything is typed, and asks a coordinator once', async () => {
+    show(answer([], {
+      conversation: conversation({
+        safeguarding: {
+          restricted: true,
+          code: 'VETTING_REQUIRED',
+          title: 'A check is needed first',
+          message: 'Alice asks for checked members only.',
+          required_vetting_labels: ['Garda vetting'],
+          can_request_coordinator: true,
+        },
+      }),
+    }));
+    mockRequestCoordinator.mockRejectedValueOnce(new Error('offline'));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    expect(screen.getByText('A check is needed first')).toBeTruthy();
+    expect(screen.getByText('Alice asks for checked members only.')).toBeTruthy();
+    expect(screen.getByText('Checks needed: Garda vetting')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Type a message...').props.editable).toBe(false);
+
+    await act(async () => { fireEvent.press(screen.getByTestId('request-coordinator')); });
+    expect(screen.getByTestId('coordinator-failed')).toBeTruthy();
+
+    await act(async () => { fireEvent.press(screen.getByTestId('request-coordinator')); });
+    expect(mockRequestCoordinator).toHaveBeenLastCalledWith(5);
+    expect(screen.getByText('A coordinator has been told.')).toBeTruthy();
+    expect(screen.queryByTestId('request-coordinator')).toBeNull();
+  });
+
+  it('gives a refused voice message the same answer as a refused text: the reason, and a closed composer', async () => {
+    mockLoadCreationDraft.mockResolvedValueOnce({ text: '', voice: { uri: 'file:///documents/message-drafts-v1/v.m4a', durationSeconds: 4 } });
+    mockSendVoiceMessage.mockRejectedValueOnce(new ApiResponseError(403, 'Alice asks for checked members only.', undefined, 'VETTING_REQUIRED'));
+    show(answer([message(30)]));
+    const screen = render(<ThreadScreen />);
+    await waitFor(() => expect(screen.getByLabelText('Send voice message')).toBeTruthy());
+    await act(async () => { fireEvent.press(screen.getByLabelText('Send voice message')); });
+
+    await waitFor(() => expect(screen.getByTestId('thread-restriction')).toBeTruthy());
+    expect(screen.getByText('Alice asks for checked members only.')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Type a message...').props.editable).toBe(false);
+    expect(refresh).toHaveBeenCalled();
+    // The recording is still there.
+    expect(screen.getByTestId('voice-bubble-4000')).toBeTruthy();
+  });
+
+  it('keeps the review notice in the conversation and one tap away under the header', async () => {
+    show(answer([message(30)]));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    expect(screen.getByTestId('review-notice-text')).toBeTruthy();
+    expect(screen.queryByTestId('review-notice-open')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Messages may be reviewed for safeguarding. Show safeguarding notice'));
+    expect(screen.getByTestId('review-notice-open')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Messages may be reviewed for safeguarding. Hide safeguarding notice'));
+    expect(screen.queryByTestId('review-notice-open')).toBeNull();
+    expect(screen.getByTestId('review-notice-bar')).toBeTruthy();
+  });
+
+  it('names the member once, says Online, and never counts messages', async () => {
+    show(answer([message(30, { is_own: true })], { conversation: { other_user: { id: 5, name: 'Alice', is_online: true } } }));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    expect(screen.getAllByText('Alice')).toHaveLength(1);
+    expect(screen.getByText('Online')).toBeTruthy();
+  });
+
+  it('keeps the keyboard open after sending', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    show(answer([message(30)]));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    fireEvent.changeText(screen.getByPlaceholderText('Type a message...'), 'Quick one');
+    await act(async () => { fireEvent.press(screen.getByLabelText('Send')); });
+    expect(dismiss).not.toHaveBeenCalled();
+    dismiss.mockRestore();
+  });
+
+  it('allows 10,000 characters and says how many are left near the end', async () => {
+    show(answer([message(30)]));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    const box = screen.getByPlaceholderText('Type a message...');
+    expect(box.props.maxLength).toBe(10_000);
+    fireEvent.changeText(box, 'x'.repeat(8_999));
+    expect(screen.queryByTestId('characters-left')).toBeNull();
+    fireEvent.changeText(box, 'x'.repeat(9_400));
+    expect(screen.getByText('600 characters left')).toBeTruthy();
+  });
+
+  it('offers no options and no reactions on a message still being sent', async () => {
+    (sendMessage as jest.Mock).mockImplementationOnce(() => new Promise(() => {}));
+    show(answer([message(30)]));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    fireEvent.changeText(screen.getByPlaceholderText('Type a message...'), 'On its way');
+    await act(async () => { fireEvent.press(screen.getByLabelText('Send')); });
+    const bubble = screen.getByLabelText(/^You, On its way/);
+    fireEvent(bubble, 'longPress');
+    expect(screen.queryByLabelText('Message options')).toBeNull();
+    fireEvent.press(bubble);
+    expect(screen.queryByLabelText(`React with ${thumbsUpReaction}`)).toBeNull();
+  });
+
+  it('offers the way down whenever the reader is well up, with nothing new', async () => {
+    jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => {});
+    show(answer([message(30)]));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    const list = screen.UNSAFE_getByType(FlatList);
+    act(() => list.props.onScrollBeginDrag());
+    act(() => list.props.onScroll({ nativeEvent: { contentOffset: { y: 0 }, contentSize: { height: 2000 }, layoutMeasurement: { height: 600 } } }));
+    expect(screen.getByLabelText('Jump to the latest messages')).toBeTruthy();
+  });
+
+  it('opens a photo inside the app', async () => {
+    show(answer([message(30, { body: '', attachments: [{ id: 8, name: 'IMG_1.jpg', url: '/api/v2/messages/30/attachments/8', type: 'image', alt_text: 'My garden' }] })]));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    expect(screen.queryByTestId('photo-viewer')).toBeNull();
+    // By the action a VoiceOver user has: the photo inside the bubble is hidden from it.
+    fireEvent(screen.getByTestId('message-bubble-30'), 'accessibilityAction', { nativeEvent: { actionName: 'photo-0' } });
+    expect(screen.getByTestId('photo-viewer')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Close photo'));
+    expect(screen.queryByTestId('photo-viewer')).toBeNull();
+  });
+
+  const box = (screen: ReturnType<typeof render>) => screen.getByPlaceholderText('Type a message...');
+  async function send(screen: ReturnType<typeof render>, text: string) {
+    fireEvent.changeText(box(screen), text);
+    await act(async () => { fireEvent.press(screen.getByLabelText('Send')); });
+  }
+
+  it('🔴 still finds a message that was stored just before one I sent', async () => {
+    jest.useFakeTimers();
+    (sendMessage as jest.Mock).mockResolvedValueOnce({ data: message(105, { is_own: true, body: 'My reply' }) });
+    show(answer([message(103)], { synced_at: 'T1' }));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    await send(screen, 'My reply');
+    expect(screen.getByText('My reply')).toBeTruthy();
+
+    mockGetThread.mockResolvedValue(answer([message(104, { is_read: false }), message(105, { is_own: true, body: 'My reply' })], { synced_at: 'T2' }));
+    await act(async () => { jest.advanceTimersByTime(6_000); });
+    expect(mockGetThread).toHaveBeenLastCalledWith(5, 'cursor-103', { direction: 'newer', updatedSince: 'T1' });
+    expect(screen.getByText('Message 104')).toBeTruthy();
+    expect(screen.getAllByText('My reply')).toHaveLength(1);
+
+    await act(async () => { jest.advanceTimersByTime(6_000); });
+    expect(mockGetThread).toHaveBeenLastCalledWith(5, 'cursor-105', { direction: 'newer', updatedSince: 'T2' });
+    screen.unmount();
+  });
+
+  it.each([['down', null, 6_000], ['working', 'connected', 30_000]])(
+    'reads the whole page every fifth look with live updates %s, however often I reply',
+    async (_name, connection, every) => {
+      jest.useFakeTimers();
+      mockConnectionState = connection as string | null;
+      show(answer([message(30)]));
+      mockGetThread.mockResolvedValue(answer([]));
+      const screen = render(<ThreadScreen />);
+      await act(async () => {});
+      for (let turn = 1; turn <= 5; turn += 1) {
+        let finish!: (value: unknown) => void;
+        (sendMessage as jest.Mock).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+        await send(screen, `Reply ${turn}`);
+        await act(async () => { finish({ data: message(30 + turn, { is_own: true, body: `Reply ${turn}` }) }); });
+        await act(async () => { jest.advanceTimersByTime(every as number); });
+      }
+      expect(mockGetThread.mock.calls.map((call) => call.length)).toEqual([3, 3, 3, 3, 1]);
+      screen.unmount();
+    },
+  );
+
+  it('waits for the send to finish, then acts on an alert that came meanwhile', async () => {
+    jest.useFakeTimers();
+    let finish!: (value: unknown) => void;
+    (sendMessage as jest.Mock).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    show(answer([message(30)]));
+    mockGetThread.mockResolvedValue(answer([]));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    await send(screen, 'On its way');
+    await act(async () => {
+      mockAlertListener?.({ request: { content: { data: { type: 'new_message', thread_id: 'message:5' } } } });
+      jest.advanceTimersByTime(12_000);
+    });
+    expect(mockGetThread).not.toHaveBeenCalled();
+    await act(async () => { finish({ data: message(31, { is_own: true, body: 'On its way' }) }); });
+    expect(mockGetThread).toHaveBeenCalledTimes(1);
+    screen.unmount();
+  });
+
+  it('🔴 keeps what is typed straight after Send for the next message', async () => {
+    show(answer([message(30)]));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    fireEvent.changeText(box(screen), 'Hi');
+    fireEvent.press(screen.getByLabelText('Send'));
+    // The draft is still being sealed; the box is open.
+    fireEvent.changeText(box(screen), 'Hi are you free on Friday?');
+    await act(async () => {});
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledWith(5, 'Hi', expect.anything(), expect.anything()));
+    expect(box(screen).props.value).toBe('are you free on Friday?');
+
+    fireEvent.press(screen.getByLabelText('Send'));
+    fireEvent.changeText(box(screen), 'Something else');
+    await act(async () => {});
+    expect(box(screen).props.value).toBe('Something else');
+  });
+
+  it('🔴 keeps a photo chosen straight after Send for the next message', async () => {
+    let choose!: (value: unknown) => void;
+    mockLaunchImageLibraryAsync.mockReturnValueOnce(new Promise((resolve) => { choose = resolve; }));
+    let seal!: (value: boolean) => void;
+    show(answer([message(30)]));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    await act(async () => { fireEvent.press(screen.getByLabelText('Add attachment')); });
+    fireEvent.changeText(box(screen), 'Hi');
+    mockSaveCreationDraft.mockReturnValueOnce(new Promise((resolve) => { seal = resolve; }));
+    fireEvent.press(screen.getByLabelText('Send'));
+    await act(async () => { choose({ canceled: false, assets: [{ uri: 'file:///tmp/next.jpg', fileName: 'next.jpg', mimeType: 'image/jpeg', fileSize: 10 }] }); });
+    await act(async () => { seal(true); });
+    await waitFor(() => expect(sendMessage).toHaveBeenCalled());
+    expect(screen.getByLabelText(/^Remove/)).toBeTruthy();
+    expect(box(screen).props.value).toBe('');
+  });
+
+  it('does not announce or count an old message that only now came into view', async () => {
+    jest.useFakeTimers();
+    show(answer([message(30), message(31)], { has_more: true, cursor: 'c30' }));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    const list = screen.UNSAFE_getByType(FlatList);
+    act(() => list.props.onScrollBeginDrag());
+
+    // One was deleted for me, so the newest page now reaches one further back.
+    show(answer([message(29, { is_read: false }), message(31)], { has_more: true, cursor: 'c29' }));
+    screen.rerender(<ThreadScreen />);
+    await act(async () => {});
+    expect(screen.getByText('Message 29')).toBeTruthy();
+
+    // An edit and a deletion on a page that is not loaded: left for "Load earlier".
+    mockGetThread.mockResolvedValue(answer([
+      message(8, { is_edited: true, body: 'Edited long ago' }), message(9, { is_deleted: true }), message(29, { body: 'Edited 29', is_edited: true }),
+    ]));
+    await act(async () => { jest.advanceTimersByTime(6_000); });
+    expect(screen.getByText('Edited 29')).toBeTruthy();
+    expect(screen.queryByText('Edited long ago')).toBeNull();
+    expect(screen.queryByTestId(/^message-row-9-/)).toBeNull();
+    expect(announce).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText(/new message/)).toBeNull();
+    screen.unmount();
+  });
+
+  describe('when a send was refused and contact is allowed later', () => {
+    const restricted = () => answer([message(30)], { conversation: conversation({ safeguarding: { restricted: true, code: 'VETTING_REQUIRED', title: 'A check is needed first', message: 'Checked members only.', required_vetting_labels: [], can_request_coordinator: true } }) });
+
+    async function refused() {
+      (sendMessage as jest.Mock).mockRejectedValueOnce(new ApiResponseError(403, 'Checked members only.', undefined, 'VETTING_REQUIRED'));
+      show(answer([message(30)]));
+      const screen = render(<ThreadScreen />);
+      await act(async () => {});
+      await send(screen, 'Hello');
+      await waitFor(() => expect(box(screen).props.editable).toBe(false));
+      mockGetMessagingRestrictionStatus.mockClear();
+      return screen;
+    }
+
+    it('opens the box when the conversation says so', async () => {
+      const screen = await refused();
+      show(restricted());
+      screen.rerender(<ThreadScreen />);
+      await act(async () => {});
+      expect(screen.getByText('A check is needed first')).toBeTruthy();
+      expect(box(screen).props.editable).toBe(false);
+
+      show(answer([message(30)]));
+      screen.rerender(<ThreadScreen />);
+      await waitFor(() => expect(box(screen).props.editable).toBe(true));
+      expect(mockGetMessagingRestrictionStatus).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('thread-restriction')).toBeNull();
+      expect(box(screen).props.value).toBe('Hello');
+    });
+
+    it('asks again on a pull to refresh, for an older server', async () => {
+      const screen = await refused();
+      refresh.mockClear();
+      await act(async () => { screen.UNSAFE_getByType(FlatList).props.refreshControl.props.onRefresh(); });
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(box(screen).props.editable).toBe(true);
+    });
+  });
+
+  it('🔴 plays nothing while a voice message is being recorded', async () => {
+    show(answer([message(30, { is_voice: true, body: '', audio_url: '/v.m4a', audio_duration: 7 })]));
+    const screen = render(<ThreadScreen />);
+    await act(async () => {});
+    const voice = () => screen.getByTestId('voice-bubble-7000').props.accessibilityState.disabled;
+    expect(voice()).toBe(false);
+    await act(async () => { fireEvent.press(screen.getByLabelText('Record voice message')); });
+    expect(voice()).toBe(true);
+    screen.unmount();
+  });
 });

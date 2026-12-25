@@ -35,6 +35,13 @@ export interface ConversationOtherUser {
   is_online?: boolean;
 }
 
+/**
+ * What the last message is, so the inbox can describe one that has no words. A photo or file
+ * sent WITH words is `text`. Servers before 25 December 2026 do not send it: read it through
+ * `conversationPreview()` in lib/messages/preview.ts, never directly.
+ */
+export type LastMessageType = 'text' | 'voice' | 'photo' | 'file' | 'deleted';
+
 export interface Conversation {
   id: number;
   other_user: ConversationOtherUser;
@@ -47,8 +54,14 @@ export interface Conversation {
     created_at: string;
     is_own?: boolean;
     is_read?: boolean;
+    type?: LastMessageType;
+    attachment_count?: number;
+    is_deleted?: boolean;
   } | null;
   unread_count: number;
+  /** About the last message, on the row itself: all an older server says about its kind. */
+  is_voice?: boolean;
+  is_deleted?: boolean;
   /** The authenticated user's ID, populated from conversation metadata. */
   sender_id?: number;
 }
@@ -93,6 +106,8 @@ export interface Message {
   context_type?: string | null;
   context_id?: number | null;
   attachments?: MessageAttachment[];
+  /** Live events only: the text was too long to push whole. Fetch the thread for all of it. */
+  is_truncated?: boolean;
 }
 
 export interface MessageAttachment {
@@ -116,6 +131,19 @@ export interface ConversationListResponse {
   };
 }
 
+/** Why these two members may not message each other until a coordinator arranges it. */
+export interface ThreadSafeguarding {
+  restricted: boolean;
+  code?: string;
+  title?: string | null;
+  message?: string | null;
+  detail?: string | null;
+  action_label?: string | null;
+  required_vetting_types?: string[];
+  required_vetting_labels?: string[];
+  can_request_coordinator?: boolean;
+}
+
 export interface MessageListResponse {
   data: Message[];
   meta: {
@@ -123,7 +151,26 @@ export interface MessageListResponse {
     has_more: boolean;
     cursor: string | null;
     base_url?: string;
+    /** Server time of this answer: pass it back as `updatedSince` on the next poll. */
+    synced_at?: string | null;
+    conversation?: {
+      id: number;
+      other_user?: ConversationOtherUser | null;
+      unread_count?: number;
+      message_count?: number;
+      /** Null when the two members may message each other freely. */
+      safeguarding?: ThreadSafeguarding | null;
+    } | null;
   };
+}
+
+export interface ThreadOptions {
+  /**
+   * `newer`: messages after the cursor, oldest first, plus older ones edited or deleted since
+   * `updatedSince`. It does NOT mark the conversation read, and reaction changes are not in it.
+   */
+  direction?: 'older' | 'newer';
+  updatedSince?: string | null;
 }
 
 export interface SendMessageOptions {
@@ -152,6 +199,8 @@ export interface MessagingRestrictionStatus {
 
 export interface ConversationListOptions {
   archived?: boolean;
+  /** Search every conversation in the chosen tab, not only the loaded ones. */
+  q?: string;
 }
 
 /** GET /api/v2/messages — list conversations for current user */
@@ -159,14 +208,46 @@ export function getConversations(cursor?: string | null, options: ConversationLi
   const params: Record<string, string> = {};
   if (cursor) params.cursor = cursor;
   if (options.archived) params.archived = 'true';
+  const q = options.q?.trim();
+  if (q) params.q = q;
   return api.get<ConversationListResponse>(`${API_V2}/messages`, params);
 }
 
 /** GET /api/v2/messages/:otherUserId — message thread for a conversation */
-export function getThread(otherUserId: number, cursor?: string | null): Promise<MessageListResponse> {
+export function getThread(otherUserId: number, cursor?: string | null, options: ThreadOptions = {}): Promise<MessageListResponse> {
   const params: Record<string, string> = {};
   if (cursor) params.cursor = cursor;
+  if (options.direction) params.direction = options.direction;
+  if (options.updatedSince) params.updated_since = options.updatedSince;
   return api.get<MessageListResponse>(`${API_V2}/messages/${otherUserId}`, params);
+}
+
+const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+/**
+ * The thread cursor for a message id: the id in base64, as the server writes it. An answer with
+ * nothing more to load has no cursor, so asking for messages newer than the last one on screen
+ * needs the phone to make its own. Digits only, hence no need for a general encoder.
+ */
+export function threadCursorFor(messageId: number): string {
+  const digits = String(messageId);
+  let encoded = '';
+  for (let i = 0; i < digits.length; i += 3) {
+    const [a, b, c] = [digits.charCodeAt(i), digits.charCodeAt(i + 1), digits.charCodeAt(i + 2)];
+    encoded += BASE64.charAt(a >> 2) + BASE64.charAt(((a & 3) << 4) | ((b || 0) >> 4));
+    encoded += Number.isNaN(b) ? '=' : BASE64.charAt(((b & 15) << 2) | ((c || 0) >> 6));
+    encoded += Number.isNaN(c) ? '=' : BASE64.charAt(c & 63);
+  }
+  return encoded;
+}
+
+/**
+ * POST /api/v2/messages/:partnerId/request-coordinator — ask staff to arrange contact with a
+ * member whose safeguarding settings stop direct messages. This, not opening the conversation,
+ * is what tells staff. Refused with 422 when contact is in fact allowed; 5 tries in 5 minutes.
+ */
+export function requestCoordinator(partnerId: number): Promise<{ data?: { success?: boolean; code?: string } }> {
+  return api.post(`${API_V2}/messages/${partnerId}/request-coordinator`, {});
 }
 
 /**
@@ -230,7 +311,17 @@ export function getMessagingRestrictionStatus(partnerId?: number | null): Promis
   return api.get<{ data: MessagingRestrictionStatus }>(`${API_V2}/messages/restriction-status`, params);
 }
 
-export function toggleMessageReaction(messageId: number, emoji: string): Promise<{ data?: { action?: 'added' | 'removed'; emoji?: string; message_id?: number } }> {
+export interface ReactionToggleResult {
+  action?: 'added' | 'removed';
+  emoji?: string;
+  message_id?: number;
+  /** Totals after this tap. Set these rather than adding one; an older server omits them. */
+  counts?: Record<string, number>;
+  /** The emoji this member now has on the message. */
+  my_reactions?: string[];
+}
+
+export function toggleMessageReaction(messageId: number, emoji: string): Promise<{ data?: ReactionToggleResult }> {
   return api.post(`${API_V2}/messages/${messageId}/reactions`, { emoji });
 }
 

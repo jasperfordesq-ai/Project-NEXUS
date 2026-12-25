@@ -22,6 +22,9 @@ jest.mock('@/lib/constants', () => ({
 import { api } from '@/lib/api/client';
 import { uploadWithProgress } from '@/lib/api/uploadWithProgress';
 import {
+  requestCoordinator,
+  threadCursorFor,
+  toggleMessageReaction,
   getConversations,
   getThread,
   getOrCreateThread,
@@ -421,5 +424,50 @@ describe('deleteMessage', () => {
     await deleteMessage(100, 'everyone');
 
     expect(api.delete).toHaveBeenCalledWith('/api/v2/messages/100?scope=everyone');
+  });
+});
+
+describe('server search and catch-up', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (api.get as jest.Mock).mockResolvedValue({ data: [], meta: { per_page: 20, has_more: false, cursor: null } });
+  });
+
+  it('searches the chosen tab on the server, and leaves an empty search out', async () => {
+    await getConversations(null, { archived: true, q: '  Ana ' });
+    expect(api.get).toHaveBeenLastCalledWith('/api/v2/messages', { archived: 'true', q: 'Ana' });
+
+    await getConversations(null, { q: '   ' });
+    expect(api.get).toHaveBeenLastCalledWith('/api/v2/messages', {});
+  });
+
+  it('asks only for messages after the last one, plus changes since the last answer', async () => {
+    await getThread(2, threadCursorFor(1234), { direction: 'newer', updatedSince: '2026-12-25T10:00:00Z' });
+    expect(api.get).toHaveBeenLastCalledWith('/api/v2/messages/2', {
+      cursor: 'MTIzNA==',
+      direction: 'newer',
+      updated_since: '2026-12-25T10:00:00Z',
+    });
+  });
+
+  it.each([1, 42, 100, 1234, 98765, 123456789])('writes the cursor for %i as the server does', (id) => {
+    expect(threadCursorFor(id)).toBe(Buffer.from(String(id)).toString('base64'));
+  });
+});
+
+describe('requestCoordinator', () => {
+  it('posts to the partner this member may not message', async () => {
+    (api.post as jest.Mock).mockResolvedValue({ data: { success: true, code: 'VETTING_REQUIRED' } });
+    await requestCoordinator(7);
+    expect(api.post).toHaveBeenCalledWith('/api/v2/messages/7/request-coordinator', {});
+  });
+});
+
+describe('toggleMessageReaction', () => {
+  it("returns the server's totals and this member's own reactions", async () => {
+    const data = { action: 'added', emoji: '👍', message_id: 5, counts: { '👍': 2 }, my_reactions: ['👍'] };
+    (api.post as jest.Mock).mockResolvedValue({ data });
+    await expect(toggleMessageReaction(5, '👍')).resolves.toEqual({ data });
+    expect(api.post).toHaveBeenCalledWith('/api/v2/messages/5/reactions', { emoji: '👍' });
   });
 });

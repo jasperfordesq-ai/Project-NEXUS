@@ -349,7 +349,7 @@ describe('MarketplaceDetailRoute', () => {
     const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/(modals)/thread',
-      params: { recipientId: '22', listing: '9' },
+      params: { recipientId: '22', context_type: 'marketplace', context_id: '9' },
     });
     expect(createMarketplaceOrder).not.toHaveBeenCalled();
     expect(makeMarketplaceOffer).not.toHaveBeenCalled();

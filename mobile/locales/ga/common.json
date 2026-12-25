@@ -250,5 +250,15 @@
   },
   "imageDescription": {
     "label": "Cur síos ar an ngrianghraf (do léitheoirí scáileáin)"
+  },
+  "relativeTime": {
+    "now": "anois",
+    "justNow": "díreach anois",
+    "minutesShort": "{{n}} nóim",
+    "hoursShort": "{{n}} u",
+    "daysShort": "{{n}} lá",
+    "minutesAgo": "{{n}} nóim ó shin",
+    "hoursAgo": "{{n}} uair ó shin",
+    "daysAgo": "{{n}} lá ó shin"
   }
 }

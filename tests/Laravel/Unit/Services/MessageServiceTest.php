@@ -44,6 +44,10 @@ class MessageServiceTest extends TestCase
         DB::shouldReceive('orderByDesc')->andReturnSelf();
         DB::shouldReceive('limit')->andReturnSelf();
         DB::shouldReceive('pluck')->andReturn(collect([]));
+        // The per-user delete columns are looked up before they are filtered on.
+        $schema = Mockery::mock(\Illuminate\Database\Schema\Builder::class);
+        $schema->shouldReceive('hasColumn')->with('messages', 'is_deleted_sender')->andReturnTrue();
+        DB::shouldReceive('getSchemaBuilder')->andReturn($schema);
 
         $query = Mockery::mock(\Illuminate\Database\Eloquent\Builder::class);
         $query->shouldReceive('with')->andReturnSelf();

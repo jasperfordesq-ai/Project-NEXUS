@@ -3,6 +3,9 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
+import i18n from 'i18next';
+
+import enCommon from '@/locales/en/common.json';
 import { dateLocale } from '@/lib/utils/dateLocale';
 
 /**
@@ -18,57 +21,47 @@ export function formatDate(date: string | Date): string {
   });
 }
 
-/**
- * Whether the runtime can localize relative times. Hermes builds without
- * Intl.RelativeTimeFormat fall back to compact English strings.
- */
-const relativeFormatterAvailable =
-  typeof Intl !== 'undefined' &&
-  typeof (Intl as { RelativeTimeFormat?: unknown }).RelativeTimeFormat === 'function';
+type RelativeUnit = keyof typeof enCommon.relativeTime;
 
 /**
- * Converts an ISO date string to a human-readable relative time string in the
- * app's active language (e.g. "vor 5 Min.", "il y a 2 h").
+ * The words come from our own translations, not `Intl.RelativeTimeFormat`: the JavaScript
+ * engine on Android phones does not have it, so every language used to read "5m" and "2d ago"
+ * there. Uses the i18next singleton for the reason given in `dateLocale`. English is the answer
+ * only before the translations are ready.
+ */
+function relative(unit: RelativeUnit, n = 0): string {
+  const key = `common:relativeTime.${unit}`;
+  const translated = i18n.isInitialized ? i18n.t(key, { n }) : '';
+  return translated && translated !== key && translated !== `relativeTime.${unit}`
+    ? translated
+    : enCommon.relativeTime[unit].replace('{{n}}', String(n));
+}
+
+/**
+ * How long ago something happened, in the app's language: "5m ago", "vor 5 Min.". From a week
+ * on it is a date, because "63d" tells nobody when that was.
  *
  * @param iso - ISO 8601 date string
- * @param short - If true, returns compact format (e.g. "5m") instead of "5m ago"
+ * @param short - If true, the compact form for a list row: "5m", or "3 Dec" from a week on
  */
 export function formatRelativeTime(iso: string, short = false): string {
-  if (!iso) return short ? 'now' : 'just now';
-
   const parsed = new Date(iso);
-  if (isNaN(parsed.getTime())) return short ? 'now' : 'just now';
+  const minutes = Math.floor((Date.now() - parsed.getTime()) / 60_000);
+  if (!iso || Number.isNaN(minutes) || minutes < 1) return relative(short ? 'now' : 'justNow');
 
-  const diff = Date.now() - parsed.getTime();
-  const minutes = Math.floor(diff / 60_000);
-
-  if (minutes < 1) return short ? 'now' : 'just now';
-
-  if (relativeFormatterAvailable) {
-    try {
-      const rtf = new Intl.RelativeTimeFormat(dateLocale(), {
-        numeric: 'always',
-        style: short ? 'narrow' : 'short',
-      });
-      if (minutes < 60) return rtf.format(-minutes, 'minute');
-      const localizedHours = Math.floor(minutes / 60);
-      if (localizedHours < 24) return rtf.format(-localizedHours, 'hour');
-      const localizedDays = Math.floor(localizedHours / 24);
-      if (localizedDays < 7 || short) return rtf.format(-localizedDays, 'day');
-      return parsed.toLocaleDateString(dateLocale());
-    } catch {
-      // Unsupported locale tag or partial Intl build — use the fallback below.
-    }
-  }
-
-  if (minutes < 60) return short ? `${minutes}m` : `${minutes}m ago`;
+  if (minutes < 60) return relative(short ? 'minutesShort' : 'minutesAgo', minutes);
 
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return short ? `${hours}h` : `${hours}h ago`;
+  if (hours < 24) return relative(short ? 'hoursShort' : 'hoursAgo', hours);
 
   const days = Math.floor(hours / 24);
-  if (short) return `${days}d`;
-  if (days < 7) return `${days}d ago`;
+  if (days < 7) return relative(short ? 'daysShort' : 'daysAgo', days);
 
-  return parsed.toLocaleDateString(dateLocale());
+  if (!short) return parsed.toLocaleDateString(dateLocale());
+  const thisYear = parsed.getFullYear() === new Date().getFullYear();
+  return parsed.toLocaleDateString(dateLocale(), {
+    day: 'numeric',
+    month: 'short',
+    ...(thisYear ? {} : { year: 'numeric' }),
+  });
 }

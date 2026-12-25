@@ -3,49 +3,46 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { contrastText } from '@/lib/utils/color';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Platform, RefreshControl, Text, View } from 'react-native';
+import { FlatList, Platform, RefreshControl, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@/components/ui/Icon';
-import { Swipeable } from 'react-native-gesture-handler';
-import * as Haptics from '@/lib/haptics';
-import { Card as HeroCard, Separator, Spinner, Surface } from 'heroui-native';
-import { Button as HeroButton } from '@/components/ui/NativeButton';
-import { Chip } from '@/components/ui/StatusChip';
+import { Spinner } from 'heroui-native';
 import { useTranslation } from 'react-i18next';
-import ErrorState from '@/components/ui/ErrorState';
 
-import { archiveConversation, getConversations, restoreConversation, displayName, type Conversation, type ConversationListResponse } from '@/lib/api/messages';
-import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
-import { useAuth } from '@/lib/hooks/useAuth';
-import { usePrimaryColor } from '@/lib/hooks/useTenant';
-import { useRealtimeContext } from '@/lib/context/RealtimeContext';
-import { readEventCovers } from '@/lib/messages/readReceipts';
-import { useTheme, type Theme } from '@/lib/hooks/useTheme';
-import { useAppToast } from '@/components/ui/AppToast';
-import { useConfirm } from '@/components/ui/useConfirm';
-import Avatar from '@/components/ui/Avatar';
-import Input from '@/components/ui/Input';
-import NativePressable from '@/components/ui/NativePressable';
-import { ConversationSkeleton } from '@/components/ui/Skeleton';
-import { formatRelativeTime } from '@/lib/utils/formatRelativeTime';
-import { describeApiError } from '@/lib/api/describeApiError';
-import { useReadableColour } from '@/lib/theme/accentForeground';
-import AccentIcon from '@/components/ui/AccentIcon';
+import ConversationRow, { LARGE_TEXT_SCALE } from '@/components/messages/ConversationRow';
 import { withRouteGate } from '@/components/withRouteGate';
+import AccentIcon from '@/components/ui/AccentIcon';
+import ActionSheet from '@/components/ui/ActionSheet';
+import { useAppToast } from '@/components/ui/AppToast';
+import ErrorState from '@/components/ui/ErrorState';
+import { Ionicons } from '@/components/ui/Icon';
+import ListMessage from '@/components/ui/ListMessage';
+import { Button as HeroButton } from '@/components/ui/NativeButton';
+import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
+import SearchInput from '@/components/ui/SearchInput';
+import { ConversationSkeleton } from '@/components/ui/Skeleton';
+import { useConfirm } from '@/components/ui/useConfirm';
+import { describeApiError } from '@/lib/api/describeApiError';
+import { archiveConversation, displayName, restoreConversation, type Conversation } from '@/lib/api/messages';
+import { useRealtimeContext } from '@/lib/context/RealtimeContext';
+import * as Haptics from '@/lib/haptics';
+import { useAuth } from '@/lib/hooks/useAuth';
+import { useConversationList } from '@/lib/hooks/useConversationList';
+import { useDebounce } from '@/lib/hooks/useDebounce';
+import { usePrimaryColor } from '@/lib/hooks/useTenant';
+import { useTheme } from '@/lib/hooks/useTheme';
+import {
+  applyLiveMessage,
+  applyReadEvent,
+  joinSearchResults,
+  matchConversations,
+  removeConversation,
+} from '@/lib/messages/conversationList';
 
-function extractConversationsPage(response: ConversationListResponse) {
-  return {
-    items: response.data,
-    cursor: response.meta.cursor ?? null,
-    hasMore: response.meta.has_more,
-  };
-}
-
-type TFunction = (key: string, options?: Record<string, unknown>) => string;
 type MessagesTab = 'inbox' | 'archived';
+
+const SEARCH_DELAY_MS = 300;
 
 function MessagesScreen() {
   const { t } = useTranslation(['messages', 'common']);
@@ -65,58 +62,84 @@ function MessagesScreen() {
     context_type?: string | string[];
     context_id?: string | string[];
   }>();
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchText, setSearchText] = useState('');
   const [activeTab, setActiveTab] = useState<MessagesTab>('inbox');
+  // The sheet keeps its last conversation while it closes, so its wording does not change on the way out.
+  const [optionsFor, setOptionsFor] = useState<Conversation | null>(null);
+  const [isOptionsOpen, setIsOptionsOpen] = useState(false);
   const handledDeepLinkRef = useRef<string | null>(null);
+  const isArchivedTab = activeTab === 'archived';
+  const isLargeText = useWindowDimensions().fontScale > LARGE_TEXT_SCALE;
 
-  const fetchInboxConversations = useCallback((cursor: string | null) => getConversations(cursor), []);
-  const fetchArchivedConversations = useCallback((cursor: string | null) => getConversations(cursor, { archived: true }), []);
-
-  const inboxPage = usePaginatedApi<Conversation, ConversationListResponse>(fetchInboxConversations, extractConversationsPage);
-  const archivedPage = usePaginatedApi<Conversation, ConversationListResponse>(fetchArchivedConversations, extractConversationsPage);
-  const activePage = activeTab === 'archived' ? archivedPage : inboxPage;
-  const { items: conversations } = inboxPage;
-  const { items: archivedConversations } = archivedPage;
+  const inbox = useConversationList();
+  const archive = useConversationList({ archived: true });
 
   /*
-    Returning from a thread showed the OLD preview and unread count until the member pulled
-    to refresh, while the tab-bar badge (refreshed by the tab layout) already showed the new
-    total — two numbers for one inbox. Refresh the inbox page on every return; the first
-    mount already fetched, so it is skipped.
+    The server searches the names in every conversation; the phone adds the loaded ones whose
+    last message matches. The server's rows count only while they answer the words now typed.
   */
-  const hasFocusedOnceRef = useRef(false);
-  const refreshInbox = inboxPage.refresh;
-  useFocusEffect(
-    useCallback(() => {
-      if (!hasFocusedOnceRef.current) {
-        hasFocusedOnceRef.current = true;
-        return;
-      }
-      refreshInbox();
-    }, [refreshInbox]),
-  );
-  const {
-    items: activeConversations,
-    isLoading,
-    isLoadingMore,
-    error,
-    hasMore,
-    loadMore,
-    refresh,
-  } = activePage;
+  const query = searchText.trim();
+  const askedQuery = useDebounce(searchText, SEARCH_DELAY_MS).trim();
+  const isSearching = query !== '';
+  const search = useConversationList({ archived: isArchivedTab, q: askedQuery, enabled: askedQuery !== '' });
+  const isSearchAnswered = isSearching && askedQuery === query && search.isAnswered;
+  const hasSearchFailed = isSearching && askedQuery === query && search.hasFailed;
+
+  const tabList = isArchivedTab ? archive : inbox;
+  const list = isSearching ? search : tabList;
+  const rows = useMemo(() => {
+    if (!isSearching) return tabList.items;
+    const matched = matchConversations(tabList.items, query, (conversation) => displayName(conversation.other_user, unknownMemberLabel));
+    return joinSearchResults(isSearchAnswered ? search.items : [], matched);
+  }, [isSearchAnswered, isSearching, query, search.items, tabList.items, unknownMemberLabel]);
+
+  const isLoading = isSearching ? search.isLoading || (!isSearchAnswered && !hasSearchFailed) : tabList.isLoading;
+  const error = isSearching ? (hasSearchFailed ? search.error : null) : tabList.error;
+  const isOutOfDate = list.isOutOfDate && (!isSearching || askedQuery === query);
+  const hasMore = isSearching ? isSearchAnswered && search.hasMore : tabList.hasMore;
 
   /*
-    🔴 The "N unread" chip summed the loaded page (about 20 rows) while the tab badge showed
+    🔴 The "N unread" line summed the loaded page (about 20 rows) while the tab badge showed
     the server total, so the two disagreed whenever the inbox was longer than a page. The
     server total is the truth; the page sum only fills in before it arrives (audit
     2026-09-07, A/F-06).
   */
-  const { unreadMessages: serverUnread, subscribeToInbox } = useRealtimeContext();
+  const { unreadMessages: serverUnread, subscribeToInbox, refreshCounts } = useRealtimeContext();
   const loadedUnread = useMemo(
-    () => conversations.reduce((sum, conversation) => sum + (conversation.unread_count ?? 0), 0),
-    [conversations],
+    () => inbox.items.reduce((sum, conversation) => sum + (conversation.unread_count ?? 0), 0),
+    [inbox.items],
   );
-  const totalUnread = serverUnread > 0 || conversations.length === 0 ? serverUnread : loadedUnread;
+  const totalUnread = serverUnread > 0 || inbox.items.length === 0 ? serverUnread : loadedUnread;
+
+  const inboxSync = inbox.sync;
+  const archiveSync = archive.sync;
+  const searchSync = search.sync;
+
+  /*
+    Returning from a thread showed the OLD preview and unread count until the member pulled
+    to refresh, while the tab-bar badge (refreshed by the tab layout) already showed the new
+    total — two numbers for one inbox. Catch up on every return; the first mount already
+    fetched, so it is skipped. The rows are merged, never replaced: replacing them dropped the
+    pages scrolled through and the reader's place with them. The conversation they opened may
+    be on one of those pages, so it is named.
+  */
+  const hasFocusedOnceRef = useRef(false);
+  const openedRef = useRef<Conversation | undefined>(undefined);
+  const syncOnReturn = useCallback(() => {
+    if (!hasFocusedOnceRef.current) {
+      hasFocusedOnceRef.current = true;
+      return;
+    }
+    const opened = openedRef.current;
+    openedRef.current = undefined;
+    void inboxSync(opened);
+    if (isArchivedTab) void archiveSync(opened);
+    void searchSync(opened);
+  }, [archiveSync, inboxSync, isArchivedTab, searchSync]);
+  // Held in a ref: the effect must run on a return to the screen, not when the tab or search changes.
+  const syncOnReturnRef = useRef(syncOnReturn);
+  syncOnReturnRef.current = syncOnReturn;
+  useFocusEffect(useCallback(() => syncOnReturnRef.current(), []));
 
   /*
     A message arriving while the member is looking at the inbox bumped the badge and left
@@ -127,10 +150,8 @@ function MessagesScreen() {
   useEffect(() => {
     if (previousServerUnreadRef.current === serverUnread) return;
     previousServerUnreadRef.current = serverUnread;
-    void inboxPage.refresh();
-    // `inboxPage.refresh` is stable per hook instance.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serverUnread]);
+    void inboxSync();
+  }, [inboxSync, serverUnread]);
 
   /*
     Live rows: a message or a read receipt on the member's channel updates the row in place —
@@ -140,66 +161,27 @@ function MessagesScreen() {
   */
   const { user: authUser } = useAuth();
   const myUserId = authUser?.id ?? null;
-  const conversationsRef = useRef(conversations);
-  conversationsRef.current = conversations;
-  const mutateInbox = inboxPage.mutateItems;
+  const inboxItemsRef = useRef(inbox.items);
+  inboxItemsRef.current = inbox.items;
+  const mutateInbox = inbox.mutateItems;
+  const mutateArchive = archive.mutateItems;
+  const mutateSearch = search.mutateItems;
   useEffect(() => subscribeToInbox({
     message: (otherUserId, message) => {
-      if (!conversationsRef.current.some((conversation) => conversation.other_user?.id === otherUserId)) {
-        refreshInbox();
+      // A new message is in the inbox, never in the archive, so archived results keep theirs.
+      if (isSearching && !isArchivedTab) mutateSearch((items) => applyLiveMessage(items, otherUserId, message));
+      if (!inboxItemsRef.current.some((conversation) => conversation.other_user?.id === otherUserId)) {
+        void inboxSync();
         return;
       }
-      mutateInbox((items) => {
-        const index = items.findIndex((conversation) => conversation.other_user?.id === otherUserId);
-        if (index < 0) return items;
-        const current = items[index];
-        const body = message.body || message.content || '';
-        const updated: Conversation = {
-          ...current,
-          last_message: {
-            id: message.id,
-            body,
-            content: body,
-            sender_id: message.sender_id ?? message.sender?.id,
-            created_at: message.created_at,
-            is_read: Boolean(message.is_read),
-          },
-          unread_count: (current.unread_count ?? 0) + (message.is_own ? 0 : 1),
-        };
-        return [updated, ...items.filter((_, itemIndex) => itemIndex !== index)];
-      });
+      mutateInbox((items) => applyLiveMessage(items, otherUserId, message));
     },
     read: (event) => {
-      mutateInbox((items) => items.map((conversation) => {
-        const otherId = conversation.other_user?.id;
-        // We read it on another device: that conversation has nothing unread any more.
-        if (myUserId !== null && event.reader_id === myUserId) {
-          return otherId === event.sender_id && (conversation.unread_count ?? 0) > 0
-            ? { ...conversation, unread_count: 0 }
-            : conversation;
-        }
-        // They read it: our last message earns its double tick.
-        const last = conversation.last_message;
-        if (event.reader_id !== otherId || !last || last.is_read) return conversation;
-        const lastIsOwn = last.is_own ?? (last.sender_id != null ? last.sender_id !== otherId : true);
-        if (!lastIsOwn || (typeof last.id === 'number' && !readEventCovers(event, last.id))) return conversation;
-        return { ...conversation, last_message: { ...last, is_read: true } };
-      }));
+      for (const mutate of [mutateInbox, mutateArchive, mutateSearch]) {
+        mutate((items) => applyReadEvent(items, event, myUserId));
+      }
     },
-  }), [mutateInbox, myUserId, refreshInbox, subscribeToInbox]);
-
-  const filteredConversations = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    if (!query) return activeConversations;
-    return activeConversations.filter((conversation) => {
-      const otherName = displayName(conversation.other_user, unknownMemberLabel).toLowerCase();
-      const lastMsg = conversation.last_message;
-      const lastMsgBody = (lastMsg?.body ?? lastMsg?.content ?? '').toLowerCase();
-      return otherName.includes(query) || lastMsgBody.includes(query);
-    });
-  }, [activeConversations, searchQuery, unknownMemberLabel]);
-
-  const hasSearchQuery = searchQuery.trim().length > 0;
+  }), [inboxSync, isArchivedTab, isSearching, mutateArchive, mutateInbox, mutateSearch, myUserId, subscribeToInbox]);
 
   useEffect(() => {
     const recipientParam = firstParam(params.to) ?? firstParam(params.to_user) ?? firstParam(params.user);
@@ -239,12 +221,46 @@ function MessagesScreen() {
     navigation.push('/(modals)/new-message');
   }, [navigation]);
 
-  const openNewGroup = useCallback(() => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    navigation.push({ pathname: '/(modals)/new-group' } as never);
-  }, [navigation]);
+  const openConversation = useCallback((conversation: Conversation) => {
+    const recipientId = Number(conversation.other_user?.id);
+    if (!Number.isFinite(recipientId) || recipientId <= 0) {
+      showToast({ title: t('errors.threadUnavailableTitle'), description: t('errors.threadUnavailable'), variant: 'danger' });
+      return;
+    }
+    openedRef.current = conversation;
+    void navigation.push({
+      pathname: '/(modals)/thread',
+      params: { recipientId: String(recipientId), name: displayName(conversation.other_user, unknownMemberLabel) },
+    } as never);
+  }, [navigation, showToast, t, unknownMemberLabel]);
 
-  function handleArchiveConversation(conversation: Conversation) {
+  const openOptions = useCallback((conversation: Conversation) => {
+    setOptionsFor(conversation);
+    setIsOptionsOpen(true);
+  }, []);
+
+  /** Archive in the inbox, restore in the archive: out of one list at once, into the other. */
+  const moveConversation = useCallback((conversation: Conversation) => {
+    const leave = (items: Conversation[]) => removeConversation(items, conversation.id);
+
+    if (isArchivedTab) {
+      void (async () => {
+        try {
+          await restoreConversation(conversation.id);
+        } catch (err) {
+          showToast({ title: t('errors.restoreFailedTitle'), description: describeApiError(err, t('errors.restoreFailed')), variant: 'danger' });
+          return;
+        }
+        mutateArchive(leave);
+        mutateSearch(leave);
+        void inboxSync(conversation);
+        // Archived conversations are not counted, so the badge and the "N unread" line move too.
+        refreshCounts(true);
+        showToast({ title: t('list.restored'), variant: 'success' });
+      })();
+      return;
+    }
+
     confirm({
       title: t('archiveConversation'),
       message: t('archiveConfirm', { name: displayName(conversation.other_user, unknownMemberLabel) }),
@@ -254,153 +270,173 @@ function MessagesScreen() {
       onConfirm: async () => {
         try {
           await archiveConversation(conversation.id);
-          void inboxPage.refresh();
-          void archivedPage.refresh();
         } catch (err) {
           showToast({ title: t('errors.archiveFailedTitle'), description: describeApiError(err, t('errors.archiveFailed')), variant: 'danger' });
+          return;
         }
+        mutateInbox(leave);
+        mutateSearch(leave);
+        void archiveSync(conversation);
+        refreshCounts(true);
+        showToast({ title: t('list.archived'), variant: 'success' });
       },
     });
+  }, [archiveSync, confirm, inboxSync, isArchivedTab, mutateArchive, mutateInbox, mutateSearch, refreshCounts, showToast, t, unknownMemberLabel]);
+
+  // `confirm` and the toast may be new functions on each render; the rows must not re-render for that.
+  const moveRef = useRef(moveConversation);
+  moveRef.current = moveConversation;
+  const openRef = useRef(openConversation);
+  openRef.current = openConversation;
+  const moveRow = useCallback((conversation: Conversation) => moveRef.current(conversation), []);
+  const openRow = useCallback((conversation: Conversation) => openRef.current(conversation), []);
+
+  /** The chosen tab's own number, or the search's. Nothing when the message below says why the list is empty. */
+  function countLabel(): string | null {
+    if (rows.length === 0) return isLoading ? t('resultsLoading') : null;
+    if (!isSearching && !isArchivedTab && totalUnread > 0) return t('unreadCount', { count: totalUnread });
+    // Only the loaded ones can be counted, so "20+" while there are more.
+    return t('conversationCount', { count: rows.length, ...(hasMore ? { replace: { count: `${rows.length}+` } } : {}) });
   }
 
-  async function handleRestoreConversation(conversation: Conversation) {
-    try {
-      await restoreConversation(conversation.id);
-      void inboxPage.refresh();
-      void archivedPage.refresh();
-    } catch (err) {
-      showToast({ title: t('errors.restoreFailedTitle'), description: describeApiError(err, t('errors.restoreFailed')), variant: 'danger' });
+  function chooseTab(tab: MessagesTab) {
+    if (tab === activeTab) return;
+    setActiveTab(tab);
+    if (tab === 'archived') void archiveSync();
+  }
+
+  function renderEmpty() {
+    if (isLoading) {
+      return <><ConversationSkeleton /><ConversationSkeleton /><ConversationSkeleton /><ConversationSkeleton /></>;
     }
-  }
-
-  function renderConversation({ item }: { item: Conversation }) {
-    if (activeTab === 'archived') {
+    if (error) {
       return (
-        <ArchivedConversationCard
-          conversation={item}
-          primary={primary}
-          theme={theme}
-          t={t}
-          unknownMemberLabel={unknownMemberLabel}
-          onRestore={handleRestoreConversation}
-        />
+        <ListMessage icon="warning-outline" iconColor={theme.error} subtitle={error}>
+          <HeroButton size="sm" variant="primary" onPress={list.refresh}>
+            <HeroButton.Label>{t('common:buttons.retry')}</HeroButton.Label>
+          </HeroButton>
+        </ListMessage>
       );
     }
-
+    if (isSearching) {
+      return (
+        <ListMessage icon="search-outline" title={t('empty.searchTitle')} subtitle={t('empty.searchSubtitle')}>
+          <HeroButton size="sm" variant="secondary" onPress={() => setSearchText('')}>
+            <HeroButton.Label>{t('clearSearch')}</HeroButton.Label>
+          </HeroButton>
+        </ListMessage>
+      );
+    }
+    if (isArchivedTab) {
+      return <ListMessage icon="archive-outline" title={t('empty.archivedTitle')} subtitle={t('empty.archivedSubtitle')} />;
+    }
     return (
-      <ConversationCard
-        conversation={item}
-        primary={primary}
-        theme={theme}
-        t={t}
-        unknownMemberLabel={unknownMemberLabel}
-        onArchive={handleArchiveConversation}
-        onOpen={(conversation) => {
-          const otherName = displayName(conversation.other_user, unknownMemberLabel);
-          const recipientId = Number(conversation.other_user?.id);
-          if (!Number.isFinite(recipientId) || recipientId <= 0) {
-            showToast({ title: t('errors.threadUnavailableTitle'), description: t('errors.threadUnavailable'), variant: 'danger' });
-            return;
-          }
-          void navigation.push({
-            pathname: '/(modals)/thread',
-            params: { recipientId: String(recipientId), name: otherName },
-          } as never);
-        }}
-      />
+      <ListMessage icon="chatbubbles-outline" title={t('empty.title')} subtitle={t('empty.subtitle')}>
+        <HeroButton size="sm" variant="primary" onPress={openNewMessage}>
+          <AccentIcon name="create-outline" size={16} />
+          <HeroButton.Label>{t('newMessage')}</HeroButton.Label>
+        </HeroButton>
+        {archive.items.length > 0 ? (
+          <HeroButton size="sm" variant="secondary" onPress={() => chooseTab('archived')}>
+            <HeroButton.Label>{t('list.openArchived')}</HeroButton.Label>
+          </HeroButton>
+        ) : null}
+      </ListMessage>
     );
   }
+
+  const count = countLabel();
+  const header = (
+    <View className="gap-2 px-4 pb-1 pt-3">
+      <View className="flex-row items-center gap-3">
+        <View className="min-w-0 flex-1">
+          <Text accessibilityRole="header" className="text-2xl font-bold" style={{ color: theme.text }}>{t('title')}</Text>
+          {count ? (
+            <Text testID="messages-count" accessibilityLiveRegion="polite" className="text-sm" style={{ color: theme.textSecondary }}>
+              {count}
+            </Text>
+          ) : null}
+        </View>
+        <HeroButton testID="messages-new-message" isIconOnly variant="primary" style={{ minHeight: 48, minWidth: 48 }} accessibilityLabel={t('newMessage')} onPress={openNewMessage}>
+          <AccentIcon name="create-outline" size={20} />
+        </HeroButton>
+      </View>
+
+      {/* One under the other at large text: side by side, "Archived" broke in the middle of the word. */}
+      <View testID="messages-tabs" className={isLargeText ? 'gap-2' : 'flex-row gap-2'}>
+        <TabButton label={t('tabs.inbox')} icon="mail-outline" selected={!isArchivedTab} isStacked={isLargeText} onPress={() => chooseTab('inbox')} />
+        <TabButton label={t('tabs.archived')} icon="archive-outline" selected={isArchivedTab} isStacked={isLargeText} onPress={() => chooseTab('archived')} />
+      </View>
+
+      <SearchInput
+        testID="messages-search"
+        value={searchText}
+        onChangeText={setSearchText}
+        placeholder={t('searchPlaceholder')}
+        clearLabel={t('clearSearch')}
+        returnKeyType="search"
+        containerClassName="mb-0"
+      />
+
+      {/* At the top: at the end of a long list nobody would see that the refresh had failed. */}
+      {rows.length > 0 && isOutOfDate ? (
+        <RefreshFailedNotice error={t('common:errors.refreshFailedTitle')} onRetry={list.refresh} isRetrying={isLoading} />
+      ) : null}
+    </View>
+  );
 
   return (
     <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
       <FlatList<Conversation>
-        data={filteredConversations}
+        data={rows}
         keyExtractor={(item) => String(item.id)}
-        renderItem={renderConversation}
-        ListHeaderComponent={
-          <MessagesHeader
-            t={t}
-            primary={primary}
-            theme={theme}
-            totalCount={conversations.length}
-            visibleCount={filteredConversations.length}
-            totalUnread={totalUnread}
-            activeTab={activeTab}
-            setActiveTab={setActiveTab}
-            archivedCount={archivedConversations.length}
-            searchQuery={searchQuery}
-            setSearchQuery={setSearchQuery}
-            isLoading={isLoading}
-            onNewMessage={openNewMessage}
-            onNewGroup={openNewGroup}
+        renderItem={({ item }) => (
+          <ConversationRow
+            conversation={item}
+            archived={isArchivedTab}
+            onOpen={openRow}
+            onOptions={openOptions}
+            onMove={moveRow}
           />
-        }
+        )}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        ListHeaderComponent={header}
         refreshControl={
           <RefreshControl
-            refreshing={isLoading && activeConversations.length > 0}
-            onRefresh={refresh}
+            refreshing={list.isLoading && list.items.length > 0}
+            onRefresh={list.refresh}
             tintColor={primary}
             colors={[primary]}
           />
         }
-        onEndReached={() => { if (hasMore) void loadMore(); }}
+        onEndReached={() => { if (hasMore) list.loadMore(); }}
         onEndReachedThreshold={0.5}
-        ListEmptyComponent={
-          isLoading && activeConversations.length === 0 ? (
-            <><ConversationSkeleton /><ConversationSkeleton /><ConversationSkeleton /><ConversationSkeleton /></>
-          ) : error ? (
-            <HeroCard variant="secondary" className="mx-4 my-8">
-              <HeroCard.Body className="items-center gap-4">
-                <Ionicons name="warning-outline" size={30} color={primary} />
-                <Text className="text-center text-sm leading-5" style={{ color: theme.textSecondary }}>{error}</Text>
-                <HeroButton variant="primary" onPress={() => void refresh()}>
-                  <HeroButton.Label>{t('common:buttons.retry')}</HeroButton.Label>
-                </HeroButton>
-              </HeroCard.Body>
-            </HeroCard>
-          ) : (
-            <HeroCard variant="secondary" className="mx-4 my-8">
-              <HeroCard.Body className="items-center gap-3">
-                <Ionicons name={hasSearchQuery ? 'search-outline' : 'chatbubbles-outline'} size={34} color={primary} />
-                <Text className="text-center text-[17px] font-semibold" style={{ color: theme.text }}>
-                  {activeTab === 'archived'
-                    ? hasSearchQuery ? t('empty.searchTitle') : t('empty.archivedTitle')
-                    : hasSearchQuery ? t('empty.searchTitle') : t('empty.title')}
-                </Text>
-                <Text className="text-center text-sm leading-5" style={{ color: theme.textSecondary }}>
-                  {activeTab === 'archived'
-                    ? hasSearchQuery ? t('empty.searchSubtitle') : t('empty.archivedSubtitle')
-                    : hasSearchQuery ? t('empty.searchSubtitle') : t('empty.subtitle')}
-                </Text>
-                {hasSearchQuery ? (
-                  <HeroButton variant="secondary" size="sm" onPress={() => setSearchQuery('')}>
-                    <Ionicons name="close-circle-outline" size={16} color={theme.textSecondary} />
-                    <HeroButton.Label>{t('clearSearch')}</HeroButton.Label>
-                  </HeroButton>
-                ) : (
-                  activeTab === 'inbox' ? (
-                    <HeroButton variant="primary" size="sm" onPress={openNewMessage}>
-                    <AccentIcon name="create-outline" size={16} />
-                    <HeroButton.Label>{t('newMessage')}</HeroButton.Label>
-                    </HeroButton>
-                  ) : null
-                )}
-              </HeroCard.Body>
-            </HeroCard>
-          )
-        }
+        ListEmptyComponent={renderEmpty()}
         ListFooterComponent={
-          error && filteredConversations.length > 0 ? (
-            <ErrorState subtitle={error} onRetry={refresh} isRetrying={isLoading || isLoadingMore} />
-          ) : isLoadingMore ? (
-            <View className="py-4 items-center"><Spinner size="sm" /></View>
-          ) : !hasMore && filteredConversations.length > 0 && !isLoading ? (
-            <View className="py-4 items-center">
+          rows.length === 0 ? null
+          : error && !isOutOfDate ? (
+            <ErrorState subtitle={error} onRetry={list.retry} isRetrying={isLoading || list.isLoadingMore} />
+          ) : list.isLoadingMore || (isSearching && isLoading) ? (
+            <View className="items-center py-4"><Spinner size="sm" /></View>
+          ) : !hasMore && !isLoading ? (
+            <View className="items-center py-4">
               <Text className="text-xs" style={{ color: theme.textSecondary }}>{t('common:endOfList')}</Text>
             </View>
           ) : null
         }
         contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
+      />
+      <ActionSheet
+        visible={isOptionsOpen}
+        onClose={() => setIsOptionsOpen(false)}
+        title={optionsFor ? t('list.options', { name: displayName(optionsFor.other_user, unknownMemberLabel) }) : undefined}
+        actions={optionsFor ? [
+          { label: t('list.open'), icon: 'chatbubble-outline', onPress: () => openRow(optionsFor) },
+          isArchivedTab
+            ? { label: t('restore'), icon: 'refresh-outline', onPress: () => moveRow(optionsFor) }
+            : { label: t('archiveConversation'), icon: 'archive-outline', onPress: () => moveRow(optionsFor) },
+        ] : []}
       />
       {confirmDialog}
     </SafeAreaView>
@@ -412,314 +448,27 @@ function firstParam(value: string | string[] | undefined): string | undefined {
   return value;
 }
 
-function MessagesHeader({
-  t,
-  primary,
-  theme,
-  totalCount,
-  visibleCount,
-  totalUnread,
-  activeTab,
-  setActiveTab,
-  archivedCount,
-  searchQuery,
-  setSearchQuery,
-  isLoading,
-  onNewMessage,
-  onNewGroup,
-}: {
-  t: TFunction;
-  primary: string;
-  theme: Theme;
-  totalCount: number;
-  visibleCount: number;
-  totalUnread: number;
-  activeTab: MessagesTab;
-  setActiveTab: (tab: MessagesTab) => void;
-  archivedCount: number;
-  searchQuery: string;
-  setSearchQuery: (value: string) => void;
-  isLoading: boolean;
-  onNewMessage: () => void;
-  onNewGroup: () => void;
+function TabButton({ label, icon, selected, isStacked, onPress }: {
+  label: string;
+  isStacked: boolean;
+  icon: 'mail-outline' | 'archive-outline';
+  selected: boolean;
+  onPress: () => void;
 }) {
+  const theme = useTheme();
   return (
-    <View className="gap-3 pb-2">
-      <View className="mx-4 mt-3 flex-row items-center gap-3">
-        <View className="min-w-0 flex-1">
-          <Text accessibilityRole="header" className="text-2xl font-bold" style={{ color: theme.text }}>{t('title')}</Text>
-          <Text className="text-sm" style={{ color: theme.textSecondary }}>
-            {isLoading ? t('resultsLoading') : totalUnread ? t('unreadCount', { count: totalUnread }) : t('conversationCount', { count: totalCount })}
-          </Text>
-        </View>
-        <HeroButton isIconOnly variant="secondary" style={{ minHeight: 48, minWidth: 48 }} accessibilityLabel={t('newGroup')} onPress={onNewGroup}>
-          <Ionicons name="people-outline" size={20} color={primary} />
-        </HeroButton>
-        <HeroButton testID="messages-new-message" isIconOnly variant="primary" style={{ minHeight: 48, minWidth: 48 }} accessibilityLabel={t('newMessage')} onPress={onNewMessage}>
-          <AccentIcon name="create-outline" size={20} />
-        </HeroButton>
-      </View>
-
-      <Surface variant="default" className="mx-4 gap-3 rounded-panel-inner p-3">
-        <View className="flex-row gap-2">
-          <HeroButton
-            className="flex-1"
-            style={{ minHeight: 48 }}
-            size="sm"
-            variant={activeTab === 'inbox' ? 'primary' : 'secondary'}
-            accessibilityState={{ selected: activeTab === 'inbox' }}
-            onPress={() => setActiveTab('inbox')}
-          >
-            {activeTab === 'inbox' ? <AccentIcon name="mail-outline" size={15} /> : <Ionicons name="mail-outline" size={15} color={primary} />}
-            <HeroButton.Label>{t('tabs.inbox')}</HeroButton.Label>
-          </HeroButton>
-          <HeroButton
-            className="flex-1"
-            style={{ minHeight: 48 }}
-            size="sm"
-            variant={activeTab === 'archived' ? 'primary' : 'secondary'}
-            accessibilityState={{ selected: activeTab === 'archived' }}
-            onPress={() => setActiveTab('archived')}
-          >
-            {activeTab === 'archived' ? <AccentIcon name="archive-outline" size={15} /> : <Ionicons name="archive-outline" size={15} color={primary} />}
-            <HeroButton.Label>{t('tabs.archived')}</HeroButton.Label>
-          </HeroButton>
-        </View>
-
-        <View className="flex-row items-center justify-between gap-3">
-          {/* "N shown" only means something while a search is narrowing the list. */}
-          {activeTab === 'archived' || searchQuery.trim() ? (
-            <Chip size="sm" variant="soft" color="default">
-              <Chip.Label>
-                {activeTab === 'archived'
-                  ? t('archivedCount', { count: archivedCount })
-                  : t('visibleCount', { count: visibleCount })}
-              </Chip.Label>
-            </Chip>
-          ) : null}
-        </View>
-
-        <Input
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          placeholder={t('searchPlaceholder')}
-          placeholderTextColor={theme.textMuted}
-          style={{ color: theme.text }}
-          returnKeyType="search"
-          accessibilityLabel={t('searchPlaceholder')}
-          leftIcon={<Ionicons name="search-outline" size={18} color={theme.textMuted} />}
-          rightIcon={searchQuery ? (
-            <HeroButton isIconOnly size="md" variant="ghost" accessibilityLabel={t('clearSearch')} onPress={() => setSearchQuery('')}>
-              <Ionicons name="close-circle" size={18} color={theme.textMuted} />
-            </HeroButton>
-          ) : null}
-        />
-      </Surface>
-    </View>
-  );
-}
-
-function ConversationCard({
-  conversation,
-  primary,
-  theme,
-  t,
-  unknownMemberLabel,
-  onArchive,
-  onOpen,
-}: {
-  conversation: Conversation;
-  primary: string;
-  theme: Theme;
-  t: TFunction;
-  unknownMemberLabel: string;
-  onArchive: (conversation: Conversation) => void;
-  onOpen: (conversation: Conversation) => void;
-}) {
-  const readable = useReadableColour();
-  const lastMsg = conversation.last_message;
-  const otherName = displayName(conversation.other_user, unknownMemberLabel);
-  const lastMsgBody = lastMsg?.body ?? lastMsg?.content ?? '';
-  const lastMsgIsOwn = lastMsg?.is_own ?? (lastMsg?.sender_id != null && lastMsg.sender_id === conversation.other_user?.id ? false : true);
-  const unreadCount = conversation.unread_count ?? 0;
-  const isUnread = unreadCount > 0;
-  const ownMessagePrefix = formatOwnMessagePrefix(t('thread.you'));
-
-  return (
-    <Swipeable
-      renderRightActions={() => (
-        <HeroButton
-          variant="primary"
-          className="my-2 mr-4 w-[92px] items-center justify-center gap-1 rounded-2xl px-2"
-          accessibilityLabel={t('archiveConversationWithName', { name: otherName })}
-          onPress={() => onArchive(conversation)}
-        >
-          <AccentIcon name="archive-outline" size={21} />
-          <HeroButton.Label className="text-xs font-semibold" numberOfLines={1}>{t('archive')}</HeroButton.Label>
-        </HeroButton>
-      )}
-      overshootRight={false}
-      onSwipeableWillOpen={() => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)}
+    <HeroButton
+      className={isStacked ? 'w-full' : 'flex-1'}
+      style={{ minHeight: 48 }}
+      size="sm"
+      variant={selected ? 'primary' : 'secondary'}
+      accessibilityState={{ selected }}
+      onPress={onPress}
     >
-      <NativePressable
-        className="mx-4 my-2 rounded-panel"
-        accessibilityLabel={`${otherName}${lastMsgBody ? `, ${lastMsgBody}` : ''}`}
-        onPress={() => {
-          onOpen(conversation);
-        }}
-        feedback="highlight"
-      >
-        <HeroCard variant={isUnread ? 'default' : 'secondary'} className="w-full overflow-hidden rounded-panel p-0">
-          <View className="h-1 w-full" style={{ backgroundColor: isUnread ? primary : theme.border }} />
-          <HeroCard.Body className="gap-3 px-4 py-4">
-            <View className="flex-row items-center gap-3">
-              <View className="relative">
-                <Avatar
-                  uri={conversation.other_user?.avatar_url ?? null}
-                  name={otherName}
-                  size={52}
-                  showOnline={conversation.other_user?.is_online ?? false}
-                />
-                {isUnread ? (
-                  <View
-                    className="absolute -right-1 -top-1 min-w-[22px] items-center justify-center rounded-full px-1.5 py-0.5"
-                    style={{ backgroundColor: primary }}
-                  >
-                    <Text className="text-[11px] font-bold" style={{ color: contrastText(primary) }}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
-                  </View>
-                ) : null}
-              </View>
-
-              <View className="min-w-0 flex-1 gap-1">
-                <View className="flex-row items-center justify-between gap-3">
-                  <Text
-                    className={`min-w-0 flex-1 text-base ${isUnread ? 'font-bold' : 'font-semibold'}`}
-                    style={{ color: isUnread ? theme.text : theme.textSecondary }}
-                    numberOfLines={1}
-                  >
-                    {otherName}
-                  </Text>
-                  {lastMsg ? (
-                    <Text className="max-w-[86px] text-right text-xs" style={{ color: theme.textMuted }} numberOfLines={1}>
-                      {formatRelativeTime(lastMsg.created_at, true)}
-                    </Text>
-                  ) : null}
-                </View>
-
-                <View className="flex-row items-center gap-2">
-                  {/* One tick = sent, two = the other member read it. Own last message only. */}
-                  {lastMsgIsOwn && lastMsgBody ? (
-                    <Ionicons
-                      name={lastMsg?.is_read ? 'checkmark-done' : 'checkmark'}
-                      size={14}
-                      color={lastMsg?.is_read ? theme.info : theme.textMuted}
-                      accessible
-                      importantForAccessibility="yes"
-                      accessibilityRole="image"
-                      accessibilityLabel={t(lastMsg?.is_read ? 'thread.receipt.read' : 'thread.receipt.sent')}
-                      testID={lastMsg?.is_read ? 'inbox-receipt-read' : 'inbox-receipt-sent'}
-                    />
-                  ) : null}
-                  <Text
-                    className={`min-w-0 flex-1 text-sm leading-5 ${isUnread ? 'font-semibold' : ''}`}
-                    style={{ color: isUnread ? theme.textSecondary : theme.textMuted }}
-                    numberOfLines={2}
-                  >
-                    {lastMsgBody
-                      ? `${lastMsgIsOwn ? ownMessagePrefix : ''}${lastMsgBody}`
-                      : t('thread.noMessages')}
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </HeroCard.Body>
-
-          <View className="mx-4">
-            <Separator />
-          </View>
-          <HeroCard.Footer className="flex-row items-center justify-between gap-3 px-4 py-3">
-            <View className="flex-row items-center gap-2">
-              <Ionicons name={isUnread ? 'mail-unread-outline' : 'mail-open-outline'} size={15} color={isUnread ? primary : theme.textMuted} />
-              <Text className="text-xs" style={{ color: isUnread ? readable(primary) : theme.textSecondary }}>
-                {isUnread ? t('unreadCount', { count: unreadCount }) : t('readStatus')}
-              </Text>
-            </View>
-            <View className="flex-row items-center gap-1">
-              <Text className="text-xs" style={{ color: theme.textMuted }}>{t('openThread')}</Text>
-              <Ionicons name="arrow-forward" size={16} color={primary} />
-            </View>
-          </HeroCard.Footer>
-        </HeroCard>
-      </NativePressable>
-    </Swipeable>
+      {selected ? <AccentIcon name={icon} size={15} /> : <Ionicons name={icon} size={15} color={theme.textSecondary} />}
+      <HeroButton.Label>{label}</HeroButton.Label>
+    </HeroButton>
   );
-}
-
-function ArchivedConversationCard({
-  conversation,
-  primary,
-  theme,
-  t,
-  unknownMemberLabel,
-  onRestore,
-}: {
-  conversation: Conversation;
-  primary: string;
-  theme: Theme;
-  t: TFunction;
-  unknownMemberLabel: string;
-  onRestore: (conversation: Conversation) => void;
-}) {
-  const lastMsg = conversation.last_message;
-  const otherName = displayName(conversation.other_user, unknownMemberLabel);
-  const lastMsgBody = lastMsg?.body ?? lastMsg?.content ?? '';
-
-  return (
-    <HeroCard variant="secondary" className="mx-4 my-2 overflow-hidden rounded-panel p-0">
-      <HeroCard.Body className="flex-row items-center gap-3 px-4 py-4">
-        <Avatar
-          uri={conversation.other_user?.avatar_url ?? null}
-          name={otherName}
-          size={50}
-        />
-        <View className="min-w-0 flex-1 gap-1">
-          <View className="flex-row items-center justify-between gap-3">
-            <Text className="min-w-0 flex-1 text-base font-semibold" style={{ color: theme.textSecondary }} numberOfLines={1}>
-              {otherName}
-            </Text>
-            {lastMsg ? (
-              <Text className="max-w-[86px] text-right text-xs" style={{ color: theme.textMuted }} numberOfLines={1}>
-                {formatRelativeTime(lastMsg.created_at, true)}
-              </Text>
-            ) : null}
-          </View>
-          {lastMsgBody ? (
-            <Text className="text-sm leading-5" style={{ color: theme.textMuted }} numberOfLines={2}>
-              {lastMsgBody}
-            </Text>
-          ) : (
-            <Text className="text-sm leading-5" style={{ color: theme.textMuted }} numberOfLines={2}>
-              {t('thread.noMessages')}
-            </Text>
-          )}
-        </View>
-        <HeroButton
-          isIconOnly
-          size="md"
-          variant="secondary"
-          accessibilityLabel={t('restoreConversationWithName', { name: otherName })}
-          onPress={() => onRestore(conversation)}
-        >
-          <Ionicons name="refresh-outline" size={17} color={primary} />
-        </HeroButton>
-      </HeroCard.Body>
-    </HeroCard>
-  );
-}
-
-function formatOwnMessagePrefix(label: string): string {
-  const trimmed = label.trim();
-  return trimmed.endsWith(':') ? `${trimmed} ` : `${trimmed}: `;
 }
 
 export default withRouteGate(MessagesScreen, 'messages');

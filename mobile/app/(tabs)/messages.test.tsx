@@ -3,7 +3,8 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 import React from 'react';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 
 // --- Mocks ---
 
@@ -12,6 +13,8 @@ const mockShowToast = jest.fn();
 const mockRouterPush = jest.fn();
 const mockRouterReplace = jest.fn();
 const mockSearchParams = jest.fn(() => ({}));
+/** The screen's focus callback: call it as the navigator would, on mount and on each return. */
+let mockFocus: (() => void) | null = null;
 
 jest.mock('expo-router', () => ({
   __esModule: true,
@@ -20,50 +23,27 @@ jest.mock('expo-router', () => ({
   router: { push: mockRouterPush, replace: mockRouterReplace, back: jest.fn() },
   useLocalSearchParams: () => mockSearchParams(),
   useNavigation: () => ({ setOptions: jest.fn() }),
-  useFocusEffect: jest.fn(),
+  useFocusEffect: (callback: () => void) => { mockFocus = callback; },
 }));
 
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, options?: Record<string, unknown>) => {
-      if (key === 'archiveConfirm') {
-        return `Archive conversation with ${String(options?.name ?? 'this member')}? You can restore it from Archived.`;
-      }
-      if (key === 'archiveConversationWithName') {
-        return `Archive conversation with ${String(options?.name ?? 'this member')}`;
-      }
-      if (key === 'restoreConversationWithName') {
-        return `Restore conversation with ${String(options?.name ?? 'this member')}`;
-      }
-      const map: Record<string, string> = {
-        'title': 'Messages',
-        'newMessage': 'New message',
-        'newGroup': 'New group',
-        'archive': 'Archive',
-        'archiveConversation': 'Archive conversation',
-        'searchPlaceholder': 'Search conversations...',
-        'clearSearch': 'Clear search',
-        'tabs.inbox': 'Inbox',
-        'tabs.archived': 'Archived',
-        'restore': 'Restore',
-        'restoreConversation': 'Restore conversation',
-        'errors.threadUnavailableTitle': 'Conversation unavailable',
-        'errors.threadUnavailable': 'This conversation no longer has a valid recipient. Refresh messages and try again.',
-        'empty.title': 'No conversations yet',
-        'empty.archivedTitle': 'No archived conversations',
-        'empty.archivedSubtitle': 'Archived conversations will appear here.',
-        'thread.you': 'You',
-        'thread.receipt.sent': 'Sent',
-        'thread.receipt.read': 'Read',
-        'thread.noMessages': 'No messages yet. Say hello!',
-        'unknownMember': 'Community member',
-        'common:buttons.retry': 'Retry',
-      };
-      return map[key] ?? key;
-    },
-    i18n: { language: 'en' },
-  }),
-}));
+// The real English wording, so a test fails when a key is missing.
+jest.mock('react-i18next', () => {
+  const catalogues: Record<string, unknown> = {
+    messages: jest.requireActual('@/locales/en/messages.json'),
+    common: jest.requireActual('@/locales/en/common.json'),
+  };
+  const lookUp = (key: string): string | undefined => {
+    const [namespace, path] = key.includes(':') ? key.split(':') : ['messages', key];
+    const value = path.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], catalogues[namespace]);
+    return typeof value === 'string' ? value : undefined;
+  };
+  const t = (key: string, options: Record<string, unknown> = {}) => {
+    const plural = typeof options.count === 'number' ? lookUp(`${key}_${options.count === 1 ? 'one' : 'other'}`) : undefined;
+    const values = (options.replace ?? options) as Record<string, unknown>;
+    return (plural ?? lookUp(key) ?? key).replace(/{{(\w+)}}/g, (_match, name: string) => String(values[name]));
+  };
+  return { useTranslation: () => ({ t, i18n: { language: 'en' } }) };
+});
 
 jest.mock('@/lib/hooks/useTenant', () => ({
   usePrimaryColor: () => '#006FEE',
@@ -99,12 +79,13 @@ type MockInboxHandlers = {
 };
 let mockInboxHandlers: MockInboxHandlers | null = null;
 let mockServerUnread = 0;
+const mockRefreshCounts = jest.fn();
 jest.mock('@/lib/context/RealtimeContext', () => ({
   useRealtimeContext: () => ({
     unreadMessages: mockServerUnread,
     unreadNotifications: 0,
     recoveryVersion: 0,
-    refreshCounts: jest.fn(),
+    refreshCounts: mockRefreshCounts,
     subscribeToMessages: jest.fn(() => jest.fn()),
     subscribeToConversation: jest.fn(() => jest.fn()),
     subscribeToInbox: jest.fn((handlers: MockInboxHandlers) => {
@@ -117,7 +98,7 @@ jest.mock('@/lib/context/RealtimeContext', () => ({
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn().mockResolvedValue(undefined),
   notificationAsync: jest.fn().mockResolvedValue(undefined),
-  ImpactFeedbackStyle: { Light: 'light' },
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
   NotificationFeedbackType: { Success: 'success', Warning: 'warning' },
 }));
 
@@ -141,13 +122,14 @@ jest.mock('@expo/vector-icons', () => ({
 
 jest.mock('@/lib/api/messages', () => ({
   getConversations: jest.fn(),
+  threadCursorFor: (id: number) => `cursor-${id}`,
   archiveConversation: jest.fn().mockResolvedValue(undefined),
   restoreConversation: jest.fn().mockResolvedValue({ data: { success: true } }),
   displayName: (user: any, fallback = 'Unknown') => user?.name ?? fallback,
 }));
 
 jest.mock('@/lib/utils/formatRelativeTime', () => ({
-  formatRelativeTime: () => '2h ago',
+  formatRelativeTime: (_iso: string, short?: boolean) => (short ? '2h' : '2h ago'),
 }));
 
 jest.mock('@/components/ui/Avatar', () => () => null);
@@ -156,6 +138,19 @@ jest.mock('@/components/ui/Skeleton', () => ({
   ExchangeCardSkeleton: () => null,
   ProfileSkeleton: () => null,
 }));
+
+jest.mock('@/components/ui/ActionSheet', () => {
+  const { Pressable, Text, View } = require('react-native');
+  return ({ visible, title, actions }: { visible: boolean; title?: string; actions: { label: string; onPress: () => void }[] }) => (
+    visible ? (
+      <View accessibilityLabel={title}>
+        {actions.map((action) => (
+          <Pressable key={action.label} testID={`sheet-${action.label}`} onPress={action.onPress}><Text>{action.label}</Text></Pressable>
+        ))}
+      </View>
+    ) : null
+  );
+});
 
 jest.mock('@/components/ui/AppToast', () => {
   // Stable references so screens that put `show` in a useCallback/useEffect
@@ -178,7 +173,15 @@ jest.mock('@/components/ui/useConfirm', () => ({
 // --- Tests ---
 
 import MessagesScreen from './messages';
-import { archiveConversation, restoreConversation } from '@/lib/api/messages';
+import { archiveConversation, getConversations, restoreConversation, type Conversation } from '@/lib/api/messages';
+
+const mockGetConversations = jest.mocked(getConversations);
+
+/** An answer from the server; a cursor means there is more. */
+const answer = (data: unknown[], cursor: string | null = null) => ({
+  data: data as Conversation[],
+  meta: { per_page: 20, has_more: cursor !== null, cursor },
+});
 
 const defaultPaginatedState = {
   items: [],
@@ -193,12 +196,16 @@ const defaultPaginatedState = {
 
 beforeEach(() => {
   mockInboxHandlers = null;
+  mockFocus = null;
   mockServerUnread = 0;
+  mockGetConversations.mockReset().mockResolvedValue(answer([]));
+  jest.mocked(archiveConversation).mockClear();
+  jest.mocked(restoreConversation).mockClear();
   mockRouterPush.mockReset();
   mockRouterReplace.mockReset();
   mockShowToast.mockReset();
   mockSearchParams.mockReturnValue({});
-  mockUsePaginatedApi.mockReturnValue(defaultPaginatedState);
+  mockUsePaginatedApi.mockReset().mockReturnValue(defaultPaginatedState);
 });
 
 const mockConversation = {
@@ -274,7 +281,7 @@ describe('MessagesScreen', () => {
     });
 
     const { getByPlaceholderText, getByLabelText, queryByText } = render(<MessagesScreen />);
-    fireEvent.changeText(getByPlaceholderText('Search conversations...'), 'alice');
+    fireEvent.changeText(getByPlaceholderText('Search by name or recent message'), 'alice');
 
     expect(queryByText('Bob Builder')).toBeNull();
     expect(queryByText('Alice Artist')).toBeTruthy();
@@ -293,7 +300,7 @@ describe('MessagesScreen', () => {
     const { getByText, getByLabelText } = render(<MessagesScreen />);
 
     expect(getByText('Community member')).toBeTruthy();
-    fireEvent.press(getByLabelText('Community member, Can you help with plumbing?'));
+    fireEvent.press(getByLabelText('Community member. Last message: Can you help with plumbing?. Sent 2h ago'));
 
     expect(mockRouterPush).toHaveBeenCalledWith({
       pathname: '/(modals)/thread',
@@ -403,7 +410,7 @@ describe('MessagesScreen', () => {
       expect(mutateItems).toHaveBeenCalledTimes(1);
       const next = applyLastMutation();
       expect(next.map((c) => c.id)).toEqual([8, 7]);
-      expect(next[0].last_message).toEqual({ id: 50, body: 'New one', content: 'New one', sender_id: 3, created_at: '2026-03-22T10:00:00Z', is_read: false });
+      expect(next[0].last_message).toEqual({ id: 50, body: 'New one', sender_id: 3, created_at: '2026-03-22T10:00:00Z', is_own: false, is_read: false, is_deleted: false, attachment_count: 0, type: 'text' });
       expect(next[0].unread_count).toBe(1);
     });
 
@@ -416,7 +423,7 @@ describe('MessagesScreen', () => {
 
       const next = applyLastMutation();
       expect(next[0].id).toBe(7);
-      expect(next[0].last_message).toEqual({ id: 51, body: 'Mine', content: 'Mine', sender_id: 1, created_at: '2026-03-22T10:01:00Z', is_read: false });
+      expect(next[0].last_message).toEqual({ id: 51, body: 'Mine', sender_id: 1, created_at: '2026-03-22T10:01:00Z', is_own: true, is_read: false, is_deleted: false, attachment_count: 0, type: 'text' });
       expect(next[0].unread_count).toBe(0);
     });
 
@@ -442,15 +449,26 @@ describe('MessagesScreen', () => {
       expect(next[1].unread_count).toBe(0);
     });
 
-    it('unknown conversation triggers a refresh', () => {
+    it('a voice note keeps its kind, so the row does not claim there are no messages', () => {
+      const { applyLastMutation } = renderInbox([convA, convB]);
+
+      mockInboxHandlers?.message?.(3, {
+        id: 53, body: '', sender_id: 3, receiver_id: 1, created_at: '2026-03-22T10:04:00Z', is_own: false, is_read: false, is_voice: true, audio_url: '/v.m4a',
+      });
+
+      expect(applyLastMutation()[0].last_message).toMatchObject({ id: 53, type: 'voice' });
+    });
+
+    it('an unknown conversation is fetched, not invented', () => {
       const { mutateItems, refresh } = renderInbox([convA]);
 
       mockInboxHandlers?.message?.(99, {
         id: 52, body: 'Stranger', sender_id: 99, receiver_id: 1, created_at: '2026-03-22T10:03:00Z', is_own: false, is_read: false,
       });
 
-      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(mockGetConversations).toHaveBeenCalledTimes(1);
       expect(mutateItems).not.toHaveBeenCalled();
+      expect(refresh).not.toHaveBeenCalled();
     });
   });
 
@@ -461,7 +479,7 @@ describe('MessagesScreen', () => {
     });
 
     const { getByText } = render(<MessagesScreen />);
-    expect(getByText('2h ago')).toBeTruthy();
+    expect(getByText('2h')).toBeTruthy();
   });
 
   it('opens conversation cards by other user id instead of conversation id', () => {
@@ -471,7 +489,7 @@ describe('MessagesScreen', () => {
     });
 
     const { getByLabelText } = render(<MessagesScreen />);
-    fireEvent.press(getByLabelText('Bob Builder, Can you help with plumbing?'));
+    fireEvent.press(getByLabelText('Bob Builder. Last message: Can you help with plumbing?. Sent 2h ago'));
 
     expect(mockRouterPush).toHaveBeenCalledWith({
       pathname: '/(modals)/thread',
@@ -486,7 +504,7 @@ describe('MessagesScreen', () => {
     });
 
     const { getByLabelText } = render(<MessagesScreen />);
-    fireEvent.press(getByLabelText('Bob Builder, Can you help with plumbing?'));
+    fireEvent.press(getByLabelText('Bob Builder. Last message: Can you help with plumbing?. Sent 2h ago'));
 
     expect(mockRouterPush).not.toHaveBeenCalled();
     expect(mockShowToast).toHaveBeenCalledWith({
@@ -527,12 +545,9 @@ describe('MessagesScreen', () => {
     });
   });
 
-  it('opens the new group route from the header action', () => {
-    const { getByLabelText } = render(<MessagesScreen />);
-
-    fireEvent.press(getByLabelText('New group'));
-
-    expect(mockRouterPush).toHaveBeenCalledWith({ pathname: '/(modals)/new-group' });
+  it('has no button for group chats, which are not on the phone', () => {
+    const { queryByLabelText } = render(<MessagesScreen />);
+    expect(queryByLabelText(/group/i)).toBeNull();
   });
 
   it('opens the native new-message route from the header action', () => {
@@ -558,28 +573,253 @@ describe('MessagesScreen', () => {
     });
   });
 
-  it('shows archived conversations and restores them from the Archived tab', async () => {
-    const inboxRefresh = jest.fn();
-    const archivedRefresh = jest.fn();
-    mockUsePaginatedApi.mockImplementation(() => (
-      mockUsePaginatedApi.mock.calls.length % 2 === 1
-        ? { ...defaultPaginatedState, refresh: inboxRefresh }
-        : { ...defaultPaginatedState, items: [mockConversation], refresh: archivedRefresh }
-    ));
-
-    const { getByText, getByLabelText } = render(<MessagesScreen />);
-
-    fireEvent.press(getByText('Archived'));
-
-    expect(getByText('Bob Builder')).toBeTruthy();
-    expect(getByText('Can you help with plumbing?')).toBeTruthy();
-
-    fireEvent.press(getByLabelText('Restore conversation with Bob Builder'));
-
-    await waitFor(() => {
-      expect(restoreConversation).toHaveBeenCalledWith(7);
+  describe('with the server answering', () => {
+    const row = (id: number, name: string, lastId: number, extra: Record<string, unknown> = {}) => ({
+      id,
+      other_user: { id, name, avatar_url: null },
+      last_message: { id: lastId, body: `Words ${lastId}`, sender_id: id, created_at: '2026-03-20T14:30:00Z', is_read: true, type: 'text', ...extra },
+      unread_count: 0,
     });
-    expect(inboxRefresh).toHaveBeenCalled();
-    expect(archivedRefresh).toHaveBeenCalled();
+    type Query = { archived?: boolean; q?: string };
+    let server: (cursor: string | null, query: Query) => unknown;
+
+    beforeEach(() => {
+      const { usePaginatedApi } = jest.requireActual('@/lib/hooks/usePaginatedApi');
+      mockUsePaginatedApi.mockImplementation(usePaginatedApi);
+      server = () => answer([]);
+      mockGetConversations.mockImplementation((async (cursor: string | null, query: Query) => server(cursor, query)) as typeof getConversations);
+    });
+
+    afterEach(() => jest.useRealTimers());
+
+    async function open() {
+      const screen = render(<MessagesScreen />);
+      act(() => mockFocus?.());
+      await act(async () => undefined);
+      return screen;
+    }
+    const comeBack = () => act(async () => { mockFocus?.(); });
+    const names = (screen: ReturnType<typeof render>) =>
+      screen.getAllByTestId(/^conversation-\d+$/).map((item) => String(item.props.accessibilityLabel).split('. ')[0]);
+
+    it('🔴 coming back keeps the pages scrolled through, and takes in what changed', async () => {
+      const older = answer([row(3, 'Cara', 80), row(4, 'Dan', 70)]);
+      server = (cursor, { archived }) => archived ? answer([]) : cursor ? older : answer([row(1, 'Ann', 100), row(2, 'Ben', 90)], 'next');
+      const screen = await open();
+      await act(async () => { screen.UNSAFE_getByType(require('react-native').FlatList).props.onEndReached(); });
+      expect(names(screen)).toEqual(['Ann', 'Ben', 'Cara', 'Dan']);
+
+      // Meanwhile Dan wrote, and Ben was archived on another phone.
+      server = (cursor, { archived }) => archived || cursor ? answer([]) : answer([row(4, 'Dan', 110), row(1, 'Ann', 100), row(3, 'Cara', 80)], 'next');
+      await comeBack();
+      expect(names(screen)).toEqual(['Dan', 'Ann', 'Cara']);
+      expect(screen.getByText('Words 110')).toBeTruthy();
+    });
+
+    it('reads again the page of the conversation that was opened, however far down it is', async () => {
+      const unreadCara = { ...row(3, 'Cara', 80), unread_count: 2 };
+      server = (cursor, { archived }) => archived ? answer([]) : cursor ? answer([unreadCara, row(4, 'Dan', 70)]) : answer([row(1, 'Ann', 100), row(2, 'Ben', 90)], 'next');
+      const screen = await open();
+      await act(async () => { screen.UNSAFE_getByType(require('react-native').FlatList).props.onEndReached(); });
+      fireEvent.press(screen.getByTestId('conversation-3'));
+
+      server = (cursor, { archived }) => archived ? answer([]) : cursor === 'cursor-81' ? answer([row(3, 'Cara', 80), row(4, 'Dan', 70)]) : answer([row(1, 'Ann', 100), row(2, 'Ben', 90)], 'next');
+      await comeBack();
+      expect(names(screen)).toEqual(['Ann', 'Ben', 'Cara', 'Dan']);
+      expect(screen.queryByTestId('conversation-unread')).toBeNull();
+    });
+
+    describe('when the last message of the opened conversation was deleted for me', () => {
+      const pages = (inbox: Record<string, unknown>) => (cursor: string | null, { archived }: Query) => (archived ? answer([]) : inbox[cursor ?? 'first'] ?? answer([]));
+      async function openBen(loadedPages: number) {
+        server = pages({
+          first: answer([row(1, 'Ann', 100), row(2, 'Ben', 90), row(3, 'Cara', 80)], 'p2'),
+          p2: answer([row(4, 'Dan', 70), row(5, 'Eve', 60), row(6, 'Finn', 50)], 'p3'),
+          p3: answer([row(7, 'Gil', 40), row(8, 'Hana', 30), row(9, 'Ivo', 20)]),
+        });
+        const screen = await open();
+        const scroll = () => act(async () => { screen.UNSAFE_getByType(require('react-native').FlatList).props.onEndReached(); });
+        for (let page = 1; page < loadedPages; page += 1) await scroll();
+        fireEvent.press(screen.getByTestId('conversation-2'));
+        return { screen, scroll };
+      }
+
+      it('🔴 shows it at its new place, on whichever loaded page that is', async () => {
+        const { screen } = await openBen(3);
+        server = pages({
+          first: answer([row(1, 'Ann', 100), row(3, 'Cara', 80), row(4, 'Dan', 70)], 'n2'),
+          'cursor-70': answer([row(5, 'Eve', 60), row(6, 'Finn', 50), row(7, 'Gil', 40)], 'n3'),
+          'cursor-40': answer([row(2, 'Ben', 35), row(8, 'Hana', 30), row(9, 'Ivo', 20)]),
+        });
+        await comeBack();
+        expect(names(screen)).toEqual(['Ann', 'Cara', 'Dan', 'Eve', 'Finn', 'Gil', 'Ben', 'Hana', 'Ivo']);
+        expect(screen.getByText('Words 35')).toBeTruthy();
+      });
+
+      it('leaves it for scrolling when its new place is below everything loaded', async () => {
+        const { screen, scroll } = await openBen(1);
+        server = pages({
+          first: answer([row(1, 'Ann', 100), row(3, 'Cara', 80), row(4, 'Dan', 70)], 'n2'),
+          p2: answer([row(4, 'Dan', 70), row(2, 'Ben', 65), row(5, 'Eve', 60)]),
+        });
+        mockGetConversations.mockClear();
+        await comeBack();
+        expect(mockGetConversations.mock.calls.filter(([, query]) => !query?.archived)).toHaveLength(1);
+        await scroll();
+        expect(names(screen)).toEqual(['Ann', 'Cara', 'Dan', 'Ben', 'Eve']);
+      });
+
+      it('lets it go when it has no messages left, without asking for ever', async () => {
+        const { screen } = await openBen(2);
+        server = pages({
+          first: answer([row(1, 'Ann', 100), row(3, 'Cara', 80), row(4, 'Dan', 70)], 'n2'),
+          'cursor-70': answer([row(5, 'Eve', 60), row(6, 'Finn', 50), row(7, 'Gil', 40)], 'n3'),
+        });
+        mockGetConversations.mockClear();
+        await comeBack();
+        expect(names(screen)).toEqual(['Ann', 'Cara', 'Dan', 'Eve', 'Finn', 'Gil']);
+        expect(mockGetConversations.mock.calls.filter(([, query]) => !query?.archived)).toHaveLength(2);
+      });
+    });
+
+    it('🔴 believes the newer of two overlapping refreshes', async () => {
+      const unreadAnn = { ...row(1, 'Ann', 100), unread_count: 2 };
+      server = (_cursor, { archived }) => answer(archived ? [] : [unreadAnn]);
+      const screen = await open();
+      expect(screen.getByTestId('conversation-unread')).toBeTruthy();
+
+      const waiting: ((value: unknown) => void)[] = [];
+      server = () => new Promise((resolve) => { waiting.push(resolve); });
+      await comeBack();
+      mockServerUnread = 3;
+      screen.rerender(<MessagesScreen />);
+      await act(async () => undefined);
+      expect(waiting).toHaveLength(2);
+      // The first was answered before the conversation was marked read.
+      await act(async () => { waiting[0](answer([{ ...unreadAnn }])); });
+      await act(async () => { waiting[1](answer([row(1, 'Ann', 100)])); });
+      expect(screen.queryByTestId('conversation-unread')).toBeNull();
+    });
+
+    it('says so when it could not catch up, and keeps the rows', async () => {
+      server = (_cursor, { archived }) => answer(archived ? [] : [row(1, 'Ann', 100)]);
+      const screen = await open();
+      server = () => { throw new Error('offline'); };
+      await comeBack();
+      expect(names(screen)).toEqual(['Ann']);
+      expect(screen.getByTestId('refresh-failed-notice')).toBeTruthy();
+    });
+
+    it('says at the top of the list that a pull to refresh failed', async () => {
+      jest.useFakeTimers();
+      server = (_cursor, { archived }) => answer(archived ? [] : [row(1, 'Ann', 100)]);
+      const screen = await open();
+      server = () => { throw new Error('offline'); };
+      await act(async () => { screen.UNSAFE_getByType(require('react-native').FlatList).props.refreshControl.props.onRefresh(); });
+      // The first failure is tried once more by itself.
+      await act(async () => { jest.advanceTimersByTime(10000); });
+      expect(names(screen)).toEqual(['Ann']);
+      expect(screen.getByTestId('refresh-failed-notice')).toBeTruthy();
+    });
+
+    it('🔴 searches every conversation on the server, in the chosen tab, once typing stops', async () => {
+      jest.useFakeTimers();
+      server = (_cursor, { archived, q }) => answer(q ? [row(9, `Zoe ${archived ? 'archived' : 'inbox'}`, 5)] : archived ? [] : [row(1, 'Ann', 100)]);
+      const screen = await open();
+      mockGetConversations.mockClear();
+      fireEvent.changeText(screen.getByTestId('messages-search'), 'z');
+      fireEvent.changeText(screen.getByTestId('messages-search'), 'zoe');
+      expect(mockGetConversations).not.toHaveBeenCalled();
+      await act(async () => { jest.advanceTimersByTime(300); });
+      expect(mockGetConversations.mock.calls).toEqual([[null, { archived: false, q: 'zoe' }]]);
+      expect(names(screen)).toEqual(['Zoe inbox']);
+
+      await act(async () => { fireEvent.press(screen.getByText('Archived')); });
+      expect(names(screen)).toEqual(['Zoe archived']);
+    });
+
+    it('🔴 never shows the answer to an earlier search under a new one', async () => {
+      jest.useFakeTimers();
+      const waiting: Record<string, (value: unknown) => void> = {};
+      server = (_cursor, { q }) => q ? new Promise((resolve) => { waiting[q] = resolve; }) : answer([]);
+      const screen = await open();
+      fireEvent.changeText(screen.getByTestId('messages-search'), 'an');
+      await act(async () => { jest.advanceTimersByTime(300); });
+      await act(async () => { waiting.an(answer([row(1, 'Ann', 100)])); });
+      expect(names(screen)).toEqual(['Ann']);
+
+      fireEvent.changeText(screen.getByTestId('messages-search'), 'zoe');
+      expect(screen.queryByText('Ann')).toBeNull();
+      expect(screen.queryByText('No matching conversations')).toBeNull();
+      await act(async () => { jest.advanceTimersByTime(300); });
+      expect(screen.queryByText('Ann')).toBeNull();
+      await act(async () => { waiting.zoe(answer([])); });
+      expect(screen.getByText('No matching conversations')).toBeTruthy();
+    });
+
+    it('still finds a loaded conversation by its last message, which the server does not search', async () => {
+      jest.useFakeTimers();
+      server = (_cursor, { archived, q }) => answer(q || archived ? [] : [row(1, 'Ann', 100, { body: 'Mural planning' }), row(2, 'Ben', 90)]);
+      const screen = await open();
+      fireEvent.changeText(screen.getByTestId('messages-search'), 'mural');
+      await act(async () => { jest.advanceTimersByTime(300); });
+      expect(names(screen)).toEqual(['Ann']);
+    });
+
+    it('counts the conversations of the chosen tab', async () => {
+      server = (_cursor, { archived }) => archived ? answer([row(5, 'Eve', 50)]) : answer([row(1, 'Ann', 100), row(2, 'Ben', 90)], 'next');
+      const screen = await open();
+      expect(screen.getByTestId('messages-count').props.children).toBe('2+ conversations');
+      await act(async () => { fireEvent.press(screen.getByText('Archived')); });
+      expect(screen.getByTestId('messages-count').props.children).toBe('1 conversation');
+    });
+
+    it('🔴 archives from the press-and-hold menu, without a swipe', async () => {
+      let isArchived = false;
+      const ann = row(1, 'Ann', 100);
+      server = (_cursor, { archived }) => answer(archived === isArchived ? [ann] : []);
+      const screen = await open();
+      fireEvent(screen.getByTestId('conversation-1'), 'longPress');
+      expect(screen.getByLabelText('Options for conversation with Ann')).toBeTruthy();
+      isArchived = true;
+      await act(async () => { fireEvent.press(screen.getByTestId('sheet-Archive conversation')); });
+      expect(archiveConversation).toHaveBeenCalledWith(1);
+      expect(mockRefreshCounts).toHaveBeenCalledWith(true);
+      expect(screen.queryByTestId('conversation-1')).toBeNull();
+
+      await act(async () => { fireEvent.press(screen.getByText('Archived')); });
+      expect(names(screen)).toEqual(['Ann']);
+    });
+
+    it.each([[1, 'flex-row'], [2, undefined]])('at %s times the text size the tabs sit side by side: %s', async (fontScale, sideBySide) => {
+      const dimensions = jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 320, height: 640, scale: 2, fontScale });
+      server = () => answer([row(1, 'Ann', 100)]);
+      const screen = await open();
+      expect(/flex-row/.exec(screen.getByTestId('messages-tabs').props.className)?.[0]).toBe(sideBySide);
+      dimensions.mockRestore();
+    });
+
+    it('opens an archived conversation, and restores it to its place in the inbox', async () => {
+      let isRestored = false;
+      const ben = row(2, 'Ben', 90);
+      server = (_cursor, { archived }) => archived
+        ? answer(isRestored ? [] : [ben])
+        : answer([row(1, 'Ann', 100), ...(isRestored ? [ben] : []), row(3, 'Cara', 80)]);
+      const screen = await open();
+      await act(async () => { fireEvent.press(screen.getByText('Archived')); });
+      fireEvent.press(screen.getByTestId('conversation-2'));
+      expect(mockRouterPush).toHaveBeenCalledWith({ pathname: '/(modals)/thread', params: { recipientId: '2', name: 'Ben' } });
+
+      isRestored = true;
+      await act(async () => {
+        fireEvent(screen.getByTestId('conversation-2'), 'accessibilityAction', { nativeEvent: { actionName: 'move' } });
+      });
+      expect(restoreConversation).toHaveBeenCalledWith(2);
+      expect(mockRefreshCounts).toHaveBeenCalledWith(true);
+      expect(screen.getByText('No archived conversations')).toBeTruthy();
+      expect(mockShowToast).toHaveBeenCalledWith({ title: 'Conversation moved back to your inbox', variant: 'success' });
+      await act(async () => { fireEvent.press(screen.getByText('Inbox')); });
+      expect(names(screen)).toEqual(['Ann', 'Ben', 'Cara']);
+    });
   });
 });

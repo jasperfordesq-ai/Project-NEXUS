@@ -6,6 +6,8 @@
 import React, { useCallback } from 'react';
 import { Pressable } from 'react-native';
 import type {
+  AccessibilityActionEvent,
+  AccessibilityActionInfo,
   AccessibilityRole,
   AccessibilityState,
   GestureResponderEvent,
@@ -35,6 +37,12 @@ interface NativePressableProps {
    * selected state exists only as a colour — which is also a contrast-only signal.
    */
   accessibilityState?: AccessibilityState;
+  /**
+   * What a screen reader user can do here besides activating it. Anything behind a swipe or a
+   * press-and-hold belongs in this list, because those gestures are the screen reader's own.
+   */
+  accessibilityActions?: readonly AccessibilityActionInfo[];
+  onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
   testID?: string;
   className?: string;
   contentClassName?: string;
@@ -54,6 +62,8 @@ export default function NativePressable({
   accessibilityHint,
   accessibilityRole = 'button',
   accessibilityState,
+  accessibilityActions,
+  onAccessibilityAction,
   testID,
   className,
   contentClassName,
@@ -83,6 +93,8 @@ export default function NativePressable({
         accessibilityHint={accessibilityHint}
         accessibilityRole={accessibilityRole}
         accessibilityState={accessibilityState}
+        accessibilityActions={accessibilityActions}
+        onAccessibilityAction={onAccessibilityAction}
         className={`overflow-hidden ${className ?? ''}`}
         disabled={disabled}
         hitSlop={hitSlop}
@@ -106,6 +118,8 @@ export default function NativePressable({
       accessibilityHint={accessibilityHint}
       accessibilityRole={accessibilityRole}
       accessibilityState={accessibilityState}
+      accessibilityActions={accessibilityActions}
+      onAccessibilityAction={onAccessibilityAction}
       animation={useScale ? false : 'disable-all'}
       className={`overflow-hidden ${className ?? ''}`}
       hitSlop={hitSlop}

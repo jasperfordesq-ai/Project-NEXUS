@@ -89,7 +89,6 @@ describe('Chip migration onto the accessibility-aware wrapper', () => {
     const verified = [
       'app/(tabs)/home.tsx',
       'app/(modals)/wallet.tsx',
-      'app/(tabs)/messages.tsx',
       'components/FeedItem.tsx',
       'components/ExchangeCard.tsx',
       'app/(modals)/exchange-requests.tsx',

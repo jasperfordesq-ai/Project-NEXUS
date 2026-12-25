@@ -1,37 +1,27 @@
 {
   "title": "Messages",
-  "heroEyebrow": "Private messages",
-  "subtitle": "Keep track of your conversations with members across the timebank.",
-  "inbox": "Inbox",
   "tabs": {
     "inbox": "Inbox",
     "archived": "Archived"
   },
-  "filtersIntro": "Search conversations by member or recent message.",
-  "searchPlaceholder": "Search messages",
+  "searchPlaceholder": "Search by name or recent message",
   "resultsLoading": "Loading",
   "conversationCount": "{{count}} conversation",
   "conversationCount_one": "{{count}} conversation",
   "conversationCount_other": "{{count}} conversations",
-  "visibleCount": "{{count}} shown",
-  "archivedCount": "{{count}} archived",
   "unreadCount": "{{count}} unread",
   "clearSearch": "Clear search",
-  "readStatus": "No unread messages",
   "unknownMember": "Community member",
-  "openThread": "Open",
   "archive": "Archive",
   "archiveConversation": "Archive conversation",
   "archiveConversationWithName": "Archive conversation with {{name}}",
   "archiveConfirm": "Archive conversation with {{name}}? You can restore it from Archived.",
   "restore": "Restore",
-  "restoreConversation": "Restore conversation",
   "restoreConversationWithName": "Restore conversation with {{name}}",
   "threadTitle": "Conversation",
   "thread": {
     "inputPlaceholder": "Type a message…",
     "send": "Send",
-    "loadingHistory": "Loading messages…",
     "noMessages": "No messages yet. Say hello!",
     "today": "Today",
     "yesterday": "Yesterday",
@@ -39,16 +29,10 @@
     "loadError": "Could not load conversation.",
     "voiceMessage": "Voice message",
     "sendFailed": "Message could not be sent. Please try again.",
-    "you": "You: ",
-    "goBack": "Go back",
-    "messageCount": "{{count}} message",
-    "messageCount_one": "{{count}} message",
-    "messageCount_other": "{{count}} messages",
     "messagingRestrictedTitle": "Messaging paused",
     "messagingRestrictedContact": "Please contact your community team before sending more messages.",
     "reviewNotice": "Messages in this conversation may be reviewed by a coordinator for safeguarding, or visible to someone a participant trusts to support them.",
     "messageOptions": "Message options",
-    "messageActions": "Message actions",
     "loadEarlier": "Load earlier messages",
     "loadEarlierFailed": "Earlier messages could not be loaded. Please try again.",
     "attachmentOpenFailed": "This attachment could not be opened. Please try again.",
@@ -65,12 +49,9 @@
     "deleteEveryoneConfirm": "Delete this message for everyone?",
     "deletedMessage": "This message was deleted.",
     "reactWith": "React with {{emoji}}",
-    "toggleReaction": "Toggle {{emoji}} reaction",
     "attachmentName": "Attachment {{index}}",
     "attachments": {
       "add": "Add attachment",
-      "title": "Add attachment",
-      "photoLibrary": "Photo library",
       "remove": "Remove {{name}}",
       "removeLabel": "Remove",
       "open": "Open {{name}}",
@@ -78,8 +59,6 @@
       "openPhotoDescribed": "Open photo: {{description}}",
       "altLabel": "Describe this photo (optional)",
       "file": "Attachment",
-      "permissionTitle": "Photo access needed",
-      "permissionMessage": "Allow photo access to attach images.",
       "uploading": "Sending photos… {{percent}}%",
       "cancelUpload": "Cancel",
       "draftStorageTitle": "Photo kept for this session",
@@ -99,7 +78,9 @@
       "stopFailed": "Could not save this recording. Please try again.",
       "sendFailed": "Voice message could not be sent. Please try again.",
       "draftStorageTitle": "Voice note kept for this session",
-      "draftStorageWarning": "The voice note is ready, but it may not survive if the app closes."
+      "draftStorageWarning": "The voice note is ready, but it may not survive if the app closes.",
+      "play": "Play your recording, {{length}}",
+      "pause": "Pause your recording, {{length}}"
     },
     "notFound": "This conversation is no longer available.",
     "unsentDrafts": "Unsent drafts: {{count}}",
@@ -122,29 +103,69 @@
     "newMessages_one": "{{count}} new message",
     "newMessages_other": "{{count}} new messages",
     "scrollToLatest": "Jump to the latest messages",
-    "viewProfile": "View {{name}}'s profile"
+    "viewProfile": "View {{name}}'s profile",
+    "online": "Online",
+    "bubbleLabel": {
+      "you": "You",
+      "photos": "{{count}} photos",
+      "photos_one": "{{count}} photo",
+      "photos_other": "{{count}} photos",
+      "photoDescribed": "Photo: {{description}}",
+      "file": "File: {{name}}",
+      "voice": "Voice message, {{length}}",
+      "time": "Sent at {{time}}"
+    },
+    "bubbleHint": "Press and hold for message options",
+    "incoming": "New message from {{name}}: {{text}}",
+    "reactionCount": "{{emoji}}, {{count}} reactions",
+    "reactionCount_one": "{{emoji}}, {{count}} reaction",
+    "reactionCount_other": "{{emoji}}, {{count}} reactions",
+    "photo": {
+      "title": "Photo",
+      "close": "Close photo",
+      "share": "Share photo",
+      "loadFailed": "This photo could not be loaded.",
+      "retry": "Try again"
+    },
+    "notice": {
+      "title": "Messages may be reviewed for safeguarding",
+      "show": "Show safeguarding notice",
+      "hide": "Hide safeguarding notice"
+    },
+    "safeguarding": {
+      "title": "A coordinator needs to arrange this contact",
+      "checks": "Checks needed: {{checks}}",
+      "request": "Ask a coordinator",
+      "requesting": "Sending your request…",
+      "requested": "A coordinator has been told. They will be in touch to help arrange contact.",
+      "requestFailed": "Your request could not be sent. Please try again shortly."
+    },
+    "charactersLeft": "{{count}} characters left",
+    "charactersLeft_one": "{{count}} character left",
+    "charactersLeft_other": "{{count}} characters left",
+    "context": {
+      "unavailable": "No longer available",
+      "openItem": "Open {{type}}: {{title}}"
+    }
   },
   "context": {
-    "regarding": "Regarding",
     "open": "Open related item",
-    "title": "{{type}} #{{id}}",
     "type": {
       "listing": "Listing",
       "event": "Event",
       "job": "Job",
-      "volunteering": "Volunteering"
+      "volunteering": "Volunteering",
+      "marketplace": "Marketplace item"
     }
   },
   "voice": {
-    "label": "Voice",
-    "failed": "Failed",
-    "play": "Play",
-    "pause": "Pause",
-    "recording": "Recording…",
-    "tapToRecord": "Hold to record"
+    "failed": "Could not be played. Try again.",
+    "play": "Play voice message",
+    "pause": "Pause voice message",
+    "playLength": "Play voice message, {{length}}",
+    "pauseLength": "Pause voice message, {{length}}"
   },
   "newMessage": "New message",
-  "newGroup": "New group",
   "composer": {
     "eyebrow": "Start a conversation",
     "subtitle": "Search for a member, then open a private thread.",
@@ -169,8 +190,7 @@
   "errors": {
     "archiveFailedTitle": "Archive failed",
     "archiveFailed": "Could not archive this conversation.",
-    "sendFailed": "Message failed to send. Tap to retry.",
-    "loadFailed": "Could not load messages.",
+    "sendFailed": "Message not sent",
     "threadUnavailableTitle": "Conversation unavailable",
     "threadUnavailable": "This conversation no longer has a valid recipient. Refresh messages and try again.",
     "restoreFailedTitle": "Restore failed",
@@ -181,5 +201,32 @@
     "editFailed": "Could not update this message.",
     "deleteFailedTitle": "Delete failed",
     "deleteFailed": "Could not delete this message."
+  },
+  "preview": {
+    "voice": "Voice message",
+    "photo": "Photo",
+    "photos": "{{count}} photos",
+    "photos_one": "{{count}} photo",
+    "photos_other": "{{count}} photos",
+    "file": "File",
+    "deleted": "Message deleted",
+    "attachment": "Photo or file"
+  },
+  "list": {
+    "rowLabel": {
+      "unread": "{{count}} unread messages",
+      "unread_one": "{{count}} unread message",
+      "unread_other": "{{count}} unread messages",
+      "fromYou": "You: {{text}}",
+      "lastMessage": "Last message: {{text}}",
+      "time": "Sent {{time}}",
+      "online": "Online now"
+    },
+    "archiveHint": "Press and hold for more options",
+    "options": "Options for conversation with {{name}}",
+    "open": "Open conversation",
+    "openArchived": "View archived conversations",
+    "archived": "Conversation archived",
+    "restored": "Conversation moved back to your inbox"
   }
 }

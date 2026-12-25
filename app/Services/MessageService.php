@@ -223,6 +223,15 @@ class MessageService
             $receivedMessages->whereNull('archived_by_receiver');
         }
 
+        // A message the member removed "for me" is gone from their thread, so it
+        // must not come back as the preview here. Filtered before MAX(id), so the
+        // newest message they can still see is chosen, a conversation with none
+        // left is not listed, and the cursor keeps following what is listed.
+        if (self::hasPerUserDeleteColumns()) {
+            $sentMessages->where('is_deleted_sender', 0);
+            $receivedMessages->where('is_deleted_receiver', 0);
+        }
+
         // Inbox search by the other person's name (29 Oct 2026): React filters the
         // conversations it has loaded; the accessible site has no script, so it asks
         // here. Only names the viewer can already see are matched — surnames are
@@ -278,6 +287,7 @@ class MessageService
             ->get();
 
         $reactionCounts = self::publicReactionCountsForMessages($messages, $userId);
+        $attachmentTotals = self::attachmentTotalsForMessages($messages);
 
         // Batch-fetch unread counts per partner (avoids N+1)
         $partnerIds = $messages->map(function (Message $msg) use ($userId) {
@@ -308,7 +318,7 @@ class MessageService
         $hiddenPartnerIds = PresenceService::hiddenUserIds($partnerIds);
         $viewerIsAdmin = MemberProfileVisibility::viewerSeesSurnames($userId);
 
-        $items = $messages->map(function (Message $msg) use ($userId, $unreadCounts, $reactionCounts, $hiddenPartnerIds, $viewerIsAdmin) {
+        $items = $messages->map(function (Message $msg) use ($userId, $unreadCounts, $reactionCounts, $attachmentTotals, $hiddenPartnerIds, $viewerIsAdmin) {
             // F-193: the latest message can be a deleted-for-everyone voice
             // note; apply the same tombstone as the thread view.
             $data = self::withDeletedMessageTombstone(
@@ -343,7 +353,7 @@ class MessageService
                 'sender_id'  => $msg->sender_id,
                 'created_at' => $msg->created_at?->toISOString(),
                 'is_read'    => $msg->is_read,
-            ];
+            ] + self::lastMessageSummary($msg, $attachmentTotals[(int) $msg->id] ?? null);
             $data['id'] = $partnerId;
             return $data;
         })->all();
@@ -356,11 +366,72 @@ class MessageService
     }
 
     /**
+     * What an inbox row needs to describe a message that has no words of its own.
+     *
+     * `type` is what there is to show: `deleted`, then `voice`, then the words
+     * (`text`, with or without attachments), then `photo` when every attachment
+     * is an image, otherwise `file`.
+     *
+     * @param array{total: int, images: int}|null $attachments
+     * @return array{type: string, attachment_count: int, is_deleted: bool}
+     */
+    private static function lastMessageSummary(Message $msg, ?array $attachments): array
+    {
+        $isDeleted = (bool) $msg->is_deleted;
+        // A tombstone never says what the deleted message carried.
+        $total = $isDeleted ? 0 : ($attachments['total'] ?? 0);
+
+        $type = match (true) {
+            $isDeleted => 'deleted',
+            (bool) $msg->is_voice || (string) $msg->getRawOriginal('audio_url') !== '' => 'voice',
+            $total === 0 || trim((string) $msg->body) !== '' => 'text',
+            ($attachments['images'] ?? 0) === $total => 'photo',
+            default => 'file',
+        };
+
+        return ['type' => $type, 'attachment_count' => $total, 'is_deleted' => $isDeleted];
+    }
+
+    /**
+     * Attachment totals for a page of messages, in one query.
+     *
+     * @param Collection<int, Message> $messages
+     * @return array<int, array{total: int, images: int}> keyed by message ID
+     */
+    private static function attachmentTotalsForMessages(Collection $messages): array
+    {
+        if ($messages->isEmpty()) {
+            return [];
+        }
+
+        // The image test is MessageAttachment::getTypeAttribute() in SQL.
+        $rows = DB::table('message_attachments')
+            ->selectRaw(
+                "message_id, COUNT(*) as total, SUM(CASE WHEN file_type = 'image'"
+                . " OR (file_type <> 'file' AND mime_type LIKE 'image/%') THEN 1 ELSE 0 END) as images"
+            )
+            ->where('tenant_id', app('tenant.id'))
+            ->whereIn('message_id', $messages->pluck('id')->all())
+            ->groupBy('message_id')
+            ->get();
+
+        $totals = [];
+        foreach ($rows as $row) {
+            $totals[(int) $row->message_id] = ['total' => (int) $row->total, 'images' => (int) $row->images];
+        }
+
+        return $totals;
+    }
+
+    /**
      * Get messages in a conversation with a specific user, with cursor-based pagination.
      *
      * @param int $partnerId The other user's ID
      * @param int $userId The authenticated user's ID
-     * @param array $filters Pagination filters (limit, cursor, direction)
+     * @param array $filters Pagination filters (limit, cursor, direction), and
+     *        `with_my_reactions` to add the reactions $userId made. Opt-in: a
+     *        supporter reads a member's thread through this method, as that
+     *        member, and must not be told which reactions are theirs.
      * @return array{items: array, cursor: string|null, has_more: bool}|null Null if partner user not found
      */
     public static function getMessages(int $partnerId, int $userId, array $filters = []): ?array
@@ -437,13 +508,19 @@ class MessageService
         // Note: markAsRead is called by the controller, not here, to avoid double-calling.
 
         $reactionCounts = self::publicReactionCountsForMessages($messages, $userId);
+        $myReactions = empty($filters['with_my_reactions'])
+            ? null
+            : self::reactionsMadeBy($messages->pluck('id')->all(), $userId);
         $viewerIsAdmin = MemberProfileVisibility::viewerSeesSurnames($userId);
-        $items = $messages->map(function (Message $msg) use ($reactionCounts, $userId, $viewerIsAdmin): array {
+        $items = $messages->map(function (Message $msg) use ($reactionCounts, $myReactions, $userId, $viewerIsAdmin): array {
             $data = self::withDeletedMessageTombstone(
                 self::withoutParticipantSurnames($msg->toArray(), $userId, $viewerIsAdmin),
                 $msg
             );
             $data['reactions'] = $reactionCounts[(int) $msg->id] ?? [];
+            if ($myReactions !== null) {
+                $data['my_reactions'] = $msg->is_deleted ? [] : ($myReactions[(int) $msg->id] ?? []);
+            }
 
             return $data;
         })->all();
@@ -555,6 +632,38 @@ class MessageService
         }
 
         return $result;
+    }
+
+    /**
+     * The emojis one member put on each of these messages, in one query.
+     *
+     * Only ever that member's own: nobody is told who else reacted. Read from
+     * the table the toggle reads, not from the legacy JSON column, so an emoji
+     * listed here is exactly one the next toggle removes.
+     *
+     * @param array<int, mixed> $messageIds
+     * @return array<int, list<string>> Message ID => emojis
+     */
+    private static function reactionsMadeBy(array $messageIds, int $userId): array
+    {
+        if ($messageIds === []) {
+            return [];
+        }
+
+        $rows = DB::table('message_reactions')
+            ->where('tenant_id', app('tenant.id'))
+            ->where('user_id', $userId)
+            ->whereIn('message_id', $messageIds)
+            ->whereIn('emoji', EmojiConstants::MESSAGE_REACTIONS)
+            ->orderBy('id')
+            ->get(['message_id', 'emoji']);
+
+        $mine = [];
+        foreach ($rows as $row) {
+            $mine[(int) $row->message_id][] = (string) $row->emoji;
+        }
+
+        return $mine;
     }
 
     /** @return array<string, int> */
@@ -687,6 +796,7 @@ class MessageService
         int $audioDuration = 0,
         string $idempotencyKey = '',
         string $idempotencyRequestHash = '',
+        mixed $listingId = null,
     ): array {
         $tenantId = (int) app('tenant.id');
         if (!AudioUploader::isTenantVoiceFile($audioUrl, $tenantId)) {
@@ -705,7 +815,37 @@ class MessageService
             'audio_duration' => $audioDuration,
             'idempotency_key' => $idempotencyKey,
             'idempotency_request_hash' => $idempotencyRequestHash,
+            'listing_id' => $listingId,
         ]);
+    }
+
+    /**
+     * The listing a message is about, or null when it may not be recorded.
+     *
+     * It must belong to this community and be the sender's or the recipient's
+     * own, open or closed. A third member's listing is dropped even when the
+     * sender may see it: every page that starts a conversation from a listing
+     * writes to its owner, while phones installed before 25 Dec 2026 send a
+     * marketplace item's number here, which may equal an unrelated listing's.
+     * Saving that would take the request off the coordinators' unmet needs and
+     * could copy the message to brokers as being about a high-risk listing.
+     *
+     * Dropped without an error: a message is never refused over its context.
+     */
+    private static function listingForMessage(mixed $listingId, int $senderId, int $receiverId, int $tenantId): ?int
+    {
+        $listingId = filter_var($listingId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($listingId === false) {
+            return null;
+        }
+
+        $belongsToEither = DB::table('listings')
+            ->where('id', $listingId)
+            ->where('tenant_id', $tenantId)
+            ->whereIn('user_id', [$senderId, $receiverId])
+            ->exists();
+
+        return $belongsToEither ? $listingId : null;
     }
 
     /**
@@ -866,6 +1006,10 @@ class MessageService
         }
         if (!empty($data['context_id'])) {
             $attributes['context_id'] = (int) $data['context_id'];
+        }
+        $listingId = self::listingForMessage($data['listing_id'] ?? null, $senderId, $receiverId, (int) $tenantId);
+        if ($listingId !== null) {
+            $attributes['listing_id'] = $listingId;
         }
 
         DB::beginTransaction();
@@ -1909,6 +2053,17 @@ class MessageService
      */
     public static function toggleReaction(int $messageId, int $userId, string $emoji): ?bool
     {
+        return self::toggleReactionWithTotals($messageId, $userId, $emoji)['added'] ?? null;
+    }
+
+    /**
+     * toggleReaction(), plus where it left the message: `counts` are the totals
+     * the live event carries, `my_reactions` the emojis this member has on it.
+     *
+     * @return array{added: bool, counts: array<string, int>, my_reactions: list<string>}|null Null on error
+     */
+    public static function toggleReactionWithTotals(int $messageId, int $userId, string $emoji): ?array
+    {
         self::$errors = [];
 
         /** @var Message|null $message */
@@ -1941,13 +2096,17 @@ class MessageService
         // Removing an existing reaction is always allowed: members must be able
         // to withdraw an earlier contact signal. Adding a new reaction is a new
         // interaction and therefore rechecks the current safeguarding policy.
-        $hasExistingReaction = DB::table('message_reactions')
+        //
+        // Compared here, not in SQL: under the column's utf8mb4_unicode_ci every
+        // emoji outside the basic plane is equal, so `emoji = '🙏'` also finds
+        // this member's 👍 (only ❤️ is told apart).
+        $existingEmoji = DB::table('message_reactions')
             ->where('tenant_id', $tenantId)
             ->where('message_id', $messageId)
             ->where('user_id', $userId)
             ->where('emoji', $emoji)
-            ->exists();
-        if (! $hasExistingReaction) {
+            ->value('emoji');
+        if ($existingEmoji !== $emoji) {
             $contactError = self::preflightExistingMessageInteraction($message, $userId, 'message_reaction');
             if ($contactError !== null) {
                 self::$errors[] = $contactError;
@@ -1966,12 +2125,18 @@ class MessageService
                 ->first();
 
             $wasAdded = false;
+            $removedEmoji = null;
             if ($existing) {
+                // Either the same emoji, being withdrawn, or one the unique key
+                // cannot tell from the new one (see above). Both cannot be
+                // stored, so the one just chosen replaces it.
+                $removedEmoji = (string) $existing->emoji;
                 DB::table('message_reactions')
                     ->where('tenant_id', $tenantId)
                     ->where('id', $existing->id)
                     ->delete();
-            } else {
+            }
+            if ($removedEmoji !== $emoji) {
                 DB::table('message_reactions')->insert([
                     'tenant_id' => $tenantId,
                     'message_id' => $messageId,
@@ -1995,19 +2160,19 @@ class MessageService
                 }
 
                 $userReactions = $reactions['_users'] ?? [];
-                $userKey = "{$userId}_{$emoji}";
 
-                if ($wasAdded) {
-                    $userReactions[$userKey] = true;
-                    $reactions[$emoji] = ($reactions[$emoji] ?? 0) + 1;
-                } else {
-                    unset($userReactions[$userKey]);
-                    if (isset($reactions[$emoji]) && $reactions[$emoji] > 0) {
-                        $reactions[$emoji]--;
-                        if ($reactions[$emoji] <= 0) {
-                            unset($reactions[$emoji]);
+                if ($removedEmoji !== null) {
+                    unset($userReactions["{$userId}_{$removedEmoji}"]);
+                    if (isset($reactions[$removedEmoji]) && $reactions[$removedEmoji] > 0) {
+                        $reactions[$removedEmoji]--;
+                        if ($reactions[$removedEmoji] <= 0) {
+                            unset($reactions[$removedEmoji]);
                         }
                     }
+                }
+                if ($wasAdded) {
+                    $userReactions["{$userId}_{$emoji}"] = true;
+                    $reactions[$emoji] = ($reactions[$emoji] ?? 0) + 1;
                 }
 
                 $reactions['_users'] = $userReactions;
@@ -2027,18 +2192,23 @@ class MessageService
         // Refreshed first: the legacy JSON fallback reads the row's `reactions`
         // column, and the instance loaded above predates the toggle.
         $message->refresh();
+        $counts = self::publicReactionCountsForMessages(new Collection([$message]), $userId)[$messageId] ?? [];
         self::broadcastMutation(static fn () => new \App\Events\MessageReaction(
             tenantId: (int) $tenantId,
             messageId: $messageId,
             emoji: $emoji,
             action: $wasAdded ? 'added' : 'removed',
             actorId: $userId,
-            counts: self::publicReactionCountsForMessages(new Collection([$message]), $userId)[$messageId] ?? [],
+            counts: $counts,
             senderId: (int) $message->sender_id,
             receiverId: (int) $message->receiver_id,
         ), $message, 'MessageReaction');
 
-        return $wasAdded;
+        return [
+            'added' => $wasAdded,
+            'counts' => $counts,
+            'my_reactions' => self::reactionsMadeBy([$messageId], $userId)[$messageId] ?? [],
+        ];
     }
 
     /**
