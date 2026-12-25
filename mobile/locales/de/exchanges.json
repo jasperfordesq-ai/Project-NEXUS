@@ -2,24 +2,25 @@
   "newTitle": "Neues Inserat",
   "groupExchanges": {
     "title": "Gruppenaustausch",
-    "eyebrow": "Gemeinsamer Zeitaustausch",
-    "subtitle": "Mehrpersonenaustausch, Stunden, Aufteilungen und Bestätigungsstatus überprüfen.",
+    "subtitle": "Austausche, bei denen mehrere Personen Zeit geben oder erhalten.",
     "filters": {
       "all": "Alle",
-      "active": "Aktiv",
       "pending_confirmation": "Bestätigung erforderlich",
       "completed": "Abgeschlossen",
-      "cancelled": "Abgebrochen"
+      "cancelled": "Abgebrochen",
+      "label": "Anzeigen",
+      "draft": "Entwürfe"
     },
     "status": {
       "draft": "Entwurf",
-      "pending_participants": "Ausstehende Teilnehmer",
+      "pending_participants": "Warten auf Teilnehmende",
       "pending_broker": "Warten auf eine Koordination",
       "active": "Aktiv",
       "pending_confirmation": "Bestätigung erforderlich",
       "completed": "Abgeschlossen",
       "cancelled": "Abgebrochen",
-      "disputed": "Umstritten"
+      "disputed": "Koordination erforderlich",
+      "readyToComplete": "Bereit zum Abschließen"
     },
     "split": {
       "equal": "Gleichmäßig aufteilen",
@@ -28,7 +29,7 @@
       "workshop": "Workshop oder Kurs",
       "team": "Ein Team hilft jemandem"
     },
-    "participants": "{{count}} Teilnehmer",
+    "participants": "{{count}} Teilnehmende",
     "participants_one": "{{count}} Teilnehmende*r",
     "participants_other": "{{count}} Teilnehmende",
     "hours": "{{count}} Stunde",
@@ -38,15 +39,14 @@
     "detail": {
       "title": "Gruppenaustausch",
       "created": "Erstellt: {{date}}",
-      "unknownDate": "vor Kurzem",
       "invalidTitle": "Gruppenaustausch nicht verfügbar",
-      "invalidDescription": "Diesem Gruppenaustauschlink fehlt eine gültige Kennung.",
+      "invalidDescription": "Dieser Link ist unvollständig. Öffne den Austausch aus deiner Liste.",
       "notFoundTitle": "Gruppenaustausch nicht gefunden",
       "notFoundDescription": "Möglicherweise hast du keinen Zugriff auf diesen Gruppenaustausch, oder er wurde entfernt.",
-      "participants": "Teilnehmer",
-      "noParticipants": "Es wurden noch keine Teilnehmer hinzugefügt.",
+      "participants": "Teilnehmende",
+      "noParticipants": "Es wurden noch keine Teilnehmenden hinzugefügt.",
       "confirmed": "Bestätigt",
-      "unconfirmed": "Nicht bestätigt",
+      "unconfirmed": "Noch nicht bestätigt",
       "roles": {
         "provider": "Zeit geben",
         "receiver": "Zeit erhalten"
@@ -57,34 +57,70 @@
         "complete": "Austausch abschließen",
         "cancel": "Austausch abbrechen",
         "cancelTitle": "Gruppenaustausch abbrechen?",
-        "cancelDescription": "Dadurch wird der Gruppenaustausch für alle Teilnehmer abgesagt.",
+        "cancelDescription": "Damit endet der Austausch für alle. Es werden keine Stunden gutgeschrieben oder bezahlt, und das kann nicht rückgängig gemacht werden.",
         "confirmFailed": "Wir konnten deine Stunden nicht bestätigen. Bitte versuche es erneut.",
-        "completeFailed": "Wir konnten diesen Austausch nicht abschließen. Bitte versuchen Sie es erneut.",
-        "cancelFailed": "Wir konnten diesen Austausch nicht stornieren. Bitte versuchen Sie es erneut.",
+        "completeFailed": "Wir konnten diesen Austausch nicht abschließen. Bitte versuche es erneut.",
+        "cancelFailed": "Wir konnten diesen Austausch nicht abbrechen. Bitte versuche es erneut.",
         "completeTitle": "Diesen Gruppenaustausch abschließen?",
         "completeDescription": "Die Stunden werden jetzt verdient und bezahlt, wie auf diesem Bildschirm gezeigt. Das kann nicht rückgängig gemacht werden.",
         "confirmTitle": "Deine Stunden bestätigen?",
-        "confirmDescription": "Mit der Bestätigung teilst du der Organisation mit, dass du für die angezeigten Stunden teilgenommen hast. Die Gutschriften werden übertragen, wenn der Austausch abgeschlossen wird."
+        "confirmDescription": "Mit der Bestätigung stimmst du den angezeigten Stunden zu. Die Zeitguthaben werden übertragen, sobald der Austausch abgeschlossen wird.",
+        "start": "Austausch starten",
+        "startTitle": "Diesen Gruppenaustausch starten?",
+        "startDescription": "Alle werden gebeten, ihre Stunden zu bestätigen. Danach kannst du niemanden mehr hinzufügen oder entfernen.",
+        "startFailed": "Wir konnten diesen Austausch nicht starten. Bitte versuche es erneut.",
+        "keep": "Austausch beibehalten",
+        "removeTitle": "{{name}} entfernen?",
+        "removeDescription": "Die Person gehört dann nicht mehr zu diesem Austausch. Du kannst sie wieder hinzufügen.",
+        "removeFailed": "Wir konnten diese Person nicht entfernen. Bitte versuche es erneut.",
+        "addFailed": "Wir konnten diese Person nicht hinzufügen. Bitte versuche es erneut."
+      },
+      "you": "{{name}} (du)",
+      "effort": "Anteil am Aufwand: {{share}}",
+      "opensProfile": "Öffnet das Profil",
+      "addPeople": "Personen hinzufügen",
+      "addPersonHours": "Stunden der Person, die du hinzufügst",
+      "addPersonHoursNeeded": "Gib zuerst die Stunden ein, zum Beispiel 2. Sie können später nicht geändert werden.",
+      "addPersonWeight": "Anteil am Aufwand der Person, die du hinzufügst",
+      "coordinatorNote": "Hinweis der Koordination",
+      "next": {
+        "title": "Wie es weitergeht",
+        "needPeople": "Füge mindestens eine Person hinzu, die Zeit gibt, und eine, die Zeit erhält. Dann kannst du den Austausch starten.",
+        "readyToStart": "Das ist noch ein Entwurf. Wenn Personen und Stunden stimmen, starte den Austausch. Dann werden alle um Bestätigung gebeten.",
+        "waitingStart": "{{name}} bereitet diesen Austausch noch vor. Sobald er startet, wirst du gebeten, deine Stunden zu bestätigen.",
+        "confirm": "Prüfe deine Stunden und bestätige sie.",
+        "youConfirmed": "Du hast deine Stunden bestätigt.",
+        "waitingFor": "Bestätigung fehlt noch von: {{names}}",
+        "everyoneConfirmed": "Alle haben bestätigt. Schließe den Austausch ab, damit die Stunden gutgeschrieben und bezahlt werden.",
+        "everyoneConfirmedWaiting": "Alle haben bestätigt. {{name}} kann den Austausch jetzt abschließen.",
+        "completedOn": "Abgeschlossen am {{date}}. Die Stunden wurden gutgeschrieben und bezahlt.",
+        "completed": "Abgeschlossen. Die Stunden wurden gutgeschrieben und bezahlt.",
+        "cancelled": "Dieser Austausch wurde abgebrochen. Es wurden keine Stunden gutgeschrieben oder bezahlt.",
+        "coordinator": "Die Koordination muss sich diesen Austausch ansehen. Wende dich bei Fragen an deine Gemeinschaft."
+      },
+      "done": {
+        "start": "Gestartet. Alle wurden um Bestätigung gebeten.",
+        "confirm": "Deine Stunden sind bestätigt.",
+        "complete": "Austausch abgeschlossen.",
+        "cancel": "Austausch abgebrochen.",
+        "added": "{{name}} wurde hinzugefügt.",
+        "removed": "{{name}} wurde entfernt."
       }
     },
     "emptyTitle": "Kein Gruppenaustausch gefunden",
     "emptyAll": "Gruppenaustausche, die du organisierst oder an denen du teilnimmst, erscheinen hier.",
     "emptyFiltered": "Noch kein Gruppenaustausch mit diesem Status.",
     "errorTitle": "Gruppenaustausche konnten nicht geladen werden",
-    "errorDescription": "Zum Aktualisieren ziehen oder später erneut versuchen.",
-    "loadMore": "Mehr laden",
     "create": {
-      "open": "Gruppentausch erstellen",
-      "title": "Gruppentausch erstellen",
-      "eyebrow": "Gemeinsamer Ablauf",
-      "subtitle": "Starte einen Zeittausch mit mehreren Personen und verwalte die Bestätigung anschließend in der Detailansicht.",
+      "open": "Gruppenaustausch erstellen",
+      "title": "Gruppenaustausch erstellen",
+      "subtitle": "Sobald du ihn im nächsten Schritt startest, werden alle um Bestätigung gebeten.",
       "fields": {
         "title": "Titel",
         "description": "Beschreibung",
         "totalHours": "Gesamtstunden",
         "memberSearch": "Mitglieder suchen",
-        "participantHours": "Stunden",
-        "participantWeight": "Gewichtung"
+        "participantHours": "Stunden"
       },
       "placeholders": {
         "title": "z. B. Arbeitstag im Gemeinschaftsgarten",
@@ -94,17 +130,15 @@
         "participantHours": "0",
         "participantWeight": "1"
       },
-      "submit": "Tausch erstellen",
+      "submit": "Austausch erstellen",
       "saving": "Wird erstellt…",
-      "error": "Dieser Gruppentausch konnte nicht erstellt werden. Prüfe die Angaben und versuche es erneut.",
+      "error": "Dieser Gruppenaustausch konnte nicht erstellt werden. Prüfe die Angaben und versuche es erneut.",
       "participantsTitle": "Teilnehmende",
       "participantsDescription": "Füge alle Beteiligten hinzu: mindestens eine Person, die Zeit gibt, und eine Person, die Zeit erhält.",
-      "searchMembers": "Mitglieder suchen",
-      "searching": "Suche läuft…",
-      "searchError": "Mitglieder konnten gerade nicht durchsucht werden. Versuche es erneut.",
+      "searchError": "Die Mitgliedersuche funktioniert gerade nicht. Bitte versuche es erneut.",
       "addProvider": "Zu „Zeit geben“ hinzufügen",
       "addReceiver": "Zu „Zeit erhalten“ hinzufügen",
-      "addYourself": "Sich selbst hinzufügen als",
+      "addYourself": "Dich selbst hinzufügen als",
       "providers": "Zeit geben ({{count}})",
       "providers_one": "Zeit geben ({{count}})",
       "providers_other": "Zeit geben ({{count}})",
@@ -113,10 +147,9 @@
       "receivers_other": "Zeit erhalten ({{count}})",
       "remove": "Entfernen",
       "removeParticipant": "{{name}} entfernen",
-      "participantHoursInvalid": "Gib die Stunden für jede teilnehmende Person als Zahl ein, zum Beispiel 1,5.",
-      "participantWeightInvalid": "Gib für jede teilnehmende Person eine Gewichtung größer als null ein.",
+      "participantWeightInvalid": "Gib für jede Person einen Anteil am Aufwand größer als null ein.",
       "kinds": {
-        "heading": "Welche Art von Gruppentausch ist das?",
+        "heading": "Welche Art von Gruppenaustausch ist das?",
         "rule": "Eine Stunde Zeit ist ein Zeitguthaben. Wer Zeit gibt, verdient Guthaben; wer Zeit erhält, bezahlt es.",
         "descriptions": {
           "workshop": "Eine Person leitet eine Veranstaltung für eine Gruppe. Die leitende Person verdient die Stunden, die sie investiert. Alle, die teilnehmen, bezahlen die Stunden, die sie dabei waren. Übrige Stunden gehen an den Gemeinschaftsfonds.",
@@ -141,7 +174,22 @@
         "weight": "Anteil am Aufwand für {{name}}",
         "weightHint": "1 ist ein normaler Anteil. 2 ist doppelt so viel.",
         "hoursFor": "Stunden für {{name}}"
-      }
+      },
+      "short": "Erstellen",
+      "aboutHeading": "Worum geht es?",
+      "noMembers": "Niemand gefunden. Versuche einen anderen Namen oder eine andere Fähigkeit.",
+      "showMore": "Weitere Personen anzeigen",
+      "ready": "Bereit zum Erstellen",
+      "stillNeeded": "Bevor du ihn erstellen kannst",
+      "missing": {
+        "amount": "Gib die Anzahl der Stunden ein.",
+        "title": "Gib einen Titel mit mindestens 3 Buchstaben ein.",
+        "people": "Füge die teilnehmenden Personen hinzu.",
+        "giver": "Füge jemanden hinzu, der Zeit gibt.",
+        "receiver": "Füge jemanden hinzu, der Zeit erhält.",
+        "hours": "Prüfe die Stunden: siehe den Hinweis oben."
+      },
+      "weightInvalid": "Gib eine Zahl über null ein, höchstens 999,99."
     },
     "summary": {
       "heading": "Was alle verdienen oder bezahlen",
@@ -164,7 +212,39 @@
       "youWillEarn_other": "Du verdienst {{count}} Stunden",
       "youWillPay": "Du bezahlst {{count}} Stunde",
       "youWillPay_one": "Du bezahlst {{count}} Stunde",
-      "youWillPay_other": "Du bezahlst {{count}} Stunden"
+      "youWillPay_other": "Du bezahlst {{count}} Stunden",
+      "headingDone": "Was alle verdient oder bezahlt haben",
+      "earned": "{{name}} hat {{count}} Stunde verdient",
+      "earned_one": "{{name}} hat {{count}} Stunde verdient",
+      "earned_other": "{{name}} hat {{count}} Stunden verdient",
+      "paid": "{{name}} hat {{count}} Stunde bezahlt",
+      "paid_one": "{{name}} hat {{count}} Stunde bezahlt",
+      "paid_other": "{{name}} hat {{count}} Stunden bezahlt",
+      "youEarned": "Du hast {{count}} Stunde verdient",
+      "youEarned_one": "Du hast {{count}} Stunde verdient",
+      "youEarned_other": "Du hast {{count}} Stunden verdient",
+      "youPaid": "Du hast {{count}} Stunde bezahlt",
+      "youPaid_one": "Du hast {{count}} Stunde bezahlt",
+      "youPaid_other": "Du hast {{count}} Stunden bezahlt",
+      "fundDone": "{{count}} Stunde ging an den Gemeinschaftsfonds",
+      "fundDone_one": "{{count}} Stunde ging an den Gemeinschaftsfonds",
+      "fundDone_other": "{{count}} Stunden gingen an den Gemeinschaftsfonds"
+    },
+    "kindLabel": {
+      "equal": "Gleichmäßig geteilt",
+      "weighted": "Nach Aufwand geteilt",
+      "custom": "Pro Person festgelegt"
+    },
+    "card": {
+      "organisedBy": "Organisiert von {{name}}",
+      "youOrganise": "Du organisierst diesen Austausch",
+      "yourConfirmation": "Bitte bestätige deine Stunden",
+      "confirmedOf": "{{confirmed}} von {{total}} bestätigt"
+    },
+    "errors": {
+      "needsCoordinator": "Diese Personen können nur mit Hilfe der Koordination gemeinsam an einem Austausch teilnehmen. Bitte wende dich an die Koordination deiner Gemeinschaft.",
+      "notPossible": "Dieser Austausch ist mit diesen Personen nicht möglich.",
+      "checkUnavailable": "Wir können das gerade nicht prüfen. Bitte versuche es in ein paar Minuten erneut."
     }
   },
   "newExchange": "Neues Inserat",

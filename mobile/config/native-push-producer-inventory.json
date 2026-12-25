@@ -1850,9 +1850,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/GroupExchangeService.php:889:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/GroupExchangeService.php:910:NotificationDispatcher::fanOutPush",
             "file": "app/Services/GroupExchangeService.php",
-            "line": 889,
+            "line": 910,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "$userId",
@@ -1863,9 +1863,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/GroupExchangeService.php:1423:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/GroupExchangeService.php:1446:NotificationDispatcher::fanOutPush",
             "file": "app/Services/GroupExchangeService.php",
-            "line": 1423,
+            "line": 1446,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",

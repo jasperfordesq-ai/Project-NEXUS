@@ -28,6 +28,10 @@ export interface GroupExchange {
   split_type: 'workshop' | 'team' | 'equal' | 'weighted' | 'custom';
   total_hours: number;
   participant_count?: number;
+  /** How many of them have confirmed. Absent on an older server. */
+  confirmed_count?: number;
+  /** True when the exchange is waiting for the signed-in member. Absent on an older server. */
+  needs_my_confirmation?: boolean;
   created_at: string;
   updated_at?: string;
   completed_at?: string | null;
@@ -180,4 +184,26 @@ export function cancelGroupExchange(id: number): Promise<{ data: { message: stri
 /** Writes nothing: the server works out what each person earns or pays, so no client does the arithmetic. */
 export function previewGroupExchange(payload: PreviewGroupExchangePayload): Promise<{ data: GroupExchangePreview }> {
   return api.post<{ data: GroupExchangePreview }>(`${API_V2}/group-exchanges/preview`, payload);
+}
+
+/** Organiser only, and only from a draft: everyone taking part is then asked to confirm. */
+export function startGroupExchange(id: number): Promise<{ data: GroupExchangeDetail }> {
+  return api.post<{ data: GroupExchangeDetail }>(`${API_V2}/group-exchanges/${id}/start`);
+}
+
+export interface AddGroupExchangePersonPayload {
+  user_id: number;
+  role: 'provider' | 'receiver';
+  /** Nothing can change these later, so a custom exchange must send the hours now. */
+  hours?: number;
+  weight?: number;
+}
+
+export function addGroupExchangePerson(id: number, payload: AddGroupExchangePersonPayload): Promise<{ data: GroupExchangeDetail }> {
+  return api.post<{ data: GroupExchangeDetail }>(`${API_V2}/group-exchanges/${id}/participants`, payload);
+}
+
+/** Takes the person out altogether, whether they were giving time, receiving it or both. */
+export function removeGroupExchangePerson(id: number, userId: number): Promise<{ data: GroupExchangeDetail }> {
+  return api.delete<{ data: GroupExchangeDetail }>(`${API_V2}/group-exchanges/${id}/participants/${userId}`);
 }

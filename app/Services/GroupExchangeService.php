@@ -106,6 +106,9 @@ class GroupExchangeService
             $restriction = $this->firstContactRestriction($contactIds, $tenantId, 'group_exchange_create');
             if ($tenantUserCount !== count($contactIds) || $restriction !== null) {
                 $this->lastContactRestriction = $restriction;
+                if ($restriction === null) {
+                    $this->lastCreationError = 'PARTICIPANT_UNAVAILABLE';
+                }
                 return null;
             }
 
@@ -305,7 +308,22 @@ class GroupExchangeService
                 'org.last_name as organizer_last_name', 'org.profile_type as organizer_profile_type', 'org.organization_name as organizer_organization_name',
                 'org.avatar_url as organizer_avatar',
                 DB::raw('(SELECT COUNT(*) FROM group_exchange_participants gp WHERE gp.group_exchange_id = e.id) as participant_count'),
-            ]);
+            ])
+            ->selectSub(
+                DB::table('group_exchange_participants as gc')
+                    ->whereColumn('gc.group_exchange_id', 'e.id')
+                    ->where('gc.confirmed', 1)
+                    ->selectRaw('COUNT(*)'),
+                'confirmed_count',
+            )
+            ->selectSub(
+                DB::table('group_exchange_participants as gm')
+                    ->whereColumn('gm.group_exchange_id', 'e.id')
+                    ->where('gm.user_id', $userId)
+                    ->where('gm.confirmed', 0)
+                    ->selectRaw('COUNT(*)'),
+                'my_unconfirmed',
+            );
 
         if (! empty($filters['status'])) {
             $query->where('e.status', $filters['status']);
@@ -331,6 +349,9 @@ class GroupExchangeService
             'split_type'        => $e->split_type,
             'total_hours'       => (float) $e->total_hours,
             'participant_count' => (int) $e->participant_count,
+            'confirmed_count'   => (int) $e->confirmed_count,
+            // Only an exchange that has been started asks anyone to confirm.
+            'needs_my_confirmation' => $e->status === 'pending_confirmation' && (int) $e->my_unconfirmed > 0,
             'created_at'        => $e->created_at,
             'updated_at'        => $e->updated_at,
             'completed_at'      => $e->completed_at,
@@ -1033,7 +1054,9 @@ class GroupExchangeService
             return false;
         }
 
-        $affected = DB::table('group_exchange_participants')
+        // Nothing to update means this person has already confirmed these same terms: a repeat
+        // after a lost answer. Any change to the people or the hours clears the flag first.
+        DB::table('group_exchange_participants')
             ->where('group_exchange_id', $exchangeId)
             ->where('user_id', $userId)
             ->where('confirmed', 0)
@@ -1042,7 +1065,7 @@ class GroupExchangeService
                 'confirmed_at' => now(),
             ]);
 
-        return $affected > 0;
+        return true;
     }
 
     /**

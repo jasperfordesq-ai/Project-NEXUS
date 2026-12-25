@@ -2,24 +2,25 @@
   "newTitle": "New Listing",
   "groupExchanges": {
     "title": "Group Exchanges",
-    "eyebrow": "Shared time exchange",
-    "subtitle": "Review multi-person exchanges, hours, splits, and confirmation status.",
+    "subtitle": "Exchanges where several people give or receive time.",
     "filters": {
       "all": "All",
-      "active": "Active",
       "pending_confirmation": "Needs confirmation",
       "completed": "Completed",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "label": "Show",
+      "draft": "Drafts"
     },
     "status": {
       "draft": "Draft",
-      "pending_participants": "Pending participants",
-      "pending_broker": "Pending broker",
+      "pending_participants": "Waiting for people to join",
+      "pending_broker": "Waiting for a coordinator",
       "active": "Active",
       "pending_confirmation": "Needs confirmation",
       "completed": "Completed",
       "cancelled": "Cancelled",
-      "disputed": "Disputed"
+      "disputed": "Needs a coordinator",
+      "readyToComplete": "Ready to complete"
     },
     "split": {
       "equal": "Share equally",
@@ -38,15 +39,14 @@
     "detail": {
       "title": "Group Exchange",
       "created": "Created {{date}}",
-      "unknownDate": "recently",
       "invalidTitle": "Group exchange not available",
-      "invalidDescription": "This group exchange link is missing a valid identifier.",
+      "invalidDescription": "This link is incomplete. Please open the exchange from your list.",
       "notFoundTitle": "Group exchange not found",
       "notFoundDescription": "You may not have access to this group exchange, or it may have been removed.",
       "participants": "Participants",
       "noParticipants": "No participants have been added yet.",
       "confirmed": "Confirmed",
-      "unconfirmed": "Not confirmed",
+      "unconfirmed": "Not confirmed yet",
       "roles": {
         "provider": "Giving time",
         "receiver": "Receiving time"
@@ -57,34 +57,70 @@
         "complete": "Complete exchange",
         "cancel": "Cancel exchange",
         "cancelTitle": "Cancel group exchange?",
-        "cancelDescription": "This will cancel the group exchange for all participants.",
+        "cancelDescription": "This ends the exchange for everyone. No hours will be earned or paid, and it cannot be undone.",
         "confirmFailed": "We could not confirm your hours. Please try again.",
         "completeFailed": "We could not complete this exchange. Please try again.",
         "cancelFailed": "We could not cancel this exchange. Please try again.",
         "completeTitle": "Complete this group exchange?",
         "completeDescription": "The hours will be earned and paid now, as shown on this screen. This cannot be undone.",
         "confirmTitle": "Confirm your hours?",
-        "confirmDescription": "Confirming tells the organiser you took part for the hours shown. The credits move when the exchange is completed."
+        "confirmDescription": "By confirming, you agree to the hours shown. The credits move when the exchange is completed.",
+        "start": "Start exchange",
+        "startTitle": "Start this group exchange?",
+        "startDescription": "Everyone will be asked to confirm their hours. After this you cannot add or remove people.",
+        "startFailed": "We could not start this exchange. Please try again.",
+        "keep": "Keep exchange",
+        "removeTitle": "Remove {{name}}?",
+        "removeDescription": "They will no longer be part of this exchange. You can add them again.",
+        "removeFailed": "We could not remove this person. Please try again.",
+        "addFailed": "We could not add this person. Please try again."
+      },
+      "you": "{{name}} (you)",
+      "effort": "Share of the effort: {{share}}",
+      "opensProfile": "Opens their profile",
+      "addPeople": "Add people",
+      "addPersonHours": "Hours for the person you add",
+      "addPersonHoursNeeded": "Enter their hours first, for example 2. They cannot be changed later.",
+      "addPersonWeight": "Share of the effort for the person you add",
+      "coordinatorNote": "Note from a coordinator",
+      "next": {
+        "title": "What happens next",
+        "needPeople": "Add at least one person giving time and one person receiving time. Then you can start the exchange.",
+        "readyToStart": "This is still a draft. When the people and hours are right, start it and everyone will be asked to confirm.",
+        "waitingStart": "{{name}} is still setting this up. You will be asked to confirm your hours when it starts.",
+        "confirm": "Check your hours and confirm them.",
+        "youConfirmed": "You have confirmed your hours.",
+        "waitingFor": "Still to confirm: {{names}}",
+        "everyoneConfirmed": "Everyone has confirmed. Complete the exchange so the hours are earned and paid.",
+        "everyoneConfirmedWaiting": "Everyone has confirmed. {{name}} can now complete the exchange.",
+        "completedOn": "Completed on {{date}}. The hours have been earned and paid.",
+        "completed": "Completed. The hours have been earned and paid.",
+        "cancelled": "This exchange was cancelled. No hours were earned or paid.",
+        "coordinator": "A coordinator needs to look at this exchange. Please contact your community if you have a question."
+      },
+      "done": {
+        "start": "Started. Everyone has been asked to confirm.",
+        "confirm": "Your hours are confirmed.",
+        "complete": "Exchange completed.",
+        "cancel": "Exchange cancelled.",
+        "added": "{{name}} added.",
+        "removed": "{{name}} removed."
       }
     },
     "emptyTitle": "No group exchanges found",
-    "emptyAll": "Group exchanges you organise or join will appear here.",
+    "emptyAll": "Group exchanges you organise or take part in will appear here.",
     "emptyFiltered": "No group exchanges match this status yet.",
     "errorTitle": "Could not load group exchanges",
-    "errorDescription": "Pull to refresh or try again later.",
-    "loadMore": "Load more",
     "create": {
       "open": "Create group exchange",
       "title": "Create group exchange",
-      "eyebrow": "Shared workflow",
-      "subtitle": "Start a multi-person time exchange, then manage confirmation from the detail screen.",
+      "subtitle": "Everyone is asked to confirm once you start it on the next screen.",
       "fields": {
         "title": "Title",
         "description": "Description",
         "totalHours": "Total hours",
         "memberSearch": "Find members",
-        "participantHours": "Hours",
-        "participantWeight": "Weight"
+        "participantHours": "Hours"
       },
       "placeholders": {
         "title": "e.g. Community garden workday",
@@ -99,8 +135,6 @@
       "error": "We could not create this group exchange. Please check the details and try again.",
       "participantsTitle": "Participants",
       "participantsDescription": "Add everyone taking part: at least one person giving time and one person receiving time.",
-      "searchMembers": "Search members",
-      "searching": "Searching...",
       "searchError": "We could not search members right now. Please try again.",
       "addProvider": "Add to giving time",
       "addReceiver": "Add to receiving time",
@@ -113,8 +147,7 @@
       "receivers_other": "Receiving time ({{count}})",
       "remove": "Remove",
       "removeParticipant": "Remove {{name}}",
-      "participantHoursInvalid": "Enter the hours for each participant as a number, for example 1.5.",
-      "participantWeightInvalid": "Enter a weight greater than zero for each participant.",
+      "participantWeightInvalid": "Enter a share of the effort above zero for each person.",
       "kinds": {
         "heading": "What kind of group exchange is this?",
         "rule": "One hour of time is one time credit. People giving time earn credits; people receiving time pay them.",
@@ -141,7 +174,22 @@
         "weight": "Share of the effort for {{name}}",
         "weightHint": "1 is a normal share. 2 is twice as much.",
         "hoursFor": "Hours for {{name}}"
-      }
+      },
+      "short": "Create",
+      "aboutHeading": "What is it?",
+      "noMembers": "Nobody found. Try another name or skill.",
+      "showMore": "Show more people",
+      "ready": "Ready to create",
+      "stillNeeded": "Before you can create it",
+      "missing": {
+        "amount": "Enter the number of hours.",
+        "title": "Give it a title of at least 3 letters.",
+        "people": "Add the people taking part.",
+        "giver": "Add someone who is giving time.",
+        "receiver": "Add someone who is receiving time.",
+        "hours": "Check the hours: see the note above."
+      },
+      "weightInvalid": "Enter a number above zero, up to 999.99."
     },
     "summary": {
       "heading": "What everyone will earn or pay",
@@ -164,7 +212,39 @@
       "youWillEarn_other": "You will earn {{count}} hours",
       "youWillPay": "You will pay {{count}} hour",
       "youWillPay_one": "You will pay {{count}} hour",
-      "youWillPay_other": "You will pay {{count}} hours"
+      "youWillPay_other": "You will pay {{count}} hours",
+      "headingDone": "What everyone earned or paid",
+      "earned": "{{name}} earned {{count}} hour",
+      "earned_one": "{{name}} earned {{count}} hour",
+      "earned_other": "{{name}} earned {{count}} hours",
+      "paid": "{{name}} paid {{count}} hour",
+      "paid_one": "{{name}} paid {{count}} hour",
+      "paid_other": "{{name}} paid {{count}} hours",
+      "youEarned": "You earned {{count}} hour",
+      "youEarned_one": "You earned {{count}} hour",
+      "youEarned_other": "You earned {{count}} hours",
+      "youPaid": "You paid {{count}} hour",
+      "youPaid_one": "You paid {{count}} hour",
+      "youPaid_other": "You paid {{count}} hours",
+      "fundDone": "{{count}} hour went to the community time fund",
+      "fundDone_one": "{{count}} hour went to the community time fund",
+      "fundDone_other": "{{count}} hours went to the community time fund"
+    },
+    "kindLabel": {
+      "equal": "Shared equally",
+      "weighted": "Shared by effort",
+      "custom": "Hours set for each person"
+    },
+    "card": {
+      "organisedBy": "Organised by {{name}}",
+      "youOrganise": "You are the organiser",
+      "yourConfirmation": "Please confirm your hours",
+      "confirmedOf": "{{confirmed}} of {{total}} confirmed"
+    },
+    "errors": {
+      "needsCoordinator": "These people cannot be in an exchange together without a coordinator’s help. Please contact your community’s coordinator.",
+      "notPossible": "This exchange is not possible with these people.",
+      "checkUnavailable": "We cannot check this right now. Please try again in a few minutes."
     }
   },
   "newExchange": "New Listing",

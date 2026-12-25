@@ -88,6 +88,10 @@ class GroupExchangeController extends BaseApiController
 
         if (!$id) {
             $creationError = $this->groupExchangeService->getLastCreationError();
+            if ($creationError === 'PARTICIPANT_UNAVAILABLE') {
+                // One answer for a suspended, deleted or unknown account, so it reveals nothing.
+                return $this->respondWithError($creationError, __('group_exchange.problem.participant_unavailable'), 'participants', 422);
+            }
             if ($creationError !== null) {
                 $creationStatus = match ($creationError) {
                     'IDEMPOTENCY_CONFLICT' => 409,

@@ -2,24 +2,25 @@
   "newTitle": "Nuovo annuncio",
   "groupExchanges": {
     "title": "Scambi di gruppo",
-    "eyebrow": "Scambio di tempo condiviso",
-    "subtitle": "Controlla gli scambi tra più persone, le ore, la ripartizione e lo stato di conferma.",
+    "subtitle": "Scambi in cui più persone danno o ricevono tempo.",
     "filters": {
       "all": "Tutti",
-      "active": "Attivo",
-      "pending_confirmation": "Richiede conferma",
-      "completed": "Completato",
-      "cancelled": "Annullato"
+      "pending_confirmation": "Da confermare",
+      "completed": "Completati",
+      "cancelled": "Annullati",
+      "label": "Mostra",
+      "draft": "Bozze"
     },
     "status": {
       "draft": "Bozza",
-      "pending_participants": "Partecipanti in sospeso",
+      "pending_participants": "In attesa dei partecipanti",
       "pending_broker": "In attesa di un coordinatore",
       "active": "Attivo",
       "pending_confirmation": "Richiede conferma",
       "completed": "Completato",
       "cancelled": "Annullato",
-      "disputed": "Contestato"
+      "disputed": "Serve un coordinatore",
+      "readyToComplete": "Pronto per essere completato"
     },
     "split": {
       "equal": "Dividere in parti uguali",
@@ -37,16 +38,15 @@
     "unknownOrganizer": "Membro della comunità",
     "detail": {
       "title": "Scambio di gruppo",
-      "created": "Creato {{date}}",
-      "unknownDate": "recentemente",
+      "created": "Creato il {{date}}",
       "invalidTitle": "Scambio di gruppo non disponibile",
-      "invalidDescription": "A questo link di scambio di gruppo manca un identificatore valido.",
+      "invalidDescription": "Questo link è incompleto. Apri lo scambio dal tuo elenco.",
       "notFoundTitle": "Scambio di gruppo non trovato",
       "notFoundDescription": "Potresti non avere accesso a questo scambio di gruppo o potrebbe essere stato rimosso.",
       "participants": "Partecipanti",
-      "noParticipants": "Nessun partecipante è stato aggiunto ancora.",
+      "noParticipants": "Non è stato ancora aggiunto nessun partecipante.",
       "confirmed": "Confermato",
-      "unconfirmed": "Non confermato",
+      "unconfirmed": "Non ancora confermato",
       "roles": {
         "provider": "Dà tempo",
         "receiver": "Riceve tempo"
@@ -57,34 +57,70 @@
         "complete": "Completa scambio",
         "cancel": "Annulla scambio",
         "cancelTitle": "Annullare lo scambio di gruppo?",
-        "cancelDescription": "Questo annullerà lo scambio di gruppo per tutti i partecipanti.",
+        "cancelDescription": "Questo chiude lo scambio per tutti. Nessuna ora verrà guadagnata o pagata e non si può annullare.",
         "confirmFailed": "Non è stato possibile confermare le tue ore. Riprova.",
         "completeFailed": "Non è stato possibile completare questo scambio. Riprova.",
         "cancelFailed": "Non è stato possibile annullare questo scambio. Riprova.",
         "completeTitle": "Completare questo scambio di gruppo?",
         "completeDescription": "Le ore verranno guadagnate e pagate ora, come mostrato in questa schermata. L’operazione non può essere annullata.",
         "confirmTitle": "Confermare le tue ore?",
-        "confirmDescription": "Confermando comunichi all’organizzatore di aver partecipato per le ore indicate. I crediti si spostano al completamento dello scambio."
+        "confirmDescription": "Confermando accetti le ore indicate. I crediti vengono trasferiti quando lo scambio viene completato.",
+        "start": "Avvia lo scambio",
+        "startTitle": "Avviare questo scambio di gruppo?",
+        "startDescription": "A tutti verrà chiesto di confermare le proprie ore. Dopo non potrai più aggiungere o togliere persone.",
+        "startFailed": "Non è stato possibile avviare questo scambio. Riprova.",
+        "keep": "Mantieni lo scambio",
+        "removeTitle": "Togliere {{name}}?",
+        "removeDescription": "Non farà più parte di questo scambio. Potrai aggiungerla di nuovo.",
+        "removeFailed": "Non è stato possibile togliere questa persona. Riprova.",
+        "addFailed": "Non è stato possibile aggiungere questa persona. Riprova."
+      },
+      "you": "{{name}} (tu)",
+      "effort": "Quota di impegno: {{share}}",
+      "opensProfile": "Apre il profilo",
+      "addPeople": "Aggiungi persone",
+      "addPersonHours": "Ore della persona che aggiungi",
+      "addPersonHoursNeeded": "Inserisci prima le ore, per esempio 2. Non si potranno cambiare dopo.",
+      "addPersonWeight": "Quota di impegno della persona che aggiungi",
+      "coordinatorNote": "Nota di un coordinatore",
+      "next": {
+        "title": "Cosa succede adesso",
+        "needPeople": "Aggiungi almeno una persona che dà tempo e una che lo riceve. Poi potrai avviare lo scambio.",
+        "readyToStart": "È ancora una bozza. Quando le persone e le ore sono corrette, avvialo e a tutti verrà chiesto di confermare.",
+        "waitingStart": "{{name}} lo sta ancora preparando. Quando inizierà, ti verrà chiesto di confermare le tue ore.",
+        "confirm": "Controlla le tue ore e confermale.",
+        "youConfirmed": "Hai confermato le tue ore.",
+        "waitingFor": "Devono ancora confermare: {{names}}",
+        "everyoneConfirmed": "Tutti hanno confermato. Completa lo scambio perché le ore vengano guadagnate e pagate.",
+        "everyoneConfirmedWaiting": "Tutti hanno confermato. Ora {{name}} può completare lo scambio.",
+        "completedOn": "Completato il {{date}}. Le ore sono state guadagnate e pagate.",
+        "completed": "Completato. Le ore sono state guadagnate e pagate.",
+        "cancelled": "Questo scambio è stato annullato. Nessuna ora è stata guadagnata o pagata.",
+        "coordinator": "Un coordinatore deve esaminare questo scambio. Se hai domande, contatta la tua comunità."
+      },
+      "done": {
+        "start": "Avviato. A tutti è stato chiesto di confermare.",
+        "confirm": "Le tue ore sono confermate.",
+        "complete": "Scambio completato.",
+        "cancel": "Scambio annullato.",
+        "added": "{{name}}: aggiunta riuscita.",
+        "removed": "{{name}}: rimozione riuscita."
       }
     },
     "emptyTitle": "Nessuno scambio di gruppo trovato",
-    "emptyAll": "Gli scambi di gruppo che organizzi o a cui partecipi verranno visualizzati qui.",
+    "emptyAll": "Qui appariranno gli scambi di gruppo che organizzi o a cui partecipi.",
     "emptyFiltered": "Nessuno scambio di gruppo corrisponde ancora a questo stato.",
     "errorTitle": "Impossibile caricare gli scambi di gruppo",
-    "errorDescription": "Trascina verso il basso per aggiornare o riprova più tardi.",
-    "loadMore": "Carica altri",
     "create": {
       "open": "Crea scambio di gruppo",
       "title": "Crea scambio di gruppo",
-      "eyebrow": "Procedura condivisa",
-      "subtitle": "Avvia uno scambio di tempo tra più persone, quindi gestisci la conferma dalla schermata dei dettagli.",
+      "subtitle": "Quando lo avvierai nella schermata successiva, a tutti verrà chiesto di confermare.",
       "fields": {
         "title": "Titolo",
         "description": "Descrizione",
         "totalHours": "Ore totali",
         "memberSearch": "Trova membri",
-        "participantHours": "Ore",
-        "participantWeight": "Peso"
+        "participantHours": "Ore"
       },
       "placeholders": {
         "title": "ad es. giornata nell’orto comunitario",
@@ -99,8 +135,6 @@
       "error": "Impossibile creare questo scambio di gruppo. Controlla i dati e riprova.",
       "participantsTitle": "Partecipanti",
       "participantsDescription": "Aggiungi tutte le persone coinvolte: almeno una che dà tempo e una che riceve tempo.",
-      "searchMembers": "Cerca membri",
-      "searching": "Ricerca in corso…",
       "searchError": "Impossibile cercare membri in questo momento. Riprova.",
       "addProvider": "Aggiungi a «Dà tempo»",
       "addReceiver": "Aggiungi a «Riceve tempo»",
@@ -113,20 +147,19 @@
       "receivers_other": "Riceve tempo ({{count}})",
       "remove": "Rimuovi",
       "removeParticipant": "Rimuovi {{name}}",
-      "participantHoursInvalid": "Inserisci le ore di ogni partecipante come numero, ad esempio 1,5.",
-      "participantWeightInvalid": "Inserisci un peso maggiore di zero per ogni partecipante.",
+      "participantWeightInvalid": "Inserisci una quota di impegno maggiore di zero per ogni persona.",
       "kinds": {
         "heading": "Che tipo di scambio di gruppo è?",
         "rule": "Un’ora di tempo vale un credito di tempo. Chi dà tempo guadagna crediti; chi riceve tempo li paga.",
         "descriptions": {
-          "workshop": "Qualcuno tiene una sessione per un gruppo. La persona che la tiene guadagna le ore che dedica. Chi partecipa paga le ore a cui ha partecipato. Le ore avanzate vanno al Fondo Comunitario.",
+          "workshop": "Qualcuno tiene una sessione per un gruppo. La persona che la tiene guadagna le ore che dedica. Chi partecipa paga le ore di presenza. Le ore avanzate vanno al fondo comunitario.",
           "team": "Più persone danno il loro tempo a una sola persona. Ogni persona che aiuta guadagna le ore che ha dedicato, e la persona aiutata paga il totale.",
           "equal": "Imposta un totale. Chi dà tempo guadagna una parte uguale del totale e chi riceve tempo paga una parte uguale.",
           "weighted": "Come dividere in parti uguali, ma indichi chi ha fatto di più. Chi ha un 2 riceve il doppio di chi ha un 1.",
           "custom": "Scrivi esattamente quanto guadagna o paga ogni persona. Il totale guadagnato deve essere uguale al totale pagato."
         },
         "examples": {
-          "workshop": "Maria tiene un corso di 2 ore per 4 persone. Maria guadagna 2 ore. Ogni persona paga 2 ore. Le altre 6 ore vanno al Fondo Comunitario.",
+          "workshop": "Maria tiene un corso di 2 ore per 4 persone. Maria guadagna 2 ore. Ogni persona paga 2 ore. Le altre 6 ore vanno al fondo comunitario.",
           "team": "Due volontari dedicano 1 ora a spostare mobili per Tom. Ogni volontario guadagna 1 ora. Tom paga 2 ore.",
           "equal": "6 ore, 2 persone che danno e 3 che ricevono: ogni persona che dà guadagna 3 ore e ogni persona che riceve paga 2.",
           "weighted": "Su 6 ore, Ann (con 2) guadagna 4 e Ben (con 1) guadagna 2.",
@@ -141,7 +174,22 @@
         "weight": "Quota di impegno di {{name}}",
         "weightHint": "1 è una quota normale. 2 è il doppio.",
         "hoursFor": "Ore di {{name}}"
-      }
+      },
+      "short": "Crea",
+      "aboutHeading": "Di cosa si tratta?",
+      "noMembers": "Nessun risultato. Prova con un altro nome o un’altra competenza.",
+      "showMore": "Mostra altre persone",
+      "ready": "Pronto per essere creato",
+      "stillNeeded": "Prima di poterlo creare",
+      "missing": {
+        "amount": "Inserisci il numero di ore.",
+        "title": "Dagli un titolo di almeno 3 lettere.",
+        "people": "Aggiungi le persone che partecipano.",
+        "giver": "Aggiungi qualcuno che dà tempo.",
+        "receiver": "Aggiungi qualcuno che riceve tempo.",
+        "hours": "Controlla le ore: vedi la nota sopra."
+      },
+      "weightInvalid": "Inserisci un numero maggiore di zero, fino a 999,99."
     },
     "summary": {
       "heading": "Cosa guadagnerà o pagherà ogni persona",
@@ -151,11 +199,11 @@
       "pays": "{{name}} paga {{count}} ora",
       "pays_one": "{{name}} paga {{count}} ora",
       "pays_other": "{{name}} paga {{count}} ore",
-      "fund": "{{count}} ora va al Fondo Comunitario",
-      "fund_one": "{{count}} ora va al Fondo Comunitario",
-      "fund_other": "{{count}} ore vanno al Fondo Comunitario",
+      "fund": "{{count}} ora va al fondo comunitario",
+      "fund_one": "{{count}} ora va al fondo comunitario",
+      "fund_other": "{{count}} ore vanno al fondo comunitario",
       "totals": "Pagato: {{paid}} · Guadagnato: {{earned}}",
-      "totalsWithFund": "Pagato: {{paid}} · Guadagnato: {{earned}} · Al Fondo Comunitario: {{fund}}",
+      "totalsWithFund": "Pagato: {{paid}} · Guadagnato: {{earned}} · Al fondo comunitario: {{fund}}",
       "loading": "Calcolo delle ore…",
       "error": "Non siamo riusciti a calcolare le ore. Riprova.",
       "unknownMember": "Un membro",
@@ -164,7 +212,39 @@
       "youWillEarn_other": "Guadagnerai {{count}} ore",
       "youWillPay": "Pagherai {{count}} ora",
       "youWillPay_one": "Pagherai {{count}} ora",
-      "youWillPay_other": "Pagherai {{count}} ore"
+      "youWillPay_other": "Pagherai {{count}} ore",
+      "headingDone": "Cosa ha guadagnato o pagato ogni persona",
+      "earned": "{{name}} ha guadagnato {{count}} ora",
+      "earned_one": "{{name}} ha guadagnato {{count}} ora",
+      "earned_other": "{{name}} ha guadagnato {{count}} ore",
+      "paid": "{{name}} ha pagato {{count}} ora",
+      "paid_one": "{{name}} ha pagato {{count}} ora",
+      "paid_other": "{{name}} ha pagato {{count}} ore",
+      "youEarned": "Hai guadagnato {{count}} ora",
+      "youEarned_one": "Hai guadagnato {{count}} ora",
+      "youEarned_other": "Hai guadagnato {{count}} ore",
+      "youPaid": "Hai pagato {{count}} ora",
+      "youPaid_one": "Hai pagato {{count}} ora",
+      "youPaid_other": "Hai pagato {{count}} ore",
+      "fundDone": "{{count}} ora è andata al fondo comunitario",
+      "fundDone_one": "{{count}} ora è andata al fondo comunitario",
+      "fundDone_other": "{{count}} ore sono andate al fondo comunitario"
+    },
+    "kindLabel": {
+      "equal": "In parti uguali",
+      "weighted": "In base all’impegno",
+      "custom": "Ore stabilite per ciascuno"
+    },
+    "card": {
+      "organisedBy": "Organizzato da {{name}}",
+      "youOrganise": "Lo organizzi tu",
+      "yourConfirmation": "Conferma le tue ore",
+      "confirmedOf": "Conferme: {{confirmed}} su {{total}}"
+    },
+    "errors": {
+      "needsCoordinator": "Queste persone possono partecipare insieme a uno scambio solo con l’aiuto di un coordinatore. Contatta il coordinatore della tua comunità.",
+      "notPossible": "Questo scambio non è possibile con queste persone.",
+      "checkUnavailable": "Al momento non possiamo verificarlo. Riprova tra qualche minuto."
     }
   },
   "newExchange": "Nuovo annuncio",

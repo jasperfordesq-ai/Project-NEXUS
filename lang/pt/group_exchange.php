@@ -14,6 +14,7 @@ return [
         'earned_exceeds_paid' => 'As pessoas que dão tempo ganhariam :earned horas, mas quem participa pagaria apenas :paid. Num workshop ou aula, cada participante paga o tempo que recebe, por isso tem de pagar pelo menos o que é ganho. Se várias pessoas dão o seu tempo a uma só pessoa, escolha antes «Uma equipa ajuda alguém».',
         'unbalanced' => 'As horas ganhas (:earned) têm de ser iguais às horas pagas (:paid). Altere alguns números para que coincidam.',
         'too_many_participants' => 'Uma troca de grupo pode ter no máximo :max pessoas.',
+        'participant_unavailable' => 'Uma destas pessoas não pode participar neste momento. Remova-a e tente novamente.',
     ],
     'ledger' => [
         'to_fund' => 'Troca de grupo «:title» — horas restantes para o Fundo Comunitário',

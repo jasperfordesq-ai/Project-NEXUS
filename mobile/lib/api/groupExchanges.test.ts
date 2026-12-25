@@ -4,14 +4,16 @@
 // See NOTICE file for attribution and acknowledgements.
 
 const mockPost = jest.fn();
+const mockDelete = jest.fn();
 
 jest.mock('@/lib/api/client', () => ({
   api: {
     post: (...args: unknown[]) => mockPost(...args),
+    delete: (...args: unknown[]) => mockDelete(...args),
   },
 }));
 
-import { createGroupExchange, previewGroupExchange } from './groupExchanges';
+import { addGroupExchangePerson, createGroupExchange, previewGroupExchange, removeGroupExchangePerson, startGroupExchange } from './groupExchanges';
 
 describe('groupExchanges API', () => {
   beforeEach(() => {
@@ -72,5 +74,15 @@ describe('groupExchanges API', () => {
     await createGroupExchange({ title: 'Kind check', split_type: kind, total_hours: 2 });
 
     expect(mockPost).toHaveBeenCalledWith('/api/v2/group-exchanges', expect.objectContaining({ split_type: kind }));
+  });
+
+  // The routes the app never called, so a draft made on the phone could only be cancelled there.
+  it('starts a draft, and adds and removes a person', async () => {
+    await startGroupExchange(9);
+    expect(mockPost).toHaveBeenLastCalledWith('/api/v2/group-exchanges/9/start');
+    await addGroupExchangePerson(9, { user_id: 4, role: 'receiver', hours: 1.5 });
+    expect(mockPost).toHaveBeenLastCalledWith('/api/v2/group-exchanges/9/participants', { user_id: 4, role: 'receiver', hours: 1.5 });
+    await removeGroupExchangePerson(9, 4);
+    expect(mockDelete).toHaveBeenCalledWith('/api/v2/group-exchanges/9/participants/4');
   });
 });

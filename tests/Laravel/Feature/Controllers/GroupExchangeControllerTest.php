@@ -718,4 +718,87 @@ class GroupExchangeControllerTest extends TestCase
         $this->assertSame(0, (int) DB::table('group_exchange_participants')
             ->where('group_exchange_id', $id)->where('user_id', $receiver->id)->value('confirmed'));
     }
+
+    /**
+     * The list gave no sign of what needed doing: a member had to open every exchange to find the
+     * one waiting for them.
+     */
+    public function test_index_says_who_has_confirmed_and_whether_the_viewer_still_has_to(): void
+    {
+        $organizer = $this->authenticatedUser();
+        $provider = $this->makeUser();
+        $receiver = $this->makeUser(20);
+        $id = $this->createExchange($organizer, $provider, $receiver);
+
+        Sanctum::actingAs($provider, ['*']);
+        $row = $this->apiGet('/v2/group-exchanges')->assertOk()->json('data.0');
+        $this->assertSame(0, $row['confirmed_count']);
+        $this->assertFalse($row['needs_my_confirmation'], 'A draft asks nobody to confirm.');
+
+        Sanctum::actingAs($organizer, ['*']);
+        $this->apiPost("/v2/group-exchanges/{$id}/start")->assertOk();
+        $this->assertFalse(
+            $this->apiGet('/v2/group-exchanges')->json('data.0.needs_my_confirmation'),
+            'The organiser is not taking part in this one.',
+        );
+
+        Sanctum::actingAs($provider, ['*']);
+        $this->assertTrue($this->apiGet('/v2/group-exchanges')->json('data.0.needs_my_confirmation'));
+        $this->apiPost("/v2/group-exchanges/{$id}/confirm")->assertOk();
+        $row = $this->apiGet('/v2/group-exchanges')->json('data.0');
+        $this->assertSame(1, $row['confirmed_count']);
+        $this->assertFalse($row['needs_my_confirmation']);
+    }
+
+    /** A confirmation whose answer was lost is sent again. It was told it had failed. */
+    public function test_confirming_again_is_accepted_but_never_with_the_wrong_terms(): void
+    {
+        $organizer = $this->authenticatedUser();
+        $provider = $this->makeUser();
+        $receiver = $this->makeUser(20);
+        $id = $this->createExchange($organizer, $provider, $receiver);
+        $this->apiPost("/v2/group-exchanges/{$id}/start")->assertOk();
+
+        Sanctum::actingAs($provider, ['*']);
+        $this->apiPost("/v2/group-exchanges/{$id}/confirm")->assertOk();
+        $first = DB::table('group_exchange_participants')
+            ->where('group_exchange_id', $id)->where('user_id', $provider->id)->value('confirmed_at');
+        $this->apiPost("/v2/group-exchanges/{$id}/confirm")->assertOk();
+        $this->assertSame($first, DB::table('group_exchange_participants')
+            ->where('group_exchange_id', $id)->where('user_id', $provider->id)->value('confirmed_at'));
+
+        $this->apiPost("/v2/group-exchanges/{$id}/confirm", ['terms_token' => str_repeat('0', 64)])->assertStatus(409);
+        Sanctum::actingAs($this->makeUser(), ['*']);
+        $this->apiPost("/v2/group-exchanges/{$id}/confirm")->assertStatus(403);
+    }
+
+    /**
+     * Someone suspended between being picked and Create being pressed gave a server error. The answer
+     * is the same for any account that cannot take part, so it cannot be used to look people up.
+     */
+    public function test_creating_with_someone_who_cannot_take_part_says_so(): void
+    {
+        $organizer = $this->authenticatedUser();
+        $suspended = $this->makeUser();
+        DB::table('users')->where('id', $suspended->id)->update(['status' => 'suspended']);
+        $before = DB::table('group_exchanges')->count();
+
+        $messages = [];
+        foreach ([$suspended->id, 999999999] as $personId) {
+            $response = $this->apiPost('/v2/group-exchanges', [
+                'title' => 'Garden day',
+                'split_type' => 'equal',
+                'total_hours' => 2,
+                'participants' => [
+                    ['user_id' => $organizer->id, 'role' => 'provider'],
+                    ['user_id' => $personId, 'role' => 'receiver'],
+                ],
+            ])->assertStatus(422);
+            $this->assertSame('PARTICIPANT_UNAVAILABLE', $response->json('errors.0.code'));
+            $messages[] = $response->json('errors.0.message');
+        }
+        $this->assertSame($messages[0], $messages[1]);
+        $this->assertLessThan(200, mb_strlen($messages[0]), 'The phone drops a longer message.');
+        $this->assertSame($before, DB::table('group_exchanges')->count());
+    }
 }

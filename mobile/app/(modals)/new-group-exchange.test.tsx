@@ -192,13 +192,13 @@ describe('NewGroupExchangeRoute', () => {
     await act(async () => { rejectEarlier(new Error('Late failure')); });
 
     expect(screen.getByText('Riley Receiver')).toBeTruthy();
-    expect(mockShowToast).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   /** Search "garden", then add Alice (id 7) as giving time and Riley (id 8) as receiving time. */
   async function addTwoPeople(screen: ReturnType<typeof render>) {
     fireEvent.changeText(screen.getByPlaceholderText('Search by name or skill'), 'garden');
-    fireEvent.press(screen.getByText('Search members'));
+    fireEvent(screen.getByPlaceholderText('Search by name or skill'), 'submitEditing');
     await waitFor(() => expect(mockGetMembers).toHaveBeenCalledWith(0, 'garden'));
     await screen.findByText('Alice Provider');
     fireEvent.press(screen.getAllByText('Add to giving time')[0]);
@@ -259,10 +259,14 @@ describe('NewGroupExchangeRoute', () => {
     expect(radios[0].props.accessibilityState).toMatchObject({ selected: true });
     expect(radios[1].props.accessibilityState).toMatchObject({ selected: false });
 
-    // Each kind carries its own sentence and its own worked example.
+    // Only the chosen kind is explained: all five at once were two screens long.
     expect(screen.getByText(/^Someone runs a session for a group\./)).toBeTruthy();
     expect(screen.getByText('Mary runs a 2-hour class for 4 people. Mary earns 2 hours. Each person pays 2 hours. The other 6 hours go to the community time fund.')).toBeTruthy();
+    expect(screen.queryByText(/^Two volunteers spend/)).toBeNull();
+    fireEvent.press(kindRadio(screen, 'A team helping someone'));
+    expect(screen.queryByText(/^Mary runs a 2-hour class/)).toBeNull();
     expect(screen.getByText('Two volunteers spend 1 hour moving furniture for Tom. Each volunteer earns 1 hour. Tom pays 2 hours.')).toBeTruthy();
+    fireEvent.press(kindRadio(screen, "Type each person's hours"));
     expect(screen.getByText('Ann earns 3, Ben earns 1, and Cara pays 4.')).toBeTruthy();
   });
 
@@ -531,7 +535,7 @@ describe('NewGroupExchangeRoute', () => {
     const screen = render(<NewGroupExchangeRoute />);
     fireEvent.press(screen.getByText('Giving time'));
     fireEvent.changeText(screen.getByPlaceholderText('Search by name or skill'), 'garden');
-    fireEvent.press(screen.getByText('Search members'));
+    fireEvent(screen.getByPlaceholderText('Search by name or skill'), 'submitEditing');
     await screen.findByText('Mary Byrne');
     fireEvent.press(screen.getAllByText('Add to giving time')[0]);
     fireEvent.press(screen.getAllByText('Add to receiving time')[0]);
@@ -555,7 +559,8 @@ describe('NewGroupExchangeRoute', () => {
     fireEvent.press(screen.getByText('Giving time'));
 
     expect(screen.queryByText('Add yourself as')).toBeNull();
-    expect(screen.getByText('Olive Organiser')).toBeTruthy();
+    expect(screen.getByText('Olive')).toBeTruthy();
+    expect(screen.queryByText(/Organiser$/)).toBeNull();
     expect(screen.getByText('Giving time (1)')).toBeTruthy();
     // A workshop leader is added with the session length filled in.
     fireEvent.changeText(screen.getByPlaceholderText('e.g. 6'), '3');
@@ -567,7 +572,7 @@ describe('NewGroupExchangeRoute', () => {
 
     fireEvent.press(screen.getByText('Receiving time'));
     expect(screen.queryByText('Add yourself as')).toBeNull();
-    fireEvent.press(screen.getByLabelText('Remove Olive Organiser'));
+    fireEvent.press(screen.getByLabelText('Remove Olive'));
     expect(screen.getByText('Add yourself as')).toBeTruthy();
   });
 
@@ -576,5 +581,132 @@ describe('NewGroupExchangeRoute', () => {
     const screen = render(<NewGroupExchangeRoute />);
 
     expect(screen.queryByText('Add yourself as')).toBeNull();
+  });
+
+  it('searches as the name is typed, and says so when nobody is found', async () => {
+    mockGetMembers.mockResolvedValue({ data: [] });
+    const screen = render(<NewGroupExchangeRoute />);
+    fireEvent.changeText(screen.getByPlaceholderText('Search by name or skill'), 'zz');
+    await settle();
+    expect(mockGetMembers).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Nobody found. Try another name or skill.')).toBeTruthy();
+    // Pressing search for the same words does not ask again.
+    fireEvent(screen.getByPlaceholderText('Search by name or skill'), 'submitEditing');
+    await settle();
+    expect(mockGetMembers).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not say nobody was found after the only person found is added', async () => {
+    mockGetMembers.mockResolvedValue({ data: [member(7, 'Uma')] });
+    const screen = render(<NewGroupExchangeRoute />);
+    fireEvent.changeText(screen.getByPlaceholderText('Search by name or skill'), 'uma');
+    fireEvent.press(await screen.findByLabelText('Add to giving time: Uma'));
+    expect(screen.queryByText('Nobody found. Try another name or skill.')).toBeNull();
+    expect(screen.getByText('Giving time (1)')).toBeTruthy();
+  });
+
+  it('moves the Create bar out of the way while typing, so it cannot cover the people found', () => {
+    const { Keyboard } = jest.requireActual('react-native');
+    const handlers: Record<string, () => void> = {};
+    const listen = jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, handler: () => void) => {
+      handlers[event] = handler;
+      return { remove: jest.fn() };
+    }) as never);
+    const screen = render(<NewGroupExchangeRoute />);
+    expect(screen.getByText('Create exchange')).toBeTruthy();
+    act(() => handlers.keyboardDidShow!());
+    expect(screen.queryByText('Create exchange')).toBeNull();
+    act(() => handlers.keyboardDidHide!());
+    expect(screen.getByText('Create exchange')).toBeTruthy();
+    listen.mockRestore();
+  });
+
+  it('can show everyone who was found', async () => {
+    mockGetMembers.mockResolvedValue({ data: Array.from({ length: 10 }, (_, index) => member(100 + index, `Mary ${index}`)) });
+    const screen = render(<NewGroupExchangeRoute />);
+    fireEvent.changeText(screen.getByPlaceholderText('Search by name or skill'), 'mary');
+    await screen.findByText('Mary 0');
+    expect(screen.queryByText('Mary 9')).toBeNull();
+    fireEvent.press(screen.getByText('Show more people'));
+    expect(screen.getByText('Mary 9')).toBeTruthy();
+  });
+
+  it('shows the organiser by first name in what everyone will earn, like everywhere else', async () => {
+    mockPreviewGroupExchange.mockResolvedValue({ data: { ...okPreview.data, lines: [{ user_id: 42, name: 'Olive Organiser', role: 'provider', hours: 2, verb: 'earns' }] } });
+    const screen = render(<NewGroupExchangeRoute />);
+    fireEvent.press(screen.getByText('Giving time'));
+    await settle();
+    expect(screen.getByText('Olive earns 2 hours')).toBeTruthy();
+  });
+
+  it('names the person on each add button', async () => {
+    const screen = render(<NewGroupExchangeRoute />);
+    fireEvent.changeText(screen.getByPlaceholderText('Search by name or skill'), 'garden');
+    await screen.findByText('Alice Provider');
+    expect(screen.getByLabelText('Add to giving time: Alice Provider')).toBeTruthy();
+    expect(screen.getByLabelText('Add to receiving time: Riley Receiver')).toBeTruthy();
+    expect(screen.getByLabelText('Add yourself as: Giving time')).toBeTruthy();
+  });
+
+  it('always says what is still missing, one thing at a time', async () => {
+    const screen = render(<NewGroupExchangeRoute />);
+    expect(screen.getByText('Enter the number of hours.')).toBeTruthy();
+    fireEvent.changeText(screen.getByPlaceholderText('e.g. 6'), '2');
+    expect(screen.getByText('Give it a title of at least 3 letters.')).toBeTruthy();
+    fireEvent.changeText(screen.getByPlaceholderText('e.g. Community garden workday'), 'Pottery class');
+    expect(screen.getByText('Add the people taking part.')).toBeTruthy();
+    fireEvent.press(screen.getByText('Giving time'));
+    expect(screen.getByText('Add someone who is receiving time.')).toBeTruthy();
+  });
+
+  it('will not treat a blank share of the effort as a normal one', async () => {
+    const screen = render(<NewGroupExchangeRoute />);
+    fireEvent.press(kindRadio(screen, 'Share by amount of effort'));
+    fireEvent.changeText(screen.getByPlaceholderText('e.g. 6'), '6');
+    fireEvent.changeText(screen.getByPlaceholderText('e.g. Community garden workday'), 'Garden day');
+    await addTwoPeople(screen);
+    fireEvent.changeText(screen.getAllByPlaceholderText('1')[0], '');
+    await settle();
+    expect(screen.getByText('Enter a share of the effort above zero for each person.')).toBeTruthy();
+    fireEvent.press(screen.getByText('Create exchange'));
+    await settle();
+    expect(mockCreateGroupExchange).not.toHaveBeenCalled();
+  });
+
+  it('works the hours out again when asked after a failure', async () => {
+    mockPreviewGroupExchange.mockRejectedValueOnce(new Error('offline'));
+    const screen = render(<NewGroupExchangeRoute />);
+    await addTwoPeople(screen);
+    fireEvent.changeText(screen.getByPlaceholderText('e.g. Community garden workday'), 'Pottery class');
+    fireEvent.changeText(screen.getByPlaceholderText('e.g. 6'), '2');
+    await settle();
+    fireEvent.press(screen.getByText('Retry'));
+    await settle();
+    expect(screen.queryByText('We could not work out the hours. Please try again.')).toBeNull();
+    expect(screen.getByText('Ready to create')).toBeTruthy();
+  });
+
+  it('sends people in the order the server saves them, so the preview matches what is created', async () => {
+    mockGetMembers.mockResolvedValue({ data: [member(10, 'Tess'), member(9, 'Uma')] });
+    const screen = render(<NewGroupExchangeRoute />);
+    fireEvent.changeText(screen.getByPlaceholderText('Search by name or skill'), 'garden');
+    await screen.findByText('Uma');
+    fireEvent.press(screen.getByLabelText('Add to giving time: Uma'));
+    fireEvent.press(screen.getByLabelText('Add to receiving time: Tess'));
+    fireEvent.changeText(screen.getByPlaceholderText('e.g. 6'), '2');
+    await settle();
+    const sent = mockPreviewGroupExchange.mock.calls[mockPreviewGroupExchange.mock.calls.length - 1][0] as { participants: { user_id: number }[] };
+    expect(sent.participants.map((person) => person.user_id)).toEqual([10, 9]);
+  });
+
+  it('moves a cleared box and a changed kind to the new session length, but not a typed one', async () => {
+    const screen = render(<NewGroupExchangeRoute />);
+    fireEvent.changeText(screen.getByPlaceholderText('e.g. 6'), '2');
+    await addTwoPeople(screen);
+    fireEvent.changeText(screen.getAllByPlaceholderText('0')[0], '');
+    fireEvent.changeText(screen.getAllByPlaceholderText('0')[1], '2');
+    fireEvent.changeText(screen.getByPlaceholderText('e.g. 6'), '3');
+    // The second person's figure was typed, even though it was the same as the session length then.
+    expect(screen.getAllByPlaceholderText('0').map(input => input.props.value)).toEqual(['3', '2']);
   });
 });

@@ -14,6 +14,7 @@ return [
         'earned_exceeds_paid' => 'Die Personen, die Zeit geben, würden :earned Stunden verdienen, die Teilnehmenden würden aber nur :paid bezahlen. Bei einem Workshop oder Kurs bezahlen alle Teilnehmenden die Zeit, die sie erhalten, also müssen sie mindestens so viel bezahlen, wie verdient wird. Wenn mehrere Personen einer Person ihre Zeit geben, wähle stattdessen „Ein Team hilft jemandem“.',
         'unbalanced' => 'Die verdienten Stunden (:earned) müssen den bezahlten Stunden (:paid) entsprechen. Ändere einige Zahlen, damit sie übereinstimmen.',
         'too_many_participants' => 'Ein Gruppentausch kann höchstens :max Personen haben.',
+        'participant_unavailable' => 'Eine dieser Personen kann im Moment nicht teilnehmen. Entferne sie und versuche es erneut.',
     ],
     'ledger' => [
         'to_fund' => 'Gruppentausch „:title“ – übrige Stunden an den Gemeinschaftsfonds',

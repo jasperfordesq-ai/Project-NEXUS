@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Mobile API Consumer Ledger
 
-Last reviewed: 2026-12-24
+Last reviewed: 2026-12-25
 
 > GENERATED FILE — do not edit by hand.
 > Regenerate with `npm run api:ledger` from `mobile/`.
@@ -22,9 +22,9 @@ Verified against: `docs/generated/laravel-api-route-inventory.json (2417 distinc
 | Measure | Count |
 | --- | --- |
 | API modules read | 71 |
-| Call sites | 791 |
-| Distinct method + endpoint pairs | 633 |
-| Verified against openapi.json | 633 |
+| Call sites | 800 |
+| Distinct method + endpoint pairs | 641 |
+| Verified against openapi.json | 641 |
 | **Missing from Laravel routes** | **0** |
 | **Method mismatch** | **0** |
 | Dynamic, not verifiable | 103 |
@@ -129,7 +129,7 @@ and the places a contract test earns the most.
 | events.ts:1452 | POST | variable "endpoint" is assigned more than one endpoint in this module |
 | events.ts:1458 | POST | variable "endpoint" is assigned more than one endpoint in this module |
 | events.ts:1509 | POST | endpoint literal nests a template inside an interpolation and could not be resolved statically |
-| feed.ts:342 | GET | variable "path" is not a literal endpoint in this module |
+| feed.ts:348 | GET | variable "path" is not a literal endpoint in this module |
 | ideation.ts:211 | POST | variable "endpoint" is assigned more than one endpoint in this module |
 | ideation.ts:212 | POST | variable "endpoint" is assigned more than one endpoint in this module |
 | ideation.ts:229 | POST | variable "endpoint" is assigned more than one endpoint in this module |
@@ -149,30 +149,30 @@ and the places a contract test earns the most.
 | POST | `/api/ai/chat/feedback` | chat.ts:131 |
 | GET | `/api/ai/chat/starters` | chat.ts:121 |
 | GET | `/api/ai/conversations/{param}` | chat.ts:117 |
-| POST | `/api/auth/forgot-password` | auth.ts:278 |
-| POST | `/api/auth/login` | auth.ts:252 |
-| POST | `/api/auth/logout` | auth.ts:417 |
-| POST | `/api/auth/refresh-token` | auth.ts:431 |
-| POST | `/api/auth/resend-verification-by-email` | auth.ts:351 |
-| POST | `/api/auth/reset-password` | auth.ts:294 |
-| POST | `/api/auth/verify-email` | auth.ts:320 |
-| POST | `/api/totp/verify` | auth.ts:155 |
+| POST | `/api/auth/forgot-password` | auth.ts:284 |
+| POST | `/api/auth/login` | auth.ts:258 |
+| POST | `/api/auth/logout` | auth.ts:423 |
+| POST | `/api/auth/refresh-token` | auth.ts:437 |
+| POST | `/api/auth/resend-verification-by-email` | auth.ts:357 |
+| POST | `/api/auth/reset-password` | auth.ts:300 |
+| POST | `/api/auth/verify-email` | auth.ts:326 |
+| POST | `/api/totp/verify` | auth.ts:161 |
 | POST | `/api/v2/appreciations` | appreciations.ts:70 |
 | POST | `/api/v2/appreciations/{param}/react` | appreciations.ts:80 |
-| POST | `/api/v2/auth/2fa/setup` | auth.ts:142, twoFactor.ts:77 |
+| POST | `/api/v2/auth/2fa/setup` | auth.ts:148, twoFactor.ts:77 |
 | GET | `/api/v2/auth/2fa/status` | twoFactor.ts:60 |
-| POST | `/api/v2/auth/2fa/verify` | auth.ts:149, twoFactor.ts:87 |
-| POST | `/api/v2/auth/register` | auth.ts:267 |
-| GET | `/api/v2/auth/registration-info` | auth.ts:379 |
-| POST | `/api/v2/auth/validate-invite` | auth.ts:391 |
+| POST | `/api/v2/auth/2fa/verify` | auth.ts:155, twoFactor.ts:87 |
+| POST | `/api/v2/auth/register` | auth.ts:273 |
+| GET | `/api/v2/auth/registration-info` | auth.ts:385 |
+| POST | `/api/v2/auth/validate-invite` | auth.ts:397 |
 | GET | `/api/v2/blog` | blog.ts:43 |
 | GET | `/api/v2/blog/{param}` | blog.ts:54 |
 | GET | `/api/v2/blog/categories` | blog.ts:63 |
-| POST | `/api/v2/bookmarks` | feed.ts:453 |
-| GET | `/api/v2/categories` | exchanges.ts:233 |
+| POST | `/api/v2/bookmarks` | feed.ts:461 |
+| GET | `/api/v2/categories` | exchanges.ts:239 |
 | GET | `/api/v2/clubs` | clubs.ts:31 |
-| GET | `/api/v2/comments` | comments.ts:75, exchanges.ts:285 |
-| POST | `/api/v2/comments` | comments.ts:87, exchanges.ts:292 |
+| GET | `/api/v2/comments` | comments.ts:75, exchanges.ts:294 |
+| POST | `/api/v2/comments` | comments.ts:87, exchanges.ts:301 |
 | DELETE | `/api/v2/comments/{param}` | comments.ts:107 |
 | PUT | `/api/v2/comments/{param}` | comments.ts:99 |
 | POST | `/api/v2/comments/{param}/reactions` | comments.ts:114 |
@@ -239,7 +239,7 @@ and the places a contract test earns the most.
 | DELETE | `/api/v2/events/{param}/waitlist` | events.ts:1254 |
 | GET | `/api/v2/events/{param}/waitlist` | events.ts:1240 |
 | GET | `/api/v2/exchanges` | exchangeRequests.ts:114 |
-| POST | `/api/v2/exchanges` | client.ts:829, exchanges.ts:262 |
+| POST | `/api/v2/exchanges` | client.ts:829, exchanges.ts:268 |
 | DELETE | `/api/v2/exchanges/{param}` | exchangeRequests.ts:209 |
 | GET | `/api/v2/exchanges/{param}` | exchangeRequests.ts:122 |
 | POST | `/api/v2/exchanges/{param}/accept` | exchangeRequests.ts:141 |
@@ -248,8 +248,8 @@ and the places a contract test earns the most.
 | POST | `/api/v2/exchanges/{param}/decline` | exchangeRequests.ts:149 |
 | POST | `/api/v2/exchanges/{param}/dispute` | exchangeRequests.ts:239 |
 | POST | `/api/v2/exchanges/{param}/start` | exchangeRequests.ts:156 |
-| GET | `/api/v2/exchanges/check` | exchanges.ts:257 |
-| GET | `/api/v2/exchanges/config` | exchanges.ts:252 |
+| GET | `/api/v2/exchanges/check` | exchanges.ts:263 |
+| GET | `/api/v2/exchanges/config` | exchanges.ts:258 |
 | GET | `/api/v2/exchanges/needs-attention-count` | exchangeRequests.ts:134 |
 | GET | `/api/v2/explore` | explore.ts:184 |
 | GET | `/api/v2/federation/activity` | federation.ts:277 |
@@ -279,18 +279,18 @@ and the places a contract test earns the most.
 | POST | `/api/v2/federation/setup` | federation.ts:372 |
 | GET | `/api/v2/federation/status` | federation.ts:258, federation.ts:273 |
 | POST | `/api/v2/federation/transactions` | federation.ts:338 |
-| GET | `/api/v2/feed` | feed.ts:333 |
-| GET | `/api/v2/feed/hashtags/{param}` | feed.ts:364 |
-| GET | `/api/v2/feed/hashtags/search` | feed.ts:352 |
-| GET | `/api/v2/feed/hashtags/trending` | feed.ts:346 |
-| POST | `/api/v2/feed/like` | exchanges.ts:278, feed.ts:439 |
-| GET | `/api/v2/feed/polls/{param}` | feed.ts:463 |
-| POST | `/api/v2/feed/polls/{param}/vote` | feed.ts:470 |
-| POST | `/api/v2/feed/posts` | feed.ts:532, feed.ts:533 |
-| POST | `/api/v2/feed/posts/{param}/hide` | feedModeration.ts:42 |
-| POST | `/api/v2/feed/posts/{param}/not-interested` | feedModeration.ts:53 |
-| POST | `/api/v2/feed/posts/{param}/report` | feedModeration.ts:69 |
-| POST | `/api/v2/feed/users/{param}/mute` | feedModeration.ts:77 |
+| GET | `/api/v2/feed` | feed.ts:339 |
+| GET | `/api/v2/feed/hashtags/{param}` | feed.ts:370 |
+| GET | `/api/v2/feed/hashtags/search` | feed.ts:358 |
+| GET | `/api/v2/feed/hashtags/trending` | feed.ts:352 |
+| POST | `/api/v2/feed/like` | exchanges.ts:287, feed.ts:447 |
+| GET | `/api/v2/feed/polls/{param}` | feed.ts:471 |
+| POST | `/api/v2/feed/polls/{param}/vote` | feed.ts:478 |
+| POST | `/api/v2/feed/posts` | feed.ts:540, feed.ts:541 |
+| POST | `/api/v2/feed/posts/{param}/hide` | feedModeration.ts:59 |
+| POST | `/api/v2/feed/posts/{param}/not-interested` | feedModeration.ts:70 |
+| POST | `/api/v2/feed/posts/{param}/report` | feedModeration.ts:86 |
+| POST | `/api/v2/feed/users/{param}/mute` | feedModeration.ts:94 |
 | GET | `/api/v2/gamification/badges` | gamification.ts:195, gamification.ts:197 |
 | GET | `/api/v2/gamification/challenges` | gamification.ts:262 |
 | POST | `/api/v2/gamification/challenges/{param}/claim` | gamification.ts:270 |
@@ -317,84 +317,90 @@ and the places a contract test earns the most.
 | POST | `/api/v2/goals/from-template/{param}` | goals.ts:167, goals.ts:168 |
 | GET | `/api/v2/goals/templates` | goals.ts:159 |
 | GET | `/api/v2/goals/templates/categories` | goals.ts:163 |
-| DELETE | `/api/v2/group-chatroom-messages/{param}` | groups.ts:828 |
-| DELETE | `/api/v2/group-chatrooms/{param}` | groups.ts:803 |
-| GET | `/api/v2/group-chatrooms/{param}/messages` | groups.ts:812 |
-| POST | `/api/v2/group-chatrooms/{param}/messages` | groups.ts:820 |
-| GET | `/api/v2/group-exchanges` | groupExchanges.ts:151 |
-| POST | `/api/v2/group-exchanges` | groupExchanges.ts:160, groupExchanges.ts:165 |
-| DELETE | `/api/v2/group-exchanges/{param}` | groupExchanges.ts:177 |
-| GET | `/api/v2/group-exchanges/{param}` | groupExchanges.ts:155 |
-| POST | `/api/v2/group-exchanges/{param}/complete` | groupExchanges.ts:173 |
-| POST | `/api/v2/group-exchanges/{param}/confirm` | groupExchanges.ts:169 |
-| POST | `/api/v2/group-exchanges/preview` | groupExchanges.ts:182 |
-| GET | `/api/v2/group-templates` | groups.ts:646 |
-| GET | `/api/v2/groups` | groups.ts:541, volunteeringVolunteer.ts:539 |
-| POST | `/api/v2/groups` | groups.ts:633, groups.ts:638 |
-| GET | `/api/v2/groups/{param}` | groups.ts:548 |
-| PUT | `/api/v2/groups/{param}` | groups.ts:642 |
-| GET | `/api/v2/groups/{param}/analytics` | groups.ts:1106 |
-| GET | `/api/v2/groups/{param}/analytics/comparative` | groups.ts:1118 |
-| GET | `/api/v2/groups/{param}/analytics/retention` | groups.ts:1112 |
-| GET | `/api/v2/groups/{param}/announcements` | groups.ts:1029 |
-| POST | `/api/v2/groups/{param}/announcements` | groups.ts:1324, groups.ts:1329 |
-| DELETE | `/api/v2/groups/{param}/announcements/{param}` | groups.ts:1347 |
-| PUT | `/api/v2/groups/{param}/announcements/{param}` | groups.ts:1340 |
-| POST | `/api/v2/groups/{param}/answers/{param}/accept` | groups.ts:1176 |
-| GET | `/api/v2/groups/{param}/challenges` | groups.ts:847 |
-| POST | `/api/v2/groups/{param}/challenges` | groups.ts:862 |
-| DELETE | `/api/v2/groups/{param}/challenges/{param}` | groups.ts:873 |
-| GET | `/api/v2/groups/{param}/chatrooms` | groups.ts:787 |
-| POST | `/api/v2/groups/{param}/chatrooms` | groups.ts:795 |
-| DELETE | `/api/v2/groups/{param}/chatrooms/{param}/pin/{param}` | groups.ts:843 |
-| POST | `/api/v2/groups/{param}/chatrooms/{param}/pin/{param}` | groups.ts:839 |
-| GET | `/api/v2/groups/{param}/chatrooms/{param}/pinned` | groups.ts:835 |
-| GET | `/api/v2/groups/{param}/discussions` | groups.ts:997 |
-| POST | `/api/v2/groups/{param}/discussions` | groups.ts:1282, groups.ts:1287 |
-| GET | `/api/v2/groups/{param}/discussions/{param}` | groups.ts:1014 |
-| POST | `/api/v2/groups/{param}/discussions/{param}/messages` | groups.ts:1304, groups.ts:1309 |
-| GET | `/api/v2/groups/{param}/files` | groups.ts:1041 |
-| POST | `/api/v2/groups/{param}/files` | groups.ts:1056 |
-| DELETE | `/api/v2/groups/{param}/files/{param}` | groups.ts:1045 |
-| POST | `/api/v2/groups/{param}/image` | groups.ts:763 |
-| GET | `/api/v2/groups/{param}/invites` | groups.ts:1450 |
-| DELETE | `/api/v2/groups/{param}/invites/{param}` | groups.ts:1481 |
-| POST | `/api/v2/groups/{param}/invites/email` | groups.ts:1471 |
-| POST | `/api/v2/groups/{param}/invites/link` | groups.ts:1458 |
-| POST | `/api/v2/groups/{param}/join` | groups.ts:1370 |
-| GET | `/api/v2/groups/{param}/media` | groups.ts:1077 |
-| POST | `/api/v2/groups/{param}/media` | groups.ts:1091 |
-| DELETE | `/api/v2/groups/{param}/media/{param}` | groups.ts:1081 |
-| GET | `/api/v2/groups/{param}/members` | groups.ts:783 |
-| DELETE | `/api/v2/groups/{param}/members/{param}` | groups.ts:985 |
-| PUT | `/api/v2/groups/{param}/members/{param}` | groups.ts:980 |
-| DELETE | `/api/v2/groups/{param}/membership` | groups.ts:1377 |
-| GET | `/api/v2/groups/{param}/notification-prefs` | groups.ts:606 |
-| PUT | `/api/v2/groups/{param}/notification-prefs` | groups.ts:618 |
-| POST | `/api/v2/groups/{param}/qa/vote` | groups.ts:1172 |
-| GET | `/api/v2/groups/{param}/questions` | groups.ts:1131 |
-| POST | `/api/v2/groups/{param}/questions` | groups.ts:1144, groups.ts:1149 |
-| GET | `/api/v2/groups/{param}/questions/{param}` | groups.ts:1135 |
-| POST | `/api/v2/groups/{param}/questions/{param}/answers` | groups.ts:1160, groups.ts:1165 |
-| GET | `/api/v2/groups/{param}/requests` | groups.ts:942 |
-| POST | `/api/v2/groups/{param}/requests/{param}` | groups.ts:960, groups.ts:962 |
-| GET | `/api/v2/groups/{param}/scheduled-posts` | groups.ts:879 |
-| POST | `/api/v2/groups/{param}/scheduled-posts` | groups.ts:894 |
-| DELETE | `/api/v2/groups/{param}/scheduled-posts/{param}` | groups.ts:902 |
-| GET | `/api/v2/groups/{param}/task-stats` | groups.ts:1234 |
-| GET | `/api/v2/groups/{param}/tasks` | groups.ts:1230 |
-| POST | `/api/v2/groups/{param}/tasks` | groups.ts:1254, groups.ts:1259 |
-| GET | `/api/v2/groups/{param}/welcome` | groups.ts:906 |
-| PUT | `/api/v2/groups/{param}/welcome` | groups.ts:910 |
-| GET | `/api/v2/groups/{param}/wiki` | groups.ts:1183 |
-| POST | `/api/v2/groups/{param}/wiki` | groups.ts:1196, groups.ts:1201 |
-| DELETE | `/api/v2/groups/{param}/wiki/{param}` | groups.ts:1213 |
-| GET | `/api/v2/groups/{param}/wiki/{param}` | groups.ts:1187 |
-| PUT | `/api/v2/groups/{param}/wiki/{param}` | groups.ts:1209 |
-| GET | `/api/v2/groups/{param}/wiki/{param}/revisions` | groups.ts:1217 |
-| GET | `/api/v2/groups/form-capabilities` | groups.ts:588 |
-| GET | `/api/v2/groups/invite/{param}` | groups.ts:1485 |
-| POST | `/api/v2/groups/invite/{param}/accept` | groups.ts:1490 |
+| DELETE | `/api/v2/group-chatroom-messages/{param}` | groups.ts:921 |
+| DELETE | `/api/v2/group-chatrooms/{param}` | groups.ts:896 |
+| GET | `/api/v2/group-chatrooms/{param}/messages` | groups.ts:905 |
+| POST | `/api/v2/group-chatrooms/{param}/messages` | groups.ts:913 |
+| GET | `/api/v2/group-exchanges` | groupExchanges.ts:155 |
+| POST | `/api/v2/group-exchanges` | groupExchanges.ts:164, groupExchanges.ts:169 |
+| DELETE | `/api/v2/group-exchanges/{param}` | groupExchanges.ts:181 |
+| GET | `/api/v2/group-exchanges/{param}` | groupExchanges.ts:159 |
+| POST | `/api/v2/group-exchanges/{param}/complete` | groupExchanges.ts:177 |
+| POST | `/api/v2/group-exchanges/{param}/confirm` | groupExchanges.ts:173 |
+| POST | `/api/v2/group-exchanges/{param}/participants` | groupExchanges.ts:203 |
+| DELETE | `/api/v2/group-exchanges/{param}/participants/{param}` | groupExchanges.ts:208 |
+| POST | `/api/v2/group-exchanges/{param}/start` | groupExchanges.ts:191 |
+| POST | `/api/v2/group-exchanges/preview` | groupExchanges.ts:186 |
+| GET | `/api/v2/group-templates` | groups.ts:719 |
+| GET | `/api/v2/groups` | groups.ts:597, volunteeringVolunteer.ts:544 |
+| POST | `/api/v2/groups` | groups.ts:706, groups.ts:711 |
+| DELETE | `/api/v2/groups/{param}` | groups.ts:1468 |
+| GET | `/api/v2/groups/{param}` | groups.ts:604 |
+| PUT | `/api/v2/groups/{param}` | groups.ts:715 |
+| GET | `/api/v2/groups/{param}/analytics` | groups.ts:1199 |
+| GET | `/api/v2/groups/{param}/analytics/comparative` | groups.ts:1211 |
+| GET | `/api/v2/groups/{param}/analytics/retention` | groups.ts:1205 |
+| GET | `/api/v2/groups/{param}/announcements` | groups.ts:1122 |
+| POST | `/api/v2/groups/{param}/announcements` | groups.ts:1417, groups.ts:1422 |
+| DELETE | `/api/v2/groups/{param}/announcements/{param}` | groups.ts:1440 |
+| PUT | `/api/v2/groups/{param}/announcements/{param}` | groups.ts:1433 |
+| POST | `/api/v2/groups/{param}/answers/{param}/accept` | groups.ts:1269 |
+| GET | `/api/v2/groups/{param}/challenges` | groups.ts:940 |
+| POST | `/api/v2/groups/{param}/challenges` | groups.ts:955 |
+| DELETE | `/api/v2/groups/{param}/challenges/{param}` | groups.ts:966 |
+| GET | `/api/v2/groups/{param}/chatrooms` | groups.ts:880 |
+| POST | `/api/v2/groups/{param}/chatrooms` | groups.ts:888 |
+| DELETE | `/api/v2/groups/{param}/chatrooms/{param}/pin/{param}` | groups.ts:936 |
+| POST | `/api/v2/groups/{param}/chatrooms/{param}/pin/{param}` | groups.ts:932 |
+| GET | `/api/v2/groups/{param}/chatrooms/{param}/pinned` | groups.ts:928 |
+| GET | `/api/v2/groups/{param}/discussions` | groups.ts:1090 |
+| POST | `/api/v2/groups/{param}/discussions` | groups.ts:1375, groups.ts:1380 |
+| GET | `/api/v2/groups/{param}/discussions/{param}` | groups.ts:1107 |
+| POST | `/api/v2/groups/{param}/discussions/{param}/messages` | groups.ts:1397, groups.ts:1402 |
+| GET | `/api/v2/groups/{param}/files` | groups.ts:1134 |
+| POST | `/api/v2/groups/{param}/files` | groups.ts:1149 |
+| DELETE | `/api/v2/groups/{param}/files/{param}` | groups.ts:1138 |
+| DELETE | `/api/v2/groups/{param}/image` | groups.ts:858 |
+| POST | `/api/v2/groups/{param}/image` | groups.ts:845 |
+| PUT | `/api/v2/groups/{param}/image-description` | groups.ts:862 |
+| GET | `/api/v2/groups/{param}/invites` | groups.ts:1548 |
+| DELETE | `/api/v2/groups/{param}/invites/{param}` | groups.ts:1579 |
+| POST | `/api/v2/groups/{param}/invites/email` | groups.ts:1569 |
+| POST | `/api/v2/groups/{param}/invites/link` | groups.ts:1556 |
+| POST | `/api/v2/groups/{param}/join` | groups.ts:1463 |
+| GET | `/api/v2/groups/{param}/media` | groups.ts:1170 |
+| POST | `/api/v2/groups/{param}/media` | groups.ts:1184 |
+| DELETE | `/api/v2/groups/{param}/media/{param}` | groups.ts:1174 |
+| GET | `/api/v2/groups/{param}/members` | groups.ts:876 |
+| DELETE | `/api/v2/groups/{param}/members/{param}` | groups.ts:1078 |
+| PUT | `/api/v2/groups/{param}/members/{param}` | groups.ts:1073 |
+| DELETE | `/api/v2/groups/{param}/membership` | groups.ts:1475 |
+| GET | `/api/v2/groups/{param}/notification-prefs` | groups.ts:679 |
+| PUT | `/api/v2/groups/{param}/notification-prefs` | groups.ts:691 |
+| POST | `/api/v2/groups/{param}/qa/vote` | groups.ts:1265 |
+| GET | `/api/v2/groups/{param}/questions` | groups.ts:1224 |
+| POST | `/api/v2/groups/{param}/questions` | groups.ts:1237, groups.ts:1242 |
+| GET | `/api/v2/groups/{param}/questions/{param}` | groups.ts:1228 |
+| POST | `/api/v2/groups/{param}/questions/{param}/answers` | groups.ts:1253, groups.ts:1258 |
+| GET | `/api/v2/groups/{param}/requests` | groups.ts:1035 |
+| POST | `/api/v2/groups/{param}/requests/{param}` | groups.ts:1053, groups.ts:1055 |
+| GET | `/api/v2/groups/{param}/scheduled-posts` | groups.ts:972 |
+| POST | `/api/v2/groups/{param}/scheduled-posts` | groups.ts:987 |
+| DELETE | `/api/v2/groups/{param}/scheduled-posts/{param}` | groups.ts:995 |
+| GET | `/api/v2/groups/{param}/task-stats` | groups.ts:1327 |
+| GET | `/api/v2/groups/{param}/tasks` | groups.ts:1323 |
+| POST | `/api/v2/groups/{param}/tasks` | groups.ts:1347, groups.ts:1352 |
+| GET | `/api/v2/groups/{param}/welcome` | groups.ts:999 |
+| PUT | `/api/v2/groups/{param}/welcome` | groups.ts:1003 |
+| GET | `/api/v2/groups/{param}/wiki` | groups.ts:1276 |
+| POST | `/api/v2/groups/{param}/wiki` | groups.ts:1289, groups.ts:1294 |
+| DELETE | `/api/v2/groups/{param}/wiki/{param}` | groups.ts:1306 |
+| GET | `/api/v2/groups/{param}/wiki/{param}` | groups.ts:1280 |
+| PUT | `/api/v2/groups/{param}/wiki/{param}` | groups.ts:1302 |
+| GET | `/api/v2/groups/{param}/wiki/{param}/revisions` | groups.ts:1310 |
+| GET | `/api/v2/groups/form-capabilities` | groups.ts:661 |
+| GET | `/api/v2/groups/invite/{param}` | groups.ts:1583 |
+| POST | `/api/v2/groups/invite/{param}/accept` | groups.ts:1588 |
 | GET | `/api/v2/help/faqs` | help.ts:49 |
 | GET | `/api/v2/ideation-campaigns` | ideation.ts:283 |
 | GET | `/api/v2/ideation-campaigns/{param}` | ideation.ts:287 |
@@ -454,20 +460,20 @@ and the places a contract test earns the most.
 | GET | `/api/v2/legal/{param}` | legal.ts:104 |
 | POST | `/api/v2/legal/acceptance/accept-all` | legal.ts:94 |
 | GET | `/api/v2/legal/acceptance/status` | legal.ts:82 |
-| GET | `/api/v2/listings` | exchanges.ts:180 |
-| POST | `/api/v2/listings` | exchanges.ts:238, exchanges.ts:239 |
-| DELETE | `/api/v2/listings/{param}` | exchanges.ts:379 |
-| GET | `/api/v2/listings/{param}` | exchanges.ts:229 |
-| PUT | `/api/v2/listings/{param}` | exchanges.ts:312 |
-| DELETE | `/api/v2/listings/{param}/image` | exchanges.ts:374 |
-| POST | `/api/v2/listings/{param}/image` | exchanges.ts:363 |
-| POST | `/api/v2/listings/{param}/renew` | exchanges.ts:274 |
-| POST | `/api/v2/listings/{param}/report` | exchanges.ts:300 |
-| DELETE | `/api/v2/listings/{param}/save` | exchanges.ts:270 |
-| POST | `/api/v2/listings/{param}/save` | exchanges.ts:266 |
-| PUT | `/api/v2/listings/{param}/tags` | exchanges.ts:247 |
-| POST | `/api/v2/listings/generate-description` | exchanges.ts:304 |
-| GET | `/api/v2/listings/mine` | exchanges.ts:220 |
+| GET | `/api/v2/listings` | exchanges.ts:187 |
+| POST | `/api/v2/listings` | exchanges.ts:244, exchanges.ts:245 |
+| DELETE | `/api/v2/listings/{param}` | exchanges.ts:388 |
+| GET | `/api/v2/listings/{param}` | exchanges.ts:235 |
+| PUT | `/api/v2/listings/{param}` | exchanges.ts:321 |
+| DELETE | `/api/v2/listings/{param}/image` | exchanges.ts:383 |
+| POST | `/api/v2/listings/{param}/image` | exchanges.ts:372 |
+| POST | `/api/v2/listings/{param}/renew` | exchanges.ts:283 |
+| POST | `/api/v2/listings/{param}/report` | exchanges.ts:309 |
+| DELETE | `/api/v2/listings/{param}/save` | exchanges.ts:276 |
+| POST | `/api/v2/listings/{param}/save` | exchanges.ts:272 |
+| PUT | `/api/v2/listings/{param}/tags` | exchanges.ts:253 |
+| POST | `/api/v2/listings/generate-description` | exchanges.ts:313 |
+| GET | `/api/v2/listings/mine` | exchanges.ts:226 |
 | GET | `/api/v2/marketplace/categories` | marketplace.ts:606 |
 | GET | `/api/v2/marketplace/categories/{param}/template` | marketplace.ts:610 |
 | GET | `/api/v2/marketplace/collections` | marketplace.ts:1050 |
@@ -558,25 +564,27 @@ and the places a contract test earns the most.
 | DELETE | `/api/v2/members/{param}/endorse` | endorsements.ts:232 |
 | POST | `/api/v2/members/{param}/endorse` | endorsements.ts:214 |
 | GET | `/api/v2/members/{param}/endorsements` | endorsements.ts:169 |
+| GET | `/api/v2/members/nearby` | members.ts:113 |
 | POST | `/api/v2/merchant-onboarding/complete` | marketplace.ts:961 |
 | GET | `/api/v2/merchant-onboarding/status` | marketplace.ts:933 |
 | POST | `/api/v2/merchant-onboarding/step-1` | marketplace.ts:943 |
 | POST | `/api/v2/merchant-onboarding/step-2` | marketplace.ts:950 |
 | POST | `/api/v2/merchant-onboarding/step-3` | marketplace.ts:957 |
-| GET | `/api/v2/messages` | messages.ts:162 |
-| POST | `/api/v2/messages` | messages.ts:253, messages.ts:254 |
-| DELETE | `/api/v2/messages/{param}` | messages.ts:242 |
-| GET | `/api/v2/messages/{param}` | messages.ts:169 |
-| PUT | `/api/v2/messages/{param}` | messages.ts:238 |
-| POST | `/api/v2/messages/{param}/reactions` | messages.ts:234 |
-| PUT | `/api/v2/messages/{param}/read` | messages.ts:215 |
+| GET | `/api/v2/messages` | messages.ts:213 |
+| POST | `/api/v2/messages` | messages.ts:344, messages.ts:345 |
+| DELETE | `/api/v2/messages/{param}` | messages.ts:333 |
+| GET | `/api/v2/messages/{param}` | messages.ts:222 |
+| PUT | `/api/v2/messages/{param}` | messages.ts:329 |
+| POST | `/api/v2/messages/{param}/reactions` | messages.ts:325 |
+| PUT | `/api/v2/messages/{param}/read` | messages.ts:296 |
 | POST | `/api/v2/messages/{param}/report` | memberReports.ts:70 |
-| DELETE | `/api/v2/messages/conversations/{param}` | messages.ts:195 |
-| POST | `/api/v2/messages/conversations/{param}/restore` | messages.ts:199 |
-| GET | `/api/v2/messages/restriction-status` | messages.ts:230 |
-| POST | `/api/v2/messages/typing` | messages.ts:223 |
-| GET | `/api/v2/messages/unread-count` | messages.ts:211 |
-| POST | `/api/v2/messages/voice` | messages.ts:342, messages.ts:343 |
+| POST | `/api/v2/messages/{param}/request-coordinator` | messages.ts:250 |
+| DELETE | `/api/v2/messages/conversations/{param}` | messages.ts:276 |
+| POST | `/api/v2/messages/conversations/{param}/restore` | messages.ts:280 |
+| GET | `/api/v2/messages/restriction-status` | messages.ts:311 |
+| POST | `/api/v2/messages/typing` | messages.ts:304 |
+| GET | `/api/v2/messages/unread-count` | messages.ts:292 |
+| POST | `/api/v2/messages/voice` | messages.ts:433, messages.ts:434 |
 | DELETE | `/api/v2/notifications/{param}` | notifications.ts:119 |
 | POST | `/api/v2/notifications/{param}/read` | notifications.ts:105 |
 | GET | `/api/v2/notifications/counts` | notifications.ts:100 |
@@ -627,15 +635,15 @@ and the places a contract test earns the most.
 | POST | `/api/v2/polls/{param}/vote` | events.ts:1280 |
 | GET | `/api/v2/polls/categories` | polls.ts:100 |
 | GET | `/api/v2/public-page-content/{param}` | staticPages.ts:77 |
-| POST | `/api/v2/reactions` | feed.ts:394 |
-| GET | `/api/v2/reactions/{param}/{param}/users/{param}` | feed.ts:419 |
+| POST | `/api/v2/reactions` | feed.ts:400 |
+| GET | `/api/v2/reactions/{param}/{param}/users/{param}` | feed.ts:425 |
 | GET | `/api/v2/resources` | resources.ts:96 |
 | GET | `/api/v2/resources/categories` | resources.ts:101 |
 | POST | `/api/v2/reviews` | reviews.ts:127 |
 | DELETE | `/api/v2/reviews/{param}` | reviews.ts:131 |
 | GET | `/api/v2/reviews/given` | reviews.ts:103 |
 | GET | `/api/v2/reviews/pending` | reviews.ts:116 |
-| GET | `/api/v2/reviews/user/{param}` | members.ts:92, reviews.ts:74 |
+| GET | `/api/v2/reviews/user/{param}` | members.ts:130, reviews.ts:74 |
 | POST | `/api/v2/safeguarding/add-choice` | safeguarding.ts:95 |
 | GET | `/api/v2/safeguarding/available-options` | safeguarding.ts:77 |
 | GET | `/api/v2/safeguarding/my-preferences` | safeguarding.ts:57 |
@@ -650,22 +658,22 @@ and the places a contract test earns the most.
 | GET | `/api/v2/skills/members` | endorsements.ts:280 |
 | GET | `/api/v2/skills/search` | endorsements.ts:267 |
 | POST | `/api/v2/support/reports` | support.ts:188, support.ts:189 |
-| DELETE | `/api/v2/team-tasks/{param}` | groups.ts:1270 |
-| GET | `/api/v2/team-tasks/{param}` | groups.ts:1238 |
-| PUT | `/api/v2/team-tasks/{param}` | groups.ts:1266 |
-| GET | `/api/v2/tenant/bootstrap` | tenant.ts:133, tenant.ts:153 |
-| GET | `/api/v2/tenants` | tenant.ts:168 |
-| GET | `/api/v2/users` | client.ts:828, eventPeople.ts:92, members.ts:77 |
-| GET | `/api/v2/users/{param}` | members.ts:82 |
+| DELETE | `/api/v2/team-tasks/{param}` | groups.ts:1363 |
+| GET | `/api/v2/team-tasks/{param}` | groups.ts:1331 |
+| PUT | `/api/v2/team-tasks/{param}` | groups.ts:1359 |
+| GET | `/api/v2/tenant/bootstrap` | tenant.ts:135, tenant.ts:155 |
+| GET | `/api/v2/tenants` | tenant.ts:170 |
+| GET | `/api/v2/users` | client.ts:828, eventPeople.ts:92, members.ts:92 |
+| GET | `/api/v2/users/{param}` | members.ts:120 |
 | GET | `/api/v2/users/{param}/appreciations` | appreciations.ts:46 |
 | DELETE | `/api/v2/users/{param}/block` | settings.ts:149 |
 | POST | `/api/v2/users/{param}/block` | settings.ts:145 |
-| GET | `/api/v2/users/{param}/listings` | members.ts:87 |
+| GET | `/api/v2/users/{param}/listings` | members.ts:125 |
 | GET | `/api/v2/users/{param}/public-collections` | savedCollections.ts:59 |
 | POST | `/api/v2/users/{param}/report` | memberReports.ts:66 |
 | GET | `/api/v2/users/blocked` | settings.ts:133 |
 | DELETE | `/api/v2/users/me` | settings.ts:129 |
-| GET | `/api/v2/users/me` | auth.ts:426 |
+| GET | `/api/v2/users/me` | auth.ts:432 |
 | PUT | `/api/v2/users/me` | profile.ts:26 |
 | GET | `/api/v2/users/me/activity/dashboard` | activity.ts:72 |
 | POST | `/api/v2/users/me/avatar` | profile.ts:96 |
@@ -685,50 +693,50 @@ and the places a contract test earns the most.
 | GET | `/api/v2/users/me/sub-accounts/{param}/activity` | settings.ts:280 |
 | PUT | `/api/v2/users/me/sub-accounts/{param}/approve` | settings.ts:176 |
 | PUT | `/api/v2/users/me/sub-accounts/{param}/permissions` | settings.ts:183, settings.ts:199 |
-| GET | `/api/v2/volunteering/accessibility-needs` | volunteeringVolunteer.ts:448 |
-| PUT | `/api/v2/volunteering/accessibility-needs` | volunteeringVolunteer.ts:456 |
-| GET | `/api/v2/volunteering/applications` | volunteering.ts:476 |
-| DELETE | `/api/v2/volunteering/applications/{param}` | volunteering.ts:512 |
-| PUT | `/api/v2/volunteering/applications/{param}` | volunteering.ts:501 |
-| GET | `/api/v2/volunteering/certificates` | volunteering.ts:640 |
-| POST | `/api/v2/volunteering/certificates` | volunteering.ts:644 |
-| POST | `/api/v2/volunteering/checkin/checkout/{param}` | volunteering.ts:782 |
-| POST | `/api/v2/volunteering/checkin/verify/{param}` | volunteering.ts:777 |
-| GET | `/api/v2/volunteering/donations` | volunteering.ts:671 |
-| POST | `/api/v2/volunteering/donations` | volunteering.ts:723 |
-| GET | `/api/v2/volunteering/emergency-alerts` | volunteeringVolunteer.ts:248 |
-| PUT | `/api/v2/volunteering/emergency-alerts/{param}` | volunteeringVolunteer.ts:259 |
-| GET | `/api/v2/volunteering/expenses` | volunteering.ts:652 |
-| POST | `/api/v2/volunteering/expenses` | volunteering.ts:659, volunteeringVolunteer.ts:616 |
-| GET | `/api/v2/volunteering/giving-days` | volunteering.ts:667 |
-| GET | `/api/v2/volunteering/group-reservations` | volunteeringVolunteer.ts:496 |
-| DELETE | `/api/v2/volunteering/group-reservations/{param}` | volunteeringVolunteer.ts:524 |
-| POST | `/api/v2/volunteering/group-reservations/{param}/members` | volunteeringVolunteer.ts:515 |
-| DELETE | `/api/v2/volunteering/group-reservations/{param}/members/{param}` | volunteeringVolunteer.ts:520 |
-| POST | `/api/v2/volunteering/hours` | volunteering.ts:748 |
-| PUT | `/api/v2/volunteering/hours/{param}/verify` | volunteering.ts:508 |
-| GET | `/api/v2/volunteering/hours/summary` | volunteering.ts:516 |
-| GET | `/api/v2/volunteering/incidents` | volunteeringVolunteer.ts:420 |
-| POST | `/api/v2/volunteering/incidents` | volunteeringVolunteer.ts:402 |
-| GET | `/api/v2/volunteering/incidents/report-options` | volunteeringVolunteer.ts:373 |
-| GET | `/api/v2/volunteering/my-organisations` | volunteering.ts:520 |
-| GET | `/api/v2/volunteering/my-waitlists` | volunteeringVolunteer.ts:91 |
-| GET | `/api/v2/volunteering/opportunities` | volunteering.ts:459 |
-| POST | `/api/v2/volunteering/opportunities` | volunteering.ts:731 |
+| GET | `/api/v2/volunteering/accessibility-needs` | volunteeringVolunteer.ts:453 |
+| PUT | `/api/v2/volunteering/accessibility-needs` | volunteeringVolunteer.ts:461 |
+| GET | `/api/v2/volunteering/applications` | volunteering.ts:479 |
+| DELETE | `/api/v2/volunteering/applications/{param}` | volunteering.ts:515 |
+| PUT | `/api/v2/volunteering/applications/{param}` | volunteering.ts:504 |
+| GET | `/api/v2/volunteering/certificates` | volunteering.ts:643 |
+| POST | `/api/v2/volunteering/certificates` | volunteering.ts:647 |
+| POST | `/api/v2/volunteering/checkin/checkout/{param}` | volunteering.ts:785 |
+| POST | `/api/v2/volunteering/checkin/verify/{param}` | volunteering.ts:780 |
+| GET | `/api/v2/volunteering/donations` | volunteering.ts:674 |
+| POST | `/api/v2/volunteering/donations` | volunteering.ts:726 |
+| GET | `/api/v2/volunteering/emergency-alerts` | volunteeringVolunteer.ts:253 |
+| PUT | `/api/v2/volunteering/emergency-alerts/{param}` | volunteeringVolunteer.ts:264 |
+| GET | `/api/v2/volunteering/expenses` | volunteering.ts:655 |
+| POST | `/api/v2/volunteering/expenses` | volunteering.ts:662, volunteeringVolunteer.ts:621 |
+| GET | `/api/v2/volunteering/giving-days` | volunteering.ts:670 |
+| GET | `/api/v2/volunteering/group-reservations` | volunteeringVolunteer.ts:501 |
+| DELETE | `/api/v2/volunteering/group-reservations/{param}` | volunteeringVolunteer.ts:529 |
+| POST | `/api/v2/volunteering/group-reservations/{param}/members` | volunteeringVolunteer.ts:520 |
+| DELETE | `/api/v2/volunteering/group-reservations/{param}/members/{param}` | volunteeringVolunteer.ts:525 |
+| POST | `/api/v2/volunteering/hours` | volunteering.ts:751 |
+| PUT | `/api/v2/volunteering/hours/{param}/verify` | volunteering.ts:511 |
+| GET | `/api/v2/volunteering/hours/summary` | volunteering.ts:519 |
+| GET | `/api/v2/volunteering/incidents` | volunteeringVolunteer.ts:425 |
+| POST | `/api/v2/volunteering/incidents` | volunteeringVolunteer.ts:407 |
+| GET | `/api/v2/volunteering/incidents/report-options` | volunteeringVolunteer.ts:378 |
+| GET | `/api/v2/volunteering/my-organisations` | volunteering.ts:523 |
+| GET | `/api/v2/volunteering/my-waitlists` | volunteeringVolunteer.ts:96 |
+| GET | `/api/v2/volunteering/opportunities` | organisations.ts:78, volunteering.ts:462 |
+| POST | `/api/v2/volunteering/opportunities` | volunteering.ts:734 |
 | DELETE | `/api/v2/volunteering/opportunities/{param}` | volunteeringOrganiser.ts:55 |
-| GET | `/api/v2/volunteering/opportunities/{param}` | volunteering.ts:469 |
-| PUT | `/api/v2/volunteering/opportunities/{param}` | volunteering.ts:739 |
-| GET | `/api/v2/volunteering/opportunities/{param}/applications` | volunteering.ts:487 |
-| POST | `/api/v2/volunteering/opportunities/{param}/apply` | volunteering.ts:756 |
+| GET | `/api/v2/volunteering/opportunities/{param}` | volunteering.ts:472 |
+| PUT | `/api/v2/volunteering/opportunities/{param}` | volunteering.ts:742 |
+| GET | `/api/v2/volunteering/opportunities/{param}/applications` | volunteering.ts:490 |
+| POST | `/api/v2/volunteering/opportunities/{param}/apply` | volunteering.ts:759 |
 | GET | `/api/v2/volunteering/opportunities/{param}/recurring-patterns` | volunteeringOrganiser.ts:147 |
 | POST | `/api/v2/volunteering/opportunities/{param}/recurring-patterns` | volunteeringOrganiser.ts:152 |
-| GET | `/api/v2/volunteering/opportunities/{param}/shifts` | volunteering.ts:690, volunteeringOrganiser.ts:81 |
+| GET | `/api/v2/volunteering/opportunities/{param}/shifts` | volunteering.ts:693, volunteeringOrganiser.ts:81 |
 | POST | `/api/v2/volunteering/opportunities/{param}/shifts` | volunteeringOrganiser.ts:86 |
-| GET | `/api/v2/volunteering/organisations` | organisations.ts:59 |
-| POST | `/api/v2/volunteering/organisations` | organisations.ts:77, organisations.ts:81 |
-| GET | `/api/v2/volunteering/organisations/{param}` | organisations.ts:69, volunteering.ts:527 |
-| PUT | `/api/v2/volunteering/organisations/{param}` | volunteering.ts:629 |
-| GET | `/api/v2/volunteering/organisations/{param}/applications` | volunteering.ts:538 |
+| GET | `/api/v2/volunteering/organisations` | organisations.ts:57 |
+| POST | `/api/v2/volunteering/organisations` | organisations.ts:90, organisations.ts:94 |
+| GET | `/api/v2/volunteering/organisations/{param}` | organisations.ts:67, volunteering.ts:530 |
+| PUT | `/api/v2/volunteering/organisations/{param}` | volunteering.ts:632 |
+| GET | `/api/v2/volunteering/organisations/{param}/applications` | volunteering.ts:541 |
 | GET | `/api/v2/volunteering/organisations/{param}/campaigns` | volunteeringOrganiser.ts:394 |
 | POST | `/api/v2/volunteering/organisations/{param}/campaigns` | volunteeringOrganiser.ts:399 |
 | PUT | `/api/v2/volunteering/organisations/{param}/campaigns/{param}` | volunteeringOrganiser.ts:404 |
@@ -738,37 +746,37 @@ and the places a contract test earns the most.
 | GET | `/api/v2/volunteering/organisations/{param}/expenses` | volunteeringOrganiser.ts:261 |
 | PUT | `/api/v2/volunteering/organisations/{param}/expenses/{param}` | volunteeringOrganiser.ts:280 |
 | POST | `/api/v2/volunteering/organisations/{param}/handovers/{param}/confirm` | volunteeringOrganiser.ts:424 |
-| GET | `/api/v2/volunteering/organisations/{param}/hours/pending` | volunteering.ts:545 |
+| GET | `/api/v2/volunteering/organisations/{param}/hours/pending` | volunteering.ts:548 |
 | GET | `/api/v2/volunteering/organisations/{param}/opportunities` | volunteeringOrganiser.ts:47 |
-| GET | `/api/v2/volunteering/organisations/{param}/stats` | volunteering.ts:531 |
-| GET | `/api/v2/volunteering/organisations/{param}/volunteers` | volunteering.ts:551 |
-| POST | `/api/v2/volunteering/organisations/{param}/wallet/deposit` | volunteering.ts:612 |
-| GET | `/api/v2/volunteering/organisations/{param}/wallet/transactions` | volunteering.ts:591 |
-| GET | `/api/v2/volunteering/organisations/{param}/wellbeing` | volunteering.ts:587 |
-| GET | `/api/v2/volunteering/qualifications` | volunteeringVolunteer.ts:313 |
-| POST | `/api/v2/volunteering/qualifications` | volunteeringVolunteer.ts:344 |
-| PUT | `/api/v2/volunteering/qualifications/{param}` | volunteeringVolunteer.ts:348 |
-| POST | `/api/v2/volunteering/qualifications/{param}/withdraw` | volunteeringVolunteer.ts:352 |
+| GET | `/api/v2/volunteering/organisations/{param}/stats` | volunteering.ts:534 |
+| GET | `/api/v2/volunteering/organisations/{param}/volunteers` | volunteering.ts:554 |
+| POST | `/api/v2/volunteering/organisations/{param}/wallet/deposit` | volunteering.ts:615 |
+| GET | `/api/v2/volunteering/organisations/{param}/wallet/transactions` | volunteering.ts:594 |
+| GET | `/api/v2/volunteering/organisations/{param}/wellbeing` | volunteering.ts:590 |
+| GET | `/api/v2/volunteering/qualifications` | volunteeringVolunteer.ts:318 |
+| POST | `/api/v2/volunteering/qualifications` | volunteeringVolunteer.ts:349 |
+| PUT | `/api/v2/volunteering/qualifications/{param}` | volunteeringVolunteer.ts:353 |
+| POST | `/api/v2/volunteering/qualifications/{param}/withdraw` | volunteeringVolunteer.ts:357 |
 | DELETE | `/api/v2/volunteering/recurring-patterns/{param}` | volunteeringOrganiser.ts:166 |
 | PUT | `/api/v2/volunteering/recurring-patterns/{param}` | volunteeringOrganiser.ts:161 |
-| GET | `/api/v2/volunteering/shifts` | volunteering.ts:633 |
+| GET | `/api/v2/volunteering/shifts` | volunteering.ts:636 |
 | DELETE | `/api/v2/volunteering/shifts/{param}` | volunteeringOrganiser.ts:99 |
 | PUT | `/api/v2/volunteering/shifts/{param}` | volunteeringOrganiser.ts:91 |
-| GET | `/api/v2/volunteering/shifts/{param}/checkin` | volunteeringVolunteer.ts:136 |
+| GET | `/api/v2/volunteering/shifts/{param}/checkin` | volunteeringVolunteer.ts:141 |
 | GET | `/api/v2/volunteering/shifts/{param}/checkins` | volunteeringOrganiser.ts:203 |
-| POST | `/api/v2/volunteering/shifts/{param}/group-reserve` | volunteeringVolunteer.ts:507 |
+| POST | `/api/v2/volunteering/shifts/{param}/group-reserve` | volunteeringVolunteer.ts:512 |
 | GET | `/api/v2/volunteering/shifts/{param}/roster` | volunteeringOrganiser.ts:198 |
-| DELETE | `/api/v2/volunteering/shifts/{param}/signup` | volunteering.ts:767 |
-| POST | `/api/v2/volunteering/shifts/{param}/signup` | volunteering.ts:760 |
-| DELETE | `/api/v2/volunteering/shifts/{param}/waitlist` | volunteeringVolunteer.ts:105 |
-| POST | `/api/v2/volunteering/shifts/{param}/waitlist` | volunteeringVolunteer.ts:100 |
-| POST | `/api/v2/volunteering/shifts/{param}/waitlist/promote` | volunteeringVolunteer.ts:110 |
-| GET | `/api/v2/volunteering/swaps` | volunteering.ts:681 |
-| POST | `/api/v2/volunteering/swaps` | volunteering.ts:707 |
-| DELETE | `/api/v2/volunteering/swaps/{param}` | volunteering.ts:719 |
-| PUT | `/api/v2/volunteering/swaps/{param}` | volunteering.ts:715 |
-| GET | `/api/v2/volunteering/wellbeing` | volunteeringVolunteer.ts:185 |
-| POST | `/api/v2/volunteering/wellbeing/checkin` | volunteeringVolunteer.ts:216 |
+| DELETE | `/api/v2/volunteering/shifts/{param}/signup` | volunteering.ts:770 |
+| POST | `/api/v2/volunteering/shifts/{param}/signup` | volunteering.ts:763 |
+| DELETE | `/api/v2/volunteering/shifts/{param}/waitlist` | volunteeringVolunteer.ts:110 |
+| POST | `/api/v2/volunteering/shifts/{param}/waitlist` | volunteeringVolunteer.ts:105 |
+| POST | `/api/v2/volunteering/shifts/{param}/waitlist/promote` | volunteeringVolunteer.ts:115 |
+| GET | `/api/v2/volunteering/swaps` | volunteering.ts:684 |
+| POST | `/api/v2/volunteering/swaps` | volunteering.ts:710 |
+| DELETE | `/api/v2/volunteering/swaps/{param}` | volunteering.ts:722 |
+| PUT | `/api/v2/volunteering/swaps/{param}` | volunteering.ts:718 |
+| GET | `/api/v2/volunteering/wellbeing` | volunteeringVolunteer.ts:190 |
+| POST | `/api/v2/volunteering/wellbeing/checkin` | volunteeringVolunteer.ts:221 |
 | GET | `/api/v2/wallet/balance` | wallet.ts:184 |
 | GET | `/api/v2/wallet/community-fund` | wallet.ts:220 |
 | POST | `/api/v2/wallet/donate` | wallet.ts:259 |

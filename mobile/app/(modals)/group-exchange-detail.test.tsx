@@ -12,6 +12,12 @@ const mockConfirmGroupExchange = jest.fn();
 const mockCompleteGroupExchange = jest.fn();
 const mockCancelGroupExchange = jest.fn();
 const mockGetGroupExchange = jest.fn();
+const mockStart = jest.fn();
+const mockAdd = jest.fn();
+const mockRemove = jest.fn();
+const mockPreview = jest.fn();
+const mockGetMembers = jest.fn();
+const mockPush = jest.fn();
 const mockDismiss = jest.fn();
 let mockParams: { id?: string | string[] } = { id: '42' };
 let mockHoldConfirmation = false;
@@ -19,6 +25,7 @@ let mockUserId = 7;
 let mockTenantId = 2;
 
 jest.mock('expo-router', () => ({
+  router: { push: (...args: unknown[]) => mockPush(...args) },
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
   useFocusEffect: jest.fn(),
   useLocalSearchParams: () => mockParams,
@@ -28,8 +35,14 @@ jest.mock('@/lib/hooks/useApi', () => ({
   useApi: (...args: unknown[]) => mockUseApi(...args),
 }));
 
+// A sheet is drawn outside the signed-in part of the app: asking who is signed in from inside one crashes.
+const mockInsideSheet = React.createContext(false);
 jest.mock('@/lib/hooks/useAuth', () => ({
-  useAuth: () => ({ user: { id: mockUserId } }),
+  useAuth: () => {
+    const { useContext } = jest.requireActual('react');
+    if (useContext(mockInsideSheet)) throw new Error('useAuthContext must be used within <AuthProvider>');
+    return { user: { id: mockUserId } };
+  },
 }));
 
 jest.mock('@/lib/hooks/useTenant', () => ({
@@ -53,7 +66,13 @@ jest.mock('@/lib/api/groupExchanges', () => ({
   cancelGroupExchange: (...args: unknown[]) => mockCancelGroupExchange(...args),
   confirmGroupExchange: (...args: unknown[]) => mockConfirmGroupExchange(...args),
   completeGroupExchange: (...args: unknown[]) => mockCompleteGroupExchange(...args),
+  startGroupExchange: (...args: unknown[]) => mockStart(...args),
+  addGroupExchangePerson: (...args: unknown[]) => mockAdd(...args),
+  removeGroupExchangePerson: (...args: unknown[]) => mockRemove(...args),
+  previewGroupExchange: (...args: unknown[]) => mockPreview(...args),
 }));
+
+jest.mock('@/lib/api/members', () => ({ getMembers: (...args: unknown[]) => mockGetMembers(...args) }));
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
 jest.mock('@/components/ui/AppTopBar', () => 'View');
@@ -64,6 +83,11 @@ jest.mock('@/components/ui/EmptyState', () => {
   return function EmptyState({ title, subtitle, actionLabel, onAction }: { title?: string; subtitle?: string; actionLabel?: string; onAction?: () => void }) {
     return <View>{title ? <Text>{title}</Text> : null}{subtitle ? <Text>{subtitle}</Text> : null}{actionLabel && onAction ? <Pressable testID="empty-state-action" onPress={onAction}><Text>{actionLabel}</Text></Pressable> : null}</View>;
   };
+});
+
+jest.mock('@/components/ui/BottomSheet', () => {
+  const { View } = require('react-native');
+  return ({ visible, children }: { visible: boolean; children: React.ReactNode }) => visible ? <mockInsideSheet.Provider value><View>{children}</View></mockInsideSheet.Provider> : null;
 });
 
 jest.mock('@/components/ui/AppToast', () => {
@@ -142,6 +166,12 @@ beforeEach(() => {
   mockCompleteGroupExchange.mockReset().mockResolvedValue({});
   mockConfirmCalls.length = 0;
   mockCancelGroupExchange.mockReset().mockResolvedValue({});
+  mockStart.mockReset().mockResolvedValue({});
+  mockAdd.mockReset().mockResolvedValue({});
+  mockRemove.mockReset().mockResolvedValue({});
+  mockPreview.mockReset().mockResolvedValue({ data: { problem: null } });
+  mockGetMembers.mockReset().mockResolvedValue({ data: [] });
+  mockPush.mockReset();
 });
 
 describe('GroupExchangeDetailScreen', () => {
@@ -199,13 +229,15 @@ describe('GroupExchangeDetailScreen', () => {
       expect(mutation).toHaveBeenCalledTimes(1);
       await act(async () => jest.advanceTimersByTime(2000));
       expect(mockGetGroupExchange).toHaveBeenCalledTimes(3);
-      expect(screen.getByText('Offline')).toBeTruthy();
-      await act(async () => fireEvent.press(screen.getByTestId('empty-state-action')));
+      // What was loaded stays on screen, with a notice above it and nothing to press but Retry.
+      expect(screen.getByText('Community garden shift')).toBeTruthy();
+      expect(screen.getByTestId('group-exchange-refresh-failed')).toBeTruthy();
+      await act(async () => fireEvent.press(screen.getByText('Retry')));
       expect(mockGetGroupExchange).toHaveBeenCalledTimes(4);
       await act(async () => oldConfirmation());
       expect(mutation).toHaveBeenCalledTimes(1);
       await act(async () => resolveRecovery({ data: fresh }));
-      expect(screen.queryByText('Offline')).toBeNull();
+      expect(screen.queryByTestId('group-exchange-refresh-failed')).toBeNull();
       expect(screen.queryByText(label)).toBeNull();
       await act(async () => oldConfirmation());
       expect(mutation).toHaveBeenCalledTimes(1);
@@ -227,7 +259,7 @@ describe('GroupExchangeDetailScreen', () => {
     screen.rerender(<GroupExchangeDetailScreen />);
     await act(async () => oldConfirmation());
     expect(mockConfirmGroupExchange).toHaveBeenCalledTimes(1);
-    await act(async () => fireEvent.press(screen.getByTestId('empty-state-action')));
+    await act(async () => fireEvent.press(screen.getByText('Retry')));
     expect(mockRefresh).toHaveBeenCalledTimes(2);
     expect(mockConfirmGroupExchange).toHaveBeenCalledTimes(1);
     mockUseApi.mockReturnValue({ data: { data: { ...baseExchange, participants: baseExchange.participants.map(p => ({ ...p, confirmed: true })) } }, isLoading: false, error: null, refresh: mockRefresh });
@@ -328,11 +360,9 @@ describe('GroupExchangeDetailScreen', () => {
 
     expect(getByText('Community garden shift')).toBeTruthy();
     expect(getByText('Needs confirmation')).toBeTruthy();
-    expect(getByText('Alice Smith')).toBeTruthy();
-    expect(getByText('Ben Jones')).toBeTruthy();
     expect(getByText('What everyone will earn or pay')).toBeTruthy();
     // Each line names the member and what happens to them — never a raw field name or a bare id.
-    expect(getByText('Alice Smith earns 2 hours')).toBeTruthy();
+    expect(getByText('Alice Smith (you) earns 2 hours')).toBeTruthy();
     expect(getByText('Ben Jones pays 2 hours')).toBeTruthy();
     expect(queryByText(/#user_id/)).toBeNull();
     expect(queryByText(/#role/)).toBeNull();
@@ -342,16 +372,16 @@ describe('GroupExchangeDetailScreen', () => {
   it('shows the kind by its name, never by its stored value', () => {
     const { getByText, queryByText } = render(<GroupExchangeDetailScreen />);
 
-    expect(getByText('Share by amount of effort')).toBeTruthy();
+    expect(getByText('Shared by effort')).toBeTruthy();
     expect(queryByText('weighted')).toBeNull();
   });
 
   it.each([
     ['workshop', 'Workshop or class'],
     ['team', 'A team helping someone'],
-    ['equal', 'Share equally'],
-    ['weighted', 'Share by amount of effort'],
-    ['custom', "Type each person's hours"],
+    ['equal', 'Shared equally'],
+    ['weighted', 'Shared by effort'],
+    ['custom', 'Hours set for each person'],
   ])('names the %s kind "%s"', (kind, name) => {
     mockUseApi.mockReturnValue({
       data: { data: { ...baseExchange, split_type: kind } },
@@ -365,7 +395,7 @@ describe('GroupExchangeDetailScreen', () => {
     expect(getByText(name)).toBeTruthy();
   });
 
-  it('shows an exchange made before the new kinds as "Share equally", working as before', () => {
+  it('shows an exchange made before the new kinds as "Shared equally", working as before', () => {
     mockUseApi.mockReturnValue({
       data: { data: { ...baseExchange, split_type: 'equal' } },
       isLoading: false,
@@ -375,9 +405,9 @@ describe('GroupExchangeDetailScreen', () => {
 
     const { getByText } = render(<GroupExchangeDetailScreen />);
 
-    expect(getByText('Share equally')).toBeTruthy();
+    expect(getByText('Shared equally')).toBeTruthy();
     expect(getByText('Confirm hours')).toBeTruthy();
-    expect(getByText('Alice Smith earns 2 hours')).toBeTruthy();
+    expect(getByText('Alice Smith (you) earns 2 hours')).toBeTruthy();
   });
 
   it('tells a giving participant what they will earn, beside Confirm', () => {
@@ -430,7 +460,7 @@ describe('GroupExchangeDetailScreen', () => {
 
     const { getByText } = render(<GroupExchangeDetailScreen />);
 
-    expect(getByText('Alice Smith earns 2 hours')).toBeTruthy();
+    expect(getByText('Alice Smith (you) earns 2 hours')).toBeTruthy();
     expect(getByText('Ben Jones pays 8 hours')).toBeTruthy();
     expect(getByText('6 hours go to the community time fund')).toBeTruthy();
   });
@@ -533,5 +563,162 @@ describe('GroupExchangeDetailScreen', () => {
     await waitFor(() => expect(mockCompleteGroupExchange).toHaveBeenCalledWith(42));
     expect(mockConfirmCalls[0]?.title).toBe('Complete this group exchange?');
     expect(mockConfirmCalls[0]?.message).not.toMatch(/transfer/i);
+  });
+
+  function show(exchange: Record<string, unknown>) {
+    mockUseApi.mockReturnValue({ data: { data: { ...baseExchange, ...exchange } }, isLoading: false, error: null, refresh: mockRefresh });
+    return render(<GroupExchangeDetailScreen />);
+  }
+  const unconfirmed = baseExchange.participants.map(p => ({ ...p, confirmed: false }));
+
+  /*
+    🔴 The app could create a group exchange and then do nothing with it but cancel: there was no
+    way to start one, so nobody was ever asked to confirm.
+  */
+  describe('a draft', () => {
+    it('can be started by its organiser, after asking', async () => {
+      const screen = show({ status: 'draft', participants: unconfirmed });
+      await act(async () => {});
+      await act(async () => fireEvent.press(screen.getByText('Start exchange')));
+      expect(mockConfirmCalls[0]?.title).toBe('Start this group exchange?');
+      expect(mockStart).toHaveBeenCalledWith(42);
+      expect(mockRefresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('says why it cannot start, in full, and does not offer to', async () => {
+      const reason = `The people giving time would earn more than is paid. ${'x'.repeat(260)}`;
+      mockPreview.mockResolvedValue({ data: { problem: { code: 'EARNED_EXCEEDS_PAID', message: reason } } });
+      const screen = show({ status: 'draft', participants: unconfirmed });
+      await act(async () => {});
+      expect(screen.getByText(reason)).toBeTruthy();
+      await act(async () => fireEvent.press(screen.getByText('Start exchange')));
+      expect(mockStart).not.toHaveBeenCalled();
+    });
+
+    it('asks for people first when a side is empty', async () => {
+      const screen = show({ status: 'draft', participants: [unconfirmed[0]] });
+      await act(async () => {});
+      expect(screen.queryByText('Start exchange')).toBeNull();
+      expect(screen.getByText(/^Add at least one person giving time and one person receiving time/)).toBeTruthy();
+      expect(mockPreview).not.toHaveBeenCalled();
+    });
+
+    it('tells everyone else that the organiser is still setting it up', () => {
+      mockUserId = 8;
+      const screen = show({ status: 'draft', participants: unconfirmed });
+      expect(screen.getByText(/^Alice Smith is still setting this up/)).toBeTruthy();
+      for (const label of ['Start exchange', 'Add people', 'Confirm hours', 'Cancel exchange']) expect(screen.queryByText(label)).toBeNull();
+      expect(screen.queryByLabelText(/^Remove /)).toBeNull();
+    });
+
+    it('lets the organiser remove someone, after asking', async () => {
+      const screen = show({ status: 'draft', participants: unconfirmed });
+      await act(async () => fireEvent.press(screen.getByLabelText('Remove Ben Jones')));
+      expect(mockConfirmCalls[0]?.title).toBe('Remove Ben Jones?');
+      expect(mockRemove).toHaveBeenCalledWith(42, 8);
+    });
+
+    it.each([
+      ['workshop', 'Add to receiving time', { user_id: 9, role: 'receiver', hours: 6 }],
+      ['team', 'Add to giving time', { user_id: 9, role: 'provider', hours: 6 }],
+      ['team', 'Add to receiving time', { user_id: 9, role: 'receiver' }],
+      ['equal', 'Add to giving time', { user_id: 9, role: 'provider' }],
+      ['weighted', 'Add to giving time', { user_id: 9, role: 'provider', weight: 1 }],
+    ])('adds someone to a %s exchange (%s)', async (kind, button, payload) => {
+      mockGetMembers.mockResolvedValue({ data: [{ id: 9, name: 'Cara' }, { id: 8, name: 'Ben Jones' }] });
+      const screen = show({ status: 'draft', split_type: kind, participants: unconfirmed });
+      fireEvent.press(screen.getByText('Add people'));
+      fireEvent.changeText(screen.getByPlaceholderText('Search by name or skill'), 'garden');
+      await act(async () => { fireEvent(screen.getByPlaceholderText('Search by name or skill'), 'submitEditing'); });
+      // Someone already taking part is not offered again.
+      expect(screen.queryByLabelText(/: Ben Jones$/)).toBeNull();
+      await act(async () => fireEvent.press(screen.getByLabelText(`${button}: Cara`)));
+      expect(mockAdd).toHaveBeenCalledWith(42, payload);
+    });
+
+    it('says inside the sheet when the page could not be read again, with a way to retry', async () => {
+      const screen = show({ status: 'draft', participants: unconfirmed });
+      await act(async () => {});
+      fireEvent.press(screen.getByText('Add people'));
+      mockUseApi.mockReturnValue({ data: { data: { ...baseExchange, status: 'draft', participants: unconfirmed } }, isLoading: false, error: 'Offline', errorStatus: 0, refresh: mockRefresh });
+      screen.rerender(<GroupExchangeDetailScreen />);
+      expect(screen.getByTestId('group-exchange-add-person-stale')).toBeTruthy();
+    });
+
+    // Nothing can change a saved person's hours, and one on 0 hours stops the exchange for ever.
+    it('will not add anyone to a custom exchange before their hours are given', async () => {
+      mockGetMembers.mockResolvedValue({ data: [{ id: 9, name: 'Cara' }] });
+      const screen = show({ status: 'draft', split_type: 'custom', participants: unconfirmed });
+      fireEvent.press(screen.getByText('Add people'));
+      fireEvent.changeText(screen.getByPlaceholderText('Search by name or skill'), 'garden');
+      await act(async () => { fireEvent(screen.getByPlaceholderText('Search by name or skill'), 'submitEditing'); });
+      await act(async () => fireEvent.press(screen.getByLabelText('Add to giving time: Cara')));
+      expect(mockAdd).not.toHaveBeenCalled();
+      fireEvent.changeText(screen.getByTestId('group-exchange-add-person-figure'), '2.5');
+      await act(async () => fireEvent.press(screen.getByLabelText('Add to giving time: Cara')));
+      expect(mockAdd).toHaveBeenCalledWith(42, { user_id: 9, role: 'provider', hours: 2.5 });
+    });
+  });
+
+  // Each change to the people wipes the confirmations already given, without telling anyone.
+  it('does not offer to change the people once it has started', () => {
+    const screen = show({});
+    expect(screen.queryByText('Add people')).toBeNull();
+    expect(screen.queryByLabelText(/^Remove /)).toBeNull();
+    expect(screen.queryByText('Start exchange')).toBeNull();
+  });
+
+  it('says who has still to confirm', () => {
+    const screen = show({ participants: [{ ...baseExchange.participants[0], confirmed: true }, { ...baseExchange.participants[1], confirmed: false }] });
+    expect(screen.getByText('Still to confirm: Ben Jones')).toBeTruthy();
+    expect(screen.getByText('You have confirmed your hours.')).toBeTruthy();
+  });
+
+  it('shows both what the viewer earns and what they pay when they do both', () => {
+    const me = { ...baseExchange.participants[0], confirmed: false };
+    const screen = show({
+      participants: [me, { ...me, id: 3, role: 'receiver' }, baseExchange.participants[1]],
+      calculated_split: [{ user_id: 7, role: 'provider', hours: 3 }, { user_id: 7, role: 'receiver', hours: 1 }, { user_id: 8, role: 'receiver', hours: 2 }],
+    });
+    expect(screen.getByText('You will earn 3 hours')).toBeTruthy();
+    expect(screen.getByText('You will pay 1 hour')).toBeTruthy();
+  });
+
+  it('speaks of a completed exchange in the past', () => {
+    const screen = show({ status: 'completed', completed_at: '2026-05-03 10:00:00', participants: baseExchange.participants.map(p => ({ ...p, confirmed: true })) });
+    expect(screen.getByText('What everyone earned or paid')).toBeTruthy();
+    expect(screen.getByText('Ben Jones paid 2 hours')).toBeTruthy();
+    expect(screen.getByText('You earned 2 hours')).toBeTruthy();
+    expect(screen.getByText(/^Completed on .*2026\. The hours have been earned and paid\.$/)).toBeTruthy();
+    expect(screen.queryByText(/will earn|will pay/)).toBeNull();
+  });
+
+  it('promises no hours on a cancelled exchange', () => {
+    const screen = show({ status: 'cancelled' });
+    expect(screen.getByText('This exchange was cancelled. No hours were earned or paid.')).toBeTruthy();
+    expect(screen.queryByText(/2 hours/)).toBeNull();
+    expect(screen.getByText('Ben Jones')).toBeTruthy();
+    expect(screen.queryByText(/confirmed/i)).toBeNull();
+  });
+
+  it('opens a person from the list, but not the viewer', () => {
+    const screen = show({});
+    fireEvent.press(screen.getByLabelText(/^Ben Jones pays 2 hours/));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(modals)/member-profile', params: { id: '8' } });
+    fireEvent.press(screen.getByLabelText(/^Alice Smith \(you\)/));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['VETTING_REQUIRED', 403, /without a coordinator’s help/],
+    ['SAFEGUARDING_POLICY_UNAVAILABLE', 503, /^We cannot check this right now/],
+    ['BLOCKED', 403, 'This exchange is not possible with these people.'],
+  ])('explains a %s refusal instead of saying "try again"', async (code, status, message) => {
+    mockConfirmGroupExchange.mockRejectedValueOnce(new ApiResponseError(status, 'x'.repeat(300), undefined, code));
+    const toast = jest.requireMock('@/components/ui/AppToast').useAppToast().show;
+    toast.mockClear();
+    const screen = show({});
+    await act(async () => fireEvent.press(screen.getByText('Confirm hours')));
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger', description: typeof message === 'string' ? message : expect.stringMatching(message) }));
   });
 });

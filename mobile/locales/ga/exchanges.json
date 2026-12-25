@@ -1,25 +1,26 @@
 {
   "newTitle": "Liostáil nua",
   "groupExchanges": {
-    "title": "Malartuithe Grúpaí",
-    "eyebrow": "Malartú ama comhroinnte",
-    "subtitle": "Déan athbhreithniú ar mhalartuithe ilduine, uaireanta, roinnt na n-uaireanta agus stádas dearbhaithe.",
+    "title": "Malartuithe Grúpa",
+    "subtitle": "Malartuithe ina mbíonn roinnt daoine ag tabhairt nó ag fáil ama.",
     "filters": {
       "all": "Gach ceann",
-      "active": "Gníomhach",
       "pending_confirmation": "Tá deimhniú ag teastáil",
       "completed": "Críochnaithe",
-      "cancelled": "Cealaithe"
+      "cancelled": "Cealaithe",
+      "label": "Taispeáin",
+      "draft": "Dréachtaí"
     },
     "status": {
       "draft": "Dréacht",
-      "pending_participants": "Rannpháirtithe ar feitheamh",
+      "pending_participants": "Ag fanacht ar rannpháirtithe",
       "pending_broker": "Ag fanacht ar chomhordaitheoir",
       "active": "Gníomhach",
       "pending_confirmation": "Tá deimhniú ag teastáil",
       "completed": "Críochnaithe",
       "cancelled": "Cealaithe",
-      "disputed": "Faoi dhíospóid"
+      "disputed": "Comhordaitheoir de dhíth",
+      "readyToComplete": "Réidh le cur i gcrích"
     },
     "split": {
       "equal": "Roinn go cothrom",
@@ -30,23 +31,22 @@
     },
     "participants": "{{count}} rannpháirtí",
     "participants_one": "{{count}} rannpháirtí",
-    "participants_other": "{{count}} rannpháirtithe",
+    "participants_other": "{{count}} rannpháirtí",
     "hours": "{{count}} uair",
     "hours_one": "{{count}} uair",
     "hours_other": "{{count}} uair",
     "unknownOrganizer": "Ball pobail",
     "detail": {
       "title": "Malartú Grúpa",
-      "created": "Cruthaithe {{date}}",
-      "unknownDate": "le déanaí",
-      "invalidTitle": "Níl malartú grúpa ar fáil",
-      "invalidDescription": "Tá aitheantóir bailí in easnamh ar an nasc malartaithe grúpa seo.",
-      "notFoundTitle": "Níor aimsíodh malartú grúpa",
+      "created": "Cruthaithe ar {{date}}",
+      "invalidTitle": "Níl an malartú grúpa seo ar fáil",
+      "invalidDescription": "Tá an nasc seo neamhiomlán. Oscail an malartú ó do liosta.",
+      "notFoundTitle": "Níor aimsíodh an malartú grúpa",
       "notFoundDescription": "B'fhéidir nach bhfuil rochtain agat ar an malartú grúpa seo, nó seans gur baineadh é.",
       "participants": "Rannpháirtithe",
       "noParticipants": "Níor cuireadh rannpháirtí ar bith leis fós.",
       "confirmed": "Deimhnithe",
-      "unconfirmed": "Gan daingniú",
+      "unconfirmed": "Gan deimhniú fós",
       "roles": {
         "provider": "Ag tabhairt ama",
         "receiver": "Ag fáil ama"
@@ -56,35 +56,71 @@
         "confirm": "Deimhnigh uaireanta",
         "complete": "Cuir an malartú i gcrích",
         "cancel": "Cealaigh an malartú",
-        "cancelTitle": "Cealaigh an malartú grúpa?",
-        "cancelDescription": "Cealóidh sé seo an malartú grúpa do gach rannpháirtí.",
-        "confirmFailed": "Níorbh fhéidir linn d'uaireanta a dhearbhú. Bain triail eile as.",
+        "cancelTitle": "An malartú grúpa a chealú?",
+        "cancelDescription": "Cuireann sé seo deireadh leis an malartú do gach duine. Ní thuillfear ná ní íocfar aon uair, agus ní féidir dul siar air seo.",
+        "confirmFailed": "Níorbh fhéidir linn d’uaireanta a dheimhniú. Bain triail eile as.",
         "completeFailed": "Níorbh fhéidir linn an malartú seo a chur i gcrích. Bain triail eile as.",
         "cancelFailed": "Níorbh fhéidir linn an malartú seo a chealú. Bain triail eile as.",
         "completeTitle": "An malartú grúpa seo a chur i gcrích?",
-        "completeDescription": "Tuillfear agus íocfar na huaireanta anois, mar a thaispeántar ar an scáileán seo. Ní féidir é seo a chealú.",
+        "completeDescription": "Tuillfear agus íocfar na huaireanta anois, mar a thaispeántar ar an scáileán seo. Ní féidir dul siar air seo.",
         "confirmTitle": "Do chuid uaireanta a dheimhniú?",
-        "confirmDescription": "Trí dheimhniú, insíonn tú don eagraí gur ghlac tú páirt ar feadh na n-uaireanta a thaispeántar. Bogann na creidmheasanna nuair a chuirtear an malartú i gcrích."
+        "confirmDescription": "Trí dheimhniú, aontaíonn tú leis na huaireanta a thaispeántar. Aistrítear na creidmheasanna nuair a chuirtear an malartú i gcrích.",
+        "start": "Tosaigh an malartú",
+        "startTitle": "An malartú grúpa seo a thosú?",
+        "startDescription": "Iarrfar ar gach duine a n-uaireanta a dheimhniú. Ina dhiaidh sin ní féidir leat daoine a chur leis ná a bhaint amach.",
+        "startFailed": "Níorbh fhéidir linn an malartú seo a thosú. Bain triail eile as.",
+        "keep": "Coinnigh an malartú",
+        "removeTitle": "{{name}} a bhaint amach?",
+        "removeDescription": "Ní bheidh an duine seo páirteach sa mhalartú a thuilleadh. Is féidir leat an duine a chur leis arís.",
+        "removeFailed": "Níorbh fhéidir linn an duine seo a bhaint amach. Bain triail eile as.",
+        "addFailed": "Níorbh fhéidir linn an duine seo a chur leis. Bain triail eile as."
+      },
+      "you": "{{name}} (tusa)",
+      "effort": "Sciar den iarracht: {{share}}",
+      "opensProfile": "Osclaíonn sé a bpróifíl",
+      "addPeople": "Cuir daoine leis",
+      "addPersonHours": "Uaireanta an duine a chuireann tú leis",
+      "addPersonHoursNeeded": "Cuir isteach a n-uaireanta ar dtús, mar shampla 2. Ní féidir iad a athrú níos déanaí.",
+      "addPersonWeight": "Sciar den iarracht don duine a chuireann tú leis",
+      "coordinatorNote": "Nóta ó chomhordaitheoir",
+      "next": {
+        "title": "Cad a tharlóidh anois",
+        "needPeople": "Cuir duine amháin ar a laghad atá ag tabhairt ama agus duine amháin atá ag fáil ama leis. Ansin is féidir leat an malartú a thosú.",
+        "readyToStart": "Is dréacht é seo fós. Nuair atá na daoine agus na huaireanta i gceart, cuir tús leis agus iarrfar ar gach duine deimhniú.",
+        "waitingStart": "Tá {{name}} á ullmhú fós. Iarrfar ort d’uaireanta a dheimhniú nuair a thosóidh sé.",
+        "confirm": "Seiceáil d’uaireanta agus deimhnigh iad.",
+        "youConfirmed": "Tá d’uaireanta deimhnithe agat.",
+        "waitingFor": "Le deimhniú fós: {{names}}",
+        "everyoneConfirmed": "Tá deimhniú tugtha ag gach duine. Cuir an malartú i gcrích ionas go dtuillfear agus go n-íocfar na huaireanta.",
+        "everyoneConfirmedWaiting": "Tá deimhniú tugtha ag gach duine. Is féidir le {{name}} an malartú a chur i gcrích anois.",
+        "completedOn": "Curtha i gcrích ar {{date}}. Tá na huaireanta tuillte agus íoctha.",
+        "completed": "Curtha i gcrích. Tá na huaireanta tuillte agus íoctha.",
+        "cancelled": "Cuireadh an malartú seo ar ceal. Níor tuilleadh ná níor íocadh aon uair.",
+        "coordinator": "Ní mór do chomhordaitheoir breathnú ar an malartú seo. Déan teagmháil le do phobal má tá ceist agat."
+      },
+      "done": {
+        "start": "Tosaithe. Iarradh ar gach duine deimhniú.",
+        "confirm": "Tá d’uaireanta deimhnithe.",
+        "complete": "Malartú curtha i gcrích.",
+        "cancel": "Malartú curtha ar ceal.",
+        "added": "Cuireadh {{name}} leis.",
+        "removed": "Baineadh {{name}} amach."
       }
     },
     "emptyTitle": "Níor aimsíodh aon mhalartuithe grúpa",
     "emptyAll": "Beidh malartuithe grúpa a eagraíonn tú nó a nglacann tú páirt iontu le feiceáil anseo.",
     "emptyFiltered": "Níl aon mhalartuithe grúpa ag teacht leis an stádas seo fós.",
     "errorTitle": "Níorbh fhéidir malartuithe grúpa a lódáil",
-    "errorDescription": "Tarraing chun athnuachan nó bain triail eile as ar ball.",
-    "loadMore": "Lódáil níos mó",
     "create": {
       "open": "Cruthaigh malartú grúpa",
       "title": "Cruthaigh malartú grúpa",
-      "eyebrow": "Sreabhadh oibre comhroinnte",
-      "subtitle": "Cuir tús le malartú ama idir roinnt daoine, agus bainistigh an deimhniú ón scáileán sonraí ansin.",
+      "subtitle": "Iarrfar ar gach duine deimhniú nuair a chuirfidh tú tús leis ar an gcéad scáileán eile.",
       "fields": {
         "title": "Teideal",
         "description": "Cur síos",
         "totalHours": "Uaireanta iomlána",
         "memberSearch": "Aimsigh baill",
-        "participantHours": "Uaireanta",
-        "participantWeight": "Ualú"
+        "participantHours": "Uaireanta"
       },
       "placeholders": {
         "title": "m.sh. Lá oibre i ngairdín an phobail",
@@ -99,8 +135,6 @@
       "error": "Níorbh fhéidir linn an malartú grúpa seo a chruthú. Seiceáil na sonraí agus bain triail eile as.",
       "participantsTitle": "Rannpháirtithe",
       "participantsDescription": "Cuir gach duine atá páirteach leis: duine amháin ar a laghad atá ag tabhairt ama agus duine amháin atá ag fáil ama.",
-      "searchMembers": "Cuardaigh baill",
-      "searching": "Ag cuardach...",
       "searchError": "Níorbh fhéidir linn baill a chuardach faoi láthair. Bain triail eile as.",
       "addProvider": "Cuir le “Ag tabhairt ama”",
       "addReceiver": "Cuir le “Ag fáil ama”",
@@ -113,8 +147,7 @@
       "receivers_other": "Ag fáil ama ({{count}})",
       "remove": "Bain",
       "removeParticipant": "Bain {{name}}",
-      "participantHoursInvalid": "Cuir isteach na huaireanta do gach rannpháirtí mar uimhir, mar shampla 1,5.",
-      "participantWeightInvalid": "Cuir isteach ualú níos mó ná nialas do gach rannpháirtí.",
+      "participantWeightInvalid": "Cuir isteach sciar iarrachta níos mó ná nialas do gach duine.",
       "kinds": {
         "heading": "Cén cineál malartaithe grúpa é seo?",
         "rule": "Is ionann uair an chloig ama agus creidmheas ama amháin. Tuilleann daoine atá ag tabhairt ama creidmheasanna; íocann daoine atá ag fáil ama iad.",
@@ -122,14 +155,14 @@
           "workshop": "Reáchtálann duine éigin seisiún do ghrúpa. Tuilleann an duine a reáchtálann é na huaireanta a chuir sé isteach. Íocann gach duine a bhíonn ann as na huaireanta a bhí sé ann. Téann aon uaireanta atá fágtha chuig an gCiste Pobail.",
           "team": "Tugann roinnt daoine a gcuid ama do dhuine amháin. Tuilleann gach cúntóir na huaireanta a chaith sé, agus íocann an duine a fuair cabhair as an iomlán.",
           "equal": "Socraigh iomlán amháin. Tuilleann gach duine atá ag tabhairt ama cuid chothrom de, agus íocann gach duine atá ag fáil ama cuid chothrom.",
-          "weighted": "Cosúil le roinnt go cothrom, ach marcálann tú cé a rinne níos mó. Faigheann duine atá marcáilte 2 dhá oiread de chuid duine atá marcáilte 1.",
-          "custom": "Cuireann tú isteach go díreach cad a thuilleann nó a íocann gach duine. Caithfidh an t-iomlán a thuillte a bheith cothrom leis an iomlán a íocadh."
+          "weighted": "Cosúil le roinnt go cothrom, ach marcálann tú cé a rinne níos mó. Faigheann duine atá marcáilte le 2 a dhá oiread is a fhaigheann duine atá marcáilte le 1.",
+          "custom": "Cuireann tú isteach go díreach cad a thuilleann nó a íocann gach duine. Caithfidh an t-iomlán a thuilltear a bheith cothrom leis an iomlán a íoctar."
         },
         "examples": {
-          "workshop": "Reáchtálann Máire rang 2 uair an chloig do 4 dhuine. Tuilleann Máire 2 uair. Íocann gach duine 2 uair. Téann an 6 uair eile chuig an gCiste Pobail.",
+          "workshop": "Reáchtálann Máire rang 2 uair an chloig do cheathrar. Tuilleann Máire 2 uair. Íocann gach duine 2 uair. Téann na 6 huaire eile chuig an gCiste Pobail.",
           "team": "Caitheann beirt oibrithe deonacha 1 uair ag bogadh troscáin do Thomás. Tuilleann gach oibrí deonach 1 uair. Íocann Tomás 2 uair.",
-          "equal": "6 uair, 2 duine ag tabhairt agus 3 ag fáil: tuilleann gach duine atá ag tabhairt 3 uair agus íocann gach duine atá ag fáil 2.",
-          "weighted": "As 6 uair, tuilleann Áine (marcáilte 2) 4 agus tuilleann Brian (marcáilte 1) 2.",
+          "equal": "6 huaire, beirt ag tabhairt ama agus triúr ag fáil ama: tuilleann gach duine atá ag tabhairt ama 3 huaire agus íocann gach duine atá ag fáil ama 2 uair.",
+          "weighted": "As 6 huaire, tuilleann Áine (marcáilte le 2) 4 agus tuilleann Brian (marcáilte le 1) 2.",
           "custom": "Tuilleann Áine 3, tuilleann Brian 1 agus íocann Clár 4."
         }
       },
@@ -139,9 +172,24 @@
         "teamHours": "Cé mhéad uair an chloig a chaith gach cúntóir?",
         "teamHoursHint": "Líonaimid é seo do gach cúntóir. Athraigh é do dhuine ar bith a chaith níos mó nó níos lú ama.",
         "weight": "Sciar iarrachta {{name}}",
-        "weightHint": "Is gnáthsciar é 1. Is dhá oiread é 2.",
+        "weightHint": "Is gnáthsciar é 1. Is ionann 2 agus a dhá oiread.",
         "hoursFor": "Uaireanta {{name}}"
-      }
+      },
+      "short": "Cruthaigh",
+      "aboutHeading": "Cad atá i gceist?",
+      "noMembers": "Níor aimsíodh aon duine. Bain triail as ainm nó scil eile.",
+      "showMore": "Taispeáin tuilleadh daoine",
+      "ready": "Réidh le cruthú",
+      "stillNeeded": "Sula féidir leat é a chruthú",
+      "missing": {
+        "amount": "Cuir isteach líon na n-uaireanta.",
+        "title": "Tabhair teideal 3 litir ar a laghad dó.",
+        "people": "Cuir na daoine atá ag glacadh páirte leis.",
+        "giver": "Cuir duine atá ag tabhairt ama leis.",
+        "receiver": "Cuir duine atá ag fáil ama leis.",
+        "hours": "Seiceáil na huaireanta: féach an nóta thuas."
+      },
+      "weightInvalid": "Cuir isteach uimhir níos mó ná nialas, suas le 999.99."
     },
     "summary": {
       "heading": "An méid a thuillfidh nó a íocfaidh gach duine",
@@ -164,7 +212,39 @@
       "youWillEarn_other": "Tuillfidh tú {{count}} uair",
       "youWillPay": "Íocfaidh tú {{count}} uair",
       "youWillPay_one": "Íocfaidh tú {{count}} uair",
-      "youWillPay_other": "Íocfaidh tú {{count}} uair"
+      "youWillPay_other": "Íocfaidh tú {{count}} uair",
+      "headingDone": "An méid a thuill nó a d’íoc gach duine",
+      "earned": "Thuill {{name}} {{count}} uair",
+      "earned_one": "Thuill {{name}} {{count}} uair",
+      "earned_other": "Thuill {{name}} {{count}} uair",
+      "paid": "D’íoc {{name}} {{count}} uair",
+      "paid_one": "D’íoc {{name}} {{count}} uair",
+      "paid_other": "D’íoc {{name}} {{count}} uair",
+      "youEarned": "Thuill tú {{count}} uair",
+      "youEarned_one": "Thuill tú {{count}} uair",
+      "youEarned_other": "Thuill tú {{count}} uair",
+      "youPaid": "D’íoc tú {{count}} uair",
+      "youPaid_one": "D’íoc tú {{count}} uair",
+      "youPaid_other": "D’íoc tú {{count}} uair",
+      "fundDone": "Chuaigh {{count}} uair chuig an gCiste Pobail",
+      "fundDone_one": "Chuaigh {{count}} uair chuig an gCiste Pobail",
+      "fundDone_other": "Chuaigh {{count}} uair chuig an gCiste Pobail"
+    },
+    "kindLabel": {
+      "equal": "Roinnte go cothrom",
+      "weighted": "Roinnte de réir iarrachta",
+      "custom": "Uaireanta socraithe do gach duine"
+    },
+    "card": {
+      "organisedBy": "Arna eagrú ag {{name}}",
+      "youOrganise": "Is tusa an t-eagraí",
+      "yourConfirmation": "Deimhnigh d’uaireanta, le do thoil",
+      "confirmedOf": "{{confirmed}} as {{total}} deimhnithe"
+    },
+    "errors": {
+      "needsCoordinator": "Ní féidir leis na daoine seo a bheith i malartú le chéile gan cabhair ó chomhordaitheoir. Déan teagmháil le comhordaitheoir do phobail.",
+      "notPossible": "Ní féidir an malartú seo a dhéanamh leis na daoine seo.",
+      "checkUnavailable": "Ní féidir linn é seo a sheiceáil faoi láthair. Bain triail eile as i gceann cúpla nóiméad."
     }
   },
   "newExchange": "Liostáil nua",
