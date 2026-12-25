@@ -68,7 +68,8 @@ appId: ie.project.nexus
 - extendedWaitUntil:
     visible: "E2E UserB"
     timeout: 20000
-- tapOn: "View E2E's profile"
+# The card reads out the town, rating and hours after the name.
+- tapOn: "View E2E's profile.*"
 - extendedWaitUntil:
     visible: "Connect"
     timeout: 20000
