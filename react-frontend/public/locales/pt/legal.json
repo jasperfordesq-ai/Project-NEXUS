@@ -830,9 +830,9 @@
     "in_app_title": "Eliminar a sua conta na aplicação",
     "in_app_steps": {
       "0": "Abra a Timebank Global e inicie sessão.",
-      "1": "Abra as Configurações.",
+      "1": "Abra as Definições.",
       "2": "Escolha «Conta» e depois «Eliminar conta».",
-      "3": "Leia as consequências, escreva DELETE e introduza a sua senha atual.",
+      "3": "Leia as consequências, escreva DELETE e introduza a sua palavra-passe atual.",
       "4": "Escolha «Eliminar a minha conta». A conta é desativada, as credenciais são revogadas e o apagamento dos dados pessoais começa de imediato."
     },
     "web_request_title": "Pedir a eliminação sem a aplicação",

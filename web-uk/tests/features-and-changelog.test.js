@@ -204,6 +204,18 @@ describe('static compliance pages', () => {
     expect(pages).toEqual(['account_deletion', 'child_safety']);
   });
 
+  it('🔴 is current with React\'s legal catalogue in every language', () => {
+    // Nothing ran `check:legal-text`, so this copy sat behind React's from
+    // 2026-09-18 to 2026-12-26. If this fails, run
+    // `npm --prefix web-uk run build:legal-text` and commit the result.
+    const { build, serialise } = require('../scripts/build-legal-text');
+    const committed = require('node:fs').readFileSync(
+      require.resolve('../src/lib/generated/legal-text.json'),
+      'utf8'
+    );
+    expect(committed).toBe(serialise(build()));
+  });
+
   it('🔴 has every string in every language', () => {
     // Compliance copy. A missing key here is a blank line in a statement about
     // deleting someone's data, or about how a child-safety report is handled.

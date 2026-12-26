@@ -195,6 +195,10 @@ webuk:
   # change would inherit the failure.
   - 'react-frontend/src/pages/help/guides/data/**'
   - 'react-frontend/public/locales/*/help_*.json'
+  # The account-deletion and child-safety pages are GENERATED from this catalogue
+  # (web-uk/scripts/build-legal-text.js); tests/features-and-changelog.test.js
+  # fails when that copy is stale.
+  - 'react-frontend/public/locales/*/legal.json'
   # Self-reference, unlike the aspnet filter above — see the webuk exception in
   # the note above this block. These two define and schedule the deploy-gating
   # `Web UK …` jobs, so a change to either must re-run them rather than let a

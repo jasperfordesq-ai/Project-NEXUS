@@ -144,4 +144,8 @@ function main() {
   console.log(`Legal page text written: ${PAGES.length} pages, ${LOCALES.length} locales.`);
 }
 
-main();
+if (require.main === module) {
+  main();
+}
+
+module.exports = { build, serialise };

@@ -746,7 +746,7 @@
     "safeguarding_body": "Si vous êtes inquiet au sujet d’un membre, d’un échange ou de quelque chose que vous avez vu sur la plateforme, dites-le-nous. Nous répondons aux signalements de protection dans un délai d’un jour ouvrable.",
     "safeguarding_step_1": "Utilisez le bouton Signaler sur la liste, le message ou le profil concerné.",
     "safeguarding_step_2": "Ou envoyez-nous un e-mail via la page Contact – indiquez « Protection » comme objet.",
-    "safeguarding_step_3": "If anyone is in immediate danger, contact An Garda Síochána on 999 or 112 first.",
+    "safeguarding_step_3": "Si quelqu’un est en danger immédiat, contactez d’abord les services d’urgence locaux.",
     "how_exchanges_title": "Comment fonctionne un échange",
     "how_exchanges_intro": "Chaque échange suit le même flux simple. Il n’y a pas d’argent en jeu, juste des crédits de temps.",
     "how_exchanges_steps": {
@@ -763,7 +763,7 @@
       "2": "Demande à chaque membre d'accepter nos directives communautaires et notre politique d'utilisation acceptable lors de l'inscription, et de les respecter pendant qu'ils sont ici.",
       "3": "Donne à chaque liste, message et profil un bouton de rapport qui va directement aux coordinateurs.",
       "4": "Dispose de coordinateurs humains qui peuvent servir d’intermédiaire, de soutien et d’intervention en cas de problème.",
-      "5": "Connects with other timebanks across Ireland and Europe through federation, so reputation travels with you."
+      "5": "Se connecte à d’autres banques de temps dans différentes régions grâce à la fédération, afin que votre réputation puisse vous suivre."
     },
     "what_we_dont_title": "Ce que la plateforme ne fait pas",
     "what_we_dont_intro": "La banque de temps repose sur l'entraide des voisins, et non sur le fait que nous nous tenions entre vous. C’est une fonctionnalité, pas un bug, mais cela signifie que nous devons être clairs sur nos limites.",

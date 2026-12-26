@@ -3,6 +3,8 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@/test/test-utils';
 
@@ -120,5 +122,46 @@ describe('TrustSafetyPage', () => {
     const statusNodes = screen.queryAllByRole('status');
     const loadingNodes = statusNodes.filter((n) => n.getAttribute('aria-busy') === 'true');
     expect(loadingNodes).toHaveLength(0);
+  });
+});
+
+describe('Trust & Safety wording in every language', () => {
+  // Superseded by precautions_vetting_item and vetting_attestation_body: the page
+  // never shows these two, so an old value in them reaches nobody.
+  const NOT_SHOWN = new Set(['vetting_body', 'precautions_items.2']);
+  const LOCALES = ['en', 'ga', 'de', 'fr', 'it', 'pt', 'es', 'nl', 'pl', 'ja', 'ar'];
+
+  function strings(locale: string): Map<string, string> {
+    const file = join(process.cwd(), 'public', 'locales', locale, 'legal.json');
+    const block = JSON.parse(readFileSync(file, 'utf8')).trust_safety as Record<string, unknown>;
+    const out = new Map<string, string>();
+    for (const [key, value] of Object.entries(block)) {
+      if (typeof value === 'string') out.set(key, value);
+      else for (const [i, item] of Object.entries(value as Record<string, string>)) out.set(`${key}.${i}`, item);
+    }
+    return out;
+  }
+
+  it('never leaves a sentence untranslated, even an out-of-date English one', () => {
+    // Six languages showed "contact An Garda Síochána on 999 or 112" for months after
+    // the English page stopped saying it. Comparing with today's English cannot see
+    // that; the same sentence in two languages can.
+    const seen = new Map<string, string>();
+    const repeated: string[] = [];
+    for (const locale of LOCALES) {
+      for (const [key, text] of strings(locale)) {
+        if (NOT_SHOWN.has(key) || text.split(' ').length < 4) continue;
+        const other = seen.get(`${key}|${text}`);
+        if (other) repeated.push(`${key}: ${other} = ${locale}`);
+        else seen.set(`${key}|${text}`, locale);
+      }
+    }
+    expect(repeated).toEqual([]);
+  });
+
+  it.each(LOCALES)('gives emergency advice that names no one country (%s)', (locale) => {
+    const advice = strings(locale).get('safeguarding_step_3');
+    expect(advice).toBeTruthy();
+    expect(advice).not.toMatch(/Garda|\d/);
   });
 });

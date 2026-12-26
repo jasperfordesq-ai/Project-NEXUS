@@ -830,7 +830,7 @@
     "in_app_title": "Eliminar tu cuenta desde la aplicación",
     "in_app_steps": {
       "0": "Abre Timebank Global e inicia sesión.",
-      "1": "Abre los Ajustes.",
+      "1": "Abre Configuración.",
       "2": "Elige «Cuenta» y luego «Eliminar cuenta».",
       "3": "Lee las consecuencias, escribe DELETE e introduce tu contraseña actual.",
       "4": "Elige «Eliminar mi cuenta». La cuenta se desactiva, las credenciales se revocan y el borrado de los datos personales comienza de inmediato."
@@ -883,7 +883,7 @@
     "reporting_button": "Abrir el formulario de denuncia de protección de la infancia",
     "response_title": "Cómo respondemos",
     "response_items": {
-      "0": "Las denuncias de protección de la infancia se priorizan para su revisión humana y los informes de protección suelen acusarse de recibo en un día laborable.",
+      "0": "Las denuncias de protección de la infancia se priorizan para su revisión humana y normalmente se acusa recibo de los informes de protección en el plazo de un día laborable.",
       "1": "Restringimos el acceso al contenido denunciado mientras lo evaluamos cuando es necesario para proteger a personas o preservar pruebas.",
       "2": "El contenido prohibido confirmado se elimina y las cuentas implicadas pueden ser suspendidas o eliminadas de forma permanente.",
       "3": "Conservamos únicamente las pruebas necesarias para una investigación lícita y protegemos la confidencialidad de quien denuncia en la medida en que la ley lo permita.",
