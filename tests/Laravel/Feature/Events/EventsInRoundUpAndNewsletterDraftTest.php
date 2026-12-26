@@ -10,8 +10,6 @@ namespace Tests\Laravel\Feature\Events;
 
 use App\Core\TenantContext;
 use App\Models\User;
-use App\Services\AI\AIServiceFactory;
-use App\Services\AI\Contracts\AIProviderInterface;
 use App\Services\ListingsDigestService;
 use App\Services\TenantSettingsService;
 use Carbon\CarbonImmutable;
@@ -19,9 +17,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Laravel\Sanctum\Sanctum;
-use Mockery;
-use ReflectionProperty;
+use Tests\Laravel\Concerns\CapturesNewsletterPrompt;
 use Tests\Laravel\TestCase;
 
 /**
@@ -31,6 +27,7 @@ use Tests\Laravel\TestCase;
  */
 final class EventsInRoundUpAndNewsletterDraftTest extends TestCase
 {
+    use CapturesNewsletterPrompt;
     use DatabaseTransactions;
 
     private User $admin;
@@ -42,12 +39,6 @@ final class EventsInRoundUpAndNewsletterDraftTest extends TestCase
         // The lists are short: nothing that was there before may take a place.
         DB::table('events')->where('tenant_id', $this->testTenantId)->where('start_time', '>', now())
             ->update(['start_time' => now()->subDays(3), 'end_time' => now()->subDays(2)]);
-    }
-
-    protected function tearDown(): void
-    {
-        AIServiceFactory::clearCache();
-        parent::tearDown();
     }
 
     public function test_the_email_lists_a_repeating_event_once_and_links_to_its_next_date(): void
@@ -176,23 +167,8 @@ final class EventsInRoundUpAndNewsletterDraftTest extends TestCase
     /** @return list<string> titles under "Upcoming Events" in what the AI receives */
     private function toldTheAi(?string &$prompt = null): array
     {
-        Sanctum::actingAs($this->admin, ['*']);
-        foreach (['ai_enabled', 'ai_content_gen_enabled'] as $key) {
-            DB::table('ai_settings')->updateOrInsert(['tenant_id' => $this->testTenantId, 'setting_key' => $key], ['setting_value' => '1']);
-        }
-        AIServiceFactory::clearCache();
-        $provider = Mockery::mock(AIProviderInterface::class);
-        $provider->shouldReceive('chat')->once()->andReturnUsing(static function (array $messages) use (&$prompt): array {
-            $prompt = $messages[1]['content'];
-
-            return ['content' => 'A draft.', 'tokens_input' => 1, 'tokens_output' => 1];
-        });
-        (new ReflectionProperty(AIServiceFactory::class, 'instances'))->setValue(null, [AIServiceFactory::getDefaultProvider() => $provider]);
-
-        $this->apiPost('/ai/generate/newsletter', ['type' => 'content'])->assertOk()->assertJsonPath('data.content', 'A draft.');
-
-        preg_match('/### Upcoming Events.*?\n(.*?)\n\n/s', (string) $prompt, $section);
-        preg_match_all('/^- "(.*?)" on /m', $section[1] ?? '', $titles);
+        $prompt = $this->newsletterPrompt($this->admin);
+        preg_match_all('/^- "(.*?)" on /m', $this->promptSection($prompt, 'Upcoming Events'), $titles);
 
         return $titles[1];
     }

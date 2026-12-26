@@ -15,7 +15,6 @@ use App\Models\AiMessage;
 use App\Models\AiUsage;
 use App\Models\AiUserLimit;
 use App\Models\Event;
-use App\Models\Listing;
 use App\Models\User;
 use App\Services\AI\AIServiceFactory;
 use App\Services\AI\AiUsageGate;
@@ -24,9 +23,11 @@ use App\Services\AI\AiTurnTraceService;
 use App\Services\AI\AiUserMemoryService;
 use App\Services\AI\Tools\ToolRegistry;
 use App\Services\AiSupportContextService;
+use App\Services\ListingsDigestService;
 use App\Support\Events\EventLocalStart;
 use App\Support\Events\EventSearchVisibility;
 use App\Support\Wallet\MemberExchange;
+use Carbon\CarbonImmutable;
 
 /**
  * AiChatController -- AI chat endpoints (chat, stream, history, conversations,
@@ -1884,9 +1885,10 @@ EOT;
         $activeGroups = [];
 
         try {
-            $twoWeeksAgo = date('Y-m-d H:i:s', strtotime('-14 days'));
-            $recentOffers = Listing::getRecent('offer', 5, $twoWeeksAgo) ?: [];
-            $recentRequests = Listing::getRecent('request', 5, $twoWeeksAgo) ?: [];
+            $roundUp = app(ListingsDigestService::class);
+            $twoWeeksAgo = CarbonImmutable::now()->subDays(14);
+            $recentOffers = $roundUp->newestForDraft($tenantId, 'offer', 5, $twoWeeksAgo);
+            $recentRequests = $roundUp->newestForDraft($tenantId, 'request', 5, $twoWeeksAgo);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::warning("Newsletter AI: Error fetching listings - " . $e->getMessage());
         }
@@ -1942,10 +1944,10 @@ EOT;
         }
 
         try {
-            $rows = DB::select(
-                "SELECT name FROM `groups` WHERE tenant_id = ? AND visibility = 'public' ORDER BY created_at DESC LIMIT 3",
+            $rows = TenantContext::hasFeature('groups') ? DB::select(
+                "SELECT name FROM `groups` WHERE tenant_id = ? AND visibility = 'public' AND status = 'active' ORDER BY created_at DESC LIMIT 3",
                 [$tenantId]
-            );
+            ) : [];
             $activeGroups = array_map(fn($r) => $r->name, $rows);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::warning("Newsletter AI: Error fetching groups - " . $e->getMessage());
@@ -1962,6 +1964,12 @@ EOT;
             'upcoming_events' => $upcomingEvents,
             'active_groups' => $activeGroups,
         ];
+    }
+
+    /** Members write these: one may not start a new line, or a heading, of its own. */
+    private static function promptLine(string $text): string
+    {
+        return htmlspecialchars(trim((string) preg_replace('/\s+/u', ' ', $text)));
     }
 
     /**
@@ -1982,8 +1990,8 @@ EOT;
         $output .= "### Recent Offers - COUNT: {$offerCount}\n";
         if ($offerCount > 0) {
             foreach ($data['recent_offers'] as $offer) {
-                $title = htmlspecialchars($offer['title'] ?? 'Untitled');
-                $name = htmlspecialchars($offer['user_name'] ?? __('emails.common.fallback_member_name'));
+                $title = self::promptLine($offer['title']);
+                $name = self::promptLine($offer['author'] ?: __('emails.common.fallback_member_name'));
                 $output .= "- \"{$title}\" offered by {$name}\n";
             }
         } else {
@@ -1995,8 +2003,8 @@ EOT;
         $output .= "### Recent Requests - COUNT: {$requestCount}\n";
         if ($requestCount > 0) {
             foreach ($data['recent_requests'] as $request) {
-                $title = htmlspecialchars($request['title'] ?? 'Untitled');
-                $name = htmlspecialchars($request['user_name'] ?? __('emails.common.fallback_member_name'));
+                $title = self::promptLine($request['title']);
+                $name = self::promptLine($request['author'] ?: __('emails.common.fallback_member_name'));
                 $output .= "- \"{$title}\" requested by {$name}\n";
             }
         } else {
@@ -2008,7 +2016,7 @@ EOT;
         $output .= "### Upcoming Events - COUNT: {$eventCount}\n";
         if ($eventCount > 0) {
             foreach ($data['upcoming_events'] as $event) {
-                $title = htmlspecialchars($event['title'] ?? 'Untitled');
+                $title = self::promptLine($event['title'] ?? 'Untitled');
                 $date = EventLocalStart::of($event['start_time'] ?? 'now', $event['timezone'] ?? null, $this->getTenantId())
                     ->locale(\App\I18n\FormattingLocale::carbon())
                     ->isoFormat('dddd, LL');
@@ -2024,7 +2032,7 @@ EOT;
         $output .= "### Active Groups - COUNT: {$groupCount}\n";
         if ($groupCount > 0) {
             foreach ($data['active_groups'] as $group) {
-                $output .= "- {$group}\n";
+                $output .= '- ' . self::promptLine($group) . "\n";
             }
         } else {
             $output .= "- (No active groups to mention)\n";

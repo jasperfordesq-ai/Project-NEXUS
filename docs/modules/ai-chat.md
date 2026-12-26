@@ -140,7 +140,7 @@ This is the sensitive boundary; treat changes here with care.
 
 ## Content generation endpoints
 
-`POST /ai/generate/{listing,event,message,bio}` (member-facing) and `/ai/generate/{newsletter,blog,page}` (admin-facing, `requireAdmin()`). All gate on `content_generation`, check `AiUserLimit`, build a structured prompt, call the active provider directly (not the tool loop), and convert provider exceptions to friendly messages via `getFriendlyAiErrorMessage()`. The newsletter prompt is grounded in real platform data and contains explicit "never invent names/listings/events/stats" guardrails.
+`POST /ai/generate/{listing,event,message,bio}` (member-facing) and `/ai/generate/{newsletter,blog,page}` (admin-facing, `requireAdmin()`). All gate on `content_generation`, check `AiUserLimit`, build a structured prompt, call the active provider directly (not the tool loop), and convert provider exceptions to friendly messages via `getFriendlyAiErrorMessage()`. No screen calls the three admin-facing routes at present. The newsletter prompt is grounded in real platform data: recent offers and requests (chosen as for the round-up email, first names or organisation names only), upcoming events and groups, each only if every member may see it. It contains explicit "never invent names/listings/events/stats" guardrails.
 
 ## Data model (tables)
 
