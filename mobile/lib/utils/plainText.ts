@@ -78,6 +78,22 @@ export function toPlainText(value: string | null | undefined): string {
   return text.trim();
 }
 
+const MARKUP = /<!--|<\/?(?:p|br|hr|div|span|b|strong|i|em|u|s|a|ul|ol|li|h[1-6]|blockquote|pre|code|font|small|sub|sup|img|figure|table|thead|tbody|tr|t[dh]|script|style)(?:\s[^>]*)?\/?>/i;
+
+/**
+ * The words a member typed into a plain box (a bio), for reading or for editing again.
+ *
+ * Markup left by older website saves becomes readable text with its paragraphs. Anything
+ * else keeps every character: `toPlainText` drops whatever sits between a "<" and a later
+ * ">", and in an edit box the next save would make that loss permanent. So only real tag
+ * names count as markup: "<jane at example>" is something a person wrote.
+ */
+export function memberText(value: string | null | undefined): string {
+  if (!value) return '';
+  if (MARKUP.test(value)) return toPlainText(value);
+  return ENTITIES.reduce((text, [pattern, replacement]) => text.replace(pattern, replacement), String(value));
+}
+
 /**
  * True when the value looks like stored HTML rather than something a member typed.
  *

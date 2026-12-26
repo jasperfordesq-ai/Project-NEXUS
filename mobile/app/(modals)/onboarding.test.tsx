@@ -383,7 +383,7 @@ describe('OnboardingScreen', () => {
     });
 
     it('saves the trimmed place together with the bio, refreshes the member and moves on', async () => {
-      jest.mocked(getMe).mockResolvedValue(fullProfile({ location_missing: true, avatar_url: null, bio: '' }));
+      jest.mocked(getMe).mockResolvedValue(fullProfile({ location_missing: true, avatar_url: null, bio: '', can_create_events: false }));
       const { getByTestId, getByLabelText } = render(<OnboardingScreen />);
       await waitFor(() => expect(getByTestId('onboarding-location-input')).toBeTruthy());
       fireEvent.changeText(getByLabelText('bio_label'), '  I like helping with gardens.  ');
@@ -397,6 +397,8 @@ describe('OnboardingScreen', () => {
       await waitFor(() => expect(mockRefreshUser).toHaveBeenCalledWith(expect.objectContaining({
         location: 'Cork',
         location_missing: false,
+        // The save reply does not repeat this; what GET /users/me said must survive.
+        can_create_events: false,
       })));
       await waitFor(() => expect(getByTestId('onboarding-complete')).toBeTruthy());
     });

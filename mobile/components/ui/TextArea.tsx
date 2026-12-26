@@ -7,6 +7,7 @@ import React, { forwardRef } from 'react';
 import { TextInput, type TextInputProps } from 'react-native';
 import { useSheetFormFocus } from './sheetFormFocus';
 import {
+  Description,
   FieldError,
   Label,
   TextArea as HeroTextArea,
@@ -28,6 +29,7 @@ const useTextAreaBottomSheetHandlers = typeof useBottomSheetAwareHandlers === 'f
 interface TextAreaProps extends TextInputProps {
   label?: string;
   error?: string;
+  helper?: string;
   containerClassName?: string;
   inputClassName?: string;
 }
@@ -36,6 +38,7 @@ const TextArea = forwardRef<TextInput, TextAreaProps>(function TextArea(
   {
     label,
     error,
+    helper,
     containerClassName,
     inputClassName,
     style,
@@ -78,6 +81,9 @@ const TextArea = forwardRef<TextInput, TextAreaProps>(function TextArea(
         {...rest}
         accessibilityLabel={rest.accessibilityLabel ?? label}
       />
+      {helper ? (
+        <Description isInvalid={!!error} hideOnInvalid className="mt-1 text-xs">{helper}</Description>
+      ) : null}
       {error ? (
         <FieldError className="mt-1 text-xs">{error}</FieldError>
       ) : null}

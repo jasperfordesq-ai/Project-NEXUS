@@ -71,7 +71,7 @@ export default function LocationMissingCard() {
       if (!isMountedRef.current) return;
       // A non-empty place was just accepted, so it is no longer missing even if the reply
       // does not repeat the flag.
-      const saved: User = { ...response.data, location_missing: response.data.location_missing ?? false };
+      const saved: User = { ...(user as User), ...response.data, location_missing: response.data.location_missing ?? false };
       refreshUser(saved);
       await storage.setJson(STORAGE_KEYS.USER_DATA, saved).catch(() => undefined);
     } catch (caught: unknown) {
@@ -86,7 +86,7 @@ export default function LocationMissingCard() {
       saveInFlight.current = false;
       if (isMountedRef.current) setSaving(false);
     }
-  }, [location, refreshUser, t]);
+  }, [location, refreshUser, t, user]);
 
   // `LoginUser` (the slim sign-in object) has no such field, hence the `in` check: absent is not missing.
   if (!user || user.onboarding_completed !== true || !('location_missing' in user) || user.location_missing !== true) return null;

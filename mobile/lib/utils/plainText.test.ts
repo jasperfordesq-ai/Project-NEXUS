@@ -3,7 +3,7 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { looksLikeHtml, toPlainText } from './plainText';
+import { memberText, looksLikeHtml, toPlainText } from './plainText';
 
 /**
  * 🔴 The first case is the member's own post, copied from the screenshot she sent on
@@ -58,6 +58,22 @@ describe('toPlainText', () => {
     expect(toPlainText(null)).toBe('');
     expect(toPlainText(undefined)).toBe('');
     expect(toPlainText('   ')).toBe('');
+  });
+
+  describe('memberText', () => {
+    it.each(['I <3 gardens & tea', '3 < 5 and 7 > 6', 'mail me <jane at example>', '  indented', 'One\n\nTwo'])(
+      'keeps every character a member typed: %s',
+      (typed) => expect(memberText(typed)).toBe(typed),
+    );
+
+    it('turns saved markup into words with their paragraphs', () => {
+      expect(memberText('<p>One &amp; two</p><p>Three</p>')).toBe('One & two\n\nThree');
+    });
+
+    it('reads entities left in plain text', () => {
+      expect(memberText('Tea &amp; cake')).toBe('Tea & cake');
+      expect(memberText(null)).toBe('');
+    });
   });
 
   it('recognises stored html', () => {

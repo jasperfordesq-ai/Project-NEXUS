@@ -12,7 +12,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
-  router: { push: jest.fn(), back: jest.fn() },
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
   useNavigation: () => ({
     setOptions: jest.fn(),
     addListener: jest.fn(() => jest.fn()),
@@ -39,7 +39,15 @@ jest.mock('react-i18next', () => ({
         'edit.saveError': 'Failed to save profile.',
         'edit.firstNameRequired': 'First name is required.',
         'edit.phoneInvalid': 'Enter a valid phone number.',
-        'edit.uploadingPhoto': 'Uploading photo...',
+        'edit.photoBusy': 'Updating photo…',
+        'edit.addPhoto': 'Add a profile photo',
+        'edit.lastNameRequired': 'Enter your last name.',
+        'edit.nameLocked': 'Your name is locked.',
+        'edit.nameNotChanged': 'Your name was not changed',
+        'edit.organisationName': 'Organisation name',
+        'edit.choosePhoto': 'Choose a new photo',
+        'edit.removePhoto': 'Remove photo',
+        'edit.loadFailed': 'Could not load',
         'edit.unsavedTitle': 'Unsaved Changes',
         'edit.unsavedMessage': 'You have unsaved changes. Discard them?',
         'edit.discard': 'Discard',
@@ -77,19 +85,33 @@ jest.mock('@/lib/hooks/useTenant', () => ({
 }));
 
 const mockRefreshUser = jest.fn();
+const mockFullUser = {
+  id: 1,
+  first_name: 'Jane',
+  last_name: 'Doe',
+  bio: 'Community builder',
+  location: 'New York',
+  phone: '+1 555 123 4567',
+  avatar_url: null,
+};
+let mockUser: Record<string, unknown> = mockFullUser;
+const mockIsSameSession = jest.fn(() => true);
 jest.mock('@/lib/hooks/useAuth', () => ({
   useAuth: () => ({
-    user: {
-      id: 1,
-      first_name: 'Jane',
-      last_name: 'Doe',
-      bio: 'Community builder',
-      location: 'New York',
-      phone: '+1 555 123 4567',
-      avatar_url: null,
-    },
+    user: mockUser,
     refreshUser: mockRefreshUser,
+    captureSessionGuard: () => mockIsSameSession,
   }),
+}));
+
+jest.mock('@/lib/hooks/useUnsavedChangesGuard', () => {
+  const actual = jest.requireActual('@/lib/hooks/useUnsavedChangesGuard');
+  return { ...actual, useUnsavedChangesGuard: jest.fn(actual.useUnsavedChangesGuard) };
+});
+
+jest.mock('@/lib/api/verification', () => ({
+  clearVerificationBadgeCache: jest.fn(),
+  getUserVerificationBadges: jest.fn().mockResolvedValue([]),
 }));
 
 jest.mock('@/lib/storage', () => ({
@@ -121,7 +143,10 @@ jest.mock('@/lib/api/auth', () => ({
 
 jest.mock('@/lib/haptics', () => ({
   notificationAsync: jest.fn().mockResolvedValue(undefined),
-  NotificationFeedbackType: { Success: 'success', Error: 'error' },
+  impactAsync: jest.fn().mockResolvedValue(undefined),
+  selectionAsync: jest.fn().mockResolvedValue(undefined),
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
+  NotificationFeedbackType: { Success: 'success', Error: 'error', Warning: 'warning' },
 }));
 
 jest.mock('expo-image-picker', () => ({
@@ -144,33 +169,41 @@ jest.mock('@/components/ui/AppToast', () => {
 
 // Auto-confirm: invoking confirm() runs the action immediately, mirroring the
 // old Alert.alert button-press simulation.
+const mockConfirm = jest.fn((opts: { title?: string; onConfirm: () => void | Promise<void> }) => { void opts.onConfirm(); });
 jest.mock('@/components/ui/useConfirm', () => ({
-  useConfirm: () => ({
-    confirm: (opts: { onConfirm: () => void | Promise<void> }) => {
-      void opts.onConfirm();
-    },
-    confirmDialog: null,
-  }),
+  useConfirm: () => ({ confirm: mockConfirm, confirmDialog: null }),
 }));
 
 jest.mock('@/components/OfflineBanner', () => () => null);
-jest.mock('@/components/ui/Input', () => {
+jest.mock('@/lib/media/prepareImageForUpload', () => ({
+  prepareImageForUpload: jest.fn(async (asset: { uri: string }) => ({ uri: asset.uri })),
+}));
+
+function mockField(props: { label?: string; helper?: string; error?: string; value?: string; placeholder?: string; maxLength?: number; editable?: boolean; onChangeText?: (t: string) => void }) {
   const { View, Text, TextInput: RNTextInput } = require('react-native');
-  return function MockInput(props: { value?: string; placeholder?: string; onChangeText?: (t: string) => void; error?: string; editable?: boolean; accessibilityLabel?: string }) {
-    return (
-      <View>
-        <RNTextInput
-          value={props.value}
-          placeholder={props.placeholder}
-          onChangeText={props.onChangeText}
-          editable={props.editable}
-          accessibilityLabel={props.accessibilityLabel}
-          testID={props.placeholder}
-        />
-        {props.error ? <Text>{props.error}</Text> : null}
-      </View>
-    );
-  };
+  return (
+    <View>
+      <Text>{props.label}</Text>
+      <RNTextInput
+        value={props.value}
+        placeholder={props.placeholder}
+        maxLength={props.maxLength}
+        onChangeText={props.onChangeText}
+        editable={props.editable}
+        accessibilityLabel={props.label}
+      />
+      {props.helper ? <Text>{props.helper}</Text> : null}
+      {props.error ? <Text testID={`error:${props.label}`}>{props.error}</Text> : null}
+    </View>
+  );
+}
+jest.mock('@/components/ui/Input', () => (props: object) => mockField(props));
+jest.mock('@/components/ui/TextArea', () => (props: object) => mockField(props));
+jest.mock('@/components/ui/ActionSheet', () => {
+  const { Text } = require('react-native');
+  return (props: { visible: boolean; actions: { label: string; onPress: () => void }[] }) => (props.visible
+    ? props.actions.map((action) => <Text key={action.label} onPress={action.onPress}>{action.label}</Text>)
+    : null);
 });
 jest.mock('@/components/ui/Button', () => {
   const { TouchableOpacity, Text } = require('react-native');
@@ -188,6 +221,11 @@ jest.mock('@/components/ui/Button', () => {
 import EditProfileScreen from './edit-profile';
 import { updateAvatar, updateProfile } from '@/lib/api/profile';
 import { getMe } from '@/lib/api/auth';
+import { clearVerificationBadgeCache, getUserVerificationBadges } from '@/lib/api/verification';
+import { ApiResponseError } from '@/lib/api/client';
+import { prepareImageForUpload } from '@/lib/media/prepareImageForUpload';
+import { useUnsavedChangesGuard } from '@/lib/hooks/useUnsavedChangesGuard';
+import { useAppToast } from '@/components/ui/AppToast';
 import { storage } from '@/lib/storage';
 import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from '@/lib/haptics';
@@ -207,7 +245,10 @@ const defaultProfileResponse = {
 describe('EditProfileScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockUser = mockFullUser;
+    mockIsSameSession.mockReturnValue(true);
     (getMe as jest.Mock).mockReset().mockResolvedValue(defaultProfileResponse);
+    jest.mocked(getUserVerificationBadges).mockReset().mockResolvedValue([]);
   });
 
   it('renders without crashing', async () => {
@@ -235,7 +276,7 @@ describe('EditProfileScreen', () => {
   it('uploads a new avatar from the photo library', async () => {
     const { getByLabelText } = render(<EditProfileScreen />);
 
-    fireEvent.press(getByLabelText('Change profile photo'));
+    fireEvent.press(getByLabelText('Add a profile photo'));
 
     await waitFor(() => expect(updateAvatar).toHaveBeenCalledWith('file:///tmp/jane.jpg'));
     await waitFor(() => expect(mockRefreshUser).toHaveBeenCalledWith(expect.objectContaining({
@@ -247,8 +288,8 @@ describe('EditProfileScreen', () => {
     const { getByLabelText } = render(<EditProfileScreen />);
 
     act(() => {
-      fireEvent.press(getByLabelText('Change profile photo'));
-      fireEvent.press(getByLabelText('Change profile photo'));
+      fireEvent.press(getByLabelText('Add a profile photo'));
+      fireEvent.press(getByLabelText('Add a profile photo'));
     });
 
     await waitFor(() => expect(updateAvatar).toHaveBeenCalledTimes(1));
@@ -259,7 +300,7 @@ describe('EditProfileScreen', () => {
     let resolvePicker!: (value: ImagePicker.ImagePickerResult) => void;
     jest.mocked(ImagePicker.launchImageLibraryAsync).mockReturnValueOnce(new Promise((resolve) => { resolvePicker = resolve; }));
     const screen = render(<EditProfileScreen />);
-    fireEvent.press(screen.getByLabelText('Change profile photo'));
+    fireEvent.press(screen.getByLabelText('Add a profile photo'));
     await waitFor(() => expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalled());
     screen.unmount();
     await act(async () => resolvePicker({ canceled: false, assets: [{ uri: 'file:///tmp/departed.jpg', width: 100, height: 100 }] }));
@@ -271,7 +312,7 @@ describe('EditProfileScreen', () => {
     // refusal on iOS into a photo button that could never work again.
     jest.mocked(ImagePicker.requestMediaLibraryPermissionsAsync).mockResolvedValue({ granted: false, canAskAgain: false, expires: 'never', status: ImagePicker.PermissionStatus.DENIED });
     const screen = render(<EditProfileScreen />);
-    fireEvent.press(screen.getByLabelText('Change profile photo'));
+    fireEvent.press(screen.getByLabelText('Add a profile photo'));
     await waitFor(() => expect(updateAvatar).toHaveBeenCalledTimes(1));
     expect(ImagePicker.requestMediaLibraryPermissionsAsync).not.toHaveBeenCalled();
   });
@@ -282,7 +323,7 @@ describe('EditProfileScreen', () => {
     (storage.setJson as jest.Mock).mockClear();
     (storage.setJson as jest.Mock).mockRejectedValueOnce(new Error('cache unavailable'));
 
-    fireEvent.press(getByLabelText('Change profile photo'));
+    fireEvent.press(getByLabelText('Add a profile photo'));
 
     await waitFor(() => expect(Haptics.notificationAsync).toHaveBeenCalledWith('success'));
     expect(mockRefreshUser).toHaveBeenCalledWith(expect.objectContaining({
@@ -298,7 +339,7 @@ describe('EditProfileScreen', () => {
 
     const { getByLabelText } = render(<EditProfileScreen />);
 
-    fireEvent.press(getByLabelText('Change profile photo'));
+    fireEvent.press(getByLabelText('Add a profile photo'));
 
     await waitFor(() => expect(updateAvatar).toHaveBeenCalledWith('file:///tmp/jane.jpg'));
 
@@ -343,7 +384,7 @@ describe('EditProfileScreen', () => {
     })));
     mockRefreshUser.mockClear();
 
-    fireEvent.press(getByLabelText('Change profile photo'));
+    fireEvent.press(getByLabelText('Add a profile photo'));
 
     await waitFor(() => expect(mockRefreshUser).toHaveBeenCalledWith(expect.objectContaining({
       bio: 'New biography from the server',
@@ -532,9 +573,281 @@ describe('EditProfileScreen', () => {
     (getMe as jest.Mock).mockResolvedValueOnce({ data: { ...defaultProfileResponse.data, avatar_url: '/uploads/avatar.jpg' } });
     const screen = render(<EditProfileScreen />);
     await waitFor(() => expect(storage.setJson).toHaveBeenCalled());
-    fireEvent.changeText(screen.getByLabelText('common:imageDescription.label'), 'Jane beside a tree');
+    fireEvent.changeText(screen.getByLabelText('edit.photoDescription'), 'Jane beside a tree');
     fireEvent.press(screen.getByText('Save Changes'));
     await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ avatar_alt: 'Jane beside a tree' }));
   });
 
+  async function open(profile: Record<string, unknown> = {}) {
+    (getMe as jest.Mock).mockResolvedValue({ data: { ...defaultProfileResponse.data, ...profile } });
+    const screen = render(<EditProfileScreen />);
+    await waitFor(() => expect(storage.setJson).toHaveBeenCalled());
+    return screen;
+  }
+  const reply = (changes: Record<string, unknown>) => (updateProfile as jest.Mock)
+    .mockResolvedValueOnce({ data: { ...defaultProfileResponse.data, ...changes } });
+  const lastGuard = () => jest.mocked(useUnsavedChangesGuard).mock.calls.at(-1)?.[0];
+  const toast = () => useAppToast().show as jest.Mock;
+
+  describe('nothing the member wrote is lost', () => {
+    it('holds all of a long bio and sends all of it back', async () => {
+      const bio = 'A long story. '.repeat(100).trim();
+      const screen = await open({ bio });
+      const box = screen.getByLabelText('About You');
+      expect(box.props.value).toBe(bio);
+      expect(box.props.maxLength).toBe(5000);
+      reply({ bio: `${bio}!` });
+      fireEvent.changeText(box, `${bio}!`);
+      fireEvent.press(screen.getByText('Save Changes'));
+      await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ bio: `${bio}!` }));
+    });
+
+    it('never holds less than what is stored, even over the limit', async () => {
+      const screen = await open({ tagline: 'x'.repeat(200) });
+      expect(screen.getByLabelText('edit.tagline').props.maxLength).toBe(200);
+    });
+
+    it('counts down only near the end', async () => {
+      const screen = await open({ bio: 'x'.repeat(4000) });
+      expect(screen.queryByText('edit.bioHint')).toBeNull();
+      fireEvent.changeText(screen.getByLabelText('About You'), 'x'.repeat(4801));
+      expect(screen.getByText('edit.bioHint')).toBeTruthy();
+    });
+
+    it('sends the last keystroke when Save is pressed before the page has redrawn', async () => {
+      const screen = await open();
+      fireEvent.changeText(screen.getByLabelText('About You'), 'New bi');
+      reply({ bio: 'New bio' });
+      const box = screen.getByLabelText('About You');
+      let save = screen.getByText('Save Changes');
+      while (!save.props.onPress && save.parent) save = save.parent;
+      act(() => { box.props.onChangeText('New bio'); save.props.onPress(); });
+      await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ bio: 'New bio' }));
+    });
+
+    it('says how much to cut from a stored bio that is over the limit', async () => {
+      const screen = await open({ bio: 'x'.repeat(5100) });
+      expect(screen.getByLabelText('About You').props.value).toHaveLength(5100);
+      fireEvent.changeText(screen.getByLabelText('About You'), 'x'.repeat(5050));
+      fireEvent.press(screen.getByText('Save Changes'));
+      expect(screen.getByTestId('error:About You').props.children).toBe('edit.bioTooLong');
+      expect(updateProfile).not.toHaveBeenCalled();
+    });
+
+    it('keeps a less-than sign the member typed', async () => {
+      const screen = await open({ bio: 'I <3 gardens & tea, 5 > 4' });
+      expect(screen.getByLabelText('About You').props.value).toBe('I <3 gardens & tea, 5 > 4');
+    });
+
+    it('waits for the full profile when only the sign-in details are held', async () => {
+      mockUser = { id: 1, first_name: 'Jane', last_name: 'Doe', avatar_url: null };
+      (getMe as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+      const screen = render(<EditProfileScreen />);
+      expect(screen.queryByLabelText('About You')).toBeNull();
+      await screen.findByTestId('profile-load-error');
+      expect(screen.queryByLabelText('About You')).toBeNull();
+      expect(screen.queryByText('Save Changes')).toBeNull();
+      fireEvent.press(screen.getByText('common:buttons.retry'));
+      await waitFor(() => expect(screen.getByLabelText('About You').props.value).toBe('Community builder'));
+    });
+
+    it('fills the boxes the member has not touched when typing starts early', async () => {
+      let finish!: (value: unknown) => void;
+      (getMe as jest.Mock).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+      const screen = render(<EditProfileScreen />);
+      fireEvent.changeText(screen.getByLabelText('First Name'), 'Janet');
+      await act(async () => finish({ data: { ...defaultProfileResponse.data, bio: 'Newer bio', tagline: 'Gardener' } }));
+      expect(screen.getByLabelText('First Name').props.value).toBe('Janet');
+      expect(screen.getByLabelText('About You').props.value).toBe('Newer bio');
+      expect(screen.getByLabelText('edit.tagline').props.value).toBe('Gardener');
+    });
+  });
+
+  describe('it only says Saved when it is saved', () => {
+    it('leaves without an unsaved prompt when the member typed a trailing space', async () => {
+      const { router } = require('expo-router');
+      const screen = await open();
+      reply({ first_name: 'Janet' });
+      fireEvent.changeText(screen.getByLabelText('First Name'), 'Janet ');
+      fireEvent.press(screen.getByText('Save Changes'));
+      await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+      expect(updateProfile).toHaveBeenCalledWith({ first_name: 'Janet' });
+      expect(lastGuard()).toMatchObject({ isDirty: false, hasSaved: true });
+    });
+
+    it('does not call a lone trailing space a change', async () => {
+      const screen = await open();
+      fireEvent.changeText(screen.getByLabelText('First Name'), 'Jane ');
+      expect(lastGuard()?.isDirty).toBe(false);
+      expect(screen.getByText('edit.noChanges')).toBeTruthy();
+    });
+
+    it('locks the name of a member whose identity is verified', async () => {
+      jest.mocked(getUserVerificationBadges).mockResolvedValue([{ type: 'id_verified' }] as never);
+      const screen = await open();
+      expect(await screen.findByText('Your name is locked.')).toBeTruthy();
+      expect(screen.getByLabelText('First Name').props.editable).toBe(false);
+      expect(screen.getByLabelText('Last Name').props.editable).toBe(false);
+      expect(screen.getByLabelText('About You').props.editable).toBe(true);
+    });
+
+    it('puts the name back when the lock arrives while it is being edited, so the rest can be saved', async () => {
+      let answer!: (value: unknown) => void;
+      jest.mocked(getUserVerificationBadges).mockReturnValue(new Promise((resolve) => { answer = resolve as never; }));
+      const screen = await open();
+      fireEvent.changeText(screen.getByLabelText('First Name'), '');
+      fireEvent.changeText(screen.getByLabelText('About You'), 'New bio');
+      await act(async () => answer([{ type: 'id_verified' }]));
+      expect(screen.getByLabelText('First Name').props.value).toBe('Jane');
+      expect(screen.getByLabelText('About You').props.value).toBe('New bio');
+      reply({ bio: 'New bio' });
+      fireEvent.press(screen.getByText('Save Changes'));
+      await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ bio: 'New bio' }));
+      // Not the answer kept since the app started: a team may have lifted the lock.
+      expect(clearVerificationBadgeCache).toHaveBeenCalledWith(1);
+    });
+
+    it('says so when the server kept the old name', async () => {
+      const { router } = require('expo-router');
+      jest.mocked(getUserVerificationBadges).mockRejectedValue(new Error('offline'));
+      const screen = await open();
+      reply({ bio: 'New bio' });
+      fireEvent.changeText(screen.getByLabelText('First Name'), 'Janet');
+      fireEvent.changeText(screen.getByLabelText('About You'), 'New bio');
+      fireEvent.press(screen.getByText('Save Changes'));
+      await waitFor(() => expect(toast()).toHaveBeenCalledWith(expect.objectContaining({ title: 'Your name was not changed' })));
+      expect(toast()).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Saved' }));
+      expect(router.back).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('First Name').props.value).toBe('Jane');
+      expect(screen.getByLabelText('First Name').props.editable).toBe(false);
+    });
+
+    it('asks for a last name rather than pretending to clear it', async () => {
+      const screen = await open();
+      fireEvent.changeText(screen.getByLabelText('Last Name'), '');
+      fireEvent.press(screen.getByText('Save Changes'));
+      expect(screen.getByTestId('error:Last Name').props.children).toBe('Enter your last name.');
+      expect(updateProfile).not.toHaveBeenCalled();
+    });
+
+    it('keeps what the save reply leaves out', async () => {
+      const screen = await open({ can_create_events: false });
+      reply({ first_name: 'Janet' });
+      fireEvent.changeText(screen.getByLabelText('First Name'), 'Janet');
+      fireEvent.press(screen.getByText('Save Changes'));
+      await waitFor(() => expect(mockRefreshUser).toHaveBeenLastCalledWith(
+        expect.objectContaining({ first_name: 'Janet', can_create_events: false }),
+      ));
+    });
+  });
+
+  describe('phone number', () => {
+    it('does not let an old phone number block another change', async () => {
+      const screen = await open({ phone: 'ask me' });
+      reply({ phone: 'ask me', bio: 'New bio' });
+      fireEvent.changeText(screen.getByLabelText('About You'), 'New bio');
+      fireEvent.press(screen.getByText('Save Changes'));
+      await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ bio: 'New bio' }));
+    });
+
+    it('refuses a new number the server would refuse', async () => {
+      const screen = await open();
+      fireEvent.changeText(screen.getByLabelText('Phone (Optional)'), '123 456');
+      fireEvent.press(screen.getByText('Save Changes'));
+      expect(screen.getByTestId('error:Phone (Optional)').props.children).toBe('Enter a valid phone number.');
+      expect(updateProfile).not.toHaveBeenCalled();
+    });
+
+    it('puts a refusal from the server on the field, in our own words', async () => {
+      const screen = await open();
+      (updateProfile as jest.Mock).mockRejectedValueOnce(
+        new ApiResponseError(422, 'Phone number is invalid', undefined, 'VALIDATION_ERROR', 'phone'),
+      );
+      fireEvent.changeText(screen.getByLabelText('Phone (Optional)'), '1234567 x');
+      fireEvent.press(screen.getByText('Save Changes'));
+      await waitFor(() => expect(screen.getByTestId('error:Phone (Optional)').props.children).toBe('Enter a valid phone number.'));
+      expect(screen.queryByText('Phone number is invalid')).toBeNull();
+    });
+  });
+
+  describe('photo', () => {
+    it('offers a square crop and says the photo is saved', async () => {
+      const screen = await open();
+      fireEvent.press(screen.getByLabelText('Add a profile photo'));
+      await waitFor(() => expect(toast()).toHaveBeenCalledWith(expect.objectContaining({ title: 'edit.photoUpdated' })));
+      expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith(expect.objectContaining({ allowsEditing: true, aspect: [1, 1] }));
+      expect(prepareImageForUpload).toHaveBeenCalledWith(expect.anything(), { convertUnsupportedFormats: true });
+    });
+
+    it('removes the photo and its description', async () => {
+      const screen = await open({ avatar_url: '/uploads/a.jpg', avatar_alt: 'Jane by a tree' });
+      reply({ avatar_url: null });
+      fireEvent.press(screen.getByLabelText('Change profile photo'));
+      mockConfirm.mockImplementationOnce(() => undefined);
+      fireEvent.press(screen.getByText('Remove photo'));
+      // The server deletes the picture, so the member is asked first.
+      expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'edit.removePhotoTitle' }));
+      expect(updateProfile).not.toHaveBeenCalled();
+      act(() => { void mockConfirm.mock.calls.at(-1)?.[0].onConfirm(); });
+      await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ avatar_url: null }));
+      await waitFor(() => expect(mockRefreshUser).toHaveBeenLastCalledWith(expect.objectContaining({ avatar_url: null, avatar_alt: null })));
+      expect(screen.getByLabelText('Add a profile photo')).toBeTruthy();
+      expect(screen.queryByLabelText('edit.photoDescription')).toBeNull();
+      expect(lastGuard()?.isDirty).toBe(false);
+    });
+
+    it('keeps the photo on screen when removing it fails', async () => {
+      const screen = await open({ avatar_url: '/uploads/a.jpg' });
+      (updateProfile as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+      fireEvent.press(screen.getByLabelText('Change profile photo'));
+      fireEvent.press(screen.getByText('Remove photo'));
+      await waitFor(() => expect(toast()).toHaveBeenCalledWith(expect.objectContaining({ title: 'edit.removePhotoFailed' })));
+      expect(screen.getByLabelText('Change profile photo')).toBeTruthy();
+    });
+
+    it.each([[true, 1], [false, 0]])('after leaving mid-upload, the app gets the member as the server now has them, in the same session only: %s', async (isSame, calls) => {
+      let finish!: (value: unknown) => void;
+      (updateAvatar as jest.Mock).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+      const screen = await open();
+      fireEvent.press(screen.getByLabelText('Add a profile photo'));
+      await waitFor(() => expect(updateAvatar).toHaveBeenCalled());
+      screen.unmount();
+      mockRefreshUser.mockClear();
+      mockIsSameSession.mockReturnValue(isSame);
+      // Saved elsewhere while the upload ran: this page's older copy must not undo it.
+      (getMe as jest.Mock).mockResolvedValue({ data: { ...defaultProfileResponse.data, location: 'Cork', avatar_url: '/uploads/new.jpg' } });
+      await act(async () => finish({ data: { avatar_url: '/uploads/new.jpg' } }));
+      expect(mockRefreshUser).toHaveBeenCalledTimes(calls);
+      if (isSame) expect(mockRefreshUser).toHaveBeenCalledWith(expect.objectContaining({ location: 'Cork', avatar_url: '/uploads/new.jpg' }));
+    });
+  });
+
+  it('does not start again for nobody when the session ends', async () => {
+    const screen = await open();
+    jest.mocked(getMe).mockClear();
+    mockUser = null as never;
+    screen.rerender(<EditProfileScreen />);
+    await act(async () => {});
+    expect(getMe).not.toHaveBeenCalled();
+    expect(screen.queryByText('Save Changes')).toBeNull();
+  });
+
+  it('offers the organisation name only to an organisation', async () => {
+    const person = await open();
+    expect(person.queryByLabelText('Organisation name')).toBeNull();
+    person.unmount();
+    jest.mocked(storage.setJson).mockClear();
+    const organisation = await open({ profile_type: 'organisation', organization_name: 'Larkbridge Library' });
+    expect(organisation.getByLabelText('Organisation name').props.value).toBe('Larkbridge Library');
+  });
+
+  it('goes to the profile tab when there is no page to go back to', async () => {
+    const { router } = require('expo-router');
+    router.canGoBack.mockReturnValueOnce(false);
+    const screen = await open();
+    reply({ first_name: 'Janet' });
+    fireEvent.changeText(screen.getByLabelText('First Name'), 'Janet');
+    fireEvent.press(screen.getByText('Save Changes'));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/(tabs)/profile'));
+  });
 });

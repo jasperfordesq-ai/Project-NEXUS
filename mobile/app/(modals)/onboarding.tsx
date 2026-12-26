@@ -305,7 +305,7 @@ function OnboardingScreenInner() {
       const asset = result.canceled ? null : result.assets?.[0];
       if (!asset?.uri) return;
       setBusy(true);
-      const prepared = await prepareImageForUpload(asset);
+      const prepared = await prepareImageForUpload(asset, { convertUnsupportedFormats: true });
       if (!mountedRef.current) return;
       const response = await updateAvatar(prepared.uri);
       if (!mountedRef.current) return;
@@ -349,9 +349,13 @@ function OnboardingScreenInner() {
       const response = await updateProfile(locationMissing ? { bio: bio.trim(), location: place } : { bio: bio.trim() });
       if (!mountedRef.current) return;
       // A place was just accepted, so it is no longer missing even if the reply omits the flag.
-      const saved = locationMissing
-        ? { ...response.data, location_missing: response.data.location_missing ?? false }
-        : response.data;
+      // The reply leaves out what only GET /users/me works out (`can_create_events`), so it is
+      // laid over the profile already held instead of replacing it.
+      const saved = {
+        ...profile,
+        ...response.data,
+        ...(locationMissing ? { location_missing: response.data.location_missing ?? false } : {}),
+      };
       setProfile(saved);
       refreshUser(saved);
       await storage.setJson(STORAGE_KEYS.USER_DATA, saved);
@@ -369,7 +373,7 @@ function OnboardingScreenInner() {
     } finally {
       if (mountedRef.current) setBusy(false);
     }
-  }, [bio, configuration?.config.avatar_required, configuration?.config.bio_required, goNext, location, locationMissing, minBioLength, profile.avatar_url, refreshUser, showToast, t]);
+  }, [bio, configuration?.config.avatar_required, configuration?.config.bio_required, goNext, location, locationMissing, minBioLength, profile, refreshUser, showToast, t]);
 
   const toggleSafeguarding = useCallback((option: SafeguardingOption) => {
     setSafeguardingAnswerMissing(false);

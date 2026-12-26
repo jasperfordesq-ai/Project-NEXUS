@@ -24,6 +24,10 @@ export interface User {
   avatar_alt?: string | null;
   avatar_url: string | null;
   bio: string | null;
+  /** One line about the member. On the own profile this is the real value, never the bio excerpt others are shown. */
+  tagline?: string | null;
+  profile_type?: 'individual' | 'organisation' | string;
+  organization_name?: string | null;
   location: string | null;
   /**
    * Where the server placed `location` on the map; own profile only. Null for a minute or so

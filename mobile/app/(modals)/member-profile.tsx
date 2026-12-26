@@ -9,7 +9,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { RefreshControl, ScrollView, Share, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBottomInset } from '@/lib/ui/rootInsets';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
 import { Ionicons } from '@/components/ui/Icon';
 import { useTranslation } from 'react-i18next';
 import * as Haptics from '@/lib/haptics';
@@ -46,10 +46,12 @@ import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import NativePressable from '@/components/ui/NativePressable';
 import BottomSheet from '@/components/ui/BottomSheet';
+import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
 import TextArea from '@/components/ui/TextArea';
 import AppTopBar from '@/components/ui/AppTopBar';
 import { useAppToast } from '@/components/ui/AppToast';
 import { useConfirm } from '@/components/ui/useConfirm';
+import { memberText } from '@/lib/utils/plainText';
 import { buildWebUrl } from '@/lib/utils/webUrl';
 import VerificationBadgeRow from '@/components/verification/VerificationBadgeRow';
 import {
@@ -195,6 +197,15 @@ function MemberProfileScreenInner() {
     [safeMemberId, safeTenantId, isFederatedProfile],
     { enabled: safeMemberId > 0 && !isExternalFederatedProfile },
   );
+
+  // Coming back from Edit profile, the page underneath still held the old name, bio and photo.
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
+  const hasFocusedOnce = useRef(false);
+  useFocusEffect(useCallback(() => {
+    if (hasFocusedOnce.current && isOwnProfile) void refreshRef.current();
+    hasFocusedOnce.current = true;
+  }, [isOwnProfile]));
 
   const member = useMemo(() => normalizeMember(data?.data as MemberProfile | undefined), [data]);
   const [connStatus, setConnStatus] = useState<ConnectionStatusType>('none');
@@ -536,7 +547,7 @@ function MemberProfileScreenInner() {
     );
   }
 
-  if (error || !member) {
+  if (!member) {
     return (
       <ScreenShell t={t} title={t('profileTitle')}>
         <CenteredState icon="warning-outline" color={theme.error} text={t('profile.loadError')}>
@@ -548,7 +559,10 @@ function MemberProfileScreenInner() {
     );
   }
 
-  const bio = stripHtml(member.bio);
+  const bio = memberText(member.bio).trim();
+  // The server fills an empty tagline with the start of the bio. Shown above that same bio, it would repeat it.
+  const storedTagline = 'tagline' in member ? String(member.tagline || '') : '';
+  const tagline = storedTagline && !String(member.bio ?? '').startsWith(storedTagline) ? memberText(storedTagline).trim() : '';
   const displayName = getMemberDisplayName(member) || t('federation:directory.members.memberFallback');
   /**
    * Endorsing is offered only where the server would accept it: not your own profile
@@ -637,6 +651,8 @@ function MemberProfileScreenInner() {
         refreshControl={<RefreshControl refreshing={isLoading} onRefresh={() => void refresh()} tintColor={primary} colors={[primary]} />}
       >
         <View className="px-4">
+          {/* A failed refresh never takes away a profile already on screen. */}
+          <RefreshFailedNotice error={error ? t('profile.loadError') : null} onRetry={() => void refresh()} isRetrying={isLoading} />
           <HeroCard variant="default" className="overflow-hidden">
             <View className="h-1 w-full" style={{ backgroundColor: primary }} />
             <HeroCard.Body className="items-center gap-4 px-5 py-6">
@@ -653,6 +669,11 @@ function MemberProfileScreenInner() {
                     {displayName}
                   </Text>
                 </View>
+                {tagline ? (
+                  <Text className="text-center text-sm font-medium leading-5" style={{ color: theme.text }}>
+                    {tagline}
+                  </Text>
+                ) : null}
                 <VerificationBadgeRow userId={member.id} showUnverified disabled={isFederatedProfile} />
 
                 <View className="flex-row flex-wrap justify-center gap-2">
@@ -691,7 +712,7 @@ function MemberProfileScreenInner() {
                 contentType="profile_bio"
                 contentId={member.id}
                 disabled={isFederatedProfile}
-                fields={{ body: bio, tagline: 'tagline' in member ? String(member.tagline || '') : '' }}
+                fields={{ body: bio, tagline: storedTagline }}
                 companionFields={{ skills: (member.skills ?? []).filter(Boolean).join('\n') }}
               />
             </HeroCard.Body>

@@ -579,6 +579,46 @@ describe('MemberProfileScreen', () => {
     expect(screen.getByTestId('mock-report-sheet').props.accessibilityLabel).toBe('member:7:Alice Tanner');
   });
 
+  it('shows a bio with the paragraphs and signs the member typed', () => {
+    mockUseApi.mockReturnValue({ data: { data: { ...mockMember, bio: 'I <3 gardens.\n\n5 > 4.' } }, isLoading: false, error: null, refresh: jest.fn() });
+    const { getByText } = render(<MemberProfileScreen />);
+    expect(getByText('I <3 gardens.\n\n5 > 4.', { normalizer: (text) => text })).toBeTruthy();
+  });
+
+  it('keeps a loaded profile on screen when fetching it again fails', () => {
+    const refresh = jest.fn();
+    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: 'offline', refresh });
+    const { getByText, getByTestId } = render(<MemberProfileScreen />);
+    expect(getByText('Alice Tanner')).toBeTruthy();
+    expect(getByTestId('refresh-failed-notice')).toBeTruthy();
+  });
+
+  it('shows a tagline, but not the start of the bio the server sends in place of one', () => {
+    const show = (tagline: string) => {
+      mockUseApi.mockReturnValue({ data: { data: { ...mockMember, tagline } }, isLoading: false, error: null, refresh: jest.fn() });
+      return render(<MemberProfileScreen />);
+    };
+    const own = show('Always learning');
+    expect(own.getByText('Always learning')).toBeTruthy();
+    own.unmount();
+    expect(show(mockMember.bio.slice(0, 20)).queryByText(mockMember.bio.slice(0, 20))).toBeNull();
+  });
+
+  it.each([['your own', true, 1], ['another member\'s', false, 0]])('coming back to %s profile fetches it again: %s', (_label, isOwn, calls) => {
+    const { useFocusEffect } = require('expo-router');
+    mockParams = { id: isOwn ? '1' : '7' };
+    const refresh = jest.fn();
+    mockUseApi.mockReturnValue({ data: { data: { ...mockMember, id: Number(mockParams.id) } }, isLoading: false, error: null, refresh });
+    render(<MemberProfileScreen />);
+    // Children register focus effects too, so run every distinct one, as a real focus does.
+    const effects = new Set<() => void>(useFocusEffect.mock.calls.map(([effect]: [() => void]) => effect));
+    const focus = () => act(() => { effects.forEach((effect) => { effect(); }); });
+    focus();
+    expect(refresh).not.toHaveBeenCalled();
+    focus();
+    expect(refresh).toHaveBeenCalledTimes(calls);
+  });
+
   it('does not offer Report on your own profile', () => {
     mockParams = { id: '1' };
     mockUseApi.mockReturnValue({ data: { data: { ...mockMember, id: 1, name: 'Test User' } }, isLoading: false, error: null, refresh: jest.fn() });

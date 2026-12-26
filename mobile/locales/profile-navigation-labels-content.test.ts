@@ -35,7 +35,7 @@ describe('mobile Irish profile navigation labels and photo states', () => {
       'browseMembers', 'wallet', 'messages', 'notifications', 'activity',
       'menuLabels.activity', 'listings', 'marketplace', 'changePhoto',
       'permissionNeeded', 'permissionMessage', 'uploadFailed',
-      'uploadFailedMessage', 'edit.uploadingPhoto', 'events', 'ideation',
+      'uploadFailedMessage', 'edit.photoBusy', 'events', 'ideation',
       // Only "Browse" survives: the other marketplace shortcuts left the More
       // menu in June 2026 (shortcut clutter) and their keys were deleted with them.
       'search', 'jobs', 'marketplaceBrowse',

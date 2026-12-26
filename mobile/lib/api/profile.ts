@@ -13,9 +13,14 @@ export interface UpdateProfilePayload {
   avatar_alt?: string | null;
   first_name?: string;
   last_name?: string;
+  /** Shown instead of the person's name when the account belongs to an organisation. */
+  organization_name?: string;
+  tagline?: string;
   bio?: string;
   location?: string;
   phone?: string;
+  /** Only null: takes the photo down. A new photo goes through `updateAvatar`. */
+  avatar_url?: null;
 }
 
 /**

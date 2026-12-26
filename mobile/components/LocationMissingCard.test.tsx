@@ -97,6 +97,17 @@ describe('LocationMissingCard', () => {
     await waitFor(() => expect(mockRefreshUser).toHaveBeenCalledWith(expect.objectContaining({ location_missing: false })));
   });
 
+  it('keeps what the save reply leaves out', async () => {
+    // Only GET /users/me sends `can_create_events`; losing it showed a button to people who may not use it.
+    mockUser = member({ can_create_events: false });
+    render(<LocationMissingCard />);
+    fireEvent.changeText(screen.getByTestId('location-missing-input'), 'Cork');
+    fireEvent.press(screen.getByTestId('location-missing-save'));
+    await waitFor(() => expect(mockRefreshUser).toHaveBeenCalledWith(
+      expect.objectContaining({ location: 'Cork', can_create_events: false }),
+    ));
+  });
+
   it('shows our own translated message for a 422 on the location field, never the server English', async () => {
     mockUpdateProfile.mockRejectedValueOnce(
       new ApiResponseError(422, 'The location may not be greater than 255 characters.', undefined, 'VALIDATION', 'location'),
