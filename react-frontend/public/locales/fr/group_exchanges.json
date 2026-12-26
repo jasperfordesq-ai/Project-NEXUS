@@ -132,6 +132,10 @@
     "cancel_modal_title": "Annuler l'échange de groupe ?",
     "cancel_modal_body": "Êtes-vous sûr de vouloir annuler cet échange de groupe ? Cette action est irréversible. Aucune transaction ne sera créée.",
     "keep_exchange": "Conserver l'échange",
+    "decline_exchange": "Décliner l'échange",
+    "decline_modal_title": "Décliner cet échange de groupe ?",
+    "decline_modal_body": "Vous ne ferez plus partie de cet échange et la personne qui l'organise en sera informée. Si vous changez d'avis, elle devra vous ajouter de nouveau.",
+    "stay_in_exchange": "Rester dans l'échange",
     "add_participant_title": "Ajouter un participant",
     "search_members_placeholder": "Rechercher des membres par nom...",
     "search_members_aria": "Rechercher des membres",
@@ -149,7 +153,9 @@
     "how_start": "La personne qui organise lance l'échange. Chaque participant est alors invité à confirmer ses heures.",
     "how_coordinator": "Si une des personnes concernées a demandé qu’un coordinateur examine ses échanges, un coordinateur le lit d’abord.",
     "how_activity": "Confirmer signifie que vous êtes d'accord avec les heures. L'activité elle-même se déroule comme vous l'organisez ensemble : en personne, par téléphone ou en appel vidéo. La plateforme ne crée pas de lien de réunion ; convenez des détails par messages.",
-    "how_complete": "Quand tout le monde a confirmé, la personne qui organise marque l'échange comme terminé et les crédits temps passent d'un portefeuille à l'autre."
+    "how_complete": "Quand tout le monde a confirmé, la personne qui organise marque l'échange comme terminé et les crédits temps passent d'un portefeuille à l'autre.",
+    "how_decline": "Si vous ne souhaitez pas participer, vous pouvez décliner à tout moment jusqu'à ce que l'échange soit terminé.",
+    "how_credits": "Si une personne n'a pas assez de crédits-temps pour payer, vous le verrez ici une fois que tout le monde aura été invité à confirmer."
   },
   "create": {
     "page_title": "Créer un échange de groupe",
@@ -208,6 +214,8 @@
     "error_occurred": "Cela n’a pas fonctionné. Veuillez réessayer.",
     "exchange_cancelled": "Échange annulé",
     "cancel_failed": "Nous n’avons pas pu annuler cet échange. Veuillez réessayer.",
+    "exchange_declined": "Vous ne faites plus partie de cet échange. La personne qui l'organise a été informée.",
+    "decline_failed": "Nous n’avons pas pu décliner cet échange. Veuillez réessayer.",
     "participant_added": "Participant ajouté",
     "add_participant_failed": "Nous n’avons pas pu ajouter cette personne. Veuillez réessayer.",
     "participant_removed": "Participant retiré",

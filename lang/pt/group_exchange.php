@@ -23,10 +23,24 @@ return [
         'contact_not_allowed' => 'Duas das pessoas nesta troca não podem estar em contacto uma com a outra, por isso não pode ser aprovada tal como está. Pode recusá-la e dizer ao organizador o que deve mudar.',
         'too_long' => 'Use no máximo :max caracteres.',
     ],
+    // Shown to someone taking part, or to the organiser.
+    'decline' => [
+        'organiser' => 'É quem organiza esta troca, por isso não a pode recusar. Pode cancelá-la ou retirar-se dela.',
+        'closed' => 'Esta troca já foi concluída ou cancelada.',
+        'not_in' => 'Não participa nesta troca.',
+        'notice' => 'Fora desta troca depois de recusar: :names. Verifique as pessoas e as horas antes de a troca avançar.',
+    ],
+    // Shown while an exchange is open. `effect` always follows `own`, `others` or both.
+    'credits' => [
+        'own' => 'Ainda não tem créditos de tempo suficientes para pagar a sua parte.',
+        'others' => 'Ainda sem créditos de tempo suficientes para pagar a respetiva parte: :names.',
+        'effect' => 'A troca pode avançar na mesma, mas só poderá ser concluída quando todas as pessoas que pagam tiverem créditos suficientes.',
+    ],
     'ledger' => [
         'to_fund' => 'Troca de grupo «:title» — horas restantes para o Fundo Comunitário',
     ],
     'fund' => [
         'description' => 'Horas restantes da troca de grupo «:title»',
     ],
+    'start_changed' => 'Esta troca mudou desde que a abriu. Verifique as pessoas e as horas e depois inicie-a.',
 ];

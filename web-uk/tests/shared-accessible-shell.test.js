@@ -36937,7 +36937,7 @@ describe('shared accessible frontend shell', () => {
       .type('form')
       .send({ _csrf: csrf });
     expect(started.headers.location).toBe('/group-exchanges/7?status=started#group-exchange-top');
-    expect(api.callGroupExchangeApi).toHaveBeenLastCalledWith('test-token', 'POST', '/7/start');
+    expect(api.callGroupExchangeApi).toHaveBeenLastCalledWith('test-token', 'POST', '/7/start', { terms_token: '' });
 
     // Once started, Confirm and Complete appear and Start does not.
     const reviewed = exchange('pending_confirmation');

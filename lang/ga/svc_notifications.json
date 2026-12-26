@@ -175,7 +175,9 @@
     "fallback_title": "malartú grúpa",
     "waiting_for_approval": "Ní mór do chomhordaitheoir an malartú grúpa \"{{title}}\" a cheadú sula dtéann sé ar aghaidh.",
     "approved": "Cheadaigh comhordaitheoir do mhalartú grúpa \"{{title}}\". Iarradh ar gach duine atá páirteach ann é a dheimhniú.",
-    "refused": "Níor cheadaigh comhordaitheoir do mhalartú grúpa \"{{title}}\", mar sin ní rachaidh sé ar aghaidh. Cúis: {{reason}}"
+    "refused": "Níor cheadaigh comhordaitheoir do mhalartú grúpa \"{{title}}\", mar sin ní rachaidh sé ar aghaidh. Cúis: {{reason}}",
+    "declined": "Dhiúltaigh {{name}} páirt a ghlacadh i do mhalartú grúpa \"{{title}}\" agus níl an duine sin ann a thuilleadh. Seiceáil na daoine agus na huaireanta.",
+    "declined_draft_again": "Dhiúltaigh {{name}} páirt a ghlacadh i do mhalartú grúpa \"{{title}}\" agus níl an duine sin ann a thuilleadh. Is dréacht arís é an malartú: seiceáil na daoine agus na huaireanta, ansin tosaigh arís é."
   },
   "credit_donation": {
     "received_bell": "Bhronn {{donor}} {{amount}} creidmheas ama ort.",

@@ -131,6 +131,10 @@
     "cancel_modal_title": "Groepsruil Annuleren?",
     "cancel_modal_body": "Weet je zeker dat je deze groepsruil wilt annuleren? Deze actie kan niet ongedaan worden gemaakt. Er zullen geen transacties worden aangemaakt.",
     "keep_exchange": "Ruil Behouden",
+    "decline_exchange": "Mij Afmelden",
+    "decline_modal_title": "Afmelden voor deze groepsruil?",
+    "decline_modal_body": "Je wordt uit deze uitwisseling gehaald en de organisator krijgt bericht. Als je van gedachten verandert, moet de organisator je opnieuw toevoegen.",
+    "stay_in_exchange": "Blijven Meedoen",
     "add_participant_title": "Deelnemer Toevoegen",
     "search_members_placeholder": "Zoek leden op naam...",
     "search_members_aria": "Zoek leden",
@@ -146,7 +150,9 @@
     "how_start": "De organisator start de uitwisseling. Iedereen die meedoet, wordt daarna gevraagd zijn uren te bevestigen.",
     "how_coordinator": "Als iemand die meedoet heeft gevraagd of een coördinator zijn of haar uitwisselingen wil bekijken, leest een coördinator de uitwisseling eerst.",
     "how_activity": "Bevestigen betekent dat je akkoord gaat met de uren. De activiteit zelf vindt plaats zoals jullie samen afspreken: persoonlijk, telefonisch of via een videogesprek. Het platform maakt geen vergaderlink, dus spreek de details af via berichten.",
-    "how_complete": "Als iedereen heeft bevestigd, markeert de organisator de uitwisseling als voltooid en gaan de tijdtegoeden tussen de portemonnees van de leden."
+    "how_complete": "Als iedereen heeft bevestigd, markeert de organisator de uitwisseling als voltooid en gaan de tijdtegoeden tussen de portemonnees van de leden.",
+    "how_decline": "Als je niet wilt meedoen, kun je je op elk moment afmelden totdat de uitwisseling is voltooid.",
+    "how_credits": "Als iemand niet genoeg tijdtegoeden heeft om te betalen, zie je dat hier zodra iedereen is gevraagd te bevestigen."
   },
   "create": {
     "page_title": "Creëer Groepsruil",
@@ -205,6 +211,8 @@
     "error_occurred": "Dat is niet gelukt. Probeer het opnieuw.",
     "exchange_cancelled": "Uitwisseling geannuleerd",
     "cancel_failed": "We konden die ruil niet annuleren. Probeer het opnieuw.",
+    "exchange_declined": "Je doet niet meer mee aan die uitwisseling. De organisator heeft bericht gekregen.",
+    "decline_failed": "We konden je niet afmelden voor die uitwisseling. Probeer het opnieuw.",
     "participant_added": "Deelnemer toegevoegd",
     "add_participant_failed": "We konden die persoon niet toevoegen. Probeer het opnieuw.",
     "participant_removed": "Deelnemer verwijderd",

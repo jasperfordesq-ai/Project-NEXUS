@@ -23,7 +23,8 @@ import { api } from '@/lib/api';
 
 // Stable toast spies so a test can assert success vs error fired (the component
 // stores the toast object in a ref, so each handler call uses the same instance).
-const { toastSuccessSpy, toastErrorSpy } = vi.hoisted(() => ({
+const { toastSuccessSpy, toastErrorSpy, navigateSpy } = vi.hoisted(() => ({
+  navigateSpy: vi.fn(),
   toastSuccessSpy: vi.fn(),
   toastErrorSpy: vi.fn(),
 }));
@@ -71,7 +72,7 @@ vi.mock('react-router-dom', async () => {
   return {
     ...actual,
     useParams: () => ({ id: '1' }),
-    useNavigate: () => vi.fn(),
+    useNavigate: () => navigateSpy,
   };
 });
 
@@ -437,6 +438,247 @@ describe('GroupExchangeDetailPage', () => {
       expect(await screen.findByRole('heading', { name: 'Exchange Cancelled' })).toBeInTheDocument();
       expect(screen.queryByText(/did not approve/)).toBeNull();
       expect(screen.queryByText('The hours look wrong.')).toBeNull();
+    });
+  });
+
+  describe('when somebody declines while the organiser has the page open', () => {
+    const everyone = mockGroupExchange.participants.map((p) => ({ ...p, confirmed: true }));
+    const notice = 'No longer in this exchange because they declined: Bob.';
+    const draft = { ...mockGroupExchange, status: 'draft', terms_token: 'now', declined_notice: notice };
+
+    it.each([
+      ['Complete Exchange', 'pending_confirmation', '/v2/group-exchanges/1/complete'],
+      ['Start Exchange', 'draft', '/v2/group-exchanges/1/start'],
+    ])('a refused "%s" shows the exchange as it is now', async (button, status, url) => {
+      vi.mocked(api.get).mockResolvedValueOnce({ success: true, data: { ...mockGroupExchange, status, participants: everyone, terms_token: 'seen' } });
+      vi.mocked(api.get).mockResolvedValue({ success: true, data: draft });
+      vi.mocked(api.post).mockResolvedValue({ success: false, code: 'TERMS_CHANGED', error: 'It has changed.' });
+      render(<GroupExchangeDetailPage />);
+      fireEvent.click(await screen.findByRole('button', { name: button }));
+
+      expect(await screen.findByText(notice)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Complete Exchange' })).toBeNull();
+      expect(vi.mocked(api.post).mock.calls[0]).toEqual(status === 'draft' ? [url, { terms_token: 'seen' }] : [url]);
+    });
+
+    it('opening the notification about it reads it again', async () => {
+      const { useNavigate } = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+      const Notification = () => {
+        const go = useNavigate();
+        return <button type="button" onClick={() => go(window.location.pathname)}>open notification</button>;
+      };
+      vi.mocked(api.get).mockResolvedValueOnce({ success: true, data: { ...mockGroupExchange, status: 'pending_confirmation' } });
+      vi.mocked(api.get).mockResolvedValue({ success: true, data: draft });
+      render(<><Notification /><GroupExchangeDetailPage /></>);
+      await screen.findByText('Community Skills Swap', { selector: 'h1' });
+      fireEvent.click(screen.getByText('open notification'));
+      expect(await screen.findByText(notice)).toBeInTheDocument();
+    });
+  });
+
+  describe('declining', () => {
+    const asked = {
+      ...mockGroupExchange,
+      status: 'pending_confirmation',
+      organizer_id: 2,
+      organizer_name: 'Bob Receiver',
+      can_decline: true,
+      declined_notice: null,
+      credit_warning: null,
+    };
+    const show = (data: object) => {
+      vi.mocked(api.get).mockResolvedValue({ success: true, data });
+      return render(<GroupExchangeDetailPage />);
+    };
+    const question = 'Decline this group exchange?';
+    const openQuestion = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Decline Exchange' }));
+      await screen.findByText(question);
+      return screen.getAllByRole('button', { name: 'Decline Exchange', hidden: true }).slice(-1)[0]!;
+    };
+
+    it('asks first, and says plainly what will happen', async () => {
+      show(asked);
+      await openQuestion();
+      expect(screen.getByText(/You will be taken out of this exchange and the organiser will be told\. If you change your mind, the organiser has to add you again\./)).toBeInTheDocument();
+      expect(api.post).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Stay in Exchange' }));
+      await waitFor(() => expect(screen.queryByText(question)).toBeNull());
+      expect(api.post).not.toHaveBeenCalled();
+    });
+
+    it('goes to the list and says it worked', async () => {
+      vi.mocked(api.post).mockResolvedValue({ success: true, data: { declined: true } });
+      show(asked);
+      fireEvent.click(await openQuestion());
+
+      await waitFor(() => expect(navigateSpy).toHaveBeenCalledWith('/test/group-exchanges', { replace: true }));
+      expect(api.post).toHaveBeenCalledWith('/v2/group-exchanges/1/decline');
+      expect(toastSuccessSpy).toHaveBeenCalledWith('You are no longer in that exchange. The organiser has been told.');
+      // The person can no longer open it: asking for it again would only show an error.
+      expect(api.get).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows the server's own reason and fresh data when it is refused", async () => {
+      vi.mocked(api.post).mockResolvedValue({ success: false, code: 'EXCHANGE_CLOSED', error: 'This exchange is already finished.' });
+      show(asked);
+      const confirm = await openQuestion();
+      vi.mocked(api.get).mockResolvedValue({ success: true, data: { ...asked, status: 'completed', completed_at: '2026-12-26T10:00:00Z', can_decline: false } });
+      fireEvent.click(confirm);
+
+      expect(await screen.findByRole('heading', { name: 'Exchange Completed' })).toBeInTheDocument();
+      expect(toastErrorSpy).toHaveBeenCalledWith('This exchange is already finished.');
+      expect(screen.queryByText(question)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Decline Exchange' })).toBeNull();
+      expect(navigateSpy).not.toHaveBeenCalled();
+    });
+
+    it('says it did not work when the request itself fails', async () => {
+      vi.mocked(api.post).mockRejectedValue(new Error('offline'));
+      show(asked);
+      fireEvent.click(await openQuestion());
+      await waitFor(() => expect(toastErrorSpy).toHaveBeenCalledWith("We couldn't decline that exchange. Please try again."));
+      await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
+      expect(navigateSpy).not.toHaveBeenCalled();
+    });
+
+    it('says it worked when no answer came and the exchange can no longer be opened', async () => {
+      vi.mocked(api.post).mockResolvedValue({ success: false, code: 'TIMEOUT', error: 'That took too long.' });
+      show(asked);
+      const confirm = await openQuestion();
+      vi.mocked(api.get).mockResolvedValue({ success: false, code: 'FORBIDDEN', error: 'No' });
+      fireEvent.click(confirm);
+      await waitFor(() => expect(navigateSpy).toHaveBeenCalledWith('/test/group-exchanges', { replace: true }));
+      expect(toastSuccessSpy).toHaveBeenCalledWith('You are no longer in that exchange. The organiser has been told.');
+    });
+
+    it('does not claim it worked when the server is only out of order', async () => {
+      vi.mocked(api.post).mockResolvedValue({ success: false, code: 'TIMEOUT', error: 'That took too long.' });
+      show(asked);
+      const confirm = await openQuestion();
+      vi.mocked(api.get).mockResolvedValue({ success: false, code: 'SERVICE_UNAVAILABLE', error: 'Down' });
+      fireEvent.click(confirm);
+      await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(toastErrorSpy).toHaveBeenCalled());
+      expect(toastSuccessSpy).not.toHaveBeenCalled();
+      expect(navigateSpy).not.toHaveBeenCalled();
+    });
+
+    it('keeps the exchange on screen, with Decline, when there is no connection at all', async () => {
+      const offline = { success: false, code: 'NETWORK_ERROR', error: 'No connection' };
+      vi.mocked(api.post).mockResolvedValue(offline);
+      show(asked);
+      const confirm = await openQuestion();
+      vi.mocked(api.get).mockResolvedValue(offline);
+      fireEvent.click(confirm);
+      await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
+      expect(await screen.findByRole('button', { name: 'Decline Exchange' })).toBeInTheDocument();
+      expect(screen.queryByTestId('empty-state')).toBeNull();
+      expect(navigateSpy).not.toHaveBeenCalled();
+    });
+
+    it('does not pull somebody back from another page when the answer comes late', async () => {
+      let answer: (value: { success: boolean; data: unknown }) => void = () => {};
+      vi.mocked(api.post).mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+      const page = show(asked);
+      fireEvent.click(await openQuestion());
+      // Too late to change their mind once it has been sent.
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Stay in Exchange' })).toBeDisabled());
+      page.unmount();
+      answer({ success: true, data: { declined: true } });
+      await waitFor(() => expect(toastSuccessSpy).toHaveBeenCalled());
+      expect(navigateSpy).not.toHaveBeenCalled();
+    });
+
+    it('sends one request when the button is pressed twice', async () => {
+      let answer: (value: { success: boolean; data: unknown }) => void = () => {};
+      vi.mocked(api.post).mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+      show(asked);
+      const confirm = await openQuestion();
+      fireEvent.click(confirm);
+      fireEvent.click(confirm);
+      answer({ success: true, data: { declined: true } });
+      await waitFor(() => expect(navigateSpy).toHaveBeenCalledTimes(1));
+      expect(api.post).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['draft', 'pending_participants', 'pending_broker', 'pending_confirmation'])('tells somebody taking part that they can decline (%s)', async (status) => {
+      show({ ...asked, status });
+      expect(await screen.findByText(/If you do not want to take part, you can decline at any time until the exchange is completed\./)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Decline Exchange' })).toBeInTheDocument();
+    });
+
+    it.each([[false], [null], [undefined], ['true']])('offers nothing when the server answers %s', async (can_decline) => {
+      show({ ...asked, can_decline });
+      await screen.findByRole('heading', { name: 'What happens next' });
+      expect(document.body.textContent).not.toMatch(/declin/i);
+    });
+  });
+
+  describe('what the organiser is told', () => {
+    const declined = 'Bob declined on 26 December 2026.';
+    const short = 'Bob does not have enough time credits yet.';
+    const draft = { ...mockGroupExchange, status: 'draft', can_decline: false, declined_notice: null, credit_warning: null };
+    const creditsNote = /If someone does not have enough time credits to pay, you will see it here once everyone has been asked to confirm\./;
+    const show = (data: object) => {
+      vi.mocked(api.get).mockResolvedValue({ success: true, data });
+      return render(<GroupExchangeDetailPage />);
+    };
+
+    it('shows who declined and who cannot pay yet, and stops nothing', async () => {
+      show({ ...draft, declined_notice: declined, credit_warning: short });
+      expect(await screen.findByText(declined)).toBeInTheDocument();
+      expect(screen.getByText(short)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Start Exchange' })).toBeEnabled();
+    });
+
+    it('does not stop completing or confirming either', async () => {
+      const everyone = mockGroupExchange.participants.map((p) => ({ ...p, confirmed: true }));
+      const { unmount } = show({ ...draft, status: 'pending_confirmation', participants: everyone, credit_warning: short });
+      expect(await screen.findByRole('button', { name: 'Complete Exchange' })).toBeEnabled();
+      unmount();
+      show({ ...draft, status: 'pending_confirmation', participants: everyone.map((p) => ({ ...p, confirmed: false })), credit_warning: short });
+      expect(await screen.findByRole('button', { name: 'Confirm My Hours' })).toBeEnabled();
+    });
+
+    it('brings the credit warning into view when starting answers with one', async () => {
+      const scrollIntoView = vi.fn();
+      const original = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = scrollIntoView;
+      try {
+        const started = { ...draft, status: 'pending_confirmation', credit_warning: short };
+        vi.mocked(api.post).mockResolvedValue({ success: true, data: started });
+        show(draft);
+        const start = await screen.findByRole('button', { name: 'Start Exchange' });
+        expect(scrollIntoView).not.toHaveBeenCalled();
+        vi.mocked(api.get).mockResolvedValue({ success: true, data: started });
+        fireEvent.click(start);
+
+        const warning = await screen.findByText(short);
+        await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+        expect(warning.parentElement).toHaveFocus();
+      } finally {
+        Element.prototype.scrollIntoView = original;
+      }
+    });
+
+    it('always says before the start where missing credits will be shown', async () => {
+      show(draft);
+      expect(await screen.findByText(creditsNote)).toBeInTheDocument();
+    });
+
+    it('does not say that to somebody taking part', async () => {
+      show({ ...draft, organizer_id: 2, can_decline: true });
+      await screen.findByRole('heading', { name: 'What happens next' });
+      expect(screen.queryByText(creditsNote)).toBeNull();
+    });
+
+    it('shows nothing new on a server that does not send the fields', async () => {
+      show({ ...mockGroupExchange, status: 'draft' });
+      await screen.findByRole('heading', { name: 'What happens next' });
+      expect(screen.queryByText(creditsNote)).toBeNull();
+      expect(document.body.textContent).not.toMatch(/declin|enough time credits/i);
     });
   });
 });

@@ -10,7 +10,11 @@
     "approved_subject": "承認されました：{{title}}",
     "approved_title": "交換が承認されました",
     "refused_subject": "承認されませんでした：{{title}}",
-    "refused_title": "交換は承認されませんでした"
+    "refused_title": "交換は承認されませんでした",
+    "declined_subject": "参加を辞退した方がいます：{{title}}",
+    "declined_title": "参加しなくなった方がいます",
+    "declined_draft_again_subject": "参加を辞退した方がいます：{{title}}",
+    "declined_draft_again_title": "参加しなくなった方がいます"
   },
   "gdpr_request": {
     "subject": "データに関するリクエストを受け付けました",

@@ -132,6 +132,10 @@
     "cancel_modal_title": "Annullare lo scambio di gruppo?",
     "cancel_modal_body": "È sicuro/a di voler annullare questo scambio di gruppo? Questa azione non può essere annullata. Non verrà creata alcuna transazione.",
     "keep_exchange": "Mantieni scambio",
+    "decline_exchange": "Rifiuta scambio",
+    "decline_modal_title": "Rifiutare questo scambio di gruppo?",
+    "decline_modal_body": "Non farai più parte di questo scambio e chi organizza ne sarà informato. Se cambi idea, chi organizza dovrà aggiungerti di nuovo.",
+    "stay_in_exchange": "Resta nello scambio",
     "add_participant_title": "Aggiungi partecipante",
     "search_members_placeholder": "Cerca membri per nome...",
     "search_members_aria": "Cerca membri",
@@ -149,7 +153,9 @@
     "how_start": "Chi organizza avvia lo scambio. A tutti i partecipanti viene poi chiesto di confermare le proprie ore.",
     "how_coordinator": "Se una delle persone coinvolte ha chiesto che un coordinatore esamini i suoi scambi, un coordinatore lo legge prima.",
     "how_activity": "Confermare significa accettare le ore. L'attività vera e propria si svolge come la organizzate insieme: di persona, al telefono o in videochiamata. La piattaforma non crea un link per la riunione, quindi accordatevi sui dettagli tramite messaggi.",
-    "how_complete": "Quando tutti hanno confermato, chi organizza segna lo scambio come completato e i crediti di tempo passano tra i portafogli dei membri."
+    "how_complete": "Quando tutti hanno confermato, chi organizza segna lo scambio come completato e i crediti di tempo passano tra i portafogli dei membri.",
+    "how_decline": "Se non vuoi partecipare, puoi rifiutare in qualsiasi momento finché lo scambio non è completato.",
+    "how_credits": "Se qualcuno non ha abbastanza crediti di tempo per pagare, lo vedrai qui dopo che a tutti sarà stato chiesto di confermare."
   },
   "create": {
     "page_title": "Crea scambio di gruppo",
@@ -208,6 +214,8 @@
     "error_occurred": "Non ha funzionato. Riprova.",
     "exchange_cancelled": "Scambio annullato",
     "cancel_failed": "Non siamo riusciti ad annullare quello scambio. Riprova.",
+    "exchange_declined": "Non fai più parte di quello scambio. Chi organizza è stato informato.",
+    "decline_failed": "Non siamo riusciti a rifiutare quello scambio. Riprova.",
     "participant_added": "Partecipante aggiunto",
     "add_participant_failed": "Non siamo riusciti ad aggiungere quella persona. Riprova.",
     "participant_removed": "Partecipante rimosso",

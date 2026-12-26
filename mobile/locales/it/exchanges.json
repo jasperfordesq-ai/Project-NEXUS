@@ -70,8 +70,14 @@
         "startTitle": "Avviare questo scambio di gruppo?",
         "startDescription": "A tutti verrà chiesto di confermare le proprie ore. Dopo non potrai più aggiungere o togliere persone.",
         "startCoordinator": "Se una delle persone ha chiesto che un coordinatore esamini i suoi scambi, sarà prima un coordinatore a leggerlo. Mentre è in attesa puoi ancora modificarlo.",
+        "startCredits": "Se qualcuno non ha abbastanza crediti per pagare, lo vedrai in questa schermata quando a tutti sarà stato chiesto di confermare.",
         "startFailed": "Non è stato possibile avviare questo scambio. Riprova.",
         "keep": "Mantieni lo scambio",
+        "decline": "Rifiuta scambio",
+        "declineTitle": "Rifiutare questo scambio di gruppo?",
+        "declineDescription": "Non farai più parte di questo scambio e chi lo organizza verrà avvisato. Se cambi idea, chi lo organizza dovrà aggiungerti di nuovo.",
+        "declineFailed": "Non è stato possibile toglierti da questo scambio. Riprova.",
+        "stay": "Continua a partecipare",
         "removeTitle": "Togliere {{name}}?",
         "removeDescription": "Non farà più parte di questo scambio. Potrai aggiungerla di nuovo.",
         "removeFailed": "Non è stato possibile togliere questa persona. Riprova.",
@@ -101,6 +107,7 @@
         "waitingOrganiser": "Qualcuno in questo scambio ha chiesto che un coordinatore esamini i suoi scambi. Andrà avanti quando un coordinatore lo approverà, e a quel punto a tutti verrà chiesto di confermare le proprie ore.",
         "waitingChange": "Puoi ancora aggiungere o togliere persone, oppure annullare lo scambio.",
         "waitingOthers": "Questo scambio è in attesa che un coordinatore lo esamini. Per ora non devi fare nulla.",
+        "canDecline": "Se non vuoi partecipare, puoi rifiutare.",
         "refused": "Un coordinatore non ha approvato questo scambio, che quindi è stato annullato. Nessuna ora è stata guadagnata o pagata.",
         "refusedReason": "Motivo: {{reason}}"
       },
@@ -110,6 +117,7 @@
         "confirm": "Le tue ore sono confermate.",
         "complete": "Scambio completato.",
         "cancel": "Scambio annullato.",
+        "decline": "Scambio rifiutato. Non ne fai più parte.",
         "added": "{{name}}: aggiunta riuscita.",
         "removed": "{{name}}: rimozione riuscita."
       }

@@ -17,12 +17,14 @@
  * - "You will earn / pay N hours" for the signed-in participant
  * - Completed: transaction receipt
  * - Cancelled: notice
+ * - Somebody taking part can decline; the organiser sees who did
+ * - A warning when somebody cannot pay yet. It never stops anything
  *
  * Route: /group-exchanges/:id
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { motion } from '@/lib/motion';
 
 import ArrowLeftRight from 'lucide-react/icons/arrow-left-right';
@@ -107,6 +109,12 @@ interface GroupExchangeDetail {
   coordinator_decision?: 'approved' | 'refused' | null;
   // Organiser only: why nobody could approve it as it is now.
   waiting_problem?: string | null;
+  // The next three are missing on a server that does not have declining yet: show nothing then.
+  can_decline?: boolean;
+  // Organiser only: who declined, as a full sentence in the reader's language.
+  declined_notice?: string | null;
+  // Somebody cannot pay their share yet, in the reader's language. Never blocks anything.
+  credit_warning?: string | null;
   completed_at: string | null;
   created_at: string;
   updated_at: string;
@@ -150,11 +158,22 @@ const STATUS_CONFIGS: Record<GroupExchangeStatus, StatusConfig> = {
 // Component
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** The request may or may not have reached the server. */
+function hadNoAnswer(response: { code?: string }): boolean {
+  return response.code === 'NETWORK_ERROR' || response.code === 'TIMEOUT';
+}
+
+/** Each exchange gets its own page, so an answer about one can never change another. */
 export function GroupExchangeDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  return <GroupExchangeDetailContent key={id} id={id} />;
+}
+
+function GroupExchangeDetailContent({ id }: { id: string | undefined }) {
   const { t } = useTranslation('group_exchanges');
   usePageTitle(t('detail.page_title'));
-  const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { key: visit } = useLocation();
   const { user } = useAuth();
   const { tenantPath } = useTenant();
   const toast = useToast();
@@ -176,6 +195,22 @@ export function GroupExchangeDetailPage() {
   // Cancel modal
   const [showCancelModal, setShowCancelModal] = useState(false);
 
+  // Decline modal
+  const [showDeclineModal, setShowDeclineModal] = useState(false);
+
+  // Starting can answer with a credit warning: the organiser must see it straight away.
+  const creditWarningRef = useRef<HTMLDivElement | null>(null);
+  const showCreditWarningRef = useRef(false);
+
+  // Declining was sent but no answer came, so it may have worked.
+  const declineUnansweredRef = useRef(false);
+  const isShownRef = useRef(false);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+
   // Add participant modal
   const [showAddParticipantModal, setShowAddParticipantModal] = useState(false);
   const [addRole, setAddRole] = useState<'provider' | 'receiver'>('provider');
@@ -187,8 +222,16 @@ export function GroupExchangeDetailPage() {
   // Data loading
   // ─────────────────────────────────────────────────────────────────────────
 
+  // They can no longer open this page, so Back must not lead to it.
+  const leaveAfterDecline = useCallback(() => {
+    toastRef.current.success(tRef.current('toast.exchange_declined'));
+    if (mountedRef.current) navigate(tenantPath('/group-exchanges'), { replace: true });
+  }, [navigate, tenantPath]);
+  const leaveAfterDeclineRef = useRef(leaveAfterDecline);
+  leaveAfterDeclineRef.current = leaveAfterDecline;
+
   const loadExchange = useCallback(async () => {
-    if (!id) return;
+    if (!id || !mountedRef.current) return;
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -200,9 +243,15 @@ export function GroupExchangeDetailPage() {
 
       if (controller.signal.aborted) return;
       if (response.success && response.data) {
+        isShownRef.current = true;
         setExchange(response.data);
+      } else if (declineUnansweredRef.current && ['FORBIDDEN', 'NOT_FOUND'].includes(response.code ?? '')) {
+        // No longer allowed to open it: declining did work.
+        declineUnansweredRef.current = false;
+        leaveAfterDeclineRef.current();
       } else {
-        setError(tRef.current('detail.not_found'));
+        // With no connection, what is already on screen is still the best there is.
+        if (!hadNoAnswer(response) || !isShownRef.current) setError(tRef.current('detail.not_found'));
       }
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -213,9 +262,17 @@ export function GroupExchangeDetailPage() {
     }
   }, [id]);
 
+  // `visit` changes when a notification about this exchange is opened while it is on screen.
   useEffect(() => {
     loadExchange();
-  }, [loadExchange]);
+  }, [loadExchange, visit]);
+
+  useEffect(() => {
+    if (isLoading || !showCreditWarningRef.current) return;
+    showCreditWarningRef.current = false;
+    creditWarningRef.current?.scrollIntoView?.({ block: 'center' });
+    creditWarningRef.current?.focus({ preventScroll: true });
+  }, [isLoading, exchange]);
 
   // ─────────────────────────────────────────────────────────────────────────
   // Derived state
@@ -240,6 +297,8 @@ export function GroupExchangeDetailPage() {
   const canStartExchange = isOrganizer && ['draft', 'pending_participants'].includes(exchange?.status ?? '') && providers.length >= 1 && receivers.length >= 1;
   const canConfirm = isParticipant && exchange?.status === 'pending_confirmation' && currentUserParticipant && !currentUserParticipant.confirmed;
   const canComplete = isOrganizer && exchange?.status === 'pending_confirmation' && allConfirmed;
+  const canDecline = exchange?.can_decline === true;
+  const showCreditsNote = isOrganizer && exchange?.credit_warning !== undefined && ['draft', 'pending_participants'].includes(exchange?.status ?? '');
   const canCancel = isOrganizer && !['completed', 'cancelled'].includes(exchange?.status ?? '');
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -254,14 +313,16 @@ export function GroupExchangeDetailPage() {
       // Dedicated action endpoint. Status changes never went through PUT (the
       // update allow-list excludes `status` by design), so the old "Start" was a
       // silent no-op that left the exchange stuck in draft forever.
-      const response = await api.post<GroupExchangeDetail>(`/v2/group-exchanges/${exchange.id}/start`);
+      const response = await api.post<GroupExchangeDetail>(`/v2/group-exchanges/${exchange.id}/start`, { terms_token: exchange.terms_token });
       if (response.success) {
         toastRef.current.success(tRef.current(
           response.data?.status === 'pending_broker' ? 'toast.exchange_waiting' : 'toast.exchange_started'
         ));
+        showCreditWarningRef.current = !!response.data?.credit_warning;
         loadExchange();
       } else {
         toastRef.current.error(response.error || tRef.current('toast.start_failed'));
+        loadExchange();
       }
     } catch (err) {
       toastRef.current.error(tRef.current('toast.start_failed'));
@@ -294,6 +355,31 @@ export function GroupExchangeDetailPage() {
     }
   }
 
+  async function handleDecline() {
+    if (!exchange) return;
+
+    try {
+      setIsSubmitting(true);
+      const response = await api.post<{ declined: boolean }>(`/v2/group-exchanges/${exchange.id}/decline`);
+      setShowDeclineModal(false);
+      if (response.success) {
+        leaveAfterDecline();
+      } else {
+        declineUnansweredRef.current = hadNoAnswer(response);
+        toastRef.current.error(response.error || tRef.current('toast.decline_failed'));
+        loadExchange();
+      }
+    } catch (err) {
+      setShowDeclineModal(false);
+      declineUnansweredRef.current = true;
+      toastRef.current.error(tRef.current('toast.decline_failed'));
+      logError('Failed to decline group exchange', err);
+      loadExchange();
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
   async function handleComplete() {
     if (!exchange) return;
 
@@ -308,6 +394,8 @@ export function GroupExchangeDetailPage() {
         loadExchange();
       } else {
         toastRef.current.error(tRef.current('toast.complete_failed'), response.error || tRef.current('toast.error_occurred'));
+        // Somebody may have declined since: then it is a draft again.
+        loadExchange();
       }
     } catch (err) {
       toastRef.current.error(tRef.current('toast.complete_failed'));
@@ -584,12 +672,27 @@ export function GroupExchangeDetailPage() {
           </div>
         </div>
 
+        {/* Written by the server, in the reader's language. */}
+        {exchange.declined_notice && (
+          <div className="flex items-start gap-2 bg-amber-500/10 rounded-lg p-4 mt-4">
+            <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-theme-warning" aria-hidden="true" />
+            <p className="min-w-0 break-words text-sm font-medium text-theme-primary">{exchange.declined_notice}</p>
+          </div>
+        )}
+        {exchange.credit_warning && (
+          <div ref={creditWarningRef} tabIndex={-1} className="flex items-start gap-2 bg-amber-500/10 rounded-lg p-4 mt-4">
+            <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-theme-warning" aria-hidden="true" />
+            <p className="min-w-0 break-words text-sm font-medium text-theme-primary">{exchange.credit_warning}</p>
+          </div>
+        )}
+
         {/* Waiting for a coordinator. Never say or hint who asked. */}
         {isWaitingForCoordinator && (
           <div className="bg-accent/10 rounded-lg p-4 mt-4">
             <h3 className="text-sm font-medium text-theme-primary mb-1">{t('status.pending_broker')}</h3>
             <p className="text-theme-muted text-sm">
               {t(isOrganizer ? 'detail.waiting_organizer' : 'detail.waiting_participant')}
+              {canDecline && ` ${t('detail.how_decline')}`}
             </p>
             {/* It can be changed while it waits, into something nobody can approve. */}
             {exchange.waiting_problem && (
@@ -621,6 +724,8 @@ export function GroupExchangeDetailPage() {
               <li>{t('detail.how_activity')}</li>
               <li>{t('detail.how_complete')}</li>
             </ol>
+            {canDecline && <p className="mt-2 text-sm text-theme-muted">{t('detail.how_decline')}</p>}
+            {showCreditsNote && <p className="mt-2 text-sm text-theme-muted">{t('detail.how_credits')}</p>}
           </section>
         )}
 
@@ -658,7 +763,7 @@ export function GroupExchangeDetailPage() {
         )}
 
         {/* Actions */}
-        {(canAddParticipants || canStartExchange || canConfirm || canComplete || canCancel) && (
+        {(canAddParticipants || canStartExchange || canConfirm || canDecline || canComplete || canCancel) && (
           <div className="flex flex-wrap gap-3 pt-4 mt-4 border-t border-theme-default">
             {canAddParticipants && (
               <Button
@@ -692,6 +797,15 @@ export function GroupExchangeDetailPage() {
                 isLoading={isSubmitting}
               >
                 {t('detail.confirm_my_hours')}
+              </Button>
+            )}
+            {canDecline && (
+              <Button
+                variant="bordered"
+                className="text-theme-primary"
+                onPress={() => setShowDeclineModal(true)}
+              >
+                {t('detail.decline_exchange')}
               </Button>
             )}
             {canComplete && (
@@ -882,6 +996,40 @@ export function GroupExchangeDetailPage() {
             </Button>
             <Button color="danger" onPress={handleCancel} isLoading={isSubmitting}>
               {t('detail.cancel_exchange')}
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+
+      {/* Decline Confirmation Modal */}
+      <Modal
+        isOpen={showDeclineModal}
+        onClose={() => { if (!isSubmitting) setShowDeclineModal(false); }}
+        classNames={{
+          base: 'bg-overlay border border-theme-default',
+          header: 'border-b border-theme-default',
+          body: 'py-6',
+          footer: 'border-t border-theme-default',
+        }}
+      >
+        <ModalContent>
+          <ModalHeader className="text-theme-primary">{t('detail.decline_modal_title')}</ModalHeader>
+          <ModalBody>
+            <p className="text-theme-muted">
+              {t('detail.decline_modal_body')}
+            </p>
+          </ModalBody>
+          <ModalFooter>
+            <Button
+              variant="flat"
+              onPress={() => setShowDeclineModal(false)}
+              isDisabled={isSubmitting}
+              className="bg-theme-elevated text-theme-primary"
+            >
+              {t('detail.stay_in_exchange')}
+            </Button>
+            <Button color="danger" onPress={handleDecline} isLoading={isSubmitting}>
+              {t('detail.decline_exchange')}
             </Button>
           </ModalFooter>
         </ModalContent>

@@ -23,10 +23,24 @@ return [
         'contact_not_allowed' => 'Two of the people in this exchange may not be in contact with each other, so it cannot be approved as it is. You can refuse it and tell the organiser what to change.',
         'too_long' => 'Use :max characters or fewer.',
     ],
+    // Shown to someone taking part, or to the organiser.
+    'decline' => [
+        'organiser' => 'You organise this exchange, so you cannot decline it. You can cancel it, or take yourself out of it.',
+        'closed' => 'This exchange has already been completed or cancelled.',
+        'not_in' => 'You are not taking part in this exchange.',
+        'notice' => 'No longer in this exchange because they declined: :names. Check the people and the hours before it goes ahead.',
+    ],
+    // Shown while an exchange is open. `effect` always follows `own`, `others` or both.
+    'credits' => [
+        'own' => 'You do not have enough time credits yet to pay your share.',
+        'others' => 'Not enough time credits yet to pay their share: :names.',
+        'effect' => 'The exchange can still go ahead, but it cannot be completed until everyone paying has enough.',
+    ],
     'ledger' => [
         'to_fund' => 'Group exchange ":title" — leftover hours to the community time fund',
     ],
     'fund' => [
         'description' => 'Leftover hours from the group exchange ":title"',
     ],
+    'start_changed' => 'This exchange has changed since you opened it. Check the people and the hours, then start it.',
 ];

@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Mobile API Consumer Ledger
 
-Last reviewed: 2026-12-25
+Last reviewed: 2026-12-26
 
 > GENERATED FILE — do not edit by hand.
 > Regenerate with `npm run api:ledger` from `mobile/`.
@@ -14,7 +14,7 @@ Every Laravel endpoint the Expo client calls, and whether the API still exposes 
 The Jest suite mocks the HTTP client, so it cannot detect a renamed or deleted route.
 This ledger is the compensating control.
 
-Verified against: `docs/generated/laravel-api-route-inventory.json (2417 distinct API paths)`
+Verified against: `docs/generated/laravel-api-route-inventory.json (2422 distinct API paths)`
 
 > Not verified against `openapi.json`. That file documents only a subset of the
 > application routes and has produced false drift findings for working endpoints.
@@ -22,12 +22,12 @@ Verified against: `docs/generated/laravel-api-route-inventory.json (2417 distinc
 | Measure | Count |
 | --- | --- |
 | API modules read | 71 |
-| Call sites | 800 |
-| Distinct method + endpoint pairs | 641 |
-| Verified against openapi.json | 641 |
+| Call sites | 805 |
+| Distinct method + endpoint pairs | 645 |
+| Verified against openapi.json | 645 |
 | **Missing from Laravel routes** | **0** |
 | **Method mismatch** | **0** |
-| Dynamic, not verifiable | 103 |
+| Dynamic, not verifiable | 104 |
 | Inline `fetch()` bypassing the client | 0 |
 
 ## Not verifiable (endpoint assembled at runtime)
@@ -99,36 +99,37 @@ and the places a contract test earns the most.
 | eventTickets.ts:138 | GET | variable "endpoint" is assigned more than one endpoint in this module |
 | eventTickets.ts:149 | POST | variable "endpoint" is assigned more than one endpoint in this module |
 | eventTickets.ts:161 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:965 | GET | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1123 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1141 | GET | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1153 | PUT | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1165 | DELETE | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1179 | GET | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1201 | GET | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1224 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1235 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1249 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1262 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1285 | GET | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1291 | GET | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1307 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1323 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1334 | GET | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1340 | GET | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1346 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1352 | GET | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1364 | GET | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1374 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1389 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1406 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1412 | PUT | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1421 | PUT | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1430 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1441 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1452 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1458 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| events.ts:1509 | POST | endpoint literal nests a template inside an interpolation and could not be resolved statically |
+| events.ts:982 | GET | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1136 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1156 | GET | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1169 | GET | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1181 | PUT | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1194 | DELETE | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1208 | GET | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1230 | GET | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1253 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1264 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1282 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1295 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1318 | GET | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1324 | GET | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1340 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1356 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1367 | GET | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1373 | GET | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1379 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1385 | GET | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1397 | GET | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1407 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1422 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1439 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1445 | PUT | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1454 | PUT | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1463 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1474 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1485 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1513 | POST | variable "endpoint" is assigned more than one endpoint in this module |
+| events.ts:1567 | POST | endpoint literal nests a template inside an interpolation and could not be resolved statically |
 | feed.ts:348 | GET | variable "path" is not a literal endpoint in this module |
 | ideation.ts:211 | POST | variable "endpoint" is assigned more than one endpoint in this module |
 | ideation.ts:212 | POST | variable "endpoint" is assigned more than one endpoint in this module |
@@ -149,22 +150,22 @@ and the places a contract test earns the most.
 | POST | `/api/ai/chat/feedback` | chat.ts:131 |
 | GET | `/api/ai/chat/starters` | chat.ts:121 |
 | GET | `/api/ai/conversations/{param}` | chat.ts:117 |
-| POST | `/api/auth/forgot-password` | auth.ts:284 |
-| POST | `/api/auth/login` | auth.ts:258 |
-| POST | `/api/auth/logout` | auth.ts:423 |
-| POST | `/api/auth/refresh-token` | auth.ts:437 |
-| POST | `/api/auth/resend-verification-by-email` | auth.ts:357 |
-| POST | `/api/auth/reset-password` | auth.ts:300 |
-| POST | `/api/auth/verify-email` | auth.ts:326 |
-| POST | `/api/totp/verify` | auth.ts:161 |
+| POST | `/api/auth/forgot-password` | auth.ts:293 |
+| POST | `/api/auth/login` | auth.ts:267 |
+| POST | `/api/auth/logout` | auth.ts:432 |
+| POST | `/api/auth/refresh-token` | auth.ts:446 |
+| POST | `/api/auth/resend-verification-by-email` | auth.ts:366 |
+| POST | `/api/auth/reset-password` | auth.ts:309 |
+| POST | `/api/auth/verify-email` | auth.ts:335 |
+| POST | `/api/totp/verify` | auth.ts:170 |
 | POST | `/api/v2/appreciations` | appreciations.ts:70 |
 | POST | `/api/v2/appreciations/{param}/react` | appreciations.ts:80 |
-| POST | `/api/v2/auth/2fa/setup` | auth.ts:148, twoFactor.ts:77 |
+| POST | `/api/v2/auth/2fa/setup` | auth.ts:157, twoFactor.ts:77 |
 | GET | `/api/v2/auth/2fa/status` | twoFactor.ts:60 |
-| POST | `/api/v2/auth/2fa/verify` | auth.ts:155, twoFactor.ts:87 |
-| POST | `/api/v2/auth/register` | auth.ts:273 |
-| GET | `/api/v2/auth/registration-info` | auth.ts:385 |
-| POST | `/api/v2/auth/validate-invite` | auth.ts:397 |
+| POST | `/api/v2/auth/2fa/verify` | auth.ts:164, twoFactor.ts:87 |
+| POST | `/api/v2/auth/register` | auth.ts:282 |
+| GET | `/api/v2/auth/registration-info` | auth.ts:394 |
+| POST | `/api/v2/auth/validate-invite` | auth.ts:406 |
 | GET | `/api/v2/blog` | blog.ts:43 |
 | GET | `/api/v2/blog/{param}` | blog.ts:54 |
 | GET | `/api/v2/blog/categories` | blog.ts:63 |
@@ -219,25 +220,28 @@ and the places a contract test earns the most.
 | GET | `/api/v2/courses/quizzes/{param}` | courses.ts:311 |
 | POST | `/api/v2/courses/quizzes/{param}/attempt` | courses.ts:328 |
 | GET | `/api/v2/donations/{param}/receipt` | donations.ts:50 |
+| DELETE | `/api/v2/events/{param}` | events.ts:1500 |
 | PUT | `/api/v2/events/{param}/agenda/order` | eventAgendaManagement.ts:79 |
 | POST | `/api/v2/events/{param}/agenda/sessions` | eventAgendaManagement.ts:52 |
 | PUT | `/api/v2/events/{param}/agenda/sessions/{param}` | eventAgendaManagement.ts:59 |
 | POST | `/api/v2/events/{param}/agenda/sessions/{param}/cancel` | eventAgendaManagement.ts:69 |
 | GET | `/api/v2/events/{param}/analytics` | eventAnalytics.ts:120 |
+| POST | `/api/v2/events/{param}/cancel` | events.ts:1495 |
 | GET | `/api/v2/events/{param}/federation-status` | eventFederation.ts:44 |
+| PUT | `/api/v2/events/{param}/image-description` | events.ts:1505 |
 | GET | `/api/v2/events/{param}/lifecycle-history` | eventLifecycleHistory.ts:62 |
 | GET | `/api/v2/events/{param}/people` | eventPeople.ts:116 |
 | GET | `/api/v2/events/{param}/people/{param}/history` | eventPeople.ts:66 |
 | POST | `/api/v2/events/{param}/people/bulk` | eventPeople.ts:173 |
-| DELETE | `/api/v2/events/{param}/rsvp` | events.ts:1133 |
+| DELETE | `/api/v2/events/{param}/rsvp` | events.ts:1146 |
 | GET | `/api/v2/events/{param}/safety/reviews` | eventSafetyManagement.ts:84 |
 | POST | `/api/v2/events/{param}/safety/reviews` | eventSafetyManagement.ts:90 |
 | DELETE | `/api/v2/events/{param}/safety/reviews/{param}` | eventSafetyManagement.ts:95 |
 | GET | `/api/v2/events/{param}/staff` | eventStaff.ts:57 |
 | POST | `/api/v2/events/{param}/staff` | eventStaff.ts:85 |
 | DELETE | `/api/v2/events/{param}/staff/{param}` | eventStaff.ts:92 |
-| DELETE | `/api/v2/events/{param}/waitlist` | events.ts:1254 |
-| GET | `/api/v2/events/{param}/waitlist` | events.ts:1240 |
+| DELETE | `/api/v2/events/{param}/waitlist` | events.ts:1287 |
+| GET | `/api/v2/events/{param}/waitlist` | events.ts:1269 |
 | GET | `/api/v2/exchanges` | exchangeRequests.ts:114 |
 | POST | `/api/v2/exchanges` | client.ts:829, exchanges.ts:268 |
 | DELETE | `/api/v2/exchanges/{param}` | exchangeRequests.ts:209 |
@@ -251,7 +255,7 @@ and the places a contract test earns the most.
 | GET | `/api/v2/exchanges/check` | exchanges.ts:263 |
 | GET | `/api/v2/exchanges/config` | exchanges.ts:258 |
 | GET | `/api/v2/exchanges/needs-attention-count` | exchangeRequests.ts:134 |
-| GET | `/api/v2/explore` | explore.ts:184 |
+| GET | `/api/v2/explore` | explore.ts:182 |
 | GET | `/api/v2/federation/activity` | federation.ts:277 |
 | GET | `/api/v2/federation/connections` | federation.ts:395 |
 | POST | `/api/v2/federation/connections` | federation.ts:415 |
@@ -321,16 +325,17 @@ and the places a contract test earns the most.
 | DELETE | `/api/v2/group-chatrooms/{param}` | groups.ts:896 |
 | GET | `/api/v2/group-chatrooms/{param}/messages` | groups.ts:905 |
 | POST | `/api/v2/group-chatrooms/{param}/messages` | groups.ts:913 |
-| GET | `/api/v2/group-exchanges` | groupExchanges.ts:155 |
-| POST | `/api/v2/group-exchanges` | groupExchanges.ts:164, groupExchanges.ts:169 |
-| DELETE | `/api/v2/group-exchanges/{param}` | groupExchanges.ts:181 |
-| GET | `/api/v2/group-exchanges/{param}` | groupExchanges.ts:159 |
-| POST | `/api/v2/group-exchanges/{param}/complete` | groupExchanges.ts:177 |
-| POST | `/api/v2/group-exchanges/{param}/confirm` | groupExchanges.ts:173 |
-| POST | `/api/v2/group-exchanges/{param}/participants` | groupExchanges.ts:203 |
-| DELETE | `/api/v2/group-exchanges/{param}/participants/{param}` | groupExchanges.ts:208 |
-| POST | `/api/v2/group-exchanges/{param}/start` | groupExchanges.ts:191 |
-| POST | `/api/v2/group-exchanges/preview` | groupExchanges.ts:186 |
+| GET | `/api/v2/group-exchanges` | groupExchanges.ts:168 |
+| POST | `/api/v2/group-exchanges` | groupExchanges.ts:177, groupExchanges.ts:182 |
+| DELETE | `/api/v2/group-exchanges/{param}` | groupExchanges.ts:199 |
+| GET | `/api/v2/group-exchanges/{param}` | groupExchanges.ts:172 |
+| POST | `/api/v2/group-exchanges/{param}/complete` | groupExchanges.ts:190 |
+| POST | `/api/v2/group-exchanges/{param}/confirm` | groupExchanges.ts:186 |
+| POST | `/api/v2/group-exchanges/{param}/decline` | groupExchanges.ts:195 |
+| POST | `/api/v2/group-exchanges/{param}/participants` | groupExchanges.ts:225 |
+| DELETE | `/api/v2/group-exchanges/{param}/participants/{param}` | groupExchanges.ts:230 |
+| POST | `/api/v2/group-exchanges/{param}/start` | groupExchanges.ts:213 |
+| POST | `/api/v2/group-exchanges/preview` | groupExchanges.ts:204 |
 | GET | `/api/v2/group-templates` | groups.ts:719 |
 | GET | `/api/v2/groups` | groups.ts:597, volunteeringVolunteer.ts:544 |
 | POST | `/api/v2/groups` | groups.ts:706, groups.ts:711 |
@@ -624,7 +629,7 @@ and the places a contract test earns the most.
 | POST | `/api/v2/podcasts/episodes/{param}/reaction` | podcasts.ts:222 |
 | POST | `/api/v2/podcasts/episodes/{param}/report` | podcasts.ts:229 |
 | GET | `/api/v2/podcasts/mine` | podcasts.ts:246 |
-| GET | `/api/v2/polls` | events.ts:1272, polls.ts:91 |
+| GET | `/api/v2/polls` | events.ts:1305, polls.ts:91 |
 | POST | `/api/v2/polls` | polls.ts:76, polls.ts:77 |
 | DELETE | `/api/v2/polls/{param}` | polls.ts:126 |
 | GET | `/api/v2/polls/{param}` | polls.ts:104 |
@@ -632,7 +637,7 @@ and the places a contract test earns the most.
 | POST | `/api/v2/polls/{param}/close` | polls.ts:122 |
 | POST | `/api/v2/polls/{param}/rank` | polls.ts:81 |
 | GET | `/api/v2/polls/{param}/ranked-results` | polls.ts:87 |
-| POST | `/api/v2/polls/{param}/vote` | events.ts:1280 |
+| POST | `/api/v2/polls/{param}/vote` | events.ts:1313 |
 | GET | `/api/v2/polls/categories` | polls.ts:100 |
 | GET | `/api/v2/public-page-content/{param}` | staticPages.ts:77 |
 | POST | `/api/v2/reactions` | feed.ts:400 |
@@ -673,15 +678,15 @@ and the places a contract test earns the most.
 | POST | `/api/v2/users/{param}/report` | memberReports.ts:66 |
 | GET | `/api/v2/users/blocked` | settings.ts:133 |
 | DELETE | `/api/v2/users/me` | settings.ts:129 |
-| GET | `/api/v2/users/me` | auth.ts:432 |
-| PUT | `/api/v2/users/me` | profile.ts:26 |
+| GET | `/api/v2/users/me` | auth.ts:441 |
+| PUT | `/api/v2/users/me` | profile.ts:31 |
 | GET | `/api/v2/users/me/activity/dashboard` | activity.ts:72 |
-| POST | `/api/v2/users/me/avatar` | profile.ts:96 |
+| POST | `/api/v2/users/me/avatar` | profile.ts:101 |
 | GET | `/api/v2/users/me/match-preferences` | matches.ts:348 |
 | PUT | `/api/v2/users/me/match-preferences` | matches.ts:370 |
 | GET | `/api/v2/users/me/parent-accounts` | settings.ts:167 |
 | PUT | `/api/v2/users/me/parent-accounts/{param}/permissions` | settings.ts:208 |
-| POST | `/api/v2/users/me/password` | profile.ts:39 |
+| POST | `/api/v2/users/me/password` | profile.ts:44 |
 | GET | `/api/v2/users/me/preferences` | settings.ts:153 |
 | PUT | `/api/v2/users/me/preferences` | settings.ts:158 |
 | GET | `/api/v2/users/me/skills` | endorsements.ts:188 |

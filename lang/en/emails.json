@@ -10,7 +10,11 @@
     "approved_subject": "Approved: {{title}}",
     "approved_title": "Exchange approved",
     "refused_subject": "Not approved: {{title}}",
-    "refused_title": "Exchange not approved"
+    "refused_title": "Exchange not approved",
+    "declined_subject": "Someone declined: {{title}}",
+    "declined_title": "Someone is no longer taking part",
+    "declined_draft_again_subject": "Someone declined: {{title}}",
+    "declined_draft_again_title": "Someone is no longer taking part"
   },
   "vetting_renewal": {
     "subject": "Safeguarding certification review due for :name",

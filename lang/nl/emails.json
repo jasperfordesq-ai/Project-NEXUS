@@ -10,7 +10,11 @@
     "approved_subject": "Goedgekeurd: {{title}}",
     "approved_title": "Uitwisseling goedgekeurd",
     "refused_subject": "Niet goedgekeurd: {{title}}",
-    "refused_title": "Uitwisseling niet goedgekeurd"
+    "refused_title": "Uitwisseling niet goedgekeurd",
+    "declined_subject": "Iemand heeft zich afgemeld: {{title}}",
+    "declined_title": "Iemand doet niet meer mee",
+    "declined_draft_again_subject": "Iemand heeft zich afgemeld: {{title}}",
+    "declined_draft_again_title": "Iemand doet niet meer mee"
   },
   "gdpr_request": {
     "subject": "We hebben je gegevensverzoek ontvangen",

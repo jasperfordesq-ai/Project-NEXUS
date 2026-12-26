@@ -23,10 +23,24 @@ return [
         'contact_not_allowed' => 'Twee van de mensen in deze uitwisseling mogen geen contact met elkaar hebben, dus deze kan zo niet worden goedgekeurd. Je kunt haar afwijzen en de organisator vertellen wat er moet veranderen.',
         'too_long' => 'Gebruik maximaal :max tekens.',
     ],
+    // Shown to someone taking part, or to the organiser.
+    'decline' => [
+        'organiser' => 'Jij organiseert deze uitwisseling, dus je kunt je er niet voor afmelden. Je kunt haar annuleren of jezelf eruit halen.',
+        'closed' => 'Deze uitwisseling is al afgerond of geannuleerd.',
+        'not_in' => 'Je doet niet mee aan deze uitwisseling.',
+        'notice' => 'Afgemeld en niet meer in deze uitwisseling: :names. Controleer de mensen en de uren voordat zij doorgaat.',
+    ],
+    // Shown while an exchange is open. `effect` always follows `own`, `others` or both.
+    'credits' => [
+        'own' => 'Je hebt nog niet genoeg tijdkredieten om jouw deel te betalen.',
+        'others' => 'Nog niet genoeg tijdkredieten om hun deel te betalen: :names.',
+        'effect' => 'De uitwisseling kan gewoon doorgaan, maar kan pas worden afgerond als iedereen die betaalt genoeg heeft.',
+    ],
     'ledger' => [
         'to_fund' => 'Groepsruil ":title" — overgebleven uren naar het Gemeenschapsfonds',
     ],
     'fund' => [
         'description' => 'Overgebleven uren van de groepsruil ":title"',
     ],
+    'start_changed' => 'Deze uitwisseling is gewijzigd sinds je haar hebt geopend. Controleer de mensen en de uren en start haar daarna.',
 ];

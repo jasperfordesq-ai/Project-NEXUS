@@ -23,10 +23,24 @@ return [
         'contact_not_allowed' => 'Dwie osoby z tej wymiany nie mogą się ze sobą kontaktować, więc nie można jej zatwierdzić w tej postaci. Możesz ją odrzucić i napisać organizatorowi, co trzeba zmienić.',
         'too_long' => 'Użyj najwyżej :max znaków.',
     ],
+    // Shown to someone taking part, or to the organiser.
+    'decline' => [
+        'organiser' => 'To Ty organizujesz tę wymianę, więc nie możesz odmówić udziału. Możesz ją anulować albo usunąć z niej siebie.',
+        'closed' => 'Ta wymiana została już zakończona lub anulowana.',
+        'not_in' => 'Nie bierzesz udziału w tej wymianie.',
+        'notice' => 'Poza tą wymianą po odmowie udziału: :names. Sprawdź osoby i godziny, zanim wymiana się odbędzie.',
+    ],
+    // Shown while an exchange is open. `effect` always follows `own`, `others` or both.
+    'credits' => [
+        'own' => 'Nie masz jeszcze wystarczającej liczby kredytów czasowych, aby zapłacić swoją część.',
+        'others' => 'Na razie za mało kredytów czasowych, aby zapłacić swoją część: :names.',
+        'effect' => 'Wymiana może się odbyć, ale nie będzie można jej zakończyć, dopóki wszystkie płacące osoby nie będą miały dość kredytów.',
+    ],
     'ledger' => [
         'to_fund' => 'Wymiana grupowa „:title” — pozostałe godziny do Funduszu społeczności',
     ],
     'fund' => [
         'description' => 'Pozostałe godziny z wymiany grupowej „:title”',
     ],
+    'start_changed' => 'Ta wymiana zmieniła się od czasu jej otwarcia. Sprawdź osoby i godziny, a potem ją rozpocznij.',
 ];

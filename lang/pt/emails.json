@@ -10,7 +10,11 @@
     "approved_subject": "Aprovada: {{title}}",
     "approved_title": "Troca aprovada",
     "refused_subject": "Não aprovada: {{title}}",
-    "refused_title": "Troca não aprovada"
+    "refused_title": "Troca não aprovada",
+    "declined_subject": "Alguém recusou participar: {{title}}",
+    "declined_title": "Alguém já não participa",
+    "declined_draft_again_subject": "Alguém recusou participar: {{title}}",
+    "declined_draft_again_title": "Alguém já não participa"
   },
   "gdpr_request": {
     "subject": "Recebemos o seu pedido de dados",

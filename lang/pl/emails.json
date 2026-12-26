@@ -10,7 +10,11 @@
     "approved_subject": "Zatwierdzono: {{title}}",
     "approved_title": "Wymiana zatwierdzona",
     "refused_subject": "Nie zatwierdzono: {{title}}",
-    "refused_title": "Wymiana niezatwierdzona"
+    "refused_title": "Wymiana niezatwierdzona",
+    "declined_subject": "Ktoś odmówił udziału: {{title}}",
+    "declined_title": "Ktoś nie bierze już udziału",
+    "declined_draft_again_subject": "Ktoś odmówił udziału: {{title}}",
+    "declined_draft_again_title": "Ktoś nie bierze już udziału"
   },
   "gdpr_request": {
     "subject": "Otrzymaliśmy Twoje żądanie dotyczące danych",

@@ -131,6 +131,10 @@
     "cancel_modal_title": "Gruppentausch abbrechen?",
     "cancel_modal_body": "Möchten Sie diesen Gruppentausch wirklich abbrechen? Diese Aktion kann nicht rückgängig gemacht werden. Es werden keine Transaktionen erstellt.",
     "keep_exchange": "Tausch beibehalten",
+    "decline_exchange": "Tausch ablehnen",
+    "decline_modal_title": "Diesen Gruppentausch ablehnen?",
+    "decline_modal_body": "Sie werden aus diesem Tausch herausgenommen, und die organisierende Person wird informiert. Wenn Sie es sich anders überlegen, muss die organisierende Person Sie wieder hinzufügen.",
+    "stay_in_exchange": "Im Tausch bleiben",
     "add_participant_title": "Teilnehmende hinzufügen",
     "search_members_placeholder": "Mitglieder nach Name suchen...",
     "search_members_aria": "Mitglieder suchen",
@@ -146,7 +150,9 @@
     "how_start": "Die organisierende Person startet den Austausch. Alle Beteiligten werden dann gebeten, ihre Stunden zu bestätigen.",
     "how_coordinator": "Wenn jemand der Beteiligten darum gebeten hat, dass die eigenen Tauschvorgänge von der Koordination angesehen werden, liest die Koordination den Tausch zuerst.",
     "how_activity": "Mit der Bestätigung stimmst du den Stunden zu. Die Aktivität selbst findet so statt, wie ihr sie gemeinsam vereinbart: persönlich, telefonisch oder per Videoanruf. Die Plattform erstellt keinen Besprechungslink, also klärt die Details per Nachricht.",
-    "how_complete": "Wenn alle bestätigt haben, schließt die organisierende Person den Austausch ab und die Zeitguthaben werden zwischen den Wallets der Mitglieder übertragen."
+    "how_complete": "Wenn alle bestätigt haben, schließt die organisierende Person den Austausch ab und die Zeitguthaben werden zwischen den Wallets der Mitglieder übertragen.",
+    "how_decline": "Wer nicht teilnehmen möchte, kann den Tausch jederzeit ablehnen, bis er abgeschlossen ist.",
+    "how_credits": "Wenn jemand nicht genug Zeitguthaben zum Bezahlen hat, wird das hier angezeigt, sobald alle um Bestätigung gebeten wurden."
   },
   "create": {
     "page_title": "Gruppentausch erstellen",
@@ -205,6 +211,8 @@
     "error_occurred": "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.",
     "exchange_cancelled": "Tausch abgebrochen",
     "cancel_failed": "Wir konnten dieses Tauschgeschäft nicht stornieren. Bitte versuchen Sie es noch einmal.",
+    "exchange_declined": "Sie sind nicht mehr in diesem Tausch. Die organisierende Person wurde informiert.",
+    "decline_failed": "Wir konnten diesen Tausch nicht ablehnen. Bitte versuchen Sie es noch einmal.",
     "participant_added": "Teilnehmende(r) hinzugefügt",
     "add_participant_failed": "Wir konnten diese Person nicht hinzufügen. Bitte versuchen Sie es noch einmal.",
     "participant_removed": "Teilnehmende(r) entfernt",

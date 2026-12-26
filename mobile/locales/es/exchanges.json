@@ -70,8 +70,14 @@
         "startTitle": "¿Iniciar este intercambio grupal?",
         "startDescription": "Se pedirá a todas las personas que confirmen sus horas. Después no podrás añadir ni quitar a nadie.",
         "startCoordinator": "Si alguna de las personas que participan ha pedido que coordinación revise sus intercambios, coordinación lo leerá primero. Mientras espera, todavía puedes cambiarlo.",
+        "startCredits": "Si alguien no tiene suficientes créditos para pagar, lo verás en esta pantalla cuando se haya pedido a todas las personas que confirmen.",
         "startFailed": "No pudimos iniciar este intercambio. Inténtalo de nuevo.",
         "keep": "Mantener intercambio",
+        "decline": "Rechazar intercambio",
+        "declineTitle": "¿Rechazar este intercambio grupal?",
+        "declineDescription": "Dejarás de formar parte de este intercambio y se avisará a quien lo organiza. Si cambias de opinión, esa persona tendrá que volver a añadirte.",
+        "declineFailed": "No pudimos sacarte de este intercambio. Inténtalo de nuevo.",
+        "stay": "Seguir participando",
         "removeTitle": "¿Quitar a {{name}}?",
         "removeDescription": "Ya no formará parte de este intercambio. Puedes volver a añadirla.",
         "removeFailed": "No pudimos quitar a esta persona. Inténtalo de nuevo.",
@@ -101,6 +107,7 @@
         "waitingOrganiser": "Alguien de este intercambio ha pedido que coordinación revise sus intercambios. Seguirá adelante cuando coordinación lo apruebe, y entonces se pedirá a todas las personas que confirmen sus horas.",
         "waitingChange": "Todavía puedes añadir o quitar personas, o cancelar el intercambio.",
         "waitingOthers": "Este intercambio está a la espera de que coordinación lo revise. Por ahora no tienes que hacer nada.",
+        "canDecline": "Si no quieres participar, puedes rechazarlo.",
         "refused": "Coordinación no aprobó este intercambio, por lo que se canceló. No se ganó ni se pagó ninguna hora.",
         "refusedReason": "Motivo: {{reason}}"
       },
@@ -110,6 +117,7 @@
         "confirm": "Tus horas están confirmadas.",
         "complete": "Intercambio completado.",
         "cancel": "Intercambio cancelado.",
+        "decline": "Intercambio rechazado. Ya no formas parte de él.",
         "added": "Se ha añadido a {{name}}.",
         "removed": "Se ha quitado a {{name}}."
       }

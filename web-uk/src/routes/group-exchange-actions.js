@@ -5,7 +5,7 @@
 
 const express = require('express');
 const { confirmFirst } = require('../lib/confirm-action');
-const { ApiError, callGroupExchangeApi, previewGroupExchange } = require('../lib/api');
+const { ApiError, ApiOfflineError, callGroupExchangeApi, previewGroupExchange } = require('../lib/api');
 const { asyncRoute } = require('../lib/routeHelpers');
 const { rememberFormReplay } = require('../lib/form-replay');
 const { rememberClientRefusal } = require('../lib/api-refusal');
@@ -82,14 +82,25 @@ async function callApi(token, method, path, data = undefined) {
   return callGroupExchangeApi(token, method, path, data);
 }
 
-async function runAction(req, res, method, path, data, successRedirect, failureRedirect) {
+// If the answer to declining is lost, it may have worked, and then the exchange can no
+// longer be opened to find out. Laravel accepts declining twice, so asking again settles it.
+async function callAgainIfUnanswered(...args) {
+  try {
+    return await callApi(...args);
+  } catch (error) {
+    if (!(error instanceof ApiOfflineError)) throw error;
+    return callApi(...args);
+  }
+}
+
+async function runAction(req, res, method, path, data, successRedirect, failureRedirect, call = callApi) {
   const token = tokenFrom(req);
   if (!token) {
     return redirectTo(res, loginRedirect());
   }
 
   try {
-    const result = await callApi(token, method, path, data);
+    const result = await call(token, method, path, data);
     const redirect = typeof successRedirect === 'function'
       ? successRedirect(result)
       : successRedirect;
@@ -99,7 +110,7 @@ async function runAction(req, res, method, path, data, successRedirect, failureR
     // Laravel names the reason (e.g. GROUP_EXCHANGE_PARTY_CANNOT_RECEIVE);
     // React shows it, so the detail page shows it in place of the generic line.
     rememberClientRefusal(req, 'group-exchange-action', error);
-    return redirectTo(res, failureRedirect);
+    return redirectTo(res, typeof failureRedirect === 'function' ? failureRedirect(error) : failureRedirect);
   }
 }
 
@@ -361,7 +372,8 @@ router.post('/:id(\\d+)/start', asyncRoute(async (req, res) => {
     res,
     'POST',
     `/${id}/start`,
-    undefined,
+    // Refused if somebody declined after the organiser opened the page: the page then says who.
+    { terms_token: typeof req.body.terms_token === 'string' ? req.body.terms_token : '' },
     (result) => exchangeRedirect(id, statusOf(dataFrom(result)) === 'pending_broker' ? 'waiting-coordinator' : 'started'),
     exchangeRedirect(id, 'start-failed')
   );
@@ -377,6 +389,25 @@ router.post('/:id(\\d+)/confirm', asyncRoute(async (req, res) => {
     { terms_token: typeof req.body.terms_token === 'string' ? req.body.terms_token : '' },
     exchangeRedirect(id, 'confirmed'),
     exchangeRedirect(id, 'failed')
+  );
+}));
+
+// Somebody taking part says no. Afterwards Laravel no longer lets them open the exchange,
+// so success goes to the list - and so does a refusal that means they cannot open it.
+router.post('/:id(\\d+)/decline', asyncRoute(async (req, res) => {
+  const id = Number(req.params.id);
+  if (confirmFirst(req, res, 'decline_group_exchange', { cancelHref: `${GROUP_EXCHANGES_PATH}/${id}`, button: 'group_exchanges.decline_button', warning: 'govuk_alpha.confirm_action.decline_group_exchange_warning' })) return undefined;
+  return runAction(
+    req,
+    res,
+    'POST',
+    `/${id}/decline`,
+    undefined,
+    `${GROUP_EXCHANGES_PATH}?status=declined`,
+    (error) => ([403, 404].includes(Number(error && error.status))
+      ? `${GROUP_EXCHANGES_PATH}?status=failed`
+      : exchangeRedirect(id, 'failed')),
+    callAgainIfUnanswered
   );
 }));
 

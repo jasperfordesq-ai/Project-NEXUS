@@ -134,6 +134,10 @@
     "cancel_modal_title": "Cealaigh Malartú Grúpa?",
     "cancel_modal_body": "An bhfuil tú cinnte gur mhaith leat an malartú grúpa seo a chealú? Ní féidir é seo a chur ar ceal. Ní chruthófar aon idirbheart.",
     "keep_exchange": "Coinnigh Malartú",
+    "decline_exchange": "Diúltaigh don Mhalartú",
+    "decline_modal_title": "Diúltú don mhalartú grúpa seo?",
+    "decline_modal_body": "Bainfear as an malartú seo thú agus cuirfear an t-eagraí ar an eolas. Má athraíonn tú d'intinn, beidh ar an eagraí tú a chur leis arís.",
+    "stay_in_exchange": "Fan sa Mhalartú",
     "add_participant_title": "Cuir Rannpháirtí Leis",
     "search_members_placeholder": "Cuardaigh baill de réir ainm...",
     "search_members_aria": "Cuardaigh baill",
@@ -155,7 +159,9 @@
     "how_start": "Cuireann an t-eagraí tús leis an malartú. Iarrtar ansin ar gach duine atá páirteach a n-uaireanta a dhearbhú.",
     "how_coordinator": "Má d’iarr aon duine atá páirteach ann go bhféachfadh comhordaitheoir ar a chuid malartuithe, léann comhordaitheoir ar dtús é.",
     "how_activity": "Ciallaíonn dearbhú go n-aontaíonn tú leis na huaireanta. Tarlaíonn an ghníomhaíocht féin mar a shocraíonn sibh le chéile: duine le duine, ar an bhfón nó ar ghlao físe. Ní chruthaíonn an t-ardán nasc cruinnithe, mar sin socraigh na sonraí i dteachtaireachtaí.",
-    "how_complete": "Nuair a bheidh gach duine tar éis dearbhú, marcálann an t-eagraí an malartú mar chríochnaithe agus aistrítear na creidmheasanna ama idir sparáin na mball."
+    "how_complete": "Nuair a bheidh gach duine tar éis dearbhú, marcálann an t-eagraí an malartú mar chríochnaithe agus aistrítear na creidmheasanna ama idir sparáin na mball.",
+    "how_decline": "Mura mian leat páirt a ghlacadh, is féidir leat diúltú am ar bith go dtí go mbeidh an malartú críochnaithe.",
+    "how_credits": "Mura bhfuil dóthain creidmheasanna ama ag duine éigin chun íoc, feicfidh tú anseo é nuair a bheidh iarrtha ar gach duine dearbhú."
   },
   "create": {
     "page_title": "Cruthaigh Malartú Grúpa",
@@ -214,6 +220,8 @@
     "error_occurred": "Níor oibrigh sé sin. Bain triail eile as.",
     "exchange_cancelled": "Malartú cealaithe",
     "cancel_failed": "Níor éirigh linn an malartú sin a chur ar ceal. Bain triail eile as.",
+    "exchange_declined": "Níl tú sa mhalartú sin a thuilleadh. Cuireadh an t-eagraí ar an eolas.",
+    "decline_failed": "Níor éirigh linn diúltú don mhalartú sin. Bain triail eile as.",
     "participant_added": "Rannpháirtí curtha leis",
     "add_participant_failed": "Níor éirigh linn an duine sin a chur leis. Bain triail eile as.",
     "participant_removed": "Rannpháirtí bainte",

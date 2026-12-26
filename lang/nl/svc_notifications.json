@@ -175,7 +175,9 @@
     "fallback_title": "een groepsuitwisseling",
     "waiting_for_approval": "De groepsuitwisseling \"{{title}}\" moet door een coördinator worden goedgekeurd voordat deze kan doorgaan.",
     "approved": "Een coördinator heeft je groepsuitwisseling \"{{title}}\" goedgekeurd. Alle deelnemers is gevraagd om te bevestigen.",
-    "refused": "Een coördinator heeft je groepsuitwisseling \"{{title}}\" niet goedgekeurd, dus deze gaat niet door. Reden: {{reason}}"
+    "refused": "Een coördinator heeft je groepsuitwisseling \"{{title}}\" niet goedgekeurd, dus deze gaat niet door. Reden: {{reason}}",
+    "declined": "{{name}} heeft zich afgemeld voor je groepsuitwisseling \"{{title}}\" en doet niet meer mee. Controleer de mensen en de uren.",
+    "declined_draft_again": "{{name}} heeft zich afgemeld voor je groepsuitwisseling \"{{title}}\" en doet niet meer mee. De uitwisseling is weer een concept: controleer de mensen en de uren en start haar daarna opnieuw."
   },
   "credit_donation": {
     "received_bell": "{{donor}} heeft je {{amount}} tijdcredits gedoneerd.",

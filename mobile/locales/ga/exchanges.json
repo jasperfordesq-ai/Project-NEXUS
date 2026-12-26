@@ -70,8 +70,14 @@
         "startTitle": "An malartú grúpa seo a thosú?",
         "startDescription": "Iarrfar ar gach duine a n-uaireanta a dheimhniú. Ina dhiaidh sin ní féidir leat daoine a chur leis ná a bhaint amach.",
         "startCoordinator": "Má d’iarr aon duine atá páirteach ann go mbreathnódh comhordaitheoir ar a gcuid malartuithe, léifidh comhordaitheoir é ar dtús. Is féidir leat é a athrú fós fad is atá sé ag fanacht.",
+        "startCredits": "Mura bhfuil dóthain creidmheasanna ag duine éigin le híoc, feicfidh tú é ar an scáileán seo nuair a bheidh sé iarrtha ar gach duine deimhniú.",
         "startFailed": "Níorbh fhéidir linn an malartú seo a thosú. Bain triail eile as.",
         "keep": "Coinnigh an malartú",
+        "decline": "Diúltaigh don mhalartú",
+        "declineTitle": "Diúltú don mhalartú grúpa seo?",
+        "declineDescription": "Ní bheidh tú páirteach sa mhalartú seo a thuilleadh agus cuirfear an t-eagraí ar an eolas. Má athraíonn tú d’intinn, beidh ar an eagraí tú a chur leis arís.",
+        "declineFailed": "Níorbh fhéidir linn tú a bhaint as an malartú seo. Bain triail eile as.",
+        "stay": "Fan sa mhalartú",
         "removeTitle": "{{name}} a bhaint amach?",
         "removeDescription": "Ní bheidh an duine seo páirteach sa mhalartú a thuilleadh. Is féidir leat an duine a chur leis arís.",
         "removeFailed": "Níorbh fhéidir linn an duine seo a bhaint amach. Bain triail eile as.",
@@ -101,6 +107,7 @@
         "waitingOrganiser": "D’iarr duine éigin sa mhalartú seo go mbreathnódh comhordaitheoir ar a gcuid malartuithe. Rachaidh sé ar aghaidh nuair a cheadóidh comhordaitheoir é, agus iarrfar ar gach duine ansin a n-uaireanta a dheimhniú.",
         "waitingChange": "Is féidir leat daoine a chur leis nó a bhaint amach fós, nó an malartú a chealú.",
         "waitingOthers": "Tá an malartú seo ag fanacht go mbreathnóidh comhordaitheoir air. Níl aon rud le déanamh agat fós.",
+        "canDecline": "Mura mian leat páirt a ghlacadh, is féidir leat diúltú.",
         "refused": "Níor cheadaigh comhordaitheoir an malartú seo, mar sin cuireadh ar ceal é. Níor tuilleadh ná níor íocadh aon uair.",
         "refusedReason": "Cúis: {{reason}}"
       },
@@ -110,6 +117,7 @@
         "confirm": "Tá d’uaireanta deimhnithe.",
         "complete": "Malartú curtha i gcrích.",
         "cancel": "Malartú curtha ar ceal.",
+        "decline": "Diúltaíodh don mhalartú. Níl tú páirteach ann a thuilleadh.",
         "added": "Cuireadh {{name}} leis.",
         "removed": "Baineadh {{name}} amach."
       }

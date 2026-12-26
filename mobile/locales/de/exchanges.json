@@ -70,8 +70,14 @@
         "startTitle": "Diesen Gruppenaustausch starten?",
         "startDescription": "Alle werden gebeten, ihre Stunden zu bestätigen. Danach kannst du niemanden mehr hinzufügen oder entfernen.",
         "startCoordinator": "Falls eine der beteiligten Personen darum gebeten hat, dass die Koordination ihre Austausche prüft, sieht sich die Koordination diesen Austausch zuerst an. Solange er wartet, kannst du ihn noch ändern.",
+        "startCredits": "Wenn jemand nicht genug Zeitguthaben zum Bezahlen hat, siehst du es auf diesem Bildschirm, sobald alle um Bestätigung gebeten wurden.",
         "startFailed": "Wir konnten diesen Austausch nicht starten. Bitte versuche es erneut.",
         "keep": "Austausch beibehalten",
+        "decline": "Austausch ablehnen",
+        "declineTitle": "Diesen Gruppenaustausch ablehnen?",
+        "declineDescription": "Du bist dann nicht mehr Teil dieses Austauschs, und die Person, die ihn organisiert, wird benachrichtigt. Wenn du es dir anders überlegst, muss sie dich wieder hinzufügen.",
+        "declineFailed": "Wir konnten dich nicht aus diesem Austausch entfernen. Bitte versuche es erneut.",
+        "stay": "Dabeibleiben",
         "removeTitle": "{{name}} entfernen?",
         "removeDescription": "Die Person gehört dann nicht mehr zu diesem Austausch. Du kannst sie wieder hinzufügen.",
         "removeFailed": "Wir konnten diese Person nicht entfernen. Bitte versuche es erneut.",
@@ -101,6 +107,7 @@
         "waitingOrganiser": "Eine Person in diesem Austausch hat darum gebeten, dass die Koordination ihre Austausche prüft. Es geht weiter, sobald die Koordination ihn genehmigt. Dann werden alle gebeten, ihre Stunden zu bestätigen.",
         "waitingChange": "Du kannst weiterhin Personen hinzufügen oder entfernen oder den Austausch abbrechen.",
         "waitingOthers": "Dieser Austausch wartet darauf, dass die Koordination ihn sich ansieht. Du musst noch nichts tun.",
+        "canDecline": "Wenn du nicht teilnehmen möchtest, kannst du ablehnen.",
         "refused": "Die Koordination hat diesen Austausch nicht genehmigt, deshalb wurde er abgebrochen. Es wurden keine Stunden gutgeschrieben oder bezahlt.",
         "refusedReason": "Begründung: {{reason}}"
       },
@@ -110,6 +117,7 @@
         "confirm": "Deine Stunden sind bestätigt.",
         "complete": "Austausch abgeschlossen.",
         "cancel": "Austausch abgebrochen.",
+        "decline": "Austausch abgelehnt. Du bist nicht mehr dabei.",
         "added": "{{name}} wurde hinzugefügt.",
         "removed": "{{name}} wurde entfernt."
       }

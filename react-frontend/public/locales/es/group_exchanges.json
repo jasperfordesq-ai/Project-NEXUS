@@ -132,6 +132,10 @@
     "cancel_modal_title": "¿Cancelar Intercambio Grupal?",
     "cancel_modal_body": "¿Estás seguro de que quieres cancelar este intercambio grupal? Esta acción no se puede deshacer. No se crearán transacciones.",
     "keep_exchange": "Mantener Intercambio",
+    "decline_exchange": "Rechazar Intercambio",
+    "decline_modal_title": "¿Rechazar este intercambio grupal?",
+    "decline_modal_body": "Dejarás de formar parte de este intercambio y se avisará a la persona organizadora. Si cambias de opinión, la persona organizadora tendrá que volver a añadirte.",
+    "stay_in_exchange": "Seguir en el Intercambio",
     "add_participant_title": "Agregar Participante",
     "search_members_placeholder": "Buscar miembros por nombre...",
     "search_members_aria": "Buscar miembros",
@@ -149,7 +153,9 @@
     "how_start": "La persona organizadora inicia el intercambio. Después se pide a cada participante que confirme sus horas.",
     "how_coordinator": "Si alguna de las personas que participan ha pedido que un coordinador revise sus intercambios, un coordinador lo lee primero.",
     "how_activity": "Confirmar significa que estás de acuerdo con las horas. La actividad en sí se realiza como la acuerden entre ustedes: en persona, por teléfono o por videollamada. La plataforma no crea un enlace de reunión, así que acuerden los detalles por mensajes.",
-    "how_complete": "Cuando todas las personas han confirmado, la persona organizadora marca el intercambio como completado y los créditos de tiempo pasan entre los monederos de las participantes."
+    "how_complete": "Cuando todas las personas han confirmado, la persona organizadora marca el intercambio como completado y los créditos de tiempo pasan entre los monederos de las participantes.",
+    "how_decline": "Si no quieres participar, puedes rechazar el intercambio en cualquier momento hasta que se complete.",
+    "how_credits": "Si alguien no tiene suficientes créditos de tiempo para pagar, lo verás aquí cuando se haya pedido a todas las personas que confirmen."
   },
   "create": {
     "page_title": "Crear Intercambio Grupal",
@@ -208,6 +214,8 @@
     "error_occurred": "Eso no ha funcionado. Vuelve a intentarlo.",
     "exchange_cancelled": "Intercambio cancelado",
     "cancel_failed": "No hemos podido cancelar ese intercambio. Vuelve a intentarlo.",
+    "exchange_declined": "Ya no formas parte de ese intercambio. Se ha avisado a la persona organizadora.",
+    "decline_failed": "No hemos podido rechazar ese intercambio. Vuelve a intentarlo.",
     "participant_added": "Participante agregado",
     "add_participant_failed": "No hemos podido añadir a esa persona. Vuelve a intentarlo.",
     "participant_removed": "Participante eliminado",

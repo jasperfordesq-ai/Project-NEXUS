@@ -10,7 +10,11 @@
     "approved_subject": "Ceadaithe: {{title}}",
     "approved_title": "Malartú ceadaithe",
     "refused_subject": "Níor ceadaíodh: {{title}}",
-    "refused_title": "Níor ceadaíodh an malartú"
+    "refused_title": "Níor ceadaíodh an malartú",
+    "declined_subject": "Dhiúltaigh duine éigin: {{title}}",
+    "declined_title": "Níl duine éigin páirteach a thuilleadh",
+    "declined_draft_again_subject": "Dhiúltaigh duine éigin: {{title}}",
+    "declined_draft_again_title": "Níl duine éigin páirteach a thuilleadh"
   },
   "gdpr_request": {
     "subject": "Fuaireamar d'iarratas sonraí",

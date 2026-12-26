@@ -29,11 +29,14 @@ import {
   cancelGroupExchange,
   completeGroupExchange,
   confirmGroupExchange,
+  declineGroupExchange,
   getGroupExchange,
   previewGroupExchange,
   removeGroupExchangePerson,
   startGroupExchange,
+  type GroupExchangeDetail,
 } from '@/lib/api/groupExchanges';
+import { ApiResponseError } from '@/lib/api/client';
 import { isRefusalStatus } from '@/lib/api/refusal';
 import {
   describeGroupExchangeError,
@@ -50,6 +53,8 @@ import { useTheme } from '@/lib/hooks/useTheme';
 import { useBottomInset } from '@/lib/ui/rootInsets';
 
 type Action = 'start' | 'confirm' | 'complete' | 'cancel';
+
+const LIST_HREF = '/(modals)/group-exchanges' as Href;
 
 /** One line of the people list: a person in one role, with what the server says they earn or pay. */
 type PersonLine = {
@@ -115,12 +120,23 @@ function GroupExchangeDetailScreenInner() {
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
   const wasLeft = useRef(false);
+  const isFocused = useRef(true);
+  const hasDeclined = useRef(false);
+  // Declining was sent but no answer came, so it may have worked.
+  const declineUnanswered = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      if (wasLeft.current && !submittingRef.current) refreshRef.current();
-      return () => { wasLeft.current = true; };
+      isFocused.current = true;
+      if (hasDeclined.current) router.dismissTo(LIST_HREF);
+      else if (wasLeft.current && !submittingRef.current) refreshRef.current();
+      return () => {
+        wasLeft.current = true;
+        isFocused.current = false;
+      };
     }, []),
   );
+  const scrollRef = useRef<ScrollView>(null);
+  const nextTop = useRef(0);
 
   /*
     Why a draft cannot start yet, in the server's own words. Asked for beforehand: some of its
@@ -156,7 +172,7 @@ function GroupExchangeDetailScreenInner() {
 
   function runAction(action: Action) {
     return change(
-      (current) => (action === 'start' ? startGroupExchange(current.id)
+      (current) => (action === 'start' ? startGroupExchange(current.id, current.terms_token)
         : action === 'confirm' ? confirmGroupExchange(current.id, current.terms_token)
           : action === 'complete' ? completeGroupExchange(current.id)
             : cancelGroupExchange(current.id)),
@@ -165,11 +181,46 @@ function GroupExchangeDetailScreenInner() {
     );
   }
 
+  function runDecline() {
+    return change(
+      async (current) => {
+        try {
+          return await declineGroupExchange(current.id);
+        } catch (err) {
+          declineUnanswered.current = err instanceof ApiResponseError && err.status === 0;
+          throw err;
+        }
+      },
+      () => ({ title: t('groupExchanges.detail.done.decline') }),
+      t('groupExchanges.detail.actions.declineFailed'),
+      leaveForList,
+    );
+  }
+
+  /**
+   * After declining, the server no longer shows this exchange to the member, so it is not read again.
+   * Goes back to the list if it is open behind this page, and puts it here if not (opened from a
+   * notification). If something else has been opened on top meanwhile, it waits until that is closed.
+   */
+  function leaveForList() {
+    hasDeclined.current = true;
+    if (isFocused.current) router.dismissTo(LIST_HREF);
+  }
+
+  // No longer allowed to open it after a decline that was never answered: it did work. A read that
+  // overtook the decline can still show the exchange first, so this waits for as long as the page is open.
+  useEffect(() => {
+    if (!declineUnanswered.current || hasDeclined.current || isLoading || (errorStatus !== 403 && errorStatus !== 404)) return;
+    leaveForList();
+    showToast({ title: t('groupExchanges.detail.done.decline'), variant: 'success' });
+  }, [errorStatus, isLoading, showToast, t]);
+
   /** `done` is told whether the exchange waits for a coordinator now and did not on this screen before. */
   async function change(
-    send: (current: NonNullable<typeof exchange>) => Promise<{ data?: { status?: string } | object }>,
+    send: (current: NonNullable<typeof exchange>) => Promise<{ data?: object }>,
     done: (nowWaiting: boolean) => { title: string; description?: string },
     failedMessage: string,
+    next: () => void = refresh,
   ) {
     if (!exchange || !mountedRef.current || submittingRef.current || outcomeSnapshot.current) return;
     const current = currentRead.current;
@@ -178,14 +229,18 @@ function GroupExchangeDetailScreenInner() {
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      const answer = (await send(exchange))?.data;
-      const nowWaiting = !isWaiting && answer !== undefined && 'status' in answer && answer.status === 'pending_broker';
+      const answer = (await send(exchange))?.data as Partial<GroupExchangeDetail> | undefined;
+      const nowWaiting = !isWaiting && answer?.status === 'pending_broker';
       markGroupExchangesChanged();
       if (mountedRef.current) {
         outcomeSnapshot.current = currentRead.current.exchange;
         setAwaitingRead(true);
-        refresh();
+        next();
         showToast({ ...done(nowWaiting), variant: 'success' });
+        // A new warning is shown above the button that was pressed, so it may be out of view.
+        if (answer?.credit_warning && answer.credit_warning !== exchange.credit_warning) {
+          scrollRef.current?.scrollTo({ y: nextTop.current, animated: true });
+        }
       }
     } catch (err) {
       if (!mountedRef.current) return;
@@ -258,6 +313,9 @@ function GroupExchangeDetailScreenInner() {
   const canConfirm = isPending && mine.some((participant) => !participant.confirmed);
   const canComplete = isOrganizer && isPending && allConfirmed;
   const canCancel = isOrganizer && !isCompleted && !isCancelled;
+  const canDecline = exchange.can_decline === true;
+  const creditWarning = exchange.credit_warning || null;
+  const notices = [exchange.declined_notice, creditWarning].filter((notice): notice is string => Boolean(notice));
   const locked = submitting || awaitingRead || isLoading || Boolean(error);
   /*
     Defend against the shape as well as reading it correctly: an older server, or a
@@ -364,6 +422,7 @@ function GroupExchangeDetailScreenInner() {
     }
     return exchange.status === 'disputed' ? [t('groupExchanges.detail.next.coordinator')] : [];
   })();
+  if (canDecline) nextSteps.push(t('groupExchanges.detail.next.canDecline'));
 
   /*
     🔴 "Complete" moved credits for every participant on ONE tap, and "Confirm" committed a
@@ -383,7 +442,12 @@ function GroupExchangeDetailScreenInner() {
   function confirmConfirm() {
     confirm({
       title: t('groupExchanges.detail.actions.confirmTitle'),
-      message: [...ownLines, t('groupExchanges.detail.actions.confirmDescription')].join('\n\n'),
+      // Only someone paying can be short. The organiser may be reading about other people.
+      message: [
+        ...ownLines,
+        mine.some((person) => person.role === 'receiver') ? creditWarning : null,
+        t('groupExchanges.detail.actions.confirmDescription'),
+      ].filter(Boolean).join('\n\n'),
       confirmLabel: t('groupExchanges.detail.actions.confirm'),
       cancelLabel: t('common:buttons.cancel'),
       confirmTestID: 'group-exchange-confirm-confirm',
@@ -403,11 +467,27 @@ function GroupExchangeDetailScreenInner() {
     });
   }
 
+  function confirmDecline() {
+    confirm({
+      title: t('groupExchanges.detail.actions.declineTitle'),
+      message: t('groupExchanges.detail.actions.declineDescription'),
+      confirmLabel: t('groupExchanges.detail.actions.decline'),
+      cancelLabel: t('groupExchanges.detail.actions.stay'),
+      variant: 'danger',
+      confirmTestID: 'group-exchange-decline-confirm',
+      onConfirm: runDecline,
+    });
+  }
+
   function confirmStart() {
     confirm({
       title: t('groupExchanges.detail.actions.startTitle'),
-      // The second sentence is always there: said only when it applies, it would tell on someone.
-      message: [t('groupExchanges.detail.actions.startDescription'), t('groupExchanges.detail.actions.startCoordinator')].join('\n\n'),
+      // All of it is always there: said only when it applies, it would tell on someone.
+      message: [
+        t('groupExchanges.detail.actions.startDescription'),
+        t('groupExchanges.detail.actions.startCoordinator'),
+        t('groupExchanges.detail.actions.startCredits'),
+      ].join('\n\n'),
       confirmLabel: t('groupExchanges.detail.actions.start'),
       cancelLabel: t('common:buttons.cancel'),
       confirmTestID: 'group-exchange-start-confirm',
@@ -453,7 +533,7 @@ function GroupExchangeDetailScreenInner() {
   ));
 
   return (
-    <ScreenShell title={t('groupExchanges.detail.title')} backLabel={t('common:buttons.back')} refreshing={isLoading} onRefresh={refresh}>
+    <ScreenShell title={t('groupExchanges.detail.title')} backLabel={t('common:buttons.back')} refreshing={isLoading} onRefresh={refresh} scrollRef={scrollRef}>
       <RefreshFailedNotice error={error} onRetry={refresh} isRetrying={isLoading} testID="group-exchange-refresh-failed" />
       <View className="mb-4 gap-2">
         <View className="flex-row">
@@ -474,12 +554,23 @@ function GroupExchangeDetailScreenInner() {
         ) : null}
       </View>
 
-      {nextSteps.length > 0 ? (
-        <HeroCard className="mb-4 rounded-panel p-0" style={{ borderWidth: 1, borderColor: theme.borderSubtle }} testID="group-exchange-next">
+      {nextSteps.length > 0 || notices.length > 0 ? (
+        <HeroCard
+          className="mb-4 rounded-panel p-0"
+          style={{ borderWidth: 1, borderColor: theme.borderSubtle }}
+          onLayout={(event) => { nextTop.current = event.nativeEvent.layout.y; }}
+          testID="group-exchange-next"
+        >
           <HeroCard.Body className="gap-3 p-4">
             {isCompleted || isCancelled ? null : (
               <Text className="text-base font-semibold" style={{ color: theme.text }} accessibilityRole="header">{t('groupExchanges.detail.next.title')}</Text>
             )}
+            {notices.map((notice) => (
+              <View key={notice} accessibilityRole="alert" accessibilityLiveRegion="polite" className="flex-row items-start gap-2 rounded-panel-inner bg-warning/10 p-3" testID="group-exchange-notice">
+                <View className="pt-0.5"><Ionicons name="warning-outline" size={16} color={theme.warning} /></View>
+                <Text className="min-w-0 flex-1 text-sm leading-5" style={{ color: theme.text }}>{notice}</Text>
+              </View>
+            ))}
             {isDraft ? null : ownLines.map((line) => (
               <Text key={line} className="text-base font-semibold" style={{ color: theme.text }} testID="group-exchange-you-will">{line}</Text>
             ))}
@@ -536,6 +627,12 @@ function GroupExchangeDetailScreenInner() {
         </HeroButton>
       ) : null}
 
+      {canDecline ? (
+        <HeroButton variant="danger-soft" onPress={confirmDecline} isDisabled={locked} testID="group-exchange-decline">
+          <HeroButton.Label>{t('groupExchanges.detail.actions.decline')}</HeroButton.Label>
+        </HeroButton>
+      ) : null}
+
       {canEdit ? (
         <AddPersonSheet
           viewer={user}
@@ -562,14 +659,15 @@ function GroupExchangeDetailScreenInner() {
   );
 }
 
-function ScreenShell({ children, title, backLabel, refreshing = false, onRefresh }: { children: React.ReactNode; title: string; backLabel: string; refreshing?: boolean; onRefresh?: () => void }) {
+function ScreenShell({ children, title, backLabel, refreshing = false, onRefresh, scrollRef }: { children: React.ReactNode; title: string; backLabel: string; refreshing?: boolean; onRefresh?: () => void; scrollRef?: React.RefObject<ScrollView | null> }) {
   const primary = usePrimaryColor();
   const theme = useTheme();
   const bottomInset = useBottomInset();
   return (
     <SafeAreaView className="flex-1 bg-background" style={{ flex: 1, backgroundColor: theme.bg }}>
-      <AppTopBar title={title} backLabel={backLabel} fallbackHref={'/(modals)/group-exchanges' as Href} />
+      <AppTopBar title={title} backLabel={backLabel} fallbackHref={LIST_HREF} />
       <ScrollView
+        ref={scrollRef}
         style={{ flex: 1, backgroundColor: theme.bg }}
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={primary} colors={[primary]} /> : undefined}
         contentContainerStyle={{ padding: 16, paddingBottom: 24 + bottomInset, flexGrow: 1 }}

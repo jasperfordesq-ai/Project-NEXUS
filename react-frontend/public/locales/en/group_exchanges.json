@@ -131,6 +131,10 @@
     "cancel_modal_title": "Cancel Group Exchange?",
     "cancel_modal_body": "Are you sure you want to cancel this group exchange? This action cannot be undone. No transactions will be created.",
     "keep_exchange": "Keep Exchange",
+    "decline_exchange": "Decline Exchange",
+    "decline_modal_title": "Decline this group exchange?",
+    "decline_modal_body": "You will be taken out of this exchange and the organiser will be told. If you change your mind, the organiser has to add you again.",
+    "stay_in_exchange": "Stay in Exchange",
     "add_participant_title": "Add Participant",
     "search_members_placeholder": "Search members by name...",
     "search_members_aria": "Search members",
@@ -146,7 +150,9 @@
     "how_start": "The organiser starts the exchange. Everyone taking part is then asked to confirm their hours.",
     "how_coordinator": "If anyone in it has asked for a coordinator to look over their exchanges, a coordinator reads it first.",
     "how_activity": "Confirming means you agree to the hours. The activity itself happens however you arrange it together: in person, by phone or on a video call. The platform does not create a meeting link, so agree the details in messages.",
-    "how_complete": "When everyone has confirmed, the organiser marks the exchange complete and the time credits move between members' wallets."
+    "how_complete": "When everyone has confirmed, the organiser marks the exchange complete and the time credits move between members' wallets.",
+    "how_decline": "If you do not want to take part, you can decline at any time until the exchange is completed.",
+    "how_credits": "If someone does not have enough time credits to pay, you will see it here once everyone has been asked to confirm."
   },
   "create": {
     "page_title": "Create Group Exchange",
@@ -205,6 +211,8 @@
     "error_occurred": "That didn't work. Please try again.",
     "exchange_cancelled": "Exchange cancelled",
     "cancel_failed": "We couldn't cancel that exchange. Please try again.",
+    "exchange_declined": "You are no longer in that exchange. The organiser has been told.",
+    "decline_failed": "We couldn't decline that exchange. Please try again.",
     "participant_added": "Participant added",
     "add_participant_failed": "We couldn't add that person. Please try again.",
     "participant_removed": "Participant removed",

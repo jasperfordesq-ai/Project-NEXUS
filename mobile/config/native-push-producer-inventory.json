@@ -1850,9 +1850,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/GroupExchangeService.php:1072:NotificationDispatcher::notifyModerationAdmins",
+            "id": "app/Services/GroupExchangeService.php:1310:NotificationDispatcher::notifyModerationAdmins",
             "file": "app/Services/GroupExchangeService.php",
-            "line": 1072,
+            "line": 1310,
             "transport": "NotificationDispatcher::notifyModerationAdmins",
             "role": "producer",
             "recipient_expression": null,
@@ -1863,9 +1863,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/GroupExchangeService.php:1102:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/GroupExchangeService.php:1341:NotificationDispatcher::fanOutPush",
             "file": "app/Services/GroupExchangeService.php",
-            "line": 1102,
+            "line": 1341,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $organizer->id",
@@ -1876,9 +1876,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/GroupExchangeService.php:1167:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/GroupExchangeService.php:1404:NotificationDispatcher::fanOutPush",
             "file": "app/Services/GroupExchangeService.php",
-            "line": 1167,
+            "line": 1404,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "$userId",
@@ -1889,9 +1889,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/GroupExchangeService.php:1703:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/GroupExchangeService.php:1943:NotificationDispatcher::fanOutPush",
             "file": "app/Services/GroupExchangeService.php",
-            "line": 1703,
+            "line": 1943,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",

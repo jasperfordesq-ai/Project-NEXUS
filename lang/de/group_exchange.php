@@ -23,10 +23,24 @@ return [
         'contact_not_allowed' => 'Zwei Personen in diesem Austausch dürfen keinen Kontakt miteinander haben. So kann er nicht genehmigt werden. Du kannst ihn ablehnen und dem Organisator mitteilen, was geändert werden muss.',
         'too_long' => 'Verwende höchstens :max Zeichen.',
     ],
+    // Shown to someone taking part, or to the organiser.
+    'decline' => [
+        'organiser' => 'Du organisierst diesen Austausch und kannst ihn deshalb nicht ablehnen. Du kannst ihn absagen oder dich selbst daraus entfernen.',
+        'closed' => 'Dieser Austausch wurde bereits abgeschlossen oder abgesagt.',
+        'not_in' => 'Du nimmst an diesem Austausch nicht teil.',
+        'notice' => 'Nach eigener Ablehnung nicht mehr dabei: :names. Prüfe die Personen und die Stunden, bevor der Austausch stattfindet.',
+    ],
+    // Shown while an exchange is open. `effect` always follows `own`, `others` or both.
+    'credits' => [
+        'own' => 'Du hast noch nicht genug Zeitguthaben, um deinen Anteil zu bezahlen.',
+        'others' => 'Noch nicht genug Zeitguthaben für den eigenen Anteil: :names.',
+        'effect' => 'Der Austausch kann trotzdem stattfinden, aber erst abgeschlossen werden, wenn alle Zahlenden genug haben.',
+    ],
     'ledger' => [
         'to_fund' => 'Gruppentausch „:title“ – übrige Stunden an den Gemeinschaftsfonds',
     ],
     'fund' => [
         'description' => 'Übrige Stunden aus dem Gruppentausch „:title“',
     ],
+    'start_changed' => 'Dieser Austausch hat sich geändert, seit du ihn geöffnet hast. Prüfe die Personen und die Stunden und starte ihn dann.',
 ];

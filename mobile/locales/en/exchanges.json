@@ -70,8 +70,14 @@
         "startTitle": "Start this group exchange?",
         "startDescription": "Everyone will be asked to confirm their hours. After this you cannot add or remove people.",
         "startCoordinator": "If anyone in it has asked for a coordinator to look over their exchanges, a coordinator reads it first. You can still change it while it waits.",
+        "startCredits": "If someone does not have enough credits to pay, you will see it on this screen once everyone has been asked to confirm.",
         "startFailed": "We could not start this exchange. Please try again.",
         "keep": "Keep exchange",
+        "decline": "Decline exchange",
+        "declineTitle": "Decline this group exchange?",
+        "declineDescription": "You will be taken out of this exchange and the organiser will be told. If you change your mind, the organiser has to add you again.",
+        "declineFailed": "We could not take you out of this exchange. Please try again.",
+        "stay": "Stay in exchange",
         "removeTitle": "Remove {{name}}?",
         "removeDescription": "They will no longer be part of this exchange. You can add them again.",
         "removeFailed": "We could not remove this person. Please try again.",
@@ -101,6 +107,7 @@
         "waitingOrganiser": "Someone in this exchange asked for a coordinator to look over their exchanges. It goes ahead once a coordinator approves it, and everyone is then asked to confirm their hours.",
         "waitingChange": "You can still change who is taking part, or cancel it.",
         "waitingOthers": "This exchange is waiting for a coordinator to look at it. There is nothing for you to do yet.",
+        "canDecline": "If you do not want to take part, you can decline.",
         "refused": "A coordinator did not approve this exchange, so it was cancelled. No hours were earned or paid.",
         "refusedReason": "Reason: {{reason}}"
       },
@@ -110,6 +117,7 @@
         "confirm": "Your hours are confirmed.",
         "complete": "Exchange completed.",
         "cancel": "Exchange cancelled.",
+        "decline": "Exchange declined. You are no longer in it.",
         "added": "{{name}} added.",
         "removed": "{{name}} removed."
       }

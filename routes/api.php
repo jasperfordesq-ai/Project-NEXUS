@@ -3982,6 +3982,7 @@ Route::post('/v2/group-exchanges/{id}/participants', [\App\Http\Controllers\Api\
 Route::delete('/v2/group-exchanges/{id}/participants/{userId}', [\App\Http\Controllers\Api\GroupExchangeController::class, 'removeParticipant']);
 Route::post('/v2/group-exchanges/{id}/start', [\App\Http\Controllers\Api\GroupExchangeController::class, 'start']);
 Route::post('/v2/group-exchanges/{id}/confirm', [\App\Http\Controllers\Api\GroupExchangeController::class, 'confirm']);
+Route::post('/v2/group-exchanges/{id}/decline', [\App\Http\Controllers\Api\GroupExchangeController::class, 'decline'])->whereNumber('id')->middleware('throttle:nexus-route-60-per-1m');
 Route::post('/v2/group-exchanges/{id}/complete', [\App\Http\Controllers\Api\GroupExchangeController::class, 'complete']);
 });
 Route::middleware('module:wallet')->group(function () {

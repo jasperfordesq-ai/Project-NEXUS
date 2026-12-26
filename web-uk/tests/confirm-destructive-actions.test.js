@@ -118,10 +118,10 @@ describe('confirmFirst', () => {
   });
 });
 
-describe('the 19 actions are all guarded', () => {
+describe('the 20 actions are all guarded', () => {
   it('every listed handler calls confirmFirst', () => {
     const counts = {
-      connections: 1, courses: 1, 'federation-actions': 3, goals: 1, 'group-exchange-actions': 1, groups: 1,
+      connections: 1, courses: 1, 'federation-actions': 3, goals: 1, 'group-exchange-actions': 2, groups: 1,
       'ideation-actions': 1, jobs: 1, 'marketplace-actions': 1, 'marketplace-member-tools': 1, members: 2,
       notifications: 1, profile: 2, 'volunteering-actions': 1, 'volunteering-shifts': 1
     };
@@ -132,14 +132,14 @@ describe('the 19 actions are all guarded', () => {
       expect({ file, found }).toEqual({ file, found: expected });
       total += found;
     }
-    expect(total).toBe(19);
+    expect(total).toBe(20);
   });
 
   it('every confirmation question is translated', () => {
     for (const loc of ['en', 'ga', 'ar']) {
       const tl = createTranslator(loc);
       for (const key of ['delete_comment', 'delete_notification', 'block_member', 'unblock_member', 'revoke_devices',
-        'remove_skill', 'remove_participant', 'remove_list_item', 'decline_connection', 'decline_buddy',
+        'remove_skill', 'remove_participant', 'decline_group_exchange', 'decline_group_exchange_warning', 'remove_list_item', 'decline_connection', 'decline_buddy',
         'decline_interview', 'decline_offer', 'cancel_join_request', 'cancel_shift', 'withdraw_urgent', 'cannot_undo']) {
         expect(tl(`govuk_alpha.confirm_action.${key}`)).not.toMatch(/^govuk_alpha\./);
       }

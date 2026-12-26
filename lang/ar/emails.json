@@ -10,7 +10,11 @@
     "approved_subject": "تمت الموافقة: {{title}}",
     "approved_title": "تمت الموافقة على التبادل",
     "refused_subject": "لم تتم الموافقة: {{title}}",
-    "refused_title": "لم تتم الموافقة على التبادل"
+    "refused_title": "لم تتم الموافقة على التبادل",
+    "declined_subject": "اعتذر أحد المشاركين عن المشاركة: {{title}}",
+    "declined_title": "أحد الأشخاص لم يعد مشاركًا",
+    "declined_draft_again_subject": "اعتذر أحد المشاركين عن المشاركة: {{title}}",
+    "declined_draft_again_title": "أحد الأشخاص لم يعد مشاركًا"
   },
   "gdpr_request": {
     "subject": "لقد استلمنا طلبك بشأن البيانات",

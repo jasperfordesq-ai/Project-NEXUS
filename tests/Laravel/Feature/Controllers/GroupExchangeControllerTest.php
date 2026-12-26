@@ -480,6 +480,8 @@ class GroupExchangeControllerTest extends TestCase
             $this->assertSame(0.0, (float) DB::table('users')->where('id', $provider->id)->value('balance'));
             $this->assertSame(10.0, (float) DB::table('users')->where('id', $receiver->id)->value('balance'));
 
+            // A draft again, so everyone is told before they are asked about the new hours.
+            $this->apiPost("/v2/group-exchanges/{$id}/start")->assertStatus(200);
             foreach ([$provider, $receiver] as $member) {
                 Sanctum::actingAs($member, ['*']);
                 $this->apiPost("/v2/group-exchanges/{$id}/confirm", ['terms_token' => app(\App\Services\GroupExchangeService::class)->get($id)['terms_token']])->assertStatus(200);
@@ -607,6 +609,7 @@ class GroupExchangeControllerTest extends TestCase
                 Sanctum::actingAs($organizer, ['*']);
                 $this->assertSame(count($remaining), (clone $participants)->where('confirmed', 0)->whereNull('confirmed_at')->count());
                 $this->apiPost("/v2/group-exchanges/{$id}/complete")->assertStatus(400);
+                $this->apiPost("/v2/group-exchanges/{$id}/start")->assertStatus(200);
                 foreach ($remaining as $member) {
                     Sanctum::actingAs($member, ['*']);
                     $this->apiPost("/v2/group-exchanges/{$id}/confirm", ['terms_token' => app(\App\Services\GroupExchangeService::class)->get($id)['terms_token']])->assertStatus(200);
@@ -666,6 +669,9 @@ class GroupExchangeControllerTest extends TestCase
             $this->assertSame(0, (int) DB::table('group_exchange_participants')->where('group_exchange_id', $id)->where('user_id', $receiver->id)->value('confirmed'));
             $fresh = $this->apiGet("/v2/group-exchanges/{$id}")->assertStatus(200)->json('data.terms_token');
             $this->assertNotSame($seen, $fresh);
+            Sanctum::actingAs($organizer, ['*']);
+            $this->apiPost("/v2/group-exchanges/{$id}/start")->assertStatus(200);
+            Sanctum::actingAs($receiver, ['*']);
             $this->apiPost("/v2/group-exchanges/{$id}/confirm", ['terms_token' => $fresh])->assertStatus(200);
         }
     }

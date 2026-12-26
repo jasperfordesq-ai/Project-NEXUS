@@ -70,8 +70,14 @@
         "startTitle": "Iniciar esta troca de grupo?",
         "startDescription": "Será pedido a todos que confirmem as suas horas. Depois disso não pode adicionar nem remover pessoas.",
         "startCoordinator": "Se alguma das pessoas tiver pedido que a coordenação analise as trocas em que participa, a coordenação lê esta troca primeiro. Enquanto aguarda, ainda a pode alterar.",
+        "startCredits": "Se alguém não tiver créditos suficientes para pagar, verá essa informação neste ecrã depois de ter sido pedido a todos que confirmem.",
         "startFailed": "Não foi possível iniciar esta troca. Tente novamente.",
         "keep": "Manter troca",
+        "decline": "Recusar troca",
+        "declineTitle": "Recusar esta troca de grupo?",
+        "declineDescription": "Deixará de fazer parte desta troca e quem a organiza será avisado. Se mudar de ideias, quem a organiza terá de voltar a adicionar o seu nome.",
+        "declineFailed": "Não foi possível retirar a sua participação desta troca. Tente novamente.",
+        "stay": "Continuar a participar",
         "removeTitle": "Remover {{name}}?",
         "removeDescription": "Deixará de fazer parte desta troca. Pode adicioná-la novamente.",
         "removeFailed": "Não foi possível remover esta pessoa. Tente novamente.",
@@ -101,6 +107,7 @@
         "waitingOrganiser": "Alguém nesta troca pediu que a coordenação analise as trocas em que participa. A troca avança quando a coordenação a aprovar e, nessa altura, será pedido a todos que confirmem as suas horas.",
         "waitingChange": "Ainda pode adicionar ou remover pessoas, ou cancelar a troca.",
         "waitingOthers": "Esta troca está à espera de que a coordenação a analise. Ainda não tem de fazer nada.",
+        "canDecline": "Se não quiser participar, pode recusar.",
         "refused": "A coordenação não aprovou esta troca, por isso foi cancelada. Nenhuma hora foi ganha ou paga.",
         "refusedReason": "Motivo: {{reason}}"
       },
@@ -110,6 +117,7 @@
         "confirm": "As suas horas estão confirmadas.",
         "complete": "Troca concluída.",
         "cancel": "Troca cancelada.",
+        "decline": "Troca recusada. Já não faz parte dela.",
         "added": "{{name}}: adição concluída.",
         "removed": "{{name}}: remoção concluída."
       }

@@ -71,6 +71,18 @@
     </div>
   {% endif %}
 
+  {# Someone declined, or someone cannot pay yet. Above the description so that it is in view
+     when the page reloads after Start. #}
+  {% for notice in notices %}
+    <div class="govuk-warning-text">
+      <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
+      <strong class="govuk-warning-text__text">
+        <span class="govuk-visually-hidden">{{ t("states.warning") }}</span>
+        {{ notice }}
+      </strong>
+    </div>
+  {% endfor %}
+
   {% if exchange.description %}
     <p class="govuk-body-l" dir="auto">{{ exchange.description }}</p>
   {% endif %}
@@ -117,7 +129,7 @@
   {% if exchange.statusKey == "draft" or exchange.statusKey == "pending_confirmation" %}
     <h2 class="govuk-heading-m">{{ t("group_exchanges.how_title") }}</h2>
     <ol class="govuk-list govuk-list--number govuk-!-margin-bottom-8">
-      <li>{{ t("group_exchanges.how_start") }}</li>
+      <li>{{ t("group_exchanges.how_start") }}{% if canDecline %} {{ t("group_exchanges.how_decline") }}{% endif %}</li>
       <li>{{ t("group_exchanges.how_activity") }}</li>
       <li>{{ t("group_exchanges.how_complete") }}</li>
     </ol>
@@ -205,9 +217,11 @@
       <h2 class="govuk-heading-l" id="start-heading">{{ t("group_exchanges.start_title") }}</h2>
       <p class="govuk-body">{{ t("group_exchanges.start_body") }}</p>
       <p class="govuk-body">{{ t("group_exchanges.start_coordinator") }}</p>
+      <p class="govuk-body">{{ t("group_exchanges.start_credits") }}</p>
       {% if canStart %}
         <form method="post" action="{{ urlFor('/group-exchanges/' + (exchange.id | string) + '/start') }}" novalidate>
           <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+          <input type="hidden" name="terms_token" value="{{ exchange.terms_token }}">
           <button class="govuk-button" data-module="govuk-button" data-prevent-double-click="true">{{ t("group_exchanges.start_button") }}</button>
         </form>
       {% else %}
@@ -236,6 +250,18 @@
           <button class="govuk-button" data-module="govuk-button">{{ t("group_exchanges.confirm_button") }}</button>
         </form>
       {% endif %}
+    </section>
+  {% endif %}
+
+  {# Saying no. Never beside Confirm, and always a secondary button; the next page asks first. #}
+  {% if canDecline %}
+    <section aria-labelledby="decline-heading" class="govuk-!-margin-top-6">
+      <h2 class="govuk-heading-m" id="decline-heading">{{ t("group_exchanges.decline_title") }}</h2>
+      <p class="govuk-body">{{ t("group_exchanges.decline_body") }}</p>
+      <form method="post" action="{{ urlFor('/group-exchanges/' + (exchange.id | string) + '/decline') }}" novalidate>
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        <button class="govuk-button govuk-button--secondary" data-module="govuk-button">{{ t("group_exchanges.decline_button") }}</button>
+      </form>
     </section>
   {% endif %}
 

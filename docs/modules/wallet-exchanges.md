@@ -121,6 +121,20 @@ A member can ask, in their safeguarding answers, for a coordinator to look over 
 
 The decision is stored (`broker_decision`, `broker_id`, `broker_decided_at`), not inferred from the status, and written to `org_audit_log` as `group_exchange_approved` or `group_exchange_rejected`.
 
+### Declining a group exchange
+
+`POST /v2/group-exchanges/{id}/decline` lets anyone taking part except the organiser leave, until the exchange is completed or cancelled and also after confirming. It takes them out under the exchange's lock and clears every confirmation, because the others' shares may have changed. `pending_confirmation` goes back to `draft`, so the organiser looks at the people and hours and starts it again; `pending_broker` goes on waiting. Only the organiser is told.
+
+- **No safeguarding or contact check**, on purpose: nothing may keep a person in an exchange they do not want. No reason is asked for.
+- **An exchange that has ever waited for a coordinator waits again** when it is restarted (`start()` reads `approval_requested_at`), even if the person who asked was the one who left. Otherwise the organiser would learn who had asked.
+- `group_exchange_declines` holds who declined only while the organiser still has to act on it (`declined_notice`). The row goes when the person is asked again, or the exchange is started, decided or cancelled.
+
+### The warning about credits
+
+`credit_warning` says, in the reader's language, that somebody cannot pay their share yet. It never blocks: credits may be earned before completion, and `completeLocked()` still checks. `peopleShortOfCredits()` follows the same order and rounding as `completeLocked()`; change both together.
+
+A person is told about themselves at any time. The organiser is told about others by first name, never an amount, and **only in `pending_confirmation`**. A person can be put in a draft without hearing of it, so a warning there would let anyone find a member's balance by changing the hours a few times. For the same reason, changing the people or the hours in `pending_confirmation` makes the exchange a draft again (or sends it back to the coordinator), so nobody is named who was not asked about exactly those hours (`reopenAfterChange()`).
+
 ## Ledger invariants
 
 These invariants hold for credit movements, with the row-level shape differing by path:

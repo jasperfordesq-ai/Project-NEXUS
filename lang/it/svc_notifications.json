@@ -175,7 +175,9 @@
     "fallback_title": "uno scambio di gruppo",
     "waiting_for_approval": "Lo scambio di gruppo \"{{title}}\" deve essere approvato da un coordinatore prima di poter andare avanti.",
     "approved": "Un coordinatore ha approvato il tuo scambio di gruppo \"{{title}}\". A tutti i partecipanti è stato chiesto di confermare.",
-    "refused": "Un coordinatore non ha approvato il tuo scambio di gruppo \"{{title}}\", quindi non andrà avanti. Motivo: {{reason}}"
+    "refused": "Un coordinatore non ha approvato il tuo scambio di gruppo \"{{title}}\", quindi non andrà avanti. Motivo: {{reason}}",
+    "declined": "{{name}} ha rifiutato di partecipare al tuo scambio di gruppo \"{{title}}\" e non ne fa più parte. Controlla le persone e le ore.",
+    "declined_draft_again": "{{name}} ha rifiutato di partecipare al tuo scambio di gruppo \"{{title}}\" e non ne fa più parte. Lo scambio è di nuovo una bozza: controlla le persone e le ore, poi avvialo di nuovo."
   },
   "credit_donation": {
     "received_bell": "{{donor}} ti ha donato {{amount}} crediti di tempo.",

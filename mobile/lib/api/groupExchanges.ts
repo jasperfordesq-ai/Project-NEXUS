@@ -85,6 +85,16 @@ export interface GroupExchangeDetail extends GroupExchange {
    * `calculated_split`; it is only this number. Absent on an older server, which means none.
    */
   community_fund_hours?: number;
+  /** Someone taking part may still say no. Absent on an older server, which has no way to. */
+  can_decline?: boolean;
+  /** Who has declined, for the organiser only. Already a sentence in their language: show it as it is. */
+  declined_notice?: string | null;
+  /**
+   * Somebody cannot pay yet, in the reader's language. A warning only: it must never stop anything.
+   * The organiser hears about others only once everyone has been asked to confirm; do not work it
+   * out here, or changing a draft's hours would give a person's balance away.
+   */
+  credit_warning?: string | null;
 }
 
 /**
@@ -180,6 +190,11 @@ export function completeGroupExchange(id: number): Promise<{ data: { message: st
   return api.post<{ data: { message: string; transaction_ids: number[] } }>(`${API_V2}/group-exchanges/${id}/complete`);
 }
 
+/** Takes the signed-in member out of it. Afterwards the server refuses to show them the exchange. */
+export function declineGroupExchange(id: number): Promise<{ data: { declined: true } }> {
+  return api.post<{ data: { declined: true } }>(`${API_V2}/group-exchanges/${id}/decline`);
+}
+
 export function cancelGroupExchange(id: number): Promise<{ data: { message: string } }> {
   return api.delete<{ data: { message: string } }>(`${API_V2}/group-exchanges/${id}`);
 }
@@ -193,8 +208,9 @@ export function previewGroupExchange(payload: PreviewGroupExchangePayload): Prom
  * Organiser only, and only from a draft. The answer's status says what happened: everyone taking part
  * was asked to confirm, or it waits for a coordinator first (`pending_broker`).
  */
-export function startGroupExchange(id: number): Promise<{ data: GroupExchangeDetail }> {
-  return api.post<{ data: GroupExchangeDetail }>(`${API_V2}/group-exchanges/${id}/start`);
+/** Refused if the people or hours changed since `termsToken` was read, for example because somebody declined. */
+export function startGroupExchange(id: number, termsToken?: string): Promise<{ data: GroupExchangeDetail }> {
+  return api.post<{ data: GroupExchangeDetail }>(`${API_V2}/group-exchanges/${id}/start`, { terms_token: termsToken });
 }
 
 export interface AddGroupExchangePersonPayload {

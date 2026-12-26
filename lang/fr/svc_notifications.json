@@ -175,7 +175,9 @@
     "fallback_title": "un échange de groupe",
     "waiting_for_approval": "L’échange de groupe \"{{title}}\" doit être approuvé par un coordinateur avant de pouvoir avoir lieu.",
     "approved": "Un coordinateur a approuvé votre échange de groupe \"{{title}}\". Tous les participants ont été invités à confirmer.",
-    "refused": "Un coordinateur n’a pas approuvé votre échange de groupe \"{{title}}\". Il n’aura donc pas lieu. Motif : {{reason}}"
+    "refused": "Un coordinateur n’a pas approuvé votre échange de groupe \"{{title}}\". Il n’aura donc pas lieu. Motif : {{reason}}",
+    "declined": "{{name}} a décliné votre échange de groupe \"{{title}}\" et n’en fait plus partie. Vérifiez les personnes et les heures.",
+    "declined_draft_again": "{{name}} a décliné votre échange de groupe \"{{title}}\" et n’en fait plus partie. L’échange est de nouveau un brouillon : vérifiez les personnes et les heures, puis relancez-le."
   },
   "credit_donation": {
     "received_bell": "{{donor}} vous a fait don de {{amount}} crédits-temps.",

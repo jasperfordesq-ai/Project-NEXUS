@@ -23,10 +23,24 @@ return [
         'contact_not_allowed' => 'Deux des personnes de cet échange ne peuvent pas être en contact l’une avec l’autre. Il ne peut donc pas être approuvé en l’état. Vous pouvez le refuser et dire à l’organisateur ce qu’il faut changer.',
         'too_long' => 'Utilisez :max caractères au maximum.',
     ],
+    // Shown to someone taking part, or to the organiser.
+    'decline' => [
+        'organiser' => 'Vous organisez cet échange, vous ne pouvez donc pas le décliner. Vous pouvez l’annuler ou vous en retirer.',
+        'closed' => 'Cet échange est déjà terminé ou annulé.',
+        'not_in' => 'Vous ne participez pas à cet échange.',
+        'notice' => 'Plus dans cet échange après avoir décliné : :names. Vérifiez les personnes et les heures avant qu’il ait lieu.',
+    ],
+    // Shown while an exchange is open. `effect` always follows `own`, `others` or both.
+    'credits' => [
+        'own' => 'Vous n’avez pas encore assez de crédits-temps pour payer votre part.',
+        'others' => 'Pas encore assez de crédits-temps pour payer leur part : :names.',
+        'effect' => 'L’échange peut quand même avoir lieu, mais il ne pourra être terminé que lorsque toutes les personnes qui paient en auront assez.',
+    ],
     'ledger' => [
         'to_fund' => 'Échange de groupe « :title » – heures restantes au Fonds communautaire',
     ],
     'fund' => [
         'description' => 'Heures restantes de l’échange de groupe « :title »',
     ],
+    'start_changed' => 'Cet échange a changé depuis que vous l’avez ouvert. Vérifiez les personnes et les heures, puis lancez-le.',
 ];

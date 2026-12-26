@@ -99,6 +99,6 @@ class GroupExchangeServerDerivedFieldsTest extends TestCase
         $this->assertFalse($result['success']);
         $this->assertSame('20.00', (string) DB::table('users')->where('id', $receiver->id)->value('balance'));
         $this->assertSame('0.00', (string) DB::table('users')->where('id', $provider->id)->value('balance'));
-        $this->assertSame('pending_confirmation', (string) DB::table('group_exchanges')->where('id', $id)->value('status'));
+        $this->assertSame('draft', (string) DB::table('group_exchanges')->where('id', $id)->value('status'));
     }
 }

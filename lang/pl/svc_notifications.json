@@ -175,7 +175,9 @@
     "fallback_title": "wymianę grupową",
     "waiting_for_approval": "Wymiana grupowa „{{title}}” musi zostać zatwierdzona przez koordynatora, zanim będzie mogła się odbyć.",
     "approved": "Koordynator zatwierdził Twoją wymianę grupową „{{title}}”. Wszyscy uczestnicy zostali poproszeni o potwierdzenie.",
-    "refused": "Koordynator nie zatwierdził Twojej wymiany grupowej „{{title}}”, więc się nie odbędzie. Powód: {{reason}}"
+    "refused": "Koordynator nie zatwierdził Twojej wymiany grupowej „{{title}}”, więc się nie odbędzie. Powód: {{reason}}",
+    "declined": "Odmowa udziału w Twojej wymianie grupowej „{{title}}”: {{name}}. Ta osoba nie jest już w wymianie. Sprawdź osoby i godziny.",
+    "declined_draft_again": "Odmowa udziału w Twojej wymianie grupowej „{{title}}”: {{name}}. Ta osoba nie jest już w wymianie. Wymiana znów ma status „Szkic”: sprawdź osoby i godziny, a potem rozpocznij ją ponownie."
   },
   "credit_donation": {
     "received_bell": "{{donor}} przekazał(a) Ci {{amount}} kredytów czasu.",

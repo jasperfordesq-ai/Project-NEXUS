@@ -23,10 +23,24 @@ return [
         'contact_not_allowed' => 'Due delle persone in questo scambio non possono essere in contatto tra loro, quindi non può essere approvato così com’è. Puoi rifiutarlo e dire all’organizzatore che cosa cambiare.',
         'too_long' => 'Usa al massimo :max caratteri.',
     ],
+    // Shown to someone taking part, or to the organiser.
+    'decline' => [
+        'organiser' => 'Sei tu a organizzare questo scambio, quindi non puoi rifiutarlo. Puoi annullarlo oppure toglierti dallo scambio.',
+        'closed' => 'Questo scambio è già stato completato o annullato.',
+        'not_in' => 'Non partecipi a questo scambio.',
+        'notice' => 'Fuori da questo scambio dopo aver rifiutato: :names. Controlla le persone e le ore prima che vada avanti.',
+    ],
+    // Shown while an exchange is open. `effect` always follows `own`, `others` or both.
+    'credits' => [
+        'own' => 'Non hai ancora abbastanza crediti di tempo per pagare la tua parte.',
+        'others' => 'Ancora senza abbastanza crediti di tempo per pagare la propria parte: :names.',
+        'effect' => 'Lo scambio può comunque andare avanti, ma non potrà essere completato finché tutte le persone che pagano non ne avranno abbastanza.',
+    ],
     'ledger' => [
         'to_fund' => 'Scambio di gruppo «:title» — ore avanzate al Fondo Comunitario',
     ],
     'fund' => [
         'description' => 'Ore avanzate dallo scambio di gruppo «:title»',
     ],
+    'start_changed' => 'Questo scambio è cambiato da quando l’hai aperto. Controlla le persone e le ore, poi avvialo.',
 ];

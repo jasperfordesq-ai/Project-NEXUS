@@ -745,7 +745,7 @@ export default interface Resources {
       "feature_ai_recommendations": "AI Recommendations",
       "feature_ai_recommendations_desc": "Personalised listing, member, and content recommendations",
       "feature_content_generation": "Content Generation",
-      "feature_content_generation_desc": "AI-assisted drafting of posts, listings, and messages",
+      "feature_content_generation_desc": "AI-assisted drafting of posts, listings, messages, and newsletters",
       "feed_algorithm_desc": "Configure how posts are ranked and surfaced in the community feed",
       "feed_algorithm_settings_saved_successful": "Feed algorithm settings saved successfully",
       "feed_algorithm_title": "Feed Algorithm",
@@ -24106,6 +24106,23 @@ export default interface Resources {
       "tracking_enabled": "Tracking Enabled",
       "view_bounces": "View Bounces",
       "volume_bonus": "Volume Bonus"
+    },
+    "newsletter_ai_draft": {
+      "added": "Draft added. Check it before you send it.",
+      "again": "Write another",
+      "brief_label": "What should it say? (optional)",
+      "brief_placeholder": "For example: thank everyone who helped at the winter fair, and ask for drivers in January",
+      "button": "Draft with AI",
+      "check": "Read it through and check the facts before you use it.",
+      "failed": "The AI did not give a usable draft. Please try again.",
+      "intro": "The AI writes a first version for you to check and change. Nothing is saved or sent.",
+      "listings_here": "The newest offers and requests appear here when the newsletter is sent.",
+      "replaces": "Using this draft replaces the text in the editor.",
+      "result": "The draft",
+      "use": "Use this draft",
+      "what_is_sent": "Sent to the AI company your community chose: what you write here, your community's name, the titles of recent offers and requests, upcoming events, public group names and activity totals. We do not add members' names.",
+      "write": "Write a draft",
+      "writing": "Writing. This can take a minute."
     },
     "newsletter_form": {
       "ab_split_description": "Variant A receives {{variantA}} of the test audience; variant B receives {{variantB}}.",
@@ -49812,6 +49829,9 @@ export default interface Resources {
       "confirm_my_hours": "Confirm My Hours",
       "confirmed": "Confirmed",
       "created": "Created",
+      "decline_exchange": "Decline Exchange",
+      "decline_modal_body": "You will be taken out of this exchange and the organiser will be told. If you change your mind, the organiser has to add you again.",
+      "decline_modal_title": "Decline this group exchange?",
       "done": "Done",
       "exchange_cancelled": "Exchange Cancelled",
       "exchange_completed": "Exchange Completed",
@@ -49821,6 +49841,8 @@ export default interface Resources {
       "how_activity": "Confirming means you agree to the hours. The activity itself happens however you arrange it together: in person, by phone or on a video call. The platform does not create a meeting link, so agree the details in messages.",
       "how_complete": "When everyone has confirmed, the organiser marks the exchange complete and the time credits move between members' wallets.",
       "how_coordinator": "If anyone in it has asked for a coordinator to look over their exchanges, a coordinator reads it first.",
+      "how_credits": "If someone does not have enough time credits to pay, you will see it here once everyone has been asked to confirm.",
+      "how_decline": "If you do not want to take part, you can decline at any time until the exchange is completed.",
       "how_start": "The organiser starts the exchange. Everyone taking part is then asked to confirm their hours.",
       "how_title": "What happens next",
       "keep_exchange": "Keep Exchange",
@@ -49841,6 +49863,7 @@ export default interface Resources {
       "search_members_aria": "Search members",
       "search_members_placeholder": "Search members by name...",
       "start_exchange": "Start Exchange",
+      "stay_in_exchange": "Stay in Exchange",
       "total_hours": "Total Hours",
       "view_exchanges": "View Group Exchanges",
       "waiting_organizer": "Someone in this exchange asked for a coordinator to look over their exchanges. It goes ahead once a coordinator approves it, and everyone is then asked to confirm. You can still change it or cancel it.",
@@ -49962,10 +49985,12 @@ export default interface Resources {
       "create_failed": "We couldn't create the exchange. Please try again.",
       "created": "Group exchange created!",
       "created_desc": "Your exchange has been created successfully.",
+      "decline_failed": "We couldn't decline that exchange. Please try again.",
       "error_occurred": "That didn't work. Please try again.",
       "exchange_cancelled": "Exchange cancelled",
       "exchange_completed": "Exchange completed!",
       "exchange_completed_desc": "All transactions have been created.",
+      "exchange_declined": "You are no longer in that exchange. The organiser has been told.",
       "exchange_started": "Exchange started",
       "exchange_updated": "Exchange updated",
       "exchange_waiting": "Your exchange is now waiting for a coordinator. Everyone will be asked to confirm once it is approved.",
@@ -52041,12 +52066,12 @@ export default interface Resources {
       "group_exchanges": {
         "articles": {
           "cancel_group_exchange": {
-            "body": "The organiser can cancel a group exchange at any time before it is completed.\n\n1. Open the exchange.\n2. Press **Cancel Exchange**.\n3. Press **Cancel Exchange** again to confirm, or **Keep Exchange** to go back.\n\nNo hours move. The page shows **Exchange Cancelled**, and the exchange moves to the **Cancelled** tab.\n\n> Cancelling cannot be undone.\n\nA completed group exchange cannot be cancelled. If a completed exchange was wrong, contact your coordinator.\n\nIf you are a participant but not the organiser, you cannot cancel. If you no longer want to take part, ask the organiser before they start the exchange.",
+            "body": "The organiser can cancel a group exchange at any time before it is completed.\n\n1. Open the exchange.\n2. Press **Cancel Exchange**.\n3. Press **Cancel Exchange** again to confirm, or **Keep Exchange** to go back.\n\nNo hours move. The page shows **Exchange Cancelled**, and the exchange moves to the **Cancelled** tab.\n\n> Cancelling cannot be undone.\n\nA completed group exchange cannot be cancelled. If a completed exchange was wrong, contact your coordinator.\n\nIf you are a participant but not the organiser, you cannot cancel. If you no longer want to take part, open the exchange and press **Decline Exchange**. You are taken out of it and the organiser is told.",
             "summary": "The organiser can cancel a group exchange before it is completed.",
             "title": "Cancelling a group exchange"
           },
           "confirm_and_complete": {
-            "body": "## Starting (organiser)\n\nOpen the exchange and press **Start Exchange**. The status becomes **Pending Confirmation**. Every participant gets a notification and an email asking them to confirm.\n\nIf anyone in the exchange has asked for a coordinator to look over their exchanges, a coordinator reads it first and the status becomes **Waiting for a coordinator**. Once a coordinator approves it, everyone is asked to confirm. While it waits, you can still add or remove people, or cancel it. If a coordinator does not approve it, the exchange is cancelled and you can read the reason on its page.\n\nIf the hours do not balance, or a safety rule applies, the exchange does not start and a message explains why.\n\n## Confirming (everyone taking part)\n\n1. Open the exchange from the notification, or from the **Needs Confirmation** tab.\n2. Check your role and hours in the participant list.\n3. Press **Confirm My Hours**.\n\nThe **Confirmed** column shows who has confirmed. If the details change after you confirm, such as the hours or the people taking part, all confirmations are cleared and everyone needs to confirm again.\n\n## Completing (organiser)\n\nWhen everyone has confirmed, press **Complete Exchange**. Everyone's balance changes at the same time, and each payment appears in the wallet history of the people involved.\n\n> If anyone receiving time does not have enough time credits, the exchange does not complete and no time credits move for anyone. You may need to cancel it and create a new one with different hours.",
+            "body": "## Starting (organiser)\n\nOpen the exchange and press **Start Exchange**. The status becomes **Pending Confirmation**. Every participant gets a notification and an email asking them to confirm.\n\nIf anyone in the exchange has asked for a coordinator to look over their exchanges, a coordinator reads it first and the status becomes **Waiting for a coordinator**. Once a coordinator approves it, everyone is asked to confirm. While it waits, you can still add or remove people, or cancel it. If a coordinator does not approve it, the exchange is cancelled and you can read the reason on its page.\n\nIf the hours do not balance, or a safety rule applies, the exchange does not start and a message explains why.\n\nIf someone declines after everyone has been asked to confirm, all confirmations are cleared and the exchange becomes a **Draft** again. Check the people and the hours, then start it again.\n\n## Confirming (everyone taking part)\n\n1. Open the exchange from the notification, or from the **Needs Confirmation** tab.\n2. Check your role and hours in the participant list.\n3. Press **Confirm My Hours**.\n\nThe **Confirmed** column shows who has confirmed. If the details change after you confirm, such as the hours or the people taking part, all confirmations are cleared and everyone needs to confirm again.\n\nIf you do not want to take part, press **Decline Exchange**, then press it again to confirm. You can do this until the exchange is completed, even after you have confirmed. You are taken out of the exchange and the organiser is told. If you change your mind, the organiser has to add you again.\n\n## Completing (organiser)\n\nWhen everyone has confirmed, press **Complete Exchange**. Everyone's balance changes at the same time, and each payment appears in the wallet history of the people involved.\n\nOnce everyone has been asked to confirm, the page tells you if someone does not have enough time credits yet to pay. You can still go ahead: they may earn enough before you complete the exchange.\n\n> If anyone receiving time does not have enough time credits, the exchange does not complete and no time credits move for anyone. You may need to cancel it and create a new one with different hours.",
             "summary": "The organiser starts it, everyone confirms, then the organiser completes it.",
             "title": "Starting, confirming and completing a group exchange"
           },

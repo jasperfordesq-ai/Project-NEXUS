@@ -11300,6 +11300,21 @@ CREATE TABLE `group_exchange_creation_receipts` (
   KEY `group_exchange_creation_result_index` (`tenant_id`,`group_exchange_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `group_exchange_declines`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `group_exchange_declines` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `tenant_id` int(11) NOT NULL,
+  `group_exchange_id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `declined_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_exchange_declines_person` (`group_exchange_id`,`user_id`),
+  KEY `idx_exchange_declines_tenant` (`tenant_id`,`group_exchange_id`),
+  KEY `idx_exchange_declines_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `group_exchange_participants`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;

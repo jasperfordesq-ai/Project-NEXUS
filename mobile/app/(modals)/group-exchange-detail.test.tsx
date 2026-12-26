@@ -4,7 +4,8 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { ScrollView } from 'react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 
 const mockUseApi = jest.fn();
 const mockRefresh = jest.fn();
@@ -12,12 +13,15 @@ const mockConfirmGroupExchange = jest.fn();
 const mockCompleteGroupExchange = jest.fn();
 const mockCancelGroupExchange = jest.fn();
 const mockGetGroupExchange = jest.fn();
+const mockDecline = jest.fn();
 const mockStart = jest.fn();
 const mockAdd = jest.fn();
 const mockRemove = jest.fn();
 const mockPreview = jest.fn();
 const mockGetMembers = jest.fn();
 const mockPush = jest.fn();
+const mockDismissTo = jest.fn();
+let mockFocus: (() => void | (() => void)) | null = null;
 const mockDismiss = jest.fn();
 let mockParams: { id?: string | string[] } = { id: '42' };
 let mockHoldConfirmation = false;
@@ -25,9 +29,9 @@ let mockUserId = 7;
 let mockTenantId = 2;
 
 jest.mock('expo-router', () => ({
-  router: { push: (...args: unknown[]) => mockPush(...args) },
+  router: { push: (...args: unknown[]) => mockPush(...args), dismissTo: (...args: unknown[]) => mockDismissTo(...args) },
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
-  useFocusEffect: jest.fn(),
+  useFocusEffect: (effect: () => void | (() => void)) => { mockFocus = effect; },
   useLocalSearchParams: () => mockParams,
 }));
 
@@ -58,6 +62,7 @@ jest.mock('@/lib/hooks/useTheme', () => ({
     textSecondary: '#666',
     textMuted: '#999',
     border: '#ddd',
+    warning: '#a50',
   }),
 }));
 
@@ -66,6 +71,7 @@ jest.mock('@/lib/api/groupExchanges', () => ({
   cancelGroupExchange: (...args: unknown[]) => mockCancelGroupExchange(...args),
   confirmGroupExchange: (...args: unknown[]) => mockConfirmGroupExchange(...args),
   completeGroupExchange: (...args: unknown[]) => mockCompleteGroupExchange(...args),
+  declineGroupExchange: (...args: unknown[]) => mockDecline(...args),
   startGroupExchange: (...args: unknown[]) => mockStart(...args),
   addGroupExchangePerson: (...args: unknown[]) => mockAdd(...args),
   removeGroupExchangePerson: (...args: unknown[]) => mockRemove(...args),
@@ -100,7 +106,7 @@ jest.mock('@/components/ui/AppToast', () => {
 
 // Auto-confirm: invoking confirm() runs the action immediately, mirroring the
 // old Alert.alert destructive button-press simulation.
-const mockConfirmCalls: { title?: string; message?: string; onConfirm: () => void | Promise<void> }[] = [];
+const mockConfirmCalls: { title?: string; message?: string; confirmLabel?: string; cancelLabel?: string; variant?: string; onConfirm: () => void | Promise<void> }[] = [];
 jest.mock('@/components/ui/useConfirm', () => ({
   useConfirm: () => ({
     confirm: (opts: { title?: string; message?: string; onConfirm: () => void | Promise<void> }) => {
@@ -114,6 +120,7 @@ jest.mock('@/components/ui/useConfirm', () => ({
 
 import GroupExchangeDetailScreen from './group-exchange-detail';
 import { ApiResponseError } from '@/lib/api/client';
+import { groupExchangeChanges } from '@/lib/groupExchanges/presentation';
 
 const baseExchange = {
   id: 42,
@@ -166,6 +173,9 @@ beforeEach(() => {
   mockCompleteGroupExchange.mockReset().mockResolvedValue({});
   mockConfirmCalls.length = 0;
   mockCancelGroupExchange.mockReset().mockResolvedValue({});
+  mockDecline.mockReset().mockResolvedValue({ data: { declined: true } });
+  mockDismissTo.mockReset();
+  mockFocus = null;
   mockStart.mockReset().mockResolvedValue({});
   mockAdd.mockReset().mockResolvedValue({});
   mockRemove.mockReset().mockResolvedValue({});
@@ -581,7 +591,7 @@ describe('GroupExchangeDetailScreen', () => {
       await act(async () => {});
       await act(async () => fireEvent.press(screen.getByText('Start exchange')));
       expect(mockConfirmCalls[0]?.title).toBe('Start this group exchange?');
-      expect(mockStart).toHaveBeenCalledWith(42);
+      expect(mockStart).toHaveBeenCalledWith(42, 'reviewed-terms');
       expect(mockRefresh).toHaveBeenCalledTimes(1);
     });
 
@@ -761,6 +771,198 @@ describe('GroupExchangeDetailScreen', () => {
       const screen = show(exchange);
       expect(screen.getByText('This exchange was cancelled. No hours were earned or paid.')).toBeTruthy();
       expect(screen.queryByText(/coordinator|Reason|An old note|at the hall/)).toBeNull();
+    });
+  });
+
+  describe('declining', () => {
+    const LIST = '/(modals)/group-exchanges';
+    const toast = () => jest.requireMock('@/components/ui/AppToast').useAppToast().show as jest.Mock;
+    beforeEach(() => {
+      mockUserId = 8;
+      toast().mockClear();
+    });
+
+    it.each([
+      ['a draft', { status: 'draft' }],
+      ['one waiting for a coordinator', { status: 'pending_broker' }],
+      ['one they are asked to confirm', { participants: unconfirmed }],
+      ['one they have confirmed', {}],
+    ])('is offered on %s, below what happens next, and says so there', async (_which, exchange) => {
+      const screen = show({ ...exchange, can_decline: true });
+      expect(screen.getByText('Decline exchange')).toBeTruthy();
+      expect(screen.getByText('If you do not want to take part, you can decline.')).toBeTruthy();
+      expect(within(screen.getByTestId('group-exchange-next')).queryByText('Decline exchange')).toBeNull();
+    });
+
+    // An older server does not send the field, and has nowhere to send the answer.
+    it.each([undefined, false, null, 1])('is not offered when the server says %s', (value) => {
+      const screen = show({ participants: unconfirmed, can_decline: value });
+      expect(screen.getByText('Confirm hours')).toBeTruthy();
+      expect(screen.queryByText(/decline/i)).toBeNull();
+    });
+
+    it('asks first, in plain words, and sends nothing until the answer', async () => {
+      mockHoldConfirmation = true;
+      const screen = show({ can_decline: true });
+      fireEvent.press(screen.getByText('Decline exchange'));
+      expect(mockConfirmCalls).toHaveLength(1);
+      expect(mockConfirmCalls[0]).toMatchObject({
+        title: 'Decline this group exchange?',
+        message: 'You will be taken out of this exchange and the organiser will be told. If you change your mind, the organiser has to add you again.',
+        confirmLabel: 'Decline exchange',
+        cancelLabel: 'Stay in exchange',
+        variant: 'danger',
+      });
+      expect(mockDecline).not.toHaveBeenCalled();
+    });
+
+    it('leaves for the list and says it worked, without reading an exchange it may no longer see', async () => {
+      const changes = groupExchangeChanges();
+      const screen = show({ can_decline: true });
+      await act(async () => fireEvent.press(screen.getByText('Decline exchange')));
+      expect(mockDecline.mock.calls).toEqual([[42]]);
+      expect(mockDismissTo.mock.calls).toEqual([[LIST]]);
+      expect(toast().mock.calls).toEqual([[{ title: 'Exchange declined. You are no longer in it.', variant: 'success' }]]);
+      expect(mockRefresh).not.toHaveBeenCalled();
+      expect(groupExchangeChanges()).toBe(changes + 1);
+      // Nothing on the page that is closing can be pressed again.
+      await act(async () => mockConfirmCalls[0]!.onConfirm());
+      await act(async () => fireEvent.press(screen.getByText('Decline exchange')));
+      expect(mockDecline).toHaveBeenCalledTimes(1);
+      expect(mockDismissTo).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends one request when pressed twice', async () => {
+      let accept!: (value: unknown) => void;
+      mockDecline.mockImplementationOnce(() => new Promise((resolve) => { accept = resolve; }));
+      const screen = show({ can_decline: true });
+      fireEvent.press(screen.getByText('Decline exchange'));
+      await act(async () => { void mockConfirmCalls[0]!.onConfirm(); });
+      expect(mockDecline).toHaveBeenCalledTimes(1);
+      await act(async () => accept({ data: { declined: true } }));
+      expect(mockDismissTo).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives the server’s reason when it fails, stays, and reads the exchange again', async () => {
+      mockDecline.mockRejectedValueOnce(new ApiResponseError(409, 'This exchange has already been completed or cancelled.', undefined, 'EXCHANGE_CLOSED'));
+      const screen = show({ can_decline: true });
+      await act(async () => fireEvent.press(screen.getByText('Decline exchange')));
+      expect(toast().mock.calls).toEqual([[expect.objectContaining({ description: 'This exchange has already been completed or cancelled.', variant: 'danger' })]]);
+      expect(mockRefresh).toHaveBeenCalledTimes(1);
+      expect(mockDismissTo).not.toHaveBeenCalled();
+    });
+
+    // The answer was lost: the server no longer opens the exchange to them, so it did work.
+    it('leaves and says it worked when no answer came and the exchange can no longer be opened', async () => {
+      mockDecline.mockRejectedValueOnce(new ApiResponseError(0, 'Network error'));
+      const screen = show({ can_decline: true });
+      await act(async () => fireEvent.press(screen.getByText('Decline exchange')));
+      // A read that overtook the decline still shows the exchange.
+      mockUseApi.mockReturnValue({ data: { data: { ...baseExchange, can_decline: true } }, isLoading: false, error: null, errorStatus: null, refresh: mockRefresh });
+      screen.rerender(<GroupExchangeDetailScreen />);
+      expect(mockDismissTo).not.toHaveBeenCalled();
+      mockUseApi.mockReturnValue({ data: null, isLoading: false, error: 'Forbidden', errorStatus: 403, refresh: mockRefresh });
+      screen.rerender(<GroupExchangeDetailScreen />);
+      expect(mockDismissTo.mock.calls).toEqual([[LIST]]);
+      expect(toast()).toHaveBeenLastCalledWith({ title: 'Exchange declined. You are no longer in it.', variant: 'success' });
+    });
+
+    it.each([[403, 403], [0, 401]])('does not say it worked when declining answered %i and reading it answers %i', async (declining, reading) => {
+      mockDecline.mockRejectedValueOnce(new ApiResponseError(declining, 'No'));
+      const screen = show({ can_decline: true });
+      await act(async () => fireEvent.press(screen.getByText('Decline exchange')));
+      mockUseApi.mockReturnValue({ data: null, isLoading: false, error: 'Forbidden', errorStatus: reading, refresh: mockRefresh });
+      screen.rerender(<GroupExchangeDetailScreen />);
+      expect(mockDismissTo).not.toHaveBeenCalled();
+    });
+
+    it.each([false, true])('does nothing on screen once the page is gone (failure=%s)', async (failure) => {
+      let accept!: (value: unknown) => void;
+      let refuse!: (error: Error) => void;
+      mockDecline.mockImplementationOnce(() => new Promise((resolve, reject) => { accept = resolve; refuse = reject; }));
+      const screen = show({ can_decline: true });
+      fireEvent.press(screen.getByText('Decline exchange'));
+      screen.unmount();
+      await act(async () => { if (failure) refuse(new Error('Late')); else accept({ data: { declined: true } }); });
+      expect(mockDismissTo).not.toHaveBeenCalled();
+      expect(mockRefresh).not.toHaveBeenCalled();
+      expect(toast()).not.toHaveBeenCalled();
+    });
+
+    // A notification opened while the request was on its way must not be closed under the reader.
+    it('waits to leave until a page opened on top of it is closed', async () => {
+      let accept!: (value: unknown) => void;
+      mockDecline.mockImplementationOnce(() => new Promise((resolve) => { accept = resolve; }));
+      const screen = show({ can_decline: true });
+      const blur = mockFocus!() as () => void;
+      fireEvent.press(screen.getByText('Decline exchange'));
+      blur();
+      await act(async () => accept({ data: { declined: true } }));
+      expect(mockDismissTo).not.toHaveBeenCalled();
+      act(() => { mockFocus!(); });
+      expect(mockDismissTo.mock.calls).toEqual([[LIST]]);
+      expect(mockRefresh).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('notices from the server', () => {
+    const declined = 'No longer in this exchange because they declined: Rory. Check the people and the hours before it goes ahead.';
+    const short = 'Not enough time credits yet to pay their share: Ben. The exchange can still go ahead.';
+    const ownShort = 'You do not have enough time credits yet to pay your share.';
+    const paying = baseExchange.participants.map(p => ({ ...p, confirmed: false, role: p.user_id === 7 ? 'provider' : 'receiver' }));
+
+    it('shows who declined and who is short with what happens next, and stops nothing', async () => {
+      const screen = show({ status: 'draft', participants: unconfirmed, declined_notice: declined, credit_warning: ownShort });
+      await act(async () => {});
+      const next = within(screen.getByTestId('group-exchange-next'));
+      expect(next.getByText(declined)).toBeTruthy();
+      expect(next.getByText(ownShort)).toBeTruthy();
+      await act(async () => fireEvent.press(screen.getByText('Start exchange')));
+      expect(mockStart).toHaveBeenCalledWith(42, 'reviewed-terms');
+    });
+
+    it('does not stop Complete', async () => {
+      const screen = show({ participants: baseExchange.participants.map(p => ({ ...p, confirmed: true })), credit_warning: short });
+      expect(screen.getByText(short)).toBeTruthy();
+      await act(async () => fireEvent.press(screen.getByText('Complete exchange')));
+      expect(mockCompleteGroupExchange).toHaveBeenCalledWith(42);
+    });
+
+    it.each([{}, { declined_notice: null, credit_warning: null, can_decline: false }])('shows none when there is nothing to say, or an older server says nothing', (fields) => {
+      expect(show(fields).queryByTestId('group-exchange-notice')).toBeNull();
+    });
+
+    it('brings a warning that comes with Start into view', async () => {
+      const scrollTo = jest.spyOn(ScrollView.prototype as unknown as { scrollTo: () => void }, 'scrollTo').mockImplementation(() => undefined);
+      mockStart.mockResolvedValue({ data: { ...baseExchange, credit_warning: short } });
+      const screen = show({ status: 'draft', participants: unconfirmed, credit_warning: null });
+      await act(async () => {});
+      fireEvent(screen.getByTestId('group-exchange-next'), 'layout', { nativeEvent: { layout: { x: 0, y: 240, width: 300, height: 200 } } });
+      await act(async () => fireEvent.press(screen.getByText('Start exchange')));
+      expect(mockRefresh).toHaveBeenCalledTimes(1);
+      expect(scrollTo.mock.calls).toEqual([[{ y: 240, animated: true }]]);
+      scrollTo.mockRestore();
+    });
+
+    it('says before Start where such a warning will appear, whether or not anyone is short', async () => {
+      const screen = show({ status: 'draft', participants: unconfirmed });
+      await act(async () => {});
+      await act(async () => fireEvent.press(screen.getByText('Start exchange')));
+      expect(mockConfirmCalls[0]?.message).toContain('If someone does not have enough credits to pay, you will see it on this screen once everyone has been asked to confirm.');
+    });
+
+    it('repeats it in the Confirm question to someone who pays, and lets them confirm', async () => {
+      mockUserId = 8;
+      const screen = show({ participants: paying, credit_warning: ownShort });
+      await act(async () => fireEvent.press(screen.getByText('Confirm hours')));
+      expect(mockConfirmCalls[0]?.message).toContain(ownShort);
+      expect(mockConfirmGroupExchange).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves it out of the Confirm question to an organiser who only gives time', async () => {
+      const screen = show({ participants: paying, credit_warning: short });
+      await act(async () => fireEvent.press(screen.getByText('Confirm hours')));
+      expect(mockConfirmCalls[0]?.message).not.toContain(short);
     });
   });
 

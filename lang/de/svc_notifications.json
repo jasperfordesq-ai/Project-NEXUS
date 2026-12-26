@@ -175,7 +175,9 @@
     "fallback_title": "einem Gruppenaustausch",
     "waiting_for_approval": "Der Gruppenaustausch \"{{title}}\" muss von einem Koordinator genehmigt werden, bevor er stattfinden kann.",
     "approved": "Ein Koordinator hat deinen Gruppenaustausch \"{{title}}\" genehmigt. Alle Teilnehmenden wurden um Bestätigung gebeten.",
-    "refused": "Ein Koordinator hat deinen Gruppenaustausch \"{{title}}\" nicht genehmigt. Er findet deshalb nicht statt. Grund: {{reason}}"
+    "refused": "Ein Koordinator hat deinen Gruppenaustausch \"{{title}}\" nicht genehmigt. Er findet deshalb nicht statt. Grund: {{reason}}",
+    "declined": "{{name}} hat die Teilnahme an deinem Gruppenaustausch \"{{title}}\" abgelehnt und ist nicht mehr dabei. Prüfe die Personen und die Stunden.",
+    "declined_draft_again": "{{name}} hat die Teilnahme an deinem Gruppenaustausch \"{{title}}\" abgelehnt und ist nicht mehr dabei. Der Austausch ist wieder ein Entwurf: Prüfe die Personen und die Stunden und starte ihn dann erneut."
   },
   "credit_donation": {
     "received_bell": "{{donor}} hat dir {{amount}} Zeitgutschriften gespendet.",

@@ -13,7 +13,7 @@ jest.mock('@/lib/api/client', () => ({
   },
 }));
 
-import { addGroupExchangePerson, createGroupExchange, previewGroupExchange, removeGroupExchangePerson, startGroupExchange } from './groupExchanges';
+import { addGroupExchangePerson, createGroupExchange, declineGroupExchange, previewGroupExchange, removeGroupExchangePerson, startGroupExchange } from './groupExchanges';
 
 describe('groupExchanges API', () => {
   beforeEach(() => {
@@ -78,11 +78,17 @@ describe('groupExchanges API', () => {
 
   // The routes the app never called, so a draft made on the phone could only be cancelled there.
   it('starts a draft, and adds and removes a person', async () => {
-    await startGroupExchange(9);
-    expect(mockPost).toHaveBeenLastCalledWith('/api/v2/group-exchanges/9/start');
+    await startGroupExchange(9, 'seen');
+    expect(mockPost).toHaveBeenLastCalledWith('/api/v2/group-exchanges/9/start', { terms_token: 'seen' });
     await addGroupExchangePerson(9, { user_id: 4, role: 'receiver', hours: 1.5 });
     expect(mockPost).toHaveBeenLastCalledWith('/api/v2/group-exchanges/9/participants', { user_id: 4, role: 'receiver', hours: 1.5 });
     await removeGroupExchangePerson(9, 4);
     expect(mockDelete).toHaveBeenCalledWith('/api/v2/group-exchanges/9/participants/4');
+  });
+
+  it('declines with no body, and answers only that it worked', async () => {
+    mockPost.mockResolvedValueOnce({ data: { declined: true } });
+    await expect(declineGroupExchange(9)).resolves.toEqual({ data: { declined: true } });
+    expect(mockPost.mock.calls).toEqual([['/api/v2/group-exchanges/9/decline']]);
   });
 });

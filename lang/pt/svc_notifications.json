@@ -175,7 +175,9 @@
     "fallback_title": "uma troca de grupo",
     "waiting_for_approval": "A troca em grupo \"{{title}}\" precisa de ser aprovada por um coordenador antes de avançar.",
     "approved": "Um coordenador aprovou a sua troca em grupo \"{{title}}\". Foi pedido a todos os participantes que confirmem.",
-    "refused": "Um coordenador não aprovou a sua troca em grupo \"{{title}}\", por isso não vai avançar. Motivo: {{reason}}"
+    "refused": "Um coordenador não aprovou a sua troca em grupo \"{{title}}\", por isso não vai avançar. Motivo: {{reason}}",
+    "declined": "{{name}} recusou participar na sua troca em grupo \"{{title}}\" e já não faz parte dela. Verifique as pessoas e as horas.",
+    "declined_draft_again": "{{name}} recusou participar na sua troca em grupo \"{{title}}\" e já não faz parte dela. A troca voltou a ser um rascunho: verifique as pessoas e as horas e inicie-a novamente."
   },
   "credit_donation": {
     "received_bell": "{{donor}} doou-te {{amount}} créditos de tempo.",

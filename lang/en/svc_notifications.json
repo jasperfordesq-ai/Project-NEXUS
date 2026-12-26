@@ -177,7 +177,9 @@
     "fallback_title": "a group exchange",
     "waiting_for_approval": "The group exchange \"{{title}}\" needs a coordinator to approve it before it can go ahead.",
     "approved": "A coordinator has approved your group exchange \"{{title}}\". Everyone taking part has been asked to confirm.",
-    "refused": "A coordinator has not approved your group exchange \"{{title}}\", so it will not go ahead. Reason: {{reason}}"
+    "refused": "A coordinator has not approved your group exchange \"{{title}}\", so it will not go ahead. Reason: {{reason}}",
+    "declined": "{{name}} declined to take part in your group exchange \"{{title}}\" and is no longer in it. Check the people and the hours.",
+    "declined_draft_again": "{{name}} declined to take part in your group exchange \"{{title}}\" and is no longer in it. The exchange is a draft again: check the people and the hours, then start it again."
   },
   "credit_donation": {
     "received_bell": "{{donor}} donated {{amount}} time credits to you.",

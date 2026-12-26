@@ -224,9 +224,15 @@ function profileId(profileResult) {
 
 function stateMessage(status, t) {
   const key = trimmed(status);
-  return ['created', 'participant-added', 'participant-removed', 'started', 'waiting-coordinator', 'back-to-coordinator', 'confirmed', 'completed', 'cancelled'].includes(key)
+  return ['created', 'participant-added', 'participant-removed', 'started', 'waiting-coordinator', 'back-to-coordinator', 'confirmed', 'completed', 'cancelled', 'declined'].includes(key)
     ? t(`group_exchanges.states.${key}`)
     : '';
+}
+
+// The server's own reason when it gave one, else the plain line for this status.
+function failureMessage(req, status, t) {
+  const plain = errorMessage(status, t);
+  return (plain && consumeApiRefusal(req, 'group-exchange-action')) || plain;
 }
 
 function errorMessage(status, t) {
@@ -337,7 +343,8 @@ router.get('/', asyncRoute(async (req, res) => {
     exchangeState: state,
     nextHref,
     status,
-    successMessage: stateMessage(status, res.locals.t)
+    successMessage: stateMessage(status, res.locals.t),
+    errorMessage: failureMessage(req, status, res.locals.t)
   });
 }, { redirectOn401: loginRedirect() }));
 
@@ -499,6 +506,13 @@ router.get('/:id(\\d+)', asyncRoute(async (req, res) => {
     waitingProblem: isOrganizer && typeof exchange.waiting_problem === 'string' ? exchange.waiting_problem : '',
     coordinatorRefused,
     refusalReason: coordinatorRefused ? trimmed(exchange.broker_notes) : '',
+    // An older server sends none of these three, and then nothing is shown. The two notices
+    // are Laravel's own sentences, already meant for this reader; a shortage of credits is a
+    // warning and never takes a button away.
+    canDecline: exchange.can_decline === true,
+    notices: [exchange.declined_notice, exchange.credit_warning]
+      .map((notice) => (typeof notice === 'string' ? notice.trim() : ''))
+      .filter(Boolean),
     canStart,
     startNeedsParticipants,
     editable,
@@ -508,8 +522,7 @@ router.get('/:id(\\d+)', asyncRoute(async (req, res) => {
     participantResults,
     status,
     successMessage: stateMessage(status, res.locals.t),
-    errorMessage: (errorMessage(status, res.locals.t) && consumeApiRefusal(req, 'group-exchange-action'))
-      || errorMessage(status, res.locals.t)
+    errorMessage: failureMessage(req, status, res.locals.t)
   });
 }, { redirectOn401: loginRedirect(), notFoundTitle: 'Group exchange not found' }));
 

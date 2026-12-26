@@ -70,8 +70,14 @@
         "startTitle": "Démarrer cet échange de groupe ?",
         "startDescription": "Chacun sera invité à confirmer ses heures. Ensuite, vous ne pourrez plus ajouter ni retirer personne.",
         "startCoordinator": "Si l’une des personnes a demandé qu’un coordinateur examine ses échanges, un coordinateur lira d’abord celui-ci. Pendant qu’il attend, vous pouvez encore le modifier.",
+        "startCredits": "Si quelqu’un n’a pas assez de crédits pour payer, vous le verrez sur cet écran une fois que tout le monde aura été invité à confirmer.",
         "startFailed": "Nous n’avons pas pu démarrer cet échange. Veuillez réessayer.",
         "keep": "Conserver l’échange",
+        "decline": "Décliner l’échange",
+        "declineTitle": "Décliner cet échange de groupe ?",
+        "declineDescription": "Vous ne ferez plus partie de cet échange et la personne qui l’organise en sera informée. Si vous changez d’avis, elle devra vous ajouter de nouveau.",
+        "declineFailed": "Nous n’avons pas pu vous retirer de cet échange. Veuillez réessayer.",
+        "stay": "Continuer à participer",
         "removeTitle": "Retirer {{name}} ?",
         "removeDescription": "Cette personne ne fera plus partie de l’échange. Vous pourrez l’ajouter de nouveau.",
         "removeFailed": "Nous n’avons pas pu retirer cette personne. Veuillez réessayer.",
@@ -101,6 +107,7 @@
         "waitingOrganiser": "Une personne de cet échange a demandé qu’un coordinateur examine ses échanges. Il aura lieu dès qu’un coordinateur l’aura approuvé, et chacun sera alors invité à confirmer ses heures.",
         "waitingChange": "Vous pouvez encore ajouter ou retirer des personnes, ou annuler l’échange.",
         "waitingOthers": "Cet échange attend qu’un coordinateur l’examine. Vous n’avez rien à faire pour le moment.",
+        "canDecline": "Si vous ne souhaitez pas participer, vous pouvez décliner.",
         "refused": "Un coordinateur n’a pas approuvé cet échange, il a donc été annulé. Aucune heure n’a été gagnée ni payée.",
         "refusedReason": "Motif : {{reason}}"
       },
@@ -110,6 +117,7 @@
         "confirm": "Vos heures sont confirmées.",
         "complete": "Échange clôturé.",
         "cancel": "Échange annulé.",
+        "decline": "Échange décliné. Vous n’en faites plus partie.",
         "added": "{{name}} : ajout effectué.",
         "removed": "{{name}} : retrait effectué."
       }

@@ -338,7 +338,8 @@ class GroupExchangeController extends BaseApiController
             return $this->respondWithError('FORBIDDEN', __('api.organizer_only_update'), null, 403);
         }
 
-        $result = $this->groupExchangeService->start($id);
+        $token = request()->input('terms_token');
+        $result = $this->groupExchangeService->start($id, is_string($token) ? $token : null);
 
         if (!$result['success']) {
             $code = (string) ($result['code'] ?? 'VALIDATION_ERROR');
@@ -346,9 +347,12 @@ class GroupExchangeController extends BaseApiController
             // (F-336). BaseApiController::safeguardingPolicyError() maps it to
             // 403; this explicit list must agree, or a refusal that is really a
             // block is reported as a bad request.
-            $status = $code === 'SAFEGUARDING_POLICY_UNAVAILABLE'
-                ? 503
-                : (in_array($code, ['VETTING_REQUIRED', 'SAFEGUARDING_CONTACT_RESTRICTED', 'BLOCKED'], true) ? 403 : 400);
+            $status = match ($code) {
+                'SAFEGUARDING_POLICY_UNAVAILABLE' => 503,
+                'TERMS_CHANGED' => 409,
+                'VETTING_REQUIRED', 'SAFEGUARDING_CONTACT_RESTRICTED', 'BLOCKED' => 403,
+                default => 400,
+            };
 
             return $this->respondWithError($code, $result['error'], null, $status);
         }
@@ -396,6 +400,29 @@ class GroupExchangeController extends BaseApiController
         $updated = $this->groupExchangeService->get($id);
 
         return $this->respondWithData($this->forMember($updated, $userId));
+    }
+
+    /**
+     * POST /api/v2/group-exchanges/{id}/decline
+     *
+     * The answer is only that it worked: afterwards the person is not in the
+     * exchange and can no longer open it.
+     */
+    public function decline(int $id): JsonResponse
+    {
+        $result = $this->groupExchangeService->decline($id, $this->requireAuth());
+        if (! $result['success']) {
+            $code = (string) ($result['code'] ?? 'VALIDATION_ERROR');
+
+            return $this->respondWithError($code, (string) ($result['error'] ?? ''), null, match ($code) {
+                'NOT_FOUND' => 404,
+                'FORBIDDEN' => 403,
+                'EXCHANGE_CLOSED' => 409,
+                default => 400,
+            });
+        }
+
+        return $this->respondWithData(['declined' => true]);
     }
 
     /** POST /api/v2/group-exchanges/{id}/complete */
@@ -503,6 +530,9 @@ class GroupExchangeController extends BaseApiController
         $exchange['waiting_problem'] = $isOrganizer && $exchange['status'] === GroupExchangeApprovalService::WAITING
             ? $this->groupExchangeService->peopleOrHoursProblem((int) $exchange['id'])
             : null;
+        $exchange['can_decline'] = $this->groupExchangeService->canDecline($exchange, $userId);
+        $exchange['declined_notice'] = $this->groupExchangeService->declinedNotice($exchange, $userId);
+        $exchange['credit_warning'] = $this->groupExchangeService->creditWarning($exchange, $userId);
         unset($exchange['broker_decision'], $exchange['broker_decided_at'], $exchange['approval_requested_at']);
 
         return $exchange;
