@@ -29,12 +29,6 @@ const api = vi.hoisted(() => ({
 vi.mock('@/contexts', () =>
   createMockContexts({
     useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() }),
-    useTenant: () => ({
-      tenant: { id: 2, name: 'Test Tenant', slug: 'test' },
-      tenantPath: (p: string) => `/test${p}`,
-      hasFeature: () => true,
-      hasModule: () => true,
-    }),
   }),
 );
 vi.mock('@/hooks', () => ({ usePageTitle: vi.fn() }));
