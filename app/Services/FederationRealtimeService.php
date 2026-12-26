@@ -130,7 +130,7 @@ class FederationRealtimeService
     }
 
     /**
-     * Broadcast a message read receipt.
+     * Broadcast a message read receipt. Nothing goes out across a block (F-754).
      */
     public static function broadcastMessageRead(int $readerId, int $readerTenantId, int $senderUserId, int $senderTenantId): bool
     {
@@ -140,6 +140,10 @@ class FederationRealtimeService
         }
 
         try {
+            if (BlockUserService::isBlockedEitherAcrossCommunities($readerId, $senderUserId)) {
+                return false;
+            }
+
             $conversationChannel = self::getConversationChannel(
                 $readerId, $readerTenantId,
                 $senderUserId, $senderTenantId

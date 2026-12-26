@@ -65,18 +65,21 @@ class SupporterMessageViewService
         // getConversations returns a paging envelope: ['items' => rows, 'cursor', 'has_more'].
         $payload = MessageService::getConversations($supportedUserId, $filters);
 
-        // The online sign above follows the member's own blocks. The supporter is
-        // the one looking, so it follows theirs as well (F-751).
-        $blocked = array_map('intval', BlockUserService::getBlockedPairIds($supporterUserId));
+        // The online and read signs above follow the member's own blocks. The
+        // supporter is the one looking, so they follow theirs as well (F-751, F-754).
+        $blockedSince = BlockUserService::blockedSince($supporterUserId, array_column(
+            array_filter($payload['items'] ?? [], 'is_array'),
+            'partner_id',
+        ));
 
         // Rows can contain non-array entries (e.g. a partner row that failed
         // hydration maps to null) — drop them rather than crash.
-        $payload['items'] = array_values(array_map(static function (array $conversation) use ($blocked): array {
+        $payload['items'] = array_values(array_map(static function (array $conversation) use ($blockedSince, $supportedUserId): array {
             unset($conversation['unread_count']);
-            if (is_array($conversation['other_user'] ?? null) && in_array((int) ($conversation['partner_id'] ?? 0), $blocked, true)) {
+            if (is_array($conversation['other_user'] ?? null) && isset($blockedSince[(int) ($conversation['partner_id'] ?? 0)])) {
                 $conversation['other_user']['is_online'] = false;
             }
-            return $conversation;
+            return MessageService::withoutLaterReadSign($conversation, $supportedUserId, $blockedSince);
         }, array_filter($payload['items'] ?? [], 'is_array')));
 
         return [
@@ -111,6 +114,11 @@ class SupporterMessageViewService
             $payload['items'] ?? [],
             static fn ($m) => ! (bool) (is_array($m) ? ($m['is_federated'] ?? false) : false),
         ));
+        $blockedSince = BlockUserService::blockedSince($supporterUserId, [$partnerUserId]);
+        $payload['items'] = array_map(
+            static fn (array $m): array => MessageService::withoutLaterReadSign($m, $supportedUserId, $blockedSince),
+            $payload['items'],
+        );
 
         return $payload;
     }

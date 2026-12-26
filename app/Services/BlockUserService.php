@@ -315,6 +315,30 @@ class BlockUserService
     }
 
     /**
+     * Since when there has been a block between this member and each of the
+     * others, in either direction. Others without one are left out.
+     *
+     * @param array<int|string> $otherIds
+     * @return array<int, string> other member's id => database time of the first block
+     */
+    public static function blockedSince(int $userId, array $otherIds): array
+    {
+        $otherIds = array_map('intval', $otherIds);
+        if ($userId <= 0 || $otherIds === []) {
+            return [];
+        }
+
+        $since = [];
+        foreach ([['user_id', 'blocked_user_id'], ['blocked_user_id', 'user_id']] as [$mine, $theirs]) {
+            foreach (self::scopedBlocks()->where($mine, $userId)->whereIn($theirs, $otherIds)->pluck('created_at', $theirs) as $id => $at) {
+                $since[(int) $id] = isset($since[(int) $id]) ? min($since[(int) $id], (string) $at) : (string) $at;
+            }
+        }
+
+        return $since;
+    }
+
+    /**
      * The same exclusion for a hand-written query: SQL to add to its WHERE, and
      * the values for the placeholders in it.
      *

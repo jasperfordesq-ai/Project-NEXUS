@@ -176,11 +176,11 @@ class MessageService
         if ($message === null) {
             throw new \RuntimeException('Stored message send receipt has no canonical message.');
         }
-        $response = self::withoutParticipantSurnames(
+        $response = self::withoutLaterReadSign(self::withoutParticipantSurnames(
             $message->toArray(),
             $senderId,
             MemberProfileVisibility::viewerSeesSurnames($senderId),
-        );
+        ), $senderId, BlockUserService::blockedSince($senderId, [(int) $message->receiver_id]));
         $response['_idempotent_replay'] = true;
 
         return $response;
@@ -318,8 +318,9 @@ class MessageService
         // (F-751): the conversation stays readable, the online sign goes.
         $hiddenPartnerIds = PresenceService::hiddenUserIds($partnerIds, $userId);
         $viewerIsAdmin = MemberProfileVisibility::viewerSeesSurnames($userId);
+        $blockedSince = BlockUserService::blockedSince($userId, $partnerIds);
 
-        $items = $messages->map(function (Message $msg) use ($userId, $unreadCounts, $reactionCounts, $attachmentTotals, $hiddenPartnerIds, $viewerIsAdmin) {
+        $items = $messages->map(function (Message $msg) use ($userId, $unreadCounts, $reactionCounts, $attachmentTotals, $hiddenPartnerIds, $viewerIsAdmin, $blockedSince) {
             // F-193: the latest message can be a deleted-for-everyone voice
             // note; apply the same tombstone as the thread view.
             $data = self::withDeletedMessageTombstone(
@@ -356,7 +357,7 @@ class MessageService
                 'is_read'    => $msg->is_read,
             ] + self::lastMessageSummary($msg, $attachmentTotals[(int) $msg->id] ?? null);
             $data['id'] = $partnerId;
-            return $data;
+            return self::withoutLaterReadSign($data, $userId, $blockedSince);
         })->all();
 
         return [
@@ -513,7 +514,8 @@ class MessageService
             ? null
             : self::reactionsMadeBy($messages->pluck('id')->all(), $userId);
         $viewerIsAdmin = MemberProfileVisibility::viewerSeesSurnames($userId);
-        $items = $messages->map(function (Message $msg) use ($reactionCounts, $myReactions, $userId, $viewerIsAdmin): array {
+        $blockedSince = BlockUserService::blockedSince($userId, [$partnerId]);
+        $items = $messages->map(function (Message $msg) use ($reactionCounts, $myReactions, $userId, $viewerIsAdmin, $blockedSince): array {
             $data = self::withDeletedMessageTombstone(
                 self::withoutParticipantSurnames($msg->toArray(), $userId, $viewerIsAdmin),
                 $msg
@@ -523,7 +525,7 @@ class MessageService
                 $data['my_reactions'] = $msg->is_deleted ? [] : ($myReactions[(int) $msg->id] ?? []);
             }
 
-            return $data;
+            return self::withoutLaterReadSign($data, $userId, $blockedSince);
         })->all();
 
         return [
@@ -552,6 +554,35 @@ class MessageService
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    /**
+     * Show a member's own message as unread when the other person read it after
+     * a block between the two began (F-754): when somebody opens a conversation
+     * is not for a person they have a block with. What was known before the block
+     * stays, and so does the stored time.
+     *
+     * @param array<string, mixed> $data A message, or a conversation row built from one
+     * @param array<int, string> $blockedSince From BlockUserService::blockedSince()
+     * @return array<string, mixed>
+     */
+    public static function withoutLaterReadSign(array $data, int $senderId, array $blockedSince): array
+    {
+        $since = $blockedSince[(int) ($data['receiver_id'] ?? 0)] ?? null;
+        if ($since === null || (int) ($data['sender_id'] ?? 0) !== $senderId || empty($data['read_at'])) {
+            return $data;
+        }
+        if (\Illuminate\Support\Carbon::parse($data['read_at'])->lt(\Illuminate\Support\Carbon::parse($since))) {
+            return $data;
+        }
+
+        $data['is_read'] = false;
+        $data['read_at'] = null;
+        if (is_array($data['last_message'] ?? null)) {
+            $data['last_message']['is_read'] = false;
+        }
+
+        return $data;
     }
 
     /**
@@ -1323,6 +1354,7 @@ class MessageService
                 readCount: (int) $marked,
                 readAt: $readAt->toISOString(),
                 readerUnreadMessages: self::getUnreadCount($userId),
+                tellSender: ! BlockUserService::isBlockedEither($userId, $partnerId),
             ));
         } catch (\Throwable $e) {
             // The receipt is a courtesy; the read itself is already committed.

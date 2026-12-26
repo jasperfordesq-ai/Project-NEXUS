@@ -24,6 +24,8 @@ use Illuminate\Foundation\Events\Dispatchable;
  *   private-tenant.{T}.user.{senderId}  — the sender's ticks turn blue
  *   private-tenant.{T}.user.{readerId}  — the reader's other devices clear their badge
  *
+ * Across a block only the reader's own channel hears it (F-754).
+ *
  * Clients flip only their own messages with `id <= up_to_message_id`, which
  * is race-safe when the sender posts again between the reader's update and
  * the event's arrival. Scalars only: the event is serialised onto the queue
@@ -36,6 +38,12 @@ class MessageRead implements ShouldBroadcast, ShouldRescue
 {
     use Dispatchable, InteractsWithSockets;
 
+    /**
+     * False across a block. Declared with a default, not in the constructor, so
+     * that a receipt queued by a version without it still goes to the sender.
+     */
+    public bool $tellSender = true;
+
     public function __construct(
         public readonly int $tenantId,
         public readonly int $readerId,
@@ -44,17 +52,21 @@ class MessageRead implements ShouldBroadcast, ShouldRescue
         public readonly int $readCount,
         public readonly string $readAt,
         public readonly int $readerUnreadMessages,
-    ) {}
+        bool $tellSender = true,
+    ) {
+        $this->tellSender = $tellSender;
+    }
 
     /**
      * @return array<int, PrivateChannel>
      */
     public function broadcastOn(): array
     {
-        return [
-            new PrivateChannel("tenant.{$this->tenantId}.user.{$this->senderId}"),
-            new PrivateChannel("tenant.{$this->tenantId}.user.{$this->readerId}"),
-        ];
+        $reader = new PrivateChannel("tenant.{$this->tenantId}.user.{$this->readerId}");
+
+        return $this->tellSender
+            ? [new PrivateChannel("tenant.{$this->tenantId}.user.{$this->senderId}"), $reader]
+            : [$reader];
     }
 
     public function broadcastAs(): string
