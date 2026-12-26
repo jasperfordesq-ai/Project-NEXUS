@@ -177,7 +177,9 @@
     "approved": "Un coordinador ha aprobado tu intercambio grupal \"{{title}}\". Se ha pedido a todos los participantes que lo confirmen.",
     "refused": "Un coordinador no ha aprobado tu intercambio grupal \"{{title}}\", así que no se llevará a cabo. Motivo: {{reason}}",
     "declined": "{{name}} ha rechazado participar en tu intercambio grupal \"{{title}}\" y ya no forma parte de él. Revisa las personas y las horas.",
-    "declined_draft_again": "{{name}} ha rechazado participar en tu intercambio grupal \"{{title}}\" y ya no forma parte de él. El intercambio vuelve a ser un borrador: revisa las personas y las horas y vuelve a iniciarlo."
+    "declined_draft_again": "{{name}} ha rechazado participar en tu intercambio grupal \"{{title}}\" y ya no forma parte de él. El intercambio vuelve a ser un borrador: revisa las personas y las horas y vuelve a iniciarlo.",
+    "all_confirmed": "Todos han confirmado tu intercambio grupal \"{{title}}\". Ábrelo para completarlo.",
+    "cancelled": "El intercambio grupal \"{{title}}\" se ha cancelado. No se moverá ningún crédito de tiempo."
   },
   "credit_donation": {
     "received_bell": "{{donor}} te ha donado {{amount}} créditos de tiempo.",

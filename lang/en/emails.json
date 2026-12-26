@@ -14,7 +14,11 @@
     "declined_subject": "Someone declined: {{title}}",
     "declined_title": "Someone is no longer taking part",
     "declined_draft_again_subject": "Someone declined: {{title}}",
-    "declined_draft_again_title": "Someone is no longer taking part"
+    "declined_draft_again_title": "Someone is no longer taking part",
+    "all_confirmed_subject": "Everyone has confirmed: {{title}}",
+    "all_confirmed_title": "Everyone has confirmed",
+    "cancelled_subject": "Group exchange cancelled: {{title}}",
+    "cancelled_title": "Exchange cancelled"
   },
   "vetting_renewal": {
     "subject": "Safeguarding certification review due for :name",

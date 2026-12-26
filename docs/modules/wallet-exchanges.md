@@ -129,6 +129,15 @@ The decision is stored (`broker_decision`, `broker_id`, `broker_decided_at`), no
 - **An exchange that has ever waited for a coordinator waits again** when it is restarted (`start()` reads `approval_requested_at`), even if the person who asked was the one who left. Otherwise the organiser would learn who had asked.
 - `group_exchange_declines` holds who declined only while the organiser still has to act on it (`declined_notice`). The row goes when the person is asked again, or the exchange is started, decided or cancelled.
 
+### Who hears about a group exchange
+
+- **Everyone has confirmed.** The organiser gets a bell, push and email from the confirmation that completes the set, once. An organiser who was the last to confirm is not told what they have just done.
+- **Cancelled.** Whoever is still taking part and had already heard of the exchange (they have a `group_exchange` notification that links to it, cleared or not) is told that it is off. A draft nobody was told about is cancelled in silence, and a repeated request tells nobody again. When a coordinator refuses an exchange that had been confirmed before, participants get this same message: not who decided, and not the reason.
+
+### Finding people by name
+
+`SearchService::memberMatches()` answers every people search (`GET /v2/users?q=`, the ranked directory and `UserService::search()`). It puts exact names first, then names in which every typed word begins a word, then whatever else the search engine returned. Names are also looked up in the database each time, so a new member or organisation is found before the search index has them. An organisation is found by the name on its own profile, not through the profile of a person who manages a listed organisation.
+
 ### The warning about credits
 
 `credit_warning` says, in the reader's language, that somebody cannot pay their share yet. It never blocks: credits may be earned before completion, and `completeLocked()` still checks. `peopleShortOfCredits()` follows the same order and rounding as `completeLocked()`; change both together.

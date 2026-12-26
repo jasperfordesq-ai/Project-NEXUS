@@ -404,3 +404,70 @@ describe('CreateGroupExchangePage — kinds', () => {
     expect(document.body.textContent).not.toMatch(/\bworkshop\b(?! or class)/);
   });
 });
+
+describe('CreateGroupExchangePage — finding people', () => {
+  const type = (value: string) => fireEvent.change(screen.getByPlaceholderText('Search members by name...'), { target: { value } });
+  const kitchen = { id: 9, name: 'Brambleford Community Kitchen', first_name: 'Noreen', profile_type: 'organisation' };
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    mockPreview(workshopPreview);
+    render(<CreateGroupExchangePage />);
+    await fillStepOne('2');
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByText('Add Participants');
+  });
+
+  it('shows an organisation by its own name', async () => {
+    vi.mocked(api.get).mockResolvedValue({ success: true, data: [kitchen] } as never);
+    type('community kitchen');
+    expect(await screen.findByText('Brambleford Community Kitchen')).toBeInTheDocument();
+    expect(screen.queryByText('Noreen')).toBeNull();
+  });
+
+  it('keeps the answer to what is typed now when an earlier one arrives late', async () => {
+    let late: (value: unknown) => void = () => {};
+    vi.mocked(api.get).mockImplementation((url: string) => (url.includes('q=Bram&')
+      ? new Promise((resolve) => { late = resolve; })
+      : Promise.resolve({ success: true, data: [kitchen] })) as never);
+    type('Bram');
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/v2/users?q=Bram&limit=10'));
+    type('Brambleford Community');
+    await screen.findByText('Brambleford Community Kitchen');
+    late({ success: true, data: [{ id: 10, name: 'Somebody Else' }] });
+    await new Promise((resolve) => { setTimeout(resolve, 20); });
+    expect(screen.getByText('Brambleford Community Kitchen')).toBeInTheDocument();
+    expect(screen.queryByText('Somebody Else')).toBeNull();
+  });
+
+  it('does not offer somebody again who was added while a newer search was running', async () => {
+    const answers: ((value: unknown) => void)[] = [];
+    vi.mocked(api.get).mockResolvedValueOnce({ success: true, data: [kitchen] } as never)
+      .mockImplementation((() => new Promise((resolve) => { answers.push(resolve); })) as never);
+    type('Brambleford');
+    await screen.findByText('Brambleford Community Kitchen');
+    type('Brambleford Community');
+    await waitFor(() => expect(answers).toHaveLength(1));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Giving time' })[0]!);
+    await screen.findByText('Giving time (1)');
+    answers[0]!({ success: true, data: [kitchen] });
+    expect(await screen.findByText('No members found matching your search.')).toBeInTheDocument();
+    expect(screen.getAllByText('Brambleford Community Kitchen')).toHaveLength(1);
+  });
+
+  it('does not say nobody was found before it has looked', () => {
+    vi.mocked(api.get).mockResolvedValue({ success: true, data: [] } as never);
+    type('kitchen');
+    expect(screen.queryByText('No members found matching your search.')).toBeNull();
+  });
+
+  it.each([
+    ['the server refuses', () => Promise.resolve({ success: false, error: 'Too many requests' })],
+    ['there is no connection', () => Promise.reject(new Error('offline'))],
+  ])('says the search failed, not that nobody exists, when %s', async (_why, answer) => {
+    vi.mocked(api.get).mockImplementation(answer as never);
+    type('kitchen');
+    expect(await screen.findByText('We could not search members right now. Please try again.')).toBeInTheDocument();
+    expect(screen.queryByText('No members found matching your search.')).toBeNull();
+  });
+});

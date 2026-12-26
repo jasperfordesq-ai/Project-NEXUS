@@ -14,7 +14,11 @@
     "declined_subject": "اعتذر أحد المشاركين عن المشاركة: {{title}}",
     "declined_title": "أحد الأشخاص لم يعد مشاركًا",
     "declined_draft_again_subject": "اعتذر أحد المشاركين عن المشاركة: {{title}}",
-    "declined_draft_again_title": "أحد الأشخاص لم يعد مشاركًا"
+    "declined_draft_again_title": "أحد الأشخاص لم يعد مشاركًا",
+    "all_confirmed_subject": "أكّد الجميع: {{title}}",
+    "all_confirmed_title": "أكّد الجميع",
+    "cancelled_subject": "تم إلغاء التبادل الجماعي: {{title}}",
+    "cancelled_title": "تم إلغاء التبادل"
   },
   "gdpr_request": {
     "subject": "لقد استلمنا طلبك بشأن البيانات",

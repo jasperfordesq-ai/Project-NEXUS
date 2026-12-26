@@ -382,6 +382,15 @@ describe('GroupExchangeDetailPage', () => {
       expect(screen.queryByRole('button', { name: /start exchange|confirm my hours|complete exchange/i })).toBeNull();
     });
 
+    it('says the people search failed instead of saying that nobody was found', async () => {
+      show(waiting);
+      fireEvent.click(await screen.findByRole('button', { name: 'Add Participants' }));
+      vi.mocked(api.get).mockResolvedValue({ success: false, error: 'Too many requests' } as never);
+      fireEvent.change(await screen.findByPlaceholderText('Search members by name...'), { target: { value: 'kitchen' } });
+      expect(await screen.findByText('We could not search members right now. Please try again.')).toBeInTheDocument();
+      expect(screen.queryByText('No members found matching your search.')).toBeNull();
+    });
+
     it('tells everyone else there is nothing to do, without saying that somebody asked', async () => {
       show(forSomeoneElse(waiting));
       expect(await screen.findByText(/There is nothing you need to do yet/)).toBeInTheDocument();

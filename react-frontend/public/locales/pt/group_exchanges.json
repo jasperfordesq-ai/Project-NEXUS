@@ -141,6 +141,7 @@
     "search_members_aria": "Pesquisar membros",
     "add_as_role": "Adicionar como {{role}}",
     "no_members_found": "Nenhum membro encontrado correspondente à sua pesquisa.",
+    "search_failed": "Não foi possível pesquisar membros neste momento. Tente novamente.",
     "done": "Concluído",
     "aria_exchange_participants": "Participantes da troca",
     "participants_heading_many": "Participantes ({{count}})",

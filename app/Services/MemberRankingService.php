@@ -8,7 +8,6 @@ namespace App\Services;
 
 use App\Core\TenantContext;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\Support\UserDisplayName;
@@ -98,31 +97,9 @@ class MemberRankingService
             $usersQuery->where('id', '!=', $viewerId);
         }
 
+        $matches = $search !== '' ? SearchService::memberMatches($search, $tenantId) : [];
         if ($search !== '') {
-            $memberIds = SearchService::searchUsersStatic($search, $tenantId);
-            if ($memberIds !== false && !empty($memberIds)) {
-                $usersQuery->whereIn('id', array_map('intval', $memberIds));
-            } elseif ($memberIds !== false) {
-                $usersQuery->whereRaw('1 = 0');
-            } else {
-                $like = '%' . $search . '%';
-                $usersQuery->where(function (Builder $query) use ($search, $like) {
-                    // E-122: only staff of the community search the surname.
-                    if (\App\Support\Names\NameAudience::mayFindBySurname()) {
-                        $query->whereRaw(
-                            "MATCH(first_name, last_name, bio, skills) AGAINST(? IN BOOLEAN MODE)",
-                            [$search]
-                        )
-                        ->orWhereRaw("CONCAT(COALESCE(first_name, ''), ' ', COALESCE(last_name, '')) LIKE ?", [$like]);
-                    } else {
-                        $query->where('first_name', 'LIKE', $like)
-                            ->orWhere('bio', 'LIKE', $like)
-                            ->orWhere('skills', 'LIKE', $like);
-                    }
-                    $query->orWhere('organization_name', 'LIKE', $like)
-                    ->orWhere('location', 'LIKE', $like);
-                });
-            }
+            $usersQuery->whereIn('id', array_merge(...$matches));
         }
 
         OnboardingConfigService::applyVisibilityScope($usersQuery);
@@ -332,6 +309,10 @@ class MemberRankingService
         })
         ->all();
 
+        if ($search !== '') {
+            $ranked = $this->bestMatchFirst($ranked, $matches);
+        }
+
         if ($search === '') {
             // Bug 1: Cache the full ranked array for 3 minutes
             Cache::put($cacheKey, $ranked, 180);
@@ -357,6 +338,30 @@ class MemberRankingService
     {
         $config = $this->getConfig();
         return !empty($config['enabled']);
+    }
+
+    /**
+     * Somebody searching wants who they typed. Community rank only orders people whose
+     * names fit equally well; the rest keep the order the search found them in.
+     *
+     * @param array<int, array<string, mixed>> $ranked  highest rank first
+     * @param array{0: list<int>, 1: list<int>, 2: list<int>} $matches {@see SearchService::memberMatches()}
+     * @return list<array<string, mixed>>
+     */
+    private function bestMatchFirst(array $ranked, array $matches): array
+    {
+        $byId = array_column($ranked, null, 'user_id');
+        $ordered = [];
+        foreach ([$matches[0], $matches[1]] as $names) {
+            $ordered += array_intersect_key($byId, array_flip($names));
+        }
+        foreach ($matches[2] as $id) {
+            if (isset($byId[$id])) {
+                $ordered[$id] = $byId[$id];
+            }
+        }
+
+        return array_values($ordered);
     }
 
     /**

@@ -179,7 +179,9 @@
     "approved": "A coordinator has approved your group exchange \"{{title}}\". Everyone taking part has been asked to confirm.",
     "refused": "A coordinator has not approved your group exchange \"{{title}}\", so it will not go ahead. Reason: {{reason}}",
     "declined": "{{name}} declined to take part in your group exchange \"{{title}}\" and is no longer in it. Check the people and the hours.",
-    "declined_draft_again": "{{name}} declined to take part in your group exchange \"{{title}}\" and is no longer in it. The exchange is a draft again: check the people and the hours, then start it again."
+    "declined_draft_again": "{{name}} declined to take part in your group exchange \"{{title}}\" and is no longer in it. The exchange is a draft again: check the people and the hours, then start it again.",
+    "all_confirmed": "Everyone has confirmed your group exchange \"{{title}}\". Open it to complete it.",
+    "cancelled": "The group exchange \"{{title}}\" has been cancelled. No time credits will move."
   },
   "credit_donation": {
     "received_bell": "{{donor}} donated {{amount}} time credits to you.",

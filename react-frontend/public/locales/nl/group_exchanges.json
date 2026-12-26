@@ -140,6 +140,7 @@
     "search_members_aria": "Zoek leden",
     "add_as_role": "Toevoegen als {{role}}",
     "no_members_found": "Geen leden gevonden die overeenkomen met je zoekopdracht.",
+    "search_failed": "We kunnen nu geen leden zoeken. Probeer het opnieuw.",
     "done": "Gereed",
     "aria_exchange_participants": "Ruil deelnemers",
     "participants_heading_one": "Deelnemers ({{count}})",

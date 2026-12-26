@@ -14,7 +14,11 @@
     "declined_subject": "Iemand heeft zich afgemeld: {{title}}",
     "declined_title": "Iemand doet niet meer mee",
     "declined_draft_again_subject": "Iemand heeft zich afgemeld: {{title}}",
-    "declined_draft_again_title": "Iemand doet niet meer mee"
+    "declined_draft_again_title": "Iemand doet niet meer mee",
+    "all_confirmed_subject": "Iedereen heeft bevestigd: {{title}}",
+    "all_confirmed_title": "Iedereen heeft bevestigd",
+    "cancelled_subject": "Groepsuitwisseling geannuleerd: {{title}}",
+    "cancelled_title": "Uitwisseling geannuleerd"
   },
   "gdpr_request": {
     "subject": "We hebben je gegevensverzoek ontvangen",

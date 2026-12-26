@@ -143,6 +143,7 @@
     "search_members_aria": "Cuardaigh baill",
     "add_as_role": "Cuir leis mar {{role}}",
     "no_members_found": "Níor aimsíodh aon bhaill a mheaitseálann do chuardach.",
+    "search_failed": "Níorbh fhéidir linn baill a chuardach faoi láthair. Bain triail eile as.",
     "done": "Déanta",
     "aria_exchange_participants": "Rannpháirtithe malartú",
     "participants_heading_few": "Rannpháirtithe ({{count}})",

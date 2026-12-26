@@ -144,6 +144,7 @@
     "search_members_aria": "ابحث عن الأعضاء",
     "add_as_role": "إضافة كـ {{role}}",
     "no_members_found": "لم يتم العثور على أعضاء يتطابقون مع بحثك.",
+    "search_failed": "تعذّر البحث عن الأعضاء الآن. يُرجى المحاولة مرة أخرى.",
     "done": "تم",
     "aria_exchange_participants": "مشاركو المبادلة",
     "participants_heading_few": "المشاركون ({{count}})",

@@ -946,20 +946,28 @@ class GroupExchangeService
     /** Cancel without overwriting a completion that has already claimed settlement. */
     public function cancel(int $id): bool
     {
-        $query = DB::table('group_exchanges')
-            ->where('id', $id)
-            ->where('tenant_id', TenantContext::getId());
-
-        $affected = (clone $query)->whereNotIn('status', ['completed', 'cancelled'])->update([
-            'status' => 'cancelled',
-            'updated_at' => now(),
-        ]);
-        if ($affected > 0) {
+        $tenantId = (int) TenantContext::getId();
+        $exchange = null;
+        $told = new Collection();
+        $cancelled = DB::transaction(function () use ($id, $tenantId, &$exchange, &$told): bool {
+            $found = $this->lockExchange($id, $tenantId);
+            if ($found === null || in_array($found->status, ['completed', 'cancelled'], true)) {
+                // Replaying an accepted cancellation is harmless; completion is never cancelled.
+                return $found?->status === 'cancelled';
+            }
+            DB::table('group_exchanges')->where('id', $id)->where('tenant_id', $tenantId)
+                ->update(['status' => 'cancelled', 'updated_at' => now()]);
             $this->forgetDeclines($id);
+            $told = $this->peopleAlreadyTold($found, $tenantId);
+            $exchange = $found;
+
+            return true;
+        });
+        if ($exchange !== null) {
+            $this->notifyParticipants($id, (string) $exchange->title, $tenantId, $told, 'cancelled');
         }
 
-        // Replaying an accepted cancellation is harmless; completion is never cancelled.
-        return $affected > 0 || $query->value('status') === 'cancelled';
+        return $cancelled;
     }
 
     /**
@@ -1056,7 +1064,7 @@ class GroupExchangeService
         if ($waits) {
             $this->tellCoordinators($exchangeId);
         } else {
-            $this->notifyParticipantsToConfirm($exchangeId, $title, $tenantId, $recipients);
+            $this->notifyParticipants($exchangeId, $title, $tenantId, $recipients, 'needs_confirmation');
         }
 
         return $result;
@@ -1101,7 +1109,7 @@ class GroupExchangeService
             return $result;
         }
 
-        $this->notifyParticipantsToConfirm($exchangeId, (string) $exchange->title, $tenantId, $recipients);
+        $this->notifyParticipants($exchangeId, (string) $exchange->title, $tenantId, $recipients, 'needs_confirmation');
         // Anyone taking part has just been told; an organiser who is not would hear nothing.
         $organizerTakesPart = DB::table('group_exchange_participants')
             ->where('group_exchange_id', $exchangeId)->where('user_id', $exchange->organizer_id)->exists();
@@ -1122,17 +1130,22 @@ class GroupExchangeService
     {
         $tenantId = TenantContext::getId();
         $exchange = null;
-        $result = DB::transaction(function () use ($exchangeId, $tenantId, $coordinatorId, $reason, &$exchange): array {
+        $told = new Collection();
+        $result = DB::transaction(function () use ($exchangeId, $tenantId, $coordinatorId, $reason, &$exchange, &$told): array {
             $exchange = $this->lockExchange($exchangeId, $tenantId);
             if ($refusal = $this->cannotDecide($exchange, $coordinatorId)) {
                 return $refusal;
             }
             $this->recordDecision($exchangeId, $tenantId, 'cancelled', GroupExchangeApprovalService::REFUSED, $coordinatorId, $reason);
+            $told = $this->peopleAlreadyTold($exchange, $tenantId);
 
             return ['success' => true];
         });
         if ($result['success'] && $exchange !== null) {
             $this->tellOrganizer($exchange, $tenantId, GroupExchangeApprovalService::REFUSED, $reason);
+            // It can have been confirmed before it changed and came back to a coordinator.
+            // They hear that it is off, not who decided it or why.
+            $this->notifyParticipants($exchangeId, (string) $exchange->title, $tenantId, $told, 'cancelled');
         }
 
         return $result;
@@ -1338,7 +1351,7 @@ class GroupExchangeService
                 $words = ['title' => (string) $exchange->title, 'reason' => $reason, 'name' => $name !== '' ? $name : __('emails.common.fallback_member_name')];
                 $message = __('svc_notifications.group_exchange.' . $decision, $words);
                 Notification::createNotification((int) $organizer->id, $message, $link, 'group_exchange');
-                NotificationDispatcher::fanOutPush((int) $organizer->id, 'group_exchange', $message, $link);
+                NotificationDispatcher::fanOutPush((int) $organizer->id, 'group_exchange', $message, $link, context: $this->pushThread((int) $exchange->id, $decision));
                 $this->sendExchangeEmail(
                     $organizer,
                     __("emails.group_exchange.{$decision}_subject", $words),
@@ -1348,7 +1361,7 @@ class GroupExchangeService
                         $message,
                         __('emails.group_exchange.view_exchange'),
                         $this->frontendUrl($link),
-                        $decision === GroupExchangeApprovalService::APPROVED ? 'emerald' : 'amber',
+                        in_array($decision, [GroupExchangeApprovalService::APPROVED, 'all_confirmed'], true) ? 'emerald' : 'amber',
                     ),
                     $tenantId,
                 );
@@ -1377,14 +1390,40 @@ class GroupExchangeService
     }
 
     /**
-     * Notify every participant that an exchange has started and needs their
-     * confirmation. Mirrors notifyBalanceChanges(): each recipient is belled,
+     * People taking part who have heard of this exchange before, without the organiser.
+     * Somebody put in a draft that was never started has not, so its cancellation would
+     * be the first they hear of it.
+     */
+    private function peopleAlreadyTold(object $exchange, int $tenantId): Collection
+    {
+        $people = $this->peopleToAsk((int) $exchange->id, $tenantId)
+            ->reject(static fn (object $person): bool => (int) $person->user_id === (int) $exchange->organizer_id)
+            ->values();
+        if ($exchange->status === 'pending_confirmation') {
+            // Everybody in it was asked, or is being asked at this moment.
+            return $people;
+        }
+        // Read whether or not they have since cleared the notification away.
+        $told = DB::table('notifications')->where('tenant_id', $tenantId)
+            ->whereIn('user_id', $people->pluck('user_id')->all())
+            ->where('type', 'group_exchange')
+            ->where('link', '/group-exchanges/' . $exchange->id)
+            ->pluck('user_id')
+            ->flip();
+
+        return $people->filter(static fn (object $person): bool => $told->has($person->user_id))->values();
+    }
+
+    /**
+     * Tell participants that an exchange needs their confirmation (`needs_confirmation`)
+     * or has been called off (`cancelled`). Mirrors notifyBalanceChanges(): each recipient is belled,
      * pushed and emailed in their OWN preferred_language, deduped so a user added
      * as both provider and receiver only gets one prompt, and every failure is
      * swallowed so it can never unwind the already-committed status transition.
      */
-    private function notifyParticipantsToConfirm(int $exchangeId, string $title, int $tenantId, Collection $recipients): void
+    private function notifyParticipants(int $exchangeId, string $title, int $tenantId, Collection $recipients, string $what): void
     {
+        $email = $what === 'cancelled' ? 'cancelled' : 'start';
         $exchangeTitle = trim($title) !== '' ? $title : __('svc_notifications.group_exchange.fallback_title');
         $link = '/group-exchanges/' . $exchangeId;
 
@@ -1394,14 +1433,19 @@ class GroupExchangeService
                 if ($userId <= 0) {
                     continue;
                 }
+                // Many people take a while. Nobody is asked to confirm what has been called off meanwhile.
+                if ($what === 'needs_confirmation' && DB::table('group_exchanges')->where('id', $exchangeId)
+                    ->where('tenant_id', $tenantId)->value('status') !== 'pending_confirmation') {
+                    return;
+                }
 
                 // Wrap INSIDE the per-recipient loop — bell, push AND email all render
                 // in the recipient's own locale, not the organizer's / worker's.
-                LocaleContext::withLocale($recipient, function () use ($userId, $recipient, $exchangeId, $exchangeTitle, $link, $tenantId) {
-                    $message = __('svc_notifications.group_exchange.needs_confirmation', ['title' => $exchangeTitle]);
+                LocaleContext::withLocale($recipient, function () use ($userId, $recipient, $exchangeId, $exchangeTitle, $link, $tenantId, $what, $email) {
+                    $message = __('svc_notifications.group_exchange.' . $what, ['title' => $exchangeTitle]);
 
                     Notification::createNotification($userId, $message, $link, 'group_exchange');
-                    \App\Services\NotificationDispatcher::fanOutPush($userId, 'group_exchange', $message, $link);
+                    \App\Services\NotificationDispatcher::fanOutPush($userId, 'group_exchange', $message, $link, context: $this->pushThread($exchangeId, $what));
 
                     // Force-instant transactional email (sent directly, bypassing the
                     // digest queue; respects an explicit email_transactions opt-out).
@@ -1409,26 +1453,38 @@ class GroupExchangeService
                     $recipientName = $recipient->first_name ?: ($recipient->name ?: __('emails.common.fallback_name'));
                     $this->sendExchangeEmail(
                         $recipient,
-                        __('emails.group_exchange.start_subject', ['title' => $exchangeTitle]),
+                        __("emails.group_exchange.{$email}_subject", ['title' => $exchangeTitle]),
                         $this->buildExchangeEmail(
                             (string) $recipientName,
-                            __('emails.group_exchange.start_title'),
+                            __("emails.group_exchange.{$email}_title"),
                             $message,
                             __('emails.group_exchange.view_exchange'),
                             $this->frontendUrl($link),
-                            'indigo'
+                            $what === 'cancelled' ? 'amber' : 'indigo'
                         ),
                         $tenantId
                     );
                 });
             } catch (\Throwable $e) {
-                Log::warning('[GroupExchange] start notification failed (continuing)', [
+                Log::warning('[GroupExchange] participant notification failed (continuing)', [
                     'exchange_id' => $exchangeId,
                     'user_id'     => $recipient->user_id ?? null,
                     'error'       => $e->getMessage(),
                 ]);
             }
         }
+    }
+
+    /**
+     * A second push about the same thing within a minute is dropped as a repeat. "It is
+     * cancelled" straight after "please confirm" is not one.
+     *
+     * @return array{thread_id: string}
+     */
+    private function pushThread(int $exchangeId, string $what): array
+    {
+        // Twenty letters at most: PushCopy::THREAD_ID_PATTERN.
+        return ['thread_id' => substr('gx_' . $what, 0, 20) . ':' . $exchangeId];
     }
 
     /** @param list<int> $userIds */
@@ -1505,9 +1561,10 @@ class GroupExchangeService
     {
         $this->lastContactRestriction = null;
         $this->lastTermsMismatch = false;
-        return DB::transaction(function () use ($exchangeId, $userId, $termsToken): bool {
-            $exchange = DB::table('group_exchanges')->where('id', $exchangeId)
-                ->where('tenant_id', TenantContext::getId())->lockForUpdate()->first(['status']);
+        $tenantId = (int) TenantContext::getId();
+        $ready = null;
+        $confirmed = DB::transaction(function () use ($exchangeId, $userId, $termsToken, $tenantId, &$ready): bool {
+            $exchange = $this->lockExchange($exchangeId, $tenantId);
             if (! $exchange || ! in_array($exchange->status, self::OPEN, true)) {
                 return false;
             }
@@ -1522,8 +1579,25 @@ class GroupExchangeService
             if ($exchange->status !== 'pending_confirmation') {
                 return false;
             }
-            return $this->confirmAwaitingParticipation($exchangeId, $userId);
+            $waitingFor = fn (): bool => DB::table('group_exchange_participants')
+                ->where('group_exchange_id', $exchangeId)->where('confirmed', 0)->exists();
+            $wasWaiting = $waitingFor();
+            if (! $this->confirmAwaitingParticipation($exchangeId, $userId)) {
+                return false;
+            }
+            // Only the confirmation that makes it complete, so a repeat after a lost answer
+            // tells nobody twice. An organiser who was the last sees it on the page.
+            if ($wasWaiting && ! $waitingFor() && (int) $exchange->organizer_id !== $userId) {
+                $ready = $exchange;
+            }
+
+            return true;
         });
+        if ($ready !== null) {
+            $this->tellOrganizer($ready, $tenantId, 'all_confirmed');
+        }
+
+        return $confirmed;
     }
 
     private function confirmAwaitingParticipation(int $exchangeId, int $userId): bool

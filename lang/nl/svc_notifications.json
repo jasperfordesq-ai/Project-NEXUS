@@ -177,7 +177,9 @@
     "approved": "Een coördinator heeft je groepsuitwisseling \"{{title}}\" goedgekeurd. Alle deelnemers is gevraagd om te bevestigen.",
     "refused": "Een coördinator heeft je groepsuitwisseling \"{{title}}\" niet goedgekeurd, dus deze gaat niet door. Reden: {{reason}}",
     "declined": "{{name}} heeft zich afgemeld voor je groepsuitwisseling \"{{title}}\" en doet niet meer mee. Controleer de mensen en de uren.",
-    "declined_draft_again": "{{name}} heeft zich afgemeld voor je groepsuitwisseling \"{{title}}\" en doet niet meer mee. De uitwisseling is weer een concept: controleer de mensen en de uren en start haar daarna opnieuw."
+    "declined_draft_again": "{{name}} heeft zich afgemeld voor je groepsuitwisseling \"{{title}}\" en doet niet meer mee. De uitwisseling is weer een concept: controleer de mensen en de uren en start haar daarna opnieuw.",
+    "all_confirmed": "Iedereen heeft je groepsuitwisseling \"{{title}}\" bevestigd. Open de uitwisseling om die te voltooien.",
+    "cancelled": "De groepsuitwisseling \"{{title}}\" is geannuleerd. Er worden geen tijdcredits overgemaakt."
   },
   "credit_donation": {
     "received_bell": "{{donor}} heeft je {{amount}} tijdcredits gedoneerd.",

@@ -14,7 +14,11 @@
     "declined_subject": "参加を辞退した方がいます：{{title}}",
     "declined_title": "参加しなくなった方がいます",
     "declined_draft_again_subject": "参加を辞退した方がいます：{{title}}",
-    "declined_draft_again_title": "参加しなくなった方がいます"
+    "declined_draft_again_title": "参加しなくなった方がいます",
+    "all_confirmed_subject": "全員が確認しました：{{title}}",
+    "all_confirmed_title": "全員が確認しました",
+    "cancelled_subject": "グループ交換がキャンセルされました: {{title}}",
+    "cancelled_title": "交換がキャンセルされました"
   },
   "gdpr_request": {
     "subject": "データに関するリクエストを受け付けました",

@@ -1899,47 +1899,93 @@ class SearchService
     // =========================================================================
 
     /**
-     * Static user search — used by UsersController member directory.
+     * The members a search finds, best match first: somebody whose name was typed, then
+     * the search engine's own order.
      *
-     * Tries Meilisearch first for typo-tolerant, synonym-aware results.
-     * Falls back to SQL LIKE if Meilisearch is unavailable.
+     * @return list<int> ids, visible in this community's directory. The callers still
+     *                   apply what depends on who is looking.
      */
-    public static function searchUsersStatic(string $query, int $tenantId, int $limit = 200, array $extraFilters = []): array|false
+    public static function searchUsersStatic(string $query, int $tenantId, int $limit = 200): array
     {
-        $limit = min($limit, 200);
+        return array_slice(array_merge(...self::memberMatches($query, $tenantId)), 0, min($limit, 200));
+    }
 
-        // Try Meilisearch first for typo-tolerant, ranked results.
-        // If Meili returns eligible hits, preserve their relevance order.
-        // Otherwise fall back to SQL so a stale/empty index does not hide
-        // newly approved members.
-        $meiliResult = static::searchUserIds($query, $tenantId, $limit);
-        if ($meiliResult !== null && !empty($meiliResult['ids'])) {
-            // The index cannot express the member's search opt-out, so narrow
-            // the ids here. Both current callers filter again when they hydrate,
-            // but a helper that returns ids must be correct on its own — the
-            // next caller will not know to re-filter.
-            $visible = array_flip(MemberDirectoryVisibility::visibleIds($meiliResult['ids'], $tenantId));
-
-            $visibleIds = array_values(array_filter(
-                $meiliResult['ids'],
-                static fn ($id): bool => isset($visible[(int) $id]),
-            ));
-            if ($visibleIds !== []) {
-                return $visibleIds;
+    /**
+     * The members a search finds, in three groups: a name that is exactly what was typed,
+     * a name with every typed word beginning one of its words, and everybody else.
+     *
+     * The engine cannot be left to decide alone. It also answers with people who have only
+     * one of the words anywhere in their profile, a town for instance, so a caller that
+     * puts its answer in another order and takes the first ten loses the organisation
+     * whose full name was typed. And it does not know about somebody who has just joined
+     * or changed their name. Names are therefore always looked up in the database too.
+     *
+     * @return array{0: list<int>, 1: list<int>, 2: list<int>} the last group is best match first
+     */
+    public static function memberMatches(string $query, int $tenantId): array
+    {
+        $limit = 200;
+        $groups = [[], [], []];
+        $names = self::membersByName($query, $tenantId, $limit);
+        // Asked for signs alone, the engine answers with everybody.
+        $engine = preg_match('/[\p{L}\p{N}]/u', $query) === 1 ? (static::searchUserIds($query, $tenantId, $limit)['ids'] ?? []) : [];
+        if ($engine !== []) {
+            // The index cannot express the member's search opt-out, and may be behind on
+            // who is active or approved.
+            $visible = array_flip(MemberDirectoryVisibility::visibleIds($engine, $tenantId));
+            $engine = array_filter(array_map('intval', $engine), static fn (int $id): bool => isset($visible[$id]));
+        }
+        foreach ($engine as $id) {
+            if (($names[$id] ?? 2) === 2) {
+                $groups[2][] = $id;
+                unset($names[$id]);
             }
-            // All index hits may be stale or newly ineligible. Fall back to
-            // current SQL rather than hiding a newly approved member whose
-            // index update has not arrived yet.
+        }
+        foreach ($names as $id => $group) {
+            $groups[$group][] = $id;
         }
 
-        // Fall back to SQL LIKE (also runs when Meili is available but empty).
-        $like = '%' . $query . '%';
+        return $groups;
+    }
+
+    /**
+     * Members whose name has what was typed in it, from the database.
+     *
+     * @return array<int, int> id => 0 the whole name, 1 every word begins a word of it, 2 somewhere inside it
+     */
+    private static function membersByName(string $query, int $tenantId, int $limit): array
+    {
+        $like = '%' . addcslashes($query, '\\%_') . '%';
+        $surname = NameAudience::mayFindBySurname();
+        // Punctuation is not something people remember: "St. Mary's" is typed "st marys" or "st mary s".
+        $plain = static fn (string $text): string => trim((string) preg_replace('/[^\p{L}\p{M}\p{N}]+/u', ' ', $text));
+        $plainSql = static fn (string $sql): string => "TRIM(REGEXP_REPLACE({$sql}, '[^\\\\p{L}\\\\p{M}\\\\p{N}]+', ' '))";
+        // A name with an apostrophe is compared with it left out as well as with a space there.
+        $bothWays = static fn (string $sql): string => "CONCAT_WS(' ', {$sql}, REPLACE(REPLACE({$sql}, '''', ''), '’', ''))";
+        $person = $surname ? "CONCAT_WS(' ', first_name, last_name)" : "COALESCE(first_name, '')";
+        $typed = $plain($query);
+        $group = '2';
+        $bindings = [];
+        $beginsWords = null;
+        if ($typed !== '') {
+            $words = array_slice(explode(' ', $typed), 0, 10);
+            $beginsWords = [
+                implode(' AND ', array_fill(0, count($words), "CONCAT(' ', " . $plainSql($bothWays("CONCAT_WS(' ', organization_name, {$person})")) . ') LIKE ?')),
+                array_map(static fn (string $word): string => '% ' . $word . '%', $words),
+            ];
+            $organization = "COALESCE(organization_name, '')";
+            $whole = array_map($plainSql, [$organization, "REPLACE(REPLACE({$organization}, '''', ''), '’', '')", $person, "REPLACE(REPLACE({$person}, '''', ''), '’', '')"]);
+            $group = 'CASE WHEN ? IN (' . implode(', ', $whole) . ") THEN 0 WHEN {$beginsWords[0]} THEN 1 ELSE 2 END";
+            $bindings = [$typed, ...$beginsWords[1]];
+        }
+
         return User::where('tenant_id', $tenantId)
-            ->where(function ($q) use ($like) {
+            ->where(function ($q) use ($like, $surname, $beginsWords) {
                 $q->where('first_name', 'LIKE', $like)
-                  ->when(\App\Support\Names\NameAudience::mayFindBySurname(), fn ($surname) => $surname->orWhere('last_name', 'LIKE', $like))
                   ->orWhere('organization_name', 'LIKE', $like)
-                  ->when(\App\Support\Names\NameAudience::mayFindBySurname(), fn ($surname) => $surname->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", [$like]));
+                  ->when($surname, fn ($names) => $names->orWhere('last_name', 'LIKE', $like)
+                      ->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", [$like]))
+                  ->when($beginsWords !== null, fn ($names) => $names->orWhereRaw("({$beginsWords[0]})", $beginsWords[1]));
             })
             ->where('status', 'active')
             ->where('is_approved', true)
@@ -1947,8 +1993,13 @@ class SearchService
             ->where(function ($q) {
                 $q->where('privacy_search', 1)->orWhereNull('privacy_search');
             })
+            ->selectRaw("id, {$group} AS name_match", $bindings)
+            ->orderBy('name_match')
+            ->orderBy('id')
             ->limit($limit)
-            ->pluck('id')
+            ->toBase()
+            ->get()
+            ->mapWithKeys(static fn (object $row): array => [(int) $row->id => (int) $row->name_match])
             ->all();
     }
 

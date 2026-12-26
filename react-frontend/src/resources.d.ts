@@ -49860,6 +49860,7 @@ export default interface Resources {
       "refused_reason": "Reason",
       "refused_title": "A coordinator did not approve this exchange",
       "remove_participant": "Remove {{name}}",
+      "search_failed": "We could not search members right now. Please try again.",
       "search_members_aria": "Search members",
       "search_members_placeholder": "Search members by name...",
       "start_exchange": "Start Exchange",

@@ -14,7 +14,11 @@
     "declined_subject": "Alguien ha rechazado participar: {{title}}",
     "declined_title": "Alguien ya no participa",
     "declined_draft_again_subject": "Alguien ha rechazado participar: {{title}}",
-    "declined_draft_again_title": "Alguien ya no participa"
+    "declined_draft_again_title": "Alguien ya no participa",
+    "all_confirmed_subject": "Todos han confirmado: {{title}}",
+    "all_confirmed_title": "Todos han confirmado",
+    "cancelled_subject": "Intercambio grupal cancelado: {{title}}",
+    "cancelled_title": "Intercambio cancelado"
   },
   "gdpr_request": {
     "subject": "Hemos recibido tu solicitud de datos",

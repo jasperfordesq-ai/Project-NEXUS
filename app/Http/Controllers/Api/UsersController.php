@@ -1775,35 +1775,26 @@ class UsersController extends BaseApiController
         $whereClause = 'u.tenant_id = ? AND u.status = ? AND u.is_approved = 1';
 
         if ($search) {
-            $memberIds = \App\Services\SearchService::searchUsersStatic($search, $tenantId);
-            if ($memberIds !== false && !empty($memberIds)) {
+            [$exact, $named, $others] = \App\Services\SearchService::memberMatches($search, $tenantId);
+            $memberIds = array_slice([...$exact, ...$named, ...$others], 0, 200);
+            if ($memberIds !== []) {
                 $placeholders = implode(',', array_fill(0, count($memberIds), '?'));
                 $whereClause .= " AND u.id IN ($placeholders)";
-                $params = array_merge($params, array_map('intval', $memberIds));
-            } elseif ($memberIds !== false) {
-                $whereClause .= ' AND 1=0';
-            } else {
-                // E-122: the full-text index and `name` both contain the
-                // surname, so only staff of the community search them.
-                if (\App\Support\Names\NameAudience::mayFindBySurname()) {
-                    $whereClause .= ' AND (
-                        MATCH(u.first_name, u.last_name, u.bio, u.skills) AGAINST(? IN BOOLEAN MODE)
-                        OR u.name LIKE ?
-                        OR u.location LIKE ?
-                    )';
-                    $params[] = $search;
-                    $params[] = "%$search%";
-                    $params[] = "%$search%";
-                } else {
-                    $whereClause .= ' AND (
-                        u.first_name LIKE ?
-                        OR u.organization_name LIKE ?
-                        OR u.bio LIKE ?
-                        OR u.skills LIKE ?
-                        OR u.location LIKE ?
-                    )';
-                    array_push($params, "%$search%", "%$search%", "%$search%", "%$search%", "%$search%");
+                $params = array_merge($params, $memberIds);
+                if ((string) $request->query('sort', '') === '') {
+                    // No order was asked for: best match first. The ids are integers.
+                    $orderBy = 'FIELD(u.id, ' . implode(',', $memberIds) . ')';
+                } elseif ($orderByField === 'u.name') {
+                    // Both sites ask for names in order without anybody choosing it, when the
+                    // community has no ranking. Whoever's name was typed still comes first.
+                    foreach ([[...$exact, ...$named], $exact] as $first) {
+                        if ($first !== []) {
+                            $orderBy = 'u.id NOT IN (' . implode(',', $first) . '), ' . $orderBy;
+                        }
+                    }
                 }
+            } else {
+                $whereClause .= ' AND 1=0';
             }
         }
 

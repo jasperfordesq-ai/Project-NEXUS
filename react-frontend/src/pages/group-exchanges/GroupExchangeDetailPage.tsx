@@ -216,6 +216,8 @@ function GroupExchangeDetailContent({ id }: { id: string | undefined }) {
   const [addRole, setAddRole] = useState<'provider' | 'receiver'>('provider');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const latestSearchRef = useRef(0);
   const [isSearching, setIsSearching] = useState(false);
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -435,9 +437,13 @@ function GroupExchangeDetailContent({ id }: { id: string | undefined }) {
 
   async function handleSearchMembers(query: string) {
     setSearchQuery(query);
+    setSearchFailed(false);
+    // A slow answer to what was typed before must not replace the answer to this.
+    const search = ++latestSearchRef.current;
 
     if (query.trim().length < 2) {
       setSearchResults([]);
+      setIsSearching(false);
       return;
     }
 
@@ -445,17 +451,24 @@ function GroupExchangeDetailContent({ id }: { id: string | undefined }) {
       setIsSearching(true);
       // Member directory filters on `q`, not `search` — see CreateGroupExchangePage.
       const response = await api.get<{ data: SearchResult[] }>(`/v2/users?q=${encodeURIComponent(query.trim())}&limit=10`);
+      if (search !== latestSearchRef.current) return;
 
       if (response.success && response.data) {
         const results = Array.isArray(response.data) ? response.data : [];
         // Filter out existing participants
         const existingIds = new Set(exchange?.participants?.map((p) => p.user_id) ?? []);
         setSearchResults(results.filter((r: SearchResult) => !existingIds.has(r.id)));
+      } else {
+        setSearchResults([]);
+        setSearchFailed(true);
       }
     } catch (err) {
       logError('Failed to search users', err);
+      if (search !== latestSearchRef.current) return;
+      setSearchResults([]);
+      setSearchFailed(true);
     } finally {
-      setIsSearching(false);
+      if (search === latestSearchRef.current) setIsSearching(false);
     }
   }
 
@@ -772,8 +785,7 @@ function GroupExchangeDetailContent({ id }: { id: string | undefined }) {
                 startContent={<UserPlus className="w-4 h-4" aria-hidden="true" />}
                 onPress={() => {
                   setShowAddParticipantModal(true);
-                  setSearchQuery('');
-                  setSearchResults([]);
+                  void handleSearchMembers('');
                 }}
               >
                 {t('detail.add_participants')}
@@ -1126,8 +1138,8 @@ function GroupExchangeDetailContent({ id }: { id: string | undefined }) {
             )}
 
             {searchQuery.trim().length >= 2 && searchResults.length === 0 && !isSearching && (
-              <div className="text-center py-4 text-theme-muted text-sm">
-                {t('detail.no_members_found')}
+              <div role="status" className="text-center py-4 text-theme-muted text-sm">
+                {searchFailed ? t('detail.search_failed') : t('detail.no_members_found')}
               </div>
             )}
           </ModalBody>

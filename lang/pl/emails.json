@@ -14,7 +14,11 @@
     "declined_subject": "Ktoś odmówił udziału: {{title}}",
     "declined_title": "Ktoś nie bierze już udziału",
     "declined_draft_again_subject": "Ktoś odmówił udziału: {{title}}",
-    "declined_draft_again_title": "Ktoś nie bierze już udziału"
+    "declined_draft_again_title": "Ktoś nie bierze już udziału",
+    "all_confirmed_subject": "Wszyscy potwierdzili: {{title}}",
+    "all_confirmed_title": "Wszyscy potwierdzili",
+    "cancelled_subject": "Wymiana grupowa anulowana: {{title}}",
+    "cancelled_title": "Wymiana anulowana"
   },
   "gdpr_request": {
     "subject": "Otrzymaliśmy Twoje żądanie dotyczące danych",

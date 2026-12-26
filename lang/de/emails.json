@@ -14,7 +14,11 @@
     "declined_subject": "Jemand hat abgelehnt: {{title}}",
     "declined_title": "Jemand nimmt nicht mehr teil",
     "declined_draft_again_subject": "Jemand hat abgelehnt: {{title}}",
-    "declined_draft_again_title": "Jemand nimmt nicht mehr teil"
+    "declined_draft_again_title": "Jemand nimmt nicht mehr teil",
+    "all_confirmed_subject": "Alle haben bestätigt: {{title}}",
+    "all_confirmed_title": "Alle haben bestätigt",
+    "cancelled_subject": "Gruppenaustausch abgebrochen: {{title}}",
+    "cancelled_title": "Austausch abgebrochen"
   },
   "gdpr_request": {
     "subject": "Wir haben deine Datenanfrage erhalten",

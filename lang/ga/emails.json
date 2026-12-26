@@ -14,7 +14,11 @@
     "declined_subject": "Dhiúltaigh duine éigin: {{title}}",
     "declined_title": "Níl duine éigin páirteach a thuilleadh",
     "declined_draft_again_subject": "Dhiúltaigh duine éigin: {{title}}",
-    "declined_draft_again_title": "Níl duine éigin páirteach a thuilleadh"
+    "declined_draft_again_title": "Níl duine éigin páirteach a thuilleadh",
+    "all_confirmed_subject": "Dheimhnigh gach duine: {{title}}",
+    "all_confirmed_title": "Dheimhnigh gach duine",
+    "cancelled_subject": "Malartú grúpa cealaithe: {{title}}",
+    "cancelled_title": "Malartú cealaithe"
   },
   "gdpr_request": {
     "subject": "Fuaireamar d'iarratas sonraí",

@@ -140,6 +140,7 @@
     "search_members_aria": "Search members",
     "add_as_role": "Add as {{role}}",
     "no_members_found": "No members found matching your search.",
+    "search_failed": "We could not search members right now. Please try again.",
     "done": "Done",
     "aria_exchange_participants": "Exchange participants",
     "participants_heading_one": "Participants ({{count}})",

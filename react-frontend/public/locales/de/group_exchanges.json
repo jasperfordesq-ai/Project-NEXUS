@@ -140,6 +140,7 @@
     "search_members_aria": "Mitglieder suchen",
     "add_as_role": "Als {{role}} hinzufügen",
     "no_members_found": "Keine Mitglieder gefunden, die Ihrer Suche entsprechen.",
+    "search_failed": "Die Mitgliedersuche funktioniert gerade nicht. Bitte versuchen Sie es erneut.",
     "done": "Fertig",
     "aria_exchange_participants": "Austauschteilnehmer",
     "participants_heading_one": "Teilnehmende ({{count}})",

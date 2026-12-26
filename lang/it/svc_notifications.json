@@ -177,7 +177,9 @@
     "approved": "Un coordinatore ha approvato il tuo scambio di gruppo \"{{title}}\". A tutti i partecipanti è stato chiesto di confermare.",
     "refused": "Un coordinatore non ha approvato il tuo scambio di gruppo \"{{title}}\", quindi non andrà avanti. Motivo: {{reason}}",
     "declined": "{{name}} ha rifiutato di partecipare al tuo scambio di gruppo \"{{title}}\" e non ne fa più parte. Controlla le persone e le ore.",
-    "declined_draft_again": "{{name}} ha rifiutato di partecipare al tuo scambio di gruppo \"{{title}}\" e non ne fa più parte. Lo scambio è di nuovo una bozza: controlla le persone e le ore, poi avvialo di nuovo."
+    "declined_draft_again": "{{name}} ha rifiutato di partecipare al tuo scambio di gruppo \"{{title}}\" e non ne fa più parte. Lo scambio è di nuovo una bozza: controlla le persone e le ore, poi avvialo di nuovo.",
+    "all_confirmed": "Tutti hanno confermato il tuo scambio di gruppo \"{{title}}\". Aprilo per completarlo.",
+    "cancelled": "Lo scambio di gruppo \"{{title}}\" è stato annullato. Nessun credito di tempo verrà trasferito."
   },
   "credit_donation": {
     "received_bell": "{{donor}} ti ha donato {{amount}} crediti di tempo.",

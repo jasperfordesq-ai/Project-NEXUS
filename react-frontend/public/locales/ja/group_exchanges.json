@@ -140,6 +140,7 @@
     "search_members_aria": "メンバーを検索",
     "add_as_role": "として追加 {{role}}",
     "no_members_found": "検索に一致するメンバーは見つかりませんでした。",
+    "search_failed": "現在、メンバーを検索できません。もう一度お試しください。",
     "done": "完了",
     "aria_exchange_participants": "交換参加者",
     "participants_heading_other": "参加者 ({{count}})",

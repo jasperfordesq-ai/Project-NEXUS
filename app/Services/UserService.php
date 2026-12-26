@@ -358,25 +358,24 @@ class UserService
     }
 
     /**
-     * Search users by name, email, or location.
+     * Search users, best match first: the same people, in the same order, as the
+     * member directory finds.
      *
      * @return array{items: array, cursor: string|null, has_more: bool}
      */
     public static function search(string $term, int $limit = 20, ?int $viewerId = null): array
     {
         $limit = min($limit, 100);
-        $like = '%' . $term . '%';
+        $found = SearchService::searchUsersStatic($term, (int) TenantContext::getId());
+        if ($found === []) {
+            return ['items' => [], 'cursor' => null, 'has_more' => false];
+        }
 
         $query = User::query()
             ->select('id', 'first_name', 'last_name', 'avatar_url', 'organization_name',
                      'profile_type', 'bio', 'tagline', 'location', 'created_at', 'is_verified',
                      'xp', 'level', 'status', 'onboarding_completed')
-            ->where(function (Builder $q) use ($like) {
-                $q->where('first_name', 'LIKE', $like)
-                  ->when(\App\Support\Names\NameAudience::mayFindBySurname(), fn ($surname) => $surname->orWhere('last_name', 'LIKE', $like))
-                  ->orWhere('organization_name', 'LIKE', $like)
-                  ->when(\App\Support\Names\NameAudience::mayFindBySurname(), fn ($surname) => $surname->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", [$like]));
-            })
+            ->whereIn('id', $found)
             // Search must not bypass the pending/unapproved profile guard.
             // Staff review has its own authenticated administration route.
             ->where('status', 'active')
@@ -388,7 +387,8 @@ class UserService
                 $q->where('privacy_search', true)
                   ->orWhereNull('privacy_search');
             })
-            ->orderByDesc('id')
+            // The ids are integers.
+            ->orderByRaw('FIELD(id, ' . implode(',', $found) . ')')
             ->limit($limit + 1);
 
         // Apply onboarding visibility gating
@@ -1266,30 +1266,7 @@ class UserService
 
         if ($search !== '') {
             $memberIds = SearchService::searchUsersStatic($search, $tenantId);
-            if ($memberIds !== false && !empty($memberIds)) {
-                $query->whereIn('id', array_map('intval', $memberIds));
-            } elseif ($memberIds !== false) {
-                $query->whereRaw('1 = 0');
-            } else {
-                $like = '%' . $search . '%';
-                $query->where(function ($subQuery) use ($search, $like) {
-                    // E-122: the full-text index and `name` both contain the
-                    // surname, so only staff of the community search them.
-                    if (\App\Support\Names\NameAudience::mayFindBySurname()) {
-                        $subQuery->whereRaw(
-                            "MATCH(first_name, last_name, bio, skills) AGAINST(? IN BOOLEAN MODE)",
-                            [$search]
-                        )
-                        ->orWhere('name', 'LIKE', $like);
-                    } else {
-                        $subQuery->where('first_name', 'LIKE', $like)
-                            ->orWhere('organization_name', 'LIKE', $like)
-                            ->orWhere('bio', 'LIKE', $like)
-                            ->orWhere('skills', 'LIKE', $like);
-                    }
-                    $subQuery->orWhere('location', 'LIKE', $like);
-                });
-            }
+            $query->whereIn('id', $memberIds);
         }
 
         if ($currentUserId) {

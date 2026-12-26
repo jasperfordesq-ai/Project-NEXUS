@@ -213,6 +213,8 @@ export function CreateGroupExchangePage() {
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const latestSearchRef = useRef(0);
   const [isSearching, setIsSearching] = useState(false);
   const [searchTimeout, setSearchTimeout] = useState<ReturnType<typeof setTimeout> | null>(null);
 
@@ -273,6 +275,9 @@ export function CreateGroupExchangePage() {
 
   const handleSearchChange = useCallback((value: string) => {
     setSearchQuery(value);
+    setSearchFailed(false);
+    // A slow answer to what was typed before must not replace the answer to this.
+    const search = ++latestSearchRef.current;
 
     if (searchTimeout) {
       clearTimeout(searchTimeout);
@@ -280,40 +285,47 @@ export function CreateGroupExchangePage() {
 
     if (value.trim().length < 2) {
       setSearchResults([]);
+      setIsSearching(false);
       return;
     }
 
+    // From the first letter, so that "nobody found" is only ever said about an answer.
+    setIsSearching(true);
     const timeout = setTimeout(async () => {
       try {
-        setIsSearching(true);
         // The member directory filters on the `q` param (not `search`); sending the
         // wrong name returned an unfiltered member list regardless of what was typed.
         const response = await api.get<{ data: SearchResult[] }>(`/v2/users?q=${encodeURIComponent(value.trim())}&limit=10`);
+        if (search !== latestSearchRef.current) return;
 
         if (response.success && response.data) {
           const results = Array.isArray(response.data) ? response.data : [];
-          // Filter out current user and already-added participants
-          const existingIds = new Set(participants.map((p) => p.user_id));
-          if (user?.id) {
-            existingIds.add(user.id);
-          }
-          setSearchResults(results.filter((r: SearchResult) => !existingIds.has(r.id)));
+          setSearchResults(results.filter((r: SearchResult) => r.id !== user?.id));
+        } else {
+          setSearchResults([]);
+          setSearchFailed(true);
         }
       } catch (err) {
         logError('Failed to search users', err);
+        if (search !== latestSearchRef.current) return;
+        setSearchResults([]);
+        setSearchFailed(true);
       } finally {
-        setIsSearching(false);
+        if (search === latestSearchRef.current) setIsSearching(false);
       }
     }, 300);
 
     setSearchTimeout(timeout);
-  }, [participants, user?.id, searchTimeout]);
+  }, [user?.id, searchTimeout]);
+
+  // Worked out here and not when the answer arrives: somebody may be added in between.
+  const peopleFound = searchResults.filter((r) => !participants.some((p) => p.user_id === r.id));
 
   const addParticipant = useCallback((result: SearchResult, role: ParticipantRole) => {
     const displayName = result.name || resolveUserDisplayName(result) || 'Unknown';
     const avatarUrl = result.avatar_url || result.avatar || null;
 
-    setParticipants((prev) => [
+    setParticipants((prev) => prev.some((p) => p.user_id === result.id) ? prev : [
       ...prev,
       {
         user_id: result.id,
@@ -325,9 +337,6 @@ export function CreateGroupExchangePage() {
         weight: 1,
       },
     ]);
-
-    // Remove from search results
-    setSearchResults((prev) => prev.filter((r) => r.id !== result.id));
   }, [splitType, prefillHours]);
 
   const removeParticipant = useCallback((userId: number) => {
@@ -744,9 +753,9 @@ export function CreateGroupExchangePage() {
                 */}
                 {searchQuery.trim().length >= 2 && (
                   <div className="mt-4" role="region" aria-label={t('detail.search_members_aria')}>
-                    {searchResults.length > 0 ? (
+                    {peopleFound.length > 0 ? (
                       <div className="max-h-96 overflow-y-auto rounded-xl border border-theme-default divide-y divide-theme-default/60">
-                        {searchResults.map((result) => {
+                        {peopleFound.map((result) => {
                           const displayName = result.name || resolveUserDisplayName(result) || 'Unknown';
                           return (
                             <div
@@ -792,8 +801,8 @@ export function CreateGroupExchangePage() {
                         })}
                       </div>
                     ) : !isSearching ? (
-                      <p className="rounded-xl border border-theme-default bg-theme-elevated/50 p-4 text-center text-sm text-theme-muted">
-                        {t('detail.no_members_found')}
+                      <p role="status" className="rounded-xl border border-theme-default bg-theme-elevated/50 p-4 text-center text-sm text-theme-muted">
+                        {searchFailed ? t('detail.search_failed') : t('detail.no_members_found')}
                       </p>
                     ) : null}
                   </div>
