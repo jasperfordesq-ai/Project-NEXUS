@@ -160,7 +160,7 @@
   },
   "poll": {
     "totalVotes": "{{count}} votes exprimés",
-    "totalVotes_one": "{{count}} voter",
+    "totalVotes_one": "{{count}} vote exprimé",
     "voted": "Vous avez voté",
     "yourVote": "Votre vote",
     "closed": "Sondage terminé",

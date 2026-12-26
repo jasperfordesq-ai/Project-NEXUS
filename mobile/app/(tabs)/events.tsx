@@ -76,7 +76,7 @@ function EventsScreen() {
     it has been obeyed, or the same link would do nothing the second time.
   */
   const navigation = useNavigation();
-  const { scope } = useLocalSearchParams<{ scope?: string }>();
+  const { scope, when: linkedWhen } = useLocalSearchParams<{ scope?: string; when?: string }>();
   const [mine, setMine] = useState(scope === 'mine');
   useEffect(() => {
     if (scope !== 'mine') return;
@@ -222,6 +222,15 @@ function EventsScreen() {
       setIsLocating(false);
     }
   }, [clearLocationProblem, position, t]);
+
+  // Explore's "See all" (?when=upcoming): every upcoming event, whatever was chosen here before.
+  useEffect(() => {
+    if (linkedWhen !== 'upcoming') return;
+    resetFilters();
+    setMine(false);
+    setWhen('upcoming');
+    navigation.setParams({ when: undefined } as never);
+  }, [linkedWhen, navigation, resetFilters]);
 
   const openCreate = useCallback(() => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

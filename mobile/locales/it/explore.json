@@ -1,16 +1,17 @@
 {
-  "eyebrow": "Scopri",
-  "title": "Esplora la tua comunità",
-  "subtitle": "Trova suggerimenti, annunci popolari, persone, eventi, gruppi e aggiornamenti utili dalla tua banca del tempo.",
-  "loading": "Caricamento dei contenuti...",
+  "title": "Esplora",
+  "search": "Cerca nella tua comunità",
+  "loading": "Caricamento di Esplora",
   "errorTitle": "Impossibile caricare Esplora",
   "emptyTitle": "Non c’è ancora nulla da esplorare",
-  "emptySubtitle": "Prova a cercare oppure torna quando la tua comunità sarà più attiva.",
-  "actions": {
-    "search": "Cerca",
-    "forYou": "Per te",
-    "seeAll": "Vedi tutto"
-  },
+  "emptySubtitle": "Torna quando la tua comunità sarà più attiva.",
+  "show": "Mostra",
+  "seeAll": "Vedi tutto",
+  "seeAllOf": "Vedi tutto: {{section}}",
+  "themes": "Sfoglia per tema",
+  "themeListings": "Annunci: {{theme}}",
+  "photoPost": "Post con foto di {{name}}",
+  "level": "Livello {{level}}",
   "tabs": {
     "all": "Tutto",
     "forYou": "Per te",
@@ -19,88 +20,26 @@
     "events": "Eventi",
     "groups": "Gruppi"
   },
-  "stats": {
-    "members": "Membri",
-    "exchanges": "Scambi",
-    "hours": "Ore",
-    "listings": "Annunci"
-  },
   "sections": {
-    "recommended": {
-      "title": "Consigliato per te",
-      "subtitle": "Annunci e opportunità in linea con la tua attività."
-    },
-    "popularListings": {
-      "title": "Annunci popolari",
-      "subtitle": "Offerte e richieste che stanno ricevendo attenzione in questo momento."
-    },
-    "nearYou": {
-      "title": "Vicino a te",
-      "subtitle": "Annunci con indicazioni di località vicine."
-    },
-    "events": {
-      "title": "Prossimi eventi",
-      "subtitle": "Laboratori, incontri e riunioni della comunità."
-    },
-    "groups": {
-      "title": "Gruppi attivi",
-      "subtitle": "Spazi della comunità con attività recente dei membri."
-    },
-    "people": {
-      "title": "Persone da conoscere",
-      "subtitle": "Nuovi membri e contatti suggeriti."
-    },
-    "contributors": {
-      "title": "Maggiori contributori",
-      "subtitle": "Membri che aiutano la comunità a crescere."
-    },
-    "posts": {
-      "title": "Post di tendenza",
-      "subtitle": "Conversazioni della comunità con partecipazione recente."
-    },
-    "volunteering": {
-      "title": "Volontariato",
-      "subtitle": "Opportunità offerte da organizzazioni locali e partner."
-    },
-    "organisations": {
-      "title": "Organizzazioni",
-      "subtitle": "Partner attivi e gruppi della comunità locale."
-    },
-    "blog": {
-      "title": "Storie della comunità",
-      "subtitle": "Ultimi articoli del blog e aggiornamenti della piattaforma."
-    },
-    "jobs": {
-      "title": "Lavoro",
-      "subtitle": "Offerte di lavoro recenti e opportunità di candidatura."
-    },
-    "polls": {
-      "title": "Sondaggi aperti",
-      "subtitle": "Domande su cui i membri possono condividere la propria opinione."
-    },
-    "resources": {
-      "title": "Risorse in evidenza",
-      "subtitle": "Documenti, link e materiali di riferimento utili alla comunità."
-    }
-  },
-  "itemTypes": {
-    "default": "Esplora",
-    "recommended": "Corrispondenza",
-    "popularListings": "Annuncio",
-    "nearYou": "Nelle vicinanze",
-    "events": "Evento",
-    "groups": "Gruppo",
-    "people": "Membro",
-    "contributors": "Collaboratore",
-    "posts": "Post",
+    "recommended": "Consigliato per te",
+    "events": "Prossimi eventi",
+    "nearYou": "Vicino a te",
+    "popularListings": "Annunci popolari",
+    "people": "Persone da conoscere",
+    "groups": "Gruppi popolari",
+    "posts": "Post popolari",
     "volunteering": "Volontariato",
-    "organisations": "Organizzazione",
-    "blog": "Blog",
+    "organisations": "Organizzazioni",
+    "polls": "Sondaggi aperti",
+    "blog": "Storie della comunità",
     "jobs": "Lavoro",
-    "polls": "Sondaggio",
-    "resources": "Risorsa"
+    "contributors": "Membri più attivi"
   },
-  "itemMeta": {
-    "level": "Livello {{level}}"
+  "stats": {
+    "title": "La tua comunità",
+    "members": "Membri",
+    "listings": "Annunci attivi",
+    "exchanges": "Scambi questo mese",
+    "hours": "Ore scambiate"
   }
 }

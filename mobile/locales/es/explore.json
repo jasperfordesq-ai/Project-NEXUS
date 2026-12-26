@@ -1,16 +1,17 @@
 {
-  "eyebrow": "Descubre",
-  "title": "Explora tu comunidad",
-  "subtitle": "Encuentra recomendaciones, anuncios populares, personas, eventos, grupos y novedades útiles de tu banco de tiempo.",
-  "loading": "Cargando contenido...",
+  "title": "Explorar",
+  "search": "Buscar en tu comunidad",
+  "loading": "Cargando Explorar",
   "errorTitle": "No se pudo cargar Explorar",
   "emptyTitle": "Todavía no hay nada que explorar",
-  "emptySubtitle": "Prueba la búsqueda o vuelve cuando haya más actividad en tu comunidad.",
-  "actions": {
-    "search": "Buscar",
-    "forYou": "Para ti",
-    "seeAll": "Ver todo"
-  },
+  "emptySubtitle": "Vuelve cuando haya más actividad en tu comunidad.",
+  "show": "Mostrar",
+  "seeAll": "Ver todo",
+  "seeAllOf": "Ver todo: {{section}}",
+  "themes": "Explorar por tema",
+  "themeListings": "Anuncios: {{theme}}",
+  "photoPost": "Publicación con foto de {{name}}",
+  "level": "Nivel {{level}}",
   "tabs": {
     "all": "Todo",
     "forYou": "Para ti",
@@ -19,88 +20,26 @@
     "events": "Eventos",
     "groups": "Grupos"
   },
-  "stats": {
-    "members": "Miembros",
-    "exchanges": "Intercambios",
-    "hours": "Horas",
-    "listings": "Anuncios"
-  },
   "sections": {
-    "recommended": {
-      "title": "Recomendado para ti",
-      "subtitle": "Anuncios y oportunidades acordes con tu actividad."
-    },
-    "popularListings": {
-      "title": "Anuncios populares",
-      "subtitle": "Ofertas y solicitudes que están llamando la atención ahora."
-    },
-    "nearYou": {
-      "title": "Cerca de ti",
-      "subtitle": "Anuncios con ubicaciones cercanas."
-    },
-    "events": {
-      "title": "Próximos eventos",
-      "subtitle": "Talleres, encuentros y reuniones comunitarias."
-    },
-    "groups": {
-      "title": "Grupos activos",
-      "subtitle": "Espacios comunitarios con actividad reciente de sus miembros."
-    },
-    "people": {
-      "title": "Personas que conocer",
-      "subtitle": "Nuevos miembros y conexiones sugeridas."
-    },
-    "contributors": {
-      "title": "Principales colaboradores",
-      "subtitle": "Miembros que ayudan a crecer a la comunidad."
-    },
-    "posts": {
-      "title": "Publicaciones destacadas",
-      "subtitle": "Conversaciones de la comunidad con participación reciente."
-    },
-    "volunteering": {
-      "title": "Voluntariado",
-      "subtitle": "Oportunidades de organizaciones locales y entidades colaboradoras."
-    },
-    "organisations": {
-      "title": "Organizaciones",
-      "subtitle": "Entidades colaboradoras activas y grupos comunitarios locales."
-    },
-    "blog": {
-      "title": "Historias de la comunidad",
-      "subtitle": "Últimas publicaciones del blog y novedades de la plataforma."
-    },
-    "jobs": {
-      "title": "Empleo",
-      "subtitle": "Vacantes recientes y oportunidades para presentar solicitudes."
-    },
-    "polls": {
-      "title": "Encuestas abiertas",
-      "subtitle": "Preguntas en las que los miembros pueden compartir su opinión."
-    },
-    "resources": {
-      "title": "Recursos destacados",
-      "subtitle": "Documentos, enlaces y material de referencia útil para la comunidad."
-    }
-  },
-  "itemTypes": {
-    "default": "Explorar",
-    "recommended": "Coincidencia",
-    "popularListings": "Anuncio",
-    "nearYou": "Cerca",
-    "events": "Evento",
-    "groups": "Grupo",
-    "people": "Miembro",
-    "contributors": "Colaborador",
-    "posts": "Publicación",
+    "recommended": "Recomendado para ti",
+    "events": "Próximos eventos",
+    "nearYou": "Cerca de ti",
+    "popularListings": "Anuncios populares",
+    "people": "Personas que conocer",
+    "groups": "Grupos populares",
+    "posts": "Publicaciones populares",
     "volunteering": "Voluntariado",
-    "organisations": "Organización",
-    "blog": "Blog",
+    "organisations": "Organizaciones",
+    "polls": "Encuestas abiertas",
+    "blog": "Historias de la comunidad",
     "jobs": "Empleo",
-    "polls": "Encuesta",
-    "resources": "Recurso"
+    "contributors": "Miembros más activos"
   },
-  "itemMeta": {
-    "level": "Nivel {{level}}"
+  "stats": {
+    "title": "Tu comunidad",
+    "members": "Miembros",
+    "listings": "Anuncios activos",
+    "exchanges": "Intercambios este mes",
+    "hours": "Horas intercambiadas"
   }
 }

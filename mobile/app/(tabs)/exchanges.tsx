@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { FlatList, Linking, RefreshControl, Text, useWindowDimensions, View } from 'react-native';
 import { useScrollToTop } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useFocusEffect, type Href } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams, useNavigation, type Href } from 'expo-router';
 import { Ionicons } from '@/components/ui/Icon';
 import * as Location from 'expo-location';
 import * as Haptics from '@/lib/haptics';
@@ -274,7 +274,13 @@ function ExchangesScreen() {
   // From the delayed text, which is what the answer on screen was asked for.
   const isNarrowed = Boolean(debouncedSearch) || typeFilter !== 'all' || filterCount > 0 || nearMeCoordinates !== null;
 
+  // The phone can take many seconds to say where it is. An answer to a question the member has
+  // left behind must not narrow what they opened since.
+  const locateRequest = useRef(0);
+
   const resetFilters = useCallback(() => {
+    locateRequest.current += 1;
+    setIsLocating(false);
     setSearch('');
     setTypeFilter('all');
     setCategoryId(null);
@@ -289,19 +295,16 @@ function ExchangesScreen() {
     setLocationBlocked(false);
   }, []);
 
-  const handleNearMePress = useCallback(async () => {
-    if (nearMeCoordinates) {
-      setNearMeCoordinates(null);
-      setLocationError(null);
-      setLocationBlocked(false);
-      return;
-    }
-
+  const showNearMe = useCallback(async () => {
+    locateRequest.current += 1;
+    const request = locateRequest.current;
+    const isWanted = () => locateRequest.current === request;
     setIsLocating(true);
     setLocationError(null);
     setLocationBlocked(false);
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
+      if (!isWanted()) return;
       if (permission.status !== 'granted') {
         setLocationError(t('locationPermissionDenied'));
         setLocationBlocked(permission.canAskAgain === false);
@@ -309,18 +312,45 @@ function ExchangesScreen() {
       }
 
       const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      if (!isWanted()) return;
       setNearMeCoordinates({
         lat: current.coords.latitude,
         lng: current.coords.longitude,
       });
       void Haptics.selectionAsync();
     } catch {
+      if (!isWanted()) return;
       setLocationError(t('locationUnavailable'));
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } finally {
-      setIsLocating(false);
+      if (isWanted()) setIsLocating(false);
     }
-  }, [nearMeCoordinates, t]);
+  }, [t]);
+
+  const handleNearMePress = useCallback(async () => {
+    if (nearMeCoordinates) {
+      setNearMeCoordinates(null);
+      setLocationError(null);
+      setLocationBlocked(false);
+      return;
+    }
+    await showNearMe();
+  }, [nearMeCoordinates, showNearMe]);
+
+  /*
+    Explore opens this page on one theme (?category=7), on what is near (?near=1) or on every
+    listing (?all=1), also while the tab is already open. Choices made earlier go, or the link would show something else.
+    The words are taken off the address once obeyed, or the same link would do nothing twice.
+  */
+  const navigation = useNavigation();
+  const { category: linkedCategory, near: linkedNear, all: linkedAll } = useLocalSearchParams<{ category?: string; near?: string; all?: string }>();
+  useEffect(() => {
+    if (!linkedCategory && !linkedNear && !linkedAll) return;
+    resetFilters();
+    if (Number(linkedCategory) > 0) setCategoryId(Number(linkedCategory));
+    if (linkedNear === '1') void showNearMe();
+    navigation.setParams({ category: undefined, near: undefined, all: undefined } as never);
+  }, [linkedAll, linkedCategory, linkedNear, navigation, resetFilters, showNearMe]);
 
   // Listings with a save/unsave request in flight. A second tap while the first is still
   // travelling used to race the two requests and could leave the icon and the server

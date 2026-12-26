@@ -1,16 +1,17 @@
 {
-  "eyebrow": "Entdecken",
-  "title": "Entdecke deine Gemeinschaft",
-  "subtitle": "Finde Empfehlungen, beliebte Inserate, Menschen, Veranstaltungen, Gruppen und nützliche Neuigkeiten aus deiner Zeitbank.",
-  "loading": "Entdeckungen werden geladen...",
-  "errorTitle": "Entdecken konnte nicht geladen werden",
+  "title": "Erkunden",
+  "search": "In deiner Gemeinschaft suchen",
+  "loading": "Erkunden wird geladen",
+  "errorTitle": "Erkunden konnte nicht geladen werden",
   "emptyTitle": "Noch nichts zu entdecken",
-  "emptySubtitle": "Nutze die Suche oder schau später wieder vorbei, wenn es in deiner Gemeinschaft mehr Aktivitäten gibt.",
-  "actions": {
-    "search": "Suchen",
-    "forYou": "Für dich",
-    "seeAll": "Alle anzeigen"
-  },
+  "emptySubtitle": "Schau wieder vorbei, wenn in deiner Gemeinschaft mehr los ist.",
+  "show": "Anzeigen",
+  "seeAll": "Alle anzeigen",
+  "seeAllOf": "Alle anzeigen: {{section}}",
+  "themes": "Nach Thema stöbern",
+  "themeListings": "Inserate: {{theme}}",
+  "photoPost": "Fotobeitrag von {{name}}",
+  "level": "Stufe {{level}}",
   "tabs": {
     "all": "Alle",
     "forYou": "Für dich",
@@ -19,88 +20,26 @@
     "events": "Veranstaltungen",
     "groups": "Gruppen"
   },
-  "stats": {
-    "members": "Mitglieder",
-    "exchanges": "Tauschvorgänge",
-    "hours": "Stunden",
-    "listings": "Inserate"
-  },
   "sections": {
-    "recommended": {
-      "title": "Für Sie empfohlen",
-      "subtitle": "Inserate und Möglichkeiten, die zu deinen Aktivitäten passen."
-    },
-    "popularListings": {
-      "title": "Beliebte Inserate",
-      "subtitle": "Angebote und Gesuche, die gerade viel Aufmerksamkeit erhalten."
-    },
-    "nearYou": {
-      "title": "In deiner Nähe",
-      "subtitle": "Inserate mit Standortangaben in deiner Nähe."
-    },
-    "events": {
-      "title": "Bevorstehende Veranstaltungen",
-      "subtitle": "Workshops, Treffen und Zusammenkünfte der Gemeinschaft."
-    },
-    "groups": {
-      "title": "Aktive Gruppen",
-      "subtitle": "Gemeinschaftsbereiche mit aktueller Mitgliederaktivität."
-    },
-    "people": {
-      "title": "Menschen zum Kennenlernen",
-      "subtitle": "Neue Mitglieder und vorgeschlagene Kontakte."
-    },
-    "contributors": {
-      "title": "Besonders aktive Mitglieder",
-      "subtitle": "Mitglieder, die der Gemeinschaft beim Wachsen helfen."
-    },
-    "posts": {
-      "title": "Beliebte Beiträge",
-      "subtitle": "Gespräche in der Gemeinschaft mit aktueller Beteiligung."
-    },
-    "volunteering": {
-      "title": "Freiwilligenarbeit",
-      "subtitle": "Möglichkeiten von lokalen Organisationen und Partnern."
-    },
-    "organisations": {
-      "title": "Organisationen",
-      "subtitle": "Aktive Partner und lokale Gemeinschaftsgruppen."
-    },
-    "blog": {
-      "title": "Community-Geschichten",
-      "subtitle": "Neueste Blogbeiträge und Plattform-Updates."
-    },
-    "jobs": {
-      "title": "Stellen",
-      "subtitle": "Aktuelle Stellenangebote und Bewerbungsmöglichkeiten."
-    },
-    "polls": {
-      "title": "Offene Umfragen",
-      "subtitle": "Fragen, zu denen Mitglieder ihre Meinung teilen können."
-    },
-    "resources": {
-      "title": "Empfohlene Ressourcen",
-      "subtitle": "Nützliche Dokumente, Links und Informationsmaterial für die Gemeinschaft."
-    }
-  },
-  "itemTypes": {
-    "default": "Entdecken",
-    "recommended": "Treffer",
-    "popularListings": "Inserat",
-    "nearYou": "In der Nähe",
-    "events": "Veranstaltung",
-    "groups": "Gruppe",
-    "people": "Mitglied",
-    "contributors": "Mitwirkendes Mitglied",
-    "posts": "Beitrag",
+    "recommended": "Für dich empfohlen",
+    "events": "Bevorstehende Veranstaltungen",
+    "nearYou": "In deiner Nähe",
+    "popularListings": "Beliebte Inserate",
+    "people": "Menschen zum Kennenlernen",
+    "groups": "Beliebte Gruppen",
+    "posts": "Beliebte Beiträge",
     "volunteering": "Freiwilligenarbeit",
-    "organisations": "Organisation",
-    "blog": "Blog",
-    "jobs": "Stelle",
-    "polls": "Umfrage",
-    "resources": "Ressource"
+    "organisations": "Organisationen",
+    "polls": "Offene Umfragen",
+    "blog": "Geschichten aus der Gemeinschaft",
+    "jobs": "Stellen",
+    "contributors": "Aktivste Mitglieder"
   },
-  "itemMeta": {
-    "level": "Stufe {{level}}"
+  "stats": {
+    "title": "Deine Gemeinschaft",
+    "members": "Mitglieder",
+    "listings": "Aktive Inserate",
+    "exchanges": "Tauschvorgänge diesen Monat",
+    "hours": "Getauschte Stunden"
   }
 }

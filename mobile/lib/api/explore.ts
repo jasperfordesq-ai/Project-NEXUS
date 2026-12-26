@@ -31,6 +31,8 @@ export interface ExploreListing {
   title: string;
   type: string;
   image_url: string | null;
+  /** The member's own description of the photo. */
+  image_alt?: string | null;
   location: string | null;
   estimated_hours: number | string | null;
   created_at: string;
@@ -51,6 +53,7 @@ export interface ExploreGroup {
   name: string;
   description: string | null;
   image_url: string | null;
+  image_alt?: string | null;
   privacy: string;
   member_count: number;
   created_at: string;
@@ -61,8 +64,14 @@ export interface ExploreEvent {
   title: string;
   description: string | null;
   image_url: string | null;
+  image_alt?: string | null;
+  /** An older server names no zone here ("2026-07-12 18:30:00"): read it with `parseServerInstant`. */
   start_at: string;
   end_at: string | null;
+  /** The event's own zone, and whether it lasts all day. An older server sends neither. */
+  timezone?: string | null;
+  all_day?: boolean;
+  category_id?: number | null;
   location: string | null;
   is_online: boolean;
   max_attendees: number | null;
@@ -86,7 +95,7 @@ export interface ExploreBlogPost {
   slug: string;
   excerpt: string | null;
   image_url: string | null;
-  published_at: string;
+  published_at: string | null;
   reading_time: number;
   view_count: number;
   author_name: string;
@@ -109,7 +118,7 @@ export interface ExploreOrganisation {
   id: number;
   name: string;
   description: string | null;
-  logo_url: string | null;
+  logo_url?: string | null;
   website_url: string | null;
   opportunity_count: number;
 }
@@ -136,16 +145,6 @@ export interface ExploreJob {
   created_at: string;
 }
 
-export interface ExploreResource {
-  id: number;
-  title: string;
-  description: string | null;
-  resource_type: string | null;
-  url: string | null;
-  view_count: number;
-  category_name: string;
-}
-
 export interface ExploreCategory {
   id: number;
   name: string;
@@ -168,7 +167,6 @@ export interface ExploreData {
   active_organisations: ExploreOrganisation[];
   active_polls: ExplorePoll[];
   latest_jobs: ExploreJob[];
-  featured_resources: ExploreResource[];
   categories: ExploreCategory[];
   community_stats: ExploreStats;
 }

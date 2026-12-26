@@ -492,4 +492,18 @@ describe('EventsScreen My Events', () => {
     await latestFetcher()(null);
     expect(mockGetCanonicalEvents).toHaveBeenLastCalledWith('upcoming', null, 20, { stepFree: null, mine: true });
   });
+
+  it("opens on every upcoming event from Explore's See all, whatever was chosen before", async () => {
+    const screen = render(<EventsScreen />);
+    fireEvent.press(screen.getByTestId('events-my-events-toggle'));
+    fireEvent.press(screen.getByTestId('events-when-past'));
+    await latestFetcher()(null);
+    expect(mockGetCanonicalEvents).toHaveBeenLastCalledWith('past', null, 20, { stepFree: null, mine: true });
+
+    mockSearchParams = { when: 'upcoming' };
+    screen.rerender(<EventsScreen />);
+    expect(mockSetParams).toHaveBeenCalledWith({ when: undefined });
+    await latestFetcher()(null);
+    expect(mockGetCanonicalEvents).toHaveBeenLastCalledWith('upcoming', null, 20, { stepFree: null });
+  });
 });

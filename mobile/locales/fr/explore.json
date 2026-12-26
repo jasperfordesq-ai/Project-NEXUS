@@ -1,16 +1,17 @@
 {
-  "eyebrow": "Découvrir",
-  "title": "Explorez votre communauté",
-  "subtitle": "Découvrez des recommandations, des annonces populaires, des personnes, des événements, des groupes et les actualités utiles de votre banque du temps.",
-  "loading": "Chargement des découvertes...",
-  "errorTitle": "Impossible de charger l’espace Explorer",
+  "title": "Explorer",
+  "search": "Rechercher dans votre communauté",
+  "loading": "Chargement d’Explorer",
+  "errorTitle": "Impossible de charger Explorer",
   "emptyTitle": "Rien à explorer pour le moment",
-  "emptySubtitle": "Essayez la recherche ou revenez lorsque votre communauté sera plus active.",
-  "actions": {
-    "search": "Rechercher",
-    "forYou": "Pour vous",
-    "seeAll": "Tout afficher"
-  },
+  "emptySubtitle": "Revenez lorsque votre communauté sera plus active.",
+  "show": "Afficher",
+  "seeAll": "Tout afficher",
+  "seeAllOf": "Tout afficher : {{section}}",
+  "themes": "Parcourir par thème",
+  "themeListings": "Annonces : {{theme}}",
+  "photoPost": "Publication avec photo de {{name}}",
+  "level": "Niveau {{level}}",
   "tabs": {
     "all": "Tout",
     "forYou": "Pour vous",
@@ -19,88 +20,26 @@
     "events": "Événements",
     "groups": "Groupes"
   },
-  "stats": {
-    "members": "Membres",
-    "exchanges": "Échanges",
-    "hours": "Heures",
-    "listings": "Annonces"
-  },
   "sections": {
-    "recommended": {
-      "title": "Recommandé pour vous",
-      "subtitle": "Annonces et possibilités correspondant à votre activité."
-    },
-    "popularListings": {
-      "title": "Annonces populaires",
-      "subtitle": "Offres et demandes qui suscitent actuellement de l’intérêt."
-    },
-    "nearYou": {
-      "title": "Près de chez vous",
-      "subtitle": "Annonces indiquées à proximité."
-    },
-    "events": {
-      "title": "Événements à venir",
-      "subtitle": "Ateliers, rencontres et rassemblements communautaires."
-    },
-    "groups": {
-      "title": "Groupes actifs",
-      "subtitle": "Espaces communautaires dont les membres ont récemment été actifs."
-    },
-    "people": {
-      "title": "Personnes à rencontrer",
-      "subtitle": "Nouveaux membres et relations suggérées."
-    },
-    "contributors": {
-      "title": "Principaux contributeurs",
-      "subtitle": "Membres qui aident la communauté à grandir."
-    },
-    "posts": {
-      "title": "Publications populaires",
-      "subtitle": "Discussions communautaires ayant suscité une participation récente."
-    },
-    "volunteering": {
-      "title": "Bénévolat",
-      "subtitle": "Possibilités proposées par des organisations locales et partenaires."
-    },
-    "organisations": {
-      "title": "Organisations",
-      "subtitle": "Partenaires actifs et groupes communautaires locaux."
-    },
-    "blog": {
-      "title": "Histoires de la communauté",
-      "subtitle": "Derniers articles du blog et actualités de la plateforme."
-    },
-    "jobs": {
-      "title": "Emplois",
-      "subtitle": "Offres d’emploi récentes et possibilités de candidature."
-    },
-    "polls": {
-      "title": "Sondages ouverts",
-      "subtitle": "Questions sur lesquelles les membres peuvent donner leur avis."
-    },
-    "resources": {
-      "title": "Ressources à la une",
-      "subtitle": "Documents, liens et supports de référence utiles à la communauté."
-    }
-  },
-  "itemTypes": {
-    "default": "Explorer",
-    "recommended": "Correspondance",
-    "popularListings": "Annonce",
-    "nearYou": "À proximité",
-    "events": "Événement",
-    "groups": "Groupe",
-    "people": "Membre",
-    "contributors": "Contributeur",
-    "posts": "Publication",
+    "recommended": "Recommandé pour vous",
+    "events": "Événements à venir",
+    "nearYou": "Près de chez vous",
+    "popularListings": "Annonces populaires",
+    "people": "Personnes à rencontrer",
+    "groups": "Groupes populaires",
+    "posts": "Publications populaires",
     "volunteering": "Bénévolat",
-    "organisations": "Organisation",
-    "blog": "Blog",
-    "jobs": "Emploi",
-    "polls": "Sondage",
-    "resources": "Ressource"
+    "organisations": "Organisations",
+    "polls": "Sondages ouverts",
+    "blog": "Histoires de la communauté",
+    "jobs": "Emplois",
+    "contributors": "Membres les plus actifs"
   },
-  "itemMeta": {
-    "level": "Niveau {{level}}"
+  "stats": {
+    "title": "Votre communauté",
+    "members": "Membres",
+    "listings": "Annonces actives",
+    "exchanges": "Échanges ce mois-ci",
+    "hours": "Heures échangées"
   }
 }

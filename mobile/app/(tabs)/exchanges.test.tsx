@@ -22,10 +22,14 @@ import enNotifications from '@/locales/en/notifications.json';
 const mockPush = jest.fn();
 let mockFocus: (() => void | (() => void)) | undefined;
 let mockFocusEffects = 0;
+let mockSearchParams: Record<string, string> = {};
+const mockSetParams = jest.fn();
+const mockNavigation = { setParams: (...args: unknown[]) => mockSetParams(...args) };
 jest.mock('expo-router', () => {
   const { useEffect } = require('react');
   return {
-    useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
+    useNavigation: () => mockNavigation,
+    useLocalSearchParams: () => mockSearchParams,
     router: { push: (...args: unknown[]) => mockPush(...args) },
     // As the real one: runs on focus, and again whenever the callback changes while focused.
     useFocusEffect: (cb: () => void | (() => void)) => {
@@ -148,6 +152,7 @@ beforeEach(() => {
   mockLanguage = 'en';
   mockDebounced = null;
   mockListingConfig = undefined;
+  mockSearchParams = {};
   listings = jest.fn().mockResolvedValue(page([1, 2]));
   categories = jest.fn().mockResolvedValue({ data: [{ id: 3, name: 'Gardening', color: '#22aa55' }] });
   mockGet.mockImplementation((url: string, params: Record<string, string>) => (
@@ -420,6 +425,47 @@ describe('ExchangesScreen', () => {
       await screen.findByText(enExchanges.locationPermissionDenied);
       fireEvent.changeText(screen.getByTestId('listings-search'), 'spanish');
       await waitFor(() => expect(screen.queryByText(enExchanges.locationPermissionDenied)).toBeNull());
+    });
+  });
+
+  // Explore's themes and its "Near you: See all".
+  describe('opened from Explore', () => {
+    it('shows one theme, without the choices made before, and obeys the link only once', async () => {
+      const screen = await open();
+      fireEvent.press(screen.getByTestId('listings-type-request'));
+      await waitFor(() => expect(lastQuery().type).toBe('request'));
+
+      mockSearchParams = { category: '3' };
+      screen.rerender(<ExchangesScreen />);
+      await waitFor(() => expect(lastQuery().category_id).toBe('3'));
+      expect(lastQuery().type).toBeUndefined();
+      expect(mockSetParams).toHaveBeenCalledWith({ category: undefined, near: undefined, all: undefined });
+
+      mockSearchParams = { all: '1' };
+      screen.rerender(<ExchangesScreen />);
+      await waitFor(() => expect(lastQuery().category_id).toBeUndefined());
+    });
+
+    it('does not let a late position narrow the theme opened after it', async () => {
+      let answer: (value: unknown) => void = () => undefined;
+      jest.mocked(Location.getCurrentPositionAsync).mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }) as never);
+      const screen = await open();
+      fireEvent.press(screen.getByTestId('listings-near-me'));
+      await waitFor(() => expect(Location.getCurrentPositionAsync).toHaveBeenCalled());
+
+      mockSearchParams = { category: '3' };
+      screen.rerender(<ExchangesScreen />);
+      await waitFor(() => expect(lastQuery().category_id).toBe('3'));
+      await act(async () => { answer({ coords: { latitude: 1, longitude: 2 } }); });
+      expect(screen.queryByTestId('listings-radius-25')).toBeNull();
+      expect(lastQuery().near_lat).toBeUndefined();
+      expect(screen.getByTestId('listings-near-me').props.accessibilityState).toEqual(expect.objectContaining({ busy: false }));
+    });
+
+    it('shows what is near the phone', async () => {
+      mockSearchParams = { near: '1' };
+      render(<ExchangesScreen />);
+      await waitFor(() => expect(lastQuery()).toMatchObject({ near_lat: '53.3498', near_lng: '-6.2603', radius_km: '25' }));
     });
   });
 
