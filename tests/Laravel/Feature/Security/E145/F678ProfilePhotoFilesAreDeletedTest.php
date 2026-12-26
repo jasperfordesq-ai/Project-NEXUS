@@ -29,6 +29,7 @@ use Tests\Laravel\TestCase;
  *
  * What is pinned:
  *  - replacing a photo deletes the previous file and its .webp copy;
+ *  - removing a photo deletes them too, and an unrelated edit does not;
  *  - erasure deletes the member's current photo file and its .webp copy;
  *  - a file another member's profile still points at is never deleted, and
  *    neither is anything outside the profiles folder (a default picture, a
@@ -109,6 +110,66 @@ final class F678ProfilePhotoFilesAreDeletedTest extends TestCase
         $this->trackPublic($newUrl);
 
         $this->assertFileExists($listingFile, 'only a stored profile photo may be deleted');
+    }
+
+    /** The app's "Remove photo" (26 Dec 2026): the member expects the picture gone, not only unlinked. */
+    public function test_removing_a_photo_deletes_the_file_and_its_webp_copy(): void
+    {
+        [$url, $file, $webp] = $this->storedPhoto();
+        $member = $this->member(['avatar_url' => $url, 'avatar_alt' => 'A synthetic description']);
+
+        $this->assertNotNull(UserService::update((int) $member->id, ['avatar_url' => null]));
+
+        $row = DB::table('users')->where('id', $member->id)->first(['avatar_url', 'avatar_alt']);
+        $this->assertNull($row->avatar_url);
+        $this->assertNull($row->avatar_alt, 'a description of a removed photo describes nothing');
+        $this->assertFileDoesNotExist($file, 'the removed photo must be deleted');
+        $this->assertFileDoesNotExist($webp, "the removed photo's .webp copy must be deleted");
+    }
+
+    public function test_removing_a_photo_another_member_still_uses_keeps_the_file(): void
+    {
+        [$sharedUrl, $sharedFile] = $this->storedPhoto();
+        $member = $this->member(['avatar_url' => $sharedUrl]);
+        $this->member(['avatar_url' => $sharedUrl]);
+
+        $this->assertNotNull(UserService::update((int) $member->id, ['avatar_url' => null]));
+
+        $this->assertFileExists($sharedFile, "a file another member's profile points at is not this member's to delete");
+    }
+
+    /** The app offers the member's profile photo as their shop's picture, and the shop keeps the address. */
+    public function test_a_photo_the_members_own_shop_shows_is_kept_until_erasure(): void
+    {
+        [$url, $file, $webp] = $this->storedPhoto();
+        $member = $this->member(['avatar_url' => $url]);
+        DB::table('marketplace_seller_profiles')->insert([
+            'tenant_id' => $this->testTenantId,
+            'user_id' => $member->id,
+            'avatar_url' => $url . '?v=1766700000000',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->assertNotNull(UserService::update((int) $member->id, ['avatar_url' => null]));
+        $this->assertFileExists($file, "the shop's picture must not break");
+        $this->assertFileExists($webp);
+
+        DB::table('users')->where('id', $member->id)->update(['avatar_url' => $url]);
+        (new GdprService($this->testTenantId))->executeAccountDeletion((int) $member->id);
+        $this->assertFileDoesNotExist($file, 'erasure deletes the shop too, so the photo goes');
+        $this->assertFileDoesNotExist($webp);
+    }
+
+    public function test_an_edit_that_does_not_touch_the_photo_keeps_it(): void
+    {
+        [$url, $file] = $this->storedPhoto();
+        $member = $this->member(['avatar_url' => $url]);
+
+        $this->assertNotNull(UserService::update((int) $member->id, ['bio' => 'A synthetic bio.']));
+
+        $this->assertSame($url, DB::table('users')->where('id', $member->id)->value('avatar_url'));
+        $this->assertFileExists($file);
     }
 
     public function test_erasure_deletes_the_members_current_profile_photo_file(): void

@@ -289,6 +289,7 @@ class UserService
             $fields['avatar_alt'] = null;
         }
 
+        $oldAvatarUrl = $user->getRawOriginal('avatar_url');
         $user->fill($fields);
 
         // A changed town is a new question for the background map lookup
@@ -310,6 +311,13 @@ class UserService
         }
 
         $user->save();
+
+        // A member who takes their photo down expects it gone, not only unlinked:
+        // the file stayed readable by anyone holding its address (F-678 covered a
+        // replaced photo and an erased member, not this one). Best effort.
+        if (($user->avatar_url === null || $user->avatar_url === '') && is_string($oldAvatarUrl) && $oldAvatarUrl !== '') {
+            self::deleteStoredAvatarFile($oldAvatarUrl, $id);
+        }
 
         return $user->fresh();
     }
@@ -918,6 +926,18 @@ class UserService
                 ->where('id', '<>', $userId)
                 ->whereIn('avatar_url', array_values(array_unique(array_merge([$avatarUrl], $paths))))
                 ->exists();
+            // A marketplace shop keeps its own copy of the address (the app offers
+            // the member's profile photo as the shop's picture), the member's own
+            // shop included. Erasure deletes the shop before it gets here.
+            // The name is 32 random hex characters, so it identifies the file
+            // whatever host or ?v= the shop's copy carries.
+            if (!$stillUsed) {
+                $anyCopy = '%/profiles/' . pathinfo($path, PATHINFO_FILENAME) . '.%';
+                $stillUsed = DB::table('marketplace_seller_profiles')
+                    ->where('avatar_url', 'like', $anyCopy)
+                    ->orWhere('cover_image_url', 'like', $anyCopy)
+                    ->exists();
+            }
             if ($stillUsed) {
                 return;
             }
