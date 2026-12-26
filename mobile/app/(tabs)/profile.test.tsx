@@ -71,6 +71,7 @@ jest.mock('react-i18next', () => ({
         'jobs': 'Jobs',
         'groups': 'Groups',
         'groupExchanges': 'Group exchanges',
+        'connections': 'Connections',
         'events': 'Events',
         'aiChat': 'AI Assistant',
         'achievements': 'Achievements',
@@ -365,13 +366,13 @@ describe('MoreScreen (More tab)', () => {
     expect(getByText('AI Assistant')).toBeTruthy();
   });
 
-  it('puts Explore first, then Browse members, and Search last', () => {
+  it('puts Explore first, then Browse members, and Group exchanges between Groups and Connections', () => {
     const { getAllByRole, getByLabelText, toJSON } = render(<MoreScreen />);
     expect(getAllByRole('header').length).toBeGreaterThan(0);
     expect(getByLabelText('Browse Members')).toBeTruthy();
     const tree = JSON.stringify(toJSON());
     const at = (label: string) => tree.indexOf(`"accessibilityLabel":"${label}"`);
-    const order = ['Explore', 'Browse Members', 'Volunteering', 'Organisations', 'Events', 'Groups'].map(at);
+    const order = ['Explore', 'Browse Members', 'Volunteering', 'Organisations', 'Events', 'Groups', 'Group exchanges', 'Connections'].map(at);
     expect(order.every((position) => position > -1)).toBe(true);
     expect(order).toEqual([...order].sort((x, y) => x - y));
     // Search closes the list: every other link in this section comes before it.
