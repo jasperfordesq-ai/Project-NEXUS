@@ -101,6 +101,7 @@ jest.mock('react-i18next', () => ({
         'myProfile': 'My Profile',
         'mySpace': 'My Space',
         'discover': 'Discover',
+        'explore': 'Explore',
         'account': 'Account',
         'quickStats.profile': 'Profile',
         'quickStats.profileIncomplete': 'To finish',
@@ -344,7 +345,9 @@ describe('MoreScreen (More tab)', () => {
 
   it('renders Discover section with community navigation items', () => {
     const { getAllByText, getByText, queryByText } = render(<MoreScreen />);
-    expect(getAllByText('Discover').length).toBeGreaterThanOrEqual(2);
+    // The section heading only: the link inside it is called Explore.
+    expect(getAllByText('Discover')).toHaveLength(1);
+    expect(getByText('Explore')).toBeTruthy();
     expect(getByText('Open the discovery hub with listings, events, groups, members, and posts.')).toBeTruthy();
     expect(getByText('Browse marketplace')).toBeTruthy();
     expect(getByText('Browse all marketplace listings, categories, and maps.')).toBeTruthy();
@@ -362,18 +365,30 @@ describe('MoreScreen (More tab)', () => {
     expect(getByText('AI Assistant')).toBeTruthy();
   });
 
-  it('puts Browse members first, then Volunteering, then Organisations', () => {
+  it('puts Explore first, then Browse members, and Search last', () => {
     const { getAllByRole, getByLabelText, toJSON } = render(<MoreScreen />);
     expect(getAllByRole('header').length).toBeGreaterThan(0);
     expect(getByLabelText('Browse Members')).toBeTruthy();
     const tree = JSON.stringify(toJSON());
     const at = (label: string) => tree.indexOf(`"accessibilityLabel":"${label}"`);
-    const order = ['Browse Members', 'Volunteering', 'Organisations', 'Events', 'Groups'].map(at);
+    const order = ['Explore', 'Browse Members', 'Volunteering', 'Organisations', 'Events', 'Groups'].map(at);
     expect(order.every((position) => position > -1)).toBe(true);
     expect(order).toEqual([...order].sort((x, y) => x - y));
-    // Nothing else on the list comes before Browse members.
-    expect(at('Search')).toBeGreaterThan(order[4]);
-    expect(at('Discover')).toBeGreaterThan(order[4]);
+    // Search closes the list: every other link in this section comes before it.
+    const { getAllByRole: links } = render(<MoreScreen />);
+    const labels = links('button').map((link) => link.props.accessibilityLabel);
+    expect(labels.indexOf('Search')).toBeGreaterThan(labels.indexOf('AI Assistant'));
+    expect(labels[labels.indexOf('Search') + 1]).toBe('Partner communities');
+    // The link was called Discover until 26 Dec 2026; only the heading keeps that word.
+    expect(at('Discover')).toBe(-1);
+  });
+
+  it('opens the Explore page from the Explore link', () => {
+    const { getByLabelText } = render(<MoreScreen />);
+
+    fireEvent.press(getByLabelText('Explore'));
+
+    expect(router.push).toHaveBeenCalledWith('/(tabs)/explore');
   });
 
   it('keeps only Browse marketplace in Discover and removes Marketplace shortcut clutter', () => {
