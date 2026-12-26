@@ -1,3 +1,55 @@
+diff --git a/node_modules/heroui-native/lib/module/helpers/internal/components/bottom-sheet-content-container.js b/node_modules/heroui-native/lib/module/helpers/internal/components/bottom-sheet-content-container.js
+index f9ea035..76f6228 100644
+--- a/node_modules/heroui-native/lib/module/helpers/internal/components/bottom-sheet-content-container.js
++++ b/node_modules/heroui-native/lib/module/helpers/internal/components/bottom-sheet-content-container.js
+@@ -2,12 +2,13 @@
+ 
+ import { useEffect, useRef } from 'react';
+ import { BackHandler } from 'react-native';
+-import { useAnimatedReaction } from 'react-native-reanimated';
++import { useAnimatedReaction, useSharedValue } from 'react-native-reanimated';
+ import { scheduleOnRN } from 'react-native-worklets';
+ import GorhomBottomSheetPackage from "../../../optional/gorhom-bottom-sheet.js";
+ import { jsx as _jsx } from "react/jsx-runtime";
+ const BottomSheetView = GorhomBottomSheetPackage?.BottomSheetView;
+ const useBottomSheet = GorhomBottomSheetPackage?.useBottomSheet;
++const useBottomSheetInternal = GorhomBottomSheetPackage?.useBottomSheetInternal;
+ 
+ /**
+  * Reusable BottomSheetContentContainer component
+@@ -34,7 +35,22 @@ export function BottomSheetContentContainer({
+     close,
+     snapToIndex
+   } = useBottomSheet();
++  const {
++    animatedDetentsState,
++    animatedLayoutState
++  } = useBottomSheetInternal();
+   const prevIsOpenRef = useRef(isOpen);
++  // Asked to open before it has been measured, the sheet ignores the request without a word. Remember
++  // it, and ask again once the measurements are in.
++  const isWaitingToOpen = useSharedValue(false);
++  const openWhenMeasured = () => {
++    if (prevIsOpenRef.current) snapToIndex(initialIndex);
++  };
++  useAnimatedReaction(() => isWaitingToOpen.get() && animatedDetentsState.get().detents !== undefined && animatedLayoutState.get().handleHeight >= 0, isReady => {
++    if (!isReady) return;
++    isWaitingToOpen.set(false);
++    scheduleOnRN(openWhenMeasured);
++  });
+   const closeBottomSheet = () => {
+     onOpenChange(false);
+   };
+@@ -72,7 +88,9 @@ export function BottomSheetContentContainer({
+       // Only snap to initial index when transitioning from closed to open
+       isPanActivated.set(false);
+       snapToIndex(initialIndex);
++      isWaitingToOpen.set(true);
+     } else if (!isOpen && wasOpen) {
++      isWaitingToOpen.set(false);
+       // Close when transitioning from open to closed
+       close();
+     }
 diff --git a/node_modules/heroui-native/lib/module/helpers/internal/components/hero-text.js b/node_modules/heroui-native/lib/module/helpers/internal/components/hero-text.js
 index 3e39b90..81c0ebe 100644
 --- a/node_modules/heroui-native/lib/module/helpers/internal/components/hero-text.js
@@ -27,6 +79,79 @@ index 3e39b90..81c0ebe 100644
  HeroText.displayName = 'HeroText';
  //# sourceMappingURL=hero-text.js.map
 \ No newline at end of file
+diff --git a/node_modules/heroui-native/lib/module/primitives/portal/portal.js b/node_modules/heroui-native/lib/module/primitives/portal/portal.js
+index 50ee1c2..3082bb1 100644
+--- a/node_modules/heroui-native/lib/module/primitives/portal/portal.js
++++ b/node_modules/heroui-native/lib/module/primitives/portal/portal.js
+@@ -50,7 +50,9 @@ export function PortalHost({
+   const portalMap = map.get(name) ?? new Map();
+   if (portalMap.size === 0) return null;
+   return /*#__PURE__*/_jsx(_Fragment, {
+-    children: Array.from(portalMap.values())
++    children: Array.from(portalMap, ([portalName, children]) => /*#__PURE__*/_jsx(_Fragment, {
++      children: children
++    }, portalName))
+   });
+ }
+ 
+diff --git a/node_modules/heroui-native/src/helpers/internal/components/bottom-sheet-content-container.tsx b/node_modules/heroui-native/src/helpers/internal/components/bottom-sheet-content-container.tsx
+index 23de843..4fa2e95 100644
+--- a/node_modules/heroui-native/src/helpers/internal/components/bottom-sheet-content-container.tsx
++++ b/node_modules/heroui-native/src/helpers/internal/components/bottom-sheet-content-container.tsx
+@@ -1,12 +1,13 @@
+ import { useEffect, useRef } from 'react';
+ import { BackHandler } from 'react-native';
+-import { useAnimatedReaction } from 'react-native-reanimated';
++import { useAnimatedReaction, useSharedValue } from 'react-native-reanimated';
+ import { scheduleOnRN } from 'react-native-worklets';
+ import GorhomBottomSheetPackage from '../../../optional/gorhom-bottom-sheet';
+ import type { BottomSheetContentContainerProps } from '../types/bottom-sheet';
+ 
+ const BottomSheetView = GorhomBottomSheetPackage?.BottomSheetView;
+ const useBottomSheet = GorhomBottomSheetPackage?.useBottomSheet;
++const useBottomSheetInternal = GorhomBottomSheetPackage?.useBottomSheetInternal;
+ 
+ /**
+  * Reusable BottomSheetContentContainer component
+@@ -30,7 +31,28 @@ export function BottomSheetContentContainer({
+   enablePanDownToClose,
+ }: BottomSheetContentContainerProps) {
+   const { close, snapToIndex } = useBottomSheet();
++  const { animatedDetentsState, animatedLayoutState } =
++    useBottomSheetInternal();
+   const prevIsOpenRef = useRef(isOpen);
++  // Asked to open before it has been measured, the sheet ignores the request without a word. Remember
++  // it, and ask again once the measurements are in.
++  const isWaitingToOpen = useSharedValue(false);
++
++  const openWhenMeasured = () => {
++    if (prevIsOpenRef.current) snapToIndex(initialIndex);
++  };
++
++  useAnimatedReaction(
++    () =>
++      isWaitingToOpen.get() &&
++      animatedDetentsState.get().detents !== undefined &&
++      animatedLayoutState.get().handleHeight >= 0,
++    (isReady) => {
++      if (!isReady) return;
++      isWaitingToOpen.set(false);
++      scheduleOnRN(openWhenMeasured);
++    }
++  );
+ 
+   const closeBottomSheet = () => {
+     onOpenChange(false);
+@@ -80,7 +102,9 @@ export function BottomSheetContentContainer({
+       // Only snap to initial index when transitioning from closed to open
+       isPanActivated.set(false);
+       snapToIndex(initialIndex);
++      isWaitingToOpen.set(true);
+     } else if (!isOpen && wasOpen) {
++      isWaitingToOpen.set(false);
+       // Close when transitioning from open to closed
+       close();
+     }
 diff --git a/node_modules/heroui-native/src/helpers/internal/components/hero-text.tsx b/node_modules/heroui-native/src/helpers/internal/components/hero-text.tsx
 index 0dc1c1a..3c0ec4c 100644
 --- a/node_modules/heroui-native/src/helpers/internal/components/hero-text.tsx
@@ -53,21 +178,6 @@ index 0dc1c1a..3c0ec4c 100644
          ref={ref}
          className={cn('font-normal', className)}
          {...mergedProps}
-diff --git a/node_modules/heroui-native/lib/module/primitives/portal/portal.js b/node_modules/heroui-native/lib/module/primitives/portal/portal.js
-index 50ee1c2..3082bb1 100644
---- a/node_modules/heroui-native/lib/module/primitives/portal/portal.js
-+++ b/node_modules/heroui-native/lib/module/primitives/portal/portal.js
-@@ -50,7 +50,9 @@ export function PortalHost({
-   const portalMap = map.get(name) ?? new Map();
-   if (portalMap.size === 0) return null;
-   return /*#__PURE__*/_jsx(_Fragment, {
--    children: Array.from(portalMap.values())
-+    children: Array.from(portalMap, ([portalName, children]) => /*#__PURE__*/_jsx(_Fragment, {
-+      children: children
-+    }, portalName))
-   });
- }
- 
 diff --git a/node_modules/heroui-native/src/primitives/portal/portal.tsx b/node_modules/heroui-native/src/primitives/portal/portal.tsx
 index ae5c406..958aba6 100644
 --- a/node_modules/heroui-native/src/primitives/portal/portal.tsx

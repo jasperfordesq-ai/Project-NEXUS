@@ -21,8 +21,9 @@ const CLOSE_ANIMATION_MS = 350;
  * The library only animates a sheet IN when it observes `isOpen` going
  * false→true while already mounted (its content container compares the previous
  * value and calls `snapToIndex` on the transition). Mounting already-open shows
- * nothing. One frame's budget is enough for the sheet container to measure
- * before that snap arrives.
+ * nothing. This is only a head start: a busy phone can take longer to measure the
+ * sheet, and our heroui-native patch then asks it to open again once it has
+ * (`sheetOpensWhenMeasured.test.tsx`).
  */
 const OPEN_DEFER_MS = 90;
 
