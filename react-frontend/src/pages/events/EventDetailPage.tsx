@@ -1484,8 +1484,9 @@ export function EventDetailPage() {
                 {!isRosterLoading && !rosterLoadError && attendees.length === 0 && (
                   <EmptyState
                     icon={<Users className="w-10 h-10 text-theme-subtle" aria-hidden="true" />}
-                    title={t('detail.no_attendees_title')}
-                    description={t('detail.no_attendees')}
+                    // People may be going whom this member is not shown: then only the number.
+                    title={attendanceTotal > 0 ? t('detail.attendance_total', { count: attendanceTotal }) : t('detail.no_attendees_title')}
+                    description={attendanceTotal > 0 ? undefined : t('detail.no_attendees')}
                     className="py-10"
                   />
                 )}

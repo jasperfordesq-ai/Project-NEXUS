@@ -1121,6 +1121,20 @@ describe('EventDetailPage', () => {
     expect(screen.queryByText('No attendees yet')).not.toBeInTheDocument();
   });
 
+  it('does not say that nobody is going when the server names none of them (F-750)', async () => {
+    mockApi.get.mockImplementation((url: string) => {
+      if (url.includes('/attendees') || url.startsWith('/v2/polls?')) return Promise.resolve({ success: true, data: [] });
+      return Promise.resolve({ success: true, data: mockEvent });
+    });
+    const user = userEvent.setup();
+    await renderLoadedEvent();
+
+    await user.click(screen.getByRole('tab', { name: /Attendees/ }));
+
+    expect(await screen.findByRole('heading', { name: /^\d+ responses?$/ })).toBeInTheDocument();
+    expect(screen.queryByText('No attendees yet')).not.toBeInTheDocument();
+  });
+
   it('loads the attendee roster across cursor pages without truncating at 50', async () => {
     const firstPerson = createRosterMember(101, 'First Attendee');
     const secondPerson = createRosterMember(102, 'Second Attendee');

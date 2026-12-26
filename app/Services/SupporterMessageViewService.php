@@ -65,10 +65,17 @@ class SupporterMessageViewService
         // getConversations returns a paging envelope: ['items' => rows, 'cursor', 'has_more'].
         $payload = MessageService::getConversations($supportedUserId, $filters);
 
+        // The online sign above follows the member's own blocks. The supporter is
+        // the one looking, so it follows theirs as well (F-751).
+        $blocked = array_map('intval', BlockUserService::getBlockedPairIds($supporterUserId));
+
         // Rows can contain non-array entries (e.g. a partner row that failed
         // hydration maps to null) — drop them rather than crash.
-        $payload['items'] = array_values(array_map(static function (array $conversation): array {
+        $payload['items'] = array_values(array_map(static function (array $conversation) use ($blocked): array {
             unset($conversation['unread_count']);
+            if (is_array($conversation['other_user'] ?? null) && in_array((int) ($conversation['partner_id'] ?? 0), $blocked, true)) {
+                $conversation['other_user']['is_online'] = false;
+            }
             return $conversation;
         }, array_filter($payload['items'] ?? [], 'is_array')));
 

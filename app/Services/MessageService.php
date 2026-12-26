@@ -314,8 +314,9 @@ class MessageService
         }
 
         // "Hide my presence" applies here too (F-088): is_online is derived
-        // from last_active_at, which the setting does not touch.
-        $hiddenPartnerIds = PresenceService::hiddenUserIds($partnerIds);
+        // from last_active_at, which the setting does not touch. So does a block
+        // (F-751): the conversation stays readable, the online sign goes.
+        $hiddenPartnerIds = PresenceService::hiddenUserIds($partnerIds, $userId);
         $viewerIsAdmin = MemberProfileVisibility::viewerSeesSurnames($userId);
 
         $items = $messages->map(function (Message $msg) use ($userId, $unreadCounts, $reactionCounts, $attachmentTotals, $hiddenPartnerIds, $viewerIsAdmin) {
@@ -1681,7 +1682,7 @@ class MessageService
                 'first_name' => $otherUser->first_name,
                 'last_name'  => $otherUser->last_name,
                 'avatar_url' => $otherUser->avatar_url,
-                'is_online'  => PresenceService::hiddenUserIds([(int) $otherUser->id]) === []
+                'is_online'  => PresenceService::hiddenUserIds([(int) $otherUser->id], $userId) === []
                     && ($otherUser->last_active_at && $otherUser->last_active_at->gt(now()->subMinutes(5))),
             ], $otherUser, MemberProfileVisibility::viewerSeesSurnames($userId)),
             'unread_count'  => $unreadCount,

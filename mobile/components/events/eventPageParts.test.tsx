@@ -8,7 +8,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 const mockPush = jest.fn();
 const mockShow = jest.fn();
 const mockOpenExternal = jest.fn();
-jest.mock('expo-router', () => ({ router: { push: (...args: unknown[]) => mockPush(...args) } }));
+jest.mock('expo-router', () => ({ router: { push: (...args: unknown[]) => mockPush(...args) }, useFocusEffect: jest.fn() }));
 jest.mock('@/components/ui/AppToast', () => ({ useAppToast: () => ({ show: mockShow }) }));
 jest.mock('@/components/ui/useOpenExternalUrl', () => {
   const useOpenExternalUrl = () => mockOpenExternal;

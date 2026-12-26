@@ -482,7 +482,7 @@ class FeedSidebarController extends BaseApiController
                     ->limit(8)
                     ->select('u.id', 'u.first_name', 'u.last_name', 'u.organization_name', 'u.profile_type', 'u.avatar_url', 'u.location', 'u.last_active_at')
                     ->get();
-                $hiddenPresence = array_flip(PresenceService::hiddenUserIds($friends->pluck('id')->all()));
+                $hiddenPresence = array_flip(PresenceService::hiddenUserIds($friends->pluck('id')->all(), $userId));
                 $data['friends'] = $friends
                     ->map(function ($f) use ($now, $hiddenPresence) {
                         $arr = (array) $f;

@@ -45,7 +45,7 @@ class PresenceController extends BaseApiController
      */
     public function users(Request $request): JsonResponse
     {
-        $this->requireAuth();
+        $viewerId = $this->requireAuth();
 
         $userIdsParam = $request->query('user_ids', '');
         if (empty($userIdsParam)) {
@@ -64,7 +64,7 @@ class PresenceController extends BaseApiController
             return $this->respondWithData([]);
         }
 
-        $presenceData = PresenceService::getBulkPresence($userIds);
+        $presenceData = PresenceService::getBulkPresence($userIds, $viewerId);
 
         return $this->respondWithData($presenceData);
     }

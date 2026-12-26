@@ -3,9 +3,9 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { router, type Href } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { EventSection } from '@/components/events/EventSection';
@@ -35,6 +35,14 @@ export default function EventPeople({ eventId, goingCount, waitlistCount, refres
     () => getEventAttendees(eventId, { perPage: 50, status: 'going' }),
     [eventId, goingCount, refreshSignal],
   );
+  // Back from somebody's profile, where they may have blocked that person: ask again.
+  const refreshRef = useRef(peopleApi.refresh);
+  refreshRef.current = peopleApi.refresh;
+  const visited = useRef(false);
+  useFocusEffect(useCallback(() => {
+    if (visited.current) refreshRef.current();
+    visited.current = true;
+  }, []));
   const people = peopleApi.data?.data ?? [];
   const shown = showAll ? people : people.slice(0, SHOWN_AT_FIRST);
   const more = goingCount - shown.length;

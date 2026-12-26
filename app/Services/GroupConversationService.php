@@ -403,11 +403,12 @@ class GroupConversationService
             ->orderBy('conversation_participants.joined_at')
             ->get();
 
-        // "Hide my presence" is honoured for everyone but the viewer (F-088).
+        // "Hide my presence" is honoured for everyone but the viewer (F-088),
+        // and so is a block between the viewer and a participant (F-751).
         $hiddenIds = PresenceService::hiddenUserIds(array_values(array_diff(
             $participants->pluck('user_id')->map(static fn ($id): int => (int) $id)->all(),
             [$userId],
-        )));
+        )), $userId);
 
         $viewerIsAdmin = MemberProfileVisibility::viewerSeesSurnames($userId);
 

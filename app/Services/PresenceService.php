@@ -193,10 +193,22 @@ class PresenceService
      * Get presence for multiple users in a single batch.
      *
      * @param int[] $userIds
+     * @param int|null $viewerId Whoever asks. Somebody they have a block with,
+     *     in either direction, is answered as offline (F-743).
      * @return array<int, array{status: string, last_seen_at: string|null, custom_status: string|null, status_emoji: string|null}>
      */
-    public static function getBulkPresence(array $userIds): array
+    public static function getBulkPresence(array $userIds, ?int $viewerId = null): array
     {
+        if ($viewerId !== null) {
+            $answer = self::getBulkPresence($userIds);
+            // In place, so that not even the order of the answer tells of a block.
+            foreach (array_diff($userIds, BlockUserService::withoutBlockedPairs($viewerId, $userIds)) as $id) {
+                $answer[(int) $id] = self::offlinePresence();
+            }
+
+            return $answer;
+        }
+
         if (empty($userIds)) {
             return [];
         }
@@ -368,7 +380,9 @@ class PresenceService
     }
 
     /**
-     * Which of these members have chosen "hide my presence".
+     * Which of these members must not be shown as online: those who have chosen
+     * "hide my presence" and, when a viewer is given, those with a block between
+     * them and the viewer in either direction (F-751).
      *
      * Read from user_presence.hide_presence, the durable copy of the setting,
      * for surfaces that derive "online" from users.last_active_at (messages,
@@ -379,7 +393,7 @@ class PresenceService
      * @param array<int|string> $userIds
      * @return list<int>
      */
-    public static function hiddenUserIds(array $userIds): array
+    public static function hiddenUserIds(array $userIds, ?int $viewerId = null): array
     {
         $userIds = array_values(array_unique(array_filter(
             array_map('intval', $userIds),
@@ -390,14 +404,18 @@ class PresenceService
         }
 
         try {
-            return DB::table('user_presence')
+            $chosen = DB::table('user_presence')
                 ->where('tenant_id', TenantContext::getId())
                 ->whereIn('user_id', $userIds)
                 ->where('hide_presence', 1)
                 ->pluck('user_id')
                 ->map(static fn ($id): int => (int) $id)
-                ->values()
                 ->all();
+            $blocked = $viewerId === null
+                ? []
+                : array_diff($userIds, BlockUserService::withoutBlockedPairs($viewerId, $userIds));
+
+            return array_values(array_unique([...$chosen, ...$blocked]));
         } catch (\Throwable $e) {
             Log::error('Presence hiddenUserIds lookup failed; treating members as hidden', [
                 'error' => $e->getMessage(),

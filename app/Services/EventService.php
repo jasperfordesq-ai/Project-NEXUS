@@ -2575,7 +2575,8 @@ class EventService
      * Deliberately narrow, with the same rules as goingPreviewBatch():
      * people GOING only, whatever status was asked for; members of this
      * community only (no federated RSVPs); only people the member directory
-     * would show this viewer; first names unless the viewer is an admin; no
+     * would show this viewer, and nobody with a block between them and the
+     * viewer (F-750); first names unless the viewer is an admin; no
      * check-in, check-out or RSVP-time detail. Signed-in viewers only.
      *
      * @return array{items: array, cursor: string|null, has_more: bool}
@@ -2605,6 +2606,8 @@ class EventService
         }
         MemberDirectoryVisibility::applyToQuery($query, $tenantId, 'u');
         MemberProfileVisibility::applyToQuery($query, $tenantId, $viewerId, 'u', $viewerIsAdmin);
+        // F-750: where somebody will be is not for a person they have a block with.
+        BlockUserService::applyBilateralExclusion($query, $tenantId, $viewerId, 'u.id');
 
         $rows = $query
             ->orderBy('r.id')
@@ -2662,6 +2665,7 @@ class EventService
      *     "list me in member search" switch and the community's listing
      *     requirements (MemberDirectoryVisibility), and their "who may see my
      *     profile" setting (MemberProfileVisibility);
+     *   - nobody with a block between them and the viewer (F-750);
      *   - never the viewer; first names only unless the viewer is an admin;
      *   - newest RSVPs first, at most `$perEvent` per event.
      * Timebank Ireland's DPO is asked about it in DPO-23.
@@ -2700,6 +2704,7 @@ class EventService
             );
         MemberDirectoryVisibility::applyToQuery($ranked, $tenantId, 'u');
         MemberProfileVisibility::applyToQuery($ranked, $tenantId, $viewerId, 'u', $viewerIsAdmin);
+        BlockUserService::applyBilateralExclusion($ranked, $tenantId, $viewerId, 'u.id');
 
         $rows = DB::query()
             ->fromSub($ranked, 'ranked')
