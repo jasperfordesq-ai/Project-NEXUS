@@ -107,7 +107,8 @@ final class GroupExchangeCompletionConcurrencyTest extends TestCase
             self::assertSame(!$completionFirst, $results['writer']['changed']);
             self::assertSame($completionFirst, $results['completer']['success']);
             DB::reconnect();
-            self::assertSame($completionFirst ? 'completed' : 'pending_confirmation', DB::table('group_exchanges')->where('id', $exchangeId)->value('status'));
+            // A change to the people or hours makes a started exchange a draft again.
+            self::assertSame($completionFirst ? 'completed' : 'draft', DB::table('group_exchanges')->where('id', $exchangeId)->value('status'));
             self::assertSame($completionFirst ? 6.0 : 0.0, (float) DB::table('users')->where('id', $users[1])->value('balance'));
             self::assertSame($completionFirst ? 4.0 : 10.0, (float) DB::table('users')->where('id', $users[2])->value('balance'));
             self::assertSame($completionFirst ? 1 : 0, DB::table('transactions')->where('sender_id', $users[2])->where('receiver_id', $users[1])->count());
