@@ -13,7 +13,7 @@
     "message_for_review": "Neue Nachricht zur Prüfung von {{sender}}"
   },
   "federation": {
-    "message_received": "Neue föderierte Nachricht von {{sender}} ({{partner}})",
+    "message_received": "Neue Verbundnachricht von {{sender}} ({{partner}})",
     "transaction_received": "Sie haben {{amount}} Zeitkredite von {{sender}} ({{partner}}) erhalten",
     "connection_request": "{{sender}} aus {{community}} möchte sich mit Ihnen verbinden",
     "connection_accepted": "{{name}} hat Ihre Verbindungsanfrage angenommen",

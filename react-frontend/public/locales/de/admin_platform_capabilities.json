@@ -12,7 +12,7 @@
   "switches_title": "Fähigkeiten",
   "switches_desc": "Änderungen werden sofort auf der gesamten Plattform wirksam.",
   "installed_title": "Hier nicht gezeigt",
-  "installed_desc": "Ticketausstellung, Agenda, Offline-Check-in, Übertragungen, Registrierungsformulare, Einladungen, Sicherheitsnachweise und Föderationszustellung werden auf der Seite „Veranstaltungseinstellungen“ jeder Community als „Verfügbar“ gemeldet. Dabei handelt es sich nicht um Schalter – sie zeigen an, dass die Funktion installiert ist, die von der Datenbank abhängt, sodass sie nicht über einen Bildschirm ausgeschaltet werden können.",
+  "installed_desc": "Ticketausstellung, Agenda, Offline-Check-in, Übertragungen, Registrierungsformulare, Einladungen, Sicherheitsnachweise und Verbundzustellung werden auf der Seite „Veranstaltungseinstellungen“ jeder Community als „Verfügbar“ gemeldet. Dabei handelt es sich nicht um Schalter – sie zeigen an, dass die Funktion installiert ist, die von der Datenbank abhängt, sodass sie nicht über einen Bildschirm ausgeschaltet werden können.",
   "state_on": "An",
   "state_off": "Aus",
   "source_override": "Hier einstellen",

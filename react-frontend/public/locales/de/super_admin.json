@@ -11,7 +11,7 @@
     "federation_dashboard": "Dashboard",
     "system_controls": "Systemkontrollen",
     "partnerships": "Partnerschaften",
-    "federation_audit": "Föderationsprüfung",
+    "federation_audit": "Verbundprüfung",
     "platform_admin": "Plattformadministrator",
     "back_to_platform_admin": "Zurück zum Plattformadministrator",
     "pilot_inquiries": "Pilotanfragen",
@@ -44,7 +44,7 @@
   "sidebar": {
     "section_overview": "Überblick",
     "section_tenants": "Mieter",
-    "section_federation": "Föderation",
+    "section_federation": "Verbund",
     "section_commercial": "Kommerziell",
     "expand": "Seitenleiste erweitern",
     "collapse": "Seitenleiste einklappen",
@@ -59,7 +59,7 @@
     "edit": "Bearbeiten",
     "hierarchy": "Hierarchie",
     "users": "Benutzer",
-    "federation": "Föderation",
+    "federation": "Verbund",
     "partnerships": "Partnerschaften",
     "tenant": "Mandant",
     "features": "Funktionen",
@@ -598,12 +598,12 @@
   },
   "federation": {
     "index": {
-      "title": "Kontrollzentrum der Föderation",
+      "title": "Kontrollzentrum des Verbunds",
       "subtitle": "Plattformweite Verbundverwaltung und -überwachung",
       "system_controls_btn": "Systemkontrollen",
       "lockdown_title": "NOTFALLSPERRE AKTIV",
       "lockdown_lift_btn": "Lockdown aufheben",
-      "stat_federation_system": "Föderationssystem",
+      "stat_federation_system": "Verbundsystem",
       "stat_whitelisted_tenants": "Mieter auf der Whitelist",
       "stat_active_partnerships": "Aktive Partnerschaften",
       "stat_pending_requests": "Ausstehende Anfragen",
@@ -631,7 +631,7 @@
       "full_log_btn": "Vollständiges Protokoll",
       "no_federation_activity": "Noch keine Verbandsaktivität",
       "by_label": "von",
-      "activity_title": "Föderationsaktivität (30 Tage)",
+      "activity_title": "Verbundaktivität (30 Tage)",
       "stat_total_actions": "Gesamtaktionen",
       "stat_messages": "Nachrichten",
       "stat_transactions": "Transaktionen",
@@ -642,7 +642,7 @@
       "tenant_whitelist_btn": "Mieter-Whitelist"
     },
     "system_controls": {
-      "title": "Föderationssystemkontrollen",
+      "title": "Verbundsystemkontrollen",
       "subtitle": "Hauptsteuerelemente für plattformweite Verbundeinstellungen",
       "back_btn": "Zurück zur Übersicht",
       "emergency_card_title": "Notfallkontrollen",
@@ -652,12 +652,12 @@
       "lockdown_desc": "Durch die Notfallsperre werden ALLE Verbundfunktionen auf der gesamten Plattform sofort deaktiviert. Nur bei Sicherheitsvorfällen oder kritischen Problemen verwenden.",
       "trigger_lockdown_btn": "Notsperre auslösen",
       "master_switch_card_title": "Meister-Kill-Schalter",
-      "federation_system_label": "Föderationssystem",
+      "federation_system_label": "Verbundsystem",
       "federation_system_desc": "Hauptschalter zum plattformweiten Aktivieren/Deaktivieren aller Verbundfunktionen",
       "whitelist_mode_label": "Whitelist-Modus",
       "whitelist_mode_desc": "Wenn diese Option aktiviert ist, können nur Mandanten auf der Whitelist am Verbund teilnehmen",
-      "max_level_label": "Maximale Föderationsstufe",
-      "max_level_desc": "Höchste zulässige Föderationsstufe (0 = deaktiviert, 4 = voll)",
+      "max_level_label": "Maximale Verbundstufe",
+      "max_level_desc": "Höchste zulässige Verbundstufe (0 = deaktiviert, 4 = voll)",
       "cross_tenant_card_title": "Mandantenübergreifende Funktionen",
       "cross_tenant_desc": "Aktivieren oder deaktivieren Sie bestimmte mandantenübergreifende Funktionen. Dabei handelt es sich um globale Obergrenzen – Mandanten können nur Funktionen aktivieren, die hier aktiviert sind.",
       "feature_profiles_title": "Mandantenübergreifende Profile",
@@ -676,7 +676,7 @@
       "lockdown_lift_confirm": "Sind Sie sicher, dass Sie die Notsperre aufheben möchten?"
     },
     "whitelist": {
-      "title": "Weiße Liste der Föderation",
+      "title": "Verbundzulassungsliste",
       "subtitle": "Verwalten Sie, welche Mieter für die Verbundteilnahme zugelassen sind",
       "back_btn": "Zurück zur Übersicht",
       "add_card_title": "Mieter zur Whitelist hinzufügen",
@@ -696,7 +696,7 @@
       "remove_confirm": "Diesen Mandanten von der Verbund-Whitelist entfernen? Dadurch werden alle Verbundfunktionen für diesen Mandanten deaktiviert."
     },
     "partnerships": {
-      "title": "Föderationspartnerschaften",
+      "title": "Verbundpartnerschaften",
       "subtitle": "Übersicht aller Mieterpartnerschaften auf der Plattform",
       "back_btn": "Zurück zur Übersicht",
       "stat_active": "Aktiv",
@@ -721,8 +721,8 @@
       "terminate_confirm": "Sind Sie sicher, dass Sie diese Partnerschaft beenden möchten?"
     },
     "audit_log": {
-      "title": "Federation-Audit-Log",
-      "subtitle": "Vollständiger Prüfpfad aller Föderationsaktivitäten",
+      "title": "Verbundprüfprotokoll",
+      "subtitle": "Vollständiger Prüfpfad aller Aktivitäten im Verbund",
       "back_btn": "Zurück zur Übersicht",
       "stat_total_30d": "Gesamtzahl der Ereignisse (30 Tage)",
       "stat_critical": "Kritisch",
@@ -788,7 +788,7 @@
       "col_status": "Status",
       "col_created": "Erstellt",
       "no_partnerships": "Keine Partnerschaften für diesen Mieter",
-      "feat_federation_enabled_title": "Föderation aktiviert",
+      "feat_federation_enabled_title": "Verbund aktiviert",
       "feat_federation_enabled_desc": "Hauptschalter für diesen Mieter",
       "feat_appear_in_directory_title": "Im Verzeichnis erscheinen",
       "feat_appear_in_directory_desc": "Im Verbundmandantenverzeichnis anzeigen",

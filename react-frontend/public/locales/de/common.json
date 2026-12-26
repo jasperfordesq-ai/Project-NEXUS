@@ -34,8 +34,8 @@
     "more": "Mehr",
     "activity": "Aktivität",
     "saved": "Gespeichert",
-    "federation": "Föderation",
-    "federation_hub": "Föderations-Hub",
+    "federation": "Verbund",
+    "federation_hub": "Verbund-Hub",
     "federation_hub_short": "Nabe",
     "partner_communities": "Partnergemeinschaften",
     "federation_partners_short": "Partner",
@@ -47,7 +47,7 @@
     "federation_listings_short": "Inserate",
     "federated_events": "Verbundene Veranstaltungen",
     "federation_events_short": "Veranstaltungen",
-    "federation_settings": "Föderationseinstellungen",
+    "federation_settings": "Verbundeinstellungen",
     "federation_settings_short": "Einstellungen",
     "about": "Über uns",
     "faq": "FAQ",
@@ -133,7 +133,7 @@
     "federated_messages": "Community-übergreifende Nachrichten",
     "federated_listings": "Inserate aus Partnergemeinschaften",
     "federated_events": "Veranstaltungen im Netzwerk",
-    "federation_settings": "Verwalten Sie Ihre Föderationseinstellungen",
+    "federation_settings": "Verwalten Sie Ihre Verbundeinstellungen",
     "about": "Über diese Community",
     "faq": "Häufig gestellte Fragen",
     "timebanking_guide": "Wie Timebanking funktioniert",
@@ -252,7 +252,7 @@
     "main": "Hauptmenü",
     "community": "Gemeinschaft",
     "explore": "Entdecken",
-    "federation": "Föderation",
+    "federation": "Verbund",
     "activity": "Aktivität",
     "partner_communities": "Partnergemeinschaften",
     "about": "Über uns",
@@ -670,7 +670,7 @@
         "description": "Persönliche, gemeinschaftliche und kommunale Unterstützungsziele verfolgen."
       },
       "federation": {
-        "title": "Föderation",
+        "title": "Verbund",
         "description": "Regionale Knoten, Genossenschaften und Partnergemeinschaften verbinden."
       },
       "messages": {
@@ -997,7 +997,7 @@
     "mobile_navigation": "Mobile Navigation",
     "engage_navigation": "Engagement-Navigation",
     "explore_navigation": "Entdecken-Navigation",
-    "federation_navigation": "Föderations-Navigation",
+    "federation_navigation": "Verbund-Navigation",
     "about_navigation": "Über-Navigation",
     "community_pages_navigation": "Navigation der Community-Seiten",
     "legal_navigation": "Rechts-Navigation",
@@ -1312,8 +1312,8 @@
     }
   },
   "federation_aggregates": {
-    "consent_enabled": "Föderations-Aggregation aktiviert",
-    "consent_disabled": "Föderations-Aggregation deaktiviert"
+    "consent_enabled": "Verbund-Aggregation aktiviert",
+    "consent_disabled": "Verbund-Aggregation deaktiviert"
   },
   "data_export": {
     "meta": {
@@ -1945,7 +1945,7 @@
       "enterprise": {
         "label": "Unternehmen",
         "price": "Individuelle Preise",
-        "description": "Für Stadtverwaltungen und föderierte Netzwerke. Benutzerdefinierte Module, benutzerdefiniertes Branding, engagierter Erfolgsmanager.",
+        "description": "Für Stadtverwaltungen und Verbundnetzwerke. Benutzerdefinierte Module, benutzerdefiniertes Branding, engagierter Erfolgsmanager.",
         "feature_1": "Benutzerdefinierte Datenfeeds und -exporte",
         "feature_2": "White-Label-PDFs",
         "feature_3": "Vierteljährliche Review-Workshops",

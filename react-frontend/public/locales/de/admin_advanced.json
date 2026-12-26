@@ -1980,9 +1980,9 @@
         "civic_digest_delivery_claims": "Civic Digest-Anspruch",
         "event_reminder_delivery_claims": "Anspruch auf eine Veranstaltungserinnerung",
         "event_reminders": "Ereigniserinnerung",
-        "federation_inbound_connections": "Föderationsverbindung",
-        "federation_messages": "Föderationsbotschaft",
-        "federation_transactions": "Föderationstransaktion",
+        "federation_inbound_connections": "Verbindung im Verbund",
+        "federation_messages": "Verbundnachricht",
+        "federation_transactions": "Verbundtransaktion",
         "goal_reminders": "Zielerinnerung",
         "job_interviews": "Erinnerung an Vorstellungsgespräche",
         "listing_expiry_reminders_sent": "Erinnerung an den Ablauf des Angebots",
@@ -2206,7 +2206,7 @@
         "body": "Einsprüche gegen {{count}}-Marktplatzberichte wurden in den letzten {{window_hours}}-Stunden gelöst, ohne dass eine entsprechende E-Mail-Benachrichtigungszeile für die endgültige Entscheidung vorhanden war."
       },
       "federation_connection_without_email_evidence": {
-        "title": "E-Mail-Beweise für die Föderationsverbindung fehlen",
+        "title": "E-Mail-Nachweise für die Verbindung im Verbund fehlen",
         "body": "{{count}}-Verbundverbindungsereignisse haben in den letzten {{window_hours}}-Stunden keine Beweise für eine erfolgreiche E-Mail-Zustellung vorliegen."
       },
       "federation_connection_without_bell_evidence": {
@@ -2214,11 +2214,11 @@
         "body": "{{count}}-Verbundverbindungsereignisse haben in den letzten {{window_hours}}-Stunden keine In-App-Benachrichtigungsnachweise erbracht."
       },
       "federation_review_without_email_evidence": {
-        "title": "Beweise für die Überprüfungs-E-Mail der Föderation fehlen",
-        "body": "Die föderierten Überprüfungen von {{count}} haben in den letzten {{window_hours}}-Stunden keine erfolgreichen oder absichtlich übersprungenen E-Mail-Beweise erhalten."
+        "title": "E-Mail-Nachweise für die Verbundbewertung fehlen",
+        "body": "Für {{count}} Verbundbewertungen gibt es in den letzten {{window_hours}} Stunden keinen Nachweis über eine erfolgreich gesendete oder absichtlich übersprungene E-Mail."
       },
       "federation_review_without_bell_evidence": {
-        "title": "Beweise für die Benachrichtigung über die Überprüfung der Föderation fehlen",
+        "title": "Benachrichtigungsnachweise für die Verbundbewertung fehlen",
         "body": "Für die Verbundrezensionen von {{count}} liegen in den letzten {{window_hours}}-Stunden keine In-App-Benachrichtigungsnachweise vor."
       },
       "member_subscription_event_without_email_evidence": {
@@ -2294,10 +2294,10 @@
       "civic_digest": "Städtischer Überblick",
       "donation_receipt": "Spendenquittung",
       "event_reminder": "Erinnerung an Veranstaltung",
-      "federation_connection": "Verbindungsaufbau zur Föderation",
-      "federation_message": "Föderationsnachricht",
-      "federation_review": "Föderationsbewertung",
-      "federation_transaction": "Föderationstransaktion",
+      "federation_connection": "Verbindungsaufbau zum Verbund",
+      "federation_message": "Verbundnachricht",
+      "federation_review": "Verbundbewertung",
+      "federation_transaction": "Verbundtransaktion",
       "goal_reminder": "Zielerinnerung",
       "job_interview": "Vorstellungsgespräch",
       "listing_expiry": "Ablauf der Auflistung",

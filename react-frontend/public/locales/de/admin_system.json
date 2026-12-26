@@ -1469,8 +1469,8 @@
         "description": "Lässt Stellenangebote nach ihrem Schließdatum ablaufen."
       },
       "federation_weekly_digest": {
-        "name": "Monatlicher Föderationsbericht",
-        "description": "Sendet einen Aktivitätsbericht der Föderation an teilnehmende Communities."
+        "name": "Monatlicher Verbundbericht",
+        "description": "Sendet teilnehmenden Communities einen Bericht über die Aktivität im Verbund."
       },
       "balance_alerts": {
         "name": "Kontostandswarnungen",

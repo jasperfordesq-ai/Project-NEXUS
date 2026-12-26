@@ -117,7 +117,7 @@
     },
     "federation_off": {
       "title": "Die Partnerschaft mit anderen Zeitbanken ist ausgeschaltet",
-      "hint": "Die Föderationsfunktion ist für diese Community nicht aktiviert. Die Bereiche, die Ihnen zur Verfügung stehen, werden unten angezeigt."
+      "hint": "Die Verbundfunktion ist für diese Community nicht aktiviert. Die Bereiche, die Ihnen zur Verfügung stehen, werden unten angezeigt."
     }
   },
   "pages": {
@@ -199,10 +199,10 @@
   },
   "external_federation": {
     "banner_title": "Verbindungen zu anderen Plattformen sind ausgeschaltet",
-    "banner_title_lockdown": "Die Notsperre der Föderation ist aktiv",
+    "banner_title_lockdown": "Die Notsperre des Verbunds ist aktiv",
     "banner_body": "Von dieser Seite wird nichts an Zeitbanken außerhalb dieser Plattform gesendet und nichts von ihnen angenommen. Sie können die Einrichtung hier weiterhin ansehen und ändern; sie wird wirksam, sobald die Verbindungen wieder eingeschaltet sind.",
     "banner_internal_unaffected": "Partnerschaften mit anderen Communities auf dieser Plattform sind nicht betroffen.",
-    "banner_manage_link": "Externe Föderation verwalten",
+    "banner_manage_link": "Externen Verbund verwalten",
     "sidebar_disabled_chip": "Aus"
   }
 }

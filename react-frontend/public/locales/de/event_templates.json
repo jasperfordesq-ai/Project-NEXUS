@@ -57,7 +57,7 @@
         "allow_remote_attendance": "Erlauben Sie die Fernteilnahme",
         "timezone": "Zeitzone",
         "all_day": "Ganztägige Veranstaltung",
-        "federated_visibility": "Sichtbarkeit der Föderation"
+        "federated_visibility": "Sichtbarkeit im Verbund"
       },
       "never_copied_title": "Nie kopiert",
       "never_copied_description": "Diese betrieblichen und privaten Aufzeichnungen bleiben immer beim Quellereignis.",
@@ -68,7 +68,7 @@
         "attendance": "Anwesenheits- und Check-in-Historie",
         "tickets": "Tickets, Berechtigungen und Transaktionen",
         "notifications": "Erinnerungen, Benachrichtigungen und Lieferverlauf",
-        "federation": "Föderationskennungen und Lieferungen",
+        "federation": "Verbundkennungen und Lieferungen",
         "lifecycle": "Veröffentlichung, Moderation und Lebenszyklusstatus"
       },
       "checks": {
@@ -78,7 +78,7 @@
         "event_template_check_versioned_snapshot": "Die Konfiguration wird als unveränderlicher versionierter Snapshot gespeichert",
         "event_template_check_version_current": "Die ausgewählte Vorlagenversion ist aktuell",
         "event_template_check_schedule_valid": "Der neue Zeitplan ist gültig und in der Zukunft",
-        "event_template_check_federation_none": "Federation ist für den neuen Entwurf deaktiviert",
+        "event_template_check_federation_none": "Der Verbund ist für den neuen Entwurf deaktiviert",
         "event_template_check_canonical_writer": "Es wird der kanonische Workflow zur Ereigniserstellung verwendet"
       },
       "capture": {

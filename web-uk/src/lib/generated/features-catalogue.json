@@ -1844,7 +1844,7 @@
       },
       "title": "Funktionen",
       "meta_title": "Funktionen",
-      "meta_description": "Alle Module von Project NEXUS, der Software hinter {{name}}, mit ehrlichen Reifegrad-Kennzeichnungen für Zeitbanking, Föderation, Marktplatz, Community-Tools und Sicherheit.",
+      "meta_description": "Alle Module von Project NEXUS, der Software hinter {{name}}, mit ehrlichen Reifegrad-Kennzeichnungen für Zeitbanking, Verbund, Marktplatz, Community-Tools und Sicherheit.",
       "heading": "Was Project NEXUS leistet",
       "subheading": "Project NEXUS ist eine mandantenfähige Community-Plattform der Unternehmensklasse. Jedes der folgenden Module wird heute in Version 1.5 ausgeliefert. Wir kennzeichnen Module ehrlich: Nicht gekennzeichnete Artikel sind allgemein verfügbar; neuere oder aktiv härtende Oberflächen tragen einen Beta- oder Preview-Chip; und ein eingebauter, nicht aktivierter Chip bedeutet, dass die Arbeit beendet und ausgeschaltet ist und auf Nachfrage gewartet wird.",
       "maturity_key_title": "So kennzeichnen wir den Reifegrad",
@@ -1853,7 +1853,7 @@
       "maturity_preview": "Kürzlich veröffentlicht und auf Wunsch nutzbar. Mit schneller Iteration rechnen - API und UX können sich ändern.",
       "tech_stack_title": "Moderner Tech-Stack",
       "open_source_title": "Open Source – AGPL-3.0",
-      "open_source_body": "Project NEXUS ist vollständig Open Source unter AGPL-3.0. Jede Codezeile ist prüfbar, forkbar und selbst hostbar. Föderationsprotokolle sind als offene Standards dokumentiert, sodass keine einzelne Plattform das globale Zeitbanking-Netzwerk kontrolliert.",
+      "open_source_body": "Project NEXUS ist vollständig Open Source unter AGPL-3.0. Jede Codezeile ist prüfbar, forkbar und selbst hostbar. Verbundprotokolle sind als offene Standards dokumentiert, sodass keine einzelne Plattform das globale Zeitbanking-Netzwerk kontrolliert.",
       "link_repo": "Quellcode-Repository",
       "link_changelog": "Änderungsprotokoll",
       "link_report_bug": "Fehler melden",
@@ -1896,7 +1896,7 @@
             },
             "tenant_hierarchy": {
               "title": "Mandanten-Hierarchie",
-              "description": "Eltern-Kind-Beziehungen zwischen Mandanten mit Funktionsumschaltung und föderierter Sichtbarkeit."
+              "description": "Eltern-Kind-Beziehungen zwischen Mandanten mit Funktionsumschaltung und Sichtbarkeit im Verbund."
             },
             "smart_matching": {
               "title": "Smartes Matching",
@@ -1931,25 +1931,25 @@
           }
         },
         "federation": {
-          "title": "Föderation",
-          "intro": "„Föderation“ bedeutet hier zwei verschiedene Dinge, und sie befinden sich in unterschiedlichen Stadien. Die Verbindung von Gemeinschaften, die auf einer Installation leben, ist Alltag. Die Verbindung zu anderen Installationen und anderen Plattformen ist erstellt und getestet, aber standardmäßig deaktiviert und wird derzeit nicht verwendet.",
+          "title": "Verbund",
+          "intro": "„Verbund“ bedeutet hier zwei verschiedene Dinge, und sie befinden sich in unterschiedlichen Stadien. Die Verbindung von Gemeinschaften, die auf einer Installation leben, ist Alltag. Die Verbindung zu anderen Installationen und anderen Plattformen ist erstellt und getestet, aber standardmäßig deaktiviert und wird derzeit nicht verwendet.",
           "items": {
             "federation_network": {
               "title": "Community-Netzwerk (gleiche Installation)",
               "description": "Verknüpfen Sie mehrere Communitys, die auf einer Installation gehostet werden, um Community-übergreifende Entdeckungen, Einträge, Ereignisse und Nachrichten zu ermöglichen."
             },
             "external_partner_federation": {
-              "title": "Externe Partner-Föderation",
+              "title": "Externer Partnerverbund",
               "description": "Stellen Sie über vier dokumentierte Protokolle eine Verbindung zu anderen NEXUS-Installationen und anderen Timebanking-Plattformen her: Nexus native, Komunitin, Credit Commons (CEN-kompatibel) und TimeOverflow.",
               "note": "Vollständig und getestet und standardmäßig ausgeschaltet – jeder externe Endpunkt antwortet mit einer vorübergehend nicht verfügbaren Antwort, bis ein Operator sie aktiviert. Heute ist kein externer Partner angeschlossen. Andere Plattformbetreiber haben Interesse bekundet, sodass die Grundlagen vorhanden und geprüft sind. Wir entwickeln sie jedoch erst dann weiter, wenn eine konkrete Integration auf dem Tisch liegt. Wenn Sie mit uns zusammenarbeiten möchten, nehmen Sie Kontakt mit uns auf."
             },
             "multi_protocol_adapters": {
               "title": "Multi-Protokoll-Adapter",
               "description": "Adapter für die bidirektionale Synchronisierung von 9 Entitätstypen – Mitglieder, Einträge, Ereignisse, Gruppen, Verbindungen, Freiwilligenarbeit, Bewertungen, Übertragungen, Nachrichten – über alle vier Protokolle hinweg.",
-              "note": "Zusammen mit der External Partner Federation entwickelt und getestet und aus dem gleichen Grund ruhend: Nichts ist eingeschaltet, also wird nichts synchronisiert."
+              "note": "Zusammen mit dem externen Partnerverbund entwickelt und getestet und aus dem gleichen Grund ruhend: Nichts ist eingeschaltet, also wird nichts synchronisiert."
             },
             "federation_neighborhoods": {
-              "title": "Föderations-Nachbarschaften",
+              "title": "Verbund-Nachbarschaften",
               "description": "Geografisch gruppierte Cluster verbundener Gemeinden zur regionalen Koordination."
             },
             "credit_agreements": {
@@ -1957,13 +1957,13 @@
               "description": "Ausgehandelte Wechselkursbedingungen zwischen verbundenen Gemeinschaften."
             },
             "federation_analytics": {
-              "title": "Föderations-Analytik",
-              "description": "Admin-Dashboards für Community-übergreifende Aktivitäten, Synchronisierungszustand und föderiertes Transaktionsvolumen."
+              "title": "Verbundanalyse",
+              "description": "Admin-Dashboards für Community-übergreifende Aktivitäten, Synchronisierungszustand und Transaktionsvolumen im Verbund."
             },
             "partner_network_portal": {
               "title": "Netzwerk- und Partnerportal",
               "description": "Ein spezieller Bereich für alle, die ein Netzwerk von Communities statt einer einzelnen betreiben: ein Partnerverzeichnis, Nachbarschaftsgruppierung, Kreditverträge, netzwerkweite Einstellungen, kombinierte Aktivitäten und Analysen, Datenverwaltung und API-Schlüssel mit eigener Dokumentation.",
-              "note": "Die Teile, die andere Installationen erreichen – externe Partner, eingehende API-Partner und Credit Commons – bleiben vom Rest der externen Föderation abgeschaltet. Die internen Netzwerktools sind im täglichen Einsatz."
+              "note": "Die Teile, die andere Installationen erreichen – externe Partner, eingehende API-Partner und Credit Commons – bleiben vom Rest des externen Verbunds abgeschaltet. Die internen Netzwerktools sind im täglichen Einsatz."
             }
           }
         },
@@ -2378,7 +2378,7 @@
             },
             "automated_test_suite": {
               "title": "Automatisierte Testsuite",
-              "description": "Rund 16.500 PHP-Testmethoden in 1.600 Testdateien sowie rund 1.300 Frontend-Testsuiten, die Geldfluss, Webhooks, Föderation, Gruppen und den Marktplatz abdecken. Bei jedem Push werden sie ausgeführt und eine Bereitstellung wird blockiert, bis der Push-Commit überprüft wurde."
+              "description": "Rund 16.500 PHP-Testmethoden in 1.600 Testdateien sowie rund 1.300 Frontend-Testsuiten, die Geldfluss, Webhooks, Verbund, Gruppen und den Marktplatz abdecken. Bei jedem Push werden sie ausgeführt und eine Bereitstellung wird blockiert, bis der Push-Commit überprüft wurde."
             },
             "performance_monitoring": {
               "title": "Leistungsüberwachung",

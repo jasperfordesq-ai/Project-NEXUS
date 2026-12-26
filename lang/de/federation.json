@@ -7,14 +7,14 @@
     "partnership_requested_outgoing": "Partnerschaftsanfrage gesendet",
     "partnership_approved": "Partnerschaft genehmigt",
     "partnership_rejected": "Partnerschaftsanfrage abgelehnt",
-    "api_message_sent_incoming": "Neue föderierte Nachricht erhalten",
-    "api_message_sent_outgoing": "Föderierte Nachricht gesendet",
+    "api_message_sent_incoming": "Neue Verbundnachricht erhalten",
+    "api_message_sent_outgoing": "Verbundnachricht gesendet",
     "api_transaction_initiated_incoming": "Gemeinschaftsübergreifende Transaktion erhalten",
     "api_transaction_initiated_outgoing": "Gemeinschaftsübergreifende Transaktion gesendet",
     "member_search": "Gemeinschaftsübergreifende Mitgliedersuche",
-    "listing_viewed": "Föderiertes Angebot angesehen",
-    "connection_request_incoming": "Neue föderierte Verbindungsanfrage",
-    "connection_request_outgoing": "Föderierte Verbindungsanfrage gesendet",
+    "listing_viewed": "Verbundangebot angesehen",
+    "connection_request_incoming": "Neue Verbindungsanfrage im Verbund",
+    "connection_request_outgoing": "Verbindungsanfrage im Verbund gesendet",
     "unknown": ":action"
   },
   "audit": {
@@ -31,7 +31,7 @@
     "cross_tenant_profile_view": "Mandantenübergreifender Profilaufruf",
     "cross_tenant_message": "Mandantenübergreifende Nachricht",
     "cross_tenant_transaction": "Mandantenübergreifende Transaktion",
-    "federated_search": "Föderierte Suche",
+    "federated_search": "Suche im Verbund",
     "audit_log_purged": "Auditprotokoll bereinigt",
     "unknown": ":action"
   },

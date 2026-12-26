@@ -71,7 +71,7 @@
     "review_received": "{{name}} hat eine {{rating}}-Sterne-Bewertung für Sie hinterlassen"
   },
   "federation_credit": {
-    "action_taken": "{{tenant}} hat {{action}} Ihre Föderations-Kreditvereinbarung."
+    "action_taken": "{{tenant}} hat Ihre Verbund-Guthabenvereinbarung {{action}}."
   },
   "volunteer": {
     "shift_signup_confirmed": "Sie sind für eine Freiwilligenschicht am {{date}} angemeldet",

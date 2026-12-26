@@ -145,9 +145,9 @@
     "partnership_reactivated": "Partnerschaft reaktiviert",
     "partnership_terminated": "Partnerschaft beendet",
     "permissions_updated": "Berechtigungen aktualisiert",
-    "notify_partnership_approved": "{{tenant_name}} hat Ihren Antrag auf Föderationspartnerschaft genehmigt.",
-    "notify_partnership_rejected": "{{tenant_name}} hat den Antrag auf Föderationspartnerschaft abgelehnt.",
-    "notify_partnership_terminated": "{{tenant_name}} hat die Föderationspartnerschaft beendet."
+    "notify_partnership_approved": "{{tenant_name}} hat Ihren Antrag auf Verbundpartnerschaft genehmigt.",
+    "notify_partnership_rejected": "{{tenant_name}} hat den Antrag auf Verbundpartnerschaft abgelehnt.",
+    "notify_partnership_terminated": "{{tenant_name}} hat die Verbundpartnerschaft beendet."
   },
   "team_task": {
     "title_required": "Titel ist erforderlich",

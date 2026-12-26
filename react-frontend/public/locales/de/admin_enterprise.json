@@ -259,7 +259,7 @@
     "related_broker_controls": "Maklerkontrollen",
     "related_broker_controls_desc": "Exchange-Workflow, Nachrichtenüberprüfung und Risikokennzeichnung.",
     "related_broker_panel": "Broker-Panel",
-    "related_federation": "Föderation",
+    "related_federation": "Verbund",
     "related_federation_desc": "Eingehende Partnerschaften, automatische Genehmigung, gemeinsame Kategorien und Partnerschaftsbeschränkungen.",
     "related_module_configuration": "Modulkonfiguration",
     "related_module_configuration_desc": "Schalten Sie Funktionen ein oder aus und legen Sie fest, wie jede funktioniert, einschließlich Ihrer Sprachen und der Grenzen für Angebote und Gesuche.",
@@ -288,7 +288,7 @@
     "caring_role_presets": {
       "national_admin": {
         "name": "KISS Nationale Stiftung Verwaltung",
-        "description": "Programmübergreifende Aufsicht, Berichtsstandards, Sichtbarkeit der Föderation und Netzwerkg Governance."
+        "description": "Programmübergreifende Aufsicht, Berichtsstandards, Sichtbarkeit im Verbund und Netzwerk-Governance."
       },
       "canton_admin": {
         "name": "KISS Kantonsverwaltung",
@@ -970,7 +970,7 @@
       "caring": "Fürsorgliche Gemeinschaft",
       "content": "Inhalt",
       "events": "Veranstaltungen",
-      "federation": "Föderation",
+      "federation": "Verbund",
       "gamification": "Gamifizierung",
       "gdpr": "DSGVO",
       "groups": "Gruppen",
@@ -1003,10 +1003,10 @@
       "events_delete": "Veranstaltungen löschen",
       "events_edit": "Veranstaltungen bearbeiten",
       "events_view": "Veranstaltungen anzeigen",
-      "federation_api_keys": "Föderations-API-Schlüssel verwalten",
-      "federation_manage": "Föderation verwalten",
-      "federation_nodes_view": "Föderationsknoten anzeigen",
-      "federation_partnerships": "Föderationspartnerschaften verwalten",
+      "federation_api_keys": "Verbund-API-Schlüssel verwalten",
+      "federation_manage": "Verbund verwalten",
+      "federation_nodes_view": "Verbundknoten anzeigen",
+      "federation_partnerships": "Verbundpartnerschaften verwalten",
       "gamification_award_badges": "Abzeichen vergeben",
       "gamification_campaigns": "Gamification-Kampagnen verwalten",
       "gamification_manage": "Gamification verwalten",

@@ -1235,7 +1235,7 @@
     "member": "Mitglied"
   },
   "federation_share_label": "Mit Partnergemeinschaften teilen",
-  "federation_share_description": "Machen Sie diesen Einsatz für Partnergemeinschaften in Ihrem Föderationsnetzwerk sichtbar.",
+  "federation_share_description": "Machen Sie diesen Einsatz für Partnergemeinschaften in Ihrem Verbundnetzwerk sichtbar.",
   "federation_share_updated": "Freigabeeinstellung aktualisiert.",
   "federation_share_update_failed": "Wir konnten Ihre Freigabe-Einstellung nicht speichern. Bitte versuchen Sie es noch einmal.",
   "form_remote_label": "Gelegenheit aus der Ferne",

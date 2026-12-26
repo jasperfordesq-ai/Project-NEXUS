@@ -23,7 +23,7 @@
     "export_failed": "Export fehlgeschlagen"
   },
   "federation": {
-    "feature_disabled": "Föderation ist für diese Gemeinschaft nicht aktiviert"
+    "feature_disabled": "Der Verbund ist für diese Gemeinschaft nicht aktiviert"
   },
   "update_available": "Update verfügbar",
   "version_info": "Aktuell: {{currentVersion}} · Verfügbar: {{clientVersion}}",

@@ -289,7 +289,7 @@
     "enable_push": "Push-Benachrichtigungen aktivieren",
     "marketing_emails": "Marketing-E-Mails",
     "caring_smart_nudges": "Smart-Erinnerungen für fürsorgliche Community",
-    "federation_notifications": "Plattformübergreifende Föderationsbenachrichtigungen",
+    "federation_notifications": "Plattformübergreifende Verbundbenachrichtigungen",
     "activity_digest": "Häufigkeit der Aktivitätszusammenfassung"
   },
   "privacy_prefs": {
@@ -528,7 +528,7 @@
     "connections": "Nur Verbindungen – Ihre Verbindungen"
   },
   "federation": {
-    "title": "Föderationseinstellungen",
+    "title": "Verbundeinstellungen",
     "description": "Sichtbarkeit und Einstellungen in Partnergemeinschaften verwalten"
   },
   "gdpr": {

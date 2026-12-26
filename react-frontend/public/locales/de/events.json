@@ -52,7 +52,7 @@
   },
   "detail": {
     "submit_for_review_confirm": "Diese Veranstaltung zur Moderation einreichen? Solange sie auf die Prüfung wartet, kann sie nicht bearbeitet werden.",
-    "publish_event_confirm": "Dieses Event jetzt veröffentlichen? Es wird für berechtigte Mitglieder sichtbar und kann Benachrichtigungen sowie Föderation auslösen.",
+    "publish_event_confirm": "Dieses Event jetzt veröffentlichen? Es wird für berechtigte Mitglieder sichtbar und kann Benachrichtigungen sowie die Freigabe im Verbund auslösen.",
     "offer_state_chip": "Platz angeboten",
     "offer_available_title": "Ein Platz ist für Sie frei",
     "offer_available_description": "Sie haben jetzt einen reservierten Platz von der Warteliste. Nehmen Sie ihn an, um Ihre Teilnahme zu bestätigen.",
