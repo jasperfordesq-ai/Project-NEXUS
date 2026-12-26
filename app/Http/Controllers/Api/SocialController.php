@@ -651,13 +651,7 @@ class SocialController extends BaseApiController
 
         // Record as hidden (reuses feed_hidden table — the EdgeRank negative signal
         // treats all hidden items equally for now)
-        DB::table('feed_hidden')->insertOrIgnore([
-            'user_id'     => $userId,
-            'tenant_id'   => $tenantId,
-            'target_type' => $targetType,
-            'target_id'   => $id,
-            'created_at'  => now(),
-        ]);
+        FeedService::hideForMember($tenantId, $userId, $targetType, $id);
 
         return $this->respondWithData(['success' => true, 'post_id' => $id]);
     }
@@ -682,13 +676,7 @@ class SocialController extends BaseApiController
             return $this->respondWithError('RESOURCE_NOT_FOUND', __('api.target_not_found'), null, 404);
         }
 
-        DB::table('feed_hidden')->insertOrIgnore([
-            'user_id'     => $userId,
-            'tenant_id'   => $tenantId,
-            'target_type' => $targetType,
-            'target_id'   => $id,
-            'created_at'  => now(),
-        ]);
+        FeedService::hideForMember($tenantId, $userId, $targetType, $id);
 
         return $this->respondWithData(['hidden' => true, 'post_id' => $id]);
     }

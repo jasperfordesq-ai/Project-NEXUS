@@ -331,7 +331,8 @@ Pass `includeReasons=true` to `rankFeedItems` to attach `ranking_reasons` (top 3
 
 - **Spam detection** — `ContentModerationService::detectSpam` on every new post; regex-matched posts are hidden automatically and queued in `content_moderation_queue` for admin review.
 - **Admin hide** — `POST /v2/admin/feed/posts/{id}/hide` sets `feed_activity.is_hidden = 1`; the post disappears from all feeds without deletion.
-- **User hide** — `POST /v2/feed/posts/{id}/hide` adds a row to `feed_hidden` / `user_hidden_posts`; FeedService excludes these with `WHERE NOT EXISTS`.
+- **Repeating events** — every date keeps its own `feed_activity` row, and the feed shows one: the next date (`FeedService::nextDatesOfSeries`). Hiding or deleting that post in moderation covers the whole series, later dates too. It is stored once, as a hidden `feed_activity` row for the series' template (`FeedActivityService::hideSeriesOf`), so the dates' own pages keep their comments and reactions. A date with a title, text or picture no other date to come has, or held for another group, is listed and moderated on its own. A member's hide marks the date and the template in `feed_hidden`.
+- **User hide** — `POST /v2/feed/posts/{id}/hide` adds a row to `feed_hidden` / `user_hidden_posts`; FeedService excludes these with `WHERE NOT EXISTS`. `user_hidden_posts` holds ids of ordinary posts only.
 - **User mute** — `POST /v2/feed/users/{id}/mute` adds to `feed_muted_users` / `user_muted_users`; FeedService excludes all content from muted authors.
 - **Block** — `BlockUserService::getBlockedPairIds` excludes blocked users in both directions.
 - **Report** — `POST /v2/feed/posts/{id}/report` records in `reports`; each report applies a `−0.15` ranking penalty (Signal 12).

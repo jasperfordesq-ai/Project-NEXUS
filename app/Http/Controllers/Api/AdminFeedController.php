@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use App\Models\ActivityLog;
 use App\Models\FeedPost;
 use App\Models\Notification;
+use App\Services\FeedActivityService;
 use App\Services\PollService;
 
 /**
@@ -110,6 +111,58 @@ class AdminFeedController extends BaseApiController
         return null;
     }
 
+    /**
+     * One row for a repeating event, as in the feed: hiding or removing that row
+     * applies to every date (FeedActivityService::hideSeriesOf). The row is the
+     * next date, or the last one once all are over. A date to come with a title,
+     * text or picture no other has keeps its row, and is moderated on its own. A
+     * hidden series is the row of its template, instead of its dates; a removed
+     * one is not listed.
+     *
+     * Worked out once for the whole list, not for each row: the count reads every
+     * row, and comparing each date with all the others took far too long.
+     *
+     * @return array{0: string, 1: list<mixed>} condition on `feed_activity fa`
+     */
+    private static function oneRowPerSeries(?int $tenantId): array
+    {
+        $tenant = $tenantId !== null ? 'AND series_date.tenant_id = ?' : '';
+        $start = "TIMESTAMPDIFF(SECOND, '2000-01-01', start_time)";
+        $toCome = FeedActivityService::DATE_TO_COME;
+
+        return ["(fa.source_type <> 'event' OR (fa.id NOT IN (
+            SELECT activity_id FROM (
+                SELECT activity_id, ROW_NUMBER() OVER (
+                    PARTITION BY tenant_id, parent_event_id, is_hidden, user_id, group_id
+                    ORDER BY is_ahead DESC, is_postponed,
+                        CASE WHEN is_ahead THEN {$start} ELSE -{$start} END,
+                        CASE WHEN is_ahead THEN event_id ELSE -event_id END
+                ) AS place, is_ahead AND COUNT(*) OVER (
+                    PARTITION BY tenant_id, parent_event_id, is_hidden, user_id, group_id, is_ahead, title, text_hash, image_url
+                ) = 1 AS is_its_own_post
+                FROM (
+                    SELECT date_post.id AS activity_id, series_date.id AS event_id, series_date.tenant_id,
+                        series_date.parent_event_id, series_date.start_time, date_post.is_hidden, date_post.user_id,
+                        date_post.group_id, date_post.title, MD5(date_post.content) AS text_hash, date_post.image_url,
+                        {$toCome} AS is_ahead,
+                        COALESCE(series_date.operational_status, 'scheduled') = 'postponed' AS is_postponed
+                    FROM events series_date
+                    JOIN feed_activity date_post ON date_post.tenant_id = series_date.tenant_id
+                        AND date_post.source_type = 'event' AND date_post.source_id = series_date.id
+                    WHERE series_date.parent_event_id IS NOT NULL {$tenant}
+                ) series_dates
+            ) ranked_dates
+            WHERE place > 1 AND NOT is_its_own_post
+        ) AND NOT EXISTS (
+            SELECT 1
+            FROM events hidden_date
+            JOIN feed_activity hidden_series ON hidden_series.tenant_id = hidden_date.tenant_id
+                AND hidden_series.source_type = 'event' AND hidden_series.source_id = hidden_date.parent_event_id
+                AND hidden_series.is_hidden = 1
+            WHERE hidden_date.id = fa.source_id AND hidden_date.tenant_id = fa.tenant_id
+        ) AND COALESCE(JSON_VALUE(fa.metadata, '$.removed'), '') = ''))", array_merge([now()], $tenantId !== null ? [$tenantId] : [])];
+    }
+
     public function index(): JsonResponse
     {
         $this->requireBrokerOrAdmin();
@@ -159,7 +212,11 @@ class AdminFeedController extends BaseApiController
             $params[] = $searchPattern;
         }
 
-        $where = !empty($conditions) ? implode(' AND ', $conditions) : '1=1';
+        [$oneRow, $oneRowParams] = self::oneRowPerSeries($effectiveTenantId);
+        $conditions[] = $oneRow;
+        array_push($params, ...$oneRowParams);
+
+        $where = implode(' AND ', $conditions);
 
         $total = (int) DB::selectOne(
             "SELECT COUNT(*) as total
@@ -315,6 +372,11 @@ class AdminFeedController extends BaseApiController
         // Fix 10: wrap both UPDATEs in a transaction so feed_activity and
         // feed_posts cannot become out of sync if the second UPDATE fails.
         DB::transaction(function () use ($sourceType, $id, $itemTenantId) {
+            // A repeating event is one post, so every date goes with it.
+            if ($sourceType === 'event' && app(FeedActivityService::class)->hideSeriesOf($itemTenantId, $id)) {
+                return;
+            }
+
             // Hide from feed_activity (hides from main feed for all users)
             DB::update(
                 "UPDATE feed_activity SET is_hidden = 1, is_visible = 0 WHERE source_type = ? AND source_id = ? AND tenant_id = ?",
@@ -421,13 +483,21 @@ class AdminFeedController extends BaseApiController
             TenantContext::runForTenant($itemTenantId, static fn (): bool => PollService::deletePoll($id));
         }
 
-        // Remove from feed_activity
-        DB::delete("DELETE FROM feed_activity WHERE source_type = ? AND source_id = ? AND tenant_id = ?", [$sourceType, $id, $itemTenantId]);
-        // Remove related engagement data
-        DB::delete("DELETE FROM feed_hidden WHERE target_type = ? AND target_id = ? AND tenant_id = ?", [$sourceType, $id, $itemTenantId]);
-        // Likes and reactions are one store (`reactions`).
-        DB::delete("DELETE FROM reactions WHERE target_type = ? AND target_id = ? AND tenant_id = ?", [$sourceType, $id, $itemTenantId]);
-        DB::delete("DELETE FROM comments WHERE target_type = ? AND target_id = ? AND tenant_id = ?", [$sourceType, $id, $itemTenantId]);
+        // A repeating event is one post: the next date must not take its place, so
+        // the decision is kept. Only the post goes: the comments and reactions
+        // belong to the page of each date.
+        $isSeries = $sourceType === 'event'
+            && app(FeedActivityService::class)->hideSeriesOf($itemTenantId, $id, removed: true);
+
+        if (! $isSeries) {
+            // Remove from feed_activity
+            DB::delete("DELETE FROM feed_activity WHERE source_type = ? AND source_id = ? AND tenant_id = ?", [$sourceType, $id, $itemTenantId]);
+            // Remove related engagement data
+            DB::delete("DELETE FROM feed_hidden WHERE target_type = ? AND target_id = ? AND tenant_id = ?", [$sourceType, $id, $itemTenantId]);
+            // Likes and reactions are one store (`reactions`).
+            DB::delete("DELETE FROM reactions WHERE target_type = ? AND target_id = ? AND tenant_id = ?", [$sourceType, $id, $itemTenantId]);
+            DB::delete("DELETE FROM comments WHERE target_type = ? AND target_id = ? AND tenant_id = ?", [$sourceType, $id, $itemTenantId]);
+        }
 
         // If the source is a post, also soft-delete the feed_posts row
         if ($sourceType === 'post') {
@@ -576,6 +646,7 @@ class AdminFeedController extends BaseApiController
         $tenantId = $this->getTenantId();
 
         $effectiveTenantId = $this->resolveEffectiveTenantId($superAdmin, $tenantId);
+        [$oneRow, $oneRowParams] = self::oneRowPerSeries($effectiveTenantId);
 
         if ($effectiveTenantId !== null) {
             $stats = DB::selectOne(
@@ -584,8 +655,8 @@ class AdminFeedController extends BaseApiController
                     SUM(fa.is_hidden) as hidden,
                     (SELECT COUNT(*) FROM comments WHERE tenant_id = ?) as total_comments
                  FROM feed_activity fa
-                 WHERE fa.tenant_id = ?",
-                [$effectiveTenantId, $effectiveTenantId]
+                 WHERE fa.tenant_id = ? AND {$oneRow}",
+                [$effectiveTenantId, $effectiveTenantId, ...$oneRowParams]
             );
         } else {
             $stats = DB::selectOne(
@@ -593,7 +664,9 @@ class AdminFeedController extends BaseApiController
                     COUNT(*) as total,
                     SUM(fa.is_hidden) as hidden,
                     (SELECT COUNT(*) FROM comments) as total_comments
-                 FROM feed_activity fa"
+                 FROM feed_activity fa
+                 WHERE {$oneRow}",
+                $oneRowParams
             );
         }
 

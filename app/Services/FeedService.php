@@ -286,9 +286,15 @@ class FeedService
         // completed, or recurrence templates. Apply the canonical lifecycle
         // boundary before pagination so stale activity rows cannot consume a
         // page slot, distort has_more, or leak through a single-item lookup.
-        $query->where(function ($items) use ($tenantId, $currentUserId, $showWithheld): void {
+        // A repeating event is one post: its next date. Not when one item is asked
+        // for by id, nor in "saved", where the member picked that very date.
+        $nextDates = isset($filters['entity_id']) || isset($filters['post_id']) || $isSavedFilter
+            || ($sourceType !== null && $sourceType !== 'event')
+                ? null
+                : self::nextDatesOfSeries((int) $tenantId, $currentUserId, $showWithheld, $groupId !== null ? (int) $groupId : null);
+        $query->where(function ($items) use ($tenantId, $currentUserId, $showWithheld, $nextDates, $profileUserId): void {
             $items->where('feed_activity.source_type', '<>', 'event')
-                ->orWhereExists(function ($events) use ($tenantId, $currentUserId, $showWithheld): void {
+                ->orWhereExists(function ($events) use ($tenantId, $currentUserId, $showWithheld, $nextDates, $profileUserId): void {
                     $events->selectRaw('1')
                         ->from('events as visible_events')
                         ->whereColumn('visible_events.id', 'feed_activity.source_id');
@@ -297,6 +303,38 @@ class FeedService
                     // The organiser now, who need not be the member who posted it.
                     if (! $showWithheld) {
                         EventOrganiserStanding::apply($events, 'visible_events', (int) $tenantId, $currentUserId);
+                    }
+                    // A moderator hid the whole repeating event: FeedActivityService::hideSeriesOf().
+                    $events->whereNotExists(function ($series) use ($tenantId): void {
+                        $series->selectRaw('1')
+                            ->from('feed_activity as hidden_series')
+                            ->where('hidden_series.tenant_id', $tenantId)
+                            ->where('hidden_series.source_type', 'event')
+                            ->whereColumn('hidden_series.source_id', 'visible_events.parent_event_id')
+                            ->where('hidden_series.is_hidden', 1);
+                    });
+                    if ($nextDates !== null) {
+                        $events->where(function ($date) use ($tenantId, $currentUserId, $nextDates, $profileUserId): void {
+                            $date->whereNull('visible_events.parent_event_id')
+                                ->orWhereIntegerInRaw('visible_events.id', $nextDates);
+                            // On a member's page, the date they shared is the one to show.
+                            if ($profileUserId !== null) {
+                                $date->orWhereExists(function ($shared) use ($tenantId, $currentUserId, $profileUserId): void {
+                                    $shared->selectRaw('1')
+                                        ->from('post_shares as shared_date')
+                                        ->whereColumn('shared_date.original_post_id', 'visible_events.id')
+                                        ->where('shared_date.original_type', 'event')
+                                        ->where('shared_date.tenant_id', $tenantId)
+                                        ->where('shared_date.user_id', (int) $profileUserId)
+                                        ->whereNotExists(fn ($hidden) => $hidden->selectRaw('1')
+                                            ->from('feed_hidden as hidden_series_post')
+                                            ->where('hidden_series_post.user_id', (int) $currentUserId)
+                                            ->where('hidden_series_post.tenant_id', $tenantId)
+                                            ->where('hidden_series_post.target_type', 'event')
+                                            ->whereColumn('hidden_series_post.target_id', 'visible_events.parent_event_id'));
+                                });
+                            }
+                        });
                     }
                 });
         });
@@ -412,6 +450,8 @@ class FeedService
             $query->whereNotExists(function ($sub) use ($currentUserId, $tenantId) {
                 $sub->select(DB::raw(1))
                     ->from('user_hidden_posts')
+                    // Only ever holds ids of `feed_posts`; an event with the same number is not hidden.
+                    ->where('feed_activity.source_type', 'post')
                     ->whereColumn('user_hidden_posts.post_id', 'feed_activity.source_id')
                     ->whereColumn('user_hidden_posts.tenant_id', 'feed_activity.tenant_id')
                     ->where('user_hidden_posts.tenant_id', $tenantId)
@@ -1160,6 +1200,94 @@ class FeedService
     private static function excludeFinishedEvents(QueryBuilder $query, string $table): void
     {
         $query->whereRaw("COALESCE({$table}.end_time, {$table}.start_time) >= ?", [now()]);
+    }
+
+    /**
+     * Take an item out of one member's feed. For a repeating event that is the
+     * whole series, or the next date would take its place at once.
+     */
+    public static function hideForMember(int $tenantId, int $userId, string $type, int $id): void
+    {
+        $ids = [$id];
+        if ($type === 'event') {
+            $seriesId = (int) DB::table('events')->where('tenant_id', $tenantId)->where('id', $id)->value('parent_event_id');
+            if ($seriesId > 0) {
+                $ids[] = $seriesId;
+            }
+        }
+        DB::table('feed_hidden')->insertOrIgnore(array_map(static fn (int $target): array => [
+            'user_id' => $userId,
+            'tenant_id' => $tenantId,
+            'target_type' => $type,
+            'target_id' => $target,
+            'created_at' => now(),
+        ], $ids));
+    }
+
+    /**
+     * The one date that stands for each repeating event: its next one.
+     *
+     * Every date is an event with a feed row of its own, so an eight-week walk
+     * was eight posts, and each date added later was one more. The rows stay:
+     * when a date is over or called off, the one after it takes its place.
+     *
+     * "Next" is chosen among the dates this viewer may meet, by the same
+     * organiser: a date for a private group must not stand for, and so hide, the
+     * dates everybody may see. A date that is going ahead comes before a
+     * postponed one, as in the events list.
+     *
+     * Worked out once, before the feed is read. Asking it of every row instead
+     * took 3 seconds on 200 daily events.
+     *
+     * @return list<int>
+     */
+    private static function nextDatesOfSeries(int $tenantId, ?int $viewerId, bool $showWithheld, ?int $groupId): array
+    {
+        $dates = DB::table('events as series_date')
+            ->join('feed_activity as date_post', function ($join) use ($tenantId): void {
+                $join->on('date_post.source_id', '=', 'series_date.id')
+                    ->where('date_post.source_type', '=', 'event')
+                    ->where('date_post.tenant_id', '=', $tenantId);
+            })
+            ->whereNotNull('series_date.parent_event_id')
+            ->where('date_post.is_visible', 1)
+            ->where('date_post.is_hidden', 0)
+            ->select('series_date.id')
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY series_date.parent_event_id, date_post.user_id'
+                . " ORDER BY COALESCE(series_date.operational_status, 'scheduled') = 'postponed', series_date.start_time, series_date.id) AS place");
+        EventSearchVisibility::applyToQuery($dates, $tenantId, 'series_date');
+        self::excludeFinishedEvents($dates, 'series_date');
+        if (! $showWithheld) {
+            EventOrganiserStanding::apply($dates, 'series_date', $tenantId, $viewerId);
+        }
+        // The feed's own rule for groups: members only.
+        if ($groupId !== null) {
+            $dates->where('date_post.group_id', $groupId);
+        } else {
+            $dates->where(fn (QueryBuilder $audience) => $audience->whereNull('date_post.group_id')
+                ->when($viewerId !== null, fn (QueryBuilder $q) => $q->orWhereIn('date_post.group_id', DB::table('group_members')
+                    ->join('groups', 'groups.id', '=', 'group_members.group_id')
+                    ->where('group_members.tenant_id', $tenantId)
+                    ->where('group_members.user_id', $viewerId)
+                    ->where('group_members.status', 'active')
+                    ->where('groups.tenant_id', $tenantId)
+                    ->where('groups.status', GroupStatus::Active->value)
+                    ->select('group_members.group_id'))));
+        }
+        // Hiding the post hides the series: hideForMember() marks both. A date marked
+        // alone is a duplicate somebody hid when every date was a post.
+        if ($viewerId !== null) {
+            $dates->whereNotExists(function (QueryBuilder $hidden) use ($tenantId, $viewerId): void {
+                $hidden->selectRaw('1')
+                    ->from('feed_hidden as hidden_post')
+                    ->where('hidden_post.user_id', $viewerId)
+                    ->where('hidden_post.tenant_id', $tenantId)
+                    ->where('hidden_post.target_type', 'event')
+                    ->whereRaw('hidden_post.target_id IN (series_date.id, series_date.parent_event_id)');
+            });
+        }
+
+        return array_map('intval', DB::table($dates, 'dates')->where('place', 1)->pluck('id')->all());
     }
 
     /**
