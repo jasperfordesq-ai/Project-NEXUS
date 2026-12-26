@@ -10,8 +10,8 @@ namespace Tests\Laravel\Feature\Wallet;
 
 use App\Core\TenantContext;
 use App\Models\User;
-use App\Http\Controllers\Api\AiChatController;
 use App\Services\AdminAnalyticsService;
+use App\Services\AI\NewsletterDraftService;
 use App\Services\CaringCommunity\NationalKissDashboardService;
 use App\Services\ExploreService;
 use App\Services\FeedSidebarService;
@@ -376,22 +376,13 @@ final class OpeningBalanceIsNotAnExchangeTest extends TestCase
         }, 'GET /v2/feed/sidebar profile_stats');
     }
 
-    /**
-     * The newsletter assistant's monthly figures live in a private method that
-     * the AI-provider endpoint calls; the method itself needs no provider, so it
-     * is called directly.
-     */
     public function test_ai_newsletter_monthly_exchange_figures_are_unchanged(): void
     {
-        $controller = app(AiChatController::class);
-        $method = new ReflectionMethod($controller, 'getNewsletterPlatformData');
-        $method->setAccessible(true);
+        $this->assertFigureUnchangedByImport(function () {
+            $data = app(NewsletterDraftService::class)->material($this->testTenantId);
 
-        $this->assertFigureUnchangedByImport(function () use ($controller, $method) {
-            $data = $method->invoke($controller);
-
-            return [$data['exchanges_this_month'], $data['hours_exchanged_this_month']];
-        }, 'AiChatController newsletter platform data');
+            return [$data['exchanges'], $data['hours']];
+        }, 'NewsletterDraftService material');
     }
 
     public function test_member_directory_hours_are_unchanged(): void

@@ -507,6 +507,23 @@
     "policy_email_delivery_status_suppressed": "Bloqueado por supresión de envío",
     "policy_email_delivery_status_unknown": "Resultado desconocido"
   },
+  "newsletter_ai_draft": {
+    "added": "Borrador añadido. Revíselo antes de enviarlo.",
+    "again": "Escribir otro",
+    "brief_label": "¿Qué debe decir? (opcional)",
+    "brief_placeholder": "Por ejemplo: dar las gracias a quienes ayudaron en la feria de invierno y pedir conductores para enero",
+    "button": "Redactar con IA",
+    "check": "Léalo y compruebe los datos antes de usarlo.",
+    "failed": "La IA no dio un borrador utilizable. Inténtelo de nuevo.",
+    "intro": "La IA escribe una primera versión para que la revise y la cambie. No se guarda ni se envía nada.",
+    "listings_here": "Aquí aparecerán las ofertas y solicitudes más recientes cuando se envíe el boletín.",
+    "replaces": "Este borrador sustituirá el texto del editor.",
+    "result": "El borrador",
+    "use": "Usar este borrador",
+    "what_is_sent": "Se envía a la empresa de IA que eligió su comunidad: lo que escriba aquí, el nombre de su comunidad, los títulos de las ofertas y solicitudes recientes, los próximos eventos, los nombres de los grupos públicos y los totales de actividad. No añadimos nombres de miembros.",
+    "write": "Escribir un borrador",
+    "writing": "Escribiendo. Puede tardar un minuto."
+  },
   "newsletter_form": {
     "ab_test_label": "Prueba abdominal",
     "ab_test_enabled": "Habilitado ({{a}}/{{b}})",

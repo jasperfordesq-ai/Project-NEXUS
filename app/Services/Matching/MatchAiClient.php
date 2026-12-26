@@ -84,10 +84,11 @@ class MatchAiClient
      * @param array<int, array{role: string, content: string}> $messages
      * @param int $answerTokens roughly how long the answer itself can be
      * @param 'object'|'array' $shape whether the answer is {...} or [...]
+     * @param float $temperature 0 for a judgement; higher where asking again should give something else
      * @return array{data: array<mixed>, provider: string, model: string, tokens_in: int, tokens_out: int}|null
      *         null when the provider failed or gave nothing that can be read
      */
-    public function askJson(array $messages, int $answerTokens, string $shape = 'object'): ?array
+    public function askJson(array $messages, int $answerTokens, string $shape = 'object', float $temperature = 0.0): ?array
     {
         $small = $this->profile()['small'];
         $allowance = max($answerTokens * ($small ? 2 : 4), $small ? self::SELF_HOSTED_FLOOR : self::HOSTED_FLOOR);
@@ -96,7 +97,7 @@ class MatchAiClient
 
         for ($attempt = 0; $attempt < 2; $attempt++) {
             try {
-                $response = $this->send($messages, ['temperature' => 0.0, 'max_tokens' => $allowance]);
+                $response = $this->send($messages, ['temperature' => $temperature, 'max_tokens' => $allowance]);
             } catch (\Throwable $e) {
                 // A refused key, no credit, an outage: asking again changes nothing.
                 Log::info('[MatchAiClient] AI request failed: ' . $e->getMessage());

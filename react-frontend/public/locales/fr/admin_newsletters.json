@@ -507,6 +507,23 @@
     "policy_email_delivery_status_suppressed": "Bloqué par une suppression d’envoi",
     "policy_email_delivery_status_unknown": "Résultat inconnu"
   },
+  "newsletter_ai_draft": {
+    "added": "Brouillon ajouté. Vérifiez-le avant l'envoi.",
+    "again": "En rédiger un autre",
+    "brief_label": "Que doit-elle dire ? (facultatif)",
+    "brief_placeholder": "Par exemple : remercier tous ceux qui ont aidé à la fête d'hiver et demander des conducteurs pour janvier",
+    "button": "Rédiger avec l'IA",
+    "check": "Relisez-le et vérifiez les faits avant de l'utiliser.",
+    "failed": "L'IA n'a pas fourni de brouillon utilisable. Veuillez réessayer.",
+    "intro": "L'IA écrit une première version, que vous vérifiez et modifiez. Rien n'est enregistré ni envoyé.",
+    "listings_here": "Les offres et demandes les plus récentes apparaîtront ici à l'envoi de la newsletter.",
+    "replaces": "Ce brouillon remplacera le texte de l'éditeur.",
+    "result": "Le brouillon",
+    "use": "Utiliser ce brouillon",
+    "what_is_sent": "Envoyé à la société d'IA choisie par votre communauté : ce que vous écrivez ici, le nom de votre communauté, les titres des offres et demandes récentes, les événements à venir, les noms des groupes publics et les totaux d'activité. Nous n'ajoutons pas le nom des membres.",
+    "write": "Rédiger un brouillon",
+    "writing": "Rédaction en cours. Cela peut prendre une minute."
+  },
   "newsletter_form": {
     "ab_test_label": "Test abdominaux",
     "ab_test_enabled": "Activé ({{a}}/{{b}})",

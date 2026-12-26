@@ -17,7 +17,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Tests\Laravel\Concerns\CapturesNewsletterPrompt;
+use Tests\Laravel\Concerns\DraftsNewsletterWithAi;
 use Tests\Laravel\TestCase;
 
 /**
@@ -27,7 +27,7 @@ use Tests\Laravel\TestCase;
  */
 final class EventsInRoundUpAndNewsletterDraftTest extends TestCase
 {
-    use CapturesNewsletterPrompt;
+    use DraftsNewsletterWithAi;
     use DatabaseTransactions;
 
     private User $admin;
@@ -84,8 +84,8 @@ final class EventsInRoundUpAndNewsletterDraftTest extends TestCase
         self::assertStringNotContainsString('Fri 23:30', $html);
 
         $this->toldTheAi($prompt);
-        self::assertStringContainsString('"Late supper" on Saturday, 4 July 2026', $prompt);
-        self::assertStringContainsString('"All-day fair" on Friday, 10 July 2026', $prompt);
+        self::assertStringContainsString('Late supper (Saturday, 4 July 2026, 00:30)', $prompt);
+        self::assertStringContainsString('All-day fair (Friday, 10 July 2026)', $prompt);
     }
 
     public function test_a_newsletter_draft_is_given_only_events_every_member_may_see(): void
@@ -164,13 +164,13 @@ final class EventsInRoundUpAndNewsletterDraftTest extends TestCase
         return array_values(array_unique(array_map('intval', $links[1])));
     }
 
-    /** @return list<string> titles under "Upcoming Events" in what the AI receives */
+    /** @return list<string> titles of the events the AI is told about */
     private function toldTheAi(?string &$prompt = null): array
     {
-        $prompt = $this->newsletterPrompt($this->admin);
-        preg_match_all('/^- "(.*?)" on /m', $this->promptSection($prompt, 'Upcoming Events'), $titles);
+        $this->draftNewsletter($this->admin)->assertOk();
+        $prompt = $this->sentToAi;
 
-        return $titles[1];
+        return array_map(static fn (string $line): string => (string) preg_replace('/^event \d+: (.*) \(.*\)$/', '$1', $line), $this->factsUnder('Events'));
     }
 
     private function group(string $visibility): int

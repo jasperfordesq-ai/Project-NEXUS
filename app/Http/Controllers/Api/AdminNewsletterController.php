@@ -7,6 +7,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Exceptions\NewsletterSegmentRuleException;
+use App\Services\AI\AiUsageGate;
+use App\Services\AI\NewsletterDraftService;
 use App\Services\NewsletterService;
 use App\Services\EmailDispatchService;
 use Illuminate\Http\JsonResponse;
@@ -226,6 +228,45 @@ class AdminNewsletterController extends BaseApiController
         }, $rows);
 
         return $this->respondWithNewsletterPage($items, $total, $page, $perPage, $counts);
+    }
+
+    /** GET /api/v2/admin/newsletters/ai-draft — whether "Draft with AI" can be offered. */
+    public function aiDraftStatus(NewsletterDraftService $drafts): JsonResponse
+    {
+        $this->requireAdmin();
+
+        return $this->respondWithData(['available' => $drafts->available()]);
+    }
+
+    /**
+     * POST /api/v2/admin/newsletters/ai-draft
+     *
+     * The community's own AI drafts a newsletter for an administrator to check.
+     * Nothing is saved or sent ({@see NewsletterDraftService}).
+     */
+    public function aiDraft(NewsletterDraftService $drafts): JsonResponse
+    {
+        $userId = (int) $this->requireAdmin();
+        if (!$drafts->available()) {
+            return $this->respondWithError('AI_NOT_CONFIGURED', __('api.ai_not_configured'), null, 409);
+        }
+        $brief = $this->input('brief', '');
+        if (!is_string($brief) || mb_strlen($brief) > NewsletterDraftService::MAX_BRIEF) {
+            return $this->respondWithError('VALIDATION_ERROR', __('api.field_too_long_with_limit', ['field' => 'brief', 'max' => NewsletterDraftService::MAX_BRIEF]), 'brief', 422);
+        }
+        $this->rateLimit('newsletter_ai_draft', 20, 3600);
+
+        $tenantId = (int) TenantContext::getId();
+        $admission = AiUsageGate::admit($userId, $tenantId);
+        if (!$admission['allowed']) {
+            return $this->respondWithError('RATE_LIMIT', __('api.ai_rate_limit'), null, 429);
+        }
+
+        $draft = $drafts->draft($tenantId, $userId, $brief, (string) app()->getLocale());
+
+        return $draft === null
+            ? $this->respondWithError('AI_ERROR', __('api.ai_error_generic'), null, 503)
+            : $this->respondWithData($draft);
     }
 
     /**

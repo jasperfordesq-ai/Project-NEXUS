@@ -317,13 +317,12 @@ class ListingsDigestService
     }
 
     /**
-     * The newest offers or requests for an AI newsletter draft, chosen as for
-     * the round-up. A first name or an organisation's name, never a surname:
-     * this leaves the platform.
+     * Titles of the newest offers or requests for an AI newsletter draft, chosen
+     * as for the round-up. Not who posted them: this leaves the platform.
      *
-     * @return list<array{title: string, author: string}>
+     * @return list<string>
      */
-    public function newestForDraft(int $tenantId, string $type, int $limit, CarbonImmutable $since): array
+    public function newestTitles(int $tenantId, string $type, int $limit, CarbonImmutable $since): array
     {
         if (!self::listingsEnabled()) {
             return [];
@@ -335,8 +334,8 @@ class ListingsDigestService
             ->orderByDesc('l.created_at')
             ->orderByDesc('l.id')
             ->limit($limit)
-            ->get()
-            ->map(static fn (object $row): array => ['title' => (string) $row->title, 'author' => self::authorName($row)])
+            ->pluck('l.title')
+            ->map(static fn ($title): string => (string) $title)
             ->all();
     }
 
@@ -677,16 +676,13 @@ class ListingsDigestService
         return $ids;
     }
 
-    private static function authorName(object $row): string
-    {
-        return ($row->profile_type ?? null) === 'organisation' && !empty($row->organization_name)
-            ? (string) $row->organization_name
-            : trim((string) ($row->first_name ?? ''));
-    }
-
     /** @return array<string, mixed> */
     private function toItem(object $row, bool $withDetail = false): array
     {
+        $author = ($row->profile_type ?? null) === 'organisation' && !empty($row->organization_name)
+            ? (string) $row->organization_name
+            : trim((string) ($row->first_name ?? ''));
+
         $hours = null;
         if ($row->hours_estimate !== null && (float) $row->hours_estimate > 0) {
             $value = rtrim(rtrim(number_format((float) $row->hours_estimate, 2, '.', ''), '0'), '.');
@@ -704,7 +700,7 @@ class ListingsDigestService
             'category' => $row->category_name !== null
                 ? \App\Services\Translation\TaxonomyNameLocalizer::nameFor('categories', $row->category_id ?? null, (string) $row->category_name)
                 : null,
-            'author' => self::authorName($row),
+            'author' => $author,
             'hours' => $hours,
             'url' => self::url('/listings/' . (int) $row->id),
         ];

@@ -175,7 +175,7 @@
     "feature_ai_recommendations": "Zalecenia AI",
     "feature_ai_recommendations_desc": "Spersonalizowane rekomendacje dotyczące list, członków i treści",
     "feature_content_generation": "Generowanie treści",
-    "feature_content_generation_desc": "Tworzenie postów, list i wiadomości wspomagane sztuczną inteligencją",
+    "feature_content_generation_desc": "Tworzenie postów, list, wiadomości i biuletynów wspomagane sztuczną inteligencją",
     "feed_algorithm_desc": "Skonfiguruj sposób, w jaki posty są klasyfikowane i wyświetlane w kanale społeczności",
     "feed_algorithm_settings_saved_successful": "Ustawienia algorytmu podawania zostały pomyślnie zapisane",
     "feed_algorithm_title": "Algorytm podawania",

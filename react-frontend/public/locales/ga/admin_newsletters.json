@@ -513,6 +513,23 @@
     "policy_email_delivery_status_suppressed": "Blocáilte ag cosc seachadta",
     "policy_email_delivery_status_unknown": "Toradh anaithnid"
   },
+  "newsletter_ai_draft": {
+    "added": "Dréacht curtha leis. Seiceáil é sula seolann tú é.",
+    "again": "Scríobh ceann eile",
+    "brief_label": "Cad ba cheart a bheith ann? (roghnach)",
+    "brief_placeholder": "Mar shampla: gabh buíochas le gach duine a chabhraigh ag aonach an gheimhridh, agus iarr tiománaithe i mí Eanáir",
+    "button": "Dréachtaigh le AI",
+    "check": "Léigh tríd é agus seiceáil na fíricí sula n-úsáideann tú é.",
+    "failed": "Níor thug an AI dréacht inúsáidte. Bain triail eile as.",
+    "intro": "Scríobhann an AI an chéad leagan le go seiceálfaidh agus go n-athróidh tú é. Ní shábháiltear ná ní sheoltar aon rud.",
+    "listings_here": "Beidh na tairiscintí agus na hiarratais is nuaí anseo nuair a sheolfar an nuachtlitir.",
+    "replaces": "Má úsáideann tú an dréacht seo, cuirfear in ionad an téacs san eagarthóir é.",
+    "result": "An dréacht",
+    "use": "Úsáid an dréacht seo",
+    "what_is_sent": "Seoltar chuig an gcomhlacht AI a roghnaigh do phobal: an méid a scríobhann tú anseo, ainm do phobail, teidil na dtairiscintí agus na n-iarratas is déanaí, imeachtaí atá le teacht, ainmneacha grúpaí poiblí agus iomláin ghníomhaíochta. Ní chuirimid ainmneacha ball leis.",
+    "write": "Scríobh dréacht",
+    "writing": "Ag scríobh. D'fhéadfadh sé seo nóiméad a thógáil."
+  },
   "newsletter_form": {
     "ab_test_label": "Tástáil Ab",
     "ab_test_enabled": "Cumasaithe ({{a}}/{{b}})",

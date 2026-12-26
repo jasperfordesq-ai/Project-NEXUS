@@ -507,6 +507,23 @@
     "policy_email_delivery_status_suppressed": "Bloccata da soppressione dell’invio",
     "policy_email_delivery_status_unknown": "Esito sconosciuto"
   },
+  "newsletter_ai_draft": {
+    "added": "Bozza aggiunta. Controllala prima di inviarla.",
+    "again": "Scrivine un'altra",
+    "brief_label": "Che cosa deve dire? (facoltativo)",
+    "brief_placeholder": "Per esempio: ringraziare chi ha aiutato alla festa d'inverno e cercare autisti per gennaio",
+    "button": "Scrivi una bozza con l'IA",
+    "check": "Rileggila e controlla i fatti prima di usarla.",
+    "failed": "L'IA non ha fornito una bozza utilizzabile. Riprova.",
+    "intro": "L'IA scrive una prima versione da controllare e modificare. Non viene salvato né inviato nulla.",
+    "listings_here": "Qui compariranno le offerte e le richieste più recenti quando la newsletter verrà inviata.",
+    "replaces": "Questa bozza sostituirà il testo nell'editor.",
+    "result": "La bozza",
+    "use": "Usa questa bozza",
+    "what_is_sent": "All'azienda di IA scelta dalla tua comunità vengono inviati: ciò che scrivi qui, il nome della comunità, i titoli delle offerte e richieste recenti, gli eventi in programma, i nomi dei gruppi pubblici e i totali delle attività. Non aggiungiamo i nomi dei membri.",
+    "write": "Scrivi una bozza",
+    "writing": "Scrittura in corso. Può richiedere un minuto."
+  },
   "newsletter_form": {
     "ab_test_label": "Prova addominali",
     "ab_test_enabled": "Abilitato ({{a}}/{{b}})",

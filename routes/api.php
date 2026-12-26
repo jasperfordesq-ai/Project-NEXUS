@@ -2809,6 +2809,9 @@ Route::post('/v2/admin/listings-digest/send', [\App\Http\Controllers\Api\Listing
 Route::get('/v2/admin/email-preview', [\App\Http\Controllers\Api\AdminEmailPreviewController::class, 'show']);
 Route::get('/v2/admin/newsletters', [\App\Http\Controllers\Api\AdminNewsletterController::class, 'index']);
 Route::post('/v2/admin/newsletters', [\App\Http\Controllers\Api\AdminNewsletterController::class, 'store']);
+// "Draft with AI" on the newsletter page (NewsletterDraftService).
+Route::get('/v2/admin/newsletters/ai-draft', [\App\Http\Controllers\Api\AdminNewsletterController::class, 'aiDraftStatus']);
+Route::post('/v2/admin/newsletters/ai-draft', [\App\Http\Controllers\Api\AdminNewsletterController::class, 'aiDraft'])->middleware('throttle:nexus-route-60-per-1m');
 Route::get('/v2/admin/newsletters/subscribers', [\App\Http\Controllers\Api\AdminNewsletterController::class, 'subscribers']);
 Route::post('/v2/admin/newsletters/subscribers', [\App\Http\Controllers\Api\AdminNewsletterController::class, 'addSubscriber']);
 Route::post('/v2/admin/newsletters/subscribers/import', [\App\Http\Controllers\Api\AdminNewsletterController::class, 'importSubscribers']);
@@ -3866,7 +3869,6 @@ Route::post('/ai/generate/listing', [\App\Http\Controllers\Api\AiChatController:
 Route::post('/ai/generate/event', [\App\Http\Controllers\Api\AiChatController::class, 'generateEvent']);
 Route::post('/ai/generate/message', [\App\Http\Controllers\Api\AiChatController::class, 'generateMessage']);
 Route::post('/ai/generate/bio', [\App\Http\Controllers\Api\AiChatController::class, 'generateBio']);
-Route::post('/ai/generate/newsletter', [\App\Http\Controllers\Api\AiChatController::class, 'generateNewsletter']);
 Route::post('/ai/generate/blog', [\App\Http\Controllers\Api\AiChatController::class, 'generateBlog']);
 Route::post('/ai/generate/page', [\App\Http\Controllers\Api\AiChatController::class, 'generatePage']);
 });

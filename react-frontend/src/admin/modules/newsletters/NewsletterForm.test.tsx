@@ -20,6 +20,8 @@ const { mockAdminNewsletters, mockAdminGroups } = vi.hoisted(() => ({
     update: vi.fn(),
     sendNewsletter: vi.fn(),
     sendTest: vi.fn(),
+    getAiDraftStatus: vi.fn(),
+    draftWithAi: vi.fn(),
   },
   mockAdminGroups: {
     list: vi.fn(),
@@ -142,6 +144,7 @@ describe('NewsletterForm (create mode)', () => {
     mockAdminNewsletters.getTemplates.mockResolvedValue(defaultTemplatesResp);
     mockAdminNewsletters.getRecipientCount.mockResolvedValue(defaultRecipientResp);
     mockAdminGroups.list.mockResolvedValue({ success: true, data: [] });
+    mockAdminNewsletters.getAiDraftStatus.mockResolvedValue({ success: true, data: { available: false } });
   });
 
   it('renders the create newsletter page title', async () => {
@@ -303,5 +306,84 @@ describe('NewsletterForm (create mode)', () => {
         }
       });
     }
+  });
+
+  describe('Draft with AI', () => {
+    const draft = {
+      subject: 'Tea is on',
+      preview_text: 'Come along',
+      content: '<p>Hello {{first_name}},</p>\n<h2>Come for tea</h2>\n<p><a href="https://example.test/events/4">Tea</a><br>Friday</p>\n<p>{{recent_listings}}</p>',
+    };
+
+    const openWindow = async () => {
+      mockAdminNewsletters.getAiDraftStatus.mockResolvedValue({ success: true, data: { available: true } });
+      const { NewsletterForm } = await import('./NewsletterForm');
+      render(<NewsletterForm />);
+      await userEvent.click(await screen.findByRole('button', { name: 'Draft with AI' }));
+      return screen.findByRole('dialog');
+    };
+
+    it('is not offered where the community has not switched it on', async () => {
+      const { NewsletterForm } = await import('./NewsletterForm');
+      render(<NewsletterForm />);
+      await waitFor(() => expect(mockAdminNewsletters.getAiDraftStatus).toHaveBeenCalled());
+      await screen.findByText('42');
+      expect(screen.queryByRole('button', { name: 'Draft with AI' })).not.toBeInTheDocument();
+    });
+
+    it('shows the draft first, and fills the page only when it is used', async () => {
+      mockAdminNewsletters.draftWithAi.mockResolvedValue({ success: true, data: draft });
+      const dialog = await openWindow();
+      expect(dialog).toHaveTextContent("We do not add members' names.");
+      fireEvent.change(screen.getByLabelText('What should it say? (optional)'), { target: { value: ' Thank the drivers ' } });
+      await userEvent.click(screen.getByRole('button', { name: 'Write a draft' }));
+
+      const result = await screen.findByRole('region', { name: 'The draft' });
+      expect(mockAdminNewsletters.draftWithAi).toHaveBeenCalledWith('Thank the drivers');
+      expect(result).toHaveTextContent('Tea is on');
+      expect(result).toHaveTextContent('The newest offers and requests appear here');
+      expect(result).not.toHaveTextContent('{{recent_listings}}');
+      expect(result.querySelector('a')).toBeNull();
+      expect(result.querySelector('h2')).toHaveTextContent('Come for tea');
+      expect(result).not.toHaveTextContent('replaces the text');
+      expect(document.querySelector('[aria-label="editor"]')).toHaveValue('');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Use this draft' }));
+      await waitFor(() => expect(screen.getByLabelText('editor')).toHaveValue(draft.content));
+      expect(screen.getByLabelText('editor')).toHaveAttribute('data-format', 'richtext');
+      expect(screen.getByDisplayValue('Tea is on')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('Come along')).toBeInTheDocument();
+      expect(mockAdminNewsletters.create).not.toHaveBeenCalled();
+      expect(mockAdminNewsletters.sendNewsletter).not.toHaveBeenCalled();
+    });
+
+    it('warns before replacing text, and keeps a subject already typed', async () => {
+      mockAdminNewsletters.getAiDraftStatus.mockResolvedValue({ success: true, data: { available: true } });
+      mockAdminNewsletters.draftWithAi.mockResolvedValue({ success: true, data: draft });
+      const { NewsletterForm } = await import('./NewsletterForm');
+      render(<NewsletterForm />);
+      const button = await screen.findByRole('button', { name: 'Draft with AI' });
+      fireEvent.change(screen.getByLabelText('editor'), { target: { value: 'My own words' } });
+      fireEvent.change(screen.getByLabelText(/^Subject Line/), { target: { value: 'My subject' } });
+      await userEvent.click(button);
+      await userEvent.click(await screen.findByRole('button', { name: 'Write a draft' }));
+      expect(await screen.findByText('Using this draft replaces the text in the editor.')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Use this draft' }));
+      await waitFor(() => expect(screen.getByLabelText('editor')).toHaveValue(draft.content));
+      expect(screen.getByDisplayValue('My subject')).toBeInTheDocument();
+      expect(screen.queryByDisplayValue('Tea is on')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['the reason the server gives', { success: false, error: 'Usage limit reached' }, 'Usage limit reached'],
+      ['a plain message when there is none', { success: false }, 'The AI did not give a usable draft. Please try again.'],
+    ])('says when it fails: %s', async (_case, reply, message) => {
+      mockAdminNewsletters.draftWithAi.mockResolvedValue(reply);
+      await openWindow();
+      await userEvent.click(screen.getByRole('button', { name: 'Write a draft' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+      expect(screen.queryByRole('button', { name: 'Use this draft' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Write a draft' })).toBeEnabled();
+    });
   });
 });

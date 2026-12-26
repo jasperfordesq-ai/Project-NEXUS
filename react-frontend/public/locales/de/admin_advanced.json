@@ -173,7 +173,7 @@
     "feature_ai_recommendations": "KI-Empfehlungen",
     "feature_ai_recommendations_desc": "Personalisierte Listen-, Mitglieder- und Inhaltsempfehlungen",
     "feature_content_generation": "Content-Generierung",
-    "feature_content_generation_desc": "KI-gestütztes Verfassen von Beiträgen, Auflistungen und Nachrichten",
+    "feature_content_generation_desc": "KI-gestütztes Verfassen von Beiträgen, Auflistungen, Nachrichten und Newslettern",
     "feed_algorithm_desc": "Konfigurieren Sie, wie Beiträge im Community-Feed eingestuft und angezeigt werden",
     "feed_algorithm_settings_saved_successful": "Feed-Algorithmus-Einstellungen erfolgreich gespeichert",
     "feed_algorithm_title": "Feed-Algorithmus",

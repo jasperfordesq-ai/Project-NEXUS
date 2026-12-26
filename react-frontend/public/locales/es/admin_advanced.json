@@ -174,7 +174,7 @@
     "feature_ai_recommendations": "Recomendaciones de IA",
     "feature_ai_recommendations_desc": "Recomendaciones personalizadas de listado, miembros y contenido",
     "feature_content_generation": "Generación de contenido",
-    "feature_content_generation_desc": "Redacción de publicaciones, listados y mensajes asistida por IA",
+    "feature_content_generation_desc": "Redacción de publicaciones, listados, mensajes y boletines asistida por IA",
     "feed_algorithm_desc": "Configurar cómo se clasifican y aparecen las publicaciones en el feed de la comunidad",
     "feed_algorithm_settings_saved_successful": "La configuración del algoritmo de alimentación se guardó correctamente",
     "feed_algorithm_title": "Algoritmo de alimentación",

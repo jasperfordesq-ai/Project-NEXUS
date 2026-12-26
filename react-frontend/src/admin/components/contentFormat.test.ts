@@ -6,6 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   escapePlainToHtml,
+  hasContent,
   stripToPlainText,
   isDestructiveSwitch,
   transformContent,
@@ -96,5 +97,10 @@ describe('contentFormat utils', () => {
     it('returns content unchanged for same format', () => {
       expect(transformContent('x', 'html', 'html')).toBe('x');
     });
+  });
+
+  it('knows an editor that was only clicked into from one that holds something', () => {
+    for (const empty of ['', '  ', '<p class="mb-2"><br></p>', '<p>&nbsp;</p>']) expect(hasContent(empty)).toBe(false);
+    for (const full of ['Hello', '<p>Hello</p>', '<p><img src="/a.png"></p>', '<p>{{recent_listings}}</p>']) expect(hasContent(full)).toBe(true);
   });
 });

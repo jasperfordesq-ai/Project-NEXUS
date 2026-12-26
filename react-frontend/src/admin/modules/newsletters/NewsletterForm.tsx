@@ -20,7 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '@/hooks';
 import { useTenant, useToast } from '@/contexts';
 import { logError } from '@/lib/logger';
-import { adminNewsletters } from '../../api/adminApi';
+import { adminNewsletters, type NewsletterAiDraftResult } from '../../api/adminApi';
 import { PageHeader } from '../../components/PageHeader';
 // Copyright © 2024–2026 Jasper Ford
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -34,9 +34,10 @@ import { PageHeader } from '../../components/PageHeader';
  */
 
 
+import { NewsletterAiDraft } from '../../components/NewsletterAiDraft';
 import { NewsletterContentEditor } from '../../components/NewsletterContentEditor';
 import { TemplateGalleryModal, type GalleryTemplate } from '../../components/TemplateGalleryModal';
-import type { ContentFormat } from '../../components/contentFormat';
+import { hasContent, type ContentFormat } from '../../components/contentFormat';
 import LayoutTemplate from 'lucide-react/icons/layout-template';
 
 interface SegmentOption {
@@ -150,6 +151,10 @@ export function NewsletterForm() {
   // Template
   const [templateId, setTemplateId] = useState('');
   const [galleryOpen, setGalleryOpen] = useState(false);
+  // The rich text editor reads its text once, when it is put on the page. New
+  // text from outside it (a template, an AI draft) needs a new editor; without
+  // one it goes on showing the old text, and saves that at the next keystroke.
+  const [editorVersion, setEditorVersion] = useState(0);
 
   // Options data
   const [segments, setSegments] = useState<SegmentOption[]>([]);
@@ -307,6 +312,18 @@ export function NewsletterForm() {
     if (tpl.subject && !subject) setSubject(tpl.subject);
     if (tpl.preview_text && !previewText) setPreviewText(tpl.preview_text);
     setTemplateId(String(tpl.id));
+    setEditorVersion((version) => version + 1);
+  };
+
+  // A draft replaces the body only. A subject or preview text already typed stays.
+  const applyAiDraft = (draft: NewsletterAiDraftResult) => {
+    setContent(draft.content);
+    setContentFormat('richtext');
+    setDesignJson(null);
+    setEditorVersion((version) => version + 1);
+    if (!subject.trim()) setSubject(draft.subject);
+    if (!previewText.trim()) setPreviewText(draft.preview_text);
+    toast.success(t('newsletter_ai_draft.added'));
   };
 
   // Open the full-screen Design Studio. It loads the newsletter by id, so we
@@ -515,7 +532,10 @@ export function NewsletterForm() {
         {/* ── Main Content ── */}
         <div className="lg:col-span-2 space-y-6">
           <Card>
-            <CardHeader><h3 className="text-lg font-semibold">{t('newsletter_form.section_details')}</h3></CardHeader>
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+              <h3 className="text-lg font-semibold">{t('newsletter_form.section_details')}</h3>
+              {!isSent && <NewsletterAiDraft replacesContent={hasContent(content)} onUse={applyAiDraft} />}
+            </CardHeader>
             <CardBody className="gap-4">
               <Input
                 label={t('newsletter_form.label_subject_line')}
@@ -609,6 +629,7 @@ export function NewsletterForm() {
 
               <Separator />
               <NewsletterContentEditor
+                key={editorVersion}
                 value={content}
                 format={contentFormat}
                 designJson={designJson}

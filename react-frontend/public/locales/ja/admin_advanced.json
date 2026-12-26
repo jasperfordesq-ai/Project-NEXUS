@@ -174,7 +174,7 @@
     "feature_ai_recommendations": "AI によるレコメンデーション",
     "feature_ai_recommendations_desc": "パーソナライズされたリスト、メンバー、およびコンテンツの推奨事項",
     "feature_content_generation": "コンテンツの生成",
-    "feature_content_generation_desc": "AI を利用した投稿、リスト、メッセージのドラフト作成",
+    "feature_content_generation_desc": "AI を利用した投稿、リスト、メッセージ、ニュースレターの下書き作成",
     "feed_algorithm_desc": "投稿をランク付けしてコミュニティ フィードに表示する方法を構成する",
     "feed_algorithm_settings_saved_successful": "フィードアルゴリズム設定が正常に保存されました",
     "feed_algorithm_title": "フィードアルゴリズム",

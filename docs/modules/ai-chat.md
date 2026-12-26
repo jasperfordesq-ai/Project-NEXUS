@@ -140,7 +140,9 @@ This is the sensitive boundary; treat changes here with care.
 
 ## Content generation endpoints
 
-`POST /ai/generate/{listing,event,message,bio}` (member-facing) and `/ai/generate/{newsletter,blog,page}` (admin-facing, `requireAdmin()`). All gate on `content_generation`, check `AiUserLimit`, build a structured prompt, call the active provider directly (not the tool loop), and convert provider exceptions to friendly messages via `getFriendlyAiErrorMessage()`. No screen calls the three admin-facing routes at present. The newsletter prompt is grounded in real platform data: recent offers and requests (chosen as for the round-up email, first names or organisation names only), upcoming events and groups, each only if every member may see it. It contains explicit "never invent names/listings/events/stats" guardrails.
+`POST /ai/generate/{listing,event,message,bio}` (member-facing) and `/ai/generate/{blog,page}` (admin-facing, `requireAdmin()`). All gate on `content_generation`, check `AiUserLimit`, build a structured prompt, call the active provider directly (not the tool loop), and convert provider exceptions to friendly messages via `getFriendlyAiErrorMessage()`. No screen calls the two admin-facing routes at present.
+
+**Newsletter drafts** are separate: `POST /v2/admin/newsletters/ai-draft` (`AdminNewsletterController::aiDraft()`, `App\Services\AI\NewsletterDraftService`), behind the "Draft with AI" button on the admin newsletter page. `GET` on the same address says whether to show the button: AI and `content_generation` on, and the chosen provider configured. The provider is sent the administrator's own words, the community's name, titles of recent offers and requests, upcoming events, public group names and activity totals. Each item is one that every member may see, and no member or author is named. It answers with plain text in named parts; the platform builds the HTML, adds each event's date and link itself, and leaves the `{{recent_listings}}` token for the newest listings, which is filled in when the newsletter is sent. Nothing is saved or sent.
 
 ## Data model (tables)
 

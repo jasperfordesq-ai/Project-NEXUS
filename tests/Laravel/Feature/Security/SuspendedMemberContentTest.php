@@ -7,7 +7,7 @@
 namespace Tests\Laravel\Feature\Security;
 
 use App\Core\TenantContext;
-use App\Http\Controllers\Api\AiChatController;
+use App\Services\AI\NewsletterDraftService;
 use App\Models\User;
 use App\Services\AI\Tools\SearchEventsTool;
 use App\Services\EventNotificationOutboxActionHandler;
@@ -287,7 +287,7 @@ class SuspendedMemberContentTest extends TestCase
             'explore' => fn (): bool => $this->listed('/v2/explore', $this->event, $this->otherEvent, null, 'data.upcoming_events'),
             'the digest email' => fn (): bool => count($private(ListingsDigestService::class, 'upcomingEvents', [$this->testTenantId, CarbonImmutable::now()])) === 2,
             'the assistant' => fn (): bool => str_contains(json_encode(app(SearchEventsTool::class)->execute(['query' => $word], $this->viewer->id, $this->testTenantId)), '"id":' . $this->event),
-            'the newsletter helper' => fn (): bool => in_array($this->event, array_map(static fn ($e): int => (int) $e->id, $private(AiChatController::class, 'getNewsletterPlatformData', [$this->testTenantId])['upcoming_events']), true),
+            'the newsletter helper' => fn (): bool => str_contains(json_encode(app(NewsletterDraftService::class)->material($this->testTenantId)['events'], JSON_UNESCAPED_SLASHES), "/events/{$this->event}\""),
         ]);
     }
 

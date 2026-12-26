@@ -510,6 +510,23 @@
     "policy_email_delivery_status_suppressed": "Zablokowane przez blokadę wysyłki",
     "policy_email_delivery_status_unknown": "Wynik nieznany"
   },
+  "newsletter_ai_draft": {
+    "added": "Dodano szkic. Sprawdź go przed wysłaniem.",
+    "again": "Napisz inny",
+    "brief_label": "Co ma zawierać? (opcjonalnie)",
+    "brief_placeholder": "Na przykład: podziękuj wszystkim, którzy pomogli na zimowym festynie, i poproś o kierowców w styczniu",
+    "button": "Napisz z pomocą AI",
+    "check": "Przeczytaj go i sprawdź fakty, zanim go użyjesz.",
+    "failed": "AI nie dało użytecznego szkicu. Spróbuj ponownie.",
+    "intro": "AI pisze pierwszą wersję, którą możesz sprawdzić i zmienić. Nic nie zostaje zapisane ani wysłane.",
+    "listings_here": "Tutaj pojawią się najnowsze oferty i prośby, gdy biuletyn zostanie wysłany.",
+    "replaces": "Ten szkic zastąpi tekst w edytorze.",
+    "result": "Szkic",
+    "use": "Użyj tego szkicu",
+    "what_is_sent": "Do firmy AI wybranej przez Twoją społeczność trafiają: to, co tu wpiszesz, nazwa społeczności, tytuły ostatnich ofert i próśb, nadchodzące wydarzenia, nazwy grup publicznych i sumy aktywności. Nie dodajemy imion ani nazwisk członków.",
+    "write": "Napisz szkic",
+    "writing": "Trwa pisanie. Może to potrwać minutę."
+  },
   "newsletter_form": {
     "ab_test_label": "Test Ab",
     "ab_test_enabled": "Włączone ({{a}}/{{b}})",

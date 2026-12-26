@@ -504,6 +504,23 @@
     "policy_email_delivery_status_suppressed": "Geblokkeerd door verzendblokkade",
     "policy_email_delivery_status_unknown": "Uitkomst onbekend"
   },
+  "newsletter_ai_draft": {
+    "added": "Concept toegevoegd. Controleer het voordat u het verstuurt.",
+    "again": "Nog een concept schrijven",
+    "brief_label": "Wat moet erin staan? (optioneel)",
+    "brief_placeholder": "Bijvoorbeeld: bedank iedereen die hielp op de wintermarkt en vraag om chauffeurs in januari",
+    "button": "Schrijven met AI",
+    "check": "Lees het door en controleer de feiten voordat u het gebruikt.",
+    "failed": "De AI gaf geen bruikbaar concept. Probeer het opnieuw.",
+    "intro": "De AI schrijft een eerste versie die u nakijkt en aanpast. Er wordt niets opgeslagen of verstuurd.",
+    "listings_here": "Hier verschijnen het nieuwste aanbod en de nieuwste vragen wanneer de nieuwsbrief wordt verstuurd.",
+    "replaces": "Dit concept vervangt de tekst in de editor.",
+    "result": "Het concept",
+    "use": "Dit concept gebruiken",
+    "what_is_sent": "Naar het AI-bedrijf dat uw community koos gaan: wat u hier schrijft, de naam van uw community, de titels van recent aanbod en recente vragen, komende evenementen, namen van openbare groepen en activiteitstotalen. Wij voegen geen namen van leden toe.",
+    "write": "Een concept schrijven",
+    "writing": "Bezig met schrijven. Dit kan een minuut duren."
+  },
   "newsletter_form": {
     "ab_test_label": "Ab-test",
     "ab_test_enabled": "Ingeschakeld ({{a}}/{{b}})",

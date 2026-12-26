@@ -112,3 +112,8 @@ export function transformContent(content: string, from: ContentFormat, to: Conte
   // richtext <-> html <-> builder: all already HTML strings; just relabel.
   return content;
 }
+
+/** Something a reader would see. An editor that was only clicked into leaves `<p><br></p>`. */
+export function hasContent(content: string): boolean {
+  return /<(?:img|hr|table|mjml)\b/i.test(content) || content.replace(/<[^>]*>|&nbsp;/g, '').trim() !== '';
+}

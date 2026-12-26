@@ -175,7 +175,7 @@
     "feature_ai_recommendations": "AI Recommendations",
     "feature_ai_recommendations_desc": "Personalised listing, member, and content recommendations",
     "feature_content_generation": "Content Generation",
-    "feature_content_generation_desc": "AI-assisted drafting of posts, listings, and messages",
+    "feature_content_generation_desc": "AI-assisted drafting of posts, listings, messages, and newsletters",
     "feed_algorithm_desc": "Configure how posts are ranked and surfaced in the community feed",
     "feed_algorithm_settings_saved_successful": "Feed algorithm settings saved successfully",
     "feed_algorithm_title": "Feed Algorithm",

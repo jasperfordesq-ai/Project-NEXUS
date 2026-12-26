@@ -8,9 +8,9 @@ declare(strict_types=1);
 
 namespace Tests\Laravel\Feature\Wallet;
 
-use App\Http\Controllers\Api\AiChatController;
 use App\Models\User;
 use App\Services\AdminAnalyticsService;
+use App\Services\AI\NewsletterDraftService;
 use App\Services\HoursReportService;
 use App\Services\MemberReportService;
 use App\Services\RedisCache;
@@ -20,7 +20,6 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
-use ReflectionMethod;
 use Tests\Laravel\TestCase;
 
 /**
@@ -162,13 +161,10 @@ final class HoursExchangedIsOneFigureTest extends TestCase
 
     public function test_the_figures_the_newsletter_assistant_is_given(): void
     {
-        // Private, and the endpoint around it calls an AI provider; the figures do not.
-        $method = new ReflectionMethod(AiChatController::class, 'getNewsletterPlatformData');
-        $method->setAccessible(true);
-        $data = $method->invoke(app(AiChatController::class));
+        $data = app(NewsletterDraftService::class)->material($this->testTenantId);
 
-        $this->assertEquals(self::HOURS, $data['hours_exchanged_this_month']);
-        $this->assertSame(self::TIMES, $data['exchanges_this_month']);
+        $this->assertEquals(self::HOURS, $data['hours']);
+        $this->assertSame(self::TIMES, $data['exchanges']);
     }
 
     // ------------------------------------------------------------------

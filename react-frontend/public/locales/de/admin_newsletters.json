@@ -504,6 +504,23 @@
     "policy_email_delivery_status_suppressed": "Durch Zustellsperre blockiert",
     "policy_email_delivery_status_unknown": "Ergebnis unbekannt"
   },
+  "newsletter_ai_draft": {
+    "added": "Entwurf eingefügt. Prüfen Sie ihn vor dem Versand.",
+    "again": "Neuen Entwurf schreiben",
+    "brief_label": "Worum soll es gehen? (optional)",
+    "brief_placeholder": "Zum Beispiel: allen danken, die beim Winterfest geholfen haben, und Fahrer für Januar suchen",
+    "button": "Mit KI entwerfen",
+    "check": "Lesen Sie den Text durch und prüfen Sie die Fakten, bevor Sie ihn verwenden.",
+    "failed": "Die KI hat keinen brauchbaren Entwurf geliefert. Bitte versuchen Sie es erneut.",
+    "intro": "Die KI schreibt eine erste Fassung, die Sie prüfen und ändern. Es wird nichts gespeichert oder verschickt.",
+    "listings_here": "Hier erscheinen beim Versand die neuesten Angebote und Gesuche.",
+    "replaces": "Dieser Entwurf ersetzt den Text im Editor.",
+    "result": "Der Entwurf",
+    "use": "Diesen Entwurf verwenden",
+    "what_is_sent": "An den KI-Anbieter Ihrer Community gehen: Ihr Text hier, der Name Ihrer Community, die Titel neuer Angebote und Gesuche, kommende Veranstaltungen, Namen öffentlicher Gruppen und Aktivitätszahlen. Namen von Mitgliedern fügen wir nicht hinzu.",
+    "write": "Entwurf schreiben",
+    "writing": "Der Entwurf wird geschrieben. Das kann eine Minute dauern."
+  },
   "newsletter_form": {
     "ab_split_description": "Variante A erhält {{variantA}} der Testzielgruppe; Variante B erhält {{variantB}}.",
     "ab_test_label": "Ab-Test",

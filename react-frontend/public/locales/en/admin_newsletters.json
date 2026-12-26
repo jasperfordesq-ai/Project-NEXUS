@@ -504,6 +504,23 @@
     "policy_email_delivery_status_suppressed": "Blocked by delivery suppression",
     "policy_email_delivery_status_unknown": "Outcome unknown"
   },
+  "newsletter_ai_draft": {
+    "added": "Draft added. Check it before you send it.",
+    "again": "Write another",
+    "brief_label": "What should it say? (optional)",
+    "brief_placeholder": "For example: thank everyone who helped at the winter fair, and ask for drivers in January",
+    "button": "Draft with AI",
+    "check": "Read it through and check the facts before you use it.",
+    "failed": "The AI did not give a usable draft. Please try again.",
+    "intro": "The AI writes a first version for you to check and change. Nothing is saved or sent.",
+    "listings_here": "The newest offers and requests appear here when the newsletter is sent.",
+    "replaces": "Using this draft replaces the text in the editor.",
+    "result": "The draft",
+    "use": "Use this draft",
+    "what_is_sent": "Sent to the AI company your community chose: what you write here, your community's name, the titles of recent offers and requests, upcoming events, public group names and activity totals. We do not add members' names.",
+    "write": "Write a draft",
+    "writing": "Writing. This can take a minute."
+  },
   "newsletter_form": {
     "ab_test_label": "Ab Test",
     "ab_test_enabled": "Enabled ({{a}}/{{b}})",

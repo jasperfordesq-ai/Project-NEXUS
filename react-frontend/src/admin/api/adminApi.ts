@@ -1697,7 +1697,21 @@ export const adminEmailPreview = {
   get: () => api.get<AdminEmailPreview>('/v2/admin/email-preview'),
 };
 
+/** A newsletter written by the community's AI, for an administrator to check. */
+export interface NewsletterAiDraftResult {
+  subject: string;
+  preview_text: string;
+  content: string;
+}
+
 export const adminNewsletters = {
+  /** Whether "Draft with AI" can be offered in this community. */
+  getAiDraftStatus: () => api.get<{ available: boolean }>('/v2/admin/newsletters/ai-draft'),
+
+  /** Slow by nature: the AI may need a minute, or be asked twice. */
+  draftWithAi: (brief: string) =>
+    api.post<NewsletterAiDraftResult>('/v2/admin/newsletters/ai-draft', { brief }, { timeout: 120000 }),
+
   list: (params: {
     page?: number;
     status?: string;

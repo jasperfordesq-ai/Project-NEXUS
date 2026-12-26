@@ -507,6 +507,23 @@
     "policy_email_delivery_status_suppressed": "Bloqueado por supressão de envio",
     "policy_email_delivery_status_unknown": "Resultado desconhecido"
   },
+  "newsletter_ai_draft": {
+    "added": "Rascunho adicionado. Confira antes de enviar.",
+    "again": "Escrever outro",
+    "brief_label": "O que deve dizer? (opcional)",
+    "brief_placeholder": "Por exemplo: agradecer a quem ajudou na feira de inverno e pedir motoristas para janeiro",
+    "button": "Redigir com IA",
+    "check": "Leia tudo e confira os fatos antes de usar.",
+    "failed": "A IA não devolveu um rascunho utilizável. Tente novamente.",
+    "intro": "A IA escreve uma primeira versão para você verificar e alterar. Nada é salvo nem enviado.",
+    "listings_here": "As ofertas e os pedidos mais recentes aparecem aqui quando o boletim for enviado.",
+    "replaces": "Este rascunho substitui o texto no editor.",
+    "result": "O rascunho",
+    "use": "Usar este rascunho",
+    "what_is_sent": "É enviado à empresa de IA escolhida pela sua comunidade: o que você escrever aqui, o nome da comunidade, os títulos das ofertas e pedidos recentes, os próximos eventos, os nomes dos grupos públicos e os totais de atividade. Não acrescentamos nomes de membros.",
+    "write": "Escrever um rascunho",
+    "writing": "Escrevendo. Pode demorar um minuto."
+  },
   "newsletter_form": {
     "ab_test_label": "Teste Ab",
     "ab_test_enabled": "Habilitado ({{a}}/{{b}})",

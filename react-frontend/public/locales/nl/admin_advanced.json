@@ -172,7 +172,7 @@
     "feature_ai_recommendations": "AI-aanbevelingen",
     "feature_ai_recommendations_desc": "Gepersonaliseerde aanbevelingen voor vermeldingen, leden en inhoud",
     "feature_content_generation": "Inhoud genereren",
-    "feature_content_generation_desc": "AI-ondersteund opstellen van berichten, lijsten en berichten",
+    "feature_content_generation_desc": "AI-ondersteund opstellen van posts, advertenties, berichten en nieuwsbrieven",
     "feed_algorithm_desc": "Configureer hoe berichten worden gerangschikt en weergegeven in de communityfeed",
     "feed_algorithm_settings_saved_successful": "Feedalgoritme-instellingen zijn succesvol opgeslagen",
     "feed_algorithm_title": "Feed-algoritme",
