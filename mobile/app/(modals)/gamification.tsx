@@ -11,6 +11,7 @@ import {
   ScrollView,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/ui/Icon';
@@ -53,6 +54,7 @@ import { withAlpha } from '@/lib/utils/color';
 import AppTopBar from '@/components/ui/AppTopBar';
 import { useAppToast } from '@/components/ui/AppToast';
 import { useConfirm } from '@/components/ui/useConfirm';
+import MemberLink, { useOpenMemberProfile } from '@/components/MemberLink';
 import Avatar from '@/components/ui/Avatar';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import ErrorState from '@/components/ui/ErrorState';
@@ -896,35 +898,49 @@ function LeaderboardRow({
   const readable = useReadableColour();
   const rank = getLeaderboardRank(entry);
   const avatar = entry.user.avatar ?? entry.user.avatar_url ?? null;
-  const badgesCount = numberOrFallback(entry.badges_count);
+  const facts = `${t('level', { level: entry.level })} · ${t('leaderboard.badgesCount', { count: numberOrFallback(entry.badges_count) })}`;
+  const xp = t('xp', { xp: entry.xp });
+  const name = entry.user.name || t('common:labels.member');
+  // The arrow would take its room from the name, so a narrow phone or large text goes without it.
+  const { width, fontScale } = useWindowDimensions();
+  const showArrow = useOpenMemberProfile(entry.user.id) !== null && width / fontScale >= 380;
 
   return (
-    <HeroCard
-      variant={isCurrentUser ? 'default' : 'secondary'}
-      className="mb-3 rounded-panel-inner p-0"
-      style={isCurrentUser ? { borderColor: withAlpha(primary, 0.45), borderWidth: 1 } : undefined}
+    <MemberLink
+      memberId={entry.user.id}
+      name={name}
+      details={[`#${rank}`, isCurrentUser && t('leaderboard.you'), facts, xp]}
+      className="mb-3 rounded-panel-inner"
+      testID={`leaderboard-row-${entry.user.id}`}
     >
-      <HeroCard.Body className="flex-row items-center gap-3 p-3">
-        <View className="size-10 items-center justify-center rounded-full" style={{ backgroundColor: isCurrentUser ? withAlpha(primary, 0.14) : theme.surface }}>
-          <Text className="text-xs font-bold" style={{ color: isCurrentUser ? readable(primary) : theme.textSecondary }}>
-            #{rank}
+      <HeroCard
+        variant={isCurrentUser ? 'default' : 'secondary'}
+        className="rounded-panel-inner p-0"
+        style={isCurrentUser ? { borderColor: withAlpha(primary, 0.45), borderWidth: 1 } : undefined}
+      >
+        <HeroCard.Body className="flex-row items-center gap-3 p-3">
+          <View className="size-10 items-center justify-center rounded-full" style={{ backgroundColor: isCurrentUser ? withAlpha(primary, 0.14) : theme.surface }}>
+            <Text className="text-xs font-bold" style={{ color: isCurrentUser ? readable(primary) : theme.textSecondary }}>
+              #{rank}
+            </Text>
+          </View>
+          <Avatar uri={avatar} name={name} size={42} decorative />
+          <View className="min-w-0 flex-1">
+            <Text className="text-sm font-semibold text-foreground" numberOfLines={1}>
+              {name}
+              {isCurrentUser ? ` (${t('leaderboard.you')})` : ''}
+            </Text>
+            <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+              {facts}
+            </Text>
+          </View>
+          <Text className="text-sm font-bold" style={{ color: isCurrentUser ? readable(primary) : theme.text }}>
+            {xp}
           </Text>
-        </View>
-        <Avatar uri={avatar} name={entry.user.name} size={42} />
-        <View className="min-w-0 flex-1">
-          <Text className="text-sm font-semibold text-foreground" numberOfLines={1}>
-            {entry.user.name}
-            {isCurrentUser ? ` (${t('leaderboard.you')})` : ''}
-          </Text>
-          <Text className="text-xs text-muted-foreground" numberOfLines={1}>
-            {t('level', { level: entry.level })} · {t('leaderboard.badgesCount', { count: badgesCount })}
-          </Text>
-        </View>
-        <Text className="text-sm font-bold" style={{ color: isCurrentUser ? readable(primary) : theme.text }}>
-          {t('xp', { xp: entry.xp })}
-        </Text>
-      </HeroCard.Body>
-    </HeroCard>
+          {showArrow ? <Ionicons name="chevron-forward" size={16} color={theme.textMuted} /> : null}
+        </HeroCard.Body>
+      </HeroCard>
+    </MemberLink>
   );
 }
 

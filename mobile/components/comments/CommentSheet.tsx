@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import ContentTranslation from '@/components/ContentTranslation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { BottomSheetFlatList, BottomSheetFooter, type BottomSheetFooterProps } from '@gorhom/bottom-sheet';
 import { Ionicons } from '@/components/ui/Icon';
@@ -14,6 +14,7 @@ import { Button as HeroButton } from '@/components/ui/NativeButton';
 import { useBottomInset } from '@/lib/ui/rootInsets';
 import * as Haptics from '@/lib/haptics';
 
+import MemberLink from '@/components/MemberLink';
 import Avatar from '@/components/ui/Avatar';
 import ErrorState from '@/components/ui/ErrorState';
 import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
@@ -93,8 +94,36 @@ interface FlatComment extends CommentItem {
   depth: number;
 }
 
+/**
+ * What the sheet's footer shows.
+ *
+ * 🔴 The footer has to be the SAME component from one render to the next. Written inline it was
+ * a new one after every letter, so the text box was thrown away and rebuilt while the member
+ * typed: the cursor went, and the letters after it were lost (seen on Android, 26 Dec 2026).
+ */
+const FooterContent = createContext<{ content: ReactNode; bottomInset: number; colour: string } | null>(null);
+
+function CommentFooter(props: BottomSheetFooterProps) {
+  const footer = useContext(FooterContent);
+  return (
+    <BottomSheetFooter {...props} bottomInset={footer?.bottomInset ?? 0} style={{ backgroundColor: footer?.colour }}>
+      {footer?.content}
+    </BottomSheetFooter>
+  );
+}
+
+interface HeldDraft {
+  targetKey: string;
+  draft: string;
+  replyTarget: { id: number; name: string } | null;
+  editTarget: { id: number } | null;
+}
+
 export default function CommentSheet(props: CommentSheetProps) {
-  return <CommentSheetContent key={`${props.targetType}:${props.targetId}`} {...props} />;
+  // Held out here because the Home feed changes the target while the sheet is closed, and the
+  // key below then throws the contents away.
+  const heldDraft = useRef<HeldDraft | null>(null);
+  return <CommentSheetContent key={`${props.targetType}:${props.targetId}`} {...props} heldDraft={heldDraft} />;
 }
 
 function CommentSheetContent({
@@ -106,7 +135,11 @@ function CommentSheetContent({
   strings,
   onClose,
   onCountChange: onCountChangeProp,
-}: CommentSheetProps) {
+  heldDraft,
+}: CommentSheetProps & {
+  /** What was being written when a name was opened: coming back to the same comments restores it. */
+  heldDraft: MutableRefObject<HeldDraft | null>;
+}) {
   // Every open feed list shows this number too, whichever page the comments were opened from.
   const onCountChange = useCallback((count: number) => {
     announceFeedChange({ type: targetType as FeedItem['type'], id: targetId }, { comments_count: count });
@@ -145,8 +178,16 @@ function CommentSheetContent({
   const [loadedTargetKey, setLoadedTargetKey] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<{ targetKey: string; message: string } | null>(null);
   const [draft, setDraft] = useState('');
+  /** Goes up whenever the text changes by anything other than typing; the box then takes it over. */
+  const [draftRevision, setDraftRevision] = useState(0);
+  const replaceDraft = useCallback((text: string) => {
+    setDraft(text);
+    setDraftRevision((revision) => revision + 1);
+  }, []);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitPending = useRef(false);
+  /** Which text is on its way to the server, to tell it from anything typed since. */
+  const submittingVersion = useRef<number | null>(null);
   const composerVersion = useRef(0);
   const renderedComposerVersion = composerVersion.current;
   const [replyTarget, setReplyTarget] = useState<{ id: number; name: string } | null>(null);
@@ -170,6 +211,8 @@ function CommentSheetContent({
   );
 
   const loadSheetComments = useCallback(async (force = false) => {
+    // Closed before its own comment was sent: read them again next time, or it would be missing.
+    if (force && isMounted.current && !isVisible.current) setLoadedTargetKey(null);
     if (!isMounted.current || !isVisible.current || (!force && (loadPending.current || loadedTargetKey === targetKey || loadError?.targetKey === targetKey))) return;
     const version = ++loadVersion.current;
     loadPending.current = true;
@@ -222,12 +265,14 @@ function CommentSheetContent({
 
   useEffect(() => {
     if (!visible) return;
+    const held = heldDraft.current?.targetKey === targetKey ? heldDraft.current : null;
+    heldDraft.current = null;
     composerVersion.current += 1;
-    setDraft('');
-    setReplyTarget(null);
-    setEditTarget(null);
+    replaceDraft(held?.draft ?? '');
+    setReplyTarget(held?.replyTarget ?? null);
+    setEditTarget(held?.editTarget ?? null);
     setActionComment(null);
-  }, [targetKey, visible]);
+  }, [heldDraft, replaceDraft, targetKey, visible]);
 
   useEffect(() => {
     if (!visible || isLoading || focusedCommentIndex < 0) return;
@@ -248,20 +293,21 @@ function CommentSheetContent({
       || expectedComposerVersion !== composerVersion.current) return;
     submitPending.current = true;
     const submittedVersion = composerVersion.current;
+    submittingVersion.current = submittedVersion;
     setIsSubmitting(true);
     try {
       if (editTarget) {
         await editComment(editTarget.id, content);
         if (!isMounted.current) return;
         if (submittedVersion === composerVersion.current) {
-          setDraft('');
+          replaceDraft('');
           setEditTarget(null);
         }
       } else {
         await submitComment(targetType, targetId, content, replyTarget?.id);
         if (!isMounted.current) return;
         if (submittedVersion === composerVersion.current) {
-          setDraft('');
+          replaceDraft('');
           setReplyTarget(null);
         }
         const optimisticCount = Math.max(initialCount, countComments(comments)) + 1;
@@ -271,6 +317,10 @@ function CommentSheetContent({
       if (!isMounted.current) return;
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (err) {
+      // Not sent, and the comments were closed meanwhile: it is waiting when they are opened again.
+      if ((!isMounted.current || !isVisible.current) && !heldDraft.current && submittedVersion === composerVersion.current) {
+        heldDraft.current = { targetKey, draft: content, replyTarget, editTarget };
+      }
       if (!isMounted.current) return;
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       showToast({
@@ -280,6 +330,7 @@ function CommentSheetContent({
       });
     } finally {
       submitPending.current = false;
+      submittingVersion.current = null;
       if (isMounted.current) setIsSubmitting(false);
     }
   }
@@ -294,14 +345,20 @@ function CommentSheetContent({
     composerVersion.current += 1;
     setReplyTarget(null);
     setEditTarget({ id: comment.id });
-    setDraft(stripHtml(comment.content));
+    replaceDraft(stripHtml(comment.content));
   }
 
   function cancelComposerContext() {
     composerVersion.current += 1;
-    if (editTarget) setDraft('');
+    if (editTarget) replaceDraft('');
     setReplyTarget(null);
     setEditTarget(null);
+  }
+
+  function leaveForProfile() {
+    // One already on its way to the server is not held: it would come back looking unsent.
+    if (submittingVersion.current !== composerVersion.current) heldDraft.current = { targetKey, draft, replyTarget, editTarget };
+    onClose();
   }
 
   function requestDelete(comment: FlatComment) {
@@ -408,6 +465,23 @@ function CommentSheetContent({
 
   if (!sheetMounted) return null;
 
+  const composer = (
+    <CommentComposer
+      draft={draft}
+      draftRevision={draftRevision}
+      placeholder={strings.placeholder}
+      primary={primary}
+      sendLabel={strings.send}
+      contextLabel={composerContextLabel}
+      cancelLabel={strings.cancel}
+      isSubmitting={isSubmitting}
+      bottomPadding={composerBottomPadding}
+      onChangeDraft={(value) => { composerVersion.current += 1; setDraft(value); }}
+      onCancelContext={cancelComposerContext}
+      onSubmit={() => void handleSubmit(renderedComposerVersion)}
+    />
+  );
+
   return (
     <>
       <HeroBottomSheet
@@ -422,6 +496,7 @@ function CommentSheetContent({
         <HeroBottomSheet.Portal unstable_accessibilityContainerViewIsModal>
           <TenantContextBridge value={tenantContext}>
           <UgcTranslationPreferencesBridge value={translationPreferences}>
+          <FooterContent.Provider value={{ content: composer, bottomInset: footerBottomInset, colour: theme.bg }}>
           <HeroBottomSheet.Overlay isCloseOnPress className="bg-black/55" />
           <HeroBottomSheet.Content
             snapPoints={['62%', '90%']}
@@ -433,23 +508,7 @@ function CommentSheetContent({
             backgroundClassName="rounded-t-[30px] bg-background"
             handleClassName="rounded-t-[30px] bg-background"
             handleIndicatorClassName="bg-muted-foreground/50"
-            footerComponent={(footerProps: BottomSheetFooterProps) => (
-              <BottomSheetFooter {...footerProps} bottomInset={footerBottomInset} style={{ backgroundColor: theme.bg }}>
-                <CommentComposer
-                  draft={draft}
-                  placeholder={strings.placeholder}
-                  primary={primary}
-                  sendLabel={strings.send}
-                  contextLabel={composerContextLabel}
-                  cancelLabel={strings.cancel}
-                  isSubmitting={isSubmitting}
-                  bottomPadding={composerBottomPadding}
-                  onChangeDraft={(value) => { composerVersion.current += 1; setDraft(value); }}
-                  onCancelContext={cancelComposerContext}
-                  onSubmit={() => void handleSubmit(renderedComposerVersion)}
-                />
-              </BottomSheetFooter>
-            )}
+            footerComponent={CommentFooter}
           >
             <View className="flex-1 bg-background" style={{ flex: 1, height: '100%' }}>
               <View className="flex-row items-center justify-between gap-3 border-b border-border px-5 pb-4 pt-2">
@@ -520,11 +579,13 @@ function CommentSheetContent({
                     onReply={startReply}
                     onToggleLike={handleToggleLike}
                     onOpenActions={setActionComment}
+                    onLeaveForProfile={leaveForProfile}
                   />
                 )}
               />
             </View>
           </HeroBottomSheet.Content>
+          </FooterContent.Provider>
           </UgcTranslationPreferencesBridge>
           </TenantContextBridge>
         </HeroBottomSheet.Portal>
@@ -556,6 +617,7 @@ function CommentSheetContent({
 
 function CommentComposer({
   draft,
+  draftRevision,
   placeholder,
   primary,
   sendLabel,
@@ -568,6 +630,7 @@ function CommentComposer({
   onSubmit,
 }: {
   draft: string;
+  draftRevision: number;
   placeholder: string;
   primary: string;
   sendLabel: string;
@@ -586,6 +649,16 @@ function CommentComposer({
     ? { onBlur: undefined, onFocus: undefined }
     : awareHandlers;
   const showCounter = draft.length > COUNTER_VISIBLE_FROM;
+  // 🔴 The box keeps its own copy. The sheet's contents are drawn one step behind the state above
+  // the portal, so a box fed from there is set back to the old text after each letter, and on
+  // Android the cursor slips back with it: "xyz" typed in the middle of a word became "zyx".
+  const [text, setText] = useState(draft);
+  const shownRevision = useRef(draftRevision);
+  useEffect(() => {
+    if (shownRevision.current === draftRevision) return;
+    shownRevision.current = draftRevision;
+    setText(draft);
+  }, [draft, draftRevision]);
 
   return (
     <View className="border-t border-border bg-background" style={{ paddingBottom: bottomPadding }}>
@@ -619,8 +692,8 @@ function CommentComposer({
       ) : null}
       <View className="flex-row items-end gap-2 px-4 pt-3">
         <TextArea
-          value={draft}
-          onChangeText={onChangeDraft}
+          value={text}
+          onChangeText={(value) => { setText(value); onChangeDraft(value); }}
           onFocus={onFocus}
           onBlur={onBlur}
           placeholder={placeholder}
@@ -660,6 +733,7 @@ function CommentRow({
   onReply,
   onToggleLike,
   onOpenActions,
+  onLeaveForProfile,
 }: {
   comment: FlatComment;
   authorFallback: string;
@@ -672,10 +746,13 @@ function CommentRow({
   onReply: (comment: FlatComment) => void;
   onToggleLike: (comment: FlatComment) => void;
   onOpenActions: (comment: FlatComment) => void;
+  onLeaveForProfile: () => void;
 }) {
   const readable = useReadableColour();
   const theme = useTheme();
   const author = comment.author ?? { id: 0, name: authorFallback, avatar_url: null };
+  const authorName = author.name || authorFallback;
+  const createdLabel = comment.created_at ? formatRelativeTime(comment.created_at, true) : null;
   const marginLeft = Math.min(comment.depth, 2) * 20;
   const reactions = normalizeCommentReactions(comment.reactions);
   const reactionTotal = Object.values(reactions).reduce((sum, count) => sum + count, 0);
@@ -723,75 +800,84 @@ function CommentRow({
         borderWidth: focused ? 2 : 0,
       }}
     >
-      <Pressable
-        accessibilityRole="button"
-        onPress={handleRowPress}
-        onPressIn={handleRowPressIn}
-        onPressOut={handleRowPressOut}
-        testID={`comment-row-${comment.id}`}
-        accessibilityState={{ selected: focused }}
-      >
-        <Surface variant="secondary" className="rounded-panel p-3.5">
-          <View className="flex-row items-start gap-3">
-            <Avatar uri={author.avatar_url ?? author.avatar ?? null} name={author.name || authorFallback} size={34} />
-            <View className="min-w-0 flex-1 gap-1">
-              <View className="flex-row flex-wrap items-center gap-2">
-                <Text className="text-sm font-semibold text-foreground" numberOfLines={1}>
-                  {author.name || authorFallback}
-                </Text>
-                {comment.created_at ? (
-                  <Text className="text-[11px] text-muted-foreground">
-                    {formatRelativeTime(comment.created_at, true)}
-                  </Text>
-                ) : null}
-                {comment.edited ? (
-                  <Text className="text-[11px] italic text-muted-foreground" testID={`comment-edited-${comment.id}`}>
-                    {editedLabel}
-                  </Text>
-                ) : null}
-              </View>
-              <Text className="text-sm leading-5 text-muted-foreground">
-                {stripHtml(comment.content)}
+      <Surface variant="secondary" className="rounded-panel p-3.5">
+        {/*
+          Beside the hold-to-act area, not inside it: VoiceOver reads that area as one button and
+          could not reach a link within it. Holding the name still opens the same actions.
+        */}
+        <MemberLink
+          memberId={author.id}
+          name={authorName}
+          details={[createdLabel, comment.edited && editedLabel]}
+          onBeforeOpen={onLeaveForProfile}
+          onLongPress={() => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            onOpenActions(comment);
+          }}
+          contentClassName="min-h-12 flex-row items-center gap-3"
+          testID={`comment-author-${comment.id}`}
+        >
+          <Avatar uri={author.avatar_url ?? author.avatar ?? null} name={authorName} size={34} decorative />
+          <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-x-2">
+            <Text className="text-sm font-semibold text-foreground" numberOfLines={1}>{authorName}</Text>
+            {createdLabel ? <Text className="text-[11px] text-muted-foreground">{createdLabel}</Text> : null}
+            {comment.edited ? (
+              <Text className="text-[11px] italic text-muted-foreground" testID={`comment-edited-${comment.id}`}>
+                {editedLabel}
               </Text>
-              <ContentTranslation contentType="comment" contentId={comment.id} fields={{ body: stripHtml(comment.content) }} />
-              <View className="mt-1 flex-row items-center gap-4">
+            ) : null}
+          </View>
+        </MemberLink>
+        <Pressable
+          accessibilityRole="button"
+          onPress={handleRowPress}
+          onPressIn={handleRowPressIn}
+          onPressOut={handleRowPressOut}
+          testID={`comment-row-${comment.id}`}
+          accessibilityState={{ selected: focused }}
+        >
+          <View className="gap-1 pl-[60px]">
+            <Text className="text-sm leading-5 text-muted-foreground">
+              {stripHtml(comment.content)}
+            </Text>
+            <ContentTranslation contentType="comment" contentId={comment.id} fields={{ body: stripHtml(comment.content) }} />
+            <View className="mt-1 flex-row items-center gap-4">
+              <Pressable
+                onPress={() => onToggleLike(comment)}
+                disabled={isReacting}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={likeLabel}
+                accessibilityState={{ selected: liked, disabled: isReacting, busy: isReacting }}
+                testID={`comment-like-${comment.id}`}
+                className="flex-row items-center gap-1"
+              >
+                <Ionicons
+                  name={liked ? 'heart' : 'heart-outline'}
+                  size={15}
+                  color={liked ? primary : theme.textMuted}
+                />
+                {reactionTotal > 0 ? (
+                  <Text className="text-xs font-medium" style={{ color: liked ? readable(primary) : theme.textMuted }}>
+                    {reactionTotal}
+                  </Text>
+                ) : null}
+              </Pressable>
+              {comment.depth < MAX_REPLY_DEPTH ? (
                 <Pressable
-                  onPress={() => onToggleLike(comment)}
-                  disabled={isReacting}
+                  onPress={() => onReply(comment)}
                   hitSlop={8}
                   accessibilityRole="button"
-                  accessibilityLabel={likeLabel}
-                  accessibilityState={{ selected: liked, disabled: isReacting, busy: isReacting }}
-                  testID={`comment-like-${comment.id}`}
-                  className="flex-row items-center gap-1"
+                  accessibilityLabel={replyLabel}
+                  testID={`comment-reply-${comment.id}`}
                 >
-                  <Ionicons
-                    name={liked ? 'heart' : 'heart-outline'}
-                    size={15}
-                    color={liked ? primary : theme.textMuted}
-                  />
-                  {reactionTotal > 0 ? (
-                    <Text className="text-xs font-medium" style={{ color: liked ? readable(primary) : theme.textMuted }}>
-                      {reactionTotal}
-                    </Text>
-                  ) : null}
+                  <Text className="text-xs font-semibold text-muted-foreground">{replyLabel}</Text>
                 </Pressable>
-                {comment.depth < MAX_REPLY_DEPTH ? (
-                  <Pressable
-                    onPress={() => onReply(comment)}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={replyLabel}
-                    testID={`comment-reply-${comment.id}`}
-                  >
-                    <Text className="text-xs font-semibold text-muted-foreground">{replyLabel}</Text>
-                  </Pressable>
-                ) : null}
-              </View>
+              ) : null}
             </View>
           </View>
-        </Surface>
-      </Pressable>
+        </Pressable>
+      </Surface>
     </View>
   );
 }

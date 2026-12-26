@@ -14,6 +14,7 @@ const mockSearchParams: { tab?: string; transaction_id?: string } = {};
 
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockSearchParams,
+  router: { push: jest.fn() },
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn() }),
   useFocusEffect: jest.fn(),
 }));
@@ -103,6 +104,7 @@ jest.mock('react-i18next', () => ({
         'reviews.emptySubtitle': 'Reviews will appear here after completed exchanges.',
         'reviews.errorTitle': 'Could not load reviews',
         'reviews.anonymous': 'Anonymous member',
+        'common:labels.member': 'Member',
         'reviews.ratingLabel': opts ? `${String(opts.rating)} out of 5` : 'Rating',
         'reviews.rateStar': opts ? `Rate ${String(opts.star)} stars` : 'Rate stars',
         'reviews.forExchange': opts ? `For ${String(opts.title)}` : 'For exchange',
@@ -146,6 +148,22 @@ describe('ReviewsScreen', () => {
               reviewer: { id: 2, name: 'Niamh' },
               created_at: '2026-05-29T10:00:00Z',
             },
+            {
+              id: 5,
+              rating: 4,
+              comment: 'Kind and on time.',
+              is_anonymous: true,
+              // What an administrator is sent for an anonymous review.
+              reviewer: { id: 44, name: 'Secret Writer' },
+              created_at: '2026-05-28T10:00:00Z',
+            },
+            {
+              id: 6,
+              rating: 5,
+              comment: 'From somewhere else.',
+              reviewer: { id: null, name: '' },
+              created_at: '2026-05-27T10:00:00Z',
+            },
           ],
           cursor: null,
           hasMore: false,
@@ -184,7 +202,7 @@ describe('ReviewsScreen', () => {
             id: 2,
             rating: 4,
             comment: 'I shared a lift.',
-            reviewer: { id: 7, name: 'Me' },
+            // No `reviewer`: ReviewService::getGivenByUser() sends only who it is about.
             receiver: { id: 8, name: 'Sam' },
             created_at: '2026-05-28T10:00:00Z',
             direction: 'given',
@@ -210,7 +228,7 @@ describe('ReviewsScreen', () => {
 
     expect(getAllByText('Reviews').length).toBeGreaterThan(0);
     expect(getByText('Total reviews')).toBeTruthy();
-    expect(getByText('5 out of 5')).toBeTruthy();
+    expect(getAllByText('5 out of 5').length).toBeGreaterThan(0);
     expect(getByText('Thoughtful exchange.')).toBeTruthy();
     expect(getByText('Pending reviews')).toBeTruthy();
   });
@@ -263,5 +281,47 @@ describe('ReviewsScreen', () => {
 
     expect(getByText('I shared a lift.')).toBeTruthy();
     expect(getByText('Delete')).toBeTruthy();
+  });
+
+  describe('names', () => {
+    const opens = (id: string) => ({ pathname: '/(modals)/member-profile', params: { id } });
+
+    it('opens whoever wrote a received review', () => {
+      const { router } = require('expo-router');
+      const { getByTestId } = render(<ReviewsScreen />);
+      fireEvent.press(getByTestId('review-member-1'));
+      expect(router.push).toHaveBeenCalledWith(opens('2'));
+    });
+
+    it('🔴 never names or links the writer of an anonymous review', () => {
+      const { getByText, queryByText, queryByTestId } = render(<ReviewsScreen />);
+      expect(getByText('Anonymous member')).toBeTruthy();
+      expect(queryByText('Secret Writer')).toBeNull();
+      expect(queryByTestId('review-member-5')).toBeNull();
+    });
+
+    it('says "Member", without a link, when the writer is not in this community', () => {
+      const { getByText, queryByTestId } = render(<ReviewsScreen />);
+      expect(getByText('Member')).toBeTruthy();
+      expect(queryByTestId('review-member-6')).toBeNull();
+    });
+
+    it('shows and opens who a given review is about', () => {
+      const { router } = require('expo-router');
+      const { getByText, getByTestId } = render(<ReviewsScreen />);
+      fireEvent.press(getByText('Given'));
+      expect(getByText('Sam')).toBeTruthy();
+      fireEvent.press(getByTestId('review-member-2'));
+      expect(router.push).toHaveBeenCalledWith(opens('8'));
+    });
+
+    it('opens the member a review is still to be written for, without starting the review', () => {
+      const { router } = require('expo-router');
+      const { getByText, getByTestId, queryByTestId } = render(<ReviewsScreen />);
+      fireEvent.press(getByText('Pending'));
+      fireEvent.press(getByTestId('pending-review-member-22'));
+      expect(router.push).toHaveBeenCalledWith(opens('8'));
+      expect(queryByTestId('review-form-sheet')).toBeNull();
+    });
   });
 });

@@ -27,6 +27,9 @@ const bottomSheetFooterProps: Record<string, unknown>[] = [];
 const mockScrollToIndex = jest.fn();
 const mockScrollToOffset = jest.fn();
 
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ router: { push: (...args: unknown[]) => mockPush(...args) } }));
+
 jest.mock('@gorhom/bottom-sheet', () => {
   const React = require('react');
   const { View } = require('react-native');
@@ -980,5 +983,139 @@ describe('CommentSheet', () => {
     expect(getByTestId('comment-composer-counter').props.children).toBe(
       `${(9420).toLocaleString()} / ${(10000).toLocaleString()}`,
     );
+  });
+
+  it('🔴 keeps the same text box while the member types', async () => {
+    // A box rebuilt after each letter loses the cursor, and every letter after it.
+    const screen = await openSheetWithComments([makeComment()]);
+    const footer = () => (bottomSheetContentProps[bottomSheetContentProps.length - 1] as { footerComponent: unknown }).footerComponent;
+    const before = footer();
+    const renders = bottomSheetContentProps.length;
+    fireEvent.changeText(screen.getByTestId('native-comment-text-area'), 'a');
+    fireEvent.changeText(screen.getByTestId('native-comment-text-area'), 'ab');
+    expect(bottomSheetContentProps.length).toBeGreaterThan(renders);
+    expect(footer()).toBe(before);
+    expect(screen.getByTestId('native-comment-text-area').props.value).toBe('ab');
+  });
+
+  describe("a commenter's name", () => {
+    const sheet = (props: Partial<React.ComponentProps<typeof CommentSheet>> = {}) => (
+      <CommentSheet visible targetType="listing" targetId={213} strings={baseStrings} onClose={jest.fn()} onCountChange={jest.fn()} {...props} />
+    );
+    beforeEach(() => mockPush.mockClear());
+
+    it('closes the comments and opens the profile, for a comment and for a reply', async () => {
+      mockGetComments.mockResolvedValue({ data: { comments: [makeComment({
+        replies: [makeComment({ id: 8, author: { id: 5, name: 'Ada', avatar: null } })],
+      })], count: 2 } });
+      const onClose = jest.fn();
+      const screen = render(sheet({ onClose }));
+      fireEvent.press(await screen.findByTestId('comment-author-8'));
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(mockPush).toHaveBeenCalledWith({ pathname: '/(modals)/member-profile', params: { id: '5' } });
+      expect(onClose.mock.invocationCallOrder[0]).toBeLessThan(mockPush.mock.invocationCallOrder[0]);
+      fireEvent.press(screen.getByTestId('comment-author-7'));
+      expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/(modals)/member-profile', params: { id: '3' } });
+    });
+
+    it('still opens the actions when it is held, and no profile', async () => {
+      const screen = await openSheetWithComments([makeComment()]);
+      fireEvent(await screen.findByTestId('comment-author-7'), 'longPress');
+      expect(screen.getByTestId('comment-action-Delete')).toBeTruthy();
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it('keeps an unsent comment for the member to come back to', async () => {
+      mockGetComments.mockResolvedValue({ data: { comments: [makeComment()], count: 1 } });
+      const screen = render(sheet());
+      const typed = () => screen.getByTestId('native-comment-text-area').props.value;
+      fireEvent.press(await screen.findByTestId('comment-reply-7'));
+      fireEvent.changeText(screen.getByTestId('native-comment-text-area'), 'Half a thought');
+      fireEvent.press(screen.getByTestId('comment-author-7'));
+      screen.rerender(sheet({ visible: false }));
+      screen.rerender(sheet());
+      expect(typed()).toBe('Half a thought');
+      expect(screen.getByText('Replying to Sam')).toBeTruthy();
+
+      // Closed in the ordinary way, it starts empty as before.
+      screen.rerender(sheet({ visible: false }));
+      screen.rerender(sheet());
+      expect(typed()).toBe('');
+    });
+
+    it('keeps it on the Home feed too, which forgets the post while the comments are closed', async () => {
+      mockGetComments.mockResolvedValue({ data: { comments: [makeComment()], count: 1 } });
+      const screen = render(sheet({ targetType: 'post', targetId: 5 }));
+      fireEvent.changeText(screen.getByTestId('native-comment-text-area'), 'Half a thought');
+      fireEvent.press(await screen.findByTestId('comment-author-7'));
+      screen.rerender(sheet({ targetType: 'post', targetId: 0, visible: false }));
+      screen.rerender(sheet({ targetType: 'post', targetId: 5 }));
+      expect(screen.getByTestId('native-comment-text-area').props.value).toBe('Half a thought');
+    });
+
+    it('shows a comment that was still being sent, and does not offer it again as unsent', async () => {
+      let finish!: (value: unknown) => void;
+      mockGetComments.mockResolvedValue({ data: { comments: [makeComment()], count: 1 } });
+      mockSubmitComment.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+      const screen = render(sheet());
+      const name = await screen.findByTestId('comment-author-7');
+      fireEvent.changeText(screen.getByTestId('native-comment-text-area'), 'On its way');
+      await act(async () => { fireEvent.press(screen.getByLabelText('Send')); });
+      fireEvent.press(name);
+      screen.rerender(sheet({ visible: false }));
+      mockGetComments.mockResolvedValue({ data: { comments: [makeComment(), makeComment({ id: 9, content: 'On its way' })], count: 2 } });
+      await act(async () => { finish({ data: {} }); });
+      screen.rerender(sheet());
+      expect(await screen.findByText('On its way')).toBeTruthy();
+      expect(screen.getByTestId('native-comment-text-area').props.value).toBe('');
+    });
+
+    it.each([['the Home feed', 0], ['a page with one set of comments', 5]])(
+      'gives back a comment that could not be sent after the member had left (%s)', async (_host, closedTargetId) => {
+        let fail!: (error: Error) => void;
+        mockGetComments.mockResolvedValue({ data: { comments: [makeComment()], count: 1 } });
+        mockSubmitComment.mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = reject; }));
+        const screen = render(sheet({ targetType: 'post', targetId: 5 }));
+        const name = await screen.findByTestId('comment-author-7');
+        fireEvent.changeText(screen.getByTestId('native-comment-text-area'), 'Lost on the train');
+        await act(async () => { fireEvent.press(screen.getByLabelText('Send')); });
+        fireEvent.press(name);
+        screen.rerender(sheet({ targetType: 'post', targetId: closedTargetId, visible: false }));
+        await act(async () => { fail(new Error('Offline')); });
+        screen.rerender(sheet({ targetType: 'post', targetId: 5 }));
+        expect(screen.getByTestId('native-comment-text-area').props.value).toBe('Lost on the train');
+      });
+
+    it('keeps the next comment, started while the first was still being sent', async () => {
+      mockGetComments.mockResolvedValue({ data: { comments: [makeComment()], count: 1 } });
+      mockSubmitComment.mockImplementationOnce(() => new Promise(() => {}));
+      const screen = render(sheet());
+      const name = await screen.findByTestId('comment-author-7');
+      fireEvent.changeText(screen.getByTestId('native-comment-text-area'), 'First');
+      await act(async () => { fireEvent.press(screen.getByLabelText('Send')); });
+      fireEvent.changeText(screen.getByTestId('native-comment-text-area'), 'Second');
+      fireEvent.press(name);
+      screen.rerender(sheet({ visible: false }));
+      screen.rerender(sheet());
+      expect(screen.getByTestId('native-comment-text-area').props.value).toBe('Second');
+    });
+
+    it('does not carry an unsent comment over to a different post', async () => {
+      mockGetComments.mockResolvedValue({ data: { comments: [makeComment()], count: 1 } });
+      const screen = render(sheet());
+      fireEvent.changeText(screen.getByTestId('native-comment-text-area'), 'Half a thought');
+      fireEvent.press(await screen.findByTestId('comment-author-7'));
+      screen.rerender(sheet({ visible: false }));
+      screen.rerender(sheet({ targetId: 999 }));
+      expect(screen.getByTestId('native-comment-text-area').props.value).toBe('');
+    });
+
+    it('is not a link when the server named nobody', async () => {
+      const screen = await openSheetWithComments([makeComment({ author: null })]);
+      expect(await screen.findByTestId('comment-row-7')).toBeTruthy();
+      expect(screen.queryByTestId('comment-author-7')).toBeNull();
+      fireEvent(screen.getByText('Member'), 'longPress');
+      expect(screen.getByTestId('comment-action-Delete')).toBeTruthy();
+    });
   });
 });

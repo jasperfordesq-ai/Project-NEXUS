@@ -392,4 +392,17 @@ describe('IdeationIdeaScreen', () => {
       expect(deleteIdeationComment).toHaveBeenCalledWith(1);
     });
   });
+
+  it('opens the profile of whoever sent the idea, and of whoever commented', async () => {
+    const { router } = require('expo-router');
+    jest.mocked(getIdeationComments).mockResolvedValue({
+      items: [{ id: 1, idea_id: 31, user_id: 8, body: 'Love this', author: { id: 8, name: 'Bram' } }],
+      nextCursor: null, hasMore: false,
+    } as never);
+    const screen = render(<IdeationIdeaScreen />);
+    fireEvent.press(await screen.findByTestId('idea-comment-author-1'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/member-profile', params: { id: '8' } });
+    fireEvent.press(screen.getByTestId('idea-author'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/member-profile', params: { id: '7' } });
+  });
 });

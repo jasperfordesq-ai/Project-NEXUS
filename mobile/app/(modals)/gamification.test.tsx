@@ -833,4 +833,19 @@ describe('GamificationScreen', () => {
       expect(screen.getByTestId('leaderboard-cap')).toBeTruthy();
     });
   });
+
+  it('opens the profile of anybody on the leaderboard', () => {
+    const { router } = require('expo-router');
+    mockLoadedGamification({ leaderboard: [
+      { rank: 1, user: { id: 41, name: 'Ada' }, xp: 900, level: 6, badges_count: 3 },
+      { rank: 2, user: { id: 42, name: 'Bram' }, xp: 700, level: 5, badges_count: 2, is_current_user: true },
+    ] });
+    const { getByText, getByLabelText } = render(<GamificationScreen />);
+    fireEvent.press(getByText('Leaderboard'));
+    // The row is read as one: rank, level, badges and XP have to be in what is read out.
+    fireEvent.press(getByLabelText(/#1\. Level 6 · 3 badges\. 900 XP$/));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/member-profile', params: { id: '41' } });
+    fireEvent.press(getByLabelText(/#2\. You\. Level 5/));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/member-profile', params: { id: '42' } });
+  });
 });

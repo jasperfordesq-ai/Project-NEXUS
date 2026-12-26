@@ -254,7 +254,8 @@ export function excludeGamificationMilestones<T extends { type: string }>(items:
 export function getFeedAuthor(item: FeedItem, fallbackName: string) {
   return {
     id: item.user_id ?? item.author_id ?? item.author?.id ?? item.user?.id ?? 0,
-    name: item.author_name ?? item.author?.name ?? item.user?.name ?? fallbackName,
+    // `||`: a member with no first name arrives as an empty string, not as null.
+    name: item.author_name || item.author?.name || item.user?.name || fallbackName,
     avatar: item.author_avatar ?? item.author?.avatar_url ?? item.user?.avatar_url ?? item.user?.avatar ?? null,
   };
 }

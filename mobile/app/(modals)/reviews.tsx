@@ -35,6 +35,7 @@ import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
 import AppTopBar from '@/components/ui/AppTopBar';
+import MemberLink from '@/components/MemberLink';
 import Avatar from '@/components/ui/Avatar';
 import BottomSheet from '@/components/ui/BottomSheet';
 import EmptyState from '@/components/ui/EmptyState';
@@ -371,12 +372,19 @@ function PendingList({
           >
             <View className="absolute bottom-0 left-0 top-0 w-1.5" style={{ backgroundColor: primary }} />
             <HeroCard.Body className="gap-3 p-3.5 pl-5">
-              <View className="flex-row items-center gap-3">
+              <MemberLink
+                memberId={item.receiver_id}
+                name={item.receiver_name}
+                details={[item.exchange_title && t('reviews.forExchange', { title: item.exchange_title })]}
+                className="rounded-xl"
+                contentClassName="flex-row items-center gap-3"
+                testID={`pending-review-member-${item.exchange_id}`}
+              >
                 <View
                   className="rounded-full p-1"
                   style={{ backgroundColor: withAlpha(primary, 0.1), borderWidth: 1, borderColor: withAlpha(primary, 0.18) }}
                 >
-                  <Avatar uri={item.receiver_avatar ?? undefined} name={item.receiver_name} size={44} />
+                  <Avatar uri={item.receiver_avatar ?? undefined} name={item.receiver_name} size={44} decorative />
                 </View>
                 <View className="min-w-0 flex-1 gap-1">
                   <Text className="text-[17px] font-bold leading-6" style={{ color: theme.text }} numberOfLines={1}>
@@ -388,7 +396,7 @@ function PendingList({
                     </Text>
                   ) : null}
                 </View>
-              </View>
+              </MemberLink>
 
               <HeroButton
                 size="sm"
@@ -481,7 +489,9 @@ function ReviewCard({
   const { t } = useTranslation(['profile']);
   const theme = useTheme();
   const primary = usePrimaryColor();
-  const displayName = review.is_anonymous ? t('reviews.anonymous') : userName(review.reviewer);
+  // A review the member wrote names who it is about: the server sends no writer with those.
+  const person = review.receiver ?? (review.is_anonymous ? null : review.reviewer);
+  const displayName = userName(person) || t(review.is_anonymous ? 'reviews.anonymous' : 'common:labels.member');
   const tone = Number(review.rating || 0) >= 4 ? '#f59e0b' : primary;
 
   return (
@@ -492,29 +502,34 @@ function ReviewCard({
     >
       <View className="absolute bottom-0 left-0 top-0 w-1.5" style={{ backgroundColor: tone }} />
       <HeroCard.Body className="gap-3 p-3.5 pl-5">
-        <View className="flex-row items-start gap-3">
-          <View
-            className="rounded-full p-1"
-            style={{ backgroundColor: withAlpha(tone, 0.1), borderWidth: 1, borderColor: withAlpha(tone, 0.18) }}
+        <View className="flex-row items-start justify-between gap-3">
+          <MemberLink
+            memberId={person?.id}
+            name={displayName}
+            details={[t('reviews.ratingLabel', { rating: review.rating })]}
+            className="min-w-0 flex-1 rounded-xl"
+            contentClassName="flex-row items-start gap-3"
+            testID={`review-member-${review.id}`}
           >
-            <Avatar uri={review.is_anonymous ? undefined : review.reviewer?.avatar_url ?? review.reviewer?.avatar ?? undefined} name={displayName} size={44} />
-          </View>
-          <View className="min-w-0 flex-1 gap-1">
-            <View className="flex-row items-start justify-between gap-3">
-              <View className="min-w-0 flex-1 gap-1">
-                <Text className="text-[17px] font-bold leading-6" style={{ color: theme.text }} numberOfLines={1}>
-                  {displayName}
-                </Text>
-                <StarRating rating={review.rating} />
-              </View>
-              {canDelete ? (
-                <HeroButton size="sm" variant="danger-soft" onPress={onDelete} isDisabled={isDeleting} accessibilityLabel={t('reviews.delete')}>
-                  <Ionicons name="trash-outline" size={16} color={theme.error} />
-                  <HeroButton.Label>{t('reviews.delete')}</HeroButton.Label>
-                </HeroButton>
-              ) : null}
+            <View
+              className="rounded-full p-1"
+              style={{ backgroundColor: withAlpha(tone, 0.1), borderWidth: 1, borderColor: withAlpha(tone, 0.18) }}
+            >
+              <Avatar uri={person?.avatar_url ?? person?.avatar ?? undefined} name={displayName} size={44} decorative />
             </View>
-          </View>
+            <View className="min-w-0 flex-1 gap-1">
+              <Text className="text-[17px] font-bold leading-6" style={{ color: theme.text }} numberOfLines={1}>
+                {displayName}
+              </Text>
+              <StarRating rating={review.rating} />
+            </View>
+          </MemberLink>
+          {canDelete ? (
+            <HeroButton size="sm" variant="danger-soft" onPress={onDelete} isDisabled={isDeleting} accessibilityLabel={t('reviews.delete')}>
+              <Ionicons name="trash-outline" size={16} color={theme.error} />
+              <HeroButton.Label>{t('reviews.delete')}</HeroButton.Label>
+            </HeroButton>
+          ) : null}
         </View>
         {review.comment ? (
           <Surface

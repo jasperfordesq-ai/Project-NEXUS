@@ -1272,4 +1272,48 @@ describe('what a card remembers, says and offers (home screen review, 25 Dec 202
     expect(getByText('readMore')).toBeTruthy();
     expect(queryByText('detail.post')).toBeNull();
   });
+
+  describe("the author's name", () => {
+    it('opens their profile', () => {
+      const { router } = require('expo-router');
+      const { getByTestId } = render(<FeedItem item={card({ type: 'event', id: 9, user_id: 31 })} />);
+      fireEvent.press(getByTestId('feed-author-event-9'));
+      expect(router.push).toHaveBeenCalledTimes(1);
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/member-profile', params: { id: '31' } });
+    });
+
+    it('also opens it from the post\'s own page', () => {
+      const { router } = require('expo-router');
+      const { getByTestId } = render(<FeedItem item={card({ type: 'post', id: 9, user_id: 31 })} disableDetailNavigation />);
+      fireEvent.press(getByTestId('feed-author-post-9'));
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/member-profile', params: { id: '31' } });
+    });
+
+    it('never likes the post, even when it is tapped twice', () => {
+      const { router } = require('expo-router');
+      const { toggleReaction, toggleLike } = require('@/lib/api/feed');
+      const { getByTestId } = render(<FeedItem item={card({ type: 'post', id: 9, user_id: 31 })} />);
+      fireEvent.press(getByTestId('feed-author-post-9'));
+      fireEvent.press(getByTestId('feed-author-post-9'));
+      expect(router.push).toHaveBeenCalledTimes(1);
+      for (const send of [toggleReaction, toggleLike]) if (send) expect(send).not.toHaveBeenCalled();
+    });
+
+    it("is a link to the person a review is about on the review's own page, where no button leads there", () => {
+      const { router } = require('expo-router');
+      const review = card({ type: 'review', id: 9, user_id: 31, receiver: { id: 44, name: 'Cara' } });
+      const list = render(<FeedItem item={review} />);
+      expect(list.queryByTestId('feed-reviewed-9')).toBeNull();
+      list.unmount();
+      const page = render(<FeedItem item={review} disableDetailNavigation />);
+      fireEvent.press(page.getByTestId('feed-reviewed-9'));
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/member-profile', params: { id: '44' } });
+    });
+
+    it('is not a link when nobody is behind it', () => {
+      const { queryByTestId, getByText } = render(<FeedItem item={card({ type: 'post', id: 9, user_id: 0, author_name: 'Member' })} />);
+      expect(getByText('Member')).toBeTruthy();
+      expect(queryByTestId('feed-author-post-9')).toBeNull();
+    });
+  });
 });

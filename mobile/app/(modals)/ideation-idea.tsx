@@ -19,6 +19,7 @@ import { useAppToast } from '@/components/ui/AppToast';
 import EmptyState from '@/components/ui/EmptyState';
 import Input from '@/components/ui/Input';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import MemberLink from '@/components/MemberLink';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import { Chip } from '@/components/ui/StatusChip';
 import {
@@ -284,7 +285,11 @@ function IdeationIdeaScreen() {
                   </> : <>
                     <Text accessibilityRole="header" className="text-2xl font-bold" style={{ color: theme.text }}>{idea.title}</Text>
                     <View className="flex-row flex-wrap gap-2"><Chip size="sm" variant="secondary"><Chip.Label>{t(`ideation:ideaStatus.${idea.status}`)}</Chip.Label></Chip><Chip size="sm" variant="secondary"><Chip.Label>{t('ideation:votesCount', { count: idea.votes_count ?? 0 })}</Chip.Label></Chip></View>
-                    {idea.creator?.name ? <Text className="text-sm" style={{ color: theme.textSecondary }}>{t('ideation:idea_detail.submitted_by', { name: idea.creator.name })}</Text> : null}
+                    {idea.creator?.name ? (
+                      <MemberLink memberId={idea.creator.id} name={idea.creator.name} details={[t('ideation:idea_detail.submitted_by', { name: idea.creator.name })]} className="rounded-xl" contentClassName="min-h-12 justify-center" testID="idea-author">
+                        <Text className="text-sm" style={{ color: theme.textSecondary }}>{t('ideation:idea_detail.submitted_by', { name: idea.creator.name })}</Text>
+                      </MemberLink>
+                    ) : null}
                     <Text className="text-base leading-7" style={{ color: theme.textSecondary }}>{stripHtml(idea.description)}</Text>
             <ContentTranslation contentType="ideation_idea" contentId={idea.id} fields={{ title: idea.title, body: idea.description }} />
                     <View className="flex-row gap-2">
@@ -310,7 +315,9 @@ function IdeationIdeaScreen() {
                   <HeroButton testID="ideation-comment-submit" isDisabled={!comment.trim() || isPosting} onPress={() => void postComment()}><HeroButton.Label>{isPosting ? t('ideation:form.saving') : t('ideation:comments.add_button')}</HeroButton.Label></HeroButton>
                   {commentsState.isLoading && !commentsState.data ? <LoadingSpinner /> : commentsState.error ? <EmptyState icon="warning-outline" title={t('ideation:comments.load_error')} subtitle={commentsState.error} actionLabel={t('ideation:actions.retry')} onAction={commentsState.refresh} /> : (commentsState.data?.items.length ?? 0) === 0 ? <EmptyState icon="chatbubble-outline" title={t('ideation:comments.empty_title')} subtitle={t('ideation:comments.empty_description')} /> : commentsState.data?.items.map((item) => (
                     <View key={item.id} className="gap-1 border-t border-divider py-3">
-                      <Text className="text-sm font-semibold" style={{ color: theme.text }}>{item.author?.name ?? t('common:unknown')}</Text>
+                      <MemberLink memberId={item.author?.id} name={item.author?.name || t('common:unknown')} className="rounded-xl" contentClassName="min-h-12 justify-center" testID={`idea-comment-author-${item.id}`}>
+                        <Text className="text-sm font-semibold" style={{ color: theme.text }}>{item.author?.name || t('common:unknown')}</Text>
+                      </MemberLink>
                       <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{item.body}</Text>
                       {/* Their own comment only. The server refuses anyone else, and an
                           offer that is always refused is worse than no offer. */}

@@ -31,6 +31,7 @@ import { Button as HeroButton } from '@/components/ui/NativeButton';
 import { useTranslation } from 'react-i18next';
 
 import AppTopBar from '@/components/ui/AppTopBar';
+import MemberLink from '@/components/MemberLink';
 import Avatar from '@/components/ui/Avatar';
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
@@ -427,11 +428,19 @@ function GroupDiscussionScreenInner() {
                     </Chip>
                   ) : null}
                 </View>
-                <View className="flex-row items-center gap-3">
+                <MemberLink
+                  memberId={discussion.author?.id}
+                  name={discussion.author?.name || t('common:unknown')}
+                  details={[formatWhen(discussion.created_at)]}
+                  className="rounded-xl"
+                  contentClassName="min-h-12 flex-row items-center gap-3"
+                  testID={"group-discussion-author"}
+                >
                   <Avatar
                     uri={discussion.author?.avatar_url ?? undefined}
                     name={discussion.author?.name ?? '?'}
                     size={32}
+                    decorative
                   />
                   <View className="min-w-0 flex-1">
                     <Text
@@ -439,13 +448,13 @@ function GroupDiscussionScreenInner() {
                       style={{ color: theme.text }}
                       numberOfLines={1}
                     >
-                      {discussion.author?.name ?? t('common:unknown')}
+                      {discussion.author?.name || t('common:unknown')}
                     </Text>
                     <Text className="text-xs" style={{ color: theme.textSecondary }}>
                       {formatWhen(discussion.created_at)}
                     </Text>
                   </View>
-                </View>
+                </MemberLink>
                 {toPlainText(discussion.content) ? (
                   <Text className="text-sm leading-5" style={{ color: theme.text }}>
                     {toPlainText(discussion.content)}
@@ -482,11 +491,19 @@ function GroupDiscussionScreenInner() {
           {messages.map((message) => (
             <HeroCard key={message.id} className="rounded-panel p-0">
               <HeroCard.Body className="gap-2 p-4">
-                <View className="flex-row items-center gap-3">
+                <MemberLink
+                  memberId={message.author?.id}
+                  name={message.author?.name || t('common:unknown')}
+                  details={[formatWhen(message.created_at)]}
+                  className="rounded-xl"
+                  contentClassName="min-h-12 flex-row items-center gap-3"
+                  testID={`group-discussion-reply-author-${message.id}`}
+                >
                   <Avatar
                     uri={message.author?.avatar_url ?? undefined}
                     name={message.author?.name ?? '?'}
                     size={28}
+                    decorative
                   />
                   <View className="min-w-0 flex-1">
                     <Text
@@ -494,13 +511,13 @@ function GroupDiscussionScreenInner() {
                       style={{ color: theme.text }}
                       numberOfLines={1}
                     >
-                      {message.author?.name ?? t('common:unknown')}
+                      {message.author?.name || t('common:unknown')}
                     </Text>
                     <Text className="text-xs" style={{ color: theme.textSecondary }}>
                       {formatWhen(message.created_at)}
                     </Text>
                   </View>
-                </View>
+                </MemberLink>
                 <Text className="text-sm leading-5" style={{ color: theme.text }}>
                   {toPlainText(message.content)}
                 </Text>

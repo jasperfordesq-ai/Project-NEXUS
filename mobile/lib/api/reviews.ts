@@ -20,7 +20,10 @@ export interface ReviewItem {
   rating: number;
   comment?: string | null;
   is_anonymous?: boolean;
+  /** Who wrote it. Sent with received reviews only. */
   reviewer?: ReviewUser | null;
+  /** Who it is about. Sent with given reviews only. */
+  receiver?: ReviewUser | null;
   reviewer_id?: number | string | null;
   receiver_id?: number | string | null;
   created_at: string;

@@ -29,6 +29,7 @@ import { describeApiError } from '@/lib/api/describeApiError';
 import { toPlainText } from '@/lib/utils/plainText';
 import { ApiResponseError } from '@/lib/api/client';
 import BottomSheet from '@/components/ui/BottomSheet';
+import MemberLink from '@/components/MemberLink';
 import NativePressable from '@/components/ui/NativePressable';
 import type { CommentTargetType } from '@/lib/api/comments';
 import { announceListingSaved } from '@/lib/listings/listingChanges';
@@ -659,6 +660,7 @@ function FeedItemInner({
   const imageUrl = resolveImageUrl(item.image_url);
   const author = getFeedAuthor(item, t('stories.member'));
   const authorName = author.name;
+  const createdLabel = item.created_at ? formatRelativeTime(item.created_at) : '';
   const detailTarget = disableDetailNavigation ? null : getDetailTarget(item);
   /*
     `disableDetailNavigation` is only ever set by the post's own page, so it is the honest
@@ -876,13 +878,19 @@ function FeedItemInner({
           ]}
         />
         {/*
-          🔴 Not one single stop on iPhone. A Pressable is `accessible` by default, and iOS then
-          offers VoiceOver the whole block as one element and hides the buttons inside it — "…"
-          (hide, mute, report), "Read more" and the link button. Android keeps inner buttons
-          reachable, and reads the text as one clear pass, so it stays as it was there.
+          Outside the double-tap area below: a link inside it would be read after the whole post,
+          so nobody would hear whose post it is until the end.
         */}
-        <Pressable onPress={handleDoubleTap} accessible={Platform.OS !== 'ios'}>
-          <HeroCard.Header className="flex-row items-center gap-3 px-4 pb-2 pt-4">
+        <HeroCard.Header className="flex-row items-center gap-3 px-4 pb-2 pt-4">
+          <MemberLink
+            memberId={author.id}
+            name={authorName}
+            details={[createdLabel, item.type !== 'post' && typeLabel, item.is_official && t('official')]}
+            onPressWithoutProfile={handleDoubleTap}
+            className="min-w-0 flex-1 rounded-xl"
+            contentClassName="min-h-12 flex-row items-center gap-3"
+            testID={`feed-author-${item.type}-${item.id}`}
+          >
             {/*
               Decorative here: the name is the very next thing read, so a labelled avatar
               made TalkBack say it twice — "E2E UserA, E2E UserA" — with heroui's own
@@ -899,9 +907,7 @@ function FeedItemInner({
                 {authorName}
               </Text>
               <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
-                <Text className="text-xs" style={{ color: theme.textSecondary }}>
-                  {item.created_at ? formatRelativeTime(item.created_at) : ''}
-                </Text>
+                <Text className="text-xs" style={{ color: theme.textSecondary }}>{createdLabel}</Text>
                 {item.type !== 'post' ? (
                   <Chip size="sm" variant="soft" color={getTypeColor(item.type)}>
                     <Ionicons name={getTypeIcon(item.type)} size={12} color={typeConfig.strip[1]} />
@@ -915,19 +921,26 @@ function FeedItemInner({
                 ) : null}
               </View>
             </View>
-            <HeroButton
-              isIconOnly
-              size="sm"
-              // 48dp square — Android's guidance, measured rather than eyeballed.
-              className="h-12 w-12"
-              variant="ghost"
-              onPress={() => setActionSheetVisible(true)}
-              accessibilityLabel={t('moreOptions')}
-            >
-              <Ionicons name="ellipsis-horizontal" size={20} color={theme.textMuted} />
-            </HeroButton>
-          </HeroCard.Header>
-
+          </MemberLink>
+          <HeroButton
+            isIconOnly
+            size="sm"
+            // 48dp square — Android's guidance, measured rather than eyeballed.
+            className="h-12 w-12"
+            variant="ghost"
+            onPress={() => setActionSheetVisible(true)}
+            accessibilityLabel={t('moreOptions')}
+          >
+            <Ionicons name="ellipsis-horizontal" size={20} color={theme.textMuted} />
+          </HeroButton>
+        </HeroCard.Header>
+        {/*
+          🔴 Not one single stop on iPhone. A Pressable is `accessible` by default, and iOS then
+          offers VoiceOver the whole block as one element and hides the buttons inside it
+          ("Read more" and the link button). Android keeps inner buttons
+          reachable, and reads the text as one clear pass, so it stays as it was there.
+        */}
+        <Pressable onPress={handleDoubleTap} accessible={Platform.OS !== 'ios'}>
           <HeroCard.Body className="gap-3 px-4 pb-4 pt-1">
             {title ? (
               <Text className="text-lg font-bold leading-6" style={{ color: theme.text }}>
@@ -950,7 +963,17 @@ function FeedItemInner({
                   </View>
                 ) : null}
                 {reviewedName ? (
-                  <Text className="text-sm font-semibold" style={{ color: theme.text }}>{t('reviewOf', { name: reviewedName })}</Text>
+                  // In a list the button below opens them; the review's own page has no such button.
+                  <MemberLink
+                    memberId={isDetailView ? item.receiver?.id : null}
+                    name={reviewedName}
+                    details={[t('reviewOf', { name: reviewedName })]}
+                    className="rounded-xl"
+                    contentClassName={isDetailView ? 'min-h-12 justify-center' : undefined}
+                    testID={`feed-reviewed-${item.id}`}
+                  >
+                    <Text className="text-sm font-semibold" style={{ color: theme.text }}>{t('reviewOf', { name: reviewedName })}</Text>
+                  </MemberLink>
                 ) : null}
               </View>
             ) : null}

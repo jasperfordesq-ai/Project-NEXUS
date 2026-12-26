@@ -430,4 +430,14 @@ describe('GroupDiscussionScreen', () => {
     await waitFor(() => expect(getByTestId('group-discussion-invalid')).toBeTruthy());
     expect(mockGetThread).not.toHaveBeenCalled();
   });
+
+  it('opens the profile of whoever started it, and of whoever replied', async () => {
+    const { router } = require('expo-router');
+    mockGetThread.mockResolvedValue(THREAD);
+    const { findByTestId, getByTestId } = render(<GroupDiscussionScreen />);
+    fireEvent.press(await findByTestId('group-discussion-author'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/member-profile', params: { id: '3' } });
+    fireEvent.press(getByTestId(`group-discussion-reply-author-${THREAD.data.messages[0].id}`));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/member-profile', params: { id: '5' } });
+  });
 });
