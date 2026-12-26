@@ -2130,8 +2130,10 @@ class FederationExternalWebhookController extends BaseApiController
             $receiverTenantId = (int) $transaction->receiver_tenant_id;
 
             if (empty($transaction->notification_sent_at)) {
-                LocaleContext::withLocale($receiver, function () use ($partner, $amount, $receiverUserId, $receiverTenantId, $senderName) {
+                LocaleContext::withLocale($receiver, function () use ($partner, $amount, $receiverUserId, $receiverTenantId, $senderName, $transactionId) {
                     $partnerName = $partner->name ?? __('api.external_partner_fallback');
+                    // The wallet addresses a partner's credit by a negative number
+                    // (WalletController::showTransaction).
                     $notifyMessage = __('svc_notifications.federation.transaction_received', [
                         'amount' => rtrim(rtrim(number_format($amount, 2), '0'), '.'),
                         'sender' => $senderName,
@@ -2140,12 +2142,12 @@ class FederationExternalWebhookController extends BaseApiController
                     Notification::createNotification(
                         $receiverUserId,
                         $notifyMessage,
-                        '/wallet',
+                        '/wallet?transaction=-' . $transactionId,
                         'federation_transaction',
                         false,
                         $receiverTenantId
                     );
-                    \App\Services\NotificationDispatcher::fanOutPush((int) ($receiverUserId), 'federation_transaction', $notifyMessage, '/wallet');
+                    \App\Services\NotificationDispatcher::fanOutPush((int) ($receiverUserId), 'federation_transaction', $notifyMessage, '/wallet?transaction=-' . $transactionId);
                 });
 
                 DB::table('federation_transactions')
@@ -2165,7 +2167,8 @@ class FederationExternalWebhookController extends BaseApiController
                 $senderName,
                 (string) ($partner->name ?? __('api.external_partner_fallback')),
                 $amount,
-                $description
+                $description,
+                -$transactionId
             );
 
             DB::table('federation_transactions')

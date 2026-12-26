@@ -268,16 +268,16 @@ class AdminWalletGrantController extends BaseApiController
         // Notify user of credit grant — rendered in the recipient's preferred
         // language (bell + device push), not the admin's request locale.
         try {
-            LocaleContext::withLocale($user, function () use ($userId, $amount) {
+            LocaleContext::withLocale($user, function () use ($userId, $amount, $grantId) {
                 $unit = trans_choice('api_controllers_3.wallet_admin.hours_unit', (float) $amount);
                 $msg = __('api_controllers_3.wallet_admin.grant_received', ['amount' => $amount, 'unit' => $unit]);
                 \App\Models\Notification::createNotification(
                     $userId,
                     $msg,
-                    '/wallet',
+                    '/wallet?transaction=' . (int) $grantId,
                     'transaction'
                 );
-                \App\Services\NotificationDispatcher::fanOutPush((int) ($userId), 'transaction', $msg, '/wallet');
+                \App\Services\NotificationDispatcher::fanOutPush((int) ($userId), 'transaction', $msg, '/wallet?transaction=' . (int) $grantId);
             });
         } catch (\Throwable $e) {
             \Log::warning('Admin grant notification failed', ['user_id' => $userId, 'error' => $e->getMessage()]);

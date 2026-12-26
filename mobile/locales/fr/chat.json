@@ -41,6 +41,13 @@
       "marketplace": "Marché",
       "kb": "Base de connaissances",
       "wallet": "Portefeuille"
+    },
+    "wallet": {
+      "balance": "Votre solde",
+      "hours": "{{count}} heures",
+      "hours_one": "{{count}} heure",
+      "hours_other": "{{count}} heures",
+      "recent": "Transactions des 30 derniers jours : {{total}}"
     }
   },
   "feedback": {

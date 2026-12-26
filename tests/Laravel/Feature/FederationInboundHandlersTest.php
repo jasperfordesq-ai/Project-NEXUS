@@ -1014,8 +1014,14 @@ class FederationInboundHandlersTest extends TestCase
             ->where('tenant_id', $this->testTenantId)
             ->where('user_id', $recipient->id)
             ->where('type', 'federation_transaction')
-            ->where('link', '/wallet')
+            // A partner's credit is addressed by a negative number (WalletController::showTransaction).
+            ->where('link', '/wallet?transaction=-' . $repaired->id)
             ->count());
+        $this->assertStringContainsString('/wallet?transaction=-' . $repaired->id . '"', $repairMailer->sends[0]['body']);
+        $this->assertNotNull(TenantContext::runForTenant(
+            $this->testTenantId,
+            fn () => app(\App\Services\WalletService::class)->getFederationTransaction((int) $repaired->id, (int) $recipient->id),
+        ));
     }
 
     public function test_transaction_completed_without_external_transaction_id_is_rejected_before_credit(): void

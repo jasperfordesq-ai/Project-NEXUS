@@ -819,8 +819,15 @@ export function mapSystemPathToNativeRoute(rawPath: string | null): string | nul
     case 'endorsements':
       return appendParams('/(modals)/endorsements', params);
 
-    case 'wallet':
-      return appendParams('/(modals)/wallet', params);
+    case 'wallet': {
+      // A wallet notice about one transaction: `/wallet?transaction=57`. The websites have
+      // no page for one transaction and ignore the parameter, so they show the wallet.
+      const { transaction, ...walletParams } = params;
+      const transactionId = id === 'transactions' ? detail : transaction;
+      return transactionId && isWalletTransactionId(transactionId)
+        ? appendParams('/(modals)/wallet-transaction', { id: transactionId })
+        : appendParams('/(modals)/wallet', walletParams);
+    }
 
     case 'achievements':
       return appendParams('/(modals)/achievements', params);
@@ -1077,6 +1084,11 @@ function appendParams(pathname: string, params: Record<string, string | undefine
   });
   const query = searchParams.toString();
   return query ? `${pathname}?${query}` : pathname;
+}
+
+/** Credits from an external partner are addressed by a negative number (WalletController::showTransaction). */
+function isWalletTransactionId(value: string): boolean {
+  return /^-?[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 }
 
 function isCreateAlias(value: string | undefined): boolean {

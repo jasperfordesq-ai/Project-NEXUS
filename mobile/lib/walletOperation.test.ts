@@ -4,7 +4,8 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import * as SecureStore from 'expo-secure-store';
-import { reserveWalletOperation, completeWalletOperation, WALLET_OPERATION_UNRESOLVED_CODE } from './walletOperation';
+import { ApiResponseError } from '@/lib/api/client';
+import { reserveWalletOperation, completeWalletOperation, settleFailedWalletOperation, WALLET_OPERATION_UNRESOLVED_CODE } from './walletOperation';
 import { getWalletOperationStatus } from '@/lib/api/wallet';
 jest.mock('@/lib/api/wallet', () => ({ getWalletOperationStatus: jest.fn() }));
 const mockIdentity = { user: 1, tenant: 'one' };
@@ -145,4 +146,132 @@ it.each(['user', 'tenant'] as const)('rejects recovery when the %s changes while
   });
   await expect(reserveWalletOperation('transfer', intent)).rejects.toThrow();
   expect(JSON.parse(persisted.get(saved.storageKey)!).key).toBe(saved.key);
+});
+
+/*
+  🔴 A transfer the server REFUSED ("not enough credits", "that member cannot receive credits")
+  left its key behind. Twenty-three hours later the same details were blocked as "an earlier
+  wallet action is still unconfirmed", although nothing had ever been sent.
+*/
+describe('after a failure', () => {
+  const refusal = (status: number, code?: string) => new ApiResponseError(status, 'Refused', undefined, code);
+
+  it.each([
+    [400, 'INSUFFICIENT_FUNDS'], [400, 'DONATION_FAILED'], [403, 'SAFEGUARDING_CONTACT_RESTRICTED'], [404, 'NOT_FOUND'], [422, 'VALIDATION_ERROR'],
+  ])('releases a fresh key when the server refuses with %s %s', async (status, code) => {
+    const first = await reserveWalletOperation('transfer', '[2,3,"help"]');
+    expect(await settleFailedWalletOperation(first, refusal(status, code))).toBe('refused');
+    expect(persisted.has(first.storageKey)).toBe(false);
+    const next = await reserveWalletOperation('transfer', '[2,3,"help"]');
+    expect(next.key).not.toBe(first.key);
+  });
+
+  it.each([0, 408, 409, 429, 500, 503])('keeps the key after status %s', async (status) => {
+    const first = await reserveWalletOperation('transfer', '[2,3,"help"]');
+    expect(await settleFailedWalletOperation(first, refusal(status))).not.toBe('refused');
+    expect((await reserveWalletOperation('transfer', '[2,3,"help"]')).key).toBe(first.key);
+  });
+
+  /*
+    🔴 The server answers 422 TRANSFER_FAILED for anything it did not expect, including a database
+    fault AFTER the credits moved. And this app raises its own 401, with no code, when an answer
+    arrives after the member has signed out. Neither says that nothing was sent.
+  */
+  it.each([
+    [422, 'TRANSFER_FAILED'], [422, 'EXTERNAL_TX_FAILED'], [422, undefined], [401, undefined], [403, undefined], [429, undefined], [429, 'DUPLICATE_REQUEST'], [409, 'DUPLICATE_TRANSACTION'],
+  ])('does not take %s %s as proof that nothing was sent', async (status, code) => {
+    const first = await reserveWalletOperation('transfer', '[2,3,"help"]');
+    expect(await settleFailedWalletOperation(first, refusal(status, code))).toBe('uncertain');
+    const again = await reserveWalletOperation('transfer', '[2,3,"help"]');
+    expect(again).toMatchObject({ key: first.key, uncertain: true });
+  });
+
+  describe.each([
+    [429, 'RATE_LIMIT_EXCEEDED'], [429, 'rate_limited'], [409, 'SAFEGUARDING_JURISDICTION_REQUIRED'],
+  ])('when it was turned away before anything was sent (%s %s)', (status, code) => {
+    it('keeps the key without calling it uncertain, so a later refusal ends it', async () => {
+      const first = await reserveWalletOperation('transfer', '[2,3,"help"]');
+      expect(await settleFailedWalletOperation(first, refusal(status, code))).toBe('retry');
+      const second = await reserveWalletOperation('transfer', '[2,3,"help"]');
+      expect(second.key).toBe(first.key);
+      expect(await settleFailedWalletOperation(second, refusal(400, 'INSUFFICIENT_FUNDS'))).toBe('refused');
+      expect(persisted.size).toBe(0);
+    });
+
+    it('does not block the same transfer a day later', async () => {
+      const first = await reserveWalletOperation('transfer', '[2,3,"help"]');
+      await settleFailedWalletOperation(first, refusal(status, code));
+      const saved = JSON.parse(persisted.get(first.storageKey)!);
+      persisted.set(first.storageKey, JSON.stringify({ ...saved, createdAt: Date.now() - 48 * 60 * 60 * 1000 }));
+      expect((await reserveWalletOperation('transfer', '[2,3,"help"]')).createdAt).toBeGreaterThan(Date.now() - 60_000);
+    });
+
+    it('forgets that nothing was sent as soon as the key is used again', async () => {
+      const first = await reserveWalletOperation('transfer', '[2,3,"help"]');
+      await settleFailedWalletOperation(first, refusal(status, code));
+      const second = await reserveWalletOperation('transfer', '[2,3,"help"]');
+      await settleFailedWalletOperation(second, refusal(0));
+      const third = await reserveWalletOperation('transfer', '[2,3,"help"]');
+      expect(await settleFailedWalletOperation(third, refusal(400, 'INSUFFICIENT_FUNDS'))).toBe('uncertain');
+      expect(third.key).toBe(first.key);
+    });
+
+    it('stays uncertain when an earlier attempt had no answer', async () => {
+      const first = await reserveWalletOperation('transfer', '[2,3,"help"]');
+      await settleFailedWalletOperation(first, refusal(0));
+      const second = await reserveWalletOperation('transfer', '[2,3,"help"]');
+      expect(await settleFailedWalletOperation(second, refusal(status, code))).toBe('uncertain');
+      expect(await reserveWalletOperation('transfer', '[2,3,"help"]')).toMatchObject({ key: first.key, uncertain: true });
+    });
+  });
+
+  it.each(['one after the other', 'at the same moment'])('never releases a key that a second send took up, %s', async (timing) => {
+    const intent = '[2,3,"help"]';
+    const [first] = timing === 'at the same moment'
+      ? await Promise.all([reserveWalletOperation('transfer', intent), reserveWalletOperation('transfer', intent)])
+      : [await reserveWalletOperation('transfer', intent), await reserveWalletOperation('transfer', intent)];
+    // The second may have moved credits with this key, whatever the first was told.
+    await settleFailedWalletOperation(first, refusal(400, 'INSUFFICIENT_FUNDS'));
+    expect(JSON.parse(persisted.get(first.storageKey)!).key).toBe(first.key);
+    await settleFailedWalletOperation(first, refusal(429, 'RATE_LIMIT_EXCEEDED'));
+    expect(await reserveWalletOperation('transfer', intent)).toMatchObject({ key: first.key, uncertain: true });
+  });
+
+  it('keeps the key when the failure was not an answer from the server at all', async () => {
+    const first = await reserveWalletOperation('transfer', '[2,3,"help"]');
+    expect(await settleFailedWalletOperation(first, new Error('Network request failed'))).toBe('uncertain');
+    expect((await reserveWalletOperation('transfer', '[2,3,"help"]')).key).toBe(first.key);
+  });
+
+  it('keeps the key when a refusal follows an attempt nobody had an answer to', async () => {
+    const first = await reserveWalletOperation('transfer', '[2,3,"help"]');
+    await settleFailedWalletOperation(first, refusal(0));
+    // The first attempt may have moved the credits, which is why the second is refused.
+    const second = await reserveWalletOperation('transfer', '[2,3,"help"]');
+    expect(await settleFailedWalletOperation(second, refusal(400, 'INSUFFICIENT_FUNDS'))).toBe('uncertain');
+    expect((await reserveWalletOperation('transfer', '[2,3,"help"]')).key).toBe(first.key);
+  });
+
+  it('treats a key left by a caller that records nothing, or by an older app, as uncertain', async () => {
+    const first = await reserveWalletOperation('federation', '[1,5,2,"help"]');
+    let reloaded!: typeof import('./walletOperation');
+    jest.isolateModules(() => { reloaded = require('./walletOperation'); });
+    const again = await reloaded.reserveWalletOperation('federation', '[1,5,2,"help"]');
+    expect(again).toMatchObject({ key: first.key, uncertain: true });
+    expect(await settleFailedWalletOperation(again, refusal(422, 'INVALID_AMOUNT'))).toBe('uncertain');
+    expect(persisted.has(first.storageKey)).toBe(true);
+  });
+
+  it('never releases a newer key that has taken the same place', async () => {
+    const first = await reserveWalletOperation('transfer', '[2,3,"help"]');
+    persisted.set(first.storageKey, JSON.stringify({ ...first, key: 'newer' }));
+    await settleFailedWalletOperation(first, refusal(400, 'NOT_FOUND'));
+    expect(JSON.parse(persisted.get(first.storageKey)!).key).toBe('newer');
+  });
+
+  it('does not throw when secure storage cannot delete the refused key', async () => {
+    const first = await reserveWalletOperation('transfer', '[2,3,"help"]');
+    jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error('Locked'));
+    await expect(settleFailedWalletOperation(first, refusal(400, 'NOT_FOUND'))).resolves.toBe('refused');
+  });
 });

@@ -601,6 +601,11 @@
           "input": "/settings?tab=linked-accounts",
           "expected": "native",
           "native_href": "/(modals)/settings-linked-accounts?tab=linked-accounts"
+        },
+        {
+          "input": "/wallet?transaction=1",
+          "expected": "native",
+          "native_href": "/(modals)/wallet-transaction?id=1"
         }
       ]
     },

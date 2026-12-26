@@ -11,6 +11,7 @@ use App\Services\WalletService;
 use App\Support\Authorization\AdminTier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 /**
  * WalletController - Time-credit wallet operations.
@@ -93,8 +94,11 @@ class WalletController extends BaseApiController
 
         // Single source of truth: the same effective cap transfer() enforces, so
         // the UI never advertises a limit the server does not apply.
+        $max = $this->walletService->maxTransferAmount($this->getTenantId());
+
         return $this->respondWithData([
-            'max_transfer' => (int) $this->walletService->maxTransferAmount($this->getTenantId()),
+            // A whole number stays a whole number; a limit such as 2.5 is not cut to 2.
+            'max_transfer' => floor($max) === $max ? (int) $max : $max,
         ]);
     }
 
@@ -122,7 +126,7 @@ class WalletController extends BaseApiController
     /**
      * List transaction history for the authenticated user.
      *
-     * Query params: type (all|sent|received), cursor, per_page (default 20, max 100).
+     * Query params: type (all|sent|received|pending), cursor (opaque), per_page (default 20, max 100).
      */
     public function transactions(): JsonResponse
     {
@@ -204,6 +208,13 @@ class WalletController extends BaseApiController
             return $this->safeguardingPolicyError($e);
         } catch (\InvalidArgumentException $e) {
             return $this->respondWithError('VALIDATION_ERROR', $e->getMessage(), null, 400);
+        } catch (\PDOException $e) {
+            // A database fault is a RuntimeException too. It must not be answered
+            // as a refusal: a client told "refused" may send the credits again,
+            // and the raw database message is not the member's to read.
+            Log::error('Wallet transfer failed on a database fault', ['user_id' => $userId, 'error' => $e->getMessage()]);
+
+            return $this->respondServerError(__('api.server_error'));
         } catch (\RuntimeException $e) {
             $code = 'TRANSFER_FAILED';
             $status = 422;
@@ -218,6 +229,8 @@ class WalletController extends BaseApiController
             } elseif ($msg === __('api.wallet_transfer_self_forbidden')) {
                 $code = 'VALIDATION_ERROR';
                 $status = 400;
+            } elseif ($msg === __('api.wallet_transfer_recipient_inactive')) {
+                $code = 'RECIPIENT_INACTIVE';
             } elseif ($msg === __('api.wallet_transfer_duplicate')) {
                 // A concurrent in-flight duplicate of this transfer (the original
                 // hasn't committed yet). 409 so the client can stop retrying.

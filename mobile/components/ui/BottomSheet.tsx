@@ -9,6 +9,7 @@ import { BottomSheet as HeroBottomSheet } from 'heroui-native';
 import { BottomSheetFooter, BottomSheetScrollView, type BottomSheetFooterProps } from '@gorhom/bottom-sheet';
 import { useFocusEffect } from 'expo-router';
 import { useBottomInset } from '@/lib/ui/rootInsets';
+import { TenantContextBridge, useOptionalTenantContext } from '@/lib/context/TenantContext';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { useDeferredBottomSheetState } from './useDeferredBottomSheetState';
 import { SheetFormFocusContext, fieldScrollDelta, sheetViewportBounds } from './sheetFormFocus';
@@ -88,6 +89,9 @@ export default function BottomSheet({
 }: BottomSheetProps) {
   const { mounted: sheetMounted, open: sheetOpen, shouldHonorClose } = useDeferredBottomSheetState(visible);
   const theme = useTheme();
+  // Read out here: the contents are drawn above TenantProvider, where asking for the community closes
+  // the whole app. See TenantContextBridge. AuthProvider is NOT handed on: pass the member in.
+  const tenantContext = useOptionalTenantContext();
   const { fontScale, height: windowHeight } = useWindowDimensions();
   const [viewportHeight, setViewportHeight] = useState<number>();
   const viewportRef = useRef<View>(null);
@@ -244,6 +248,7 @@ export default function BottomSheet({
       }}
     >
       <HeroBottomSheet.Portal unstable_accessibilityContainerViewIsModal>
+        <TenantContextBridge value={tenantContext}>
         <InsideSheetContext.Provider value>
         <HeroBottomSheet.Overlay isCloseOnPress={dismissible} className="bg-black/55" />
         <HeroBottomSheet.Content
@@ -290,6 +295,7 @@ export default function BottomSheet({
           {body}
         </HeroBottomSheet.Content>
         </InsideSheetContext.Provider>
+        </TenantContextBridge>
       </HeroBottomSheet.Portal>
     </HeroBottomSheet>
   );

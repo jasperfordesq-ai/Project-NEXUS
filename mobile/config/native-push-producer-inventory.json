@@ -316,16 +316,16 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/AdminTimebankingController.php:407:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/AdminTimebankingController.php:409:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/AdminTimebankingController.php",
-            "line": 407,
+            "line": 409,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",
             "title_expression": null,
             "body_expression": "$msg",
             "type_expression": "transaction",
-            "link_expression": "/wallet",
+            "link_expression": "'/wallet?transaction=' . (int) $transactionId",
             "data_expression": null
         },
         {
@@ -446,22 +446,22 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/AdminVolunteerController.php:493:NotificationDispatcher::dispatch",
+            "id": "app/Http/Controllers/Api/AdminVolunteerController.php:495:NotificationDispatcher::dispatch",
             "file": "app/Http/Controllers/Api/AdminVolunteerController.php",
-            "line": 493,
+            "line": 495,
             "transport": "NotificationDispatcher::dispatch",
             "role": "producer",
             "recipient_expression": "$userId",
             "title_expression": null,
             "body_expression": "__('notifications.vol_hours_approved_paid_body', ['hours' => $hours])",
             "type_expression": "vol_hours_approved",
-            "link_expression": "/wallet",
+            "link_expression": "'/wallet?transaction=' . (int) $paymentTransactionId",
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/AdminVolunteerController.php:506:NotificationDispatcher::dispatch",
+            "id": "app/Http/Controllers/Api/AdminVolunteerController.php:508:NotificationDispatcher::dispatch",
             "file": "app/Http/Controllers/Api/AdminVolunteerController.php",
-            "line": 506,
+            "line": 508,
             "transport": "NotificationDispatcher::dispatch",
             "role": "producer",
             "recipient_expression": "$userId",
@@ -472,9 +472,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/AdminVolunteerController.php:518:NotificationDispatcher::dispatch",
+            "id": "app/Http/Controllers/Api/AdminVolunteerController.php:520:NotificationDispatcher::dispatch",
             "file": "app/Http/Controllers/Api/AdminVolunteerController.php",
-            "line": 518,
+            "line": 520,
             "transport": "NotificationDispatcher::dispatch",
             "role": "producer",
             "recipient_expression": "$userId",
@@ -485,9 +485,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/AdminVolunteerController.php:1114:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/AdminVolunteerController.php:1116:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/AdminVolunteerController.php",
-            "line": 1114,
+            "line": 1116,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $applicantId",
@@ -498,9 +498,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/AdminVolunteerController.php:1227:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/AdminVolunteerController.php:1229:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/AdminVolunteerController.php",
-            "line": 1227,
+            "line": 1229,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $applicantId",
@@ -520,7 +520,7 @@
             "title_expression": null,
             "body_expression": "$msg",
             "type_expression": "transaction",
-            "link_expression": "/wallet",
+            "link_expression": "'/wallet?transaction=' . (int) $grantId",
             "data_expression": null
         },
         {
@@ -563,9 +563,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/FederationController.php:1350:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/FederationController.php:1351:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/FederationController.php",
-            "line": 1350,
+            "line": 1351,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) (int) $input['reviewee_id']",
@@ -576,16 +576,16 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/FederationExternalWebhookController.php:2148:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/FederationExternalWebhookController.php:2150:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/FederationExternalWebhookController.php",
-            "line": 2148,
+            "line": 2150,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $receiverUserId",
             "title_expression": null,
             "body_expression": "$notifyMessage",
             "type_expression": "federation_transaction",
-            "link_expression": "/wallet",
+            "link_expression": "'/wallet?transaction=-' . $transactionId",
             "data_expression": null
         },
         {
@@ -611,7 +611,7 @@
             "title_expression": null,
             "body_expression": "$notifyMessage",
             "type_expression": "federation_transaction",
-            "link_expression": "/wallet",
+            "link_expression": "'/wallet?transaction=' . (int) $txId",
             "data_expression": null
         },
         {
@@ -845,7 +845,7 @@
             "title_expression": null,
             "body_expression": "__('notifications.credit_received', ['name' => $partnerName, 'amount' => round($hours, 2)])",
             "type_expression": "transaction",
-            "link_expression": "/wallet",
+            "link_expression": "'/wallet?transaction=' . (int) $txId",
             "data_expression": null
         },
         {
@@ -1248,7 +1248,7 @@
             "title_expression": null,
             "body_expression": "$content",
             "type_expression": "transaction",
-            "link_expression": "/wallet",
+            "link_expression": "'/wallet?transaction=' . (int) $transaction->id",
             "data_expression": null
         },
         {
@@ -1395,16 +1395,16 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/CreditDonationService.php:206:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/CreditDonationService.php:217:NotificationDispatcher::fanOutPush",
             "file": "app/Services/CreditDonationService.php",
-            "line": 206,
+            "line": 217,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $toUserId",
             "title_expression": null,
             "body_expression": "$message",
             "type_expression": "transaction",
-            "link_expression": "/wallet",
+            "link_expression": "'/wallet?transaction=' . (int) $transactionId",
             "data_expression": null
         },
         {
@@ -3072,22 +3072,22 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/VolunteerService.php:2420:NotificationDispatcher::dispatch",
+            "id": "app/Services/VolunteerService.php:2422:NotificationDispatcher::dispatch",
             "file": "app/Services/VolunteerService.php",
-            "line": 2420,
+            "line": 2422,
             "transport": "NotificationDispatcher::dispatch",
             "role": "producer",
             "recipient_expression": "$volunteerId",
             "title_expression": null,
             "body_expression": "__('notifications.vol_hours_approved_paid_body', ['hours' => $hours])",
             "type_expression": "vol_hours_approved",
-            "link_expression": "/wallet",
+            "link_expression": "'/wallet?transaction=' . (int) $paymentTransactionId",
             "data_expression": null
         },
         {
-            "id": "app/Services/VolunteerService.php:2433:NotificationDispatcher::dispatch",
+            "id": "app/Services/VolunteerService.php:2435:NotificationDispatcher::dispatch",
             "file": "app/Services/VolunteerService.php",
-            "line": 2433,
+            "line": 2435,
             "transport": "NotificationDispatcher::dispatch",
             "role": "producer",
             "recipient_expression": "$volunteerId",
@@ -3098,9 +3098,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/VolunteerService.php:2442:NotificationDispatcher::dispatch",
+            "id": "app/Services/VolunteerService.php:2444:NotificationDispatcher::dispatch",
             "file": "app/Services/VolunteerService.php",
-            "line": 2442,
+            "line": 2444,
             "transport": "NotificationDispatcher::dispatch",
             "role": "producer",
             "recipient_expression": "$volunteerId",
@@ -3111,9 +3111,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/VolunteerService.php:2451:NotificationDispatcher::dispatch",
+            "id": "app/Services/VolunteerService.php:2453:NotificationDispatcher::dispatch",
             "file": "app/Services/VolunteerService.php",
-            "line": 2451,
+            "line": 2453,
             "transport": "NotificationDispatcher::dispatch",
             "role": "producer",
             "recipient_expression": "$volunteerId",
@@ -3124,9 +3124,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/VolunteerService.php:3175:NotificationDispatcher::dispatch",
+            "id": "app/Services/VolunteerService.php:3177:NotificationDispatcher::dispatch",
             "file": "app/Services/VolunteerService.php",
-            "line": 3175,
+            "line": 3177,
             "transport": "NotificationDispatcher::dispatch",
             "role": "producer",
             "recipient_expression": "$volunteerId",

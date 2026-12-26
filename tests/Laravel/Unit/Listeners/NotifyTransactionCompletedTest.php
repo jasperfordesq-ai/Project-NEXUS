@@ -158,7 +158,7 @@ class NotifyTransactionCompletedTest extends TestCase
             ->first();
 
         $this->assertNotNull($bell, 'Receiver must get a bell notification of type=transaction');
-        $this->assertSame('/wallet', $bell->link);
+        $this->assertSame('/wallet?transaction=' . $this->transactionId, $bell->link);
     }
 
     public function test_bell_notification_message_contains_sender_name(): void
@@ -208,11 +208,11 @@ class NotifyTransactionCompletedTest extends TestCase
 
     public function test_sends_credit_received_email_to_receiver(): void
     {
-        // sendCreditEmail($receiverId, $senderName, $amount, $description)
+        // sendCreditEmail($receiverId, $senderName, $amount, $description, $transactionId)
         $this->dispatcherAlias
             ->shouldReceive('sendCreditEmail')
             ->once()
-            ->with($this->receiverId, 'Alice', 1.0, Mockery::any())
+            ->with($this->receiverId, 'Alice', 1.0, Mockery::any(), $this->transactionId)
             ->andReturn(true);
 
         (new NotifyTransactionCompleted())->handle($this->makeEvent(1.0));
@@ -230,11 +230,11 @@ class NotifyTransactionCompletedTest extends TestCase
 
     public function test_sends_credit_sent_email_to_sender(): void
     {
-        // sendCreditSentEmail($senderId, $recipientName, $amount, $description)
+        // sendCreditSentEmail($senderId, $recipientName, $amount, $description, $transactionId)
         $this->dispatcherAlias
             ->shouldReceive('sendCreditSentEmail')
             ->once()
-            ->with($this->senderId, 'Bob', 1.0, Mockery::any())
+            ->with($this->senderId, 'Bob', 1.0, Mockery::any(), $this->transactionId)
             ->andReturn(true);
 
         (new NotifyTransactionCompleted())->handle($this->makeEvent(1.0));

@@ -20,7 +20,7 @@ jest.mock('@/lib/constants', () => ({
 }));
 
 import { api } from '@/lib/api/client';
-import { donateWalletCredits, getWalletBalance, getWalletTransactions, searchWalletUsers, transferWalletCredits } from './wallet';
+import { donateWalletCredits, getWalletBalance, getWalletConfig, getWalletTransactions, searchWalletUsers, transferWalletCredits, walletStatementPath } from './wallet';
 import type { WalletBalanceResponse, WalletTransactionsResponse } from './wallet';
 
 const mockBalanceResponse: WalletBalanceResponse = {
@@ -161,5 +161,19 @@ describe('wallet mutations and search', () => {
     (api.post as jest.Mock).mockResolvedValue({ success: true });
     await donateWalletCredits(payload);
     expect(api.post).toHaveBeenCalledWith('/api/v2/wallet/donate', payload);
+  });
+});
+
+describe('the community limit and the statement', () => {
+  it('reads the transfer limit', async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: { max_transfer: 100 } });
+    await expect(getWalletConfig()).resolves.toEqual({ data: { max_transfer: 100 } });
+    expect(api.get).toHaveBeenCalledWith('/api/v2/wallet/config');
+  });
+
+  it('asks for only the dates that were chosen', () => {
+    expect(walletStatementPath({})).toBe('/api/v2/wallet/statement');
+    expect(walletStatementPath({ start: '2026-01-01', end: '2026-01-31' })).toBe('/api/v2/wallet/statement?start_date=2026-01-01&end_date=2026-01-31');
+    expect(walletStatementPath({ start: '2026-01-01', locale: 'de' })).toBe('/api/v2/wallet/statement?start_date=2026-01-01&locale=de');
   });
 });

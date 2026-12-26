@@ -4,13 +4,28 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { ScrollView } from 'react-native';
+import type { WalletBalanceResponse } from '@/lib/api/wallet';
 
 // --- Mocks ---
 
+let mockFocus: () => void | (() => void) = () => undefined;
+const mockGetWalletBalance = jest.fn<Promise<WalletBalanceResponse>, []>();
+jest.mock('@/lib/api/wallet', () => ({
+  getWalletBalance: () => mockGetWalletBalance(),
+}));
+
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
-  useFocusEffect: jest.fn(),
+  // Runs when the screen gets focus: on mount here, and again when a test calls mockFocus().
+  useFocusEffect: (callback: () => void | (() => void)) => {
+    const { useEffect } = require('react');
+    useEffect(() => {
+      mockFocus = callback;
+      return callback();
+    }, [callback]);
+  },
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => ({}),
@@ -272,6 +287,66 @@ describe('MoreScreen (More tab)', () => {
     mockHasFeature.mockReturnValue(true);
     mockHasModule.mockReturnValue(true);
     mockTenant = null;
+    // Unanswered unless a test answers it, so the signed-in record's balance is on screen.
+    mockGetWalletBalance.mockReset().mockReturnValue(new Promise(() => undefined));
+  });
+
+  describe('the wallet balance and button', () => {
+    const answer = (balance: number): WalletBalanceResponse => ({
+      data: { balance, total_credits: 0, total_debits: 0, currency: 'hours' },
+    });
+
+    it('shows a quarter hour exactly, not rounded to one place', () => {
+      mockUseAuth.mockReturnValue({ ...defaultAuthState, user: { ...defaultAuthState.user, balance: 2.25 } });
+
+      const { getByText } = render(<MoreScreen />);
+
+      expect(getByText('2.25 hrs · Time balance')).toBeTruthy();
+    });
+
+    it('shows neither the balance nor the wallet button when the community has no wallet', () => {
+      mockHasModule.mockImplementation((module) => module !== 'wallet');
+
+      const { getByText, queryByTestId, queryByText } = render(<MoreScreen />);
+
+      expect(getByText('Edit profile')).toBeTruthy();
+      expect(queryByTestId('profile-view-wallet')).toBeNull();
+      expect(queryByText('4.5 hrs · Time balance')).toBeNull();
+      expect(mockGetWalletBalance).not.toHaveBeenCalled();
+    });
+
+    it('reads the balance once on opening and once each time the member comes back', async () => {
+      mockGetWalletBalance.mockResolvedValueOnce(answer(10));
+      const { findByText, getByText, queryByText } = render(<MoreScreen />);
+      expect(await findByText('10 hrs · Time balance')).toBeTruthy();
+      expect(mockGetWalletBalance).toHaveBeenCalledTimes(1);
+
+      let resolve: (value: WalletBalanceResponse) => void = () => undefined;
+      mockGetWalletBalance.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+      act(() => { mockFocus(); });
+
+      // The old figure stays on screen while the new one is on its way.
+      expect(mockGetWalletBalance).toHaveBeenCalledTimes(2);
+      expect(getByText('10 hrs · Time balance')).toBeTruthy();
+
+      await act(async () => { resolve(answer(8)); });
+      expect(getByText('8 hrs · Time balance')).toBeTruthy();
+      expect(queryByText('10 hrs · Time balance')).toBeNull();
+      expect(mockGetWalletBalance).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the last known balance when it cannot be read again', async () => {
+      const { ApiResponseError } = jest.requireActual('@/lib/api/client');
+      mockGetWalletBalance.mockResolvedValueOnce(answer(10));
+      const { findByText, getByText } = render(<MoreScreen />);
+      await findByText('10 hrs · Time balance');
+
+      mockGetWalletBalance.mockRejectedValueOnce(new ApiResponseError(429, 'Too many requests'));
+      await act(async () => { mockFocus(); });
+
+      await waitFor(() => expect(mockGetWalletBalance).toHaveBeenCalledTimes(2));
+      expect(getByText('10 hrs · Time balance')).toBeTruthy();
+    });
   });
 
   /*
@@ -370,7 +445,8 @@ describe('MoreScreen (More tab)', () => {
     const { getAllByRole, getByLabelText, toJSON } = render(<MoreScreen />);
     expect(getAllByRole('header').length).toBeGreaterThan(0);
     expect(getByLabelText('Browse Members')).toBeTruthy();
-    const tree = JSON.stringify(toJSON());
+    // The pull-down control is an element, which cannot be written out as text.
+    const tree = JSON.stringify(toJSON(), (key, value) => (key === 'refreshControl' ? undefined : value));
     const at = (label: string) => tree.indexOf(`"accessibilityLabel":"${label}"`);
     const order = ['Explore', 'Browse Members', 'Volunteering', 'Organisations', 'Events', 'Groups', 'Group exchanges', 'Connections'].map(at);
     expect(order.every((position) => position > -1)).toBe(true);
@@ -382,6 +458,15 @@ describe('MoreScreen (More tab)', () => {
     expect(labels[labels.indexOf('Search') + 1]).toBe('Partner communities');
     // The link was called Discover until 26 Dec 2026; only the heading keeps that word.
     expect(at('Discover')).toBe(-1);
+  });
+
+  it('reads the balance again when the page is pulled down', async () => {
+    const { UNSAFE_getByType } = render(<MoreScreen />);
+    await waitFor(() => expect(mockGetWalletBalance).toHaveBeenCalled());
+    const before = mockGetWalletBalance.mock.calls.length;
+    const { refreshControl } = UNSAFE_getByType(ScrollView).props;
+    await act(async () => { refreshControl.props.onRefresh(); });
+    expect(mockGetWalletBalance.mock.calls.length).toBe(before + 1);
   });
 
   it('opens the Explore page from the Explore link', () => {

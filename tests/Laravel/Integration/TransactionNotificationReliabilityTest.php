@@ -66,16 +66,23 @@ class TransactionNotificationReliabilityTest extends TestCase
             ->where('tenant_id', $tenantId)
             ->where('user_id', $receiver->id)
             ->where('type', 'transaction')
-            ->where('link', '/wallet')
+            ->where('link', '/wallet?transaction=' . $transaction->id)
             ->count());
         $this->assertSame(0, DB::table('notifications')
             ->where('tenant_id', $this->testTenantId)
+            ->whereIn('user_id', [$sender->id, $receiver->id])
             ->where('type', 'transaction')
             ->count());
 
         foreach ($mailer->calls as $call) {
             $this->assertSame($tenantId, $call['options']['tenant_id']);
         }
+
+        // Both parties' emails about the credits open this transaction.
+        $this->assertCount(2, array_filter(
+            $mailer->calls,
+            fn (array $call): bool => str_contains($call['body'], '/wallet?transaction=' . $transaction->id . '"'),
+        ));
 
         $this->assertSame(5, DB::table('transaction_notification_deliveries')
             ->where('tenant_id', $tenantId)

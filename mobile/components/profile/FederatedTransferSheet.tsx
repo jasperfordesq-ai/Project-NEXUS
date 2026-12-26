@@ -22,7 +22,7 @@ import * as Haptics from '@/lib/haptics';
 import { useTheme } from '@/lib/hooks/useTheme';
 import type { MemberProfile } from '@/lib/profile/memberProfile';
 import { parseDecimalInput } from '@/lib/utils/decimal';
-import { completeWalletOperation, isUnresolvedWalletOperationError, reserveWalletOperation } from '@/lib/walletOperation';
+import { completeWalletOperation, isUnresolvedWalletOperationError, reserveWalletOperation, settleFailedWalletOperation, type WalletOperation } from '@/lib/walletOperation';
 
 const MAX_HOURS = 100;
 
@@ -85,9 +85,10 @@ export default function FederatedTransferSheet({ visible, member, name, onClose,
     submittingRef.current = true;
     setIsSubmitting(true);
     setOperationUnresolved(false);
+    let operation: WalletOperation | null = null;
     try {
       const reason = description.trim();
-      const operation = await reserveWalletOperation('federation', JSON.stringify([Number(member.id), Number(receiverTenantId), sending, reason]));
+      operation = await reserveWalletOperation('federation', JSON.stringify([Number(member.id), Number(receiverTenantId), sending, reason]));
       await sendFederationTransaction({
         idempotency_key: operation.key,
         receiver_id: member.id,
@@ -102,6 +103,8 @@ export default function FederatedTransferSheet({ visible, member, name, onClose,
       setDescription('');
       onComplete();
     } catch (error) {
+      // A clear refusal sent nothing, so it must not block the same transfer a day later.
+      if (operation) await settleFailedWalletOperation(operation, error);
       setOperationUnresolved(isUnresolvedWalletOperationError(error));
       showToast({ title: t('profile.transferFailedTitle'), description: describeApiError(error, t('profile.transferFailedMessage')), variant: 'danger' });
     } finally {

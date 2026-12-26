@@ -300,9 +300,10 @@ class AdminVolunteerController extends BaseApiController
 
             $newStatus = $action === 'approve' ? 'approved' : 'declined';
             $paymentOutcome = null; // null | 'paid' | 'no_whole_hours' | 'already_paid' | 'no_org'
+            $paymentTransactionId = null;
             $alreadyProcessed = false;
 
-            DB::transaction(function () use ($id, $tenantId, $newStatus, $action, $log, &$paymentOutcome, &$alreadyProcessed, &$guardFailure) {
+            DB::transaction(function () use ($id, $tenantId, $newStatus, $action, $log, &$paymentOutcome, &$paymentTransactionId, &$alreadyProcessed, &$guardFailure) {
                 // Flip status conditional on the log still being pending. The status
                 // pre-check above runs OUTSIDE this transaction, so two concurrent
                 // approvals can both pass it. The row lock taken by this UPDATE
@@ -447,6 +448,7 @@ class AdminVolunteerController extends BaseApiController
                     INSERT INTO transactions (tenant_id, sender_id, receiver_id, amount, description, transaction_type, status, created_at, updated_at)
                     VALUES (?, ?, ?, ?, ?, 'volunteer', 'completed', NOW(), NOW())
                 ", [$tenantId, (int) $org->user_id, $volunteerId, $intHours, $description]);
+                $paymentTransactionId = (int) DB::getPdo()->lastInsertId();
 
                 $paymentOutcome = 'paid';
             });
@@ -484,7 +486,7 @@ class AdminVolunteerController extends BaseApiController
                 );
 
                 if ($volDetail && !empty($volDetail->user_id)) {
-                    LocaleContext::withLocale($volDetail, function () use ($volDetail, $newStatus, $paymentOutcome, $tenantId) {
+                    LocaleContext::withLocale($volDetail, function () use ($volDetail, $newStatus, $paymentOutcome, $paymentTransactionId, $tenantId) {
                         $userId = (int) $volDetail->user_id;
                         $hours = (float) ($volDetail->hours ?? 0);
                         $orgName = (string) ($volDetail->organization_name ?? __('emails.common.fallback_organization'));
@@ -496,8 +498,8 @@ class AdminVolunteerController extends BaseApiController
                                 0,
                                 'vol_hours_approved',
                                 __('notifications.vol_hours_approved_paid_body', ['hours' => $hours]),
-                                '/wallet',
-                                NotificationDispatcher::buildVolHoursApprovedPaidEmail($hours, $orgName)
+                                '/wallet?transaction=' . (int) $paymentTransactionId,
+                                NotificationDispatcher::buildVolHoursApprovedPaidEmail($hours, $orgName, $paymentTransactionId)
                             );
                             return;
                         }

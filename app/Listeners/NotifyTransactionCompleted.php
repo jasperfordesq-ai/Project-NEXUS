@@ -69,16 +69,16 @@ class NotifyTransactionCompleted implements ShouldQueue
                     $content .= ' ' . __('notifications.credit_received_for', ['description' => $description]);
                 }
 
-                self::deliverTransactionBell((int) $transaction->id, (int) $receiver->id, 'credit_received', function () use ($receiver, $content, $senderName, $amount): int {
+                self::deliverTransactionBell((int) $transaction->id, (int) $receiver->id, 'credit_received', function () use ($receiver, $transaction, $content, $senderName, $amount): int {
                     $bellId = Notification::createNotification(
                         $receiver->id,
                         $content,
-                        '/wallet',
+                        '/wallet?transaction=' . (int) $transaction->id,
                         'transaction'
                     );
                     // Lock-screen copy: "You received 1.5 hours from Alice" — the time
                     // credits and the sender, never the transaction description.
-                    \App\Services\NotificationDispatcher::fanOutPush((int) ($receiver->id), 'transaction', $content, '/wallet', false, [
+                    \App\Services\NotificationDispatcher::fanOutPush((int) ($receiver->id), 'transaction', $content, '/wallet?transaction=' . (int) $transaction->id, false, [
                         'actor' => $senderName,
                         'hours' => $amount,
                     ]);
@@ -97,12 +97,13 @@ class NotifyTransactionCompleted implements ShouldQueue
                 }
 
                 if ($emailEnabled) {
-                    self::deliverTransactionEmail((int) $transaction->id, (int) $receiver->id, 'credit_received', function () use ($receiver, $senderName, $amount, $description): ?bool {
+                    self::deliverTransactionEmail((int) $transaction->id, (int) $receiver->id, 'credit_received', function () use ($receiver, $transaction, $senderName, $amount, $description): ?bool {
                         return NotificationDispatcher::sendCreditEmail(
                             $receiver->id,
                             $senderName,
                             $amount,
-                            $description
+                            $description,
+                            (int) $transaction->id
                         );
                     });
                 }
@@ -123,12 +124,13 @@ class NotifyTransactionCompleted implements ShouldQueue
 
                 if ($senderEmailEnabled) {
                     $recipientName = $receiver->first_name ?? $receiver->name ?? __('emails.common.fallback_someone');
-                    self::deliverTransactionEmail((int) $transaction->id, (int) $sender->id, 'credit_sent', function () use ($sender, $recipientName, $amount, $description): ?bool {
+                    self::deliverTransactionEmail((int) $transaction->id, (int) $sender->id, 'credit_sent', function () use ($sender, $transaction, $recipientName, $amount, $description): ?bool {
                         return NotificationDispatcher::sendCreditSentEmail(
                             $sender->id,
                             $recipientName,
                             $amount,
-                            $description
+                            $description,
+                            (int) $transaction->id
                         );
                     });
                 }

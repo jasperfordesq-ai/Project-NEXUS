@@ -11,6 +11,7 @@ namespace Tests\Laravel\Feature\Federation;
 use App\Core\TenantContext;
 use App\Http\Controllers\Api\FederationV2Controller;
 use App\Models\User;
+use App\Services\EmailDispatchService;
 use App\Services\FederationFeatureService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\JsonResponse;
@@ -143,6 +144,44 @@ class FederationV2InternalTransferTest extends TestCase
             ->where('sender_id', $sender)
             ->where('is_federated', 1)
             ->count());
+
+        // The recipient's notice opens this transfer, in their own community.
+        $txId = (int) DB::table('transactions')->where('sender_id', $sender)->where('is_federated', 1)->value('id');
+        $this->assertSame(
+            ['/wallet?transaction=' . $txId],
+            DB::table('notifications')->where('user_id', $receiver)->where('type', 'federation_transaction')->pluck('link')->all(),
+        );
+        $this->assertNotNull(TenantContext::runForTenant(
+            $this->destinationTenantId,
+            fn () => app(\App\Services\WalletService::class)->getTransaction($txId, $receiver),
+        ));
+    }
+
+    public function test_both_emails_open_the_transfer_like_the_notice_does(): void
+    {
+        $mailer = new class extends EmailDispatchService {
+            /** @var array<string, string> */
+            public array $bodies = [];
+
+            public function send(string $to, string $subject, string $body, array $options = []): bool
+            {
+                $this->bodies[$to] = $body;
+
+                return true;
+            }
+        };
+        $this->app->instance(EmailDispatchService::class, $mailer);
+        $sender   = $this->makeFederatedUser(self::SOURCE_TENANT_ID, 25);
+        $receiver = $this->makeFederatedUser($this->destinationTenantId, 0);
+
+        $response = $this->callSendTransaction($sender, $receiver, $this->destinationTenantId, 10, 'Helped move a sofa');
+
+        $this->assertSame(201, $response->getStatusCode(), (string) $response->getContent());
+        $txId = (int) json_decode((string) $response->getContent(), true)['data']['transaction_id'];
+        foreach ([$sender, $receiver] as $member) {
+            $address = (string) DB::table('users')->where('id', $member)->value('email');
+            $this->assertStringContainsString('/wallet?transaction=' . $txId . '"', $mailer->bodies[$address] ?? '');
+        }
     }
 
     public function test_insufficient_balance_rolls_back_and_moves_nothing(): void

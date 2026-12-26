@@ -41,6 +41,13 @@
       "marketplace": "Marketplace",
       "kb": "Knowledge base",
       "wallet": "Wallet"
+    },
+    "wallet": {
+      "balance": "Your balance",
+      "hours": "{{count}} hours",
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours",
+      "recent": "Transactions in the last 30 days: {{total}}"
     }
   },
   "feedback": {

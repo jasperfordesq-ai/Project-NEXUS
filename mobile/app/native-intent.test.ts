@@ -11,6 +11,31 @@ import {
 } from './+native-intent';
 
 describe('native intent route rewriting', () => {
+  // A wallet notice about one transaction opens that transaction. Anything that is not a
+  // real id opens the wallet itself.
+  it.each([
+    ['/wallet?transaction=57', '/(modals)/wallet-transaction?id=57'],
+    ['https://app.project-nexus.net/hour-timebank/wallet?transaction=57', '/(modals)/wallet-transaction?id=57'],
+    // Credits from an external partner are addressed by a negative number.
+    ['/wallet?transaction=-12', '/(modals)/wallet-transaction?id=-12'],
+    ['/wallet/transactions/57', '/(modals)/wallet-transaction?id=57'],
+    // The path names the transaction, so nothing else in the link is carried.
+    ['/wallet/transactions/57?name=Mallory&to=9', '/(modals)/wallet-transaction?id=57'],
+    ['/wallet?transaction=0', '/(modals)/wallet'],
+    ['/wallet?transaction=-0', '/(modals)/wallet'],
+    ['/wallet?transaction=abc', '/(modals)/wallet'],
+    ['/wallet?transaction=1.5', '/(modals)/wallet'],
+    ['/wallet?transaction=57%20OR%201', '/(modals)/wallet'],
+    ['/wallet?transaction=99999999999999999999', '/(modals)/wallet'],
+    ['/wallet?transaction=', '/(modals)/wallet'],
+    ['/wallet?transaction=abc&to=9', '/(modals)/wallet?to=9'],
+    ['/wallet/transactions', '/(modals)/wallet'],
+    ['/wallet/transactions/abc', '/(modals)/wallet'],
+    ['/wallet', '/(modals)/wallet'],
+  ])('opens %s at %s', (link, screen) => {
+    expect(mapSystemPathToNativeRoute(link)).toBe(screen);
+  });
+
   it('maps Android listing and group app links to implemented modal routes', () => {
     expect(mapSystemPathToNativeRoute('nexus:///listings/90877')).toBe('/(modals)/exchange-detail?id=90877');
     expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/groups/90106')).toBe('/(modals)/group-detail?id=90106');

@@ -41,6 +41,13 @@
       "marketplace": "Margadh",
       "kb": "Bunachar eolais",
       "wallet": "Sparán"
+    },
+    "wallet": {
+      "balance": "D’iarmhéid",
+      "hours": "{{count}} uair an chloig",
+      "hours_one": "{{count}} uair an chloig",
+      "hours_other": "{{count}} uair an chloig",
+      "recent": "Idirbhearta le 30 lá anuas: {{total}}"
     }
   },
   "feedback": {

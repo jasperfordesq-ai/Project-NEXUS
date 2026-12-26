@@ -277,8 +277,9 @@ class AdminTimebankingController extends BaseApiController
         }
 
         $replayed = false;
+        $transactionId = 0;
         try {
-            $result = DB::transaction(function () use ($userId, $tenantId, $adminId, $amount, $reason, $hasExplicitKey, $receiptQuery, $fingerprint, &$replayed) {
+            $result = DB::transaction(function () use ($userId, $tenantId, $adminId, $amount, $reason, $hasExplicitKey, $receiptQuery, $fingerprint, &$replayed, &$transactionId) {
                 // Lock the user row to prevent concurrent balance modifications (race condition fix)
                 $lockedUser = DB::selectOne(
                     "SELECT id, first_name, last_name, balance FROM users WHERE id = ? AND tenant_id = ? FOR UPDATE",
@@ -330,13 +331,14 @@ class AdminTimebankingController extends BaseApiController
                         ? [$tenantId, null, $userId, $absAmount, '[Admin Adjustment] ' . $reason]
                         : [$tenantId, $userId, null, $absAmount, '[Admin Adjustment] ' . $reason]
                 );
+                $transactionId = (int) DB::getPdo()->lastInsertId();
 
                 if ($hasExplicitKey) {
                     DB::table('wallet_transfer_receipts')->insert([
                         'tenant_id' => $tenantId,
                         'sender_id' => $adminId,
                         'fingerprint' => $fingerprint,
-                        'transaction_id' => (int) DB::getPdo()->lastInsertId(),
+                        'transaction_id' => $transactionId,
                         'created_at' => now(),
                     ]);
                 }
@@ -393,7 +395,7 @@ class AdminTimebankingController extends BaseApiController
         // preferred language (bell + device push), not the actor's request locale.
         try {
             $absAmount = abs($amount);
-            LocaleContext::withLocale($user, function () use ($userId, $amount, $absAmount) {
+            LocaleContext::withLocale($user, function () use ($userId, $amount, $absAmount, $transactionId) {
                 $unit = trans_choice('api_controllers_3.wallet_admin.hours_unit', (float) $absAmount);
                 $msg = $amount > 0
                     ? __('api_controllers_3.wallet_admin.balance_adjusted_added', ['amount' => $absAmount, 'unit' => $unit])
@@ -401,10 +403,10 @@ class AdminTimebankingController extends BaseApiController
                 \App\Models\Notification::createNotification(
                     $userId,
                     $msg,
-                    '/wallet',
+                    '/wallet?transaction=' . (int) $transactionId,
                     'transaction'
                 );
-                \App\Services\NotificationDispatcher::fanOutPush((int) ($userId), 'transaction', $msg, '/wallet');
+                \App\Services\NotificationDispatcher::fanOutPush((int) ($userId), 'transaction', $msg, '/wallet?transaction=' . (int) $transactionId);
             });
         } catch (\Throwable $e) {
             \Log::warning('Balance adjustment notification failed', ['user_id' => $userId, 'error' => $e->getMessage()]);

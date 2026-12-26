@@ -20,7 +20,7 @@ import { Card as HeroCard, Spinner, Surface } from 'heroui-native';
 import { Chip } from '@/components/ui/StatusChip';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import { useTranslation } from 'react-i18next';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 
 import {
   getChatStarters,
@@ -141,6 +141,63 @@ function getResultIcon(cardType: string): ComponentProps<typeof Ionicons>['name'
   }
 }
 
+/** The balance tool sends figures only (`balance`, `recent_transactions_30d`): no title, name or link. */
+function walletFigure(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function WalletResultCard({
+  item,
+  primary,
+  theme,
+  t,
+}: {
+  item: Record<string, unknown>;
+  primary: string;
+  theme: ReturnType<typeof useTheme>;
+  t: (key: string, opts?: Record<string, unknown>) => string;
+}) {
+  const { hasModule } = useTenant();
+  const balance = walletFigure(item.balance);
+  const recent = walletFigure(item.recent_transactions_30d);
+  const label = t('tool_results.wallet.balance');
+  const hours = balance === null ? null : t('tool_results.wallet.hours', { count: balance });
+  const recentLabel = recent === null ? null : t('tool_results.wallet.recent', { total: recent });
+  const canOpen = hasModule('wallet');
+  const spoken = [hours ? `${label}: ${hours}` : label, recentLabel].filter(Boolean).join('. ');
+
+  return (
+    <HeroButton
+      variant="ghost"
+      feedbackVariant="scale"
+      className="w-full rounded-panel-inner p-0"
+      isDisabled={!canOpen}
+      accessibilityLabel={canOpen ? `${t('tool_results.open', { title: t('tool_results.type.wallet') })}. ${spoken}` : spoken}
+      onPress={() => {
+        if (canOpen) router.push('/(modals)/wallet');
+      }}
+    >
+      <Surface
+        variant="secondary"
+        className="w-full flex-row items-start gap-3 rounded-panel-inner p-3"
+        style={{ borderWidth: 1, borderColor: theme.borderSubtle }}
+      >
+        <View className="size-9 items-center justify-center rounded-2xl" style={{ backgroundColor: withAlpha(primary, 0.14) }}>
+          <Ionicons name={getResultIcon('wallet')} size={17} color={primary} />
+        </View>
+        <View className="min-w-0 flex-1 gap-1">
+          <Text className="text-sm font-semibold" style={{ color: theme.text }}>{label}</Text>
+          {hours ? <Text className="text-xl font-bold" style={{ color: theme.text }}>{hours}</Text> : null}
+          {recentLabel ? (
+            <Text className="text-xs leading-4" style={{ color: theme.textSecondary }}>{recentLabel}</Text>
+          ) : null}
+        </View>
+        {canOpen ? <Ionicons name="chevron-forward-outline" size={16} color={theme.textSecondary} /> : null}
+      </Surface>
+    </HeroButton>
+  );
+}
+
 function ToolResultCards({
   invocations,
   primary,
@@ -164,6 +221,9 @@ function ToolResultCards({
       {renderableInvocations.map((invocation, invocationIndex) => (
         <View key={`${invocation.name}-${invocationIndex}`} className="gap-2">
           {invocation.results.slice(0, 6).map((item, resultIndex) => {
+            if (invocation.card_type === 'wallet') {
+              return <WalletResultCard key={`wallet-${resultIndex}`} item={item} primary={primary} theme={theme} t={t} />;
+            }
             const title = getResultTitle(item) || t('tool_results.fallbackTitle');
             const subtitle = getResultSubtitle(item);
             const url = typeof item.url === 'string' && item.url.trim() ? item.url : null;

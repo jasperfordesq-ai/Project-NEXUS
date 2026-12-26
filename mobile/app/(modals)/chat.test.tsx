@@ -11,6 +11,7 @@ let mockBlur: (() => void) | undefined;
 let mockUserId = 1;
 let mockTenantId = 2;
 let mockFirstName = 'Jasper';
+const mockHasModule = jest.fn<boolean, [string]>(() => true);
 
 jest.mock('@/components/ui/AppToast', () => {
   const show = jest.fn();
@@ -72,6 +73,10 @@ jest.mock('react-i18next', () => ({
         'tool_results.fallbackTitle': 'Result',
         'tool_results.open': opts ? `Open ${String(opts.title ?? '')}` : 'Open result',
         'tool_results.type.listing': 'Listing',
+        'tool_results.type.wallet': 'Wallet',
+        'tool_results.wallet.balance': 'Your balance',
+        'tool_results.wallet.hours': `${String(opts?.count ?? '')} hours`,
+        'tool_results.wallet.recent': `Transactions in the last 30 days: ${String(opts?.total ?? '')}`,
         'common:back': 'Back',
       };
       return map[key] ?? key;
@@ -82,7 +87,7 @@ jest.mock('react-i18next', () => ({
 
 jest.mock('@/lib/hooks/useTenant', () => ({
   usePrimaryColor: () => '#6366f1',
-  useTenant: () => ({ tenant: { id: mockTenantId }, hasFeature: () => true }),
+  useTenant: () => ({ tenant: { id: mockTenantId }, hasFeature: () => true, hasModule: (name: string) => mockHasModule(name) }),
 }));
 
 jest.mock('@/lib/hooks/useTheme', () => ({
@@ -202,6 +207,7 @@ jest.mock('@/components/ui/BottomSheet', () => {
 });
 
 import ChatScreen from './chat';
+import { router } from 'expo-router';
 import { sendChatMessage, submitChatFeedback, type ChatResponse } from '@/lib/api/chat';
 
 describe('ChatScreen', () => {
@@ -211,6 +217,62 @@ describe('ChatScreen', () => {
     mockUserId = 1;
     mockTenantId = 2;
     mockFirstName = 'Jasper';
+    mockHasModule.mockReturnValue(true);
+  });
+
+  describe('the wallet answer', () => {
+    // Exactly what GetMyWalletBalanceTool::execute() sends: no title, name or url.
+    async function askForBalance(balance: unknown = 2.25) {
+      jest.mocked(sendChatMessage).mockResolvedValueOnce({
+        data: {
+          conversation_id: 'conv-1',
+          message: {
+            id: 'msg-wallet',
+            role: 'assistant',
+            content: 'You have 2.25 hours.',
+            created_at: new Date().toISOString(),
+            tool_invocations: [{
+              name: 'get_my_wallet_balance',
+              arguments: {},
+              ok: true,
+              summary: 'Balance: 2.25 hours. Transactions in last 30 days: 3.',
+              card_type: 'wallet',
+              results: [{ balance, recent_transactions_30d: 3 }],
+            }],
+          },
+        },
+      } as ChatResponse);
+      const screen = render(<ChatScreen />);
+      fireEvent.changeText(screen.getByPlaceholderText('Ask me anything...'), 'What is my balance?');
+      fireEvent.press(screen.getByLabelText('Send message'));
+      await screen.findByText('Your balance');
+      return screen;
+    }
+
+    it('shows the exact balance and opens the wallet', async () => {
+      const screen = await askForBalance();
+
+      expect(screen.getByText('2.25 hours')).toBeTruthy();
+      expect(screen.getByText('Transactions in the last 30 days: 3')).toBeTruthy();
+      expect(screen.queryByText('Result')).toBeNull();
+
+      fireEvent.press(screen.getByLabelText('Open Wallet. Your balance: 2.25 hours. Transactions in the last 30 days: 3'));
+      expect(router.push).toHaveBeenCalledWith('/(modals)/wallet');
+    });
+
+    it('does not open a wallet the community has switched off', async () => {
+      mockHasModule.mockImplementation((name) => name !== 'wallet');
+      const screen = await askForBalance();
+
+      fireEvent.press(screen.getByText('2.25 hours'));
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it('never invents a figure when the balance is missing', async () => {
+      const screen = await askForBalance(null);
+
+      expect(screen.queryByText('0 hours')).toBeNull();
+    });
   });
 
   async function openFeedbackNote() {

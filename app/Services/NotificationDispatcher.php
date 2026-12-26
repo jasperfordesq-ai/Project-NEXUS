@@ -1258,9 +1258,10 @@ class NotificationDispatcher
     }
 
     /**
-     * Send credit received email to a user.
+     * Send credit received email to a user. With a transaction id the button opens
+     * that transaction in the app; the websites open the wallet.
      */
-    public static function sendCreditEmail(int $recipientUserId, string $senderName, float $amount, string $description = ''): ?bool
+    public static function sendCreditEmail(int $recipientUserId, string $senderName, float $amount, string $description = '', ?int $transactionId = null): ?bool
     {
         try {
             $tenantId = TenantContext::getId();
@@ -1292,12 +1293,12 @@ class NotificationDispatcher
             }
 
             // Render subject + body under the recipient's preferred locale.
-            return (bool) LocaleContext::withLocale($user, function () use ($user, $recipientUserId, $senderName, $amount, $description, $tenantId): bool {
+            return (bool) LocaleContext::withLocale($user, function () use ($user, $recipientUserId, $senderName, $amount, $description, $transactionId, $tenantId): bool {
                 $recipientName = $user->first_name ?? $user->name ?? __('emails.common.fallback_name');
                 $tenantName = TenantContext::getSetting('site_name', 'Project NEXUS');
                 $baseUrl = TenantContext::getFrontendUrl();
                 $basePath = TenantContext::getSlugPrefix();
-                $walletUrl = $baseUrl . $basePath . '/wallet';
+                $walletUrl = $baseUrl . $basePath . '/wallet' . ($transactionId ? '?transaction=' . $transactionId : '');
 
                 // Subject lines are plain-text MIME headers — no HTML escaping —
                 // and the unit must come from i18n, not a hardcoded English plural.
@@ -1330,7 +1331,7 @@ class NotificationDispatcher
     /**
      * Send credit sent confirmation email to the SENDER of a time-credit transfer.
      */
-    public static function sendCreditSentEmail(int $senderUserId, string $recipientName, float $amount, string $description = ''): ?bool
+    public static function sendCreditSentEmail(int $senderUserId, string $recipientName, float $amount, string $description = '', ?int $transactionId = null): ?bool
     {
         try {
             $tenantId = TenantContext::getId();
@@ -1360,12 +1361,12 @@ class NotificationDispatcher
             }
 
             // The "sender" is the recipient of this confirmation email — render in their locale.
-            return (bool) LocaleContext::withLocale($user, function () use ($user, $senderUserId, $recipientName, $amount, $description, $tenantId): bool {
+            return (bool) LocaleContext::withLocale($user, function () use ($user, $senderUserId, $recipientName, $amount, $description, $transactionId, $tenantId): bool {
                 $senderFirstName = $user->first_name ?? $user->name ?? __('emails.common.fallback_name');
                 $tenantName      = TenantContext::getSetting('site_name', 'Project NEXUS');
                 $baseUrl         = TenantContext::getFrontendUrl();
                 $basePath        = TenantContext::getSlugPrefix();
-                $walletUrl       = $baseUrl . $basePath . '/wallet';
+                $walletUrl       = $baseUrl . $basePath . '/wallet' . ($transactionId ? '?transaction=' . $transactionId : '');
                 // i18n unit (no hardcoded English plural). infoCard/previewText
                 // escape at render time — pre-escaping double-encodes names
                 // like O'Brien. paragraph() is the only raw-HTML sink here.
@@ -3271,7 +3272,7 @@ HTML;
      * tier). Amber header on purpose: money left the account, and the member
      * did not press the button — attention-worthy, not celebratory.
      */
-    public static function buildSubAccountProxyTransferEmail(string $actorName): string
+    public static function buildSubAccountProxyTransferEmail(string $actorName, string $link = '/wallet'): string
     {
         $tenant = TenantContext::get();
         $tenantName = htmlspecialchars($tenant['name'] ?? 'Community', ENT_QUOTES, 'UTF-8');
@@ -3285,6 +3286,7 @@ HTML;
         $labelActor = __('emails_notifications.sub_account.label_acted_by');
         $recordedNote = __('emails_notifications.sub_account.proxy_recorded_note');
         $btnWallet = __('emails_notifications.sub_account.btn_view_wallet');
+        $walletUrl = htmlspecialchars($frontendUrl . $basePath . $link, ENT_QUOTES, 'UTF-8');
 
         return <<<HTML
 <div style="font-family: system-ui, -apple-system, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -3304,7 +3306,7 @@ HTML;
             {$recordedNote}
         </p>
         <div style="text-align: center; margin-top: 24px;">
-            <a href="{$frontendUrl}{$basePath}/wallet" style="display: inline-block; background-color: #f59e0b; background-image: linear-gradient(135deg, #f59e0b, #d97706); color: white; text-decoration: none; padding: 14px 32px; border-radius: 10px; font-weight: 600; font-size: 16px;">{$btnWallet}</a>
+            <a href="{$walletUrl}" style="display: inline-block; background-color: #f59e0b; background-image: linear-gradient(135deg, #f59e0b, #d97706); color: white; text-decoration: none; padding: 14px 32px; border-radius: 10px; font-weight: 600; font-size: 16px;">{$btnWallet}</a>
         </div>
     </div>
 </div>
@@ -3560,7 +3562,7 @@ HTML;
     /**
      * Build HTML email for volunteer hours approved with payment.
      */
-    public static function buildVolHoursApprovedPaidEmail(float $hours, string $orgName): string
+    public static function buildVolHoursApprovedPaidEmail(float $hours, string $orgName, ?int $transactionId = null): string
     {
         $tenant = TenantContext::get();
         $tenantName = htmlspecialchars($tenant['name'] ?? 'Community', ENT_QUOTES, 'UTF-8');
@@ -3579,6 +3581,7 @@ HTML;
         // injected untranslated English into every other locale.
         $volHoursPaidDetail = __('emails_notifications.volunteering.hours_paid_detail', ['org' => "<strong>{$orgNameHtml}</strong>", 'hours' => "<strong>{$hours}</strong>"]);
         $volBtnViewWallet = __('emails_notifications.volunteering.btn_view_wallet');
+        $volWalletUrl = $frontendUrl . $basePath . '/wallet' . ($transactionId ? '?transaction=' . $transactionId : '');
 
         return <<<HTML
 <div style="font-family: system-ui, -apple-system, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -3605,7 +3608,7 @@ HTML;
             {$volHoursPaidDetail}
         </p>
         <div style="text-align: center; margin-top: 24px;">
-            <a href="{$frontendUrl}{$basePath}/wallet" style="display: inline-block; background-color: #22c55e; background-image: linear-gradient(135deg, #22c55e, #059669); color: white; text-decoration: none; padding: 14px 32px; border-radius: 10px; font-weight: 600; font-size: 16px;">{$volBtnViewWallet}</a>
+            <a href="{$volWalletUrl}" style="display: inline-block; background-color: #22c55e; background-image: linear-gradient(135deg, #22c55e, #059669); color: white; text-decoration: none; padding: 14px 32px; border-radius: 10px; font-weight: 600; font-size: 16px;">{$volBtnViewWallet}</a>
         </div>
     </div>
 </div>

@@ -43,6 +43,16 @@ class CreditDonationService
             return false;
         }
 
+        // First of all: a donation that already went through is still a success,
+        // whatever has changed since (the limit, a block, the member's status).
+        if ($this->alreadyDonated($tenantId, $fromUserId, $idempotencyFingerprint)) {
+            return true;
+        }
+
+        if ($amount > app(WalletService::class)->maxTransferAmount($tenantId)) {
+            return false;
+        }
+
         $donor = User::where('tenant_id', $tenantId)->where('id', $fromUserId)->first();
         if (!$donor) {
             return false;
@@ -74,7 +84,8 @@ class CreditDonationService
         );
 
         $replayed = false;
-        $success = DB::transaction(function () use ($tenantId, $fromUserId, $toUserId, $amount, $message, $recipient, $idempotencyFingerprint, &$replayed) {
+        $transactionId = 0;
+        $success = DB::transaction(function () use ($tenantId, $fromUserId, $toUserId, $amount, $message, $recipient, $idempotencyFingerprint, &$replayed, &$transactionId) {
             // Stable user-lock order also protects transfers in opposite directions.
             DB::table('users')->where('tenant_id', $tenantId)->whereIn('id', [$fromUserId, $toUserId])
                 ->orderBy('id')->lockForUpdate()->get();
@@ -172,7 +183,7 @@ class CreditDonationService
 
         if ($success && !$replayed) {
             try {
-                DonationEmailService::sendDonationEmails($tenantId, $donor, $recipient, $amount, $message);
+                DonationEmailService::sendDonationEmails($tenantId, $donor, $recipient, $amount, $message, $transactionId);
             } catch (\Throwable $e) {
                 Log::warning('CreditDonationService: donation email failed: ' . $e->getMessage());
             }
@@ -185,7 +196,7 @@ class CreditDonationService
                 // E-122: named as the recipient may see them.
                 $donorName = trim(\App\Support\Names\RecipientName::of($donor, (int) $toUserId, ''));
 
-                LocaleContext::withLocale($recipient, function () use ($toUserId, $amount, $donorName, $tenantId) {
+                LocaleContext::withLocale($recipient, function () use ($toUserId, $amount, $donorName, $tenantId, $transactionId) {
                     $message = $donorName !== ''
                         ? __('svc_notifications.credit_donation.received_bell', [
                             'amount' => $amount,
@@ -198,12 +209,12 @@ class CreditDonationService
                     Notification::createNotification(
                         $toUserId,
                         $message,
-                        '/wallet',
+                        '/wallet?transaction=' . (int) $transactionId,
                         'transaction',
                         false,
                         $tenantId
                     );
-                    \App\Services\NotificationDispatcher::fanOutPush((int) $toUserId, 'transaction', $message, '/wallet');
+                    \App\Services\NotificationDispatcher::fanOutPush((int) $toUserId, 'transaction', $message, '/wallet?transaction=' . (int) $transactionId);
                 });
             } catch (\Throwable $e) {
                 Log::warning('CreditDonationService: donation recipient bell failed: ' . $e->getMessage());
@@ -211,6 +222,13 @@ class CreditDonationService
         }
 
         return $success;
+    }
+
+    private function alreadyDonated(int $tenantId, int $donorId, ?string $fingerprint): bool
+    {
+        return $fingerprint !== null && DB::table('credit_donations')
+            ->where('tenant_id', $tenantId)->where('donor_id', $donorId)
+            ->where('idempotency_fingerprint', $fingerprint)->exists();
     }
 
     /**
@@ -277,16 +295,27 @@ class CreditDonationService
      * Donate credits to another member.
      *
      * Delegates to the existing donate() method which handles everything atomically.
+     * The community's limit on one transfer applies here too: a donation to a member
+     * is a transfer by another name. The community fund has its own, separate cap.
      *
      * @param int $userId Donor user ID
      * @param int $recipientId Recipient user ID
      * @param float $amount Amount to donate
      * @param string $message Optional message
-     * @return array{success: bool, error?: string}
+     * @return array{success: bool, error?: string, code?: string}
      */
     public function donateToMember(int $userId, int $recipientId, float $amount, string $message = '', ?string $idempotencyFingerprint = null): array
     {
         $tenantId = TenantContext::getId();
+
+        $max = app(WalletService::class)->maxTransferAmount($tenantId);
+        if ($amount > $max && ! $this->alreadyDonated($tenantId, $userId, $idempotencyFingerprint)) {
+            return [
+                'success' => false,
+                'code' => 'AMOUNT_OVER_LIMIT',
+                'error' => __('api.wallet_transfer_amount_max', ['max' => rtrim(rtrim(number_format($max, 2, '.', ''), '0'), '.')]),
+            ];
+        }
 
         $result = $this->donate($tenantId, $userId, $recipientId, $amount, $message, $idempotencyFingerprint);
 

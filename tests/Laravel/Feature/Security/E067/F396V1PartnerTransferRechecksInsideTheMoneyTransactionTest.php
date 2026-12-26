@@ -10,6 +10,7 @@ namespace Tests\Laravel\Feature\Security\E067;
 
 use App\Core\FederationApiMiddleware;
 use App\Models\User;
+use App\Services\EmailDispatchService;
 use App\Services\SafeguardingInteractionPolicy;
 use App\Support\SafeguardingInteractionDecision;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -120,11 +121,25 @@ final class F396V1PartnerTransferRechecksInsideTheMoneyTransactionTest extends T
         $this->creditAgreement($this->testTenantId, $this->testTenantId);
         $recipient = $this->federatedMember($this->testTenantId);
         $key = $this->apiKey($this->testTenantId, 'f396-control');
+        $mailer = new class extends EmailDispatchService {
+            public string $body = '';
+
+            public function send(string $to, string $subject, string $body, array $options = []): bool
+            {
+                $this->body = $body;
+
+                return true;
+            }
+        };
+        $this->app->instance(EmailDispatchService::class, $mailer);
 
         $response = $this->transfer($key, 900397, (int) $recipient->id, 5);
 
         $this->assertSame(201, $response->getStatusCode(), 'CONTROL: ' . $response->getContent());
         $this->assertSame(5.0, $this->balance($recipient));
+        // The recipient's email opens the credit that landed.
+        $transactionId = (int) DB::table('transactions')->where('receiver_id', $recipient->id)->value('id');
+        $this->assertStringContainsString('/wallet?transaction=' . $transactionId . '"', $mailer->body);
     }
 
     public function test_control_an_internal_transfer_with_nothing_changed_still_goes_through(): void

@@ -61,6 +61,9 @@ const STATIC_ROUTE_EXPECTATIONS: Record<string, StaticRouteExpectation> = {
   '/volunteering?tab=hours': { notification_link: '/volunteering?tab=hours', native_href: '/(modals)/volunteering?tab=hours' },
   '/volunteering?tab=waitlist': { notification_link: '/volunteering?tab=waitlist', native_href: '/(modals)/volunteering?tab=waitlist' },
   '/wallet': { notification_link: '/wallet', native_href: '/(modals)/wallet' },
+  '/wallet?transaction=1': { notification_link: '/wallet?transaction=1', native_href: '/(modals)/wallet-transaction?id=1' },
+  // Credits from an external partner are addressed by a negative number.
+  '/wallet?transaction=-1': { notification_link: '/wallet?transaction=-1', native_href: '/(modals)/wallet-transaction?id=-1' },
 };
 
 const STATIC_TYPE_OVERRIDES: Record<string, StaticRouteExpectation> = {

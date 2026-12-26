@@ -51,7 +51,7 @@ import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import { dateLocale } from '@/lib/utils/dateLocale';
 import { formatDecimal, parseDecimalInput } from '@/lib/utils/decimal';
-import { reserveWalletOperation, completeWalletOperation, isUnresolvedWalletOperationError } from '@/lib/walletOperation';
+import { reserveWalletOperation, completeWalletOperation, isUnresolvedWalletOperationError, settleFailedWalletOperation, type WalletOperation } from '@/lib/walletOperation';
 import WalletReconciliationNotice from '@/components/wallet/WalletReconciliationNotice';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { isRefusalStatus } from '@/lib/api/refusal';
@@ -628,8 +628,9 @@ function WalletPanel({
 
     setSaving(true);
     setOperationUnresolved(false);
+    let operation: WalletOperation | null = null;
     try {
-      const operation = await reserveWalletOperation('organisation-deposit', intent);
+      operation = await reserveWalletOperation('organisation-deposit', intent);
       await depositOrganisationWallet(
         orgId,
         parsed,
@@ -650,6 +651,8 @@ function WalletPanel({
         variant: 'success',
       });
     } catch (err) {
+      // A clear refusal sent nothing, so it must not block the same deposit a day later.
+      if (operation) await settleFailedWalletOperation(operation, err);
       setOperationUnresolved(isUnresolvedWalletOperationError(err));
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       showToast({ title: t('common:errors.alertTitle'), description: describeApiError(err, t('org.wallet.depositError')), variant: 'danger' });

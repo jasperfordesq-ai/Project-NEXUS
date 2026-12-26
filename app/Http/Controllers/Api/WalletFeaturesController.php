@@ -462,6 +462,9 @@ class WalletFeaturesController extends BaseApiController
             $lock->release();
         }
 
+        if (($result['code'] ?? null) === 'AMOUNT_OVER_LIMIT') {
+            return $this->respondWithError('VALIDATION_ERROR', $result['error'], 'amount', 400);
+        }
         if (!$result['success']) {
             return $this->respondWithError('DONATION_FAILED', $result['error'], null, 400);
         }
@@ -547,7 +550,12 @@ class WalletFeaturesController extends BaseApiController
     // TRANSACTION STATEMENTS (W5)
     // ============================================
 
-    /** GET /api/v2/wallet/statement */
+    /**
+     * GET /api/v2/wallet/statement
+     *
+     * Query params: start_date, end_date (YYYY-MM-DD, both inclusive), type
+     * (all|sent|received|pending, or one stored transaction type).
+     */
     public function statement(): JsonResponse
     {
         $userId = $this->requireAuth();
@@ -562,6 +570,14 @@ class WalletFeaturesController extends BaseApiController
         $filters = array_filter($filters, function ($v) {
             return $v !== null && $v !== '';
         });
+
+        foreach (['startDate' => 'start_date', 'endDate' => 'end_date'] as $key => $field) {
+            $date = $filters[$key] ?? null;
+            if ($date !== null && (! is_string($date) || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) !== 1
+                || ! checkdate((int) $m[2], (int) $m[3], (int) $m[1]))) {
+                return $this->respondWithError('VALIDATION_ERROR', __('wallet_history.statement.date_invalid'), $field, 400);
+            }
+        }
 
         $result = $this->transactionExportService->exportPersonalStatementCSV($userId, $filters);
 

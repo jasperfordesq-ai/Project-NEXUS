@@ -6,16 +6,13 @@
 
 namespace App\Services;
 
-use App\Core\TenantContext;
 use App\Support\CsvExportSanitizer;
-use Illuminate\Support\Facades\DB;
+use App\Support\Wallet\WalletHistory;
 use Illuminate\Support\Facades\Log;
 
 /**
- * TransactionExportService — native DB query builder implementation.
- *
- * Generates personal transaction statements in CSV format for download.
- * Supports date-range and type filters.
+ * Generates a member's own wallet statement as CSV, from the same rows and the
+ * same wording as the wallet page ({@see WalletHistory}).
  */
 class TransactionExportService
 {
@@ -28,47 +25,8 @@ class TransactionExportService
      */
     public function exportPersonalStatementCSV(int $userId, array $filters = []): array
     {
-        $tenantId = TenantContext::getId();
-
         try {
-            $query = "SELECT t.id, t.amount, t.description, t.status, t.transaction_type, t.created_at,
-                             t.sender_id, t.receiver_id,
-                             s.first_name AS sender_first, s.last_name AS sender_last,
-                             r.first_name AS receiver_first, r.last_name AS receiver_last
-                      FROM transactions t
-                      LEFT JOIN users s ON s.id = t.sender_id
-                      LEFT JOIN users r ON r.id = t.receiver_id
-                      WHERE t.tenant_id = ?
-                        AND (
-                            (t.sender_id = ? AND t.deleted_for_sender = 0)
-                            OR (t.receiver_id = ? AND t.deleted_for_receiver = 0)
-                        )";
-
-            $params = [$tenantId, $userId, $userId];
-
-            // Apply date filters
-            if (!empty($filters['startDate'])) {
-                $query .= " AND t.created_at >= ?";
-                $params[] = $filters['startDate'] . ' 00:00:00';
-            }
-
-            if (!empty($filters['endDate'])) {
-                $query .= " AND t.created_at <= ?";
-                $params[] = $filters['endDate'] . ' 23:59:59';
-            }
-
-            // Apply type filter
-            if (!empty($filters['type'])) {
-                $query .= " AND t.transaction_type = ?";
-                $params[] = $filters['type'];
-            }
-
-            $query .= " ORDER BY t.created_at DESC";
-
-            $rows = DB::select($query, $params);
-
-            // Build CSV content
-            $csv = $this->buildCSV($rows, $userId);
+            $csv = $this->buildCSV((new WalletHistory())->statement($userId, $filters));
 
             // Generate filename
             $dateRange = '';
@@ -124,48 +82,44 @@ class TransactionExportService
     }
 
     /**
-     * Build CSV string from transaction rows.
+     * Build the CSV: a UTF-8 BOM so Excel reads accents, translated headings, one
+     * line per row. Amounts are plain numbers ("1234.50") so a spreadsheet can
+     * add them up in any language.
      *
-     * @param array $rows   Transaction rows from DB.
-     * @param int   $userId The user's ID (to determine debit/credit direction).
-     * @return string CSV content with UTF-8 BOM for Excel compatibility.
+     * @param iterable<array<string, mixed>> $rows Rows as {@see WalletHistory} presents them.
      */
-    private function buildCSV(array $rows, int $userId): string
+    private function buildCSV(iterable $rows): string
     {
-        // UTF-8 BOM for Excel compatibility
-        $output = "\xEF\xBB\xBF";
-
-        // Header row
-        $headers = ['Date', 'Type', 'Description', 'Other Party', 'Debit', 'Credit', 'Status'];
-        $output .= implode(',', $headers) . "\r\n";
+        $headings = array_map(
+            static fn (string $column): string => __("wallet_history.statement.{$column}"),
+            ['date', 'type', 'description', 'other_party', 'debit', 'credit', 'status']
+        );
+        $output = "\xEF\xBB\xBF" . $this->line($headings);
 
         foreach ($rows as $row) {
-            $isSender = ((int) $row->sender_id === $userId);
+            $amount = number_format((float) $row['amount'], 2, '.', '');
+            // A partner's withdrawn delivery came in and went out again. The
+            // statement has one line for it, so it shows both and nets to nothing.
+            $withdrawn = $row['transaction_type'] === 'federation' && $row['status'] === 'cancelled';
 
-            // E-122: the other party's surname is for staff of the community.
-            $withSurname = \App\Support\Names\NameAudience::allowsSurnames();
-            $otherParty = $isSender
-                ? trim(($row->receiver_first ?? '') . ' ' . ($withSurname ? ($row->receiver_last ?? '') : ''))
-                : trim(($row->sender_first ?? '') . ' ' . ($withSurname ? ($row->sender_last ?? '') : ''));
-
-            // System transactions (starting_balance, admin_grant) may not have an other party
-            if (trim($otherParty) === '') {
-                $otherParty = 'System';
-            }
-
-            $debit = $isSender ? number_format((float) $row->amount, 2) : '';
-            $credit = !$isSender ? number_format((float) $row->amount, 2) : '';
-
-            $date = date('Y-m-d H:i', strtotime($row->created_at));
-            $type = ucfirst(str_replace('_', ' ', $row->transaction_type ?? 'transfer'));
-            $description = $this->escapeCSV($row->description ?? '');
-            $otherParty = $this->escapeCSV($otherParty);
-            $status = ucfirst($row->status ?? 'completed');
-
-            $output .= implode(',', [$date, $type, $description, $otherParty, $debit, $credit, $status]) . "\r\n";
+            $output .= $this->line([
+                $row['created_at'] === null ? '' : date('Y-m-d H:i', (int) strtotime($row['created_at'])),
+                WalletHistory::kindLabel(isset($row['federation']) ? 'federation' : (string) $row['transaction_type']),
+                (string) $row['description'],
+                (string) $row['other_user']['name'],
+                $row['type'] === 'debit' ? $amount : '',
+                $row['type'] === 'credit' || $withdrawn ? $amount : '',
+                __('wallet_history.status.' . $row['status']),
+            ]);
         }
 
         return $output;
+    }
+
+    /** @param list<string> $cells */
+    private function line(array $cells): string
+    {
+        return implode(',', array_map(fn (string $cell): string => $this->escapeCSV($cell), $cells)) . "\r\n";
     }
 
     /**

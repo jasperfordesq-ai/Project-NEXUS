@@ -180,7 +180,7 @@ function transferFailureKey(error) {
   if (code === 'INSUFFICIENT_FUNDS' || /insufficient/i.test(message)) return 'insufficient';
   if (code === 'NOT_FOUND' || error?.status === 404) return 'not-found';
   if (code === 'VALIDATION_ERROR' && /yourself/i.test(message)) return 'self';
-  if (code === 'TRANSFER_FAILED' && /not active|inactive/i.test(message)) return 'inactive';
+  if (code === 'RECIPIENT_INACTIVE' || (code === 'TRANSFER_FAILED' && /not active|inactive/i.test(message))) return 'inactive';
   if (code === 'VALIDATION_ERROR') return 'invalid';
   return 'failed';
 }

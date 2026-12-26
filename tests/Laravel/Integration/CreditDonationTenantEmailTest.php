@@ -62,13 +62,13 @@ class CreditDonationTenantEmailTest extends TestCase
 
         TenantContext::setById(2);
 
-        $result = DonationEmailService::sendDonationEmails($tenantId, $donor, $recipient, 3, null);
+        $result = DonationEmailService::sendDonationEmails($tenantId, $donor, $recipient, 3, null, 4321);
 
         $this->assertSame(['donor_sent' => true, 'recipient_sent' => true], $result);
         $this->assertCount(2, $mailer->calls);
         foreach ($mailer->calls as $call) {
             $this->assertSame($tenantId, $call['options']['tenant_id']);
-            $this->assertStringContainsString('/test-999/wallet', $call['body']);
+            $this->assertStringContainsString('/test-999/wallet?transaction=4321"', $call['body']);
             $this->assertStringNotContainsString('/hour-timebank/wallet', $call['body']);
         }
         $this->assertSame(2, TenantContext::currentId());

@@ -565,6 +565,26 @@ describe('VolunteeringOrgDashboard', () => {
     expect(second[3]).toBe(first[3]);
   });
 
+  it('forgets the key of a deposit the server clearly refused, so it is not blocked a day later', async () => {
+    jest.mocked(depositOrganisationWallet)
+      .mockRejectedValueOnce(new ApiResponseError(400, 'Not enough credits', undefined, 'VALIDATION_ERROR'))
+      .mockResolvedValueOnce({ data: {} } as never);
+    mockRouteParams = { id: '5', tab: 'wallet' };
+    const { getByPlaceholderText, getByTestId, queryByTestId } = render(<VolunteeringOrgDashboard />);
+
+    fireEvent.changeText(getByPlaceholderText('Amount'), '7');
+    for (const times of [1, 2]) {
+      fireEvent.press(getByTestId('org-wallet-deposit'));
+      fireEvent.press(getByTestId('org-wallet-confirm-deposit'));
+      await waitFor(() => expect(depositOrganisationWallet).toHaveBeenCalledTimes(times));
+      await waitFor(() => expect(queryByTestId('org-wallet-confirm-deposit')).toBeNull());
+    }
+
+    const [first, second] = jest.mocked(depositOrganisationWallet).mock.calls;
+    expect(second[3]).toEqual(expect.any(String));
+    expect(second[3]).not.toBe(first[3]);
+  });
+
   it('clears a confirmed deposit even when secure-store cleanup fails', async () => {
     jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error('Secure storage unavailable'));
     mockRouteParams = { id: '5', tab: 'wallet' };

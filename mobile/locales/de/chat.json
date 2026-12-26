@@ -41,6 +41,13 @@
       "marketplace": "Marktplatz",
       "kb": "Wissensdatenbank",
       "wallet": "Zeitkonto"
+    },
+    "wallet": {
+      "balance": "Dein Guthaben",
+      "hours": "{{count}} Stunden",
+      "hours_one": "{{count}} Stunde",
+      "hours_other": "{{count}} Stunden",
+      "recent": "Transaktionen in den letzten 30 Tagen: {{total}}"
     }
   },
   "feedback": {

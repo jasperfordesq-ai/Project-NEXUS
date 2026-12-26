@@ -7,6 +7,7 @@ import React, { useContext } from 'react';
 import { Keyboard, Text } from 'react-native';
 import { act, render, waitFor } from '@testing-library/react-native';
 
+import { TenantContextBridge, usePrimaryColor } from '@/lib/context/TenantContext';
 import BottomSheet from './BottomSheet';
 import { InsideSheetContext } from './sheetText';
 
@@ -37,8 +38,10 @@ jest.mock('heroui-native', () => {
     return <View testID="bottom-sheet-root">{props.children}</View>;
   };
 
+  // The real PortalHost sits above TenantProvider, so the contents lose the community.
+  const { TenantContextBridge: Reset } = jest.requireActual('@/lib/context/TenantContext');
   MockBottomSheet.Portal = ({ children }: { children: React.ReactNode }) => (
-    <View testID="bottom-sheet-portal">{children}</View>
+    <Reset value={null}><View testID="bottom-sheet-portal">{children}</View></Reset>
   );
   MockBottomSheet.Overlay = (props: Record<string, unknown>) => <View testID="bottom-sheet-overlay" {...props} />;
   MockBottomSheet.Content = (props: Record<string, unknown> & { children: React.ReactNode }) => {
@@ -60,7 +63,29 @@ jest.mock('@gorhom/bottom-sheet', () => {
   };
 });
 
+function BrandProbe({ testID }: { testID: string }) {
+  return <Text testID={testID}>{usePrimaryColor()}</Text>;
+}
+
 describe('BottomSheet', () => {
+  /*
+    🔴 Regression, 26 Dec 2026: pressing "Send credits" in the wallet closed the app. A sheet is drawn
+    above TenantProvider, and a component inside it asked for the community's colour. Comments had
+    crashed the same way on 14 Nov, so the sheet itself now hands the community on.
+  */
+  it('lets everything inside it see the community, in the body and beside the title', () => {
+    const community = { tenant: { id: 2, branding: { primary_color: '#123456' } } } as unknown as Parameters<typeof TenantContextBridge>[0]['value'];
+    const { getByTestId } = render(
+      <TenantContextBridge value={community}>
+        <BottomSheet visible onClose={jest.fn()} headerActions={<BrandProbe testID="header-brand" />}>
+          <BrandProbe testID="body-brand" />
+        </BottomSheet>
+      </TenantContextBridge>,
+    );
+    expect(getByTestId('body-brand').props.children).toBe('#123456');
+    expect(getByTestId('header-brand').props.children).toBe('#123456');
+  });
+
   it('dismisses the form keyboard on close but not when initially hidden', () => {
     const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
     const { rerender, unmount } = render(<BottomSheet visible={false} onClose={jest.fn()}><Text>Form</Text></BottomSheet>);

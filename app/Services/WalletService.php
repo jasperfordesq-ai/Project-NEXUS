@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Support\Safeguarding\SupportTiers;
 use App\Support\UserDisplayName;
+use App\Support\Wallet\WalletHistory;
 
 /**
  * WalletService — Laravel DI-based service for time credit wallet operations.
@@ -213,16 +214,21 @@ class WalletService
         /** @var User|null $user */
         $user = $this->user->newQuery()->find($userId);
 
-        // Single query to compute all balance aggregates (replaces 5 separate queries)
+        // Single query to compute all balance aggregates (replaces 5 separate queries).
+        // A row only counts for a side whose own balance it moved: not for the
+        // administrator who granted credits or the manager of an organisation that
+        // paid them, nor for a member whose id equals an outside partner's number.
+        $received = 'receiver_id = ? AND NOT ' . WalletHistory::RECEIVER_ELSEWHERE;
+        $sent = 'sender_id = ? AND ' . WalletHistory::NOT_SENDERS_SPENDING . ' = 0';
         $stats = $this->transaction->newQuery()
             ->where(fn (Builder $q) => $q->where('sender_id', $userId)->orWhere('receiver_id', $userId))
             ->selectRaw(
-                "SUM(CASE WHEN receiver_id = ? AND status = 'completed' THEN amount ELSE 0 END) as total_earned,
-                 SUM(CASE WHEN sender_id = ? AND status = 'completed' THEN amount ELSE 0 END) as total_spent,
-                 SUM(CASE WHEN receiver_id = ? AND status = 'pending' THEN amount ELSE 0 END) as pending_incoming,
-                 SUM(CASE WHEN sender_id = ? AND status = 'pending' THEN amount ELSE 0 END) as pending_outgoing,
-                 COUNT(CASE WHEN status = 'completed' THEN 1 END) as tx_count",
-                [$userId, $userId, $userId, $userId]
+                "SUM(CASE WHEN {$received} AND status = 'completed' THEN amount ELSE 0 END) as total_earned,
+                 SUM(CASE WHEN {$sent} AND status = 'completed' THEN amount ELSE 0 END) as total_spent,
+                 SUM(CASE WHEN {$received} AND status = 'pending' THEN amount ELSE 0 END) as pending_incoming,
+                 SUM(CASE WHEN {$sent} AND status = 'pending' THEN amount ELSE 0 END) as pending_outgoing,
+                 COUNT(CASE WHEN status = 'completed' AND (({$received}) OR ({$sent})) THEN 1 END) as tx_count",
+                array_fill(0, 6, $userId)
             )
             ->first();
 
@@ -251,18 +257,9 @@ class WalletService
         // Internal (same-platform) federated inbound credits: the canonical ledger
         // row lives in the SENDER's tenant (transactions.tenant_id = sender tenant),
         // so the tenant-scoped stats query above can never count them for the receiver.
-        $internalFed = DB::table('transactions')
-            ->where('is_federated', 1)
-            ->where('receiver_id', $userId)
-            ->where('receiver_tenant_id', TenantContext::getId())
-            ->whereColumn('tenant_id', '!=', 'receiver_tenant_id')
-            ->where('status', 'completed')
-            ->selectRaw('COALESCE(SUM(amount), 0) as fed_earned, COUNT(*) as fed_count')
-            ->first();
-        if ($internalFed) {
-            $totalEarned += (float) $internalFed->fed_earned;
-            $txCount += (int) $internalFed->fed_count;
-        }
+        $internalFed = (new WalletHistory())->totalsFromOtherCommunities($userId);
+        $totalEarned += $internalFed['earned'];
+        $txCount += $internalFed['count'];
 
         return [
             'balance'           => (float) ($user->balance ?? 0),
@@ -281,340 +278,33 @@ class WalletService
     /**
      * Get transaction history with cursor-based pagination.
      *
+     * One list, newest first, of this community's rows and of credits from other
+     * communities and outside partners; see {@see WalletHistory}.
+     *
+     * 🔴 `type=pending` returns pending rows; everything else is settled rows only.
+     * Clients compute earned/spent totals from this list as a fallback, and a
+     * pending amount must never be counted as settled.
+     *
      * @param array{type?: string, cursor?: string|null, limit?: int} $filters
      * @return array{items: array, cursor: string|null, has_more: bool}
      */
     public function getTransactions(int $userId, array $filters = []): array
     {
-        $limit = min((int) ($filters['limit'] ?? 20), 100);
-        $type = $filters['type'] ?? 'all';
-        $cursor = $filters['cursor'] ?? null;
-
-        $query = $this->transaction->newQuery()
-            ->with([
-                'sender:id,first_name,last_name,avatar_url,organization_name,profile_type',
-                'receiver:id,first_name,last_name,avatar_url,organization_name,profile_type',
-            ]);
-
-        // 🔴 `type=pending` returns pending rows; everything else stays completed-only.
-        //
-        // This query was unconditionally `->completed()`, so the "Pending" filter that both
-        // frontends offer could only ever answer "No matching transactions" — while the
-        // wallet tile beside it read "PENDING 11h", taken from getBalance()'s
-        // pending_in/pending_out. The member was told hours were pending and then shown
-        // nothing when they asked what they were.
-        //
-        // Deliberately additive: the default list and the sent/received/earned/spent
-        // filters are unchanged, because clients compute earned/spent totals from this list
-        // as a fallback and a pending amount must never be counted as settled.
-        if ($type === 'pending') {
-            $query->pending();
-        } else {
-            $query->completed();
-        }
-
-        // Filter by type and respect soft-delete flags
-        if ($type === 'sent') {
-            $query->where('sender_id', $userId)
-                  ->where('deleted_for_sender', false);
-        } elseif ($type === 'received') {
-            $query->where('receiver_id', $userId)
-                  ->where('deleted_for_receiver', false);
-        } else {
-            $query->where(function (Builder $q) use ($userId) {
-                $q->where(function (Builder $q2) use ($userId) {
-                    $q2->where('sender_id', $userId)->where('deleted_for_sender', false);
-                })->orWhere(function (Builder $q2) use ($userId) {
-                    $q2->where('receiver_id', $userId)->where('deleted_for_receiver', false);
-                });
-            });
-        }
-
-        if ($cursor !== null) {
-            $cursorId = base64_decode($cursor, true);
-            if ($cursorId !== false) {
-                $query->where('id', '<', (int) $cursorId);
-            }
-        }
-
-        $query->orderByDesc('id');
-
-        $items = $query->limit($limit + 1)->get();
-        $hasMore = $items->count() > $limit;
-        if ($hasMore) {
-            $items->pop();
-        }
-
-        // Format each transaction into the standard API shape expected by the frontend
-        $formatted = $items->map(fn (Transaction $txn) => $this->formatTransaction($txn, $userId))->all();
-
-        // Merge federated inbound credits on the first page only: external partner
-        // rows from federation_transactions AND internal cross-tenant rows recorded
-        // in the sender's tenant (invisible to the tenant-scoped native query above).
-        // Cursor pagination stays keyed to the native transactions table; federation rows
-        // appear as an overlay on page 1, re-sorted by created_at so they interleave correctly.
-        // Excluded for 'pending' as well as 'sent': neither overlay source ever
-        // returns a pending row, so they can never belong in a pending-only list.
-        if ($cursor === null && $type !== 'sent' && $type !== 'pending') {
-            $fedItems = array_merge(
-                $this->getFederationTransactions($userId, $limit),
-                $this->getInternalFederatedInbound($userId, $limit)
-            );
-            if (!empty($fedItems)) {
-                $merged = array_merge($formatted, $fedItems);
-                usort($merged, static function (array $a, array $b): int {
-                    return strcmp((string) ($b['created_at'] ?? ''), (string) ($a['created_at'] ?? ''));
-                });
-                $formatted = array_slice($merged, 0, $limit);
-            }
-        }
-
-        return [
-            'items'    => $formatted,
-            'cursor'   => $hasMore && $items->isNotEmpty() ? base64_encode((string) $items->last()->id) : null,
-            'has_more' => $hasMore,
-        ];
+        return (new WalletHistory())->page(
+            $userId,
+            (string) ($filters['type'] ?? 'all'),
+            isset($filters['cursor']) ? (string) $filters['cursor'] : null,
+            max(1, min((int) ($filters['limit'] ?? 20), 100)),
+        );
     }
 
-    /**
-     * Fetch inbound federation transactions (from external partners like TimeOverflow)
-     * for display alongside native transactions. These are already credited to the
-     * user's balance by the federation webhook handler.
-     *
-     * @return array<int, array<string, mixed>>
-     */
     /**
      * Fetch a single inbound federation transaction formatted for display.
      * Used by WalletController::showTransaction() when id is negative.
      */
     public function getFederationTransaction(int $federationTransactionId, int $userId): ?array
     {
-        try {
-            $tenantId = TenantContext::getId();
-            $r = DB::table('federation_transactions as ft')
-                ->leftJoin('federation_external_partners as ep', 'ep.id', '=', 'ft.external_partner_id')
-                ->where('ft.id', $federationTransactionId)
-                ->where('ft.receiver_user_id', $userId)
-                ->where('ft.receiver_tenant_id', $tenantId)
-                ->first([
-                    'ft.id',
-                    'ft.amount',
-                    'ft.description',
-                    'ft.status',
-                    'ft.created_at',
-                    'ft.external_partner_id',
-                    'ft.external_receiver_name',
-                    'ep.name as partner_name',
-                ]);
-
-            if (!$r) {
-                return null;
-            }
-
-            $senderName = $r->external_receiver_name ?: __('api.external_user_fallback');
-            $partnerName = $r->partner_name ?: __('api.external_partner_fallback');
-            $createdAt = $r->created_at ? \Carbon\Carbon::parse($r->created_at)->toIso8601String() : null;
-
-            // F-491 — see getFederationTransactions(): a cancelled delivery was
-            // taken back off the member, so it reads as hours leaving.
-            $reversed = ($r->status ?? 'completed') === 'cancelled';
-
-            return [
-                'id'               => -1 * (int) $r->id,
-                'source'           => 'federation',
-                'type'             => $reversed ? 'debit' : 'credit',
-                'status'           => $r->status ?? 'completed',
-                'amount'           => (float) $r->amount,
-                'description'      => $r->description,
-                'transaction_type' => 'federation',
-                'sender'           => ['id' => 0, 'name' => $senderName . ' (' . $partnerName . ')', 'avatar' => null],
-                'receiver'         => ['id' => $userId, 'name' => '', 'avatar' => null],
-                'other_user'      => ['id' => 0, 'name' => $senderName . ' (' . $partnerName . ')', 'avatar' => null],
-                'balance_after'    => null,
-                'created_at'       => $createdAt,
-                'federation'       => [
-                    'transaction_id' => (int) $r->id,
-                    'partner_id' => (int) $r->external_partner_id,
-                    'partner_name' => $partnerName,
-                    'external_sender_name' => $senderName,
-                ],
-            ];
-        } catch (\Throwable $e) {
-            \Log::warning('Failed to fetch federation transaction', ['error' => $e->getMessage()]);
-            return null;
-        }
-    }
-
-    private function getFederationTransactions(int $userId, int $limit): array
-    {
-        try {
-            $tenantId = TenantContext::getId();
-            $rows = DB::table('federation_transactions as ft')
-                ->leftJoin('federation_external_partners as ep', 'ep.id', '=', 'ft.external_partner_id')
-                ->where('ft.receiver_user_id', $userId)
-                ->where('ft.receiver_tenant_id', $tenantId)
-                // F-491 — a delivery the partner later cancelled used to be filtered
-                // out here the moment its status changed, so the hours left the
-                // member's balance with nothing on their wallet to account for it.
-                // No local `transactions` row is written for a federation credit or
-                // its reversal, so this overlay is the member's only record of either.
-                // 'pending' stays excluded: nothing has moved yet.
-                ->whereIn('ft.status', ['completed', 'cancelled', 'disputed'])
-                ->orderByDesc('ft.created_at')
-                ->limit($limit)
-                ->get([
-                    'ft.id',
-                    'ft.amount',
-                    'ft.description',
-                    'ft.status',
-                    'ft.created_at',
-                    'ft.external_partner_id',
-                    'ft.external_receiver_name',
-                    'ep.name as partner_name',
-                ]);
-
-            $items = [];
-            foreach ($rows as $r) {
-                $senderName = $r->external_receiver_name ?: __('api.external_user_fallback');
-                $partnerName = $r->partner_name ?: __('api.external_partner_fallback');
-                $createdAt = $r->created_at ? \Carbon\Carbon::parse($r->created_at)->toIso8601String() : null;
-                // Use a large negative int so id stays numeric (matches TS Transaction.id: number)
-                // AND can never collide with native transaction ids. Callers detect federation
-                // rows via the `source` field rather than by id.
-                $syntheticId = -1 * (int) $r->id;
-                // F-491 — 'cancelled' means the partner withdrew the delivery AND
-                // the hours were taken back off the member, so to the member this
-                // row is hours leaving, not arriving. 'disputed' means the reversal
-                // did NOT complete and the member still holds the hours, so it stays
-                // a credit.
-                $reversed = ($r->status ?? 'completed') === 'cancelled';
-                $items[] = [
-                    'id'               => $syntheticId,
-                    'source'           => 'federation',
-                    'type'             => $reversed ? 'debit' : 'credit',
-                    'status'           => $r->status ?? 'completed',
-                    'amount'           => (float) $r->amount,
-                    'description'      => $r->description,
-                    'transaction_type' => 'federation',
-                    'sender'           => [
-                        'id' => 0,
-                        'name' => $senderName . ' (' . $partnerName . ')',
-                        'avatar' => null,
-                    ],
-                    'receiver'         => ['id' => $userId, 'name' => '', 'avatar' => null],
-                    'other_user'       => [
-                        'id' => 0,
-                        'name' => $senderName . ' (' . $partnerName . ')',
-                        'avatar' => null,
-                    ],
-                    'balance_after'    => null,
-                    'created_at'       => $createdAt,
-                    'federation'       => [
-                        'transaction_id' => (int) $r->id,
-                        'partner_id' => (int) $r->external_partner_id,
-                        'partner_name' => $partnerName,
-                        'external_sender_name' => $senderName,
-                    ],
-                ];
-            }
-            return $items;
-        } catch (\Throwable $e) {
-            \Log::warning('Failed to fetch federation transactions for wallet', ['error' => $e->getMessage()]);
-            return [];
-        }
-    }
-
-    /**
-     * Fetch internal (same-platform, cross-tenant) federated inbound credits for
-     * the receiver's wallet. The canonical ledger row for an internal federated
-     * transfer lives in the SENDER's tenant (transactions.tenant_id = sender
-     * tenant, is_federated = 1 — see FederationInternalLedgerService), so the
-     * receiver's tenant-scoped native query can never surface it. This overlay
-     * deliberately bypasses the Transaction model's tenant scope but stays
-     * receiver-scoped via receiver_tenant_id = the viewer's tenant.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    private function getInternalFederatedInbound(int $userId, int $limit, ?int $onlyId = null): array
-    {
-        try {
-            $tenantId = TenantContext::getId();
-            $query = DB::table('transactions as tx')
-                ->leftJoin('users as su', function ($join) {
-                    $join->on('su.id', '=', 'tx.sender_id')
-                         ->on('su.tenant_id', '=', 'tx.sender_tenant_id');
-                })
-                ->leftJoin('tenants as st', 'st.id', '=', 'tx.sender_tenant_id')
-                ->where('tx.is_federated', 1)
-                ->where('tx.receiver_id', $userId)
-                ->where('tx.receiver_tenant_id', $tenantId)
-                ->whereColumn('tx.tenant_id', '!=', 'tx.receiver_tenant_id')
-                ->where('tx.status', 'completed')
-                ->where('tx.deleted_for_receiver', false);
-
-            if ($onlyId !== null) {
-                $query->where('tx.id', $onlyId);
-            }
-
-            $rows = $query->orderByDesc('tx.created_at')
-                ->limit($limit)
-                ->get([
-                    'tx.id',
-                    'tx.amount',
-                    'tx.description',
-                    'tx.status',
-                    'tx.created_at',
-                    'tx.sender_id',
-                    'tx.sender_tenant_id',
-                    'su.first_name',
-                    'su.last_name',
-                    'su.organization_name',
-                    'su.profile_type',
-                    'su.avatar_url',
-                    'st.name as partner_name',
-                ]);
-
-            $items = [];
-            foreach ($rows as $r) {
-                $senderName = UserDisplayName::resolve($r);
-                if ($senderName === '') {
-                    $senderName = __('api.external_user_fallback');
-                }
-                $partnerName = $r->partner_name ?: __('api.external_partner_fallback');
-                $createdAt = $r->created_at ? \Carbon\Carbon::parse($r->created_at)->toIso8601String() : null;
-                $senderParty = [
-                    'id'     => (int) ($r->sender_id ?? 0),
-                    'name'   => $senderName . ' (' . $partnerName . ')',
-                    'avatar' => $r->avatar_url ?? null,
-                ];
-                // Positive native transactions id — showTransaction() resolves it via
-                // the internal-federated fallback when the tenant-scoped lookup misses.
-                $items[] = [
-                    'id'               => (int) $r->id,
-                    'source'           => 'federation',
-                    'type'             => 'credit',
-                    'status'           => $r->status ?? 'completed',
-                    'amount'           => (float) $r->amount,
-                    'description'      => $r->description,
-                    'transaction_type' => 'federation',
-                    'sender'           => $senderParty,
-                    'receiver'         => ['id' => $userId, 'name' => '', 'avatar' => null],
-                    'other_user'       => $senderParty,
-                    'balance_after'    => null,
-                    'created_at'       => $createdAt,
-                    'federation'       => [
-                        'transaction_id'       => (int) $r->id,
-                        'partner_id'           => (int) $r->sender_tenant_id,
-                        'partner_name'         => $partnerName,
-                        'external_sender_name' => $senderName,
-                    ],
-                ];
-            }
-            return $items;
-        } catch (\Throwable $e) {
-            \Log::warning('Failed to fetch internal federated inbound transactions for wallet', ['error' => $e->getMessage()]);
-            return [];
-        }
+        return (new WalletHistory())->findExternal($federationTransactionId, $userId);
     }
 
     /**
@@ -691,7 +381,7 @@ class WalletService
         // WalletController::config() advertises to the UI.
         $maxTransferAmount = $this->maxTransferAmount();
         if ($amount > $maxTransferAmount) {
-            throw new \InvalidArgumentException(__('api.wallet_transfer_amount_max', ['max' => (int) $maxTransferAmount]));
+            throw new \InvalidArgumentException(__('api.wallet_transfer_amount_max', ['max' => rtrim(rtrim(number_format($maxTransferAmount, 2, '.', ''), '0'), '.')]));
         }
 
         // Enforce reasonable decimal precision (max 2 decimal places)
@@ -783,7 +473,7 @@ class WalletService
         if ($hasExplicitKey && ($receipt = $receiptQuery()->first())) {
             $original = $this->transaction->newQuery()->with(['sender', 'receiver'])
                 ->where('tenant_id', $tenantId)->findOrFail($receipt->transaction_id);
-            return $this->formatTransaction($original, $senderId);
+            return $this->shown($original, $senderId);
         }
 
         $claimed = true;
@@ -819,7 +509,7 @@ class WalletService
                             'created_at' => now(),
                         ]);
                     }
-                    return $this->formatTransaction($original, $senderId);
+                    return $this->shown($original, $senderId);
                 }
             }
             throw new \RuntimeException(__('api.wallet_transfer_duplicate'));
@@ -827,7 +517,10 @@ class WalletService
 
         $replayed = false;
         try {
-            $txn = DB::transaction(function () use ($senderId, $receiver, $amount, $description, $tenantId, $actingUserId, $requiredProxyTier, $hasExplicitKey, $receiptQuery, $fingerprint, &$replayed) {
+            // The answer is built before the credits move for good: if it cannot be
+            // built nothing has moved, and nothing after the commit can turn a
+            // finished transfer into an error.
+            [$txn, $shown] = DB::transaction(function () use ($senderId, $receiver, $amount, $description, $tenantId, $actingUserId, $requiredProxyTier, $hasExplicitKey, $receiptQuery, $fingerprint, &$replayed) {
                 // Lock both user rows in consistent ID order to prevent deadlocks
                 // when two users transfer to each other simultaneously
                 $minId = min($senderId, $receiver->id);
@@ -922,8 +615,10 @@ class WalletService
                 // requests both missed it before either obtained those locks.
                 if ($hasExplicitKey && ($receipt = $receiptQuery()->lockForUpdate()->first())) {
                     $replayed = true;
-                    return $this->transaction->newQuery()->with(['sender', 'receiver'])
+                    $original = $this->transaction->newQuery()->with(['sender', 'receiver'])
                         ->where('tenant_id', $tenantId)->findOrFail($receipt->transaction_id);
+
+                    return [$original, $this->shown($original, $senderId)];
                 }
 
                 /** @var User $sender */
@@ -960,7 +655,9 @@ class WalletService
                     ]);
                 }
 
-                return $txn->fresh(['sender', 'receiver']);
+                $written = $txn->fresh(['sender', 'receiver']);
+
+                return [$written, $this->shown($written, $senderId)];
             });
         } catch (\Throwable $e) {
             // Release the idempotency claim so a legitimate retry of a FAILED
@@ -976,7 +673,7 @@ class WalletService
         }
 
         if ($replayed) {
-            return $this->formatTransaction($txn, $senderId);
+            return $shown;
         }
 
         // Record the committed result against the idempotency key so a replay
@@ -1018,7 +715,19 @@ class WalletService
             Log::warning('WalletService: TransactionCompleted dispatch failed: ' . $e->getMessage());
         }
 
-        return $this->formatTransaction($txn, $senderId);
+        return $shown;
+    }
+
+    /** @return array<string, mixed> A transfer loaded with its sender and receiver, in the shape the wallet API returns. */
+    private function shown(Transaction $txn, int $viewerId): array
+    {
+        $members = array_filter([$txn->getRelation('sender'), $txn->getRelation('receiver')]);
+
+        return (new WalletHistory())->presentTransfer(
+            (object) $txn->getAttributes(),
+            array_values(array_map(static fn (User $u): object => (object) $u->getAttributes(), $members)),
+            $viewerId,
+        );
     }
 
     /**
@@ -1028,32 +737,7 @@ class WalletService
      */
     public function getTransaction(int $transactionId, int $userId): ?array
     {
-        /** @var Transaction|null $txn */
-        $txn = $this->transaction->newQuery()
-            ->with([
-                'sender:id,first_name,last_name,avatar_url,organization_name,profile_type',
-                'receiver:id,first_name,last_name,avatar_url,organization_name,profile_type',
-            ])
-            ->where('id', $transactionId)
-            ->where(function (Builder $q) use ($userId) {
-                $q->where(function (Builder $q2) use ($userId) {
-                    $q2->where('sender_id', $userId)->where('deleted_for_sender', false);
-                })->orWhere(function (Builder $q2) use ($userId) {
-                    $q2->where('receiver_id', $userId)->where('deleted_for_receiver', false);
-                });
-            })
-            ->first();
-
-        if (! $txn) {
-            // Internal federated inbound rows are recorded in the sender's tenant
-            // and invisible to the tenant-scoped query above — resolve them for
-            // the receiver via the receiver-scoped overlay.
-            $items = $this->getInternalFederatedInbound($userId, 1, $transactionId);
-
-            return $items[0] ?? null;
-        }
-
-        return $this->formatTransaction($txn, $userId);
+        return (new WalletHistory())->find($transactionId, $userId);
     }
 
     /**
@@ -1078,9 +762,11 @@ class WalletService
 
         $like = '%' . $query . '%';
 
-        return $this->user->newQuery()
+        $people = $this->user->newQuery()
             ->where('id', '!=', $excludeUserId)
-            ->where('status', '!=', 'banned')
+            // The transfer itself refuses these accounts, so do not offer them. A
+            // delegate account only acts for a manager and is never a member.
+            ->whereNotIn('status', [...self::NON_RECEIVING_STATUSES, 'delegate'])
             // Deleted accounts can't log in — credits sent to one are
             // irrecoverable, so never offer them as transfer recipients
             ->whereNull('deleted_at')
@@ -1091,7 +777,12 @@ class WalletService
                   ->orWhere('organization_name', 'LIKE', $like)
                   ->when(\App\Support\Names\NameAudience::mayFindBySurname(), fn ($surname) => $surname->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", [$like]));
             })
-            ->select('id', 'first_name', 'last_name', 'username', 'avatar_url', 'organization_name', 'profile_type')
+            ->select('id', 'first_name', 'last_name', 'username', 'avatar_url', 'organization_name', 'profile_type');
+
+        // A transfer is also refused when either person has blocked the other.
+        BlockUserService::applyBilateralExclusion($people, (int) TenantContext::getId(), $excludeUserId);
+
+        return $people
             ->limit($limit)
             ->get()
             ->map(function (User $u) use ($revealSurnames) {
@@ -1125,75 +816,5 @@ class WalletService
                 return $summary;
             })
             ->all();
-    }
-
-    /**
-     * Format a Transaction model into the standard API response shape.
-     */
-    private function formatTransaction(Transaction $txn, int $userId): array
-    {
-        $isSender = $txn->sender_id === $userId;
-        // If sender_id is null (community fund grant), the user is always the receiver
-        if ($txn->sender_id === null) {
-            $isSender = false;
-        }
-        $sender = $txn->sender;
-        $receiver = $txn->receiver;
-
-        $txnType = $txn->transaction_type ?? 'transfer';
-
-        $formatUser = function (?User $u) use ($txnType): array {
-            if (! $u) {
-                // Use a meaningful label for system transactions
-                $label = match ($txnType) {
-                    'donation'         => __('api.wallet_counterparty_community_fund'),
-                    'community_fund'   => __('api.wallet_counterparty_community_fund'),
-                    'starting_balance' => __('api.wallet_counterparty_system'),
-                    'opening_balance'  => __('api.wallet_counterparty_previous_timebank'),
-                    'admin_grant'    => __('api.wallet_counterparty_admin'),
-                    'event_attendance_reward' => __('api.wallet_counterparty_community_fund'),
-                    'event_attendance_reversal' => __('api.wallet_counterparty_community_fund'),
-                    default            => __('api.wallet_counterparty_unknown'),
-                };
-                return ['id' => 0, 'name' => $label, 'avatar' => null];
-            }
-            $name = ($u->profile_type === 'organisation' && $u->organization_name)
-                ? $u->organization_name
-                : UserDisplayName::resolve($u);
-            return [
-                'id'         => $u->id,
-                'name'       => $name,
-                'avatar'     => $u->avatar_url,
-            ];
-        };
-
-        return [
-            'id'               => $txn->id,
-            'type'             => $isSender ? 'debit' : 'credit',
-            'status'           => $txn->status ?? 'completed',
-            'amount'           => (float) $txn->amount,
-            'description'      => $txnType === \App\Support\Wallet\OpeningBalance::TYPE
-                ? self::openingBalanceLabel($txn->description)
-                : $txn->description,
-            'transaction_type' => $txn->transaction_type ?? 'transfer',
-            'sender'           => $formatUser($sender),
-            'receiver'         => $formatUser($receiver),
-            'other_user'       => $formatUser($isSender ? $receiver : $sender),
-            'balance_after'    => null,
-            'created_at'       => $txn->created_at?->toIso8601String(),
-        ];
-    }
-
-    /**
-     * Translated wallet text for an imported opening-balance row. The stored
-     * description is English and machine-readable, never shown to members.
-     */
-    private static function openingBalanceLabel(?string $stored): string
-    {
-        $original = \App\Support\Wallet\OpeningBalance::originalCentsFrom($stored);
-
-        return $original === null
-            ? __('api.wallet_opening_balance')
-            : __('api.wallet_opening_balance_was_negative', ['amount' => \App\Support\Wallet\OpeningBalance::formatCents($original)]);
     }
 }

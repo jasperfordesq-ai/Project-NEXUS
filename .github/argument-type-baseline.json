@@ -347,14 +347,6 @@
       "note": ""
     },
     {
-      "file": "app/Services/WalletService.php",
-      "identifier": "argument.type",
-      "message": "Parameter #1 $u of closure expects App\\Models\\User|null, Illuminate\\Database\\Eloquent\\Model|null given.",
-      "count": 3,
-      "status": "pre-existing — not yet reviewed",
-      "note": ""
-    },
-    {
       "file": "app/Services/WebAuthnChallengeStore.php",
       "identifier": "argument.type",
       "message": "Parameter #2 $args of method Redis::eval() expects array, int given.",

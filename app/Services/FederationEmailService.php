@@ -109,9 +109,19 @@ class FederationEmailService
     }
 
     /**
+     * The wallet, opened at one transaction in the app when its number is known. A credit
+     * from an external partner has a negative number (WalletController::showTransaction).
+     * The websites have no page for one transaction and open the wallet.
+     */
+    private static function walletUrl(?int $transactionId): string
+    {
+        return EmailTemplateBuilder::tenantUrl('/wallet' . ($transactionId ? '?transaction=' . $transactionId : ''));
+    }
+
+    /**
      * Send a transaction notification to a recipient.
      */
-    public static function sendTransactionNotification(int $recipientUserId, int $senderUserId, int $senderTenantId, float $amount, string $description, ?int $recipientTenantId = null): bool
+    public static function sendTransactionNotification(int $recipientUserId, int $senderUserId, int $senderTenantId, float $amount, string $description, ?int $recipientTenantId = null, ?int $transactionId = null): bool
     {
         try {
             $recipientTenantId ??= TenantContext::getId();
@@ -137,7 +147,7 @@ class FederationEmailService
             }
             $sent = false;
             try {
-                LocaleContext::withLocale($recipient, function () use (&$sent, $recipient, $recipientTenantId, $sender, $senderTenant, $amount, $description) {
+                LocaleContext::withLocale($recipient, function () use (&$sent, $recipient, $recipientTenantId, $sender, $senderTenant, $amount, $description, $transactionId) {
                 $senderName = $sender ? UserDisplayName::resolve($sender) : __('emails.common.fallback_federation_member');
                 $tenantName = $senderTenant->name ?? __('emails.common.fallback_partner_community');
 
@@ -159,7 +169,7 @@ class FederationEmailService
                         __('emails.federation.label_amount') => __('emails.federation.hours', ['amount' => $amount]),
                         __('emails.federation.label_description') => $safeDescription,
                     ])
-                    ->button(__('emails.federation.view_wallet'), EmailTemplateBuilder::tenantUrl('/wallet'))
+                    ->button(__('emails.federation.view_wallet'), self::walletUrl($transactionId))
                     ->render();
 
                 $sent = EmailDispatchService::sendRaw($recipient->email, $subject, $html, null, null, null, 'federation_transaction', ['tenant_id' => $recipientTenantId]);
@@ -254,7 +264,8 @@ class FederationEmailService
         string $senderName,
         string $partnerName,
         float $amount,
-        string $description
+        string $description,
+        ?int $transactionId = null
     ): bool {
         try {
             $recipient = self::getUserWithEmail($recipientUserId, $recipientTenantId);
@@ -273,7 +284,7 @@ class FederationEmailService
 
             $sent = false;
             try {
-                LocaleContext::withLocale($recipient, function () use (&$sent, $recipient, $recipientTenantId, $senderName, $partnerName, $amount, $description) {
+                LocaleContext::withLocale($recipient, function () use (&$sent, $recipient, $recipientTenantId, $senderName, $partnerName, $amount, $description, $transactionId) {
                     $recipientName = UserDisplayName::resolve($recipient);
                     $safeSenderName = htmlspecialchars($senderName, ENT_QUOTES, 'UTF-8');
                     $safePartnerName = htmlspecialchars($partnerName, ENT_QUOTES, 'UTF-8');
@@ -292,7 +303,7 @@ class FederationEmailService
                             __('emails.federation.label_amount') => __('emails.federation.hours', ['amount' => $amount]),
                             __('emails.federation.label_description') => $safeDescription,
                         ])
-                        ->button(__('emails.federation.view_wallet'), EmailTemplateBuilder::tenantUrl('/wallet'))
+                        ->button(__('emails.federation.view_wallet'), self::walletUrl($transactionId))
                         ->render();
 
                     $sent = EmailDispatchService::sendRaw($recipient->email, $subject, $html, null, null, null, 'federation_transaction', ['tenant_id' => $recipientTenantId]);
@@ -382,7 +393,7 @@ class FederationEmailService
     /**
      * Send a transaction confirmation to the sender.
      */
-    public static function sendTransactionConfirmation(int $senderUserId, int $recipientUserId, int $recipientTenantId, float $amount, string $description, float $newBalance): bool
+    public static function sendTransactionConfirmation(int $senderUserId, int $recipientUserId, int $recipientTenantId, float $amount, string $description, float $newBalance, ?int $transactionId = null): bool
     {
         try {
             $senderTenantId = TenantContext::getId();
@@ -399,7 +410,7 @@ class FederationEmailService
             $recipientTenant = DB::selectOne("SELECT name FROM tenants WHERE id = ?", [$recipientTenantId]);
 
             $sent = false;
-            LocaleContext::withLocale($sender, function () use (&$sent, $sender, $senderTenantId, $recipient, $recipientTenant, $amount, $description, $newBalance) {
+            LocaleContext::withLocale($sender, function () use (&$sent, $sender, $senderTenantId, $recipient, $recipientTenant, $amount, $description, $newBalance, $transactionId) {
                 $recipientName = $recipient ? UserDisplayName::resolve($recipient) : __('emails.common.fallback_federation_member');
                 $tenantName = $recipientTenant->name ?? __('emails.common.fallback_partner_community');
 
@@ -422,7 +433,7 @@ class FederationEmailService
                         __('emails.federation.label_description') => $safeDescription,
                         __('emails.federation.label_new_balance') => __('emails.federation.hours', ['amount' => $newBalance]),
                     ])
-                    ->button(__('emails.federation.view_wallet'), EmailTemplateBuilder::tenantUrl('/wallet'))
+                    ->button(__('emails.federation.view_wallet'), self::walletUrl($transactionId))
                     ->render();
 
                 $sent = EmailDispatchService::sendRaw($sender->email, $subject, $html, null, null, null, 'federation_transaction', ['tenant_id' => $senderTenantId]);

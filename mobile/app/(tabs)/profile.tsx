@@ -3,9 +3,10 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { ScrollView, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, type Href } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { Ionicons } from '@/components/ui/Icon';
 import * as Haptics from '@/lib/haptics';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +14,8 @@ import { Accordion, Card as HeroCard, Text } from 'heroui-native';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import { Chip } from '@/components/ui/StatusChip';
 
+import { getWalletBalance } from '@/lib/api/wallet';
+import { useApi } from '@/lib/hooks/useApi';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useTenant, usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme, type Theme } from '@/lib/hooks/useTheme';
@@ -112,8 +115,32 @@ export default function MoreScreen() {
   const theme = useTheme();
   const { confirm, confirmDialog } = useConfirm();
 
-  const rawBalance = user && 'balance' in user ? (user.balance as number | null) : null;
-  const balance = typeof rawBalance === 'number' && Number.isFinite(rawBalance) ? rawBalance : null;
+  /*
+    The signed-in record is read at sign-in and at launch only, so its balance is out of
+    date as soon as credits move. The wallet's own figure is read when this tab opens and
+    each time the member comes back to it. useApi keeps the last figure while it is read
+    again, and the record's figure shows until the first answer.
+  */
+  const hasWallet = hasModule('wallet');
+  const { data: walletData, isLoading: isReadingBalance, refresh: refreshBalance } = useApi(
+    () => getWalletBalance(),
+    [user?.id, tenant?.id],
+    { enabled: hasWallet && Boolean(user) && !isLoading },
+  );
+  /** Only a pull shows the spinner: coming back to the tab reads the balance quietly. */
+  const [pulled, setPulled] = useState(false);
+  useEffect(() => { if (!isReadingBalance) setPulled(false); }, [isReadingBalance]);
+  const openedRef = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      // useApi has already asked once for the first opening.
+      if (openedRef.current) refreshBalance();
+      openedRef.current = true;
+    }, [refreshBalance]),
+  );
+  const recordBalance = user && 'balance' in user ? (user.balance as number | null) : null;
+  const rawBalance = walletData?.data?.balance ?? recordBalance;
+  const balance = hasWallet && typeof rawBalance === 'number' && Number.isFinite(rawBalance) ? rawBalance : null;
   const isMenuItemVisible = (item: MenuItem) => {
     if (item.moduleGate && !hasModule(item.moduleGate)) return false;
     if (item.featureGate && !hasFeature(item.featureGate)) return false;
@@ -181,7 +208,18 @@ export default function MoreScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 112 }} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={{ padding: 16, paddingBottom: 112 }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={hasWallet ? (
+          <RefreshControl
+            refreshing={pulled && isReadingBalance}
+            onRefresh={() => { setPulled(true); refreshBalance(); }}
+            tintColor={primary}
+            colors={[primary]}
+          />
+        ) : undefined}
+      >
         <HeroCard className="mb-4 overflow-hidden rounded-panel p-0">
           <View className="h-1.5" style={{ backgroundColor: primary }} />
           <HeroCard.Body className="gap-5 p-4">
@@ -200,7 +238,7 @@ export default function MoreScreen() {
                 {balance !== null ? (
                   <Chip size="sm" variant="secondary">
                     <Ionicons name="time-outline" size={12} color={primary} />
-                    <Chip.Label>{t('balanceLabel', { balance: formatDecimal(balance, 1) })}</Chip.Label>
+                    <Chip.Label>{t('balanceLabel', { balance: formatDecimal(balance, 2) })}</Chip.Label>
                   </Chip>
                 ) : null}
               </View>
@@ -211,16 +249,18 @@ export default function MoreScreen() {
                 <AccentIcon name="create-outline" size={17} />
                 <HeroButton.Label>{t('editProfile')}</HeroButton.Label>
               </HeroButton>
-              <HeroButton
-                testID="profile-view-wallet"
-                accessibilityLabel={t('viewWallet')}
-                className="flex-1"
-                variant="secondary"
-                onPress={() => navigate('/(modals)/wallet')}
-              >
-                <Ionicons name="wallet-outline" size={17} color={primary} />
-                <HeroButton.Label>{t('viewWallet')}</HeroButton.Label>
-              </HeroButton>
+              {hasWallet ? (
+                <HeroButton
+                  testID="profile-view-wallet"
+                  accessibilityLabel={t('viewWallet')}
+                  className="flex-1"
+                  variant="secondary"
+                  onPress={() => navigate('/(modals)/wallet')}
+                >
+                  <Ionicons name="wallet-outline" size={17} color={primary} />
+                  <HeroButton.Label>{t('viewWallet')}</HeroButton.Label>
+                </HeroButton>
+              ) : null}
             </View>
           </HeroCard.Body>
         </HeroCard>

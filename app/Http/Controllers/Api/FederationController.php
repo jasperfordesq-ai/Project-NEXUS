@@ -1123,7 +1123,8 @@ class FederationController extends BaseApiController
                 $partnerTenantId,
                 (float) $amount,
                 (string) $input['description'],
-                (int) $recipient['tenant_id']
+                (int) $recipient['tenant_id'],
+                (int) $transactionId
             );
         } catch (\Throwable $emailEx) {
             \Illuminate\Support\Facades\Log::warning('FederationV1::createTransaction email notification failed', [

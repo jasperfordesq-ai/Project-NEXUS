@@ -30,6 +30,7 @@ class DonationEmailService
      * @param object $recipient Recipient User model instance
      * @param float $amount Amount donated
      * @param string|null $message Optional personal message from donor
+     * @param int|null $transactionId The donation's wallet transaction, opened by the button in the app
      * @return array{donor_sent:bool,recipient_sent:bool}
      */
     public static function sendDonationEmails(
@@ -37,7 +38,8 @@ class DonationEmailService
         object $donor,
         object $recipient,
         float $amount,
-        ?string $message
+        ?string $message,
+        ?int $transactionId = null
     ): array {
         $previousTenantId = TenantContext::currentId();
         TenantContext::setById($tenantId);
@@ -47,7 +49,7 @@ class DonationEmailService
         ];
 
         try {
-            $walletUrl = EmailTemplateBuilder::tenantUrl('/wallet');
+            $walletUrl = EmailTemplateBuilder::tenantUrl('/wallet' . ($transactionId ? '?transaction=' . $transactionId : ''));
             $messageText = $message ?: __('emails.donation.no_message');
 
             try {

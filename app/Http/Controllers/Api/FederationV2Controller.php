@@ -4357,7 +4357,7 @@ class FederationV2Controller extends BaseApiController
 
                 // Render the bell text in the RECIPIENT's preferred_language, not
                 // the sending caller's locale. $receiver carries preferred_language.
-                LocaleContext::withLocale($receiver, function () use ($receiverIdInt, $receiverTenantIdInt, $amount, $senderName, $sourceCommunity) {
+                LocaleContext::withLocale($receiver, function () use ($receiverIdInt, $receiverTenantIdInt, $amount, $senderName, $sourceCommunity, $txId) {
                     $notifyMessage = __('svc_notifications.federation.transaction_received', [
                         'amount' => (string) $amount,
                         'sender' => $senderName,
@@ -4366,12 +4366,12 @@ class FederationV2Controller extends BaseApiController
                     Notification::createNotification(
                         $receiverIdInt,
                         $notifyMessage,
-                        '/wallet',
+                        '/wallet?transaction=' . (int) $txId,
                         'federation_transaction',
                         false,
                         $receiverTenantIdInt
                     );
-                    \App\Services\NotificationDispatcher::fanOutPush((int) $receiverIdInt, 'federation_transaction', $notifyMessage, '/wallet');
+                    \App\Services\NotificationDispatcher::fanOutPush((int) $receiverIdInt, 'federation_transaction', $notifyMessage, '/wallet?transaction=' . (int) $txId);
                 });
             } catch (\Throwable $bellEx) {
                 \Illuminate\Support\Facades\Log::warning('FederationV2::sendTransaction in-app bell failed', [
@@ -4389,7 +4389,8 @@ class FederationV2Controller extends BaseApiController
                     $tenantId,
                     (float) $amount,
                     $description,
-                    $receiverTenantIdInt
+                    $receiverTenantIdInt,
+                    $txId
                 );
 
                 $senderBalance = DB::table('users')
@@ -4403,7 +4404,8 @@ class FederationV2Controller extends BaseApiController
                     $receiverTenantIdInt,
                     (float) $amount,
                     $description,
-                    (float) ($senderBalance ?? 0)
+                    (float) ($senderBalance ?? 0),
+                    $txId
                 );
             } catch (\Throwable $emailEx) {
                 \Illuminate\Support\Facades\Log::warning('FederationV2::sendTransaction email notification failed', [

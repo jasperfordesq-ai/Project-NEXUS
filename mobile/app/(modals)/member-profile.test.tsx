@@ -55,6 +55,7 @@ jest.mock('@/lib/observability/report', () => ({ reportException: jest.fn() }));
 jest.mock('@/lib/walletOperation', () => ({
   reserveWalletOperation: jest.fn(),
   completeWalletOperation: jest.fn(),
+  settleFailedWalletOperation: jest.fn(),
   isUnresolvedWalletOperationError: jest.fn((error: { code?: string }) => error?.code === 'WALLET_OPERATION_UNRESOLVED'),
 }));
 jest.mock('@/lib/haptics', () => ({
@@ -139,7 +140,7 @@ import { clearVerificationBadgeCache, getUserVerificationBadges } from '@/lib/ap
 import { rememberAppResolvedMember } from '@/lib/federation/appResolvedMembers';
 import { markEventsStale } from '@/lib/events/eventChanges';
 import { markListingsStale } from '@/lib/listings/listingChanges';
-import { completeWalletOperation, reserveWalletOperation } from '@/lib/walletOperation';
+import { completeWalletOperation, reserveWalletOperation, settleFailedWalletOperation } from '@/lib/walletOperation';
 import MemberProfileScreen from './member-profile';
 
 const { show: toast } = useAppToast();
@@ -714,6 +715,15 @@ describe('a member of another community here', () => {
     expect(screen.getByTestId('wallet-unresolved-operation')).toBeTruthy();
     await press(screen.getByTestId('federation-send-credits'));
     expect(screen.queryByTestId('federation-confirm-transfer')).toBeNull();
+  });
+
+  it('hands a refused transfer back, so the same one is not blocked a day later', async () => {
+    const refused = new ApiResponseError(403, 'Not open to transfers', undefined, 'TRANSACTIONS_NOT_ALLOWED');
+    api(federation.sendFederationTransaction).mockRejectedValue(refused);
+    await fillTransfer('2');
+    await press(screen.getByTestId('federation-confirm-transfer'));
+    expect(settleFailedWalletOperation).toHaveBeenCalledWith(expect.objectContaining({ key: 'saved-key' }), refused);
+    expect(completeWalletOperation).not.toHaveBeenCalled();
   });
 
   it('treats a link carrying this community’s own number as an ordinary profile', async () => {

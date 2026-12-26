@@ -200,6 +200,11 @@ class PartnerApiWalletReliabilityTest extends TestCase
         $this->assertSame(1, DB::table('api_partner_wallet_credits')->where('tenant_id', $tenantId)->where('partner_id', $partnerId)->where('reference', 'bank-ref-1')->count());
         $this->assertCount(1, $mailer->calls);
 
+        // The bell and the email both open this credit.
+        $link = '/wallet?transaction=' . DB::table('transactions')->where('tenant_id', $tenantId)->where('receiver_id', $user->id)->value('id');
+        $this->assertSame([$link], DB::table('notifications')->where('user_id', $user->id)->where('type', 'transaction')->pluck('link')->all());
+        $this->assertStringContainsString($link . '"', $mailer->calls[0]['body']);
+
         Http::assertSentCount(1);
         Http::assertSent(fn ($request) => $request->url() === 'https://93.184.216.34/hook');
     }

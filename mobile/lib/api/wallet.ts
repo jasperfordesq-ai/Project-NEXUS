@@ -8,10 +8,25 @@ import { API_V2 } from '@/lib/constants';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
+/**
+ * The person at the other end of a transaction.
+ *
+ * 🔴 Every wallet route sends the picture as `avatar`. The list was typed (and read) as
+ * `avatar_url`, which the server has never sent here, so no photo was ever shown.
+ */
 export interface TransactionOtherUser {
   id: number | string;
   name: string;
-  avatar_url: string | null;
+  avatar?: string | null;
+  avatar_url?: string | null;
+  /** Whether this member's profile can be opened. Absent on an older server. */
+  profile_available?: boolean;
+}
+
+/** What a transaction was for, when it paid for an exchange. */
+export interface TransactionRelated {
+  type: 'exchange' | 'group_exchange' | string;
+  id: number;
 }
 
 /**
@@ -26,6 +41,9 @@ export interface TransactionItem {
   type: 'credit' | 'debit';
   amount: number;
   description: string | null;
+  /** A short plain title in the member's language. Absent on an older server. */
+  subject?: string | null;
+  related?: TransactionRelated | null;
   other_user?: TransactionOtherUser | null;
   other_party?: {
     id?: number | string;
@@ -46,40 +64,23 @@ export interface TransactionItem {
 /**
  * A single transaction, from `GET /v2/wallet/transactions/{id}`.
  *
- * 🔴 This endpoint existed and NOTHING called it — not the app and not the website — so a
- * member could see a list of their time credits and never open one. Recorded as journey
- * 6.12 on 2026-08-22 and built on 2026-08-23.
- *
- * Fields copied from the live response, not from what a screen would like: it carries both
- * `sender` and `receiver` as well as the viewer-relative `other_user`, and `balance_after`
- * is genuinely null for older rows. A negative id addresses a `federation_transactions`
- * row (see `WalletController::showTransaction`), which is why the id is a number here and
- * may be negative.
+ * It carries both `sender` and `receiver` as well as the viewer-relative `other_user`.
+ * `balance_after` is always null: the server does not record it. A negative id addresses a
+ * `federation_transactions` row (see `WalletController::showTransaction`).
  */
-/**
- * 🔴 `avatar`, not `avatar_url`. The list endpoint sends `avatar_url`; this one sends
- * `avatar`. Typing the parties as `TransactionOtherUser` — which requires `avatar_url` —
- * would have declared a field the server never sends on this route, which is the exact
- * fault that crashed the Matches screen. Caught while writing this by reading the live
- * response instead of the neighbouring type.
- */
-export interface WalletTransactionParty {
-  id: number | string;
-  name: string;
-  avatar?: string | null;
-  avatar_url?: string | null;
-}
-
 export interface WalletTransactionDetail {
   id: number;
   type: 'credit' | 'debit';
   status: string;
   amount: number;
   description: string | null;
+  subject?: string | null;
+  related?: TransactionRelated | null;
+  source?: string;
   transaction_type: string;
-  sender?: WalletTransactionParty | null;
-  receiver?: WalletTransactionParty | null;
-  other_user?: WalletTransactionParty | null;
+  sender?: TransactionOtherUser | null;
+  receiver?: TransactionOtherUser | null;
+  other_user?: TransactionOtherUser | null;
   balance_after?: number | null;
   created_at: string;
   federation?: {
@@ -130,6 +131,7 @@ export interface WalletUserSearchResult {
   name: string;
   username?: string | null;
   email?: string | null;
+  avatar?: string | null;
   avatar_url?: string | null;
   location?: string | null;
   balance?: number | null;
@@ -184,23 +186,25 @@ export function getWalletBalance(): Promise<WalletBalanceResponse> {
   return api.get<WalletBalanceResponse>(`${API_V2}/wallet/balance`);
 }
 
+/** GET /api/v2/wallet/transactions/{id} — one transaction, for the detail screen. */
+export function getWalletTransaction(id: number): Promise<{ data: WalletTransactionDetail }> {
+  return api.get<{ data: WalletTransactionDetail }>(`${API_V2}/wallet/transactions/${id}`);
+}
+
+export type WalletTransactionType = 'all' | 'sent' | 'received' | 'pending';
+
 /**
  * GET /api/v2/wallet/transactions
  * Returns cursor-paginated transaction history for the current user.
  *
  * @param cursor  Opaque cursor string from the previous page's meta
  * @param perPage Number of items per page (default 20, max 100)
- * @param type    Filter: 'all' | 'sent' | 'received'
+ * @param type    'pending' is the only one that returns pending rows
  */
-/** GET /api/v2/wallet/transactions/{id} — one transaction, for the detail screen. */
-export function getWalletTransaction(id: number): Promise<{ data: WalletTransactionDetail }> {
-  return api.get<{ data: WalletTransactionDetail }>(`${API_V2}/wallet/transactions/${id}`);
-}
-
 export function getWalletTransactions(
   cursor?: string,
   perPage = 20,
-  type: 'all' | 'sent' | 'received' | 'pending' = 'all',
+  type: WalletTransactionType = 'all',
 ): Promise<WalletTransactionsResponse> {
   const params: Record<string, string> = {
     per_page: String(perPage),
@@ -210,6 +214,27 @@ export function getWalletTransactions(
     params.cursor = cursor;
   }
   return api.get<WalletTransactionsResponse>(`${API_V2}/wallet/transactions`, params);
+}
+
+/**
+ * GET /api/v2/wallet/config
+ * The most one member may send another at once. The same limit the server enforces.
+ */
+export function getWalletConfig(): Promise<{ data: { max_transfer?: number | null } }> {
+  return api.get(`${API_V2}/wallet/config`);
+}
+
+/**
+ * Where the CSV statement is downloaded from. Dates are `YYYY-MM-DD`; both are optional. Without
+ * `locale` the server writes it in the language saved on the account, not the one the app shows.
+ */
+export function walletStatementPath(range: { start?: string | null; end?: string | null; locale?: string }): string {
+  const query = [
+    range.start ? `start_date=${encodeURIComponent(range.start)}` : null,
+    range.end ? `end_date=${encodeURIComponent(range.end)}` : null,
+    range.locale ? `locale=${encodeURIComponent(range.locale)}` : null,
+  ].filter(Boolean).join('&');
+  return `${API_V2}/wallet/statement${query ? `?${query}` : ''}`;
 }
 
 /**

@@ -41,6 +41,13 @@
       "marketplace": "Mercado",
       "kb": "Base de conocimientos",
       "wallet": "Monedero"
+    },
+    "wallet": {
+      "balance": "Tu saldo",
+      "hours": "{{count}} horas",
+      "hours_one": "{{count}} hora",
+      "hours_other": "{{count}} horas",
+      "recent": "Transacciones en los últimos 30 días: {{total}}"
     }
   },
   "feedback": {

@@ -1445,7 +1445,7 @@ class SubAccountService
             $childUserId,
             'sub_account_proxy_transfer',
             'svc_notifications.sub_account.proxy_transfer_bell',
-            '/wallet',
+            isset($txn['id']) ? '/wallet?transaction=' . (int) $txn['id'] : '/wallet',
         );
 
         return $txn;
@@ -1510,7 +1510,7 @@ class SubAccountService
                     __($bellKey, ['name' => $parentName]),
                     $link,
                     $activityType === 'sub_account_proxy_transfer'
-                        ? NotificationDispatcher::buildSubAccountProxyTransferEmail($parentName)
+                        ? NotificationDispatcher::buildSubAccountProxyTransferEmail($parentName, $link)
                         : NotificationDispatcher::buildSubAccountProxyListingEmail($parentName, $link),
                 );
             });

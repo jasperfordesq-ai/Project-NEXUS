@@ -2194,11 +2194,12 @@ class VolunteerService
             $volunteerId = (int) $log->user_id;
             $orgName = $org->name ?? __('emails.common.fallback_organization');
             $paymentResult = null;
+            $paymentTransactionId = null;
             $transitioned = false;
             $conflictingDecision = false;
 
             // DB transaction for data mutations only — notifications sent AFTER commit
-            DB::transaction(function () use ($logId, $tenantId, $status, $action, $log, $org, $adminUserId, $hours, $volunteerId, &$paymentResult, &$transitioned, &$conflictingDecision, &$guardFailure) {
+            DB::transaction(function () use ($logId, $tenantId, $status, $action, $log, $org, $adminUserId, $hours, $volunteerId, &$paymentResult, &$paymentTransactionId, &$transitioned, &$conflictingDecision, &$guardFailure) {
                 // 1. Flip status — conditional on the log still being pending. This is
                 //    the idempotency gate: a concurrent or retried approval finds 0 rows
                 //    affected and aborts without paying again. The org-row lock below
@@ -2370,6 +2371,7 @@ class VolunteerService
                         INSERT INTO transactions (tenant_id, sender_id, receiver_id, amount, description, transaction_type, status, created_at, updated_at)
                         VALUES (?, ?, ?, ?, ?, 'volunteer', 'completed', NOW(), NOW())
                     ", [$tenantId, (int) $org->user_id, $volunteerId, $intHours, $description]);
+                    $paymentTransactionId = (int) DB::getPdo()->lastInsertId();
 
                     $paymentResult = 'paid';
                 }
@@ -2416,12 +2418,12 @@ class VolunteerService
                     ->first();
 
                 if ($action === 'approve' && $paymentResult === 'paid') {
-                    LocaleContext::withLocale($volunteerRow, function () use ($volunteerId, $hours, $orgName) {
+                    LocaleContext::withLocale($volunteerRow, function () use ($volunteerId, $hours, $orgName, $paymentTransactionId) {
                         NotificationDispatcher::dispatch(
                             $volunteerId, 'global', 0, 'vol_hours_approved',
                             __('notifications.vol_hours_approved_paid_body', ['hours' => $hours]),
-                            '/wallet',
-                            NotificationDispatcher::buildVolHoursApprovedPaidEmail($hours, $orgName)
+                            '/wallet?transaction=' . (int) $paymentTransactionId,
+                            NotificationDispatcher::buildVolHoursApprovedPaidEmail($hours, $orgName, $paymentTransactionId)
                         );
                     });
                 } elseif ($action === 'approve' && $paymentResult === 'no_whole_hours') {

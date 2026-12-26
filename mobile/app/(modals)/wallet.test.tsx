@@ -4,1222 +4,799 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import { RefreshControl } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import * as SecureStore from 'expo-secure-store';
+
 import { ApiResponseError } from '@/lib/api/client';
 
-// --- Mocks ---
 jest.mock('@/lib/observability/report', () => ({ reportException: jest.fn() }));
 
-const mockSearchParams = jest.fn(() => ({}));
-const mockGetWalletTransactions = jest.fn();
-let mockWalletUserId = 1;
-let mockWalletTenantSlug = 'hour-timebank';
-jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: mockWalletUserId } }) }));
-
+const mockSearchParams = jest.fn((): Record<string, string | undefined> => ({}));
+const mockSetParams = jest.fn();
+const mockPush = jest.fn();
+let mockUserId = 1;
+let mockTenantSlug = 'hour-timebank';
+let mockOff: string[] = [];
+jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: mockUserId } }) }));
 jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
-  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  router: { push: (...args: unknown[]) => mockPush(...args), setParams: (...args: unknown[]) => mockSetParams(...args), replace: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => mockSearchParams(),
   useNavigation: () => ({ setOptions: jest.fn() }),
 }));
 
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, opts?: Record<string, unknown>) => {
-      const map: Record<string, string> = {
-        'title': 'Wallet',
-        'back': 'Back',
-        'eyebrow': 'Time credit wallet',
-        'subtitle': 'Track your balance, giving, spending, and time-credit activity.',
-        'refresh': 'Refresh wallet',
-        'yourBalance': 'Your balance',
-        'hours': 'hours',
-        'timeCredits': 'Time Credits',
-        'noTransactions': 'No transactions yet.',
-        'noTransactionsDesc': 'Your earned and spent time credits will appear here.',
-        'noFilteredTransactions': 'No matching transactions',
-        'noFilteredTransactionsDesc': 'Try another filter to see more wallet activity.',
-        'hrs': 'hrs',
-        'sendCredits': 'Send credits',
-        'donate': 'Donate',
-        'noPending': 'No pending credits',
-        'pendingIn': `${String(opts?.hours ?? '')} coming in`,
-        'pendingOut': `${String(opts?.hours ?? '')} going out`,
-        'pendingInOut': `${String(opts?.in ?? '')} coming in, ${String(opts?.out ?? '')} going out`,
-        'communityFund': 'Community fund',
-        'communityFundDesc': 'Shared credits available for community support.',
-        'history': 'Transaction history',
-        'historySubtitle': 'Review earned, spent, and pending activity.',
-        'export': 'Export',
-        'loadMore': 'Load more transactions',
-        'system': 'System',
-        'transactionFallback': 'Time credit transaction',
-        'transactionLabel': `${String(opts?.name ?? '')}, ${String(opts?.amount ?? '')}`,
-        'hoursValue': `${String(opts?.count ?? '')}h`,
-        'signedHours': `${String(opts?.sign ?? '')}${String(opts?.count ?? '')}h`,
-        'unableToLoad': 'Unable to load wallet',
-        'tryAgain': 'Try again',
-        'stats.earned': 'Earned',
-        'stats.spent': 'Spent',
-        'stats.pending': 'Pending',
-        'filter.all': 'All',
-        'filter.earned': 'Earned',
-        'filter.spent': 'Spent',
-        'filter.pending': 'Pending',
-        'fund.balance': 'Fund',
-        'fund.deposited': 'Deposited',
-        'fund.donated': 'Donated',
-        'actions.transferTitle': 'Send credits',
-        'actions.transferSubtitle': 'Search for a member, choose an amount, and send time credits securely.',
-        'actions.donateTitle': 'Donate credits',
-        'actions.donateSubtitle': 'Support the community fund or send a donation to another member.',
-        'actions.closeAction': 'Close wallet action',
-        'actions.selectedRecipient': 'Selected recipient',
-        'actions.confirmTransferMessage': `Confirm ${String(opts?.name ?? '')}`,
-        'actions.memberFallback': 'Community member',
-        'actions.recipientSearch': 'Recipient search',
-        'actions.recipientSearchPlaceholder': 'Search by name or email',
-        'actions.searchMembers': 'Search members',
-        'actions.amount': 'Amount',
-        'actions.amountPlaceholder': 'Hours to send',
-        'actions.description': 'Description',
-        'actions.descriptionPlaceholder': 'What is this transfer for?',
-        'actions.sendNow': 'Send credits',
-        'actions.unresolvedTitle': 'Transfer needs checking',
-        'actions.unresolvedOperation': 'An earlier transfer is still unconfirmed.',
-        'actions.reviewHistory': 'Review transaction history',
-        'actions.contactCommunity': 'Contact your community',
-        'actions.loadMoreFailedTitle': 'Could not load more',
-        'actions.loadMoreFailedMessage': 'We could not load more transactions right now.',
-        'status.completed': 'Completed',
-        'status.pending': 'Pending',
-        'federation.credit': 'Federation credit',
-        'federation.partnerCredit': `${String(opts?.partner ?? '')} credit`,
-      };
-      return map[key] ?? key;
-    },
-    i18n: { language: 'en' },
-  }),
-}));
+/** The real English wording, so a key that does not exist fails here rather than on a phone. */
+jest.mock('react-i18next', () => {
+  const catalogues: Record<string, unknown> = {
+    wallet: require('../../locales/en/wallet.json'),
+    common: require('../../locales/en/common.json'),
+  };
+  const find = (key: string): unknown => {
+    const [namespace, path] = key.includes(':') ? key.split(':') : ['wallet', key];
+    return path.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], catalogues[namespace]);
+  };
+  const t = (key: string, options: Record<string, unknown> = {}) => {
+    const text = (options.count === 1 ? find(`${key}_one`) : undefined) ?? find(key);
+    return typeof text === 'string' ? text.replace(/\{\{(\w+)\}\}/g, (_match, name: string) => String(options[name] ?? '')) : `MISSING ${key}`;
+  };
+  return { useTranslation: () => ({ t, i18n: { language: 'en' } }) };
+});
 
 jest.mock('@/lib/hooks/useTenant', () => ({
   usePrimaryColor: () => '#6366f1',
-  useTenant: () => ({ tenant: { slug: mockWalletTenantSlug }, hasFeature: () => true }),
-}));
-
-jest.mock('@/lib/hooks/useTheme', () => ({
-  useTheme: () => ({
-    bg: '#ffffff',
-    surface: '#f8f9fa',
-    text: '#000000',
-    textSecondary: '#666666',
-    textMuted: '#999999',
-    border: '#dddddd',
-    borderSubtle: '#eeeeee',
-    error: '#e53e3e',
-    success: '#22c55e',
-    warning: '#f59e0b',
+  useTenant: () => ({
+    tenant: { slug: mockTenantSlug },
+    hasFeature: (name: string) => !mockOff.includes(name),
+    hasModule: (name: string) => !mockOff.includes(name),
   }),
 }));
 
-const mockWriteAsStringAsync = jest.fn(async (..._args: unknown[]) => undefined);
-const mockIsSharingAvailable = jest.fn(async (..._args: unknown[]) => true);
-const mockShareAsync = jest.fn(async (..._args: unknown[]) => undefined);
-const mockUseApi = jest.fn();
+interface QueryState { data: unknown; isLoading: boolean; error: string | null; refresh: jest.Mock }
+const mockQueries: Record<string, QueryState> = {};
+/** Each query is recognised by what it asks for, so adding one cannot shift the others. */
 jest.mock('@/lib/hooks/useApi', () => ({
-  /**
-   * 🔴 Falls back when the queue runs out, on purpose.
-   *
-   * Every test below sets up exactly three `mockReturnValueOnce` calls for the balance,
-   * transactions and community-fund queries. The screen gained a FOURTH `useApi` on
-   * 2026-08-23 (the pending-transactions query) and all thirteen tests broke at once with
-   * "Cannot read properties of undefined" — a harness failure that reads like a screen
-   * crash. A fallback keeps the next added query from taking the suite down.
-   */
-  useApi: (...args: unknown[]) =>
-    mockUseApi(...args) ?? { data: null, isLoading: false, error: null, refresh: () => {} },
+  useApi: (ask: () => string, _deps: unknown, options?: { enabled?: boolean }) => (
+    options?.enabled === false ? { data: null, isLoading: false, error: null, refresh: jest.fn() } : mockQueries[ask()]
+  ),
 }));
-
-jest.mock('@expo/vector-icons', () => ({
-  Ionicons: 'View',
-}));
-
-/*
-  🔴 The native export writes a real .csv and hands it to the share sheet rather than
-  sharing a wall of comma-separated text as a message (audit 2026-09-06, F13). A CSV in a
-  chat bubble cannot be saved as a spreadsheet, which is the only reason anyone exports a
-  wallet.
-*/
-jest.mock('expo-file-system/legacy', () => ({
-  cacheDirectory: 'file:///cache/',
-  writeAsStringAsync: (...args: unknown[]) => mockWriteAsStringAsync(...args),
-  EncodingType: { UTF8: 'utf8' },
-}));
-jest.mock('expo-sharing', () => ({
-  isAvailableAsync: (...args: unknown[]) => mockIsSharingAvailable(...args),
-  shareAsync: (...args: unknown[]) => mockShareAsync(...args),
-}));
-/*
-  F-121: the export is written to a session-owned cache directory (swept hourly, and on
-  sign-out) and is only shared if the member who asked is still the one signed in.
-*/
-const mockExportRelease = jest.fn();
-const mockExportDispose = jest.fn();
-jest.mock('@/lib/auditedExportCache', () => ({
-  createAuditedExportDirectory: () => ({
-    directory: { uri: 'file:///cache/nexus-audited-export-1790000000000-11111111-1111-4111-8111-111111111111/' },
-    release: () => mockExportRelease(),
-    dispose: () => mockExportDispose(),
-  }),
-}));
-jest.mock('expo-file-system', () => ({
-  File: class {
-    uri: string;
-    constructor(directory: { uri: string }, name: string) { this.uri = `${directory.uri}${name}`; }
-  },
-}));
-const mockExportAssertCurrent = jest.fn();
-jest.mock('@/lib/api/client', () => ({
-  ...jest.requireActual('@/lib/api/client'),
-  authenticatedApiIdentity: jest.fn(async () => ({ token: 'token', tenantSlug: 'hour-timebank', assertCurrent: () => mockExportAssertCurrent() })),
-}));
-
+const mockGetTransactions = jest.fn();
 jest.mock('@/lib/api/wallet', () => ({
-  getCommunityFundBalance: jest.fn(),
-  getWalletBalance: jest.fn(),
-  getWalletTransactions: (...args: unknown[]) => mockGetWalletTransactions(...args),
+  getWalletBalance: () => 'balance',
+  getCommunityFundBalance: () => 'fund',
+  getWalletConfig: () => 'config',
+  getWalletTransactions: (...args: unknown[]) => mockGetTransactions(...args),
   donateWalletCredits: jest.fn(),
   searchWalletUsers: jest.fn(),
   transferWalletCredits: jest.fn(),
 }));
+jest.mock('@/lib/api/members', () => ({ getMember: jest.fn() }));
 
-jest.mock('@/lib/api/members', () => ({
-  getMember: jest.fn().mockResolvedValue({ data: { id: 260, name: 'Jasper Ford', first_name: 'Jasper', avatar_url: null } }),
+const mockAssertCurrent = jest.fn(async () => undefined);
+jest.mock('@/lib/api/client', () => ({
+  ...jest.requireActual('@/lib/api/client'),
+  authenticatedApiIdentity: jest.fn(async () => ({ token: 'token', tenantSlug: 'hour-timebank', assertCurrent: () => mockAssertCurrent() })),
 }));
 
-/*
-  The real ConfirmDialog renders inside a HeroUI portal that the test renderer cannot see
-  into, so the dialog is stood in for by plain views — the same stand-in the community
-  picker test uses. It still requires the second tap, which is what the audit added.
-*/
+const mockStorage = new Map<string, string>();
+jest.mock('@/lib/storage', () => ({
+  storage: {
+    get: jest.fn(async (key: string) => (key === 'user_data' ? JSON.stringify({ id: 1 }) : 'hour-timebank')),
+    getJson: jest.fn(async () => ({ id: 1 })),
+  },
+}));
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(async (key: string) => mockStorage.get(key) ?? null),
+  setItemAsync: jest.fn(async (key: string, value: string) => { mockStorage.set(key, value); }),
+  deleteItemAsync: jest.fn(async (key: string) => { mockStorage.delete(key); }),
+}));
+
+jest.mock('expo-crypto', () => ({
+  CryptoDigestAlgorithm: { SHA256: 'SHA256' },
+  digestStringAsync: async (_algorithm: unknown, text: string) => require('crypto').createHash('sha256').update(text).digest('hex'),
+}));
+
+const mockToast = jest.fn();
+jest.mock('@/components/ui/AppToast', () => ({ useAppToast: () => ({ show: mockToast, hide: jest.fn(), isToastVisible: false }) }));
+jest.mock('@/components/ui/Avatar', () => 'Avatar');
+jest.mock('@/components/ui/AppTopBar', () => 'AppTopBar');
 jest.mock('@/components/ui/ConfirmDialog', () => {
-  const React = require('react');
   const { Pressable, Text, View } = require('react-native');
   return {
     __esModule: true,
-    default: ({ visible, title, message, cancelLabel, confirmLabel, cancelTestID, confirmTestID, onClose, onConfirm }: Record<string, unknown>) =>
-      visible ? (
-        <View>
-          <Text>{title as string}</Text>
-          <Text>{message as string}</Text>
-          <Pressable testID={cancelTestID as string} onPress={onClose as () => void}><Text>{cancelLabel as string}</Text></Pressable>
-          <Pressable testID={confirmTestID as string} onPress={onConfirm as () => void}><Text>{confirmLabel as string}</Text></Pressable>
-        </View>
-      ) : null,
+    default: ({ visible, title, message, confirmLabel, confirmTestID, onConfirm }: Record<string, unknown>) => (visible ? (
+      <View>
+        <Text>{title as string}</Text>
+        <Text>{message as string}</Text>
+        <Pressable testID={confirmTestID as string} onPress={onConfirm as () => void}><Text>{confirmLabel as string}</Text></Pressable>
+      </View>
+    ) : null),
   };
 });
-
-jest.mock('@/components/ui/Avatar', () => 'View');
-jest.mock('@/components/ui/AppTopBar', () => 'View');
-jest.mock('@/components/ui/AppToast', () => ({
-  useAppToast: () => ({ show: jest.fn(), hide: jest.fn(), isToastVisible: false }),
-}));
 jest.mock('@/components/ui/BottomSheet', () => {
-  const React = require('react');
-  const { View } = require('react-native');
-  return ({ children, visible }: { children: React.ReactNode; visible: boolean }) =>
-    visible ? <View testID="wallet-action-sheet">{children}</View> : null;
+  const { Pressable, Text, View } = require('react-native');
+  return ({ children, visible, title, footer, onClose, dismissible, testID }: Record<string, unknown>) => (visible ? (
+    <View testID={testID as string} accessibilityHint={dismissible === false ? 'locked' : 'open'}>
+      <Text>{title as string}</Text>
+      <Pressable testID="sheet-dismiss" onPress={onClose as () => void} />
+      {children as React.ReactNode}
+      {footer as React.ReactNode}
+    </View>
+  ) : null);
 });
 
-// --- Tests ---
-
 import WalletModal from './wallet';
-import { searchWalletUsers, transferWalletCredits } from '@/lib/api/wallet';
+import { donateWalletCredits, searchWalletUsers, transferWalletCredits } from '@/lib/api/wallet';
 import { getMember } from '@/lib/api/members';
 import * as walletOperations from '@/lib/walletOperation';
 
-const defaultApiState = { data: null, isLoading: false, error: null, refresh: jest.fn() };
+const ok = (data: unknown): QueryState => ({ data: { data }, isLoading: false, error: null, refresh: jest.fn() });
+const credit = {
+  id: 101, type: 'credit', amount: 2.5, description: 'Exchange #44 for listing: Tutoring session', status: 'completed',
+  transaction_type: 'exchange', created_at: '2026-02-14T10:00:00Z', other_user: { id: 5, name: 'Bob', avatar: '/bob.jpg' },
+};
+const debit = {
+  id: 102, type: 'debit', amount: 1, description: 'Garden help', status: 'completed', transaction_type: 'transfer',
+  created_at: '2026-02-15T12:00:00Z', other_user: { id: 6, name: 'Carol', avatar: null },
+};
+const page = (rows: unknown[], cursor: string | null = null) => ({ data: rows, meta: { per_page: 20, has_more: cursor !== null, ...(cursor ? { cursor } : {}) } });
 
 beforeEach(() => {
-  mockWalletUserId = 1;
-  mockWalletTenantSlug = 'hour-timebank';
-  mockSearchParams.mockReturnValue({});
-  mockGetWalletTransactions.mockReset();
-  mockUseApi
-    .mockReset()
-    .mockReturnValueOnce(defaultApiState)
-    .mockReturnValueOnce(defaultApiState)
-    .mockReturnValueOnce(defaultApiState)
-    // 🔴 A trailing default, not a fourth `Once`. The screen gained a fourth `useApi`
-    // (the pending-transactions query) on 2026-08-23 and every test in this file broke,
-    // because the chain ran out and returned undefined. A default means the next one
-    // added here does not take the suite down with it.
-    .mockReturnValue(defaultApiState);
+  jest.clearAllMocks();
+  mockStorage.clear();
+  mockUserId = 1;
+  mockTenantSlug = 'hour-timebank';
+  mockOff = [];
+  mockSearchParams.mockReset().mockReturnValue({});
+  mockAssertCurrent.mockReset().mockResolvedValue(undefined);
+  mockQueries.balance = ok({ balance: 12.25, total_earned: 20, total_spent: 7.75, pending_in: 0, pending_out: 0 });
+  mockQueries.fund = ok({ balance: 3, total_deposited: 5, total_donated: 2 });
+  mockQueries.config = ok({ max_transfer: 8 });
+  mockGetTransactions.mockReset().mockResolvedValue(page([]));
+  jest.mocked(transferWalletCredits).mockReset().mockResolvedValue({ success: true } as never);
+  jest.mocked(donateWalletCredits).mockReset().mockResolvedValue({ success: true } as never);
+  jest.mocked(searchWalletUsers).mockReset().mockResolvedValue({ data: { users: [] } } as never);
+  jest.mocked(getMember).mockReset().mockResolvedValue({ data: { id: 260, name: 'Jasper', avatar: '/jasper.jpg' } } as never);
 });
 
-const mockTransaction = {
-  id: 101,
-  type: 'credit' as const,
-  amount: 2.5,
-  description: 'Tutoring session',
-  status: 'completed' as const,
-  created_at: '2026-02-14T10:00:00Z',
-  other_user: { id: 5, name: 'Bob Smith', avatar_url: null },
-};
+async function renderWallet() {
+  const ui = render(<WalletModal />);
+  await act(async () => {});
+  return ui;
+}
 
-const mockPendingTransaction = {
-  id: 103,
-  type: 'credit' as const,
-  amount: 7,
-  description: 'Pending inbound fixture',
-  status: 'pending' as const,
-  created_at: '2026-08-23T09:00:00Z',
-  other_user: { id: 5, name: 'Bob Smith', avatar_url: null },
-};
+const settle = () => act(async () => {});
 
-const mockDebitTransaction = {
-  id: 102,
-  type: 'debit' as const,
-  amount: 1.0,
-  description: 'Garden help',
-  status: 'completed' as const,
-  created_at: '2026-02-15T12:00:00Z',
-  other_user: { id: 6, name: 'Carol Jones', avatar_url: null },
-};
+describe('the page', () => {
+  it('shows the exact balance and what was received and sent', async () => {
+    const ui = await renderWallet();
+    expect(ui.getByTestId('wallet-balance').props.children).toBe('12.25');
+    expect(ui.getByText('Received 20 hours · Sent 7.75 hours')).toBeTruthy();
+    expect(ui.queryByTestId('wallet-pending')).toBeNull();
+  });
 
-const mockFederationTransaction = {
-  id: -12,
-  source: 'federation' as const,
-  type: 'credit' as const,
-  amount: 3,
-  description: 'Partner referral support',
-  status: 'completed' as const,
-  transaction_type: 'federation',
-  category_id: null,
-  created_at: '2026-02-16T12:00:00Z',
-  other_user: { id: 0, name: 'Maria Lopez (TimeOverflow)', avatar_url: null },
-  federation: {
-    transaction_id: 12,
-    partner_id: 4,
-    partner_name: 'TimeOverflow',
-    external_sender_name: 'Maria Lopez',
-  },
-};
+  it('names the direction of pending credits and never adds the two together', async () => {
+    mockQueries.balance = ok({ balance: 5, pending_in: 7, pending_out: 4 });
+    const ui = await renderWallet();
+    expect(ui.getByText('7 hours coming in · 4 hours going out')).toBeTruthy();
+    expect(ui.queryByText(/11/)).toBeNull();
+  });
 
-describe('WalletModal', () => {
-  /*
-    🔴 Audit F12 and F13. Both defects were quiet: the screen looked correct and was
-    wrong about what it was telling the member.
-  */
+  it('writes one hour in the singular', async () => {
+    mockQueries.balance = ok({ balance: 1, total_earned: 1, total_spent: 0 });
+    const ui = await renderWallet();
+    expect(ui.getByText('hour')).toBeTruthy();
+    expect(ui.getByText('Received 1 hour · Sent 0 hours')).toBeTruthy();
+  });
 
-  /**
-   * Stub the screen's four queries, in the order it calls them.
-   *
-   * 🔴 A cycling `mockImplementation`, not `mockReturnValueOnce` — these tests press a
-   * filter chip, so the screen renders more than once and a queue of Once values is empty
-   * by the second render. The cycle length MUST equal the number of `useApi` calls in the
-   * screen; add a state here whenever it grows another query.
-   */
-  function stubWallet(transactions: unknown[], meta?: Record<string, unknown>) {
-    const states = [
-      { data: { data: { balance: 5, currency: 'hours' } }, isLoading: false, error: null, refresh: jest.fn() },
-      { data: { data: transactions, meta }, isLoading: false, error: null, refresh: jest.fn() },
-      { data: { data: { balance: 0 } }, isLoading: false, error: null, refresh: jest.fn() },
-      { data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() },
-    ];
-    let call = 0;
-    mockUseApi.mockReset().mockImplementation(() => {
-      const state = states[call % states.length];
-      call += 1;
-      return state;
-    });
-  }
+  it('says so when the balance could not be loaded, and lets the member try again', async () => {
+    mockQueries.balance = { data: null, isLoading: false, error: 'Network error', refresh: jest.fn() };
+    const ui = await renderWallet();
+    expect(ui.getByText('We could not load your balance.')).toBeTruthy();
+    fireEvent.press(ui.getByTestId('wallet-balance-retry'));
+    expect(mockQueries.balance.refresh).toHaveBeenCalled();
+    // The rest of the page does not depend on it.
+    expect(ui.getByText('Transactions')).toBeTruthy();
+  });
 
-  const debitRow = {
-    id: 1, type: 'debit', status: 'completed', amount: 2,
-    created_at: '2026-09-01T10:00:00Z', description: 'Gardening',
+  it('keeps the page and what was typed when a refresh fails', async () => {
+    const ui = await renderWallet();
+    fireEvent.press(ui.getByTestId('wallet-send'));
+    fireEvent.changeText(ui.getByTestId('wallet-amount'), '2');
+    mockQueries.balance = { ...mockQueries.balance, error: 'Network error' };
+    ui.rerender(<WalletModal />);
+    expect(ui.getByTestId('wallet-balance')).toBeTruthy();
+    expect(ui.getByText('Couldn’t refresh')).toBeTruthy();
+    expect(ui.getByTestId('wallet-amount').props.value).toBe('2');
+  });
+
+  it('opens the statement, the pass and help', async () => {
+    const ui = await renderWallet();
+    fireEvent.press(ui.getByTestId('wallet-link-venue-pass'));
+    expect(mockPush).toHaveBeenLastCalledWith('/(modals)/venue-pass');
+    fireEvent.press(ui.getByTestId('wallet-link-help'));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/(modals)/help-guide', params: { section: 'wallet' } });
+    fireEvent.press(ui.getByTestId('wallet-link-statement'));
+    expect(ui.getByTestId('wallet-statement-sheet')).toBeTruthy();
+  });
+
+  it('offers no pass when the community has no partner venues', async () => {
+    mockOff = ['partner_venues'];
+    const ui = await renderWallet();
+    expect(ui.queryByTestId('wallet-link-venue-pass')).toBeNull();
+  });
+
+  it('never shows a fund it could not load as empty', async () => {
+    mockQueries.fund = { data: null, isLoading: false, error: 'Network error', refresh: jest.fn() };
+    const ui = await renderWallet();
+    expect(ui.getByText('We could not load the fund.')).toBeTruthy();
+    expect(ui.queryByText(/0 hours for community support/)).toBeNull();
+    fireEvent.press(ui.getByTestId('wallet-fund-retry'));
+    expect(mockQueries.fund.refresh).toHaveBeenCalled();
+  });
+
+  it('does not offer to send or donate credits a member does not have', async () => {
+    mockQueries.balance = ok({ balance: 0 });
+    const ui = await renderWallet();
+    for (const id of ['wallet-send', 'wallet-donate', 'wallet-fund-donate']) {
+      expect(ui.getByTestId(id).props.accessibilityState?.disabled).toBe(true);
+    }
+    expect(ui.getByText(/You have no credits to send yet/)).toBeTruthy();
+  });
+
+  it('refreshes everything on the page, and keeps the indicator until all of it has arrived', async () => {
+    mockGetTransactions.mockResolvedValue(page([debit]));
+    const ui = await renderWallet();
+    const control = () => ui.UNSAFE_getByType(RefreshControl).props as { refreshing: boolean; onRefresh: () => void };
+    let finish!: (value: unknown) => void;
+    mockGetTransactions.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    await act(async () => control().onRefresh());
+    expect(mockQueries.balance.refresh).toHaveBeenCalled();
+    expect(mockQueries.fund.refresh).toHaveBeenCalled();
+    expect(control().refreshing).toBe(true);
+    // Rows stay while the new ones are on their way.
+    expect(ui.getByText('Garden help')).toBeTruthy();
+    await act(async () => finish(page([debit])));
+    expect(control().refreshing).toBe(false);
+  });
+});
+
+describe('history', () => {
+  it('gives each row a plain title, a name, a photo and a signed amount', async () => {
+    mockGetTransactions.mockResolvedValue(page([credit, debit]));
+    const ui = await renderWallet();
+    expect(ui.getByText('Tutoring session')).toBeTruthy();
+    expect(ui.queryByText(/Exchange #44/)).toBeNull();
+    expect(ui.getByText('+2.5h')).toBeTruthy();
+    expect(ui.getByText('-1h')).toBeTruthy();
+    expect(ui.UNSAFE_getAllByType('Avatar' as never)[0].props.uri).toBe('/bob.jpg');
+  });
+
+  it('reads the whole row to a screen reader', async () => {
+    mockGetTransactions.mockResolvedValue(page([credit, { ...debit, status: 'cancelled' }]));
+    const ui = await renderWallet();
+    expect(ui.getByLabelText(/^2\.5 hours received from Bob\. Tutoring session\. .*2026$/)).toBeTruthy();
+    expect(ui.getByLabelText(/^1 hour sent to Carol\. Garden help\. .*2026\. Cancelled$/)).toBeTruthy();
+  });
+
+  it('opens the transaction', async () => {
+    mockGetTransactions.mockResolvedValue(page([credit]));
+    const ui = await renderWallet();
+    fireEvent.press(ui.getByTestId('wallet-transaction-101'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(modals)/wallet-transaction', params: { id: '101' } });
+  });
+
+  it('names the partner community on credits from another one', async () => {
+    mockGetTransactions.mockResolvedValue(page([{
+      ...credit, id: -12, source: 'federation', transaction_type: 'federation', description: 'Partner support',
+      other_user: { id: 0, name: 'Maria' }, federation: { partner_name: 'TimeOverflow' },
+    }]));
+    const ui = await renderWallet();
+    expect(ui.getByText(/^Maria \(TimeOverflow\) · /)).toBeTruthy();
+  });
+
+  it('asks the server for received credits instead of sorting the rows it happens to have', async () => {
+    mockGetTransactions.mockImplementation(async (_cursor: unknown, _size: unknown, type: string) => page(type === 'received' ? [credit] : [debit]));
+    const ui = await renderWallet();
+    fireEvent.press(ui.getByTestId('wallet-filter-received'));
+    // Rows of the other filter are not left under this one while it loads.
+    expect(ui.queryByText('Garden help')).toBeNull();
+    await settle();
+    expect(mockGetTransactions).toHaveBeenLastCalledWith(undefined, 20, 'received');
+    expect(ui.getByText('Tutoring session')).toBeTruthy();
+    expect(ui.getByTestId('wallet-filter-received').props.accessibilityState?.selected).toBe(true);
+  });
+
+  it('loads the next page of the chosen filter, and stops when the server says it has ended', async () => {
+    mockGetTransactions.mockResolvedValueOnce(page([debit], 'next')).mockResolvedValueOnce(page([credit]));
+    const ui = await renderWallet();
+    fireEvent.press(ui.getByTestId('wallet-load-more'));
+    await settle();
+    expect(mockGetTransactions).toHaveBeenLastCalledWith('next', 20, 'all');
+    expect(ui.getByText('Tutoring session')).toBeTruthy();
+    expect(ui.queryByTestId('wallet-load-more')).toBeNull();
+  });
+
+  it('says so when the history could not be loaded, rather than that it is empty', async () => {
+    mockGetTransactions.mockRejectedValue(new ApiResponseError(403, 'Not today'));
+    const ui = await renderWallet();
+    expect(ui.getByText('We could not load your transactions')).toBeTruthy();
+    expect(ui.queryByText('No transactions yet')).toBeNull();
+    mockGetTransactions.mockResolvedValue(page([debit]));
+    fireEvent.press(ui.getByTestId('wallet-history-retry'));
+    await settle();
+    expect(ui.getByText('Garden help')).toBeTruthy();
+  });
+
+  it('survives an answer that is not a list', async () => {
+    mockGetTransactions.mockResolvedValue({ data: { unexpected: true }, meta: {} });
+    const ui = await renderWallet();
+    expect(ui.getByText('No transactions yet')).toBeTruthy();
+  });
+
+  it('gives an empty history and an empty filter each a next step', async () => {
+    const ui = await renderWallet();
+    fireEvent.press(ui.getByTestId('wallet-browse-offers'));
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/exchanges');
+    fireEvent.press(ui.getByTestId('wallet-filter-sent'));
+    await settle();
+    expect(ui.getByText('No credits sent yet')).toBeTruthy();
+    fireEvent.press(ui.getByTestId('wallet-show-all'));
+    await settle();
+    expect(ui.getByText('No transactions yet')).toBeTruthy();
+  });
+
+  it('offers Pending only while something is, and goes back to All when the last one settles', async () => {
+    const ui = await renderWallet();
+    expect(ui.queryByTestId('wallet-filter-pending')).toBeNull();
+    mockQueries.balance = ok({ balance: 5, pending_in: 7 });
+    ui.rerender(<WalletModal />);
+    fireEvent.press(ui.getByTestId('wallet-filter-pending'));
+    await settle();
+    expect(mockGetTransactions).toHaveBeenLastCalledWith(undefined, 20, 'pending');
+    mockQueries.balance = ok({ balance: 12, pending_in: 0 });
+    ui.rerender(<WalletModal />);
+    await settle();
+    expect(ui.getByTestId('wallet-filter-all').props.accessibilityState?.selected).toBe(true);
+  });
+});
+
+describe('choosing who to send to', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const bob = { id: 43, name: 'Bob', username: 'bob-j', avatar: '/bob.jpg' };
+  const openSend = async () => {
+    const ui = await renderWallet();
+    fireEvent.press(ui.getByTestId('wallet-send'));
+    return ui;
   };
+  const wait = (ms = 400) => act(async () => { jest.advanceTimersByTime(ms); });
 
-  it('offers the next page from a filter that matches nothing in what is loaded', () => {
-    /*
-      Earned and Spent filter the rows already in memory, and the next-page button used to
-      be rendered for "All" alone. So a member whose recent transactions happened to be all
-      outgoing was shown a flat "No matching transactions" on Earned, with older credits one
-      page away and nothing on screen to say the history went further.
-    */
-    stubWallet([debitRow], { cursor: 'next-page', has_more: true });
-
-    const { getAllByText, getByTestId } = render(<WalletModal />);
-    // 'Earned' is both a stats tile and a filter chip; the filter is the later of the two.
-    fireEvent.press(getAllByText('Earned').at(-1)!);
-
-    expect(getByTestId('wallet-load-more')).toBeTruthy();
+  it('searches as the member types, once they pause, from two letters', async () => {
+    jest.mocked(searchWalletUsers).mockResolvedValue({ data: { users: [bob] } } as never);
+    const ui = await openSend();
+    fireEvent.changeText(ui.getByTestId('wallet-recipient-search'), 'B');
+    await wait();
+    expect(searchWalletUsers).not.toHaveBeenCalled();
+    expect(ui.getByText('Type at least 2 letters.')).toBeTruthy();
+    fireEvent.changeText(ui.getByTestId('wallet-recipient-search'), 'Bo');
+    fireEvent.changeText(ui.getByTestId('wallet-recipient-search'), 'Bob');
+    await wait();
+    expect(jest.mocked(searchWalletUsers).mock.calls).toEqual([['Bob', 10]]);
+    expect(ui.getByText('1 member found')).toBeTruthy();
+    expect(ui.getByTestId('wallet-recipient-search').props.autoCorrect).toBe(false);
   });
 
-  it('does not offer a next page once the server says the history has ended', () => {
-    stubWallet([debitRow], { cursor: null, has_more: false });
-
-    const { getAllByText, queryByTestId } = render(<WalletModal />);
-    fireEvent.press(getAllByText('Earned').at(-1)!);
-
-    expect(queryByTestId('wallet-load-more')).toBeNull();
+  it('keeps the answer when the keyboard repeats the same words on Search', async () => {
+    let finish!: (value: unknown) => void;
+    jest.mocked(searchWalletUsers).mockReturnValue(new Promise((resolve) => { finish = resolve; }) as never);
+    const ui = await openSend();
+    const field = () => ui.getByTestId('wallet-recipient-search');
+    fireEvent.changeText(field(), 'Bob');
+    fireEvent(field(), 'submitEditing');
+    // Android sends the text again as the Search key is pressed.
+    fireEvent.changeText(field(), 'Bob ');
+    await wait();
+    await act(async () => finish({ data: { users: [bob] } }));
+    expect(searchWalletUsers).toHaveBeenCalledTimes(1);
+    expect(ui.getByTestId('wallet-recipient-43')).toBeTruthy();
   });
 
-  it('exports every transaction, not only the pages the member happened to open', async () => {
-    /*
-      The export serialised whatever was in memory, so its contents depended on how many
-      times "Load more" had been pressed. A member who opened the wallet and exported
-      straight away got their most recent rows in a file that said nothing about being
-      partial - and would reasonably treat it as their record.
-    */
-    stubWallet([debitRow], { cursor: 'page-2', has_more: true });
-    mockGetWalletTransactions.mockResolvedValueOnce({
-      data: [{ id: 2, type: 'credit', status: 'completed', amount: 3, created_at: '2026-08-01T10:00:00Z', description: 'Older credit' }],
-      meta: { cursor: null, has_more: false },
-    });
-
-    const { getByText } = render(<WalletModal />);
-    fireEvent.press(getByText('Export'));
-
-    await waitFor(() => expect(mockWriteAsStringAsync).toHaveBeenCalled());
-    const [, csv] = mockWriteAsStringAsync.mock.calls[0] as unknown as [string, string];
-    // The row that was never on screen is in the file.
-    expect(csv).toContain('Older credit');
-    expect(csv).toContain('Gardening');
+  it('drops an answer to an earlier search', async () => {
+    let finish!: (value: unknown) => void;
+    jest.mocked(searchWalletUsers)
+      .mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }) as never)
+      .mockResolvedValueOnce({ data: { users: [bob] } } as never);
+    const ui = await openSend();
+    fireEvent.changeText(ui.getByTestId('wallet-recipient-search'), 'Alice');
+    await wait();
+    fireEvent.changeText(ui.getByTestId('wallet-recipient-search'), 'Bob');
+    await wait();
+    await act(async () => finish({ data: { users: [{ id: 42, name: 'Alice' }] } }));
+    expect(ui.queryByTestId('wallet-recipient-42')).toBeNull();
+    expect(ui.getByTestId('wallet-recipient-43')).toBeTruthy();
   });
 
-  // F-120: a description or member name is typed by another member. A cell that starts
-  // with = + - @ (or a tab / carriage return) is run as a formula by spreadsheet apps.
-  it('neutralises spreadsheet formulas in exported cells (F-120)', async () => {
-    mockWriteAsStringAsync.mockClear(); mockShareAsync.mockClear(); mockExportRelease.mockClear(); mockExportDispose.mockClear();
-    stubWallet([
-      { ...debitRow, id: 7, description: '=HYPERLINK("https://evil.example","Refund")' },
-      { ...debitRow, id: 8, description: '+cmd|/c calc!A1' },
-      { ...debitRow, id: 9, description: '@SUM(1+1)' },
-      { ...debitRow, id: 10, description: '-2+3' },
-      { ...debitRow, id: 11, description: '\tTabbed' },
-      { ...debitRow, id: 12, description: '\rReturn' },
-    ], { cursor: null, has_more: false });
-
-    const { getByText } = render(<WalletModal />);
-    fireEvent.press(getByText('Export'));
-
-    await waitFor(() => expect(mockWriteAsStringAsync).toHaveBeenCalled());
-    const [, csv] = mockWriteAsStringAsync.mock.calls[0] as unknown as [string, string];
-    expect(csv).toContain(`"'=HYPERLINK(""https://evil.example"",""Refund"")"`);
-    expect(csv).toContain("'+cmd|/c calc!A1");
-    expect(csv).toContain("'@SUM(1+1)");
-    expect(csv).toContain("'-2+3");
-    expect(csv).toContain("'\tTabbed");
-    expect(csv).toContain(`"'\rReturn"`);
-    // Every cell that begins a CSV field is safe.
-    for (const line of csv.split('\n')) {
-      for (const cell of line.split(',')) expect(cell).not.toMatch(/^"?[=+@\t\r]/);
-    }
-    // A plain negative amount is still a number, not text.
-    expect(csv).toMatch(/,-2(\.0)?,/);
+  it('says when nobody was found, and when the search itself failed', async () => {
+    const ui = await openSend();
+    fireEvent.changeText(ui.getByTestId('wallet-recipient-search'), 'Zed');
+    await wait();
+    expect(ui.getByText('Nobody found for “Zed”. Check the spelling or try another name.')).toBeTruthy();
+    jest.mocked(searchWalletUsers).mockRejectedValueOnce(new Error('offline'));
+    fireEvent.changeText(ui.getByTestId('wallet-recipient-search'), 'Zoe');
+    await wait();
+    expect(ui.queryByTestId('wallet-recipient-nobody')).toBeNull();
+    jest.mocked(searchWalletUsers).mockResolvedValueOnce({ data: { users: [bob] } } as never);
+    fireEvent.press(ui.getByTestId('wallet-recipient-retry'));
+    await settle();
+    expect(ui.getByTestId('wallet-recipient-43')).toBeTruthy();
   });
 
-  it('writes the export to a session-owned cache directory and releases it after sharing (F-121)', async () => {
-    mockWriteAsStringAsync.mockClear(); mockShareAsync.mockClear(); mockExportRelease.mockClear(); mockExportDispose.mockClear();
-    stubWallet([debitRow], { cursor: null, has_more: false });
-
-    const { getByText } = render(<WalletModal />);
-    fireEvent.press(getByText('Export'));
-
-    await waitFor(() => expect(mockShareAsync).toHaveBeenCalled());
-    const [target] = mockWriteAsStringAsync.mock.calls[0] as unknown as [string, string];
-    expect(target).toMatch(/^file:\/\/\/cache\/nexus-audited-export-[^/]+\/wallet-transactions-\d{4}-\d{2}-\d{2}\.csv$/);
-    expect(mockShareAsync.mock.calls[0][0]).toBe(target);
-    expect(mockExportRelease).toHaveBeenCalledTimes(1);
-    expect(mockExportDispose).not.toHaveBeenCalled();
-  });
-
-  it('does not share, and deletes, an export finished after the member signed out (F-121)', async () => {
-    mockWriteAsStringAsync.mockClear(); mockShareAsync.mockClear(); mockExportRelease.mockClear(); mockExportDispose.mockClear();
-    stubWallet([debitRow], { cursor: null, has_more: false });
-    mockExportAssertCurrent.mockRejectedValueOnce(Object.assign(new Error('unauthorized'), { status: 401 }));
-
-    const { getByText } = render(<WalletModal />);
-    fireEvent.press(getByText('Export'));
-
-    await waitFor(() => expect(mockExportDispose).toHaveBeenCalledTimes(1));
-    expect(mockShareAsync).not.toHaveBeenCalled();
-  });
-
-  it('shares the export as a .csv file rather than as a message', async () => {
-    stubWallet([debitRow], { cursor: null, has_more: false });
-
-    const { getByText } = render(<WalletModal />);
-    fireEvent.press(getByText('Export'));
-
-    await waitFor(() => expect(mockShareAsync).toHaveBeenCalled());
-    const [uri, options] = mockShareAsync.mock.calls[0] as unknown as [string, { mimeType?: string }];
-    expect(uri).toMatch(/\.csv$/);
-    expect(options.mimeType).toBe('text/csv');
-  });
-
-  it('renders without crashing', () => {
-    const { toJSON } = render(<WalletModal />);
-    expect(toJSON()).toBeTruthy();
-  });
-
-  it('renders the Time Credits label', () => {
-    mockUseApi
-      .mockReset()
-      .mockReturnValueOnce({ data: { data: { balance: 12.5, total_credits: 20, total_debits: 7.5, currency: 'hours' } }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: { balance: 3, total_deposited: 5, total_donated: 2 } }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByText } = render(<WalletModal />);
-    expect(getByText('Your balance')).toBeTruthy();
-  });
-
-  it('renders the balance value when loaded', () => {
-    mockUseApi
-      .mockReset()
-      .mockReturnValueOnce({ data: { data: { balance: 12.5, total_credits: 20, total_debits: 7.5, currency: 'hours' } }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: { balance: 3, total_deposited: 5, total_donated: 2 } }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByText } = render(<WalletModal />);
-    expect(getByText('12.5')).toBeTruthy();
-  });
-
-  it('renders empty state when there are no transactions', () => {
-    mockUseApi
-      .mockReset()
-      .mockReturnValueOnce({ data: { data: { balance: 0.0, total_credits: 0, total_debits: 0, currency: 'hours' } }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: { balance: 0 } }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByText } = render(<WalletModal />);
-    expect(getByText('No transactions yet.')).toBeTruthy();
-  });
-
-  it('renders transaction rows when transactions are available', () => {
-    mockUseApi
-      .mockReset()
-      .mockReturnValueOnce({ data: { data: { balance: 12.5, total_credits: 20, total_debits: 7.5, currency: 'hours' } }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: [mockTransaction] }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: { balance: 3, total_deposited: 5, total_donated: 2 } }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByText } = render(<WalletModal />);
-    expect(getByText('Tutoring session')).toBeTruthy();
-    expect(getByText('Bob Smith')).toBeTruthy();
-  });
-
-  it('renders credit amount with + sign', () => {
-    mockUseApi
-      .mockReset()
-      .mockReturnValueOnce({ data: { data: { balance: 12.5, total_credits: 20, total_debits: 7.5, currency: 'hours' } }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: [mockTransaction] }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: { balance: 3, total_deposited: 5, total_donated: 2 } }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByText } = render(<WalletModal />);
-    expect(getByText('+2.5h')).toBeTruthy();
-  });
-
-  it('renders debit transaction row', () => {
-    mockUseApi
-      .mockReset()
-      .mockReturnValueOnce({ data: { data: { balance: 12.5, total_credits: 20, total_debits: 7.5, currency: 'hours' } }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: [mockDebitTransaction] }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: { balance: 3, total_deposited: 5, total_donated: 2 } }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByText } = render(<WalletModal />);
-    expect(getByText('Carol Jones')).toBeTruthy();
-    expect(getByText('Garden help')).toBeTruthy();
-  });
-
-  it('opens the transfer panel with a recipient from query params', async () => {
-    mockSearchParams.mockReturnValue({ to: '260', name: 'Jasper Ford' });
-    mockUseApi
-      .mockReset()
-      .mockReturnValueOnce({ data: { data: { balance: 12.5, total_credits: 20, total_debits: 7.5, currency: 'hours' } }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: { balance: 3, total_deposited: 5, total_donated: 2 } }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { findByText, getByText } = render(<WalletModal />);
-    // 🔴 The name comes from the server, never from the URL (audit 2026-09-07, B/F-02).
-    expect(await findByText('Jasper Ford')).toBeTruthy();
-    expect(getByText('Selected recipient')).toBeTruthy();
-  });
-
-  it('opens the transfer panel when recipient query params arrive on a mounted wallet', async () => {
-    const walletState = { data: { data: { balance: 12.5, total_credits: 20, total_debits: 7.5, currency: 'hours' } }, isLoading: false, error: null, refresh: jest.fn() };
-    const transactionsState = { data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() };
-    const fundState = { data: { data: { balance: 3, total_deposited: 5, total_donated: 2 } }, isLoading: false, error: null, refresh: jest.fn() };
-    const pendingState = { data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() };
-    const routeParams: { current: Record<string, string> } = { current: {} };
-    let apiCall = 0;
-
-    mockSearchParams.mockImplementation(() => routeParams.current);
-    mockUseApi
-      .mockReset()
-      .mockImplementation(() => {
-        // 🔴 The cycle length MUST equal the number of useApi calls in the screen.
-        // With three states and four queries the mapping stayed correct on the first
-        // render and then slid by one on every render after it, handing the transactions
-        // query the community-fund payload — which is not a list, and took the wallet down
-        // inside its error boundary. Add a state here whenever the screen adds a query.
-        const states = [walletState, transactionsState, fundState, pendingState];
-        const state = states[apiCall % states.length];
-        apiCall += 1;
-        return state;
-      });
-
-    const { queryByText, rerender, getByText, findByText } = render(<WalletModal />);
-    expect(queryByText('Recipient search')).toBeNull();
-
-    routeParams.current = { to: '260', name: 'Mallory' };
-    rerender(<WalletModal />);
-
-    // The URL said "Mallory"; the server says member 260 is Jasper Ford. Only the server's
-    // word is shown.
-    expect(await findByText('Jasper Ford')).toBeTruthy();
-    expect(queryByText('Mallory')).toBeNull();
-    expect(getByText('Selected recipient')).toBeTruthy();
-  });
-
-  it('opens wallet transfer actions inline under the balance card', () => {
-    const walletState = { data: { data: { balance: 12.5, total_credits: 20, total_debits: 7.5, currency: 'hours' } }, isLoading: false, error: null, refresh: jest.fn() };
-    const transactionsState = { data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() };
-    const fundState = { data: { data: { balance: 3, total_deposited: 5, total_donated: 2 } }, isLoading: false, error: null, refresh: jest.fn() };
-    const pendingState = { data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() };
-    let apiCall = 0;
-    mockUseApi
-      .mockReset()
-      .mockImplementation(() => {
-        // 🔴 The cycle length MUST equal the number of useApi calls in the screen.
-        // With three states and four queries the mapping stayed correct on the first
-        // render and then slid by one on every render after it, handing the transactions
-        // query the community-fund payload — which is not a list, and took the wallet down
-        // inside its error boundary. Add a state here whenever the screen adds a query.
-        const states = [walletState, transactionsState, fundState, pendingState];
-        const state = states[apiCall % states.length];
-        apiCall += 1;
-        return state;
-      });
-
-    const { getByText } = render(<WalletModal />);
-
-    fireEvent.press(getByText('Send credits'));
-
-    expect(getByText('Recipient search')).toBeTruthy();
-  });
-
-  it('accepts transfer amount and description through shared input fields', () => {
-    mockSearchParams.mockReturnValue({ to: '260', name: 'Jasper Ford' });
-    mockUseApi
-      .mockReset()
-      .mockReturnValueOnce({ data: { data: { balance: 12.5, total_credits: 20, total_debits: 7.5, currency: 'hours' } }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: { balance: 3, total_deposited: 5, total_donated: 2 } }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByDisplayValue, getByPlaceholderText } = render(<WalletModal />);
-
-    fireEvent.changeText(getByPlaceholderText('Hours to send'), '2');
-    fireEvent.changeText(getByPlaceholderText('What is this transfer for?'), 'Garden help');
-
-    expect(getByDisplayValue('2')).toBeTruthy();
-    expect(getByDisplayValue('Garden help')).toBeTruthy();
-  });
-
-  it('distinguishes same-name recipients using their public usernames', async () => {
-    mockSearchParams.mockReturnValue({ to: '260' });
-    jest.mocked(searchWalletUsers).mockResolvedValueOnce({ data: { users: [
-      { id: 43, name: 'Mary', username: 'mary-gardens' },
-      { id: 44, name: 'Mary', username: 'mary-repairs' },
+  it('replaces the list with the chosen person, and tells people with the same name apart', async () => {
+    jest.mocked(searchWalletUsers).mockResolvedValue({ data: { users: [
+      { id: 43, name: 'Mary', username: 'mary-gardens' }, { id: 44, name: 'Mary', username: 'mary-repairs' },
     ] } } as never);
-    const payloads = [{ balance: 12.5 }, [], { balance: 3 }, []];
-    let call = 0;
-    mockUseApi.mockReset().mockImplementation(() => ({ data: { data: payloads[call++ % 4] }, isLoading: false, error: null, refresh: jest.fn() }));
-    const screen = render(<WalletModal />);
-    await screen.findByText('Jasper Ford');
-    fireEvent.changeText(screen.getByPlaceholderText('Search by name or email'), 'Mary');
-    fireEvent.press(screen.getByText('Search members'));
-    expect(await screen.findByLabelText('Mary (@mary-gardens)')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('Mary (@mary-repairs)'));
-    expect(screen.getAllByText('@mary-repairs')).toHaveLength(2);
-    fireEvent.changeText(screen.getByPlaceholderText('Hours to send'), '0.25');
-    fireEvent.press(screen.getByTestId('wallet-action-submit'));
-    expect(await screen.findByText('Confirm Mary (@mary-repairs)')).toBeTruthy();
+    const ui = await openSend();
+    fireEvent.changeText(ui.getByTestId('wallet-recipient-search'), 'Mary');
+    await wait();
+    expect(ui.getByLabelText('Mary, @mary-gardens')).toBeTruthy();
+    fireEvent.press(ui.getByLabelText('Mary, @mary-repairs'));
+    expect(ui.queryByTestId('wallet-recipient-43')).toBeNull();
+    expect(ui.getByLabelText('Sending to: Mary (@mary-repairs)')).toBeTruthy();
+    fireEvent.changeText(ui.getByTestId('wallet-amount'), '0.25');
+    fireEvent.press(ui.getByTestId('wallet-action-submit'));
+    expect(ui.getByText('You are about to send 0.25 hours to Mary (@mary-repairs). This cannot be undone.')).toBeTruthy();
+    fireEvent.press(ui.getByTestId('wallet-recipient-change'));
+    expect(ui.getByTestId('wallet-recipient-search')).toBeTruthy();
   });
 
-  it.each(['success', 'failure'])('keeps a manually selected recipient after a late linked-recipient %s', async (outcome) => {
+  it.each(['success', 'failure'])('keeps a person chosen by hand after a late %s about the link’s', async (outcome) => {
     let finish!: (value: unknown) => void;
+    jest.mocked(getMember).mockReturnValueOnce(new Promise((resolve, reject) => { finish = outcome === 'success' ? resolve : reject; }) as never);
+    jest.mocked(searchWalletUsers).mockResolvedValue({ data: { users: [bob] } } as never);
     mockSearchParams.mockReturnValue({ to: '260' });
-    jest.mocked(getMember).mockImplementationOnce(() => new Promise((resolve, reject) => { finish = outcome === 'success' ? resolve : reject; }) as never);
-    jest.mocked(searchWalletUsers).mockResolvedValueOnce({ data: { users: [{ id: 43, name: 'Bob Jones', avatar_url: null }] } } as never);
-    const payloads = [{ balance: 12.5, total_credits: 20, total_debits: 7.5, currency: 'hours' }, [], { balance: 3 }, []];
-    let call = 0;
-    mockUseApi.mockReset().mockImplementation(() => ({ data: { data: payloads[call++ % 4] }, isLoading: false, error: null, refresh: jest.fn() }));
-    const screen = render(<WalletModal />);
-    fireEvent.changeText(screen.getByPlaceholderText('Search by name or email'), 'Bob');
-    fireEvent.press(screen.getByText('Search members'));
-    await waitFor(() => expect(screen.getByLabelText('Bob Jones')).toBeTruthy());
-    fireEvent.press(screen.getByLabelText('Bob Jones'));
-    await act(async () => finish(outcome === 'success' ? { data: { id: 260, name: 'Original link recipient' } } : new Error('Lookup failed')));
-    expect(screen.queryByText('Original link recipient')).toBeNull();
-    expect(screen.getAllByText('Bob Jones')).toHaveLength(2);
-    expect(screen.getByTestId('wallet-action-submit').props.accessibilityState?.disabled).toBe(false);
-  });
-
-  it('does not show recipients from a search that finishes after the query changes', async () => {
-    let finish!: (value: unknown) => void;
-    jest.mocked(searchWalletUsers).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }) as never);
-    jest.mocked(searchWalletUsers).mockResolvedValueOnce({ data: { users: [{ id: 43, name: 'Bob Jones', avatar_url: null }] } } as never);
-    const payloads = [{ balance: 12.5, total_credits: 20, total_debits: 7.5, currency: 'hours' }, [], { balance: 3 }, []];
-    let call = 0;
-    mockUseApi.mockReset().mockImplementation(() => ({ data: { data: payloads[call++ % 4] }, isLoading: false, error: null, refresh: jest.fn() }));
-    const screen = render(<WalletModal />);
-    fireEvent.press(screen.getByText('Send credits'));
-    const query = screen.getByPlaceholderText('Search by name or email');
-    fireEvent.changeText(query, 'Alice');
-    fireEvent.press(screen.getByText('Search members'));
-    fireEvent.changeText(query, 'Bob');
-    fireEvent.press(screen.getByText('Search members'));
-    await waitFor(() => expect(screen.getByLabelText('Bob Jones')).toBeTruthy());
-    await act(async () => finish({ data: { users: [{ id: 42, name: 'Alice Smith', avatar_url: null }] } }));
-    expect(screen.queryByLabelText('Alice Smith')).toBeNull();
-    expect(screen.getByLabelText('Bob Jones')).toBeTruthy();
-  });
-
-  it('selects transfer recipients from HeroUI Native-backed search result rows', async () => {
-    const walletState = { data: { data: { balance: 12.5, total_credits: 20, total_debits: 7.5, currency: 'hours' } }, isLoading: false, error: null, refresh: jest.fn() };
-    const transactionsState = { data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() };
-    const fundState = { data: { data: { balance: 3, total_deposited: 5, total_donated: 2 } }, isLoading: false, error: null, refresh: jest.fn() };
-    const pendingState = { data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() };
-    let apiCall = 0;
-    jest.mocked(searchWalletUsers).mockResolvedValueOnce({
-      data: {
-        users: [
-          { id: 42, name: 'Alice Smith', avatar_url: null, email: 'alice@example.test' },
-        ],
-      },
-    } as never);
-    mockUseApi
-      .mockReset()
-      .mockImplementation(() => {
-        // 🔴 The cycle length MUST equal the number of useApi calls in the screen.
-        // With three states and four queries the mapping stayed correct on the first
-        // render and then slid by one on every render after it, handing the transactions
-        // query the community-fund payload — which is not a list, and took the wallet down
-        // inside its error boundary. Add a state here whenever the screen adds a query.
-        const states = [walletState, transactionsState, fundState, pendingState];
-        const state = states[apiCall % states.length];
-        apiCall += 1;
-        return state;
-      });
-
-    const { findByText, getByPlaceholderText, getByText } = render(<WalletModal />);
-
-    fireEvent.press(getByText('Send credits'));
-    fireEvent.changeText(getByPlaceholderText('Search by name or email'), 'Alice');
-    fireEvent.press(getByText('Search members'));
-
-    fireEvent.press(await findByText('Alice Smith'));
-
-    expect(await findByText('Selected recipient')).toBeTruthy();
-    expect(searchWalletUsers).toHaveBeenCalledWith('Alice', 10);
-  });
-
-  /**
-   * 🔴 Audit 2026-09-06, F07. A transfer that times out tells the member nothing about
-   * whether the credits moved. Without a key the member carries, the server only has its
-   * own 120-second content fingerprint to fall back on, so a retry after that window
-   * debits a second time — and two deliberately identical transfers inside it collapse
-   * into one. `WalletService::transfer` honours a client `idempotency_key` for 24 hours
-   * and replays the ORIGINAL transaction on a duplicate, so the retry reconciles itself.
-   */
-  describe('transfer idempotency', () => {
-    let mockRefreshWallet: jest.Mock;
-
-    beforeEach(() => {
-      jest.mocked(transferWalletCredits).mockReset();
-    });
-
-    function renderTransferPanel() {
-      mockSearchParams.mockReturnValue({ to: '260', name: 'Jasper Ford' });
-      mockRefreshWallet = jest.fn();
-      const walletState = { data: { data: { balance: 12.5, total_credits: 20, total_debits: 7.5, currency: 'hours' } }, isLoading: false, error: null, refresh: mockRefreshWallet };
-      const transactionsState = { data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() };
-      const fundState = { data: { data: { balance: 3, total_deposited: 5, total_donated: 2 } }, isLoading: false, error: null, refresh: jest.fn() };
-      const pendingState = { data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() };
-      let apiCall = 0;
-      mockUseApi.mockReset().mockImplementation(() => {
-        const states = [walletState, transactionsState, fundState, pendingState];
-        const state = states[apiCall % states.length];
-        apiCall += 1;
-        return state;
-      });
-      return render(<WalletModal />);
-    }
-
-    function keysSent(): (string | undefined)[] {
-      return jest.mocked(transferWalletCredits).mock.calls
-        .map((call) => (call[0] as { idempotency_key?: string }).idempotency_key);
-    }
-
-    it.each(['account', 'community'])('resets the transfer draft when the mounted wallet changes %s', async (change) => {
-      const ui = renderTransferPanel();
-      await ui.findByText('Jasper Ford');
-      fireEvent.changeText(ui.getByPlaceholderText('Hours to send'), '2');
-      fireEvent.changeText(ui.getByPlaceholderText('What is this transfer for?'), 'Previous account draft');
-      if (change === 'account') mockWalletUserId = 2;
-      else mockWalletTenantSlug = 'other-community';
-      ui.rerender(<WalletModal />);
-      await ui.findByText('Jasper Ford');
-      expect(ui.getByPlaceholderText('Hours to send').props.value).toBe('');
-      expect(ui.getByPlaceholderText('What is this transfer for?').props.value).toBe('');
-      expect(transferWalletCredits).not.toHaveBeenCalled();
-    });
-
-    it.each(['account', 'community'])('does not send an old transfer when %s changes during preparation', async (change) => {
-      let finish!: (value: walletOperations.WalletOperation) => void;
-      const reservation = jest.spyOn(walletOperations, 'reserveWalletOperation').mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
-      const completion = jest.spyOn(walletOperations, 'completeWalletOperation');
-      try {
-        const ui = renderTransferPanel();
-        await ui.findByText('Jasper Ford');
-        fireEvent.changeText(ui.getByPlaceholderText('Hours to send'), '2');
-        fireEvent.changeText(ui.getByPlaceholderText('What is this transfer for?'), 'Original account intent');
-        fireEvent.press(ui.getAllByText('Send credits').at(-1)!);
-        fireEvent.press(await ui.findByTestId('wallet-confirm-submit'));
-        await waitFor(() => expect(reservation).toHaveBeenCalled());
-        if (change === 'account') mockWalletUserId = 2;
-        else mockWalletTenantSlug = 'other-community';
-        ui.rerender(<WalletModal />);
-        await ui.findByText('Jasper Ford');
-        await act(async () => finish({ storageKey: 'original-operation', key: 'original-retry', createdAt: Date.now() }));
-        expect(transferWalletCredits).not.toHaveBeenCalled();
-        expect(completion).not.toHaveBeenCalled();
-        expect(ui.getByPlaceholderText('Hours to send').props.value).toBe('');
-        expect(ui.getByPlaceholderText('What is this transfer for?').props.value).toBe('');
-      } finally {
-        reservation.mockRestore();
-        completion.mockRestore();
-      }
-    });
-
-    it('does not start a transfer if preparation finishes after the panel departs', async () => {
-      let finish!: (value: walletOperations.WalletOperation) => void;
-      const reservation = jest.spyOn(walletOperations, 'reserveWalletOperation').mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
-      const ui = renderTransferPanel();
-      fireEvent.changeText(ui.getByPlaceholderText('Hours to send'), '2');
-      await ui.findByText('Jasper Ford');
-      fireEvent.press(ui.getAllByText('Send credits').at(-1)!);
-      fireEvent.press(await ui.findByTestId('wallet-confirm-submit'));
-      await waitFor(() => expect(reservation).toHaveBeenCalled());
-      ui.unmount();
-      await act(async () => finish({ storageKey: 'audit-departed', key: 'audit-unsent', createdAt: Date.now() }));
-      reservation.mockRestore();
-      expect(transferWalletCredits).not.toHaveBeenCalled();
-    });
-
-    it('does not refresh the departed wallet after a delayed transfer response', async () => {
-      let finish!: (value: unknown) => void;
-      const complete = jest.spyOn(walletOperations, 'completeWalletOperation');
-      jest.mocked(transferWalletCredits).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }) as never);
-      const ui = renderTransferPanel();
-      fireEvent.changeText(ui.getByPlaceholderText('Hours to send'), '2');
-      await ui.findByText('Jasper Ford');
-      fireEvent.press(ui.getAllByText('Send credits').at(-1)!);
-      fireEvent.press(await ui.findByTestId('wallet-confirm-submit'));
-      await waitFor(() => expect(transferWalletCredits).toHaveBeenCalledTimes(1));
-      ui.unmount();
-      mockRefreshWallet.mockClear();
-      await act(async () => finish({ success: true }));
-      const completedOperations = complete.mock.calls.length;
-      complete.mockRestore();
-      expect(completedOperations).toBe(1);
-      expect(mockRefreshWallet).not.toHaveBeenCalled();
-    });
-
-    it('does not offer a failed-transfer retry when secure cleanup fails after a successful transfer', async () => {
-      jest.mocked(transferWalletCredits).mockResolvedValueOnce({ success: true } as never);
-      jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error('Secure storage unavailable'));
-      const ui = renderTransferPanel();
-      fireEvent.changeText(ui.getByPlaceholderText('Hours to send'), '2');
-      await ui.findByText('Jasper Ford');
-      fireEvent.press(ui.getAllByText('Send credits').at(-1)!);
-      fireEvent.press(await ui.findByTestId('wallet-confirm-submit'));
-      await waitFor(() => expect(transferWalletCredits).toHaveBeenCalledTimes(1));
-      await waitFor(() => expect(ui.queryByPlaceholderText('Hours to send')).toBeNull());
-    });
-
-    it('completes a successful transfer even when success haptics rejects', async () => {
-      jest.mocked(transferWalletCredits).mockResolvedValueOnce({ success: true } as never);
-      jest.mocked(Haptics.notificationAsync).mockRejectedValueOnce(new Error('Haptics unavailable'));
-      const ui = renderTransferPanel();
-      fireEvent.changeText(ui.getByPlaceholderText('Hours to send'), '2');
-      await ui.findByText('Jasper Ford');
-      fireEvent.press(ui.getAllByText('Send credits').at(-1)!);
-      fireEvent.press(await ui.findByTestId('wallet-confirm-submit'));
-      await waitFor(() => expect(transferWalletCredits).toHaveBeenCalledTimes(1));
-      await waitFor(() => expect(ui.queryByPlaceholderText('Hours to send')).toBeNull());
-    });
-
-    it('AUDIT keeps a blank-note transfer language-neutral for safe retries after a locale change', async () => {
-      jest.mocked(transferWalletCredits).mockResolvedValueOnce({ success: true } as never);
-      const ui = renderTransferPanel();
-      fireEvent.changeText(ui.getByPlaceholderText('Hours to send'), '2');
-      await ui.findByText('Jasper Ford');
-      fireEvent.press(ui.getAllByText('Send credits').at(-1)!);
-      fireEvent.press(await ui.findByTestId('wallet-confirm-submit'));
-
-      await waitFor(() => expect(transferWalletCredits).toHaveBeenCalledTimes(1));
-      expect(transferWalletCredits).toHaveBeenCalledWith(expect.objectContaining({
-        recipient: 260,
-        amount: 2,
-        description: '',
-      }));
-    });
-
-    it('reuses one operation id when an uncertain transfer is retried', async () => {
-      jest.mocked(transferWalletCredits)
-        .mockRejectedValueOnce(new Error('Network request failed'))
-        .mockResolvedValueOnce({ success: true } as never);
-
-      const { getByPlaceholderText, getAllByText, findByText, findByTestId } = renderTransferPanel();
-      fireEvent.changeText(getByPlaceholderText('Hours to send'), '2');
-      fireEvent.changeText(getByPlaceholderText('What is this transfer for?'), 'Garden help');
-
-      // Two taps: the button, then the confirmation dialog naming recipient and amount
-      // (audit 2026-09-07, B/F-02). The button is pressed through its label because the
-      // heroui-native test mock drops testID props; the dialog keeps its testIDs.
-      const send = async () => {
-        await findByText('Jasper Ford');
-        fireEvent.press(getAllByText('Send credits').at(-1)!);
-        fireEvent.press(await findByTestId('wallet-confirm-submit'));
-      };
-
-      await send();
-      // The retry has to wait for the first attempt to finish failing, or the button is
-      // still disabled and the second press does nothing.
-      await waitFor(() => expect(mockRefreshWallet).toHaveBeenCalledTimes(1));
-      await act(async () => {});
-      await send();
-      await waitFor(() => expect(transferWalletCredits).toHaveBeenCalledTimes(2));
-
-      const [first, second] = keysSent();
-      expect(typeof first).toBe('string');
-      expect(first).not.toBe('');
-      expect(second).toBe(first);
-    });
-
-    it('AUDIT preserves operation identity after closing and reopening an uncertain transfer', async () => {
-      jest.mocked(transferWalletCredits).mockRejectedValue(new Error('Network request failed'));
-      const ui = renderTransferPanel();
-      const fillAndSend = async () => {
-        fireEvent.changeText(ui.getByPlaceholderText('Hours to send'), '2');
-        fireEvent.changeText(ui.getByPlaceholderText('What is this transfer for?'), 'Garden help');
-        await ui.findByText('Jasper Ford');
-        fireEvent.press(ui.getAllByText('Send credits').at(-1)!);
-        fireEvent.press(await ui.findByTestId('wallet-confirm-submit'));
-      };
-      await fillAndSend();
-      await waitFor(() => expect(mockRefreshWallet).toHaveBeenCalledTimes(1));
-      fireEvent.press(ui.getByLabelText('Close wallet action'));
-      expect(ui.queryByPlaceholderText('Hours to send')).toBeNull();
-      fireEvent.press(ui.getByText('Send credits'));
-      await fillAndSend();
-      await waitFor(() => expect(transferWalletCredits).toHaveBeenCalledTimes(2));
-      const [first, second] = keysSent();
-      expect(second).toBe(first);
-    });
-    it('starts a new operation id once the member changes what they are sending', async () => {
-      jest.mocked(transferWalletCredits)
-        .mockRejectedValueOnce(new Error('Network request failed'))
-        .mockRejectedValueOnce(new Error('Network request failed'));
-
-      const { getByPlaceholderText, getAllByText, findByText, findByTestId } = renderTransferPanel();
-      fireEvent.changeText(getByPlaceholderText('Hours to send'), '2');
-      fireEvent.changeText(getByPlaceholderText('What is this transfer for?'), 'Garden help');
-
-      // Two taps: the button, then the confirmation dialog naming recipient and amount
-      // (audit 2026-09-07, B/F-02). The button is pressed through its label because the
-      // heroui-native test mock drops testID props; the dialog keeps its testIDs.
-      const send = async () => {
-        await findByText('Jasper Ford');
-        fireEvent.press(getAllByText('Send credits').at(-1)!);
-        fireEvent.press(await findByTestId('wallet-confirm-submit'));
-      };
-
-      await send();
-      await waitFor(() => expect(mockRefreshWallet).toHaveBeenCalledTimes(1));
-      await act(async () => {});
-
-      // A different amount is a different transfer, not a retry of the last one.
-      fireEvent.changeText(getByPlaceholderText('Hours to send'), '3');
-      await send();
-      await waitFor(() => expect(transferWalletCredits).toHaveBeenCalledTimes(2));
-
-      const [first, second] = keysSent();
-      expect(second).not.toBe(first);
-    });
-
-    it('re-reads the balance after a transfer whose outcome is unknown', async () => {
-      jest.mocked(transferWalletCredits).mockRejectedValueOnce(new Error('Network request failed'));
-
-      const { getByPlaceholderText, getAllByText, findByText, findByTestId } = renderTransferPanel();
-      fireEvent.changeText(getByPlaceholderText('Hours to send'), '2');
-      await findByText('Jasper Ford');
-      fireEvent.press(getAllByText('Send credits').at(-1)!);
-      fireEvent.press(await findByTestId('wallet-confirm-submit'));
-
-      // The member is told nothing useful by the error alone: what settles it is the
-      // balance. The panel stays open so they can retry with the same operation id.
-      await waitFor(() => expect(mockRefreshWallet).toHaveBeenCalled());
-    });
-
-    it('AUDIT gives an expired unknown transfer persistent reconciliation actions', async () => {
-      jest.mocked(SecureStore.getItemAsync).mockRejectedValueOnce(new ApiResponseError(
-        0,
-        'An earlier transfer is still unconfirmed.',
-        undefined,
-        'WALLET_OPERATION_UNRESOLVED',
-      ));
-
-      const ui = renderTransferPanel();
-      fireEvent.changeText(ui.getByPlaceholderText('Hours to send'), '2');
-      await ui.findByText('Jasper Ford');
-      fireEvent.press(ui.getAllByText('Send credits').at(-1)!);
-      fireEvent.press(await ui.findByTestId('wallet-confirm-submit'));
-
-      expect(await ui.findByTestId('wallet-unresolved-operation')).toBeTruthy();
-      expect(ui.getByText('Review transaction history')).toBeTruthy();
-      expect(ui.getByText('Contact your community')).toBeTruthy();
-      expect(ui.getByTestId('wallet-action-submit')).toBeDisabled();
-
-      fireEvent.press(ui.getByText('Contact your community'));
-      expect(require('expo-router').router.push).toHaveBeenCalledWith({
-        pathname: '/(modals)/static-page',
-        params: { key: 'contact' },
-      });
-
-      fireEvent.press(ui.getByText('Review transaction history'));
-      expect(ui.queryByTestId('wallet-unresolved-operation')).toBeNull();
-      expect(ui.getByText('Transaction history')).toBeTruthy();
-    });
-
-    it('allows a different wallet intent after showing the unresolved-operation warning', async () => {
-      jest.mocked(SecureStore.getItemAsync).mockRejectedValueOnce(new ApiResponseError(
-        0,
-        'An earlier wallet action is still unconfirmed.',
-        undefined,
-        'WALLET_OPERATION_UNRESOLVED',
-      ));
-
-      const ui = renderTransferPanel();
-      const amountInput = ui.getByPlaceholderText('Hours to send');
-      fireEvent.changeText(amountInput, '2');
-      await ui.findByText('Jasper Ford');
-      fireEvent.press(ui.getAllByText('Send credits').at(-1)!);
-      fireEvent.press(await ui.findByTestId('wallet-confirm-submit'));
-      expect(await ui.findByTestId('wallet-unresolved-operation')).toBeTruthy();
-
-      fireEvent.changeText(amountInput, '3');
-      expect(ui.queryByTestId('wallet-unresolved-operation')).toBeNull();
-      expect(ui.getByTestId('wallet-action-submit')).not.toBeDisabled();
-    });
-  });
-
-  it('loads the next transaction page when more history is available', async () => {
-    const walletState = { data: { data: { balance: 12.5, total_credits: 20, total_debits: 7.5, currency: 'hours' } }, isLoading: false, error: null, refresh: jest.fn() };
-    const transactionsState = { data: { data: [mockTransaction], meta: { cursor: 'next-page', has_more: true } }, isLoading: false, error: null, refresh: jest.fn() };
-    const fundState = { data: { data: { balance: 3, total_deposited: 5, total_donated: 2 } }, isLoading: false, error: null, refresh: jest.fn() };
-    const pendingState = { data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() };
-    let apiCall = 0;
-    mockGetWalletTransactions.mockResolvedValueOnce({
-      data: [mockDebitTransaction],
-      meta: { per_page: 50, has_more: false, cursor: null },
-    });
-    mockUseApi
-      .mockReset()
-      .mockImplementation(() => {
-        // 🔴 The cycle length MUST equal the number of useApi calls in the screen.
-        // With three states and four queries the mapping stayed correct on the first
-        // render and then slid by one on every render after it, handing the transactions
-        // query the community-fund payload — which is not a list, and took the wallet down
-        // inside its error boundary. Add a state here whenever the screen adds a query.
-        const states = [walletState, transactionsState, fundState, pendingState];
-        const state = states[apiCall % states.length];
-        apiCall += 1;
-        return state;
-      });
-
-    const { getByText } = render(<WalletModal />);
-    fireEvent.press(getByText('Load more transactions'));
-
-    await waitFor(() => expect(mockGetWalletTransactions).toHaveBeenCalledWith('next-page', 50, 'all'));
-    await waitFor(() => expect(getByText('Garden help')).toBeTruthy());
-  });
-
-  it('labels federation wallet credits with the partner name', () => {
-    mockUseApi
-      .mockReset()
-      .mockReturnValueOnce({ data: { data: { balance: 12.5, total_credits: 20, total_debits: 7.5, currency: 'hours' } }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: [mockFederationTransaction] }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: { balance: 3, total_deposited: 5, total_donated: 2 } }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByText } = render(<WalletModal />);
-    expect(getByText('Partner referral support')).toBeTruthy();
-    expect(getByText('TimeOverflow credit')).toBeTruthy();
-  });
-  /**
-   * 🔴 Pending IN and pending OUT were ADDED TOGETHER and shown as one figure.
-   *
-   * Credits coming in and credits going out are opposite directions, so their sum is
-   * neither. Measured on a device 2026-08-23 with 7 in and 4 out: the wallet read
-   * "11 pending" in the chip and "PENDING 11h" in the tile, beside EARNED "+3h" and SPENT
-   * "-5h" which do carry a direction. 11 is not a number the member has anywhere.
-   */
-  function walletWithPending(pendingIn: number, pendingOut: number) {
-    const walletState = {
-      data: { data: { balance: 23, total_earned: 3, total_spent: 5, pending_in: pendingIn, pending_out: pendingOut } },
-      isLoading: false, error: null, refresh: jest.fn(),
-    };
-    const transactionsState = { data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() };
-    const fundState = { data: { data: { balance: 3, total_deposited: 5, total_donated: 2 } }, isLoading: false, error: null, refresh: jest.fn() };
-    const pendingState = { data: { data: [mockPendingTransaction] }, isLoading: false, error: null, refresh: jest.fn() };
-    let apiCall = 0;
-    mockUseApi.mockReset().mockImplementation(() => {
-      const states = [walletState, transactionsState, fundState, pendingState];
-      const state = states[apiCall % states.length];
-      apiCall += 1;
-      return state;
-    });
-  }
-
-  /**
-   * 🔴 In a community without external federation, NOTHING ever writes a pending credit —
-   * measured 2026-08-24: `WalletService` settles both insert paths as `completed`, and the
-   * only producer of `transactions.status = 'pending'` is `FederationController`, which is
-   * off by default and has never had a partner connected. So for practically every member
-   * the Pending filter could only ever answer "No matching transactions": a control that
-   * looks live and leads nowhere. It is offered when there is something pending, and not
-   * otherwise — the balance card still says "No pending credits", so the absence is stated.
-   */
-  it('offers the Pending filter only when something is pending', () => {
-    walletWithPending(0, 0);
-    const none = render(<WalletModal />);
-    expect(none.queryByTestId('wallet-filter-pending')).toBeNull();
-    // The other filters are untouched, and the stat tile still states the zero.
-    expect(none.queryByTestId('wallet-filter-all')).toBeTruthy();
-    expect(none.getByText('No pending credits')).toBeTruthy();
-    none.unmount();
-
-    walletWithPending(0, 4);
-    const some = render(<WalletModal />);
-    expect(some.queryByTestId('wallet-filter-pending')).toBeTruthy();
-  });
-
-  it('never adds pending in and pending out together', () => {
-    walletWithPending(7, 4);
-
-    const { getByTestId, queryByText } = render(<WalletModal />);
-
-    expect(getByTestId('wallet-pending-chip').props.children)
-      .toBe('7 coming in, 4 going out');
-    // 11 is the sum, and it is not a figure the member has anywhere.
-    expect(queryByText('11 pending')).toBeNull();
-    expect(queryByText('11h')).toBeNull();
-  });
-
-  it('names the direction when only one side is pending', () => {
-    walletWithPending(0, 4);
-    const outOnly = render(<WalletModal />);
-    expect(outOnly.getByTestId('wallet-pending-chip').props.children).toBe('4 going out');
-    outOnly.unmount();
-
-    walletWithPending(6, 0);
-    const inOnly = render(<WalletModal />);
-    expect(inOnly.getByTestId('wallet-pending-chip').props.children).toBe('6 coming in');
-  });
-
-  /**
-   * 🔴 The Pending filter answered "No matching transactions" while the tile beside it
-   * claimed hours were pending. `GET /v2/wallet/transactions` was hard-scoped to completed
-   * rows for every filter, so nothing could ever appear there — in this app or on the
-   * website. The server now honours `type=pending`, and this screen must ask for it.
-   */
-  it('asks the server for pending rows when the member selects the Pending filter', () => {
-    // A source assertion, deliberately: `useApi` is mocked here and never runs the factory,
-    // so pressing the chip could not prove which request is made. What must not regress is
-    // that the pending filter has its OWN request with `type: 'pending'` — the default list
-    // is completed-only on purpose, because clients derive earned/spent from it.
-    const source = require('node:fs').readFileSync(
-      require('node:path').resolve(__dirname, 'wallet.tsx'),
-      'utf8',
-    );
-    expect(source).toContain("getWalletTransactions(undefined, 50, 'pending')");
-    expect(source).toContain("enabled: filter === 'pending'");
-    expect(source).toContain("if (filter === 'pending') return pendingTransactions;");
-  });
-
-  it('refreshes pending transactions with the rest of the wallet', () => {
-    const walletState = { data: { data: { balance: 23, pending_in: 7, pending_out: 0 } }, isLoading: false, error: null, refresh: jest.fn() };
-    const transactionsState = { data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() };
-    const fundState = { data: { data: { balance: 3 } }, isLoading: false, error: null, refresh: jest.fn() };
-    const pendingState = { data: { data: [mockPendingTransaction] }, isLoading: false, error: null, refresh: jest.fn() };
-    let apiCall = 0;
-    mockUseApi.mockReset().mockImplementation(() => {
-      const states = [walletState, transactionsState, fundState, pendingState];
-      const state = states[apiCall % states.length];
-      apiCall += 1;
-      return state;
-    });
-
-    const { getByLabelText } = render(<WalletModal />);
-    fireEvent.press(getByLabelText('Refresh wallet'));
-
-    expect(walletState.refresh).toHaveBeenCalledTimes(1);
-    expect(transactionsState.refresh).toHaveBeenCalledTimes(1);
-    expect(fundState.refresh).toHaveBeenCalledTimes(1);
-    expect(pendingState.refresh).toHaveBeenCalledTimes(1);
-  });
-
-  it('stops the pull-to-refresh indicator only when every wallet request has completed', () => {
-    const walletState = { data: { data: { balance: 23 } }, isLoading: false, error: null, refresh: jest.fn() };
-    const transactionsState = { data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() };
-    const fundState = { data: { data: { balance: 3 } }, isLoading: false, error: null, refresh: jest.fn() };
-    const pendingState = { data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() };
-    let apiCall = 0;
-    mockUseApi.mockReset().mockImplementation(() => {
-      const states = [walletState, transactionsState, fundState, pendingState];
-      const state = states[apiCall % states.length];
-      apiCall += 1;
-      return state;
-    });
-
-    const screen = render(<WalletModal />);
-    fireEvent(screen.UNSAFE_getByType(RefreshControl), 'refresh');
-
-    walletState.isLoading = true;
-    transactionsState.isLoading = true;
-    fundState.isLoading = true;
-    screen.rerender(<WalletModal />);
-    expect(screen.UNSAFE_getByType(RefreshControl).props.refreshing).toBe(true);
-
-    walletState.isLoading = false;
-    transactionsState.isLoading = false;
-    fundState.isLoading = false;
-    screen.rerender(<WalletModal />);
-    expect(screen.UNSAFE_getByType(RefreshControl).props.refreshing).toBe(false);
+    const ui = await renderWallet();
+    fireEvent.press(ui.getByTestId('wallet-recipient-change'));
+    fireEvent.changeText(ui.getByTestId('wallet-recipient-search'), 'Bob');
+    await wait();
+    fireEvent.press(ui.getByTestId('wallet-recipient-43'));
+    await act(async () => finish(outcome === 'success' ? { data: { id: 260, name: 'Link person' } } : new Error('Lookup failed')));
+    expect(ui.queryByText('Link person')).toBeNull();
+    expect(ui.getByText('Bob')).toBeTruthy();
+    expect(mockToast).not.toHaveBeenCalled();
   });
 });
 
-import * as SecureStore from 'expo-secure-store';
-jest.mock('@/lib/storage', () => ({ storage: { get: async () => 'hour-timebank', getJson: async () => ({ id: 674 }) } }));
-jest.mock('expo-crypto', () => ({ CryptoDigestAlgorithm: { SHA256: 'SHA256' }, digestStringAsync: async (_: unknown, text: string) => require('crypto').createHash('sha256').update(text).digest('hex') }));
-beforeEach(() => {
-  const persisted = new Map<string, string>();
-  jest.mocked(SecureStore.getItemAsync).mockImplementation(async key => persisted.get(key) ?? null);
-  jest.mocked(SecureStore.setItemAsync).mockImplementation(async (key, value) => { persisted.set(key, value); });
-  jest.mocked(SecureStore.deleteItemAsync).mockImplementation(async key => { persisted.delete(key); });
+describe('a link that names the recipient', () => {
+  it('shows the server’s name, never the link’s, and is used only once', async () => {
+    const ui = await renderWallet();
+    expect(ui.queryByTestId('wallet-transfer-sheet')).toBeNull();
+    mockSearchParams.mockReturnValue({ to: '260', name: 'Mallory' });
+    ui.rerender(<WalletModal />);
+    await settle();
+    expect(ui.getByText('Jasper')).toBeTruthy();
+    expect(ui.queryByText('Mallory')).toBeNull();
+    expect(mockSetParams).toHaveBeenCalledWith({ to: undefined, name: undefined });
+    mockSearchParams.mockReturnValue({});
+    fireEvent.press(ui.getByTestId('wallet-action-cancel'));
+    fireEvent.press(ui.getByTestId('wallet-send'));
+    expect(ui.queryByText('Jasper')).toBeNull();
+    expect(getMember).toHaveBeenCalledTimes(1);
+  });
+
+  it('explains when there is nothing to send, instead of showing a form that cannot work', async () => {
+    mockQueries.balance = ok({ balance: 0 });
+    mockSearchParams.mockReturnValue({ to: '260' });
+    const ui = await renderWallet();
+    expect(ui.getByTestId('wallet-nothing-to-send')).toBeTruthy();
+    expect(ui.queryByTestId('wallet-amount')).toBeNull();
+    expect(ui.queryByTestId('wallet-action-submit')).toBeNull();
+  });
+
+  it('says so when that member cannot be loaded', async () => {
+    jest.mocked(getMember).mockRejectedValueOnce(new ApiResponseError(404, 'No'));
+    mockSearchParams.mockReturnValue({ to: '260' });
+    const ui = await renderWallet();
+    expect(ui.getByText('We could not load that member. Search for them instead.')).toBeTruthy();
+    expect(ui.getByTestId('wallet-recipient-search')).toBeTruthy();
+  });
+});
+
+describe('sending', () => {
+  async function openTransfer(amount = '2', note = 'Garden help') {
+    mockSearchParams.mockReturnValue({ to: '260' });
+    const ui = await renderWallet();
+    mockSearchParams.mockReturnValue({});
+    ui.rerender(<WalletModal />);
+    fireEvent.changeText(ui.getByTestId('wallet-amount'), amount);
+    fireEvent.changeText(ui.getByTestId('wallet-note'), note);
+    return ui;
+  }
+  type Ui = Awaited<ReturnType<typeof renderWallet>>;
+  const send = async (ui: Ui) => {
+    fireEvent.press(ui.getByTestId('wallet-action-submit'));
+    await act(async () => { fireEvent.press(ui.getByTestId('wallet-confirm-submit')); });
+    await settle();
+  };
+  const keys = () => jest.mocked(transferWalletCredits).mock.calls.map(([payload]) => (payload as { idempotency_key?: string }).idempotency_key);
+  const offline = () => new ApiResponseError(0, 'Network error');
+
+  it('sends after a second tap, says what was sent, and clears the form', async () => {
+    const ui = await openTransfer('1', '');
+    fireEvent.press(ui.getByTestId('wallet-action-submit'));
+    expect(ui.getByText('You are about to send 1 hour to Jasper. This cannot be undone.')).toBeTruthy();
+    expect(transferWalletCredits).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(ui.getByTestId('wallet-confirm-submit')); });
+    await settle();
+    expect(transferWalletCredits).toHaveBeenCalledWith({ recipient: 260, amount: 1, description: '', idempotency_key: expect.any(String) });
+    expect(mockToast).toHaveBeenCalledWith({ title: 'Credits sent', description: 'You sent 1 hour to Jasper.', variant: 'success' });
+    expect(ui.queryByTestId('wallet-transfer-sheet')).toBeNull();
+    expect(mockQueries.balance.refresh).toHaveBeenCalled();
+    fireEvent.press(ui.getByTestId('wallet-send'));
+    expect(ui.getByTestId('wallet-amount').props.value).toBe('');
+    expect(mockStorage.size).toBe(0);
+  });
+
+  it.each([
+    ['', 'Enter a number of hours greater than zero.'],
+    ['0', 'Enter a number of hours greater than zero.'],
+    ['1.255', 'Use no more than 2 decimal places, for example 1.25.'],
+    ['13', 'That is more than you have. You have 12.25 hours.'],
+    ['9', 'That is over your community’s limit of 8 hours at a time.'],
+  ])('explains the amount "%s" in the form before anything is confirmed', async (amount, message) => {
+    const ui = await openTransfer(amount);
+    expect(ui.getByText('You can send up to 8 hours at a time.')).toBeTruthy();
+    fireEvent.press(ui.getByTestId('wallet-action-submit'));
+    expect(ui.getByText(message)).toBeTruthy();
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ description: message }));
+    expect(ui.queryByTestId('wallet-confirm-submit')).toBeNull();
+  });
+
+  it('still works when the limit is not known', async () => {
+    mockQueries.config = { data: null, isLoading: false, error: 'Network error', refresh: jest.fn() };
+    const ui = await openTransfer('9');
+    expect(ui.queryByTestId('wallet-limit')).toBeNull();
+    await send(ui);
+    expect(transferWalletCredits).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the server’s reason in the form, and starts afresh after a refusal', async () => {
+    jest.mocked(transferWalletCredits).mockRejectedValueOnce(new ApiResponseError(403, 'That member cannot receive credits.', undefined, 'SAFEGUARDING_CONTACT_RESTRICTED'));
+    const ui = await openTransfer();
+    await send(ui);
+    expect(ui.getByTestId('wallet-action-error').props.children).toBe('That member cannot receive credits.');
+    expect(ui.queryByTestId('wallet-uncertain')).toBeNull();
+    // Nothing moved, so nothing is left behind to block the same transfer tomorrow.
+    expect(mockStorage.size).toBe(0);
+    await send(ui);
+    expect(keys()[1]).not.toBe(keys()[0]);
+  });
+
+  it('says the credits may already have gone after a lost connection, and repeats the same send safely', async () => {
+    jest.mocked(transferWalletCredits).mockRejectedValueOnce(offline());
+    const ui = await openTransfer();
+    await send(ui);
+    expect(ui.getByTestId('wallet-uncertain')).toBeTruthy();
+    expect(ui.getByText(/may already have gone. It is safe to try again with the same details/)).toBeTruthy();
+    expect(mockQueries.balance.refresh).toHaveBeenCalled();
+    fireEvent.changeText(ui.getByTestId('wallet-amount'), '3');
+    expect(ui.getByText(/You have changed the details since/)).toBeTruthy();
+    fireEvent.changeText(ui.getByTestId('wallet-amount'), '2');
+    await send(ui);
+    expect(keys()[1]).toBe(keys()[0]);
+    expect(ui.queryByTestId('wallet-transfer-sheet')).toBeNull();
+  });
+
+  /*
+    🔴 When the credits really went, the refreshed balance no longer covers them. The phone's own
+    check then refused the very retry the form had just called safe, so nobody could find out.
+  */
+  it.each([[1, 'part of the balance'], [0, 'all of it']])('lets the server settle an uncertain send when only %s is left (it took %s)', async (left) => {
+    jest.mocked(transferWalletCredits).mockImplementationOnce(async () => {
+      mockQueries.balance = ok({ balance: left });
+      throw offline();
+    });
+    const ui = await openTransfer();
+    await send(ui);
+    // Closed and opened again: with nothing left, this form is still the only way to find out.
+    fireEvent.press(ui.getByTestId('wallet-action-cancel'));
+    expect(ui.queryByTestId('wallet-transfer-sheet')).toBeNull();
+    fireEvent.press(ui.getByTestId('wallet-send'));
+    expect(ui.getByTestId('wallet-uncertain')).toBeTruthy();
+    await send(ui);
+    expect(keys()).toHaveLength(2);
+    expect(keys()[1]).toBe(keys()[0]);
+    expect(ui.queryByTestId('wallet-transfer-sheet')).toBeNull();
+    expect(mockStorage.size).toBe(0);
+    if (left === 0) expect(ui.getByTestId('wallet-send')).toBeDisabled();
+  });
+
+  it('does the same for a donation, and leaves the other button off', async () => {
+    jest.mocked(donateWalletCredits).mockImplementationOnce(async () => {
+      mockQueries.balance = ok({ balance: 0 });
+      throw offline();
+    });
+    const ui = await renderWallet();
+    fireEvent.press(ui.getByTestId('wallet-donate'));
+    fireEvent.changeText(ui.getByTestId('wallet-amount'), '12.25');
+    await send(ui);
+    fireEvent.press(ui.getByTestId('wallet-action-cancel'));
+    expect(ui.getByTestId('wallet-send')).toBeDisabled();
+    fireEvent.press(ui.getByTestId('wallet-donate'));
+    await send(ui);
+    const sent = jest.mocked(donateWalletCredits).mock.calls.map(([payload]) => payload.idempotency_key);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toBe(sent[0]);
+    expect(ui.getByTestId('wallet-donate')).toBeDisabled();
+  });
+
+  it('still checks the balance once the details of an uncertain send have changed', async () => {
+    jest.mocked(transferWalletCredits).mockImplementationOnce(async () => {
+      mockQueries.balance = ok({ balance: 1 });
+      throw offline();
+    });
+    const ui = await openTransfer();
+    await send(ui);
+    fireEvent.changeText(ui.getByTestId('wallet-amount'), '3');
+    fireEvent.press(ui.getByTestId('wallet-action-submit'));
+    expect(ui.getByText('That is more than you have. You have 1 hour.')).toBeTruthy();
+    expect(ui.queryByTestId('wallet-confirm-submit')).toBeNull();
+  });
+
+  it('says plainly that nothing was sent when there were too many tries', async () => {
+    jest.mocked(transferWalletCredits)
+      .mockRejectedValueOnce(new ApiResponseError(429, 'Too many tries. Wait a minute.', undefined, 'RATE_LIMIT_EXCEEDED'))
+      .mockRejectedValueOnce(new ApiResponseError(400, 'Not enough credits.', undefined, 'INSUFFICIENT_FUNDS'));
+    const ui = await openTransfer();
+    await send(ui);
+    expect(ui.getByTestId('wallet-action-error').props.children).toBe('Too many tries. Wait a minute.');
+    await send(ui);
+    expect(ui.getByTestId('wallet-action-error').props.children).toBe('Not enough credits.');
+    expect(ui.queryByTestId('wallet-uncertain')).toBeNull();
+    expect(mockStorage.size).toBe(0);
+  });
+
+  it('uses a new key when the details change', async () => {
+    jest.mocked(transferWalletCredits).mockRejectedValueOnce(offline());
+    const ui = await openTransfer();
+    await send(ui);
+    fireEvent.changeText(ui.getByTestId('wallet-amount'), '3');
+    await send(ui);
+    expect(keys()[1]).not.toBe(keys()[0]);
+  });
+
+  it('keeps the form, the warning and the key after closing and opening it again', async () => {
+    jest.mocked(transferWalletCredits).mockRejectedValueOnce(offline());
+    const ui = await openTransfer();
+    await send(ui);
+    fireEvent.press(ui.getByTestId('wallet-action-cancel'));
+    fireEvent.press(ui.getByTestId('wallet-send'));
+    expect(ui.getByTestId('wallet-uncertain')).toBeTruthy();
+    expect(ui.getByTestId('wallet-amount').props.value).toBe('2');
+    await send(ui);
+    expect(keys()[1]).toBe(keys()[0]);
+  });
+
+  it('carries nothing from a send into a donation', async () => {
+    jest.mocked(transferWalletCredits).mockRejectedValueOnce(offline());
+    const ui = await openTransfer();
+    await send(ui);
+    fireEvent.press(ui.getByTestId('wallet-action-cancel'));
+    fireEvent.press(ui.getByTestId('wallet-donate'));
+    expect(ui.queryByTestId('wallet-uncertain')).toBeNull();
+    expect(ui.getByTestId('wallet-amount').props.value).toBe('');
+    expect(ui.getByTestId('wallet-note').props.value).toBe('');
+  });
+
+  it('cannot be closed, or left by the back button, while the credits are being sent', async () => {
+    let finish!: (value: unknown) => void;
+    jest.mocked(transferWalletCredits).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }) as never);
+    const ui = await openTransfer();
+    const back = () => ui.UNSAFE_getByType('AppTopBar' as never).props.onBack as (() => void) | undefined;
+    expect(back()).toBeUndefined();
+    await send(ui);
+    expect(ui.getByTestId('wallet-transfer-sheet').props.accessibilityHint).toBe('locked');
+    fireEvent.press(ui.getByTestId('sheet-dismiss'));
+    expect(ui.getByTestId('wallet-transfer-sheet')).toBeTruthy();
+    act(() => back()!());
+    expect(mockToast).toHaveBeenCalledTimes(2);
+    expect(mockToast).toHaveBeenLastCalledWith({ title: 'Your credits are still being sent. Please wait a moment.', variant: 'warning' });
+    await act(async () => finish({ success: true }));
+    expect(ui.queryByTestId('wallet-transfer-sheet')).toBeNull();
+    expect(back()).toBeUndefined();
+  });
+
+  it.each([['success', 'Credits sent'], ['failure', 'We are not sure the credits went']])('still reports a %s after the member has left the wallet', async (outcome, title) => {
+    let finish!: (value: unknown) => void;
+    jest.mocked(transferWalletCredits).mockReturnValueOnce(new Promise((resolve, reject) => { finish = outcome === 'success' ? resolve : reject; }) as never);
+    const ui = await openTransfer();
+    await send(ui);
+    ui.unmount();
+    mockQueries.balance.refresh.mockClear();
+    await act(async () => finish(outcome === 'success' ? { success: true } : offline()));
+    expect(mockToast).toHaveBeenLastCalledWith(expect.objectContaining({ title }));
+    expect(mockStorage.size).toBe(outcome === 'success' ? 0 : 1);
+    // A wallet nobody is looking at is not reloaded.
+    expect(mockQueries.balance.refresh).not.toHaveBeenCalled();
+  });
+
+  it('tells nobody else about the credits when someone else has signed in', async () => {
+    let finish!: (value: unknown) => void;
+    jest.mocked(transferWalletCredits).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }) as never);
+    const ui = await openTransfer();
+    await send(ui);
+    ui.unmount();
+    mockAssertCurrent.mockRejectedValue(new Error('unauthorized'));
+    await act(async () => finish({ success: true }));
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  it.each(['account', 'community', 'screen'])('does not send when the %s changes while it is being prepared', async (change) => {
+    let finish!: (value: walletOperations.WalletOperation) => void;
+    const reservation = jest.spyOn(walletOperations, 'reserveWalletOperation').mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    try {
+      const ui = await openTransfer();
+      await send(ui);
+      expect(reservation).toHaveBeenCalled();
+      if (change === 'account') mockUserId = 2;
+      if (change === 'community') mockTenantSlug = 'other-community';
+      if (change === 'screen') ui.unmount();
+      else ui.rerender(<WalletModal />);
+      await act(async () => finish({ storageKey: 'original', key: 'original-key', createdAt: Date.now() }));
+      expect(transferWalletCredits).not.toHaveBeenCalled();
+      if (change === 'screen') return;
+      fireEvent.press(ui.getByTestId('wallet-send'));
+      expect(ui.getByTestId('wallet-amount').props.value).toBe('');
+      expect(ui.getByTestId('wallet-note').props.value).toBe('');
+    } finally {
+      reservation.mockRestore();
+    }
+  });
+
+  it.each(['clean-up', 'vibration'])('does not call credits that went a failure because the %s failed', async (part) => {
+    if (part === 'clean-up') jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error('Locked'));
+    else jest.mocked(Haptics.notificationAsync).mockRejectedValueOnce(new Error('No haptics'));
+    const ui = await openTransfer();
+    await send(ui);
+    expect(ui.queryByTestId('wallet-transfer-sheet')).toBeNull();
+    expect(mockToast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Credits sent' }));
+  });
+
+  it('stops at an old unconfirmed action, and lets the member check it or send something else', async () => {
+    const reservation = jest.spyOn(walletOperations, 'reserveWalletOperation').mockRejectedValueOnce(
+      new ApiResponseError(409, 'Unconfirmed', undefined, walletOperations.WALLET_OPERATION_UNRESOLVED_CODE),
+    );
+    const ui = await openTransfer();
+    await send(ui);
+    reservation.mockRestore();
+    expect(ui.getByTestId('wallet-unresolved-operation')).toBeTruthy();
+    expect(ui.getByTestId('wallet-action-submit').props.accessibilityState?.disabled).toBe(true);
+    fireEvent.press(ui.getByText('Contact your community'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(modals)/static-page', params: { key: 'contact' } });
+    fireEvent.changeText(ui.getByTestId('wallet-amount'), '3');
+    expect(ui.queryByTestId('wallet-unresolved-operation')).toBeNull();
+    expect(ui.getByTestId('wallet-action-submit').props.accessibilityState?.disabled).toBe(false);
+  });
+
+  it('donates to the fund without a member’s limit, and never keeps the link’s person', async () => {
+    const ui = await renderWallet();
+    fireEvent.press(ui.getByTestId('wallet-fund-donate'));
+    expect(ui.queryByTestId('wallet-limit')).toBeNull();
+    fireEvent.changeText(ui.getByTestId('wallet-amount'), '9');
+    fireEvent.press(ui.getByTestId('wallet-action-submit'));
+    expect(ui.getByText('You are about to donate 9 hours to the community fund. This cannot be undone.')).toBeTruthy();
+    await act(async () => { fireEvent.press(ui.getByTestId('wallet-confirm-submit')); });
+    await settle();
+    expect(donateWalletCredits).toHaveBeenCalledWith({ recipient_type: 'community_fund', recipient_id: undefined, amount: 9, message: '', idempotency_key: expect.any(String) });
+    expect(mockToast).toHaveBeenLastCalledWith(expect.objectContaining({ description: 'Thank you. You donated 9 hours to the community fund.' }));
+  });
+
+  it('applies the community’s limit to a donation to a member', async () => {
+    const ui = await renderWallet();
+    fireEvent.press(ui.getByTestId('wallet-donate'));
+    fireEvent.press(ui.getByTestId('wallet-donate-member'));
+    expect(ui.getByTestId('wallet-limit')).toBeTruthy();
+  });
 });

@@ -324,10 +324,14 @@ class SubAccountNotificationTest extends TestCase
 
         $bell = $this->bellFor($member->id, 'sub_account_proxy_transfer');
         $this->assertNotNull($bell, 'The member must get a bell entry when their credits are spent.');
+        // The notice opens the transfer that was made for them.
+        $transferId = DB::table('transactions')->where('sender_id', $member->id)->where('receiver_id', $recipient->id)->value('id');
+        $this->assertSame('/wallet?transaction=' . $transferId, $bell->link);
         $this->assertStringContainsString($carerName, (string) $bell->message);
 
         $queued = $this->queueRowFor($member->id, 'sub_account_proxy_transfer');
         $this->assertNotNull($queued, 'Money left the account with no email — the exact defect this pins.');
+        $this->assertStringContainsString('/wallet?transaction=' . $transferId . '"', (string) $queued->email_body);
         $this->assertSame('instant', $queued->frequency);
         // Escaped, for the same reason as the proxy-listing assertion above:
         // this is HTML, and an apostrophe in the name arrives as &#039;.
