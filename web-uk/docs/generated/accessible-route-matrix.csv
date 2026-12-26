@@ -71,6 +71,7 @@ extra-web-uk,POST,/feed/items/{param}/{param}/save,feed,,,,,,,,,,,,,web-uk/src/r
 extra-web-uk,POST,/feed/items/{param}/{param}/share,feed,,,,,,,,,,,,,web-uk/src/routes/feed-actions.js,
 extra-web-uk,POST,/feed/posts/{param}/translate,feed,,,,,,,,,,,,,web-uk/src/routes/feed-actions.js,
 extra-web-uk,POST,/goals/{param}/buddy-requests/{param}/{param},goals,,,,,,,,,,,,,web-uk/src/routes/goals.js,
+extra-web-uk,POST,/group-exchanges/{param}/decline,group-exchanges,,,,,,,,,,,,,web-uk/src/routes/group-exchange-actions.js,
 extra-web-uk,POST,/group-exchanges/{param}/start,group-exchanges,,,,,,,,,,,,,web-uk/src/routes/group-exchange-actions.js,
 extra-web-uk,GET,/groups/{param}/analytics,groups,,,,,,,,,groups/analytics/index,,,,web-uk/src/routes/group-analytics.js,
 extra-web-uk,GET,/groups/{param}/analytics/export/{param},groups,,,,,,,,,,,,,web-uk/src/routes/group-analytics.js,

@@ -2,20 +2,20 @@
 
 Status: **Generated snapshot — structural route inventory, not certification**
 
-Generated: 2026-12-26T09:29:06.066Z
-Laravel commit SHA: `4b158704923dcbd0d6c79cc48f73be168ff51543`
-Web UK repository commit SHA: `4b158704923dcbd0d6c79cc48f73be168ff51543`
-Laravel working tree dirty: yes
-Web UK repository working tree dirty: yes
-Provenance caveat: Laravel and Web UK repository working trees were dirty when generated. Commit SHAs identify HEAD only; generated content may include uncommitted changes from the dirty working trees.
+Generated: 2026-12-26T10:34:42.671Z
+Laravel commit SHA: `927188ff6cf419506cf7db128ae13b227e3c0f39`
+Web UK repository commit SHA: `927188ff6cf419506cf7db128ae13b227e3c0f39`
+Laravel working tree dirty: no
+Web UK repository working tree dirty: no
+Provenance caveat: Both working trees were clean when generated; the commit SHAs identify the exact checked-out inputs.
 
 | Metric | Count |
 | --- | ---: |
 | Laravel accessible routes | 707 |
-| web-uk routes | 1106 |
+| web-uk routes | 1107 |
 | Matched routes | 707 |
 | Missing routes | 0 |
-| Extra web-uk routes | 396 |
+| Extra web-uk routes | 397 |
 | Ignored web-uk infrastructure routes | 4 |
 
 ## Family Counts
@@ -53,7 +53,7 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | federation | 28 | 0 | 3 | 0 |
 | feed | 22 | 0 | 7 | 0 |
 | goals | 27 | 0 | 1 | 0 |
-| group-exchanges | 9 | 0 | 1 | 0 |
+| group-exchanges | 9 | 0 | 2 | 0 |
 | groups | 36 | 0 | 63 | 0 |
 | guide | 1 | 0 | 0 | 0 |
 | health | 0 | 0 | 0 | 1 |
@@ -199,6 +199,7 @@ Provenance caveat: Laravel and Web UK repository working trees were dirty when g
 | POST | `/feed/items/{param}/{param}/share` | feed |  | web-uk/src/routes/feed-actions.js |
 | POST | `/feed/posts/{param}/translate` | feed |  | web-uk/src/routes/feed-actions.js |
 | POST | `/goals/{param}/buddy-requests/{param}/{param}` | goals |  | web-uk/src/routes/goals.js |
+| POST | `/group-exchanges/{param}/decline` | group-exchanges |  | web-uk/src/routes/group-exchange-actions.js |
 | POST | `/group-exchanges/{param}/start` | group-exchanges |  | web-uk/src/routes/group-exchange-actions.js |
 | GET | `/groups/{param}/analytics` | groups | groups/analytics/index | web-uk/src/routes/group-analytics.js |
 | GET | `/groups/{param}/analytics/export/{param}` | groups |  | web-uk/src/routes/group-analytics.js |
