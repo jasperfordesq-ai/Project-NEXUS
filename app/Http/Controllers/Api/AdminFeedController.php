@@ -149,7 +149,7 @@ class AdminFeedController extends BaseApiController
                     FROM events series_date
                     JOIN feed_activity date_post ON date_post.tenant_id = series_date.tenant_id
                         AND date_post.source_type = 'event' AND date_post.source_id = series_date.id
-                    WHERE series_date.parent_event_id IS NOT NULL {$tenant}
+                    WHERE series_date.parent_event_id > 0 {$tenant}
                 ) series_dates
             ) ranked_dates
             WHERE place > 1 AND NOT is_its_own_post

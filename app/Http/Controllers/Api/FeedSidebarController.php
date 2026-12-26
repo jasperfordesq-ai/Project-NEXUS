@@ -365,11 +365,19 @@ class FeedSidebarController extends BaseApiController
             $upcoming = DB::table('events');
             EventSearchVisibility::applyToQuery($upcoming, $tenantId);
             EventSearchVisibility::applyAudienceToQuery($upcoming, $tenantId, $userId);
-            $data['upcoming_events'] = $upcoming
-                ->where('start_time', '>=', now())
-                ->orderBy('start_time')
+            // A repeating event once, as in the events list: its next date, and
+            // one that is going ahead before a postponed one.
+            $upcoming->where('start_time', '>=', now())
+                ->select('id')
+                ->selectRaw("ROW_NUMBER() OVER (PARTITION BY COALESCE(NULLIF(parent_event_id, 0), id)"
+                    . " ORDER BY COALESCE(operational_status, 'scheduled') = 'postponed', start_time, id) AS place");
+            $data['upcoming_events'] = DB::table($upcoming, 'dates')
+                ->join('events', 'events.id', '=', 'dates.id')
+                ->where('dates.place', 1)
+                ->orderBy('events.start_time')
+                ->orderBy('events.id')
                 ->limit(3)
-                ->select('id', 'title', 'start_time', 'location')
+                ->select('events.id', 'events.title', 'events.start_time', 'events.location')
                 ->get()
                 ->map(fn ($r) => (array) $r)
                 ->all();

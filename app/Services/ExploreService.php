@@ -472,7 +472,8 @@ class ExploreService
     }
 
     /**
-     * Next 8 upcoming events.
+     * Next 8 upcoming events. A repeating event takes one place, as its next
+     * date: every date is an event of its own, so one series could take all 8.
      */
     private function getUpcomingEvents(int $tenantId): array
     {
@@ -491,23 +492,31 @@ class ExploreService
                     e.max_attendees,
                     e.category_id,
                     (SELECT COUNT(*) FROM event_rsvps er WHERE er.event_id = e.id AND er.status = 'going') AS rsvp_count
-                FROM events e
-                WHERE e.tenant_id = ?
-                    AND e.start_time > NOW()
-                    AND e.status = 'active'
-                    AND " . WithheldAuthor::notWithheldSql('e.user_id') . "
-                    AND (
-                        e.group_id IS NULL
-                        OR EXISTS (
-                            SELECT 1 FROM groups event_group
-                            WHERE event_group.id = e.group_id
-                              AND event_group.tenant_id = ?
-                              AND event_group.is_active = 1
-                              AND (event_group.status IS NULL OR event_group.status = 'active')
-                              AND event_group.visibility = 'public'
+                FROM (
+                    SELECT e.id, ROW_NUMBER() OVER (
+                        PARTITION BY COALESCE(NULLIF(e.parent_event_id, 0), e.id) ORDER BY e.start_time, e.id
+                    ) AS place
+                    FROM events e
+                    WHERE e.tenant_id = ?
+                        AND e.start_time > NOW()
+                        AND e.status = 'active'
+                        AND COALESCE(e.is_recurring_template, 0) = 0
+                        AND " . WithheldAuthor::notWithheldSql('e.user_id') . "
+                        AND (
+                            e.group_id IS NULL
+                            OR EXISTS (
+                                SELECT 1 FROM groups event_group
+                                WHERE event_group.id = e.group_id
+                                  AND event_group.tenant_id = ?
+                                  AND event_group.is_active = 1
+                                  AND (event_group.status IS NULL OR event_group.status = 'active')
+                                  AND event_group.visibility = 'public'
+                            )
                         )
-                    )
-                ORDER BY e.start_time ASC
+                ) next_date
+                JOIN events e ON e.id = next_date.id
+                WHERE next_date.place = 1
+                ORDER BY e.start_time ASC, e.id ASC
                 LIMIT 8
             ", [$tenantId, $tenantId]);
 

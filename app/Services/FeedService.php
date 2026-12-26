@@ -315,7 +315,7 @@ class FeedService
                     });
                     if ($nextDates !== null) {
                         $events->where(function ($date) use ($tenantId, $currentUserId, $nextDates, $profileUserId): void {
-                            $date->whereNull('visible_events.parent_event_id')
+                            $date->whereRaw('COALESCE(visible_events.parent_event_id, 0) = 0')
                                 ->orWhereIntegerInRaw('visible_events.id', $nextDates);
                             // On a member's page, the date they shared is the one to show.
                             if ($profileUserId !== null) {
@@ -1249,7 +1249,7 @@ class FeedService
                     ->where('date_post.source_type', '=', 'event')
                     ->where('date_post.tenant_id', '=', $tenantId);
             })
-            ->whereNotNull('series_date.parent_event_id')
+            ->where('series_date.parent_event_id', '>', 0)
             ->where('date_post.is_visible', 1)
             ->where('date_post.is_hidden', 0)
             ->select('series_date.id')
