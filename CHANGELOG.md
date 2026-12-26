@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **German: the network of partner communities is called "Verbund" everywhere.** The website, the accessible site, emails and help guides said "Föderation" on most pages and "Verbund" on others; the phone app already uses "Verbund". A few garbled or untrue German sentences about it are corrected.
+- **German: the account deletion page says "Verbundpartner" too.** Its sentence about telling partner communities to remove a deleted profile still said "Föderationspartner", on the website and the accessible site.
 - **Changing the people or hours of a group exchange after it has started makes it a draft again.** It has to be started again, so everyone is told and asked about the new hours. No screen offered that change after the start; it affects only direct use of the API. Starting is also refused if someone declined while the organiser had the page open.
 - **Phone app: one word for one thing in Portuguese and German.** Portuguese calls polls "sondagens" everywhere, as the website does; some pages said "enquetes". German calls the network of partner communities "Verbund" everywhere; some pages said "Föderation". A few garbled German sentences on those pages are corrected.
 - **The phone app's Edit Profile page is simpler.** The photo is at the top, headings that said nothing are gone, and "About you" grows with what is written. The page says who can see the last name and phone number, and the bar at the foot always says why Save cannot be pressed.

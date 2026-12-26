@@ -844,7 +844,7 @@
       "2": "Ihre aktiven Angebote, Benachrichtigungen, Einwilligungsnachweise, der KI-Chatverlauf und Ihre persönlichen Einstellungen.",
       "3": "Von Ihnen hochgeladene Dateien und Medien, einschließlich Nachrichtenanhängen und Sprachaufnahmen, sofern nicht eine fehlgeschlagene Speicherlöschung eine eingeschränkte Nachverfolgung durch Administratoren erfordert.",
       "4": "Der Inhalt der von Ihnen verfassten Nachrichten wird bereinigt; die andere teilnehmende Person behält einen anonymisierten Gesprächsverlauf.",
-      "5": "Ihr Profil und Ihre Angebote werden aus den Suchindizes entfernt, und externe Föderationspartner werden aufgefordert, das Profil zurückzuziehen."
+      "5": "Ihr Profil und Ihre Angebote werden aus den Suchindizes entfernt, und externe Verbundpartner werden aufgefordert, das Profil zurückzuziehen."
     },
     "retained_title": "Daten, die aufbewahrt werden können",
     "retained_items": {
