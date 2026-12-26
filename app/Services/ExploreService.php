@@ -7,9 +7,14 @@
 namespace App\Services;
 
 use App\Core\TenantContext;
+use App\Helpers\HtmlSanitizer;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Support\Members\MemberDirectoryVisibility;
+use App\Support\Members\MemberProfileVisibility;
 use App\Support\UserDisplayName;
 use App\Support\WithheldAuthor;
 use App\Support\Matching\MatchReasonText;
@@ -35,6 +40,7 @@ class ExploreService
 {
     private const CACHE_TTL_SECONDS = 300; // 5 minutes
     private const CACHE_TTL_SLOW = 900;    // 15 minutes (slow-changing sections)
+    private const POST_RAW_LENGTH = 4000;  // HTML read from a post to make its short excerpt
 
     public function __construct(
         private readonly SmartMatchingEngine $matchingEngine,
@@ -114,7 +120,7 @@ class ExploreService
         return self::withLocalizedReasons(array_merge($globalData, $userData));
     }
 
-    /** Drop a member's own cached sections, so blocking someone shows at once. */
+    /** Drop a member's own cached sections, so blocking or muting someone shows at once. */
     public static function forgetMember(int $userId): void
     {
         Cache::forget('nexus:explore:' . (int) TenantContext::getId() . ":{$userId}");
@@ -221,7 +227,7 @@ class ExploreService
                 SELECT
                     fp.id,
                     fp.user_id,
-                    LEFT(fp.content, 200) AS excerpt,
+                    LEFT(fp.content, " . self::POST_RAW_LENGTH . ") AS excerpt,
                     fp.image_url,
                     fp.created_at,
                     COALESCE(u.first_name, '') AS author_first_name,
@@ -272,7 +278,7 @@ class ExploreService
                 $scored[] = [
                     'id' => $row->id,
                     'user_id' => $row->user_id,
-                    'excerpt' => $row->excerpt,
+                    'excerpt' => self::postExcerpt($row->excerpt, 200),
                     'image_url' => $row->image_url,
                     'created_at' => $row->created_at,
                     'author_name' => UserDisplayName::resolvePrefixed($row, 'author_'),
@@ -295,13 +301,34 @@ class ExploreService
     }
 
     /**
-     * Build the viewer-dependent audience and private-group eligibility clause
-     * used by both Explore trending queries.
+     * The start of a post as plain words. Posts are stored as HTML, so the tags
+     * and entities go before the shortening: cut first, and a long link leaves
+     * half a tag on the card.
+     */
+    private static function postExcerpt(?string $html, int $length): string
+    {
+        $html = (string) $html;
+        if (mb_strlen($html) >= self::POST_RAW_LENGTH) {
+            $html = (string) preg_replace('/<(?:\/?[a-z]|!)[^>]*$/i', '', $html); // a tag the query cut in two
+        }
+        // A space where a line ended, or two paragraphs run into one word.
+        $html = (string) preg_replace('/<(?:br|\/(?:p|div|li|h[1-6]|blockquote))\b[^>]*>/i', ' ', $html);
+        $text = html_entity_decode(HtmlSanitizer::toPlainText($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return rtrim(mb_substr(trim((string) preg_replace('/\s+/u', ' ', $text)), 0, $length));
+    }
+
+    /**
+     * Build the viewer-dependent clause used by both Explore trending queries:
+     * the audience, private groups, and the people and posts this member
+     * blocked, muted or hid.
      *
      * @return array{0: string, 1: array<int, int>}
      */
     private function trendingPostVisibilitySql(int $tenantId, int $viewerId): array
     {
+        [$notMuted, $mutedIds] = self::notInSql('fp.user_id', $this->getMutedUserIds($tenantId, $viewerId));
+
         return [
             "AND (
                 fp.user_id = ?
@@ -341,7 +368,15 @@ class ExploreService
                           )
                       )
                 )
-            )",
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM feed_hidden fh
+                WHERE fh.target_type = 'post' AND fh.target_id = fp.id AND fh.tenant_id = ? AND fh.user_id = ?
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM user_hidden_posts uhp
+                WHERE uhp.post_id = fp.id AND uhp.tenant_id = ? AND uhp.user_id = ?
+            ){$notMuted}",
             [
                 $viewerId,
                 $tenantId,
@@ -351,6 +386,11 @@ class ExploreService
                 $viewerId,
                 $tenantId,
                 $viewerId,
+                $tenantId,
+                $viewerId,
+                $tenantId,
+                $viewerId,
+                ...$mutedIds,
             ],
         ];
     }
@@ -487,8 +527,10 @@ class ExploreService
                     e.image_alt,
                     e.start_time AS start_at,
                     e.end_time AS end_at,
+                    e.timezone,
+                    e.all_day,
                     e.location,
-                    e.allow_remote_attendance AS is_online,
+                    (e.is_online = 1 OR e.allow_remote_attendance = 1) AS is_online,
                     e.max_attendees,
                     e.category_id,
                     (SELECT COUNT(*) FROM event_rsvps er WHERE er.event_id = e.id AND er.status = 'going') AS rsvp_count
@@ -526,8 +568,11 @@ class ExploreService
                 'description' => $row->description ? mb_substr($row->description, 0, 120) : null,
                 'image_url' => $row->image_url,
                 'image_alt' => self::imageDescription($row->image_alt ?? null),
-                'start_at' => $row->start_at,
-                'end_at' => $row->end_at,
+                // Stored in UTC. Without the zone a phone or browser reads it as its own time.
+                'start_at' => Carbon::parse($row->start_at, 'UTC')->toIso8601String(),
+                'end_at' => $row->end_at !== null ? Carbon::parse($row->end_at, 'UTC')->toIso8601String() : null,
+                'timezone' => $row->timezone,
+                'all_day' => (bool) $row->all_day,
                 'location' => $row->location,
                 'is_online' => (bool) $row->is_online,
                 'max_attendees' => $row->max_attendees,
@@ -543,51 +588,42 @@ class ExploreService
     }
 
     /**
-     * Top 6 users by XP earned in last 30 days.
+     * Members whose card may be shown to this viewer: listed in the directory,
+     * a profile that opens for them, and no block between the two. The viewer
+     * always sees themselves.
+     *
+     * Asked as an ordinary member even for an admin: an admin's own request for
+     * a connections-only profile is refused too, so the card would not open.
+     */
+    private static function membersShownTo(int $tenantId, int $viewerId): Builder
+    {
+        return DB::table('users as u')
+            ->where('u.tenant_id', $tenantId)
+            ->where('u.status', 'active')
+            ->where(static fn (Builder $who) => $who
+                ->where('u.id', $viewerId)
+                ->orWhere(static function (Builder $others) use ($tenantId, $viewerId): void {
+                    MemberDirectoryVisibility::applyToQuery($others, $tenantId, 'u');
+                    MemberProfileVisibility::applyToQuery($others, $tenantId, $viewerId, 'u', false);
+                    $others->whereNotIn('u.id', BlockUserService::getBlockedPairIds($viewerId));
+                }))
+            ->select(['u.id', 'u.first_name', 'u.last_name', 'u.profile_type', 'u.organization_name', 'u.avatar_url as avatar', 'u.tagline']);
+    }
+
+    /**
+     * Top 6 members by all the XP they have earned, without those who took
+     * themselves off the leaderboard.
      */
     private function getTopContributors(int $tenantId, int $viewerId): array
     {
         try {
-            $rows = DB::select("
-                SELECT
-                    u.id,
-                    COALESCE(u.first_name, '') AS first_name,
-                    COALESCE(u.last_name, '') AS last_name,
-                    u.profile_type,
-                    u.organization_name,
-                    u.avatar_url AS avatar,
-                    COALESCE(u.xp, 0) AS xp,
-                    COALESCE(u.level, 1) AS level,
-                    u.tagline
-                FROM users u
-                WHERE u.tenant_id = ?
-                    AND u.status = 'active'
-                    AND (
-                        u.id = ?
-                        OR (
-                            (u.privacy_search = 1 OR u.privacy_search IS NULL)
-                            AND (
-                                u.privacy_profile IS NULL
-                                OR u.privacy_profile IN ('public', 'members')
-                                OR (
-                                    u.privacy_profile = 'connections'
-                                    AND EXISTS (
-                                        SELECT 1 FROM connections privacy_conn
-                                        WHERE privacy_conn.tenant_id = ?
-                                          AND privacy_conn.status = 'accepted'
-                                          AND (
-                                              (privacy_conn.requester_id = ? AND privacy_conn.receiver_id = u.id)
-                                              OR (privacy_conn.receiver_id = ? AND privacy_conn.requester_id = u.id)
-                                          )
-                                    )
-                                )
-                            )
-                        )
-                    )
-                    AND u.xp > 0
-                ORDER BY u.xp DESC
-                LIMIT 6
-            ", [$tenantId, $viewerId, $tenantId, $viewerId, $viewerId]);
+            $rows = self::membersShownTo($tenantId, $viewerId)
+                ->addSelect(['u.xp', DB::raw('COALESCE(u.level, 1) AS level')])
+                ->where('u.xp', '>', 0)
+                ->whereRaw('COALESCE(u.show_on_leaderboard, 1) = 1')
+                ->orderByDesc('u.xp')
+                ->limit(6)
+                ->get()->all();
 
             return array_map(fn($row) => [
                 'id' => $row->id,
@@ -634,45 +670,12 @@ class ExploreService
     private function getNewMembers(int $tenantId, int $viewerId): array
     {
         try {
-            $rows = DB::select("
-                SELECT
-                    u.id,
-                    COALESCE(u.first_name, '') AS first_name,
-                    COALESCE(u.last_name, '') AS last_name,
-                    u.profile_type,
-                    u.organization_name,
-                    u.avatar_url AS avatar,
-                    u.tagline,
-                    u.created_at
-                FROM users u
-                WHERE u.tenant_id = ?
-                    AND u.status = 'active'
-                    AND (
-                        u.id = ?
-                        OR (
-                            (u.privacy_search = 1 OR u.privacy_search IS NULL)
-                            AND (
-                                u.privacy_profile IS NULL
-                                OR u.privacy_profile IN ('public', 'members')
-                                OR (
-                                    u.privacy_profile = 'connections'
-                                    AND EXISTS (
-                                        SELECT 1 FROM connections privacy_conn
-                                        WHERE privacy_conn.tenant_id = ?
-                                          AND privacy_conn.status = 'accepted'
-                                          AND (
-                                              (privacy_conn.requester_id = ? AND privacy_conn.receiver_id = u.id)
-                                              OR (privacy_conn.receiver_id = ? AND privacy_conn.requester_id = u.id)
-                                          )
-                                    )
-                                )
-                            )
-                        )
-                    )
-                    AND u.created_at >= DATE_SUB(NOW(), INTERVAL 14 DAY)
-                ORDER BY u.created_at DESC
-                LIMIT 8
-            ", [$tenantId, $viewerId, $tenantId, $viewerId, $viewerId]);
+            $rows = self::membersShownTo($tenantId, $viewerId)
+                ->addSelect('u.created_at')
+                ->whereRaw('u.created_at >= DATE_SUB(NOW(), INTERVAL 14 DAY)')
+                ->orderByDesc('u.created_at')
+                ->limit(8)
+                ->get()->all();
 
             return array_map(fn($row) => [
                 'id' => $row->id,
@@ -1147,6 +1150,10 @@ class ExploreService
                 $params = array_merge($params, $excludeUserIds);
             }
 
+            [$notExcluded, $excludedIds] = self::notInSql('l.id', $excludeListingIds);
+            $sql .= $notExcluded;
+            $params = array_merge($params, $excludedIds);
+
             $sql .= " ORDER BY COALESCE(l.view_count, 0) + COALESCE(l.save_count, 0) DESC, l.created_at DESC LIMIT ?";
             $params[] = $limit;
 
@@ -1191,7 +1198,20 @@ class ExploreService
     }
 
     /**
-     * Get user IDs the current user has muted or blocked.
+     * "Not one of these ids" for a hand-written query, and its bindings.
+     *
+     * @param array<int, int> $ids
+     * @return array{0: string, 1: list<int>}
+     */
+    private static function notInSql(string $column, array $ids): array
+    {
+        return $ids === []
+            ? ['', []]
+            : [" AND {$column} NOT IN (" . implode(',', array_fill(0, count($ids), '?')) . ')', array_values($ids)];
+    }
+
+    /**
+     * Get user IDs the current user has muted or blocked, and those who blocked them.
      */
     private function getMutedUserIds(int $tenantId, int $userId): array
     {
@@ -1256,7 +1276,10 @@ class ExploreService
                 // Table may not exist — use default
             }
 
-            [$notBlocked, $blockedIds] = BlockUserService::blockedPairSql($userId, 'l.user_id');
+            [$notMuted, $mutedIds] = self::notInSql('l.user_id', $this->getMutedUserIds($tenantId, $userId));
+            [$notDismissed, $dismissedIds] = self::notInSql('l.id', $this->getDismissedListingIds($tenantId, $userId));
+            // The cosine is held to 1 because rounding can pass it when two
+            // members share a location, and acos() of that is NULL.
             $rows = DB::select("
                 SELECT
                     l.id, l.title, l.type, l.image_url, l.location,
@@ -1268,11 +1291,11 @@ class ExploreService
                     u.profile_type AS author_profile_type,
                     u.organization_name AS author_organization_name,
                     u.avatar_url AS author_avatar,
-                    (6371 * acos(
+                    (6371 * acos(LEAST(1.0, GREATEST(-1.0,
                         cos(radians(?)) * cos(radians(COALESCE(u.latitude, 0))) *
                         cos(radians(COALESCE(u.longitude, 0)) - radians(?)) +
                         sin(radians(?)) * sin(radians(COALESCE(u.latitude, 0)))
-                    )) AS distance_km
+                    )))) AS distance_km
                 FROM listings l
                 LEFT JOIN categories cat ON cat.id = l.category_id
                 JOIN users u ON u.id = l.user_id AND u.tenant_id = ? AND u.status = 'active'
@@ -1280,11 +1303,11 @@ class ExploreService
                     AND l.status = 'active' AND (l.moderation_status IS NULL OR l.moderation_status = 'approved')
                     AND l.user_id != ?
                     AND u.latitude IS NOT NULL
-                    AND u.longitude IS NOT NULL{$notBlocked}
+                    AND u.longitude IS NOT NULL{$notMuted}{$notDismissed}
                 HAVING distance_km <= ?
                 ORDER BY distance_km ASC
                 LIMIT 6
-            ", [$lat, $lng, $lat, $tenantId, $tenantId, $userId, ...$blockedIds, $maxDistance]);
+            ", [$lat, $lng, $lat, $tenantId, $tenantId, $userId, ...$mutedIds, ...$dismissedIds, $maxDistance]);
 
             return array_map(fn($row) => [
                 'id' => $row->id,
@@ -1339,7 +1362,6 @@ class ExploreService
                 $knnCached = Cache::get($knnKey);
                 if ($knnCached !== null && is_array($knnCached)) {
                     $knnMemberIds = array_filter($knnCached, fn(int $id) => !in_array($id, $existingIds));
-                    $knnMemberIds = array_slice($knnMemberIds, 0, 8);
                 }
             } catch (\Throwable $e) {
                 // Non-critical
@@ -1348,7 +1370,7 @@ class ExploreService
             // Source 2: CollaborativeFilteringService suggested members
             $cfMemberIds = [];
             try {
-                $cfMemberIds = CollaborativeFilteringService::getSuggestedMembers($userId, $tenantId, 8);
+                $cfMemberIds = CollaborativeFilteringService::getSuggestedMembers($userId, $tenantId, 50);
                 $cfMemberIds = array_filter($cfMemberIds, fn(int $id) => !in_array($id, $existingIds));
             } catch (\Throwable $e) {
                 // Non-critical
@@ -1388,7 +1410,7 @@ class ExploreService
                     )
                     GROUP BY c2_partner
                     ORDER BY mutual_count DESC
-                    LIMIT 8
+                    LIMIT 100
                 ", [$userId, $tenantId, $userId, $userId, $tenantId, $userId, $tenantId, $userId, $userId, $userId, $tenantId, $userId, $userId, $userId, $userId, $tenantId, $userId, $userId]);
 
                 $fofIds = array_map(fn($row) => (int) $row->user_id, $fofIds);
@@ -1396,33 +1418,27 @@ class ExploreService
                 // FOF query can fail on edge cases — non-critical
             }
 
-            // Merge all candidate IDs (priority order: KNN > CF > FOF)
-            $allIds = array_unique(array_merge($knnMemberIds, $cfMemberIds, $fofIds));
-            $allIds = array_filter($allIds, fn(int $id) => !in_array($id, $existingIds));
-            $allIds = array_slice($allIds, 0, 8);
+            // Merge all candidate IDs (priority order: KNN > CF > FOF). More than
+            // are shown, because the sources know nothing of privacy or blocks.
+            $allIds = array_values(array_unique(array_merge($knnMemberIds, $cfMemberIds, $fofIds)));
+            $allIds = array_values(array_filter($allIds, fn(int $id) => !in_array($id, $existingIds)));
 
-            if (empty($allIds)) {
-                return [];
-            }
+            $rows = $allIds === [] ? [] : self::membersShownTo($tenantId, $userId)
+                ->whereIn('u.id', $allIds)
+                ->orderByRaw('FIELD(u.id, ' . implode(',', array_fill(0, count($allIds), '?')) . ')', $allIds)
+                ->limit(8)
+                ->get()->all();
 
-            // Fetch user details
-            $placeholders = implode(',', array_fill(0, count($allIds), '?'));
-            $params = array_merge([$tenantId], $allIds);
-            $rows = DB::select("
-                SELECT
-                    u.id, COALESCE(u.first_name, '') AS first_name,
-                    COALESCE(u.last_name, '') AS last_name,
-                    u.profile_type,
-                    u.organization_name,
-                    u.avatar_url AS avatar, u.tagline
-                FROM users u
-                WHERE u.tenant_id = ? AND u.status = 'active' AND u.id IN ({$placeholders})
-            ", $params);
-
-            // Count mutual connections for each suggested user
-            $mutualCounts = [];
-            foreach ($fofIds as $fof) {
-                // fofIds came from a COUNT query — re-fetch counts
+            // Each source stops at its own best few, and all of those may be people
+            // who cannot be shown. The newest members who can be fill the places.
+            if (count($rows) < 8) {
+                $chosen = array_map(static fn ($row): int => (int) $row->id, $rows);
+                $rows = array_merge($rows, self::membersShownTo($tenantId, $userId)
+                    ->whereNotIn('u.id', array_merge($existingIds, $chosen))
+                    ->orderByDesc('u.created_at')
+                    ->orderByDesc('u.id')
+                    ->limit(8 - count($rows))
+                    ->get()->all());
             }
 
             return array_map(fn($row) => [
@@ -1488,7 +1504,7 @@ class ExploreService
     }
 
     /**
-     * Active volunteering opportunities, sorted by urgency/recency.
+     * Volunteering opportunities that can still be opened and applied for, newest first.
      */
     private function getFeaturedVolunteering(int $tenantId): array
     {
@@ -1498,19 +1514,24 @@ class ExploreService
                 return [];
             }
 
+            [$opportunityOpen, $openStatuses] = self::statusInSql('vo.status', VolunteerService::PUBLIC_OPPORTUNITY_STATUSES);
+            [$organisationPublic, $publicStatuses] = self::statusInSql('org.status', VolunteerService::PUBLIC_ORGANIZATION_STATUSES);
             $rows = DB::select("
                 SELECT
                     vo.id, vo.title, vo.description, vo.location,
                     vo.skills_needed, vo.created_at,
                     COALESCE(org.name, '') AS org_name,
+                    org.logo_url AS org_logo,
                     (SELECT COUNT(*) FROM vol_applications va WHERE va.opportunity_id = vo.id) AS application_count
                 FROM vol_opportunities vo
-                LEFT JOIN vol_organizations org ON org.id = vo.organization_id AND org.tenant_id = ?
+                JOIN vol_organizations org ON org.id = vo.organization_id AND org.tenant_id = ? AND {$organisationPublic}
                 WHERE vo.tenant_id = ?
                     AND vo.is_active = 1
+                    AND {$opportunityOpen}
+                    AND (vo.end_date IS NULL OR vo.end_date >= CURDATE())
                 ORDER BY vo.created_at DESC
                 LIMIT 4
-            ", [$tenantId, $tenantId]);
+            ", [$tenantId, ...$publicStatuses, $tenantId, ...$openStatuses]);
 
             return array_map(fn($row) => [
                 'id' => $row->id,
@@ -1519,6 +1540,7 @@ class ExploreService
                 'location' => $row->location,
                 'skills_needed' => $row->skills_needed,
                 'org_name' => $row->org_name,
+                'org_logo' => $row->org_logo,
                 'application_count' => (int) $row->application_count,
                 'created_at' => $row->created_at,
             ], $rows);
@@ -1529,7 +1551,18 @@ class ExploreService
     }
 
     /**
-     * Active organisations with opportunity counts.
+     * "One of these statuses" for a hand-written query, and its bindings.
+     *
+     * @param list<string> $statuses
+     * @return array{0: string, 1: list<string>}
+     */
+    private static function statusInSql(string $column, array $statuses): array
+    {
+        return ["{$column} IN (" . implode(',', array_fill(0, count($statuses), '?')) . ')', $statuses];
+    }
+
+    /**
+     * Active organisations with the number of opportunities open now.
      */
     private function getActiveOrganisations(int $tenantId): array
     {
@@ -1539,22 +1572,25 @@ class ExploreService
                 return [];
             }
 
+            [$opportunityOpen, $openStatuses] = self::statusInSql('vo.status', VolunteerService::PUBLIC_OPPORTUNITY_STATUSES);
+            [$organisationPublic, $publicStatuses] = self::statusInSql('o.status', VolunteerService::PUBLIC_ORGANIZATION_STATUSES);
             $rows = DB::select("
                 SELECT
-                    o.id, o.name, o.description,
+                    o.id, o.name, o.description, o.logo_url,
                     o.website, o.created_at,
-                    (SELECT COUNT(*) FROM vol_opportunities vo WHERE vo.organization_id = o.id AND vo.tenant_id = ? AND vo.is_active = 1) AS opportunity_count
+                    (SELECT COUNT(*) FROM vol_opportunities vo WHERE vo.organization_id = o.id AND vo.tenant_id = ? AND vo.is_active = 1 AND {$opportunityOpen}) AS opportunity_count
                 FROM vol_organizations o
                 WHERE o.tenant_id = ?
-                    AND o.status IN ('approved', 'active')
+                    AND {$organisationPublic}
                 ORDER BY opportunity_count DESC, o.created_at DESC
                 LIMIT 4
-            ", [$tenantId, $tenantId]);
+            ", [$tenantId, ...$openStatuses, $tenantId, ...$publicStatuses]);
 
             return array_map(fn($row) => [
                 'id' => $row->id,
                 'name' => $row->name,
                 'description' => $row->description ? mb_substr($row->description, 0, 120) : null,
+                'logo_url' => $row->logo_url,
                 'website_url' => $row->website,
                 'opportunity_count' => (int) $row->opportunity_count,
             ], $rows);
@@ -1686,7 +1722,8 @@ class ExploreService
     }
 
     /**
-     * Latest active job vacancies.
+     * Latest open job vacancies, as the jobs page lists them: none still held
+     * for review, and each one until the end of its closing day.
      */
     private function getLatestJobs(int $tenantId): array
     {
@@ -1706,7 +1743,8 @@ class ExploreService
                 LEFT JOIN organizations org ON org.id = jv.organization_id AND org.tenant_id = ?
                 WHERE jv.tenant_id = ?
                     AND jv.status = 'open'
-                    AND (jv.deadline IS NULL OR jv.deadline > NOW())
+                    AND (jv.moderation_status IS NULL OR jv.moderation_status = 'approved')
+                    AND (jv.deadline IS NULL OR jv.deadline >= CURDATE())
                 ORDER BY jv.created_at DESC
                 LIMIT 4
             ", [$tenantId, $tenantId]);
@@ -1846,7 +1884,8 @@ class ExploreService
                         'title' => $event['title'],
                         'subtitle' => $event['location'] ?? ($event['is_online'] ? 'Online' : null),
                         'image_url' => $event['image_url'] ?? null,
-                        'meta' => $event['start_at'] ?? null,
+                        // The website prints this as it stands, so it stays free of the zone.
+                        'meta' => isset($event['start_at']) ? Carbon::parse($event['start_at'])->toDateTimeString() : null,
                         'url' => "/events/{$event['id']}",
                         'score' => min(100, $score),
                         'created_at' => $event['start_at'],
@@ -2256,7 +2295,7 @@ class ExploreService
                 SELECT
                     fp.id,
                     fp.user_id,
-                    LEFT(fp.content, 300) AS excerpt,
+                    LEFT(fp.content, " . self::POST_RAW_LENGTH . ") AS excerpt,
                     fp.image_url,
                     fp.created_at,
                     COALESCE(u.first_name, '') AS author_first_name,
@@ -2290,7 +2329,7 @@ class ExploreService
                 'items' => array_map(fn($row) => [
                     'id' => $row->id,
                     'user_id' => $row->user_id,
-                    'excerpt' => $row->excerpt,
+                    'excerpt' => self::postExcerpt($row->excerpt, 300),
                     'image_url' => $row->image_url,
                     'created_at' => $row->created_at,
                     'author_name' => UserDisplayName::resolvePrefixed($row, 'author_'),

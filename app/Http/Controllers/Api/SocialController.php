@@ -9,6 +9,7 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\PollRefusedException;
 use App\Exceptions\SafeguardingPolicyException;
 use App\Services\CommentService;
+use App\Services\ExploreService;
 use App\Services\FeedActivityService;
 use App\Services\FeedRankingService;
 use App\Services\FeedService;
@@ -926,6 +927,7 @@ class SocialController extends BaseApiController
             'muted_user_id' => $mutedUserId,
             'created_at'    => now(),
         ]);
+        ExploreService::forgetMember($currentUserId);
 
         return $this->respondWithData(['muted' => true, 'user_id' => $mutedUserId]);
     }

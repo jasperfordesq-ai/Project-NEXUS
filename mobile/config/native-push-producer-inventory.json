@@ -615,9 +615,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/FeedController.php:340:NotificationDispatcher::notifyModerationAdmins",
+            "id": "app/Http/Controllers/Api/FeedController.php:342:NotificationDispatcher::notifyModerationAdmins",
             "file": "app/Http/Controllers/Api/FeedController.php",
-            "line": 340,
+            "line": 342,
             "transport": "NotificationDispatcher::notifyModerationAdmins",
             "role": "producer",
             "recipient_expression": null,
@@ -862,9 +862,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/SocialController.php:888:NotificationDispatcher::notifyModerationAdmins",
+            "id": "app/Http/Controllers/Api/SocialController.php:889:NotificationDispatcher::notifyModerationAdmins",
             "file": "app/Http/Controllers/Api/SocialController.php",
-            "line": 888,
+            "line": 889,
             "transport": "NotificationDispatcher::notifyModerationAdmins",
             "role": "producer",
             "recipient_expression": null,
@@ -2877,9 +2877,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/UserService.php:839:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/UserService.php:847:NotificationDispatcher::fanOutPush",
             "file": "app/Services/UserService.php",
-            "line": 839,
+            "line": 847,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $user->id",

@@ -7,6 +7,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Exceptions\SafeguardingPolicyException;
+use App\Services\ExploreService;
 use App\Services\FeedService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -268,6 +269,7 @@ class FeedController extends BaseApiController
                 'tenant_id'     => $tenantId,
                 'created_at'    => now(),
             ]);
+            ExploreService::forgetMember($userId);
 
             return $this->respondWithData(['success' => true]);
         } catch (\Exception $e) {

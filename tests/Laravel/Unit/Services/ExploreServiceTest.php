@@ -121,8 +121,20 @@ class ExploreServiceTest extends TestCase
     //  getTrendingPostsPaginated()
     // ------------------------------------------------------------------
 
+    /** The lists of people a member blocked or muted, which these tests leave empty. */
+    private function memberHasBlockedNobody(): void
+    {
+        \Illuminate\Support\Facades\Schema::shouldReceive('hasColumn')->andReturn(true);
+        DB::shouldReceive('table')->andReturn(\Mockery::mock(\Illuminate\Database\Query\Builder::class, function ($mock) {
+            $mock->shouldReceive('where')->andReturnSelf();
+            $mock->shouldReceive('pluck')->andReturn(collect([]));
+        }));
+    }
+
     public function test_getTrendingPostsPaginated_returns_paginated_structure(): void
     {
+        $this->memberHasBlockedNobody();
+
         DB::shouldReceive('selectOne')
             ->once()
             ->andReturn((object) ['cnt' => 3]);
@@ -158,6 +170,8 @@ class ExploreServiceTest extends TestCase
 
     public function test_getTrendingPostsPaginated_maps_fields_correctly(): void
     {
+        $this->memberHasBlockedNobody();
+
         DB::shouldReceive('selectOne')
             ->andReturn((object) ['cnt' => 1]);
 
@@ -190,6 +204,8 @@ class ExploreServiceTest extends TestCase
 
     public function test_getTrendingPostsPaginated_calculates_offset(): void
     {
+        $this->memberHasBlockedNobody();
+
         DB::shouldReceive('selectOne')
             ->andReturn((object) ['cnt' => 50]);
 
@@ -614,6 +630,8 @@ class ExploreServiceTest extends TestCase
 
     public function test_getTrendingPostsPaginated_passes_tenant_id_to_query(): void
     {
+        $this->memberHasBlockedNobody();
+
         $tenantId = 42;
 
         DB::shouldReceive('selectOne')
@@ -676,6 +694,8 @@ class ExploreServiceTest extends TestCase
 
     public function test_getTrendingPostsPaginated_trims_author_name(): void
     {
+        $this->memberHasBlockedNobody();
+
         DB::shouldReceive('selectOne')
             ->andReturn((object) ['cnt' => 1]);
 
@@ -707,6 +727,8 @@ class ExploreServiceTest extends TestCase
 
     public function test_getTrendingPostsPaginated_casts_counts_to_int(): void
     {
+        $this->memberHasBlockedNobody();
+
         DB::shouldReceive('selectOne')
             ->andReturn((object) ['cnt' => '10']);
 

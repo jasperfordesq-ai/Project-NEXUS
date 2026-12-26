@@ -104,7 +104,7 @@ final class WithheldAuthor
             return;
         }
         try {
-            foreach (['upcoming_events', 'active_polls', 'trending_hashtags'] as $section) {
+            foreach (['upcoming_events', 'active_polls', 'trending_hashtags', 'popular_listings'] as $section) {
                 Cache::forget("nexus:explore:{$tenantId}:{$section}");
             }
             // Pages anyone can read, stored for search engines. Clears the sitemap too.
