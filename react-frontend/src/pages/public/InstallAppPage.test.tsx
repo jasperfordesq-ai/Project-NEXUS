@@ -149,8 +149,8 @@ describe('InstallAppPage', () => {
   it('keeps the early-release notice above the store badges', () => {
     render(<InstallAppPage />);
 
-    expect(screen.getByText('Early release — still in development')).toBeInTheDocument();
-    expect(screen.getByText(/These are early versions of the app/)).toBeInTheDocument();
+    expect(screen.getByText('Early release — and getting better all the time')).toBeInTheDocument();
+    expect(screen.getByText(/The app is solid for everyday use/)).toBeInTheDocument();
     // The owner asked for the notice to stay while these are early versions.
     // It must come BEFORE the badges in reading order, so it cannot be skipped
     // on the way to a store link.

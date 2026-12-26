@@ -52029,7 +52029,7 @@ export default interface Resources {
             "title": "Changing language, dark mode and text size"
           },
           "using_on_your_phone": {
-            "body": "Yes. There are three ways, and you can choose the one that suits you. For step-by-step help for your device, open [Get the app](/install-app).\n\n## 1. Your phone's web browser\n\nOpen the website in your phone's browser and sign in. Every page and every feature works, and you always have the newest version. This is the most stable way to use it on a phone.\n\n## 2. Add it to your home screen\n\nYou can save the website to your home screen, so it opens from its own icon like an app. This works on Android phones using Chrome, and on Windows computers using Chrome or Edge.\n\nOn iPhone and iPad, saving it as an icon does not work reliably yet. The website itself works normally in Safari.\n\n## 3. The app for iPhone and Android\n\nThe free app, called Timebank Global, is on the App Store for iPhone and on Google Play for Android. It works on iOS 15.1 or later and on Android 7.0 or later, and the iPhone app also installs on an iPad. It is an early release that is still being developed, so some things may not work quite right yet. When you first open it, choose your community from the list and sign in with your usual account.\n\n> Not sure which to choose? Use your phone's web browser.",
+            "body": "Yes. There are three ways, and you can choose the one that suits you. For step-by-step help for your device, open [Get the app](/install-app).\n\n## 1. Your phone's web browser\n\nOpen the website in your phone's browser and sign in. Every page and every feature works, and you always have the newest version. This is the most stable way to use it on a phone.\n\n## 2. Add it to your home screen\n\nYou can save the website to your home screen, so it opens from its own icon like an app. This works on Android phones using Chrome, and on Windows computers using Chrome or Edge.\n\nOn iPhone and iPad, saving it as an icon does not work reliably yet. The website itself works normally in Safari.\n\n## 3. The app for iPhone and Android\n\nThe free app, called Timebank Global, is on the App Store for iPhone and on Google Play for Android. It works on iOS 15.1 or later and on Android 7.0 or later, and the iPhone app also installs on an iPad. It works well for everyday use. It is an early release, so it keeps getting better and more features are on the way. When you first open it, choose your community from the list and sign in with your usual account.\n\n> Not sure which to choose? Use your phone's web browser.",
             "summary": "Yes. Use your phone's web browser, add the site to your home screen, or download the app for iPhone or Android.",
             "title": "Can I use it on my phone?"
           },
@@ -61220,8 +61220,8 @@ export default interface Resources {
       "already_installed_title": "You are already using the installed app",
       "badge_apple_alt": "Download on the App Store",
       "badge_google_alt": "Get it on Google Play",
-      "early_body": "These are early versions of the app. The core is solid and we use it ourselves, but some less common situations may not work quite right yet, and a few features are still to come. If something goes wrong, it is far more likely to be us than you — please tell us. For the most stable experience today, use the website, described further down this page.",
-      "early_title": "Early release — still in development",
+      "early_body": "The app is solid for everyday use, and we use it ourselves. It is still new, so you may notice a few things we are still polishing, and more features are on the way. If something does not look right, please tell us and we will look into it. The website is always there too, with every feature and the same account.",
+      "early_title": "Early release — and getting better all the time",
       "email_links_button": "Email me these links",
       "email_links_failed": "We could not send the email. Please try again later.",
       "email_links_hint": "Can't scan a code? We can email you the links to open on your phone.",
@@ -61233,7 +61233,7 @@ export default interface Resources {
       "faq_account_q": "Do I need a new account?",
       "faq_devices_a": "iPhone with iOS 15.1 or later, and Android phones and tablets with Android 7.0 or later. The iPhone app also installs on an iPad, where it shows the iPhone layout. On a computer, use {{name}} in your web browser.",
       "faq_devices_q": "Which devices does it work on?",
-      "faq_early_a": "The app works and people use it every day, but it is new. Some less common situations may not behave quite right yet, and we are still adding features. Improvements arrive as updates through the store, so keep automatic updates switched on.",
+      "faq_early_a": "The app works well and people use it every day. \"Early release\" simply means that it is still new: we are polishing the details and adding more features. Improvements arrive as updates through the store, so keep automatic updates switched on.",
       "faq_early_q": "What does \"early release\" mean?",
       "faq_free_a": "No. It is free to download and free to use.",
       "faq_free_q": "Does the app cost anything?",

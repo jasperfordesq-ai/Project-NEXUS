@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The "Get the app" page describes the phone app more fairly.** It still says that the app is an early release, above the store buttons, but no longer reads as a warning: the app is solid for everyday use, some details are still being polished and more features are coming. The notice is no longer an amber box with a warning triangle. The answer to 'What does "early release" mean?' and the help guide about using the platform on a phone say the same, on both sites. All eleven languages.
 - **German: the network of partner communities is called "Verbund" everywhere.** The website, the accessible site, emails and help guides said "Föderation" on most pages and "Verbund" on others; the phone app already uses "Verbund". A few garbled or untrue German sentences about it are corrected.
 - **German: the account deletion page says "Verbundpartner" too.** Its sentence about telling partner communities to remove a deleted profile still said "Föderationspartner", on the website and the accessible site.
 - **Changing the people or hours of a group exchange after it has started makes it a draft again.** It has to be started again, so everyone is told and asked about the new hours. No screen offered that change after the start; it affects only direct use of the API. Starting is also refused if someone declined while the organiser had the page open.

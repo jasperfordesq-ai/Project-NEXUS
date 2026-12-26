@@ -27,7 +27,6 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from '@/lib/motion';
-import AlertTriangle from 'lucide-react/icons/alert-triangle';
 import Bell from 'lucide-react/icons/bell';
 import Camera from 'lucide-react/icons/camera';
 import CheckCircle2 from 'lucide-react/icons/check-circle-2';
@@ -41,6 +40,7 @@ import MessageSquareHeart from 'lucide-react/icons/message-square-heart';
 import QrCode from 'lucide-react/icons/qr-code';
 import ShieldCheck from 'lucide-react/icons/shield-check';
 import Smartphone from 'lucide-react/icons/smartphone';
+import Sparkles from 'lucide-react/icons/sparkles';
 import Users from 'lucide-react/icons/users';
 import Zap from 'lucide-react/icons/zap';
 // Imported from the focused modules rather than the '@/components/ui' barrel:
@@ -256,14 +256,15 @@ export function InstallAppPage() {
             </p>
 
             {/* Sits directly above the store badges so nobody reaches a store
-                link without reading that the app is still in development. */}
+                link without reading that this is an early release. Information,
+                not a warning: the owner asked for it not to look like one. */}
             <div
-              className="mb-6 max-w-2xl rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-start"
+              className="mb-6 max-w-2xl rounded-xl border border-accent/30 bg-accent/5 p-4 text-start"
               data-testid="install-early-notice"
               role="note"
             >
-              <p className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-theme-warning">
-                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <p className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-theme-primary">
+                <Sparkles className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
                 {t('install_app.early_title')}
               </p>
               <p className="text-sm leading-relaxed text-theme-secondary">
