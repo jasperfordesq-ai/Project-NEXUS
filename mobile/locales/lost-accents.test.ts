@@ -46,20 +46,12 @@ const RIGHT_AS_WRITTEN: { because: string; at: string[] }[] = [
     at: ['es/volunteeringVolunteer.json:incident.optionsUnavailable'],
   },
   {
-    because: 'Spanish allows both "podcast" and "pódcast".',
-    at: ['es/podcasts.json:episode.title'],
-  },
-  {
     because: '"N’annule pas" means "does not cancel"; "annulé" means "cancelled".',
     at: ['fr/eventRegistration.json:revocation.warning'],
   },
   {
     because: '"Clôture le" means "closes on"; "clôturé le" means "closed on".',
     at: ['fr/jobs.json:card.deadline'],
-  },
-  {
-    because: 'Still in English. It needs translating: an accent would make it a different word.',
-    at: ['fr/gamification.json:journeys.complete', 'fr/jobs.json:alerts.resume'],
   },
   {
     because: '"Chead" is permission; "chéad" is "first".',

@@ -61,7 +61,7 @@
   "hoursRequired": "Choisissez une organisation et entrez un nombre d'heures valide.",
   "hoursLogError": "Impossible d'enregistrer ces heures.",
   "byOrganisation": "Par organisation",
-  "hoursValue": "{{count}}h",
+  "hoursValue": "{{count}} h",
   "shifts": "Créneaux",
   "shiftDateUnavailable": "Changement",
   "shiftSpots": "{{count}} place disponible",

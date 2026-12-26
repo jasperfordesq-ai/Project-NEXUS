@@ -186,8 +186,8 @@
     "locationMapHint": "Mit einer vollständigen Adresse erscheint die Veranstaltung auch unter „In meiner Nähe“."
   },
   "category": {
-    "workshop": "Werkstatt",
-    "social": "Soziale Netzwerke",
+    "workshop": "Workshop",
+    "social": "Geselliges",
     "outdoor": "Draußen",
     "online": "Online",
     "meeting": "Treffen",
@@ -690,7 +690,7 @@
         "actions": "Aktionen"
       },
       "select_page": "Wählen Sie alle auf dieser Seite aus",
-      "select_member": "Wählen Sie{{name}}",
+      "select_member": "{{name}} auswählen",
       "member_fallback": "Mitglied #{{id}}",
       "queue_position": "Platz {{position}}",
       "actions": {
@@ -750,9 +750,9 @@
         "waitlist": "Warteliste",
         "attendance": "Anwesenheit"
       },
-      "history_change": "{{from}}zu{{to}}",
+      "history_change": "Von {{from}} zu {{to}}",
       "system_actor": "Systemeinstellung",
-      "version": "Version{{version}}",
+      "version": "Version {{version}}",
       "close_history": "Geschichte schließen",
       "not_recorded": "Nicht aufgezeichnet",
       "states": {
@@ -885,11 +885,11 @@
       "reorder_error": "Der Ablauf wurde an anderer Stelle geändert. Das aktuelle Programm wurde geladen.",
       "types": {
         "session": "Sitzung",
-        "keynote": "Keynote",
+        "keynote": "Hauptvortrag",
         "workshop": "Workshop",
         "panel": "Podiumsdiskussion",
         "break": "Pause",
-        "networking": "Networking",
+        "networking": "Austausch",
         "other": "Sonstiges"
       },
       "visibilities": {

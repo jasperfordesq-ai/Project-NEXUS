@@ -213,12 +213,12 @@
   "discussion": {
     "title": "Discusión",
     "placeholder": "Haz una pregunta o comparte un pensamiento...",
-    "post": "Correo",
+    "post": "Publicar",
     "reply": "Responder",
     "replying": "Respondiendo…",
     "cancel": "Cancelar",
-    "delete": "Borrar",
-    "empty": "Aún no hay comentarios. Inicie la conversación."
+    "delete": "Eliminar",
+    "empty": "Aún no hay comentarios. Inicia la conversación."
   },
   "reviews": {
     "title": "Reseñas",
@@ -276,7 +276,7 @@
     "content_type": "tipo de contenido",
     "body": "Contenido de la lección",
     "video_url": "URL del vídeo",
-    "embed_url": "Insertar URL",
+    "embed_url": "URL de inserción",
     "attachment_url": "PDF / URL del archivo",
     "free_preview": "Lección previa gratuita",
     "drip_type": "Calendario de publicación",

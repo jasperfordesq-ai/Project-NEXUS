@@ -90,7 +90,7 @@
     "wrongCommunityTitle": "Tem sessão iniciada noutra comunidade",
     "wrongCommunityBody": "A sua conta pertence a uma comunidade e a aplicação está a mostrar outra, por isso nada será carregado. Escolha a sua comunidade abaixo para corrigir.",
     "notFound": "Não encontrado.",
-    "alertTitle": "Error",
+    "alertTitle": "Erro",
     "contractDrift": "Este ecrã recebeu informação num formato inesperado. Atualiza a app ou tenta novamente mais tarde.",
     "uploadIncomplete": "O carregamento terminou, mas o servidor não devolveu o ficheiro.",
     "notAvailableTitle": "Não está disponível para si",

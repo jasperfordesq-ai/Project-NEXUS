@@ -89,12 +89,12 @@
   },
   "relative": {
     "today": "aujourd'hui",
-    "daysAgo": "{{count}}il y a un jour",
+    "daysAgo": "il y a {{count}} jour",
     "daysAgo_one": "il y a {{count}} jour",
-    "daysAgo_other": "{{count}} il y a jours",
-    "monthsAgo": "{{count}} il y a un mois",
+    "daysAgo_other": "il y a {{count}} jours",
+    "monthsAgo": "il y a {{count}} mois",
     "monthsAgo_one": "il y a {{count}} mois",
-    "monthsAgo_other": "{{count}} il y a mois"
+    "monthsAgo_other": "il y a {{count}} mois"
   },
   "detail": {
     "title": "Communauté partenaire",

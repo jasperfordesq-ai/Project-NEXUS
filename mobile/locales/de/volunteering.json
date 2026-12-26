@@ -61,7 +61,7 @@
   "hoursRequired": "Wählen Sie eine Organisation und geben Sie eine gültige Anzahl von Stunden ein.",
   "hoursLogError": "Diese Stunden konnten nicht protokolliert werden.",
   "byOrganisation": "Nach Organisation",
-  "hoursValue": "{{count}}h",
+  "hoursValue": "{{count}} Std.",
   "shifts": "Schichten",
   "shiftDateUnavailable": "Schicht",
   "shiftSpots": "{{count}} Plätze verfügbar",

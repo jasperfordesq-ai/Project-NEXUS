@@ -10,7 +10,7 @@
   "sections_description": "Cada sección se selecciona expresamente. Las asignaciones de personal nunca se eligen automáticamente.",
   "sections": {
     "agenda": {
-      "label": "Agenda",
+      "label": "Programa",
       "description": "Sesiones programadas, ponentes y definiciones de recursos protegidos."
     },
     "ticket_types": {

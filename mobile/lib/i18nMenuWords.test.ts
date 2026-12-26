@@ -8,8 +8,8 @@ import path from 'path';
 
 /**
  * Most of the main menu was in English for German, Spanish, French, Italian and
- * Portuguese members until 26 December 2026. `check-untranslated.mjs` leaves
- * single words out on purpose, and a menu is nearly all single words.
+ * Portuguese members until 26 December 2026. `check-untranslated.mjs` skipped
+ * single words until then, and a menu is nearly all single words. It counts them now.
  */
 
 const ROOT = path.resolve(__dirname, '..');

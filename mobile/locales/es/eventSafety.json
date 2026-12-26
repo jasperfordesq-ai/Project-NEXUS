@@ -3,19 +3,19 @@
     "actions": {
       "retry": "Intentar otra vez",
       "acknowledge": "Aceptar el código de conducta",
-      "withdraw_acknowledgement": "Retirar reconocimiento",
+      "withdraw_acknowledgement": "Retirar la aceptación",
       "request_guardian_consent": "Solicitar consentimiento del tutor",
       "withdraw_guardian_consent": "Retirar la solicitud de consentimiento",
       "save_draft": "Guardar borrador",
-      "publish": "Requisitos de publicación",
-      "archive": "Requisitos de archivo",
+      "publish": "Publicar requisitos",
+      "archive": "Archivar requisitos",
       "cancel": "Cancelar",
       "confirm_archive": "Archivar ahora",
       "change_member": "Cambiar miembro",
       "save_review": "Guardar decisión de revisión",
       "cancel_edit": "Cancelar edición",
       "edit_review": "Actualizar decisión",
-      "withdraw_review": "decisión de retirar"
+      "withdraw_review": "Retirar decisión"
     },
     "confirmations": {
       "withdraw_code_title": "¿Retirar tu aceptación del código de conducta?",
@@ -82,8 +82,8 @@
       "confirm_read": "He leído y acepto el código de conducta completo.",
       "status": {
         "not_required": "No requerido",
-        "required": "Reconocimiento requerido",
-        "acknowledged": "Acknowledged"
+        "required": "Aceptación requerida",
+        "acknowledged": "Aceptado"
       }
     },
     "guardian": {
@@ -94,18 +94,18 @@
       "relationship_label": "Relación con el asistente",
       "privacy_notice": "La dirección se cifra para la entrega y se elimina del sobre de entrega después del procesamiento.",
       "relationships": {
-        "parent": "Parent",
-        "guardian": "Guardián",
-        "legal_guardian": "tutor legal",
-        "carer": "Carer"
+        "parent": "Padre o madre",
+        "guardian": "Tutor",
+        "legal_guardian": "Tutor legal",
+        "carer": "Cuidador"
       },
       "status": {
         "not_required": "No requerido",
         "required": "Consentimiento requerido",
         "pending": "Esperando tutor",
         "active": "Consentimiento otorgado",
-        "withdrawn": "Withdrawn",
-        "expired": "Expired"
+        "withdrawn": "Retirado",
+        "expired": "Caducado"
       }
     },
     "organizer": {

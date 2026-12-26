@@ -6,7 +6,7 @@
   "empty": "Noch keine Ziele vorhanden.",
   "addGoal": "Ziel hinzufügen",
   "percent": "{{percent}}%",
-  "momentumOn": "Gebäude",
+  "momentumOn": "Im Aufbau",
   "momentumEmpty": "Bereit",
   "buddy": "Kumpel: {{name}}",
   "visibility": {
@@ -16,7 +16,7 @@
     "active": "Aktiv",
     "completed": "Abgeschlossen",
     "total": "Gesamt",
-    "momentum": "Momentum",
+    "momentum": "Schwung",
     "averageProgress": "Durchschnittlicher Fortschritt"
   },
   "status": {
@@ -36,7 +36,7 @@
   "create": {
     "title": "Neues Ziel",
     "subtitle": "Geben Sie sich ein klares Ziel, auf das Sie hinarbeiten möchten.",
-    "close": "Zielform schließen",
+    "close": "Zielformular schließen",
     "titleLabel": "Zieltitel",
     "titlePlaceholder": "z. B. 5 Nachbarn helfen",
     "descriptionLabel": "Beschreibung (optional)",
@@ -54,9 +54,9 @@
     "loadError": "Die Zielvorlagen konnten nicht geladen werden.",
     "empty": "Noch sind keine Vorlagen verfügbar.",
     "emptyCategory": "In dieser Kategorie sind keine Vorlagen verfügbar.",
-    "allCategories": "All",
-    "use": "Use",
-    "useLabel": "Verwenden Sie {{title}}",
+    "allCategories": "Alle",
+    "use": "Verwenden",
+    "useLabel": "{{title}} verwenden",
     "target": "Zielwert: {{value}}",
     "duration": "{{days}} Tage",
     "createError": "Aus dieser Vorlage konnte kein Ziel erstellt werden."
@@ -68,37 +68,37 @@
     "loadError": "Dieses Ziel konnte nicht geladen werden. Versuche es erneut.",
     "notFound": "Ziel nicht gefunden",
     "notFoundHint": "Dieses Ziel wurde möglicherweise entfernt oder ist nicht mehr verfügbar.",
-    "insights": "Insights",
+    "insights": "Auf einen Blick",
     "progressUpdate": "Fortschritt aktualisieren",
     "progressIncrement": "Zu erfassender Fortschritt",
     "progressPlaceholder": "z. B. 1,5",
     "saveProgress": "Fortschritt speichern",
-    "saving": "Saving...",
+    "saving": "Wird gespeichert...",
     "progressError": "Der Fortschritt konnte nicht aktualisiert werden. Versuche es erneut.",
-    "reminder": "Reminder",
+    "reminder": "Erinnerung",
     "reminderOn": "Für dieses Ziel ist eine Erinnerung aktiviert.",
     "reminderOff": "Für dieses Ziel ist keine Erinnerung eingerichtet.",
-    "enableReminder": "Enable",
-    "disableReminder": "Disable",
+    "enableReminder": "Aktivieren",
+    "disableReminder": "Deaktivieren",
     "reminderError": "Die Erinnerung konnte nicht aktualisiert werden. Versuche es erneut.",
     "nextReminder": "Nächste Erinnerung: {{date}}",
-    "milestones": "Milestones",
+    "milestones": "Meilensteine",
     "noMilestones": "Noch wurden keine Meilensteine erstellt.",
     "completedOn": "Abgeschlossen am {{date}}",
-    "pendingMilestone": "Pending",
+    "pendingMilestone": "Ausstehend",
     "history": "Fortschrittsverlauf",
     "noHistory": "Noch kein Fortschrittsverlauf.",
     "summary": {
-      "progress": "Progress",
+      "progress": "Fortschritt",
       "checkins": "Check-ins",
-      "streak": "Streak",
-      "milestones": "Milestones"
+      "streak": "Serie",
+      "milestones": "Meilensteine"
     },
     "frequency": {
-      "daily": "Daily",
-      "weekly": "Weekly",
+      "daily": "Täglich",
+      "weekly": "Wöchentlich",
       "biweekly": "Alle 2 Wochen",
-      "monthly": "Monthly"
+      "monthly": "Monatlich"
     },
     "progressCorrectionHint": "Setzen Sie ein Minus davor, um einen Fehler zu korrigieren, zum Beispiel -1,5."
   }

@@ -18,12 +18,12 @@
     "favorites": "Os Meus Favoritos"
   },
   "status": {
-    "draft": "Draft",
-    "open": "Open",
-    "voting": "Voting",
-    "evaluating": "Evaluating",
-    "closed": "Closed",
-    "archived": "Archived"
+    "draft": "Rascunho",
+    "open": "Aberto",
+    "voting": "Votação",
+    "evaluating": "Avaliação",
+    "closed": "Fechado",
+    "archived": "Arquivado"
   },
   "idea_status": {
     "draft": "Rascunho",
@@ -451,12 +451,12 @@
     "delete_task": "Excluir esta tarefa? Isto não pode ser desfeito.",
     "delete_message": "Excluir esta mensagem? Isto não pode ser desfeito."
   },
-  "challengeTitle": "Challenge",
+  "challengeTitle": "Desafio",
   "disabledTitle": "As ideias não estão ativadas",
   "disabledSubtitle": "Este espaço comunitário não ativou os desafios de ideias.",
-  "searchLabel": "Search",
+  "searchLabel": "Pesquisar",
   "searchPlaceholder": "Pesquisar desafios",
-  "allCategories": "All",
+  "allCategories": "Todas",
   "categoryCount": "{{count}} desafios",
   "categoryCount_one": "{{count}} desafio",
   "emptyTitle": "Não foram encontrados desafios",
@@ -472,7 +472,7 @@
   "ideaTitlePlaceholder": "Dê um nome à sua ideia",
   "ideaDescriptionLabel": "Descrição da ideia",
   "ideaDescriptionPlaceholder": "Descreva o que deveria acontecer e por que motivo seria útil",
-  "submitting": "Submitting...",
+  "submitting": "A enviar...",
   "submitSuccess": "Ideia apresentada.",
   "submitFailed": "Não foi possível apresentar a ideia.",
   "submissionUnavailable": {
@@ -481,28 +481,28 @@
     "limit": "Atingiu o limite de ideias para este desafio.",
     "authentication": "Inicie sessão para apresentar uma ideia."
   },
-  "vote": "Vote",
-  "voted": "Voted",
+  "vote": "Votar",
+  "voted": "Votado",
   "voteFailed": "Não foi possível atualizar o voto.",
   "noIdeasTitle": "Ainda não há ideias",
   "noIdeasSubtitle": "Seja a primeira pessoa a apresentar uma proposta.",
   "filters": {
-    "all": "All",
-    "open": "Open",
-    "voting": "Voting",
-    "evaluating": "Evaluating",
-    "closed": "Closed"
+    "all": "Todos",
+    "open": "Abertos",
+    "voting": "Votação",
+    "evaluating": "Avaliação",
+    "closed": "Fechados"
   },
   "ideaStatus": {
-    "draft": "Draft",
-    "submitted": "Submitted",
-    "shortlisted": "Shortlisted",
-    "winner": "Winner",
-    "withdrawn": "Withdrawn"
+    "draft": "Rascunho",
+    "submitted": "Apresentada",
+    "shortlisted": "Pré-selecionada",
+    "winner": "Vencedora",
+    "withdrawn": "Retirada"
   },
   "sort": {
     "votes": "Mais votadas",
-    "newest": "Newest"
+    "newest": "Mais recentes"
   },
   "create": {
     "eyebrow": "Novo desafio",

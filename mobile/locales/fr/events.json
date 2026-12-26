@@ -690,7 +690,7 @@
         "actions": "Actes"
       },
       "select_page": "Sélectionnez tout le monde sur cette page",
-      "select_member": "Sélectionnez{{name}}",
+      "select_member": "Sélectionner {{name}}",
       "member_fallback": "Membre #{{id}}",
       "queue_position": "Poste {{position}}",
       "actions": {
@@ -750,9 +750,9 @@
         "waitlist": "Liste d'attente",
         "attendance": "Participation"
       },
-      "history_change": "{{from}}à{{to}}",
+      "history_change": "De {{from}} à {{to}}",
       "system_actor": "Système",
-      "version": "Version{{version}}",
+      "version": "Version {{version}}",
       "close_history": "Fermer l'historique",
       "not_recorded": "Non enregistré",
       "states": {

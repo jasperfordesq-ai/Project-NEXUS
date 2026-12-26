@@ -187,7 +187,7 @@
   },
   "category": {
     "workshop": "Taller",
-    "social": "sociales",
+    "social": "Social",
     "outdoor": "Al Aire Libre",
     "online": "En línea",
     "meeting": "Reunión",
@@ -690,7 +690,7 @@
         "actions": "Acciones"
       },
       "select_page": "Seleccione todos en esta página",
-      "select_member": "Seleccione{{name}}",
+      "select_member": "Seleccionar a {{name}}",
       "member_fallback": "Miembro #{{id}}",
       "queue_position": "Posición {{position}}",
       "actions": {
@@ -750,7 +750,7 @@
         "waitlist": "Lista de espera",
         "attendance": "Asistencia"
       },
-      "history_change": "{{from}}a{{to}}",
+      "history_change": "De {{from}} a {{to}}",
       "system_actor": "Sistema",
       "version": "Versión {{version}}",
       "close_history": "Cerrar historia",

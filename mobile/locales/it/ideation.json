@@ -18,12 +18,12 @@
     "favorites": "I miei preferiti"
   },
   "status": {
-    "draft": "Draft",
-    "open": "Open",
-    "voting": "Voting",
-    "evaluating": "Evaluating",
-    "closed": "Closed",
-    "archived": "Archived"
+    "draft": "Bozza",
+    "open": "Aperta",
+    "voting": "In votazione",
+    "evaluating": "In valutazione",
+    "closed": "Chiusa",
+    "archived": "Archiviata"
   },
   "idea_status": {
     "draft": "Bozza",
@@ -34,7 +34,7 @@
   },
   "challenge": {
     "ideas_count": "{{count}} idee",
-    "ideas_count_one": "{{count}}idea",
+    "ideas_count_one": "{{count}} idea",
     "submission_deadline": "Scadenza invii {{date}}",
     "voting_deadline": "Votazione termina il {{date}}",
     "prize": "Premio",
@@ -451,19 +451,19 @@
     "delete_task": "Eliminare questa attività? Questa operazione non può essere annullata.",
     "delete_message": "Eliminare questo messaggio? Questa operazione non può essere annullata."
   },
-  "challengeTitle": "Challenge",
+  "challengeTitle": "Sfida",
   "disabledTitle": "Le idee non sono abilitate",
   "disabledSubtitle": "Questo spazio della comunità non ha abilitato le sfide di idee.",
-  "searchLabel": "Search",
+  "searchLabel": "Cerca",
   "searchPlaceholder": "Cerca sfide",
-  "allCategories": "All",
+  "allCategories": "Tutte",
   "categoryCount": "{{count}} sfide",
   "categoryCount_one": "{{count}} sfida",
   "emptyTitle": "Nessuna sfida trovata",
   "emptySubtitle": "Prova un’altra ricerca, categoria o stato.",
   "errorTitle": "Impossibile caricare le idee",
   "ideasCount": "{{count}} idee",
-  "ideasCount_one": "{{count}}idea",
+  "ideasCount_one": "{{count}} idea",
   "votesCount": "{{count}} voti",
   "votesCount_one": "{{count}} voto",
   "viewChallenge": "Visualizza sfida",
@@ -472,7 +472,7 @@
   "ideaTitlePlaceholder": "Dai un nome alla tua idea",
   "ideaDescriptionLabel": "Descrizione dell’idea",
   "ideaDescriptionPlaceholder": "Descrivi cosa dovrebbe accadere e perché sarebbe utile",
-  "submitting": "Submitting...",
+  "submitting": "Invio in corso...",
   "submitSuccess": "Idea presentata.",
   "submitFailed": "Impossibile presentare l’idea.",
   "submissionUnavailable": {
@@ -481,28 +481,28 @@
     "limit": "Hai raggiunto il limite di idee per questa sfida.",
     "authentication": "Accedi per presentare un’idea."
   },
-  "vote": "Vote",
-  "voted": "Voted",
+  "vote": "Vota",
+  "voted": "Votata",
   "voteFailed": "Impossibile aggiornare il voto.",
   "noIdeasTitle": "Ancora nessuna idea",
   "noIdeasSubtitle": "Sii la prima persona a presentare una proposta.",
   "filters": {
-    "all": "All",
-    "open": "Open",
-    "voting": "Voting",
-    "evaluating": "Evaluating",
-    "closed": "Closed"
+    "all": "Tutte",
+    "open": "Aperte",
+    "voting": "In votazione",
+    "evaluating": "In valutazione",
+    "closed": "Chiuse"
   },
   "ideaStatus": {
-    "draft": "Draft",
-    "submitted": "Submitted",
-    "shortlisted": "Shortlisted",
-    "winner": "Winner",
-    "withdrawn": "Withdrawn"
+    "draft": "Bozza",
+    "submitted": "Inviata",
+    "shortlisted": "Preselezionata",
+    "winner": "Vincitrice",
+    "withdrawn": "Ritirata"
   },
   "sort": {
     "votes": "Più votate",
-    "newest": "Newest"
+    "newest": "Più recenti"
   },
   "create": {
     "eyebrow": "Nuova sfida",

@@ -61,7 +61,7 @@
   "hoursRequired": "Elija una organización e ingrese una cantidad válida de horas.",
   "hoursLogError": "No se pudieron registrar estas horas.",
   "byOrganisation": "Por organización",
-  "hoursValue": "{{count}}h",
+  "hoursValue": "{{count}} h",
   "shifts": "Turnos",
   "shiftDateUnavailable": "Cambio",
   "shiftSpots": "{{count}} plaza disponible",

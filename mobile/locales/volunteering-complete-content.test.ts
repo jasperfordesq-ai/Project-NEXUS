@@ -31,12 +31,10 @@ describe('complete mobile Irish Volunteering catalogue', () => {
       'myShifts.timeRange',
       'certificates.dateRange',
       'expenses.currencyPlaceholder',
-      'donations.payment_methods.paypal',
       'donations.currencies.EUR',
       'donations.currencies.GBP',
       'donations.currencies.USD',
       'donations.progress',
-      'create.datePlaceholder',
     ]);
 
     expect(irishFlat.size).toBeGreaterThanOrEqual(englishFlat.size);

@@ -18,12 +18,12 @@
     "favorites": "Meine Favoriten"
   },
   "status": {
-    "draft": "Draft",
-    "open": "Open",
-    "voting": "Voting",
-    "evaluating": "Evaluating",
-    "closed": "Closed",
-    "archived": "Archived"
+    "draft": "Entwurf",
+    "open": "Offen",
+    "voting": "Abstimmung",
+    "evaluating": "Bewertung",
+    "closed": "Geschlossen",
+    "archived": "Archiviert"
   },
   "idea_status": {
     "draft": "Entwurf",
@@ -446,12 +446,12 @@
     "delete_task": "Diese Aufgabe löschen? Dies kann nicht rückgängig gemacht werden.",
     "delete_message": "Diese Nachricht löschen? Dies kann nicht rückgängig gemacht werden."
   },
-  "challengeTitle": "Challenge",
+  "challengeTitle": "Herausforderung",
   "disabledTitle": "Ideen sind nicht aktiviert",
   "disabledSubtitle": "In diesem Gemeinschaftsbereich sind Ideen-Herausforderungen nicht aktiviert.",
-  "searchLabel": "Search",
+  "searchLabel": "Suchen",
   "searchPlaceholder": "Wettbewerbe durchsuchen",
-  "allCategories": "All",
+  "allCategories": "Alle",
   "categoryCount": "{{count}} Wettbewerbe",
   "categoryCount_one": "{{count}} Wettbewerb",
   "emptyTitle": "Keine Herausforderungen gefunden",
@@ -467,7 +467,7 @@
   "ideaTitlePlaceholder": "Gib deiner Idee einen Namen",
   "ideaDescriptionLabel": "Beschreibung der Idee",
   "ideaDescriptionPlaceholder": "Beschreibe, was geschehen soll und warum es hilft",
-  "submitting": "Submitting...",
+  "submitting": "Wird eingereicht...",
   "submitSuccess": "Idee eingereicht.",
   "submitFailed": "Die Idee konnte nicht eingereicht werden.",
   "submissionUnavailable": {
@@ -476,28 +476,28 @@
     "limit": "Sie haben das Ideenlimit für diese Herausforderung erreicht.",
     "authentication": "Melden Sie sich an, um eine Idee einzureichen."
   },
-  "vote": "Vote",
-  "voted": "Voted",
+  "vote": "Abstimmen",
+  "voted": "Abgestimmt",
   "voteFailed": "Die Abstimmung konnte nicht aktualisiert werden.",
   "noIdeasTitle": "Noch keine Ideen",
   "noIdeasSubtitle": "Reiche als erste Person einen Vorschlag ein.",
   "filters": {
-    "all": "All",
-    "open": "Open",
-    "voting": "Voting",
-    "evaluating": "Evaluating",
-    "closed": "Closed"
+    "all": "Alle",
+    "open": "Offen",
+    "voting": "Abstimmung",
+    "evaluating": "Bewertung",
+    "closed": "Geschlossen"
   },
   "ideaStatus": {
-    "draft": "Draft",
-    "submitted": "Submitted",
-    "shortlisted": "Shortlisted",
-    "winner": "Winner",
-    "withdrawn": "Withdrawn"
+    "draft": "Entwurf",
+    "submitted": "Eingereicht",
+    "shortlisted": "In der engeren Auswahl",
+    "winner": "Gewinner",
+    "withdrawn": "Zurückgezogen"
   },
   "sort": {
     "votes": "Meiste Stimmen",
-    "newest": "Newest"
+    "newest": "Neueste"
   },
   "create": {
     "eyebrow": "Neue Herausforderung",

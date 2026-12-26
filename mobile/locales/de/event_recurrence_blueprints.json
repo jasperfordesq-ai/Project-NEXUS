@@ -10,7 +10,7 @@
   "sections_description": "Jeder Bereich wird ausdrücklich gewählt. Mitarbeitendenzuweisungen werden nie automatisch ausgewählt.",
   "sections": {
     "agenda": {
-      "label": "Agenda",
+      "label": "Programm",
       "description": "Geplante Sitzungen, Vortragende und geschützte Ressourcendefinitionen."
     },
     "ticket_types": {

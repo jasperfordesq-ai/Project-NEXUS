@@ -213,9 +213,9 @@
   "discussion": {
     "title": "Discussion",
     "placeholder": "Posez une question ou partagez une réflexion…",
-    "post": "Poste",
+    "post": "Publier",
     "reply": "Répondre",
-    "replying": "Répondre…",
+    "replying": "Envoi…",
     "cancel": "Annuler",
     "delete": "Supprimer",
     "empty": "Pas encore de commentaires. Démarrez la conversation."
@@ -276,7 +276,7 @@
     "content_type": "Type de contenu",
     "body": "Contenu de la leçon",
     "video_url": "URL de la vidéo",
-    "embed_url": "Intégrer l'URL",
+    "embed_url": "URL du contenu intégré",
     "attachment_url": "PDF / URL du fichier",
     "free_preview": "Leçon d'avant-première gratuite",
     "drip_type": "Calendrier de publication",
@@ -323,7 +323,7 @@
     "text": "Texte",
     "video": "Vidéo",
     "pdf": "PDF",
-    "embed": "Intégrer",
-    "quiz": "Quiz"
+    "embed": "Contenu intégré",
+    "quiz": "Questionnaire"
   }
 }

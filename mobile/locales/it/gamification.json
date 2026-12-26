@@ -14,7 +14,7 @@
     "earnedBadges": "Badge ottenuti",
     "lockedBadges": "Badge bloccati",
     "rank": "Posizione attuale",
-    "streak": "Streak"
+    "streak": "Serie"
   },
   "badges": {
     "title": "Distintivi",
@@ -43,12 +43,12 @@
     "subtitle": "Scopri i segnali che determinano la tua reputazione nella comunità.",
     "total": "Punteggio totale",
     "scoreValue": "{{score}} / {{max}}",
-    "percentile": "Nel {{percentile}} percentile più alto",
+    "percentile": "{{percentile}}° percentile",
     "categoryScore": "{{score}} su {{max}}",
     "percent": "{{percent}}%",
-    "insights": "Insights",
+    "insights": "Osservazioni",
     "empty": "Ancora nessun punteggio Nexus.",
-    "tierFallback": "Starter"
+    "tierFallback": "Principiante"
   },
   "dailyReward": {
     "title": "Ricompensa giornaliera",
@@ -58,42 +58,42 @@
     "streak_one": "Serie di {{count}} giorni",
     "streak_other": "Serie di {{count}} giorni",
     "claimReward": "Ottieni ricompensa",
-    "claiming": "Claiming",
-    "claimed": "Claimed",
+    "claiming": "Un attimo",
+    "claimed": "Ottenuta",
     "claimedTitle": "Ricompensa ottenuta",
     "claimedMessage": "Hai guadagnato {{xp}} XP.",
-    "claimError": "Impossibile reclamare la ricompensa."
+    "claimError": "Impossibile ottenere la ricompensa."
   },
   "challenges": {
-    "title": "Challenges",
+    "title": "Sfide",
     "empty": "Ancora nessuna sfida.",
     "active": "Sfide attive",
     "completed": "Sfide completate",
     "xpReward": "{{xp}} punti XP",
     "progress": "{{current}} / {{target}}",
-    "claimXp": "Reclama {{xp}} XP",
-    "claimed": "Claimed",
+    "claimXp": "Ottieni {{xp}} XP",
+    "claimed": "Ricompensa ottenuta",
     "claimedTitle": "Sfida completata",
     "claimedMessage": "Ricompensa della sfida ottenuta.",
     "claimError": "Impossibile ottenere la ricompensa della sfida."
   },
   "journeys": {
-    "title": "Journeys",
+    "title": "Percorsi",
     "empty": "Ancora nessun percorso.",
-    "complete": "Complete",
+    "complete": "Completato",
     "xpReward": "{{xp}} punti XP",
     "badgesCollected": "{{earned}} badge su {{total}}"
   },
   "shop": {
-    "title": "Shop",
+    "title": "Negozio",
     "yourBalance": "Saldo: {{xp}} XP",
     "empty": "Ancora nessun articolo nel negozio.",
     "xpCost": "{{xp}} punti XP",
     "stockLeft": "Ne restano {{count}}",
-    "owned": "Owned",
-    "unavailable": "Unavailable",
-    "purchase": "Purchase",
-    "buying": "Buying",
+    "owned": "Posseduto",
+    "unavailable": "Non disponibile",
+    "purchase": "Acquista",
+    "buying": "Acquisto in corso",
     "purchaseItem": "Acquista {{name}}",
     "purchaseComplete": "Acquisto completato",
     "purchaseCompleteDescription": "{{name}} ora è tuo.",
@@ -106,12 +106,12 @@
   "showcase": {
     "title": "Vetrina del profilo",
     "selectedCount": "{{count}} selezionati",
-    "save": "Save",
-    "saving": "Saving",
+    "save": "Salva",
+    "saving": "Salvataggio",
     "noBadgesEarned": "Ancora nessun badge ottenuto.",
-    "toggleBadge": "Attiva/disattiva{{name}}",
-    "selected": "Selected",
-    "select": "Select",
+    "toggleBadge": "Seleziona o deseleziona {{name}}",
+    "selected": "Selezionato",
+    "select": "Seleziona",
     "updated": "Vetrina aggiornata",
     "updatedDescription": "La vetrina del tuo profilo è stata aggiornata.",
     "saveError": "Impossibile salvare la vetrina."

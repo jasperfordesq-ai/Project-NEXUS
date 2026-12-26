@@ -90,7 +90,7 @@
     "wrongCommunityTitle": "Sie sind bei einer anderen Gemeinschaft angemeldet",
     "wrongCommunityBody": "Ihr Konto gehört zu einer Gemeinschaft, die App zeigt aber eine andere an, deshalb lädt nichts. Wählen Sie unten Ihre eigene Gemeinschaft, um das zu beheben.",
     "notFound": "Nicht gefunden.",
-    "alertTitle": "Error",
+    "alertTitle": "Fehler",
     "contractDrift": "Dieser Bildschirm hat Daten in einer unerwarteten Form erhalten. Bitte aktualisiere die App oder versuche es später erneut.",
     "uploadIncomplete": "Der Upload ist abgeschlossen, aber der Server hat die Datei nicht zurückgegeben.",
     "notAvailableTitle": "Für dich nicht verfügbar",

@@ -89,12 +89,12 @@
   },
   "relative": {
     "today": "hoy",
-    "daysAgo": "{{count}}hace un día",
+    "daysAgo": "hace {{count}} día",
     "daysAgo_one": "hace {{count}} día",
-    "daysAgo_other": "{{count}} hace días",
-    "monthsAgo": "{{count}} hace meses",
+    "daysAgo_other": "hace {{count}} días",
+    "monthsAgo": "hace {{count}} mes",
     "monthsAgo_one": "hace {{count}} mes",
-    "monthsAgo_other": "{{count}} hace meses"
+    "monthsAgo_other": "hace {{count}} meses"
   },
   "detail": {
     "title": "Comunidad asociada",
@@ -111,7 +111,7 @@
     "level": "Nivel de federación",
     "levelUnknown": "Socio de federación",
     "levelDiscovery": "Descubrimiento",
-    "levelSocial": "sociales",
+    "levelSocial": "Social",
     "levelEconomic": "Económico",
     "levelIntegrated": "Integrado",
     "availableFeatures": "Funciones disponibles",
@@ -126,7 +126,7 @@
     "browseListings": "Buscar listados",
     "browseGroups": "Buscar grupos",
     "browseEvents": "Explorar eventos",
-    "openMessages": "Mensajes abiertos",
+    "openMessages": "Abrir mensajes",
     "federationSettings": "Configuración de federación",
     "browseNetwork": "Volver a la federación",
     "retry": "Reintentar",

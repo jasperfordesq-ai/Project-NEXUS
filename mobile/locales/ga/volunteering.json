@@ -206,7 +206,7 @@
     "payment_methods": {
       "card": "cárta",
       "bank_transfer": "aistriú bainc",
-      "paypal": "paypal"
+      "paypal": "PayPal"
     },
     "status": {
       "pending": "Ar feitheamh",
@@ -354,7 +354,7 @@
     "skillsPlaceholder": "Scileanna scartha le camóga",
     "startLabel": "Dáta tosaigh",
     "endLabel": "Dáta deiridh",
-    "datePlaceholder": "YYYY-MM-DD",
+    "datePlaceholder": "BBBB-MM-LL",
     "remote": "Deis cianda",
     "reviewTitle": "Réidh le foilsiú?",
     "reviewSubtitle": "Seiceáil an eagraíocht, dátaí, suíomh agus scileanna roimh phostáil.",

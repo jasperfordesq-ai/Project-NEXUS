@@ -145,7 +145,7 @@
     "error_title": "Chuaigh rud éigin amú",
     "dob_title": "Dáta breithe",
     "dob_body": "Teastaíonn do dháta breithe uainn chun é a mheaitseáil leis an gcárta aitheantais a d'eisigh an rialtas duit.",
-    "dob_placeholder": "YYYY-MM-DD",
+    "dob_placeholder": "BBBB-MM-LL",
     "continue": "Lean ar aghaidh",
     "fee_title": "Táille deimhnithe",
     "mobile_payment_body": "Cosnaíonn deimhniú aitheantais {{fee}}. Déan an íocaíocht shlán anseo san aip, ansin lean ar aghaidh chuig na seiceálacha aitheantais.",

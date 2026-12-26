@@ -255,7 +255,8 @@ gh workflow run mobile-emulator.yml --ref main
 `C:\Program Files\Git\usr\bin` to `PATH`; an unavailable tool is not a security pass.
 
 The current known non-failing debt is explicit: lint has warnings but no errors; the
-untranslated-phrase counts are shrink-only (0 against a ceiling of 0 as of 2026-09-07); and
+untranslated counts are shrink-only (0 against a ceiling of 0; single words count too since
+2026-12-26, with the shared ones listed in `locales/untranslated-allowlist.json`); and
 the startup bundle is below a blocking ceiling with limited headroom (15.27 MB of 16.35 MB).
 Never describe those gates as clean in a stronger sense than their output supports.
 

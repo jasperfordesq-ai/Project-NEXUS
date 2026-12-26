@@ -85,16 +85,16 @@
   "empty": "Noch keine Verbundpartner.",
   "reviews": {
     "fromPartner": "über {{partner}}",
-    "verified": "Verified"
+    "verified": "Verifiziert"
   },
   "relative": {
-    "today": "today",
-    "daysAgo": "{{count}}vor einem Tag",
+    "today": "heute",
+    "daysAgo": "vor {{count}} Tag",
     "daysAgo_one": "vor {{count}} Tag",
     "daysAgo_other": "vor {{count}} Tagen",
-    "monthsAgo": "{{count}} vor einem Monat",
+    "monthsAgo": "vor {{count}} Monat",
     "monthsAgo_one": "vor {{count}} Monat",
-    "monthsAgo_other": "{{count}} vor einem Monat"
+    "monthsAgo_other": "vor {{count}} Monaten"
   },
   "detail": {
     "title": "Partner-Gemeinschaft",
@@ -110,8 +110,8 @@
     "connectedDate": "Verbunden {{date}}",
     "level": "Föderationsebene",
     "levelUnknown": "Föderationspartner",
-    "levelDiscovery": "Discovery",
-    "levelSocial": "Soziale Netzwerke",
+    "levelDiscovery": "Entdeckung",
+    "levelSocial": "Sozial",
     "levelEconomic": "Wirtschaftlich",
     "levelIntegrated": "Integriert",
     "availableFeatures": "Verfügbare Funktionen",
@@ -121,12 +121,12 @@
     "share": "Partner teilen",
     "shareMessage": "{{name}} — {{url}}",
     "noDescription": "Dieser Partner hat noch keine öffentliche Beschreibung hinzugefügt.",
-    "explorePartner": "Erkunden Sie dies partner",
+    "explorePartner": "Diesen Partner erkunden",
     "browseMembers": "Mitglieder durchsuchen",
     "browseListings": "Angebote durchsuchen",
     "browseGroups": "Gruppen durchsuchen",
     "browseEvents": "Veranstaltungen durchsuchen",
-    "openMessages": "Open Nachrichten",
+    "openMessages": "Nachrichten öffnen",
     "federationSettings": "Föderationseinstellungen",
     "browseNetwork": "Zurück zur Föderation",
     "retry": "Wiederholen",
@@ -134,7 +134,7 @@
     "permissionMessaging": "Nachrichten",
     "permissionTransactions": "Transaktionen",
     "permissionListings": "Einträge",
-    "permissionEvents": "Ereignisse",
+    "permissionEvents": "Veranstaltungen",
     "permissionGroups": "Gruppen",
     "notFound": "Partner nicht gefunden.",
     "goBack": "Zurück"

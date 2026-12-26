@@ -145,8 +145,8 @@
     "error_title": "Etwas ist schiefgelaufen",
     "dob_title": "Geburtsdatum",
     "dob_body": "Wir benötigen dein Geburtsdatum, damit es mit deinem amtlichen Ausweis abgeglichen werden kann.",
-    "dob_placeholder": "YYYY-MM-DD",
-    "continue": "Continue",
+    "dob_placeholder": "JJJJ-MM-TT",
+    "continue": "Weiter",
     "fee_title": "Prüfgebühr",
     "mobile_payment_body": "Die Identitätsprüfung kostet {{fee}}. Schließe die sichere Zahlung hier in der App ab und fahre anschließend mit der Identitätsprüfung fort.",
     "fee_one_time_label": "Einmalige Prüfgebühr",
@@ -173,9 +173,9 @@
     "payment_success_body": "Deine Prüfgebühr wurde bezahlt. Du kannst jetzt die Identitätsprüfung starten.",
     "hint": "Starte deine Stripe-Identitätsprüfung oder sieh dir ihren Status an."
   },
-  "account": "Account",
+  "account": "Konto",
   "accountHint": "Profil, Identitätsprüfung und Kontosicherheit.",
-  "notifications": "Notifications",
+  "notifications": "Benachrichtigungen",
   "editProfile": "Profil bearbeiten",
   "editProfileHint": "Aktualisiere dein öffentliches Profil, deine Kontaktdaten und dein Profilbild.",
   "changePasswordHint": "Ändere das Passwort, mit dem du dich anmeldest.",
@@ -203,14 +203,14 @@
     "empty": "Keine blockierten Benutzer",
     "emptyDesc": "Von dir blockierte Personen werden hier angezeigt.",
     "blockedOn": "Blockiert am {{date}}",
-    "unblock": "Unblock",
+    "unblock": "Entsperren",
     "unblockConfirmTitle": "{{name}} entsperren?",
     "unblockConfirmBody": "Die Person kann dich danach gemäß deinen Datenschutzeinstellungen wieder kontaktieren.",
     "unblocked": "Blockierung aufgehoben",
     "unblockedDesc": "{{name}} wurde entsperrt.",
     "loadError": "Blockierte Personen konnten nicht geladen werden. Versuche es erneut.",
     "unblockError": "Die Blockierung dieser Person konnte nicht aufgehoben werden. Versuche es erneut.",
-    "unblocking": "Unblocking..."
+    "unblocking": "Wird entsperrt..."
   },
   "dataExport": {
     "title": "Datenexport",
@@ -264,13 +264,13 @@
     "loadError": "Die Übersetzungseinstellungen konnten nicht geladen werden. Versuche es erneut.",
     "saveError": "Die Übersetzungseinstellungen konnten nicht gespeichert werden. Versuche es erneut.",
     "locales": {
-      "en": "English",
-      "ga": "Irish",
-      "de": "German",
-      "fr": "French",
-      "it": "Italian",
-      "pt": "Portuguese",
-      "es": "Spanish"
+      "en": "Englisch",
+      "ga": "Irisch",
+      "de": "Deutsch",
+      "fr": "Französisch",
+      "it": "Italienisch",
+      "pt": "Portugiesisch",
+      "es": "Spanisch"
     }
   },
   "linkedAccounts": {
@@ -283,7 +283,7 @@
     "emailLabel": "E-Mail-Adresse des Mitglieds",
     "emailPlaceholder": "member@example.com",
     "sendRequest": "Anfrage senden",
-    "sending": "Sending...",
+    "sending": "Wird gesendet...",
     "emailRequired": "Gib die E-Mail-Adresse des Mitglieds ein.",
     "requestFailed": "Die Anfrage zur Kontoverknüpfung konnte nicht gesendet werden. Versuche es erneut.",
     "loadFailed": "Verknüpfte Konten konnten nicht geladen werden. Versuche es erneut.",
@@ -294,20 +294,20 @@
     "managersDescription": "Mitglieder, die nach deiner Zustimmung bei der Verwaltung von Teilen deines Kontos helfen können.",
     "managersEmpty": "Niemand verwaltet dein Konto.",
     "unknownMember": "Mitglied der Gemeinschaft",
-    "permissionsTitle": "Permissions",
-    "approve": "Approve",
-    "decline": "Decline",
-    "remove": "Remove",
+    "permissionsTitle": "Berechtigungen",
+    "approve": "Genehmigen",
+    "decline": "Ablehnen",
+    "remove": "Entfernen",
     "revokeConfirmTitle": "Dieses verknüpfte Konto entfernen?",
     "revokeConfirmMessage": "Die Verknüpfung und alle damit erteilten Rechte enden sofort. Das lässt sich nicht rückgängig machen.",
     "approveFailed": "Diese Anfrage konnte nicht genehmigt werden. Versuche es erneut.",
     "revokeFailed": "Dieses verknüpfte Konto konnte nicht entfernt werden. Versuche es erneut.",
     "permissionFailed": "Die Berechtigung für das verknüpfte Konto konnte nicht aktualisiert werden. Versuche es erneut.",
     "status": {
-      "active": "Active",
-      "pending": "Pending",
-      "revoked": "Revoked",
-      "rejected": "Rejected"
+      "active": "Aktiv",
+      "pending": "Ausstehend",
+      "revoked": "Widerrufen",
+      "rejected": "Abgelehnt"
     },
     "permissions": {
       "can_view_activity": "Aktivität anzeigen",

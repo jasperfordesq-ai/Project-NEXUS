@@ -26,7 +26,6 @@ describe('complete mobile Irish Settings catalogue', () => {
     const englishFlat = flatten(english);
     const irishFlat = flatten(irish);
     const functionalInvariants = new Set([
-      'identity.dob_placeholder',
       'dataExport.format.json',
       'linkedAccounts.emailPlaceholder',
       // The account-deletion confirmation keyword is deliberately NOT translated, in this

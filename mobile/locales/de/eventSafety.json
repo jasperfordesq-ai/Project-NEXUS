@@ -8,7 +8,7 @@
       "withdraw_guardian_consent": "Einwilligungsanfrage zurückziehen",
       "save_draft": "Entwurf speichern",
       "publish": "Anforderungen veröffentlichen",
-      "archive": "Archivanforderungen",
+      "archive": "Anforderungen archivieren",
       "cancel": "Abbrechen",
       "confirm_archive": "Jetzt archivieren",
       "change_member": "Mitglied wechseln",
@@ -83,29 +83,29 @@
       "status": {
         "not_required": "Nicht erforderlich",
         "required": "Bestätigung erforderlich",
-        "acknowledged": "Acknowledged"
+        "acknowledged": "Bestätigt"
       }
     },
     "guardian": {
       "title": "Zustimmung des Erziehungsberechtigten",
       "description": "Der Erziehungsberechtigte erhält einen privaten, zeitlich begrenzten Link. Ihre Identität und ihr Einwilligungs-Token werden niemals in der Veranstaltungsliste angezeigt.",
-      "name_label": "Name des Wächters",
+      "name_label": "Name des Erziehungsberechtigten",
       "email_label": "E-Mail des Erziehungsberechtigten",
       "relationship_label": "Beziehung zum Teilnehmer",
       "privacy_notice": "Die Adresse wird für den Versand verschlüsselt und nach der Verarbeitung aus dem Versandumschlag entfernt.",
       "relationships": {
-        "parent": "Parent",
-        "guardian": "Guardian",
+        "parent": "Elternteil",
+        "guardian": "Vormund",
         "legal_guardian": "Erziehungsberechtigter",
-        "carer": "Carer"
+        "carer": "Betreuungsperson"
       },
       "status": {
         "not_required": "Nicht erforderlich",
         "required": "Einwilligung erforderlich",
-        "pending": "Warte auf den Vormund",
+        "pending": "Warten auf den Erziehungsberechtigten",
         "active": "Einwilligung erteilt",
-        "withdrawn": "Withdrawn",
-        "expired": "Expired"
+        "withdrawn": "Zurückgezogen",
+        "expired": "Abgelaufen"
       }
     },
     "organizer": {

@@ -3,12 +3,12 @@
     "actions": {
       "retry": "Essayer à nouveau",
       "acknowledge": "Accepter le code de conduite",
-      "withdraw_acknowledgement": "Retirer un accusé de réception",
+      "withdraw_acknowledgement": "Retirer l’acceptation",
       "request_guardian_consent": "Demander le consentement du tuteur",
       "withdraw_guardian_consent": "Retirer la demande de consentement",
       "save_draft": "Enregistrer le brouillon",
-      "publish": "Exigences de publication",
-      "archive": "Exigences en matière d'archivage",
+      "publish": "Publier les exigences",
+      "archive": "Archiver les exigences",
       "cancel": "Annuler",
       "confirm_archive": "Archiver maintenant",
       "change_member": "Changer de membre",
@@ -82,8 +82,8 @@
       "confirm_read": "J'ai lu et j'accepte le code de conduite complet.",
       "status": {
         "not_required": "Non requis",
-        "required": "Accusé de réception requis",
-        "acknowledged": "Acknowledged"
+        "required": "Acceptation requise",
+        "acknowledged": "Accepté"
       }
     },
     "guardian": {
@@ -95,17 +95,17 @@
       "privacy_notice": "L'adresse est cryptée pour la livraison et retirée de l'enveloppe de livraison après traitement.",
       "relationships": {
         "parent": "Parent",
-        "guardian": "Guardian",
+        "guardian": "Tuteur",
         "legal_guardian": "Tuteur légal",
-        "carer": "Carer"
+        "carer": "Aidant"
       },
       "status": {
         "not_required": "Non requis",
         "required": "Consentement requis",
         "pending": "En attente d'un tuteur",
         "active": "Consentement accordé",
-        "withdrawn": "Withdrawn",
-        "expired": "Expired"
+        "withdrawn": "Retiré",
+        "expired": "Expiré"
       }
     },
     "organizer": {

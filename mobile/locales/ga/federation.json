@@ -55,7 +55,7 @@
         "description": "community"
       },
       "listings": {
-        "title": "Listings",
+        "title": "Liostálacha",
         "description": "Féach ar thairiscintí agus iarratais roinnte"
       },
       "groups": {
@@ -89,7 +89,7 @@
   },
   "relative": {
     "today": "inniu",
-    "daysAgo": "{{count}}lá ó shin",
+    "daysAgo": "{{count}} lá ó shin",
     "daysAgo_one": "{{count}} lá ó shin",
     "daysAgo_other": "{{count}} lá ó shin",
     "monthsAgo": "{{count}} mí ó shin",
@@ -133,7 +133,7 @@
     "permissionProfiles": "Próifílí",
     "permissionMessaging": "Teachtaireachtaí",
     "permissionTransactions": "Idirbhearta",
-    "permissionListings": "Listings",
+    "permissionListings": "Liostálacha",
     "permissionEvents": "Imeachtaí",
     "permissionGroups": "Grúpaí",
     "notFound": "Comhpháirtí gan aimsiú.",

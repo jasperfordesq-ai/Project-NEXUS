@@ -2,8 +2,8 @@
   "title": "Registrazione, inviti e ospiti",
   "description": "Progetta moduli di registrazione con versione, esamina gli invii, invita il pubblico, gestisci gli ospiti e applica controlli di conservazione della privacy.",
   "common": {
-    "cancel": "Cancellare",
-    "close": "Vicino",
+    "cancel": "Annulla",
+    "close": "Chiudi",
     "loading": "Caricamento dell'area di lavoro di registrazione",
     "not_recorded": "Non registrato",
     "refresh": "Aggiorna",

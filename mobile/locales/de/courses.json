@@ -211,10 +211,10 @@
   "discussion": {
     "title": "Diskussion",
     "placeholder": "Stellen Sie eine Frage oder teilen Sie einen Gedanken mit ...",
-    "post": "Post",
-    "reply": "Antwort",
-    "replying": "Antworten…",
-    "cancel": "Stornieren",
+    "post": "Veröffentlichen",
+    "reply": "Antworten",
+    "replying": "Wird gesendet…",
+    "cancel": "Abbrechen",
     "delete": "Löschen",
     "empty": "Noch keine Kommentare. Beginnen Sie das Gespräch."
   },
@@ -272,7 +272,7 @@
     "content_type": "Inhaltstyp",
     "body": "Unterrichtsinhalte",
     "video_url": "Video-URL",
-    "embed_url": "URL einbetten",
+    "embed_url": "Einbettungs-URL",
     "attachment_url": "PDF / Datei-URL",
     "free_preview": "Kostenlose Vorschaustunde",
     "drip_type": "Freigabezeitpunkt",

@@ -660,7 +660,7 @@
     "perMember": "{{count}} an ball",
     "percentSuffix": "%",
     "fixedValue": "{{value}} as",
-    "bogo": "BOGO",
+    "bogo": "Ceannaigh ceann, faigh ceann saor",
     "status": {
       "draft": "Dréacht",
       "active": "Gníomhach",
@@ -974,7 +974,7 @@
       "discountTypes": {
         "percent": "Céatadán",
         "fixed": "Seasta",
-        "bogo": "BOGO"
+        "bogo": "Ceannaigh ceann, faigh ceann saor"
       },
       "statuses": {
         "draft": "Dréacht",

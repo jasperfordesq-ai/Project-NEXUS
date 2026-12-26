@@ -33,7 +33,7 @@
     "cancel": "Cealaigh",
     "run": "Rith",
     "delete": "Scrios",
-    "deleteNamed": "Scrios{{name}}",
+    "deleteNamed": "Scrios {{name}}",
     "empty": "Níl aon chuardach sábháilte ann go fóill.",
     "noQuery": "Gan iarratas",
     "resultCount": "{{count}} toradh",

@@ -5,7 +5,8 @@
     "exchanges.json:radiusKm": "International kilometre unit",
     "members.json:nearby.radiusOption": "International kilometre unit",
     "profile.json:matchPreferences.thresholds.distance_value": "International kilometre unit template",
-    "events.json:page.calendarGoogle": "Product name"
+    "events.json:page.calendarGoogle": "Product name",
+    "gamification.json:shop.xpCost": "A number and XP, the name of the points in the app"
   },
   "byLocale": {
     "de": {
@@ -14,7 +15,8 @@
       "event_recurrence_blueprints.json:history_version": "Version is the same word in German",
       "event_templates.json:templates.mobile.optionalDatePlaceholder": "Literal machine-readable date-time format",
       "home.json:monthHighlight.title": "\"in\" is the same word in German (\"November in hOUR Timebank\"); the rest are placeholders. Same as the website's German.",
-      "volunteeringVolunteer.json:incident.organisationLabel": "Organisation and optional are both standard German"
+      "volunteeringVolunteer.json:incident.organisationLabel": "Organisation and optional are both standard German",
+      "events.json:manage.people.version": "Version is the same word in German"
     },
     "fr": {
       "eventOfflineCheckin.json:device.version": "Version is the same word in French",
@@ -44,14 +46,19 @@
       "organisations.json:count_other": "Organisation is the same word in French",
       "events.json:repeats.dates": "Dates is the same word in French",
       "events.json:repeats.dates_one": "Date is the same word in French",
-      "events.json:repeats.dates_other": "Dates is the same word in French"
+      "events.json:repeats.dates_other": "Dates is the same word in French",
+      "ideation.json:ideas.votes_one": "Vote is the same word in French",
+      "events.json:manage.people.version": "Version is the same word in French"
     },
     "it": {
       "groups.json:detail.analytics.breakdown.files_one": "File is the same word in Italian",
       "groups.json:detail.analytics.breakdown.posts_one": "Post is the same word in Italian",
       "groups.json:detail.analytics.postCount": "Post is the same word in Italian, singular and plural",
       "groups.json:detail.analytics.postCount_one": "Post is the same word in Italian, singular and plural",
-      "resources.json:downloads_one": "Download is established Italian product terminology"
+      "resources.json:downloads_one": "Download is established Italian product terminology",
+      "podcasts.json:show.follower_count_one": "Follower is the word Italians use, one or many",
+      "ideation.json:challenge.ideas_count_one": "Idea is the same word in Italian",
+      "ideation.json:ideasCount_one": "Idea is the same word in Italian"
     },
     "ga": {
       "exchanges.json:radiusKm": "International kilometre unit",
@@ -66,10 +73,245 @@
       "ideation.json:challenge.ideas_count": "Ideas is the same word in Spanish",
       "ideation.json:challenge.ideas_count_one": "Idea is the same word in Spanish",
       "ideation.json:challenge.ideas_count_other": "Ideas is the same word in Spanish",
-      "volunteering.json:donations.receipt_ref": "Ref is the standard receipt-reference abbreviation in Spanish"
+      "volunteering.json:donations.receipt_ref": "Ref is the standard receipt-reference abbreviation in Spanish",
+      "ideation.json:challenge.ideas_count_many": "Ideas is the same word in Spanish"
     },
     "pt": {
-      "volunteering.json:donations.receipt_ref": "Ref is the standard receipt-reference abbreviation in Portuguese"
+      "volunteering.json:donations.receipt_ref": "Ref is the standard receipt-reference abbreviation in Portuguese",
+      "gamification.json:xp": "A number and XP, the name of the points in the app",
+      "gamification.json:challenges.xpReward": "A number and XP, the name of the points in the app",
+      "gamification.json:journeys.xpReward": "A number and XP, the name of the points in the app",
+      "marketplace.json:map.radiusOption": "A number and km"
+    }
+  },
+  "sameWords": {
+    "everywhere": {
+      "{{rate}}x": "Playback speed",
+      "A-Z": "Sort order",
+      "COMMUNITY10": "Example of a coupon code",
+      "DELETE": "The exact word a member types to delete the account",
+      "EUR": "Currency code",
+      "Europe/Dublin": "Time zone name, read by the server",
+      "GBP": "Currency code",
+      "Hashtag": "The word used in all six languages",
+      "Hashtags": "The word used in all six languages",
+      "HH:MM": "Clock format, the same letters in the date box hints",
+      "JSON": "File format name",
+      "PDF": "File format name",
+      "URL": "Technical term with no other form",
+      "USD": "Currency code",
+      "XP": "Name of the points in the app"
+    },
+    "de": {
+      "Admin": "Everyday German word, borrowed from English",
+      "Audio": "German noun, spelled the same",
+      "Blog": "Everyday German word, borrowed from English",
+      "Blogs": "Everyday German word, borrowed from English",
+      "Bonus": "German noun, spelled the same",
+      "Check-ins": "Everyday German word, borrowed from English",
+      "Cookies": "Everyday German word, borrowed from English",
+      "Details": "German noun, spelled the same",
+      "Download": "Everyday German word, borrowed from English",
+      "Express": "Everyday German word, borrowed from English",
+      "Feed": "Everyday German word, borrowed from English",
+      "Hybrid": "German adjective, spelled the same",
+      "Link": "Everyday German word, borrowed from English",
+      "Manager": "Everyday German word, borrowed from English",
+      "Name": "German noun, spelled the same",
+      "Normal": "German adjective, spelled the same",
+      "Online": "Everyday German word, borrowed from English",
+      "Optional": "German adjective, spelled the same",
+      "Organisation": "German noun, spelled the same",
+      "Partner": "German noun, spelled the same",
+      "Pause": "German noun, spelled the same",
+      "Podcasts": "Everyday German word, borrowed from English",
+      "Quiz": "Everyday German word, borrowed from English",
+      "Remote": "Everyday German word, borrowed from English",
+      "Shop": "Everyday German word, borrowed from English",
+      "Spam": "Everyday German word, borrowed from English",
+      "Standard": "German noun, spelled the same",
+      "Status": "German noun, spelled the same",
+      "System": "German noun, spelled the same",
+      "Team": "Everyday German word, borrowed from English",
+      "Text": "German noun, spelled the same",
+      "Trailer": "Everyday German word, borrowed from English",
+      "Version": "German noun, spelled the same",
+      "Vibration": "German noun, spelled the same",
+      "Video": "German noun, spelled the same",
+      "Videos": "German noun, spelled the same",
+      "Website": "Everyday German word, borrowed from English",
+      "Wiki": "Everyday German word, borrowed from English",
+      "Workshop": "Everyday German word, borrowed from English",
+      "Wow": "Everyday German word, borrowed from English"
+    },
+    "es": {
+      "Audio": "Spanish noun, spelled the same",
+      "Blog": "Everyday Spanish word, borrowed from English",
+      "Blogs": "Everyday Spanish word, borrowed from English",
+      "Cheque": "Spanish noun, spelled the same",
+      "Color": "Spanish noun, spelled the same",
+      "Cookies": "Everyday Spanish word, borrowed from English",
+      "Error": "Spanish noun, spelled the same",
+      "Express": "Spanish adjective, spelled the same",
+      "Extras": "Spanish noun, spelled the same",
+      "Flexible": "Spanish adjective, spelled the same",
+      "General": "Spanish adjective, spelled the same",
+      "Ideas": "Spanish noun, spelled the same",
+      "No": "The same word in Spanish",
+      "Normal": "Spanish adjective, spelled the same",
+      "Podcasts": "Everyday Spanish word, borrowed from English",
+      "Popular": "Spanish adjective, spelled the same",
+      "Social": "Spanish adjective, spelled the same",
+      "Spam": "Everyday Spanish word, borrowed from English",
+      "Total": "Spanish noun, spelled the same",
+      "Wiki": "Everyday Spanish word, borrowed from English"
+    },
+    "fr": {
+      "Action": "French noun, spelled the same",
+      "Actions": "French noun, spelled the same",
+      "Active": {
+        "reason": "Feminine of \"actif\": describes an alert, an organisation or a request",
+        "only": [
+          "jobs.json:alerts.active",
+          "volunteering.json:org.status.active",
+          "volunteeringVolunteer.json:group.status.active"
+        ]
+      },
+      "Article": "French noun, spelled the same",
+      "Audio": "French noun, spelled the same",
+      "Badges": "French noun, spelled the same",
+      "Blog": "Everyday French word, borrowed from English",
+      "Blogs": "Everyday French word, borrowed from English",
+      "Bonus": "Everyday French word, borrowed from English",
+      "Café": "French noun, spelled the same",
+      "Collections": "French noun, spelled the same",
+      "Communication": "French noun, spelled the same",
+      "Communications": "French noun, spelled the same",
+      "Condition": {
+        "reason": "The rule for showing a question. For the state of an item it is \"État\"",
+        "only": [
+          "eventRegistration.json:forms.editor.condition_operator"
+        ]
+      },
+      "Confirmations": "French noun, spelled the same",
+      "Contact": "French noun, spelled the same",
+      "Contacts": "French noun, spelled the same",
+      "Conversation": "French noun, spelled the same",
+      "Cookies": "Everyday French word, borrowed from English",
+      "Coupons": "French noun, spelled the same",
+      "Date": "French noun, spelled the same",
+      "Description": "French noun, spelled the same",
+      "Discrimination": "French noun, spelled the same",
+      "Discussion": "French noun, spelled the same",
+      "Discussions": "French noun, spelled the same",
+      "Distance": "French noun, spelled the same",
+      "Document": "French noun, spelled the same",
+      "Documents": "French noun, spelled the same",
+      "Excellent": "French adjective, spelled the same",
+      "Express": "French adjective, spelled the same",
+      "Flexible": "French adjective, spelled the same",
+      "Image": "French noun, spelled the same",
+      "Latitude": "French noun, spelled the same",
+      "Longitude": "French noun, spelled the same",
+      "Message": "French noun, spelled the same",
+      "Messages": "French noun, spelled the same",
+      "Note": {
+        "reason": "A written note. For a rating the wording is a sentence",
+        "only": [
+          "exchanges.json:requests.noteLabel"
+        ]
+      },
+      "Notifications": "French noun, spelled the same",
+      "Organisation": "French noun, spelled the same",
+      "Organisations": "French noun, spelled the same",
+      "Parent": "French noun, spelled the same",
+      "Participants": "French noun, spelled the same",
+      "Participation": "French noun, spelled the same",
+      "Pause": "French noun, spelled the same",
+      "Photo": "French noun, spelled the same",
+      "Photos": "French noun, spelled the same",
+      "Places": "French noun, spelled the same",
+      "Podcasts": "Everyday French word, borrowed from English",
+      "Promotions": "French noun, spelled the same",
+      "Public": "French adjective, spelled the same",
+      "Qualifications": "French noun, spelled the same",
+      "Question": "French noun, spelled the same",
+      "Secret": "French adjective, spelled the same",
+      "Session": "French noun, spelled the same",
+      "Sessions": "French noun, spelled the same",
+      "Social": "French adjective, spelled the same",
+      "Sources": "French noun, spelled the same",
+      "Spam": "Everyday French word, borrowed from English",
+      "Total": "French noun, spelled the same",
+      "Transaction": "French noun, spelled the same",
+      "Transactions": "French noun, spelled the same",
+      "Type": "French noun, spelled the same",
+      "Validation": "French noun, spelled the same",
+      "Version": "French noun, spelled the same",
+      "Vibration": "French noun, spelled the same",
+      "Volume": "French noun, spelled the same",
+      "Wiki": "Everyday French word, borrowed from English"
+    },
+    "it": {
+      "Account": "Everyday Italian word, borrowed from English",
+      "Audio": "Italian noun, spelled the same",
+      "Blog": "Everyday Italian word, borrowed from English",
+      "Bonus": "Everyday Italian word, borrowed from English",
+      "Download": "Everyday Italian word, borrowed from English",
+      "Feed": "Everyday Italian word, borrowed from English",
+      "File": {
+        "reason": "Italians say \"file\" for a file on a phone",
+        "only": [
+          "messages.json:preview.file"
+        ]
+      },
+      "Home": {
+        "reason": "The name of the first tab in most Italian apps",
+        "only": [
+          "common.json:tabs.home"
+        ]
+      },
+      "Link": "Everyday Italian word, borrowed from English",
+      "No": "The same word in Italian",
+      "Online": "Everyday Italian word, borrowed from English",
+      "Partner": "Everyday Italian word, borrowed from English",
+      "Password": "Everyday Italian word, borrowed from English",
+      "Post": {
+        "reason": "Italians say \"post\" for an entry in a feed. The button is \"Pubblica\"",
+        "only": [
+          "home.json:feedTypes.post"
+        ]
+      },
+      "Privacy": "Everyday Italian word, borrowed from English",
+      "Quiz": "Everyday Italian word, borrowed from English",
+      "Social": "Everyday Italian word, borrowed from English",
+      "Spam": "Everyday Italian word, borrowed from English",
+      "Trailer": "Everyday Italian word, borrowed from English",
+      "Video": "Everyday Italian word, borrowed from English",
+      "Volume": "Italian noun, spelled the same",
+      "Wiki": "Everyday Italian word, borrowed from English",
+      "Wow": "Everyday Italian word, borrowed from English"
+    },
+    "pt": {
+      "Blog": "Everyday Portuguese word, borrowed from English",
+      "Blogs": "Everyday Portuguese word, borrowed from English",
+      "Café": "Portuguese noun, spelled the same",
+      "Cheque": "Portuguese noun, spelled the same",
+      "Cookies": "Everyday Portuguese word, borrowed from English",
+      "Extras": "Portuguese noun, spelled the same",
+      "Feed": "Everyday Portuguese word, borrowed from English",
+      "Latitude": "Portuguese noun, spelled the same",
+      "Longitude": "Portuguese noun, spelled the same",
+      "Normal": "Portuguese adjective, spelled the same",
+      "Online": "Everyday Portuguese word, borrowed from English",
+      "Podcasts": "Everyday Portuguese word, borrowed from English",
+      "Popular": "Portuguese adjective, spelled the same",
+      "Social": "Portuguese adjective, spelled the same",
+      "Spam": "Everyday Portuguese word, borrowed from English",
+      "Total": "Portuguese noun, spelled the same",
+      "Trailer": "Everyday Portuguese word, borrowed from English",
+      "Volume": "Portuguese noun, spelled the same",
+      "Wiki": "Everyday Portuguese word, borrowed from English"
     }
   }
 }

@@ -187,7 +187,7 @@
   },
   "category": {
     "workshop": "Oficina",
-    "social": "Sociais",
+    "social": "Social",
     "outdoor": "Ao Ar Livre",
     "online": "On-line",
     "meeting": "Reunião",
@@ -423,7 +423,7 @@
     "removeCustom_one": "Remover o lembrete {{count}} minuto antes",
     "channels": "Como o avisar",
     "channel": {
-      "email": "Email",
+      "email": "E-mail",
       "in_app": "Sino de notificações",
       "web_push": "Notificação no navegador",
       "fcm": "Notificação no telemóvel"
@@ -690,7 +690,7 @@
         "actions": "Ações"
       },
       "select_page": "Selecione todos nesta página",
-      "select_member": "Selecione{{name}}",
+      "select_member": "Selecionar {{name}}",
       "member_fallback": "Membro #{{id}}",
       "queue_position": "Posição {{position}}",
       "actions": {
@@ -750,7 +750,7 @@
         "waitlist": "Lista de espera",
         "attendance": "Presença"
       },
-      "history_change": "{{from}}para{{to}}",
+      "history_change": "De {{from}} para {{to}}",
       "system_actor": "Sistema",
       "version": "Versão {{version}}",
       "close_history": "Fechar histórico",
@@ -889,7 +889,7 @@
         "workshop": "Oficina",
         "panel": "Painel",
         "break": "Intervalo",
-        "networking": "Networking",
+        "networking": "Convívio",
         "other": "Outro"
       },
       "visibilities": {

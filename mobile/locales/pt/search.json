@@ -28,12 +28,12 @@
     "subtitle": "Guarde pesquisas úteis para as voltar a executar mais tarde.",
     "saveThis": "Guardar pesquisa",
     "namePlaceholder": "Nome da pesquisa",
-    "save": "Save",
-    "saving": "Saving...",
-    "cancel": "Cancel",
-    "run": "Run",
-    "delete": "Delete",
-    "deleteNamed": "Excluir{{name}}",
+    "save": "Guardar",
+    "saving": "A guardar...",
+    "cancel": "Cancelar",
+    "run": "Executar",
+    "delete": "Eliminar",
+    "deleteNamed": "Eliminar {{name}}",
     "empty": "Ainda não há pesquisas guardadas.",
     "noQuery": "Sem consulta",
     "resultCount": "{{count}} resultado",
@@ -44,6 +44,6 @@
     "deleteFailedTitle": "Não foi possível eliminar a pesquisa",
     "deleteFailedMessage": "Tente novamente.",
     "deleteConfirmTitle": "Eliminar esta pesquisa guardada?",
-    "deleteConfirmMessage": "Podes guardá-la novamente a partir de uma nova pesquisa em qualquer altura."
+    "deleteConfirmMessage": "Pode guardá-la novamente a partir de uma nova pesquisa em qualquer altura."
   }
 }

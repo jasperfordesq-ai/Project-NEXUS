@@ -18,12 +18,12 @@
     "favorites": "Mes favoris"
   },
   "status": {
-    "draft": "Draft",
-    "open": "Open",
-    "voting": "Voting",
-    "evaluating": "Evaluating",
-    "closed": "Closed",
-    "archived": "Archived"
+    "draft": "Brouillon",
+    "open": "Ouvert",
+    "voting": "Vote",
+    "evaluating": "Évaluation",
+    "closed": "Fermé",
+    "archived": "Archivé"
   },
   "idea_status": {
     "draft": "Brouillon",
@@ -72,7 +72,7 @@
     "vote": "Voter",
     "unvote": "Retirer le vote",
     "votes": "{{count}} votes",
-    "votes_one": "{{count}} voter",
+    "votes_one": "{{count}} vote",
     "comments": "{{count}} commentaires",
     "comments_one": "{{count}} commentaire",
     "load_more": "Charger plus d'idées",
@@ -300,8 +300,8 @@
     "url_label": "URL",
     "url_placeholder": "https://...",
     "caption_label": "Légende",
-    "caption_placeholder": "Brève description (optionnel)",
-    "type_label": "Taper",
+    "caption_placeholder": "Brève description (facultative)",
+    "type_label": "Type",
     "type_image": "Image",
     "type_video": "Vidéo",
     "type_document": "Document",
@@ -451,12 +451,12 @@
     "delete_task": "Supprimer cette tâche ? Cela ne peut pas être annulé.",
     "delete_message": "Supprimer ce message ? Cela ne peut pas être annulé."
   },
-  "challengeTitle": "Challenge",
+  "challengeTitle": "Défi",
   "disabledTitle": "Les idées ne sont pas activées",
   "disabledSubtitle": "Cet espace communautaire n’a pas activé les défis d’idées.",
-  "searchLabel": "Search",
+  "searchLabel": "Rechercher",
   "searchPlaceholder": "Rechercher des défis",
-  "allCategories": "All",
+  "allCategories": "Toutes",
   "categoryCount": "{{count}} défis",
   "categoryCount_one": "{{count}} défi",
   "emptyTitle": "Aucun défi trouvé",
@@ -472,7 +472,7 @@
   "ideaTitlePlaceholder": "Donnez un nom à votre idée",
   "ideaDescriptionLabel": "Description de l’idée",
   "ideaDescriptionPlaceholder": "Décrivez ce qui devrait se passer et en quoi cela serait utile",
-  "submitting": "Submitting...",
+  "submitting": "Envoi en cours...",
   "submitSuccess": "Idée proposée.",
   "submitFailed": "Impossible de proposer l’idée.",
   "submissionUnavailable": {
@@ -481,28 +481,28 @@
     "limit": "Vous avez atteint la limite d’idées pour ce défi.",
     "authentication": "Connectez-vous pour proposer une idée."
   },
-  "vote": "Vote",
-  "voted": "Voted",
+  "vote": "Voter",
+  "voted": "Voté",
   "voteFailed": "Impossible de mettre à jour le vote.",
   "noIdeasTitle": "Aucune idée pour le moment",
   "noIdeasSubtitle": "Soyez la première personne à proposer une idée.",
   "filters": {
-    "all": "All",
-    "open": "Open",
-    "voting": "Voting",
-    "evaluating": "Evaluating",
-    "closed": "Closed"
+    "all": "Tous",
+    "open": "Ouverts",
+    "voting": "Vote",
+    "evaluating": "Évaluation",
+    "closed": "Fermés"
   },
   "ideaStatus": {
-    "draft": "Draft",
-    "submitted": "Submitted",
-    "shortlisted": "Shortlisted",
-    "winner": "Winner",
-    "withdrawn": "Withdrawn"
+    "draft": "Brouillon",
+    "submitted": "Proposée",
+    "shortlisted": "Présélectionnée",
+    "winner": "Gagnante",
+    "withdrawn": "Retirée"
   },
   "sort": {
     "votes": "Les plus appréciées",
-    "newest": "Newest"
+    "newest": "Les plus récentes"
   },
   "create": {
     "eyebrow": "Nouveau défi",

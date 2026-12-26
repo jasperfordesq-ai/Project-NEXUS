@@ -10,7 +10,7 @@
   "sections_description": "Cada secção é selecionada explicitamente. As atribuições de equipa nunca são escolhidas automaticamente.",
   "sections": {
     "agenda": {
-      "label": "Agenda",
+      "label": "Programação",
       "description": "Sessões agendadas, oradores e definições de recursos protegidos."
     },
     "ticket_types": {

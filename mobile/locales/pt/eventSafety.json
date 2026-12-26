@@ -3,12 +3,12 @@
     "actions": {
       "retry": "Tente novamente",
       "acknowledge": "Aceitar o código de conduta",
-      "withdraw_acknowledgement": "Retirar reconhecimento",
+      "withdraw_acknowledgement": "Retirar a aceitação",
       "request_guardian_consent": "Solicitar consentimento do responsável",
       "withdraw_guardian_consent": "Retirar solicitação de consentimento",
       "save_draft": "Salvar rascunho",
       "publish": "Publicar requisitos",
-      "archive": "Requisitos de arquivo",
+      "archive": "Arquivar requisitos",
       "cancel": "Cancelar",
       "confirm_archive": "Arquivar agora",
       "change_member": "Alterar membro",
@@ -82,30 +82,30 @@
       "confirm_read": "Li e concordo com o código de conduta completo.",
       "status": {
         "not_required": "Não obrigatório",
-        "required": "Reconhecimento necessário",
-        "acknowledged": "Acknowledged"
+        "required": "Aceitação necessária",
+        "acknowledged": "Aceite"
       }
     },
     "guardian": {
       "title": "Consentimento do tutor",
       "description": "O responsável recebe um link privado e por tempo limitado. Sua identidade e token de consentimento nunca são mostrados na lista do evento.",
-      "name_label": "Nome do guardião",
-      "email_label": "E-mail do responsável",
+      "name_label": "Nome do tutor",
+      "email_label": "E-mail do tutor",
       "relationship_label": "Relacionamento com o participante",
       "privacy_notice": "O endereço é criptografado para entrega e removido do envelope de entrega após processamento.",
       "relationships": {
-        "parent": "Parent",
-        "guardian": "Guardian",
+        "parent": "Pai ou mãe",
+        "guardian": "Tutor",
         "legal_guardian": "Responsável legal",
-        "carer": "Carer"
+        "carer": "Cuidador"
       },
       "status": {
         "not_required": "Não obrigatório",
         "required": "É necessário consentimento",
-        "pending": "Aguardando guardião",
+        "pending": "A aguardar o tutor",
         "active": "Consentimento concedido",
-        "withdrawn": "Withdrawn",
-        "expired": "Expired"
+        "withdrawn": "Retirado",
+        "expired": "Expirado"
       }
     },
     "organizer": {

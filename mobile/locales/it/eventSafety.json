@@ -3,19 +3,19 @@
     "actions": {
       "retry": "Riprova",
       "acknowledge": "Accetta il codice di condotta",
-      "withdraw_acknowledgement": "Ritirare il riconoscimento",
+      "withdraw_acknowledgement": "Ritira l’accettazione",
       "request_guardian_consent": "Richiedi il consenso del tutore",
-      "withdraw_guardian_consent": "Ritirare la richiesta di consenso",
+      "withdraw_guardian_consent": "Ritira la richiesta di consenso",
       "save_draft": "Salva bozza",
-      "publish": "Pubblicare i requisiti",
-      "archive": "Requisiti di archivio",
+      "publish": "Pubblica i requisiti",
+      "archive": "Archivia i requisiti",
       "cancel": "Annulla",
       "confirm_archive": "Archivia ora",
       "change_member": "Cambia membro",
       "save_review": "Salva decisione di revisione",
       "cancel_edit": "Annulla modifica",
-      "edit_review": "Aggiornamento decisione",
-      "withdraw_review": "Ritirare la decisione"
+      "edit_review": "Aggiorna decisione",
+      "withdraw_review": "Ritira la decisione"
     },
     "confirmations": {
       "withdraw_code_title": "Ritirare l’accettazione del codice di condotta?",
@@ -82,8 +82,8 @@
       "confirm_read": "Ho letto e accetto il codice di condotta completo.",
       "status": {
         "not_required": "Non richiesto",
-        "required": "È richiesto il riconoscimento",
-        "acknowledged": "Acknowledged"
+        "required": "Accettazione richiesta",
+        "acknowledged": "Accettato"
       }
     },
     "guardian": {
@@ -94,18 +94,18 @@
       "relationship_label": "Rapporto con il partecipante",
       "privacy_notice": "L'indirizzo viene crittografato per la consegna e rimosso dalla busta di consegna dopo l'elaborazione.",
       "relationships": {
-        "parent": "Parent",
-        "guardian": "Guardian",
+        "parent": "Genitore",
+        "guardian": "Tutore",
         "legal_guardian": "Tutore legale",
-        "carer": "Carer"
+        "carer": "Persona che assiste"
       },
       "status": {
         "not_required": "Non richiesto",
         "required": "Consenso richiesto",
         "pending": "In attesa del tutore",
         "active": "Consenso concesso",
-        "withdrawn": "Withdrawn",
-        "expired": "Expired"
+        "withdrawn": "Ritirato",
+        "expired": "Scaduto"
       }
     },
     "organizer": {

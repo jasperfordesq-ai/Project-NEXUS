@@ -145,8 +145,8 @@
     "error_title": "Un problème est survenu",
     "dob_title": "Date de naissance",
     "dob_body": "Nous avons besoin de votre date de naissance afin de la comparer à votre pièce d’identité officielle.",
-    "dob_placeholder": "YYYY-MM-DD",
-    "continue": "Continue",
+    "dob_placeholder": "AAAA-MM-JJ",
+    "continue": "Continuer",
     "fee_title": "Frais de vérification",
     "mobile_payment_body": "La vérification d’identité coûte {{fee}}. Effectuez le paiement sécurisé dans l’application, puis poursuivez les contrôles d’identité.",
     "fee_one_time_label": "Frais de vérification uniques",
@@ -173,7 +173,7 @@
     "payment_success_body": "Vos frais de vérification ont été payés. Vous pouvez maintenant lancer le contrôle d’identité.",
     "hint": "Lancez ou consultez l’état de votre vérification d’identité Stripe."
   },
-  "account": "Account",
+  "account": "Compte",
   "accountHint": "Profil, vérification d’identité et sécurité du compte.",
   "notifications": "Notifications",
   "editProfile": "Modifier le profil",
@@ -202,15 +202,15 @@
     "loading": "Chargement des membres bloqués…",
     "empty": "Aucun utilisateur bloqué",
     "emptyDesc": "Les personnes que vous bloquez apparaîtront ici.",
-    "blockedOn": "Bloqué sur {{date}}",
-    "unblock": "Unblock",
+    "blockedOn": "Bloqué le {{date}}",
+    "unblock": "Débloquer",
     "unblockConfirmTitle": "Débloquer {{name}} ?",
     "unblockConfirmBody": "Cette personne pourra à nouveau vous contacter conformément à vos réglages de confidentialité.",
     "unblocked": "Membre débloqué",
     "unblockedDesc": "{{name}} a été débloqué.",
     "loadError": "Impossible de charger les membres bloqués. Réessayez.",
     "unblockError": "Impossible de débloquer ce membre. Réessayez.",
-    "unblocking": "Unblocking..."
+    "unblocking": "Déblocage..."
   },
   "dataExport": {
     "title": "Exportation des données",
@@ -264,13 +264,13 @@
     "loadError": "Impossible de charger les préférences de traduction. Réessayez.",
     "saveError": "Impossible d’enregistrer les préférences de traduction. Réessayez.",
     "locales": {
-      "en": "English",
-      "ga": "Irish",
-      "de": "German",
-      "fr": "French",
-      "it": "Italian",
-      "pt": "Portuguese",
-      "es": "Spanish"
+      "en": "Anglais",
+      "ga": "Irlandais",
+      "de": "Allemand",
+      "fr": "Français",
+      "it": "Italien",
+      "pt": "Portugais",
+      "es": "Espagnol"
     }
   },
   "linkedAccounts": {
@@ -283,7 +283,7 @@
     "emailLabel": "Adresse e-mail du membre",
     "emailPlaceholder": "member@example.com",
     "sendRequest": "Envoyer la demande",
-    "sending": "Sending...",
+    "sending": "Envoi...",
     "emailRequired": "Saisissez l’adresse e-mail du membre.",
     "requestFailed": "Impossible d’envoyer la demande d’association de compte. Réessayez.",
     "loadFailed": "Impossible de charger les comptes associés. Réessayez.",
@@ -294,20 +294,20 @@
     "managersDescription": "Membres qui peuvent vous aider à gérer certaines parties de votre compte après approbation.",
     "managersEmpty": "Personne ne gère votre compte.",
     "unknownMember": "Membre de la communauté",
-    "permissionsTitle": "Permissions",
-    "approve": "Approve",
-    "decline": "Decline",
-    "remove": "Remove",
+    "permissionsTitle": "Autorisations",
+    "approve": "Approuver",
+    "decline": "Refuser",
+    "remove": "Supprimer",
     "revokeConfirmTitle": "Supprimer ce compte lié ?",
     "revokeConfirmMessage": "Le lien et les autorisations qu'il accorde prennent fin immédiatement. Cette action est irréversible.",
     "approveFailed": "Impossible d’approuver cette demande. Réessayez.",
     "revokeFailed": "Impossible de supprimer ce compte associé. Réessayez.",
     "permissionFailed": "Impossible de mettre à jour l’autorisation du compte associé. Réessayez.",
     "status": {
-      "active": "Active",
-      "pending": "Pending",
-      "revoked": "Revoked",
-      "rejected": "Rejected"
+      "active": "Actif",
+      "pending": "En attente",
+      "revoked": "Révoqué",
+      "rejected": "Refusé"
     },
     "permissions": {
       "can_view_activity": "Afficher l'activité",
