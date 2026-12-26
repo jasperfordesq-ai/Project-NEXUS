@@ -25,7 +25,9 @@ it('asks again on coming back, so somebody just blocked is gone (F-750)', async 
   expect(await view.findByTestId('event-person-11')).toBeTruthy();
   expect(load).toHaveBeenCalledTimes(1);
 
-  act(() => mockFocus?.());
+  // Awaited, so the reload is on screen before the first look: a look that fails prints the whole
+  // element, which takes longer than `waitFor` allows.
+  await act(async () => { mockFocus?.(); });
 
   await waitFor(() => expect(view.queryByTestId('event-person-11')).toBeNull());
   expect(view.getByTestId('event-person-10')).toBeTruthy();
