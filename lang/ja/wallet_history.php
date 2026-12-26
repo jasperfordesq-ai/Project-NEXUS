@@ -14,7 +14,7 @@ return [
         'community_fund' => 'コミュニティ基金',
         'starting_balance' => '開始残高',
         'opening_balance' => '以前のタイムバンクからの残高',
-        'admin_grant' => '管理者からの付与',
+        'admin_grant' => '管理者による変更',
         'volunteer' => 'ボランティア',
         'job_completion' => '仕事の完了',
         'event_attendance_reward' => 'イベントへの参加',

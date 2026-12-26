@@ -52,6 +52,7 @@ import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import { dateLocale } from '@/lib/utils/dateLocale';
 import { formatDecimal, parseDecimalInput } from '@/lib/utils/decimal';
 import { reserveWalletOperation, completeWalletOperation, isUnresolvedWalletOperationError, settleFailedWalletOperation, type WalletOperation } from '@/lib/walletOperation';
+import UncertainSendNotice from '@/components/wallet/UncertainSendNotice';
 import WalletReconciliationNotice from '@/components/wallet/WalletReconciliationNotice';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { isRefusalStatus } from '@/lib/api/refusal';
@@ -607,6 +608,9 @@ function WalletPanel({
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [operationUnresolved, setOperationUnresolved] = useState(false);
+  const { t: tWallet } = useTranslation('wallet');
+  /** What was deposited when no answer came back: those credits may have gone. */
+  const [uncertainIntent, setUncertainIntent] = useState<string | null>(null);
   /*
     🔴 One id per deposit the member confirms, NOT per button press.
 
@@ -640,21 +644,30 @@ function WalletPanel({
       await completeWalletOperation(operation);
       setAmount('');
       setNote('');
+      setUncertainIntent(null);
       onRefresh();
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      showToast({
+      showToast(operation.uncertain ? {
+        title: tWallet('actions.sentOnceTitle'), description: tWallet('actions.sentOnceMessage'), variant: 'success',
+      } : {
         title: t('org.wallet.depositDoneTitle'),
         description: t('org.wallet.depositDoneMessage', {
-          amount: formatDecimal(parsed, 1),
+          amount: formatDecimal(parsed, 2),
           organisation: orgName,
         }),
         variant: 'success',
       });
     } catch (err) {
       // A clear refusal sent nothing, so it must not block the same deposit a day later.
-      if (operation) await settleFailedWalletOperation(operation, err);
+      const failure = operation ? await settleFailedWalletOperation(operation, err) : 'refused';
       setOperationUnresolved(isUnresolvedWalletOperationError(err));
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      if (failure === 'uncertain') {
+        setUncertainIntent(intent);
+        onRefresh();
+        showToast({ title: tWallet('actions.uncertainTitle'), description: tWallet('actions.uncertainSame'), variant: 'danger' });
+        return;
+      }
       showToast({ title: t('common:errors.alertTitle'), description: describeApiError(err, t('org.wallet.depositError')), variant: 'danger' });
     } finally {
       depositInFlight.current = false;
@@ -674,7 +687,7 @@ function WalletPanel({
     // 🔴 Credits leave the member's OWN wallet. One tap used to be enough (E/F-2).
     confirm({
       title: t('org.wallet.confirmTitle'),
-      message: t('org.wallet.confirmMessage', { amount: formatDecimal(parsed, 1), organisation: orgName }),
+      message: t('org.wallet.confirmMessage', { amount: formatDecimal(parsed, 2), organisation: orgName }),
       confirmLabel: t('org.wallet.deposit'),
       cancelLabel: t('common:buttons.cancel'),
       variant: 'primary',
@@ -732,6 +745,9 @@ function WalletPanel({
             leftIcon={<Ionicons name="document-text-outline" size={18} color={theme.textMuted} />}
             editable={!saving}
           />
+          {uncertainIntent && !operationUnresolved ? (
+            <UncertainSendNotice isRepeat={uncertainIntent === JSON.stringify([orgId, parseDecimalInput(amount), note.trim()])} onReview={() => router.push('/(modals)/wallet')} />
+          ) : null}
           {operationUnresolved ? <WalletReconciliationNotice onReview={onRefresh} /> : null}
           <HeroButton isDisabled={saving || operationUnresolved} onPress={deposit} testID="org-wallet-deposit">
             {saving ? <Spinner size="sm" /> : <AccentIcon name="wallet-outline" size={16} />}

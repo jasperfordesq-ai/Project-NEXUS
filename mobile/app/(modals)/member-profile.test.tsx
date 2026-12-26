@@ -717,6 +717,17 @@ describe('a member of another community here', () => {
     expect(screen.queryByTestId('federation-confirm-transfer')).toBeNull();
   });
 
+  it('never says a transfer failed when it may have gone, and keeps saying so', async () => {
+    api(federation.sendFederationTransaction).mockRejectedValue(new TypeError('Network request failed'));
+    api(settleFailedWalletOperation).mockResolvedValue('uncertain');
+    await fillTransfer('2');
+    await press(screen.getByTestId('federation-confirm-transfer'));
+    expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'We are not sure the credits went' }));
+    expect(screen.getByText(/It is safe to try again with the same details/)).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText(enMembers.profile.transferDescription), 'Something else');
+    expect(screen.getByText(/You have changed the details since/)).toBeTruthy();
+  });
+
   it('hands a refused transfer back, so the same one is not blocked a day later', async () => {
     const refused = new ApiResponseError(403, 'Not open to transfers', undefined, 'TRANSACTIONS_NOT_ALLOWED');
     api(federation.sendFederationTransaction).mockRejectedValue(refused);

@@ -116,6 +116,8 @@
     "uncertainTitle": "Wir wissen nicht sicher, ob das Zeitguthaben gesendet wurde",
     "uncertainSame": "Das Zeitguthaben wurde vielleicht schon gesendet. Du kannst es gefahrlos mit denselben Angaben erneut versuchen: Es wird nicht doppelt gesendet.",
     "uncertainChanged": "Du hast die Angaben inzwischen geändert. Das erste Zeitguthaben wurde vielleicht schon gesendet. Prüfe deine Transaktionen, bevor du erneut sendest.",
+    "sentOnceTitle": "Das Zeitguthaben wurde einmal gesendet",
+    "sentOnceMessage": "Du hattest bereits versucht, dieses Zeitguthaben zu senden. Es wurde nur einmal abgezogen, nicht zweimal. Wenn du eine zweite Zahlung machen wolltest, sende es noch einmal.",
     "confirmTransferTitle": "Dieses Zeitguthaben senden?",
     "confirmTransferMessage": "Du bist dabei, {{hours}} an {{name}} zu senden. Das kann nicht rückgängig gemacht werden.",
     "confirmDonationTitle": "Dieses Zeitguthaben spenden?",
@@ -159,6 +161,8 @@
     "community_delivery": "Lieferung in der Gemeinschaft"
   },
   "transactionDetail": {
+    "received": "Erhalten",
+    "sent": "Gesendet",
     "title": "Transaktion",
     "notFound": "Diese Transaktion wurde nicht gefunden.",
     "failed": "Wir konnten diese Transaktion nicht laden",
@@ -170,6 +174,5 @@
     "viewProfile": "Profil ansehen",
     "sendMessage": "Nachricht senden",
     "viewExchange": "Austausch ansehen"
-  },
-  "hoursValue": "{{count}} Std."
+  }
 }

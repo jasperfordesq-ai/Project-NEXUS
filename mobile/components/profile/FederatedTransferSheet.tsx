@@ -15,6 +15,7 @@ import BottomSheet from '@/components/ui/BottomSheet';
 import Input from '@/components/ui/Input';
 import { Button } from '@/components/ui/NativeButton';
 import { useConfirm } from '@/components/ui/useConfirm';
+import UncertainSendNotice from '@/components/wallet/UncertainSendNotice';
 import WalletReconciliationNotice from '@/components/wallet/WalletReconciliationNotice';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { sendFederationTransaction } from '@/lib/api/federation';
@@ -25,6 +26,9 @@ import { parseDecimalInput } from '@/lib/utils/decimal';
 import { completeWalletOperation, isUnresolvedWalletOperationError, reserveWalletOperation, settleFailedWalletOperation, type WalletOperation } from '@/lib/walletOperation';
 
 const MAX_HOURS = 100;
+
+/** A member of an outside partner is 'ext-3-55': as a number they would all be the same "null". */
+const numericId = (id: number | string) => (/^\d+$/.test(String(id)) ? Number(id) : String(id));
 
 /**
  * Send credits to a member of another community.
@@ -40,6 +44,7 @@ export default function FederatedTransferSheet({ visible, member, name, onClose,
   onComplete: () => void;
 }) {
   const { t } = useTranslation(['members', 'common']);
+  const { t: tWallet } = useTranslation('wallet');
   const theme = useTheme();
   const { show: showToast } = useAppToast();
   const { confirm, confirmDialog } = useConfirm();
@@ -47,9 +52,12 @@ export default function FederatedTransferSheet({ visible, member, name, onClose,
   const [description, setDescription] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [operationUnresolved, setOperationUnresolved] = useState(false);
+  /** What was sent when no answer came back: those credits may have gone. */
+  const [uncertainIntent, setUncertainIntent] = useState<string | null>(null);
   const submittingRef = useRef(false);
   const tenantId = member.timebank?.id ?? member.tenant_id;
   const hours = parseDecimalInput(amount) ?? Number.NaN;
+  const intentOf = (sending: number, receiverTenantId: number | string) => JSON.stringify([numericId(member.id), numericId(receiverTenantId), sending, description.trim()]);
   const validHours = Number.isInteger(hours) && hours >= 1 && hours <= MAX_HOURS;
 
   /*
@@ -85,10 +93,11 @@ export default function FederatedTransferSheet({ visible, member, name, onClose,
     submittingRef.current = true;
     setIsSubmitting(true);
     setOperationUnresolved(false);
+    const intent = intentOf(sending, receiverTenantId);
     let operation: WalletOperation | null = null;
     try {
       const reason = description.trim();
-      operation = await reserveWalletOperation('federation', JSON.stringify([Number(member.id), Number(receiverTenantId), sending, reason]));
+      operation = await reserveWalletOperation('federation', intent);
       await sendFederationTransaction({
         idempotency_key: operation.key,
         receiver_id: member.id,
@@ -98,14 +107,22 @@ export default function FederatedTransferSheet({ visible, member, name, onClose,
       });
       await completeWalletOperation(operation);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      showToast({ title: t('profile.transferSuccessTitle'), description: t('profile.transferSuccessMessage', { count: sending, name }), variant: 'success' });
+      setUncertainIntent(null);
+      showToast(operation.uncertain
+        ? { title: tWallet('actions.sentOnceTitle'), description: tWallet('actions.sentOnceMessage'), variant: 'success' }
+        : { title: t('profile.transferSuccessTitle'), description: t('profile.transferSuccessMessage', { count: sending, name }), variant: 'success' });
       setAmount('');
       setDescription('');
       onComplete();
     } catch (error) {
       // A clear refusal sent nothing, so it must not block the same transfer a day later.
-      if (operation) await settleFailedWalletOperation(operation, error);
+      const failure = operation ? await settleFailedWalletOperation(operation, error) : 'refused';
       setOperationUnresolved(isUnresolvedWalletOperationError(error));
+      if (failure === 'uncertain') {
+        setUncertainIntent(intent);
+        showToast({ title: tWallet('actions.uncertainTitle'), description: tWallet('actions.uncertainSame'), variant: 'danger' });
+        return;
+      }
       showToast({ title: t('profile.transferFailedTitle'), description: describeApiError(error, t('profile.transferFailedMessage')), variant: 'danger' });
     } finally {
       submittingRef.current = false;
@@ -137,6 +154,9 @@ export default function FederatedTransferSheet({ visible, member, name, onClose,
             accessibilityLabel={t('profile.transferDescription')}
           />
           {validHours ? <Text className="text-base" style={{ color: theme.text }}>{t('profile.transferSummary', { count: hours, name })}</Text> : null}
+          {uncertainIntent && !operationUnresolved ? (
+            <UncertainSendNotice isRepeat={Boolean(tenantId) && uncertainIntent === intentOf(hours, tenantId ?? '')} onReview={() => { onClose(); router.push('/(modals)/wallet'); }} />
+          ) : null}
           {operationUnresolved ? (
             <WalletReconciliationNotice onReview={() => { onClose(); router.push('/(modals)/wallet'); }} />
           ) : null}

@@ -63,6 +63,23 @@ final class WalletStatementAndDonationLimitTest extends TestCase
         }
     }
 
+    /** An administrator's change is stored as one type, whichever way the credits went. */
+    public function test_credits_an_administrator_took_off_are_not_called_a_grant(): void
+    {
+        $this->row(['receiver_id' => null, 'transaction_type' => 'admin_grant', 'description' => '[Admin Adjustment] Entered twice', 'amount' => 4]);
+
+        $row = $this->statement()[1];
+        $this->assertSame(['Change made by an administrator', '4.00', ''], [$row[1], $row[4], $row[5]]);
+    }
+
+    /** The hours were given back, so the line must not take them off the total. */
+    public function test_credits_a_partner_refused_net_to_nothing(): void
+    {
+        $this->row(['status' => 'cancelled', 'description' => 'refused by partner', 'amount' => 4]);
+
+        $this->assertSame(['4.00', '4.00'], array_slice($this->statement()[1], 4, 2));
+    }
+
     public function test_it_holds_every_source_and_honours_type_and_dates(): void
     {
         $tenantId = (int) DB::table('tenants')->insertGetId(['name' => 'Cork Timebank', 'slug' => 'w-' . uniqid(), 'is_active' => 1, 'created_at' => now()]);

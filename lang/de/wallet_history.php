@@ -14,7 +14,7 @@ return [
         'community_fund' => 'Gemeinschaftsfonds',
         'starting_balance' => 'Startguthaben',
         'opening_balance' => 'Guthaben aus deiner früheren Zeitbank',
-        'admin_grant' => 'Gutschrift durch die Verwaltung',
+        'admin_grant' => 'Änderung durch die Verwaltung',
         'volunteer' => 'Freiwilligenarbeit',
         'job_completion' => 'Aufgabe erledigt',
         'event_attendance_reward' => 'Teilnahme an einer Veranstaltung',

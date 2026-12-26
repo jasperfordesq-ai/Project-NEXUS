@@ -14,7 +14,7 @@ return [
         'community_fund' => 'Ciste Pobail',
         'starting_balance' => 'Iarmhéid tosaigh',
         'opening_balance' => 'Iarmhéid ó do bhanc ama roimhe seo',
-        'admin_grant' => 'Creidmheasanna ón riarthóir',
+        'admin_grant' => 'Athrú a rinne riarthóir',
         'volunteer' => 'Obair dheonach',
         'job_completion' => 'Post críochnaithe',
         'event_attendance_reward' => 'Freastal ar imeacht',

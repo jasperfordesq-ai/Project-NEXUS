@@ -14,7 +14,7 @@ return [
         'community_fund' => 'Fundusz Społeczny',
         'starting_balance' => 'Saldo początkowe',
         'opening_balance' => 'Saldo z poprzedniego banku czasu',
-        'admin_grant' => 'Godziny od administratora',
+        'admin_grant' => 'Zmiana wprowadzona przez administratora',
         'volunteer' => 'Wolontariat',
         'job_completion' => 'Praca ukończona',
         'event_attendance_reward' => 'Udział w wydarzeniu',

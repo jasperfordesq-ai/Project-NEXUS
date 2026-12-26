@@ -14,7 +14,7 @@ return [
         'community_fund' => 'Community fund',
         'starting_balance' => 'Starting balance',
         'opening_balance' => 'Balance from your previous timebank',
-        'admin_grant' => 'Admin grant',
+        'admin_grant' => 'Change made by an administrator',
         'volunteer' => 'Volunteering',
         'job_completion' => 'Job completed',
         'event_attendance_reward' => 'Event attendance',

@@ -116,6 +116,8 @@
     "uncertainTitle": "No sabemos con seguridad si los créditos se enviaron",
     "uncertainSame": "Es posible que los créditos ya se hayan enviado. Puedes intentarlo de nuevo con los mismos datos sin riesgo: no se enviarán dos veces.",
     "uncertainChanged": "Has cambiado los datos desde entonces. Es posible que los primeros créditos ya se hayan enviado, así que revisa tus transacciones antes de volver a enviar.",
+    "sentOnceTitle": "Los créditos se enviaron una sola vez",
+    "sentOnceMessage": "Ya habías intentado enviar estos créditos. Se descontaron de tu saldo una vez, no dos. Si querías hacer un segundo pago, envíalos de nuevo.",
     "confirmTransferTitle": "¿Enviar estos créditos?",
     "confirmTransferMessage": "Vas a enviar {{hours}} a {{name}}. Esta acción no se puede deshacer.",
     "confirmDonationTitle": "¿Donar estos créditos?",
@@ -159,6 +161,8 @@
     "community_delivery": "Entrega comunitaria"
   },
   "transactionDetail": {
+    "received": "Recibido",
+    "sent": "Enviado",
     "title": "Transacción",
     "notFound": "No se pudo encontrar esa transacción.",
     "failed": "No pudimos cargar esta transacción",
@@ -170,6 +174,5 @@
     "viewProfile": "Ver perfil",
     "sendMessage": "Enviar un mensaje",
     "viewExchange": "Ver el intercambio"
-  },
-  "hoursValue": "{{count}} h"
+  }
 }

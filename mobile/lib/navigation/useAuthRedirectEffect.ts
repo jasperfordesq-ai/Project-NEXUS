@@ -11,6 +11,7 @@ import {
   type AuthRedirectInput,
 } from './authRedirect';
 import { pendingRecoveryLinkStore } from './pendingRecoveryLinkStore';
+import { runningLinkOwner } from './runningLinkOwner';
 import type { NavigateToLinkResult } from '@/lib/utils/navigateToLink';
 import {
   pushLanding,
@@ -56,6 +57,12 @@ export function useAuthRedirectEffect(input: AuthRedirectEffectInput): void {
   // effect — that re-run is exactly the stale render this hook exists to survive.
   const callbacksRef = useRef(input);
   callbacksRef.current = input;
+
+  // Released when the navigator is away (a locked or paused app), so the router opens links again.
+  useEffect(() => {
+    runningLinkOwner.set(!isLoading && isAuthenticated);
+    return () => { runningLinkOwner.set(false); };
+  }, [isLoading, isAuthenticated]);
 
   useEffect(() => {
     // Names, in Sentry and the server log, a push tap that has just ended on Home.

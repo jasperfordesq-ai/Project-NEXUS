@@ -14,7 +14,7 @@ return [
         'community_fund' => 'صندوق المجتمع',
         'starting_balance' => 'الرصيد الابتدائي',
         'opening_balance' => 'رصيد من بنك الوقت السابق',
-        'admin_grant' => 'رصيد من الإدارة',
+        'admin_grant' => 'تغيير أجراه أحد المسؤولين',
         'volunteer' => 'عمل تطوعي',
         'job_completion' => 'عمل مكتمل',
         'event_attendance_reward' => 'حضور فعالية',

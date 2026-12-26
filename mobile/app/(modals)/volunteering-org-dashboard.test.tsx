@@ -565,6 +565,19 @@ describe('VolunteeringOrgDashboard', () => {
     expect(second[3]).toBe(first[3]);
   });
 
+  it('never says a deposit failed when it may have gone', async () => {
+    jest.mocked(depositOrganisationWallet).mockRejectedValueOnce(new Error('timeout'));
+    mockRouteParams = { id: '5', tab: 'wallet' };
+    const { getByPlaceholderText, getByTestId, getByText } = render(<VolunteeringOrgDashboard />);
+    fireEvent.changeText(getByPlaceholderText('Amount'), '9');
+    fireEvent.press(getByTestId('org-wallet-deposit'));
+    fireEvent.press(getByTestId('org-wallet-confirm-deposit'));
+    await waitFor(() => expect(getByTestId('wallet-uncertain')).toBeTruthy());
+    expect(getByText('actions.uncertainSame')).toBeTruthy();
+    fireEvent.changeText(getByPlaceholderText('Amount'), '8');
+    expect(getByText('actions.uncertainChanged')).toBeTruthy();
+  });
+
   it('forgets the key of a deposit the server clearly refused, so it is not blocked a day later', async () => {
     jest.mocked(depositOrganisationWallet)
       .mockRejectedValueOnce(new ApiResponseError(400, 'Not enough credits', undefined, 'VALIDATION_ERROR'))

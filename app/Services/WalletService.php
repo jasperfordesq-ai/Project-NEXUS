@@ -375,15 +375,6 @@ class WalletService
             throw new \InvalidArgumentException(__('api.wallet_transfer_amount_positive'));
         }
 
-        // Cap the transfer amount. The effective cap is the tenant's configured
-        // wallet.max_transfer (clamped to the platform ceiling), resolved via the
-        // single source of truth so the enforced limit matches what
-        // WalletController::config() advertises to the UI.
-        $maxTransferAmount = $this->maxTransferAmount();
-        if ($amount > $maxTransferAmount) {
-            throw new \InvalidArgumentException(__('api.wallet_transfer_amount_max', ['max' => rtrim(rtrim(number_format($maxTransferAmount, 2, '.', ''), '0'), '.')]));
-        }
-
         // Enforce reasonable decimal precision (max 2 decimal places)
         if (round($amount, 2) != $amount) {
             throw new \InvalidArgumentException(__('api.wallet_transfer_amount_precision'));
@@ -417,25 +408,6 @@ class WalletService
             throw new \RuntimeException(__('api.wallet_transfer_self_forbidden'));
         }
 
-        // Reject transfers to banned, suspended, or inactive accounts
-        if (!self::canReceiveCredits($receiver->status)) {
-            throw new \RuntimeException(__('api.wallet_transfer_recipient_inactive'));
-        }
-
-        // F-332: a transfer carries the sender's free-text description into the
-        // recipient's bell, push and email (NotifyTransactionCompleted), so a
-        // block in either direction refuses it before any credit moves — the
-        // same rule F-279 applied to ratings and F-070 to reviews. Checked
-        // before the safeguarding policy so a blocked member cannot probe it.
-        BlockUserService::assertNoBlockBetween($senderId, (int) $receiver->id);
-
-        app(SafeguardingInteractionPolicy::class)->assertLocalContactAllowed(
-            $senderId,
-            (int) $receiver->id,
-            $tenantId,
-            'wallet_transfer',
-        );
-
         // ── Idempotency / anti-double-submit guard ──
         // Re-implements the federation H6 pattern (see
         // FederationV2Controller::sendTransaction). The lockForUpdate below
@@ -462,11 +434,11 @@ class WalletService
         $fingerprint = $hasExplicitKey
             ? sha1('key:' . $explicitKey . '|' . $receiver->id . '|' . $amount . '|' . $description . '|' . ($actingUserId ?? 0))
             : sha1('content:' . $receiver->id . '|' . $amount . '|' . $description . '|' . ($actingUserId ?? 0));
-        $idemCacheKey = "wallettx:idem:{$tenantId}:{$senderId}:{$fingerprint}";
-        $idemTtl = $hasExplicitKey ? 86400 : 120;
 
         // Explicit mobile retry identities outlive cache eviction and process
         // restarts. Read the durable receipt before a potentially stale cache claim.
+        // 🔴 Also before every rule about sending: these credits have already gone, so
+        // a limit lowered or a member suspended or blocked since is not a refusal.
         $receiptQuery = fn () => DB::table('wallet_transfer_receipts')
             ->where('tenant_id', $tenantId)->where('sender_id', $senderId)
             ->where('fingerprint', $fingerprint);
@@ -475,6 +447,37 @@ class WalletService
                 ->where('tenant_id', $tenantId)->findOrFail($receipt->transaction_id);
             return $this->shown($original, $senderId);
         }
+
+        // Cap the transfer amount. The effective cap is the tenant's configured
+        // wallet.max_transfer (clamped to the platform ceiling), resolved via the
+        // single source of truth so the enforced limit matches what
+        // WalletController::config() advertises to the UI.
+        $maxTransferAmount = $this->maxTransferAmount();
+        if ($amount > $maxTransferAmount) {
+            throw new \InvalidArgumentException(__('api.wallet_transfer_amount_max', ['max' => rtrim(rtrim(number_format($maxTransferAmount, 2, '.', ''), '0'), '.')]));
+        }
+
+        // Reject transfers to banned, suspended, or inactive accounts
+        if (!self::canReceiveCredits($receiver->status)) {
+            throw new \RuntimeException(__('api.wallet_transfer_recipient_inactive'));
+        }
+
+        // F-332: a transfer carries the sender's free-text description into the
+        // recipient's bell, push and email (NotifyTransactionCompleted), so a
+        // block in either direction refuses it before any credit moves — the
+        // same rule F-279 applied to ratings and F-070 to reviews. Checked
+        // before the safeguarding policy so a blocked member cannot probe it.
+        BlockUserService::assertNoBlockBetween($senderId, (int) $receiver->id);
+
+        app(SafeguardingInteractionPolicy::class)->assertLocalContactAllowed(
+            $senderId,
+            (int) $receiver->id,
+            $tenantId,
+            'wallet_transfer',
+        );
+
+        $idemCacheKey = "wallettx:idem:{$tenantId}:{$senderId}:{$fingerprint}";
+        $idemTtl = $hasExplicitKey ? 86400 : 120;
 
         $claimed = true;
         try {

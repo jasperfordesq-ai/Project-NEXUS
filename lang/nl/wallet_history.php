@@ -14,7 +14,7 @@ return [
         'community_fund' => 'Gemeenschapsfonds',
         'starting_balance' => 'Beginsaldo',
         'opening_balance' => 'Saldo van je vorige tijdbank',
-        'admin_grant' => 'Uren van de beheerder',
+        'admin_grant' => 'Wijziging door een beheerder',
         'volunteer' => 'Vrijwilligerswerk',
         'job_completion' => 'Klus afgerond',
         'event_attendance_reward' => 'Deelname aan een evenement',

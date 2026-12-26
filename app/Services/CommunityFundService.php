@@ -438,7 +438,10 @@ class CommunityFundService
         } catch (\Throwable $e) {
             DB::rollBack();
             Log::error('CommunityFundService::receiveDonation error: ' . $e->getMessage());
-            return ['success' => false, 'error' => __('api.donation_failed')];
+
+            // Not `success => false`: that is answered as a refusal, and a client told
+            // "refused" may donate again. A fault while committing proves nothing.
+            throw $e;
         }
     }
 }

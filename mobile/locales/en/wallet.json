@@ -116,6 +116,8 @@
     "uncertainTitle": "We are not sure the credits went",
     "uncertainSame": "The credits may already have gone. It is safe to try again with the same details: they will not be sent twice.",
     "uncertainChanged": "You have changed the details since. The first credits may already have gone, so check your transactions before you send again.",
+    "sentOnceTitle": "The credits went once",
+    "sentOnceMessage": "You had already tried to send these credits. They left your balance once, not twice. If you meant a second payment, send it again.",
     "confirmTransferTitle": "Send these credits?",
     "confirmTransferMessage": "You are about to send {{hours}} to {{name}}. This cannot be undone.",
     "confirmDonationTitle": "Donate these credits?",
@@ -159,6 +161,8 @@
     "community_delivery": "Community delivery"
   },
   "transactionDetail": {
+    "received": "Received",
+    "sent": "Sent",
     "title": "Transaction",
     "notFound": "That transaction could not be found.",
     "failed": "We could not load this transaction",
@@ -170,6 +174,5 @@
     "viewProfile": "View profile",
     "sendMessage": "Send a message",
     "viewExchange": "View the exchange"
-  },
-  "hoursValue": "{{count}}h"
+  }
 }

@@ -14,7 +14,7 @@ return [
         'community_fund' => 'Fondo Comunitario',
         'starting_balance' => 'Saldo inicial',
         'opening_balance' => 'Saldo de tu banco de tiempo anterior',
-        'admin_grant' => 'Créditos de la administración',
+        'admin_grant' => 'Cambio hecho por la administración',
         'volunteer' => 'Voluntariado',
         'job_completion' => 'Trabajo terminado',
         'event_attendance_reward' => 'Asistencia a un evento',

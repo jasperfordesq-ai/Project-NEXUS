@@ -65,11 +65,10 @@ const ALLOWED_WITHOUT_SINGULAR = [
   'volunteering:swaps.all',
   'volunteering:swaps.received',
   'volunteering:swaps.sent',
-  'wallet:hoursValue',
   'wallet:signedHours',
 ];
 
-const BUDGET = 35;
+const BUDGET = 34;
 
 type Catalogue = Record<string, string>;
 

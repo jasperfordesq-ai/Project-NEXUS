@@ -116,7 +116,7 @@ function WalletTransactionScreenInner() {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 12 }} refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} tintColor={primary} colors={[primary]} />}>
         <RefreshFailedNotice error={error} onRetry={refresh} isRetrying={isLoading} />
         <Surface variant="default" className="gap-1 rounded-panel p-4" style={{ borderWidth: 1, borderColor: theme.borderSubtle }}>
-          <Text className="text-sm font-semibold" style={{ color: theme.textSecondary }}>{t(isCredit ? 'filter.received' : 'filter.sent')}</Text>
+          <Text className="text-sm font-semibold" style={{ color: theme.textSecondary }}>{t(isCredit ? 'transactionDetail.received' : 'transactionDetail.sent')}</Text>
           <Text
             accessibilityLabel={t('hoursAmount', { count: Math.abs(transaction.amount) })}
             className="text-4xl font-bold leading-[46px]"

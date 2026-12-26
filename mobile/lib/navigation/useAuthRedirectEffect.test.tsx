@@ -14,6 +14,7 @@
 import { renderHook } from '@testing-library/react-native';
 import { useAuthRedirectEffect, type AuthRedirectEffectInput } from './useAuthRedirectEffect';
 import { pendingRecoveryLinkStore } from './pendingRecoveryLinkStore';
+import { runningLinkOwner } from './runningLinkOwner';
 
 function harness(overrides: Partial<AuthRedirectEffectInput> = {}) {
   const navigate = jest.fn<'navigated' | 'external' | 'ignored', [string]>(() => 'navigated');
@@ -190,5 +191,16 @@ describe("useAuthRedirectEffect and the community's choice about the welcome ste
     });
     h.next({ welcomeStepsCompulsory: true });
     expect(h.replace).toHaveBeenCalledWith('/(modals)/onboarding');
+  });
+});
+
+describe('useAuthRedirectEffect and links that arrive while the app is running', () => {
+  it('takes them only while a member is signed in', () => {
+    const h = harness();
+    expect(runningLinkOwner.isTaken()).toBe(false);
+    h.next({ isLoading: false, isAuthenticated: true, pathname: '/home' });
+    expect(runningLinkOwner.isTaken()).toBe(true);
+    h.next({ isAuthenticated: false, pathname: '/login' });
+    expect(runningLinkOwner.isTaken()).toBe(false);
   });
 });

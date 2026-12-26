@@ -3,8 +3,14 @@
   "yourBalance": "D’iarmhéid",
   "balanceUnavailable": "Níorbh fhéidir linn d’iarmhéid a lódáil.",
   "hoursAmount_one": "{{count}} uair",
+  "hoursAmount_two": "{{count}} uair",
+  "hoursAmount_few": "{{count}} huaire",
+  "hoursAmount_many": "{{count}} n-uaire",
   "hoursAmount": "{{count}} uair",
   "hoursUnit_one": "uair",
+  "hoursUnit_two": "uair",
+  "hoursUnit_few": "huaire",
+  "hoursUnit_many": "n-uaire",
   "hoursUnit": "uair",
   "signedHours": "{{sign}}{{count}} u",
   "totals": "Faighte: {{received}} · Seolta: {{sent}}",
@@ -81,6 +87,9 @@
     "searching": "Ag cuardach…",
     "searchNobody": "Níor aimsíodh aon duine le “{{query}}”. Seiceáil an litriú nó bain triail as ainm eile.",
     "searchFound_one": "Aimsíodh {{count}} bhall",
+    "searchFound_two": "Aimsíodh {{count}} bhall",
+    "searchFound_few": "Aimsíodh {{count}} bhall",
+    "searchFound_many": "Aimsíodh {{count}} mball",
     "searchFound": "Aimsíodh {{count}} ball",
     "selectedRecipient": "Á sheoladh chuig",
     "change": "Athraigh",
@@ -116,6 +125,8 @@
     "uncertainTitle": "Nílimid cinnte ar seoladh na creidmheasanna",
     "uncertainSame": "B’fhéidir gur seoladh na creidmheasanna cheana féin. Tá sé sábháilte triail eile a bhaint as leis na sonraí céanna: ní sheolfar faoi dhó iad.",
     "uncertainChanged": "D’athraigh tú na sonraí ó shin. B’fhéidir gur seoladh na chéad chreidmheasanna cheana féin, mar sin seiceáil d’idirbhearta sula seolann tú arís.",
+    "sentOnceTitle": "Seoladh na creidmheasanna uair amháin",
+    "sentOnceMessage": "Bhain tú triail as na creidmheasanna seo a sheoladh cheana. Baineadh as d’iarmhéid iad uair amháin, ní faoi dhó. Má bhí an dara híocaíocht uait, seol arís iad.",
     "confirmTransferTitle": "Na creidmheasanna seo a sheoladh?",
     "confirmTransferMessage": "Tá tú ar tí {{hours}} a sheoladh chuig {{name}}. Ní féidir dul siar air seo.",
     "confirmDonationTitle": "Na creidmheasanna seo a bhronnadh?",
@@ -159,6 +170,8 @@
     "community_delivery": "Seachadadh pobail"
   },
   "transactionDetail": {
+    "received": "Faighte",
+    "sent": "Seolta",
     "title": "Idirbheart",
     "notFound": "Níorbh fhéidir an t-idirbheart sin a aimsiú.",
     "failed": "Níorbh fhéidir linn an t-idirbheart seo a lódáil",
@@ -170,6 +183,5 @@
     "viewProfile": "Féach ar an bpróifíl",
     "sendMessage": "Seol teachtaireacht",
     "viewExchange": "Féach ar an malartú"
-  },
-  "hoursValue": "{{count}} u"
+  }
 }

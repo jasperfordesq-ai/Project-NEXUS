@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
+import { isSignedOutOnlyLink } from '@/lib/navigation/authRedirect';
+import { runningLinkOwner } from '@/lib/navigation/runningLinkOwner';
 
 import { isCommunitySlug } from '@/lib/tenancy/communitySlug';
 import { isNativeWebHost } from '@/lib/utils/safeExternalLink';
@@ -274,7 +276,7 @@ function mayFallThroughToRouter(rawPath: string | null): boolean {
   return url.protocol === 'https:' && isNativeWebHost(url.hostname);
 }
 
-export function redirectSystemPath({ path }: RedirectEvent): string {
+export function redirectSystemPath({ path, initial }: RedirectEvent): string | null {
   // Refused before it reaches the router's query parser. Returning the app's root is the
   // safe answer: an oversized or malformed link is not one of ours.
   if (shouldRejectNativeLinkInput(path)) return '/';
@@ -288,7 +290,17 @@ export function redirectSystemPath({ path }: RedirectEvent): string {
     // Only push and in-app notification taps use the hand-off screen.
     if (isWellbeingStaffAlertLink(path)) return mayFallThroughToRouter(path) ? path ?? '/' : '/';
     const mapped = mapSystemPathToNativeRoute(path);
-    if (mapped) return mapped;
+    if (mapped) {
+      // The root navigator opens these too (runningLinkOwner.ts), so the router must not.
+      if (path && !isSignedOutOnlyLink(path)) {
+        // `null` tells the router to leave a link alone while the app is running.
+        if (!initial && runningLinkOwner.isTaken()) return null;
+        // One that starts the app: begin at the front door, as a tapped notification does.
+        // Sign-in and registration pages are for people the root navigator does not serve.
+        if (initial && !mapped.startsWith('/(auth)/')) return '/';
+      }
+      return mapped;
+    }
     // 🔴 F-496 — the mapper's `null` is a refusal as often as it is a miss. See
     // `mayFallThroughToRouter` for what is still allowed through and why.
     return mayFallThroughToRouter(path) ? path ?? '/' : '/';

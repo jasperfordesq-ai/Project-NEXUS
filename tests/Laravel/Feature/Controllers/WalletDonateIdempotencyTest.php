@@ -148,7 +148,7 @@ class WalletDonateIdempotencyTest extends TestCase
             }
         });
         $payload = ['recipient_type' => 'community_fund', 'amount' => 2, 'idempotency_key' => 'rollback-donation'];
-        $this->apiPost('/v2/wallet/donate', $payload)->assertStatus(400);
+        $this->apiPost('/v2/wallet/donate', $payload)->assertStatus(500);
         $this->assertEquals(10, $user->fresh()->balance);
         $this->assertSame(0, DB::table('credit_donations')->where('donor_id', $user->id)->count());
         $this->assertSame(0, DB::table('transactions')->where('sender_id', $user->id)->count());

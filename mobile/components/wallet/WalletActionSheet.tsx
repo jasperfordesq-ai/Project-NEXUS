@@ -18,6 +18,7 @@ import Input from '@/components/ui/Input';
 import { Button } from '@/components/ui/NativeButton';
 import { useConfirm } from '@/components/ui/useConfirm';
 import RecipientPicker, { recipientLabel } from '@/components/wallet/RecipientPicker';
+import UncertainSendNotice from '@/components/wallet/UncertainSendNotice';
 import WalletReconciliationNotice from '@/components/wallet/WalletReconciliationNotice';
 import { authenticatedApiIdentity } from '@/lib/api/client';
 import { describeApiError } from '@/lib/api/describeApiError';
@@ -26,7 +27,6 @@ import { donateWalletCredits, transferWalletCredits, type WalletUserSearchResult
 import * as Haptics from '@/lib/haptics';
 import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
-import { withAlpha } from '@/lib/utils/color';
 import { checkAmount, photoOf } from '@/lib/wallet/presentation';
 import { useRecipientSearch } from '@/lib/wallet/useRecipientSearch';
 import {
@@ -230,7 +230,9 @@ export default function WalletActionSheet({ action, visible, request, balance, m
     submittingRef.current = true;
     setIsSubmitting(true);
     onSendingChange(true);
-    setOutcome(null);
+    // Different details from a send that may have gone: its warning stays whatever becomes of this one.
+    const earlier = outcome?.kind === 'uncertain' && !isRepeat ? outcome : null;
+    setOutcome(earlier);
 
     const sending = { amount: checked.amount, note: note.trim(), to: recipient?.id ?? '' };
     let identity: Awaited<ReturnType<typeof authenticatedApiIdentity>> | null = null;
@@ -274,7 +276,7 @@ export default function WalletActionSheet({ action, visible, request, balance, m
         });
       }
       if (mountedRef.current) {
-        setOutcome(unresolved ? { kind: 'unresolved' } : uncertain ? { kind: 'uncertain', reason, intent } : { kind: 'refused', reason });
+        setOutcome(unresolved ? { kind: 'unresolved' } : uncertain ? { kind: 'uncertain', reason, intent } : earlier ? { ...earlier, reason } : { kind: 'refused', reason });
         onRefresh();
       }
       finish();
@@ -285,7 +287,8 @@ export default function WalletActionSheet({ action, visible, request, balance, m
     await completeWalletOperation(operation).catch(() => undefined);
     void Promise.resolve(Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)).catch(() => undefined);
     if (await mayReport()) {
-      showToast({
+      // A key that may have been used before: the server moved these credits once, now or earlier.
+      showToast(operation.uncertain ? { title: t('actions.sentOnceTitle'), description: t('actions.sentOnceMessage'), variant: 'success' } : {
         title: t(isTransfer ? 'actions.transferSuccessTitle' : 'actions.donationSuccessTitle'),
         description: t(isTransfer ? 'actions.transferSuccessMessage' : name ? 'actions.donationSuccessMessage' : 'actions.fundSuccessMessage', { hours, name }),
         variant: 'success',
@@ -418,17 +421,7 @@ export default function WalletActionSheet({ action, visible, request, balance, m
               <Text accessibilityRole="alert" className="text-base leading-6" style={{ color: theme.error }} testID="wallet-action-error">{outcome.reason}</Text>
             ) : null}
             {outcome?.kind === 'uncertain' ? (
-              <View accessibilityRole="alert" className="gap-2 rounded-panel-inner p-4" style={{ borderWidth: 1, borderColor: withAlpha(theme.warning, 0.45) }} testID="wallet-uncertain">
-                <Text className="text-base font-bold" style={{ color: theme.text }}>{t('actions.uncertainTitle')}</Text>
-                <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{outcome.reason}</Text>
-                <Text className="text-sm leading-5" style={{ color: theme.text }}>
-                  {t(isRepeat ? 'actions.uncertainSame' : 'actions.uncertainChanged')}
-                </Text>
-                <Button size="sm" variant="secondary" className="self-start" style={{ minHeight: 48 }} onPress={() => { close(); onReviewHistory(); }} testID="wallet-uncertain-review">
-                  <Ionicons name="receipt-outline" size={16} color={primary} />
-                  <Button.Label>{t('actions.reviewHistory')}</Button.Label>
-                </Button>
-              </View>
+              <UncertainSendNotice reason={outcome.reason} isRepeat={isRepeat} onReview={() => { close(); onReviewHistory(); }} />
             ) : null}
           </View>
         )}

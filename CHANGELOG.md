@@ -70,6 +70,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Phone app, links from outside**: a link followed from an email or a browser no longer opens its page twice, whether the app was open or closed, so Back works on the first press.
+- **Phone app, sending credits**: when the answer to an organisation deposit or a transfer to another community is lost, the app says the credits may have gone instead of saying it failed. Trying the same details again says they went once, and the warning stays when a different payment is refused.
+- **Credit transfers, all sites**: trying a finished transfer again is no longer refused because the recipient was suspended, blocked the sender or the limit was lowered in the meantime. A database fault during a donation to the community fund is no longer answered as a refusal.
+- **Wallet statement, all sites**: credits an administrator took off are no longer called a grant, and credits another platform refused no longer count as spent.
 - **Wallet history, all sites**: transactions were lost from the list when a member had credits from another community. Every transaction can now be reached, and the Received and Sent filters page on the server.
 - **Wallet, all sites**: credits sent to another community show who they went to instead of "Unknown"; an administrator's grants no longer count as that administrator's own spending; wording written by the system is shown in the reader's language; the statement covers every kind of transaction with exact amounts.
 - **Credit transfers, all sites**: a transfer that went through is no longer reported as failed when the database has a fault just afterwards, and a database fault is no longer answered as a refusal.

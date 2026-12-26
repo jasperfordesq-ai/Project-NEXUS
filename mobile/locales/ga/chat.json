@@ -46,6 +46,9 @@
       "balance": "D’iarmhéid",
       "hours": "{{count}} uair an chloig",
       "hours_one": "{{count}} uair an chloig",
+      "hours_two": "{{count}} uair an chloig",
+      "hours_few": "{{count}} huaire an chloig",
+      "hours_many": "{{count}} n-uaire an chloig",
       "hours_other": "{{count}} uair an chloig",
       "recent": "Idirbhearta le 30 lá anuas: {{total}}"
     }

@@ -9,6 +9,7 @@ import {
   mapSystemPathToNativeRoute,
   redirectSystemPath,
 } from './+native-intent';
+import { runningLinkOwner } from '@/lib/navigation/runningLinkOwner';
 
 describe('native intent route rewriting', () => {
   // A wallet notice about one transaction opens that transaction. Anything that is not a
@@ -47,7 +48,7 @@ describe('native intent route rewriting', () => {
     expect(mapSystemPathToNativeRoute('https://app.project-nexus.net/groups/90106')).toBe('/(modals)/group-detail?id=90106');
     expect(mapSystemPathToNativeRoute('https://app.project-nexus.net/hour-timebank/help/members/wallet/send_hours'))
       .toBe('/(modals)/help-guide?section=wallet&article=send_hours');
-    expect(redirectSystemPath({ path: 'https://app.project-nexus.net/groups/90106', initial: true }))
+    expect(redirectSystemPath({ path: 'https://app.project-nexus.net/groups/90106', initial: false }))
       .toBe('/(modals)/group-detail?id=90106');
     // A look-alike host is still not ours.
     expect(mapSystemPathToNativeRoute('https://app.project-nexus.net.evil.example/groups/90106')).toBeNull();
@@ -416,5 +417,35 @@ describe('wellbeing staff alert links', () => {
   it('still opens the organisation dashboard on its wellbeing tab', () => {
     expect(mapSystemPathToNativeRoute('/volunteering/org/5/dashboard?tab=wellbeing'))
       .toBe('/(modals)/volunteering-org-dashboard?tab=wellbeing&id=5');
+  });
+});
+
+describe('a link that arrives while the app is running', () => {
+  afterEach(() => { runningLinkOwner.set(false); });
+
+  it('is left to the root navigator once a member is signed in, so the page opens once', () => {
+    runningLinkOwner.set(true);
+    expect(redirectSystemPath({ path: 'https://app.project-nexus.net/hour-timebank/wallet', initial: false })).toBeNull();
+    expect(redirectSystemPath({ path: 'nexus://goals/5', initial: false })).toBeNull();
+  });
+
+  it('is opened by the router as before when nobody is signed in', () => {
+    expect(redirectSystemPath({ path: 'nexus://wallet', initial: false })).toBe('/(modals)/wallet');
+  });
+
+  it('starts the app at the front door, where the root navigator opens the link once', () => {
+    expect(redirectSystemPath({ path: 'nexus://wallet', initial: true })).toBe('/');
+    expect(redirectSystemPath({ path: 'https://app.project-nexus.net/hour-timebank/messages', initial: true })).toBe('/');
+    // Pages for people who are not signed in: nothing else would open these.
+    expect(redirectSystemPath({ path: 'nexus://register', initial: true })).toContain('register');
+    expect(redirectSystemPath({ path: 'nexus://reset-password?token=abc', initial: true })).toContain('reset-password');
+  });
+
+  it('keeps the links the root navigator does not follow for a signed-in member', () => {
+    runningLinkOwner.set(true);
+    // The root navigator drops these when signed in, so the router must still open them.
+    const verify = 'https://app.project-nexus.net/hour-timebank/verify-email?token=abc';
+    expect(redirectSystemPath({ path: verify, initial: false })).toContain('verify-email');
+    expect(redirectSystemPath({ path: 'https://evil.example/wallet', initial: false })).toBe('/');
   });
 });

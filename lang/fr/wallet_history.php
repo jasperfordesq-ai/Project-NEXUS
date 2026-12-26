@@ -14,7 +14,7 @@ return [
         'community_fund' => 'Fonds communautaire',
         'starting_balance' => 'Solde de départ',
         'opening_balance' => 'Solde de votre ancienne banque de temps',
-        'admin_grant' => 'Crédits de l’administration',
+        'admin_grant' => 'Modification par l’administration',
         'volunteer' => 'Bénévolat',
         'job_completion' => 'Travail terminé',
         'event_attendance_reward' => 'Participation à un événement',

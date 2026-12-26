@@ -658,6 +658,27 @@ describe('sending', () => {
     expect(mockStorage.size).toBe(0);
   });
 
+  /* The stored key replays the first payment, so "sent" alone would claim a second one was made. */
+  it('says the credits went once when the same details had been tried before', async () => {
+    jest.mocked(transferWalletCredits).mockRejectedValueOnce(offline());
+    const ui = await openTransfer();
+    await send(ui);
+    await send(ui);
+    expect(mockToast).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'The credits went once', variant: 'success' }));
+  });
+
+  it('keeps the warning about the first send when a different one is refused', async () => {
+    jest.mocked(transferWalletCredits)
+      .mockRejectedValueOnce(offline())
+      .mockRejectedValueOnce(new ApiResponseError(403, 'That member cannot receive credits.', undefined, 'SAFEGUARDING_CONTACT_RESTRICTED'));
+    const ui = await openTransfer();
+    await send(ui);
+    fireEvent.changeText(ui.getByTestId('wallet-amount'), '3');
+    await send(ui);
+    expect(ui.getByText('That member cannot receive credits.')).toBeTruthy();
+    expect(ui.getByText(/You have changed the details since/)).toBeTruthy();
+  });
+
   it('uses a new key when the details change', async () => {
     jest.mocked(transferWalletCredits).mockRejectedValueOnce(offline());
     const ui = await openTransfer();

@@ -98,17 +98,17 @@ class TransactionExportService
 
         foreach ($rows as $row) {
             $amount = number_format((float) $row['amount'], 2, '.', '');
-            // A partner's withdrawn delivery came in and went out again. The
-            // statement has one line for it, so it shows both and nets to nothing.
-            $withdrawn = $row['transaction_type'] === 'federation' && $row['status'] === 'cancelled';
+            // Cancelled credits moved and came back: a partner withdrew its delivery,
+            // or refused ours. One line shows both and nets to nothing.
+            $cancelled = $row['status'] === 'cancelled';
 
             $output .= $this->line([
                 $row['created_at'] === null ? '' : date('Y-m-d H:i', (int) strtotime($row['created_at'])),
                 WalletHistory::kindLabel(isset($row['federation']) ? 'federation' : (string) $row['transaction_type']),
                 (string) $row['description'],
                 (string) $row['other_user']['name'],
-                $row['type'] === 'debit' ? $amount : '',
-                $row['type'] === 'credit' || $withdrawn ? $amount : '',
+                $row['type'] === 'debit' || $cancelled ? $amount : '',
+                $row['type'] === 'credit' || $cancelled ? $amount : '',
                 __('wallet_history.status.' . $row['status']),
             ]);
         }

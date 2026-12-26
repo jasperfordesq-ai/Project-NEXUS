@@ -116,6 +116,8 @@
     "uncertainTitle": "Nous ne savons pas si les crédits sont partis",
     "uncertainSame": "Les crédits sont peut-être déjà partis. Vous pouvez réessayer sans risque avec les mêmes informations : ils ne seront pas envoyés deux fois.",
     "uncertainChanged": "Vous avez modifié les informations depuis. Les premiers crédits sont peut-être déjà partis : vérifiez vos transactions avant d’en envoyer d’autres.",
+    "sentOnceTitle": "Les crédits sont partis une seule fois",
+    "sentOnceMessage": "Vous aviez déjà essayé d’envoyer ces crédits. Ils ont été retirés de votre solde une fois, pas deux. Si vous vouliez faire un second paiement, envoyez-les de nouveau.",
     "confirmTransferTitle": "Envoyer ces crédits ?",
     "confirmTransferMessage": "Vous êtes sur le point d’envoyer {{hours}} à {{name}}. Cette action est irréversible.",
     "confirmDonationTitle": "Donner ces crédits ?",
@@ -159,6 +161,8 @@
     "community_delivery": "Livraison communautaire"
   },
   "transactionDetail": {
+    "received": "Reçu",
+    "sent": "Envoyé",
     "title": "Transaction",
     "notFound": "Cette transaction est introuvable.",
     "failed": "Nous n’avons pas pu charger cette transaction",
@@ -170,6 +174,5 @@
     "viewProfile": "Voir le profil",
     "sendMessage": "Envoyer un message",
     "viewExchange": "Voir l’échange"
-  },
-  "hoursValue": "{{count}} h"
+  }
 }
