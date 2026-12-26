@@ -43,7 +43,7 @@
     "subtitle": "Féach ar na comharthaí a mhúnlaíonn do chlú sa phobal.",
     "total": "Scór iomlán",
     "scoreValue": "{{score}} / {{max}}",
-    "percentile": "Peircintíl is airde: {{percentile}}",
+    "percentile": "Níos airde ná {{percentile}}% de na baill eile",
     "categoryScore": "{{score}} as {{max}}",
     "percent": "{{percent}}%",
     "insights": "Léargais",

@@ -43,7 +43,7 @@
     "subtitle": "See the signals that shape your community reputation.",
     "total": "Total score",
     "scoreValue": "{{score}} / {{max}}",
-    "percentile": "Top {{percentile}} percentile",
+    "percentile": "Higher than {{percentile}}% of other members",
     "categoryScore": "{{score}} of {{max}}",
     "percent": "{{percent}}%",
     "insights": "Insights",

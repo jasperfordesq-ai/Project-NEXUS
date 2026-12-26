@@ -70,7 +70,7 @@ jest.mock('react-i18next', () => ({
         'nexusScore.subtitle': 'See your reputation breakdown.',
         'nexusScore.total': 'Total score',
         'nexusScore.scoreValue': opts ? `${String(opts.score ?? 0)} / ${String(opts.max ?? 0)}` : '0 / 0',
-        'nexusScore.percentile': opts ? `Top ${String(opts.percentile ?? 0)} percentile` : 'Top 0 percentile',
+        'nexusScore.percentile': opts ? `Higher score than ${String(opts.percentile ?? 0)}% of members` : 'Higher score than 0% of members',
         'nexusScore.categoryScore': opts ? `${String(opts.score ?? 0)} of ${String(opts.max ?? 0)}` : '0 of 0',
         'nexusScore.percent': opts ? `${String(opts.percent ?? 0)}%` : '0%',
         'nexusScore.insights': 'Insights',
