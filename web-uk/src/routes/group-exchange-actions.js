@@ -82,25 +82,17 @@ async function callApi(token, method, path, data = undefined) {
   return callGroupExchangeApi(token, method, path, data);
 }
 
-// If the answer to declining is lost, it may have worked, and then the exchange can no
-// longer be opened to find out. Laravel accepts declining twice, so asking again settles it.
-async function callAgainIfUnanswered(...args) {
-  try {
-    return await callApi(...args);
-  } catch (error) {
-    if (!(error instanceof ApiOfflineError)) throw error;
-    return callApi(...args);
-  }
-}
-
-async function runAction(req, res, method, path, data, successRedirect, failureRedirect, call = callApi) {
+async function runAction(req, res, method, path, data, successRedirect, failureRedirect, askAgain = false) {
   const token = tokenFrom(req);
   if (!token) {
     return redirectTo(res, loginRedirect());
   }
 
   try {
-    const result = await call(token, method, path, data);
+    const result = await callApi(token, method, path, data).catch((error) => {
+      if (askAgain && error instanceof ApiOfflineError) return callApi(token, method, path, data);
+      throw error;
+    });
     const redirect = typeof successRedirect === 'function'
       ? successRedirect(result)
       : successRedirect;
@@ -394,6 +386,8 @@ router.post('/:id(\\d+)/confirm', asyncRoute(async (req, res) => {
 
 // Somebody taking part says no. Afterwards Laravel no longer lets them open the exchange,
 // so success goes to the list - and so does a refusal that means they cannot open it.
+// If the answer is lost it may have worked, and they could not open the exchange to find
+// out. Laravel accepts declining twice, so asking once more settles it.
 router.post('/:id(\\d+)/decline', asyncRoute(async (req, res) => {
   const id = Number(req.params.id);
   if (confirmFirst(req, res, 'decline_group_exchange', { cancelHref: `${GROUP_EXCHANGES_PATH}/${id}`, button: 'group_exchanges.decline_button', warning: 'govuk_alpha.confirm_action.decline_group_exchange_warning' })) return undefined;
@@ -407,7 +401,7 @@ router.post('/:id(\\d+)/decline', asyncRoute(async (req, res) => {
     (error) => ([403, 404].includes(Number(error && error.status))
       ? `${GROUP_EXCHANGES_PATH}?status=failed`
       : exchangeRedirect(id, 'failed')),
-    callAgainIfUnanswered
+    true
   );
 }));
 
