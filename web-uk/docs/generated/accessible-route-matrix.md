@@ -2,9 +2,9 @@
 
 Status: **Generated snapshot — structural route inventory, not certification**
 
-Generated: 2026-12-26T09:06:37.756Z
-Laravel commit SHA: `8bbc04efedf2696ec14beb3ba4f481c31d51c23f`
-Web UK repository commit SHA: `8bbc04efedf2696ec14beb3ba4f481c31d51c23f`
+Generated: 2026-12-26T09:29:06.066Z
+Laravel commit SHA: `4b158704923dcbd0d6c79cc48f73be168ff51543`
+Web UK repository commit SHA: `4b158704923dcbd0d6c79cc48f73be168ff51543`
 Laravel working tree dirty: yes
 Web UK repository working tree dirty: yes
 Provenance caveat: Laravel and Web UK repository working trees were dirty when generated. Commit SHAs identify HEAD only; generated content may include uncommitted changes from the dirty working trees.

@@ -5,9 +5,9 @@ Status: **Generated snapshot — static consumer inventory, not certification**
 Generated from `src/lib/api.js`, routed Web UK consumers, tests, and Laravel `openapi.json`.
 This is static evidence: an OpenAPI match or test reference does not prove runtime behavior, role policy, side effects, cleanup, or frontend parity.
 
-- Generated: 2026-12-26T09:11:59.856Z
-- Laravel commit SHA: `e9246a0e3e133414a68186233fa606f77bd9a17e`
-- Web UK repository commit SHA: `e9246a0e3e133414a68186233fa606f77bd9a17e`
+- Generated: 2026-12-26T09:29:07.115Z
+- Laravel commit SHA: `4b158704923dcbd0d6c79cc48f73be168ff51543`
+- Web UK repository commit SHA: `4b158704923dcbd0d6c79cc48f73be168ff51543`
 - Laravel working tree dirty: yes
 - Web UK repository working tree dirty: yes
 - Provenance caveat: Laravel and Web UK repository working trees were dirty when generated. Commit SHAs identify HEAD only; generated content may include uncommitted changes from the dirty working trees.
