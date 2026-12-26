@@ -103,6 +103,27 @@ class PrerenderServiceTest extends TestCase
         }
     }
 
+    public function test_inventory_skips_dot_directories_and_unopenable_directories(): void
+    {
+        $this->writeSnapshot('example.com/about/index.html', '<html><body><h1>Hi</h1></body></html>');
+        $this->writeSnapshot('.failure-update-1-1/index.html', '<html></html>');
+        $locked = $this->tmpCache . '/example.com/locked';
+        mkdir($locked, 0777, true);
+        file_put_contents($locked . '/index.html', '<html></html>');
+        chmod($locked, 0000);
+
+        try {
+            if (is_readable($locked)) {
+                $this->markTestSkipped('Directory permissions are not enforced for this user.');
+            }
+            $rows = (new PrerenderService())->inventory(null, false);
+        } finally {
+            chmod($locked, 0777);
+        }
+
+        $this->assertSame(['/about'], array_column($rows, 'route'));
+    }
+
     public function test_inventory_lists_snapshot_with_age_staleness(): void
     {
         $this->writeSnapshot('example.com/about/index.html', '<html><body><h1>Hi</h1></body></html>');
