@@ -29,6 +29,7 @@ const { requireAuth } = require('../middleware/auth');
 const { asyncRoute } = require('../lib/routeHelpers');
 const { requireGroupTool } = require('../lib/group-tool-access');
 const { getRequestIntlLocale } = require('../lib/request-intl-locale');
+const { topPercent } = require('../lib/top-percent');
 const {
   NS, text, positiveInteger, objectFrom, isAuthError,
   redirectWithStatus, loginRedirect, translator, statusBanner, dateTimeLabel, sendDownload
@@ -110,7 +111,7 @@ function normalizeDashboard(payload) {
       avgMembers: num(comparative.avg_members),
       yourActivity: num(comparative.your_activity),
       avgActivity: num(comparative.avg_activity),
-      percentileRank: num(comparative.percentile_rank ?? comparative.percentile)
+      topPercent: topPercent(num(comparative.percentile_rank ?? comparative.percentile))
     }
   };
 }

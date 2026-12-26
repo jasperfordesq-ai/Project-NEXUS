@@ -61,7 +61,7 @@ describe('analytics dashboard', () => {
     expect(res.text).toContain('2026-09');
     expect(res.text).toContain('href="/groups/974/analytics/export/members"');
     expect(res.text).toContain('href="/groups/974/analytics/export/activity"');
-    expect(res.text).toContain(t('govuk_alpha_group_tools.analytics.percentile_value', { pct: 80 }));
+    expect(res.text).toContain(t('govuk_alpha_group_tools.analytics.percentile_value', { pct: 20 }));
   });
 
   it('changes the period with a GET filter', async () => {

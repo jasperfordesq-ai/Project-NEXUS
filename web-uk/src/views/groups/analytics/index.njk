@@ -57,7 +57,7 @@
             { key: { text: t(k + "average") + " (" + t(k + "your_members") + ")" }, value: { text: d.comparative.avgMembers | string } },
             { key: { text: t(k + "your_activity") }, value: { text: d.comparative.yourActivity | string } },
             { key: { text: t(k + "average") + " (" + t(k + "your_activity") + ")" }, value: { text: d.comparative.avgActivity | string } },
-            { key: { text: t(k + "percentile_rank") }, value: { text: t(k + "percentile_value", { pct: d.comparative.percentileRank }) } }
+            { key: { text: t(k + "percentile_rank") }, value: { text: t(k + "percentile_value", { pct: d.comparative.topPercent }) } }
           ]
         }) }}
 

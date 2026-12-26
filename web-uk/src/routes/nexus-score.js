@@ -7,6 +7,7 @@ const express = require('express');
 const { callGamificationApi, ApiError } = require('../lib/api');
 const { asyncRoute } = require('../lib/routeHelpers');
 const { getRequestIntlLocale } = require('../lib/request-intl-locale');
+const { memberTopPercent } = require('../lib/top-percent');
 
 const router = express.Router();
 
@@ -124,14 +125,14 @@ function normalizeScoreOverview(result, t) {
   const tierName = textFrom(tier.name) || (typeof payload.tier === 'string' ? textFrom(payload.tier) : '');
   const tierIcon = textFrom(tier.icon);
   const scoreLabel = `${tierIcon ? `${tierIcon} ` : ''}${t('nexus_score.out_of', { score: formatInteger(total), max: formatInteger(max) })}`;
-  const hasPercentile = payload.percentile !== null && payload.percentile !== undefined && payload.percentile !== '';
+  const topPercent = memberTopPercent(payload.percentile);
   const insights = (Array.isArray(payload.insights) ? payload.insights : []).map(labelFromInsight).filter(Boolean);
 
   return {
     hasScore,
     scoreLabel,
     tierName,
-    percentileLabel: hasPercentile ? t('nexus_score.percentile', { percent: intFrom(payload.percentile) }) : '',
+    percentileLabel: topPercent === null ? '' : t('nexus_score.percentile', { percent: topPercent }),
     breakdownRows: normalizeBreakdownRows(payload.breakdown, t),
     insights
   };

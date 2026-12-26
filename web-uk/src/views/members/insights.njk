@@ -36,9 +36,9 @@
               {{ govukTag({ text: nexusScore.tierLabel, classes: "govuk-tag--purple" }) }}
             </p>
           {% endif %}
-          {% if nexusScore.percentile > 0 %}
-            <p class="govuk-body govuk-!-margin-bottom-2">{{ t("govuk_alpha_members.insights.nexus_percentile", { percentile: nexusScore.percentile }) }}</p>
-            <progress class="nexus-alpha-progress" value="{{ nexusScore.percentile }}" max="100" aria-label="{{ t('govuk_alpha_members.insights.nexus_percentile_aria', { percentile: nexusScore.percentile }) }}">{{ nexusScore.percentile }}%</progress>
+          {% if nexusScore.topPercent %}
+            <p class="govuk-body govuk-!-margin-bottom-2">{{ t("govuk_alpha_members.insights.nexus_percentile", { percentile: nexusScore.topPercent }) }}</p>
+            <progress class="nexus-alpha-progress" value="{{ nexusScore.percentile }}" max="100" aria-hidden="true"></progress>
           {% endif %}
           {% if isOwnProfile %}
             <p class="govuk-body govuk-!-margin-top-2 govuk-!-margin-bottom-0">{{ t("govuk_alpha_members.insights.nexus_own_hint") }}</p>

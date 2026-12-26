@@ -4193,7 +4193,7 @@ describe('shared accessible frontend shell', () => {
           data: {
             total_score: 645,
             max_score: 1000,
-            percentile: 18,
+            percentile: 82,
             tier: { name: 'Advanced', icon: 'Star' },
             breakdown: {
               engagement: { score: 120, max: 200, percentage: 60 },
@@ -12825,7 +12825,7 @@ describe('shared accessible frontend shell', () => {
         nexus_score: {
           total_score: 812.4,
           tier: 'advanced',
-          percentile: 12
+          percentile: 88
         },
         stats: {
           listings_count: 4,
@@ -12866,7 +12866,7 @@ describe('shared accessible frontend shell', () => {
     expect(signed.text).toContain('out of 1,000');
     expect(signed.text).toContain('Advanced');
     expect(signed.text).toContain('Top 12% of members in this community.');
-    expect(signed.text).toContain('value="12"');
+    expect(signed.text).toContain('value="88"');
     expect(signed.text).toContain('Activity');
     expect(signed.text).toContain('Hours given');
     expect(signed.text).toContain('42.5');

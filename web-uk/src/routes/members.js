@@ -69,6 +69,7 @@ const { getRequestIntlLocale } = require('../lib/request-intl-locale');
 const { getRequestProfile } = require('../lib/request-profile');
 const { flagEnabled, resolveBackendMediaUrl } = require('../lib/accessible-shell');
 const { isNewMember } = require('../lib/new-member');
+const { memberTopPercent } = require('../lib/top-percent');
 const { profileAvailabilityFrom, profileActivityFrom } = require('../lib/profile-sections');
 const {
   KEY: CONCERN_REPORT_KEY,
@@ -569,7 +570,8 @@ function normalizeInsightsProfile(profile, t, formatNumber) {
             `govuk_alpha_members.insights.tier_${String(nexusScore.tier || '').trim().toLowerCase().replaceAll(' ', '_')}`,
             titleLabel(nexusScore.tier)
           ),
-          percentile: boundedInteger(nexusScore.percentile, 0, 0, 100)
+          percentile: boundedInteger(nexusScore.percentile, 0, 0, 100),
+          topPercent: memberTopPercent(nexusScore.percentile)
         }
       : null,
     stats: {
