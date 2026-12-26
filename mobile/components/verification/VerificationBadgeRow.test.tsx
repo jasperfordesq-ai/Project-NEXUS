@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { render, waitFor } from '@testing-library/react-native';
+import { act, render, waitFor } from '@testing-library/react-native';
 
 let mockVerificationEnabled = true;
 jest.mock('@/lib/context/TenantContext', () => ({ useOptionalPrimaryColor: () => '#006FEE', useOptionalTenantContext: () => ({ tenant: { features: { identity_verification: mockVerificationEnabled } } }) }));
@@ -133,6 +133,29 @@ describe('VerificationBadgeRow', () => {
 
     expect(mockGetUserVerificationBadges).not.toHaveBeenCalled();
     expect(getByText('Not ID verified')).toBeTruthy();
+  });
+
+  it('keeps a badge it has read when reading again fails, but not for somebody else', async () => {
+    mockGetUserVerificationBadges.mockResolvedValueOnce([{ id: 1, type: 'an_unknown_type', label: 'Checked by us' }]).mockRejectedValue(new Error('Network'));
+    const screen = render(<VerificationBadgeRow userId={5} refreshKey={1} />);
+    await waitFor(() => expect(screen.toJSON()).not.toBeNull());
+    screen.rerender(<VerificationBadgeRow userId={5} refreshKey={2} />);
+    await waitFor(() => expect(mockGetUserVerificationBadges).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect(screen.toJSON()).not.toBeNull();
+    screen.rerender(<VerificationBadgeRow userId={6} refreshKey={2} />);
+    await act(async () => {});
+    expect(screen.toJSON()).toBeNull();
+  });
+
+  it('says nothing while it asks again after a failure', async () => {
+    mockGetUserVerificationBadges.mockRejectedValueOnce(new Error('Network')).mockReturnValue(new Promise(() => {}));
+    const screen = render(<VerificationBadgeRow userId={5} showUnverified refreshKey={1} />);
+    await act(async () => {});
+    screen.rerender(<VerificationBadgeRow userId={5} showUnverified refreshKey={2} />);
+    await act(async () => {});
+    expect(mockGetUserVerificationBadges).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('Not ID verified')).toBeNull();
   });
 
   it('can suppress the unverified label for dense layouts', async () => {

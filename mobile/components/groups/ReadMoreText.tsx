@@ -13,7 +13,7 @@ import { useTheme } from '@/lib/hooks/useTheme';
 const LINES = 4;
 
 /** Text that may be long: cut to a few lines only when there is a button to read the rest. */
-export default function ReadMoreText({ text, className }: { text: string; className: string }) {
+export default function ReadMoreText({ text, className, selectable = false }: { text: string; className: string; selectable?: boolean }) {
   const { t } = useTranslation(['groups']);
   const theme = useTheme();
   const [open, setOpen] = useState(false);
@@ -21,7 +21,7 @@ export default function ReadMoreText({ text, className }: { text: string; classN
 
   return (
     <View>
-      <Text className={className} style={{ color: theme.textSecondary }} numberOfLines={isLong && !open ? LINES : undefined}>
+      <Text selectable={selectable} className={className} style={{ color: theme.textSecondary }} numberOfLines={isLong && !open ? LINES : undefined}>
         {text}
       </Text>
       {isLong ? (

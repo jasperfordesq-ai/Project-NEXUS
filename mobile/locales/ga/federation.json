@@ -183,7 +183,7 @@
       "reach": {
         "all": "Gach sroichint",
         "local_only": "Áitiúil amháin",
-        "remote_ok": "Iarchéim",
+        "remote_ok": "Cabhair ó chian ar fáil",
         "travel_ok": "Is féidir taisteal"
       }
     },

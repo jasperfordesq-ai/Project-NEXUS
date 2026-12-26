@@ -4,6 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
+import { FlatList } from 'react-native';
 import { fireEvent, render, waitFor, act } from '@testing-library/react-native';
 
 const mockUseApi = jest.fn();
@@ -12,7 +13,7 @@ const mockGetMember = jest.fn();
 let mockRouteParams: Record<string, string> = {};
 
 jest.mock('expo-router', () => ({
-  useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
+  useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), isFocused: () => true, setOptions: jest.fn() }),
   useFocusEffect: jest.fn(),
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => false) },
   useLocalSearchParams: () => mockRouteParams,
@@ -43,9 +44,15 @@ jest.mock('@expo/vector-icons', () => ({
 jest.mock('@/components/ModalErrorBoundary', () => ({ children }: { children: React.ReactNode }) => children);
 jest.mock('@/components/ui/AppTopBar', () => {
   const { Text } = require('react-native');
-  return function MockAppTopBar({ title }: { title: string }) {
-    return <Text>{title}</Text>;
+  return function MockAppTopBar({ title, onBack }: { title: string; onBack?: () => void }) {
+    return <Text testID="top-bar" onPress={onBack}>{title}</Text>;
   };
+});
+jest.mock('@/components/ui/ConfirmDialog', () => {
+  const { Text } = require('react-native');
+  return ({ visible, confirmLabel, onConfirm }: { visible: boolean; confirmLabel: string; onConfirm: () => void }) => (
+    visible ? <Text onPress={onConfirm}>{confirmLabel}</Text> : null
+  );
 });
 jest.mock('@/components/ui/LoadingSpinner', () => () => null);
 // Stable references so screens that put `show` in a useCallback/useEffect
@@ -107,6 +114,8 @@ jest.mock('@/lib/api/members', () => ({
   getMember: (...args: unknown[]) => mockGetMember(...args),
 }));
 
+import { router } from 'expo-router';
+import { getMySavedCollections, getSavedCollectionItems, removeSavedItem } from '@/lib/api/savedCollections';
 import ProfileCollectionsScreen from './profile-collections';
 
 beforeEach(() => {
@@ -181,6 +190,119 @@ describe('ProfileCollectionsScreen', () => {
     act(() => { fireEvent.press(create); fireEvent.press(create); });
     expect(mockCreateSavedCollection).toHaveBeenCalledTimes(1);
     await act(async () => { finish({ data: { id: 1 } }); });
+  });
+
+  describe('an open collection', () => {
+    const saved = (id: number, item_type: string) => ({ id, item_type, item_id: 40 + id, note: null, saved_at: '2026-12-01T10:00:00Z', preview: { title: `Saved ${item_type}` } });
+    const refreshList = jest.fn();
+
+    beforeEach(() => {
+      jest.mocked(removeSavedItem).mockReset().mockResolvedValue({} as never);
+      const list = { data: [{ id: 1, name: 'Weekend projects', color: '#6366f1', items_count: 2, is_public: true }] };
+      const contents = { data: { items: [saved(1, 'listing'), saved(2, 'article')] }, meta: { last_page: 1 } };
+      const nothing = { data: null, isLoading: false, error: null, refresh: jest.fn() };
+      mockUseApi.mockImplementation((_fetchFn: unknown, deps: unknown[], options?: { enabled?: boolean }) => (
+        options?.enabled === false ? nothing : { ...nothing, data: deps[0] === 1 ? contents : list, refresh: refreshList }
+      ));
+    });
+
+    it('removes an item once the question is answered', async () => {
+      const screen = render(<ProfileCollectionsScreen />);
+      fireEvent.press(screen.getByText('Weekend projects'));
+      fireEvent.press(screen.getAllByText('collections.removeItem')[0]);
+      expect(removeSavedItem).not.toHaveBeenCalled();
+      await act(async () => { fireEvent.press(screen.getByText('collections.remove')); });
+      expect(removeSavedItem).toHaveBeenCalledWith(1);
+      expect(screen.queryByText('Saved listing')).toBeNull();
+      expect(screen.getByText('1 items')).toBeTruthy();
+    });
+
+    describe('with more items than one page holds', () => {
+      let stored: number[];
+      beforeEach(() => {
+        stored = Array.from({ length: 50 }, (_, index) => index + 1);
+        mockUseApi.mockImplementation((...args: unknown[]) => jest.requireActual('@/lib/hooks/useApi').useApi(...args));
+        jest.mocked(getMySavedCollections).mockReset().mockResolvedValue({ data: [{ id: 1, name: 'Weekend projects', color: '#6366f1', items_count: 50, is_public: true }] } as never);
+        jest.mocked(getSavedCollectionItems).mockReset().mockImplementation(async (_id, page = 1, size = 20) => ({
+          data: { items: stored.slice((page - 1) * size, page * size).map((id) => saved(id, 'listing')) },
+          meta: { current_page: page, last_page: Math.ceil(stored.length / size) },
+        }) as never);
+        jest.mocked(removeSavedItem).mockImplementation(async (id) => { stored = stored.filter((one) => one !== id); });
+      });
+
+      const settle = () => act(async () => {});
+      const rows = (screen: ReturnType<typeof render>) => (screen.UNSAFE_getByType(FlatList).props.data as { id: number }[]).map((item) => item.id);
+      async function openIt() {
+        const screen = render(<ProfileCollectionsScreen />);
+        await settle();
+        await act(async () => { fireEvent.press(screen.getByText('Weekend projects')); });
+        return screen;
+      }
+      const more = async (screen: ReturnType<typeof render>) => { await act(async () => { fireEvent.press(screen.getByText('collections.loadMoreItems')); }); };
+      async function remove(screen: ReturnType<typeof render>, index: number) {
+        fireEvent.press(screen.getAllByText('collections.removeItem')[index]);
+        await act(async () => { fireEvent.press(screen.getByText('collections.remove')); });
+      }
+
+      it('adds each page once', async () => {
+        const screen = await openIt();
+        await more(screen);
+        expect(rows(screen)).toEqual(stored.slice(0, 40));
+      });
+
+      it('misses nothing after a removal', async () => {
+        const screen = await openIt();
+        await more(screen);
+        await remove(screen, 2);
+        expect(getMySavedCollections).toHaveBeenCalledTimes(2);
+        await more(screen);
+        await more(screen);
+        expect(rows(screen)).toEqual(stored);
+        expect(stored).toHaveLength(49);
+      });
+
+      it('shows nothing twice when more is loaded while a slow removal is on its way', async () => {
+        let finish!: () => void;
+        jest.mocked(removeSavedItem).mockImplementationOnce((id) => new Promise<void>((resolve) => { finish = () => { stored = stored.filter((one) => one !== id); resolve(); }; }));
+        const screen = await openIt();
+        await remove(screen, 2);
+        await more(screen);
+        await act(async () => { finish(); });
+        await more(screen);
+        await more(screen);
+        expect(rows(screen)).toEqual(stored);
+      });
+
+      it('brings back neither of two items removed one after the other', async () => {
+        const finish: (() => void)[] = [];
+        jest.mocked(removeSavedItem).mockImplementation((id) => new Promise<void>((resolve) => { finish.push(() => { stored = stored.filter((one) => one !== id); resolve(); }); }));
+        const screen = await openIt();
+        await more(screen);
+        await remove(screen, 0);
+        await remove(screen, 1);
+        await act(async () => { finish[0](); });
+        await act(async () => { finish[1](); });
+        expect(rows(screen)).toEqual(stored.slice(0, 20));
+      });
+    });
+
+    it('offers Open only where the app has somewhere to go', () => {
+      const screen = render(<ProfileCollectionsScreen />);
+      fireEvent.press(screen.getByText('Weekend projects'));
+      expect(screen.getByText('Saved article')).toBeTruthy();
+      expect(screen.getAllByText('collections.openItem')).toHaveLength(1);
+      fireEvent.press(screen.getByText('collections.openItem'));
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/exchange-detail', params: { id: '41' } });
+    });
+
+    it('can be left again when a link opened it', () => {
+      mockRouteParams = { collectionId: '1' };
+      const screen = render(<ProfileCollectionsScreen />);
+      expect(screen.getByText('Saved listing')).toBeTruthy();
+      fireEvent.press(screen.getByTestId('top-bar'));
+      expect(screen.queryByText('Saved listing')).toBeNull();
+      expect(screen.getByText('Weekend projects')).toBeTruthy();
+    });
   });
 
   describe('F-198: public collections are named only from the server', () => {

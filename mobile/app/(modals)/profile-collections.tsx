@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { useConfirm } from '@/components/ui/useConfirm';
-import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
@@ -81,26 +81,49 @@ function ProfileCollectionsInner() {
   );
   const collections = useMemo(() => collectionsQuery.data?.data ?? [], [collectionsQuery.data?.data]);
 
+  // The collection a link names is opened once. Opening it whenever none was open made Back
+  // reopen it, so the member could never leave.
+  const openedFromLink = useRef(false);
   useEffect(() => {
-    if (!params.collectionId || selectedCollection || collections.length === 0) return;
+    if (!params.collectionId || openedFromLink.current || collections.length === 0) return;
+    openedFromLink.current = true;
     const match = collections.find((collection) => String(collection.id) === String(params.collectionId));
     if (match) setSelectedCollection(match);
-  }, [collections, params.collectionId, selectedCollection]);
+  }, [collections, params.collectionId]);
 
+  /** Goes up to read the list again from its first page, whichever page is open. */
+  const [itemsReload, setItemsReload] = useState(0);
+  const removedIds = useRef(new Set<SavedItem['id']>());
   const itemsQuery = useApi(
     () => getSavedCollectionItems(selectedCollection?.id ?? '', itemPage, 20),
-    [selectedCollection?.id, itemPage],
+    [selectedCollection?.id, itemPage, itemsReload],
     { enabled: Boolean(selectedCollection?.id) },
   );
 
   useEffect(() => {
     const payload = itemsQuery.data?.data;
     if (!payload?.items) return;
-    setItems((current) => (itemPage === 1 ? payload.items : [...current, ...payload.items]));
+    // Going back to the first page, the page fetched before is still here for a moment.
+    if ((itemsQuery.data?.meta?.current_page ?? itemPage) !== itemPage) return;
+    // A page that set out before a removal can still list what has gone.
+    const fresh = payload.items.filter((item) => !removedIds.current.has(item.id));
+    setItems((current) => {
+      if (itemPage === 1) return fresh;
+      const shown = new Set(current.map((item) => item.id));
+      return [...current, ...fresh.filter((item) => !shown.has(item.id))];
+    });
   }, [itemPage, itemsQuery.data]);
 
   const totalPages = itemsQuery.data?.meta?.last_page ?? itemsQuery.data?.meta?.total_pages ?? 1;
   const canLoadMoreItems = itemPage < totalPages;
+  // Read when a removal finishes, which may be long after it was pressed.
+  const moreToCome = useRef(false);
+  moreToCome.current = canLoadMoreItems || itemsQuery.isLoading;
+
+  function reloadItems() {
+    setItemPage(1);
+    setItemsReload((current) => current + 1);
+  }
 
   function openCollection(collection: SavedCollection) {
     setSelectedCollection(collection);
@@ -129,7 +152,12 @@ function ProfileCollectionsInner() {
   async function performRemoveItem(item: SavedItem) {
     try {
       await removeSavedItem(item.id);
+      removedIds.current.add(item.id);
       setItems((current) => current.filter((candidate) => candidate.id !== item.id));
+      setSelectedCollection((current) => (current ? { ...current, items_count: Math.max(0, current.items_count - 1) } : current));
+      collectionsQuery.refresh();
+      // The rest have each moved up a place, so the next page would now start one too late.
+      if (moreToCome.current) reloadItems();
     } catch (err) {
       showToast({ title: t('common:errors.alertTitle'), description: describeApiError(err, t('collections.removeFailed')), variant: 'danger' });
     }
@@ -173,7 +201,7 @@ function ProfileCollectionsInner() {
           data={items}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
-          refreshControl={<RefreshControl refreshing={itemsQuery.isLoading && itemPage === 1} onRefresh={() => { setItemPage(1); itemsQuery.refresh(); }} tintColor={primary} colors={[primary]} />}
+          refreshControl={<RefreshControl refreshing={itemsQuery.isLoading && itemPage === 1} onRefresh={reloadItems} tintColor={primary} colors={[primary]} />}
           ListHeaderComponent={
             <HeroCard variant="default" className="mb-4 overflow-hidden rounded-panel p-0">
               <View className="h-1" style={{ backgroundColor: selectedCollection.color || primary }} />
@@ -225,6 +253,9 @@ function ProfileCollectionsInner() {
             ) : null
           }
         />
+        {/* 🔴 Without this here, Remove asked nothing and did nothing: the question was only ever
+            drawn on the list of collections, which this view replaces. */}
+        {confirmDialog}
       </SafeAreaView>
     );
   }
@@ -381,10 +412,7 @@ function SavedItemRow({ item, canRemove, onRemove }: { item: SavedItem; canRemov
   const theme = useTheme();
   const title = item.preview?.title || t('collections.fallbackItemTitle', { type: item.item_type, id: item.item_id });
 
-  const openItem = useCallback(() => {
-    const target = getSavedItemTarget(item);
-    if (target) router.push(target as unknown as Href);
-  }, [item]);
+  const target = getSavedItemTarget(item);
 
   return (
     <Surface variant="secondary" className="mb-3 rounded-panel px-4 py-4">
@@ -401,10 +429,13 @@ function SavedItemRow({ item, canRemove, onRemove }: { item: SavedItem; canRemov
             <Text className="text-sm" style={{ color: theme.textSecondary }} numberOfLines={3}>{item.note}</Text>
           ) : null}
           <View className="flex-row flex-wrap gap-2">
-            <HeroButton size="sm" variant="secondary" onPress={openItem}>
-              <Ionicons name="open-outline" size={15} color={primary} />
-              <HeroButton.Label>{t('collections.openItem')}</HeroButton.Label>
-            </HeroButton>
+            {/* Only where there is somewhere to go: a button that does nothing is worse than none. */}
+            {target ? (
+              <HeroButton size="sm" variant="secondary" onPress={() => router.push(target)}>
+                <Ionicons name="open-outline" size={15} color={primary} />
+                <HeroButton.Label>{t('collections.openItem')}</HeroButton.Label>
+              </HeroButton>
+            ) : null}
             {canRemove ? (
               <HeroButton size="sm" variant="danger-soft" onPress={onRemove}>
                 <Ionicons name="trash-outline" size={15} color={theme.error} />
@@ -446,8 +477,7 @@ function getSavedItemTarget(item: SavedItem): Href | null {
       return { pathname: '/(modals)/event-detail', params: { id: String(item.item_id) } } as unknown as Href;
     case 'group':
       return { pathname: '/(modals)/group-detail', params: { id: String(item.item_id) } } as unknown as Href;
-    case 'article':
-      return { pathname: '/(modals)/blog-post', params: { id: String(item.item_id) } } as unknown as Href;
+    // An article is known to the app by its web name, which a saved item does not carry.
     case 'marketplace_listing':
       return { pathname: '/(modals)/marketplace-detail', params: { id: String(item.item_id) } } as unknown as Href;
     case 'job':

@@ -183,7 +183,7 @@
       "reach": {
         "all": "Alcance total",
         "local_only": "Somente locais",
-        "remote_ok": "Remoto ok",
+        "remote_ok": "Pode ajudar à distância",
         "travel_ok": "Pode viajar"
       }
     },

@@ -120,12 +120,19 @@ export function getMember(id: number): Promise<{ data: Member }> {
   return api.get<{ data: Member }>(`${API_V2}/users/${id}`);
 }
 
+/** Where the next page of a list starts. */
+export interface PageMeta {
+  cursor?: string | null;
+  next_cursor?: string | null;
+  has_more?: boolean;
+}
+
 /** GET /api/v2/users/:id/listings */
-export function getMemberListings(id: number, limit = 6): Promise<{ data: Exchange[] }> {
-  return api.get<{ data: Exchange[] }>(`${API_V2}/users/${id}/listings`, { limit: String(limit) });
+export function getMemberListings(id: number, limit = 6, cursor?: string | null): Promise<{ data: Exchange[]; meta?: PageMeta }> {
+  return api.get<{ data: Exchange[]; meta?: PageMeta }>(`${API_V2}/users/${id}/listings`, { limit: String(limit), ...(cursor ? { cursor } : {}) });
 }
 
 /** GET /api/v2/reviews/user/:id */
-export function getMemberReviews(id: number, perPage = 6): Promise<{ data: MemberReview[] }> {
-  return api.get<{ data: MemberReview[] }>(`${API_V2}/reviews/user/${id}`, { per_page: String(perPage) });
+export function getMemberReviews(id: number, perPage = 6, cursor?: string | null): Promise<{ data: MemberReview[]; meta?: PageMeta }> {
+  return api.get<{ data: MemberReview[]; meta?: PageMeta }>(`${API_V2}/reviews/user/${id}`, { per_page: String(perPage), ...(cursor ? { cursor } : {}) });
 }

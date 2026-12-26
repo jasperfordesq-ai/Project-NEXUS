@@ -62,6 +62,7 @@ import { mutationIdempotencyKey } from '@/lib/utils/idempotencyKey';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { useReadableColour } from '@/lib/theme/accentForeground';
 import { withRouteGate } from '@/components/withRouteGate';
+import BadgeIcon from '@/components/gamification/BadgeIcon';
 
 type Tab = 'badges' | 'challenges' | 'journeys' | 'leaderboard' | 'score' | 'shop';
 type LeaderboardPeriod = 'weekly' | 'monthly' | 'all_time';
@@ -103,81 +104,6 @@ type ApiLeaderboardEntry = LeaderboardEntry & {
 type ApiNexusScore = NexusScoreData & {
   tier?: NexusScoreData['tier'] | null;
 };
-
-const BADGE_ICON_MAP: Record<string, IoniconName> = {
-  achievement: 'trophy-outline',
-  achievements: 'trophy-outline',
-  badge: 'ribbon-outline',
-  badges: 'ribbon-outline',
-  calendar: 'calendar-outline',
-  chat: 'chatbubble-ellipses-outline',
-  connection: 'people-circle-outline',
-  connections: 'people-circle-outline',
-  community: 'people-outline',
-  event: 'calendar-outline',
-  events: 'calendar-outline',
-  exchange: 'swap-horizontal-outline',
-  exchanges: 'swap-horizontal-outline',
-  fire: 'flame-outline',
-  first_exchange: 'swap-horizontal-outline',
-  gift: 'gift-outline',
-  heart: 'heart-outline',
-  help: 'help-buoy-outline',
-  level: 'flash-outline',
-  listing: 'list-outline',
-  medal: 'medal-outline',
-  message: 'chatbubble-ellipses-outline',
-  messages: 'chatbubble-ellipses-outline',
-  offer: 'gift-outline',
-  profile: 'person-circle-outline',
-  request: 'hand-left-outline',
-  review: 'star-outline',
-  reviews: 'star-outline',
-  ribbon: 'ribbon-outline',
-  shield: 'shield-checkmark-outline',
-  star: 'star-outline',
-  streak: 'flame-outline',
-  time: 'time-outline',
-  trophy: 'trophy-outline',
-  volunteer: 'heart-outline',
-  volunteering: 'heart-outline',
-  wallet: 'wallet-outline',
-  xp: 'sparkles-outline',
-};
-
-function badgeKey(icon: string | null | undefined) {
-  return (icon ?? '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-}
-
-function normalizeBadgeIcon(icon: string | null | undefined): IoniconName {
-  const raw = (icon ?? '').trim();
-  const key = badgeKey(raw);
-  const glyphMap = (Ionicons as unknown as { glyphMap?: Record<string, number> }).glyphMap;
-
-  if (key && BADGE_ICON_MAP[key]) {
-    return BADGE_ICON_MAP[key];
-  }
-
-  const candidates = [
-    raw,
-    raw ? `${raw}-outline` : '',
-    key.replace(/_/g, '-'),
-    key ? `${key.replace(/_/g, '-')}-outline` : '',
-  ].filter(Boolean);
-
-  for (const candidate of candidates) {
-    if (glyphMap?.[candidate]) {
-      return candidate as IoniconName;
-    }
-  }
-
-  const firstToken = key.split('_')[0];
-  return BADGE_ICON_MAP[firstToken] ?? 'ribbon-outline';
-}
 
 function numberOrFallback(value: unknown, fallback = 0) {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
@@ -484,7 +410,6 @@ function BadgeCard({
   const earnedDate = earnedAt
     ? new Date(earnedAt).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
     : null;
-  const iconName = normalizeBadgeIcon(badge.icon);
   const earned = isBadgeEarned(badge);
   const tone = earned ? primary : theme.textMuted;
 
@@ -496,7 +421,7 @@ function BadgeCard({
     >
       <HeroCard.Body className="items-center gap-3 p-3">
         <View className="size-14 items-center justify-center rounded-2xl" style={{ backgroundColor: earned ? withAlpha(primary, 0.14) : theme.surface }}>
-          <Ionicons name={iconName} size={27} color={tone} />
+          <View style={{ opacity: earned ? 1 : 0.5 }}><BadgeIcon icon={badge.icon} size={27} color={tone} /></View>
         </View>
         <View className="w-full gap-1">
           <Text className="text-center text-sm font-semibold text-foreground" numberOfLines={2}>
@@ -584,7 +509,7 @@ function ShowcaseManager({
                 >
                   <Surface variant="secondary" className="w-full flex-row items-center gap-3 rounded-panel-inner p-3">
                     <View className="size-9 items-center justify-center rounded-full" style={{ backgroundColor: selected ? withAlpha(primary, 0.14) : theme.surface }}>
-                      <Ionicons name={selected ? 'star' : normalizeBadgeIcon(badge.icon)} size={17} color={selected ? primary : theme.textSecondary} />
+                      {selected ? <Ionicons name="star" size={17} color={primary} /> : <BadgeIcon icon={badge.icon} size={17} color={theme.textSecondary} />}
                     </View>
                     <View className="min-w-0 flex-1">
                       <Text className="text-sm font-semibold" style={{ color: theme.text }} numberOfLines={1}>{badge.name}</Text>
@@ -738,14 +663,13 @@ function CollectionBadgeDot({
   primary: string;
   theme: ReturnType<typeof useTheme>;
 }) {
-  const iconName = badge.earned ? normalizeBadgeIcon(badge.icon) : 'lock-closed-outline';
   return (
     <View
       accessibilityLabel={badge.name}
       className="size-9 items-center justify-center rounded-full"
       style={{ backgroundColor: badge.earned ? withAlpha(primary, 0.14) : theme.surface, opacity: badge.earned ? 1 : 0.62 }}
     >
-      <Ionicons name={iconName} size={16} color={badge.earned ? primary : theme.textMuted} />
+      {badge.earned ? <BadgeIcon icon={badge.icon} size={16} color={primary} /> : <Ionicons name="lock-closed-outline" size={16} color={theme.textMuted} />}
     </View>
   );
 }

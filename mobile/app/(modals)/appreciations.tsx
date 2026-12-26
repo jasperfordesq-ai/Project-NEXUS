@@ -6,11 +6,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@/components/ui/Icon';
 import { Card as HeroCard, Spinner, Surface } from 'heroui-native';
 import { Chip } from '@/components/ui/StatusChip';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
+import NativePressable from '@/components/ui/NativePressable';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -305,20 +306,33 @@ function AppreciationCard({
   const { t } = useTranslation('members');
   const theme = useTheme();
   const senderName = item.sender?.name ?? t('appreciations.someone');
+  const senderId = item.sender?.id;
+  const sender = (
+    <View className="flex-row items-center gap-3" style={{ minHeight: 48 }}>
+      <Avatar uri={item.sender?.avatar_url ?? null} name={senderName} size={38} decorative />
+      <View className="min-w-0 flex-1">
+        <Text className="text-sm font-bold" style={{ color: theme.text }}>{senderName}</Text>
+        <Text className="text-xs" style={{ color: theme.textSecondary }}>{formatDate(item.created_at)}</Text>
+      </View>
+    </View>
+  );
 
   return (
     <HeroCard variant="default" className="mb-3 rounded-panel p-0">
       <HeroCard.Body className="gap-3 p-4">
         <View className="flex-row items-center gap-3">
-          <Avatar uri={item.sender?.avatar_url ?? null} name={senderName} size={38} />
-          <View className="min-w-0 flex-1">
-            <Text className="text-sm font-bold" style={{ color: theme.text }} numberOfLines={1}>
-              {senderName}
-            </Text>
-            <Text className="text-xs" style={{ color: theme.textSecondary }}>
-              {formatDate(item.created_at)}
-            </Text>
-          </View>
+          {senderId ? (
+            <NativePressable
+              className="min-w-0 flex-1"
+              feedback="highlight"
+              accessibilityRole="button"
+              accessibilityLabel={[t('memberCard.accessibilityLabel', { name: senderName }), formatDate(item.created_at)].filter(Boolean).join('. ')}
+              onPress={() => router.push({ pathname: '/(modals)/member-profile', params: { id: String(senderId) } })}
+              testID={`appreciation-sender-${item.id}`}
+            >
+              {sender}
+            </NativePressable>
+          ) : <View className="min-w-0 flex-1">{sender}</View>}
           {item.reactions_count > 0 ? (
             <Chip size="sm" variant="secondary">
               <Ionicons name="heart-outline" size={12} color={primary} />

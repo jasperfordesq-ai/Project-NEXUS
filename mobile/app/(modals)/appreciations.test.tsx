@@ -18,6 +18,7 @@ let mockTenantId = 2;
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
   useFocusEffect: jest.fn(),
+  router: { push: jest.fn() },
   useLocalSearchParams: () => ({ userId: mockUserId, name: 'Alice' }),
 }));
 
@@ -112,6 +113,7 @@ jest.mock('@/components/ui/AppToast', () => {
   return { useAppToast: () => ({ show, hide, isToastVisible: false }) };
 });
 
+import { router } from 'expo-router';
 import AppreciationsScreen from './appreciations';
 import { ApiResponseError } from '@/lib/api/client';
 import type { AppreciationListResponse } from '@/lib/api/appreciations';
@@ -223,6 +225,12 @@ describe('AppreciationsScreen', () => {
       expect(mockReactToAppreciation).toHaveBeenCalledWith(12, 'heart');
     });
   });
+  it('opens the profile of the person who said thank you', () => {
+    const { getByTestId } = render(<AppreciationsScreen />);
+    fireEvent.press(getByTestId('appreciation-sender-12'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/member-profile', params: { id: '3' } });
+  });
+
   it('retries the same failed page through the real hook and preserves rows during refresh', async () => {
     const initial = mockUseApi().data;
     const first = { data: initial.data, meta: { current_page: 1, last_page: 2 } };

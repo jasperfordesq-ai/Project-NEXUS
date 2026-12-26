@@ -28,10 +28,7 @@ describe('complete mobile Irish Members catalogue', () => {
     const functionalInvariants = new Set([
       'profile.shareMessage',
       'profile.amountPlaceholder',
-      'profile.xp',
       'collections.fallbackItemTitle',
-      // "{{label}}: {{value}}" — a stat card's screen-reader label; both parts arrive translated.
-      'profile.statA11y',
       // A number and the international kilometre unit.
       'nearby.radiusOption',
     ]);

@@ -149,6 +149,15 @@ export function unblockUser(userId: number): Promise<unknown> {
   return api.delete<unknown>(`${API_V2}/users/${userId}/block`);
 }
 
+/**
+ * GET /api/v2/users/{id}/block-status — whether YOU have blocked this member.
+ * The server never says when it is the other way round, and neither may the app.
+ */
+export async function hasBlockedUser(userId: number): Promise<boolean> {
+  const response = await api.get<ApiEnvelope<{ is_blocked?: boolean }>>(`${API_V2}/users/${userId}/block-status`);
+  return unwrap(response, {}).is_blocked === true;
+}
+
 export async function getUserPreferences(): Promise<UserPreferences> {
   const response = await api.get<ApiEnvelope<UserPreferences>>(`${API_V2}/users/me/preferences`);
   return unwrap(response, {});

@@ -632,7 +632,8 @@ function MemberCard({ member, t, theme, primary }: { member: FederatedMember; t:
               <HeroButton.Label numberOfLines={2}>{t('directory.members.viewProfile')}</HeroButton.Label>
             </HeroButton>
           ) : null}
-          {tenantId ? (
+          {/* Someone who has switched off messages from other communities cannot be written to. */}
+          {tenantId && member.messaging_enabled !== false ? (
             <HeroButton
               size="sm"
               variant="secondary"

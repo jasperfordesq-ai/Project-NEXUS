@@ -183,7 +183,7 @@
       "reach": {
         "all": "All reach",
         "local_only": "Local only",
-        "remote_ok": "Remote ok",
+        "remote_ok": "Can help remotely",
         "travel_ok": "Can travel"
       }
     },

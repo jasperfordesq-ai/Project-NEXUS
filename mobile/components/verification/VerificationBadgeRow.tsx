@@ -3,7 +3,7 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Ionicons } from '@/components/ui/Icon';
 import { Chip } from '@/components/ui/StatusChip';
@@ -21,6 +21,8 @@ interface VerificationBadgeRowProps {
   size?: BadgeSize;
   showUnverified?: boolean;
   disabled?: boolean;
+  /** Change this to have the badges read again, after `clearVerificationBadgeCache`. */
+  refreshKey?: unknown;
 }
 
 type BadgeTone = {
@@ -57,6 +59,7 @@ export default function VerificationBadgeRow({
   size = 'sm',
   showUnverified = true,
   disabled = false,
+  refreshKey,
 }: VerificationBadgeRowProps) {
   const { t } = useTranslation('common');
   const theme = useTheme();
@@ -66,6 +69,8 @@ export default function VerificationBadgeRow({
   const [badges, setBadges] = useState<VerificationBadge[]>(propBadges ?? []);
   const [loaded, setLoaded] = useState(Boolean(propBadges) || disabled || !numericUserId);
   const [loadFailed, setLoadFailed] = useState(false);
+  /** Whose badges the list holds, as the server gave them. */
+  const readFor = useRef<number | null>(null);
 
   useEffect(() => {
     if (inactive) {
@@ -85,21 +90,24 @@ export default function VerificationBadgeRow({
     }
 
     let cancelled = false;
-    setLoaded(false);
+    // Badges already on screen stay there while they are read again.
+    if (readFor.current !== numericUserId) setLoaded(false);
     setLoadFailed(false);
 
     void getUserVerificationBadges(numericUserId)
       .then((nextBadges) => {
-        if (!cancelled) setBadges(nextBadges);
+        if (cancelled) return;
+        readFor.current = numericUserId;
+        setBadges(nextBadges);
       })
       .catch(() => {
         /*
           🔴 S3-07: this set an empty list, and with `showUnverified` the row then printed
           "Not ID verified" — a network hiccup shown as a definite statement about someone's
-          trust status. A failed check says nothing at all.
+          trust status. A failed check says nothing at all, and takes nothing back that was read.
         */
         if (!cancelled) {
-          setBadges([]);
+          if (readFor.current !== numericUserId) setBadges([]);
           setLoadFailed(true);
         }
       })
@@ -110,7 +118,7 @@ export default function VerificationBadgeRow({
     return () => {
       cancelled = true;
     };
-  }, [inactive, numericUserId, propBadges]);
+  }, [inactive, numericUserId, propBadges, refreshKey]);
 
   const visibleBadges = useMemo(() => {
     const normalized = badges.map((badge) => ({ ...badge, type: normalizeBadgeType(badge) })).filter((badge) => badge.type);

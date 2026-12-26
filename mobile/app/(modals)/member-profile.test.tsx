@@ -3,288 +3,94 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-jest.mock('@/lib/observability/report', () => ({ reportException: jest.fn() }));
-jest.mock('@/lib/walletOperation', () => ({
-  reserveWalletOperation: jest.fn().mockResolvedValue({ key: 'saved-federation-key', storageKey: 'saved', createdAt: 1 }),
-  completeWalletOperation: jest.fn().mockResolvedValue(undefined),
-  isUnresolvedWalletOperationError: jest.fn((error: { code?: string }) => error?.code === 'WALLET_OPERATION_UNRESOLVED'),
-}));
-
 import React from 'react';
+import { ScrollView, Share, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { reserveWalletOperation, completeWalletOperation } from '@/lib/walletOperation';
+import i18next from 'i18next';
 
-// --- Mocks ---
+import enCommon from '@/locales/en/common.json';
+import enFederation from '@/locales/en/federation.json';
+import enMembers from '@/locales/en/members.json';
+import enWallet from '@/locales/en/wallet.json';
+import { ApiResponseError } from '@/lib/api/client';
+
+// --- Mocks: the server, the phone and the native sheets. Everything between is real. ---
 
 let mockParams: Record<string, string | undefined> = { id: '7' };
-const mockHasFeature = jest.fn<boolean, [string]>(() => true);
-const mockHasModule = jest.fn<boolean, [string]>(() => true);
+let mockUser: Record<string, unknown> | null = { id: 1, name: 'Test User', tenant_id: 2 };
+const mockOff = new Set<string>();
+const mockFocus = new Set<() => void>();
 
 jest.mock('expo-router', () => ({
-  useFocusEffect: jest.fn(),
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
-  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  useFocusEffect: (cb: () => void) => {
+    const { useEffect } = require('react');
+    useEffect(() => { mockFocus.add(cb); cb(); return () => { mockFocus.delete(cb); }; }, [cb]);
+  },
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => false) },
+  useRouter: () => require('expo-router').router,
   useLocalSearchParams: () => mockParams,
   useNavigation: () => ({ setOptions: jest.fn() }),
 }));
 
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, opts?: Record<string, unknown>) => {
-      const map: Record<string, string> = {
-        'profile.loadError': 'Failed to load member profile.',
-        'profile.verified': 'Verified',
-        'profile.endorseLabel': 'Endorse',
-        'profile.endorseHint': 'Tap a skill to endorse it.',
-        'profile.endorsedTitle': 'Endorsement added',
-        'profile.endorsedMessage': 'Done.',
-        'profile.endorseError': 'Could not add that endorsement.',
-        'profile.sayThanks': 'Say thanks',
-        'profile.transferConfirmTitle': 'Send credits to another community?',
-        'profile.transferConfirmMessage': 'This cannot be undone.',
-        'common:buttons.cancel': 'Cancel',
-        'profile.thanksTitle': 'Thank them',
-        'profile.thanksPlaceholder': 'What are you thanking them for?',
-        'profile.thanksPublic': 'Everyone can see this',
-        'profile.thanksPrivate': 'Only they can see this',
-        'profile.thanksPublicHint': 'Public.',
-        'profile.thanksPrivateHint': 'Private.',
-        'profile.thanksSend': 'Send thanks',
-        'profile.thanksSending': 'Sending…',
-        'profile.thanksSentTitle': 'Thanks sent',
-        'profile.thanksSentMessage': 'Done.',
-        'profile.thanksError': 'Could not send that thank-you.',
-        'profile.federatedMember': 'Federated member',
-        'profile.federatedProfile': 'Federated profile',
-        'profile.federatedProfileHint': opts ? `This profile is shared from ${String(opts.community ?? '')}.` : 'This profile is federated.',
-        'profile.externalFederatedMember': 'External federated member',
-        'profile.externalFederatedMemberDescription': 'This member is shared by an external federation partner.',
-        'profile.externalFederatedTrustHint': 'Partner-provided reviews appear here.',
-        'profile.backToFederatedMembers': 'Back to federated members',
-        'profile.federatedMessaging': 'Messaging enabled',
-        'profile.federatedExchanges': 'Exchanges enabled',
-        'profile.pendingReceived': 'Connection request',
-        'profile.accept': 'Accept',
-        'profile.decline': 'Decline',
-        'profile.connected': 'Connected',
-        'profile.disconnect': 'Disconnect',
-        'profile.connectionError': 'Connection could not be updated.',
-        'profile.pendingSent': 'Request sent',
-        'connections.cancel': 'Cancel request',
-        'connections.cancelConfirmTitle': 'Cancel this request?',
-        'connections.cancelConfirmMessage': 'This connection request will be withdrawn. You can send a new request later.',
-        'profile.sendCredits': 'Send credits',
-        'profile.sendCreditsTo': opts ? `Send credits to ${String(opts.name ?? '')}` : 'Send credits',
-        'profile.amountHours': 'Amount (hours)',
-        'profile.amountPlaceholder': '1-100',
-        'profile.transferDescription': 'Description',
-        'profile.transferDescriptionPlaceholder': 'What are these credits for?',
-        'profile.transferSummary': opts ? `Sending ${String(opts.amount ?? '')} hour(s) to ${String(opts.name ?? '')}.` : 'Sending credits.',
-        'profile.transferValidationTitle': 'Check transfer details',
-        'profile.transferAmountRequired': 'Enter a whole-hour amount between 1 and 100.',
-        'profile.transferDescriptionRequired': 'Add a description for this transfer.',
-        'profile.transferSuccessTitle': 'Credits sent',
-        'profile.transferSuccessMessage': opts ? `${String(opts.amount ?? '')} hour(s) sent to ${String(opts.name ?? '')}.` : 'Credits sent.',
-        'profile.transferFailedTitle': 'Could not send credits',
-        'profile.transferFailedMessage': 'Please check federation exchanges are enabled and try again.',
-        'actions.unresolvedTitle': 'Wallet action needs checking',
-        'actions.unresolvedOperation': 'An earlier wallet action is still unconfirmed.',
-        'actions.reviewHistory': 'Review transaction history',
-        'actions.contactCommunity': 'Contact your community',
-        'profile.cancelTransfer': 'Cancel transfer',
-        'profile.hoursGiven': 'Hours Given',
-        'profile.hoursReceived': 'Hours Received',
-        'profile.totalHours': 'Total Hours',
-        'profile.activeListings': 'Active Listings',
-        'profile.groups': 'Groups',
-        'profile.events': 'Events',
-        'profile.skills': 'Skills',
-        'profile.noSkills': 'No skills listed.',
-        'profile.trustStatus': 'Trust status',
-        'profile.trustStatusHint': 'Verification labels are loaded from the member verification system.',
-        'profile.achievements': 'Achievements',
-        'profile.achievementsSummary': opts ? `Level ${String(opts.level ?? 1)} · ${String(opts.count ?? 0)} badges` : 'Achievements summary',
-        'profile.level': opts ? `Level ${String(opts.level ?? 1)}` : 'Level 1',
-        'profile.xp': 'XP',
-        'profile.badges': 'Badges',
-        'profile.nextLevel': 'To next level',
-        'profile.noBadges': 'No badges earned yet.',
-        'profile.viewAllAchievements': 'View all achievements',
-        'profile.memberListings': 'Member listings',
-        'profile.noListings': 'No public listings yet.',
-        'profile.offer': 'Offer',
-        'profile.request': 'Request',
-        'profile.viewListing': opts ? `View ${String(opts.title ?? '')}` : 'View listing',
-        'profile.hoursEstimate': opts ? `${String(opts.hours ?? '')} hrs` : 'hrs',
-        'profile.reviews': 'Reviews',
-        'profile.noReviews': 'No reviews yet.',
-        'profile.reviewCount': opts ? `${String(opts.count ?? '')} reviews` : 'reviews',
-        'profile.anonymousReviewer': 'Community member',
-        'federation:reviews.fromPartner': opts ? `via ${String(opts.partner ?? '')}` : 'via partner',
-        'federation:reviews.verified': 'Verified',
-        'profile.sendMessage': 'Send Message',
-        'profile.safety': 'Safety',
-        'profile.safetyHint': 'Block this member if they should not contact you.',
-        'profile.block': 'Block member',
-        'profile.blockConfirmTitle': opts ? `Block ${String(opts.name ?? '')}?` : 'Block member?',
-        'profile.blockConfirmMessage': 'You will not be able to contact each other.',
-        'profile.blockSuccessTitle': 'Member blocked',
-        'profile.blockSuccessMessage': 'This member can no longer contact you.',
-        'profile.blockFailed': 'Could not block this member',
-        'profile.memberSince': opts ? `Member since ${String(opts.date ?? '')}` : 'Member since',
-        'federation:directory.members.title': 'Federated Members',
-        'federation:directory.members.memberFallback': 'Member',
-        'federation:directory.unknownCommunity': 'Partner community',
-        'common:errors.notFound': 'Member not found.',
-        'common:buttons.back': 'Go Back',
-      };
-      return map[key] ?? key;
-    },
-    i18n: { language: 'en' },
-  }),
-}));
-
-jest.mock('@/lib/hooks/useTenant', () => ({
-  usePrimaryColor: () => '#6366f1',
-  useTenant: () => ({ hasFeature: mockHasFeature, hasModule: mockHasModule }),
-}));
-
-jest.mock('@/lib/hooks/useTheme', () => ({
-  useTheme: () => ({
-    bg: '#ffffff',
-    surface: '#f8f9fa',
-    text: '#000000',
-    textSecondary: '#666666',
-    textMuted: '#999999',
-    border: '#dddddd',
-    borderSubtle: '#eeeeee',
-    error: '#e53e3e',
-    success: '#22c55e',
-    warning: '#f59e0b',
-    info: '#3b82f6',
-    errorBg: '#fef2f2',
-    successBg: '#f0fdf4',
-    infoBg: '#eff6ff',
-    warningBg: '#fffbeb',
-  }),
-}));
-
-const mockUseApi = jest.fn();
-jest.mock('@/lib/hooks/useApi', () => ({
-  useApi: (...args: unknown[]) => mockUseApi(...args),
-}));
-
-jest.mock('expo-haptics', () => ({
-  impactAsync: jest.fn().mockResolvedValue(undefined),
-  ImpactFeedbackStyle: { Light: 'light' },
-}));
-
-jest.mock('@expo/vector-icons', () => ({
-  Ionicons: 'View',
-}));
-
-jest.mock('@/lib/api/members', () => ({
-  getMember: jest.fn(),
-  getMemberListings: jest.fn().mockResolvedValue({ data: [] }),
-  getMemberReviews: jest.fn().mockResolvedValue({ data: [] }),
-}));
-
-jest.mock('@/lib/api/settings', () => ({
-  blockUser: jest.fn().mockResolvedValue({ data: { success: true } }),
-}));
-
-jest.mock('@/lib/api/federation', () => ({
-  acceptFederationConnection: jest.fn().mockResolvedValue({}),
-  getFederationMember: jest.fn(),
-  getFederationMemberReviews: jest.fn().mockResolvedValue({ data: [] }),
-  getFederationConnectionStatus: jest.fn().mockResolvedValue({ data: { status: 'none', connection_id: null } }),
-  rejectFederationConnection: jest.fn().mockResolvedValue({}),
-  removeFederationConnection: jest.fn().mockResolvedValue({}),
-  sendFederationTransaction: jest.fn().mockResolvedValue({ data: { transaction_id: 44, status: 'completed' } }),
-  sendFederationConnectionRequest: jest.fn().mockResolvedValue({ data: { connection_id: 20 } }),
-}));
-
-jest.mock('@/lib/api/connections', () => ({
-  getConnectionStatus: jest.fn().mockResolvedValue({ data: { status: 'none', connection_id: null } }),
-  sendConnectionRequest: jest.fn().mockResolvedValue({ data: { connection_id: 10 } }),
-  acceptConnection: jest.fn().mockResolvedValue({}),
-  declineConnection: jest.fn().mockResolvedValue({}),
-  removeConnection: jest.fn().mockResolvedValue({}),
-}));
-
-jest.mock('@/lib/api/verification', () => ({
-  getUserVerificationBadges: jest.fn().mockResolvedValue([]),
-}));
-
-jest.mock('@/components/ui/ConfirmDialog', () => {
-  const React = require('react');
-  const { Pressable, Text, View } = require('react-native');
+// The real English wording, so a key missing from the files fails here.
+const mockI18n = i18next.createInstance();
+jest.mock('react-i18next', () => {
+  const cache: Record<string, unknown> = {};
   return {
-    __esModule: true,
-    default: ({ visible, title, cancelLabel, confirmLabel, cancelTestID, confirmTestID, onClose, onConfirm }: Record<string, unknown>) =>
-      visible ? (
-        <View>
-          <Text>{title as string}</Text>
-          <Pressable testID={cancelTestID as string} onPress={onClose as () => void}><Text>{cancelLabel as string}</Text></Pressable>
-          <Pressable testID={confirmTestID as string} onPress={onConfirm as () => void}><Text>{confirmLabel as string}</Text></Pressable>
-        </View>
-      ) : null,
+    useTranslation: (ns?: string | string[]) => {
+      const key = String(ns);
+      cache[key] ??= (k: string, opts?: Record<string, unknown>) => mockI18n.t(k, { ns: ns ?? 'common', ...opts });
+      return { t: cache[key], i18n: { language: 'en' } };
+    },
   };
 });
 
-jest.mock('@/lib/api/endorsements', () => ({
-  endorseSkill: jest.fn().mockResolvedValue({ data: { endorsement_id: 1, message: "ok" } }),
+jest.mock('@/lib/hooks/useTenant', () => {
+  const on = (key: string) => !mockOff.has(key);
+  const tenant = { id: 2, slug: 'hour-timebank' };
+  return { usePrimaryColor: () => '#6366f1', useTenant: () => ({ hasFeature: on, hasModule: on, tenant }) };
+});
+jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser, isAuthenticated: !!mockUser }) }));
+jest.mock('@/lib/observability/report', () => ({ reportException: jest.fn() }));
+jest.mock('@/lib/walletOperation', () => ({
+  reserveWalletOperation: jest.fn(),
+  completeWalletOperation: jest.fn(),
+  isUnresolvedWalletOperationError: jest.fn((error: { code?: string }) => error?.code === 'WALLET_OPERATION_UNRESOLVED'),
 }));
+jest.mock('@/lib/haptics', () => ({
+  impactAsync: jest.fn(), notificationAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: 'light' }, NotificationFeedbackType: { Success: 's', Error: 'e' },
+}));
+jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
+jest.mock('@/components/ContentTranslation', () => {
+  const { View } = require('react-native');
+  return (props: Record<string, unknown>) => <View testID="translation" {...props} />;
+});
 
-jest.mock('@/lib/api/appreciations', () => ({
-  sendAppreciation: jest.fn().mockResolvedValue({ data: { id: 9 } }),
+jest.mock('@/lib/api/members', () => ({ getMember: jest.fn(), getMemberListings: jest.fn(), getMemberReviews: jest.fn() }));
+jest.mock('@/lib/listings/listingChanges', () => ({ ...jest.requireActual('@/lib/listings/listingChanges'), markListingsStale: jest.fn() }));
+jest.mock('@/lib/events/eventChanges', () => ({ ...jest.requireActual('@/lib/events/eventChanges'), markEventsStale: jest.fn() }));
+jest.mock('@/lib/api/settings', () => ({ blockUser: jest.fn(), hasBlockedUser: jest.fn() }));
+jest.mock('@/lib/api/endorsements', () => ({ endorseSkill: jest.fn(), removeSkillEndorsement: jest.fn(), getUserEndorsements: jest.fn() }));
+jest.mock('@/lib/api/appreciations', () => ({ sendAppreciation: jest.fn() }));
+jest.mock('@/lib/api/verification', () => ({ getUserVerificationBadges: jest.fn(), clearVerificationBadgeCache: jest.fn() }));
+jest.mock('@/lib/api/gamification', () => ({ getGamificationProfile: jest.fn(), getBadges: jest.fn() }));
+jest.mock('@/lib/api/connections', () => ({
+  getConnectionStatus: jest.fn(), sendConnectionRequest: jest.fn(), acceptConnection: jest.fn(), declineConnection: jest.fn(), removeConnection: jest.fn(),
+}));
+jest.mock('@/lib/api/federation', () => ({
+  getFederationMember: jest.fn(), getFederationMemberReviews: jest.fn(), getFederationConnectionStatus: jest.fn(), sendFederationConnectionRequest: jest.fn(),
+  acceptFederationConnection: jest.fn(), rejectFederationConnection: jest.fn(), removeFederationConnection: jest.fn(), sendFederationTransaction: jest.fn(),
 }));
 
 jest.mock('@/components/ui/BottomSheet', () => {
-  const React = require('react');
-  const { View } = require('react-native');
-  return ({ children, visible }: { children: React.ReactNode; visible: boolean }) =>
-    visible ? <View>{children}</View> : null;
+  const { Text, View } = require('react-native');
+  return ({ children, visible, title }: { children: React.ReactNode; visible: boolean; title?: string }) =>
+    visible ? <View><Text>{title}</Text>{children}</View> : null;
 });
-
-jest.mock('@/lib/api/gamification', () => ({
-  getGamificationProfile: jest.fn().mockResolvedValue({ data: null }),
-  getBadges: jest.fn().mockResolvedValue({ data: [] }),
-}));
-
-jest.mock('@/lib/hooks/useAuth', () => ({
-  useAuth: () => ({ user: { id: 1, name: 'Test User', tenant_id: 2 }, isAuthenticated: true }),
-}));
-
-jest.mock('@/components/ReportMemberSheet', () => {
-  const { View } = require('react-native');
-  return ({ visible, target, subjectName }: { visible: boolean; target: { type: string; id: number } | null; subjectName: string }) =>
-    visible && target ? <View testID="mock-report-sheet" accessibilityLabel={`${target.type}:${target.id}:${subjectName}`} /> : null;
-});
-jest.mock('@/components/ui/Avatar', () => 'View');
-jest.mock('@/components/ui/LoadingSpinner', () => () => null);
-
-jest.mock('@/components/ui/AppToast', () => {
-  // Stable references so screens that put `show` in a useCallback/useEffect
-  // dependency array don't re-run their effects on every render.
-  const show = jest.fn();
-  const hide = jest.fn();
-  return { useAppToast: () => ({ show, hide, isToastVisible: false }) };
-});
-
-// Auto-confirm: triggering the confirm runs the action immediately,
-// mirroring the old Alert.alert button-press simulation.
 /*
-  🔴 A stand-in that still REQUIRES the second tap.
-
-  This used to be `confirm: (opts) => void opts.onConfirm()` — it ran the action the
-  instant it was asked to confirm. That made the block-member test easy to write and it
-  made every confirmation on this screen unobservable: a new one-tap money path could be
-  added and no test here could tell. A cross-community transfer of up to 100 hours was
-  exactly that (audit 2026-09-07, G/F-4).
-
-  It now records the options and exposes a pressable confirm, so a test must press it.
-  A dialog with no `confirmTestID` of its own gets `member-profile-confirm`.
+  🔴 A stand-in that still REQUIRES the second tap, so a new one-tap way to send credits,
+  block someone or end a connection cannot pass here unnoticed (audit 2026-09-07, G/F-4).
 */
 jest.mock('@/components/ui/useConfirm', () => {
   const React = require('react');
@@ -297,15 +103,9 @@ jest.mock('@/components/ui/useConfirm', () => {
         confirmDialog: options ? (
           <View>
             <Text>{options.title as string}</Text>
-            <Pressable
-              testID={(options.confirmTestID as string) ?? 'member-profile-confirm'}
-              onPress={() => {
-                const action = options.onConfirm as () => void | Promise<void>;
-                setOptions(null);
-                void action();
-              }}
-            >
-              <Text>{options.confirmLabel as string}</Text>
+            <Text>{options.message as string}</Text>
+            <Pressable testID={(options.confirmTestID as string) ?? 'confirm'} onPress={() => { setOptions(null); void (options.onConfirm as () => void)(); }}>
+              <Text>{`confirm: ${options.confirmLabel as string}`}</Text>
             </Pressable>
           </View>
         ) : null,
@@ -313,857 +113,639 @@ jest.mock('@/components/ui/useConfirm', () => {
     },
   };
 });
+jest.mock('@/components/ReportMemberSheet', () => {
+  const { View } = require('react-native');
+  return ({ visible, target, subjectName }: { visible: boolean; target: { type: string; id: number } | null; subjectName: string }) =>
+    visible && target ? <View testID="report-sheet" accessibilityLabel={`${target.type}:${target.id}:${subjectName}`} /> : null;
+});
+jest.mock('@/components/ui/AppToast', () => {
+  const show = jest.fn();
+  const hide = jest.fn();
+  return { useAppToast: () => ({ show, hide, isToastVisible: false }) };
+});
+// A 3-button Android bar: inside a modal the usual inset is 0, so the recorded one must be used.
+jest.mock('@/lib/ui/rootInsets', () => ({ useBottomInset: () => 48, getRootBottomInset: () => 48, setRootBottomInset: jest.fn() }));
 
-// --- Tests ---
+import { router } from 'expo-router';
+import { useAppToast } from '@/components/ui/AppToast';
+import { sendAppreciation } from '@/lib/api/appreciations';
+import * as connections from '@/lib/api/connections';
+import { endorseSkill, getUserEndorsements, removeSkillEndorsement } from '@/lib/api/endorsements';
+import * as federation from '@/lib/api/federation';
+import { getBadges, getGamificationProfile } from '@/lib/api/gamification';
+import { getMember, getMemberListings, getMemberReviews } from '@/lib/api/members';
+import { blockUser, hasBlockedUser } from '@/lib/api/settings';
+import { clearVerificationBadgeCache, getUserVerificationBadges } from '@/lib/api/verification';
+import { rememberAppResolvedMember } from '@/lib/federation/appResolvedMembers';
+import { markEventsStale } from '@/lib/events/eventChanges';
+import { markListingsStale } from '@/lib/listings/listingChanges';
+import { completeWalletOperation, reserveWalletOperation } from '@/lib/walletOperation';
+import MemberProfileScreen from './member-profile';
 
-// A 3-button Android nav bar: the raw safe-area hook reports 0 inside modal routes,
-// so the root-recorded value is what the screen must honour.
-jest.mock('@/lib/ui/rootInsets', () => ({
-  useBottomInset: () => 48,
-  getRootBottomInset: () => 48,
-  setRootBottomInset: jest.fn(),
+const { show: toast } = useAppToast();
+const api = <T,>(fn: T) => fn as unknown as jest.Mock;
+
+const alice = {
+  id: 7, name: 'Alice', tagline: 'Always curious', bio: 'I mend bikes.\n\nAnd I bake.', avatar_url: 'https://x.test/a.jpg', location: 'Dublin',
+  skills: ['Bikes', 'Baking'], created_at: '2025-10-02T00:00:00Z', total_hours_given: 14, total_hours_received: 1.5, groups_count: 1, events_attended: 5,
+  stats: { listings_count: 2, reviews_count: 8, average_rating: 4.8 }, rating: 4.8, connection_status: null,
+};
+const bob = {
+  id: 7, name: 'Bob', bio: 'From the next valley.', skills: ['Fencing'], tenant_id: 9, timebank: { id: 9, name: 'Vale Timebank' },
+  messaging_enabled: true, transactions_enabled: true, reputation_score: 4, reputation_count: 3, connection_status: { status: 'none', connection_id: null },
+  listings: [{ id: 31, title: 'Dry stone walling', type: 'offer' }],
+};
+const listing = (id: number, more = {}) => ({ id, title: `Listing ${id}`, type: 'offer', hours_estimate: '1.00', category_name: 'Home', ...more });
+const review = (id: number, more = {}) => ({ id, rating: 5, comment: `Comment ${id}`, created_at: '2026-12-02T00:00:00Z', reviewer: { id: 100 + id, name: `Reviewer ${id}` }, ...more });
+const page = (items: unknown[], cursor: string | null = null) => ({ data: items, meta: { cursor, has_more: cursor !== null } });
+/** A fault that is not tried again by itself, so no test has to wait for that. */
+const fault = new ApiResponseError(429, 'Busy');
+const refused = (status: number, code?: string) => new ApiResponseError(status, 'Refused', undefined, code);
+
+beforeAll(() => mockI18n.init({
+  lng: 'en', resources: { en: { members: enMembers, common: enCommon, federation: enFederation, wallet: enWallet } }, interpolation: { escapeValue: false },
 }));
 
-import { ScrollView, StyleSheet } from 'react-native';
-import { endorseSkill } from '@/lib/api/endorsements';
-import { sendAppreciation } from '@/lib/api/appreciations';
-import MemberProfileScreen from './member-profile';
-import {
-  acceptFederationConnection,
-  getFederationMember,
-  getFederationMemberReviews,
-  rejectFederationConnection,
-  removeFederationConnection,
-  sendFederationTransaction,
-} from '@/lib/api/federation';
-import { getMember } from '@/lib/api/members';
-import { declineConnection, getConnectionStatus, removeConnection, sendConnectionRequest } from '@/lib/api/connections';
-import { blockUser } from '@/lib/api/settings';
-
-const defaultApiState = { data: null, isLoading: false, error: null, refresh: jest.fn() };
-
 beforeEach(() => {
-  mockParams = { id: '7' };
   jest.clearAllMocks();
-  mockHasFeature.mockReturnValue(true);
-  mockHasModule.mockReturnValue(true);
-  mockUseApi.mockReturnValue(defaultApiState);
+  mockParams = { id: '7' };
+  mockUser = { id: 1, name: 'Test User', tenant_id: 2 };
+  mockOff.clear();
+  api(router.canGoBack).mockReturnValue(false);
+  api(getMember).mockReset().mockResolvedValue({ data: alice });
+  api(getMemberListings).mockReset().mockResolvedValue(page([listing(21), listing(22, { type: 'request' })]));
+  api(getMemberReviews).mockReset().mockResolvedValue(page([review(1)]));
+  api(getUserEndorsements).mockReset().mockResolvedValue({ data: [] });
+  api(endorseSkill).mockReset().mockResolvedValue({ data: {} });
+  api(removeSkillEndorsement).mockReset().mockResolvedValue({ data: {} });
+  api(sendAppreciation).mockReset().mockResolvedValue({ data: { id: 9 } });
+  api(getUserVerificationBadges).mockReset().mockResolvedValue([]);
+  api(getGamificationProfile).mockReset().mockResolvedValue({ data: null });
+  api(getBadges).mockReset().mockResolvedValue({ data: [] });
+  api(blockUser).mockReset().mockResolvedValue({ data: {} });
+  api(hasBlockedUser).mockReset().mockResolvedValue(false);
+  api(connections.getConnectionStatus).mockReset().mockResolvedValue({ data: { status: 'none', connection_id: null } });
+  api(connections.sendConnectionRequest).mockReset().mockResolvedValue({ data: { connection_id: 10 } });
+  api(connections.acceptConnection).mockReset().mockResolvedValue({});
+  api(connections.declineConnection).mockReset().mockResolvedValue({});
+  api(connections.removeConnection).mockReset().mockResolvedValue({});
+  api(federation.getFederationMember).mockReset().mockResolvedValue({ data: bob });
+  api(federation.getFederationMemberReviews).mockReset().mockResolvedValue({ data: [] });
+  api(federation.getFederationConnectionStatus).mockReset().mockResolvedValue({ data: { status: 'none', connection_id: null } });
+  api(federation.sendFederationConnectionRequest).mockReset().mockResolvedValue({ data: { connection_id: 20 } });
+  api(federation.acceptFederationConnection).mockReset().mockResolvedValue({});
+  api(federation.rejectFederationConnection).mockReset().mockResolvedValue({});
+  api(federation.removeFederationConnection).mockReset().mockResolvedValue({});
+  api(federation.sendFederationTransaction).mockReset().mockResolvedValue({ data: { transaction_id: 44 } });
+  api(reserveWalletOperation).mockReset().mockResolvedValue({ key: 'saved-key', storageKey: 'saved', createdAt: 1 });
+  api(completeWalletOperation).mockReset().mockResolvedValue(undefined);
 });
 
-const mockMember = {
-  id: 7,
-  name: 'Alice Tanner',
-  bio: 'Passionate community gardener and timebank advocate.',
-  avatar_url: null,
-  location: 'Cork, Ireland',
-  time_balance: 12,
-  skills: ['Gardening', 'Cooking'],
-  joined_at: '2024-06-15T00:00:00Z',
-  last_active_at: '2026-03-20T10:00:00Z',
-  total_hours_given: 15,
-  total_hours_received: 8,
-  rating: 4.7,
-  is_verified: false,
-  stats: { listings_count: 1 },
-  groups_count: 2,
-  events_attended: 3,
-  listings: [
-    {
-      id: 55,
-      title: 'Garden help',
-      type: 'offer',
-      category_name: 'Gardening',
-      description: 'Help with raised beds.',
-      hours_estimate: 2,
-    },
-  ],
-  reviews: [
-    {
-      id: 91,
-      rating: 5,
-      comment: 'Lovely exchange.',
-      created_at: '2026-03-22T10:00:00Z',
-      reviewer: { id: 8, first_name: 'Nora', last_name: 'Walsh' },
-    },
-  ],
-  achievements: {
-    profile: {
-      xp: 250,
-      level: 3,
-      next_level_xp: 500,
-      badges: [],
-      badges_count: 2,
-      rank: null,
-      streak_days: 0,
-    },
-    badges: [
-      {
-        id: 1,
-        name: 'First Exchange',
-        description: 'Completed an exchange.',
-        icon: 'exchange',
-        earned_at: '2026-01-01T00:00:00Z',
-        is_earned: true,
-      },
-    ],
-  },
-};
+async function open(name: string | RegExp = 'Alice') {
+  render(<MemberProfileScreen />);
+  await waitFor(() => expect(screen.getAllByText(name).length).toBeGreaterThan(0));
+  await act(async () => {});
+}
+const press = async (target: ReturnType<typeof screen.getByTestId>) => { await act(async () => { fireEvent.press(target); }); };
+/** Opens the "…" menu and presses one of its rows, which act once the sheet has closed. */
+async function menu(label: string) {
+  await press(screen.getByLabelText('More options'));
+  await press(screen.getByLabelText(label));
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 230)); });
+}
+const status = (value: string, id: number | null) => api(connections.getConnectionStatus).mockResolvedValue({ data: { status: value, connection_id: id } });
 
-describe('MemberProfileScreen', () => {
-  it('renders without crashing when data is loaded', () => {
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { toJSON } = render(<MemberProfileScreen />);
-    expect(toJSON()).toBeTruthy();
+describe('someone else’s profile', () => {
+  it('shows who they are and what they do here', async () => {
+    await open();
+    for (const text of ['Alice', 'Always curious', 'Dublin', 'Member since October 2025', 'Bikes', 'Listing 21', 'Listing 22', 'Comment 1']) expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByText(/4\.8 · 8 reviews/)).toBeTruthy();
+    // Its paragraphs are kept.
+    expect(screen.getByText('I mend bikes.\n\nAnd I bake.', { normalizer: (text) => text })).toBeTruthy();
+    expect(screen.getByLabelText('1 group')).toBeTruthy();
+    expect(screen.getByLabelText('1.5 hours received')).toBeTruthy();
+    expect(screen.queryByText(/profile\.|missing|undefined|NaN/)).toBeNull();
   });
 
-  /**
-   * 🔴 Owner's screenshot, 2026-09-05: "Connect / Send credits / Send Message" sat
-   * under Android's back / home / recents bar. The bar is absolutely positioned, so
-   * the SafeAreaView's padding never reached it, and inside a modal route that
-   * padding is 0 anyway. The footer must pad by the root-recorded inset itself, and
-   * the scroll content must reserve the same extra room so nothing hides behind it.
-   */
-  it('keeps the action bar clear of the Android navigation bar', () => {
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByTestId } = render(<MemberProfileScreen />);
-
-    const footer = StyleSheet.flatten(getByTestId('member-profile-footer').props.style);
-    expect(footer.paddingBottom).toBe(48 + 12);
+  it('opens the photo, every listing and every reviewer', async () => {
+    await open();
+    await press(screen.getByTestId('member-profile-photo'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/image-viewer', params: expect.objectContaining({ uri: 'https://x.test/a.jpg' }) });
+    await press(screen.getByTestId('profile-listing-21'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/exchange-detail', params: { id: '21' } });
+    await press(screen.getByTestId('profile-reviewer-1'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/member-profile', params: { id: '101' } });
   });
 
-  it('lays the action bar out two per row so labels are not truncated, and reserves its measured height', () => {
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
-    const view = render(<MemberProfileScreen />);
-    const footer = view.getByTestId('member-profile-footer');
-    const halves = footer.findAll((node) => StyleSheet.flatten(node.props?.style)?.flexBasis === '47%', { deep: true });
-    expect(halves.length).toBeGreaterThanOrEqual(2);
-    act(() => { footer.props.onLayout({ nativeEvent: { layout: { height: 180, width: 400, x: 0, y: 0 } } }); });
-    const scroll = view.UNSAFE_getAllByType(ScrollView)[0];
-    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBe(196);
+  it('opens a conversation, the wallet, their thank-you notes and their collections', async () => {
+    await open();
+    await press(screen.getByTestId('member-profile-message'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/thread', params: { recipientId: '7', name: 'Alice' } });
+    await press(screen.getByTestId('profile-send-credits'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/wallet', params: { to: '7', name: 'Alice' } });
+    await press(screen.getByTestId('profile-appreciations'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/appreciations', params: { userId: '7', name: 'Alice' } });
+    await press(screen.getByTestId('profile-collections'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/profile-collections', params: { userId: '7', name: 'Alice', scope: 'public' } });
   });
 
-  it('renders a loading spinner when the API is loading', () => {
-    mockUseApi.mockReturnValue({ data: null, isLoading: true, error: null, refresh: jest.fn() });
-
-    const { toJSON } = render(<MemberProfileScreen />);
-    expect(toJSON()).toBeTruthy();
+  it('does not make their numbers look like links', async () => {
+    await open();
+    expect(screen.queryByTestId('profile-stat-groups')).toBeNull();
+    expect(screen.queryByTestId('profile-edit')).toBeNull();
   });
 
-  it('renders the member name when loaded', () => {
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByText } = render(<MemberProfileScreen />);
-    expect(getByText('Alice Tanner')).toBeTruthy();
+  it('keeps the bar above the phone’s own buttons', async () => {
+    await open();
+    expect(StyleSheet.flatten(screen.getByTestId('member-profile-footer').props.style).paddingBottom).toBeGreaterThanOrEqual(48);
   });
 
-  it('renders the not-found state when data is null after loading', () => {
-    mockUseApi.mockReturnValue({ data: null, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByText } = render(<MemberProfileScreen />);
-    expect(getByText('Failed to load member profile.')).toBeTruthy();
-    expect(getByText('Go Back')).toBeTruthy();
+  it('hides a tagline that only repeats the start of the bio', async () => {
+    api(getMember).mockResolvedValue({ data: { ...alice, tagline: 'I mend bikes.' } });
+    await open();
+    expect(screen.queryByText('I mend bikes.')).toBeNull();
+    expect(screen.getByTestId('translation').props).toMatchObject({ contentType: 'profile_bio', fields: { tagline: '' }, companionFields: { skills: 'Bikes\nBaking' } });
   });
 
-  it('renders the Send Message button when member is loaded', () => {
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByText } = render(<MemberProfileScreen />);
-    expect(getByText('Send Message')).toBeTruthy();
+  it('offers and asks for only what the community has switched on', async () => {
+    ['listings', 'reviews', 'gamification', 'wallet', 'messages', 'connections', 'appreciations', 'groups', 'events'].forEach((key) => mockOff.add(key));
+    await open();
+    for (const id of ['member-profile-footer', 'profile-send-credits', 'profile-say-thanks', 'profile-listing-21', 'profile-reviewer-1', 'profile-appreciations']) expect(screen.queryByTestId(id)).toBeNull();
+    expect(screen.queryByText(/8 reviews/)).toBeNull();
+    for (const fn of [getMemberListings, getMemberReviews, getGamificationProfile, getBadges, connections.getConnectionStatus]) expect(fn).not.toHaveBeenCalled();
+    expect(screen.getByTestId('profile-collections')).toBeTruthy();
   });
 
-  it('uses the dedicated decline endpoint for a local incoming request', async () => {
-    jest.mocked(getConnectionStatus).mockResolvedValueOnce({
-      data: { status: 'pending_received', connection_id: 81, direction: 'received' },
-    });
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByText } = render(<MemberProfileScreen />);
-    await waitFor(() => expect(getByText('Decline')).toBeTruthy());
-    fireEvent.press(getByText('Decline'));
-
-    await waitFor(() => expect(declineConnection).toHaveBeenCalledWith(81));
+  it('withdraws every way to make contact when a safeguarding rule forbids it, and says so', async () => {
+    api(getMember).mockResolvedValue({ data: { ...alice, safeguarding: { contact_allowed: false } } });
+    await open();
+    expect(screen.getByTestId('member-profile-no-contact')).toBeTruthy();
+    for (const id of ['member-profile-message', 'member-profile-connect', 'profile-send-credits']) expect(screen.queryByTestId(id)).toBeNull();
   });
 
-  it('recovers a lost connect response from authoritative relationship state', async () => {
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
-    const { getByLabelText, getByText } = render(<MemberProfileScreen />);
-    await waitFor(() => expect(getByLabelText('profile.connect')).toBeTruthy());
-
-    jest.mocked(sendConnectionRequest).mockRejectedValueOnce(new Error('connection lost'));
-    jest.mocked(getConnectionStatus).mockResolvedValueOnce({
-      data: { status: 'pending_sent', connection_id: 82, direction: 'sent' },
-    });
-    fireEvent.press(getByLabelText('profile.connect'));
-
-    await waitFor(() => expect(getByText('Request sent')).toBeTruthy());
-    expect(sendConnectionRequest).toHaveBeenCalledWith(7);
+  it('shows more reviews, then the next page of them', async () => {
+    api(getMemberReviews).mockResolvedValueOnce(page([1, 2, 3, 4, 5].map((id) => review(id)), 'c1')).mockResolvedValueOnce(page([review(6)]));
+    await open();
+    expect(screen.queryByText('Comment 5')).toBeNull();
+    await press(screen.getByTestId('profile-more-reviews'));
+    expect(screen.getByText('Comment 5')).toBeTruthy();
+    await press(screen.getByTestId('profile-more-reviews'));
+    expect(getMemberReviews).toHaveBeenLastCalledWith(7, expect.any(Number), 'c1');
+    expect(screen.getByText('Comment 6')).toBeTruthy();
+    expect(screen.queryByTestId('profile-more-reviews')).toBeNull();
   });
 
-  it('lets the requester cancel a sent request from the member profile with pending-state protection', async () => {
-    jest.mocked(getConnectionStatus).mockResolvedValueOnce({
-      data: { status: 'pending_sent', connection_id: 82, direction: 'sent' },
-    });
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
+  it('leaves no gap when a new review has come in since more were opened', async () => {
+    api(getMemberReviews).mockResolvedValueOnce(page([9, 8, 7, 6].map((id) => review(id)), 'c1')).mockResolvedValueOnce(page([5, 4].map((id) => review(id))));
+    await open();
+    await press(screen.getByTestId('profile-more-reviews'));
+    await press(screen.getByTestId('profile-more-reviews'));
+    expect(screen.getByText('Comment 4')).toBeTruthy();
+    api(getMemberReviews).mockResolvedValueOnce(page([10, 9, 8, 7].map((id) => review(id)), 'c2')).mockResolvedValueOnce(page([6, 5, 4].map((id) => review(id))));
+    await act(async () => { screen.UNSAFE_getByType(ScrollView).props.refreshControl.props.onRefresh(); });
+    expect(screen.queryByText('Comment 5')).toBeNull();
+    await press(screen.getByTestId('profile-more-reviews'));
+    expect(getMemberReviews).toHaveBeenLastCalledWith(7, expect.any(Number), 'c2');
+    for (const id of [10, 9, 8, 7, 6, 5, 4]) expect(screen.getByText(`Comment ${id}`)).toBeTruthy();
+  });
+});
 
-    const { getByTestId, getByText, queryByText } = render(<MemberProfileScreen />);
-    await waitFor(() => expect(getByText('Cancel request')).toBeTruthy());
-
-    fireEvent.press(getByText('Cancel request'));
-    expect(removeConnection).not.toHaveBeenCalled();
-    expect(getByText('Cancel this request?')).toBeTruthy();
-
-    await act(async () => { fireEvent.press(getByTestId('member-profile-confirm')); });
-
-    await waitFor(() => expect(removeConnection).toHaveBeenCalledWith(82, 'pending'));
-    await waitFor(() => expect(queryByText('Request sent')).toBeNull());
+describe('connecting', () => {
+  it('sends a request and then shows it as sent', async () => {
+    await open();
+    await press(screen.getByTestId('member-profile-connect'));
+    expect(connections.sendConnectionRequest).toHaveBeenCalledWith(7);
+    expect(screen.getByTestId('member-profile-standing')).toBeTruthy();
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }));
   });
 
-  it('shows the accepted state when another device accepts before profile cancellation', async () => {
-    jest.mocked(getConnectionStatus)
-      .mockResolvedValueOnce({ data: { status: 'pending_sent', connection_id: 83, direction: 'sent' } })
-      .mockResolvedValueOnce({ data: { status: 'connected', connection_id: 83, direction: null } });
-    jest.mocked(removeConnection).mockRejectedValueOnce(new Error('state changed'));
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByTestId, getByText } = render(<MemberProfileScreen />);
-    await waitFor(() => expect(getByText('Cancel request')).toBeTruthy());
-    fireEvent.press(getByText('Cancel request'));
-    await act(async () => { fireEvent.press(getByTestId('member-profile-confirm')); });
-
-    await waitFor(() => expect(getByText('Connected')).toBeTruthy());
-    expect(removeConnection).toHaveBeenCalledWith(83, 'pending');
-    expect(getConnectionStatus).toHaveBeenCalledTimes(2);
+  it('believes the server, not a lost answer', async () => {
+    api(connections.sendConnectionRequest).mockRejectedValue(new Error('Network'));
+    await open();
+    status('pending_sent', 10);
+    await press(screen.getByTestId('member-profile-connect'));
+    expect(screen.getByTestId('member-profile-standing')).toBeTruthy();
+    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' }));
   });
 
-  it.each([false, true])('handles confirmed member blocking with rejection: %s', async (reject) => {
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
-    const { router } = require('expo-router');
-    const { getByTestId, getByText } = render(<MemberProfileScreen />);
+  it('says so when a request really failed', async () => {
+    api(connections.sendConnectionRequest).mockRejectedValue(new Error('Network'));
+    await open();
+    await press(screen.getByTestId('member-profile-connect'));
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' }));
+    expect(screen.getByTestId('member-profile-connect')).toBeTruthy();
+  });
 
-    fireEvent.press(getByText('Block member'));
-    // Blocking is irreversible from here, so it asks first.
+  it.each([['accept', connections.acceptConnection], ['decline', connections.declineConnection]])('can %s a request from them', async (button, call) => {
+    status('pending_received', 12);
+    await open();
+    expect(screen.getByTestId('member-profile-request')).toBeTruthy();
+    await press(screen.getByTestId(`member-profile-${button}`));
+    expect(call).toHaveBeenCalledWith(12);
+    expect(screen.queryByTestId('member-profile-request')).toBeNull();
+  });
+
+  it.each([['pending_sent', 'Cancel request', 'pending'], ['connected', 'Remove connection', 'accepted']])('ends one that is %s only after asking', async (now, label, was) => {
+    status(now, 12);
+    await open();
+    await menu(label);
+    expect(connections.removeConnection).not.toHaveBeenCalled();
+    await press(screen.getByTestId('confirm'));
+    expect(connections.removeConnection).toHaveBeenCalledWith(12, was);
+    expect(screen.getByTestId('member-profile-connect')).toBeTruthy();
+  });
+
+  it('is not undone by a slower answer from before the press', async () => {
+    let answer!: (value: unknown) => void;
+    await open();
+    api(connections.getConnectionStatus).mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    await act(async () => { screen.UNSAFE_getByType(ScrollView).props.refreshControl.props.onRefresh(); });
+    await press(screen.getByTestId('member-profile-connect'));
+    await act(async () => { answer({ data: { status: 'none', connection_id: null } }); });
+    expect(screen.queryByTestId('member-profile-connect')).toBeNull();
+  });
+
+  it('offers to check again when the status cannot be read', async () => {
+    api(connections.getConnectionStatus).mockRejectedValueOnce(new Error('Network'));
+    await open();
+    await press(screen.getByTestId('member-profile-connect'));
+    expect(connections.sendConnectionRequest).not.toHaveBeenCalled();
+    expect(connections.getConnectionStatus).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the menu', () => {
+  it('shares a link to this community’s profile', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    await open();
+    await menu('Share profile');
+    expect(share).toHaveBeenCalledWith({ message: expect.stringContaining('/hour-timebank/profile/7') });
+  });
+
+  it('reports this member', async () => {
+    await open();
+    await menu('Report Alice');
+    expect(screen.getByTestId('report-sheet').props.accessibilityLabel).toBe('member:7:Alice');
+  });
+
+  it('blocks only after asking, then leaves the page', async () => {
+    await open();
+    await menu('Block member');
     expect(blockUser).not.toHaveBeenCalled();
-    if (reject) jest.mocked(blockUser).mockRejectedValueOnce(new Error('Blocking refused'));
-    await act(async () => { fireEvent.press(getByTestId('member-profile-confirm')); });
-
-    await waitFor(() => {
-      expect(blockUser).toHaveBeenCalledWith(7);
-      if (reject) expect(router.replace).not.toHaveBeenCalled();
-      else expect(router.replace).toHaveBeenCalledWith('/(modals)/members');
-    });
+    await press(screen.getByTestId('confirm'));
+    expect(blockUser).toHaveBeenCalledWith(7);
+    expect(router.replace).toHaveBeenCalledWith('/(modals)/members');
   });
 
-  it('does not offer the local block endpoint on federated profiles', () => {
-    mockParams = { id: '272', tenant_id: '5' };
-    mockUseApi.mockReturnValue({
-      data: { data: { ...mockMember, id: 272, tenant_id: 5, timebank: { id: 5, name: 'Partner Demo' } } },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { queryByText } = render(<MemberProfileScreen />);
-
-    expect(queryByText('Block member')).toBeNull();
-    expect(screen.queryByTestId('member-profile-report')).toBeNull();
+  it.each([[['connections'], '/(tabs)/explore'], [['connections', 'explore'], '/(tabs)/home']])('leaves for a page that exists when %j is switched off', async (off, address) => {
+    off.forEach((key) => mockOff.add(key));
+    await open();
+    await menu('Block member');
+    await press(screen.getByTestId('confirm'));
+    expect(router.replace).toHaveBeenCalledWith(address);
+    expect(markListingsStale).toHaveBeenCalled();
+    expect(markEventsStale).toHaveBeenCalled();
   });
 
-  it('offers Report beside Block and opens the report sheet for this member', () => {
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
-    render(<MemberProfileScreen />);
+  it('stays, and says so, when blocking fails', async () => {
+    api(blockUser).mockRejectedValue(new Error('Network'));
+    await open();
+    await menu('Block member');
+    await press(screen.getByTestId('confirm'));
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' }));
+  });
+});
 
-    expect(screen.queryByTestId('mock-report-sheet')).toBeNull();
-    fireEvent.press(screen.getByTestId('member-profile-report'));
-    expect(screen.getByTestId('mock-report-sheet').props.accessibilityLabel).toBe('member:7:Alice Tanner');
+describe('endorsing and thanking', () => {
+  it('endorses a skill and can take that back', async () => {
+    await open();
+    await press(screen.getByTestId('profile-endorse-Bikes'));
+    expect(endorseSkill).toHaveBeenCalledWith(7, 'Bikes');
+    expect(screen.getByTestId('profile-endorse-Bikes').props.accessibilityState).toMatchObject({ selected: true });
+    await press(screen.getByTestId('profile-endorse-Bikes'));
+    expect(removeSkillEndorsement).toHaveBeenCalledWith(7, 'Bikes');
+    expect(screen.getByTestId('profile-endorse-Bikes').props.accessibilityState).toMatchObject({ selected: false });
   });
 
-  it('shows a bio with the paragraphs and signs the member typed', () => {
-    mockUseApi.mockReturnValue({ data: { data: { ...mockMember, bio: 'I <3 gardens.\n\n5 > 4.' } }, isLoading: false, error: null, refresh: jest.fn() });
-    const { getByText } = render(<MemberProfileScreen />);
-    expect(getByText('I <3 gardens.\n\n5 > 4.', { normalizer: (text) => text })).toBeTruthy();
+  it('keeps an endorsement through a refresh that set out before it, and never counts it twice', async () => {
+    const refresh = () => act(async () => { screen.UNSAFE_getByType(ScrollView).props.refreshControl.props.onRefresh(); });
+    await open();
+    await press(screen.getByTestId('profile-endorse-Bikes'));
+    await refresh();
+    expect(screen.getByTestId('profile-endorse-Bikes').props.accessibilityState).toMatchObject({ selected: true });
+    api(getUserEndorsements).mockResolvedValue({ data: [{ id: 1, skill: { name: 'Bikes' }, endorsed_by: { id: 1 } }] });
+    await refresh();
+    expect(screen.getByTestId('profile-endorse-Bikes').props.accessibilityLabel).toContain('1 endorsement');
   });
 
-  it('keeps a loaded profile on screen when fetching it again fails', () => {
-    const refresh = jest.fn();
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: 'offline', refresh });
-    const { getByText, getByTestId } = render(<MemberProfileScreen />);
-    expect(getByText('Alice Tanner')).toBeTruthy();
-    expect(getByTestId('refresh-failed-notice')).toBeTruthy();
+  it('knows which skills this reader has already endorsed', async () => {
+    api(getUserEndorsements).mockResolvedValue({ data: [{ id: 1, skill: { name: 'bikes' }, endorsed_by: { id: 1 } }, { id: 2, skill: { name: 'Bikes' }, endorsed_by: { id: 3 } }] });
+    await open();
+    expect(screen.getByTestId('profile-endorse-Bikes').props.accessibilityLabel).toContain('2 endorsements');
+    await press(screen.getByTestId('profile-endorse-Bikes'));
+    expect(endorseSkill).not.toHaveBeenCalled();
+    expect(removeSkillEndorsement).toHaveBeenCalledWith(7, 'Bikes');
+    const now = screen.getByTestId('profile-endorse-Bikes').props;
+    expect(now.accessibilityState).toMatchObject({ selected: false });
+    expect(now.accessibilityLabel).toContain('1 endorsement');
   });
 
-  it('shows a tagline, but not the start of the bio the server sends in place of one', () => {
-    const show = (tagline: string) => {
-      mockUseApi.mockReturnValue({ data: { data: { ...mockMember, tagline } }, isLoading: false, error: null, refresh: jest.fn() });
-      return render(<MemberProfileScreen />);
-    };
-    const own = show('Always learning');
-    expect(own.getByText('Always learning')).toBeTruthy();
-    own.unmount();
-    expect(show(mockMember.bio.slice(0, 20)).queryByText(mockMember.bio.slice(0, 20))).toBeNull();
+  it('believes the server again once it has agreed', async () => {
+    const refresh = () => act(async () => { screen.UNSAFE_getByType(ScrollView).props.refreshControl.props.onRefresh(); });
+    await open();
+    await press(screen.getByTestId('profile-endorse-Bikes'));
+    api(getUserEndorsements).mockResolvedValueOnce({ data: [{ id: 1, skill: { name: 'Bikes' }, endorsed_by: { id: 1 } }] });
+    await refresh();
+    // Taken back somewhere else, such as on the website.
+    await refresh();
+    expect(screen.getByTestId('profile-endorse-Bikes').props.accessibilityState).toMatchObject({ selected: false });
   });
 
-  it.each([['your own', true, 1], ['another member\'s', false, 0]])('coming back to %s profile fetches it again: %s', (_label, isOwn, calls) => {
-    const { useFocusEffect } = require('expo-router');
-    mockParams = { id: isOwn ? '1' : '7' };
-    const refresh = jest.fn();
-    mockUseApi.mockReturnValue({ data: { data: { ...mockMember, id: Number(mockParams.id) } }, isLoading: false, error: null, refresh });
-    render(<MemberProfileScreen />);
-    // Children register focus effects too, so run every distinct one, as a real focus does.
-    const effects = new Set<() => void>(useFocusEffect.mock.calls.map(([effect]: [() => void]) => effect));
-    const focus = () => act(() => { effects.forEach((effect) => { effect(); }); });
-    focus();
-    expect(refresh).not.toHaveBeenCalled();
-    focus();
-    expect(refresh).toHaveBeenCalledTimes(calls);
+  it('shows an endorsement the server says was already there', async () => {
+    api(endorseSkill).mockRejectedValue(refused(409, 'ALREADY_ENDORSED'));
+    await open();
+    await press(screen.getByTestId('profile-endorse-Bikes'));
+    expect(screen.getByTestId('profile-endorse-Bikes').props.accessibilityState).toMatchObject({ selected: true });
   });
 
-  it('does not offer Report on your own profile', () => {
-    mockParams = { id: '1' };
-    mockUseApi.mockReturnValue({ data: { data: { ...mockMember, id: 1, name: 'Test User' } }, isLoading: false, error: null, refresh: jest.fn() });
-    render(<MemberProfileScreen />);
-
-    expect(screen.queryByTestId('member-profile-report')).toBeNull();
+  it('sends a private thank-you and never promises it is public', async () => {
+    await open();
+    await press(screen.getByTestId('profile-say-thanks'));
+    expect(screen.getByText(/Only Alice will see this/)).toBeTruthy();
+    expect(screen.queryByText(/Everyone can see/)).toBeNull();
+    fireEvent.changeText(screen.getByTestId('profile-thanks-input'), '  For the bike  ');
+    await press(screen.getByTestId('profile-thanks-send'));
+    expect(sendAppreciation).toHaveBeenCalledWith({ receiver_id: 7, message: 'For the bike', is_public: false });
+    expect(screen.queryByTestId('profile-thanks-sheet')).toBeNull();
   });
 
-  it('opens same-community wallet transfers from member profiles', () => {
-    mockHasFeature.mockReturnValue(false);
-    mockHasModule.mockImplementation((module: string) => module === 'wallet');
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
-    const { router } = require('expo-router');
+  it('keeps what was written, and explains the daily limit, when it is refused', async () => {
+    api(sendAppreciation).mockRejectedValue(refused(429, 'RATE_LIMIT_EXCEEDED'));
+    await open();
+    await press(screen.getByTestId('profile-say-thanks'));
+    fireEvent.changeText(screen.getByTestId('profile-thanks-input'), 'Thank you');
+    await press(screen.getByTestId('profile-thanks-send'));
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: enMembers.profile.thanksTooMany }));
+    expect(screen.getByTestId('profile-thanks-input').props.value).toBe('Thank you');
+  });
+});
 
-    const { getByLabelText } = render(<MemberProfileScreen />);
-    fireEvent.press(getByLabelText('Send credits'));
+describe('your own profile', () => {
+  beforeEach(() => { mockParams = {}; api(getMember).mockResolvedValue({ data: { ...alice, id: 1, name: 'Test User' } }); });
 
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: '/(modals)/wallet',
-      params: { to: '7', name: 'Alice Tanner' },
-    });
+  it('opens the records behind each number, and offers no way to contact yourself', async () => {
+    await open('Test User');
+    expect(getMember).toHaveBeenCalledWith(1);
+    await press(screen.getByTestId('profile-edit'));
+    expect(router.push).toHaveBeenLastCalledWith('/(modals)/edit-profile');
+    await press(screen.getByTestId('profile-stat-hours-given'));
+    expect(router.push).toHaveBeenLastCalledWith('/(modals)/wallet');
+    await press(screen.getByTestId('profile-stat-groups'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/groups', params: { scope: 'joined' } });
+    await press(screen.getByTestId('profile-stat-events'));
+    expect(router.replace).toHaveBeenLastCalledWith({ pathname: '/(tabs)/events', params: { scope: 'mine' } });
+    for (const id of ['member-profile-footer', 'profile-send-credits', 'profile-say-thanks', 'profile-endorse-Bikes']) expect(screen.queryByTestId(id)).toBeNull();
+    expect(screen.queryByLabelText('More options')).toBeNull();
+    expect(screen.getByLabelText('Share profile')).toBeTruthy();
+    expect(connections.getConnectionStatus).not.toHaveBeenCalled();
   });
 
-  it('renders profile parity sections for stats, achievements, listings, reviews, and trust status', () => {
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByText } = render(<MemberProfileScreen />);
-    expect(getByText('Active Listings')).toBeTruthy();
-    expect(getByText('Trust status')).toBeTruthy();
-    expect(getByText('Achievements')).toBeTruthy();
-    expect(getByText('Level 3')).toBeTruthy();
-    expect(getByText('Member listings')).toBeTruthy();
-    expect(getByText('Garden help')).toBeTruthy();
-    expect(getByText('Reviews')).toBeTruthy();
-    expect(getByText('Lovely exchange.')).toBeTruthy();
+  it('leads a new member to each thing that is missing', async () => {
+    api(getMember).mockResolvedValue({ data: { id: 1, name: 'Test User', skills: [], bio: null } });
+    api(getMemberListings).mockResolvedValue(page([]));
+    await open('Test User');
+    await press(screen.getByTestId('profile-add-bio'));
+    expect(router.push).toHaveBeenLastCalledWith('/(modals)/edit-profile');
+    await press(screen.getByTestId('profile-add-skills'));
+    expect(router.push).toHaveBeenLastCalledWith('/(modals)/skills');
+    expect(screen.getByTestId('profile-add-listing')).toBeTruthy();
   });
 
-  it('opens member listings from HeroUI Native-backed listing rows', () => {
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
-    const { router } = require('expo-router');
+  it('is read again when the member comes back from editing it', async () => {
+    await open('Test User');
+    api(getMember).mockResolvedValue({ data: { ...alice, id: 1, name: 'Test User', location: 'Cork' } });
+    await act(async () => { mockFocus.forEach((cb) => cb()); });
+    await waitFor(() => expect(screen.getByText('Cork')).toBeTruthy());
+  });
+});
 
-    const { getByLabelText } = render(<MemberProfileScreen />);
-    fireEvent.press(getByLabelText('View Garden help'));
-
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: '/(modals)/exchange-detail',
-      params: { id: '55' },
-    });
+describe('when it cannot be shown', () => {
+  it.each([
+    [404, 'PROFILE_PRIVATE', enMembers.profile.notShared],
+    [404, 'PROFILE_INCOMPLETE', enMembers.profile.notAvailable],
+    [404, undefined, enMembers.profile.notFound],
+    [403, undefined, enMembers.profile.notVisible],
+  ])('explains a %s %s and offers the way back, not "Try again"', async (code, name, text) => {
+    api(getMember).mockRejectedValue(refused(code, name));
+    await open(text);
+    expect(screen.queryByText('Retry')).toBeNull();
+    await press(screen.getAllByText('Back').at(-1)!);
+    expect(router.replace).toHaveBeenCalledWith('/(modals)/members');
   });
 
-  it('uses the federation member endpoint when a partner tenant_id is present', async () => {
-    mockParams = { id: '272', tenant_id: '5' };
-    (getFederationMember as jest.Mock).mockResolvedValue({
-      data: {
-        ...mockMember,
-        id: 272,
-        tenant_id: 5,
-        timebank: { id: 5, name: 'Partner Demo' },
-        reputation_score: 4.8,
-      },
-    });
-    (getFederationMemberReviews as jest.Mock).mockResolvedValue({
-      data: [{
-        id: 'fed-91',
-        rating: 5,
-        comment: 'Trusted across our network.',
-        created_at: '2026-03-22T10:00:00Z',
-        reviewer: { name: 'Partner reviewer' },
-        partner: { id: 5, name: 'Partner Demo' },
-        verified: true,
-      }],
-    });
-    mockUseApi.mockImplementation((loader: () => Promise<unknown>) => ({
-      data: { data: { ...mockMember, id: 272, tenant_id: 5, timebank: { id: 5, name: 'Partner Demo' } } },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-      __loader: loader,
-    }));
+  it('leads to the list of blocked people when the block is the reader’s own', async () => {
+    api(getMember).mockRejectedValue(refused(403));
+    api(hasBlockedUser).mockResolvedValue(true);
+    await open(enMembers.profile.youBlocked);
+    await press(screen.getByText(enMembers.profile.manageBlocked));
+    expect(router.push).toHaveBeenCalledWith('/(modals)/settings-blocked-users');
+  });
 
-    render(<MemberProfileScreen />);
-    const loader = mockUseApi.mock.calls[0][0] as () => Promise<unknown>;
-    await loader();
+  it('offers to try again after a fault', async () => {
+    api(getMember).mockRejectedValueOnce(fault);
+    await open(enMembers.profile.loadError);
+    await press(screen.getByText('Retry'));
+    await waitFor(() => expect(screen.getByText('Always curious')).toBeTruthy());
+  });
 
-    expect(getFederationMember).toHaveBeenCalledWith(272, 5);
-    expect(getFederationMemberReviews).toHaveBeenCalledWith(272, 5);
+  it('says so when the next page of reviews cannot be read, and tries again', async () => {
+    api(getMemberReviews).mockResolvedValueOnce(page([4, 3, 2, 1].map((id) => review(id)), 'c1')).mockRejectedValueOnce(fault).mockResolvedValue(page([review(50)]));
+    await open();
+    await press(screen.getByTestId('profile-more-reviews'));
+    await press(screen.getByTestId('profile-more-reviews'));
+    expect(screen.queryByText('Comment 50')).toBeNull();
+    expect(screen.getByText(mockI18n.t('members:profile.moreFailed'))).toBeTruthy();
+    await press(screen.getByTestId('profile-more-reviews'));
+    expect(screen.getByText('Comment 50')).toBeTruthy();
+  });
+
+  it('reads the badges again on a refresh, and the page again on coming back later', async () => {
+    await open();
+    await act(async () => { screen.UNSAFE_getByType(ScrollView).props.refreshControl.props.onRefresh(); });
+    expect(getUserVerificationBadges).toHaveBeenCalledTimes(2);
+    expect(clearVerificationBadgeCache).toHaveBeenCalledWith(7);
+    const reads = api(getMember).mock.calls.length;
+    const later = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 11_000);
+    await act(async () => { mockFocus.forEach((again) => again()); });
+    later.mockRestore();
+    expect(getMember).toHaveBeenCalledTimes(reads + 1);
+  });
+
+  it('keeps the page, its listings and its reviews when a refresh fails', async () => {
+    await open();
+    api(getMember).mockRejectedValueOnce(fault);
+    await act(async () => { screen.UNSAFE_getByType(ScrollView).props.refreshControl.props.onRefresh(); });
+    expect(screen.getByText('Always curious')).toBeTruthy();
+    expect(screen.getByTestId('refresh-failed-notice')).toBeTruthy();
+    api(getMemberListings).mockRejectedValueOnce(new Error('Network'));
+    await act(async () => { screen.UNSAFE_getByType(ScrollView).props.refreshControl.props.onRefresh(); });
+    expect(screen.getByText('Listing 21')).toBeTruthy();
+  });
+
+  it('takes the page away when the server now refuses it', async () => {
+    await open();
+    api(getMember).mockRejectedValue(refused(403));
+    await act(async () => { screen.UNSAFE_getByType(ScrollView).props.refreshControl.props.onRefresh(); });
+    expect(screen.queryByText('Always curious')).toBeNull();
+    expect(screen.getByTestId('member-profile-unavailable')).toBeTruthy();
+  });
+
+  it.each(['abc', '0', '7x'])('does not show the reader their own page for the address "%s"', async (id) => {
+    mockParams = { id };
+    await open(enMembers.profile.notFound);
     expect(getMember).not.toHaveBeenCalled();
   });
+});
 
-  it('renders federated reviews with partner trust context', () => {
-    mockParams = { id: '272', tenant_id: '5' };
-    mockUseApi.mockReturnValue({
-      data: {
-        data: {
-          ...mockMember,
-          id: 272,
-          tenant_id: 5,
-          timebank: { id: 5, name: 'Partner Demo' },
-          rating: 4.8,
-          reviews: [{
-            id: 'fed-91',
-            rating: 5,
-            comment: 'Trusted across our network.',
-            created_at: '2026-03-22T10:00:00Z',
-            reviewer: { name: 'Partner reviewer' },
-            partner: { id: 5, name: 'Partner Demo' },
-            verified: true,
-          }],
-        },
-      },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
+describe('a member of another community here', () => {
+  beforeEach(() => { mockParams = { id: '7', tenant_id: '9' }; });
 
-    const { getByText } = render(<MemberProfileScreen />);
-
-    expect(getByText('Trusted across our network.')).toBeTruthy();
-    expect(getByText('via Partner Demo')).toBeTruthy();
-    expect(getByText('Verified')).toBeTruthy();
+  it('shows what that community shares, and no empty numbers', async () => {
+    api(federation.getFederationMemberReviews).mockResolvedValue({ data: [review(4)] });
+    await open('Bob');
+    expect(federation.getFederationMember).toHaveBeenCalledWith(7, 9);
+    expect(getMember).not.toHaveBeenCalled();
+    for (const text of ['Dry stone walling', 'Comment 4', 'Fencing']) expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getAllByText(/Vale Timebank/).length).toBeGreaterThan(0);
+    for (const id of ['member-profile-activity', 'profile-say-thanks', 'profile-endorse-Fencing', 'profile-collections']) expect(screen.queryByTestId(id)).toBeNull();
+    await press(screen.getByLabelText('More options'));
+    expect(screen.queryByLabelText('Share profile')).toBeNull();
+    expect(screen.queryByLabelText('Report Bob')).toBeNull();
+    expect(screen.getByLabelText('Block member')).toBeTruthy();
   });
 
-  it('accepts incoming federated connection requests through the federation API', async () => {
-    mockParams = { id: '272', tenant_id: '5' };
-    mockUseApi.mockReturnValue({
-      data: {
-        data: {
-          ...mockMember,
-          id: 272,
-          tenant_id: 5,
-          timebank: { id: 5, name: 'Partner Demo' },
-          connection_status: { status: 'pending', direction: 'incoming', connection_id: 77 },
-        },
-      },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { getByText } = render(<MemberProfileScreen />);
-
-    await waitFor(() => expect(getByText('Accept')).toBeTruthy());
-    fireEvent.press(getByText('Accept'));
-
-    await waitFor(() => {
-      expect(acceptFederationConnection).toHaveBeenCalledWith(77);
-    });
+  it('messages and connects through the federated addresses', async () => {
+    await open('Bob');
+    await press(screen.getByTestId('member-profile-message'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/federation-messages', params: { compose: 'true', to_user: '7', to_tenant: '9' } });
+    await press(screen.getByTestId('member-profile-connect'));
+    expect(federation.sendFederationConnectionRequest).toHaveBeenCalledWith(7, 9);
+    expect(connections.sendConnectionRequest).not.toHaveBeenCalled();
   });
 
-  // F-118: `?name=` in a deep link is the link author's claim. An external federated
-  // member cannot be looked up again, so the profile names them only from what the
-  // app's own directory read from the server.
-  it('does not head an external federated profile with the name from the link', () => {
-    mockParams = { id: 'ext-7-123', tenant_id: 'ext-7', name: 'Community Coordinator' };
-    mockUseApi.mockReturnValue({ data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { queryByText, getAllByText } = render(<MemberProfileScreen />);
-
-    expect(queryByText('Community Coordinator')).toBeNull();
-    expect(getAllByText('External federated member').length).toBeGreaterThan(0);
+  it('is not talked out of a request just sent by a profile that set out before it', async () => {
+    let arrive!: (value: unknown) => void;
+    await open('Bob');
+    api(federation.getFederationMember).mockReturnValueOnce(new Promise((resolve) => { arrive = resolve; }));
+    await act(async () => { screen.UNSAFE_getByType(ScrollView).props.refreshControl.props.onRefresh(); });
+    await press(screen.getByTestId('member-profile-connect'));
+    api(federation.getFederationConnectionStatus).mockResolvedValue({ data: { status: 'pending', direction: 'outgoing', connection_id: 20 } });
+    await act(async () => { arrive({ data: { ...bob } }); });
+    expect(screen.getByTestId('member-profile-standing')).toBeTruthy();
+    expect(screen.queryByTestId('member-profile-connect')).toBeNull();
   });
 
-  it('names an external federated member the app itself read from the directory', () => {
-    const { rememberAppResolvedMember, clearAppResolvedMembers } = require('@/lib/federation/appResolvedMembers');
-    rememberAppResolvedMember('ext-7-123', 'ext-7', { name: 'Sam Partner' });
-    mockParams = { id: 'ext-7-123', tenant_id: 'ext-7', name: 'Community Coordinator' };
-    mockUseApi.mockReturnValue({ data: { data: [] }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { queryByText, getByText } = render(<MemberProfileScreen />);
-
-    expect(getByText('Sam Partner')).toBeTruthy();
-    expect(queryByText('Community Coordinator')).toBeNull();
-    clearAppResolvedMembers();
+  it('ignores a profile that arrives while the request is still being sent', async () => {
+    let sent!: (value: unknown) => void;
+    await open('Bob');
+    api(federation.sendFederationConnectionRequest).mockReturnValueOnce(new Promise((resolve) => { sent = resolve; }));
+    await press(screen.getByTestId('member-profile-connect'));
+    api(federation.getFederationMember).mockResolvedValue({ data: { ...bob, connection_status: { status: 'accepted', connection_id: 5 } } });
+    await act(async () => { screen.UNSAFE_getByType(ScrollView).props.refreshControl.props.onRefresh(); });
+    expect(screen.queryByText('Connected')).toBeNull();
+    await act(async () => { sent({ data: { connection_id: 20 } }); });
+    expect(screen.getByTestId('member-profile-standing')).toBeTruthy();
   });
 
-  it('declines incoming federated connection requests through the federation API', async () => {
-    mockParams = { id: '272', tenant_id: '5' };
-    mockUseApi.mockReturnValue({
-      data: {
-        data: {
-          ...mockMember,
-          id: 272,
-          tenant_id: 5,
-          timebank: { id: 5, name: 'Partner Demo' },
-          connection_status: { status: 'pending', direction: 'incoming', connection_id: 78 },
-        },
-      },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { getByText } = render(<MemberProfileScreen />);
-
-    await waitFor(() => expect(getByText('Decline')).toBeTruthy());
-    fireEvent.press(getByText('Decline'));
-
-    await waitFor(() => {
-      expect(rejectFederationConnection).toHaveBeenCalledWith(78);
-    });
+  it('does not offer a message or a connection they have switched off', async () => {
+    api(federation.getFederationMember).mockResolvedValue({ data: { ...bob, messaging_enabled: false, transactions_enabled: false } });
+    await open('Bob');
+    for (const id of ['member-profile-message', 'member-profile-connect', 'profile-send-credits']) expect(screen.queryByTestId(id)).toBeNull();
   });
 
-  it('cancels outgoing federated connection requests from the member profile', async () => {
-    mockParams = { id: '272', tenant_id: '5' };
-    mockUseApi.mockReturnValue({
-      data: {
-        data: {
-          ...mockMember,
-          id: 272,
-          tenant_id: 5,
-          timebank: { id: 5, name: 'Partner Demo' },
-          connection_status: { status: 'pending', direction: 'outgoing', connection_id: 79 },
-        },
-      },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { getByTestId, getByText } = render(<MemberProfileScreen />);
-    await waitFor(() => expect(getByText('Cancel request')).toBeTruthy());
-    fireEvent.press(getByText('Cancel request'));
-    await act(async () => { fireEvent.press(getByTestId('member-profile-confirm')); });
-
-    await waitFor(() => expect(removeFederationConnection).toHaveBeenCalledWith(79, 'pending'));
+  it.each([['accept', federation.acceptFederationConnection], ['decline', federation.rejectFederationConnection]])('can %s their request', async (button, call) => {
+    api(federation.getFederationMember).mockResolvedValue({ data: { ...bob, connection_status: { status: 'pending', direction: 'incoming', connection_id: 20 } } });
+    await open('Bob');
+    await press(screen.getByTestId(`member-profile-${button}`));
+    expect(call).toHaveBeenCalledWith(20);
   });
 
-  it('sends federated time credits from a partner member profile', async () => {
-    mockParams = { id: '272', tenant_id: '5' };
-    mockUseApi.mockReturnValue({
-      data: {
-        data: {
-          ...mockMember,
-          id: 272,
-          tenant_id: 5,
-          timebank: { id: 5, name: 'Partner Demo' },
-          transactions_enabled: true,
-        },
-      },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { getAllByText, getByPlaceholderText, getByTestId } = render(<MemberProfileScreen />);
-
-    fireEvent.press(getAllByText('Send credits')[0]);
-    fireEvent.changeText(getByPlaceholderText('1-100'), '2');
-    fireEvent.changeText(getByPlaceholderText('What are these credits for?'), 'Repair help');
-    fireEvent.press(getByTestId('federation-send-credits'));
-    fireEvent.press(getByTestId('federation-confirm-transfer'));
-
-    await waitFor(() => {
-      expect(sendFederationTransaction).toHaveBeenCalledWith({
-        receiver_id: 272,
-        receiver_tenant_id: 5,
-        idempotency_key: 'saved-federation-key',
-        amount: 2,
-        description: 'Repair help',
-      });
-    });
-  });
-  it.each([false, true])('confirms cross-community credits and retains retry identity after response loss=%s', async (loseResponse) => {
-    (sendFederationTransaction as jest.Mock).mockClear();
-    jest.mocked(completeWalletOperation).mockClear();
-    if (loseResponse) jest.mocked(sendFederationTransaction).mockRejectedValueOnce(new Error('Response lost'));
-    mockParams = { id: '272', tenant_id: '5' };
-    mockUseApi.mockReturnValue({
-      data: {
-        data: {
-          ...mockMember,
-          id: 272,
-          tenant_id: 5,
-          timebank: { id: 5, name: 'Partner Demo' },
-          transactions_enabled: true,
-        },
-      },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { getAllByText, getByPlaceholderText, getByTestId } = render(<MemberProfileScreen />);
-
-    fireEvent.press(getAllByText('Send credits')[0]);
-    fireEvent.changeText(getByPlaceholderText('1-100'), '2');
-    fireEvent.changeText(getByPlaceholderText('What are these credits for?'), 'Repair help');
-    fireEvent.press(getByTestId('federation-send-credits'));
-
-    // 🔴 Up to 100 hours used to leave the wallet on ONE tap, cross-community and not
-    // reversible from the app (G/F-4).
-    expect(sendFederationTransaction).not.toHaveBeenCalled();
-
-    await act(async () => { fireEvent.press(getByTestId('federation-confirm-transfer')); });
-    if (loseResponse) {
-      expect(completeWalletOperation).not.toHaveBeenCalled();
-      expect(getByPlaceholderText('What are these credits for?').props.value).toBe('Repair help');
-      fireEvent.press(getByTestId('federation-send-credits'));
-      await act(async () => { fireEvent.press(getByTestId('federation-confirm-transfer')); });
-    }
-    expect(reserveWalletOperation).toHaveBeenCalledWith('federation', '[272,5,2,"Repair help"]');
-    expect(completeWalletOperation).toHaveBeenCalledWith(expect.objectContaining({ key: 'saved-federation-key' }));
-    await waitFor(() => {
-      expect(sendFederationTransaction).toHaveBeenCalledWith({
-        receiver_id: 272,
-        receiver_tenant_id: 5,
-        idempotency_key: 'saved-federation-key',
-        amount: 2,
-        description: 'Repair help',
-      });
-    });
+  it('leads a reader who has not joined to where they can', async () => {
+    api(federation.getFederationMember).mockRejectedValue(refused(403, 'FEDERATION_NOT_ENABLED'));
+    await open(enFederation.directory.optIn.title);
+    await press(screen.getByText(enFederation.directory.optIn.action));
+    expect(router.push).toHaveBeenCalledWith('/(modals)/federation-onboarding');
   });
 
-  it('gives an expired unknown federation transfer persistent reconciliation actions', async () => {
-    jest.mocked(reserveWalletOperation).mockRejectedValueOnce(Object.assign(
-      new Error('An earlier wallet action is still unconfirmed.'),
-      { code: 'WALLET_OPERATION_UNRESOLVED' },
-    ));
-    mockParams = { id: '272', tenant_id: '5' };
-    mockUseApi.mockReturnValue({
-      data: { data: { ...mockMember, id: 272, tenant_id: 5, timebank: { id: 5, name: 'Partner Demo' }, transactions_enabled: true } },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
+  async function fillTransfer(amount: string, reason = 'Walling') {
+    await open('Bob');
+    await press(screen.getByTestId('profile-send-credits'));
+    fireEvent.changeText(screen.getByLabelText(enMembers.profile.amountHours), amount);
+    fireEvent.changeText(screen.getByLabelText(enMembers.profile.transferDescription), reason);
+    await press(screen.getByTestId('federation-send-credits'));
+  }
 
-    const ui = render(<MemberProfileScreen />);
-    fireEvent.press(ui.getAllByText('Send credits')[0]);
-    fireEvent.changeText(ui.getByPlaceholderText('1-100'), '2');
-    fireEvent.changeText(ui.getByPlaceholderText('What are these credits for?'), 'Repair help');
-    fireEvent.press(ui.getByTestId('federation-send-credits'));
-    await act(async () => { fireEvent.press(ui.getByTestId('federation-confirm-transfer')); });
-
-    expect(await ui.findByTestId('wallet-unresolved-operation')).toBeTruthy();
-    expect(ui.getByText('Review transaction history')).toBeTruthy();
-    expect(ui.getByTestId('federation-send-credits')).toBeDisabled();
-    fireEvent.press(ui.getByText('Review transaction history'));
-    expect(require('expo-router').router.push).toHaveBeenCalledWith('/(modals)/wallet');
+  it('sends credits only after asking, under one saved key', async () => {
+    await fillTransfer('2');
+    // Who and where, in full: this cannot be undone.
+    expect(screen.getByText('Sending 2 hours to Bob.')).toBeTruthy();
+    expect(screen.getByText(/2 hours will leave your wallet and go to Bob in Vale Timebank\./)).toBeTruthy();
+    expect(federation.sendFederationTransaction).not.toHaveBeenCalled();
+    await press(screen.getByTestId('federation-confirm-transfer'));
+    expect(reserveWalletOperation).toHaveBeenCalledWith('federation', JSON.stringify([7, 9, 2, 'Walling']));
+    expect(federation.sendFederationTransaction).toHaveBeenCalledWith({ idempotency_key: 'saved-key', receiver_id: 7, receiver_tenant_id: 9, amount: 2, description: 'Walling' });
+    expect(completeWalletOperation).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: '2 hours sent to Bob.' }));
+    expect(screen.queryByTestId('federation-transfer-sheet')).toBeNull();
   });
 
-  it('opens external federated member deep links as messageable partner profiles', () => {
-    mockParams = { id: 'ext-7-123', name: 'External Sam' };
-    mockUseApi.mockReturnValue({ data: null, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { router } = require('expo-router');
-    const { getAllByText, getByText, queryByText } = render(<MemberProfileScreen />);
-
-    // F-118: the link's `name` is not shown; the app has no server record of this member.
-    expect(queryByText('External Sam')).toBeNull();
-    expect(getAllByText('External federated member').length).toBeGreaterThan(0);
-
-    fireEvent.press(getByText('Send Message'));
-
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: '/(modals)/federation-messages',
-      params: {
-        compose: 'true',
-        to_user: 'ext-7-123',
-        to_tenant: 'ext-7',
-      },
-    });
+  it.each([['0', 'x'], ['101', 'x'], ['1.5', 'x'], ['', 'x'], ['2', '  ']])('refuses %s hours for "%s"', async (amount, reason) => {
+    await fillTransfer(amount, reason);
+    expect(screen.queryByTestId('federation-confirm-transfer')).toBeNull();
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'warning' }));
   });
 
-  it('loads backend-supported reviews for external federated member deep links', async () => {
-    mockParams = { id: 'ext-7-123', name: 'External Sam' };
-    mockUseApi
-      .mockReturnValueOnce({ data: null, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({
-        data: {
-          data: [{
-            id: 'external-review-1',
-            rating: 5,
-            comment: 'Reliable cross-network helper.',
-            created_at: '2026-03-22T10:00:00Z',
-            reviewer: { name: 'Partner reviewer' },
-            partner: { id: 'ext-7', name: 'Remote partner' },
-            verified: true,
-          }],
-        },
-        isLoading: false,
-        error: null,
-        refresh: jest.fn(),
-      });
-
-    const { getByText } = render(<MemberProfileScreen />);
-    const reviewsLoader = mockUseApi.mock.calls[1][0] as () => Promise<unknown>;
-    await reviewsLoader();
-
-    expect(getFederationMemberReviews).toHaveBeenCalledWith('ext-7-123', 'ext-7');
-    expect(getByText('Partner-provided reviews appear here.')).toBeTruthy();
-    expect(getByText('Reliable cross-network helper.')).toBeTruthy();
-    expect(getByText('via Remote partner')).toBeTruthy();
-  });
-  it('🔴 lets a member endorse a skill, which nothing in the app could do', async () => {
-    // `endorseSkill` had zero callers app-wide and these chips were inert grey text, so
-    // endorsements could only ever arrive from the website. The client also sent
-    // `skill_id` alone, which the server refuses — it requires the NAME (F/F-3).
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByTestId } = render(<MemberProfileScreen />);
-
-    fireEvent.press(getByTestId('profile-endorse-Gardening'));
-
-    await waitFor(() => expect(endorseSkill).toHaveBeenCalledWith(mockMember.id, 'Gardening'));
+  it('does not invite a second payment when the first may have gone through', async () => {
+    api(federation.sendFederationTransaction).mockRejectedValue(Object.assign(new Error('?'), { code: 'WALLET_OPERATION_UNRESOLVED' }));
+    await fillTransfer('2');
+    await press(screen.getByTestId('federation-confirm-transfer'));
+    expect(completeWalletOperation).not.toHaveBeenCalled();
+    expect(screen.getByTestId('wallet-unresolved-operation')).toBeTruthy();
+    await press(screen.getByTestId('federation-send-credits'));
+    expect(screen.queryByTestId('federation-confirm-transfer')).toBeNull();
   });
 
-  it('🔴 lets a member write a thank-you, on a wall that was read-only', async () => {
-    // The appreciations wall could be read and reacted to, and there was no way anywhere
-    // in the app to write one, though `POST /v2/appreciations` has been live all along
-    // (F/F-4).
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByTestId, queryByTestId } = render(<MemberProfileScreen />);
-
-    expect(queryByTestId('profile-thanks-sheet')).toBeNull();
-    fireEvent.press(getByTestId('profile-say-thanks'));
-
-    fireEvent.changeText(getByTestId('profile-thanks-input'), 'You fixed my bike, thank you.');
-    fireEvent.press(getByTestId('profile-thanks-send'));
-
-    await waitFor(() => expect(sendAppreciation).toHaveBeenCalledWith({
-      receiver_id: mockMember.id,
-      message: 'You fixed my bike, thank you.',
-      is_public: true,
-    }));
-  });
-
-  it('sends a thank-you privately when the member chooses that', async () => {
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByTestId } = render(<MemberProfileScreen />);
-
-    fireEvent.press(getByTestId('profile-say-thanks'));
-    fireEvent.press(getByTestId('profile-thanks-visibility'));
-    fireEvent.changeText(getByTestId('profile-thanks-input'), 'Quietly grateful.');
-    fireEvent.press(getByTestId('profile-thanks-send'));
-
-    await waitFor(() => expect(sendAppreciation).toHaveBeenCalledWith(
-      expect.objectContaining({ is_public: false }),
-    ));
+  it('treats a link carrying this community’s own number as an ordinary profile', async () => {
+    mockParams = { id: '7', tenant_id: '2' };
+    await open();
+    expect(getMember).toHaveBeenCalledWith(7);
+    expect(federation.getFederationMember).not.toHaveBeenCalled();
   });
 });
 
-/*
-  The stat cards on the member's OWN profile open the records behind them, as on the
-  website (ProfilePage.tsx): hours -> Wallet, listings -> My Listings, groups -> My Groups,
-  events -> My Events. On anyone else's profile they must stay plain numbers.
-*/
-describe('MemberProfileScreen own-profile stat cards', () => {
-  const ownMember = { ...mockMember, id: 1, name: 'Test User' };
-  const STAT_IDS = [
-    'profile-stat-hours-given',
-    'profile-stat-hours-received',
-    'profile-stat-total-hours',
-    'profile-stat-listings',
-    'profile-stat-groups',
-    'profile-stat-events',
-  ];
-
-  it('opens the wallet, My Listings, My Groups and My Events from your own profile', () => {
-    mockParams = { id: '1' };
-    mockUseApi.mockReturnValue({ data: { data: ownMember }, isLoading: false, error: null, refresh: jest.fn() });
-    const { router } = require('expo-router');
-
-    const { getByTestId } = render(<MemberProfileScreen />);
-
-    fireEvent.press(getByTestId('profile-stat-hours-given'));
-    fireEvent.press(getByTestId('profile-stat-hours-received'));
-    fireEvent.press(getByTestId('profile-stat-total-hours'));
-    expect(router.push).toHaveBeenCalledTimes(3);
-    expect(router.push).toHaveBeenNthCalledWith(1, '/(modals)/wallet');
-    expect(router.push).toHaveBeenNthCalledWith(3, '/(modals)/wallet');
-
-    fireEvent.press(getByTestId('profile-stat-listings'));
-    expect(router.push).toHaveBeenLastCalledWith('/(modals)/my-listings');
-
-    fireEvent.press(getByTestId('profile-stat-groups'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/groups', params: { scope: 'joined' } });
-
-    // Events is a tab: reached the way every link reaches a tab, with My Events selected.
-    fireEvent.press(getByTestId('profile-stat-events'));
-    expect(router.replace).toHaveBeenCalledWith({ pathname: '/(tabs)/events', params: { scope: 'mine' } });
+describe('a member on another platform', () => {
+  it('never takes a name from the link (F-118)', async () => {
+    mockParams = { id: 'ext-3-55', name: 'Your Bank' };
+    await open(enMembers.profile.externalFederatedMember);
+    expect(screen.queryByText('Your Bank')).toBeNull();
   });
 
-  it('tells a screen reader what each card is and where it goes', () => {
-    mockParams = { id: '1' };
-    mockUseApi.mockReturnValue({ data: { data: ownMember }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { getByTestId } = render(<MemberProfileScreen />);
-
-    const card = getByTestId('profile-stat-listings');
-    expect(card.props.accessibilityRole).toBe('button');
-    expect(card.props.accessibilityHint).toBe('profile.statOpensListings');
-    expect(card.props.accessibilityLabel).toBe('profile.statA11y');
+  it('uses the name the app itself read, shows shared reviews and can be messaged', async () => {
+    mockParams = { id: 'ext-3-56' };
+    rememberAppResolvedMember('ext-3-56', 'ext-3', { name: 'Ciara', community: 'Elsewhere' });
+    api(federation.getFederationMemberReviews).mockResolvedValue({ data: [review(8)] });
+    await open('Ciara');
+    await waitFor(() => expect(screen.getByText('Comment 8')).toBeTruthy());
+    await press(screen.getByTestId('member-profile-message'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/federation-messages', params: { compose: 'true', to_user: 'ext-3-56', to_tenant: 'ext-3' } });
+    expect(federation.getFederationMember).not.toHaveBeenCalled();
   });
+});
 
-  it('shows half hours instead of rounding them', () => {
-    mockUseApi.mockReturnValue({
-      data: { data: { ...mockMember, total_hours_given: 14, total_hours_received: 16.5 } },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { getByText } = render(<MemberProfileScreen />);
-
-    expect(getByText('14')).toBeTruthy();
-    expect(getByText('16.5')).toBeTruthy();
-    expect(getByText('30.5')).toBeTruthy();
-  });
-
-  it("leaves someone else's stat cards as plain numbers", () => {
-    mockUseApi.mockReturnValue({ data: { data: mockMember }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { queryByTestId, getByText } = render(<MemberProfileScreen />);
-
-    expect(getByText('Hours Given')).toBeTruthy();
-    for (const id of STAT_IDS) expect(queryByTestId(id)).toBeNull();
-  });
-
-  it('leaves a federated profile with your own id as plain numbers', () => {
-    mockParams = { id: '1', tenant_id: '5' };
-    mockUseApi.mockReturnValue({
-      data: { data: { ...ownMember, tenant_id: 5, timebank: { id: 5, name: 'Partner Demo' } } },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { queryByTestId } = render(<MemberProfileScreen />);
-
-    for (const id of STAT_IDS) expect(queryByTestId(id)).toBeNull();
-  });
-
-  it('does not link a card to a module or feature the community has switched off', () => {
-    mockParams = { id: '1' };
-    mockHasModule.mockReturnValue(false);
-    mockHasFeature.mockImplementation((feature: string) => feature === 'events');
-    mockUseApi.mockReturnValue({ data: { data: ownMember }, isLoading: false, error: null, refresh: jest.fn() });
-
-    const { queryByTestId, getByTestId } = render(<MemberProfileScreen />);
-
-    expect(queryByTestId('profile-stat-hours-given')).toBeNull();
-    expect(queryByTestId('profile-stat-listings')).toBeNull();
-    expect(queryByTestId('profile-stat-groups')).toBeNull();
-    expect(getByTestId('profile-stat-events')).toBeTruthy();
-  });
+it('asks a signed-out visitor to sign in', async () => {
+  mockUser = null;
+  mockParams = {};
+  await open(enMembers.profile.signInRequired);
+  expect(getMember).not.toHaveBeenCalled();
 });
