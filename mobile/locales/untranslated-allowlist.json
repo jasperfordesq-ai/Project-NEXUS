@@ -4,7 +4,8 @@
     "groups.json:detail.challenges.reward": "A number and the product XP unit",
     "exchanges.json:radiusKm": "International kilometre unit",
     "members.json:nearby.radiusOption": "International kilometre unit",
-    "profile.json:matchPreferences.thresholds.distance_value": "International kilometre unit template"
+    "profile.json:matchPreferences.thresholds.distance_value": "International kilometre unit template",
+    "events.json:page.calendarGoogle": "Product name"
   },
   "byLocale": {
     "de": {
@@ -40,7 +41,10 @@
       "volunteeringVolunteer.json:waitlist.capacity_other": "place/places is the French word for a place on a shift",
       "organisations.json:count": "Organisation is the same word in French",
       "organisations.json:count_one": "Organisation is the same word in French",
-      "organisations.json:count_other": "Organisation is the same word in French"
+      "organisations.json:count_other": "Organisation is the same word in French",
+      "events.json:repeats.dates": "Dates is the same word in French",
+      "events.json:repeats.dates_one": "Date is the same word in French",
+      "events.json:repeats.dates_other": "Dates is the same word in French"
     },
     "it": {
       "groups.json:detail.analytics.breakdown.files_one": "File is the same word in Italian",
