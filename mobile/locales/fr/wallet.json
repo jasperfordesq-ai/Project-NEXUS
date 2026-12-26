@@ -1,5 +1,5 @@
 {
-  "title": "Wallet",
+  "title": "Portefeuille",
   "back": "Retour",
   "eyebrow": "Portefeuille de crédit-temps",
   "subtitle": "Suivez votre solde, vos dons, vos dépenses et votre activité de crédit-temps.",
@@ -16,7 +16,7 @@
   "pendingInOut": "{{in}} à recevoir, {{out}} à verser",
   "communityFund": "Fonds communautaire",
   "communityFundDesc": "Crédits partagés disponibles pour le soutien de la communauté.",
-  "history": "Transaction historique",
+  "history": "Historique des transactions",
   "historySubtitle": "Examinez les activités gagnées, dépensées et en attente.",
   "export": "Exporter",
   "loadMore": "Charger plus de transactions",
@@ -30,9 +30,9 @@
   "noTransactions": "Aucune transaction pour le moment.",
   "noTransactionsDesc": "Vos crédits de temps gagnés et dépensés apparaîtront ici.",
   "noFilteredTransactions": "Aucune transaction correspondante",
-  "noFilteredTransactionsDesc": "Essayez-en un autre filtrez pour voir plus d'activité du portefeuille.",
+  "noFilteredTransactionsDesc": "Essayez un autre filtre pour voir plus d'activité dans le portefeuille.",
   "stats": {
-    "earned": "Obtenu",
+    "earned": "Gagnés",
     "spent": "Dépensés",
     "pending": "En attente"
   },

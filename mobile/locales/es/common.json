@@ -105,9 +105,9 @@
     "editProfile": "Editar perfil",
     "browseMembers": "Buscar miembros",
     "settings": "Configuración",
-    "signOut": "desconectar",
-    "signOutConfirmTitle": "desconectar",
-    "signOutConfirmMessage": "¿Estás seguro de que deseas ¿Quieres cerrar sesión?",
+    "signOut": "Cerrar sesión",
+    "signOutConfirmTitle": "Cerrar sesión",
+    "signOutConfirmMessage": "¿Seguro que quieres cerrar sesión?",
     "member": "Miembro",
     "friend": "ahí",
     "you": "Tú"

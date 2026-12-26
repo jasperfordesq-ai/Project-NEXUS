@@ -220,7 +220,7 @@
     "transferConfirmTitle": "Envoyer des crédits à une autre communauté ?",
     "transferConfirmMessage": "{{amount}} heures quitteront votre portefeuille pour {{name}} dans {{community}}. Cette opération est irréversible depuis l’application.",
     "statA11y": "{{label}} : {{value}}",
-    "statOpensWallet": "Ouvre votre Wallet",
+    "statOpensWallet": "Ouvre votre portefeuille",
     "statOpensListings": "Ouvre vos annonces",
     "statOpensGroups": "Ouvre les groupes dont vous êtes membre",
     "statOpensEvents": "Ouvre les événements que vous organisez ou auxquels vous participez"

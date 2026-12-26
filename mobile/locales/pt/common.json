@@ -105,9 +105,9 @@
     "editProfile": "Editar perfil",
     "browseMembers": "Navegar pelos membros",
     "settings": "Configurações",
-    "signOut": "sair",
-    "signOutConfirmTitle": "sair",
-    "signOutConfirmMessage": "Tem certeza de que deseja assinar saiu?",
+    "signOut": "Terminar sessão",
+    "signOutConfirmTitle": "Terminar sessão",
+    "signOutConfirmMessage": "Tem a certeza de que quer terminar sessão?",
     "member": "Membro",
     "friend": "aí",
     "you": "Você"

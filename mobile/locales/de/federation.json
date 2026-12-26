@@ -229,7 +229,7 @@
     },
     "messages": {
       "eyebrow": "Gemeinschaftsübergreifender Posteingang",
-      "title": "Verbund Nachrichten",
+      "title": "Verbundnachrichten",
       "subtitle": "Überprüfen Sie Gespräche mit Mitgliedern aus Partnergemeinschaften.",
       "emptyTitle": "Noch keine Verbundnachrichten",
       "emptyDescription": "Nachrichten mit Partner-Communities werden hier angezeigt.",
@@ -274,7 +274,7 @@
     },
     "listings": {
       "eyebrow": "Geteilte Angebote und Anfragen",
-      "title": "Verbundeinträge",
+      "title": "Verbundinserate",
       "subtitle": "Angebote durchsuchen und Anfragen, die über vertrauenswürdige Zeitbanken hinweg geteilt werden.",
       "search": "Einträge durchsuchen...",
       "emptyTitle": "Keine Verbundeinträge gefunden",

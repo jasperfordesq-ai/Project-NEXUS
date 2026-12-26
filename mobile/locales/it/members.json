@@ -220,7 +220,7 @@
     "transferConfirmTitle": "Inviare crediti a un’altra comunità?",
     "transferConfirmMessage": "{{amount}} ore usciranno dal tuo portafoglio e andranno a {{name}} in {{community}}. Non è possibile annullare l’operazione dall’app.",
     "statA11y": "{{label}}: {{value}}",
-    "statOpensWallet": "Apre il tuo Wallet",
+    "statOpensWallet": "Apre il tuo portafoglio",
     "statOpensListings": "Apre i tuoi annunci",
     "statOpensGroups": "Apre i gruppi di cui fai parte",
     "statOpensEvents": "Apre gli eventi che organizzi o a cui partecipi"

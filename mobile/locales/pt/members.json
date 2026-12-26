@@ -220,7 +220,7 @@
     "transferConfirmTitle": "Enviar créditos para outra comunidade?",
     "transferConfirmMessage": "{{amount}} horas vão sair da sua carteira e passar para {{name}} em {{community}}. Não é possível anular esta operação na aplicação.",
     "statA11y": "{{label}}: {{value}}",
-    "statOpensWallet": "Abre a sua Wallet",
+    "statOpensWallet": "Abre a sua carteira",
     "statOpensListings": "Abre os seus anúncios",
     "statOpensGroups": "Abre os grupos a que pertence",
     "statOpensEvents": "Abre os eventos que organiza ou a que vai"

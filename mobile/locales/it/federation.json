@@ -27,7 +27,7 @@
     "statExchanges": "Scambi",
     "statStatus": "Stato",
     "exploreNetwork": "Esplora rete",
-    "partnerCommunities": "Partner community",
+    "partnerCommunities": "Comunità partner",
     "recentActivity": "Attività recente",
     "noPartnersYet": "Nessuna comunità partner ancora",
     "noPartnersDescription": "I partner federati approvati verranno visualizzati qui una volta che la tua community si connetterà.",
@@ -274,7 +274,7 @@
     },
     "listings": {
       "eyebrow": "Offerte condivise e richieste",
-      "title": "Elenchi federati",
+      "title": "Annunci federati",
       "subtitle": "Sfoglia offerte e richieste condivise tra banche del tempo attendibili.",
       "search": "Cerca elenchi...",
       "emptyTitle": "Nessun elenco federato trovato",

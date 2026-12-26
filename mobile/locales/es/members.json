@@ -220,7 +220,7 @@
     "transferConfirmTitle": "¿Enviar créditos a otra comunidad?",
     "transferConfirmMessage": "{{amount}} horas saldrán de tu monedero y pasarán a {{name}} en {{community}}. No se puede deshacer desde la aplicación.",
     "statA11y": "{{label}}: {{value}}",
-    "statOpensWallet": "Abre tu Wallet",
+    "statOpensWallet": "Abre tu billetera",
     "statOpensListings": "Abre tus anuncios",
     "statOpensGroups": "Abre los grupos a los que perteneces",
     "statOpensEvents": "Abre los eventos que organizas o a los que vas a ir"

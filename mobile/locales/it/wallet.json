@@ -1,10 +1,10 @@
 {
-  "title": "Wallet",
+  "title": "Portafoglio",
   "back": "Indietro",
   "eyebrow": "Portafoglio di credito temporale",
   "subtitle": "Monitora il tuo saldo, le donazioni, le spese e l'attività di credito temporale.",
   "refresh": "Aggiorna portafoglio",
-  "yourBalance": "Il Suo saldo",
+  "yourBalance": "Il tuo saldo",
   "hours": "ore",
   "timeCredits": "Crediti temporali",
   "hrs": "hrs",
@@ -39,7 +39,7 @@
   "filter": {
     "all": "Tutti",
     "earned": "Guadagnati",
-    "spent": "Spese",
+    "spent": "Spesi",
     "pending": "In sospeso"
   },
   "fund": {

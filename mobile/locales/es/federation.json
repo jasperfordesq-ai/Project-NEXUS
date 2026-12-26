@@ -15,7 +15,7 @@
     "exchanges_other": "{{count}} intercambios entre comunidades"
   },
   "hub": {
-    "eyebrow": "Comunidades de socios",
+    "eyebrow": "Comunidades asociadas",
     "heroTitle": "Centro de federación",
     "heroDescription": "Conéctese con bancos de tiempo confiables, descubra miembros federados y comparta intercambios entre comunidades de socios.",
     "statusActive": "Federación activa",
@@ -27,7 +27,7 @@
     "statExchanges": "Intercambios",
     "statStatus": "Estado",
     "exploreNetwork": "Explorar red",
-    "partnerCommunities": "Comunidades de socios",
+    "partnerCommunities": "Comunidades asociadas",
     "recentActivity": "Actividad reciente",
     "noPartnersYet": "Aún no hay comunidades asociadas",
     "noPartnersDescription": "Socios de federación aprobados aparecerá aquí una vez que su comunidad se conecte.",
@@ -159,8 +159,8 @@
       "allCommunities": "Todas las comunidades"
     },
     "partners": {
-      "eyebrow": "Comunidades de socios",
-      "title": "Federación Socios",
+      "eyebrow": "Comunidades asociadas",
+      "title": "Comunidades asociadas",
       "subtitle": "Explore bancos de tiempo conectados y abra sus perfiles de federación.",
       "emptyTitle": "Aún no hay comunidades asociadas",
       "emptyDescription": "Los socios de federación aprobados aparecerán aquí.",
@@ -274,7 +274,7 @@
     },
     "listings": {
       "eyebrow": "Ofertas y solicitudes compartidas",
-      "title": "Listados federados",
+      "title": "Anuncios federados",
       "subtitle": "Explore ofertas y solicitudes compartidas en bancos de tiempo confiables.",
       "search": "Buscar listados...",
       "emptyTitle": "No federado listados encontrados",

@@ -1,7 +1,7 @@
 {
-  "title": "Wallet",
+  "title": "Billetera",
   "back": "Volver",
-  "eyebrow": "Monedero de crédito de tiempo",
+  "eyebrow": "Billetera de créditos de tiempo",
   "subtitle": "Realice un seguimiento de su saldo, donaciones, gastos y actividad de crédito de tiempo.",
   "refresh": "Actualizar billetera",
   "yourBalance": "Tu saldo",
@@ -16,7 +16,7 @@
   "pendingInOut": "{{in}} por recibir, {{out}} por salir",
   "communityFund": "Fondo comunitario",
   "communityFundDesc": "Créditos compartidos disponibles para apoyo comunitario.",
-  "history": "Transacción historial",
+  "history": "Historial de transacciones",
   "historySubtitle": "Revisar la actividad obtenida, gastada y pendiente.",
   "export": "Exportar",
   "loadMore": "Cargar más transacciones",

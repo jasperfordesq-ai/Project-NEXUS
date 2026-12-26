@@ -172,7 +172,7 @@
       "subtitle": "Trouver des membres des communautés partenaires et démarrer des conversations intercommunautaires.",
       "search": "Rechercher des membres...",
       "skillsSearch": "Filtrer par compétences...",
-      "emptyTitle": "Non membres fédérés trouvés",
+      "emptyTitle": "Aucun membre fédéré trouvé",
       "emptyDescription": "Essayez une autre recherche ou revenez lorsque d'autres partenaires partagent leurs annuaires.",
       "unavailableTitle": "L'annuaire des membres fédérés n'est pas activé",
       "unavailableDescription": "La fédération est active pour ce locataire, mais la fonctionnalité de profils intercommunautaires est désactivée. Un administrateur de communauté doit activer les profils fédérés avant que les membres puissent être répertoriés.",
@@ -230,7 +230,7 @@
     "messages": {
       "eyebrow": "Boîte de réception intercommunautaire",
       "title": "Messages fédérés",
-      "subtitle": "Examinez les conversations avec les membres du partenaire communautés.",
+      "subtitle": "Consultez vos conversations avec les membres des communautés partenaires.",
       "emptyTitle": "Aucun message fédéré pour l'instant",
       "emptyDescription": "Les messages avec les communautés partenaires apparaîtront ici.",
       "emptyForPartnerTitle": "Aucun message avec ce partenaire pour l'instant",
@@ -303,7 +303,7 @@
     "groups": {
       "eyebrow": "Groupes partenaires",
       "title": "Groupes fédérés",
-      "subtitle": "Découvrez les espaces communautaires partagés des partenaires banques de temps.",
+      "subtitle": "Découvrez les espaces communautaires partagés par les banques de temps partenaires.",
       "search": "Rechercher des groupes...",
       "emptyTitle": "Aucun groupe fédéré trouvé",
       "emptyDescription": "Les groupes partenaires apparaîtront ici lorsque les communautés les partageront.",

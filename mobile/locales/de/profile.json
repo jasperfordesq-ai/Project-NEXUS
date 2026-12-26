@@ -1,48 +1,48 @@
 {
   "editTitle": "Profil bearbeiten",
   "timeBalance": "Zeitguthaben",
-  "hubEyebrow": "Ihr Zeitbank-Speicherplatz",
+  "hubEyebrow": "Dein Zeitbank-Bereich",
   "balanceLabel": "{{balance}} Std. · Zeitguthaben",
   "about": "Über",
-  "viewWallet": "Anzeigen Wallet",
+  "viewWallet": "Zeitkonto anzeigen",
   "editProfile": "Profil bearbeiten",
   "browseMembers": "Mitglieder durchsuchen",
   "settings": "Einstellungen",
-  "wallet": "Wallet",
-  "messages": "Messages",
-  "notifications": "Notifications",
-  "activity": "Activity",
+  "wallet": "Zeitkonto",
+  "messages": "Nachrichten",
+  "notifications": "Benachrichtigungen",
+  "activity": "Aktivität",
   "menuLabels": {
-    "activity": "Activity",
-    "matches": "Matches",
-    "reviews": "Reviews",
+    "activity": "Aktivität",
+    "matches": "Übereinstimmungen",
+    "reviews": "Bewertungen",
     "helpSupport": "Hilfe & Support"
   },
   "matches": {
     "mutualOnly": "Es werden nur gegenseitige Übereinstimmungen angezeigt",
     "showAll": "Alle Übereinstimmungen anzeigen",
-    "title": "Matches",
+    "title": "Übereinstimmungen",
     "subtitle": "Empfohlene Möglichkeiten in deiner Zeitbank.",
     "total": "Übereinstimmungen insgesamt",
     "average": "Durchschnittliche Bewertung",
     "hot": "Top-Treffer",
-    "sources": "Sources",
+    "sources": "Quellen",
     "filter": {
-      "all": "All",
+      "all": "Alle",
       "listing": "Inserate",
-      "volunteering": "Volunteering",
-      "group": "Groups",
+      "volunteering": "Freiwilligenarbeit",
+      "group": "Gruppen",
       "event": "Veranstaltungen"
     },
     "source": {
       "listing": "Inserat",
-      "volunteering": "Volunteering",
-      "group": "Group",
+      "volunteering": "Freiwilligenarbeit",
+      "group": "Gruppe",
       "event": "Veranstaltung"
     },
     "score": "{{score}} % Übereinstimmung",
     "open": "Übereinstimmung öffnen",
-    "dismiss": "Dismiss",
+    "dismiss": "Ausblenden",
     "dismissFailed": "Dieser Treffer konnte nicht ausgeblendet werden. Bitte versuche es erneut.",
     "emptyTitle": "Noch keine Übereinstimmungen",
     "emptySubtitle": "Neue Empfehlungen werden hier angezeigt, sobald sie verfügbar sind.",
@@ -78,24 +78,24 @@
     }
   },
   "reviews": {
-    "title": "Reviews",
+    "title": "Bewertungen",
     "subtitle": "Vertrauenssignale aus abgeschlossenen Tauschvorgängen.",
-    "received": "Received",
-    "given": "Given",
-    "pending": "Pending",
+    "received": "Erhalten",
+    "given": "Abgegeben",
+    "pending": "Ausstehend",
     "total": "Bewertungen insgesamt",
     "average": "Durchschnittliche Bewertung",
     "pendingCount": "Ausstehende Bewertungen",
-    "delete": "Delete",
+    "delete": "Löschen",
     "deleteSuccess": "Bewertung gelöscht.",
     "submitFailed": "Deine Bewertung konnte nicht gesendet werden. Bitte versuche es erneut.",
     "deleteFailed": "Die Bewertung konnte nicht gelöscht werden. Bitte versuche es erneut.",
     "deleteConfirmTitle": "Diese Bewertung löschen?",
     "deleteConfirmMessage": "Sie wird vom Profil des Mitglieds entfernt. Das lässt sich nicht rückgängig machen.",
-    "write": "Rezension schreiben",
-    "cancel": "Cancel",
+    "write": "Bewertung schreiben",
+    "cancel": "Abbrechen",
     "submit": "Bewertung absenden",
-    "comment": "Comment",
+    "comment": "Kommentar",
     "commentPlaceholder": "Erzähle, was gut gelaufen ist ...",
     "emptyReceivedTitle": "Noch keine erhaltenen Bewertungen",
     "emptyGivenTitle": "Noch keine abgegebenen Bewertungen",
@@ -174,20 +174,20 @@
   },
   "hrs": "Stunden",
   "explore": "Erkunden",
-  "events": "Events",
+  "events": "Veranstaltungen",
   "polls": "Umfragen",
-  "ideation": "Ideas",
+  "ideation": "Ideen",
   "connections": "Verbindungen",
   "groups": "Gruppen",
   "groupExchanges": "Gruppenaustausch",
-  "search": "Search",
-  "jobs": "Jobs",
+  "search": "Suche",
+  "jobs": "Stellenangebote",
   "marketplaceBrowse": "Marktplatz & Freecycle durchsuchen",
   "aiChat": "KI-Assistent",
   "achievements": "Erfolge",
   "myGoals": "Meine Ziele",
-  "volunteering": "Volunteering",
-  "organisations": "Organisations",
+  "volunteering": "Freiwilligenarbeit",
+  "organisations": "Organisationen",
   "blog": "Blog",
   "support": {
     "title": "Hilfe und Rechtliches",
@@ -200,7 +200,7 @@
         "description": "Anleitungen und Antworten zu häufigen Aufgaben auf der Plattform."
       },
       "resources": {
-        "title": "Resources",
+        "title": "Ressourcen",
         "description": "Dokumente, Links und nützliche Nachschlagewerke aus der Gemeinschaft."
       },
       "about": {
@@ -208,15 +208,15 @@
         "description": "Erfahre mehr über die Plattform, ihre Aufgabe und das Open-Source-Projekt."
       },
       "contact": {
-        "title": "Contact",
+        "title": "Kontakt",
         "description": "Finde den richtigen Hilfeweg für Fragen und Rückmeldungen."
       },
       "terms": {
-        "title": "Terms",
+        "title": "Nutzungsbedingungen",
         "description": "Lies die Bedingungen für die Nutzung der Plattform."
       },
       "privacy": {
-        "title": "Privacy",
+        "title": "Datenschutz",
         "description": "Informiere dich darüber, wie personenbezogene Daten verarbeitet werden."
       },
       "cookies": {
@@ -224,7 +224,7 @@
         "description": "Informiere dich über die Nutzung von Cookies und lokalem Speicher."
       },
       "accessibility": {
-        "title": "Accessibility",
+        "title": "Barrierefreiheit",
         "description": "Informiere dich über Verpflichtungen und Hilfsangebote zur Barrierefreiheit."
       },
       "trust": {
@@ -394,7 +394,7 @@
     }
   },
   "skills": "Fähigkeiten und Empfehlungen",
-  "federation": "Federation",
+  "federation": "Verbund",
   "federationSection": "Partnergemeinschaften",
   "federationHub": "Föderations-Hub",
   "federationPartners": "Partnergemeinschaften",
@@ -403,19 +403,19 @@
   "federationMessages": "Verbundnachrichten",
   "federationListings": "Verbundinserate",
   "federationGroups": "Verbundgruppen",
-  "federationEvents": "Verbundereignisse",
+  "federationEvents": "Verbundveranstaltungen",
   "federationSettings": "Verbundeinstellungen",
   "myProfile": "Mein Profil",
   "mySpace": "Mein Bereich",
-  "discover": "Discover",
-  "account": "Account",
-  "actions": "Actions",
+  "discover": "Entdecken",
+  "account": "Konto",
+  "actions": "Aktionen",
   "quickStats": {
     "profile": "Profil",
     "profileIncomplete": "Noch offen"
   },
   "navDescriptions": {
-    "myProfile": "Sehen Sie sich Ihr öffentliches Profil an und Sichtbarkeit der Föderation.",
+    "myProfile": "Sieh dir dein öffentliches Profil und deine Sichtbarkeit im Verbund an.",
     "wallet": "Prüfe dein Guthaben, deine Transaktionen und den Verlauf deiner Zeitgutschriften.",
     "messages": "Öffne Unterhaltungen und Föderationsnachrichten.",
     "notifications": "Prüfe neue Benachrichtigungen und markiere Aktualisierungen als gelesen.",
@@ -451,7 +451,7 @@
     "federationMessages": "Eröffnen Sie Gespräche mit Mitgliedern in Partner-Communities.",
     "federationListings": "Durchsuchen Sie Verbundangebote und -anfragen.",
     "federationGroups": "Erkunden Sie von Partner-Communities geteilte Gruppen.",
-    "federationEvents": "Entdecken Sie Ereignisse aus verbundenen Communities.",
+    "federationEvents": "Entdecken Sie Veranstaltungen aus verbundenen Communities.",
     "federationSettings": "Überprüfen Sie die Sichtbarkeit und Freigabeeinstellungen des Verbunds.",
     "settings": "Sicherheit, Benachrichtigungen, Einstellungen und Kontokontrollen.",
     "helpSupport": "Stell eine Frage, melde ein Problem oder teile eine Idee mit dem Support-Team deiner Gemeinschaft."
