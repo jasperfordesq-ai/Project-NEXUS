@@ -117,6 +117,7 @@ vi.mock('../../api/adminApi', () => ({
     getSubscribers: vi.fn().mockResolvedValue({ success: true, data: [] }),
     getSegments: vi.fn().mockResolvedValue({ success: true, data: [] }),
     getTemplates: vi.fn().mockResolvedValue({ success: true, data: [] }),
+    getAiDraftStatus: vi.fn().mockResolvedValue({ success: true, data: { available: false } }),
     getAnalytics: vi.fn().mockResolvedValue({
       success: true,
       data: { total_sent: 0, total_opens: 0, total_clicks: 0, avg_open_rate: 0, avg_click_rate: 0, campaigns: [] },
