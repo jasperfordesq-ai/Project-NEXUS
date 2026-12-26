@@ -413,7 +413,8 @@ class ReviewService
      * the same rules:
      *   - a published review is visible to anyone who may see the receiver's
      *     profile (the same privacy_profile rule as the "reviews of member"
-     *     list, F-081); the two parties always see it;
+     *     list, F-081) and is not separated from them by a block (F-739); the
+     *     two parties always see it;
      *   - a pending or moderator-rejected review is visible only to its two
      *     parties and administrators;
      *   - a review its author deleted is visible only to its author and
@@ -421,7 +422,7 @@ class ReviewService
      *   - non-admin viewers see first names only, and an anonymous review does
      *     not name its author to anyone but the author and administrators.
      *
-     * @return array{review: array<string, mixed>|null, reason: 'not_found'|'profile_private'|null}
+     * @return array{review: array<string, mixed>|null, reason: 'not_found'|'profile_private'|'blocked'|null}
      */
     public function getForViewer(int $reviewId, ?int $viewerId): array
     {
@@ -453,9 +454,14 @@ class ReviewService
             }
         }
 
-        if (! $isReviewer && ! $isReceiver && ! $viewerIsAdmin
-            && ! MemberProfileVisibility::canView((int) $review->receiver_id, $viewerId)) {
-            return ['review' => null, 'reason' => 'profile_private'];
+        if (! $isReviewer && ! $isReceiver && ! $viewerIsAdmin) {
+            // F-739: a block between the reader and the person reviewed, either way.
+            if ($viewerId !== null && BlockUserService::isBlockedEither($viewerId, (int) $review->receiver_id)) {
+                return ['review' => null, 'reason' => 'blocked'];
+            }
+            if (! MemberProfileVisibility::canView((int) $review->receiver_id, $viewerId)) {
+                return ['review' => null, 'reason' => 'profile_private'];
+            }
         }
 
         $anonymous = (bool) ($review->is_anonymous ?? false);

@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Core\TenantContext;
+use App\Http\Controllers\Api\Concerns\FollowsMemberProfileVisibility;
 use App\Models\UserBadge;
 use App\Services\ChallengeService;
 use App\Services\DailyRewardService;
@@ -33,6 +34,8 @@ use App\Support\UserDisplayName;
  */
 class GamificationV2Controller extends BaseApiController
 {
+    use FollowsMemberProfileVisibility;
+
     protected bool $isV2Api = true;
 
     public function __construct(
@@ -70,6 +73,10 @@ class GamificationV2Controller extends BaseApiController
 
         if (!$user) {
             return $this->respondWithError('RESOURCE_NOT_FOUND', __('api.user_not_found'), null, 404);
+        }
+
+        if ($refusal = $this->refuseIfProfileHidden($targetUserId)) {
+            return $refusal;
         }
 
         $xp = (int) ($user['xp'] ?? 0);
@@ -153,6 +160,10 @@ class GamificationV2Controller extends BaseApiController
             && $targetUserId === $currentUserId;
 
         $this->rateLimit('gamification_badges', 60, 60);
+
+        if ($refusal = $this->refuseIfProfileHidden($targetUserId)) {
+            return $refusal;
+        }
 
         // Hand over anything already earned before listing what is left. Never
         // for a manager looking around from above: browsing must leave no trace.

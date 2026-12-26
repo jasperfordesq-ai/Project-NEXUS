@@ -21,6 +21,7 @@ use App\Services\EventConfigurationService;
 use App\Services\ListingService;
 use App\Services\MailchimpService;
 use App\Services\Translation\MemberContentAutoTranslate;
+use App\Models\Review;
 use App\Models\User;
 use App\Services\BlockUserService;
 use App\Services\MemberRankingService;
@@ -1574,6 +1575,7 @@ class UsersController extends BaseApiController
         // Hours given are what a member was paid for helping, so their joins
         // below go by receiver_id; hours received go by sender_id.
         $exchange = MemberExchange::sql();
+        $shownReviews = Review::SHOWN_SQL;
 
         $limit = $this->queryInt('limit', 50, 1, 100);
         $offset = max((int) $request->query('offset', 0), 0);
@@ -1658,7 +1660,7 @@ class UsersController extends BaseApiController
                                COALESCE(lo.offer_count, 0) as offer_count,
                                COALESCE(lreq.request_count, 0) as request_count
                         FROM users u
-                        LEFT JOIN (SELECT receiver_id, AVG(rating) as avg_rating FROM reviews WHERE tenant_id = ? GROUP BY receiver_id) r ON r.receiver_id = u.id
+                        LEFT JOIN (SELECT receiver_id, AVG(rating) as avg_rating FROM reviews WHERE {$shownReviews} GROUP BY receiver_id) r ON r.receiver_id = u.id
                         LEFT JOIN (SELECT receiver_id, COALESCE(SUM(amount), 0) as total_given FROM transactions WHERE {$exchange} AND tenant_id = ? GROUP BY receiver_id) tg ON tg.receiver_id = u.id
                         LEFT JOIN (SELECT sender_id, COALESCE(SUM(amount), 0) as total_received FROM transactions WHERE {$exchange} AND tenant_id = ? GROUP BY sender_id) tr ON tr.sender_id = u.id
                         LEFT JOIN (SELECT user_id, COUNT(*) as offer_count FROM listings WHERE status = 'active' AND type = 'offer' AND tenant_id = ? GROUP BY user_id) lo ON lo.user_id = u.id
@@ -1667,7 +1669,7 @@ class UsersController extends BaseApiController
                         ORDER BY FIELD(u.id, $orderPlaceholders)";
 
                 $detailParams = array_merge(
-                    [$tenantId, $tenantId, $tenantId, $tenantId, $tenantId, $tenantId],
+                    [$tenantId, $tenantId, $tenantId, $tenantId, $tenantId, $tenantId, $tenantId],
                     $orderedIds,
                     $viewerId ? [$viewerId] : [],
                     $profileParams,
@@ -1852,7 +1854,7 @@ class UsersController extends BaseApiController
                        COALESCE(lo.offer_count, 0) as offer_count,
                        COALESCE(lreq.request_count, 0) as request_count
                 FROM users u
-                LEFT JOIN (SELECT receiver_id, AVG(rating) as avg_rating FROM reviews WHERE tenant_id = ? GROUP BY receiver_id) r ON r.receiver_id = u.id
+                LEFT JOIN (SELECT receiver_id, AVG(rating) as avg_rating FROM reviews WHERE {$shownReviews} GROUP BY receiver_id) r ON r.receiver_id = u.id
                 LEFT JOIN (SELECT receiver_id, COALESCE(SUM(amount), 0) as total_given FROM transactions WHERE {$exchange} AND tenant_id = ? GROUP BY receiver_id) tg ON tg.receiver_id = u.id
                 LEFT JOIN (SELECT sender_id, COALESCE(SUM(amount), 0) as total_received FROM transactions WHERE {$exchange} AND tenant_id = ? GROUP BY sender_id) tr ON tr.sender_id = u.id
                 LEFT JOIN (SELECT user_id, COUNT(*) as offer_count FROM listings WHERE status = 'active' AND type = 'offer' AND tenant_id = ? GROUP BY user_id) lo ON lo.user_id = u.id
@@ -1861,7 +1863,7 @@ class UsersController extends BaseApiController
                 ORDER BY $orderBy
                 LIMIT ? OFFSET ?";
         $queryParams = array_merge(
-            [$tenantId, $tenantId, $tenantId, $tenantId, $tenantId],
+            [$tenantId, $tenantId, $tenantId, $tenantId, $tenantId, $tenantId],
             $params,
             [$limit, $offset]
         );

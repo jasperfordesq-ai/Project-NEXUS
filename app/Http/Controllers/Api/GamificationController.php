@@ -6,6 +6,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Api\Concerns\FollowsMemberProfileVisibility;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use App\Services\BadgeCollectionService;
@@ -27,6 +28,8 @@ use App\Models\UserBadge;
  */
 class GamificationController extends BaseApiController
 {
+    use FollowsMemberProfileVisibility;
+
     protected bool $isV2Api = true;
 
     public function __construct(
@@ -399,6 +402,10 @@ class GamificationController extends BaseApiController
 
         if (!$userId) {
             return $this->error('User ID required', 400, 'VALIDATION_ERROR');
+        }
+
+        if ($refusal = $this->refuseIfProfileHidden((int) $userId)) {
+            return $refusal;
         }
 
         try {

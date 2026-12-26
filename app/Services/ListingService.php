@@ -14,6 +14,7 @@ use App\Events\ListingCreated;
 use App\Events\ListingUpdated;
 use App\I18n\LocaleContext;
 use App\Models\Listing;
+use App\Models\Review;
 use App\Models\User;
 use App\Services\SearchService;
 use Illuminate\Contracts\Pagination\CursorPaginator;
@@ -349,7 +350,7 @@ class ListingService
 
         return DB::table('reviews')
             ->whereIn('receiver_id', $userIds)
-            ->where('tenant_id', TenantContext::getId())
+            ->whereRaw(Review::SHOWN_SQL, [TenantContext::getId(), TenantContext::getId()])
             ->groupBy('receiver_id')
             ->selectRaw('receiver_id, AVG(rating) as avg_rating')
             ->pluck('avg_rating', 'receiver_id')
@@ -569,15 +570,7 @@ class ListingService
         if ($items->isNotEmpty()) {
             $userIds = $items->pluck('user_id')->filter()->unique()->values()->all();
             if (!empty($userIds)) {
-                $ratings = DB::table('reviews')
-                    ->whereIn('receiver_id', $userIds)
-                    ->where('tenant_id', \App\Core\TenantContext::getId())
-                    ->select('receiver_id', DB::raw('AVG(rating) as avg_rating'))
-                    ->groupBy('receiver_id')
-                    ->get();
-                foreach ($ratings as $r) {
-                    $authorRatings[(int) $r->receiver_id] = round((float) $r->avg_rating, 1);
-                }
+                $authorRatings = self::authorRatingsFor($userIds);
             }
         }
 
@@ -669,7 +662,7 @@ class ListingService
                 try {
                     $avgRating = DB::table('reviews')
                         ->where('receiver_id', $user->id)
-                        ->where('tenant_id', \App\Core\TenantContext::getId())
+                        ->whereRaw(Review::SHOWN_SQL, [TenantContext::getId(), TenantContext::getId()])
                         ->avg('rating');
                     $data['author_rating'] = $avgRating ? round((float) $avgRating, 1) : null;
                 } catch (\Throwable $e) {
@@ -774,7 +767,7 @@ class ListingService
             try {
                 $reviewStats = DB::table('reviews')
                     ->where('receiver_id', $user->id)
-                    ->where('tenant_id', $tenantId)
+                    ->whereRaw(Review::SHOWN_SQL, [$tenantId, $tenantId])
                     ->selectRaw('AVG(rating) as avg_rating, COUNT(*) as review_count')
                     ->first();
                 $data['author_rating'] = $reviewStats && $reviewStats->avg_rating

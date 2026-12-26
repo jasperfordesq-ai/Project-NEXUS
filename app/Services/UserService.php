@@ -11,6 +11,7 @@ use App\Core\TenantContext;
 use App\Events\MemberProfileUpdated;
 use App\I18n\LocaleContext;
 use App\Models\Notification;
+use App\Models\Review;
 use App\Models\User;
 use App\Scopes\TenantScope;
 use App\Support\Authorization\MinimumAge;
@@ -1244,14 +1245,15 @@ class UserService
         $tenantId = TenantContext::getId();
         $viewerIsAdmin = MemberProfileVisibility::viewerIsAdmin($currentUserId);
         $exchange = MemberExchange::sql();
+        $shownReviews = Review::SHOWN_SQL;
 
         $query = User::query()
             ->selectRaw(
                 "users.*, $haversine AS distance,
-                (SELECT AVG(rating) FROM reviews WHERE receiver_id = users.id AND tenant_id = ?) as rating,
+                (SELECT AVG(rating) FROM reviews WHERE receiver_id = users.id AND {$shownReviews}) as rating,
                 (SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE receiver_id = users.id AND {$exchange} AND tenant_id = ?) as total_hours_given,
                 (SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE sender_id = users.id AND {$exchange} AND tenant_id = ?) as total_hours_received",
-                [$lat, $lon, $lat, $tenantId, $tenantId, $tenantId]
+                [$lat, $lon, $lat, $tenantId, $tenantId, $tenantId, $tenantId]
             )
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
@@ -1526,10 +1528,12 @@ class UserService
     {
         $tenantId = TenantContext::getId();
 
-        $avgRating = DB::table('reviews')
+        // The same reviews the member's page lists, so the figures and the list agree.
+        $reviews = DB::table('reviews')
             ->where('receiver_id', $userId)
-            ->where('tenant_id', $tenantId)
-            ->avg('rating');
+            ->whereRaw(Review::SHOWN_SQL, [$tenantId, $tenantId])
+            ->selectRaw('COUNT(*) as total, AVG(rating) as average')
+            ->first();
 
         $hours = MemberExchange::hoursOf($userId, $tenantId);
 
@@ -1554,11 +1558,8 @@ class UserService
                     $q->where('requester_id', $userId)->orWhere('receiver_id', $userId);
                 })
                 ->count(),
-            'reviews_count'      => DB::table('reviews')
-                ->where('receiver_id', $userId)
-                ->where('tenant_id', $tenantId)
-                ->count(),
-            'average_rating'     => $avgRating ? round((float) $avgRating, 1) : null,
+            'reviews_count'      => (int) ($reviews->total ?? 0),
+            'average_rating'     => ($reviews->average ?? null) !== null ? round((float) $reviews->average, 1) : null,
             'total_hours_given'    => round($hours['given'], 1),
             'total_hours_received' => round($hours['received'], 1),
             // group_members has no tenant_id column — scope through groups.tenant_id

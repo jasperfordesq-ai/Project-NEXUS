@@ -7,8 +7,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Exceptions\SafeguardingPolicyException;
+use App\Http\Controllers\Api\Concerns\FollowsMemberProfileVisibility;
 use App\Services\ReviewService;
-use App\Support\Members\MemberProfileVisibility;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 
@@ -26,6 +26,8 @@ use Illuminate\Validation\ValidationException;
  */
 class ReviewsController extends BaseApiController
 {
+    use FollowsMemberProfileVisibility;
+
     protected bool $isV2Api = true;
 
     public function __construct(
@@ -101,9 +103,9 @@ class ReviewsController extends BaseApiController
 
         // F-081: the reviews a member has received are part of their profile,
         // so their privacy_profile choice applies exactly as on the profile
-        // page (same 404 and code).
-        if (! MemberProfileVisibility::canView($userId, $this->getOptionalUserId())) {
-            return $this->respondWithError('PROFILE_PRIVATE', __('api.user_profile_private'), null, 404);
+        // page (same 404 and code). F-739: and so does a block, either way.
+        if ($refusal = $this->refuseIfProfileHidden($userId)) {
+            return $refusal;
         }
 
         $filters = [
@@ -134,6 +136,10 @@ class ReviewsController extends BaseApiController
     {
         $this->rateLimit('reviews_stats', 120, 60);
 
+        if ($refusal = $this->refuseIfProfileHidden($userId)) {
+            return $refusal;
+        }
+
         $stats = $this->reviewService->getStats($userId);
 
         return $this->respondWithData($stats);
@@ -154,6 +160,10 @@ class ReviewsController extends BaseApiController
         // the receiver's profile privacy applies, and members are shaped as on
         // the list endpoints (see ReviewService::getForViewer()).
         $result = $this->reviewService->getForViewer($id, $this->getOptionalUserId());
+
+        if ($result['reason'] === 'blocked') {
+            return $this->respondWithError('FORBIDDEN', __('api.forbidden'), null, 403);
+        }
 
         if ($result['reason'] === 'profile_private') {
             return $this->respondWithError('PROFILE_PRIVATE', __('api.user_profile_private'), null, 404);

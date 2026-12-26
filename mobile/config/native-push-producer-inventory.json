@@ -732,9 +732,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/JobVacanciesController.php:580:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/JobVacanciesController.php:583:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/JobVacanciesController.php",
-            "line": 580,
+            "line": 583,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $job->user_id",
@@ -2552,9 +2552,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/ReviewService.php:710:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/ReviewService.php:716:NotificationDispatcher::fanOutPush",
             "file": "app/Services/ReviewService.php",
-            "line": 710,
+            "line": 716,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $receiverId",
@@ -2903,9 +2903,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/UserService.php:847:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/UserService.php:848:NotificationDispatcher::fanOutPush",
             "file": "app/Services/UserService.php",
-            "line": 847,
+            "line": 848,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $user->id",

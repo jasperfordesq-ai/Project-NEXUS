@@ -99,6 +99,15 @@ class Review extends Model
             });
     }
 
+    /**
+     * The reviews a member's page lists, for a query on the `reviews` table that
+     * does not go through this model. Takes the current tenant id twice. A
+     * rating must be worked out from these alone: a review that is waiting,
+     * turned down or deleted by its author is one nobody can read.
+     */
+    public const SHOWN_SQL = "(status IS NULL OR status = 'approved')
+        AND (tenant_id = ? OR (receiver_tenant_id = ? AND review_type = 'federated' AND show_cross_tenant = 1))";
+
     public function scopeInGroup(Builder $query, int $groupId): Builder
     {
         return $query->where('group_id', $groupId);
