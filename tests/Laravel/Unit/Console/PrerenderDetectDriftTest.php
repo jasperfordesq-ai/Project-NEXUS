@@ -698,6 +698,21 @@ class PrerenderDetectDriftTest extends TestCase
         ])->assertExitCode(0);
     }
 
+    public function test_a_community_hidden_from_search_is_not_a_planning_error(): void
+    {
+        $this->prerenderMock->shouldReceive('loadTenantTargets')->once()
+            ->andReturn([$this->makeTenantTarget() + ['robots_directive' => 'noindex, nofollow']]);
+        $this->prerenderMock->shouldReceive('inventory')->once()->with(null, false)->andReturn([]);
+        $this->sitemapMock->shouldNotReceive('generateForTenant');
+        $this->prerenderMock->shouldNotReceive('enqueueJob');
+        $this->prerenderMock->shouldNotReceive('invalidateRoutes');
+
+        $this->assertSame(0, Artisan::call('prerender:detect-drift', ['--include-missing' => '1']));
+        $report = $this->decodeReport(Artisan::output());
+        $this->assertSame(0, $report['planning_errors']);
+        $this->assertSame('hidden_from_search', $report['skipped'][self::TENANT_SLUG] ?? null);
+    }
+
     public function test_purge_unexpected_off_does_not_load_static_plan_or_delete_snapshot(): void
     {
         $this->prerenderMock

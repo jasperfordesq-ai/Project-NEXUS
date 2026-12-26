@@ -1941,6 +1941,62 @@ HTML;
         $this->assertFileDoesNotExist($this->tmpCache . "/{$host}/{$otherSlug}/page/{$pageSlug}/index.html");
     }
 
+    /**
+     * Regression (26 Dec 2026): the demonstration community is `noindex` on
+     * purpose (its people are invented). The worker rightly refuses to publish
+     * a noindex page, but the planners never asked, so its 34 pages were queued
+     * about every four minutes for two days and failed every time.
+     */
+    public function test_a_community_hidden_from_search_has_no_pages_to_make(): void
+    {
+        [$hiddenId, $openId, $hiddenSlug] = $this->seedCmsTenantPair('hidden-owner', 'hidden-other');
+        $service = new PrerenderService();
+        $this->assertContains('/about', $service->routesForTenant($hiddenId));
+
+        DB::table('tenants')->where('id', $hiddenId)->update(['robots_directive' => 'noindex, nofollow']);
+
+        $target = collect($service->loadTenantTargets())->firstWhere('tenant_id', $hiddenId);
+        $this->assertIsArray($target, 'It stays a target: the SEO checks and redirects still need it');
+        $this->assertSame([], $service->routesForTenant($hiddenId));
+        $this->assertSame([], $service->routesForTenant((object) $target));
+        $this->assertSame([], $service->expectedRoutesForTenant($target, PrerenderService::MAX_PLANNED_ROUTES_PER_TENANT, true));
+        $this->assertFalse($service->tenantRouteCanBePrerendered($hiddenId, '/about'));
+        $this->assertFalse($service->tenantRouteCanBePrerendered($hiddenId, '/about', $target));
+
+        $coverage = collect($service->coverage())->firstWhere('slug', $hiddenSlug);
+        $this->assertSame(0, $coverage['expected']);
+        $this->assertSame(0, $coverage['missing'], 'Pages nobody should make are not missing');
+        $this->assertNull($coverage['plan_error']);
+
+        $this->assertContains('/about', $service->routesForTenant($openId), 'No other community is affected');
+
+        DB::table('tenants')->where('id', $hiddenId)->update(['robots_directive' => 'index, follow']);
+        $this->assertContains('/about', $service->routesForTenant($hiddenId), 'Showing it again brings its pages back');
+    }
+
+    public function test_drift_sweep_queues_nothing_for_a_hidden_community_and_removes_its_old_copies(): void
+    {
+        [$hiddenId, $openId, $hiddenSlug, $openSlug] = $this->seedCmsTenantPair('hidden-sweep', 'open-sweep');
+        DB::table('tenants')->where('id', $hiddenId)->update(['robots_directive' => 'noindex, nofollow']);
+        $host = $this->frontendHost();
+        // An old copy with no "noindex" in it is what a crawler would be given.
+        $home = $this->writeSnapshot("{$host}/{$hiddenSlug}/index.html", '<html><body>old home</body></html>');
+        $help = $this->writeSnapshot("{$host}/{$hiddenSlug}/help/index.html", '<html><body>old help</body></html>');
+        $open = $this->writeSnapshot("{$host}/{$openSlug}/about/index.html", '<html><body>open</body></html>');
+
+        Artisan::call('prerender:detect-drift', [
+            '--include-missing' => '1',
+            '--max-tenants' => '500',
+            '--max-routes' => '100',
+        ]);
+
+        $this->assertSame(0, DB::table('prerender_jobs')->where('tenant_id', $hiddenId)->count());
+        $this->assertGreaterThan(0, DB::table('prerender_jobs')->where('tenant_id', $openId)->count());
+        $this->assertFileDoesNotExist($home);
+        $this->assertFileDoesNotExist($help);
+        $this->assertFileExists($open);
+    }
+
     public function test_purge_unexpected_can_reconcile_exactly_one_tenant(): void
     {
         [$tenantId, , $tenantSlug, $otherSlug] = $this->seedCmsTenantPair(

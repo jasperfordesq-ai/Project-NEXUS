@@ -923,8 +923,8 @@ class SitemapService
     /**
      * Whether the community told search engines not to index it
      * (tenants.robots_directive contains "noindex", set on /admin/seo or the
-     * super-admin tenant form). Public sitemaps leave such a community out;
-     * the render planners do not consult this.
+     * super-admin tenant form). Public sitemaps leave such a community out, and
+     * no page is prerendered for it (PrerenderService::routesForTenant).
      */
     public static function isNoindexTenant(int $tenantId): bool
     {
@@ -933,7 +933,13 @@ class SitemapService
         } catch (\Throwable) {
             return false;
         }
-        return stripos($directive, 'noindex') !== false;
+        return self::directiveHidesFromSearch($directive);
+    }
+
+    /** The one reading of a stored robots directive: does it say "noindex"? */
+    public static function directiveHidesFromSearch(?string $directive): bool
+    {
+        return stripos((string) $directive, 'noindex') !== false;
     }
 
     /**

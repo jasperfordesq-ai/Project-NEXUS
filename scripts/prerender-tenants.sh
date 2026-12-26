@@ -873,6 +873,7 @@ if not isinstance(tenants, list) or not tenants:
     sys.exit(0)
 
 lines = []
+hidden_rows = 0
 seen_ids = set()
 seen_slugs = set()
 for t in tenants:
@@ -883,6 +884,10 @@ for t in tenants:
     host = (t.get('host', '') or '').lower().rstrip('.')
     prefix = t.get('prefix', '') or ''
     routes = t.get('routes')
+    # A community hidden from search on purpose (robots directive "noindex") is
+    # in the plan with no routes: there is nothing to render for it. Any other
+    # row without routes is a broken plan, and so is a hidden row with routes.
+    hidden = t.get('hidden') is True
     try:
         ipaddress.ip_address(host)
         host_is_ip = True
@@ -893,11 +898,12 @@ for t in tenants:
     )
     if (not tid.isdigit() or int(tid) <= 0 or not slug_re.fullmatch(slug)
             or (host_is_ip and not allow_private_hosts) or not host_is_valid or prefix not in ('', f'/{slug}')
-            or not isinstance(routes, list) or not routes
+            or not isinstance(routes, list) or bool(routes) == hidden
             or tid in seen_ids or slug in seen_slugs):
         sys.exit(0)
     seen_ids.add(tid)
     seen_slugs.add(slug)
+    hidden_rows += hidden
     prefix_field = prefix if prefix else '__NEXUS_ROOT__'
     for route in routes:
         route = normalize_route(route)
@@ -906,6 +912,8 @@ for t in tenants:
         lines.append(f"{tid}\t{slug}\t{host}\t{prefix_field}\t{route}")
 
 if not lines:
+    if hidden_rows:
+        print('__NEXUS_NOTHING_TO_RENDER__')
     sys.exit(0)
 print('\n'.join(lines))
 PYEOF
@@ -913,6 +921,10 @@ PYEOF
 
     if [ -z "$PARSED" ]; then
         return 1
+    fi
+    # Only hidden communities were asked for: a valid plan with no pages.
+    if [ "$PARSED" = "__NEXUS_NOTHING_TO_RENDER__" ]; then
+        PARSED=""
     fi
 
     local FIRST=1

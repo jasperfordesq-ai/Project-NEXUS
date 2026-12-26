@@ -1262,6 +1262,14 @@ jobs:
       - name: "BLOCKING: Crawler delivery probe knows a paused community"
         run: node --test scripts/test/check-prerender-delivery-paused.test.mjs
 
+      # Added 2026-12-26. A community hidden from search on purpose (noindex) has
+      # no page made for it. The probe called that the platform-wide "empty
+      # shell" fault on three deploys. It is excused only when the plan marks the
+      # community hidden AND the answer says noindex; one that does not say so
+      # must fail, because a search engine may list it.
+      - name: "BLOCKING: Crawler delivery probe knows a hidden community"
+        run: node --test scripts/test/check-prerender-delivery-hidden.test.mjs
+
       - name: "BLOCKING: DB column references resolve against the schema dump"
         run: node scripts/check-db-column-references.mjs
 

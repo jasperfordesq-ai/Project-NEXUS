@@ -39,6 +39,14 @@
  * community paused, and the response is the paused page itself. A bare 503,
  * or the paused page from a community nobody paused, is still reported.
  *
+ * 🔴 So is "do not list this" (added 2026-12-26). A community hidden from search
+ * on purpose (robots directive "noindex", as the demonstration community is: its
+ * people are invented) has no page made for it, so a crawler gets the empty
+ * shell with `X-Robots-Tag: noindex`. Three deploys reported that as the
+ * platform-wide fault. It is excused only when the plan marks the community
+ * hidden AND the answer says noindex. A hidden community that answers WITHOUT
+ * noindex is a failure of its own: a search engine may list it.
+ *
  * Usage:
  *   node scripts/check-prerender-delivery.mjs                 # hosts from config
  *   node scripts/check-prerender-delivery.mjs https://a.tld   # explicit origins
@@ -48,8 +56,10 @@
  *   NEXUS_DELIVERY_EXPECT_COMMIT=<sha> node scripts/...       # commit being deployed
  *
  * Exit codes:  0 = every probed page is real and current (or belongs to a
- *                  paused community and answered with its paused page)
- *              1 = at least one is blank, stale, or missing an SEO tag
+ *                  paused community and answered with its paused page, or to
+ *                  a hidden one and said noindex)
+ *              1 = at least one is blank, stale, missing an SEO tag, or belongs
+ *                  to a hidden community and does not say noindex
  *              2 = could not complete the check (never reported as a pass)
  */
 
@@ -302,14 +312,34 @@ function originOfPlanTenant(tenant) {
  * which is the behaviour it had before it knew about pausing.
  */
 function pausedOriginsFromPlan(plan) {
+  return originsMarkedInPlan(plan, 'paused');
+}
+
+/** The same, for communities hidden from search on purpose (`hidden: true`). */
+function hiddenOriginsFromPlan(plan) {
+  return originsMarkedInPlan(plan, 'hidden');
+}
+
+function originsMarkedInPlan(plan, mark) {
   const tenants = Array.isArray(plan?.tenants) ? plan.tenants : [];
-  const paused = [];
+  const marked = [];
   for (const tenant of tenants) {
-    if (tenant?.paused !== true) continue;
+    if (tenant?.[mark] !== true) continue;
     const origin = originOfPlanTenant(tenant);
-    if (origin && !paused.includes(origin)) paused.push(origin);
+    if (origin && !marked.includes(origin)) marked.push(origin);
   }
-  return paused;
+  return marked;
+}
+
+/**
+ * Does this answer tell a search engine not to list the page? Either the
+ * `X-Robots-Tag` response header or a robots meta tag in the document counts.
+ */
+function saysNoindex(robotsHeader, body) {
+  if (typeof robotsHeader === 'string' && /\bnoindex\b/i.test(robotsHeader)) return true;
+  const tags = (typeof body === 'string' && body.match(/<meta\b[^>]*>/gi)) || [];
+  return tags.some((tag) => /\bname\s*=\s*(["'])\s*robots\s*\1/i.test(tag)
+    && /\bcontent\s*=\s*(["'])[^"']*\bnoindex\b[^"']*\1/i.test(tag));
 }
 
 /**
@@ -338,11 +368,14 @@ function isPausedNotice(status, body) {
 }
 
 /**
- * What one probe result means. `paused` is whether the plan marks the
- * community this page belongs to as paused for billing.
+ * What one probe result means. `paused` and `hidden` are whether the plan marks
+ * the community this page belongs to as paused for billing, or as hidden from
+ * search on purpose.
  *
  *   unavailable — the probe could not complete; never a pass
  *   paused      — a paused community answered with its paused page: expected
+ *   hidden      — a hidden community said noindex: expected
+ *   exposed     — a hidden community did NOT say noindex: a search engine may list it
  *   real        — a real page; goes on to the freshness check
  *   blank       — the empty shell, an error status, or too few bytes
  *   seo         — a real page missing a tag a crawler uses
@@ -351,9 +384,13 @@ function isPausedNotice(status, body) {
  * serves is judged exactly as for any other community: an earlier real page
  * is still a real page, and an empty shell is still an empty shell.
  */
-function verdictFor(r, { paused = false } = {}) {
+function verdictFor(r, { paused = false, hidden = false } = {}) {
   if (r.error) return 'unavailable';
   if (paused === true && r.pausedNotice === true) return 'paused';
+  // Only a page that was actually served: an error status is an error status.
+  if (hidden === true && r.status >= 200 && r.status < 300) {
+    return r.noindex === true ? 'hidden' : 'exposed';
+  }
   if (r.real) return 'real';
   if (r.isShell) return 'blank';
   return 'seo';
@@ -385,14 +422,14 @@ function originsFromArgs(argv = process.argv.slice(2)) {
   const planArg = argv.find((a) => a.startsWith('--from-plan='));
   if (planArg) {
     const plan = readPlanFile(planArg.slice('--from-plan='.length));
-    return { origins: originsFromPlan(plan), paused: pausedOriginsFromPlan(plan), source: 'plan' };
+    return { origins: originsFromPlan(plan), paused: pausedOriginsFromPlan(plan), hidden: hiddenOriginsFromPlan(plan), source: 'plan' };
   }
-  // Only the plan knows which communities are paused. Addresses given by hand
+  // Only the plan knows which communities are paused or hidden. Addresses given by hand
   // carry no such knowledge, so nothing is excused for them.
   const args = argv.filter((a) => !a.startsWith('-'));
-  if (args.length) return { origins: args.map((a) => (a.startsWith('http') ? a : `https://${a}`)), paused: [], source: 'args' };
+  if (args.length) return { origins: args.map((a) => (a.startsWith('http') ? a : `https://${a}`)), paused: [], hidden: [], source: 'args' };
   const hand = handKeptOrigins();
-  return hand ? { origins: hand, paused: [], source: 'deploy.env' } : null;
+  return hand ? { origins: hand, paused: [], hidden: [], source: 'deploy.env' } : null;
 }
 
 /**
@@ -514,11 +551,12 @@ async function probe(origin, path) {
     const buildCommit = isShell ? null : buildCommitOf(body);
     const renderAgeHours = isShell ? null : renderAgeHoursFrom(res.headers.get('last-modified'));
     const pausedNotice = isPausedNotice(res.status, body);
+    const noindex = saysNoindex(res.headers.get('x-robots-tag'), body);
     return { url, status: res.status, bytes, hasH1, hasDescription, emptyRoot, isShell, real,
-             pausedNotice, buildCommit, renderAgeHours, error: null };
+             pausedNotice, noindex, buildCommit, renderAgeHours, error: null };
   } catch (err) {
     return { url, status: 0, bytes: 0, hasH1: false, hasDescription: false,
-             emptyRoot: false, isShell: false, real: false, pausedNotice: false,
+             emptyRoot: false, isShell: false, real: false, pausedNotice: false, noindex: false,
              buildCommit: null, renderAgeHours: null,
              error: String(err && err.message || err) };
   } finally {
@@ -566,6 +604,8 @@ async function main() {
   let seoGaps = 0;     // real page, but missing a tag a crawler uses
   let stale = 0;       // real, current-looking page built from an old commit
   let pausedPages = 0; // a paused community answering with its paused page — expected
+  let hiddenPages = 0; // a community hidden on purpose, answering "do not list this" — expected
+  let exposed = 0;     // a community hidden on purpose, but the page does not say so
   let unexcusedNotices = 0; // blank pages that are a paused/maintenance page nobody excused
   let probed = 0;
   let unavailable = 0;
@@ -577,11 +617,17 @@ async function main() {
     console.log('  (their paused page, answered 503, is expected; anything else they serve is judged as usual)\n');
   }
 
+  const hiddenOrigins = new Set(chosen.hidden || []);
+  if (hiddenOrigins.size > 0) {
+    console.log(`  hidden from search on purpose, per the plan: ${[...hiddenOrigins].join(', ')}`);
+    console.log('  (no page is made for them; each address must tell a search engine "noindex")\n');
+  }
+
   for (const origin of origins) {
     for (const path of PATHS) {
       const r = await probe(origin, path);
       probed += 1;
-      const verdict = verdictFor(r, { paused: pausedOrigins.has(origin) });
+      const verdict = verdictFor(r, { paused: pausedOrigins.has(origin), hidden: hiddenOrigins.has(origin) });
       if (verdict === 'unavailable') {
         unavailable += 1;
         console.log(`  ?  ${origin}${path} — UNAVAILABLE (${r.error})`);
@@ -590,6 +636,16 @@ async function main() {
       if (verdict === 'paused') {
         pausedPages += 1;
         console.log(`  paused ${origin}${path} — this community is paused; a crawler is told "temporarily unavailable" (http 503), as intended`);
+        continue;
+      }
+      if (verdict === 'hidden') {
+        hiddenPages += 1;
+        console.log(`  hidden ${origin}${path} — this community is hidden from search; a crawler is told "noindex", as intended`);
+        continue;
+      }
+      if (verdict === 'exposed') {
+        exposed += 1;
+        console.log(`  EXPOSED ${origin}${path} — this community is hidden from search, but this page (${r.bytes} bytes) does not say "noindex"`);
         continue;
       }
       if (verdict === 'real') {
@@ -635,6 +691,13 @@ async function main() {
     console.error(`check-prerender-delivery: UNAVAILABLE — all ${probed} probe(s) failed to complete.`);
     console.error('  Not reporting this as a pass. Exit 2.');
     process.exit(2);
+  }
+  if (exposed > 0) {
+    // Said here, before the other faults, so it is never lost behind them.
+    console.error(`check-prerender-delivery: FAIL — ${exposed} of ${probed} probed page(s) belong to a community hidden from search but do not say "noindex".`);
+    console.error('  A search engine may list them. Usual cause: a copy made before the community was hidden.');
+    console.error('  The drift sweep removes those every few minutes. To see what it finds:');
+    console.error('    sudo docker exec <php-app> php artisan prerender:detect-drift --dry-run   # look for hidden_from_search');
   }
   if (shells > 0 && shells === unexcusedNotices) {
     // Every blank page is a deliberate "temporarily unavailable" page. That is
@@ -690,10 +753,14 @@ async function main() {
     console.error('    sudo bash scripts/prerender-tenants.sh --routes <comma,separated,routes>');
     process.exit(1);
   }
-  console.log(`check-prerender-delivery: OK — ${probed - unavailable - pausedPages} page(s) served real content to a crawler.`);
+  if (exposed > 0) process.exit(1);
+  console.log(`check-prerender-delivery: OK — ${probed - unavailable - pausedPages - hiddenPages} page(s) served real content to a crawler.`);
   if (pausedPages) {
     console.log(`  ${pausedPages} page(s) belong to a community that is paused for billing and answered "temporarily unavailable", as intended.`);
     console.log('  They are not counted as real content and not counted as a fault.');
+  }
+  if (hiddenPages) {
+    console.log(`  ${hiddenPages} page(s) belong to a community hidden from search on purpose and said "noindex", as intended.`);
   }
   if (!expected) {
     console.log('  Freshness was NOT checked: no expected commit was available, so a frozen snapshot');
@@ -711,6 +778,7 @@ export {
   loadTtlTable, refreshIntervalHoursFor, ageLimitHoursFor,
   originsFromPlan, compareOriginLists, originsFromArgs,
   pausedOriginsFromPlan, isPausedNotice, verdictFor,
+  hiddenOriginsFromPlan, saysNoindex,
 };
 
 // Only probe when run as a command. Importing this file for its helpers must

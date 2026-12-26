@@ -101,7 +101,7 @@ class PrerenderPlanRoutes extends Command
             ->toArray(); // [child_id => parent_domain]
 
         $tenants = [];
-        foreach ($query->get(['id', 'slug', 'domain', 'features', 'configuration']) as $t) {
+        foreach ($query->get(['id', 'slug', 'domain', 'features', 'configuration', 'robots_directive']) as $t) {
             // Master is served at the app host root with no slug prefix, so its
             // slug never becomes a path segment and cannot collide with one.
             // Without this guard, renaming master's slug to any reserved word
@@ -136,8 +136,13 @@ class PrerenderPlanRoutes extends Command
                 return self::FAILURE;
             }
 
+            // Hidden from search on purpose (robots directive "noindex"): no page
+            // is made for it. The row stays, marked, so the crawler delivery
+            // probe still visits the address and checks that it says noindex.
+            $hidden = SitemapService::directiveHidesFromSearch($t->robots_directive ?? null);
+
             $routes = [];
-            if ($includeStatic) {
+            if ($includeStatic && !$hidden) {
                 // Tenant-aware static floor — only routes whose feature/module
                 // gate is on for this tenant. No more rendering /jobs for a
                 // tenant with job_vacancies disabled.
@@ -145,7 +150,7 @@ class PrerenderPlanRoutes extends Command
                     $routes[$r] = true;
                 }
             }
-            if ($includeSitemap) {
+            if ($includeSitemap && !$hidden) {
                 try {
                     $sitemapRoutes = $this->routesFromSitemap((int) $t->id, $host, $prefix);
                 } catch (\Throwable $e) {
@@ -186,6 +191,7 @@ class PrerenderPlanRoutes extends Command
                 // error. False is the strict answer here: the probe then excuses
                 // nothing, and route planning does not fail over a billing read.
                 'paused'    => BillingLock::isLockedFailOpen((int) $t->id, 'prerender:plan-routes'),
+                'hidden'    => $hidden,
                 'routes'    => array_keys($routes),
             ];
         }

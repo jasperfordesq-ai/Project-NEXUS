@@ -78,6 +78,37 @@ if build_manifest_from_plan \
     exit 1
 fi
 
+# A community hidden from search on purpose has no pages to make. Its row says so
+# and must not cost every other community its plan.
+if ! build_manifest_from_plan \
+    '{"tenants":[{"tenant_id":2,"slug":"alpha","host":"app.example.test","prefix":"/alpha","hidden":false,"routes":["/"]},{"tenant_id":18,"slug":"demo","host":"app.example.test","prefix":"/demo","hidden":true,"routes":[]}]}' \
+    "$TMP_DIR/hidden.json"; then
+    echo "FAIL: one hidden community made the whole plan unusable" >&2
+    exit 1
+fi
+[ "$SELECTED_COUNT" -eq 1 ] && [ "$TOTAL_COUNT" -eq 1 ] || { echo "FAIL: hidden community counted ($SELECTED_COUNT/$TOTAL_COUNT)" >&2; exit 1; }
+
+# Asked for that community alone, there is simply nothing to do.
+if ! build_manifest_from_plan \
+    '{"tenants":[{"tenant_id":18,"slug":"demo","host":"app.example.test","prefix":"/demo","hidden":true,"routes":[]}]}' \
+    "$TMP_DIR/hidden-only.json"; then
+    echo "FAIL: a plan for only a hidden community was treated as broken" >&2
+    exit 1
+fi
+[ "$SELECTED_COUNT" -eq 0 ] && [ "$TOTAL_COUNT" -eq 0 ] || { echo "FAIL: hidden-only plan is not empty" >&2; exit 1; }
+python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["urls"] == []' "$TMP_DIR/hidden-only.json"
+
+# No pages WITHOUT that mark is still a broken plan, and so is a hidden row
+# that lists pages.
+for bad in '"routes":[]' '"hidden":"true","routes":[]' '"hidden":true,"routes":["/"]'; do
+    if build_manifest_from_plan \
+        '{"tenants":[{"tenant_id":18,"slug":"demo","host":"app.example.test","prefix":"/demo",'"$bad"'}]}' \
+        "$TMP_DIR/bad-hidden.json"; then
+        echo "FAIL: accepted a broken row: $bad" >&2
+        exit 1
+    fi
+done
+
 PRERENDER_ALLOW_PRIVATE_HOSTS=1
 export PRERENDER_ALLOW_PRIVATE_HOSTS
 if ! build_manifest_from_plan \

@@ -654,6 +654,7 @@ class PrerenderService
         $tenantObj = (object) [
             'features' => $target['features'] ?? null,
             'configuration' => $target['configuration'] ?? null,
+            'robots_directive' => $target['robots_directive'] ?? null,
         ];
         $staticRoutes = $this->routesForTenant($tenantObj);
         $expectedRoutes = array_values(array_unique(array_merge(
@@ -2813,6 +2814,14 @@ class PrerenderService
      * Accepts either a stdClass row (with `features` + `configuration` JSON
      * strings) or a tenant_id + lazy fetch.
      *
+     * 🔴 A community hidden from search on purpose (`robots_directive` contains
+     * "noindex") has NO routes. The worker refuses to publish a noindex page, so
+     * planning one only queues a render that must fail; the demonstration
+     * community did that every four minutes for two days (24-26 Dec 2026). With
+     * no snapshot a crawler gets the app shell, which carries
+     * `X-Robots-Tag: noindex`, and any older snapshot is now "unexpected" and is
+     * purged by the drift sweep.
+     *
      * @return list<string>
      */
     public function routesForTenant(int|object $tenant): array
@@ -2821,10 +2830,14 @@ class PrerenderService
             $row = DB::table('tenants')
                 ->where('id', $tenant)
                 ->where('is_active', 1)
-                ->select('id', 'slug', 'features', 'configuration')
+                ->select('id', 'slug', 'features', 'configuration', 'robots_directive')
                 ->first();
             if (!$row) return [];
             $tenant = $row;
+        }
+
+        if (SitemapService::directiveHidesFromSearch($tenant->robots_directive ?? null)) {
+            return [];
         }
 
         $features = TenantFeatureConfig::mergeFeatures(
@@ -2907,7 +2920,7 @@ class PrerenderService
      * Return the complete authoritative route plan for one tenant: the
      * feature/module-gated static floor plus every public URL in its sitemap.
      *
-     * @param array{tenant_id:int,slug:string,host:string,prefix:string,features:mixed,configuration:mixed} $target
+     * @param array{tenant_id:int,slug:string,host:string,prefix:string,features:mixed,configuration:mixed,robots_directive?:?string} $target
      * @return list<string>
      */
     public function expectedRoutesForTenant(
@@ -2915,6 +2928,12 @@ class PrerenderService
         int $limit = self::MAX_PLANNED_ROUTES_PER_TENANT,
         bool $strict = false
     ): array {
+        // Hidden from search on purpose: an empty plan is the right plan, not a
+        // sitemap fault. See routesForTenant().
+        if (SitemapService::directiveHidesFromSearch($target['robots_directive'] ?? null)) {
+            return [];
+        }
+
         $limit = max(1, min(self::MAX_PLANNED_ROUTES_PER_TENANT, $limit));
         $tenantObject = (object) [
             'slug' => $target['slug'] ?? null,
@@ -3086,7 +3105,7 @@ class PrerenderService
     }
 
     /**
-     * @return list<array{tenant_id:int, slug:string, host:string, prefix:string}>
+     * @return list<array{tenant_id:int, slug:string, host:string, prefix:string, features:?string, configuration:?string, robots_directive:?string}>
      */
     public function loadTenantTargets(): array
     {
@@ -3104,7 +3123,8 @@ class PrerenderService
                 DB::raw("COALESCE(tenants.domain, '') as domain"),
                 DB::raw("COALESCE(p.domain, '') as parent_domain"),
                 'tenants.features',
-                'tenants.configuration'
+                'tenants.configuration',
+                'tenants.robots_directive'
             )
             ->orderBy('tenants.id')
             ->get();
@@ -3147,6 +3167,9 @@ class PrerenderService
                 // without a second DB query.
                 'features'       => $r->features ?? null,
                 'configuration'  => $r->configuration ?? null,
+                // A community hidden from search stays in this list (SEO checks,
+                // redirects and purging need it) but has no routes to render.
+                'robots_directive' => $r->robots_directive ?? null,
             ];
         }
         return $out;
@@ -3497,6 +3520,11 @@ class PrerenderService
             $tenantTarget = $this->tenantTargetById($tenantId);
         }
         if ($tenantTarget === null) {
+            return false;
+        }
+        // Checked here as well as in routesForTenant(): a blog post or CMS page
+        // is decided below by who owns it, without reading the static floor.
+        if (SitemapService::directiveHidesFromSearch($tenantTarget['robots_directive'] ?? null)) {
             return false;
         }
 
@@ -4433,7 +4461,11 @@ class PrerenderService
         // feature flags, schema drift, or a bad planner regression shows up as
         // an operator-facing health problem before the worker fans out.
         try {
-            $targets = $this->loadTenantTargets();
+            // A community hidden from search plans no routes on purpose.
+            $targets = array_values(array_filter(
+                $this->loadTenantTargets(),
+                static fn (array $t): bool => !SitemapService::directiveHidesFromSearch($t['robots_directive'] ?? null)
+            ));
             $sampled = array_slice($targets, 0, 5);
             $empty = [];
             foreach ($sampled as $target) {

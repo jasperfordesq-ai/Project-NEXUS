@@ -268,6 +268,24 @@ class PrerenderDetectDrift extends Command
             $host = $t['host'];
             $prefix = $t['prefix'];
 
+            // Hidden from search on purpose: there is nothing to render, and an
+            // empty plan is not a fault. Copies made before it was hidden must
+            // go, because an old copy may carry no "noindex" at all.
+            if (SitemapService::directiveHidesFromSearch($t['robots_directive'] ?? null)) {
+                $skipped[$slug] = 'hidden_from_search';
+                $leftovers = $purgeUnexpected
+                    ? array_slice(array_keys($snapMtime[$slug] ?? []), 0, $maxRoutes)
+                    : [];
+                if ($leftovers !== []) {
+                    $removed = $dryRun
+                        ? count($leftovers)
+                        : $this->prerender->invalidateRoutes((int) $tenantId, $leftovers, false);
+                    $skipped[$slug] = 'hidden_from_search: ' . $removed . ' old snapshot(s) removed';
+                    if ($removed !== count($leftovers)) $planningErrors++;
+                }
+                continue;
+            }
+
             // Deliberately bypass the public one-hour sitemap cache. Raw DB
             // writes are the reason this reconciler exists and do not bump the
             // cache version the way Eloquent/admin invalidators do.

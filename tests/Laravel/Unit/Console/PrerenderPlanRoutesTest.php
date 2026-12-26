@@ -228,6 +228,31 @@ class PrerenderPlanRoutesTest extends TestCase
     }
 
     // =========================================================================
+    // The plan says which communities are hidden from search on purpose.
+    // =========================================================================
+
+    public function test_plan_marks_a_hidden_community_and_plans_no_pages_for_it(): void
+    {
+        $this->prerenderMock->shouldReceive('routesForTenant')->andReturn(['/']);
+        $this->expectValidHomepageSitemap();
+
+        $open = $this->findRow($this->callAndDecode());
+        $this->assertFalse($open['hidden']);
+        $this->assertSame(['/'], $open['routes']);
+
+        DB::table('tenants')->where('id', self::TENANT_ID)->update(['robots_directive' => 'NOINDEX, nofollow']);
+
+        $decoded = $this->callAndDecode();
+        $hidden = $this->findRow($decoded);
+        $this->assertIsArray($hidden, 'It stays in the plan, so the crawler check still visits it');
+        $this->assertTrue($hidden['hidden']);
+        $this->assertSame([], $hidden['routes']);
+        foreach ($decoded['tenants'] as $t) {
+            if ((int) $t['tenant_id'] === 1) $this->assertFalse($t['hidden']);
+        }
+    }
+
+    // =========================================================================
     // Static-floor routes (from routesForTenant) are included in the output.
     // =========================================================================
 

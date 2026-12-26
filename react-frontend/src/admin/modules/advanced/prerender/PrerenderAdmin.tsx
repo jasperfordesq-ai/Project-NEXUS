@@ -1508,7 +1508,8 @@ function CoverageTab({ isSuperAdmin, toast, onDrillDown }: { isSuperAdmin: boole
       <TableBody emptyContent={t('empty')}>
         {rows.map((r) => {
           const pct = r.expected > 0 ? Math.round((r.rendered / r.expected) * 100) : 0;
-          const color = pct === 100 ? 'success' : pct >= 70 ? 'warning' : 'danger';
+          // No pages expected: a community hidden from search. Nothing is wrong.
+          const color = r.expected === 0 ? 'default' : pct === 100 ? 'success' : pct >= 70 ? 'warning' : 'danger';
           return (
             <TableRow key={r.slug}>
               <TableCell>
