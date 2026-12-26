@@ -255,6 +255,9 @@ class GroupExchangeService
             'total_hours'       => (float) $exchange->total_hours,
             'broker_id'         => $exchange->broker_id ? (int) $exchange->broker_id : null,
             'broker_notes'      => $exchange->broker_notes,
+            'broker_decision'   => $exchange->broker_decision,
+            'broker_decided_at' => $exchange->broker_decided_at,
+            'approval_requested_at' => $exchange->approval_requested_at,
             'completed_at'      => $exchange->completed_at,
             'created_at'        => $exchange->created_at,
             'updated_at'        => $exchange->updated_at,
@@ -369,14 +372,23 @@ class GroupExchangeService
     public function addParticipant(int $exchangeId, int $userId, string $role, float $hours = 0, float $weight = 1.0): bool
     {
         $this->lastContactRestriction = null;
-        return DB::transaction(function () use ($exchangeId, $userId, $role, $hours, $weight): bool {
+        $sentBack = false;
+        $added = DB::transaction(function () use ($exchangeId, $userId, $role, $hours, $weight, &$sentBack): bool {
             $exchange = DB::table('group_exchanges')->where('id', $exchangeId)
                 ->where('tenant_id', TenantContext::getId())->lockForUpdate()->first(['status']);
             if (! $exchange || in_array($exchange->status, ['completed', 'cancelled'], true)) {
                 return false;
             }
-            return $this->addParticipantToMutableExchange($exchangeId, $userId, $role, $hours, $weight);
+            $added = $this->addParticipantToMutableExchange($exchangeId, $userId, $role, $hours, $weight);
+            $sentBack = $added && $this->sendBackToCoordinator($exchangeId);
+
+            return $added;
         });
+        if ($sentBack) {
+            $this->tellCoordinators($exchangeId);
+        }
+
+        return $added;
     }
 
     private function addParticipantToMutableExchange(int $exchangeId, int $userId, string $role, float $hours, float $weight): bool
@@ -411,18 +423,8 @@ class GroupExchangeService
             return false;
         }
 
-        // Broker-approval preferences are evaluated directly and remain
-        // separate from administrative message monitoring.
-        $hasSafeguardingRestriction = SafeguardingTriggerService::requiresBrokerApproval($userId, $tenantId);
-
-        if ($hasSafeguardingRestriction) {
-            Log::info('[GroupExchange] Blocked: participant has safeguarding restrictions', [
-                'exchange_id' => $exchangeId,
-                'user_id' => $userId,
-            ]);
-            return false;
-        }
-
+        // Someone who asked for a coordinator to look over their exchanges can be
+        // added: the exchange then waits for one (start(), sendBackToCoordinator()).
         $existingUserIds = DB::table('group_exchange_participants')
             ->where('group_exchange_id', $exchangeId)
             ->pluck('user_id')
@@ -465,7 +467,8 @@ class GroupExchangeService
      */
     public function removeParticipant(int $exchangeId, int $userId): bool
     {
-        return DB::transaction(function () use ($exchangeId, $userId): bool {
+        $sentBack = false;
+        $done = DB::transaction(function () use ($exchangeId, $userId, &$sentBack): bool {
             $exchange = DB::table('group_exchanges')->where('id', $exchangeId)
                 ->where('tenant_id', TenantContext::getId())->lockForUpdate()->first(['status']);
             if (! $exchange || in_array($exchange->status, ['completed', 'cancelled'], true)) {
@@ -476,10 +479,16 @@ class GroupExchangeService
             if ($deleted > 0) {
                 DB::table('group_exchange_participants')->where('group_exchange_id', $exchangeId)
                     ->update(['confirmed' => 0, 'confirmed_at' => null]);
+                $sentBack = $this->sendBackToCoordinator($exchangeId);
             }
             // Removing an already absent member is an accepted no-op on an open exchange.
             return true;
         });
+        if ($sentBack) {
+            $this->tellCoordinators($exchangeId);
+        }
+
+        return $done;
     }
 
     /**
@@ -708,7 +717,8 @@ class GroupExchangeService
         $allowed = ['title', 'description', 'split_type', 'total_hours', 'listing_id'];
         $updates = collect($data)->only($allowed)->filter(fn ($v) => $v !== null)->all();
 
-        return DB::transaction(function () use ($id, $tenantId, $updates): bool {
+        $sentBack = false;
+        $done = DB::transaction(function () use ($id, $tenantId, $updates, &$sentBack): bool {
             $query = DB::table('group_exchanges')->where('id', $id)->where('tenant_id', $tenantId);
             $exchange = (clone $query)->lockForUpdate()->first();
             if (! $exchange || in_array($exchange->status, ['completed', 'cancelled'], true)) {
@@ -720,13 +730,25 @@ class GroupExchangeService
             CommunityRecord::assertOurs('listings', $updates['listing_id'] ?? null, 'listing_id', __('api.listing_not_found'), $exchange->listing_id);
             $termsChanged = (array_key_exists('total_hours', $updates) && (float) $updates['total_hours'] !== (float) $exchange->total_hours)
                 || (array_key_exists('split_type', $updates) && $updates['split_type'] !== $exchange->split_type);
+            // Words count too: a coordinator approved the exchange as it was described.
+            $wordsChanged = false;
+            foreach (['title', 'description', 'listing_id'] as $field) {
+                $wordsChanged = $wordsChanged
+                    || (array_key_exists($field, $updates) && (string) $updates[$field] !== (string) $exchange->{$field});
+            }
             $query->update([...$updates, 'updated_at' => now()]);
             if ($termsChanged) {
                 DB::table('group_exchange_participants')->where('group_exchange_id', $id)
                     ->update(['confirmed' => 0, 'confirmed_at' => null]);
             }
+            $sentBack = ($termsChanged || $wordsChanged) && $this->sendBackToCoordinator($id);
             return true;
         });
+        if ($sentBack) {
+            $this->tellCoordinators($id);
+        }
+
+        return $done;
     }
 
     /** Cancel without overwriting a completion that has already claimed settlement. */
@@ -770,96 +792,331 @@ class GroupExchangeService
     }
 
     /**
-     * Start an exchange: move it out of draft into pending_confirmation so
-     * participants can confirm. Requires at least one provider and one receiver.
+     * Start an exchange: move it out of draft so participants can confirm.
+     * Requires at least one provider and one receiver.
+     *
+     * If the organiser or anyone taking part asked for a coordinator to look over
+     * their exchanges, it waits for one first (`pending_broker`) and nobody is
+     * asked to confirm until approveByCoordinator().
      *
      * Status changes never go through update() (its allow-list excludes status on
      * purpose); they flow through controlled transitions like this one, confirm(),
      * complete() and cancel so the state machine stays well-defined.
      *
-     * @return array{success: bool, error?: string}
+     * @return array{success: bool, error?: string, code?: string}
      */
     public function start(int $exchangeId): array
     {
         $tenantId = TenantContext::getId();
+        $title = '';
+        $waits = false;
 
-        $exchange = DB::table('group_exchanges')
-            ->where('id', $exchangeId)
-            ->where('tenant_id', $tenantId)
-            ->first();
+        // Under the exchange's lock, so nobody can be added between looking for
+        // people who asked for a coordinator and starting without one.
+        $result = DB::transaction(function () use ($exchangeId, $tenantId, &$title, &$waits): array {
+            $exchange = $this->lockExchange($exchangeId, $tenantId);
+            if ($exchange === null) {
+                return ['success' => false, 'error' => __('api.group_exchange_not_found')];
+            }
+            if (! in_array($exchange->status, ['draft', 'pending_participants'], true)) {
+                return ['success' => false, 'error' => __('api.group_exchange_cannot_start')];
+            }
+            if ($problem = $this->notReadyToStart($exchange, $tenantId, 'group_exchange_start')) {
+                return $problem;
+            }
 
-        if (! $exchange) {
-            return ['success' => false, 'error' => __('api.group_exchange_not_found')];
+            $title = (string) $exchange->title;
+            $waits = app(GroupExchangeApprovalService::class)->needsCoordinator($this->everyoneIn($exchange), $tenantId);
+            // Only the request that claims the transition may tell anyone.
+            $started = DB::table('group_exchanges')->where('id', $exchangeId)->where('tenant_id', $tenantId)
+                ->whereIn('status', ['draft', 'pending_participants'])
+                ->update($waits
+                    ? $this->waitingForCoordinator()
+                    : ['status' => 'pending_confirmation', 'updated_at' => now()]);
+
+            return $started === 1
+                ? ['success' => true]
+                : ['success' => false, 'error' => __('api.group_exchange_cannot_start')];
+        });
+        if (! $result['success']) {
+            return $result;
         }
 
-        if (! in_array($exchange->status, ['draft', 'pending_participants'], true)) {
-            return ['success' => false, 'error' => __('api.group_exchange_cannot_start')];
+        // Fail-safe: a notification failure never unwinds the start.
+        if ($waits) {
+            $this->tellCoordinators($exchangeId);
+        } else {
+            $this->notifyParticipantsToConfirm($exchangeId, $title, $tenantId);
         }
 
+        return $result;
+    }
+
+    /**
+     * A coordinator approves an exchange that is waiting for one: everyone taking
+     * part is then asked to confirm. `$token` stands for what the coordinator read
+     * (GroupExchangeApprovalService::token()); if the organiser has changed the
+     * exchange since, nothing is decided.
+     *
+     * @return array{success: bool, code?: string, error?: string}
+     */
+    public function approveByCoordinator(int $exchangeId, int $coordinatorId, string $token, ?string $notes): array
+    {
+        $tenantId = TenantContext::getId();
+        $exchange = null;
+        $result = DB::transaction(function () use ($exchangeId, $tenantId, $coordinatorId, $token, $notes, &$exchange): array {
+            $exchange = $this->lockExchange($exchangeId, $tenantId);
+            if ($refusal = $this->cannotDecide($exchange, $coordinatorId)) {
+                return $refusal;
+            }
+            if (! hash_equals(GroupExchangeApprovalService::token((array) $this->getLockedSnapshot($exchangeId)), $token)) {
+                return ['success' => false, 'code' => 'EXCHANGE_CHANGED', 'error' => __('group_exchange.approval.changed')];
+            }
+            if ($problem = $this->notReadyToStart($exchange, $tenantId, 'group_exchange_approve')) {
+                // The words for a refused contact are written to a member about one other
+                // member; a coordinator is deciding about a group.
+                if (isset($problem['code']) && $problem['code'] !== 'SAFEGUARDING_POLICY_UNAVAILABLE') {
+                    return ['success' => false, 'code' => 'CONTACT_NOT_ALLOWED', 'error' => __('group_exchange.approval.contact_not_allowed')];
+                }
+
+                return $problem;
+            }
+            $this->recordDecision($exchangeId, $tenantId, 'pending_confirmation', GroupExchangeApprovalService::APPROVED, $coordinatorId, $notes);
+
+            return ['success' => true];
+        });
+        if (! $result['success'] || $exchange === null) {
+            return $result;
+        }
+
+        $this->notifyParticipantsToConfirm($exchangeId, (string) $exchange->title, $tenantId);
+        // Anyone taking part has just been told; an organiser who is not would hear nothing.
+        $organizerTakesPart = DB::table('group_exchange_participants')
+            ->where('group_exchange_id', $exchangeId)->where('user_id', $exchange->organizer_id)->exists();
+        if (! $organizerTakesPart) {
+            $this->tellOrganizer($exchange, $tenantId, GroupExchangeApprovalService::APPROVED);
+        }
+
+        return $result;
+    }
+
+    /**
+     * A coordinator refuses an exchange that is waiting for one. It is cancelled,
+     * as a refused one-to-one exchange is, and the organiser is told why.
+     *
+     * @return array{success: bool, code?: string, error?: string}
+     */
+    public function refuseByCoordinator(int $exchangeId, int $coordinatorId, string $reason): array
+    {
+        $tenantId = TenantContext::getId();
+        $exchange = null;
+        $result = DB::transaction(function () use ($exchangeId, $tenantId, $coordinatorId, $reason, &$exchange): array {
+            $exchange = $this->lockExchange($exchangeId, $tenantId);
+            if ($refusal = $this->cannotDecide($exchange, $coordinatorId)) {
+                return $refusal;
+            }
+            $this->recordDecision($exchangeId, $tenantId, 'cancelled', GroupExchangeApprovalService::REFUSED, $coordinatorId, $reason);
+
+            return ['success' => true];
+        });
+        if ($result['success'] && $exchange !== null) {
+            $this->tellOrganizer($exchange, $tenantId, GroupExchangeApprovalService::REFUSED, $reason);
+        }
+
+        return $result;
+    }
+
+    private function lockExchange(int $exchangeId, int $tenantId): ?object
+    {
+        return DB::table('group_exchanges')->where('id', $exchangeId)->where('tenant_id', $tenantId)->lockForUpdate()->first();
+    }
+
+    /** @return list<int> the organiser and everyone taking part, each once */
+    private function everyoneIn(object $exchange): array
+    {
+        return DB::table('group_exchange_participants')
+            ->where('group_exchange_id', $exchange->id)
+            ->pluck('user_id')
+            ->prepend($exchange->organizer_id)
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->unique()->values()->all();
+    }
+
+    /**
+     * The checks an exchange must pass before anyone is asked to confirm it.
+     *
+     * @return array{success: false, error: string, code?: string}|null null when it is ready
+     */
+    private function notReadyToStart(object $exchange, int $tenantId, string $channel): ?array
+    {
         $roleCounts = DB::table('group_exchange_participants')
-            ->where('group_exchange_id', $exchangeId)
+            ->where('group_exchange_id', $exchange->id)
             ->selectRaw("SUM(role = 'provider') as providers, SUM(role = 'receiver') as receivers")
             ->first();
-
-        $providers = (int) ($roleCounts->providers ?? 0);
-        $receivers = (int) ($roleCounts->receivers ?? 0);
-
-        if ($providers < 1 || $receivers < 1) {
+        if ((int) ($roleCounts->providers ?? 0) < 1 || (int) ($roleCounts->receivers ?? 0) < 1) {
             return ['success' => false, 'error' => __('api.group_exchange_start_needs_participants')];
         }
 
+        $problem = $this->peopleOrHoursProblem((int) $exchange->id);
+        if ($problem !== null) {
+            return ['success' => false, 'error' => $problem];
+        }
+
+        $restriction = $this->firstContactRestriction($this->everyoneIn($exchange), $tenantId, $channel);
+        if ($restriction === null) {
+            return null;
+        }
+        $error = MessageService::buildSafeguardingError([
+            'code' => $restriction->code,
+            'required_vetting_types' => $restriction->requiredAttestationCodes,
+            'required_vetting_labels' => $restriction->requiredAttestationLabels,
+        ]);
+
+        return ['success' => false, 'code' => $restriction->code, 'error' => (string) $error['message']];
+    }
+
+    /**
+     * What is wrong with who is in the exchange, or with their hours, in words for
+     * the organiser. An exchange can still be changed while it waits for a
+     * coordinator, who cannot approve it until this is null.
+     */
+    public function peopleOrHoursProblem(int $exchangeId): ?string
+    {
         // Reject an unbalanced split up front so the organizer hears about it
         // before participants are asked to confirm. complete() re-checks — the
         // split can still change after start (update() allows split_type edits).
         $calc = $this->splitFor($exchangeId);
         if ($calc !== null && $calc['problem'] !== null && $calc['problem'] !== 'UNBALANCED') {
-            return ['success' => false, 'error' => (string) $this->problemMessage($calc)];
-        }
-        $imbalance = $this->splitImbalanceError($calc['lines'] ?? [], $calc['community_fund_hours'] ?? 0.0);
-        if ($imbalance !== null) {
-            return ['success' => false, 'error' => $imbalance];
+            return (string) $this->problemMessage($calc);
         }
 
-        $participantIds = DB::table('group_exchange_participants')
-            ->where('group_exchange_id', $exchangeId)
-            ->pluck('user_id')
-            ->map(static fn (mixed $id): int => (int) $id)
-            ->all();
-        $restriction = $this->firstContactRestriction(
-            array_values(array_unique(array_merge([(int) $exchange->organizer_id], $participantIds))),
-            $tenantId,
-            'group_exchange_start',
-        );
-        if ($restriction !== null) {
-            $error = MessageService::buildSafeguardingError([
-                'code' => $restriction->code,
-                'required_vetting_types' => $restriction->requiredAttestationCodes,
-                'required_vetting_labels' => $restriction->requiredAttestationLabels,
-            ]);
+        return $this->splitImbalanceError($calc['lines'] ?? [], $calc['community_fund_hours'] ?? 0.0);
+    }
 
-            return [
-                'success' => false,
-                'code' => $restriction->code,
-                'error' => (string) $error['message'],
-            ];
+    /** @return array{success: false, code: string, error: string}|null null when this coordinator may decide */
+    private function cannotDecide(?object $exchange, int $coordinatorId): ?array
+    {
+        if ($exchange === null) {
+            return ['success' => false, 'code' => 'NOT_FOUND', 'error' => __('api.group_exchange_not_found')];
+        }
+        if (in_array($coordinatorId, $this->everyoneIn($exchange), true)) {
+            return ['success' => false, 'code' => 'FORBIDDEN', 'error' => __('api.cannot_broker_own_exchange')];
+        }
+        if ($exchange->status !== GroupExchangeApprovalService::WAITING) {
+            return ['success' => false, 'code' => 'INVALID_STATUS', 'error' => __('group_exchange.approval.not_waiting')];
         }
 
-        // A cancellation or another start may have won after the initial read.
-        // Only the request that claims the transition may notify participants.
-        $started = DB::table('group_exchanges')
-            ->where('id', $exchangeId)
-            ->where('tenant_id', $tenantId)
-            ->whereIn('status', ['draft', 'pending_participants'])
-            ->update(['status' => 'pending_confirmation', 'updated_at' => now()]);
-        if ($started === 0) {
-            return ['success' => false, 'error' => __('api.group_exchange_cannot_start')];
+        return null;
+    }
+
+    private function recordDecision(int $exchangeId, int $tenantId, string $status, string $decision, int $coordinatorId, ?string $notes): void
+    {
+        DB::table('group_exchanges')->where('id', $exchangeId)->where('tenant_id', $tenantId)->update([
+            'status' => $status,
+            'broker_id' => $coordinatorId,
+            'broker_notes' => $notes,
+            'broker_decision' => $decision,
+            'broker_decided_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function waitingForCoordinator(): array
+    {
+        return [
+            'status' => GroupExchangeApprovalService::WAITING,
+            'approval_requested_at' => now(),
+            'broker_id' => null,
+            'broker_notes' => null,
+            'broker_decision' => null,
+            'broker_decided_at' => null,
+            'updated_at' => now(),
+        ];
+    }
+
+    /**
+     * After a change to an exchange people are already confirming: if it needs a
+     * coordinator, the approval it had was for something else, so it waits again.
+     *
+     * One that has ever waited always does, even when nobody left in it asked:
+     * otherwise removing somebody would tell the organiser whether it was them.
+     *
+     * The caller holds the exchange's lock and calls tellCoordinators() after commit.
+     */
+    private function sendBackToCoordinator(int $exchangeId): bool
+    {
+        $tenantId = TenantContext::getId();
+        $exchange = $this->lockExchange($exchangeId, $tenantId);
+        if ($exchange === null || $exchange->status !== 'pending_confirmation'
+            || ($exchange->approval_requested_at === null
+                && ! app(GroupExchangeApprovalService::class)->needsCoordinator($this->everyoneIn($exchange), $tenantId))) {
+            return false;
         }
+        DB::table('group_exchanges')->where('id', $exchangeId)->where('tenant_id', $tenantId)->update($this->waitingForCoordinator());
+        DB::table('group_exchange_participants')->where('group_exchange_id', $exchangeId)
+            ->update(['confirmed' => 0, 'confirmed_at' => null]);
 
-        // Bell + push + email each participant that the exchange is live and awaiting
-        // their confirmation. Fail-safe: a notification failure never unwinds the start.
-        $this->notifyParticipantsToConfirm($exchangeId, (string) $exchange->title, $tenantId);
+        return true;
+    }
 
-        return ['success' => true];
+    /** Bell, push and email to every coordinator, broker and admin who is not in the exchange. */
+    private function tellCoordinators(int $exchangeId): void
+    {
+        try {
+            $exchange = DB::table('group_exchanges')->where('id', $exchangeId)
+                ->where('tenant_id', TenantContext::getId())->first(['id', 'title', 'organizer_id']);
+            if ($exchange === null) {
+                return;
+            }
+            $told = NotificationDispatcher::notifyModerationAdmins(
+                'group_exchange_approval',
+                '/broker/group-exchanges/' . $exchangeId,
+                'svc_notifications.group_exchange.waiting_for_approval',
+                'emails.group_exchange.approval_subject',
+                'emails.group_exchange.approval_body',
+                ['title' => (string) $exchange->title],
+                excludeUserIds: $this->everyoneIn($exchange),
+            );
+            if ($told === 0) {
+                Log::warning('[GroupExchange] an exchange waits for approval and there is no coordinator to tell', ['exchange_id' => $exchangeId]);
+            }
+        } catch (\Throwable $e) {
+            // The exchange is saved and in the queue; a failed alert must not fail the organiser.
+            Log::warning('[GroupExchange] coordinator alert failed (continuing)', ['exchange_id' => $exchangeId, 'error' => $e->getMessage()]);
+        }
+    }
+
+    private function tellOrganizer(object $exchange, int $tenantId, string $decision, string $reason = ''): void
+    {
+        try {
+            $organizer = DB::table('users')->where('id', $exchange->organizer_id)->where('tenant_id', $tenantId)
+                ->first(['id', 'email', 'first_name', 'name', 'preferred_language']);
+            if ($organizer === null) {
+                return;
+            }
+            $link = '/group-exchanges/' . $exchange->id;
+            LocaleContext::withLocale($organizer, function () use ($organizer, $exchange, $tenantId, $decision, $reason, $link): void {
+                $message = __('svc_notifications.group_exchange.' . $decision, ['title' => (string) $exchange->title, 'reason' => $reason]);
+                Notification::createNotification((int) $organizer->id, $message, $link, 'group_exchange');
+                NotificationDispatcher::fanOutPush((int) $organizer->id, 'group_exchange', $message, $link);
+                $this->sendExchangeEmail(
+                    $organizer,
+                    __("emails.group_exchange.{$decision}_subject", ['title' => (string) $exchange->title]),
+                    $this->buildExchangeEmail(
+                        (string) ($organizer->first_name ?: ($organizer->name ?: __('emails.common.fallback_name'))),
+                        __("emails.group_exchange.{$decision}_title"),
+                        $message,
+                        __('emails.group_exchange.view_exchange'),
+                        $this->frontendUrl($link),
+                        $decision === GroupExchangeApprovalService::APPROVED ? 'emerald' : 'amber',
+                    ),
+                    $tenantId,
+                );
+            });
+        } catch (\Throwable $e) {
+            Log::warning('[GroupExchange] organiser notification failed (continuing)', ['exchange_id' => $exchange->id, 'error' => $e->getMessage()]);
+        }
     }
 
     /**

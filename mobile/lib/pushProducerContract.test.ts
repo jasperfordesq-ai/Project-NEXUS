@@ -21,6 +21,7 @@ const STATIC_ROUTE_EXPECTATIONS: Record<string, StaticRouteExpectation> = {
   '/admin/identity-verifications': { notification_link: '/notifications', native_href: '/(modals)/notifications' },
   '/admin/jobs/moderation': { notification_link: '/notifications', native_href: '/(modals)/notifications' },
   '/admin/marketplace/cases': { notification_link: '/notifications', native_href: '/(modals)/notifications' },
+  '/broker/group-exchanges/1': { notification_link: '/notifications', native_href: '/(modals)/notifications' },
   '/broker/matches/requests/1': { notification_link: '/notifications', native_href: '/(modals)/notifications' },
   '/broker/moderation/reports': { notification_link: '/notifications', native_href: '/(modals)/notifications' },
   '/broker/vetting': { notification_link: '/notifications', native_href: '/(modals)/notifications' },

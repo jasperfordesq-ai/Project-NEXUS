@@ -23,6 +23,7 @@ import UserCheck from 'lucide-react/icons/user-check';
 import ListChecks from 'lucide-react/icons/list-checks';
 import Building2 from 'lucide-react/icons/building-2';
 import ArrowLeftRight from 'lucide-react/icons/arrow-left-right';
+import UsersRound from 'lucide-react/icons/users-round';
 import MessageSquareWarning from 'lucide-react/icons/message-square-warning';
 import ShieldAlert from 'lucide-react/icons/shield-alert';
 import FileLock2 from 'lucide-react/icons/file-lock-2';
@@ -82,6 +83,7 @@ export function AttentionStrip({ counts, loaded, pendingOrganisations }: Attenti
     { key: 'pending_listings', labelKey: 'attention.pending_listings', icon: ListChecks, color: 'warning', path: '/admin/listings?status=pending', show: true },
     { key: 'unreviewed_messages', labelKey: 'attention.unreviewed_messages', icon: MessageSquareWarning, color: 'warning', path: '/broker/messages?status=unreviewed', show: true },
     { key: 'pending_exchanges', labelKey: 'attention.pending_exchanges', icon: ArrowLeftRight, color: 'accent', path: '/broker/exchanges?status=needs_action', show: hasFeature('exchange_workflow') },
+    { key: 'pending_group_exchanges', labelKey: 'attention.pending_group_exchanges', icon: UsersRound, color: 'accent', path: '/broker/group-exchanges', show: hasFeature('group_exchanges') },
   ];
 
   const countFor = (q: Queue): number =>

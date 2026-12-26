@@ -4,7 +4,13 @@
     "start_title": "È ora di confermare",
     "view_exchange": "Rivedi lo scambio",
     "completed_subject": "Scambio di gruppo completato: {{title}}",
-    "completed_title": "Scambio completato"
+    "completed_title": "Scambio completato",
+    "approval_subject": "Scambio di gruppo in attesa di approvazione: {{title}}",
+    "approval_body": "Una persona in questo scambio di gruppo ha chiesto che un coordinatore esamini i suoi scambi. Non andrà avanti finché un coordinatore non lo approva.",
+    "approved_subject": "Approvato: {{title}}",
+    "approved_title": "Scambio approvato",
+    "refused_subject": "Non approvato: {{title}}",
+    "refused_title": "Scambio non approvato"
   },
   "gdpr_request": {
     "subject": "Abbiamo ricevuto la tua richiesta sui dati",

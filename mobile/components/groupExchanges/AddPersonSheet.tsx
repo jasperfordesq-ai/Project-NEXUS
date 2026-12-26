@@ -17,7 +17,7 @@ import { useTheme } from '@/lib/hooks/useTheme';
 import { parseDecimalInput } from '@/lib/utils/decimal';
 
 /**
- * Add someone to a saved draft. Their hours, or their share of the effort, are asked for first:
+ * Add someone to a saved exchange. Their hours, or their share of the effort, are asked for first:
  * nothing can change them afterwards, and a custom exchange with a person on no hours can never start.
  */
 export default function AddPersonSheet({ viewer, visible, onClose, kind, usualHours, excludeIds, busy, error, onRetry, isRetrying, onAdd }: {

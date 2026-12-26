@@ -16,6 +16,13 @@ return [
         'too_many_participants' => 'Un intercambio grupal puede tener como máximo :max personas.',
         'participant_unavailable' => 'Una de estas personas no puede participar en este momento. Quítala e inténtalo de nuevo.',
     ],
+    // Shown to a coordinator deciding about an exchange.
+    'approval' => [
+        'changed' => 'El organizador cambió este intercambio después de que lo abrieras. Léelo de nuevo antes de decidir.',
+        'not_waiting' => 'Este intercambio no está esperando una decisión. Puede que alguien ya haya decidido o que el organizador lo haya cancelado.',
+        'contact_not_allowed' => 'Dos de las personas de este intercambio no pueden estar en contacto entre sí, por lo que no se puede aprobar tal como está. Puedes rechazarlo y decirle al organizador qué debe cambiar.',
+        'too_long' => 'Usa :max caracteres como máximo.',
+    ],
     'ledger' => [
         'to_fund' => 'Intercambio grupal «:title»: horas sobrantes al Fondo Comunitario',
     ],

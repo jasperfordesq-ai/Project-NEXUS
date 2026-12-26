@@ -236,6 +236,7 @@ export function GroupExchangesPage() {
         >
           <Tab key="all" title={t('tab_all')} aria-label={t('tab_all_aria')} />
           <Tab key="active" title={t('tab_active')} aria-label={t('tab_active_aria')} />
+          <Tab key="pending_broker" title={t('status.pending_broker')} aria-label={t('tab_waiting_coordinator_aria')} />
           <Tab key="pending_confirmation" title={t('tab_needs_confirmation')} aria-label={t('tab_needs_confirmation_aria')} />
           <Tab key="completed" title={t('tab_completed')} aria-label={t('tab_completed_aria')} />
           <Tab key="cancelled" title={t('tab_cancelled')} aria-label={t('tab_cancelled_aria')} />

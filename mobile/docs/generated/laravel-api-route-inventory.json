@@ -2,11 +2,11 @@
   "generated_by": "mobile/scripts/refresh-laravel-route-inventory.mjs",
   "source": "docker exec nexus-php-app php artisan route:list --json",
   "note": "Authoritative list of the API routes Laravel actually registers. openapi.json is a partial, hand-curated contract (862 of these paths at the time of writing) and is therefore NOT a safe source for drift detection.",
-  "total_registered_routes": 2927,
-  "api_route_rows": 2892,
-  "distinct_api_paths": 2417,
+  "total_registered_routes": 2931,
+  "api_route_rows": 2896,
+  "distinct_api_paths": 2421,
   "route_source_fingerprint": {
-    "digest": "3e035ee8869f84223b35599d5fd003a3154447533008b699f2a2bfc487028cf5",
+    "digest": "76f76c7335809ac44c73ae62ac3e4f08aff568872c1f3114f116224f4e7b4841",
     "files": [
       {
         "file": "routes/api-marketplace-admin.php",
@@ -18,7 +18,7 @@
       },
       {
         "file": "routes/api.php",
-        "sha256": "b3e69842edbe4545deee540ee4f96ffc8a031bc496f6be8ce8c08cbf2615d813"
+        "sha256": "e27f6b06833acd2a232dd3116ef2a16139ce858570b83e188101113d6ae3d369"
       },
       {
         "file": "routes/channels.php",
@@ -700,6 +700,18 @@
       "POST"
     ],
     "/api/v2/admin/broker/exchanges/{id}/reverse": [
+      "POST"
+    ],
+    "/api/v2/admin/broker/group-exchanges": [
+      "GET"
+    ],
+    "/api/v2/admin/broker/group-exchanges/{id}": [
+      "GET"
+    ],
+    "/api/v2/admin/broker/group-exchanges/{id}/approve": [
+      "POST"
+    ],
+    "/api/v2/admin/broker/group-exchanges/{id}/reject": [
       "POST"
     ],
     "/api/v2/admin/broker/messages": [

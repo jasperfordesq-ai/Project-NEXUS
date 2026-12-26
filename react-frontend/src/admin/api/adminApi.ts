@@ -54,6 +54,9 @@ import type {
   BadgeConfigUpdate,
   BrokerDashboardStats,
   ExchangeRequest,
+  BrokerGroupExchange,
+  BrokerGroupExchangeDetail,
+  BrokerGroupExchangeView,
   ExchangeDetail,
   RiskTag,
   BrokerMessage,
@@ -1215,6 +1218,24 @@ export const adminBroker = {
   /** Close a disputed exchange with no hours paid (the work never happened). */
   cancelDispute: (id: number, reason: string) =>
     api.post<{ id: number; status: string }>(`/v2/admin/broker/exchanges/${id}/cancel-dispute`, { reason }),
+
+  /** Group exchanges someone asked a coordinator to look over; `waiting` lists the longest wait first. */
+  getGroupExchanges: (params: { status?: BrokerGroupExchangeView; page?: number; per_page?: number } = {}) =>
+    api.get<BrokerGroupExchange[]>(`/v2/admin/broker/group-exchanges${buildQuery(params)}`),
+
+  showGroupExchange: (id: number) =>
+    api.get<BrokerGroupExchangeDetail>(`/v2/admin/broker/group-exchanges/${id}`),
+
+  /** `approvalToken` names the version that was read: the server refuses if the exchange has changed since. */
+  approveGroupExchange: (id: number, approvalToken: string, notes?: string) =>
+    api.post<{ id: number; status: string }>(`/v2/admin/broker/group-exchanges/${id}/approve`, {
+      approval_token: approvalToken,
+      notes,
+    }),
+
+  /** The organiser is shown the reason. */
+  rejectGroupExchange: (id: number, reason: string) =>
+    api.post<{ id: number; status: string }>(`/v2/admin/broker/group-exchanges/${id}/reject`, { reason }),
 
   /** Put both members' credits back on a completed exchange (a correcting entry). */
   reverseExchange: (id: number, reason: string) =>

@@ -582,9 +582,6 @@
     "src/broker/BrokerRoute.test.tsx": {
       "TS2322": 1
     },
-    "src/broker/components/BrokerCommandPalette.test.tsx": {
-      "TS2345": 1
-    },
     "src/broker/components/BrokerHeader.test.tsx": {
       "TS2345": 1
     },
@@ -1834,7 +1831,7 @@
     }
   },
   "totals": {
-    "fileCount": 541,
-    "errorCount": 1642
+    "fileCount": 540,
+    "errorCount": 1641
   }
 }

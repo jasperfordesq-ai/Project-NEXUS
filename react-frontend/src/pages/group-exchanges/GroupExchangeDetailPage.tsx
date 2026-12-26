@@ -100,7 +100,13 @@ interface GroupExchangeDetail {
   split_type: 'workshop' | 'team' | 'equal' | 'weighted' | 'custom';
   total_hours: number;
   broker_id: number | null;
+  // The coordinator's reason when they did not approve the exchange. Sent to the
+  // organiser only.
   broker_notes: string | null;
+  // Organiser only. Missing on a server that does not have coordinator approval yet.
+  coordinator_decision?: 'approved' | 'refused' | null;
+  // Organiser only: why nobody could approve it as it is now.
+  waiting_problem?: string | null;
   completed_at: string | null;
   created_at: string;
   updated_at: string;
@@ -228,7 +234,9 @@ export function GroupExchangeDetailPage() {
   const showsTotalHours = exchange?.split_type === 'equal' || exchange?.split_type === 'weighted';
 
   // Status-based action flags
-  const canAddParticipants = isOrganizer && ['draft', 'pending_participants'].includes(exchange?.status ?? '');
+  const isWaitingForCoordinator = exchange?.status === 'pending_broker';
+  const wasRefused = isOrganizer && exchange?.coordinator_decision === 'refused';
+  const canAddParticipants = isOrganizer && ['draft', 'pending_participants', 'pending_broker'].includes(exchange?.status ?? '');
   const canStartExchange = isOrganizer && ['draft', 'pending_participants'].includes(exchange?.status ?? '') && providers.length >= 1 && receivers.length >= 1;
   const canConfirm = isParticipant && exchange?.status === 'pending_confirmation' && currentUserParticipant && !currentUserParticipant.confirmed;
   const canComplete = isOrganizer && exchange?.status === 'pending_confirmation' && allConfirmed;
@@ -246,9 +254,11 @@ export function GroupExchangeDetailPage() {
       // Dedicated action endpoint. Status changes never went through PUT (the
       // update allow-list excludes `status` by design), so the old "Start" was a
       // silent no-op that left the exchange stuck in draft forever.
-      const response = await api.post(`/v2/group-exchanges/${exchange.id}/start`);
+      const response = await api.post<GroupExchangeDetail>(`/v2/group-exchanges/${exchange.id}/start`);
       if (response.success) {
-        toastRef.current.success(tRef.current('toast.exchange_started'));
+        toastRef.current.success(tRef.current(
+          response.data?.status === 'pending_broker' ? 'toast.exchange_waiting' : 'toast.exchange_started'
+        ));
         loadExchange();
       } else {
         toastRef.current.error(response.error || tRef.current('toast.start_failed'));
@@ -361,17 +371,24 @@ export function GroupExchangeDetailPage() {
     }
   }
 
+  // A change can send an exchange back to a coordinator. The answer says so.
+  function backToCoordinatorMessage(updated?: GroupExchangeDetail): string | undefined {
+    return updated?.status === 'pending_broker' && !isWaitingForCoordinator
+      ? tRef.current('toast.back_to_coordinator')
+      : undefined;
+  }
+
   async function handleAddParticipant(userId: number) {
     if (!exchange) return;
 
     try {
       setIsSubmitting(true);
-      const response = await api.post(`/v2/group-exchanges/${exchange.id}/participants`, {
+      const response = await api.post<GroupExchangeDetail>(`/v2/group-exchanges/${exchange.id}/participants`, {
         user_id: userId,
         role: addRole,
       });
       if (response.success) {
-        toastRef.current.success(tRef.current('toast.participant_added'));
+        toastRef.current.success(tRef.current('toast.participant_added'), backToCoordinatorMessage(response.data));
         setSearchResults((prev) => prev.filter((r) => r.id !== userId));
         loadExchange();
       } else {
@@ -392,9 +409,9 @@ export function GroupExchangeDetailPage() {
 
     try {
       setIsSubmitting(true);
-      const response = await api.delete(`/v2/group-exchanges/${exchange.id}/participants/${userId}`);
+      const response = await api.delete<GroupExchangeDetail>(`/v2/group-exchanges/${exchange.id}/participants/${userId}`);
       if (response.success) {
-        toastRef.current.success(tRef.current('toast.participant_removed'));
+        toastRef.current.success(tRef.current('toast.participant_removed'), backToCoordinatorMessage(response.data));
         loadExchange();
       } else {
         toastRef.current.error(response.error || tRef.current('toast.remove_participant_failed'));
@@ -567,21 +584,40 @@ export function GroupExchangeDetailPage() {
           </div>
         </div>
 
-        {/* Broker Notes */}
-        {exchange.broker_notes && (
+        {/* Waiting for a coordinator. Never say or hint who asked. */}
+        {isWaitingForCoordinator && (
+          <div className="bg-accent/10 rounded-lg p-4 mt-4">
+            <h3 className="text-sm font-medium text-theme-primary mb-1">{t('status.pending_broker')}</h3>
+            <p className="text-theme-muted text-sm">
+              {t(isOrganizer ? 'detail.waiting_organizer' : 'detail.waiting_participant')}
+            </p>
+            {/* It can be changed while it waits, into something nobody can approve. */}
+            {exchange.waiting_problem && (
+              <p className="mt-2 text-sm font-medium text-theme-warning">{exchange.waiting_problem}</p>
+            )}
+          </div>
+        )}
+
+        {/* A coordinator did not approve it: the organiser alone is told why. */}
+        {wasRefused && (
           <div className="bg-amber-500/10 rounded-lg p-4 mt-4">
-            <h3 className="text-sm font-medium text-theme-warning mb-2">{t('detail.broker_notes')}</h3>
-            <p className="text-theme-primary">{exchange.broker_notes}</p>
+            <h3 className="text-sm font-medium text-theme-warning mb-1">{t('detail.refused_title')}</h3>
+            {exchange.broker_notes && (
+              <dl className="text-sm">
+                <dt className="text-theme-muted">{t('detail.refused_reason')}</dt>
+                <dd className="text-theme-primary whitespace-pre-line break-words">{exchange.broker_notes}</dd>
+              </dl>
+            )}
           </div>
         )}
 
         {/* What happens next (AWID accessibility report item 16, 30 Oct 2026:
             "it isn't explained what happens once everyone has confirmed"). */}
-        {(exchange.status === 'draft' || exchange.status === 'pending_confirmation') && (
+        {['draft', 'pending_participants', 'pending_confirmation'].includes(exchange.status) && (
           <section className="rounded-lg bg-theme-elevated/50 p-4 mt-4" aria-labelledby="group-exchange-how-heading">
             <h3 id="group-exchange-how-heading" className="text-sm font-medium text-theme-primary mb-2">{t('detail.how_title')}</h3>
             <ol className="list-decimal ps-5 space-y-1 text-sm text-theme-muted">
-              <li>{t('detail.how_start')}</li>
+              <li>{t('detail.how_start')} {t('detail.how_coordinator')}</li>
               <li>{t('detail.how_activity')}</li>
               <li>{t('detail.how_complete')}</li>
             </ol>

@@ -16,6 +16,13 @@ return [
         'too_many_participants' => 'Uma troca de grupo pode ter no máximo :max pessoas.',
         'participant_unavailable' => 'Uma destas pessoas não pode participar neste momento. Remova-a e tente novamente.',
     ],
+    // Shown to a coordinator deciding about an exchange.
+    'approval' => [
+        'changed' => 'O organizador alterou esta troca depois de a ter aberto. Leia-a novamente antes de decidir.',
+        'not_waiting' => 'Esta troca não está à espera de uma decisão. Talvez alguém já tenha decidido ou o organizador a tenha cancelado.',
+        'contact_not_allowed' => 'Duas das pessoas nesta troca não podem estar em contacto uma com a outra, por isso não pode ser aprovada tal como está. Pode recusá-la e dizer ao organizador o que deve mudar.',
+        'too_long' => 'Use no máximo :max caracteres.',
+    ],
     'ledger' => [
         'to_fund' => 'Troca de grupo «:title» — horas restantes para o Fundo Comunitário',
     ],

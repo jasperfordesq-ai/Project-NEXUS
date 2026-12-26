@@ -1423,6 +1423,7 @@ export type UpdateBlogPostPayload = Partial<CreateBlogPostPayload>;
 /** The dashboard queues that carry an oldest-item age and a fortnight trend. */
 export type BrokerTrendQueue =
   | 'pending_exchanges'
+  | 'pending_group_exchanges'
   | 'unreviewed_messages'
   | 'safeguarding_alerts'
   | 'open_reports'
@@ -1460,6 +1461,8 @@ export interface BrokerDashboardStats {
   // the partial-load banner — silently coercing to 0 would hide real
   // safeguarding alerts during a DB hiccup.
   pending_exchanges: number | null;
+  /** Group exchanges waiting for a coordinator's approval. Absent on an older server. */
+  pending_group_exchanges?: number | null;
   unreviewed_messages: number | null;
   high_risk_listings: number | null;
   monitored_users: number | null;
@@ -1532,6 +1535,53 @@ export interface ExchangeRequest {
   /** Set once a broker has reversed the completed exchange. */
   reversal_transaction_id?: number | null;
   created_at: string;
+}
+
+/** The three lists of group exchanges a coordinator can open. */
+export type BrokerGroupExchangeView = 'waiting' | 'approved' | 'refused';
+
+/** One row of the broker's group exchange list. */
+export interface BrokerGroupExchange {
+  id: number;
+  title: string;
+  organizer_id: number;
+  organizer_name: string;
+  status: string;
+  split_type: string;
+  total_hours: number;
+  people_count: number;
+  created_at: string;
+  /** When it started waiting for a decision. */
+  approval_requested_at: string | null;
+  decision: 'approved' | 'refused' | null;
+  decided_at: string | null;
+  decided_by: string | null;
+}
+
+export interface BrokerGroupExchangePerson {
+  user_id: number;
+  name: string;
+  avatar_url: string | null;
+  /** 'provider' gives time (earns), 'receiver' receives time (pays). */
+  role: 'provider' | 'receiver';
+  confirmed: boolean;
+  /** This person asked for a coordinator to look over their exchanges. Staff only. */
+  asked_for_checks: boolean;
+}
+
+export interface BrokerGroupExchangeDetail extends Omit<BrokerGroupExchange, 'people_count'> {
+  description: string | null;
+  organizer_avatar: string | null;
+  organizer_asked_for_checks: boolean;
+  /** Hours left over that go to the community time fund (workshops). */
+  community_fund_hours: number;
+  /** One person can be on both sides: match on `user_id` and `role`. */
+  calculated_split: { user_id: number; role: 'provider' | 'receiver'; hours: number }[];
+  people: BrokerGroupExchangePerson[];
+  /** The staff note on an approval, or the reason given to the organiser on a refusal. */
+  notes: string | null;
+  /** Says which version was read; the server refuses an approval of an older one. */
+  approval_token: string;
 }
 
 export interface RiskTag {

@@ -16,6 +16,13 @@ return [
         'too_many_participants' => 'Wymiana grupowa może obejmować najwyżej :max osób.',
         'participant_unavailable' => 'Jedna z tych osób nie może obecnie wziąć udziału. Usuń ją i spróbuj ponownie.',
     ],
+    // Shown to a coordinator deciding about an exchange.
+    'approval' => [
+        'changed' => 'Organizator zmienił tę wymianę po jej otwarciu przez Ciebie. Przeczytaj ją ponownie, zanim podejmiesz decyzję.',
+        'not_waiting' => 'Ta wymiana nie czeka na decyzję. Być może ktoś już zdecydował albo organizator ją anulował.',
+        'contact_not_allowed' => 'Dwie osoby z tej wymiany nie mogą się ze sobą kontaktować, więc nie można jej zatwierdzić w tej postaci. Możesz ją odrzucić i napisać organizatorowi, co trzeba zmienić.',
+        'too_long' => 'Użyj najwyżej :max znaków.',
+    ],
     'ledger' => [
         'to_fund' => 'Wymiana grupowa „:title” — pozostałe godziny do Funduszu społeczności',
     ],

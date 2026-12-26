@@ -660,6 +660,110 @@ describe('GroupExchangeDetailScreen', () => {
     });
   });
 
+  /*
+    Someone here asked for a coordinator to look over their exchanges. Nobody may be told who, and
+    nobody has been asked to confirm yet.
+  */
+  describe('waiting for a coordinator', () => {
+    const waiting = { status: 'pending_broker', participants: unconfirmed, coordinator_decision: null };
+    const toast = () => jest.requireMock('@/components/ui/AppToast').useAppToast().show as jest.Mock;
+    beforeEach(() => { toast().mockClear(); });
+
+    it('tells the organiser what it waits for, and lets them change or cancel it but not confirm it', async () => {
+      const screen = show(waiting);
+      await act(async () => {});
+      expect(screen.getByText('Waiting for a coordinator')).toBeTruthy();
+      expect(screen.getByText(/^Someone in this exchange asked for a coordinator to look over their exchanges\./)).toBeTruthy();
+      expect(screen.getByText('You can still change who is taking part, or cancel it.')).toBeTruthy();
+      for (const label of ['Add people', 'Cancel exchange']) expect(screen.getByText(label)).toBeTruthy();
+      expect(screen.getByLabelText('Remove Ben Jones')).toBeTruthy();
+      for (const label of ['Start exchange', 'Confirm hours', 'Complete exchange']) expect(screen.queryByText(label)).toBeNull();
+      expect(screen.queryByText(/not confirmed|Still to confirm/i)).toBeNull();
+    });
+
+    it('offers no Complete even if every confirmation is somehow in', () => {
+      const screen = show({ ...waiting, participants: unconfirmed.map(p => ({ ...p, confirmed: true })) });
+      expect(screen.queryByText('Complete exchange')).toBeNull();
+      expect(screen.queryByText('Ready to complete')).toBeNull();
+    });
+
+    it('tells everyone else there is nothing to do yet, and not that anyone asked', async () => {
+      mockUserId = 8;
+      const screen = show(waiting);
+      await act(async () => {});
+      expect(screen.getByText('This exchange is waiting for a coordinator to look at it. There is nothing for you to do yet.')).toBeTruthy();
+      expect(screen.queryByText(/asked/i)).toBeNull();
+      for (const label of ['Add people', 'Cancel exchange', 'Confirm hours', 'Complete exchange']) expect(screen.queryByText(label)).toBeNull();
+      expect(screen.queryByLabelText(/^Remove /)).toBeNull();
+      expect(mockPreview).not.toHaveBeenCalled();
+    });
+
+    // A coordinator cannot approve one that could not start.
+    it('says what is wrong when a change leaves it without someone giving or receiving time', async () => {
+      mockPreview.mockResolvedValue({ data: { problem: { code: 'NO_RECEIVERS', message: 'Add someone who receives time.' } } });
+      const screen = show({ ...waiting, participants: [unconfirmed[0]] });
+      await act(async () => {});
+      expect(screen.getByText('Add someone who receives time.')).toBeTruthy();
+    });
+
+    it('says so after Start, instead of saying everyone was asked to confirm', async () => {
+      mockStart.mockResolvedValue({ data: { ...baseExchange, ...waiting } });
+      const screen = show({ status: 'draft', participants: unconfirmed });
+      await act(async () => {});
+      await act(async () => fireEvent.press(screen.getByText('Start exchange')));
+      expect(toast()).toHaveBeenCalledTimes(1);
+      expect(toast()).toHaveBeenCalledWith({ title: 'This exchange is now waiting for a coordinator.', variant: 'success' });
+    });
+
+    it('still says everyone was asked to confirm when it does not wait', async () => {
+      mockStart.mockResolvedValue({ data: baseExchange });
+      const screen = show({ status: 'draft', participants: unconfirmed });
+      await act(async () => {});
+      await act(async () => fireEvent.press(screen.getByText('Start exchange')));
+      expect(toast()).toHaveBeenCalledWith({ title: 'Started. Everyone has been asked to confirm.', variant: 'success' });
+      // Always asked in the same words, so the question gives nobody away.
+      expect(mockConfirmCalls[0]?.message).toContain('If anyone in it has asked for a coordinator to look over their exchanges, a coordinator reads it first.');
+    });
+
+    // The page can be behind the server: it was started on the website while a draft was on screen here.
+    it('tells the organiser when a change to the people makes it wait for a coordinator', async () => {
+      mockRemove.mockResolvedValue({ data: { ...baseExchange, ...waiting } });
+      const screen = show({ status: 'draft', participants: unconfirmed });
+      await act(async () => fireEvent.press(screen.getByLabelText('Remove Ben Jones')));
+      expect(toast()).toHaveBeenCalledWith({ title: 'Ben Jones removed.', description: 'This exchange is now waiting for a coordinator.', variant: 'success' });
+    });
+
+    it('does not repeat that after a change to one already waiting', async () => {
+      mockRemove.mockResolvedValue({ data: { ...baseExchange, ...waiting } });
+      const screen = show(waiting);
+      await act(async () => fireEvent.press(screen.getByLabelText('Remove Ben Jones')));
+      expect(mockRemove).toHaveBeenCalledWith(42, 8);
+      expect(toast()).toHaveBeenCalledWith({ title: 'Ben Jones removed.', variant: 'success' });
+    });
+  });
+
+  describe('not approved by a coordinator', () => {
+    const refused = { status: 'cancelled', coordinator_decision: 'refused', broker_notes: 'Please meet at the hall instead.' };
+
+    it('tells the organiser, with the reason', () => {
+      const screen = show(refused);
+      expect(screen.getByText('Cancelled')).toBeTruthy();
+      expect(screen.getByText('A coordinator did not approve this exchange, so it was cancelled. No hours were earned or paid.')).toBeTruthy();
+      expect(screen.getByText('Reason: Please meet at the hall instead.')).toBeTruthy();
+    });
+
+    it.each([
+      ['someone taking part', 8, refused],
+      ['the organiser of one that an older server says nothing about', 7, { status: 'cancelled', broker_notes: 'An old note' }],
+      ['the organiser who cancelled one that had been approved', 7, { status: 'cancelled', coordinator_decision: 'approved', broker_notes: null }],
+    ])('only says it was cancelled to %s', (_who, viewer, exchange) => {
+      mockUserId = viewer;
+      const screen = show(exchange);
+      expect(screen.getByText('This exchange was cancelled. No hours were earned or paid.')).toBeTruthy();
+      expect(screen.queryByText(/coordinator|Reason|An old note|at the hall/)).toBeNull();
+    });
+  });
+
   // Each change to the people wipes the confirmations already given, without telling anyone.
   it('does not offer to change the people once it has started', () => {
     const screen = show({});

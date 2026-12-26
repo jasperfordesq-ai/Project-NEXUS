@@ -6,6 +6,7 @@
     "filters": {
       "all": "Gach ceann",
       "pending_confirmation": "Tá deimhniú ag teastáil",
+      "pending_broker": "Ag fanacht ar chomhordaitheoir",
       "completed": "Críochnaithe",
       "cancelled": "Cealaithe",
       "label": "Taispeáin",
@@ -68,6 +69,7 @@
         "start": "Tosaigh an malartú",
         "startTitle": "An malartú grúpa seo a thosú?",
         "startDescription": "Iarrfar ar gach duine a n-uaireanta a dheimhniú. Ina dhiaidh sin ní féidir leat daoine a chur leis ná a bhaint amach.",
+        "startCoordinator": "Má d’iarr aon duine atá páirteach ann go mbreathnódh comhordaitheoir ar a gcuid malartuithe, léifidh comhordaitheoir é ar dtús. Is féidir leat é a athrú fós fad is atá sé ag fanacht.",
         "startFailed": "Níorbh fhéidir linn an malartú seo a thosú. Bain triail eile as.",
         "keep": "Coinnigh an malartú",
         "removeTitle": "{{name}} a bhaint amach?",
@@ -82,7 +84,6 @@
       "addPersonHours": "Uaireanta an duine a chuireann tú leis",
       "addPersonHoursNeeded": "Cuir isteach a n-uaireanta ar dtús, mar shampla 2. Ní féidir iad a athrú níos déanaí.",
       "addPersonWeight": "Sciar den iarracht don duine a chuireann tú leis",
-      "coordinatorNote": "Nóta ó chomhordaitheoir",
       "next": {
         "title": "Cad a tharlóidh anois",
         "needPeople": "Cuir duine amháin ar a laghad atá ag tabhairt ama agus duine amháin atá ag fáil ama leis. Ansin is féidir leat an malartú a thosú.",
@@ -96,10 +97,16 @@
         "completedOn": "Curtha i gcrích ar {{date}}. Tá na huaireanta tuillte agus íoctha.",
         "completed": "Curtha i gcrích. Tá na huaireanta tuillte agus íoctha.",
         "cancelled": "Cuireadh an malartú seo ar ceal. Níor tuilleadh ná níor íocadh aon uair.",
-        "coordinator": "Ní mór do chomhordaitheoir breathnú ar an malartú seo. Déan teagmháil le do phobal má tá ceist agat."
+        "coordinator": "Ní mór do chomhordaitheoir breathnú ar an malartú seo. Déan teagmháil le do phobal má tá ceist agat.",
+        "waitingOrganiser": "D’iarr duine éigin sa mhalartú seo go mbreathnódh comhordaitheoir ar a gcuid malartuithe. Rachaidh sé ar aghaidh nuair a cheadóidh comhordaitheoir é, agus iarrfar ar gach duine ansin a n-uaireanta a dheimhniú.",
+        "waitingChange": "Is féidir leat daoine a chur leis nó a bhaint amach fós, nó an malartú a chealú.",
+        "waitingOthers": "Tá an malartú seo ag fanacht go mbreathnóidh comhordaitheoir air. Níl aon rud le déanamh agat fós.",
+        "refused": "Níor cheadaigh comhordaitheoir an malartú seo, mar sin cuireadh ar ceal é. Níor tuilleadh ná níor íocadh aon uair.",
+        "refusedReason": "Cúis: {{reason}}"
       },
       "done": {
         "start": "Tosaithe. Iarradh ar gach duine deimhniú.",
+        "waiting": "Tá an malartú seo ag fanacht ar chomhordaitheoir anois.",
         "confirm": "Tá d’uaireanta deimhnithe.",
         "complete": "Malartú curtha i gcrích.",
         "cancel": "Malartú curtha ar ceal.",

@@ -88,6 +88,7 @@ const EMPTY_BADGES: BrokerBadgeCounts = {
   safeguarding_alerts: 0,
   vetting_review_requests: 0,
   pending_exchanges: 0,
+  pending_group_exchanges: 0,
   unreviewed_messages: 0,
   monitored_users: 0,
   high_risk_listings: 0,
@@ -155,6 +156,27 @@ describe('BrokerSidebar', () => {
       '/broker/safeguarding-options',
     ]);
     expect(screen.queryByText('Volunteering incidents')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { off: 'none', expected: ['/broker/exchanges', '/broker/group-exchanges'] },
+    { off: 'exchange_workflow', expected: ['/broker/group-exchanges'] },
+    { off: 'group_exchanges', expected: ['/broker/exchanges'] },
+  ])('shows group exchanges right after exchanges, each on its own feature (off: $off)', ({ off, expected }) => {
+    mockUseAuth.mockReturnValue({ user: { id: 1, role: 'broker' } });
+    mockUseTenant.mockReturnValue({
+      tenant: { id: 2, slug: 'test-tenant', name: 'Test Tenant' },
+      tenantPath: (path: string) => path,
+      hasFeature: (f: string) => f !== off,
+      hasModule: () => true,
+    });
+
+    render(<BrokerSidebar collapsed={false} onToggle={vi.fn()} badges={EMPTY_BADGES} />);
+
+    const links = screen.getAllByRole('link').map((a) => a.getAttribute('href') ?? '');
+    const start = links.findIndex((href) => href.endsWith('exchanges'));
+    expect(links.slice(start, start + expected.length)).toEqual(expected);
+    expect(links.filter((href) => href.endsWith('exchanges'))).toEqual(expected);
   });
 
   it('hides Reviews moderation when the reviews feature is off', () => {

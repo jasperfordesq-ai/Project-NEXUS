@@ -173,6 +173,7 @@
     "pending_listings": "Ogłoszenia oczekujące na przegląd",
     "pending_orgs": "Organizacje oczekujące na zatwierdzenie",
     "pending_exchanges": "Wymiany wymagające pośrednika",
+    "pending_group_exchanges": "Wymiany grupowe wymagające pośrednika",
     "unreviewed_messages": "Wiadomości do przejrzenia",
     "fraud_alerts": "Alerty o nadużyciach",
     "gdpr_requests": "Wnioski o dane"

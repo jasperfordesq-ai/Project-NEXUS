@@ -448,6 +448,25 @@ product/legal decision, not a refactor.
 
 ---
 
+## A coordinator looks over a member's exchanges (`requires_broker_approval`)
+
+A member who chooses this in their safeguarding answers is told that a coordinator
+looks over any exchange they arrange before it goes ahead. It holds one-to-one
+exchanges (`ExchangeWorkflowService::needsBrokerApproval`) and, since 26 December
+2026, group exchanges (`GroupExchangeService::start`). Both treat an answer that
+cannot be read as "yes".
+
+- It never blocks the member from taking part, and it never lets a coordinator read
+  their messages.
+- 🔴 The other people in the exchange are never told who asked. Do not add the name,
+  or anything that points to it, to a member-facing screen, message or API answer.
+- The coordinator's page for a group exchange does show who asked, and opening it is
+  recorded for each of those members.
+
+The steps are in [the wallet and exchanges guide](modules/wallet-exchanges.md).
+
+---
+
 ## Acting on behalf of a member — current state
 
 | Mechanism | Who initiates | Who consents | Can act for them? |

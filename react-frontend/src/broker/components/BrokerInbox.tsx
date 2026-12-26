@@ -9,7 +9,7 @@
  *
  * - new members: Approve (with the same confirmation the Members page asks),
  * - routine messages: Mark reviewed (flagged ones only open — a concern is read),
- * - exchanges needing action, member reports, members' support needs not yet
+ * - exchanges needing action, group exchanges waiting for approval, member reports, members' support needs not yet
  *   seen, vetting re-checks and proposed matches: Open (they need reading first).
  *
  * Every list is read through its page's own endpoint, so an item here is one
@@ -27,7 +27,7 @@ import CheckCircle from 'lucide-react/icons/circle-check-big';
 import UserCheck from 'lucide-react/icons/user-check';
 import Inbox from 'lucide-react/icons/inbox';
 import { adminBroker, adminMatching, adminUsers, adminVetting } from '@/admin/api/adminApi';
-import type { AdminUser, BrokerMessage, ExchangeRequest, MatchApproval, VettingRecord } from '@/admin/api/types';
+import type { AdminUser, BrokerGroupExchange, BrokerMessage, ExchangeRequest, MatchApproval, VettingRecord } from '@/admin/api/types';
 import type { MemberSupportNeed } from '@/admin/modules/safeguarding/safeguardingShared';
 import { api } from '@/lib/api';
 import { useTenant, useToast } from '@/contexts';
@@ -73,13 +73,15 @@ function matchRows(res: { success?: boolean; data?: unknown; meta?: unknown } | 
 
 interface BrokerInboxProps {
   showExchanges: boolean;
+  /** Group exchanges have their own switch: on or off whatever one-to-one exchanges do. */
+  showGroupExchanges: boolean;
   /** Match approvals: wherever the community has offers and requests. */
   showMatchApprovals: boolean;
   /** Told whether anything is waiting, so the dashboard can lay the panel beside it out. */
   onVisibilityChange?: (visible: boolean) => void;
 }
 
-export function BrokerInbox({ showExchanges, showMatchApprovals, onVisibilityChange }: BrokerInboxProps) {
+export function BrokerInbox({ showExchanges, showGroupExchanges, showMatchApprovals, onVisibilityChange }: BrokerInboxProps) {
   const { t } = useTranslation('broker');
   const { tenantPath } = useTenant();
   const toast = useToast();
@@ -88,6 +90,7 @@ export function BrokerInbox({ showExchanges, showMatchApprovals, onVisibilityCha
   const [members, setMembers] = useState<Section<AdminUser>>(empty);
   const [messages, setMessages] = useState<Section<BrokerMessage>>(empty);
   const [exchanges, setExchanges] = useState<Section<ExchangeRequest>>(empty);
+  const [groupExchanges, setGroupExchanges] = useState<Section<BrokerGroupExchange>>(empty);
   const [reports, setReports] = useState<Section<ReportRow>>(empty);
   const [supportNeeds, setSupportNeeds] = useState<Section<MemberSupportNeed>>(empty);
   const [vetting, setVetting] = useState<Section<VettingRecord>>(empty);
@@ -95,10 +98,13 @@ export function BrokerInbox({ showExchanges, showMatchApprovals, onVisibilityCha
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [m, msg, ex, rep, needs, vet, match] = await Promise.all([
+    const [m, msg, ex, group, rep, needs, vet, match] = await Promise.all([
       adminUsers.list({ status: 'pending', limit: SHOW }).catch(() => null),
       adminBroker.getMessages({ filter: 'unreviewed', per_page: SHOW }).catch(() => null),
       showExchanges ? adminBroker.getExchanges({ status: 'needs_action' }).catch(() => null) : Promise.resolve(null),
+      showGroupExchanges
+        ? adminBroker.getGroupExchanges({ status: 'waiting', per_page: SHOW }).catch(() => null)
+        : Promise.resolve(null),
       api.get<ReportRow[]>(`/v2/admin/reports?status=pending&limit=${SHOW}`).catch(() => null),
       // The support-needs page reads everyone and shows "not yet seen" by
       // default; the same list, the same rule (needs_review), here.
@@ -109,6 +115,9 @@ export function BrokerInbox({ showExchanges, showMatchApprovals, onVisibilityCha
     if (m?.success && Array.isArray(m.data)) setMembers({ items: m.data.slice(0, SHOW), total: totalOf(m, m.data) });
     if (msg?.success && Array.isArray(msg.data)) setMessages({ items: msg.data.slice(0, SHOW), total: totalOf(msg, msg.data) });
     if (ex?.success && Array.isArray(ex.data)) setExchanges({ items: ex.data.slice(0, SHOW), total: totalOf(ex, ex.data) });
+    if (group?.success && Array.isArray(group.data)) {
+      setGroupExchanges({ items: group.data.slice(0, SHOW), total: totalOf(group, group.data) });
+    }
     if (rep?.success && Array.isArray(rep.data)) setReports({ items: rep.data.slice(0, SHOW), total: totalOf(rep, rep.data) });
     if (needs?.success && Array.isArray(needs.data)) {
       const unseen = needs.data.filter((entry) => Boolean(entry.needs_review));
@@ -121,7 +130,7 @@ export function BrokerInbox({ showExchanges, showMatchApprovals, onVisibilityCha
     }
     const matchSection = matchRows(match);
     if (matchSection) setMatches(matchSection);
-  }, [showExchanges, showMatchApprovals]);
+  }, [showExchanges, showGroupExchanges, showMatchApprovals]);
 
   useEffect(() => {
     void load();
@@ -242,6 +251,23 @@ export function BrokerInbox({ showExchanges, showMatchApprovals, onVisibilityCha
             secondary={`${e.listing_title ?? ''} · ${t(`status.${e.status}`, { defaultValue: e.status })}`}
           >
             {open(`/broker/exchanges/${e.id}`, t('inbox.open_exchange', { id: e.id }))}
+          </InboxRow>
+        ))}
+      </InboxSection>,
+    );
+  }
+
+  if (showGroupExchanges && groupExchanges.total > 0) {
+    sections.push(
+      <InboxSection key="group-exchanges" title={t('dashboard.pending_group_exchanges')} total={groupExchanges.total}
+        seeAll={tenantPath('/broker/group-exchanges')}>
+        {groupExchanges.items.map((g) => (
+          <InboxRow
+            key={g.id}
+            primary={g.title}
+            secondary={`${g.organizer_name} · ${t('group_exchanges.people_count', { count: g.people_count })}`}
+          >
+            {open(`/broker/group-exchanges/${g.id}`, t('inbox.open_group_exchange', { title: g.title }))}
           </InboxRow>
         ))}
       </InboxSection>,

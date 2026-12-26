@@ -1,7 +1,7 @@
 {
     "schema_version": 3,
     "generated_by": "mobile/scripts/audit-native-push-producers.php",
-    "producer_count": 241,
+    "producer_count": 243,
     "producers": [
         {
             "id": "app/Console/Commands/ClearExpiredMonitoringCommand.php:109:NotificationDispatcher::fanOutPush",
@@ -43,9 +43,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/AdminBrokerController.php:2370:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/AdminBrokerController.php:2438:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/AdminBrokerController.php",
-            "line": 2370,
+            "line": 2438,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",
@@ -56,9 +56,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/AdminBrokerController.php:2409:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/AdminBrokerController.php:2477:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/AdminBrokerController.php",
-            "line": 2409,
+            "line": 2477,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",
@@ -1850,9 +1850,35 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/GroupExchangeService.php:910:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/GroupExchangeService.php:1072:NotificationDispatcher::notifyModerationAdmins",
             "file": "app/Services/GroupExchangeService.php",
-            "line": 910,
+            "line": 1072,
+            "transport": "NotificationDispatcher::notifyModerationAdmins",
+            "role": "producer",
+            "recipient_expression": null,
+            "title_expression": null,
+            "body_expression": null,
+            "type_expression": "group_exchange_approval",
+            "link_expression": "'/broker/group-exchanges/' . $exchangeId",
+            "data_expression": null
+        },
+        {
+            "id": "app/Services/GroupExchangeService.php:1102:NotificationDispatcher::fanOutPush",
+            "file": "app/Services/GroupExchangeService.php",
+            "line": 1102,
+            "transport": "NotificationDispatcher::fanOutPush",
+            "role": "producer",
+            "recipient_expression": "(int) $organizer->id",
+            "title_expression": null,
+            "body_expression": "$message",
+            "type_expression": "group_exchange",
+            "link_expression": "$link",
+            "data_expression": null
+        },
+        {
+            "id": "app/Services/GroupExchangeService.php:1167:NotificationDispatcher::fanOutPush",
+            "file": "app/Services/GroupExchangeService.php",
+            "line": 1167,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "$userId",
@@ -1863,9 +1889,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/GroupExchangeService.php:1446:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/GroupExchangeService.php:1703:NotificationDispatcher::fanOutPush",
             "file": "app/Services/GroupExchangeService.php",
-            "line": 1446,
+            "line": 1703,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $userId",

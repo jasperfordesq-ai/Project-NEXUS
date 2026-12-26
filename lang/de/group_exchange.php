@@ -16,6 +16,13 @@ return [
         'too_many_participants' => 'Ein Gruppentausch kann höchstens :max Personen haben.',
         'participant_unavailable' => 'Eine dieser Personen kann im Moment nicht teilnehmen. Entferne sie und versuche es erneut.',
     ],
+    // Shown to a coordinator deciding about an exchange.
+    'approval' => [
+        'changed' => 'Der Austausch wurde vom Organisator geändert, nachdem du ihn geöffnet hast. Lies ihn noch einmal, bevor du entscheidest.',
+        'not_waiting' => 'Dieser Austausch wartet nicht auf eine Entscheidung. Vielleicht wurde schon entschieden oder der Organisator hat ihn abgesagt.',
+        'contact_not_allowed' => 'Zwei Personen in diesem Austausch dürfen keinen Kontakt miteinander haben. So kann er nicht genehmigt werden. Du kannst ihn ablehnen und dem Organisator mitteilen, was geändert werden muss.',
+        'too_long' => 'Verwende höchstens :max Zeichen.',
+    ],
     'ledger' => [
         'to_fund' => 'Gruppentausch „:title“ – übrige Stunden an den Gemeinschaftsfonds',
     ],

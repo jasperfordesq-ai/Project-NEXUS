@@ -4,7 +4,13 @@
     "start_title": "Hora de confirmar",
     "view_exchange": "Ver a troca",
     "completed_subject": "Troca em grupo concluída: {{title}}",
-    "completed_title": "Troca concluída"
+    "completed_title": "Troca concluída",
+    "approval_subject": "Troca em grupo a aguardar aprovação: {{title}}",
+    "approval_body": "Alguém nesta troca em grupo pediu que um coordenador analisasse as trocas dessa pessoa. Não avança enquanto um coordenador não a aprovar.",
+    "approved_subject": "Aprovada: {{title}}",
+    "approved_title": "Troca aprovada",
+    "refused_subject": "Não aprovada: {{title}}",
+    "refused_title": "Troca não aprovada"
   },
   "gdpr_request": {
     "subject": "Recebemos o seu pedido de dados",

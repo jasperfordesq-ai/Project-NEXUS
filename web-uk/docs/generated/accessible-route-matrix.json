@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-22T22:40:36.682Z",
+  "generatedAt": "2026-12-26T09:06:37.756Z",
   "provenance": {
-    "generatedAt": "2026-12-22T22:40:36.682Z",
+    "generatedAt": "2026-12-26T09:06:37.756Z",
     "laravelRepositoryRoot": "C:\\platforms\\htdocs\\staging",
-    "laravelCommitSha": "948453de087039e8c17bd8b15d3790c435058581",
+    "laravelCommitSha": "8bbc04efedf2696ec14beb3ba4f481c31d51c23f",
     "laravelWorkingTreeDirty": true,
     "webUkRepositoryRoot": "C:\\platforms\\htdocs\\staging",
     "webUkPath": "web-uk",
-    "webUkRepositoryCommitSha": "948453de087039e8c17bd8b15d3790c435058581",
+    "webUkRepositoryCommitSha": "8bbc04efedf2696ec14beb3ba4f481c31d51c23f",
     "webUkRepositoryWorkingTreeDirty": true,
     "caveat": "Laravel and Web UK repository working trees were dirty when generated. Commit SHAs identify HEAD only; generated content may include uncommitted changes from the dirty working trees."
   },
   "summary": {
-    "generatedAt": "2026-12-22T22:40:36.682Z",
+    "generatedAt": "2026-12-26T09:06:37.756Z",
     "sourceRoot": "C:\\platforms\\htdocs\\staging",
     "targetRoot": "C:\\platforms\\htdocs\\staging",
     "laravelRoutes": 707,

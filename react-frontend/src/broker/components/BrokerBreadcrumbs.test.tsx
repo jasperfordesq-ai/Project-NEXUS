@@ -98,6 +98,12 @@ describe('BrokerBreadcrumbs', () => {
       expect(screen.queryByText('#7')).not.toBeInTheDocument();
     });
 
+    it('names the group exchanges list and links back to it', () => {
+      renderDetailAt('/test/broker/group-exchanges/9', 'Garden day');
+      expect(screen.getByRole('link', { name: 'Group exchanges' })).toHaveAttribute('href', '/test/broker/group-exchanges');
+      expect(screen.getByText('Garden day')).toBeInTheDocument();
+    });
+
     it('falls back to the id while the page has no name yet', () => {
       renderDetailAt('/test/broker/exchanges/7', null);
       expect(screen.getByText('#7')).toBeInTheDocument();

@@ -2753,6 +2753,12 @@ Route::withoutMiddleware('admin')->middleware('broker-or-admin')->group(function
     // because it moves credits in both directions.
     Route::post('/v2/admin/broker/exchanges/{id}/reverse', [\App\Http\Controllers\Api\AdminBrokerController::class, 'reverseExchange'])->middleware('throttle:nexus-route-30-per-1m')->middleware('step-up');
     Route::get('/v2/admin/broker/risk-tags', [\App\Http\Controllers\Api\AdminBrokerController::class, 'riskTags']);
+    // Group exchanges that wait for a coordinator because someone in them asked
+    // for one to look over their exchanges.
+    Route::get('/v2/admin/broker/group-exchanges', [\App\Http\Controllers\Api\BrokerGroupExchangeController::class, 'index']);
+    Route::get('/v2/admin/broker/group-exchanges/{id}', [\App\Http\Controllers\Api\BrokerGroupExchangeController::class, 'show'])->whereNumber('id');
+    Route::post('/v2/admin/broker/group-exchanges/{id}/approve', [\App\Http\Controllers\Api\BrokerGroupExchangeController::class, 'approve'])->whereNumber('id')->middleware('throttle:nexus-route-60-per-1m');
+    Route::post('/v2/admin/broker/group-exchanges/{id}/reject', [\App\Http\Controllers\Api\BrokerGroupExchangeController::class, 'reject'])->whereNumber('id')->middleware('throttle:nexus-route-60-per-1m');
     Route::get('/v2/admin/broker/messages', [\App\Http\Controllers\Api\AdminBrokerController::class, 'messages']);
     Route::get('/v2/admin/broker/messages/unreviewed-count', [\App\Http\Controllers\Api\AdminBrokerController::class, 'unreviewedCount']);
     Route::post('/v2/admin/broker/messages/{id}/review', [\App\Http\Controllers\Api\AdminBrokerController::class, 'reviewMessage'])->middleware('throttle:nexus-route-60-per-1m');

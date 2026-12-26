@@ -91,6 +91,7 @@ const BROKER_DASHBOARD = {
   safeguarding_alerts: 2,
   vetting_review_requests: 1,
   pending_exchanges: 5,
+  pending_group_exchanges: 6,
   unreviewed_messages: 3,
   monitored_users: 0,
   high_risk_listings: 0,
@@ -202,6 +203,12 @@ describe('BrokerLayout', () => {
       expect(window.localStorage.getItem('nexus_broker_sidebar_collapsed')).toBe('true');
       expect(screen.getByRole('button', { name: /expand sidebar/i })).toBeInTheDocument();
     });
+  });
+
+  it('shows the group exchanges waiting for a decision on their own link', async () => {
+    render(<BrokerLayout />);
+    const [groups] = screen.getAllByRole('link', { name: /^Group exchanges/i });
+    await waitFor(() => expect(groups).toHaveTextContent('6'));
   });
 
   describe('insurance badge', () => {

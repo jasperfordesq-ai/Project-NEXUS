@@ -165,6 +165,7 @@
     "pending_listings": "Annunci in attesa di revisione",
     "pending_orgs": "Organizzazioni in attesa di approvazione",
     "pending_exchanges": "Scambi che richiedono un mediatore",
+    "pending_group_exchanges": "Scambi di gruppo che richiedono un mediatore",
     "unreviewed_messages": "Messaggi da revisionare",
     "fraud_alerts": "Avvisi di frode",
     "gdpr_requests": "Richieste sui dati"

@@ -172,7 +172,10 @@
     "needs_confirmation": "Der Gruppenaustausch \"{{title}}\" hat begonnen und wartet auf die Bestätigung deiner Stunden.",
     "completed_credit": "Du hast {{hours}} Zeitgutschriften aus dem abgeschlossenen Austausch „{{title}}\" erhalten.",
     "completed_debit": "{{hours}} Zeitgutschriften wurden für den abgeschlossenen Austausch „{{title}}\" von deinem Guthaben abgezogen.",
-    "fallback_title": "einem Gruppenaustausch"
+    "fallback_title": "einem Gruppenaustausch",
+    "waiting_for_approval": "Der Gruppenaustausch \"{{title}}\" muss von einem Koordinator genehmigt werden, bevor er stattfinden kann.",
+    "approved": "Ein Koordinator hat deinen Gruppenaustausch \"{{title}}\" genehmigt. Alle Teilnehmenden wurden um Bestätigung gebeten.",
+    "refused": "Ein Koordinator hat deinen Gruppenaustausch \"{{title}}\" nicht genehmigt. Er findet deshalb nicht statt. Grund: {{reason}}"
   },
   "credit_donation": {
     "received_bell": "{{donor}} hat dir {{amount}} Zeitgutschriften gespendet.",

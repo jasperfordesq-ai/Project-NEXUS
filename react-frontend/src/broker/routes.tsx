@@ -89,7 +89,7 @@ function ExchangeFeatureRoute({ children }: { children: React.ReactNode }) {
  * on the `reviews` feature). Deep-links on a tenant without the feature bounce
  * back to the broker dashboard, matching how the admin sidebar hides them.
  */
-function FeatureRoute({ feature, children }: { feature: 'reviews'; children: React.ReactNode }) {
+function FeatureRoute({ feature, children }: { feature: 'reviews' | 'group_exchanges'; children: React.ReactNode }) {
   const { tenantPath, hasFeature } = useTenant();
   if (!hasFeature(feature)) {
     return <Navigate to={tenantPath('/broker')} replace />;
@@ -112,6 +112,7 @@ const MembersPage = lazy(() => import('./pages/MembersPage'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 const VettingPage = lazy(() => import('./pages/VettingPage'));
 const ExchangesPage = lazy(() => import('./pages/ExchangesPage'));
+const GroupExchangesPage = lazy(() => import('./pages/GroupExchangesPage'));
 const MessageReviewPage = lazy(() => import('./pages/MessageReviewPage'));
 
 // Matching (gated on exchange_workflow like Exchanges)
@@ -121,6 +122,7 @@ const MatchApprovalDetailPage = lazy(() => import('./pages/MatchApprovalDetailPa
 
 // Detail / drill-down pages
 const ExchangeDetailPage = lazy(() => import('./pages/ExchangeDetailPage'));
+const GroupExchangeDetailPage = lazy(() => import('./pages/GroupExchangeDetailPage'));
 const MessageDetailPage = lazy(() => import('./pages/MessageDetailPage'));
 const ArchiveDetailPage = lazy(() => import('./pages/ArchiveDetailPage'));
 
@@ -179,6 +181,10 @@ export function BrokerRoutes() {
       {/* Exchanges — gated on the exchange_workflow feature */}
       <Route path="exchanges" element={<ExchangeFeatureRoute><Lazy><ExchangesPage /></Lazy></ExchangeFeatureRoute>} />
       <Route path="exchanges/:id" element={<ExchangeFeatureRoute><Lazy><ExchangeDetailPage /></Lazy></ExchangeFeatureRoute>} />
+
+      {/* Group exchanges — on their own feature, whether or not one-to-one exchanges are on */}
+      <Route path="group-exchanges" element={<FeatureRoute feature="group_exchanges"><Lazy><GroupExchangesPage /></Lazy></FeatureRoute>} />
+      <Route path="group-exchanges/:id" element={<FeatureRoute feature="group_exchanges"><Lazy><GroupExchangeDetailPage /></Lazy></FeatureRoute>} />
 
       {/* Match approvals — wherever the community has offers and requests. */}
       <Route path="match-approvals" element={<MatchApprovalsRoute><Lazy><MatchApprovalsPage /></Lazy></MatchApprovalsRoute>} />

@@ -16,6 +16,13 @@ return [
         'too_many_participants' => 'Ní féidir níos mó ná :max duine a bheith i malartú grúpa.',
         'participant_unavailable' => 'Ní féidir le duine de na daoine seo páirt a ghlacadh faoi láthair. Bain amach an duine sin agus bain triail eile as.',
     ],
+    // Shown to a coordinator deciding about an exchange.
+    'approval' => [
+        'changed' => 'D’athraigh an t-eagraí an malartú seo tar éis duit é a oscailt. Léigh arís é sula ndéanann tú cinneadh.',
+        'not_waiting' => 'Níl an malartú seo ag fanacht le cinneadh. B’fhéidir go ndearna duine éigin cinneadh cheana, nó gur chealaigh an t-eagraí é.',
+        'contact_not_allowed' => 'Níl cead ag beirt de na daoine sa mhalartú seo a bheith i dteagmháil lena chéile, mar sin ní féidir é a cheadú mar atá. Is féidir leat é a dhiúltú agus a rá leis an eagraí cad atá le hathrú.',
+        'too_long' => 'Úsáid :max carachtar nó níos lú.',
+    ],
     'ledger' => [
         'to_fund' => 'Malartú grúpa “:title” — uaireanta fágtha chuig an gCiste Pobail',
     ],

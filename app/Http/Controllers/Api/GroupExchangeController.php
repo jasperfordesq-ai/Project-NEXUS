@@ -9,6 +9,7 @@ namespace App\Http\Controllers\Api;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use App\Core\TenantContext;
+use App\Services\GroupExchangeApprovalService;
 use App\Services\GroupExchangeService;
 use App\Services\GroupExchangeSplitCalculator;
 use App\Services\MessageService;
@@ -129,7 +130,7 @@ class GroupExchangeController extends BaseApiController
 
         $exchange = $this->groupExchangeService->get($id);
 
-        return $this->respondWithData($exchange, null, 201);
+        return $this->respondWithData($this->forMember($exchange, $userId), null, 201);
     }
 
     /**
@@ -177,7 +178,7 @@ class GroupExchangeController extends BaseApiController
 
         // Detail and split are read under the same exchange lock as the terms token.
 
-        return $this->respondWithData($exchange);
+        return $this->respondWithData($this->forMember($exchange, $userId));
     }
 
     /** PUT /api/v2/group-exchanges/{id} */
@@ -209,7 +210,7 @@ class GroupExchangeController extends BaseApiController
 
         $updated = $this->groupExchangeService->get($id);
 
-        return $this->respondWithData($updated);
+        return $this->respondWithData($this->forMember($updated, $userId));
     }
 
     /** DELETE /api/v2/group-exchanges/{id} */
@@ -295,7 +296,7 @@ class GroupExchangeController extends BaseApiController
 
         $updated = $this->groupExchangeService->get((int) $id);
 
-        return $this->respondWithData($updated);
+        return $this->respondWithData($this->forMember($updated, $userId));
     }
 
     /** DELETE /api/v2/group-exchanges/{id}/participants/{userId} */
@@ -319,7 +320,7 @@ class GroupExchangeController extends BaseApiController
 
         $updated = $this->groupExchangeService->get((int) $id);
 
-        return $this->respondWithData($updated);
+        return $this->respondWithData($this->forMember($updated, $actingUserId));
     }
 
     /** POST /api/v2/group-exchanges/{id}/start */
@@ -354,7 +355,7 @@ class GroupExchangeController extends BaseApiController
 
         $updated = $this->groupExchangeService->get($id);
 
-        return $this->respondWithData($updated);
+        return $this->respondWithData($this->forMember($updated, $userId));
     }
 
     /** POST /api/v2/group-exchanges/{id}/confirm */
@@ -394,7 +395,7 @@ class GroupExchangeController extends BaseApiController
 
         $updated = $this->groupExchangeService->get($id);
 
-        return $this->respondWithData($updated);
+        return $this->respondWithData($this->forMember($updated, $userId));
     }
 
     /** POST /api/v2/group-exchanges/{id}/complete */
@@ -481,6 +482,30 @@ class GroupExchangeController extends BaseApiController
             'split_type',
             422,
         );
+    }
+
+    /**
+     * What a member may read. What a coordinator wrote is for the organiser alone,
+     * and only when it is the reason for a refusal; notes made on approving, and
+     * who decided, stay with staff.
+     */
+    private function forMember(?array $exchange, int $userId): ?array
+    {
+        if ($exchange === null) {
+            return null;
+        }
+        $isOrganizer = (int) $exchange['organizer_id'] === $userId;
+        $refused = $exchange['broker_decision'] === GroupExchangeApprovalService::REFUSED;
+        $exchange['coordinator_decision'] = $isOrganizer ? $exchange['broker_decision'] : null;
+        $exchange['broker_notes'] = $isOrganizer && $refused ? $exchange['broker_notes'] : null;
+        $exchange['broker_id'] = null;
+        // The organiser can change it while it waits, into something nobody can approve.
+        $exchange['waiting_problem'] = $isOrganizer && $exchange['status'] === GroupExchangeApprovalService::WAITING
+            ? $this->groupExchangeService->peopleOrHoursProblem((int) $exchange['id'])
+            : null;
+        unset($exchange['broker_decision'], $exchange['broker_decided_at'], $exchange['approval_requested_at']);
+
+        return $exchange;
     }
 
     private function canViewExchange(array $exchange, int $userId): bool

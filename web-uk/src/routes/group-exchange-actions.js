@@ -107,6 +107,19 @@ function exchangeRedirect(id, status) {
   return `${GROUP_EXCHANGES_PATH}/${id}?status=${encodeURIComponent(status)}#group-exchange-top`;
 }
 
+function statusOf(value) {
+  return value && typeof value === 'object' ? trimmed(value.status) : '';
+}
+
+// A change can send an exchange back to a coordinator. Laravel's answer carries the new
+// status; `before` is the exchange as it was, so an exchange that was already waiting is
+// not reported as having gone back.
+function changedRedirect(id, before, status) {
+  return (result) => exchangeRedirect(id, statusOf(dataFrom(result)) === 'pending_broker' && statusOf(before) !== 'pending_broker'
+    ? 'back-to-coordinator'
+    : status);
+}
+
 function exchangeCreateRedirect(status) {
   return `${GROUP_EXCHANGES_PATH}/new?status=${encodeURIComponent(status)}`;
 }
@@ -302,7 +315,7 @@ router.post('/:id(\\d+)/participants', asyncRoute(async (req, res) => {
     'POST',
     `/${id}/participants`,
     participantPayload(req.body, splitTypeOf(exchange)),
-    exchangeRedirect(id, 'participant-added'),
+    changedRedirect(id, exchange, 'participant-added'),
     exchangeRedirect(id, 'add-failed')
   );
 }));
@@ -311,13 +324,25 @@ router.post('/:id(\\d+)/participants/:participantUserId(\\d+)/remove', asyncRout
   if (confirmFirst(req, res, 'remove_participant', { cancelHref: `/group-exchanges/${req.params.id}`, button: 'group_exchanges.remove_button', irreversible: true })) return undefined;
   const id = Number(req.params.id);
   const participantUserId = Number(req.params.participantUserId);
+  const token = tokenFrom(req);
+  if (!token) return redirectTo(res, loginRedirect());
+
+  // Read first only to know whether it was already waiting for a coordinator. If that
+  // read fails the person is still removed, and the plain message is shown.
+  let exchange = { status: 'pending_broker' };
+  try {
+    exchange = dataFrom(await callApi(token, 'GET', `/${encodeURIComponent(id)}`));
+  } catch (error) {
+    if (redirectOnAuthError(error, res)) return undefined;
+  }
+
   return runAction(
     req,
     res,
     'DELETE',
     `/${id}/participants/${participantUserId}`,
     undefined,
-    exchangeRedirect(id, 'participant-removed'),
+    changedRedirect(id, exchange, 'participant-removed'),
     exchangeRedirect(id, 'failed')
   );
 }));
@@ -337,7 +362,7 @@ router.post('/:id(\\d+)/start', asyncRoute(async (req, res) => {
     'POST',
     `/${id}/start`,
     undefined,
-    exchangeRedirect(id, 'started'),
+    (result) => exchangeRedirect(id, statusOf(dataFrom(result)) === 'pending_broker' ? 'waiting-coordinator' : 'started'),
     exchangeRedirect(id, 'start-failed')
   );
 }));

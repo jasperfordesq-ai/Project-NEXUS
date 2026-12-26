@@ -6,6 +6,7 @@
     "filters": {
       "all": "Todos",
       "pending_confirmation": "Necesitan confirmación",
+      "pending_broker": "Esperando a una persona coordinadora",
       "completed": "Completados",
       "cancelled": "Cancelados",
       "label": "Mostrar",
@@ -68,6 +69,7 @@
         "start": "Iniciar intercambio",
         "startTitle": "¿Iniciar este intercambio grupal?",
         "startDescription": "Se pedirá a todas las personas que confirmen sus horas. Después no podrás añadir ni quitar a nadie.",
+        "startCoordinator": "Si alguna de las personas que participan ha pedido que coordinación revise sus intercambios, coordinación lo leerá primero. Mientras espera, todavía puedes cambiarlo.",
         "startFailed": "No pudimos iniciar este intercambio. Inténtalo de nuevo.",
         "keep": "Mantener intercambio",
         "removeTitle": "¿Quitar a {{name}}?",
@@ -82,7 +84,6 @@
       "addPersonHours": "Horas de la persona que añades",
       "addPersonHoursNeeded": "Indica primero sus horas, por ejemplo 2. No se pueden cambiar después.",
       "addPersonWeight": "Parte del esfuerzo de la persona que añades",
-      "coordinatorNote": "Nota de coordinación",
       "next": {
         "title": "Qué pasa ahora",
         "needPeople": "Añade al menos a una persona que dé tiempo y a otra que lo reciba. Después podrás iniciar el intercambio.",
@@ -96,10 +97,16 @@
         "completedOn": "Completado el {{date}}. Las horas ya se han ganado y pagado.",
         "completed": "Completado. Las horas ya se han ganado y pagado.",
         "cancelled": "Este intercambio se canceló. No se ganó ni se pagó ninguna hora.",
-        "coordinator": "Coordinación tiene que revisar este intercambio. Si tienes dudas, ponte en contacto con tu comunidad."
+        "coordinator": "Coordinación tiene que revisar este intercambio. Si tienes dudas, ponte en contacto con tu comunidad.",
+        "waitingOrganiser": "Alguien de este intercambio ha pedido que coordinación revise sus intercambios. Seguirá adelante cuando coordinación lo apruebe, y entonces se pedirá a todas las personas que confirmen sus horas.",
+        "waitingChange": "Todavía puedes añadir o quitar personas, o cancelar el intercambio.",
+        "waitingOthers": "Este intercambio está a la espera de que coordinación lo revise. Por ahora no tienes que hacer nada.",
+        "refused": "Coordinación no aprobó este intercambio, por lo que se canceló. No se ganó ni se pagó ninguna hora.",
+        "refusedReason": "Motivo: {{reason}}"
       },
       "done": {
         "start": "Iniciado. Se ha pedido a todas las personas que confirmen.",
+        "waiting": "Este intercambio está ahora a la espera de coordinación.",
         "confirm": "Tus horas están confirmadas.",
         "complete": "Intercambio completado.",
         "cancel": "Intercambio cancelado.",

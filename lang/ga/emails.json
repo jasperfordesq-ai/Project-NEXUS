@@ -4,7 +4,13 @@
     "start_title": "Am le deimhniú",
     "view_exchange": "Féach ar an malartú",
     "completed_subject": "Malartú grúpa críochnaithe: {{title}}",
-    "completed_title": "Malartú críochnaithe"
+    "completed_title": "Malartú críochnaithe",
+    "approval_subject": "Malartú grúpa ag fanacht le ceadú: {{title}}",
+    "approval_body": "D’iarr duine éigin sa mhalartú grúpa seo go bhféachfadh comhordaitheoir ar a chuid malartuithe. Ní rachaidh sé ar aghaidh go dtí go gceadóidh comhordaitheoir é.",
+    "approved_subject": "Ceadaithe: {{title}}",
+    "approved_title": "Malartú ceadaithe",
+    "refused_subject": "Níor ceadaíodh: {{title}}",
+    "refused_title": "Níor ceadaíodh an malartú"
   },
   "gdpr_request": {
     "subject": "Fuaireamar d'iarratas sonraí",

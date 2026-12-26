@@ -165,6 +165,7 @@
     "pending_listings": "Annonces en attente de vérification",
     "pending_orgs": "Organisations en attente d’approbation",
     "pending_exchanges": "Échanges nécessitant un médiateur",
+    "pending_group_exchanges": "Échanges de groupe nécessitant un médiateur",
     "unreviewed_messages": "Messages à vérifier",
     "fraud_alerts": "Alertes de fraude",
     "gdpr_requests": "Demandes de données"

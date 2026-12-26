@@ -16,6 +16,7 @@ use App\I18n\LocaleContext;
 use App\Services\AuditLogService;
 use App\Services\BrokerControlConfigService;
 use App\Services\ExchangeWorkflowService;
+use App\Services\GroupExchangeApprovalService;
 use App\Services\ListingRiskTagService;
 use App\Services\BrokerMessageVisibilityService;
 use App\Services\NotificationDispatcher;
@@ -249,7 +250,7 @@ class AdminBrokerController extends BaseApiController
         if ($this->query('only') === 'activity') {
             $recentActivity = [];
             try {
-                $recentActivity = $this->recentBrokerActivity($effectiveTenantId, $activityLimit);
+                $recentActivity = $this->recentBrokerActivity($effectiveTenantId, $activityLimit, $viewerId);
             } catch (\Exception $e) {
                 $failedMetrics[] = 'recent_activity';
                 \Illuminate\Support\Facades\Log::warning('[AdminBroker] Dashboard recent_activity failed: ' . $e->getMessage());
@@ -285,6 +286,7 @@ class AdminBrokerController extends BaseApiController
         // matching count below, from the same WHERE.
         $oldestWaiting = [
             'pending_exchanges' => null,
+            'pending_group_exchanges' => null,
             'unreviewed_messages' => null,
             'safeguarding_alerts' => null,
             'open_reports' => null,
@@ -302,6 +304,18 @@ class AdminBrokerController extends BaseApiController
         } catch (\Exception $e) {
             $failedMetrics[] = 'pending_exchanges';
             \Illuminate\Support\Facades\Log::warning('[AdminBroker] Dashboard pending_exchanges failed: ' . $e->getMessage());
+        }
+
+        // Count and oldest from the queue's own query, which leaves out the
+        // viewer's own exchanges just as the page does.
+        $pendingGroupExchanges = 0;
+        try {
+            $waiting = app(GroupExchangeApprovalService::class)->waitingFor($viewerId, $effectiveTenantId);
+            $pendingGroupExchanges = (clone $waiting)->count();
+            $oldestWaiting['pending_group_exchanges'] = $this->isoTimestamp($waiting->min('e.approval_requested_at'));
+        } catch (\Exception $e) {
+            $failedMetrics[] = 'pending_group_exchanges';
+            \Illuminate\Support\Facades\Log::warning('[AdminBroker] Dashboard pending_group_exchanges failed: ' . $e->getMessage());
         }
 
         $unreviewedMessages = 0;
@@ -533,6 +547,20 @@ class AdminBrokerController extends BaseApiController
             }
         }
         try {
+            $rows = app(GroupExchangeApprovalService::class)->visibleTo($viewerId, $effectiveTenantId)
+                ->where('e.approval_requested_at', '>=', $windowStart)
+                ->selectRaw('DATE(e.approval_requested_at) as day, COUNT(*) as cnt')
+                ->groupByRaw('DATE(e.approval_requested_at)')
+                ->get()->all();
+            $trends['pending_group_exchanges'] = $this->trendFromDailyCounts(
+                array_map(fn (object $r) => [(string) $r->day, (int) $r->cnt], $rows),
+                $today
+            );
+        } catch (\Exception $e) {
+            $failedMetrics[] = 'trends.pending_group_exchanges';
+            \Illuminate\Support\Facades\Log::warning('[AdminBroker] Dashboard trends.pending_group_exchanges failed: ' . $e->getMessage());
+        }
+        try {
             if ($this->callerIsAdminTier()) {
                 $rows = DB::select(
                     "SELECT DATE(created_at) as day, COUNT(*) as cnt FROM reports
@@ -601,6 +629,10 @@ class AdminBrokerController extends BaseApiController
                 "SELECT COUNT(DISTINCT exchange_id) as cnt FROM exchange_history
                  WHERE {$tenantWhere} AND actor_id = ? AND actor_role = 'broker' AND created_at >= ?",
                 array_merge($tenantParams, [$viewerId, $since])
+            ) + $decided(
+                "SELECT COUNT(*) as cnt FROM group_exchanges
+                 WHERE {$tenantWhere} AND broker_id = ? AND broker_decided_at >= ?",
+                array_merge($tenantParams, [$viewerId, $since])
             );
             $messagesReviewed = $decided(
                 "SELECT COUNT(*) as cnt FROM broker_message_copies
@@ -648,7 +680,7 @@ class AdminBrokerController extends BaseApiController
 
         $recentActivity = [];
         try {
-            $recentActivity = $this->recentBrokerActivity($effectiveTenantId, $activityLimit);
+            $recentActivity = $this->recentBrokerActivity($effectiveTenantId, $activityLimit, $viewerId);
         } catch (\Exception $e) {
             $failedMetrics[] = 'recent_activity';
             \Illuminate\Support\Facades\Log::warning('[AdminBroker] Dashboard recent_activity failed: ' . $e->getMessage());
@@ -656,6 +688,7 @@ class AdminBrokerController extends BaseApiController
 
         return $this->respondWithData([
             'pending_exchanges' => in_array('pending_exchanges', $failedMetrics, true) ? null : $pendingExchanges,
+            'pending_group_exchanges' => in_array('pending_group_exchanges', $failedMetrics, true) ? null : $pendingGroupExchanges,
             'unreviewed_messages' => in_array('unreviewed_messages', $failedMetrics, true) ? null : $unreviewedMessages,
             'high_risk_listings' => in_array('high_risk_listings', $failedMetrics, true) ? null : $highRiskListings,
             'monitored_users' => in_array('monitored_users', $failedMetrics, true) ? null : $monitoredUsers,
@@ -694,7 +727,7 @@ class AdminBrokerController extends BaseApiController
      * @return list<array<string, mixed>>
      * @throws \Exception when either table cannot be read
      */
-    private function recentBrokerActivity(?int $effectiveTenantId, int $limit): array
+    private function recentBrokerActivity(?int $effectiveTenantId, int $limit, int $viewerId): array
     {
         $actWhere = $effectiveTenantId !== null ? 'al.tenant_id = ?' : '1=1';
         $auditWhere = $effectiveTenantId !== null ? 'oal.tenant_id = ?' : '1=1';
@@ -750,6 +783,7 @@ class AdminBrokerController extends BaseApiController
                   'exchange_approved', 'exchange_rejected',
                   'exchange_dispute_resolved', 'exchange_dispute_cancelled',
                   'exchange_reversed',
+                  'group_exchange_approved', 'group_exchange_rejected',
                   'match_approved', 'match_rejected',
                   'member_balance_adjusted',
                   'broker_message_reviewed', 'broker_message_approved',
@@ -764,7 +798,41 @@ class AdminBrokerController extends BaseApiController
             array_merge($actParams, $actParams, [$limit])
         );
 
-        return array_map(fn ($r) => (array) $r, $rows);
+        return $this->withoutNotesOnOwnGroupExchanges(array_map(fn ($r) => (array) $r, $rows), $viewerId);
+    }
+
+    /**
+     * A coordinator who organises or takes part in a group exchange may not read
+     * what a colleague wrote about it: the page refuses them, so this list must not
+     * hand it over. The row stays; only the note or reason goes.
+     *
+     * @param list<array<string, mixed>> $rows
+     * @return list<array<string, mixed>>
+     */
+    private function withoutNotesOnOwnGroupExchanges(array $rows, int $viewerId): array
+    {
+        $details = [];
+        foreach ($rows as $index => $row) {
+            if (str_starts_with((string) $row['action_type'], 'group_exchange_')) {
+                $details[$index] = (array) json_decode((string) $row['details'], true);
+            }
+        }
+        if ($details === []) {
+            return $rows;
+        }
+        $ids = array_map(static fn (array $d): int => (int) ($d['group_exchange_id'] ?? 0), $details);
+        $readable = app(GroupExchangeApprovalService::class)->visibleTo($viewerId, null)
+            ->whereIn('e.id', array_values(array_unique($ids)))
+            ->pluck('e.id')
+            ->map(static fn (mixed $id): int => (int) $id)->all();
+        foreach ($details as $index => $detail) {
+            if (! in_array($ids[$index], $readable, true)) {
+                unset($detail['notes'], $detail['reason']);
+                $rows[$index]['details'] = json_encode($detail);
+            }
+        }
+
+        return $rows;
     }
 
     /**

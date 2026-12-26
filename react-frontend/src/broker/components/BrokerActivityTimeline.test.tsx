@@ -63,6 +63,26 @@ describe('BrokerActivityTimeline', () => {
     expect(screen.getByText('Match #7')).toBeInTheDocument();
   });
 
+  it('says what was decided about a group exchange and links to it', () => {
+    render(
+      <BrokerActivityTimeline
+        entries={[
+          entry({ id: 11, action_type: 'group_exchange_approved', details: '{"group_exchange_id":9,"notes":"Spoke to both","actor_role":"broker"}' }),
+          entry({ id: 12, action_type: 'group_exchange_rejected', details: '{"group_exchange_id":10,"reason":"Too far away","actor_role":"broker"}' }),
+        ]}
+      />,
+    );
+    expect(screen.getByText('approved a group exchange')).toBeInTheDocument();
+    expect(screen.getByText('did not approve a group exchange')).toBeInTheDocument();
+    expect(screen.getByText('Not approved')).toBeInTheDocument();
+    expect(screen.getByText('Group exchange #9 · Spoke to both')).toBeInTheDocument();
+    expect(screen.getByText('Group exchange #10 · Too far away')).toBeInTheDocument();
+    expect(screen.getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual([
+      '/test/broker/group-exchanges/9',
+      '/test/broker/group-exchanges/10',
+    ]);
+  });
+
   it('links a row to the exchange, message, risk tag or match it concerns, and not a member', () => {
     render(<BrokerActivityTimeline entries={ENTRIES} />);
     const hrefs = screen.getAllByRole('link').map((l) => l.getAttribute('href'));

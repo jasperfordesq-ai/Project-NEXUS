@@ -45,7 +45,7 @@ export function groupExchangeDate(value: string | null | undefined): string | nu
   return parseServerInstant(value)?.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) ?? null;
 }
 
-/** Only a draft can be changed: later changes would undo everyone's confirmation without telling them. */
+/** Not started yet. */
 export function isGroupExchangeDraft(status: GroupExchangeStatus): boolean {
   return status === 'draft' || status === 'pending_participants';
 }

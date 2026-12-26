@@ -165,6 +165,7 @@
     "pending_listings": "Einträge warten auf Prüfung",
     "pending_orgs": "Organisationen warten auf Freigabe",
     "pending_exchanges": "Tausche brauchen einen Vermittler",
+    "pending_group_exchanges": "Gruppenaustausche brauchen einen Vermittler",
     "unreviewed_messages": "Nachrichten zur Prüfung",
     "fraud_alerts": "Betrugswarnungen",
     "gdpr_requests": "Datenanfragen"

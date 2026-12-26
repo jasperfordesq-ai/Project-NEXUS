@@ -360,4 +360,83 @@ describe('GroupExchangeDetailPage', () => {
       expect(screen.queryByText(/You will (earn|pay)/)).not.toBeInTheDocument();
     });
   });
+
+  describe('when somebody asked for a coordinator to look over their exchanges', () => {
+    const draft = { ...mockGroupExchange, status: 'draft', broker_notes: null, coordinator_decision: null };
+    const waiting = { ...draft, status: 'pending_broker' };
+    const refused = { ...draft, status: 'cancelled', coordinator_decision: 'refused', broker_notes: 'The hours look wrong.' };
+    const forSomeoneElse = <T extends object>(exchange: T) => ({ ...exchange, organizer_id: 2, organizer_name: 'Bob Receiver' });
+    const show = (data: object) => {
+      vi.mocked(api.get).mockResolvedValue({ success: true, data });
+      return render(<GroupExchangeDetailPage />);
+    };
+
+    it('tells the organiser it is waiting, and still lets them change or cancel it', async () => {
+      show(waiting);
+      expect(await screen.findByRole('heading', { name: 'Waiting for a coordinator' })).toBeInTheDocument();
+      expect(screen.getByText(/^Someone in this exchange asked for a coordinator to look over their exchanges\./)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Add Participants' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Remove Bob Receiver' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Cancel Exchange' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /start exchange|confirm my hours|complete exchange/i })).toBeNull();
+    });
+
+    it('tells everyone else there is nothing to do, without saying that somebody asked', async () => {
+      show(forSomeoneElse(waiting));
+      expect(await screen.findByText(/There is nothing you need to do yet/)).toBeInTheDocument();
+      expect(screen.queryByText(/Someone in this exchange/)).toBeNull();
+      expect(screen.queryByRole('button', { name: /add participants|confirm my hours|cancel exchange/i })).toBeNull();
+    });
+
+    it('tells the organiser when it cannot be approved as it is now', async () => {
+      show({ ...waiting, waiting_problem: 'Add at least one person receiving time.' });
+      expect(await screen.findByText('Add at least one person receiving time.')).toBeInTheDocument();
+    });
+
+    it('always says before the start that a coordinator may read it first', async () => {
+      show(draft);
+      expect(await screen.findByText(/If anyone in it has asked for a coordinator/)).toBeInTheDocument();
+    });
+
+    it.each([
+      ['pending_broker', /now waiting for a coordinator/],
+      ['pending_confirmation', /^Exchange started$/],
+    ])('says what happened when starting answers %s', async (status, message) => {
+      vi.mocked(api.post).mockResolvedValue({ success: true, data: { ...draft, status } });
+      show(draft);
+      fireEvent.click(await screen.findByRole('button', { name: 'Start Exchange' }));
+      await waitFor(() => expect(toastSuccessSpy).toHaveBeenCalledWith(expect.stringMatching(message)));
+    });
+
+    it('says so when a change sends the exchange back to a coordinator', async () => {
+      vi.mocked(api.delete).mockResolvedValue({ success: true, data: waiting });
+      show(draft);
+      fireEvent.click(await screen.findByRole('button', { name: 'Remove Bob Receiver' }));
+      await waitFor(() => expect(toastSuccessSpy).toHaveBeenCalledWith('Participant removed', expect.stringMatching(/gone back to a coordinator/)));
+    });
+
+    it('does not say so when it was already waiting', async () => {
+      vi.mocked(api.delete).mockResolvedValue({ success: true, data: waiting });
+      show(waiting);
+      fireEvent.click(await screen.findByRole('button', { name: 'Remove Bob Receiver' }));
+      await waitFor(() => expect(toastSuccessSpy).toHaveBeenCalledWith('Participant removed', undefined));
+    });
+
+    it('gives the organiser the reason when a coordinator did not approve it', async () => {
+      show(refused);
+      expect(await screen.findByRole('heading', { name: 'A coordinator did not approve this exchange' })).toBeInTheDocument();
+      expect(screen.getByText('The hours look wrong.')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['somebody else', forSomeoneElse(refused)],
+      ['the organiser of an approved exchange', { ...refused, coordinator_decision: 'approved' }],
+      ['the organiser on a server that sends no decision', { ...refused, coordinator_decision: undefined }],
+    ])('shows no refusal to %s', async (_who, data) => {
+      show(data);
+      expect(await screen.findByRole('heading', { name: 'Exchange Cancelled' })).toBeInTheDocument();
+      expect(screen.queryByText(/did not approve/)).toBeNull();
+      expect(screen.queryByText('The hours look wrong.')).toBeNull();
+    });
+  });
 });

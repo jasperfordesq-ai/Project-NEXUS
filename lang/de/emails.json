@@ -4,7 +4,13 @@
     "start_title": "Zeit zu bestätigen",
     "view_exchange": "Austausch ansehen",
     "completed_subject": "Gruppenaustausch abgeschlossen: {{title}}",
-    "completed_title": "Austausch abgeschlossen"
+    "completed_title": "Austausch abgeschlossen",
+    "approval_subject": "Gruppenaustausch wartet auf Genehmigung: {{title}}",
+    "approval_body": "Jemand in diesem Gruppenaustausch hat darum gebeten, dass die eigenen Austausche von einem Koordinator geprüft werden. Er findet erst statt, wenn ein Koordinator ihn genehmigt.",
+    "approved_subject": "Genehmigt: {{title}}",
+    "approved_title": "Austausch genehmigt",
+    "refused_subject": "Nicht genehmigt: {{title}}",
+    "refused_title": "Austausch nicht genehmigt"
   },
   "gdpr_request": {
     "subject": "Wir haben deine Datenanfrage erhalten",

@@ -176,6 +176,7 @@ const HELP_LINK_TARGETS = Object.freeze({
   '/broker/archives': null,
   '/broker/configuration': null,
   '/broker/exchanges': null,
+  '/broker/group-exchanges': null,
   '/broker/insurance': null,
   '/broker/match-approvals': null,
   '/broker/members': null,

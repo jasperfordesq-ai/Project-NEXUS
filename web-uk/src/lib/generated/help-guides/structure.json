@@ -79,6 +79,7 @@
     "/broker/archives",
     "/broker/configuration",
     "/broker/exchanges",
+    "/broker/group-exchanges",
     "/broker/insurance",
     "/broker/match-approvals",
     "/broker/members",

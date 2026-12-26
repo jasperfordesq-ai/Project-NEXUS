@@ -32,6 +32,7 @@ import HandHeart from 'lucide-react/icons/hand-heart';
 import ClipboardCheck from 'lucide-react/icons/clipboard-check';
 import ShieldCheck from 'lucide-react/icons/shield-check';
 import ArrowLeftRight from 'lucide-react/icons/arrow-left-right';
+import UsersRound from 'lucide-react/icons/users-round';
 import UserCheck from 'lucide-react/icons/user-check';
 import SearchX from 'lucide-react/icons/search-x';
 import MessageSquareWarning from 'lucide-react/icons/message-square-warning';
@@ -58,6 +59,8 @@ export interface BrokerBadgeCounts {
   safeguarding_alerts: number;
   vetting_review_requests: number;
   pending_exchanges: number;
+  /** Group exchanges waiting for a coordinator's approval. */
+  pending_group_exchanges: number;
   unreviewed_messages: number;
   monitored_users: number;
   high_risk_listings: number;
@@ -147,6 +150,9 @@ export function BrokerSidebar({ collapsed, onToggle, badges }: BrokerSidebarProp
   // feature; the rest of the panel (compliance, members, monitoring) is always
   // available to brokers. Hide the nav item on tenants without the feature.
   const showExchanges = hasFeature('exchange_workflow');
+  // Group exchanges are a feature of their own, on or off whatever one-to-one
+  // exchanges do.
+  const showGroupExchanges = hasFeature('group_exchanges');
   // Match approvals follow offers and requests, which is what matching runs
   // on. They were tied to the exchange workflow: with that switched off the
   // server still held matches for a coordinator, and no page could show them.
@@ -175,6 +181,11 @@ export function BrokerSidebar({ collapsed, onToggle, badges }: BrokerSidebarProp
         ...(showExchanges
           ? ([
               { key: 'exchanges', label: t('nav.exchanges'), icon: ArrowLeftRight, path: '/broker/exchanges', badgeKey: 'pending_exchanges' },
+            ] as NavItem[])
+          : []),
+        ...(showGroupExchanges
+          ? ([
+              { key: 'group-exchanges', label: t('nav.group_exchanges'), icon: UsersRound, path: '/broker/group-exchanges', badgeKey: 'pending_group_exchanges' },
             ] as NavItem[])
           : []),
         ...(showMatchApprovals

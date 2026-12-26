@@ -4,7 +4,13 @@
     "start_title": "確認をお願いします",
     "view_exchange": "交換を確認する",
     "completed_subject": "グループ交換が完了しました: {{title}}",
-    "completed_title": "交換が完了しました"
+    "completed_title": "交換が完了しました",
+    "approval_subject": "承認待ちのグループ交換：{{title}}",
+    "approval_body": "このグループ交換には、自分の交換をコーディネーターに確認してほしいと希望した方が含まれています。コーディネーターが承認するまで実施されません。",
+    "approved_subject": "承認されました：{{title}}",
+    "approved_title": "交換が承認されました",
+    "refused_subject": "承認されませんでした：{{title}}",
+    "refused_title": "交換は承認されませんでした"
   },
   "gdpr_request": {
     "subject": "データに関するリクエストを受け付けました",

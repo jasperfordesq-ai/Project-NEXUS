@@ -39,6 +39,7 @@ import HandHeart from 'lucide-react/icons/hand-heart';
 import ClipboardCheck from 'lucide-react/icons/clipboard-check';
 import ShieldCheck from 'lucide-react/icons/shield-check';
 import ArrowLeftRight from 'lucide-react/icons/arrow-left-right';
+import UsersRound from 'lucide-react/icons/users-round';
 import MessageSquareWarning from 'lucide-react/icons/message-square-warning';
 import ShieldPlus from 'lucide-react/icons/shield-plus';
 import MessageSquare from 'lucide-react/icons/message-square';
@@ -73,7 +74,7 @@ export interface BrokerDestination {
   icon: LucideIcon;
   path: string;
   /** Tenant feature that must be enabled for this destination. */
-  feature?: 'exchange_workflow' | 'reviews' | 'volunteering';
+  feature?: 'exchange_workflow' | 'group_exchanges' | 'reviews' | 'volunteering';
   /** Tenant module that must be enabled for this destination. */
   module?: 'feed' | 'listings';
 }
@@ -83,6 +84,7 @@ export const BROKER_DESTINATIONS: BrokerDestination[] = [
   { key: 'members', labelKey: 'nav.members', icon: Users, path: '/broker/members' },
   { key: 'onboarding', labelKey: 'nav.onboarding', icon: UserPlus, path: '/broker/onboarding' },
   { key: 'exchanges', labelKey: 'nav.exchanges', icon: ArrowLeftRight, path: '/broker/exchanges', feature: 'exchange_workflow' },
+  { key: 'group-exchanges', labelKey: 'nav.group_exchanges', icon: UsersRound, path: '/broker/group-exchanges', feature: 'group_exchanges' },
   { key: 'match-approvals', labelKey: 'nav.match_approvals', icon: UserCheck, path: '/broker/match-approvals', feature: 'exchange_workflow' },
   { key: 'unmet-needs', labelKey: 'nav.unmet_needs', icon: SearchX, path: '/broker/unmet-needs', module: 'listings' },
   { key: 'messages', labelKey: 'nav.messages', icon: MessageSquareWarning, path: '/broker/messages' },

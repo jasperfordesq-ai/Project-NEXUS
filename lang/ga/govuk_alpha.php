@@ -2084,6 +2084,8 @@ return [
         'statuses' => [
             'draft' => 'Dréacht',
             'pending_participants' => 'Ag fanacht le rannpháirtithe',
+            'pending_broker' => 'Ag fanacht le comhordaitheoir',
+            'pending_confirmation' => 'Ag feitheamh le deimhniú',
             'pending' => 'Ag feitheamh le ceadú',
             'approved' => 'Ceadaithe',
             'active' => 'Gníomhach',
@@ -2180,7 +2182,12 @@ return [
         'confirmed_already' => 'Tá do rannpháirtíocht deimhnithe agat.',
         'start_title' => 'Tosaigh an malartú',
         'start_body' => 'Nuair a thosaíonn tú an malartú, iarrtar ar gach duine atá páirteach a gcuid uaireanta a dheimhniú. Ní féidir daoine a chur leis ná a bhaint as ina dhiaidh sin.',
+        'start_coordinator' => 'Má d’iarr aon duine atá páirteach ann go bhféachfadh comhordaitheoir ar a chuid malartuithe, léann comhordaitheoir ar dtús é. Is féidir leat é a athrú fós fad is atá sé ag fanacht.',
         'start_button' => 'Tosaigh agus iarr ar chách deimhniú',
+        'waiting_organiser' => 'D’iarr duine éigin sa mhalartú seo go bhféachfadh comhordaitheoir ar a chuid malartuithe. Rachaidh sé ar aghaidh nuair a cheadóidh comhordaitheoir é, agus iarrfar ar gach duine é a dheimhniú ansin. Is féidir leat é a athrú nó a chealú fós.',
+        'waiting_participant' => 'Tá an malartú seo ag fanacht le ceadú ó chomhordaitheoir. Níl aon rud le déanamh agat fós.',
+        'refused_title' => 'Níor cheadaigh comhordaitheoir an malartú seo',
+        'refused_reason' => 'Cúis',
 
         'complete_title' => 'Críochnaigh an malartú',
         'complete_body' => 'Nuair a bheidh gach duine tar éis deimhniú, bogfaidh an malartú iomlán na creidmheasanna ama. Ní féidir é seo a chur ar ceal.',
@@ -2193,6 +2200,8 @@ return [
             'participant-added' => 'Duine curtha leis an malartú.',
             'participant-removed' => 'Duine bainte ón malartú.',
             'started' => 'Thosaigh an malartú. Iarradh ar gach duine atá páirteach deimhniú a dhéanamh.',
+            'waiting-coordinator' => 'Tá do mhalartú ag fanacht le comhordaitheoir anois. Iarrfar ar gach duine é a dheimhniú nuair a cheadófar é.',
+            'back-to-coordinator' => 'Toisc gur athraíodh é, tá an malartú seo ar ais ag comhordaitheoir. Iarrfar ar gach duine é a dheimhniú nuair a cheadófar é.',
             'start-failed' => 'Níorbh fhéidir an malartú a thosú. Teastaíonn duine amháin ar a laghad a thugann am agus duine amháin a fhaigheann é, agus caithfidh na huaireanta a bheith cothrom.',
 
             'confirmed' => 'Go raibh maith agat — tá do rannpháirtíocht deimhnithe.',

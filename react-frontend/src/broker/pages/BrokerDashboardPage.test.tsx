@@ -59,6 +59,7 @@ const MOCK_STATS = vi.hoisted(() => {
 
 const mockGetDashboard = vi.hoisted(() => vi.fn());
 const mockGetApprovalStats = vi.hoisted(() => vi.fn());
+const mockHasFeature = vi.hoisted(() => vi.fn((_feature: string) => true));
 
 vi.mock('@/admin/api/adminApi', () => ({
   adminBroker: {
@@ -85,7 +86,7 @@ vi.mock('@/contexts', () =>
     useTenant: () => ({
       tenant: { id: 2, name: 'hOUR Timebank', slug: 'hour-timebank' },
       tenantPath: (p: string) => `/hour-timebank${p}`,
-      hasFeature: vi.fn(() => true),
+      hasFeature: mockHasFeature,
       hasModule: vi.fn(() => true),
     }),
   }),
@@ -117,6 +118,7 @@ import { BrokerDashboard, formatActivityDetails, oldestWaitingLabel } from './Br
 describe('BrokerDashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockHasFeature.mockImplementation(() => true);
     mockAuth.user = null;
     mockGetApprovalStats.mockResolvedValue({ success: true, data: { pending_count: 2, avg_review_hours: 6.25 } });
   });
@@ -355,6 +357,29 @@ describe('BrokerDashboard', () => {
     expect(within(screen.getByRole('link', { name: /Support needs not yet seen/ })).queryByText(/Oldest/)).not.toBeInTheDocument();
     // A kind of work with nothing waiting has no line at all.
     expect(screen.queryByRole('link', { name: /Safeguarding alerts/ })).not.toBeInTheDocument();
+  });
+
+  it('counts group exchanges waiting for a decision, with how long the oldest has waited', async () => {
+    mockHasFeature.mockImplementation((f: string) => f !== 'exchange_workflow');
+    mockGetDashboard.mockResolvedValueOnce({
+      success: true,
+      data: { ...MOCK_STATS, pending_group_exchanges: 2, oldest_waiting: { ...MOCK_STATS.oldest_waiting, pending_group_exchanges: daysAgo(3) } },
+    });
+    render(<BrokerDashboard />);
+    const line = await screen.findByRole('link', { name: /Group exchanges needing a decision/ });
+    expect(line).toHaveAttribute('href', '/hour-timebank/broker/group-exchanges');
+    expect(within(line).getByText('2')).toBeInTheDocument();
+    expect(within(line).getByText('Oldest waiting 3 days')).toBeInTheDocument();
+    // Its own feature: one-to-one exchanges are switched off here.
+    expect(screen.queryByRole('link', { name: /^Exchanges needing a decision/ })).not.toBeInTheDocument();
+  });
+
+  it('leaves group exchanges out where the community has them switched off', async () => {
+    mockHasFeature.mockImplementation((f: string) => f !== 'group_exchanges');
+    mockGetDashboard.mockResolvedValueOnce({ success: true, data: { ...MOCK_STATS, pending_group_exchanges: 2 } });
+    render(<BrokerDashboard />);
+    await waitFor(() => expect(screen.getByText('What needs you now')).toBeInTheDocument());
+    expect(screen.queryByText('Group exchanges needing a decision')).not.toBeInTheDocument();
   });
 
   it('puts the most urgent kind of work first', async () => {

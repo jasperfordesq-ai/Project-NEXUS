@@ -127,13 +127,16 @@ function GroupExchangeDetailScreenInner() {
     reasons are longer than an error message may be, so pressing Start would have hidden them.
   */
   const isDraft = Boolean(exchange && isGroupExchangeDraft(exchange.status));
-  const canEdit = isDraft && exchange?.organizer_id === user?.id;
+  const isWaiting = exchange?.status === 'pending_broker';
+  // Once people are confirming, a change would undo their confirmations without telling them.
+  const canEdit = (isDraft || isWaiting) && exchange?.organizer_id === user?.id;
   const draftPeople = useMemo(() => (canEdit ? exchange?.participants ?? [] : []), [canEdit, exchange]);
   const hasBothSides = draftPeople.some((person) => person.role === 'provider') && draftPeople.some((person) => person.role === 'receiver');
   const [startProblem, setStartProblem] = useState<string | null>(null);
   useEffect(() => {
     setStartProblem(null);
-    if (!exchange || !hasBothSides) return undefined;
+    // A draft with an empty side has its own words. One already waiting can be left that way by a removal.
+    if (!exchange || !canEdit || (isDraft && !hasBothSides)) return undefined;
     let current = true;
     previewGroupExchange({
       split_type: exchange.split_type,
@@ -149,7 +152,7 @@ function GroupExchangeDetailScreenInner() {
       // Start itself still answers with a reason, so a failed check only loses the early warning.
       .catch(() => undefined);
     return () => { current = false; };
-  }, [exchange, hasBothSides, draftPeople]);
+  }, [exchange, canEdit, isDraft, hasBothSides, draftPeople]);
 
   function runAction(action: Action) {
     return change(
@@ -157,12 +160,17 @@ function GroupExchangeDetailScreenInner() {
         : action === 'confirm' ? confirmGroupExchange(current.id, current.terms_token)
           : action === 'complete' ? completeGroupExchange(current.id)
             : cancelGroupExchange(current.id)),
-      t(`groupExchanges.detail.done.${action}`),
+      (nowWaiting) => ({ title: t(`groupExchanges.detail.done.${nowWaiting ? 'waiting' : action}`) }),
       t(`groupExchanges.detail.actions.${action}Failed`),
     );
   }
 
-  async function change(send: (current: NonNullable<typeof exchange>) => Promise<unknown>, doneMessage: string, failedMessage: string) {
+  /** `done` is told whether the exchange waits for a coordinator now and did not on this screen before. */
+  async function change(
+    send: (current: NonNullable<typeof exchange>) => Promise<{ data?: { status?: string } | object }>,
+    done: (nowWaiting: boolean) => { title: string; description?: string },
+    failedMessage: string,
+  ) {
     if (!exchange || !mountedRef.current || submittingRef.current || outcomeSnapshot.current) return;
     const current = currentRead.current;
     if (current.exchange !== exchange || current.isLoading || current.error
@@ -170,13 +178,14 @@ function GroupExchangeDetailScreenInner() {
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      await send(exchange);
+      const answer = (await send(exchange))?.data;
+      const nowWaiting = !isWaiting && answer !== undefined && 'status' in answer && answer.status === 'pending_broker';
       markGroupExchangesChanged();
       if (mountedRef.current) {
         outcomeSnapshot.current = currentRead.current.exchange;
         setAwaitingRead(true);
         refresh();
-        showToast({ title: doneMessage, variant: 'success' });
+        showToast({ ...done(nowWaiting), variant: 'success' });
       }
     } catch (err) {
       if (!mountedRef.current) return;
@@ -243,6 +252,8 @@ function GroupExchangeDetailScreenInner() {
   const isPending = exchange.status === 'pending_confirmation';
   const isCompleted = exchange.status === 'completed';
   const isCancelled = exchange.status === 'cancelled';
+  // An older server sends notes with no decision: those are not a refusal.
+  const wasRefused = isCancelled && isOrganizer && exchange.coordinator_decision === 'refused';
   const allConfirmed = participants.length > 0 && participants.every((participant) => participant.confirmed);
   const canConfirm = isPending && mine.some((participant) => !participant.confirmed);
   const canComplete = isOrganizer && isPending && allConfirmed;
@@ -321,6 +332,12 @@ function GroupExchangeDetailScreenInner() {
   /** What happens now, in one or two sentences for the person reading. */
   const nextSteps: string[] = (() => {
     if (isCompleted) return [completedDate ? t('groupExchanges.detail.next.completedOn', { date: completedDate }) : t('groupExchanges.detail.next.completed')];
+    if (wasRefused) {
+      return [
+        t('groupExchanges.detail.next.refused'),
+        ...(exchange.broker_notes ? [t('groupExchanges.detail.next.refusedReason', { reason: exchange.broker_notes })] : []),
+      ];
+    }
     if (isCancelled) return [t('groupExchanges.detail.next.cancelled')];
     if (isDraft) {
       if (!isOrganizer) return [t('groupExchanges.detail.next.waitingStart', { name: organiserName })];
@@ -336,7 +353,16 @@ function GroupExchangeDetailScreenInner() {
         waitingFor.length > 0 ? t('groupExchanges.detail.next.waitingFor', { names: waitingFor.join(', ') }) : null,
       ].filter((step): step is string => step !== null);
     }
-    return exchange.status === 'disputed' || exchange.status === 'pending_broker' ? [t('groupExchanges.detail.next.coordinator')] : [];
+    if (isWaiting) {
+      // Only the organiser hears that someone asked for this, and nobody is ever told who.
+      if (!isOrganizer) return [t('groupExchanges.detail.next.waitingOthers')];
+      return [
+        t('groupExchanges.detail.next.waitingOrganiser'),
+        t('groupExchanges.detail.next.waitingChange'),
+        ...(startProblem ? [startProblem] : []),
+      ];
+    }
+    return exchange.status === 'disputed' ? [t('groupExchanges.detail.next.coordinator')] : [];
   })();
 
   /*
@@ -380,13 +406,18 @@ function GroupExchangeDetailScreenInner() {
   function confirmStart() {
     confirm({
       title: t('groupExchanges.detail.actions.startTitle'),
-      message: t('groupExchanges.detail.actions.startDescription'),
+      // The second sentence is always there: said only when it applies, it would tell on someone.
+      message: [t('groupExchanges.detail.actions.startDescription'), t('groupExchanges.detail.actions.startCoordinator')].join('\n\n'),
       confirmLabel: t('groupExchanges.detail.actions.start'),
       cancelLabel: t('common:buttons.cancel'),
       confirmTestID: 'group-exchange-start-confirm',
       onConfirm: () => runAction('start'),
     });
   }
+
+  const changedPeople = (title: string) => (nowWaiting: boolean) => (
+    nowWaiting ? { title, description: t('groupExchanges.detail.done.waiting') } : { title }
+  );
 
   function confirmRemove(person: PersonLine) {
     confirm({
@@ -398,7 +429,7 @@ function GroupExchangeDetailScreenInner() {
       confirmTestID: 'group-exchange-remove-confirm',
       onConfirm: () => change(
         (current) => removeGroupExchangePerson(current.id, person.userId),
-        t('groupExchanges.detail.done.removed', { name: person.name }),
+        changedPeople(t('groupExchanges.detail.done.removed', { name: person.name })),
         t('groupExchanges.detail.actions.removeFailed'),
       ),
     });
@@ -455,7 +486,7 @@ function GroupExchangeDetailScreenInner() {
             {nextSteps.map((step) => (
               <Text key={step} className="text-sm leading-5" style={{ color: theme.textSecondary }}>{step}</Text>
             ))}
-            {canEdit && hasBothSides ? (
+            {canEdit && isDraft && hasBothSides ? (
               <HeroButton variant="primary" onPress={confirmStart} isDisabled={locked || startProblem !== null} testID="group-exchange-start">
                 <HeroButton.Label>{t('groupExchanges.detail.actions.start')}</HeroButton.Label>
               </HeroButton>
@@ -499,15 +530,6 @@ function GroupExchangeDetailScreenInner() {
         </HeroCard.Body>
       </HeroCard>
 
-      {exchange.broker_notes ? (
-        <HeroCard className="mb-4 rounded-panel p-0" style={{ borderWidth: 1, borderColor: theme.borderSubtle }}>
-          <HeroCard.Body className="gap-1 p-4">
-            <Text className="text-base font-semibold" style={{ color: theme.text }} accessibilityRole="header">{t('groupExchanges.detail.coordinatorNote')}</Text>
-            <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{exchange.broker_notes}</Text>
-          </HeroCard.Body>
-        </HeroCard>
-      ) : null}
-
       {canCancel ? (
         <HeroButton variant="danger-soft" onPress={confirmCancel} isDisabled={locked}>
           <HeroButton.Label>{t('groupExchanges.detail.actions.cancel')}</HeroButton.Label>
@@ -529,7 +551,7 @@ function GroupExchangeDetailScreenInner() {
           onAdd={(person, payload) => {
             void change(
               (current) => addGroupExchangePerson(current.id, payload),
-              t('groupExchanges.detail.done.added', { name: person.name }),
+              changedPeople(t('groupExchanges.detail.done.added', { name: person.name })),
               t('groupExchanges.detail.actions.addFailed'),
             );
           }}

@@ -172,7 +172,10 @@
     "needs_confirmation": "Wymiana grupowa „{{title}}” rozpoczęła się i czeka na potwierdzenie Twoich godzin.",
     "completed_credit": "Zdobyłeś/aś {{hours}} kredytów czasu z zakończonej wymiany „{{title}}\".",
     "completed_debit": "Z Twojego salda odjęto {{hours}} kredytów czasu za zakończoną wymianę „{{title}}\".",
-    "fallback_title": "wymianę grupową"
+    "fallback_title": "wymianę grupową",
+    "waiting_for_approval": "Wymiana grupowa „{{title}}” musi zostać zatwierdzona przez koordynatora, zanim będzie mogła się odbyć.",
+    "approved": "Koordynator zatwierdził Twoją wymianę grupową „{{title}}”. Wszyscy uczestnicy zostali poproszeni o potwierdzenie.",
+    "refused": "Koordynator nie zatwierdził Twojej wymiany grupowej „{{title}}”, więc się nie odbędzie. Powód: {{reason}}"
   },
   "credit_donation": {
     "received_bell": "{{donor}} przekazał(a) Ci {{amount}} kredytów czasu.",

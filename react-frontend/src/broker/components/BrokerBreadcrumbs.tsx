@@ -33,6 +33,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   volunteering: 'nav.safeguarding_volunteering',
   vetting: 'breadcrumbs.vetting',
   exchanges: 'breadcrumbs.exchanges',
+  'group-exchanges': 'breadcrumbs.group_exchanges',
   'match-approvals': 'breadcrumbs.match_approvals',
   'unmet-needs': 'breadcrumbs.unmet_needs',
   messages: 'breadcrumbs.messages',

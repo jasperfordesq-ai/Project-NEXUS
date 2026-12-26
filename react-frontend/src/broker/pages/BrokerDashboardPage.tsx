@@ -44,6 +44,7 @@ import CheckCircle2 from 'lucide-react/icons/circle-check-big';
 import LayoutDashboard from 'lucide-react/icons/layout-dashboard';
 import Zap from 'lucide-react/icons/zap';
 import UserPlus from 'lucide-react/icons/user-plus';
+import UsersRound from 'lucide-react/icons/users-round';
 import Flag from 'lucide-react/icons/flag';
 import CalendarCheck from 'lucide-react/icons/calendar-check';
 import type { LucideIcon } from 'lucide-react';
@@ -100,6 +101,7 @@ const QUEUES: QueueDef[] = [
   { key: 'safeguarding_alerts', labelKey: 'dashboard.safeguarding_alerts', icon: AlertTriangle, color: 'danger', path: '/broker/messages?status=urgent', weight: 6, ageKey: 'safeguarding_alerts' },
   { key: 'unreviewed_messages', labelKey: 'dashboard.unreviewed_messages', icon: MessageSquareWarning, color: 'warning', path: '/broker/messages?status=unreviewed', weight: 4, ageKey: 'unreviewed_messages' },
   { key: 'pending_exchanges', labelKey: 'dashboard.pending_exchanges', icon: ArrowLeftRight, color: 'accent', path: '/broker/exchanges?status=needs_action', weight: 4, ageKey: 'pending_exchanges' },
+  { key: 'pending_group_exchanges', labelKey: 'dashboard.pending_group_exchanges', icon: UsersRound, color: 'accent', path: '/broker/group-exchanges', weight: 4, ageKey: 'pending_group_exchanges' },
   { key: 'open_reports', labelKey: 'dashboard.open_reports', icon: Flag, color: 'warning', path: '/broker/moderation/reports?status=pending', weight: 4, ageKey: 'open_reports' },
   { key: 'pending_members', labelKey: 'dashboard.pending_members', icon: UserPlus, color: 'accent', path: '/broker/members?status=pending', weight: 3, ageKey: 'pending_members' },
   { key: 'onboarding_safeguarding_flags', labelKey: 'dashboard.safeguarding_flags', icon: ShieldAlert, color: 'warning', path: '/broker/safeguarding/support-needs', weight: 3 },
@@ -206,6 +208,7 @@ export function BrokerDashboard() {
   const [loadError, setLoadError] = useState(false);
 
   const showExchanges = hasFeature('exchange_workflow');
+  const showGroupExchanges = hasFeature('group_exchanges');
   // Match approvals follow offers and requests (see BrokerSidebar).
   const showMatchApprovals = hasModule('listings');
 
@@ -267,7 +270,11 @@ export function BrokerDashboard() {
   const failedMetrics = stats?._failed_metrics ?? [];
   const failed = (metric: string) => failedMetrics.includes(metric);
 
-  const shownQueues = QUEUES.filter((q) => showExchanges || q.key !== 'pending_exchanges');
+  const shownQueues = QUEUES.filter(
+    (q) =>
+      (showExchanges || q.key !== 'pending_exchanges') &&
+      (showGroupExchanges || q.key !== 'pending_group_exchanges'),
+  );
 
   // Rank the non-empty queues: severity first, then volume. `_partial` loads
   // can leave some counters null — those are excluded rather than treated as 0
@@ -496,7 +503,12 @@ export function BrokerDashboard() {
               decisions) beside My week ────────────────────────────────────── */}
           <div className={`mb-8 grid grid-cols-1 gap-4 ${inboxVisible ? 'xl:grid-cols-[2fr_1fr]' : ''}`}>
             <div className={inboxVisible ? 'min-w-0' : 'hidden'}>
-              <BrokerInbox showExchanges={showExchanges} showMatchApprovals={showMatchApprovals} onVisibilityChange={setInboxVisible} />
+              <BrokerInbox
+                showExchanges={showExchanges}
+                showGroupExchanges={showGroupExchanges}
+                showMatchApprovals={showMatchApprovals}
+                onVisibilityChange={setInboxVisible}
+              />
             </div>
             <MyWeekCard
               week={stats?.my_week}

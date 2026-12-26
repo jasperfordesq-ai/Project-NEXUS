@@ -34,7 +34,7 @@ import { useTheme } from '@/lib/hooks/useTheme';
   No "Active": nothing on the server has ever set that status, so the filter was always empty,
   while a draft, which its organiser still has to start, had no filter at all.
 */
-const filters = ['all', 'pending_confirmation', 'draft', 'completed', 'cancelled'] as const;
+const filters = ['all', 'pending_confirmation', 'pending_broker', 'draft', 'completed', 'cancelled'] as const;
 type Filter = typeof filters[number];
 
 const PAGE_SIZE = 20;

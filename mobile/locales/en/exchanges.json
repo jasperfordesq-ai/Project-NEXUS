@@ -6,6 +6,7 @@
     "filters": {
       "all": "All",
       "pending_confirmation": "Needs confirmation",
+      "pending_broker": "Waiting for a coordinator",
       "completed": "Completed",
       "cancelled": "Cancelled",
       "label": "Show",
@@ -68,6 +69,7 @@
         "start": "Start exchange",
         "startTitle": "Start this group exchange?",
         "startDescription": "Everyone will be asked to confirm their hours. After this you cannot add or remove people.",
+        "startCoordinator": "If anyone in it has asked for a coordinator to look over their exchanges, a coordinator reads it first. You can still change it while it waits.",
         "startFailed": "We could not start this exchange. Please try again.",
         "keep": "Keep exchange",
         "removeTitle": "Remove {{name}}?",
@@ -82,7 +84,6 @@
       "addPersonHours": "Hours for the person you add",
       "addPersonHoursNeeded": "Enter their hours first, for example 2. They cannot be changed later.",
       "addPersonWeight": "Share of the effort for the person you add",
-      "coordinatorNote": "Note from a coordinator",
       "next": {
         "title": "What happens next",
         "needPeople": "Add at least one person giving time and one person receiving time. Then you can start the exchange.",
@@ -96,10 +97,16 @@
         "completedOn": "Completed on {{date}}. The hours have been earned and paid.",
         "completed": "Completed. The hours have been earned and paid.",
         "cancelled": "This exchange was cancelled. No hours were earned or paid.",
-        "coordinator": "A coordinator needs to look at this exchange. Please contact your community if you have a question."
+        "coordinator": "A coordinator needs to look at this exchange. Please contact your community if you have a question.",
+        "waitingOrganiser": "Someone in this exchange asked for a coordinator to look over their exchanges. It goes ahead once a coordinator approves it, and everyone is then asked to confirm their hours.",
+        "waitingChange": "You can still change who is taking part, or cancel it.",
+        "waitingOthers": "This exchange is waiting for a coordinator to look at it. There is nothing for you to do yet.",
+        "refused": "A coordinator did not approve this exchange, so it was cancelled. No hours were earned or paid.",
+        "refusedReason": "Reason: {{reason}}"
       },
       "done": {
         "start": "Started. Everyone has been asked to confirm.",
+        "waiting": "This exchange is now waiting for a coordinator.",
         "confirm": "Your hours are confirmed.",
         "complete": "Exchange completed.",
         "cancel": "Exchange cancelled.",

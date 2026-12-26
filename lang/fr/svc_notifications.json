@@ -172,7 +172,10 @@
     "needs_confirmation": "L’échange de groupe \"{{title}}\" a démarré et attend que vous confirmiez vos heures.",
     "completed_credit": "Vous avez gagné {{hours}} crédits-temps grâce à l'échange terminé « {{title}} ».",
     "completed_debit": "{{hours}} crédits-temps ont été débités de votre solde pour l'échange terminé « {{title}} ».",
-    "fallback_title": "un échange de groupe"
+    "fallback_title": "un échange de groupe",
+    "waiting_for_approval": "L’échange de groupe \"{{title}}\" doit être approuvé par un coordinateur avant de pouvoir avoir lieu.",
+    "approved": "Un coordinateur a approuvé votre échange de groupe \"{{title}}\". Tous les participants ont été invités à confirmer.",
+    "refused": "Un coordinateur n’a pas approuvé votre échange de groupe \"{{title}}\". Il n’aura donc pas lieu. Motif : {{reason}}"
   },
   "credit_donation": {
     "received_bell": "{{donor}} vous a fait don de {{amount}} crédits-temps.",

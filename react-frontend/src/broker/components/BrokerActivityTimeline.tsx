@@ -11,8 +11,9 @@
  * the record it concerned and how long ago it happened.
  *
  * - A row links to its record when the audit details name one: an exchange,
- *   a broker message copy, a listing's risk tag, a match approval. Members
- *   are not linked yet — the Members page has no deep link to one member.
+ *   a group exchange, a broker message copy, a listing's risk tag, a match
+ *   approval. Members are not linked yet — the Members page has no deep link
+ *   to one member.
  * - The relative time ("5m ago") carries the exact date and time in a
  *   tooltip, because "3d ago" is not evidence and a broker sometimes needs
  *   the timestamp.
@@ -66,6 +67,8 @@ const actionChipColorMap: Record<string, ChipColor> = {
   exchange_dispute_resolved: 'success',
   exchange_dispute_cancelled: 'default',
   exchange_reversed: 'danger',
+  group_exchange_approved: 'success',
+  group_exchange_rejected: 'danger',
   match_approved: 'success',
   match_rejected: 'danger',
   member_balance_adjusted: 'accent',
@@ -109,6 +112,8 @@ const actionI18nKeySuffix: Record<string, string> = {
   exchange_dispute_resolved: 'dispute_resolved',
   exchange_dispute_cancelled: 'dispute_cancelled',
   exchange_reversed: 'exchange_reversed',
+  group_exchange_approved: 'group_exchange_approved',
+  group_exchange_rejected: 'group_exchange_rejected',
   match_approved: 'match_approved',
   match_rejected: 'match_rejected',
   member_balance_adjusted: 'balance_adjusted',
@@ -215,6 +220,8 @@ export function formatActivityDetails(raw: string | null | undefined, t: TFunc):
   }
   const exchangeId = idOf('exchange_id');
   if (exchangeId) parts.push(t('dashboard.activity.detail_exchange', { id: exchangeId }));
+  const groupExchangeId = idOf('group_exchange_id');
+  if (groupExchangeId) parts.push(t('dashboard.activity.detail_group_exchange', { id: groupExchangeId }));
   const approvalId = idOf('approval_id');
   if (approvalId) parts.push(t('dashboard.activity.detail_match', { id: approvalId }));
   const messageId = idOf('message_id');
@@ -254,6 +261,8 @@ export function activityLinkFor(entry: BrokerDashboardActivityEntry): string | n
   if (!data) return null;
   const exchangeId = idIn(data, 'exchange_id');
   if (exchangeId) return `/broker/exchanges/${exchangeId}`;
+  const groupExchangeId = idIn(data, 'group_exchange_id');
+  if (groupExchangeId) return `/broker/group-exchanges/${groupExchangeId}`;
   const approvalId = idIn(data, 'approval_id');
   if (approvalId) return `/broker/match-approvals/${approvalId}`;
   const messageId = idIn(data, 'message_id');

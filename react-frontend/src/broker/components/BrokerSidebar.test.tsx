@@ -41,6 +41,7 @@ const ZERO_BADGES = {
   safeguarding_alerts: 0,
   vetting_review_requests: 0,
   pending_exchanges: 0,
+  pending_group_exchanges: 0,
   unreviewed_messages: 0,
   monitored_users: 0,
   high_risk_listings: 0,
@@ -56,6 +57,7 @@ const WITH_BADGES = {
   safeguarding_alerts: 1,
   vetting_review_requests: 7,
   pending_exchanges: 5,
+  pending_group_exchanges: 6,
   unreviewed_messages: 2,
   monitored_users: 0,
   high_risk_listings: 0,
@@ -102,7 +104,7 @@ describe('BrokerSidebar — expanded', () => {
     // i18n: broker.nav.members → "Members"
     expect(screen.getByRole('link', { name: /^Members$/i })).toBeInTheDocument();
     // i18n: broker.nav.exchanges → "Exchanges"
-    expect(screen.getByRole('link', { name: /Exchanges/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Exchanges/i })).toBeInTheDocument();
     // Safeguarding is a section of its own pages (was one page with four tabs).
     expect(screen.getByText('Safeguarding')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Members' support needs/i })).toHaveAttribute('href', '/test/broker/safeguarding/support-needs');
@@ -135,6 +137,7 @@ describe('BrokerSidebar — expanded', () => {
     render(<BrokerSidebar collapsed={false} onToggle={mockOnToggle} badges={WITH_BADGES} />);
     expect(screen.getByText('3')).toBeInTheDocument(); // pending_members
     expect(screen.getByText('5')).toBeInTheDocument(); // pending_exchanges
+    expect(screen.getByRole('link', { name: /Group exchanges/i })).toHaveTextContent('6'); // pending_group_exchanges
     expect(screen.getByText('2')).toBeInTheDocument(); // unreviewed_messages
     expect(screen.getByText('7')).toBeInTheDocument(); // vetting_review_requests
   });

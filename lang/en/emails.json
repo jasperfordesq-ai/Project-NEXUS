@@ -4,7 +4,13 @@
     "start_title": "Time to confirm",
     "view_exchange": "Review exchange",
     "completed_subject": "Group exchange completed: {{title}}",
-    "completed_title": "Exchange completed"
+    "completed_title": "Exchange completed",
+    "approval_subject": "Group exchange waiting for approval: {{title}}",
+    "approval_body": "Someone in this group exchange asked for a coordinator to look over their exchanges. It will not go ahead until a coordinator approves it.",
+    "approved_subject": "Approved: {{title}}",
+    "approved_title": "Exchange approved",
+    "refused_subject": "Not approved: {{title}}",
+    "refused_title": "Exchange not approved"
   },
   "vetting_renewal": {
     "subject": "Safeguarding certification review due for :name",

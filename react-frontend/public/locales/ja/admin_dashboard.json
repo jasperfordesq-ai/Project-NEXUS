@@ -161,6 +161,7 @@
     "pending_listings": "確認待ちの掲載",
     "pending_orgs": "承認待ちの団体",
     "pending_exchanges": "仲介者が必要な交換",
+    "pending_group_exchanges": "仲介者が必要なグループ交換",
     "unreviewed_messages": "確認が必要なメッセージ",
     "fraud_alerts": "不正アラート",
     "gdpr_requests": "データ請求"

@@ -172,7 +172,10 @@
     "needs_confirmation": "Tá tosaithe ar an malartú grúpa \"{{title}}\" agus tá sé ag fanacht leat do chuid uaireanta a dheimhniú.",
     "completed_credit": "Thuill tú {{hours}} creidmheas ama ón malartú críochnaithe \"{{title}}\".",
     "completed_debit": "Baineadh {{hours}} creidmheas ama de do iarmhéid don mhalartú críochnaithe \"{{title}}\".",
-    "fallback_title": "malartú grúpa"
+    "fallback_title": "malartú grúpa",
+    "waiting_for_approval": "Ní mór do chomhordaitheoir an malartú grúpa \"{{title}}\" a cheadú sula dtéann sé ar aghaidh.",
+    "approved": "Cheadaigh comhordaitheoir do mhalartú grúpa \"{{title}}\". Iarradh ar gach duine atá páirteach ann é a dheimhniú.",
+    "refused": "Níor cheadaigh comhordaitheoir do mhalartú grúpa \"{{title}}\", mar sin ní rachaidh sé ar aghaidh. Cúis: {{reason}}"
   },
   "credit_donation": {
     "received_bell": "Bhronn {{donor}} {{amount}} creidmheas ama ort.",

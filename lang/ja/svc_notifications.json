@@ -172,7 +172,10 @@
     "needs_confirmation": "グループ交換「{{title}}」が開始され、あなたの時間の確認を待っています。",
     "completed_credit": "完了した交換「{{title}}」から{{hours}}時間クレジットを獲得しました。",
     "completed_debit": "完了した交換「{{title}}」のため、残高から{{hours}}時間クレジットが引き落とされました。",
-    "fallback_title": "グループ交換"
+    "fallback_title": "グループ交換",
+    "waiting_for_approval": "グループ交換「{{title}}」を進めるには、コーディネーターの承認が必要です。",
+    "approved": "コーディネーターがあなたのグループ交換「{{title}}」を承認しました。参加者全員に確認をお願いしました。",
+    "refused": "コーディネーターがあなたのグループ交換「{{title}}」を承認しなかったため、実施されません。理由：{{reason}}"
   },
   "credit_donation": {
     "received_bell": "{{donor}}さんからあなたに{{amount}}時間クレジットが寄付されました。",

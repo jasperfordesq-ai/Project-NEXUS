@@ -49,6 +49,7 @@ class AdminBadgeCountService
             $counts['gdpr_requests'] = $this->countGdprRequests($tenantId);
             $counts['404_errors'] = $this->count404Errors();
             $counts['pending_exchanges'] = $this->countPendingExchanges($tenantId);
+            $counts['pending_group_exchanges'] = $this->countPendingGroupExchanges($tenantId, $viewerId);
             $counts['unreviewed_messages'] = $this->countUnreviewedMessages($tenantId, $viewerId);
             $counts = array_merge($counts, $this->getVolunteeringAttention($tenantId));
         } catch (\Exception $e) {
@@ -247,6 +248,17 @@ class AdminBadgeCountService
                 ->count();
         } catch (\Exception $e) {
             Log::warning('[AdminBadgeCount] Failed to count pending exchanges: ' . $e->getMessage());
+            return 0;
+        }
+    }
+
+    /** Must match the queue the badge opens (/broker/group-exchanges), which leaves out the viewer's own. */
+    private function countPendingGroupExchanges(int $tenantId, ?int $viewerId): int
+    {
+        try {
+            return app(GroupExchangeApprovalService::class)->waitingFor($viewerId ?? 0, $tenantId)->count();
+        } catch (\Exception $e) {
+            Log::warning('[AdminBadgeCount] Failed to count group exchanges waiting for approval: ' . $e->getMessage());
             return 0;
         }
     }

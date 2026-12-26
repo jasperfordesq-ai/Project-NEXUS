@@ -6,6 +6,7 @@
     "filters": {
       "all": "Alle",
       "pending_confirmation": "Bestätigung erforderlich",
+      "pending_broker": "Warten auf eine Koordination",
       "completed": "Abgeschlossen",
       "cancelled": "Abgebrochen",
       "label": "Anzeigen",
@@ -68,6 +69,7 @@
         "start": "Austausch starten",
         "startTitle": "Diesen Gruppenaustausch starten?",
         "startDescription": "Alle werden gebeten, ihre Stunden zu bestätigen. Danach kannst du niemanden mehr hinzufügen oder entfernen.",
+        "startCoordinator": "Falls eine der beteiligten Personen darum gebeten hat, dass die Koordination ihre Austausche prüft, sieht sich die Koordination diesen Austausch zuerst an. Solange er wartet, kannst du ihn noch ändern.",
         "startFailed": "Wir konnten diesen Austausch nicht starten. Bitte versuche es erneut.",
         "keep": "Austausch beibehalten",
         "removeTitle": "{{name}} entfernen?",
@@ -82,7 +84,6 @@
       "addPersonHours": "Stunden der Person, die du hinzufügst",
       "addPersonHoursNeeded": "Gib zuerst die Stunden ein, zum Beispiel 2. Sie können später nicht geändert werden.",
       "addPersonWeight": "Anteil am Aufwand der Person, die du hinzufügst",
-      "coordinatorNote": "Hinweis der Koordination",
       "next": {
         "title": "Wie es weitergeht",
         "needPeople": "Füge mindestens eine Person hinzu, die Zeit gibt, und eine, die Zeit erhält. Dann kannst du den Austausch starten.",
@@ -96,10 +97,16 @@
         "completedOn": "Abgeschlossen am {{date}}. Die Stunden wurden gutgeschrieben und bezahlt.",
         "completed": "Abgeschlossen. Die Stunden wurden gutgeschrieben und bezahlt.",
         "cancelled": "Dieser Austausch wurde abgebrochen. Es wurden keine Stunden gutgeschrieben oder bezahlt.",
-        "coordinator": "Die Koordination muss sich diesen Austausch ansehen. Wende dich bei Fragen an deine Gemeinschaft."
+        "coordinator": "Die Koordination muss sich diesen Austausch ansehen. Wende dich bei Fragen an deine Gemeinschaft.",
+        "waitingOrganiser": "Eine Person in diesem Austausch hat darum gebeten, dass die Koordination ihre Austausche prüft. Es geht weiter, sobald die Koordination ihn genehmigt. Dann werden alle gebeten, ihre Stunden zu bestätigen.",
+        "waitingChange": "Du kannst weiterhin Personen hinzufügen oder entfernen oder den Austausch abbrechen.",
+        "waitingOthers": "Dieser Austausch wartet darauf, dass die Koordination ihn sich ansieht. Du musst noch nichts tun.",
+        "refused": "Die Koordination hat diesen Austausch nicht genehmigt, deshalb wurde er abgebrochen. Es wurden keine Stunden gutgeschrieben oder bezahlt.",
+        "refusedReason": "Begründung: {{reason}}"
       },
       "done": {
         "start": "Gestartet. Alle wurden um Bestätigung gebeten.",
+        "waiting": "Dieser Austausch wartet jetzt auf die Koordination.",
         "confirm": "Deine Stunden sind bestätigt.",
         "complete": "Austausch abgeschlossen.",
         "cancel": "Austausch abgebrochen.",

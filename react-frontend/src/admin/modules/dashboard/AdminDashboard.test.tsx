@@ -222,21 +222,37 @@ describe('AdminDashboard', () => {
   });
 
   it('lists every waiting queue as a link with its count and filter', async () => {
-    mockBadges.counts = { pending_users: 6, pending_listings: 2, unreviewed_messages: 3, pending_exchanges: 1, fraud_alerts: 0, gdpr_requests: 4 };
+    mockBadges.counts = { pending_users: 6, pending_listings: 2, unreviewed_messages: 3, pending_exchanges: 1, pending_group_exchanges: 2, fraud_alerts: 0, gdpr_requests: 4 };
     setupSuccessfulLoad({ pending_organisations: 1, pending_users: 6 });
     render(<AdminDashboard />);
     await waitFor(() => expect(screen.getByTestId('attention-strip')).toBeInTheDocument());
 
     const strip = screen.getByTestId('attention-strip');
-    expect(within(strip).getByText('13 items are waiting for a decision')).toBeInTheDocument();
+    expect(within(strip).getByText('15 items are waiting for a decision')).toBeInTheDocument();
     expect(within(strip).getByRole('link', { name: 'Members awaiting approval: 6' })).toHaveAttribute('href', '/test/admin/users?filter=pending');
     expect(within(strip).getByRole('link', { name: 'Listings awaiting review: 2' })).toHaveAttribute('href', '/test/admin/listings?status=pending');
     expect(within(strip).getByRole('link', { name: 'Organisations awaiting approval: 1' })).toHaveAttribute('href', '/test/admin/volunteering/organizations');
     expect(within(strip).getByRole('link', { name: 'Messages to review: 3' })).toHaveAttribute('href', '/broker/messages?status=unreviewed'.replace(/^/, '/test'));
     expect(within(strip).getByRole('link', { name: 'Exchanges needing a broker: 1' })).toHaveAttribute('href', '/test/broker/exchanges?status=needs_action');
+    expect(within(strip).getByRole('link', { name: 'Group exchanges needing a broker: 2' })).toHaveAttribute('href', '/test/broker/group-exchanges');
     // Zero queues are not listed, and GDPR requests are god-only.
     expect(within(strip).queryByText(/Fraud alerts/)).toBeNull();
     expect(within(strip).queryByText(/Data requests/)).toBeNull();
+  });
+
+  it('counts group exchanges on their own feature, not on the one-to-one exchange feature', async () => {
+    mockBadges.counts = { pending_exchanges: 4, pending_group_exchanges: 2 };
+    mockHasFeature.mockImplementation((f: string) => f !== 'exchange_workflow');
+    setupSuccessfulLoad({ pending_organisations: 0, pending_users: 0 });
+    const { unmount } = render(<AdminDashboard />);
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Group exchanges needing a broker: 2' })).toBeInTheDocument());
+    expect(screen.queryByText(/^Exchanges needing a broker/)).toBeNull();
+    unmount();
+
+    mockHasFeature.mockImplementation((f: string) => f !== 'group_exchanges');
+    render(<AdminDashboard />);
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Exchanges needing a broker: 4' })).toBeInTheDocument());
+    expect(screen.queryByText(/Group exchanges needing a broker/)).toBeNull();
   });
 
   it('shows data requests to a god account and hides organisations when volunteering is off', async () => {

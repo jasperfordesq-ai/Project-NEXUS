@@ -6,6 +6,7 @@
     "filters": {
       "all": "Tutti",
       "pending_confirmation": "Da confermare",
+      "pending_broker": "In attesa di un coordinatore",
       "completed": "Completati",
       "cancelled": "Annullati",
       "label": "Mostra",
@@ -68,6 +69,7 @@
         "start": "Avvia lo scambio",
         "startTitle": "Avviare questo scambio di gruppo?",
         "startDescription": "A tutti verrà chiesto di confermare le proprie ore. Dopo non potrai più aggiungere o togliere persone.",
+        "startCoordinator": "Se una delle persone ha chiesto che un coordinatore esamini i suoi scambi, sarà prima un coordinatore a leggerlo. Mentre è in attesa puoi ancora modificarlo.",
         "startFailed": "Non è stato possibile avviare questo scambio. Riprova.",
         "keep": "Mantieni lo scambio",
         "removeTitle": "Togliere {{name}}?",
@@ -82,7 +84,6 @@
       "addPersonHours": "Ore della persona che aggiungi",
       "addPersonHoursNeeded": "Inserisci prima le ore, per esempio 2. Non si potranno cambiare dopo.",
       "addPersonWeight": "Quota di impegno della persona che aggiungi",
-      "coordinatorNote": "Nota di un coordinatore",
       "next": {
         "title": "Cosa succede adesso",
         "needPeople": "Aggiungi almeno una persona che dà tempo e una che lo riceve. Poi potrai avviare lo scambio.",
@@ -96,10 +97,16 @@
         "completedOn": "Completato il {{date}}. Le ore sono state guadagnate e pagate.",
         "completed": "Completato. Le ore sono state guadagnate e pagate.",
         "cancelled": "Questo scambio è stato annullato. Nessuna ora è stata guadagnata o pagata.",
-        "coordinator": "Un coordinatore deve esaminare questo scambio. Se hai domande, contatta la tua comunità."
+        "coordinator": "Un coordinatore deve esaminare questo scambio. Se hai domande, contatta la tua comunità.",
+        "waitingOrganiser": "Qualcuno in questo scambio ha chiesto che un coordinatore esamini i suoi scambi. Andrà avanti quando un coordinatore lo approverà, e a quel punto a tutti verrà chiesto di confermare le proprie ore.",
+        "waitingChange": "Puoi ancora aggiungere o togliere persone, oppure annullare lo scambio.",
+        "waitingOthers": "Questo scambio è in attesa che un coordinatore lo esamini. Per ora non devi fare nulla.",
+        "refused": "Un coordinatore non ha approvato questo scambio, che quindi è stato annullato. Nessuna ora è stata guadagnata o pagata.",
+        "refusedReason": "Motivo: {{reason}}"
       },
       "done": {
         "start": "Avviato. A tutti è stato chiesto di confermare.",
+        "waiting": "Questo scambio è ora in attesa di un coordinatore.",
         "confirm": "Le tue ore sono confermate.",
         "complete": "Scambio completato.",
         "cancel": "Scambio annullato.",

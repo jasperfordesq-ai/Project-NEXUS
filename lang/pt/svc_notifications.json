@@ -172,7 +172,10 @@
     "needs_confirmation": "A troca em grupo \"{{title}}\" começou e está a aguardar a confirmação das suas horas.",
     "completed_credit": "Ganhaste {{hours}} créditos de tempo da troca concluída \"{{title}}\".",
     "completed_debit": "Foram debitados {{hours}} créditos de tempo do teu saldo pela troca concluída \"{{title}}\".",
-    "fallback_title": "uma troca de grupo"
+    "fallback_title": "uma troca de grupo",
+    "waiting_for_approval": "A troca em grupo \"{{title}}\" precisa de ser aprovada por um coordenador antes de avançar.",
+    "approved": "Um coordenador aprovou a sua troca em grupo \"{{title}}\". Foi pedido a todos os participantes que confirmem.",
+    "refused": "Um coordenador não aprovou a sua troca em grupo \"{{title}}\", por isso não vai avançar. Motivo: {{reason}}"
   },
   "credit_donation": {
     "received_bell": "{{donor}} doou-te {{amount}} créditos de tempo.",

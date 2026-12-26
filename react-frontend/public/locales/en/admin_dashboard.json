@@ -165,6 +165,7 @@
     "pending_listings": "Listings awaiting review",
     "pending_orgs": "Organisations awaiting approval",
     "pending_exchanges": "Exchanges needing a broker",
+    "pending_group_exchanges": "Group exchanges needing a broker",
     "unreviewed_messages": "Messages to review",
     "fraud_alerts": "Fraud alerts",
     "gdpr_requests": "Data requests"

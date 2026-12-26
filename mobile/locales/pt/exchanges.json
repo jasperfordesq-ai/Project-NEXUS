@@ -6,6 +6,7 @@
     "filters": {
       "all": "Todas",
       "pending_confirmation": "Precisam de confirmação",
+      "pending_broker": "À espera de coordenação",
       "completed": "Concluídas",
       "cancelled": "Canceladas",
       "label": "Mostrar",
@@ -68,6 +69,7 @@
         "start": "Iniciar troca",
         "startTitle": "Iniciar esta troca de grupo?",
         "startDescription": "Será pedido a todos que confirmem as suas horas. Depois disso não pode adicionar nem remover pessoas.",
+        "startCoordinator": "Se alguma das pessoas tiver pedido que a coordenação analise as trocas em que participa, a coordenação lê esta troca primeiro. Enquanto aguarda, ainda a pode alterar.",
         "startFailed": "Não foi possível iniciar esta troca. Tente novamente.",
         "keep": "Manter troca",
         "removeTitle": "Remover {{name}}?",
@@ -82,7 +84,6 @@
       "addPersonHours": "Horas da pessoa que adicionar",
       "addPersonHoursNeeded": "Indique primeiro as horas, por exemplo 2. Não podem ser alteradas depois.",
       "addPersonWeight": "Parte do esforço da pessoa que adicionar",
-      "coordinatorNote": "Nota da coordenação",
       "next": {
         "title": "O que acontece a seguir",
         "needPeople": "Adicione pelo menos uma pessoa que dê tempo e outra que receba tempo. Depois pode iniciar a troca.",
@@ -96,10 +97,16 @@
         "completedOn": "Concluída em {{date}}. As horas foram ganhas e pagas.",
         "completed": "Concluída. As horas foram ganhas e pagas.",
         "cancelled": "Esta troca foi cancelada. Nenhuma hora foi ganha ou paga.",
-        "coordinator": "A coordenação tem de analisar esta troca. Se tiver dúvidas, contacte a sua comunidade."
+        "coordinator": "A coordenação tem de analisar esta troca. Se tiver dúvidas, contacte a sua comunidade.",
+        "waitingOrganiser": "Alguém nesta troca pediu que a coordenação analise as trocas em que participa. A troca avança quando a coordenação a aprovar e, nessa altura, será pedido a todos que confirmem as suas horas.",
+        "waitingChange": "Ainda pode adicionar ou remover pessoas, ou cancelar a troca.",
+        "waitingOthers": "Esta troca está à espera de que a coordenação a analise. Ainda não tem de fazer nada.",
+        "refused": "A coordenação não aprovou esta troca, por isso foi cancelada. Nenhuma hora foi ganha ou paga.",
+        "refusedReason": "Motivo: {{reason}}"
       },
       "done": {
         "start": "Iniciada. Foi pedido a todos que confirmem.",
+        "waiting": "Esta troca está agora à espera da coordenação.",
         "confirm": "As suas horas estão confirmadas.",
         "complete": "Troca concluída.",
         "cancel": "Troca cancelada.",

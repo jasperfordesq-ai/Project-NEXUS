@@ -95,6 +95,16 @@ describe('GroupExchangesScreen', () => {
     expect(mockGetGroupExchanges).toHaveBeenLastCalledWith({ status: 'draft', limit: 20, offset: 0 });
   });
 
+  it('shows the ones waiting for a coordinator, and does not ask anyone to confirm them', async () => {
+    mockGetGroupExchanges.mockResolvedValue(page([{ ...row, status: 'pending_broker', confirmed_count: 0, needs_my_confirmation: true }]));
+    await show();
+    await act(async () => fireEvent.press(screen.getByTestId('group-exchanges-filter-pending_broker')));
+    expect(mockGetGroupExchanges).toHaveBeenLastCalledWith({ status: 'pending_broker', limit: 20, offset: 0 });
+    // Once as a filter, once on the card.
+    expect(screen.getAllByText('Waiting for a coordinator')).toHaveLength(2);
+    expect(screen.queryByText(/Please confirm your hours|of 3 confirmed|Ready to complete/)).toBeNull();
+  });
+
   // It used to ask for the first 20, 40, 60… again, and the server stops at 100.
   it('loads the next page from where the last one ended and keeps the rows', async () => {
     const first = Array.from({ length: 20 }, (_, index) => ({ ...row, id: index + 1, title: `Exchange ${index + 1}` }));

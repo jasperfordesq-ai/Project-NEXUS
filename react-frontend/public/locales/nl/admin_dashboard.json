@@ -165,6 +165,7 @@
     "pending_listings": "Aanbiedingen wachten op beoordeling",
     "pending_orgs": "Organisaties wachten op goedkeuring",
     "pending_exchanges": "Uitwisselingen die een bemiddelaar nodig hebben",
+    "pending_group_exchanges": "Groepsuitwisselingen die een bemiddelaar nodig hebben",
     "unreviewed_messages": "Berichten om te beoordelen",
     "fraud_alerts": "Fraudewaarschuwingen",
     "gdpr_requests": "Gegevensverzoeken"

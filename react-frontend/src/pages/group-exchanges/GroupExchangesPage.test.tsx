@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@/test/test-utils';
+import { render, screen, waitFor, fireEvent } from '@/test/test-utils';
 
 // Mock API module
 vi.mock('@/lib/api', () => ({
@@ -116,6 +116,27 @@ describe('GroupExchangesPage', () => {
     expect(screen.getByText('Needs Confirmation')).toBeInTheDocument();
     expect(screen.getByText('Completed')).toBeInTheDocument();
     expect(screen.getByText('Cancelled')).toBeInTheDocument();
+  });
+
+  it('can be filtered to the exchanges waiting for a coordinator, and names them', async () => {
+    const { api } = await import('@/lib/api');
+    vi.mocked(api.get).mockResolvedValue({
+      success: true,
+      data: [{
+        id: 1, title: 'Garden day', description: null, organizer_id: 1, organizer_name: 'Test User', organizer_avatar: null,
+        status: 'pending_broker', split_type: 'equal', total_hours: 2, participant_count: 2,
+        created_at: '2026-01-20T10:00:00Z', updated_at: '2026-01-20T10:00:00Z', completed_at: null,
+      }],
+      meta: { has_more: false, per_page: 20 },
+    });
+
+    render(<GroupExchangesPage />);
+    await screen.findByText('Garden day');
+    // The tab and the exchange's own label.
+    expect(screen.getAllByText('Waiting for a coordinator')).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole('tab', { name: /waiting for a coordinator/i }));
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith(expect.stringContaining('status=pending_broker')));
   });
 
   it('shows loading skeleton initially', () => {

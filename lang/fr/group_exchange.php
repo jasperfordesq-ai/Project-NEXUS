@@ -16,6 +16,13 @@ return [
         'too_many_participants' => 'Un échange de groupe peut compter au maximum :max personnes.',
         'participant_unavailable' => 'L’une de ces personnes ne peut pas participer pour le moment. Retirez-la et réessayez.',
     ],
+    // Shown to a coordinator deciding about an exchange.
+    'approval' => [
+        'changed' => 'L’organisateur a modifié cet échange après que vous l’avez ouvert. Relisez-le avant de décider.',
+        'not_waiting' => 'Cet échange n’attend pas de décision. Quelqu’un a peut-être déjà décidé, ou l’organisateur l’a annulé.',
+        'contact_not_allowed' => 'Deux des personnes de cet échange ne peuvent pas être en contact l’une avec l’autre. Il ne peut donc pas être approuvé en l’état. Vous pouvez le refuser et dire à l’organisateur ce qu’il faut changer.',
+        'too_long' => 'Utilisez :max caractères au maximum.',
+    ],
     'ledger' => [
         'to_fund' => 'Échange de groupe « :title » – heures restantes au Fonds communautaire',
     ],

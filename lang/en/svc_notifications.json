@@ -174,7 +174,10 @@
     "needs_confirmation": "The group exchange \"{{title}}\" has started and is waiting for you to confirm your hours.",
     "completed_credit": "You earned {{hours}} time credits from the completed exchange \"{{title}}\".",
     "completed_debit": "{{hours}} time credits were debited from your balance for the completed exchange \"{{title}}\".",
-    "fallback_title": "a group exchange"
+    "fallback_title": "a group exchange",
+    "waiting_for_approval": "The group exchange \"{{title}}\" needs a coordinator to approve it before it can go ahead.",
+    "approved": "A coordinator has approved your group exchange \"{{title}}\". Everyone taking part has been asked to confirm.",
+    "refused": "A coordinator has not approved your group exchange \"{{title}}\", so it will not go ahead. Reason: {{reason}}"
   },
   "credit_donation": {
     "received_bell": "{{donor}} donated {{amount}} time credits to you.",

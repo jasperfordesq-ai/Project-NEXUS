@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
   getMessages: vi.fn(),
   reviewMessage: vi.fn(),
   getExchanges: vi.fn(),
+  getGroupExchanges: vi.fn(),
   vettingList: vi.fn(),
   getApprovals: vi.fn(),
   get: vi.fn(),
@@ -22,7 +23,7 @@ const api = vi.hoisted(() => ({
 
 vi.mock('@/admin/api/adminApi', () => ({
   adminUsers: { list: api.usersList, approve: api.approve },
-  adminBroker: { getMessages: api.getMessages, reviewMessage: api.reviewMessage, getExchanges: api.getExchanges },
+  adminBroker: { getMessages: api.getMessages, reviewMessage: api.reviewMessage, getExchanges: api.getExchanges, getGroupExchanges: api.getGroupExchanges },
   adminVetting: { list: api.vettingList },
   adminMatching: { getApprovals: api.getApprovals },
 }));
@@ -65,15 +66,16 @@ describe('BrokerInbox ("Waiting for you")', () => {
       { id: 22, sender_name: 'Cal', receiver_name: 'Dee', message_body: 'Send cash first', flagged: true },
     ]));
     api.getExchanges.mockResolvedValue(ok([]));
+    api.getGroupExchanges.mockResolvedValue(ok([]));
     api.vettingList.mockResolvedValue(ok([]));
     api.getApprovals.mockResolvedValue(ok([]));
     api.get.mockImplementation((url: string) => Promise.resolve(url.includes('member-preferences') ? ok([]) : ok([])));
   });
 
-  const renderInbox = (showExchanges = true, showMatchApprovals = true) =>
+  const renderInbox = (showExchanges = true, showMatchApprovals = true, showGroupExchanges = true) =>
     render(
       <ConfirmDialogProvider>
-        <BrokerInbox showExchanges={showExchanges} showMatchApprovals={showMatchApprovals} />
+        <BrokerInbox showExchanges={showExchanges} showGroupExchanges={showGroupExchanges} showMatchApprovals={showMatchApprovals} />
       </ConfirmDialogProvider>,
     );
 
@@ -179,13 +181,33 @@ describe('BrokerInbox ("Waiting for you")', () => {
     expect(api.getApprovals).not.toHaveBeenCalled();
   });
 
+  it('lists group exchanges waiting for approval, to open and read, with one-to-one exchanges switched off', async () => {
+    api.getGroupExchanges.mockResolvedValue(ok([{ id: 9, title: 'Garden day', organizer_name: 'Olive Hart', people_count: 4 }], 7));
+    renderInbox(false, true, true);
+    await waitFor(() => expect(screen.getByText('Garden day')).toBeInTheDocument());
+    expect(api.getGroupExchanges).toHaveBeenCalledWith({ status: 'waiting', per_page: 3 });
+    const heading = screen.getByRole('heading', { name: /Group exchanges needing a decision/ });
+    expect(heading).toHaveTextContent('7');
+    expect(screen.getByText('Olive Hart · 4 people')).toBeInTheDocument();
+    const row = screen.getByText('Garden day').closest('li') as HTMLElement;
+    expect(within(row).getByRole('link', { name: 'Open the group exchange Garden day' })).toHaveAttribute('href', '/test/broker/group-exchanges/9');
+    // It has to be read first, so there is no quick Approve here.
+    expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('does not ask for group exchanges where the community has them switched off', async () => {
+    renderInbox(true, true, false);
+    await waitFor(() => expect(api.getExchanges).toHaveBeenCalled());
+    expect(api.getGroupExchanges).not.toHaveBeenCalled();
+  });
+
   it('renders nothing when every queue is empty, and says so', async () => {
     api.usersList.mockResolvedValue(ok([]));
     api.getMessages.mockResolvedValue(ok([]));
     const onVisibilityChange = vi.fn();
     const { container } = render(
       <ConfirmDialogProvider>
-        <BrokerInbox showExchanges showMatchApprovals onVisibilityChange={onVisibilityChange} />
+        <BrokerInbox showExchanges showGroupExchanges showMatchApprovals onVisibilityChange={onVisibilityChange} />
       </ConfirmDialogProvider>,
     );
     await waitFor(() => expect(api.get).toHaveBeenCalled());

@@ -31,6 +31,8 @@ export interface AdminBadgeCounts {
   fraud_alerts?: number;
   gdpr_requests?: number;
   pending_exchanges?: number;
+  /** Group exchanges waiting for a coordinator's approval. */
+  pending_group_exchanges?: number;
   unreviewed_messages?: number;
   '404_errors'?: number;
   // Volunteering queues (2026-10-18): the same counts feed the volunteering

@@ -177,6 +177,7 @@
     "pending_listings": "إعلانات بانتظار المراجعة",
     "pending_orgs": "منظمات بانتظار الموافقة",
     "pending_exchanges": "تبادلات تحتاج إلى وسيط",
+    "pending_group_exchanges": "تبادلات جماعية تحتاج إلى وسيط",
     "unreviewed_messages": "رسائل للمراجعة",
     "fraud_alerts": "تنبيهات الاحتيال",
     "gdpr_requests": "طلبات البيانات"

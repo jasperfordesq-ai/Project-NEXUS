@@ -16,6 +16,13 @@ return [
         'too_many_participants' => 'グループ交換に参加できるのは最大:max人です。',
         'participant_unavailable' => '現在参加できない方が含まれています。その方を外して、もう一度お試しください。',
     ],
+    // Shown to a coordinator deciding about an exchange.
+    'approval' => [
+        'changed' => 'あなたが開いた後に、主催者がこの交換を変更しました。もう一度読んでから判断してください。',
+        'not_waiting' => 'この交換は判断待ちではありません。すでに誰かが判断したか、主催者が取り消した可能性があります。',
+        'contact_not_allowed' => 'この交換には、互いに連絡を取ることができない方が2名含まれているため、このままでは承認できません。拒否して、変更が必要な点を主催者に伝えることができます。',
+        'too_long' => ':max文字以内で入力してください。',
+    ],
     'ledger' => [
         'to_fund' => 'グループ交換「:title」— 余った時間をコミュニティ基金へ',
     ],

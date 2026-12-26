@@ -2139,6 +2139,8 @@ return [
         'statuses' => [
             'draft' => 'Draft',
             'pending_participants' => 'Waiting for participants',
+            'pending_broker' => 'Waiting for a coordinator',
+            'pending_confirmation' => 'Waiting for confirmation',
             'pending' => 'Awaiting approval',
             'approved' => 'Approved',
             'active' => 'Active',
@@ -2235,7 +2237,12 @@ return [
         'confirmed_already' => 'You have confirmed your participation.',
         'start_title' => 'Start the exchange',
         'start_body' => 'Starting the exchange asks everyone taking part to confirm their hours. You cannot add or remove people afterwards.',
+        'start_coordinator' => 'If anyone in it has asked for a coordinator to look over their exchanges, a coordinator reads it first. You can still change it while it waits.',
         'start_button' => 'Start and ask everyone to confirm',
+        'waiting_organiser' => 'Someone in this exchange asked for a coordinator to look over their exchanges. It goes ahead once a coordinator approves it, and everyone is then asked to confirm. You can still change it or cancel it.',
+        'waiting_participant' => 'This exchange is waiting for a coordinator to approve it. There is nothing you need to do yet.',
+        'refused_title' => 'A coordinator did not approve this exchange',
+        'refused_reason' => 'Reason',
 
         'complete_title' => 'Complete the exchange',
         'complete_body' => 'Once everyone has confirmed, completing the exchange moves the time credits. This cannot be undone.',
@@ -2248,6 +2255,8 @@ return [
             'participant-added' => 'Person added to the exchange.',
             'participant-removed' => 'Person removed from the exchange.',
             'started' => 'The exchange has started. Everyone taking part has been asked to confirm.',
+            'waiting-coordinator' => 'Your exchange is now waiting for a coordinator. Everyone will be asked to confirm once it is approved.',
+            'back-to-coordinator' => 'Because it changed, this exchange has gone back to a coordinator. Everyone will be asked to confirm once it is approved.',
             'start-failed' => 'The exchange could not be started. It needs at least one person giving time and one receiving it, and the hours must balance.',
 
             'confirmed' => 'Thank you — your participation is confirmed.',

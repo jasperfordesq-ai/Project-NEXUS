@@ -16,6 +16,13 @@ return [
         'too_many_participants' => 'Een groepsruil kan hoogstens :max personen hebben.',
         'participant_unavailable' => 'Een van deze personen kan op dit moment niet meedoen. Verwijder die persoon en probeer het opnieuw.',
     ],
+    // Shown to a coordinator deciding about an exchange.
+    'approval' => [
+        'changed' => 'De organisator heeft deze uitwisseling gewijzigd nadat je haar had geopend. Lees haar opnieuw voordat je beslist.',
+        'not_waiting' => 'Deze uitwisseling wacht niet op een beslissing. Misschien heeft iemand al beslist of heeft de organisator haar geannuleerd.',
+        'contact_not_allowed' => 'Twee van de mensen in deze uitwisseling mogen geen contact met elkaar hebben, dus deze kan zo niet worden goedgekeurd. Je kunt haar afwijzen en de organisator vertellen wat er moet veranderen.',
+        'too_long' => 'Gebruik maximaal :max tekens.',
+    ],
     'ledger' => [
         'to_fund' => 'Groepsruil ":title" — overgebleven uren naar het Gemeenschapsfonds',
     ],

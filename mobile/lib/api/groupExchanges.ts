@@ -74,6 +74,9 @@ export interface GroupExchangeDetail extends GroupExchange {
   tenant_id: number;
   listing_id: number | null;
   broker_id: number | null;
+  /** What a coordinator decided. The organiser only; null for everyone else, absent on an older server. */
+  coordinator_decision?: 'approved' | 'refused' | null;
+  /** Why a coordinator refused it, for the organiser. Only a reason when `coordinator_decision` is `refused`. */
   broker_notes: string | null;
   participants: GroupExchangeParticipant[];
   calculated_split: GroupExchangeSplitShare[];
@@ -186,7 +189,10 @@ export function previewGroupExchange(payload: PreviewGroupExchangePayload): Prom
   return api.post<{ data: GroupExchangePreview }>(`${API_V2}/group-exchanges/preview`, payload);
 }
 
-/** Organiser only, and only from a draft: everyone taking part is then asked to confirm. */
+/**
+ * Organiser only, and only from a draft. The answer's status says what happened: everyone taking part
+ * was asked to confirm, or it waits for a coordinator first (`pending_broker`).
+ */
 export function startGroupExchange(id: number): Promise<{ data: GroupExchangeDetail }> {
   return api.post<{ data: GroupExchangeDetail }>(`${API_V2}/group-exchanges/${id}/start`);
 }

@@ -92,6 +92,27 @@
     </div>
   </dl>
 
+  {# Waiting for a coordinator. Never say or hint who asked. #}
+  {% if isWaitingForCoordinator %}
+    <div class="govuk-inset-text">
+      <p class="govuk-body{{ "" if waitingProblem else " govuk-!-margin-bottom-0" }}">{{ t("group_exchanges.waiting_organiser") if isOrganizer else t("group_exchanges.waiting_participant") }}</p>
+      {# It can be changed while it waits, into something nobody can approve. #}
+      {% if waitingProblem %}<p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">{{ waitingProblem }}</p>{% endif %}
+    </div>
+  {% endif %}
+
+  {% if coordinatorRefused %}
+    <h2 class="govuk-heading-m">{{ t("group_exchanges.refused_title") }}</h2>
+    {% if refusalReason %}
+      <dl class="govuk-summary-list govuk-!-margin-bottom-8">
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t("group_exchanges.refused_reason") }}</dt>
+          <dd class="govuk-summary-list__value" dir="auto">{{ refusalReason }}</dd>
+        </div>
+      </dl>
+    {% endif %}
+  {% endif %}
+
   {# What happens next (AWID accessibility report item 16, 30 Oct 2026). #}
   {% if exchange.statusKey == "draft" or exchange.statusKey == "pending_confirmation" %}
     <h2 class="govuk-heading-m">{{ t("group_exchanges.how_title") }}</h2>
@@ -183,6 +204,7 @@
     <section aria-labelledby="start-heading" class="govuk-!-margin-top-6">
       <h2 class="govuk-heading-l" id="start-heading">{{ t("group_exchanges.start_title") }}</h2>
       <p class="govuk-body">{{ t("group_exchanges.start_body") }}</p>
+      <p class="govuk-body">{{ t("group_exchanges.start_coordinator") }}</p>
       {% if canStart %}
         <form method="post" action="{{ urlFor('/group-exchanges/' + (exchange.id | string) + '/start') }}" novalidate>
           <input type="hidden" name="_csrf" value="{{ csrfToken }}">

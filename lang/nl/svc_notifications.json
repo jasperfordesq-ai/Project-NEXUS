@@ -172,7 +172,10 @@
     "needs_confirmation": "De groepsuitwisseling \"{{title}}\" is gestart en wacht op de bevestiging van je uren.",
     "completed_credit": "Je hebt {{hours}} tijdcredits verdiend met de afgeronde uitwisseling \"{{title}}\".",
     "completed_debit": "Er zijn {{hours}} tijdcredits van je saldo afgeschreven voor de afgeronde uitwisseling \"{{title}}\".",
-    "fallback_title": "een groepsuitwisseling"
+    "fallback_title": "een groepsuitwisseling",
+    "waiting_for_approval": "De groepsuitwisseling \"{{title}}\" moet door een coördinator worden goedgekeurd voordat deze kan doorgaan.",
+    "approved": "Een coördinator heeft je groepsuitwisseling \"{{title}}\" goedgekeurd. Alle deelnemers is gevraagd om te bevestigen.",
+    "refused": "Een coördinator heeft je groepsuitwisseling \"{{title}}\" niet goedgekeurd, dus deze gaat niet door. Reden: {{reason}}"
   },
   "credit_donation": {
     "received_bell": "{{donor}} heeft je {{amount}} tijdcredits gedoneerd.",

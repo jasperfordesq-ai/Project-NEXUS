@@ -120,9 +120,9 @@ function headline(value) {
 // `pending_participants` state could not be edited. They are gone.
 //
 // Every status now has a translated label. Four of them used to fall through to
-// headline(), which produced English ("Pending Confirmation") in all eleven languages;
-// three reuse the reviewed wording already written for one-to-one exchanges, so the two
-// exchange types describe the same state the same way.
+// headline(), which produced English ("Pending Confirmation") in all eleven languages.
+// The two waiting states have wording of their own: a group exchange waits for a
+// COORDINATOR, and must never read the same as waiting for people to confirm.
 const STATUS_TAG_CLASSES = {
   draft: 'govuk-tag--grey',
   pending_participants: 'govuk-tag--yellow',
@@ -137,16 +137,19 @@ const STATUS_TAG_CLASSES = {
 const STATUS_LABEL_KEYS = {
   draft: 'group_exchanges.statuses.draft',
   pending_participants: 'group_exchanges.statuses.pending_participants',
-  pending_broker: 'exchanges.statuses.pending_broker',
+  pending_broker: 'group_exchanges.statuses.pending_broker',
   active: 'group_exchanges.statuses.active',
-  pending_confirmation: 'exchanges.statuses.pending_confirmation',
+  pending_confirmation: 'group_exchanges.statuses.pending_confirmation',
   completed: 'group_exchanges.statuses.completed',
   cancelled: 'group_exchanges.statuses.cancelled',
   disputed: 'exchanges.statuses.disputed'
 };
 
-/** Statuses in which the organiser may still change who is taking part, and start. */
+/** Statuses in which the organiser may start the exchange. */
 const OPEN_STATUSES = ['draft', 'pending_participants'];
+
+/** Statuses in which the organiser may still change who is taking part. */
+const EDITABLE_STATUSES = [...OPEN_STATUSES, 'pending_broker'];
 
 function statusDetails(status, t) {
   const normalized = trimmed(status).toLowerCase();
@@ -221,7 +224,7 @@ function profileId(profileResult) {
 
 function stateMessage(status, t) {
   const key = trimmed(status);
-  return ['created', 'participant-added', 'participant-removed', 'started', 'confirmed', 'completed', 'cancelled'].includes(key)
+  return ['created', 'participant-added', 'participant-removed', 'started', 'waiting-coordinator', 'back-to-coordinator', 'confirmed', 'completed', 'cancelled'].includes(key)
     ? t(`group_exchanges.states.${key}`)
     : '';
 }
@@ -398,7 +401,7 @@ router.get('/:id(\\d+)', asyncRoute(async (req, res) => {
   // to `isClosed` because Cancel lives in the same block and cancelling a disputed
   // exchange is a legitimate thing for an organiser to do.
   const isDisputed = exchange.statusKey === 'disputed';
-  const editable = isOrganizer && OPEN_STATUSES.includes(exchange.statusKey);
+  const editable = isOrganizer && EDITABLE_STATUSES.includes(exchange.statusKey);
   const allConfirmed = participants.length > 0 && participants.every((participant) => participant.confirmed);
 
   // 🔴 The exchange could not be STARTED from here at all — there was no /start route and
@@ -423,6 +426,9 @@ router.get('/:id(\\d+)', asyncRoute(async (req, res) => {
     && OPEN_STATUSES.includes(exchange.statusKey)
     && !(providerCount >= 1 && receiverCount >= 1);
   const isStarted = exchange.statusKey === 'pending_confirmation';
+  // Only the organiser is told that a coordinator did not approve it, and why. A server
+  // without coordinator approval sends no decision, and then nothing is shown.
+  const coordinatorRefused = isOrganizer && exchange.coordinator_decision === 'refused';
   const participantQuery = trimmed(req.query.participant_q);
   let participantResults = [];
 
@@ -489,6 +495,10 @@ router.get('/:id(\\d+)', asyncRoute(async (req, res) => {
     isClosed,
     isDisputed,
     isStarted,
+    isWaitingForCoordinator: exchange.statusKey === 'pending_broker',
+    waitingProblem: isOrganizer && typeof exchange.waiting_problem === 'string' ? exchange.waiting_problem : '',
+    coordinatorRefused,
+    refusalReason: coordinatorRefused ? trimmed(exchange.broker_notes) : '',
     canStart,
     startNeedsParticipants,
     editable,

@@ -16,6 +16,13 @@ return [
         'too_many_participants' => 'A group exchange can have at most :max people.',
         'participant_unavailable' => 'One of these people cannot take part at the moment. Remove them and try again.',
     ],
+    // Shown to a coordinator deciding about an exchange.
+    'approval' => [
+        'changed' => 'The organiser changed this exchange after you opened it. Read it again before you decide.',
+        'not_waiting' => 'This exchange is not waiting for a decision. Someone may have decided already, or the organiser may have cancelled it.',
+        'contact_not_allowed' => 'Two of the people in this exchange may not be in contact with each other, so it cannot be approved as it is. You can refuse it and tell the organiser what to change.',
+        'too_long' => 'Use :max characters or fewer.',
+    ],
     'ledger' => [
         'to_fund' => 'Group exchange ":title" — leftover hours to the community time fund',
     ],

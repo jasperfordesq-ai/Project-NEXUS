@@ -943,6 +943,33 @@ describe('adminBroker', () => {
     expect(mockPost).toHaveBeenCalledWith('/v2/admin/broker/exchanges/5/reject', { reason: 'policy breach' });
   });
 
+  it('getGroupExchanges asks for one of the three lists', async () => {
+    mockGet.mockResolvedValueOnce({ success: true, data: [] });
+    await adminBroker.getGroupExchanges({ status: 'waiting', page: 2, per_page: 20 });
+    expect(mockGet).toHaveBeenCalledWith('/v2/admin/broker/group-exchanges?status=waiting&page=2&per_page=20');
+  });
+
+  it('showGroupExchange reads one group exchange', async () => {
+    mockGet.mockResolvedValueOnce({ success: true, data: {} });
+    await adminBroker.showGroupExchange(8);
+    expect(mockGet).toHaveBeenCalledWith('/v2/admin/broker/group-exchanges/8');
+  });
+
+  it('approveGroupExchange says which version was read', async () => {
+    mockPost.mockResolvedValueOnce({ success: true, data: {} });
+    await adminBroker.approveGroupExchange(8, 'tok', 'spoke to both');
+    expect(mockPost).toHaveBeenCalledWith('/v2/admin/broker/group-exchanges/8/approve', {
+      approval_token: 'tok',
+      notes: 'spoke to both',
+    });
+  });
+
+  it('rejectGroupExchange posts the reason', async () => {
+    mockPost.mockResolvedValueOnce({ success: true, data: {} });
+    await adminBroker.rejectGroupExchange(8, 'not at a private home');
+    expect(mockPost).toHaveBeenCalledWith('/v2/admin/broker/group-exchanges/8/reject', { reason: 'not at a private home' });
+  });
+
   it('getRiskTags with no params', async () => {
     mockGet.mockResolvedValueOnce({ success: true, data: [] });
     await adminBroker.getRiskTags();

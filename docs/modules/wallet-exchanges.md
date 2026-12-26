@@ -35,6 +35,7 @@ Routes are defined in [`routes/api.php`](../../routes/api.php). Do not copy the 
 | Exchange lifecycle | `/v2/exchanges/*` | `App\Http\Controllers\Api\ExchangesController` |
 | Group exchanges | `/v2/group-exchanges/*` | `App\Http\Controllers\Api\GroupExchangeController` |
 | Broker approvals | `/v2/admin/broker/exchanges/*` | `App\Http\Controllers\Api\AdminBrokerController` |
+| Broker approvals of group exchanges | `/v2/admin/broker/group-exchanges/*` | `App\Http\Controllers\Api\BrokerGroupExchangeController` |
 
 Services:
 
@@ -106,6 +107,19 @@ The reversal follows `MarketplaceTimeCreditSettlementService::refund()`:
 - Recorded in `exchange_history` (member-visible) and `org_audit_log` (durable).
 - Reversal only; it does not re-post at a corrected figure. To amend hours: reverse,
   then record the exchange again correctly.
+
+### A group exchange that waits for a coordinator
+
+A member can ask, in their safeguarding answers, for a coordinator to look over the exchanges they arrange (trigger `requires_broker_approval`). `GroupExchangeService::start()` therefore moves the exchange to `pending_broker` instead of `pending_confirmation` when the organiser or anyone taking part has asked, or when a member's answer cannot be read. Such a member can be added to a draft like anyone else; before 26 December 2026 they were refused, and an exchange created with them was not checked.
+
+- **Waiting.** Nobody is asked to confirm, and nobody can confirm or complete. Brokers, coordinators and admins who are not in the exchange get a bell, push and email linking to `/broker/group-exchanges/{id}`. The organiser can still change or cancel it.
+- **Approve** (→ `pending_confirmation`). The body must carry `approval_token`, which stands for exactly what the coordinator read; if the organiser has changed anything since, the answer is `409 EXCHANGE_CHANGED`. The checks of `start()` run again. Everyone taking part is then asked to confirm.
+- **Refuse** (→ `cancelled`). A reason is required, and only the organiser is told it.
+- **Changes after approval.** Any real change to the people, hours, kind, title, description or listing of an exchange in `pending_confirmation` sends it back to `pending_broker` and clears every confirmation, if someone in it has asked or it has waited before. The second part is deliberate: if removing one person did not send it back while removing another did, the organiser would learn who had asked.
+- **Who may decide.** Never the organiser or anyone taking part, and such an exchange is left out of that person's list and counts. If the only coordinator is in it, somebody else has to decide or the organiser cancels.
+- **What members see.** Never who asked. `coordinator_decision` and the reason (`broker_notes`) go to the organiser only; an approval note and who decided stay with staff. Opening the coordinator's page writes one `safeguarding_preferences_viewed` entry per member who asked.
+
+The decision is stored (`broker_decision`, `broker_id`, `broker_decided_at`), not inferred from the status, and written to `org_audit_log` as `group_exchange_approved` or `group_exchange_rejected`.
 
 ## Ledger invariants
 

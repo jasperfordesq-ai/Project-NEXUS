@@ -6,6 +6,7 @@
     "filters": {
       "all": "Tous",
       "pending_confirmation": "À confirmer",
+      "pending_broker": "En attente d’un coordinateur",
       "completed": "Terminés",
       "cancelled": "Annulés",
       "label": "Afficher",
@@ -68,6 +69,7 @@
         "start": "Démarrer l’échange",
         "startTitle": "Démarrer cet échange de groupe ?",
         "startDescription": "Chacun sera invité à confirmer ses heures. Ensuite, vous ne pourrez plus ajouter ni retirer personne.",
+        "startCoordinator": "Si l’une des personnes a demandé qu’un coordinateur examine ses échanges, un coordinateur lira d’abord celui-ci. Pendant qu’il attend, vous pouvez encore le modifier.",
         "startFailed": "Nous n’avons pas pu démarrer cet échange. Veuillez réessayer.",
         "keep": "Conserver l’échange",
         "removeTitle": "Retirer {{name}} ?",
@@ -82,7 +84,6 @@
       "addPersonHours": "Heures de la personne que vous ajoutez",
       "addPersonHoursNeeded": "Indiquez d’abord ses heures, par exemple 2. Elles ne pourront plus être modifiées.",
       "addPersonWeight": "Part de l’effort de la personne que vous ajoutez",
-      "coordinatorNote": "Note d’un coordinateur",
       "next": {
         "title": "La suite",
         "needPeople": "Ajoutez au moins une personne qui donne du temps et une personne qui en reçoit. Vous pourrez ensuite démarrer l’échange.",
@@ -96,10 +97,16 @@
         "completedOn": "Clôturé le {{date}}. Les heures ont été gagnées et payées.",
         "completed": "Clôturé. Les heures ont été gagnées et payées.",
         "cancelled": "Cet échange a été annulé. Aucune heure n’a été gagnée ni payée.",
-        "coordinator": "Un coordinateur doit examiner cet échange. Contactez votre communauté si vous avez une question."
+        "coordinator": "Un coordinateur doit examiner cet échange. Contactez votre communauté si vous avez une question.",
+        "waitingOrganiser": "Une personne de cet échange a demandé qu’un coordinateur examine ses échanges. Il aura lieu dès qu’un coordinateur l’aura approuvé, et chacun sera alors invité à confirmer ses heures.",
+        "waitingChange": "Vous pouvez encore ajouter ou retirer des personnes, ou annuler l’échange.",
+        "waitingOthers": "Cet échange attend qu’un coordinateur l’examine. Vous n’avez rien à faire pour le moment.",
+        "refused": "Un coordinateur n’a pas approuvé cet échange, il a donc été annulé. Aucune heure n’a été gagnée ni payée.",
+        "refusedReason": "Motif : {{reason}}"
       },
       "done": {
         "start": "Démarré. Tout le monde a été invité à confirmer.",
+        "waiting": "Cet échange attend maintenant un coordinateur.",
         "confirm": "Vos heures sont confirmées.",
         "complete": "Échange clôturé.",
         "cancel": "Échange annulé.",

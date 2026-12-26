@@ -459,6 +459,19 @@ describe('NewGroupExchangeRoute', () => {
     });
   });
 
+  // A repeated create answers with the exchange as it is now, which may have been started since.
+  it('opens the exchange, which says what it waits for, when the answer is waiting for a coordinator', async () => {
+    mockCreateGroupExchange.mockResolvedValueOnce({ data: { id: 55, status: 'pending_broker' } });
+    const screen = render(<NewGroupExchangeRoute />);
+    fireEvent.changeText(screen.getByPlaceholderText('e.g. Community garden workday'), 'Community garden workday');
+    fireEvent.press(kindRadio(screen, 'Share equally'));
+    fireEvent.changeText(screen.getByPlaceholderText('e.g. 6'), '6');
+    await addTwoPeople(screen);
+    await settle();
+    fireEvent.press(screen.getByText('Create exchange'));
+    await waitFor(() => expect(mockRouterReplace).toHaveBeenCalledWith({ pathname: '/(modals)/group-exchange-detail', params: { id: '55' } }));
+  });
+
   it('creates a workshop with each person\'s own hours and the session length as the total', async () => {
     const screen = render(<NewGroupExchangeRoute />);
     fireEvent.changeText(screen.getByPlaceholderText('e.g. Community garden workday'), 'Pottery class');

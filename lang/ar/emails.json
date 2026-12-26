@@ -4,7 +4,13 @@
     "start_title": "حان وقت التأكيد",
     "view_exchange": "مراجعة التبادل",
     "completed_subject": "اكتمل التبادل الجماعي: {{title}}",
-    "completed_title": "اكتمل التبادل"
+    "completed_title": "اكتمل التبادل",
+    "approval_subject": "تبادل جماعي في انتظار الموافقة: {{title}}",
+    "approval_body": "طلب أحد المشاركين في هذا التبادل الجماعي أن يطّلع منسق على تبادلاته. لن يتم التبادل حتى يوافق عليه أحد المنسقين.",
+    "approved_subject": "تمت الموافقة: {{title}}",
+    "approved_title": "تمت الموافقة على التبادل",
+    "refused_subject": "لم تتم الموافقة: {{title}}",
+    "refused_title": "لم تتم الموافقة على التبادل"
   },
   "gdpr_request": {
     "subject": "لقد استلمنا طلبك بشأن البيانات",

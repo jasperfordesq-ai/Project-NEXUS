@@ -4,7 +4,13 @@
     "start_title": "Hora de confirmar",
     "view_exchange": "Revisar el intercambio",
     "completed_subject": "Intercambio grupal completado: {{title}}",
-    "completed_title": "Intercambio completado"
+    "completed_title": "Intercambio completado",
+    "approval_subject": "Intercambio grupal pendiente de aprobación: {{title}}",
+    "approval_body": "Alguien de este intercambio grupal pidió que un coordinador revisara sus intercambios. No seguirá adelante hasta que un coordinador lo apruebe.",
+    "approved_subject": "Aprobado: {{title}}",
+    "approved_title": "Intercambio aprobado",
+    "refused_subject": "No aprobado: {{title}}",
+    "refused_title": "Intercambio no aprobado"
   },
   "gdpr_request": {
     "subject": "Hemos recibido tu solicitud de datos",

@@ -4,7 +4,13 @@
     "start_title": "Czas na potwierdzenie",
     "view_exchange": "Zobacz wymianę",
     "completed_subject": "Wymiana grupowa zakończona: {{title}}",
-    "completed_title": "Wymiana zakończona"
+    "completed_title": "Wymiana zakończona",
+    "approval_subject": "Wymiana grupowa czeka na zatwierdzenie: {{title}}",
+    "approval_body": "Ktoś z tej wymiany grupowej poprosił, aby koordynator sprawdzał jego wymiany. Wymiana nie odbędzie się, dopóki koordynator jej nie zatwierdzi.",
+    "approved_subject": "Zatwierdzono: {{title}}",
+    "approved_title": "Wymiana zatwierdzona",
+    "refused_subject": "Nie zatwierdzono: {{title}}",
+    "refused_title": "Wymiana niezatwierdzona"
   },
   "gdpr_request": {
     "subject": "Otrzymaliśmy Twoje żądanie dotyczące danych",

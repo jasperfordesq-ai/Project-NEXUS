@@ -340,6 +340,9 @@ describe('CreateGroupExchangePage — kinds', () => {
         ],
       }),
     );
+    // Creating only saves a draft. It never starts the exchange, so it can never be the
+    // moment an exchange begins to wait for a coordinator.
+    expect(vi.mocked(api.post).mock.calls.some(([url]) => url.endsWith('/start'))).toBe(false);
   });
 
   it('ignores a preview answer that arrives after a newer one', async () => {

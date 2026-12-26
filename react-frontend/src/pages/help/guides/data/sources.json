@@ -127,9 +127,13 @@
   },
   "brokers/broker_group_activities/broker_group_exchange_basics": {
     "sources": [
+      "app/Http/Controllers/Api/BrokerGroupExchangeController.php",
       "app/Http/Controllers/Api/GroupExchangeController.php",
+      "app/Services/GroupExchangeApprovalService.php",
       "app/Services/GroupExchangeService.php",
       "react-frontend/public/locales/en/group_exchanges.json",
+      "react-frontend/src/broker/pages/GroupExchangeDetailPage.tsx",
+      "react-frontend/src/broker/pages/GroupExchangesPage.tsx",
       "react-frontend/src/pages/group-exchanges/CreateGroupExchangePage.tsx",
       "react-frontend/src/pages/group-exchanges/GroupExchangeDetailPage.tsx",
       "react-frontend/src/routes/AppRoutes.tsx",

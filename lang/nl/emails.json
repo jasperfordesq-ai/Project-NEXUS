@@ -4,7 +4,13 @@
     "start_title": "Tijd om te bevestigen",
     "view_exchange": "Uitwisseling bekijken",
     "completed_subject": "Groepsuitwisseling voltooid: {{title}}",
-    "completed_title": "Uitwisseling voltooid"
+    "completed_title": "Uitwisseling voltooid",
+    "approval_subject": "Groepsuitwisseling wacht op goedkeuring: {{title}}",
+    "approval_body": "Iemand in deze groepsuitwisseling heeft gevraagd of een coördinator zijn of haar uitwisselingen wil bekijken. Deze gaat pas door als een coördinator haar goedkeurt.",
+    "approved_subject": "Goedgekeurd: {{title}}",
+    "approved_title": "Uitwisseling goedgekeurd",
+    "refused_subject": "Niet goedgekeurd: {{title}}",
+    "refused_title": "Uitwisseling niet goedgekeurd"
   },
   "gdpr_request": {
     "subject": "We hebben je gegevensverzoek ontvangen",

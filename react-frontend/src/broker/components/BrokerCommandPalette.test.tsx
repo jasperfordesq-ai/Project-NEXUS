@@ -11,7 +11,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { createMockContexts } from '@/test/mock-contexts';
 
 const mockNavigate = vi.hoisted(() => vi.fn());
-const mockHasFeature = vi.hoisted(() => vi.fn(() => true));
+const mockHasFeature = vi.hoisted(() => vi.fn((_feature: string) => true));
 const mockUsersList = vi.hoisted(() => vi.fn());
 const mockGetMessages = vi.hoisted(() => vi.fn());
 const mockHelpSearch = vi.hoisted(() => vi.fn(() => [] as unknown[]));
@@ -239,7 +239,18 @@ describe('BrokerCommandPalette', () => {
       expect(screen.getByRole('option', { name: /dashboard/i })).toBeInTheDocument();
     });
     expect(screen.queryByRole('option', { name: /suggested matches/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: /exchanges/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /^exchanges/i })).not.toBeInTheDocument();
+    // Group exchanges are a feature of their own.
+    expect(screen.getByRole('option', { name: /group exchanges/i })).toBeInTheDocument();
+  });
+
+  it('hides group exchanges when that feature is off', async () => {
+    mockHasFeature.mockImplementation((f: string) => f !== 'group_exchanges');
+    renderPalette();
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: /^exchanges/i })).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('option', { name: /group exchanges/i })).not.toBeInTheDocument();
   });
 
   it('shows a no-results message for a nonsense query', async () => {
