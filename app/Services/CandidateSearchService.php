@@ -24,9 +24,11 @@ class CandidateSearchService
      *
      * @param array $filters Supported keys: keywords, skills (array), location, limit, offset
      * @param int   $tenantId
+     * @param int|null $viewerId Who is looking. A candidate and somebody they have a block
+     *                           with, in either direction, are not shown to each other (F-742).
      * @return array{items: array, total: int}
      */
-    public function search(array $filters, int $tenantId): array
+    public function search(array $filters, int $tenantId, ?int $viewerId = null): array
     {
         $limit = min((int) ($filters['limit'] ?? 20), 100);
         $offset = max((int) ($filters['offset'] ?? 0), 0);
@@ -46,6 +48,10 @@ class CandidateSearchService
                 'last_login_at',
                 'bio'
             );
+
+        if ($viewerId !== null) {
+            BlockUserService::applyBilateralExclusion($query, $tenantId, $viewerId);
+        }
 
         // Keyword search: search bio, skills, headline, resume_summary
         if (!empty($filters['keywords'])) {
@@ -118,10 +124,15 @@ class CandidateSearchService
      *
      * @param int $userId
      * @param int $tenantId
+     * @param int|null $viewerId Who is looking: the same rule as search() (F-742).
      * @return array|null
      */
-    public function getCandidateProfile(int $userId, int $tenantId): ?array
+    public function getCandidateProfile(int $userId, int $tenantId, ?int $viewerId = null): ?array
     {
+        if ($viewerId !== null && BlockUserService::isBlockedEither($viewerId, $userId)) {
+            return null;
+        }
+
         $user = DB::table('users')
             ->where('id', $userId)
             ->where('tenant_id', $tenantId)

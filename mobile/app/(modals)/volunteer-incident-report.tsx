@@ -36,8 +36,8 @@ import { useAppToast } from '@/components/ui/AppToast';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { withRouteGate } from '@/components/withRouteGate';
 import { describeApiError } from '@/lib/api/describeApiError';
-import { getMembers, type Member } from '@/lib/api/members';
 import {
+  findIncidentPeople,
   getIncidentReportOptions,
   getMyIncidents,
   INCIDENT_DESCRIPTION_MAX,
@@ -47,6 +47,7 @@ import {
   myIncidentItems,
   reportIncident,
   volunteerSwitchOn,
+  type IncidentPerson,
   type IncidentSeverity,
   type IncidentType,
 } from '@/lib/api/volunteeringVolunteer';
@@ -121,7 +122,7 @@ function IncidentReportContent() {
   const [category, setCategory] = useState('');
   const [person, setPerson] = useState<{ id: number; name: string } | null>(null);
   const [personQuery, setPersonQuery] = useState('');
-  const [personResults, setPersonResults] = useState<Member[] | null>(null);
+  const [personResults, setPersonResults] = useState<IncidentPerson[] | null>(null);
   const [personSearchError, setPersonSearchError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const pending = useRef(false);
@@ -147,10 +148,10 @@ function IncidentReportContent() {
   const runSearch = useCallback(async (query: string) => {
     const request = ++searchRequest.current;
     try {
-      const response = await getMembers(0, query);
+      const people = await findIncidentPeople(query);
       if (request !== searchRequest.current) return;
       const self = user?.id ?? null;
-      setPersonResults((response.data ?? []).filter((member) => member.id !== self));
+      setPersonResults(people.filter((member) => member.id !== self));
       setPersonSearchError(null);
     } catch (err) {
       if (request !== searchRequest.current) return;
@@ -172,8 +173,8 @@ function IncidentReportContent() {
     searchTimer.current = setTimeout(() => { void runSearch(query); }, SEARCH_DEBOUNCE_MS);
   }
 
-  function choosePerson(member: Member) {
-    setPerson({ id: member.id, name: member.name || member.first_name });
+  function choosePerson(member: IncidentPerson) {
+    setPerson({ id: member.id, name: member.name });
     setPersonQuery('');
     setPersonResults(null);
   }
@@ -379,10 +380,10 @@ function IncidentReportContent() {
                       className="justify-start"
                       onPress={() => choosePerson(member)}
                       testID={`incident-person-${member.id}`}
-                      accessibilityLabel={t('volunteeringVolunteer:incident.personPick', { name: member.name || member.first_name })}
+                      accessibilityLabel={t('volunteeringVolunteer:incident.personPick', { name: member.name })}
                     >
-                      <Avatar uri={member.avatar ?? member.avatar_url ?? undefined} name={member.name || member.first_name} size={24} decorative />
-                      <HeroButton.Label>{member.name || member.first_name}</HeroButton.Label>
+                      <Avatar uri={member.avatar_url ?? undefined} name={member.name} size={24} decorative />
+                      <HeroButton.Label>{member.name}</HeroButton.Label>
                     </HeroButton>
                   ))}
                 </>

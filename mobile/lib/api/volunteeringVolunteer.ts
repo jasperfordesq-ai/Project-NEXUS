@@ -378,6 +378,18 @@ export function getIncidentReportOptions(): Promise<{ data: IncidentReportOption
   return api.get<{ data: IncidentReportOptions }>(`${API_V2}/volunteering/incidents/report-options`);
 }
 
+/** Somebody a report may be about. */
+export interface IncidentPerson { id: number; name: string; avatar_url?: string | null }
+
+/**
+ * The members of that name a report may be about. Not the member search: that leaves out
+ * anyone the reporter has a block with, and a block must never keep somebody out of a report.
+ */
+export async function findIncidentPeople(name: string): Promise<IncidentPerson[]> {
+  const response = await api.get<{ data?: { people?: IncidentPerson[] } }>(`${API_V2}/volunteering/incidents/report-options`, { person: name });
+  return response.data?.people ?? [];
+}
+
 export interface IncidentReportPayload {
   title: string;
   description: string;

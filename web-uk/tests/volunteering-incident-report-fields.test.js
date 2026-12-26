@@ -133,8 +133,12 @@ function createApp() {
  * Reads succeed (report options included unless `optionsError` is given); the incident
  * POST resolves unless `postError` is given.
  */
-function mockApi({ optionsError = null, postError = null, incidents = [] } = {}) {
+function mockApi({ optionsError = null, postError = null, incidents = [], people = PEOPLE, peopleError = null } = {}) {
   api.callVolunteeringApi.mockImplementation(async (token, method, apiPath) => {
+    if (method === 'GET' && apiPath.startsWith(PEOPLE_SEARCH)) {
+      if (peopleError) throw peopleError;
+      return { data: { people } };
+    }
     if (method === 'GET' && apiPath === '/incidents/report-options') {
       if (optionsError) throw optionsError;
       return REPORT_OPTIONS;
@@ -151,6 +155,12 @@ function mockApi({ optionsError = null, postError = null, incidents = [] } = {})
     }
     throw new api.ApiError('unexpected call', 500, {});
   });
+}
+
+const PEOPLE_SEARCH = '/incidents/report-options?person=';
+
+function peopleSearches() {
+  return api.callVolunteeringApi.mock.calls.map(([, , apiPath]) => apiPath).filter((apiPath) => apiPath.startsWith(PEOPLE_SEARCH));
 }
 
 function incidentPosts() {
@@ -489,7 +499,9 @@ describe('who the report is about', () => {
     expect(post.headers.location).not.toContain('Sam');
 
     const page = await agent.get(`${MOUNT}/incidents?tab=incidents`);
-    expect(api.searchUsers).toHaveBeenCalledWith('test-token', 'Sam', { limit: 10 });
+    // The report's own search: member search leaves out anyone the reporter has a block with.
+    expect(peopleSearches()).toEqual([`${PEOPLE_SEARCH}Sam`]);
+    expect(api.searchUsers).not.toHaveBeenCalled();
     expect(page.text).toContain('id="subject_user_id-61"');
     expect(page.text).toContain('Sam Rivers');
     expect(page.text).toContain('id="subject_user_id-62"');
@@ -549,12 +561,12 @@ describe('who the report is about', () => {
   it('asks for at least two letters before searching', async () => {
     const post = await findPerson(request.agent(createApp()), { person_q: 'S' });
     expect(post.headers.location).toBe(`${MOUNT}/incidents?status=incident-person-search-short&tab=incidents`);
-    expect(api.searchUsers).not.toHaveBeenCalled();
+    expect(peopleSearches()).toHaveLength(0);
     expect(incidentPosts()).toHaveLength(0);
   });
 
   it('says so when nobody matches', async () => {
-    api.searchUsers.mockResolvedValue({ data: { items: [] } });
+    mockApi({ people: [] });
     const agent = request.agent(createApp());
     await findPerson(agent, { person_q: 'Nobody' });
     const page = await agent.get(`${MOUNT}/incidents?tab=incidents`);
@@ -563,7 +575,7 @@ describe('who the report is about', () => {
   });
 
   it('still lets the report be sent when the search fails', async () => {
-    api.searchUsers.mockRejectedValue(new api.ApiError('service unavailable', 503, {}));
+    mockApi({ peopleError: new api.ApiError('service unavailable', 503, {}) });
     const agent = request.agent(createApp());
     await findPerson(agent, { person_q: 'Sam' });
     const page = await agent.get(`${MOUNT}/incidents?tab=incidents`);

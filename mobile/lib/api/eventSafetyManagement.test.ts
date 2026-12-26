@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 import { api, ApiResponseError } from './client';
 import { getEventSafety } from './eventSafety';
-import { saveEventSafetyDraft, publishEventSafety, archiveEventSafety, getEventSafetyReviews, recordEventSafetyReview, withdrawEventSafetyReview } from './eventSafetyManagement';
+import { findSafetyReviewSubjects, saveEventSafetyDraft, publishEventSafety, archiveEventSafety, getEventSafetyReviews, recordEventSafetyReview, withdrawEventSafetyReview } from './eventSafetyManagement';
 jest.mock('./client', () => ({ ...jest.requireActual('./client'), api: { get: jest.fn(), put: jest.fn(), post: jest.fn(), delete: jest.fn() } }));
 const safety = require('../../../contracts/events/v2/event-safety.json');
 const headers = { 'X-Events-Contract': '2', 'X-Event-Safety-Contract': '1', 'Idempotency-Key': 'safety-key' };
@@ -62,6 +62,13 @@ it('negotiates contracts and requests the exact review page, accepting a server 
 it.each([{ page: 2 }, { per_page: 26 }, { total: 0 }, { items: [item, item] }, { guardian_email: 'hidden@example.test' }, { items: [{ ...item, private_notes: 'not supported' }] }])('rejects misleading or overexposed review data %j', async change => {
   jest.mocked(api.get).mockResolvedValue({ data: { ...page, ...change } });
   await expect(getEventSafetyReviews(101)).rejects.toMatchObject({ code: 'EVENT_SAFETY_CONTRACT_DRIFT' });
+});
+it('finds who a review may be about through the event, and keeps only their id and name', async () => {
+  jest.mocked(api.get).mockResolvedValue({ data: { people: [{ id: 9, name: 'Alex', email: 'hidden@example.test' }] } });
+  expect(await findSafetyReviewSubjects(101, ' Alex ')).toEqual([{ id: 9, name: 'Alex' }]);
+  expect(api.get).toHaveBeenCalledWith('/api/v2/events/101/safety/reviews', { person: 'Alex' }, { headers: { 'X-Events-Contract': '2', 'X-Event-Safety-Contract': '1' } });
+  jest.mocked(api.get).mockResolvedValue({ data: { people: [{ id: 0, name: 'Nobody' }] } });
+  await expect(findSafetyReviewSubjects(101, 'Alex')).rejects.toMatchObject({ code: 'EVENT_SAFETY_CONTRACT_DRIFT' });
 });
 it('records a reviewed decision and withdraws it with the expected version in the DELETE body', async () => {
   jest.mocked(api.post).mockResolvedValue({ data: page });

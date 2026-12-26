@@ -84,6 +84,17 @@ export async function getEventSafetyReviews(eventId: number, page = 1, perPage =
   const response = await api.get<unknown>(`${API_V2}/events/${eventId}/safety/reviews`, { page: String(page), per_page: String(perPage) }, eventSafetyRequestOptions());
   return reviews(response, page, perPage);
 }
+const subjects = z.object({ data: z.object({ people: z.array(z.object({ id, name: z.string() })).max(10) }) });
+export type SafetyReviewSubject = z.infer<typeof subjects>['data']['people'][number];
+/**
+ * Who a review may be about. Not the member search: that leaves out anyone the organiser has a
+ * block with, and a block must never keep a safety decision from being recorded.
+ */
+export async function findSafetyReviewSubjects(eventId: number, name: string): Promise<SafetyReviewSubject[]> {
+  identity(eventId);
+  const response = await api.get<unknown>(`${API_V2}/events/${eventId}/safety/reviews`, { person: name.trim() }, eventSafetyRequestOptions());
+  return input(subjects, response).data.people;
+}
 /** Mutation responses are the current first review page, not an immutable receipt. */
 export async function recordEventSafetyReview(eventId: number, payload: SafetyReviewInput, key: string) {
   identity(eventId, key);

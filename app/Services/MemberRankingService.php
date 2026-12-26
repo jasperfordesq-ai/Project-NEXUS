@@ -75,10 +75,7 @@ class MemberRankingService
         if ($search === '') {
             $cached = Cache::get($cacheKey);
             if ($cached !== null) {
-                return [
-                    'items' => array_slice($cached, $offset, $limit),
-                    'total' => count($cached),
-                ];
+                return $this->pageFor($viewerId, $cached, $offset, $limit);
             }
         }
 
@@ -325,10 +322,25 @@ class MemberRankingService
             }
         }
 
-        return [
-            'items' => array_slice($ranked, $offset, $limit),
-            'total' => count($ranked),
-        ];
+        return $this->pageFor($viewerId, $ranked, $offset, $limit);
+    }
+
+    /**
+     * One page of a ranking as this viewer may see it: nobody they have a block
+     * with, in either direction (F-745). The kept ranking holds everybody and the
+     * block is asked about each time, so blocking and unblocking show at once.
+     *
+     * @param array<int, array<string, mixed>> $ranked
+     * @return array{items: array<int, array<string, mixed>>, total: int}
+     */
+    private function pageFor(?int $viewerId, array $ranked, int $offset, int $limit): array
+    {
+        $blocked = $viewerId ? array_flip(BlockUserService::getBlockedPairIds($viewerId)) : [];
+        if ($blocked !== []) {
+            $ranked = array_values(array_filter($ranked, static fn (array $member): bool => ! isset($blocked[$member['user_id']])));
+        }
+
+        return ['items' => array_slice($ranked, $offset, $limit), 'total' => count($ranked)];
     }
 
     /**

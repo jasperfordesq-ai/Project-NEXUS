@@ -28,6 +28,7 @@ import {
   emergencyAlertItems,
   getEmergencyAlerts,
   getGroupReservations,
+  findIncidentPeople,
   getIncidentReportOptions,
   getMyGroupsForReservation,
   getMyIncidents,
@@ -167,6 +168,9 @@ describe('safeguarding concerns', () => {
   it('loads the report options and the member\'s own reports', async () => {
     await getIncidentReportOptions();
     expect(api.get).toHaveBeenLastCalledWith('/api/v2/volunteering/incidents/report-options');
+    jest.mocked(api.get).mockResolvedValueOnce({ data: { people: [{ id: 9, name: 'Ada' }] } });
+    expect(await findIncidentPeople('Ada')).toEqual([{ id: 9, name: 'Ada' }]);
+    expect(api.get).toHaveBeenLastCalledWith('/api/v2/volunteering/incidents/report-options', { person: 'Ada' });
     await getMyIncidents();
     expect(api.get).toHaveBeenLastCalledWith('/api/v2/volunteering/incidents');
     const item = { id: 1 } as never;

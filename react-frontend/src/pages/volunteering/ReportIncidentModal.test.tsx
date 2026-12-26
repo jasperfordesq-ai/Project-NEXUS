@@ -54,10 +54,10 @@ const OPTIONS = {
 
 function mockGet(options: unknown = OPTIONS, members: unknown = [{ id: 1, name: 'Reporter' }, { id: 42, name: 'Sam Jones' }]) {
   vi.mocked(api.get).mockImplementation(async (url: string) => {
-    if (url.startsWith('/v2/volunteering/incidents/report-options')) {
+    if (url.startsWith('/v2/volunteering/incidents/report-options?person=')) return { success: true, data: { people: members } };
+    if (url === '/v2/volunteering/incidents/report-options') {
       return options instanceof Error ? Promise.reject(options) : { success: true, data: options };
     }
-    if (url.startsWith('/v2/users?')) return { success: true, data: members };
     return { success: false };
   });
 }

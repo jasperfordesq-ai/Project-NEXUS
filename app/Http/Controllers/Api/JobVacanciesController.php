@@ -2150,7 +2150,7 @@ class JobVacanciesController extends BaseApiController
             $filters['location'] = $this->query('location');
         }
 
-        $result = $this->candidateService->search($filters, $tenantId);
+        $result = $this->candidateService->search($filters, $tenantId, $userId);
 
         return $this->respondWithData($result);
     }
@@ -2170,7 +2170,7 @@ class JobVacanciesController extends BaseApiController
 
         $tenantId = TenantContext::getId();
 
-        $profile = $this->candidateService->getCandidateProfile($id, $tenantId);
+        $profile = $this->candidateService->getCandidateProfile($id, $tenantId, $userId);
 
         if (!$profile) {
             return $this->respondWithError('RESOURCE_NOT_FOUND', __('api.job_candidate_not_found'), null, 404);

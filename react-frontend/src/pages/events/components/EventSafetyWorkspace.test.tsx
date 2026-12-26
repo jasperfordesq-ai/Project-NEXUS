@@ -118,6 +118,23 @@ describe('EventSafetyWorkspace', () => {
     vi.clearAllMocks();
   });
 
+  it('finds who a review is about through the event, where a block hides nobody (F-745)', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(eventSafetyApi, 'get').mockResolvedValue({ success: true, data: safetyFixture() });
+    vi.spyOn(eventSafetyApi, 'reviews').mockResolvedValue({ success: true, data: reviewsFixture(1) });
+    const subjects = vi.spyOn(eventSafetyApi, 'reviewSubjects').mockResolvedValue({
+      success: true,
+      data: { people: [{ id: 91, name: 'Blocked Bo', avatar_url: null }] },
+    });
+    renderEventComponent(<EventSafetyWorkspace eventId={42} />);
+
+    await user.type(await screen.findByRole('textbox', { name: /member/i }), 'Bo');
+    await user.click(await screen.findByRole('button', { name: /Blocked Bo/ }));
+
+    expect(subjects).toHaveBeenLastCalledWith(42, 'Bo', expect.anything());
+    expect(screen.getByText('Blocked Bo')).toBeInTheDocument();
+  });
+
   it('keeps unsaved requirement edits while paging through safety reviews (B11)', async () => {
     const user = userEvent.setup();
     const get = vi.spyOn(eventSafetyApi, 'get').mockResolvedValue({ success: true, data: safetyFixture() });

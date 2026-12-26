@@ -23,14 +23,12 @@ jest.mock('@/lib/hooks/useTenant', () => ({ usePrimaryColor: () => '#06f', useTe
 jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: mockUserId } }) }));
 jest.mock('@/lib/api/events', () => ({ getEvent: jest.fn() }));
 jest.mock('@/lib/api/eventSafety', () => ({ ...jest.requireActual('@/lib/api/eventSafety'), getEventSafety: jest.fn() }));
-jest.mock('@/lib/api/eventSafetyManagement', () => ({ ...jest.requireActual('@/lib/api/eventSafetyManagement'), getEventSafetyReviews: jest.fn() }));
-jest.mock('@/lib/api/eventPeople', () => ({ searchEventInviteMembers: jest.fn() }));
+jest.mock('@/lib/api/eventSafetyManagement', () => ({ ...jest.requireActual('@/lib/api/eventSafetyManagement'), getEventSafetyReviews: jest.fn(), findSafetyReviewSubjects: jest.fn() }));
 jest.mock('@/lib/eventSafetyOperation', () => ({ loadSafetyOperation: jest.fn(), executeSafetyOperation: jest.fn(), recoverSafetyOperation: jest.fn(), discardRejectedSafetyOperation: jest.fn() }));
 import Screen, { draftFromForm, formFromSafety, parseAge } from './event-safety';
 import { getEvent } from '@/lib/api/events';
 import { getEventSafety } from '@/lib/api/eventSafety';
-import { getEventSafetyReviews } from '@/lib/api/eventSafetyManagement';
-import { searchEventInviteMembers as search } from '@/lib/api/eventPeople';
+import { findSafetyReviewSubjects as search, getEventSafetyReviews } from '@/lib/api/eventSafetyManagement';
 import { loadSafetyOperation as load, executeSafetyOperation as execute, recoverSafetyOperation as recover, discardRejectedSafetyOperation as discard } from '@/lib/eventSafetyOperation';
 import { ApiResponseError } from '@/lib/api/client';
 import { useUnsavedChangesGuard } from '@/lib/hooks/useUnsavedChangesGuard';
@@ -168,6 +166,7 @@ it('records a confirmed review for the selected member and withdraws with the de
   const view = await ready();
   fireEvent.changeText(view.getByLabelText('Find a member'), 'New');
   fireEvent.press(await view.findByLabelText('Select New member · Member #10'));
+  expect(search).toHaveBeenLastCalledWith(7, 'New');
   fireEvent.press(view.getByLabelText('Remove from event'));
   fireEvent.press(view.getByLabelText('Conduct violation'));
   fireEvent.press(view.getByText('Save review decision'));

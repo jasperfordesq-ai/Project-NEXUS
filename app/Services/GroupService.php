@@ -2042,6 +2042,12 @@ class GroupService
         // profile and member directory (group owners are not exempt).
         $viewerIsPlatformAdmin = MemberProfileVisibility::viewerSeesSurnames($viewerUserId);
 
+        // F-749: an ordinary member does not find somebody they have a block with,
+        // in either direction. Whoever runs the group works from the whole list.
+        if ($viewerUserId !== null && ! $viewerCanManageMembers) {
+            BlockUserService::applyBilateralExclusion($query, $tenantId, $viewerUserId);
+        }
+
         if ($role) {
             $query->where('group_members.role', $role);
         }

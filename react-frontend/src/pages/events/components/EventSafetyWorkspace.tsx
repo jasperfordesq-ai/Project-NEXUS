@@ -35,7 +35,7 @@ import {
   type EventSafetyReviews,
   type ParticipationReviewRequest,
 } from '@/lib/event-safety-api';
-import { eventsApi, type EventMemberSearchResult } from '@/lib/events-api';
+import { type EventMemberSearchResult } from '@/lib/events-api';
 import { explainedApiError } from '@/lib/explained-api-error';
 import type { ApiErrorDetail } from '@/lib/api';
 import { getFormattingLocale, resolveAvatarUrl, resolveUserDisplayName } from '@/lib/helpers';
@@ -201,7 +201,7 @@ export function EventSafetyWorkspace({ eventId }: { eventId: number }) {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       setMemberSearchState('loading');
-      void eventsApi.searchMembers(memberQuery, { signal: controller.signal })
+      void eventSafetyApi.reviewSubjects(eventId, memberQuery, { signal: controller.signal })
         .then((response) => {
           if (controller.signal.aborted) return;
           if (!response.success || !response.data) {
@@ -209,7 +209,7 @@ export function EventSafetyWorkspace({ eventId }: { eventId: number }) {
             setMemberSearchState('error');
             return;
           }
-          setMemberResults(response.data);
+          setMemberResults(response.data.people);
           setMemberSearchState('ready');
         })
         .catch((caught: unknown) => {
@@ -224,7 +224,7 @@ export function EventSafetyWorkspace({ eventId }: { eventId: number }) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [memberQuery, selectedMember]);
+  }, [eventId, memberQuery, selectedMember]);
 
   const runSafetyMutation = async (
     action: string,

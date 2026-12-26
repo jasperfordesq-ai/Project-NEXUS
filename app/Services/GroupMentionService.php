@@ -167,11 +167,15 @@ class GroupMentionService
         $searchTerm = '%' . $query . '%';
         $seesSurnames = \App\Support\Names\NameAudience::mayFindBySurname();
 
-        $results = DB::table('group_members as gm')
+        $members = DB::table('group_members as gm')
             ->join('users as u', function ($join) use ($tenantId) {
                 $join->on('gm.user_id', '=', 'u.id')
                     ->where('u.tenant_id', '=', $tenantId);
-            })
+            });
+        // F-749: naming somebody across a block tells nobody, so do not offer them.
+        BlockUserService::applyBilateralExclusion($members, (int) $tenantId, $viewerId, 'u.id');
+
+        $results = $members
             ->where('gm.tenant_id', $tenantId)
             ->where('gm.group_id', $groupId)
             ->where('gm.status', 'active')

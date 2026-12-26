@@ -50,6 +50,13 @@ const eventSafetyVersionSchema = z.object({
   published_at: nullableTimestamp,
 }).strict();
 
+const eventSafetyReviewSubjectSchema = z.object({
+  id: z.number().int().positive(),
+  name: z.string(),
+  avatar_url: z.string().nullable().optional(),
+});
+export type EventSafetyReviewSubject = z.infer<typeof eventSafetyReviewSubjectSchema>;
+
 export const eventSafetySchema = z.object({
   contract_version: z.literal(EVENT_SAFETY_CONTRACT_VERSION),
   event_id: z.number().int().positive(),
@@ -315,6 +322,24 @@ export const eventSafetyApi = {
       endpoint,
       await api.get(endpoint, withContract(options)),
       eventSafetyReviewsSchema,
+    );
+  },
+
+  /**
+   * Who a review may be about. Not the member search: that leaves out anyone the
+   * organiser has a block with, and a block must never keep a safety decision from
+   * being recorded.
+   */
+  async reviewSubjects(
+    eventId: number,
+    name: string,
+    options?: RequestOptions,
+  ): Promise<ApiResponse<{ people: EventSafetyReviewSubject[] }>> {
+    const endpoint = `/v2/events/${eventId}/safety/reviews?${new URLSearchParams({ person: name.trim() })}`;
+    return parseEventSafetyResponse(
+      endpoint,
+      await api.get(endpoint, withContract(options)),
+      z.object({ people: z.array(eventSafetyReviewSubjectSchema) }),
     );
   },
 

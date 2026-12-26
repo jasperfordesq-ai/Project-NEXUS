@@ -186,8 +186,21 @@ final class EventSafetyController extends BaseApiController
         ));
     }
 
+    /** The reviews of an event; with `?person=`, the members of that name a review may be about. */
     public function reviews(int $id): JsonResponse
     {
+        $person = request()->query('person');
+        if (is_string($person)) {
+            $this->rateLimit('event_safety_review_people', 60, 60);
+            try {
+                return $this->privateResponse($this->respondWithData([
+                    'people' => $this->projection->reviewSubjects($id, $this->actor(), $this->getUserId(), $person),
+                ]));
+            } catch (EventSafetyException $exception) {
+                return $this->safetyError($exception);
+            }
+        }
+
         $page = $this->positiveInteger(request()->query('page', 1));
         $perPage = $this->positiveInteger(request()->query('per_page', 25));
         if ($page === null || $perPage === null) {

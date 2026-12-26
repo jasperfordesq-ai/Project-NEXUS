@@ -1820,6 +1820,12 @@ class UsersController extends BaseApiController
             $params = array_merge($params, $profileParams);
         }
 
+        // F-745: nobody the viewer has a block with, in either direction. The
+        // ranked list above gets the same from MemberRankingService.
+        [$blockSql, $blockParams] = BlockUserService::blockedPairSql((int) $viewerId, 'u.id');
+        $whereClause .= $blockSql;
+        $params = array_merge($params, $blockParams);
+
         $totalCount = (int) DB::selectOne("SELECT COUNT(*) as total FROM users u WHERE $whereClause", $params)->total;
 
         $sql = "SELECT u.id,
@@ -2000,14 +2006,15 @@ class UsersController extends BaseApiController
         if ($profileSql !== '') {
             $listed[] = "($profileSql)";
         }
-        $listedSql = implode(' AND ', $listed);
+        [$blockSql, $blockParams] = BlockUserService::blockedPairSql((int) $viewerId, 'u.id');
+        $listedSql = implode(' AND ', $listed) . $blockSql;
 
         $row = DB::selectOne(
             "SELECT COUNT(*) AS community_total,
                     SUM(CASE WHEN $listedSql THEN 1 ELSE 0 END) AS directory_total
              FROM users u
              WHERE $where",
-            array_merge($profileParams, $params)
+            array_merge($profileParams, $blockParams, $params)
         );
 
         $config   = OnboardingConfigService::getConfig($tenantId);

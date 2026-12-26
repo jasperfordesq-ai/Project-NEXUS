@@ -15,6 +15,7 @@ use App\Services\VolunteerWellbeingService;
 use App\Services\Volunteering\WellbeingSettingsService;
 use App\Services\VolunteerEmergencyAlertService;
 use App\Services\SafeguardingService;
+use App\Services\UserService;
 use App\Services\Volunteering\IncidentAccess;
 use App\Core\TenantContext;
 use App\Support\Authorization\AdminTier;
@@ -657,12 +658,24 @@ class VolunteerWellbeingController extends BaseApiController
     /**
      * What a member may tie an incident report to: this community's active
      * organisations and their opportunities. Names only — the form needs
-     * nothing else.
+     * nothing else. With `?person=`, the members of that name it may be about
+     * instead: {@see UserService::findForSafetyRecord()}.
      */
     public function incidentReportOptions(): JsonResponse
     {
         $this->ensureFeature();
-        $this->getUserId();
+        $userId = $this->getUserId();
+
+        $person = $this->query('person');
+        if (is_string($person)) {
+            // Asked for as somebody types, like member search.
+            $this->rateLimit('vol_incident_report_people', 60, 60);
+
+            return $this->respondWithData([
+                'people' => UserService::findForSafetyRecord($userId, $person),
+            ]);
+        }
+
         $this->rateLimit('vol_incident_report_options', 30, 60);
 
         return $this->respondWithData(

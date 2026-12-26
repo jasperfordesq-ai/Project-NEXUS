@@ -31,8 +31,7 @@ import { useSafetyOperations } from '@/lib/hooks/useSafetyOperations';
 import { useUnsavedChangesGuard } from '@/lib/hooks/useUnsavedChangesGuard';
 import { getEvent } from '@/lib/api/events';
 import { getEventSafety, type EventSafety } from '@/lib/api/eventSafety';
-import { getEventSafetyReviews, safetyReviewDecisions, safetyReviewReasons, type SafetyReviews, type SafetyRequirementDraft } from '@/lib/api/eventSafetyManagement';
-import { searchEventInviteMembers, type EventInviteMember } from '@/lib/api/eventPeople';
+import { findSafetyReviewSubjects, getEventSafetyReviews, safetyReviewDecisions, safetyReviewReasons, type SafetyReviews, type SafetyReviewSubject, type SafetyRequirementDraft } from '@/lib/api/eventSafetyManagement';
 import { ApiResponseError } from '@/lib/api/client';
 import { isRefusalStatus } from '@/lib/api/refusal';
 import { dateLocale } from '@/lib/utils/dateLocale';
@@ -141,7 +140,7 @@ export function SafetyWorkspace({ eventId, tenantId, userId }: { eventId: number
   // Review form
   const [query, setQuery] = useState('');
   const [subject, setSubject] = useState<Subject | null>(null);
-  const [results, setResults] = useState<EventInviteMember[]>([]);
+  const [results, setResults] = useState<SafetyReviewSubject[]>([]);
   const [searchState, setSearchState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [decision, setDecision] = useState<Decision>('deny');
   const [reason, setReason] = useState<Reason>('safety_review');
@@ -180,18 +179,18 @@ export function SafetyWorkspace({ eventId, tenantId, userId }: { eventId: number
     if (!permitted || !canReview || subject || query.trim().length < 2) return;
     const timer = setTimeout(() => {
       setSearchState('loading');
-      void searchEventInviteMembers(query).then(members => { if (!cancelled) { setResults(members); setSearchState('success'); } })
+      void findSafetyReviewSubjects(eventId, query).then(members => { if (!cancelled) { setResults(members); setSearchState('success'); } })
         .catch(() => { if (!cancelled) setSearchState('error'); });
     }, 300);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [query, subject, permitted, canReview]);
+  }, [eventId, query, subject, permitted, canReview]);
   const durableAction = saved && saved.status !== 'acknowledged' ? saved.intent.action : null;
   useUnsavedChangesGuard({ isDirty: operation.busy || (formDirty && durableAction !== 'draft') || (Boolean(query || subject) && durableAction !== 'review'),
     isSaving: operation.busy, confirm, title: t('common:unsavedChanges.title'), message: t('common:unsavedChanges.message'),
     discardLabel: t('common:unsavedChanges.discard'), cancelLabel: t('common:buttons.cancel') });
 
-  const memberName = (member: EventInviteMember) => {
-    const display = member.name?.trim() || [member.first_name, member.last_name].filter(Boolean).join(' ').trim();
+  const memberName = (member: SafetyReviewSubject) => {
+    const display = member.name.trim();
     const identifier = m('member_fallback', { id: member.id });
     return display ? `${display} · ${identifier}` : identifier;
   };

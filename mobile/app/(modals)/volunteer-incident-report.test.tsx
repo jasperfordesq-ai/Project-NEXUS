@@ -112,17 +112,16 @@ const mockShowToast = jest.fn();
 jest.mock('@/components/ui/AppToast', () => ({
   useAppToast: () => ({ show: mockShowToast, hide: jest.fn(), isToastVisible: false }),
 }));
-jest.mock('@/lib/api/members', () => ({ getMembers: jest.fn() }));
 jest.mock('@/lib/api/volunteeringVolunteer', () => ({
   ...jest.requireActual('@/lib/api/volunteeringVolunteer'),
+  findIncidentPeople: jest.fn(),
   getIncidentReportOptions: jest.fn(),
   getMyIncidents: jest.fn(),
   reportIncident: jest.fn(),
 }));
 
 import IncidentReportScreen from './volunteer-incident-report';
-import { getIncidentReportOptions, getMyIncidents, reportIncident } from '@/lib/api/volunteeringVolunteer';
-import { getMembers } from '@/lib/api/members';
+import { findIncidentPeople, getIncidentReportOptions, getMyIncidents, reportIncident } from '@/lib/api/volunteeringVolunteer';
 import { ApiResponseError } from '@/lib/api/client';
 
 const LONG = 'Something happened at the shift that worried me a lot.';
@@ -143,7 +142,7 @@ beforeEach(() => {
     data: { items: [{ id: 3, title: 'Earlier report', incident_type: 'concern', description: 'x', status: 'investigating', severity: 'low', category: 'general', incident_date: '2026-09-01', created_at: '2026-09-01T10:00:00Z', organization_name: 'Green Spaces' }], total: 1 },
   });
   jest.mocked(reportIncident).mockResolvedValue({ data: { id: 42, status: 'open' } });
-  jest.mocked(getMembers).mockResolvedValue({ data: [{ id: 9, name: 'Ada Member', first_name: 'Ada', tagline: null }, { id: 7, name: 'Me', first_name: 'Me', tagline: null }], meta: { total_items: 2, per_page: 20, offset: 0, has_more: false } } as never);
+  jest.mocked(findIncidentPeople).mockResolvedValue([{ id: 9, name: 'Ada Member' }, { id: 7, name: 'Me' }]);
 });
 
 describe('IncidentReportScreen', () => {
@@ -192,7 +191,7 @@ describe('IncidentReportScreen', () => {
     fireEvent.changeText(getByTestId('incident-category'), 'equipment');
 
     fireEvent.changeText(getByTestId('incident-person-search'), 'Ada');
-    await waitFor(() => expect(getMembers).toHaveBeenCalledWith(0, 'Ada'));
+    await waitFor(() => expect(findIncidentPeople).toHaveBeenCalledWith('Ada'));
     await waitFor(() => expect(getByTestId('incident-person-9')).toBeTruthy());
     fireEvent.press(getByTestId('incident-person-9'));
     await waitFor(() => expect(getByText('About Ada Member')).toBeTruthy());

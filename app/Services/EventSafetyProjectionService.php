@@ -117,6 +117,33 @@ final class EventSafetyProjectionService
     }
 
     /**
+     * Who a review may be about, for the name an organiser typed. Not the member
+     * search: {@see UserService::findForSafetyRecord()}.
+     *
+     * @return list<array{id:int,name:string,avatar_url:?string}>
+     */
+    public function reviewSubjects(int $eventId, User|int $actor, int $viewerId, string $typed): array
+    {
+        $this->authorizeReviewer($eventId, $actor);
+
+        return UserService::findForSafetyRecord($viewerId, $typed);
+    }
+
+    /** Only whoever manages the event may read or start reviews. Returns the community's id. */
+    private function authorizeReviewer(int $eventId, User|int $actor): int
+    {
+        $this->assertSchema();
+        $tenantId = $this->support->tenantId();
+        $event = $this->support->concreteEvent($tenantId, $eventId);
+        $this->support->authorizeManager(
+            $this->support->activeActor($tenantId, $actor, false, 'event_safety_actor_not_active'),
+            $event,
+        );
+
+        return $tenantId;
+    }
+
+    /**
      * Return the controlled participation-review ledger. This is not a member
      * directory and intentionally contains only subjects with a durable review.
      *
@@ -133,16 +160,7 @@ final class EventSafetyProjectionService
         int $page = 1,
         int $perPage = 25,
     ): array {
-        $this->assertSchema();
-        $tenantId = $this->support->tenantId();
-        $event = $this->support->concreteEvent($tenantId, $eventId);
-        $persistedActor = $this->support->activeActor(
-            $tenantId,
-            $actor,
-            false,
-            'event_safety_actor_not_active',
-        );
-        $this->support->authorizeManager($persistedActor, $event);
+        $tenantId = $this->authorizeReviewer($eventId, $actor);
         $page = max(1, $page);
         $maximum = max(1, min(100, (int) config('events.safety.max_review_page_size', 50)));
         $perPage = max(1, min($maximum, $perPage));

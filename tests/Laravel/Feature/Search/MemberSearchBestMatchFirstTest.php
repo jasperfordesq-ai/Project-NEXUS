@@ -207,6 +207,24 @@ final class MemberSearchBestMatchFirstTest extends TestCase
         $this->assertSame([0 => [$hall->id], 1 => [], 2 => []], \App\Services\SearchService::memberMatches('st marys zorbly hall', $this->testTenantId));
     }
 
+    /** F-745, F-749: blocks are asked about after the engine has answered, without a short list. */
+    public function test_nobody_with_a_block_is_found_or_suggested_from_the_engine(): void
+    {
+        [$viewer, $people] = $this->town();
+        $this->engineFinds($people);
+        \App\Services\BlockUserService::block($viewer->id, $people[0]);
+        \App\Services\BlockUserService::block($people[1], $viewer->id);
+        Sanctum::actingAs($viewer);
+
+        foreach (['/v2/users?limit=3&q=Zorbly', '/v2/users/search?limit=3&q=Zorbly'] as $url) {
+            $found = array_column($this->people($url), 'id');
+            $this->assertCount(3, $found, $url);
+            $this->assertSame([], array_intersect($found, [$people[0], $people[1]]), $url);
+        }
+        $suggested = $this->apiGet('/v2/search/suggestions?limit=3&q=Zorbly')->assertOk()->json('data.users');
+        $this->assertSame([$people[2], $people[3], $people[4]], array_column($suggested, 'id'));
+    }
+
     /** @return array{0: User, 1: list<int>, 2: User} who is looking, twelve people from the town of Zorbly, and the organisation */
     private function town(): array
     {

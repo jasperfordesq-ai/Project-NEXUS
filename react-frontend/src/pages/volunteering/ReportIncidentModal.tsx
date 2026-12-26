@@ -119,10 +119,12 @@ export function ReportIncidentModal({ isOpen, onClose, onReported }: ReportIncid
     searchAbortRef.current = controller;
     try {
       setIsSearching(true);
-      const res = await api.get<MemberResult[]>(`/v2/users?q=${encodeURIComponent(query)}&limit=10`);
+      // Not the member search: that leaves out anyone the reporter has a block
+      // with, and a block must never keep somebody out of a report.
+      const res = await api.get<{ people?: MemberResult[] }>(`/v2/volunteering/incidents/report-options?person=${encodeURIComponent(query)}`);
       if (controller.signal.aborted) return;
-      if (res.success && Array.isArray(res.data)) {
-        setPersonResults(res.data.filter((m) => m.id !== user?.id).map((m) => ({ id: m.id, name: m.name })));
+      if (res.success && Array.isArray(res.data?.people)) {
+        setPersonResults(res.data.people.filter((m) => m.id !== user?.id).map((m) => ({ id: m.id, name: m.name })));
       }
     } catch (err) {
       if (controller.signal.aborted) return;

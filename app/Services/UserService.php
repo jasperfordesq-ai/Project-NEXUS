@@ -361,9 +361,12 @@ class UserService
      * Search users, best match first: the same people, in the same order, as the
      * member directory finds.
      *
+     * Nobody finds a member they have a block with, in either direction (F-745),
+     * unless `$despiteBlocks`: {@see self::findForSafetyRecord()}.
+     *
      * @return array{items: array, cursor: string|null, has_more: bool}
      */
-    public static function search(string $term, int $limit = 20, ?int $viewerId = null): array
+    public static function search(string $term, int $limit = 20, ?int $viewerId = null, bool $despiteBlocks = false): array
     {
         $limit = min($limit, 100);
         $found = SearchService::searchUsersStatic($term, (int) TenantContext::getId());
@@ -393,7 +396,15 @@ class UserService
 
         // Apply onboarding visibility gating
         OnboardingConfigService::applyVisibilityScope($query);
-        MemberProfileVisibility::applyToQuery($query, TenantContext::getId(), $viewerId);
+        [$profileSql, $profileParams] = MemberProfileVisibility::sqlCondition((int) TenantContext::getId(), $viewerId);
+        // Blocking ends a connection, so "connections only" would hide the very person.
+        $blocked = $despiteBlocks ? BlockUserService::getBlockedPairIds((int) $viewerId) : [];
+        if ($profileSql !== '') {
+            $query->where(fn (Builder $q) => $q->whereRaw("($profileSql)", $profileParams)->orWhereIn('id', $blocked));
+        }
+        if (! $despiteBlocks) {
+            BlockUserService::applyBilateralExclusion($query, (int) TenantContext::getId(), (int) $viewerId);
+        }
 
         $items = $query->get();
 
@@ -407,6 +418,29 @@ class UserService
             'cursor'   => $hasMore && $items->isNotEmpty() ? base64_encode((string) $items->last()->id) : null,
             'has_more' => $hasMore,
         ];
+    }
+
+    /**
+     * Whom a safety record may be about: an incident report, or an organiser's
+     * decision to keep somebody out of an event. The people the viewer's own
+     * member search finds, and also anybody they have a block with in either
+     * direction. A block keeps two members out of each other's searches (F-745);
+     * it must not keep either of them out of a safety record. Only a name and a
+     * picture, to tell two people of the same name apart.
+     *
+     * @return list<array{id:int,name:string,avatar_url:?string}>
+     */
+    public static function findForSafetyRecord(int $viewerId, string $typed): array
+    {
+        $typed = trim($typed);
+        $people = [];
+        foreach ($typed === '' ? [] : self::search($typed, 11, $viewerId, true)['items'] as $member) {
+            if ((int) $member['id'] !== $viewerId) {
+                $people[] = ['id' => (int) $member['id'], 'name' => UserDisplayName::resolve($member), 'avatar_url' => $member['avatar_url'] ?? null];
+            }
+        }
+
+        return array_slice($people, 0, 10);
     }
 
     /**
@@ -1278,6 +1312,7 @@ class UserService
 
         // F-081: connections-only profiles appear only to their connections.
         MemberProfileVisibility::applyToQuery($query, (int) $tenantId, $currentUserId, 'users', $viewerIsAdmin);
+        BlockUserService::applyBilateralExclusion($query, (int) $tenantId, (int) $currentUserId);
 
         $total = (clone $query)->toBase()->getCountForPagination();
 

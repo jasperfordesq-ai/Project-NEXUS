@@ -1780,21 +1780,20 @@ function latestPossibleToday(now = Date.now()) {
 
 /**
  * Members a report may be about, for the "Is this about a particular person?" search.
- * The reporter is left out: a report is about someone else. Names only — the search
- * endpoint already hides surnames from non-admin viewers.
+ * The reporter is left out: a report is about someone else. Not the member search: that
+ * leaves out anyone the reporter has a block with, and a block must never keep somebody
+ * out of a report.
  */
 async function searchIncidentPeople(req, token, query) {
   const [found, profile] = await Promise.all([
-    searchUsers(token, query, { limit: 10 }),
+    callApi(token, 'GET', `/incidents/report-options?person=${encodeURIComponent(query)}`),
     getRequestProfile(req, token).catch(() => null)
   ]);
   const self = dataFrom(profile);
   const selfId = positiveInteger(self && self.id);
-  return collectionFrom(found)
-    .map((row) => ({
-      id: positiveInteger(row?.id),
-      name: trimmed(row?.name) || [trimmed(row?.first_name), trimmed(row?.last_name)].filter(Boolean).join(' ')
-    }))
+  const people = dataFrom(found)?.people;
+  return (Array.isArray(people) ? people : [])
+    .map((row) => ({ id: positiveInteger(row?.id), name: trimmed(row?.name) }))
     .filter((row) => row.id && row.name && row.id !== selfId);
 }
 

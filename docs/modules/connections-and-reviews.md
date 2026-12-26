@@ -105,7 +105,7 @@ Connection suggestions are ranked by: mutual connections × 5, shared groups × 
 
 ### Interplay with blocking
 
-`ConnectionService::request()` checks `user_blocks` bidirectionally before inserting a new request. If either user has blocked the other, the request returns a 422. `ConnectionSuggestionController::suggestions()` also filters blocked users from suggestion results. See `docs/modules/members-and-gdpr.md` for the block mechanism.
+`ConnectionService::request()` checks `user_blocks` bidirectionally before inserting a new request. If either user has blocked the other, the request returns a 422. `ConnectionSuggestionController::suggestions()` also filters blocked users from suggestion results. Every member-facing search for people leaves out both sides of a block (`BlockUserService::applyBilateralExclusion()` or `blockedPairSql()`); a new one must too. The exception is naming somebody in a safety record, which uses `UserService::findForSafetyRecord()`. See `docs/modules/members-and-gdpr.md` for the block mechanism.
 
 ## Member reviews
 

@@ -1750,13 +1750,19 @@ class SearchService
         ])->getHits();
         $listings = $this->visibleListingHits($listings, (int) $tenantId, $viewerId);
 
+        // F-749: nobody the viewer has a block with, in either direction. The
+        // engine knows nothing of blocks, so ask it for that many more people.
+        $blocked = $viewerId ? array_flip(BlockUserService::getBlockedPairIds($viewerId)) : [];
         $userHits = $client->index('users')->search($term, [
             'filter'               => "tenant_id = {$tenantId} AND status != 'banned' AND status != 'suspended'",
-            'limit'                => $limit,
+            'limit'                => $limit + min(count($blocked), 50),
             'attributesToRetrieve' => ['id', 'first_name', 'last_name', 'avatar_url', 'organization_name', 'profile_type'],
             ...self::userSearchScope(),
         ])->getHits();
-        $userHits = $this->visibleUserHits($userHits, (int) $tenantId);
+        $userHits = array_slice(array_filter(
+            $this->visibleUserHits($userHits, (int) $tenantId),
+            static fn (array $hit): bool => ! isset($blocked[(int) $hit['id']]),
+        ), 0, $limit);
         $users = array_map(function (array $h) {
             $name = ($h['profile_type'] ?? '') === 'organisation' && !empty($h['organization_name'])
                 ? $h['organization_name']
@@ -1826,6 +1832,7 @@ class SearchService
             })
             ->whereNotIn('status', ['banned', 'suspended']);
         MemberDirectoryVisibility::applyToEloquent($userQuery, (int) TenantContext::getId());
+        BlockUserService::applyBilateralExclusion($userQuery, (int) TenantContext::getId(), (int) $viewerId);
 
         $users = $userQuery
             ->select('id', 'first_name', 'last_name', 'avatar_url', 'organization_name', 'profile_type')
