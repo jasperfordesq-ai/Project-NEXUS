@@ -24,8 +24,9 @@ use App\Services\AI\AiTurnTraceService;
 use App\Services\AI\AiUserMemoryService;
 use App\Services\AI\Tools\ToolRegistry;
 use App\Services\AiSupportContextService;
+use App\Support\Events\EventLocalStart;
+use App\Support\Events\EventSearchVisibility;
 use App\Support\Wallet\MemberExchange;
-use App\Support\WithheldAuthor;
 
 /**
  * AiChatController -- AI chat endpoints (chat, stream, history, conversations,
@@ -831,10 +832,6 @@ TXT;
         try {
             $aiProvider = $this->aiServiceFactory->getProvider();
             $prompt = $this->buildNewsletterPrompt($type, $context);
-
-            if ($type === 'content') {
-                \Illuminate\Support\Facades\Log::warning("AI Newsletter Prompt (first 2000 chars): " . substr($prompt, 0, 2000));
-            }
 
             $messages = [
                 ['role' => 'system', 'content' => $this->getNewsletterSystemPrompt()],
@@ -1895,10 +1892,24 @@ EOT;
         }
 
         try {
-            // upcoming() is a query scope; tenant filter is applied by HasTenantScope
-            // (== $tenantId here). Execute it (was returning an unexecuted Builder).
-            $upcomingEvents = Event::upcoming()->tap(static fn ($q) => WithheldAuthor::exclude($q, 'events.user_id'))
-                ->limit(5)->get()->all();
+            // A newsletter goes to every member, so only what every member may see:
+            // no viewer, whatever the administrator who asked for it can open.
+            // A repeating event is given once, as its next date.
+            if (TenantContext::hasFeature('events')) {
+                $dates = Event::query()->where('events.start_time', '>=', now())
+                    // Put off is not going ahead, though the site still lists it.
+                    ->where(static fn ($q) => $q->whereNull('events.operational_status')->orWhere('events.operational_status', 'scheduled'));
+                EventSearchVisibility::applyToEloquent($dates, $tenantId);
+                EventSearchVisibility::applyAudienceToEloquent($dates, $tenantId, null);
+                $dates->select('events.id')->selectRaw(
+                    'ROW_NUMBER() OVER (PARTITION BY COALESCE(NULLIF(events.parent_event_id, 0), events.id) ORDER BY events.start_time, events.id) AS place'
+                );
+                $upcomingEvents = Event::query()
+                    ->joinSub($dates, 'next_date', 'next_date.id', '=', 'events.id')
+                    ->where('next_date.place', 1)
+                    ->orderBy('events.start_time')->orderBy('events.id')
+                    ->limit(5)->get('events.*')->all();
+            }
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::warning("Newsletter AI: Error fetching events - " . $e->getMessage());
         }
@@ -1998,7 +2009,7 @@ EOT;
         if ($eventCount > 0) {
             foreach ($data['upcoming_events'] as $event) {
                 $title = htmlspecialchars($event['title'] ?? 'Untitled');
-                $date = \Carbon\Carbon::parse($event['start_time'] ?? 'now')
+                $date = EventLocalStart::of($event['start_time'] ?? 'now', $event['timezone'] ?? null, $this->getTenantId())
                     ->locale(\App\I18n\FormattingLocale::carbon())
                     ->isoFormat('dddd, LL');
                 $organizer = htmlspecialchars($event['organizer_name'] ?? 'Community');

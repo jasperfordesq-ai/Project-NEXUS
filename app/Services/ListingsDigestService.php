@@ -10,6 +10,7 @@ use App\Core\TenantContext;
 use App\Http\Controllers\Api\NotificationUnsubscribeController;
 use App\I18n\LocaleContext;
 use App\Services\ListingsDigest\ListingsDigestEmail;
+use App\Support\Events\EventLocalStart;
 use Carbon\CarbonImmutable;
 use App\Support\WithheldAuthor;
 use Illuminate\Support\Facades\DB;
@@ -689,7 +690,13 @@ class ListingsDigestService
         return $item;
     }
 
-    /** @return list<array<string, string>> */
+    /**
+     * A repeating event takes one place, as its next date that is going ahead.
+     * Its first row is only the pattern the dates were made from: nobody can
+     * sign up on it, so it is never listed.
+     *
+     * @return list<array<string, string>>
+     */
     private function upcomingEvents(int $tenantId, CarbonImmutable $now): array
     {
         if (!self::featureOn('events')) {
@@ -697,12 +704,12 @@ class ListingsDigestService
         }
 
         try {
-            $rows = DB::table('events')
+            $dates = DB::table('events')
                 ->where('tenant_id', $tenantId)
                 ->tap(static fn ($q) => WithheldAuthor::exclude($q, 'events.user_id'))
                 ->whereNull('group_id')
                 ->where(function ($q) {
-                    $q->whereNull('parent_event_id')->orWhere('parent_event_id', 0);
+                    $q->whereNull('is_recurring_template')->orWhere('is_recurring_template', 0);
                 })
                 ->where(function ($q) {
                     $q->whereNull('status')->orWhere('status', 'active');
@@ -715,9 +722,14 @@ class ListingsDigestService
                 })
                 ->where('start_time', '>', $now->toDateTimeString())
                 ->where('start_time', '<', $now->addDays(self::EVENT_HORIZON_DAYS)->toDateTimeString())
+                ->select(['id', 'title', 'start_time', 'timezone', 'all_day', 'location', 'is_online'])
+                ->selectRaw('ROW_NUMBER() OVER (PARTITION BY COALESCE(NULLIF(parent_event_id, 0), id) ORDER BY start_time, id) AS place');
+            $rows = DB::query()->fromSub($dates, 'next_date')
+                ->where('place', 1)
                 ->orderBy('start_time')
+                ->orderBy('id')
                 ->limit(self::EVENT_LIMIT)
-                ->get(['id', 'title', 'start_time', 'location', 'is_online']);
+                ->get();
         } catch (\Throwable $e) {
             Log::warning('ListingsDigest: could not read events', ['tenant_id' => $tenantId, 'error' => $e->getMessage()]);
 
@@ -727,7 +739,7 @@ class ListingsDigestService
         $locale = app()->getLocale() ?: 'en';
         $events = [];
         foreach ($rows as $row) {
-            $start = CarbonImmutable::parse((string) $row->start_time)->locale($locale);
+            $start = EventLocalStart::of((string) $row->start_time, $row->timezone, $tenantId)->locale($locale);
             $where = (int) $row->is_online === 1
                 ? (string) __('emails_listings.listings_digest.online')
                 : trim((string) ($row->location ?? ''));
@@ -736,7 +748,7 @@ class ListingsDigestService
                 'url' => self::url('/events/' . (int) $row->id),
                 'month' => $start->translatedFormat('M'),
                 'day' => $start->format('j'),
-                'when' => trim($start->translatedFormat('D H:i') . ($where !== '' ? ' · ' . $where : '')),
+                'when' => trim($start->translatedFormat((int) $row->all_day === 1 ? 'D' : 'D H:i') . ($where !== '' ? ' · ' . $where : '')),
             ];
         }
 
