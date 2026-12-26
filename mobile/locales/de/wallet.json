@@ -112,7 +112,7 @@
     "failed": "Fehlgeschlagen"
   },
   "federation": {
-    "credit": "Föderation Kredit",
+    "credit": "Verbund-Gutschrift",
     "partnerCredit": "{{partner}} Kredit"
   },
   "transactionDetail": {

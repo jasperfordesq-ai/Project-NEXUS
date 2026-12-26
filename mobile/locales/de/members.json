@@ -168,7 +168,7 @@
     "events": "Veranstaltungen",
     "trustStatus": "Vertrauensstatus",
     "trustStatusHint": "Prüfkennzeichnungen werden aus dem System zur Mitgliederprüfung geladen.",
-    "federatedTrustHint": "Vertrauensinformationen aus der Föderation werden von der Partnergemeinschaft bereitgestellt, wenn sie verfügbar sind.",
+    "federatedTrustHint": "Vertrauensinformationen aus dem Verbund werden von der Partnergemeinschaft bereitgestellt, wenn sie verfügbar sind.",
     "memberListings": "Inserate des Mitglieds",
     "noListings": "Noch keine öffentlichen Inserate.",
     "offer": "Angebot",

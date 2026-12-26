@@ -16,10 +16,10 @@
   },
   "hub": {
     "eyebrow": "Partnergemeinschaften",
-    "heroTitle": "Föderations-Hub",
+    "heroTitle": "Verbund-Hub",
     "heroDescription": "Verbinden Sie sich mit vertrauenswürdigen Zeitbanken, entdecken Sie Verbundmitglieder und tauschen Sie sich über Partnergemeinschaften aus.",
-    "statusActive": "Föderation aktiv",
-    "statusInactive": "Föderation inaktiv",
+    "statusActive": "Verbund aktiv",
+    "statusInactive": "Verbund inaktiv",
     "shortActive": "Aktiv",
     "shortInactive": "Inaktiv",
     "statPartners": "Partner",
@@ -30,7 +30,7 @@
     "partnerCommunities": "Partnergemeinschaften",
     "recentActivity": "Letzte Aktivität",
     "noPartnersYet": "Noch keine Partnergemeinden",
-    "noPartnersDescription": "Genehmigte Föderationspartner werden hier angezeigt, sobald Ihre Community eine Verbindung herstellt.",
+    "noPartnersDescription": "Genehmigte Verbundpartner werden hier angezeigt, sobald Ihre Community eine Verbindung herstellt.",
     "noActivityYet": "Noch keine Aktivität",
     "noActivityDescription": "Communityübergreifende Nachrichten, Partnerschaften und Austausch werden hier angezeigt.",
     "memberCount": "{{count}}-Mitglied",
@@ -44,7 +44,7 @@
       },
       "members": {
         "title": "Mitglieder",
-        "description": "Verbund suchen Mitglieder"
+        "description": "Verbundmitglieder suchen"
       },
       "connections": {
         "title": "Verbindungen",
@@ -108,8 +108,8 @@
     "partnerSince": "Partner seit {{date}}",
     "partnerSinceLabel": "Partner seit",
     "connectedDate": "Verbunden {{date}}",
-    "level": "Föderationsebene",
-    "levelUnknown": "Föderationspartner",
+    "level": "Verbundebene",
+    "levelUnknown": "Verbundpartner",
     "levelDiscovery": "Entdeckung",
     "levelSocial": "Sozial",
     "levelEconomic": "Wirtschaftlich",
@@ -127,8 +127,8 @@
     "browseGroups": "Gruppen durchsuchen",
     "browseEvents": "Veranstaltungen durchsuchen",
     "openMessages": "Nachrichten öffnen",
-    "federationSettings": "Föderationseinstellungen",
-    "browseNetwork": "Zurück zur Föderation",
+    "federationSettings": "Verbundeinstellungen",
+    "browseNetwork": "Zurück zum Verbund",
     "retry": "Wiederholen",
     "permissionProfiles": "Profile",
     "permissionMessaging": "Nachrichten",
@@ -141,11 +141,11 @@
   },
   "directory": {
     "tryAgain": "Erneut versuchen",
-    "backToHub": "Zurück zum Föderations-Hub",
+    "backToHub": "Zurück zum Verbund-Hub",
     "optIn": {
-      "title": "Sie nehmen noch nicht an der Föderation teil",
-      "description": "Die Föderation ist in Ihrer Community verfügbar, Ihr Profil gehört aber noch nicht dazu. Richten Sie sie ein, um Partner-Communities zu durchsuchen und von deren Mitgliedern gefunden zu werden.",
-      "action": "Föderation einrichten"
+      "title": "Sie nehmen noch nicht am Verbund teil",
+      "description": "Der Verbund ist in Ihrer Community verfügbar, Ihr Profil gehört aber noch nicht dazu. Richten Sie ihn ein, um Partner-Communities zu durchsuchen und von deren Mitgliedern gefunden zu werden.",
+      "action": "Verbund einrichten"
     },
     "resultsCount": "{{count}} Ergebnis",
     "resultsCount_one": "{{count}} Ergebnis",
@@ -160,22 +160,22 @@
     },
     "partners": {
       "eyebrow": "Partnercommunities",
-      "title": "Föderationspartner",
-      "subtitle": "Verbundene Zeitbanken durchsuchen und ihre Föderationsprofile öffnen.",
+      "title": "Verbundpartner",
+      "subtitle": "Verbundene Zeitbanken durchsuchen und ihre Verbundprofile öffnen.",
       "emptyTitle": "Noch keine Partnergemeinden",
-      "emptyDescription": "Genehmigte Föderationspartner werden angezeigt hier.",
+      "emptyDescription": "Genehmigte Verbundpartner werden hier angezeigt.",
       "loadMore": "Weitere Partner laden"
     },
     "members": {
       "eyebrow": "Verbundverzeichnis",
-      "title": "Verbundene Mitglieder",
+      "title": "Verbundmitglieder",
       "subtitle": "Mitglieder aus Partner-Communities finden und Community-übergreifende Gespräche starten.",
       "search": "Mitglieder suchen...",
       "skillsSearch": "Nach Fähigkeiten filtern...",
       "emptyTitle": "Keine Verbundmitglieder gefunden",
       "emptyDescription": "Versuchen Sie eine andere Suche oder schauen Sie noch einmal vorbei, wenn weitere Partner ihre Verzeichnisse teilen.",
       "unavailableTitle": "Verbundmitgliederverzeichnis ist nicht aktiviert",
-      "unavailableDescription": "Föderation ist für diesen Mandanten aktiv, aber die Funktion für gemeinschaftsübergreifende Profile ist deaktiviert. Ein Community-Administrator muss Verbundprofile aktivieren, bevor Mitglieder aufgelistet werden können.",
+      "unavailableDescription": "Der Verbund ist für diesen Mandanten aktiv, aber die Funktion für gemeinschaftsübergreifende Profile ist deaktiviert. Ein Community-Administrator muss Verbundprofile aktivieren, bevor Mitglieder aufgelistet werden können.",
       "memberFallback": "Mitglied",
       "viewProfile": "Profil anzeigen",
       "message": "Nachricht",
@@ -189,7 +189,7 @@
     },
     "connections": {
       "eyebrow": "Gemeinschaftsübergreifende Kontakte",
-      "title": "Föderationsverbindungen",
+      "title": "Verbindungen im Verbund",
       "subtitle": "Verwalten Sie Mitglieder, mit denen Sie über Partnerzeitbanken hinweg verbunden sind.",
       "tabs": {
         "accepted": "Verbunden",
@@ -199,7 +199,7 @@
       "empty": {
         "accepted": {
           "title": "Noch keine verbundenen Mitglieder",
-          "description": "Verbundmitglieder durchsuchen und senden Verbindungsanfragen."
+          "description": "Verbundmitglieder durchsuchen und Verbindungsanfragen senden."
         },
         "pending_received": {
           "title": "Keine wartenden Anfragen",
@@ -235,8 +235,8 @@
       "emptyDescription": "Nachrichten mit Partner-Communities werden hier angezeigt.",
       "emptyForPartnerTitle": "Noch keine Nachrichten mit diesem Partner",
       "emptyForPartnerDescription": "Beginnen Sie mit einem Verbundmitgliedsprofil oder löschen Sie den Community-Filter, um alle Konversationen anzuzeigen.",
-      "unavailableTitle": "Verbundnachrichten sind nicht verfügbar aktiviert",
-      "unavailableDescription": "Föderation ist für diesen Mandanten aktiv, aber Community-übergreifendes Messaging ist deaktiviert. Ein Community-Administrator muss Verbundnachrichten aktivieren, bevor Konversationen verwendet werden können.",
+      "unavailableTitle": "Verbundnachrichten sind nicht aktiviert",
+      "unavailableDescription": "Der Verbund ist für diesen Mandanten aktiv, aber Community-übergreifendes Messaging ist deaktiviert. Ein Community-Administrator muss Verbundnachrichten aktivieren, bevor Konversationen verwendet werden können.",
       "unknownSender": "Community-Mitglied",
       "delivered": "zugestellt",
       "composeEyebrow": "Neue Verbundnachricht",
@@ -245,10 +245,10 @@
       "federated": "Verbundmitglied",
       "noRecipient": "Wählen Sie ein Verbundmitglied aus, bevor Sie eine Nachricht senden.",
       "recipientSearch": "Empfänger suchen",
-      "recipientSearchPlaceholder": "Verbund suchen Mitglieder...",
+      "recipientSearchPlaceholder": "Verbundmitglieder suchen...",
       "selectRecipient": "Nachricht an {{name}}",
       "changeRecipient": "Empfänger ändern",
-      "noRecipientsFound": "Keine föderierten Mitglieder gefunden.",
+      "noRecipientsFound": "Keine Verbundmitglieder gefunden.",
       "recipientSearchFailed": "Die Mitgliedersuche ist gerade nicht möglich.",
       "recipientSearchRetry": "Erneut versuchen",
       "subject": "Betreff",
@@ -259,7 +259,7 @@
       "sentTitle": "Nachricht gesendet",
       "sentDescription": "Ihre Nachricht an {{name}} wurde zugestellt.",
       "sendFailedTitle": "Nachricht nicht gesendet",
-      "sendFailedDescription": "Bitte überprüfen Sie, ob Federation Messaging aktiviert ist, und versuchen Sie es erneut.",
+      "sendFailedDescription": "Bitte überprüfen Sie, ob Verbundnachrichten aktiviert sind, und versuchen Sie es erneut.",
       "openThread": "Konversation öffnen mit {{name}}",
       "unreadCount": "{{count}} ungelesen",
       "threadEyebrow": "Verbundkonversation",
@@ -277,10 +277,10 @@
       "title": "Verbundinserate",
       "subtitle": "Angebote durchsuchen und Anfragen, die über vertrauenswürdige Zeitbanken hinweg geteilt werden.",
       "search": "Einträge durchsuchen...",
-      "emptyTitle": "Keine Verbundeinträge gefunden",
+      "emptyTitle": "Keine Verbundinserate gefunden",
       "emptyDescription": "Gemeinsame Partnereinträge werden hier angezeigt.",
-      "unavailableTitle": "Verbundeinträge sind nicht aktiviert",
-      "unavailableDescription": "Föderation ist für diesen Mandanten aktiv, aber geteilte Angebote und Anfragen sind deaktiviert. Ein Community-Administrator muss Verbundeinträge aktivieren.",
+      "unavailableTitle": "Verbundinserate sind nicht aktiviert",
+      "unavailableDescription": "Der Verbund ist für diesen Mandanten aktiv, aber geteilte Angebote und Anfragen sind deaktiviert. Ein Community-Administrator muss Verbundinserate aktivieren.",
       "offer": "Angebot",
       "request": "Anfrage",
       "hours": "{{hours}} Stunden",
@@ -325,19 +325,19 @@
     },
     "events": {
       "eyebrow": "Partnerkalender",
-      "title": "Verbundene Veranstaltungen",
+      "title": "Verbundveranstaltungen",
       "subtitle": "Entdecken Sie Partnerworkshops, Socials und Online-Treffen.",
       "search": "Veranstaltungen suchen...",
       "emptyTitle": "Keine Verbundveranstaltungen gefunden",
       "emptyDescription": "Anstehende Partnerveranstaltungen werden hier angezeigt.",
       "unavailableTitle": "Verbundveranstaltungen sind nicht aktiviert",
-      "unavailableDescription": "Föderation ist für diesen Mandanten aktiv, Partnerveranstaltungen sind jedoch deaktiviert. Ein Community-Administrator muss Verbundereignisse aktivieren.",
+      "unavailableDescription": "Der Verbund ist für diesen Mandanten aktiv, Partnerveranstaltungen sind jedoch deaktiviert. Ein Community-Administrator muss Verbundveranstaltungen aktivieren.",
       "online": "Online",
       "upcomingOnly": "Nur demnächst verfügbar",
       "loadMore": "Weitere Veranstaltungen laden",
       "openDetails": "Details öffnen für {{title}}",
       "backToEvents": "Zurück zu Ereignissen",
-      "detailEyebrow": "Verbundereignis",
+      "detailEyebrow": "Verbundveranstaltung",
       "noDescription": "Diese gemeinsame Veranstaltung hat noch keine Beschreibung.",
       "organizer": "Gehostet von",
       "organizerFallback": "Veranstalter",
@@ -347,22 +347,22 @@
       "attendeeCount_other": "{{count}} Teilnehmer"
     },
     "onboarding": {
-      "eyebrow": "Föderationseinrichtung",
-      "title": "Föderations-Setup",
+      "eyebrow": "Verbundeinrichtung",
+      "title": "Verbundeinrichtung",
       "subtitle": "Wählen Sie aus, was Sie mit Partner-Communities teilen und aktivieren Sie zeitbankübergreifende Entdeckung.",
       "privacy": "Profilsichtbarkeit",
       "communication": "Kommunikation",
       "reach": "Servicereichweite",
       "next": "Weiter",
-      "finish": "Föderation aktivieren",
-      "review": "Föderationseinrichtung überprüfen",
+      "finish": "Verbund aktivieren",
+      "review": "Verbundeinrichtung überprüfen",
       "reviewDescription": "Bestätigen Sie, welche Partnergemeinschaften sehen können und wie Mitglieder Kontakt aufnehmen können Sie.",
       "doLater": "Machen Sie dies später",
-      "ready": "Bereit zum Aktivieren der Föderation",
+      "ready": "Bereit zum Aktivieren des Verbunds",
       "on": "An",
       "off": "Aus",
       "failedTitle": "Einrichtung fehlgeschlagen",
-      "failedDescription": "Wir konnten Ihre Föderationseinrichtung nicht speichern. Bitte versuchen Sie es erneut.",
+      "failedDescription": "Wir konnten Ihre Verbundeinrichtung nicht speichern. Bitte versuchen Sie es erneut.",
       "benefits": {
         "discover": {
           "title": "Partnermitglieder entdecken",
@@ -379,15 +379,15 @@
       }
     },
     "settings": {
-      "eyebrow": "Föderationskontrollen",
-      "title": "Föderationseinstellungen",
+      "eyebrow": "Verbundkontrollen",
+      "title": "Verbundeinstellungen",
       "subtitle": "Kontrollieren Sie Ihre Profilsichtbarkeit, Nachrichtenübermittlung und Servicereichweite im gesamten Netzwerk.",
-      "active": "Föderation aktiv",
-      "inactive": "Föderation inaktiv",
+      "active": "Verbund aktiv",
+      "inactive": "Verbund inaktiv",
       "statusDescription": "Diese Steuerelemente entscheiden, was Partnergemeinschaften sehen und verwenden können.",
-      "enable": "Föderation aktivieren",
-      "disable": "Föderation deaktivieren",
-      "statusFailedTitle": "Föderationsstatus nicht aktualisiert",
+      "enable": "Verbund aktivieren",
+      "disable": "Verbund deaktivieren",
+      "statusFailedTitle": "Verbundstatus nicht aktualisiert",
       "statusFailedDescription": "Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
       "save": "Einstellungen speichern",
       "reach": {
@@ -405,7 +405,7 @@
       },
       "show_skills_federated": {
         "label": "Fähigkeiten teilen",
-        "description": "Fügen Sie Ihre aufgelisteten Fähigkeiten in die Föderation ein Ergebnisse."
+        "description": "Ihre angegebenen Fähigkeiten in den Verbundergebnissen anzeigen."
       },
       "show_location_federated": {
         "label": "Standort teilen",
@@ -416,11 +416,11 @@
         "description": "Reputation und Bewertungen in Verbundvertrauenssignale einbeziehen."
       },
       "messaging_enabled_federated": {
-        "label": "Föderationsnachrichten zulassen",
+        "label": "Verbundnachrichten zulassen",
         "description": "Erlauben Sie Partnermitgliedern, Ihnen Community-übergreifende Nachrichten zu senden."
       },
       "transactions_enabled_federated": {
-        "label": "Föderationsaustausch zulassen",
+        "label": "Austausch im Verbund zulassen",
         "description": "Erlauben Sie Partnermitgliedern, Zeitguthabenaustausch mit Ihnen zu vereinbaren."
       },
       "email_notifications": {

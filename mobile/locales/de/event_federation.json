@@ -1,23 +1,23 @@
 {
   "manage": {
     "federation": {
-      "title": "Föderierte Veranstaltungsfreigabe",
-      "tab": "Föderation",
+      "title": "Veranstaltungsfreigabe im Verbund",
+      "tab": "Verbund",
       "overview": "Teilen mit Partnergemeinschaften",
       "description": "Überwachen Sie die Freigabe dieser Veranstaltung für Partnergemeinschaften, ohne private Teilnehmendendaten offenzulegen.",
       "refresh": "Aktualisieren",
-      "loading": "Föderationsstatus wird geladen...",
-      "load_error_title": "Föderationsstatus konnte nicht geladen werden",
+      "loading": "Verbundstatus wird geladen...",
+      "load_error_title": "Verbundstatus konnte nicht geladen werden",
       "load_error_description": "Die Zustelldiagnose konnte nicht geladen werden. Versuchen Sie es erneut.",
       "try_again": "Erneut versuchen",
       "not_configured_title": "Keine Partnergemeinschaften konfiguriert",
-      "not_configured_description": "Diese Veranstaltung wird derzeit an keinen föderierten Partner zugestellt.",
+      "not_configured_description": "Diese Veranstaltung wird derzeit an keinen Verbundpartner zugestellt.",
       "degraded_title": "Einige Zustellungen erfordern Aufmerksamkeit",
       "degraded_description": "Mindestens eine Partnerzustellung hat das Wiederholungslimit erreicht. Verwenden Sie den Diagnosecode, wenn Sie eine Administration kontaktieren.",
       "metrics": {
         "configured_partners": "Konfigurierte Partner",
         "recipient_partners": "Zustellverlauf",
-        "federation_version": "Föderationsversion",
+        "federation_version": "Verbundversion",
         "visibility": "Geteilte Sichtbarkeit"
       },
       "visibility": {
@@ -33,7 +33,7 @@
         "delivered": "Zugestellt",
         "dead_letter": "Aufmerksamkeit erforderlich"
       },
-      "partners_table_aria": "Föderierte Veranstaltungszustellung nach Partner",
+      "partners_table_aria": "Veranstaltungszustellung im Verbund nach Partner",
       "columns": {
         "partner": "Partner",
         "action": "Aktion",
@@ -41,7 +41,7 @@
         "attempts": "Versuche",
         "activity": "Letzte Aktivität"
       },
-      "no_deliveries": "Für diese Veranstaltung wurden keine Föderationszustellungen erfasst.",
+      "no_deliveries": "Für diese Veranstaltung wurden keine Verbundzustellungen erfasst.",
       "removed_partner": "Entfernter Partner",
       "partner_status": {
         "active": "Aktiv",
@@ -68,7 +68,7 @@
         "degraded": "Lieferungen scheitern",
         "withdrawn": "Von Partnern zurückgezogen"
       },
-      "access_unavailable_hint": "Möglicherweise hast du keine Berechtigung, den Föderationsstatus dieser Veranstaltung anzuzeigen."
+      "access_unavailable_hint": "Möglicherweise hast du keine Berechtigung, den Verbundstatus dieser Veranstaltung anzuzeigen."
     }
   }
 }

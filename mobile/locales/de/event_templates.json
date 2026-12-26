@@ -72,7 +72,7 @@
       "event_template_check_versioned_snapshot": "Die Konfiguration ist ein unveränderlicher versionierter Snapshot",
       "event_template_check_version_current": "Die ausgewählte Vorlagenversion ist aktuell",
       "event_template_check_schedule_valid": "Der neue Zeitplan ist gültig und in der Zukunft",
-      "event_template_check_federation_none": "Federation ist für den neuen Entwurf deaktiviert",
+      "event_template_check_federation_none": "Der Verbund ist für den neuen Entwurf deaktiviert",
       "event_template_check_canonical_writer": "Es wird der kanonische Workflow zur Ereigniserstellung verwendet"
     }
   }
