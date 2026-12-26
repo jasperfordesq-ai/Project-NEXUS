@@ -9,6 +9,7 @@ import { SearchField } from 'heroui-native';
 
 import { Ionicons } from '@/components/ui/Icon';
 import { useTheme } from '@/lib/hooks/useTheme';
+import { useSheetText } from './sheetText';
 
 interface SearchInputProps extends Omit<TextInputProps, 'editable' | 'onChangeText' | 'value'> {
   value: string;
@@ -37,11 +38,12 @@ const SearchInput = forwardRef<TextInput, SearchInputProps>(function SearchInput
   ref,
 ) {
   const theme = useTheme();
+  const typed = useSheetText(value, onChangeText);
 
   return (
     <SearchField
-      value={value}
-      onChange={onChangeText}
+      value={typed.value}
+      onChange={typed.onChangeText}
       isDisabled={disabled}
       className={containerClassName ?? 'mb-3'}
     >

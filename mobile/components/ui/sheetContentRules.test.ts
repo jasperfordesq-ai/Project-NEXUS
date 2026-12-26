@@ -22,6 +22,9 @@
  *  2. A sheet that contains a text field must be `scrollable` (or carry its own gorhom
  *     list), because the keyboard takes half the screen and whatever is below the focused
  *     field has to be reachable.
+ *  3. A text field in a sheet must be one of ours (Input, TextArea, SearchInput), and a sheet
+ *     that draws its own portal must set `InsideSheetContext` inside it. Any other field loses
+ *     its place in the middle of a word on Android; see `useSheetText`.
  */
 
 import fs from 'node:fs';
@@ -124,6 +127,38 @@ describe('what may live inside a BottomSheet', () => {
       .filter((block) => !GORHOM_SCROLLABLE.test(block.body))
       .filter((block) => !/\bscrollable\b/.test(block.openingTag))
       .map((block) => `${block.file}:${block.line}`);
+    expect(offenders).toEqual([]);
+  });
+
+  it('uses only our own text fields in a file with a sheet, so letters stay in the order typed', () => {
+    const offenders = files.map((file) => file.replace(/\\/g, '/'))
+      .filter((file) => {
+        const source = fs.readFileSync(path.join(MOBILE_ROOT, file), 'utf8');
+        if (!/<(\w*BottomSheet|\w*Dialog\.Portal|\w*Popover\.Portal)\b/.test(source)) return false;
+        const imported = [...source.matchAll(/import \{([^}]*)\} from '(?:heroui-native|@gorhom\/bottom-sheet)'/g)].map((m) => m[1]).join(',');
+        return /(?<!\w)<TextInput\b/.test(source)
+          || /(^|[\s,])(Input|TextArea|InputGroup|SearchField|InputOTP|BottomSheetTextInput)\b/.test(imported);
+      });
+    expect(offenders).toEqual([]);
+  });
+
+  it('knows every plain text field, because one drawn in a sheet by another file would pass the rule above', () => {
+    // These are drawn on pages. Before adding a file here, make sure no sheet shows it.
+    const onPages = [
+      'components/courses/LessonQuiz.tsx',
+      'components/events/EventRegistrationPanel.tsx',
+      'components/events/EventReminders.tsx',
+    ];
+    const plain = files.map((file) => file.replace(/\\/g, '/'))
+      .filter((file) => /(?<!\w)<TextInput\b(?! \|)/.test(fs.readFileSync(path.join(MOBILE_ROOT, file), 'utf8')));
+    expect(plain.sort()).toEqual(onPages);
+  });
+
+  it('tells the text fields that they are in a sheet, wherever a sheet draws its own portal', () => {
+    const portals = files.filter((file) => /BottomSheet\.Portal\b/.test(fs.readFileSync(path.join(MOBILE_ROOT, file), 'utf8')));
+    expect(portals.length).toBeGreaterThan(1);
+    const offenders = portals.filter((file) => !/BottomSheet\.Portal[^>]*>[\s\S]*<InsideSheetContext\.Provider value>/
+      .test(fs.readFileSync(path.join(MOBILE_ROOT, file), 'utf8')));
     expect(offenders).toEqual([]);
   });
 });

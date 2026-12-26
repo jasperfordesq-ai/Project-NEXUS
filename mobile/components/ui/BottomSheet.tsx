@@ -12,6 +12,7 @@ import { useBottomInset } from '@/lib/ui/rootInsets';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { useDeferredBottomSheetState } from './useDeferredBottomSheetState';
 import { SheetFormFocusContext, fieldScrollDelta, sheetViewportBounds } from './sheetFormFocus';
+import { InsideSheetContext } from './sheetText';
 
 /**
  * Room left under scrolling content so the last field clears a sticky footer.
@@ -243,6 +244,7 @@ export default function BottomSheet({
       }}
     >
       <HeroBottomSheet.Portal unstable_accessibilityContainerViewIsModal>
+        <InsideSheetContext.Provider value>
         <HeroBottomSheet.Overlay isCloseOnPress={dismissible} className="bg-black/55" />
         <HeroBottomSheet.Content
           snapPoints={resolvedSnapPoints}
@@ -287,6 +289,7 @@ export default function BottomSheet({
           ) : null}
           {body}
         </HeroBottomSheet.Content>
+        </InsideSheetContext.Provider>
       </HeroBottomSheet.Portal>
     </HeroBottomSheet>
   );

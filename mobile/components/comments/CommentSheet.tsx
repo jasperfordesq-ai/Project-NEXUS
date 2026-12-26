@@ -18,6 +18,7 @@ import MemberLink from '@/components/MemberLink';
 import Avatar from '@/components/ui/Avatar';
 import ErrorState from '@/components/ui/ErrorState';
 import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
+import { InsideSheetContext } from '@/components/ui/sheetText';
 import TextArea from '@/components/ui/TextArea';
 import ActionSheet from '@/components/ui/ActionSheet';
 import { useAppToast } from '@/components/ui/AppToast';
@@ -178,12 +179,6 @@ function CommentSheetContent({
   const [loadedTargetKey, setLoadedTargetKey] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<{ targetKey: string; message: string } | null>(null);
   const [draft, setDraft] = useState('');
-  /** Goes up whenever the text changes by anything other than typing; the box then takes it over. */
-  const [draftRevision, setDraftRevision] = useState(0);
-  const replaceDraft = useCallback((text: string) => {
-    setDraft(text);
-    setDraftRevision((revision) => revision + 1);
-  }, []);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitPending = useRef(false);
   /** Which text is on its way to the server, to tell it from anything typed since. */
@@ -268,11 +263,11 @@ function CommentSheetContent({
     const held = heldDraft.current?.targetKey === targetKey ? heldDraft.current : null;
     heldDraft.current = null;
     composerVersion.current += 1;
-    replaceDraft(held?.draft ?? '');
+    setDraft(held?.draft ?? '');
     setReplyTarget(held?.replyTarget ?? null);
     setEditTarget(held?.editTarget ?? null);
     setActionComment(null);
-  }, [heldDraft, replaceDraft, targetKey, visible]);
+  }, [heldDraft, targetKey, visible]);
 
   useEffect(() => {
     if (!visible || isLoading || focusedCommentIndex < 0) return;
@@ -300,14 +295,14 @@ function CommentSheetContent({
         await editComment(editTarget.id, content);
         if (!isMounted.current) return;
         if (submittedVersion === composerVersion.current) {
-          replaceDraft('');
+          setDraft('');
           setEditTarget(null);
         }
       } else {
         await submitComment(targetType, targetId, content, replyTarget?.id);
         if (!isMounted.current) return;
         if (submittedVersion === composerVersion.current) {
-          replaceDraft('');
+          setDraft('');
           setReplyTarget(null);
         }
         const optimisticCount = Math.max(initialCount, countComments(comments)) + 1;
@@ -345,12 +340,12 @@ function CommentSheetContent({
     composerVersion.current += 1;
     setReplyTarget(null);
     setEditTarget({ id: comment.id });
-    replaceDraft(stripHtml(comment.content));
+    setDraft(stripHtml(comment.content));
   }
 
   function cancelComposerContext() {
     composerVersion.current += 1;
-    if (editTarget) replaceDraft('');
+    if (editTarget) setDraft('');
     setReplyTarget(null);
     setEditTarget(null);
   }
@@ -468,7 +463,6 @@ function CommentSheetContent({
   const composer = (
     <CommentComposer
       draft={draft}
-      draftRevision={draftRevision}
       placeholder={strings.placeholder}
       primary={primary}
       sendLabel={strings.send}
@@ -496,6 +490,7 @@ function CommentSheetContent({
         <HeroBottomSheet.Portal unstable_accessibilityContainerViewIsModal>
           <TenantContextBridge value={tenantContext}>
           <UgcTranslationPreferencesBridge value={translationPreferences}>
+          <InsideSheetContext.Provider value>
           <FooterContent.Provider value={{ content: composer, bottomInset: footerBottomInset, colour: theme.bg }}>
           <HeroBottomSheet.Overlay isCloseOnPress className="bg-black/55" />
           <HeroBottomSheet.Content
@@ -586,6 +581,7 @@ function CommentSheetContent({
             </View>
           </HeroBottomSheet.Content>
           </FooterContent.Provider>
+          </InsideSheetContext.Provider>
           </UgcTranslationPreferencesBridge>
           </TenantContextBridge>
         </HeroBottomSheet.Portal>
@@ -617,7 +613,6 @@ function CommentSheetContent({
 
 function CommentComposer({
   draft,
-  draftRevision,
   placeholder,
   primary,
   sendLabel,
@@ -630,7 +625,6 @@ function CommentComposer({
   onSubmit,
 }: {
   draft: string;
-  draftRevision: number;
   placeholder: string;
   primary: string;
   sendLabel: string;
@@ -649,16 +643,6 @@ function CommentComposer({
     ? { onBlur: undefined, onFocus: undefined }
     : awareHandlers;
   const showCounter = draft.length > COUNTER_VISIBLE_FROM;
-  // 🔴 The box keeps its own copy. The sheet's contents are drawn one step behind the state above
-  // the portal, so a box fed from there is set back to the old text after each letter, and on
-  // Android the cursor slips back with it: "xyz" typed in the middle of a word became "zyx".
-  const [text, setText] = useState(draft);
-  const shownRevision = useRef(draftRevision);
-  useEffect(() => {
-    if (shownRevision.current === draftRevision) return;
-    shownRevision.current = draftRevision;
-    setText(draft);
-  }, [draft, draftRevision]);
 
   return (
     <View className="border-t border-border bg-background" style={{ paddingBottom: bottomPadding }}>
@@ -692,8 +676,8 @@ function CommentComposer({
       ) : null}
       <View className="flex-row items-end gap-2 px-4 pt-3">
         <TextArea
-          value={text}
-          onChangeText={(value) => { setText(value); onChangeDraft(value); }}
+          value={draft}
+          onChangeText={onChangeDraft}
           onFocus={onFocus}
           onBlur={onBlur}
           placeholder={placeholder}

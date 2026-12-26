@@ -6,6 +6,7 @@
 import React, { forwardRef } from 'react';
 import { TextInput, type TextInputProps } from 'react-native';
 import { useSheetFormFocus } from './sheetFormFocus';
+import { useSheetText } from './sheetText';
 import {
   Description,
   FieldError,
@@ -46,12 +47,15 @@ const TextArea = forwardRef<TextInput, TextAreaProps>(function TextArea(
     numberOfLines = 4,
     onFocus,
     onBlur,
+    value,
+    onChangeText,
     ...rest
   },
   ref,
 ) {
   const isDisabled = editable === false;
   const sheetFocus = useSheetFormFocus(ref);
+  const typed = useSheetText(value, onChangeText);
   const bottomSheetHandlers = useTextAreaBottomSheetHandlers();
 
   return (
@@ -79,6 +83,8 @@ const TextArea = forwardRef<TextInput, TextAreaProps>(function TextArea(
           onBlur?.(event);
         }}
         {...rest}
+        value={typed.value}
+        onChangeText={typed.onChangeText}
         accessibilityLabel={rest.accessibilityLabel ?? label}
       />
       {helper ? (

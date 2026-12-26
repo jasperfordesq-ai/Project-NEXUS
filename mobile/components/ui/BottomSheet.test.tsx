@@ -3,11 +3,12 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import React from 'react';
+import React, { useContext } from 'react';
 import { Keyboard, Text } from 'react-native';
 import { act, render, waitFor } from '@testing-library/react-native';
 
 import BottomSheet from './BottomSheet';
+import { InsideSheetContext } from './sheetText';
 
 const contentProps: Record<string, unknown>[] = [];
 const rootProps: Record<string, unknown>[] = [];
@@ -99,6 +100,18 @@ describe('BottomSheet', () => {
     expect(contentProps[0]?.contentContainerProps).toEqual({ style: { flex: 1, minHeight: 0 } });
     expect(contentProps[0]?.className).toBeUndefined();
     expect(contentProps[0]?.containerClassName).toBeUndefined();
+  });
+
+  it('tells everything drawn in it that it is in a sheet, for the text fields', () => {
+    const Where = ({ name }: { name: string }) => <Text>{`${name}:${String(useContext(InsideSheetContext))}`}</Text>;
+    const { getByText, rerender } = render(
+      <><Where name="page" /><BottomSheet visible onClose={jest.fn()} headerActions={<Where name="header" />}><Where name="body" /></BottomSheet></>,
+    );
+    expect(getByText('page:false')).toBeTruthy();
+    expect(getByText('header:true')).toBeTruthy();
+    expect(getByText('body:true')).toBeTruthy();
+    rerender(<BottomSheet visible scrollable onClose={jest.fn()}><Where name="scrolling" /></BottomSheet>);
+    expect(getByText('scrolling:true')).toBeTruthy();
   });
 
   it('disables overlay and swipe dismissal while a form must confirm before closing', async () => {

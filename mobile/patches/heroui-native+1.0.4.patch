@@ -53,3 +53,37 @@ index 0dc1c1a..3c0ec4c 100644
          ref={ref}
          className={cn('font-normal', className)}
          {...mergedProps}
+diff --git a/node_modules/heroui-native/lib/module/primitives/portal/portal.js b/node_modules/heroui-native/lib/module/primitives/portal/portal.js
+index 50ee1c2..3082bb1 100644
+--- a/node_modules/heroui-native/lib/module/primitives/portal/portal.js
++++ b/node_modules/heroui-native/lib/module/primitives/portal/portal.js
+@@ -50,7 +50,9 @@ export function PortalHost({
+   const portalMap = map.get(name) ?? new Map();
+   if (portalMap.size === 0) return null;
+   return /*#__PURE__*/_jsx(_Fragment, {
+-    children: Array.from(portalMap.values())
++    children: Array.from(portalMap, ([portalName, children]) => /*#__PURE__*/_jsx(_Fragment, {
++      children: children
++    }, portalName))
+   });
+ }
+ 
+diff --git a/node_modules/heroui-native/src/primitives/portal/portal.tsx b/node_modules/heroui-native/src/primitives/portal/portal.tsx
+index ae5c406..958aba6 100644
+--- a/node_modules/heroui-native/src/primitives/portal/portal.tsx
++++ b/node_modules/heroui-native/src/primitives/portal/portal.tsx
+@@ -65,7 +65,13 @@ export function PortalHost({ name = DEFAULT_PORTAL_HOST }: { name?: string }) {
+   const map = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+   const portalMap = map.get(name) ?? new Map<string, React.ReactNode>();
+   if (portalMap.size === 0) return null;
+-  return <>{Array.from(portalMap.values())}</>;
++  return (
++    <>
++      {Array.from(portalMap, ([portalName, children]) => (
++        <React.Fragment key={portalName}>{children}</React.Fragment>
++      ))}
++    </>
++  );
+ }
+ 
+ // --------------------------------------------------
