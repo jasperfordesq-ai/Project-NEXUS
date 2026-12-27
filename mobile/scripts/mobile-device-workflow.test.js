@@ -85,6 +85,23 @@ describe('Android device screenshot evidence', () => {
   });
 });
 
+describe('Names the journeys press', () => {
+  // The redesigned Events, Volunteering and Marketplace pages dropped buttons these journeys
+  // pressed, and nothing said so until a device run (27 December 2026).
+  const read = (dir, ending) => fs.readdirSync(path.join(mobileRoot, dir), { recursive: true })
+    .filter((file) => file.endsWith(ending) && !file.includes('.test.'))
+    .map((file) => [file, fs.readFileSync(path.join(mobileRoot, dir, file), 'utf8')]);
+  const source = ['app', 'components'].flatMap((dir) => read(dir, '.tsx')).map(([, text]) => text).join('\n');
+  // `tenant-option-${slug}` in the app stands for every name that starts that way.
+  const families = [...source.matchAll(/`([a-z][a-z0-9-]*-)\$\{/g)].map((match) => match[1]);
+
+  it.each(read('.maestro', '.yaml'))('are all still in the app: %s', (_file, flow) => {
+    const missing = [...flow.matchAll(/^\s*(?:- )?id: "([^"]+)"/gm)].map((match) => match[1])
+      .filter((id) => !new RegExp(`["'\`]${id}["'\`]`).test(source) && !families.some((family) => id.startsWith(family)));
+    expect(missing).toEqual([]);
+  });
+});
+
 describe('Android persisted-effect journeys', () => {
   it('opens the message composer deterministically before asserting its contents', () => {
     // Messages tab, then the header compose button by its test id. Never the

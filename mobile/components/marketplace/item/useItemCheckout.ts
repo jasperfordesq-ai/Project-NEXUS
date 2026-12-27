@@ -105,11 +105,14 @@ export function useItemCheckout({ listing, isOwner, acceptedOfferId, acceptedOff
   const method = chosenMethod && methods.includes(chosenMethod) ? chosenMethod : methods[0] ?? 'free';
 
   const [slots, setSlots] = useState<MarketplacePickupSlotOption[]>([]);
-  const [slotsState, setSlotsState] = useState<'ready' | 'loading' | 'failed'>('ready');
+  // Waiting from the first moment: starting as ready left Buy open until the question was sent,
+  // and a press in between was lost, or sent an order without its collection time.
+  const [slotsState, setSlotsState] = useState<'ready' | 'loading' | 'failed'>('loading');
   const [slotsAllTaken, setSlotsAllTaken] = useState(false);
   const [chosenSlotId, setSlotId] = useState<number | null>(revision?.payload.pickup_slot_id ?? null);
   const [allShipping, setAllShipping] = useState<MarketplaceShippingOption[]>([]);
-  const [shippingState, setShippingState] = useState<'ready' | 'loading' | 'failed'>('ready');
+  // Without a seller there is nobody to ask, so there is nothing to wait for.
+  const [shippingState, setShippingState] = useState<'ready' | 'loading' | 'failed'>(() => (listing.user?.id ? 'loading' : 'ready'));
   // Counted up to ask for the collection times and the postage again.
   const [asked, setAsked] = useState(0);
   const askAgain = () => setAsked((count) => count + 1);

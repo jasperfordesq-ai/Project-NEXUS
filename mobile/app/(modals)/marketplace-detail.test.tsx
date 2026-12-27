@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { ApiResponseError } from '@/lib/api/client';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
 import { storage } from '@/lib/storage';
 
@@ -145,6 +145,7 @@ jest.mock('@/components/ui/AppToast', () => {
 });
 
 import MarketplaceDetailRoute from './marketplace-detail';
+import { useItemCheckout } from '@/components/marketplace/item/useItemCheckout';
 import { useAppToast } from '@/components/ui/AppToast';
 import {
   confirmMarketplacePayment,
@@ -919,6 +920,25 @@ describe('MarketplaceDetailRoute', () => {
       shipping_method: 'community_delivery', delivery_address: { line1: '1 Main Street' }, payment_method: 'free',
     })));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(toOrder('52')));
+  });
+
+  /** Buy was open for a moment before the question was even sent, and a press then was lost. */
+  it.each([
+    ['the collection times', { local_pickup: true }],
+    ['the postage', { local_pickup: false, delivery_method: 'shipping' }],
+  ])('keeps Buy waiting from the first moment until it knows %s', async (_name, change) => {
+    const seen: boolean[] = [];
+    const { result } = renderHook(() => {
+      const checkout = useItemCheckout({
+        listing: { ...mockListing, ...change } as never, isOwner: false, acceptedOfferId: null, acceptedOfferAmount: null,
+        revision: null, onUncertain: jest.fn(), onOrdered: jest.fn(), onRefused: jest.fn(),
+      });
+      if (checkout.canBuy) seen.push(checkout.isBusy);
+      return checkout;
+    });
+    await waitFor(() => expect(result.current).toMatchObject({ canBuy: true, isBusy: false }));
+    expect(seen[0]).toBe(true);
+    expect(seen.indexOf(false)).toBeGreaterThan(seen.lastIndexOf(true));
   });
 
   /*

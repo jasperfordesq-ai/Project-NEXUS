@@ -26,7 +26,8 @@ appId: ie.project.nexus
 - tapOn: "Events"
 
 - extendedWaitUntil:
-    visible: "Browse events"
+    visible:
+      id: "events-search"
     timeout: 20000
 - assertVisible: "Events"
 - assertVisible: "Upcoming"

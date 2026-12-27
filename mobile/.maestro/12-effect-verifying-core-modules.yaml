@@ -58,13 +58,27 @@ appId: ie.project.nexus
 - tapOn: "Search opportunities…"
 - inputText: "E2E Community Garden Volunteer"
 - back
-- scrollUntilVisible:
-    element: "Apply for E2E Community Garden Volunteer"
-    direction: DOWN
-    timeout: 20000
-- tapOn: "Apply for E2E Community Garden Volunteer"
+# The card is one button: its label starts with the title and a full stop, which the
+# search box does not have. Applying happens on the opportunity's own page.
 - extendedWaitUntil:
-    notVisible: "Apply for E2E Community Garden Volunteer"
+    visible: "E2E Community Garden Volunteer\\. .*"
+    timeout: 20000
+- tapOn: "E2E Community Garden Volunteer\\. .*"
+- extendedWaitUntil:
+    visible:
+      id: "volunteer-apply-footer"
+    timeout: 20000
+- tapOn: "Express Interest"
+- extendedWaitUntil:
+    visible:
+      id: "volunteer-apply-actions"
+    timeout: 20000
+- tapOn:
+    text: "Express Interest"
+    rightOf: "Cancel"
+- extendedWaitUntil:
+    visible:
+      id: "volunteer-application-status"
     timeout: 20000
 
 # Register as going to the deterministic future event.
@@ -79,27 +93,32 @@ appId: ie.project.nexus
     timeout: 30000
 - tapOn:
     id: "event-going-action"
+# Once a place is held the bar offers only the way out of it.
 - extendedWaitUntil:
     visible:
-      id: "event-going-action"
-      selected: true
+      id: "event-give-up"
     timeout: 20000
 
 # Save a physical-goods marketplace listing without entering checkout.
 - openLink: "nexus://marketplace"
 - extendedWaitUntil:
-    visible: "Search marketplace..."
+    visible:
+      id: "marketplace-search"
     timeout: 20000
-- tapOn: "Search marketplace..."
+- tapOn:
+    id: "marketplace-search"
 - inputText: "E2E Marketplace Bicycle Helmet"
 - back
-- scrollUntilVisible:
-    element: "View details for E2E Marketplace Bicycle Helmet"
-    direction: DOWN
-    timeout: 20000
-- tapOn: "View details for E2E Marketplace Bicycle Helmet"
 - extendedWaitUntil:
-    visible: "Save"
+    visible: "E2E Marketplace Bicycle Helmet\\. .*"
     timeout: 20000
-- tapOn: "Save"
-- assertVisible: "Saved"
+- tapOn: "E2E Marketplace Bicycle Helmet\\. .*"
+- extendedWaitUntil:
+    visible:
+      id: "marketplace-save"
+    timeout: 20000
+- tapOn:
+    id: "marketplace-save"
+- extendedWaitUntil:
+    visible: "Remove from saved"
+    timeout: 20000
