@@ -283,7 +283,6 @@
       "unavailableDescription": "Der Verbund ist für diesen Mandanten aktiv, aber geteilte Angebote und Anfragen sind deaktiviert. Ein Community-Administrator muss Verbundinserate aktivieren.",
       "offer": "Angebot",
       "request": "Anfrage",
-      "hours": "{{hours}} Stunden",
       "anonymousUser": "Community-Mitglied",
       "viewDetails": "Details anzeigen",
       "openDetails": "Details öffnen für {{title}}",

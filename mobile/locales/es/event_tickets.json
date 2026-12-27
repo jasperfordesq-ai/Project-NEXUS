@@ -33,6 +33,7 @@
       "catalogueEmpty": "No hay tipos de entradas disponibles para este evento.",
       "free": "Gratis",
       "timeCreditPrice": "{{credits}} créditos de tiempo",
+      "timeCreditPrice_one": "{{credits}} crédito de tiempo",
       "remaining": "{{count}} restantes",
       "remaining_one": "{{count}} restante",
       "remaining_other": "{{count}} restantes",

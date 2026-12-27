@@ -45,7 +45,7 @@
     "episodes": "Eipeasóidí",
     "no_episodes": "Níl aon eipeasóid foilsithe fós.",
     "episode_count_few": "{{count}} eipeasóid",
-    "episode_count_many": "{{count}} eipeasóid",
+    "episode_count_many": "{{count}} n-eipeasóid",
     "episode_count_two": "{{count}} eipeasóid",
     "follower_count_few": "{{count}} leantóir",
     "follower_count_many": "{{count}} leantóir",
@@ -87,9 +87,9 @@
       "trailer": "Blaiseadh",
       "bonus": "Bónas"
     },
-    "reactions_count_few": "{{count}} freagairt",
-    "reactions_count_many": "{{count}} freagairt",
-    "reactions_count_two": "{{count}} freagairt"
+    "reactions_count_few": "Líon freagairtí: {{count}}",
+    "reactions_count_many": "Líon freagairtí: {{count}}",
+    "reactions_count_two": "Líon freagairtí: {{count}}"
   },
   "player": {
     "volume": "Airde fuaime",
@@ -193,7 +193,7 @@
       "invalid": "Tá fadhbanna le d’fhotha RSS le réiteach sula bhféadfaidh eolairí é a léamh.",
       "errors": "Fadhbanna bacainneacha",
       "warnings": "Ceartúcháin mholta",
-      "skipped_episodes": "Fágfar {{count}} eipeasóid(í) as an bhfotha go dtí go ndeiseofar a gcuid fuaime.",
+      "skipped_episodes": "Fágfar {{count}} eipeasóid as an bhfotha go dtí go ndeiseofar a gcuid fuaime.",
       "issues": {
         "show_not_public": "Caithfidh an seó a bheith poiblí, foilsithe agus faofa sula bhféadfaidh eolairí é a léamh.",
         "missing_public_episodes": "Foilsigh eipeasóid phoiblí fhaofa amháin ar a laghad.",
@@ -206,11 +206,11 @@
         "episode_missing_audio_length": "Tá méid an chomhaid fuaime in easnamh ar eipeasóid.",
         "episode_missing_audio_mime": "Tá cineál MIME na fuaime in easnamh ar eipeasóid."
       },
-      "skipped_episodes_few": "Fágfar {{count}} eipeasóid(í) as an bhfotha go dtí go ndeiseofar a gcuid fuaime.",
-      "skipped_episodes_many": "Fágfar {{count}} eipeasóid(í) as an bhfotha go dtí go ndeiseofar a gcuid fuaime.",
-      "skipped_episodes_one": "Fágfar {{count}} eipeasóid(í) as an bhfotha go dtí go ndeiseofar a gcuid fuaime.",
-      "skipped_episodes_other": "Fágfar {{count}} eipeasóid(í) as an bhfotha go dtí go ndeiseofar a gcuid fuaime.",
-      "skipped_episodes_two": "Fágfar {{count}} eipeasóid(í) as an bhfotha go dtí go ndeiseofar a gcuid fuaime."
+      "skipped_episodes_few": "Fágfar {{count}} eipeasóid as an bhfotha go dtí go ndeiseofar a gcuid fuaime.",
+      "skipped_episodes_many": "Fágfar {{count}} n-eipeasóid as an bhfotha go dtí go ndeiseofar a gcuid fuaime.",
+      "skipped_episodes_one": "Fágfar {{count}} eipeasóid as an bhfotha go dtí go ndeiseofar a cuid fuaime.",
+      "skipped_episodes_other": "Fágfar {{count}} eipeasóid as an bhfotha go dtí go ndeiseofar a gcuid fuaime.",
+      "skipped_episodes_two": "Fágfar {{count}} eipeasóid as an bhfotha go dtí go ndeiseofar a gcuid fuaime."
     },
     "stats": {
       "title": "Staitisticí éisteoirí",
@@ -222,7 +222,7 @@
       "listen_count": "{{count}} éisteacht",
       "last_days": "Clúdaíonn gníomhaíocht éisteachta na {{days}} lá dheireanacha.",
       "listen_count_few": "{{count}} éisteacht",
-      "listen_count_many": "{{count}} éisteacht",
+      "listen_count_many": "{{count}} n-éisteacht",
       "listen_count_one": "{{count}} éisteacht",
       "listen_count_other": "{{count}} éisteacht",
       "listen_count_two": "{{count}} éisteacht"

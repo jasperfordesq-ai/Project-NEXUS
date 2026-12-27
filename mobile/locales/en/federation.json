@@ -283,7 +283,6 @@
       "unavailableDescription": "Federation is active for this tenant, but shared offers and requests are disabled. A community administrator needs to enable federated listings.",
       "offer": "Offer",
       "request": "Request",
-      "hours": "{{hours}} hours",
       "anonymousUser": "Community member",
       "viewDetails": "View details",
       "openDetails": "Open details for {{title}}",

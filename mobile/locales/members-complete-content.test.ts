@@ -3,6 +3,8 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
+import { keysWithoutIrishForms } from '@/lib/test/irishForms';
+
 const english = require('./en/members.json') as Record<string, unknown>;
 const irish = require('./ga/members.json') as Record<string, unknown>;
 
@@ -33,13 +35,7 @@ describe('complete mobile Irish Members catalogue', () => {
       'nearby.radiusOption',
     ]);
 
-    // Irish counts 2, 3 to 6 and 7 to 10 differently, so it may add those forms and nothing else.
-    const extra = [...irishFlat.keys()].filter((path) => !englishFlat.has(path));
-    for (const path of extra) {
-      expect(path).toMatch(/_(two|few|many)$/);
-      expect(englishFlat.has(path.replace(/_(two|few|many)$/, '_other'))).toBe(true);
-    }
-    expect(irishFlat.size - extra.length).toBe(englishFlat.size);
+    expect(keysWithoutIrishForms(irishFlat.keys(), englishFlat.keys())).toHaveLength(englishFlat.size);
     for (const [path, englishValue] of englishFlat) {
       expect(irishFlat.get(path)).toBeDefined();
       if (functionalInvariants.has(path)) {

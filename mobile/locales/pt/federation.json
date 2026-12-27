@@ -283,7 +283,6 @@
       "unavailableDescription": "A federação está ativa para este locatário, mas as ofertas e solicitações compartilhadas estão desabilitadas. Um administrador da comunidade precisa ativar listagens federadas.",
       "offer": "Oferta",
       "request": "Solicitação",
-      "hours": "{{hours}} horas",
       "anonymousUser": "Membro da comunidade",
       "viewDetails": "Ver detalhes",
       "openDetails": "Abrir detalhes para {{title}}",

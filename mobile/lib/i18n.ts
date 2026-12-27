@@ -4,6 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { formatDecimal } from '@/lib/utils/decimal';
+import { installPluralRules } from '@/lib/pluralRules';
 import i18n, { changeLanguage as changeI18nextLanguage, use as installI18nextPlugin } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import * as Localization from 'expo-localization';
@@ -361,6 +362,9 @@ const resources: Record<string, NamespaceMap> = {
 if (detectedLanguage !== 'en') {
   resources[detectedLanguage] = languageLoaders[detectedLanguage]();
 }
+
+// i18next asks the engine which form goes with a number, and a phone's engine cannot say.
+installPluralRules();
 
 installI18nextPlugin(initReactI18next)
   .init({

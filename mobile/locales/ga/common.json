@@ -259,6 +259,9 @@
     "daysShort": "{{n}} lá",
     "minutesAgo": "{{n}} nóim ó shin",
     "hoursAgo": "{{n}} uair ó shin",
+    "hoursAgo_two": "{{n}} uair ó shin",
+    "hoursAgo_few": "{{n}} huaire ó shin",
+    "hoursAgo_many": "{{n}} n-uaire ó shin",
     "daysAgo": "{{n}} lá ó shin"
   }
 }

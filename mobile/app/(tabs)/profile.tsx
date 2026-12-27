@@ -238,7 +238,7 @@ export default function MoreScreen() {
                 {balance !== null ? (
                   <Chip size="sm" variant="secondary">
                     <Ionicons name="time-outline" size={12} color={primary} />
-                    <Chip.Label>{t('balanceLabel', { balance: formatDecimal(balance, 2) })}</Chip.Label>
+                    <Chip.Label>{t('balanceLabel', { count: balance, balance: formatDecimal(balance, 2) })}</Chip.Label>
                   </Chip>
                 ) : null}
               </View>

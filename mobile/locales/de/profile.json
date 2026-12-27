@@ -3,6 +3,7 @@
   "timeBalance": "Zeitguthaben",
   "hubEyebrow": "Dein Zeitbank-Bereich",
   "balanceLabel": "{{balance}} Std. · Zeitguthaben",
+  "balanceLabel_one": "{{balance}} Std. · Zeitguthaben",
   "about": "Über",
   "viewWallet": "Zeitkonto anzeigen",
   "editProfile": "Profil bearbeiten",

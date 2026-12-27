@@ -31,7 +31,7 @@ type RelativeUnit = keyof typeof enCommon.relativeTime;
  */
 function relative(unit: RelativeUnit, n = 0): string {
   const key = `common:relativeTime.${unit}`;
-  const translated = i18n.isInitialized ? i18n.t(key, { n }) : '';
+  const translated = i18n.isInitialized ? i18n.t(key, { n, count: n }) : '';
   return translated && translated !== key && translated !== `relativeTime.${unit}`
     ? translated
     : enCommon.relativeTime[unit].replace('{{n}}', String(n));

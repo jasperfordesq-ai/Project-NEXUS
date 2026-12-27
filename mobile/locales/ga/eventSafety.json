@@ -167,10 +167,16 @@
       "action_error": "Níorbh fhéidir an t-athbhreithniú rannpháirtíochta a athrú. Athnuaigh agus bain triail eile as.",
       "history_title": "Mórleabhar athbhreithnithe",
       "total": "{{count}} cinneadh taifeadta",
+      "total_two": "{{count}} chinneadh thaifeadta",
+      "total_few": "{{count}} chinneadh thaifeadta",
+      "total_many": "{{count}} gcinneadh thaifeadta",
       "empty": "Níl aon léirmheasanna rannpháirtíochta taifeadta don imeacht seo.",
       "reviewed_by": "Athbhreithnithe ag",
       "version": "Leagan Cinnidh",
-      "audit_history": "Stair iniúchta ({{count}} iontrálacha)",
+      "audit_history": "Stair iniúchta ({{count}} iontráil)",
+      "audit_history_two": "Stair iniúchta ({{count}} iontráil)",
+      "audit_history_few": "Stair iniúchta ({{count}} iontráil)",
+      "audit_history_many": "Stair iniúchta ({{count}} n-iontráil)",
       "pagination": "Leathanaigh athbhreithnithe rannpháirtíochta"
     },
     "rollout": {

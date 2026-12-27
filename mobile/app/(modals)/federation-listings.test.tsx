@@ -48,7 +48,7 @@ jest.mock('react-i18next', () => ({
         'common:back': 'Back',
       };
       if (key === 'directory.listings.openDetails') return `Open details for ${String(opts?.title ?? '')}`;
-      if (key === 'directory.listings.hours') return `${String(opts?.hours ?? '')} hours`;
+      if (key === 'exchanges:detail.hours') return `${String((opts?.replace as { count?: string } | undefined)?.count ?? '')} hours`;
       return map[key] ?? key;
     },
     i18n: { language: 'en' },

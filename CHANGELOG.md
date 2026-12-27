@@ -78,6 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Phone app, Irish**: counted phrases use the right word for the number ("3 huaire", "7 mball" instead of "3 uair", "7 ball"). Phones cannot work out the Irish form themselves, so the app now does, and the forms that were never written have been added. The Profile balance, "3 hours ago", partner listings, course and ticket prices and gifts to an organisation count the same way, "shift" is now the right Irish word, and "1 hours" reads "1 hour" in every language.
 - **Phone app, buying an item:** "Buy" waits from the moment the page opens until the collection times and postage are known. It was ready for an instant before the app asked, and a press at that moment was lost.
 - **Overnight phone test:** it closes the "Pixel Launcher isn't responding" message that hid the app, builds the app code before the emulator starts, and brings the "Create account" link into view before tapping it. Our own app not responding still fails the test. Its events, volunteering and marketplace steps follow the redesigned pages, and a check now says at once when a button they press has gone.
 - **Backups: the monthly restore test removes its temporary database completely.** The test loads a backup into a throwaway database to prove it can be restored. It removed the database but left its stored data on the server; now both go, whether the test passes or fails.

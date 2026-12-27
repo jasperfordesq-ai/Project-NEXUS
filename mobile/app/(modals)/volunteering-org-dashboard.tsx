@@ -652,6 +652,7 @@ function WalletPanel({
       } : {
         title: t('org.wallet.depositDoneTitle'),
         description: t('org.wallet.depositDoneMessage', {
+          count: parsed,
           amount: formatDecimal(parsed, 2),
           organisation: orgName,
         }),
@@ -687,7 +688,7 @@ function WalletPanel({
     // 🔴 Credits leave the member's OWN wallet. One tap used to be enough (E/F-2).
     confirm({
       title: t('org.wallet.confirmTitle'),
-      message: t('org.wallet.confirmMessage', { amount: formatDecimal(parsed, 2), organisation: orgName }),
+      message: t('org.wallet.confirmMessage', { count: parsed, amount: formatDecimal(parsed, 2), organisation: orgName }),
       confirmLabel: t('org.wallet.deposit'),
       cancelLabel: t('common:buttons.cancel'),
       variant: 'primary',

@@ -31,6 +31,9 @@
     "empty": "Níl aon rangú ann fós.",
     "badgesCount": "{{count}} suaitheantas",
     "badgesCount_one": "{{count}} suaitheantas",
+    "badgesCount_two": "{{count}} shuaitheantas",
+    "badgesCount_few": "{{count}} shuaitheantas",
+    "badgesCount_many": "{{count}} suaitheantas",
     "badgesCount_other": "{{count}} suaitheantas",
     "showMore": "Taispeáin tuilleadh",
     "showingTop": "Na {{count}} is airde á dtaispeáint",
@@ -82,7 +85,7 @@
     "empty": "Níl aon turas ann fós.",
     "complete": "Críochnaithe",
     "xpReward": "{{xp}} XP",
-    "badgesCollected": "{{earned}} as {{total}} suaitheantas"
+    "badgesCollected": "Suaitheantais: {{earned}} as {{total}}"
   },
   "shop": {
     "title": "Siopa",

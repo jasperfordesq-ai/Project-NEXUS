@@ -237,6 +237,9 @@
       "title": "Stair easpórtála",
       "count": "{{count}} easpórtáil",
       "count_one": "{{count}} easpórtáil",
+      "count_two": "{{count}} easpórtáil",
+      "count_few": "{{count}} easpórtáil",
+      "count_many": "{{count}} n-easpórtáil",
       "empty": "Níl aon easpórtáil ann fós",
       "emptyDesc": "Beidh d'iarratais easpórtála chríochnaithe le feiceáil anseo."
     },

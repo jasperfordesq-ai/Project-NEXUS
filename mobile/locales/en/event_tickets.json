@@ -33,6 +33,7 @@
       "catalogueEmpty": "No ticket types are available for this event.",
       "free": "Free",
       "timeCreditPrice": "{{credits}} time credits",
+      "timeCreditPrice_one": "{{credits}} time credit",
       "remaining": "{{count}} remaining",
       "remaining_one": "{{count}} remaining",
       "remaining_other": "{{count}} remaining",

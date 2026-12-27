@@ -467,8 +467,10 @@
       "autoPayAlways": "Genehmigte Stunden werden Freiwilligen immer gutgeschrieben und diesem Wallet belastet.",
       "confirmTitle": "Guthaben an diese Organisation überweisen?",
       "confirmMessage": "{{amount}} Stunden werden von deinem eigenen Guthaben abgebucht und an {{organisation}} überwiesen. Das lässt sich in der App nicht rückgängig machen.",
+      "confirmMessage_one": "{{amount}} Stunde wird von deinem eigenen Guthaben abgebucht und an {{organisation}} überwiesen. Das lässt sich in der App nicht rückgängig machen.",
       "depositDoneTitle": "Guthaben überwiesen",
-      "depositDoneMessage": "{{amount}} Stunden sind jetzt im Guthaben von {{organisation}}."
+      "depositDoneMessage": "{{amount}} Stunden sind jetzt im Guthaben von {{organisation}}.",
+      "depositDoneMessage_one": "{{amount}} Stunde ist jetzt im Guthaben von {{organisation}}."
     },
     "settings": {
       "heading": "Organisationseinstellungen",

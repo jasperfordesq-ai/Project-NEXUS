@@ -102,10 +102,10 @@
     "your_ideas_one": "Do chuid smaointe: {{count}}/{{max}}",
     "your_ideas_other": "Do chuid smaointe: {{count}}/{{max}}",
     "your_ideas_two": "Do chuid smaointe: {{count}}/{{max}}",
-    "comments_few": "{{count}} trácht",
-    "comments_many": "{{count}} trácht",
+    "comments_few": "{{count}} thrácht",
+    "comments_many": "{{count}} dtrácht",
     "comments_other": "{{count}} trácht",
-    "comments_two": "{{count}} trácht"
+    "comments_two": "{{count}} thrácht"
   },
   "idea_detail": {
     "page_title": "Sonraí an Smaoinimh",
@@ -348,10 +348,10 @@
     "feature_not_available": "Níl Smaointeoireacht ar Fáil",
     "feature_not_available_desc": "Níl an ghné smaointeoireachta cumasaithe don phobal seo. Déan teagmháil le riarthóir do bhainc ama chun tuilleadh eolais a fháil.",
     "retry": "Bain triail eile as",
-    "challenges_count_few": "{{count}} dúshlán",
-    "challenges_count_many": "{{count}} dúshlán",
+    "challenges_count_few": "{{count}} dhúshlán",
+    "challenges_count_many": "{{count}} ndúshlán",
     "challenges_count_other": "{{count}} dúshlán",
-    "challenges_count_two": "{{count}} dúshlán"
+    "challenges_count_two": "{{count}} dhúshlán"
   },
   "templates": {
     "title": "Teimpléid Dúshláin",
@@ -469,6 +469,9 @@
   "allCategories": "Gach ceann",
   "categoryCount": "{{count}} dúshlán",
   "categoryCount_one": "{{count}} dúshlán",
+  "categoryCount_two": "{{count}} dhúshlán",
+  "categoryCount_few": "{{count}} dhúshlán",
+  "categoryCount_many": "{{count}} ndúshlán",
   "emptyTitle": "Níor aimsíodh aon dúshlán",
   "emptySubtitle": "Bain triail as cuardach, catagóir nó stádas eile.",
   "errorTitle": "Níorbh fhéidir na smaointe a lódáil",

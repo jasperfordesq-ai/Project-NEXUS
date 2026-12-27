@@ -129,7 +129,7 @@ function CourseDetailScreenInner() {
     const revision = consentRevision.current;
     confirm({
       title: t('detail.enroll_confirm_title'),
-      message: t('detail.enroll_confirm_message', { credits: cost }),
+      message: t('detail.enroll_confirm_message', { count: cost, credits: cost }),
       confirmLabel: t('detail.enroll_confirm_cta'),
       cancelLabel: t('common:buttons.cancel'),
       onConfirm: () => {
@@ -168,7 +168,7 @@ function CourseDetailScreenInner() {
                 <View testID="course-detail-status" className={`${largeText ? 'items-start' : 'flex-row flex-wrap'} gap-2`}>
                   {course.category?.name ? <CategoryLabel label={course.category.name} colour={courseColour} testID="course-detail-category" /> : null}
                   <Chip testID="course-detail-level" size={largeText ? 'md' : 'sm'} variant="secondary"><Chip.Label>{t(`level.${course.level}`)}</Chip.Label></Chip>
-                  <Chip size={largeText ? 'md' : 'sm'} variant="secondary"><Chip.Label>{(parseDecimalInput(String(course.credit_cost ?? '')) ?? 0) === 0 ? t('detail.free') : t('detail.cost', { credits: parseDecimalInput(String(course.credit_cost ?? '')) ?? 0 })}</Chip.Label></Chip>
+                  <Chip size={largeText ? 'md' : 'sm'} variant="secondary"><Chip.Label>{displayedCost ? t('detail.cost', { count: displayedCost, credits: displayedCost }) : t('detail.free')}</Chip.Label></Chip>
                 </View>
                 <Text className="text-2xl font-bold" style={{ color: theme.text }}>{course.title}</Text>
                 {course.summary ? <Text className="text-base leading-6" style={{ color: theme.textSecondary }}>{course.summary}</Text> : null}

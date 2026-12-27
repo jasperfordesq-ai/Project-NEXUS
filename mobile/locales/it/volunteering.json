@@ -468,8 +468,10 @@
       "autoPayAlways": "Le ore approvate vengono sempre accreditate ai volontari e addebitate a questo portafoglio.",
       "confirmTitle": "Trasferire crediti a questa organizzazione?",
       "confirmMessage": "{{amount}} ore usciranno dal tuo portafoglio e andranno a {{organisation}}. Non è possibile annullare l’operazione dall’app.",
+      "confirmMessage_one": "{{amount}} ora uscirà dal tuo portafoglio e andrà a {{organisation}}. Non è possibile annullare l’operazione dall’app.",
       "depositDoneTitle": "Crediti trasferiti",
-      "depositDoneMessage": "{{amount}} ore sono ora nel portafoglio di {{organisation}}."
+      "depositDoneMessage": "{{amount}} ore sono ora nel portafoglio di {{organisation}}.",
+      "depositDoneMessage_one": "{{amount}} ora è adesso nel portafoglio di {{organisation}}."
     },
     "settings": {
       "heading": "Impostazioni dell’organizzazione",

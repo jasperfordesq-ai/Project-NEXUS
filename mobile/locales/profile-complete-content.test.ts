@@ -3,6 +3,8 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
+import { keysWithoutIrishForms } from '@/lib/test/irishForms';
+
 const english = require('./en/profile.json') as Record<string, unknown>;
 const irish = require('./ga/profile.json') as Record<string, unknown>;
 
@@ -26,7 +28,7 @@ describe('complete mobile Irish Profile catalogue', () => {
     const englishFlat = flatten(english);
     const irishFlat = flatten(irish);
 
-    expect(irishFlat.size).toBe(englishFlat.size);
+    expect(keysWithoutIrishForms(irishFlat.keys(), englishFlat.keys())).toHaveLength(englishFlat.size);
     for (const [path, englishValue] of englishFlat) {
       expect(irishFlat.get(path)).toBeDefined();
       expect(irishFlat.get(path)).not.toBe(englishValue);

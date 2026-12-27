@@ -3,6 +3,8 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
+import { keysWithoutIrishForms } from '@/lib/test/irishForms';
+
 const english = require('./en/event_communications.json') as Record<string, unknown>;
 const locales = {
   de: require('./de/event_communications.json'),
@@ -51,7 +53,7 @@ describe('mobile event communications locale content', () => {
 
   it.each(Object.entries(locales))('%s preserves every key and placeholder', (_locale, resource) => {
     const translated = flatten(resource as Record<string, unknown>);
-    expect([...translated.keys()].sort()).toEqual([...englishFlat.keys()].sort());
+    expect(keysWithoutIrishForms(translated.keys(), englishFlat.keys()).sort()).toEqual([...englishFlat.keys()].sort());
     for (const [path, source] of englishFlat) {
       expect(placeholders(translated.get(path) ?? '')).toEqual(placeholders(source));
     }

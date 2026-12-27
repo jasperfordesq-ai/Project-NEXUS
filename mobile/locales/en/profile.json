@@ -3,6 +3,7 @@
   "timeBalance": "Time balance",
   "hubEyebrow": "Your timebank space",
   "balanceLabel": "{{balance}} hrs · Time balance",
+  "balanceLabel_one": "{{balance}} hr · Time balance",
   "about": "About",
   "viewWallet": "View wallet",
   "editProfile": "Edit profile",

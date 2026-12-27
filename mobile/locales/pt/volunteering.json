@@ -468,8 +468,10 @@
       "autoPayAlways": "As horas aprovadas são sempre creditadas aos voluntários e debitadas desta carteira.",
       "confirmTitle": "Transferir créditos para esta organização?",
       "confirmMessage": "{{amount}} horas vão sair da sua própria carteira e passar para {{organisation}}. Não é possível anular esta operação na aplicação.",
+      "confirmMessage_one": "{{amount}} hora vai sair da sua própria carteira e passar para {{organisation}}. Não é possível anular esta operação na aplicação.",
       "depositDoneTitle": "Créditos transferidos",
-      "depositDoneMessage": "{{amount}} horas estão agora na carteira de {{organisation}}."
+      "depositDoneMessage": "{{amount}} horas estão agora na carteira de {{organisation}}.",
+      "depositDoneMessage_one": "{{amount}} hora está agora na carteira de {{organisation}}."
     },
     "settings": {
       "heading": "Definições da organização",

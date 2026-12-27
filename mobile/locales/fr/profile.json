@@ -3,6 +3,7 @@
   "timeBalance": "Solde de temps",
   "hubEyebrow": "Votre espace de banque de temps",
   "balanceLabel": "{{balance}} h · Solde de temps",
+  "balanceLabel_one": "{{balance}} h · Solde de temps",
   "about": "À propos",
   "viewWallet": "Voir le portefeuille",
   "editProfile": "Modifier le profil",

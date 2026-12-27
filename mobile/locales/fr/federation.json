@@ -283,7 +283,6 @@
       "unavailableDescription": "La fédération est active pour ce locataire, mais les offres et demandes partagées sont désactivées. Un administrateur de communauté doit activer les listes fédérées.",
       "offer": "Offre",
       "request": "Demande",
-      "hours": "{{hours}} heures",
       "anonymousUser": "Membre de la communauté",
       "viewDetails": "Afficher les détails",
       "openDetails": "Ouvrir les détails de {{title}}",

@@ -3,6 +3,8 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
+import { keysWithoutIrishForms } from '@/lib/test/irishForms';
+
 const english = require('./en/groups.json') as Record<string, unknown>;
 const translations: Record<string, Record<string, unknown>> = {
   de: require('./de/groups.json'),
@@ -69,7 +71,7 @@ describe.each(Object.keys(translations))('complete mobile Groups wording: %s', (
   const translated = flatten(translations[language]);
 
   it('has exactly the English keys', () => {
-    expect([...translated.keys()].sort()).toEqual([...englishFlat.keys()].sort());
+    expect(keysWithoutIrishForms(translated.keys(), englishFlat.keys()).sort()).toEqual([...englishFlat.keys()].sort());
   });
 
   it('leaves nothing in English except the listed words', () => {

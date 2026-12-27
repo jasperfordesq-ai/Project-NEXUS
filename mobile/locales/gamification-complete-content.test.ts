@@ -3,6 +3,8 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
+import { keysWithoutIrishForms } from '@/lib/test/irishForms';
+
 const english = require('./en/gamification.json') as Record<string, unknown>;
 const irish = require('./ga/gamification.json') as Record<string, unknown>;
 
@@ -35,7 +37,7 @@ describe('complete mobile Irish Gamification catalogue', () => {
       'shop.xpCost',
     ]);
 
-    expect(irishFlat.size).toBe(englishFlat.size);
+    expect(keysWithoutIrishForms(irishFlat.keys(), englishFlat.keys())).toHaveLength(englishFlat.size);
     for (const [path, englishValue] of englishFlat) {
       expect(irishFlat.get(path)).toBeDefined();
       if (functionalInvariants.has(path)) {

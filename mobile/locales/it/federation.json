@@ -283,7 +283,6 @@
       "unavailableDescription": "La federazione è attiva per questo tenant, ma le offerte e le richieste condivise sono disabilitate. Un amministratore della comunità deve abilitare gli elenchi federati.",
       "offer": "Offerta",
       "request": "Richiesta",
-      "hours": "{{hours}} ore",
       "anonymousUser": "Membro della comunità",
       "viewDetails": "Visualizza dettagli",
       "openDetails": "Apri dettagli per {{title}}",

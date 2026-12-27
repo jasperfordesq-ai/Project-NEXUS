@@ -59,6 +59,7 @@ import ErrorState from '@/components/ui/ErrorState';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { useUnsavedChangesGuard } from '@/lib/hooks/useUnsavedChangesGuard';
 import { responsiveActionStyle } from '@/lib/layout/responsiveActions';
+import { listingHoursLabel } from '@/lib/listings/listingHours';
 import { appResolvedMember, rememberAppResolvedMember } from '@/lib/federation/appResolvedMembers';
 import { alreadyInReaderLanguage, useReaderVocabulary } from '@/lib/textLanguage/readerVocabulary';
 import { toPlainText } from '@/lib/utils/plainText';
@@ -760,7 +761,7 @@ function ListingCard({
             {listing.estimated_hours ? (
               <Chip size="sm" variant="secondary">
                 <Ionicons name="time-outline" size={12} color={primary} />
-                <Chip.Label>{t('directory.listings.hours', { hours: listing.estimated_hours })}</Chip.Label>
+                <Chip.Label>{listingHoursLabel(listing.estimated_hours, t)}</Chip.Label>
               </Chip>
             ) : null}
           </View>
@@ -870,7 +871,7 @@ function ListingDetailView({
               {listing.estimated_hours ? (
                 <Chip size="sm" variant="secondary">
                   <Ionicons name="time-outline" size={12} color={primary} />
-                  <Chip.Label>{t('directory.listings.hours', { hours: listing.estimated_hours })}</Chip.Label>
+                  <Chip.Label>{listingHoursLabel(listing.estimated_hours, t)}</Chip.Label>
                 </Chip>
               ) : null}
               {listing.created_at ? (

@@ -33,6 +33,7 @@
       "catalogueEmpty": "Für diese Veranstaltung sind keine Ticketarten verfügbar.",
       "free": "Kostenlos",
       "timeCreditPrice": "{{credits}} Zeitguthaben",
+      "timeCreditPrice_one": "{{credits}} Zeitguthaben",
       "remaining": "{{count}} übrig",
       "remaining_one": "{{count}} übrig",
       "remaining_other": "{{count}} übrig",

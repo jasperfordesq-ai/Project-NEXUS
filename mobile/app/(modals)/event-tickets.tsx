@@ -28,6 +28,7 @@ import { useTenant } from '@/lib/hooks/useTenant';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { refusalStatus } from '@/lib/api/refusal';
 import { ApiResponseError } from '@/lib/api/client';
+import { formatDecimal } from '@/lib/utils/decimal';
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
 import { withRouteGate } from '@/components/withRouteGate';
@@ -455,7 +456,7 @@ function EventTicketsScreenInner() {
                       <Text style={{ color: theme.textMuted }}>
                         {ticket.kind === 'free'
                           ? t('tickets.mobile.free')
-                          : t('tickets.mobile.timeCreditPrice', { credits: ticket.unit_price_credits })}
+                          : t('tickets.mobile.timeCreditPrice', { count: Number(ticket.unit_price_credits), credits: formatDecimal(Number(ticket.unit_price_credits), 2) })}
                       </Text>
                       <Text style={{ color: theme.textMuted }}>
                         {t('tickets.mobile.remaining', { count: ticket.availability.allocation_remaining })}

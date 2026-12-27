@@ -39,7 +39,7 @@
     "recorded": "Taifeadadh an chuairt le haghaidh {{name}}",
     "already_recorded": "Taifeadadh {{name}} anseo inniu cheana féin",
     "visits_this_month": "{{count}} cuairt an mhí seo",
-    "visits_this_month_plural": "{{count}} cuairteanna an mhí seo",
+    "visits_this_month_plural": "Cuairteanna an mhí seo: {{count}}",
     "challenge_complete": "Dúshlán críochnaithe: {{title}}",
     "forbidden": "Níl cead agat cuairteanna ar an ionad seo a thaifeadadh.",
     "invalid": "Níl an pas ballraíochta seo bailí.",
@@ -47,6 +47,9 @@
     "error": "Níorbh fhéidir linn an chuairt seo a thaifeadadh. Bain triail eile as.",
     "done": "Déanta",
     "visits_this_month_one": "{{count}} cuairt an mhí seo",
+    "visits_this_month_two": "{{count}} chuairt an mhí seo",
+    "visits_this_month_few": "{{count}} chuairt an mhí seo",
+    "visits_this_month_many": "{{count}} gcuairt an mhí seo",
     "visits_this_month_other": "{{count}} cuairt an mhí seo"
   },
   "admin": {

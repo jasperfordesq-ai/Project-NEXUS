@@ -18,7 +18,7 @@
   },
   "member_count_one": "{{count}} ball",
   "member_count_other": "{{count}} ball",
-  "member_count_few": "{{count}} ball",
-  "member_count_many": "{{count}} ball",
-  "member_count_two": "{{count}} ball"
+  "member_count_few": "{{count}} bhall",
+  "member_count_many": "{{count}} mball",
+  "member_count_two": "{{count}} bhall"
 }

@@ -3,6 +3,8 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
+import { keysWithoutIrishForms } from '@/lib/test/irishForms';
+
 const english = require('./en/event_recurrence_blueprints.json') as Record<string, unknown>;
 const translations: Record<string, Record<string, unknown>> = {
   de: require('./de/event_recurrence_blueprints.json'),
@@ -33,9 +35,10 @@ describe('mobile recurrence definition blueprint translations', () => {
 
   it.each(Object.entries(translations))('%s keeps every key and interpolation token', (locale, translation) => {
     const localized = leaves(translation);
-    expect(Object.keys(localized).sort()).toEqual(Object.keys(englishLeaves).sort());
-    for (const [key, value] of Object.entries(localized)) {
-      expect(tokens(value)).toEqual(tokens(englishLeaves[key]!));
+    const keys = keysWithoutIrishForms(Object.keys(localized), Object.keys(englishLeaves));
+    expect(keys.sort()).toEqual(Object.keys(englishLeaves).sort());
+    for (const key of keys) {
+      expect(tokens(localized[key]!)).toEqual(tokens(englishLeaves[key]!));
     }
     expect(localized.title).not.toBe(englishLeaves.title);
     expect(locale).toBeTruthy();

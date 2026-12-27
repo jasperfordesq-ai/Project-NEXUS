@@ -283,7 +283,6 @@
       "unavailableDescription": "La federación está activa para este inquilino, pero las ofertas y solicitudes compartidas están deshabilitadas. Un administrador de la comunidad debe habilitar listados federados.",
       "offer": "Oferta",
       "request": "Solicitud",
-      "hours": "{{hours}} horas",
       "anonymousUser": "Miembro de la comunidad",
       "viewDetails": "Ver detalles",
       "openDetails": "Abrir detalles para {{title}}",
