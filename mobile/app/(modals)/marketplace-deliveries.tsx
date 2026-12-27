@@ -11,6 +11,8 @@ import { Card, CloseButton, Surface, Text } from 'heroui-native';
 import { Ionicons } from '@/components/ui/Icon';
 import { useTranslation } from 'react-i18next';
 
+import { LoadMoreRow } from '@/components/groups/panels/shared';
+import { timeCreditsText } from '@/components/marketplace/orders/orderWording';
 import AppTopBar from '@/components/ui/AppTopBar';
 import AccentIcon from '@/components/ui/AccentIcon';
 import BottomSheet from '@/components/ui/BottomSheet';
@@ -20,12 +22,15 @@ import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import { Button } from '@/components/ui/NativeButton';
 import { Chip } from '@/components/ui/StatusChip';
+import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
 import RemoteImage from '@/components/ui/RemoteImage';
 import { useAppToast } from '@/components/ui/AppToast';
+import { useConfirm } from '@/components/ui/useConfirm';
 import { withRouteGate } from '@/components/withRouteGate';
 import { ApiResponseError } from '@/lib/api/client';
 import { describeApiError } from '@/lib/api/describeApiError';
 import {
+  cancelMarketplaceDeliveryOffer,
   createMarketplaceDeliveryOffer,
   getMarketplaceDeliveryOffers,
   getMarketplaceDeliveryOpportunities,
@@ -37,6 +42,7 @@ import { useAuth } from '@/lib/hooks/useAuth';
 import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
 import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
+import { parseDecimalInput } from '@/lib/utils/decimal';
 import { resolveImageUrl } from '@/lib/utils/resolveImageUrl';
 import { withAlpha } from '@/lib/utils/color';
 import { useReadableColour } from '@/lib/theme/accentForeground';
@@ -55,6 +61,7 @@ function MarketplaceDeliveriesScreen() {
   const { tenant } = useTenant();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const { show: showToast } = useAppToast();
+  const { confirm, confirmDialog } = useConfirm();
   const [selected, setSelected] = useState<MarketplaceDeliveryOpportunity | null>(null);
   const [credits, setCredits] = useState('1');
   const [minutes, setMinutes] = useState('');
@@ -87,9 +94,10 @@ function MarketplaceDeliveriesScreen() {
 
   async function submitOffer() {
     if (!selected || submittingRef.current) return;
-    const timeCredits = Number(credits);
+    // 🔴 Number('1,5') is NaN: a comma was refused in every language that writes one.
+    const timeCredits = parseDecimalInput(credits);
     const estimatedMinutes = minutes.trim() === '' ? null : Number(minutes);
-    if (!Number.isFinite(timeCredits) || timeCredits < 0.25 || timeCredits > 100) {
+    if (timeCredits === null || !Number.isFinite(timeCredits) || timeCredits < 0.25 || timeCredits > 100) {
       showToast({ title: t('common:errors.alertTitle'), description: t('communityDelivery.offerCreditsInvalid'), variant: 'warning' });
       return;
     }
@@ -141,6 +149,39 @@ function MarketplaceDeliveriesScreen() {
     }
   }
 
+  function withdrawOffer(item: MarketplaceDeliveryOpportunity) {
+    const myId = user?.id;
+    if (!myId) return;
+    confirm({
+      title: t('communityDelivery.withdrawTitle'),
+      message: t('communityDelivery.withdrawMessage'),
+      confirmLabel: t('communityDelivery.withdraw'),
+      cancelLabel: t('common:buttons.cancel'),
+      variant: 'danger',
+      confirmTestID: 'marketplace-delivery-withdraw-confirm',
+      onConfirm: async () => {
+        if (submittingRef.current) return;
+        submittingRef.current = true;
+        setSubmitting(true);
+        try {
+          await cancelMarketplaceDeliveryOffer(item.order_id, myId);
+          if (mountedRef.current) showToast({ title: t('communityDelivery.withdrawn'), variant: 'success' });
+        } catch (error) {
+          if (mountedRef.current) {
+            showToast({ title: t('common:errors.alertTitle'), description: describeApiError(error, t('communityDelivery.withdrawFailed')), variant: 'danger' });
+          }
+        } finally {
+          submittingRef.current = false;
+          if (mountedRef.current) {
+            setSubmitting(false);
+            // Also after a failure: a lost answer may have been a yes, and the list says which.
+            await opportunities.refresh();
+          }
+        }
+      },
+    });
+  }
+
   if (!authLoading && !isAuthenticated) {
     return (
       <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
@@ -165,16 +206,13 @@ function MarketplaceDeliveriesScreen() {
         contentContainerStyle={{ gap: 12, paddingHorizontal: 16, paddingBottom: 132 }}
         refreshControl={<RefreshControl refreshing={opportunities.isLoading && opportunities.items.length > 0} onRefresh={opportunities.refresh} tintColor={primary} colors={[primary]} />}
         ListHeaderComponent={
-          <Card className="overflow-hidden rounded-panel p-0" style={{ borderWidth: 1, borderColor: theme.border }}>
-            <View className="h-1.5" style={{ backgroundColor: primary }} />
-            <Card.Body className="gap-2 p-4">
-              <Text className="text-xl font-bold" style={{ color: theme.text }}>{t('communityDelivery.deliveriesTitle')}</Text>
-              <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('communityDelivery.deliveriesSubtitle')}</Text>
-            </Card.Body>
-          </Card>
+          <>
+            <RefreshFailedNotice error={opportunities.items.length > 0 ? opportunities.error : null} onRetry={opportunities.refresh} isRetrying={opportunities.isLoading} />
+            <Text className="px-1 text-sm leading-5" style={{ color: theme.textSecondary }}>{t('communityDelivery.deliveriesSubtitle')}</Text>
+          </>
         }
         renderItem={({ item }) => (
-          <DeliveryOpportunityCard item={item} onOffer={() => openOffer(item)} />
+          <DeliveryOpportunityCard item={item} isBusy={submitting} onOffer={() => openOffer(item)} onWithdraw={() => withdrawOffer(item)} />
         )}
         ListEmptyComponent={
           opportunities.isLoading ? (
@@ -189,9 +227,9 @@ function MarketplaceDeliveriesScreen() {
             />
           )
         }
-        ListFooterComponent={opportunities.isLoadingMore ? <LoadingSpinner /> : opportunities.hasMore ? (
-          <Button variant="secondary" onPress={opportunities.loadMore}><Button.Label>{t('loadMore')}</Button.Label></Button>
-        ) : null}
+        ListFooterComponent={
+          <LoadMoreRow hasMore={opportunities.hasMore} isLoadingMore={opportunities.isLoadingMore} onPress={opportunities.loadMore} error={opportunities.items.length > 0 ? opportunities.error : null} testID="marketplace-deliveries-more" />
+        }
         onEndReached={opportunities.loadMore}
         onEndReachedThreshold={0.35}
       />
@@ -211,11 +249,17 @@ function MarketplaceDeliveriesScreen() {
           </Button>
         </Surface>
       </BottomSheet>
+      {confirmDialog}
     </SafeAreaView>
   );
 }
 
-function DeliveryOpportunityCard({ item, onOffer }: { item: MarketplaceDeliveryOpportunity; onOffer: () => void }) {
+function DeliveryOpportunityCard({ item, isBusy, onOffer, onWithdraw }: {
+  item: MarketplaceDeliveryOpportunity;
+  isBusy: boolean;
+  onOffer: () => void;
+  onWithdraw: () => void;
+}) {
   const { t } = useTranslation('marketplace');
   const primary = usePrimaryColor();
   const theme = useTheme();
@@ -236,7 +280,7 @@ function DeliveryOpportunityCard({ item, onOffer }: { item: MarketplaceDeliveryO
         {item.my_offer ? (
           <View className="flex-row flex-wrap items-center gap-2">
             <Chip size="md" variant="secondary"><Chip.Label>{translatedDeliveryStatus(item.my_offer.status, t)}</Chip.Label></Chip>
-            <Text className="text-sm" style={{ color: theme.textSecondary }}>{t('orders.deliveryTimeCredits', { count: item.my_offer.time_credits })}</Text>
+            <Text className="text-sm" style={{ color: theme.textSecondary }}>{timeCreditsText(item.my_offer.time_credits, t)}</Text>
           </View>
         ) : null}
         {item.can_offer ? (
@@ -247,6 +291,11 @@ function DeliveryOpportunityCard({ item, onOffer }: { item: MarketplaceDeliveryO
         ) : (
           <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('communityDelivery.offerAlreadySent')}</Text>
         )}
+        {item.my_offer && ['pending', 'accepted'].includes(item.my_offer.status) ? (
+          <Button variant="secondary" isDisabled={isBusy} testID={`marketplace-delivery-withdraw-${item.order_id}`} onPress={onWithdraw}>
+            <Button.Label numberOfLines={2}>{t('communityDelivery.withdraw')}</Button.Label>
+          </Button>
+        ) : null}
       </Card.Body>
     </Card>
   );

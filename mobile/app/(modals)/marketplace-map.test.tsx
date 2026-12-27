@@ -4,307 +4,260 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import i18n from 'i18next';
+import { act, fireEvent, render } from '@testing-library/react-native';
+import { Linking, Platform } from 'react-native';
+import * as Location from 'expo-location';
+
+import enMarketplace from '@/locales/en/marketplace.json';
+
+/* The real page, list, card, API functions and wording. Only the network and the native frames are stand-ins. */
 
 const mockPush = jest.fn();
-let mockSearchParams: Record<string, string | string[] | undefined> = {};
-
-jest.mock('expo-router', () => ({
-  useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
-  useFocusEffect: jest.fn(),
-  router: { push: mockPush, replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => false) },
-  useLocalSearchParams: () => mockSearchParams,
-}));
-
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, opts?: Record<string, unknown>) => {
-      const map: Record<string, string> = {
-        'common:back': 'Back',
-        'common:buttons.retry': 'Retry',
-        'common:errors.alertTitle': 'Something went wrong',
-        'map.eyebrow': 'Nearby discovery',
-        'map.title': 'Nearby marketplace',
-        'map.subtitle': 'Browse listings near a shared, saved, or manually entered location.',
-        'map.latitude': 'Latitude',
-        'map.latitudePlaceholder': '40.7128',
-        'map.longitude': 'Longitude',
-        'map.longitudePlaceholder': '-74.0060',
-        'map.radius': 'Radius',
-        'map.search': 'Search nearby',
-        'map.useCurrentLocation': 'Use current location',
-        'map.place': 'Place',
-        'map.placePlaceholder': 'Town, city, or postcode',
-        'map.searchPlace': 'Search this place',
-        'map.placeNotFound': 'We could not find that place. Try a nearby town or a postcode.',
-        'map.placeLookupFailed': 'We could not look up that place on this device. Enter coordinates instead.',
-        'map.invalidCoordinates': 'Enter a valid latitude and longitude.',
-        'map.loadFailed': 'Could not load nearby marketplace listings.',
-        'map.startTitle': 'Enter a location',
-        'map.startSubtitle': 'Enter coordinates or open a shared map link to browse nearby marketplace listings.',
-        'map.emptyTitle': 'No nearby listings found',
-        'map.emptySubtitle': 'Try a wider radius or another location.',
-        'featureGate.title': 'Marketplace unavailable',
-        'featureGate.description': 'Marketplace is not enabled for this community.',
-      };
-      if (key === 'map.radiusOption') return `${String(opts?.radius ?? '')} km`;
-      if (key === 'map.results') return `${String(opts?.count ?? 0)} nearby listings`;
-      if (key === 'map.radiusLabel') return `Within ${String(opts?.radius ?? '')} km`;
-      if (key === 'map.coordinatesLabel') return `${String(opts?.latitude ?? '')}, ${String(opts?.longitude ?? '')}`;
-      if (key === 'map.distance') return `${String(opts?.distance ?? '')} km away`;
-      if (key === 'map.nearestResult') return `Closest result: ${String(opts?.distance ?? '')} km away`;
-      return map[key] ?? key;
+const mockReplace = jest.fn();
+let mockParams: Record<string, string | string[] | undefined> = {};
+jest.mock('expo-router', () => {
+  const { useEffect } = require('react');
+  return {
+    router: {
+      push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args), canGoBack: () => true, back: jest.fn(),
     },
-  }),
-}));
-
-jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
-jest.mock('@/components/ui/AppToast', () => {
-  // Stable references so screens that put `show` in a useCallback dependency
-  // array don't re-run their effects on every render.
-  const show = jest.fn();
-  const hide = jest.fn();
-  return { useAppToast: () => ({ show, hide, isToastVisible: false }) };
+    useLocalSearchParams: () => mockParams,
+    useFocusEffect: (cb: () => void | (() => void)) => { useEffect(() => cb(), [cb]); },
+  };
 });
-jest.mock('@/components/ui/LoadingSpinner', () => () => null);
-jest.mock('@/components/marketplace/MarketplaceListingCard', () => ({ item }: { item: { title: string } }) => item.title);
-
 jest.mock('@/lib/hooks/useTenant', () => ({
-  usePrimaryColor: () => '#2563eb',
-  useTenant: () => ({ hasFeature: () => true }),
+  useTenant: () => ({ tenant: { slug: 'hour-timebank', currency: 'GBP' }, hasFeature: () => true, hasModule: () => true }),
+  usePrimaryColor: () => '#006FEE',
 }));
-
-jest.mock('@/lib/hooks/useTheme', () => ({
-  useTheme: () => ({
-    bg: '#ffffff',
-    surface: '#f8f9fa',
-    text: '#111827',
-    textSecondary: '#4b5563',
-    textMuted: '#6b7280',
-    border: '#d1d5db',
-    success: '#16a34a',
-    warning: '#f59e0b',
-    error: '#dc2626',
-  }),
+jest.mock('@/lib/theme/useItemColours', () => ({
+  ...jest.requireActual('@/lib/theme/useItemColours'),
+  useCategoryListColours: () => () => null,
 }));
-
-jest.mock('@/lib/api/marketplace', () => ({
-  getNearbyMarketplaceListings: jest.fn(),
-}));
-
+const mockShow = jest.fn();
+jest.mock('@/components/ui/AppToast', () => ({ useAppToast: () => ({ show: mockShow }) }));
 jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
-  // The phone's own geocoder, behind the place-name search (audit F14).
+  // The phone's own place lookup.
   geocodeAsync: jest.fn(),
   Accuracy: { Balanced: 3 },
 }));
+const mockGet = jest.fn();
+const mockPost = jest.fn();
+jest.mock('@/lib/api/client', () => {
+  class ApiResponseError extends Error {
+    status: number;
+    constructor(status: number, message: string) { super(message); this.status = status; }
+  }
+  return {
+    ApiResponseError,
+    api: { get: (...args: unknown[]) => mockGet(...args), post: (...args: unknown[]) => mockPost(...args), delete: jest.fn().mockResolvedValue({}) },
+  };
+});
 
+import { ApiResponseError } from '@/lib/api/client';
+import { forgetMarketplaceSettings, UNKNOWN_MARKETPLACE_SETTINGS } from '@/lib/marketplace/useMarketplaceSettings';
 import MarketplaceMapRoute from './marketplace-map';
-import { getNearbyMarketplaceListings } from '@/lib/api/marketplace';
-import * as Location from 'expo-location';
 
-describe('MarketplaceMapRoute', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockSearchParams = {};
-    (getNearbyMarketplaceListings as jest.Mock).mockResolvedValue({ data: [] });
-    jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue({ status: 'granted' } as never);
-    jest.mocked(Location.getCurrentPositionAsync).mockResolvedValue({
-      coords: { latitude: 53.3498, longitude: -6.2603 },
-    } as never);
+const row = (id: number, more = {}) => ({
+  id, title: `Item ${id}`, price: 5, price_type: 'fixed', price_currency: 'GBP', is_saved: false, is_own: false, image: null, delivery_method: 'pickup', ...more,
+});
+let items: jest.Mock;
+let categories: jest.Mock;
+let settings = {};
+const last = () => items.mock.calls.at(-1)?.[0] as Record<string, string>;
+const open = async () => {
+  const ui = render(<MarketplaceMapRoute />);
+  await act(async () => undefined);
+  return ui;
+};
+const press = async (ui: ReturnType<typeof render>, id: string) => { await act(async () => { fireEvent.press(ui.getByTestId(id)); }); };
+const typePlace = async (ui: ReturnType<typeof render>, place: string) => {
+  fireEvent.changeText(ui.getByTestId('marketplace-map-place'), place);
+  await press(ui, 'marketplace-map-place-search');
+};
+const pause = async (ms: number) => { await act(async () => { jest.advanceTimersByTime(ms); }); };
+
+beforeAll(() => { i18n.addResourceBundle('en', 'marketplace', enMarketplace, true, true); });
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.clearAllMocks();
+  forgetMarketplaceSettings();
+  mockParams = {};
+  settings = {};
+  Platform.OS = 'ios';
+  jest.mocked(Location.requestForegroundPermissionsAsync).mockReset().mockResolvedValue({ status: 'granted', canAskAgain: true } as never);
+  jest.mocked(Location.getCurrentPositionAsync).mockReset().mockResolvedValue({ coords: { latitude: 53.3498, longitude: -6.2603 } } as never);
+  jest.mocked(Location.geocodeAsync).mockReset().mockResolvedValue([{ latitude: 53.2707, longitude: -9.0568 }] as never);
+  items = jest.fn().mockResolvedValue({ data: [row(1, { distance_km: 1.8 }), row(2, { distance_km: 4.2 })] });
+  categories = jest.fn().mockResolvedValue({ data: [{ id: 4, name: 'Tools', slug: 'tools', listing_count: 1 }] });
+  mockGet.mockImplementation((url: string, query: Record<string, string>) => {
+    if (url.endsWith('/settings')) return Promise.resolve({ data: { ...UNKNOWN_MARKETPLACE_SETTINGS, ...settings } });
+    if (url.endsWith('/categories')) return categories();
+    return items(query, url);
   });
+});
+afterEach(() => { jest.useRealTimers(); });
 
-  it('honors React marketplace map lat/lng deep links', async () => {
-    mockSearchParams = { lat: '52.52', lng: '13.405', radius: '50' };
+it('starts with one button and one place box, and never asks for coordinates', async () => {
+  const ui = await open();
+  expect(ui.getByText('Where are you looking?')).toBeTruthy();
+  expect(ui.getByText('Use my location')).toBeTruthy();
+  expect(ui.getByPlaceholderText('Town, city or postcode')).toBeTruthy();
+  expect(ui.queryByText(/coordinate|latitude|longitude/i)).toBeNull();
+  expect(items).not.toHaveBeenCalled();
+});
 
-    const { getByText, unmount } = render(<MarketplaceMapRoute />);
+it('shows what is near the member, with the distance once and a bookmark', async () => {
+  const ui = await open();
+  await press(ui, 'marketplace-map-here');
+  expect(last()).toMatchObject({ latitude: '53.3498', longitude: '-6.2603', radius: '25', limit: '100' });
+  expect(ui.getByTestId('marketplace-map-summary')).toHaveTextContent('Near you · 2 items');
+  expect(ui.getAllByText(/km away/)).toHaveLength(2);
+  expect(ui.getByTestId('marketplace-save-1')).toBeTruthy();
+});
 
-    fireEvent.press(getByText('Search nearby'));
+it('searches near a typed place, by button or by the search key', async () => {
+  const ui = await open();
+  await typePlace(ui, ' Galway ');
+  expect(Location.geocodeAsync).toHaveBeenCalledWith('Galway');
+  expect(last()).toMatchObject({ latitude: '53.2707', longitude: '-9.0568' });
+  expect(ui.getByTestId('marketplace-map-summary')).toHaveTextContent('Near Galway · 2 items');
+  // iOS looks a place up without being allowed the member's position, so it must not ask.
+  expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
 
-    await waitFor(() => {
-      expect(getNearbyMarketplaceListings).toHaveBeenCalledWith({
-        latitude: 52.52,
-        longitude: 13.405,
-        radius: 50,
-        limit: 50,
-      });
-    });
+  jest.mocked(Location.geocodeAsync).mockResolvedValue([{ latitude: 51.9, longitude: -8.47 }] as never);
+  fireEvent.changeText(ui.getByTestId('marketplace-map-place'), 'Cork');
+  await act(async () => { fireEvent(ui.getByTestId('marketplace-map-place'), 'submitEditing'); });
+  expect(last()).toMatchObject({ latitude: '51.9' });
+});
 
-    unmount();
-  });
+it('searches at once for a shared link, west of Greenwich too', async () => {
+  mockParams = { lat: '40.7128', lng: '-74.0060', radius: '30' };
+  const ui = await open();
+  // 30 km is not offered: the next one up covers it.
+  expect(last()).toMatchObject({ latitude: '40.7128', longitude: '-74.006', radius: '50' });
+  expect(ui.getByText('Item 1')).toBeTruthy();
+});
 
-  /*
-    🔴 Audit F14. The panel above the search fields drew a fixed grid and three coloured
-    dots at hardcoded positions and captioned them "{{count}} pins". It received no listing
-    coordinates and never could: changing the location or the results changed the number and
-    left the dots exactly where they were, so a member was shown three geographical markers
-    that corresponded to nothing and told those were their results. The nearby search itself
-    is real; only the picture of it was invented.
-  */
-  /*
-    🔴 Audit F14, second half: "provide place search / manual-location entry that does
-    not require members to know latitude and longitude."
+it.each([{ lat: '95', lng: '10' }, { lat: 'abc', lng: '10' }, { lat: '52.5' }])('ignores a link to nowhere: %p', async (params) => {
+  mockParams = params;
+  const ui = await open();
+  expect(items).not.toHaveBeenCalled();
+  expect(ui.getByText('Where are you looking?')).toBeTruthy();
+});
 
-    Before this the only ways in were "use my current location" and typing a latitude and a
-    longitude by hand. Almost nobody knows the coordinates of their own town, so a member
-    who wanted to browse listings anywhere other than where they were standing had no way to
-    say where. `Location.geocodeAsync` is the phone's own geocoder, already available
-    through `expo-location` — no new native module, so this reaches existing installs.
-  */
-  it('searches by place name and shows what the name resolved to', async () => {
-    jest.mocked(Location.geocodeAsync).mockResolvedValue(
-      [{ latitude: 53.2707, longitude: -9.0568 }] as never,
-    );
+it('searches again as soon as the distance changes', async () => {
+  mockParams = { lat: '53.3', lng: '-6.2' };
+  const ui = await open();
+  items.mockResolvedValue({ data: [row(9)] });
+  await press(ui, 'marketplace-map-distance-50');
+  expect(last()).toMatchObject({ radius: '50' });
+  expect(ui.getByText('Item 9')).toBeTruthy();
+  expect(ui.queryByText('Item 1')).toBeNull();
+});
 
-    const { getByTestId, getByDisplayValue, unmount } = render(<MarketplaceMapRoute />);
-    fireEvent.changeText(getByTestId('marketplace-map-place'), 'Galway');
-    fireEvent.press(getByTestId('marketplace-map-place-search'));
+it('narrows by word and category', async () => {
+  mockParams = { lat: '53.3', lng: '-6.2' };
+  const ui = await open();
+  expect(last().q).toBeUndefined();
+  fireEvent.changeText(ui.getByTestId('marketplace-map-words'), 'drill');
+  await pause(500);
+  await press(ui, 'marketplace-map-category-4');
+  expect(last()).toMatchObject({ q: 'drill', category_id: '4' });
+});
 
-    await waitFor(() => expect(getNearbyMarketplaceListings).toHaveBeenCalledWith({
-      latitude: 53.2707,
-      longitude: -9.0568,
-      radius: 25,
-      limit: 50,
-    }));
-    // Written back into the fields rather than hidden, so the member can see, correct or
-    // share what the name resolved to.
-    expect(getByDisplayValue('53.2707')).toBeTruthy();
-    expect(getByDisplayValue('-9.0568')).toBeTruthy();
+it('offers a wider distance when there is nothing', async () => {
+  mockParams = { lat: '53.3', lng: '-6.2' };
+  items.mockResolvedValue({ data: [] });
+  const ui = await open();
+  expect(ui.getByText('Nothing within 25 km')).toBeTruthy();
+  await press(ui, 'marketplace-map-wider');
+  expect(last()).toMatchObject({ radius: '50' });
+});
 
-    unmount();
-  });
+it('does not say how many there are when the server stopped at its limit', async () => {
+  mockParams = { lat: '53.3', lng: '-6.2' };
+  items.mockResolvedValue({ data: Array.from({ length: 100 }, (_, index) => row(index + 1)) });
+  const ui = await open();
+  expect(ui.getByTestId('marketplace-map-summary')).toHaveTextContent('100+ items');
+});
 
-  it('keeps a place search when a slower current-location fix arrives afterwards', async () => {
-    let locate!: (value: unknown) => void;
-    jest.mocked(Location.getCurrentPositionAsync).mockImplementation(() => new Promise(resolve => { locate = resolve; }) as never);
-    jest.mocked(Location.geocodeAsync).mockResolvedValue([{ latitude: 53.2707, longitude: -9.0568 }] as never);
-    const view = render(<MarketplaceMapRoute />);
-    fireEvent.press(view.getByText('Use current location'));
-    await waitFor(() => expect(Location.getCurrentPositionAsync).toHaveBeenCalled());
-    fireEvent.changeText(view.getByTestId('marketplace-map-place'), 'Galway');
-    // The button is disabled while loading; the keyboard's search key is not.
-    fireEvent(view.getByTestId('marketplace-map-place'), 'submitEditing');
-    await waitFor(() => expect(getNearbyMarketplaceListings).toHaveBeenCalledWith(expect.objectContaining({ latitude: 53.2707 })));
-    await act(async () => { locate({ coords: { latitude: 51.5, longitude: -0.12 } }); });
-    expect(view.getByDisplayValue('53.2707')).toBeTruthy();
-    expect(view.queryByDisplayValue('51.5')).toBeNull();
-    expect(getNearbyMarketplaceListings).toHaveBeenCalledTimes(1);
-    view.unmount();
-  });
+it('repeats the place, not something else, on Retry', async () => {
+  jest.mocked(Location.geocodeAsync).mockRejectedValueOnce(new Error('Geocoder is not running'));
+  const ui = await open();
+  await typePlace(ui, 'Galway');
+  expect(ui.getByText(/could not look up that place/)).toBeTruthy();
+  expect(ui.queryByText('Geocoder is not running')).toBeNull();
+  await press(ui, 'marketplace-map-again');
+  expect(Location.geocodeAsync).toHaveBeenLastCalledWith('Galway');
+  expect(last()).toMatchObject({ latitude: '53.2707' });
+  expect(ui.queryByTestId('marketplace-map-problem')).toBeNull();
+});
 
-  it('says a place could not be found instead of searching from nowhere', async () => {
-    jest.mocked(Location.geocodeAsync).mockResolvedValue([] as never);
+it('repeats the search for the member on Retry, when the phone could not find them', async () => {
+  jest.mocked(Location.getCurrentPositionAsync).mockRejectedValueOnce(new Error('no fix'));
+  const ui = await open();
+  await press(ui, 'marketplace-map-here');
+  expect(ui.getByText(/could not find where you are/)).toBeTruthy();
+  await press(ui, 'marketplace-map-again');
+  expect(last()).toMatchObject({ latitude: '53.3498' });
+});
 
-    const { getByTestId, getByText, unmount } = render(<MarketplaceMapRoute />);
-    fireEvent.changeText(getByTestId('marketplace-map-place'), 'Nowhere at all');
-    fireEvent.press(getByTestId('marketplace-map-place-search'));
+it('says that a place does not exist, with nothing to repeat', async () => {
+  jest.mocked(Location.geocodeAsync).mockResolvedValue([]);
+  const ui = await open();
+  await typePlace(ui, 'Nowhere at all');
+  expect(ui.getByText(/could not find that place/)).toBeTruthy();
+  expect(ui.queryByTestId('marketplace-map-again')).toBeNull();
+  expect(items).not.toHaveBeenCalled();
+});
 
-    await waitFor(() => expect(getByText(/could not find that place/)).toBeTruthy());
-    expect(getNearbyMarketplaceListings).not.toHaveBeenCalled();
+it('does not blame the place when the place was found and the items could not be loaded', async () => {
+  items.mockRejectedValue(new ApiResponseError(500, 'SQLSTATE diagnostic'));
+  const ui = await open();
+  await typePlace(ui, 'Galway');
+  // The list tries again by itself first.
+  for (let i = 0; i < 5; i += 1) await pause(5000);
+  expect(ui.queryByText(/could not look up that place/)).toBeNull();
+  expect(ui.queryByText('SQLSTATE diagnostic')).toBeNull();
+  expect(ui.queryByText(/^Nothing within/)).toBeNull();
+  items.mockResolvedValue({ data: [row(1)] });
+  await act(async () => { fireEvent.press(ui.getByText('Retry')); });
+  expect(ui.getByText('Item 1')).toBeTruthy();
+});
 
-    unmount();
-  });
+it('keeps a place search when a slower answer about the member arrives afterwards', async () => {
+  let locate!: (value: unknown) => void;
+  jest.mocked(Location.getCurrentPositionAsync).mockImplementation(() => new Promise((resolve) => { locate = resolve; }) as never);
+  const ui = await open();
+  await press(ui, 'marketplace-map-here');
+  await typePlace(ui, 'Galway');
+  await act(async () => { locate({ coords: { latitude: 51.5, longitude: -0.12 } }); });
+  expect(items).toHaveBeenCalledTimes(1);
+  expect(last()).toMatchObject({ latitude: '53.2707' });
+});
 
-  it('points at the coordinate fields when the device has no geocoder', async () => {
-    // A device with no Google Play services, or one that is offline, has no geocoder at
-    // all. Saying what to do instead beats a bare failure.
-    jest.mocked(Location.geocodeAsync).mockRejectedValue(new Error('no geocoder'));
+it('leads to the phone settings when location was refused for good', async () => {
+  const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+  jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue({ status: 'denied', canAskAgain: false } as never);
+  const ui = await open();
+  await press(ui, 'marketplace-map-here');
+  expect(ui.getByText(/Allow location for this app/)).toBeTruthy();
+  fireEvent.press(ui.getByText('Open settings'));
+  expect(openSettings).toHaveBeenCalledTimes(1);
+  openSettings.mockRestore();
+});
 
-    const { getByTestId, getByText, unmount } = render(<MarketplaceMapRoute />);
-    fireEvent.changeText(getByTestId('marketplace-map-place'), 'Galway');
-    fireEvent.press(getByTestId('marketplace-map-place-search'));
-
-    await waitFor(() => expect(getByText(/Enter coordinates instead/)).toBeTruthy());
-
-    unmount();
-  });
-
-  it('summarises the search area from real results instead of drawing invented pins', async () => {
-    mockSearchParams = { latitude: '53.3498', longitude: '-6.2603', radius: '25' };
-    (getNearbyMarketplaceListings as jest.Mock).mockResolvedValue({
-      data: [
-        { id: 1, title: 'Ladder', distance_km: 4.2 },
-        { id: 2, title: 'Drill', distance_km: 1.8 },
-      ],
-    });
-
-    const { getByTestId, getByText, queryByText, unmount } = render(<MarketplaceMapRoute />);
-    fireEvent.press(getByText('Search nearby'));
-
-    // Counts LISTINGS, which is what the search returns.
-    await waitFor(() => expect(getByTestId('marketplace-map-preview')).toHaveTextContent(/2 nearby listings/));
-    // The nearest distance comes from the results, not from a fixed position on a drawing.
-    expect(getByTestId('marketplace-map-nearest')).toHaveTextContent(/1\.8/);
-    // And nothing on screen promises pins any more.
-    expect(queryByText(/pin/i)).toBeNull();
-
-    unmount();
-  });
-
-  it('uses shared radius presets for nearby searches', async () => {
-    mockSearchParams = { latitude: '40.7128', longitude: '-74.0060', radius: '25' };
-
-    const { getByText, unmount } = render(<MarketplaceMapRoute />);
-
-    fireEvent.press(getByText('100 km'));
-    fireEvent.press(getByText('Search nearby'));
-
-    await waitFor(() => {
-      expect(getNearbyMarketplaceListings).toHaveBeenCalledWith(
-        expect.objectContaining({ radius: 100 }),
-      );
-    });
-
-    unmount();
-  });
-
-  it('sends coordinates entered through shared input fields', async () => {
-    const { getByPlaceholderText, getByText, unmount } = render(<MarketplaceMapRoute />);
-
-    fireEvent.changeText(getByPlaceholderText('40.7128'), '51.5074');
-    fireEvent.changeText(getByPlaceholderText('-74.0060'), '-0.1278');
-    fireEvent.press(getByText('Search nearby'));
-
-    await waitFor(() => {
-      expect(getNearbyMarketplaceListings).toHaveBeenCalledWith(
-        expect.objectContaining({
-          latitude: 51.5074,
-          longitude: -0.1278,
-        }),
-      );
-    });
-
-    unmount();
-  });
-
-  it('can search from the device current location', async () => {
-    const { getByText, unmount } = render(<MarketplaceMapRoute />);
-
-    fireEvent.press(getByText('Use current location'));
-
-    await waitFor(() => {
-      expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalled();
-      expect(getNearbyMarketplaceListings).toHaveBeenCalledWith({
-        latitude: 53.3498,
-        longitude: -6.2603,
-        radius: 25,
-        limit: 50,
-      });
-    });
-
-    unmount();
-  });
-
-  it('offers phone settings when location was refused and the phone will not ask again', async () => {
-    const openSettings = jest.spyOn(require('react-native').Linking, 'openSettings').mockResolvedValue(undefined);
-    jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValueOnce({ status: 'denied', canAskAgain: false } as never);
-    const { getByText, findByText, unmount } = render(<MarketplaceMapRoute />);
-    fireEvent.press(getByText('Use current location'));
-    await findByText('map.locationPermissionDenied');
-    fireEvent.press(getByText('notifications:permissionCard.openSettings'));
-    expect(openSettings).toHaveBeenCalledTimes(1);
-    openSettings.mockRestore();
-    unmount();
-  });
+it('explains on Android that a place needs location, because the phone looks nothing up without it', async () => {
+  Platform.OS = 'android';
+  jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue({ status: 'denied', canAskAgain: true } as never);
+  const ui = await open();
+  await typePlace(ui, 'Galway');
+  expect(ui.getByText(/can only look up a place when location is allowed/)).toBeTruthy();
+  expect(Location.geocodeAsync).not.toHaveBeenCalled();
+  jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue({ status: 'granted' } as never);
+  await press(ui, 'marketplace-map-again');
+  expect(last()).toMatchObject({ latitude: '53.2707' });
 });

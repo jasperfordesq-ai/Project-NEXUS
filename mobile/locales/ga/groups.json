@@ -394,13 +394,12 @@
       "total": "{{count}} liostaithe",
       "sellers": "{{count}} díoltóir",
       "sellers_one": "{{count}} díoltóir",
-      "sellToGroup": "Díol leis an ngrúpa",
       "joinToView": "Glac páirt sa ghrúpa seo chun liostuithe áit mhargaidh an ghrúpa a fheiceáil.",
       "empty": "Níl aon liostú áit mhargaidh ón ngrúpa seo fós.",
-      "loadFailed": "Níorbh fhéidir liostuithe áit mhargaidh an ghrúpa a luchtú.",
-      "loadMoreFailed": "Níorbh fhéidir tuilleadh liostuithe áit mhargaidh an ghrúpa a luchtú.",
       "active_one": "{{count}} gníomhach",
-      "total_one": "{{count}} liostaithe"
+      "total_one": "{{count}} liostaithe",
+      "addItem": "Cuir earra leis",
+      "everyoneSees": "Earraí ó bhaill an ghrúpa seo. Feiceann gach duine sa phobal iad, ní hamháin an grúpa."
     },
     "roles": {
       "owner": "Úinéir",

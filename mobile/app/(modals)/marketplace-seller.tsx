@@ -15,26 +15,32 @@ import { Chip } from '@/components/ui/StatusChip';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import { useTranslation } from 'react-i18next';
 
-import MarketplaceListingCard from '@/components/marketplace/MarketplaceListingCard';
+import ReadMoreText from '@/components/groups/ReadMoreText';
+import MarketplaceItemList from '@/components/marketplace/MarketplaceItemList';
+import ModeTabs from '@/components/marketplace/ModeTabs';
 import AppTopBar from '@/components/ui/AppTopBar';
 import Avatar from '@/components/ui/Avatar';
 import EmptyState from '@/components/ui/EmptyState';
+import ErrorState from '@/components/ui/ErrorState';
+import ListMessage from '@/components/ui/ListMessage';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import {
   getMarketplaceSeller,
   getMarketplaceSellerListings,
+  getMarketplaceSellerRatings,
   marketplaceHasMore,
   marketplaceNextCursor,
-  type MarketplaceListingItem,
   type MarketplaceSellerProfile,
+  type MarketplaceSellerRating,
 } from '@/lib/api/marketplace';
-import { getUserReviews, type ReviewItem } from '@/lib/api/reviews';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useApi } from '@/lib/hooks/useApi';
 import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
+import { useMarketplaceList } from '@/lib/marketplace/useMarketplaceList';
+import { useMessagingOn } from '@/lib/marketplace/useMessageSeller';
 import { withAlpha } from '@/lib/utils/color';
 import { resolveImageUrl } from '@/lib/utils/resolveImageUrl';
 import { dateLocale } from '@/lib/utils/dateLocale';
@@ -44,7 +50,6 @@ import { withRouteGate } from '@/components/withRouteGate';
 import RemoteImage from '@/components/ui/RemoteImage';
 
 type SellerTab = 'listings' | 'reviews';
-type SellerListItem = MarketplaceListingItem | ReviewItem;
 
 function MarketplaceSellerRoute() {
   return (
@@ -64,137 +69,102 @@ function MarketplaceSellerScreen() {
   const primary = usePrimaryColor();
   const seller = useApi(() => getMarketplaceSeller(safeId), [safeId], { enabled: safeId > 0 });
   const profile = seller.data?.data ?? null;
-  const reviewUserId = profile?.user_id ?? 0;
-  const listings = usePaginatedApi<MarketplaceListingItem, Awaited<ReturnType<typeof getMarketplaceSellerListings>>>(
-    (cursor) => getMarketplaceSellerListings(safeId, cursor),
+  const listings = useMarketplaceList(`seller:${safeId}`, (cursor) => getMarketplaceSellerListings(safeId, cursor), { enabled: safeId > 0 });
+  // The ratings buyers left here: the same ones the profile counts, not the member's community reviews.
+  const reviews = usePaginatedApi<MarketplaceSellerRating, Awaited<ReturnType<typeof getMarketplaceSellerRatings>>>(
+    (cursor) => getMarketplaceSellerRatings(safeId, cursor),
     (response) => ({
       items: response.data,
       cursor: marketplaceNextCursor(response),
       hasMore: marketplaceHasMore(response),
     }),
     [safeId],
-    { enabled: safeId > 0 },
+    { enabled: safeId > 0 && tab === 'reviews' },
   );
-  const reviews = usePaginatedApi<ReviewItem, Awaited<ReturnType<typeof getUserReviews>>>(
-    (cursor) => getUserReviews(reviewUserId, { cursor }),
-    (response) => ({
-      items: response.items,
-      cursor: response.cursor,
-      hasMore: response.hasMore,
-    }),
-    [reviewUserId],
-    { enabled: reviewUserId > 0 },
-  );
-  const listData: SellerListItem[] = tab === 'listings' ? listings.items : reviews.items;
 
-  if (!safeId) {
-    return (
-      <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
-        <AppTopBar title={t('seller.title')} backLabel={t('common:back')} fallbackHref={'/(modals)/marketplace' as Href} />
-        <EmptyState icon="storefront-outline" title={t('seller.notFound')} subtitle={t('seller.notFoundHint')} />
-      </SafeAreaView>
+  const page = (children: React.ReactNode) => (
+    <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
+      <AppTopBar title={t('seller.title')} backLabel={t('common:back')} fallbackHref={'/(modals)/marketplace' as Href} />
+      {children}
+    </SafeAreaView>
+  );
+
+  if (!safeId || (!profile && seller.errorStatus === 404)) {
+    return page(<EmptyState icon="storefront-outline" title={t('seller.notFound')} subtitle={t('seller.notFoundHint')} testID="marketplace-seller-missing" />);
+  }
+  if (!profile) {
+    return page(seller.error
+      ? <ErrorState subtitle={seller.error} onRetry={seller.refresh} isRetrying={seller.isLoading} testID="marketplace-seller-error" />
+      : <View className="py-16"><LoadingSpinner /></View>);
+  }
+
+  const header = (
+    <View className="px-4">
+      <RefreshFailedNotice error={seller.error} onRetry={seller.refresh} />
+      <SellerHeader profile={profile} isOther={isAuthenticated && user?.id !== profile.user_id} />
+      <View className="mb-3">
+        <ModeTabs
+          options={[
+            { value: 'listings', label: `${t('seller.listingsTab')} (${profile.active_listings ?? 0})` },
+            { value: 'reviews', label: `${t('seller.reviewsTab')} (${profile.total_ratings ?? 0})` },
+          ]}
+          selected={tab}
+          onSelect={setTab}
+        />
+      </View>
+    </View>
+  );
+
+  if (tab === 'listings') {
+    return page(
+      <MarketplaceItemList
+        list={listings}
+        header={header}
+        onRefresh={seller.refresh}
+        empty={<ListMessage icon="bag-handle-outline" title={t('seller.empty')} subtitle={t('seller.emptyHint')} />}
+      />,
     );
   }
 
-  return (
-    <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
-      <AppTopBar title={t('seller.title')} backLabel={t('common:back')} fallbackHref={'/(modals)/marketplace' as Href} />
-      <FlatList<SellerListItem>
-        data={listData}
-        keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 132 }}
-        refreshControl={<RefreshControl refreshing={seller.isLoading && Boolean(profile)} onRefresh={() => { seller.refresh(); listings.refresh(); reviews.refresh(); }} tintColor={primary} colors={[primary]} />}
-        ListHeaderComponent={
-          <>
-          <RefreshFailedNotice error={profile ? (seller.error ?? listings.error ?? reviews.error) : null} onRetry={() => { seller.refresh(); listings.refresh(); reviews.refresh(); }} />
-          {seller.isLoading && !profile ? (
-            <View className="py-8"><LoadingSpinner /></View>
-          ) : profile ? (
-            <>
-              <SellerHeader profile={profile} canMessage={isAuthenticated && user?.id !== profile.user_id} />
-              <SellerTabs
-                selected={tab}
-                listingsCount={profile.active_listings ?? listings.items.length}
-                reviewsCount={profile.total_ratings ?? 0}
-                onSelect={setTab}
-              />
-            </>
-          ) : (
-            <EmptyState icon="storefront-outline" title={seller.error ?? t('seller.notFound')} subtitle={t('seller.notFoundHint')} />
-          )}
-          </>
-        }
-        renderItem={({ item }) => (
-          tab === 'listings' ? (
-            <MarketplaceListingCard item={item as MarketplaceListingItem} onPress={() => router.push({ pathname: '/(modals)/marketplace-detail', params: { id: String(item.id) } } as unknown as Href)} />
-          ) : (
-            <SellerReviewCard review={item as ReviewItem} />
-          )
-        )}
-        ListEmptyComponent={
-          tab === 'reviews' ? (
-            reviews.isLoading ? (
-              <View className="py-16"><LoadingSpinner /></View>
-            ) : (
-              <EmptyState icon="star-outline" title={reviews.error ?? t('seller.reviewsEmpty')} subtitle={t('seller.reviewsEmptyHint')} />
-            )
-          ) : listings.isLoading ? (
-            <View className="py-16"><LoadingSpinner /></View>
-          ) : (
-            <EmptyState icon="bag-handle-outline" title={listings.error ?? t('seller.empty')} subtitle={t('seller.emptyHint')} />
-          )
-        }
-        onEndReached={tab === 'listings' ? listings.loadMore : reviews.loadMore}
-        onEndReachedThreshold={0.35}
-      />
-    </SafeAreaView>
+  return page(
+    <FlatList<MarketplaceSellerRating>
+      data={reviews.items}
+      keyExtractor={(item) => String(item.id)}
+      contentContainerStyle={{ paddingBottom: 32 }}
+      refreshControl={<RefreshControl refreshing={reviews.isLoading && reviews.items.length > 0} onRefresh={() => { seller.refresh(); reviews.refresh(); }} tintColor={primary} colors={[primary]} />}
+      ListHeaderComponent={(
+        <>
+          {header}
+          {reviews.error && reviews.items.length > 0 ? (
+            <View className="px-4"><RefreshFailedNotice error={reviews.error} onRetry={reviews.refresh} /></View>
+          ) : null}
+        </>
+      )}
+      renderItem={({ item }) => <View className="px-4"><SellerReviewCard review={item} /></View>}
+      ListEmptyComponent={
+        reviews.isLoading ? <View className="py-16"><LoadingSpinner /></View>
+          : reviews.error ? <ErrorState subtitle={reviews.error} onRetry={reviews.refresh} />
+            : <ListMessage icon="star-outline" title={t('seller.reviewsEmpty')} subtitle={t('seller.reviewsEmptyHint')} />
+      }
+      ListFooterComponent={reviews.isLoadingMore ? <LoadingSpinner /> : null}
+      onEndReached={reviews.loadMore}
+      onEndReachedThreshold={0.35}
+    />,
   );
 }
 
-function SellerTabs({
-  selected,
-  listingsCount,
-  reviewsCount,
-  onSelect,
-}: {
-  selected: SellerTab;
-  listingsCount: number;
-  reviewsCount: number;
-  onSelect: (tab: SellerTab) => void;
-}) {
-  const { t } = useTranslation('marketplace');
-
-  return (
-    <View className="mb-3 flex-row gap-2">
-      {(['listings', 'reviews'] as SellerTab[]).map((tab) => (
-        <HeroButton
-          key={tab}
-          className="flex-1"
-          variant={selected === tab ? 'primary' : 'secondary'}
-          onPress={() => onSelect(tab)}
-        >
-          <HeroButton.Label>{t(`seller.${tab}Tab`)}</HeroButton.Label>
-          <Chip size="sm" variant="secondary">
-            <Chip.Label>{String(tab === 'listings' ? listingsCount : reviewsCount)}</Chip.Label>
-          </Chip>
-        </HeroButton>
-      ))}
-    </View>
-  );
-}
-
-function SellerReviewCard({ review }: { review: ReviewItem }) {
+function SellerReviewCard({ review }: { review: MarketplaceSellerRating }) {
   const { t } = useTranslation('marketplace');
   const theme = useTheme();
-  const reviewerName = getReviewerName(review, t);
-  const reviewerAvatar = resolveImageUrl(review.reviewer?.avatar_url ?? review.reviewer?.avatar ?? null);
+  const reviewerName = review.is_anonymous || !review.rater ? t('seller.reviewAnonymous') : review.rater.name || t('seller.reviewMember');
+  const reviewerAvatar = resolveImageUrl(review.rater?.avatar_url);
   const createdAt = review.created_at ? new Date(review.created_at).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric', year: 'numeric' }) : null;
 
   return (
     <HeroCard className="mb-3 rounded-panel p-0">
       <HeroCard.Body className="gap-3 p-4">
         <View className="flex-row items-start gap-3">
-          <Avatar uri={reviewerAvatar} name={reviewerName} size={44} />
+          <Avatar uri={reviewerAvatar} name={reviewerName} size={44} decorative />
           <View className="min-w-0 flex-1 gap-1">
             <Text className="text-base font-bold" style={{ color: theme.text }} numberOfLines={1}>{reviewerName}</Text>
             {createdAt ? (
@@ -206,7 +176,8 @@ function SellerReviewCard({ review }: { review: ReviewItem }) {
             <Chip.Label>{t('seller.reviewRating', { rating: formatDecimal(Math.max(0, Math.min(5, review.rating)), 1, 1) })}</Chip.Label>
           </Chip>
         </View>
-        <View className="flex-row gap-0.5" accessibilityLabel={t('seller.reviewRating', { rating: formatDecimal(Math.max(0, Math.min(5, review.rating)), 1, 1) })}>
+        {/* The chip above already says the rating. */}
+        <View className="flex-row gap-0.5" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="seller-review-stars">
           {[1, 2, 3, 4, 5].map((level) => (
             <Ionicons key={level} name={level <= Math.round(review.rating) ? 'star' : 'star-outline'} size={16} color={theme.warning} />
           ))}
@@ -219,14 +190,8 @@ function SellerReviewCard({ review }: { review: ReviewItem }) {
   );
 }
 
-function getReviewerName(review: ReviewItem, t: (key: string) => string): string {
-  if (review.is_anonymous) return t('seller.reviewAnonymous');
-  const reviewer = review.reviewer;
-  const fullName = [reviewer?.first_name, reviewer?.last_name].filter(Boolean).join(' ').trim();
-  return reviewer?.name || fullName || t('seller.reviewMember');
-}
-
-function SellerHeader({ profile, canMessage }: { profile: MarketplaceSellerProfile; canMessage: boolean }) {
+function SellerHeader({ profile, isOther }: { profile: MarketplaceSellerProfile; isOther: boolean }) {
+  const messagingOn = useMessagingOn();
   const readable = useReadableColour();
   const { t } = useTranslation('marketplace');
   const primary = usePrimaryColor();
@@ -235,6 +200,7 @@ function SellerHeader({ profile, canMessage }: { profile: MarketplaceSellerProfi
   const joinedMarketplace = profile.joined_marketplace_at ? new Date(profile.joined_marketplace_at).toLocaleDateString(dateLocale(), { month: 'short', year: 'numeric' }) : null;
   const trustScore = typeof profile.community_trust_score === 'number' ? Math.max(0, Math.min(100, profile.community_trust_score)) : null;
   const coverImageUrl = resolveImageUrl(profile.cover_image_url);
+  const hasRating = profile.avg_rating !== null && profile.avg_rating !== undefined;
   return (
     <HeroCard className="mb-3 overflow-hidden rounded-panel p-0">
       {coverImageUrl ? (
@@ -246,7 +212,6 @@ function SellerHeader({ profile, canMessage }: { profile: MarketplaceSellerProfi
         <View className="flex-row items-start gap-4">
           <Avatar uri={profile.avatar_url} name={profile.display_name} size={72} />
           <View className="min-w-0 flex-1 gap-2">
-            <Text className="text-xs font-bold uppercase" style={{ color: theme.textSecondary }}>{t('seller.eyebrow')}</Text>
             <Text className="text-2xl font-bold leading-8" style={{ color: theme.text }} numberOfLines={2}>{profile.display_name}</Text>
             <View className="flex-row flex-wrap gap-2">
               <Chip size="sm" variant="secondary"><Chip.Label>{t(`seller.sellerType.${profile.seller_type}`, { defaultValue: profile.seller_type })}</Chip.Label></Chip>
@@ -263,11 +228,11 @@ function SellerHeader({ profile, canMessage }: { profile: MarketplaceSellerProfi
                 </Chip>
               ) : null}
             </View>
-            {profile.bio ? <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={4}>{profile.bio}</Text> : null}
+            {profile.bio ? <ReadMoreText text={profile.bio} className="text-sm leading-5" /> : null}
             {profile.location ? (
               <View className="flex-row items-center gap-1.5">
                 <Ionicons name="location-outline" size={13} color={theme.textMuted} />
-                <Text className="min-w-0 flex-1 text-xs" style={{ color: theme.textSecondary }} numberOfLines={1}>
+                <Text className="min-w-0 flex-1 text-xs" style={{ color: theme.textSecondary }}>
                   {t('seller.location', { location: profile.location })}
                 </Text>
               </View>
@@ -296,12 +261,14 @@ function SellerHeader({ profile, canMessage }: { profile: MarketplaceSellerProfi
           </Surface>
         ) : null}
 
-        <View className="flex-row flex-wrap gap-2">
-          <SellerStat icon="bag-check-outline" label={t('seller.totalSales')} value={String(profile.total_sales ?? 0)} tone={primary} />
-          <SellerStat icon="star-outline" label={t('seller.avgRating')} value={profile.avg_rating !== null && profile.avg_rating !== undefined ? formatDecimal(profile.avg_rating, 1, 1) : t('seller.na')} tone={theme.warning} />
-          <SellerStat icon="time-outline" label={t('seller.responseTime')} value={profile.response_time_avg || t('seller.na')} tone="#14b8a6" />
-          <SellerStat icon="storefront-outline" label={t('seller.activeListings')} value={String(profile.active_listings ?? 0)} tone="#8b5cf6" />
-        </View>
+        {/* Only what there is to tell. The tab below already counts the items on show. */}
+        {profile.total_sales || hasRating || profile.response_time_avg ? (
+          <View className="flex-row flex-wrap gap-2">
+            {profile.total_sales ? <SellerStat icon="bag-check-outline" label={t('seller.totalSales')} value={String(profile.total_sales)} tone={primary} /> : null}
+            {hasRating ? <SellerStat icon="star-outline" label={t('seller.avgRating')} value={formatDecimal(profile.avg_rating as number, 1, 1)} tone={theme.warning} /> : null}
+            {profile.response_time_avg ? <SellerStat icon="time-outline" label={t('seller.responseTime')} value={profile.response_time_avg} tone="#14b8a6" /> : null}
+          </View>
+        ) : null}
 
         {joinedMarketplace ? (
           <Text className="text-xs" style={{ color: theme.textSecondary }}>
@@ -309,10 +276,13 @@ function SellerHeader({ profile, canMessage }: { profile: MarketplaceSellerProfi
           </Text>
         ) : null}
 
-        {canMessage ? (
-          <HeroButton variant="primary" onPress={() => router.push({ pathname: '/(modals)/thread', params: { recipientId: String(profile.user_id), name: profile.display_name } } as unknown as Href)}>
+        {isOther && !messagingOn ? (
+          <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('messaging.inPerson')}</Text>
+        ) : null}
+        {isOther && messagingOn ? (
+          <HeroButton variant="primary" testID="marketplace-seller-message" onPress={() => router.push({ pathname: '/(modals)/thread', params: { recipientId: String(profile.user_id), name: profile.display_name } } as unknown as Href)}>
             <AccentIcon name="chatbubble-outline" size={17} />
-            <HeroButton.Label>{t('seller.message')}</HeroButton.Label>
+            <HeroButton.Label>{t('orders.message')}</HeroButton.Label>
           </HeroButton>
         ) : null}
       </HeroCard.Body>
@@ -323,12 +293,10 @@ function SellerHeader({ profile, canMessage }: { profile: MarketplaceSellerProfi
 function SellerStat({ icon, label, value, tone }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; value: string; tone: string }) {
   const theme = useTheme();
   return (
-    <Surface variant="secondary" className="w-[48%] rounded-panel-inner p-3">
-      <View className="mb-2 size-8 items-center justify-center rounded-2xl" style={{ backgroundColor: withAlpha(tone, 0.14) }}>
-        <Ionicons name={icon} size={16} color={tone} />
-      </View>
-      <Text className="text-base font-bold" style={{ color: theme.text }} numberOfLines={1}>{value}</Text>
-      <Text className="text-xs" style={{ color: theme.textSecondary }} numberOfLines={2}>{label}</Text>
+    <Surface variant="secondary" className="flex-row items-center gap-2 rounded-panel-inner px-3 py-2">
+      <Ionicons name={icon} size={16} color={tone} />
+      <Text className="text-sm font-bold" style={{ color: theme.text }}>{value}</Text>
+      <Text className="shrink text-xs" style={{ color: theme.textSecondary }}>{label}</Text>
     </Surface>
   );
 }

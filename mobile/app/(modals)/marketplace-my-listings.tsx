@@ -4,47 +4,60 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { useEffect, useState } from 'react';
-import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
+import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, type Href } from 'expo-router';
-import { Ionicons } from '@/components/ui/Icon';
-import { Card as HeroCard, Surface, Text } from 'heroui-native';
-import { Chip } from '@/components/ui/StatusChip';
-import { Button as HeroButton } from '@/components/ui/NativeButton';
 import { useTranslation } from 'react-i18next';
 
+import OwnItemTools from '@/components/marketplace/item/OwnItemTools';
+import { useOwnItemActions } from '@/components/marketplace/item/useOwnItemActions';
+import { openMarketplaceItem } from '@/components/marketplace/MarketplaceItemList';
 import MarketplaceListingCard from '@/components/marketplace/MarketplaceListingCard';
+import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import AppTopBar from '@/components/ui/AppTopBar';
 import ChoiceChips, { toOptions } from '@/components/ui/ChoiceChips';
-import { useAppToast } from '@/components/ui/AppToast';
-import { useConfirm } from '@/components/ui/useConfirm';
+import Door from '@/components/ui/Door';
 import EmptyState from '@/components/ui/EmptyState';
+import ErrorState from '@/components/ui/ErrorState';
+import ListMessage from '@/components/ui/ListMessage';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
-import ModalErrorBoundary from '@/components/ModalErrorBoundary';
+import { Button as HeroButton } from '@/components/ui/NativeButton';
+import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
+import { withRouteGate } from '@/components/withRouteGate';
 import {
-  deleteMarketplaceListing,
   getMarketplaceDashboard,
   getMerchantOnboardingStatus,
   getMyMarketplaceListings,
-  marketplaceHasMore,
-  marketplaceNextCursor,
-  renewMarketplaceListing,
   type MarketplaceDashboard,
   type MarketplaceListingItem,
+  type MarketplaceModerationStatus,
 } from '@/lib/api/marketplace';
 import { useApi } from '@/lib/hooks/useApi';
 import { useAuth } from '@/lib/hooks/useAuth';
-import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
+import { useMarketplaceList } from '@/lib/marketplace/useMarketplaceList';
+import { useRefreshOnReturn } from '@/lib/marketplace/useRefreshOnReturn';
 import { storage } from '@/lib/storage';
-import { withAlpha } from '@/lib/utils/color';
-import AccentIcon from '@/components/ui/AccentIcon';
-import { withRouteGate } from '@/components/withRouteGate';
 
-type ListingTab = 'active' | 'draft' | 'sold' | 'expired';
+type ItemTab = 'active' | 'pending' | 'rejected' | 'draft' | 'sold' | 'expired';
 
-const LISTING_TABS: ListingTab[] = ['active', 'draft', 'sold', 'expired'];
+/** What each tab asks the server for, and which of its totals belongs to it. */
+const TABS: Record<ItemTab, {
+  status: string;
+  moderation?: MarketplaceModerationStatus;
+  count: (totals: MarketplaceDashboard) => number;
+}> = {
+  // An accepted offer reserves an item; it is still the member's to follow.
+  active: { status: 'active,reserved', moderation: 'approved', count: (totals) => (totals.active_listings ?? 0) + (totals.reserved_listings ?? 0) },
+  pending: { status: 'active', moderation: 'pending', count: (totals) => totals.pending_listings ?? 0 },
+  rejected: { status: 'draft', moderation: 'rejected', count: (totals) => totals.rejected_listings ?? 0 },
+  draft: { status: 'draft', count: (totals) => totals.draft_listings ?? 0 },
+  sold: { status: 'sold', count: (totals) => totals.sold_listings ?? 0 },
+  expired: { status: 'expired', count: (totals) => totals.expired_listings ?? 0 },
+};
+const ALL_TABS = Object.keys(TABS) as ItemTab[];
+const NEW_ITEM = '/(modals)/new-marketplace-listing' as Href;
 const ONBOARDING_DISMISS_KEY = 'nx_merchant_onboarding_dismissed';
 
 function MarketplaceMyListingsRoute() {
@@ -58,103 +71,40 @@ function MarketplaceMyListingsRoute() {
 function MarketplaceMyListingsScreen() {
   const { t } = useTranslation(['marketplace', 'common', 'auth']);
   const primary = usePrimaryColor();
-  const { show: showToast } = useAppToast();
-  const { confirm, confirmDialog } = useConfirm();
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
-  const [activeTab, setActiveTab] = useState<ListingTab>('active');
-  const [onboardingDismissed, setOnboardingDismissed] = useState(true);
-  const canLoadSellerData = isAuthenticated && Boolean(user?.id);
-  const dashboard = useApi(() => getMarketplaceDashboard(), [], { enabled: canLoadSellerData });
-  const onboarding = useApi(() => getMerchantOnboardingStatus(), [], { enabled: canLoadSellerData });
-  const list = usePaginatedApi<MarketplaceListingItem, Awaited<ReturnType<typeof getMyMarketplaceListings>>>(
-    (cursor) => getMyMarketplaceListings(cursor, user?.id, activeTab),
-    (response) => ({
-      items: response.data,
-      cursor: marketplaceNextCursor(response),
-      hasMore: marketplaceHasMore(response),
-    }),
-    [user?.id, activeTab],
-    { enabled: canLoadSellerData },
+  const [tab, setTab] = useState<ItemTab>('active');
+  const enabled = isAuthenticated && Boolean(user?.id);
+  const dashboard = useApi(() => getMarketplaceDashboard(), [], { enabled });
+  const list = useMarketplaceList(
+    `mine:${user?.id}:${tab}`,
+    (cursor) => getMyMarketplaceListings(cursor, user?.id, TABS[tab].status, TABS[tab].moderation),
+    { enabled },
   );
+  const refresh = () => { list.refresh(); dashboard.refresh(); };
+  useRefreshOnReturn(dashboard.refresh);
+  const actions = useOwnItemActions(refresh);
 
-  const stats = dashboard.data?.data ?? {};
-  const showOnboardingNudge = !onboardingDismissed && onboarding.data?.data && !onboarding.data.data.onboarding_completed;
-
-  useEffect(() => {
-    let mounted = true;
-    storage.get(ONBOARDING_DISMISS_KEY).then((value) => {
-      if (mounted) setOnboardingDismissed(value === '1');
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  function dismissOnboardingNudge() {
-    setOnboardingDismissed(true);
-    void storage.set(ONBOARDING_DISMISS_KEY, '1');
-  }
-
-  function removeListing(item: MarketplaceListingItem) {
-    confirm({
-      title: t('owner.deleteTitle'),
-      message: t('owner.deleteMessage'),
-      confirmLabel: t('common:buttons.delete'),
-      cancelLabel: t('common:buttons.cancel'),
-      variant: 'danger',
-      onConfirm: async () => {
-        try {
-          await deleteMarketplaceListing(item.id);
-          list.refresh();
-        } catch (err) {
-          showToast({
-            title: t('common:errors.alertTitle'),
-            description: err instanceof Error ? err.message : t('owner.deleteFailed'),
-            variant: 'danger',
-          });
-        }
-      },
-    });
-  }
-
-  async function renew(item: MarketplaceListingItem) {
-    try {
-      await renewMarketplaceListing(item.id);
-      list.refresh();
-    } catch (err) {
-      showToast({
-        title: t('common:errors.alertTitle'),
-        description: err instanceof Error ? err.message : t('owner.renewFailed'),
-        variant: 'danger',
-      });
-    }
-  }
-
-  if (isAuthLoading) {
+  if (isAuthLoading || !isAuthenticated) {
     return (
       <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
         <AppTopBar title={t('myListings.title')} backLabel={t('common:back')} fallbackHref={'/(modals)/marketplace' as Href} />
-        <View className="py-16">
-          <LoadingSpinner />
-        </View>
+        {isAuthLoading ? <View className="py-16"><LoadingSpinner /></View> : (
+          <EmptyState
+            icon="storefront-outline"
+            title={t('myListings.signInTitle')}
+            subtitle={t('myListings.signInHint')}
+            actionLabel={t('auth:login.submit')}
+            onAction={() => router.push('/(auth)/login' as Href)}
+          />
+        )}
       </SafeAreaView>
     );
   }
 
-  if (!isAuthenticated) {
-    return (
-      <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
-        <AppTopBar title={t('myListings.title')} backLabel={t('common:back')} fallbackHref={'/(modals)/marketplace' as Href} />
-        <EmptyState
-          icon="storefront-outline"
-          title={t('myListings.signInTitle')}
-          subtitle={t('myListings.signInHint')}
-          actionLabel={t('auth:login.submit')}
-          onAction={() => router.push('/(auth)/login' as Href)}
-        />
-      </SafeAreaView>
-    );
-  }
+  const totals = dashboard.data?.data;
+  // Waiting and refused items are the exception: their tabs are there only when they are needed.
+  const tabs = ALL_TABS.filter((value) => (value !== 'pending' && value !== 'rejected') || value === tab || (totals && TABS[value].count(totals) > 0));
+  const error = list.error ?? list.moreError;
 
   return (
     <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
@@ -162,197 +112,98 @@ function MarketplaceMyListingsScreen() {
         title={t('myListings.title')}
         backLabel={t('common:back')}
         fallbackHref={'/(modals)/marketplace' as Href}
-        rightAction={{
-          accessibilityLabel: t('actions.sell'),
-          icon: 'add-outline',
-          onPress: () => router.push('/(modals)/new-marketplace-listing' as Href),
-        }}
+        rightAction={{ accessibilityLabel: t('actions.add'), icon: 'add-outline', onPress: () => router.push(NEW_ITEM) }}
       />
-      <FlatList
+      <FlatList<MarketplaceListingItem>
+        testID="marketplace-my-items"
         data={list.items}
+        extraData={actions.busyId}
         keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 132 }}
-        refreshControl={<RefreshControl refreshing={list.isLoading && list.items.length > 0} onRefresh={list.refresh} />}
-        ListHeaderComponent={
-          <>
-            <DashboardCard stats={stats} primary={primary} activeTab={activeTab} onTabChange={setActiveTab} />
-            {showOnboardingNudge ? <OnboardingNudge primary={primary} onDismiss={dismissOnboardingNudge} /> : null}
-          </>
-        }
+        contentContainerStyle={{ paddingBottom: 32 }}
+        refreshControl={<RefreshControl refreshing={list.isRefreshing} onRefresh={refresh} tintColor={primary} colors={[primary]} />}
+        ListHeaderComponent={(
+          <View className="gap-3 px-4 pb-3">
+            <View className="flex-row flex-wrap gap-2">
+              <Door testID="marketplace-my-sales" icon="receipt-outline" label={t('myListings.salesOrders')} onPress={() => router.push({ pathname: '/(modals)/marketplace-orders', params: { mode: 'sales' } } as unknown as Href)} />
+              <Door testID="marketplace-my-offers" icon="pricetags-outline" label={totals?.pending_offers ? t('myListings.offers', { count: totals.pending_offers }) : t('myListings.offersCta')} onPress={() => router.push({ pathname: '/(modals)/marketplace-offers', params: { mode: 'received' } } as unknown as Href)} />
+              <Door testID="marketplace-my-tools" icon="construct-outline" label={t('myListings.sellerTools')} onPress={() => router.push('/(modals)/marketplace-tools' as Href)} />
+            </View>
+            <OnboardingNudge enabled={enabled} />
+            <ChoiceChips
+              options={toOptions(tabs, (value) => (totals
+                ? `${t(`myListings.tab.${value}`)} (${TABS[value].count(totals)})`
+                : t(`myListings.tab.${value}`)))}
+              selected={tab}
+              onSelect={(value) => { if (value) setTab(value); }}
+              testID="marketplace-my-tab"
+            />
+            <RefreshFailedNotice error={list.items.length > 0 ? list.error : null} onRetry={refresh} isRetrying={list.isRefreshing} />
+          </View>
+        )}
         renderItem={({ item }) => (
-          <View>
-            <MarketplaceListingCard item={item} onPress={() => router.push({ pathname: '/(modals)/marketplace-detail', params: { id: String(item.id) } } as unknown as Href)} />
-            <Surface variant="secondary" className="-mt-1 mb-3 rounded-panel-inner px-2.5 py-2">
-              <View className="flex-row gap-2">
-                <HeroButton className="flex-1" size="sm" variant="secondary" onPress={() => router.push({ pathname: '/(modals)/edit-marketplace-listing', params: { id: String(item.id) } } as unknown as Href)}>
-                  <Ionicons name="create-outline" size={14} color={primary} />
-                  <HeroButton.Label>{t('owner.edit')}</HeroButton.Label>
-                </HeroButton>
-                {activeTab === 'expired' ? (
-                  <HeroButton className="flex-1" size="sm" variant="secondary" onPress={() => void renew(item)}>
-                    <Ionicons name="refresh-outline" size={14} color={primary} />
-                    <HeroButton.Label>{t('owner.renew')}</HeroButton.Label>
-                  </HeroButton>
-                ) : null}
-                <HeroButton className="flex-1" size="sm" variant="danger" onPress={() => removeListing(item)}>
-                  <Ionicons name="trash-outline" size={14} color="#fff" />
-                  <HeroButton.Label>{t('owner.delete')}</HeroButton.Label>
-                </HeroButton>
-              </View>
-            </Surface>
+          <View className="mb-4 px-4">
+            <MarketplaceListingCard item={item} onPress={() => openMarketplaceItem(item)} />
+            <OwnItemTools item={item} actions={actions} inList />
           </View>
         )}
         ListEmptyComponent={
-          list.isLoading ? (
-            <View className="py-16">
-              <LoadingSpinner />
-            </View>
-          ) : (
-            <EmptyState
-              icon="albums-outline"
-              title={list.error ?? t(`myListings.emptyState.${activeTab}.title`)}
-              subtitle={t(`myListings.emptyState.${activeTab}.subtitle`)}
-              actionLabel={activeTab === 'active' || activeTab === 'draft' ? t('actions.sell') : undefined}
-              onAction={activeTab === 'active' || activeTab === 'draft' ? () => router.push('/(modals)/new-marketplace-listing' as Href) : undefined}
-            />
-          )
+          list.isLoading ? <View className="py-16"><LoadingSpinner /></View>
+            : error ? <ErrorState subtitle={error} onRetry={list.refresh} testID="marketplace-my-items-error" />
+              : (
+                <ListMessage icon="albums-outline" title={t(`myListings.emptyState.${tab}.title`)} subtitle={t(`myListings.emptyState.${tab}.subtitle`)}>
+                  {tab === 'active' || tab === 'draft' ? (
+                    <HeroButton size="sm" variant="primary" style={{ minHeight: 48 }} onPress={() => router.push(NEW_ITEM)}>
+                      <HeroButton.Label>{t('actions.add')}</HeroButton.Label>
+                    </HeroButton>
+                  ) : null}
+                </ListMessage>
+              )
         }
         ListFooterComponent={
-          list.isLoadingMore ? (
-            <LoadingSpinner />
-          ) : list.hasMore ? (
-            <HeroButton variant="secondary" onPress={list.loadMore}>
-              <HeroButton.Label>{t('loadMore')}</HeroButton.Label>
-            </HeroButton>
-          ) : null
+          list.items.length === 0 ? null
+            : list.moreError ? <ErrorState subtitle={list.moreError} onRetry={list.retryMore} isRetrying={list.isLoadingMore} />
+              : list.isLoadingMore ? <LoadingSpinner /> : null
         }
         onEndReached={list.loadMore}
         onEndReachedThreshold={0.35}
       />
-      {confirmDialog}
+      {actions.confirmDialog}
     </SafeAreaView>
   );
 }
 
-function DashboardCard({
-  stats,
-  primary,
-  activeTab,
-  onTabChange,
-}: {
-  stats: MarketplaceDashboard;
-  primary: string;
-  activeTab: ListingTab;
-  onTabChange: (tab: ListingTab) => void;
-}) {
+/** For somebody who runs a shop; one tap and it stays away. */
+function OnboardingNudge({ enabled }: { enabled: boolean }) {
   const { t } = useTranslation('marketplace');
   const theme = useTheme();
+  const [isDismissed, setIsDismissed] = useState(true);
+  const status = useApi(() => getMerchantOnboardingStatus(), [], { enabled: enabled && !isDismissed });
+
+  useEffect(() => {
+    let isCurrent = true;
+    void storage.get(ONBOARDING_DISMISS_KEY).then((value) => { if (isCurrent) setIsDismissed(value === '1'); });
+    return () => { isCurrent = false; };
+  }, []);
+
+  if (isDismissed || !status.data?.data || status.data.data.onboarding_completed) return null;
   return (
-    <HeroCard className="mb-3 overflow-hidden rounded-panel p-0" style={{ borderWidth: 1, borderColor: theme.border }}>
-      <View className="h-1.5" style={{ backgroundColor: primary }} />
-      <HeroCard.Body className="gap-3 p-4">
-        <View className="flex-row items-start gap-3">
-          <View
-            className="h-12 w-12 items-center justify-center rounded-3xl"
-            style={{ backgroundColor: withAlpha(primary, 0.14), borderWidth: 1, borderColor: withAlpha(primary, 0.2) }}
-          >
-            <Ionicons name="storefront-outline" size={23} color={primary} />
-          </View>
-          <View className="min-w-0 flex-1">
-            <Text className="text-xs font-bold uppercase" style={{ color: theme.textSecondary }} numberOfLines={1}>{t('myListings.eyebrow')}</Text>
-            <Text className="text-xl font-bold leading-7" style={{ color: theme.text }} numberOfLines={1}>{t('myListings.title')}</Text>
-            <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={2}>{t('myListings.subtitle')}</Text>
-          </View>
-        </View>
-        <View className="flex-row flex-wrap gap-2">
-          <Chip size="sm" variant="secondary"><Chip.Label>{t('myListings.active', { count: stats.active_listings ?? 0 })}</Chip.Label></Chip>
-          <Chip size="sm" variant="secondary"><Chip.Label>{t('myListings.sold', { count: stats.sold_listings ?? 0 })}</Chip.Label></Chip>
-          <Chip size="sm" variant="secondary"><Chip.Label>{t('myListings.views', { count: stats.total_views ?? stats.views_30d ?? 0 })}</Chip.Label></Chip>
-          <Chip size="sm" variant="secondary"><Chip.Label>{t('myListings.offers', { count: stats.pending_offers ?? 0 })}</Chip.Label></Chip>
-        </View>
-        <ChoiceChips
-          options={toOptions(LISTING_TABS, (tab) => t(`myListings.tabs.${tab}`, { count: listingTabCount(stats, tab) }))}
-          selected={activeTab}
-          onSelect={(value) => { if (value) onTabChange(value); }}
-        />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 2 }}>
-          <SellerShortcutButton label={t('myListings.onboarding')} icon="storefront-outline" primary={primary} onPress={() => router.push('/(modals)/marketplace-merchant-onboarding' as Href)} />
-          <SellerShortcutButton label={t('myListings.payments')} icon="card-outline" primary={primary} onPress={() => router.push('/(modals)/marketplace-stripe-onboarding' as Href)} />
-          <SellerShortcutButton label={t('myListings.salesOrders')} icon="receipt-outline" primary={primary} onPress={() => router.push({ pathname: '/(modals)/marketplace-orders', params: { mode: 'sales' } } as unknown as Href)} />
-          <SellerShortcutButton label={t('myListings.offersCta')} icon="chatbubbles-outline" primary={primary} onPress={() => router.push('/(modals)/marketplace-offers' as Href)} />
-          <SellerShortcutButton label={t('myListings.sellerTools')} icon="construct-outline" primary={primary} onPress={() => router.push('/(modals)/marketplace-tools' as Href)} />
-          <SellerShortcutButton label={t('myListings.shipping')} icon="car-outline" primary={primary} onPress={() => router.push('/(modals)/marketplace-shipping-options' as Href)} />
-        </ScrollView>
-      </HeroCard.Body>
-    </HeroCard>
+    <View className="gap-2 rounded-panel-inner p-3" style={{ borderWidth: 1, borderColor: theme.border }} testID="marketplace-my-setup">
+      <Text className="text-sm font-semibold" style={{ color: theme.text }}>{t('myListings.onboardingNudge.title')}</Text>
+      <View className="flex-row flex-wrap gap-2">
+        <HeroButton size="sm" variant="primary" style={{ minHeight: 48 }} onPress={() => router.push('/(modals)/marketplace-merchant-onboarding' as Href)}>
+          <HeroButton.Label>{t('myListings.onboardingNudge.start')}</HeroButton.Label>
+        </HeroButton>
+        <HeroButton
+          size="sm"
+          variant="secondary"
+          style={{ minHeight: 48 }}
+          onPress={() => { setIsDismissed(true); void storage.set(ONBOARDING_DISMISS_KEY, '1'); }}
+        >
+          <HeroButton.Label>{t('myListings.onboardingNudge.dismiss')}</HeroButton.Label>
+        </HeroButton>
+      </View>
+    </View>
   );
-}
-
-type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
-
-function SellerShortcutButton({
-  label,
-  icon,
-  primary,
-  onPress,
-}: {
-  label: string;
-  icon: IoniconName;
-  primary: string;
-  onPress: () => void;
-}) {
-  return (
-    <HeroButton
-      size="sm"
-      variant="secondary"
-      className="min-w-[118px]"
-      accessibilityLabel={label}
-      onPress={onPress}
-    >
-      <Ionicons name={icon} size={15} color={primary} />
-      <HeroButton.Label>{label}</HeroButton.Label>
-    </HeroButton>
-  );
-}
-
-function OnboardingNudge({ primary, onDismiss }: { primary: string; onDismiss: () => void }) {
-  const { t } = useTranslation('marketplace');
-  const theme = useTheme();
-  return (
-    <HeroCard className="mb-3 overflow-hidden rounded-panel p-0" style={{ borderWidth: 1, borderColor: theme.border }}>
-      <View className="h-1.5" style={{ backgroundColor: primary }} />
-      <HeroCard.Body className="gap-3 p-4">
-        <View className="flex-row items-start gap-3">
-          <View
-            className="h-11 w-11 items-center justify-center rounded-3xl"
-            style={{ backgroundColor: withAlpha(primary, 0.14), borderWidth: 1, borderColor: withAlpha(primary, 0.2) }}
-          >
-            <Ionicons name="ribbon-outline" size={21} color={primary} />
-          </View>
-          <View className="min-w-0 flex-1">
-            <Text className="text-base font-bold" style={{ color: theme.text }} numberOfLines={2}>{t('myListings.onboardingNudge.title')}</Text>
-            <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={3}>{t('myListings.onboardingNudge.subtitle')}</Text>
-          </View>
-        </View>
-        <View className="flex-row gap-2">
-          <HeroButton className="flex-1" variant="primary" onPress={() => router.push('/(modals)/marketplace-merchant-onboarding' as Href)}>
-            <AccentIcon name="storefront-outline" size={16} />
-            <HeroButton.Label>{t('myListings.onboardingNudge.start')}</HeroButton.Label>
-          </HeroButton>
-          <HeroButton className="flex-1" variant="secondary" onPress={onDismiss}>
-            <HeroButton.Label>{t('myListings.onboardingNudge.dismiss')}</HeroButton.Label>
-          </HeroButton>
-        </View>
-      </HeroCard.Body>
-    </HeroCard>
-  );
-}
-
-function listingTabCount(stats: MarketplaceDashboard, tab: ListingTab): number {
-  if (tab === 'active') return stats.active_listings ?? 0;
-  if (tab === 'draft') return stats.draft_listings ?? 0;
-  if (tab === 'sold') return stats.sold_listings ?? 0;
-  return stats.expired_listings ?? 0;
 }
 
 export default withRouteGate(MarketplaceMyListingsRoute, 'marketplace-my-listings');

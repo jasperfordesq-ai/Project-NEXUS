@@ -391,13 +391,12 @@
       "total": "{{count}} listed",
       "sellers": "{{count}} sellers",
       "sellers_one": "{{count}} seller",
-      "sellToGroup": "Sell to group",
       "joinToView": "Join this group to view group marketplace listings.",
       "empty": "No marketplace listings from this group yet.",
-      "loadFailed": "Could not load group marketplace listings.",
-      "loadMoreFailed": "Could not load more group marketplace listings.",
       "active_one": "{{count}} active",
-      "total_one": "{{count}} listed"
+      "total_one": "{{count}} listed",
+      "addItem": "Add an item",
+      "everyoneSees": "Items offered by members of this group. Everybody in the community can see them, not only the group."
     },
     "roles": {
       "owner": "Owner",

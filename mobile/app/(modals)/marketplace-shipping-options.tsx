@@ -6,22 +6,25 @@
 import AccentIcon from '@/components/ui/AccentIcon';
 import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
 import { parseDecimalInput } from '@/lib/utils/decimal';
-import { useState } from 'react';
-import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { AccessibilityInfo, FlatList, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, type Href } from 'expo-router';
 import { Ionicons } from '@/components/ui/Icon';
-import { Card as HeroCard, Surface, Text } from 'heroui-native';
+import { Card as HeroCard, Text } from 'heroui-native';
 import { Chip } from '@/components/ui/StatusChip';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import { useTranslation } from 'react-i18next';
 
+import { RowButton, useOneRequest, useOpenInForm } from '@/components/marketplace/tools/shared';
 import AppTopBar from '@/components/ui/AppTopBar';
 import { useAppToast } from '@/components/ui/AppToast';
 import { useConfirm } from '@/components/ui/useConfirm';
 import EmptyState from '@/components/ui/EmptyState';
+import ErrorState from '@/components/ui/ErrorState';
 import Input from '@/components/ui/Input';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import Toggle from '@/components/ui/Toggle';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import {
   createMarketplaceShippingOption,
@@ -30,6 +33,7 @@ import {
   updateMarketplaceShippingOption,
   type MarketplaceShippingOption,
 } from '@/lib/api/marketplace';
+import { useMarketplaceSettings } from '@/lib/marketplace/useMarketplaceSettings';
 import { useApi } from '@/lib/hooks/useApi';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
@@ -39,30 +43,14 @@ import { dateLocale } from '@/lib/utils/dateLocale';
 import { useReadableColour } from '@/lib/theme/accentForeground';
 import { withRouteGate } from '@/components/withRouteGate';
 
-const CURRENCIES = ['EUR', 'GBP', 'USD', 'CAD', 'AUD', 'NZD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'JPY'] as const;
-
 interface ShippingFormState {
   courierName: string;
   price: string;
-  currency: string;
   estimatedDays: string;
   isDefault: boolean;
 }
 
-function normalizeSupportedCurrency(value?: string | null): string {
-  const candidate = value?.trim().toUpperCase() ?? '';
-  return CURRENCIES.includes(candidate as (typeof CURRENCIES)[number]) ? candidate : '';
-}
-
-function createEmptyForm(currency: string): ShippingFormState {
-  return {
-    courierName: '',
-    price: '',
-    currency,
-    estimatedDays: '',
-    isDefault: false,
-  };
-}
+const EMPTY_FORM: ShippingFormState = { courierName: '', price: '', estimatedDays: '', isDefault: false };
 
 function formatCurrencyAmount(amount: number, currency: string): string {
   try {
@@ -89,18 +77,32 @@ function MarketplaceShippingOptionsScreen() {
   const { show: showToast } = useAppToast();
   const { confirm, confirmDialog } = useConfirm();
   const marketplaceEnabled = hasFeature('marketplace');
-  const canLoadOptions = marketplaceEnabled && !isAuthLoading && isAuthenticated;
+  const { settings } = useMarketplaceSettings();
+  const canLoadOptions = marketplaceEnabled && settings.shipping && !isAuthLoading && isAuthenticated;
   const options = useApi(() => getMarketplaceShippingOptions(), [], { enabled: canLoadOptions });
-  const defaultCurrency = normalizeSupportedCurrency(tenant?.currency);
-  const [form, setForm] = useState<ShippingFormState>(() => createEmptyForm(defaultCurrency));
+  // Items are priced in the community's currency, and the checkout refuses any other.
+  const currency = tenant?.currency?.trim().toUpperCase() ?? '';
+  const [form, setForm] = useState<ShippingFormState>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const { isBusy, send } = useOneRequest();
+  const openInForm = useOpenInForm(isFormOpen, confirm);
+  const listRef = useRef<FlatList<MarketplaceShippingOption>>(null);
 
   if (!marketplaceEnabled) {
     return (
       <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
         <AppTopBar title={t('shipping.title')} backLabel={t('common:back')} fallbackHref={'/(modals)/marketplace-tools' as Href} />
         <EmptyState icon="car-outline" title={t('featureGate.title')} subtitle={t('featureGate.description')} />
+      </SafeAreaView>
+    );
+  }
+
+  if (!settings.shipping) {
+    return (
+      <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
+        <AppTopBar title={t('shipping.title')} backLabel={t('common:back')} fallbackHref={'/(modals)/marketplace-tools' as Href} />
+        <EmptyState icon="car-outline" title={t('shipping.offTitle')} subtitle={t('shipping.offHint')} />
       </SafeAreaView>
     );
   }
@@ -142,32 +144,38 @@ function MarketplaceShippingOptionsScreen() {
     setForm({
       courierName: option.courier_name,
       price: String(option.price),
-      currency: option.currency || defaultCurrency,
       estimatedDays: option.estimated_days != null ? String(option.estimated_days) : '',
       isDefault: option.is_default,
     });
+    setIsFormOpen(true);
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+    AccessibilityInfo.announceForAccessibility(`${t('owner.edit')}: ${option.courier_name}`);
   }
 
-  function reset() {
+  function closeForm() {
     setEditingId(null);
-    setForm(createEmptyForm(defaultCurrency));
+    setForm(EMPTY_FORM);
+    setIsFormOpen(false);
   }
 
   async function save() {
     const price = parseDecimalInput(form.price) ?? Number.NaN;
-    const estimatedDays = form.estimatedDays ? parseDecimalInput(form.estimatedDays) : null;
+    const estimatedDays = form.estimatedDays.trim() ? parseDecimalInput(form.estimatedDays) : null;
     if (!form.courierName.trim() || !Number.isFinite(price) || price < 0) {
       showToast({ title: t('common:errors.alertTitle'), description: t('shipping.validation'), variant: 'warning' });
       return;
     }
+    if (form.estimatedDays.trim() && (!Number.isInteger(estimatedDays) || Number(estimatedDays) < 1)) {
+      showToast({ title: t('common:errors.alertTitle'), description: t('shipping.wholeDays'), variant: 'warning' });
+      return;
+    }
 
-    setIsSaving(true);
-    try {
+    await send(async () => {
       const payload = {
         courier_name: form.courierName.trim(),
         price,
-        ...(form.currency ? { currency: form.currency } : {}),
-        estimated_days: estimatedDays && Number.isFinite(estimatedDays) ? estimatedDays : null,
+        ...(currency ? { currency } : {}),
+        estimated_days: estimatedDays ?? null,
         is_default: form.isDefault,
       };
       if (editingId) {
@@ -175,17 +183,9 @@ function MarketplaceShippingOptionsScreen() {
       } else {
         await createMarketplaceShippingOption(payload);
       }
-      reset();
+      closeForm();
       options.refresh();
-    } catch (err) {
-      showToast({
-        title: t('common:errors.alertTitle'),
-        description: err instanceof Error ? err.message : t('shipping.saveFailed'),
-        variant: 'danger',
-      });
-    } finally {
-      setIsSaving(false);
-    }
+    }, t('shipping.saveFailed'));
   }
 
   function confirmRemove(option: MarketplaceShippingOption) {
@@ -199,31 +199,19 @@ function MarketplaceShippingOptionsScreen() {
     });
   }
 
-  async function remove(option: MarketplaceShippingOption) {
-    try {
+  function remove(option: MarketplaceShippingOption) {
+    return send(async () => {
       await deleteMarketplaceShippingOption(option.id);
-      if (editingId === option.id) reset();
+      if (editingId === option.id) closeForm();
       options.refresh();
-    } catch (err) {
-      showToast({
-        title: t('common:errors.alertTitle'),
-        description: err instanceof Error ? err.message : t('shipping.deleteFailed'),
-        variant: 'danger',
-      });
-    }
+    }, t('shipping.deleteFailed'));
   }
 
-  async function makeDefault(option: MarketplaceShippingOption) {
-    try {
+  function makeDefault(option: MarketplaceShippingOption) {
+    return send(async () => {
       await updateMarketplaceShippingOption(option.id, { is_default: true });
       options.refresh();
-    } catch (err) {
-      showToast({
-        title: t('common:errors.alertTitle'),
-        description: err instanceof Error ? err.message : t('shipping.saveFailed'),
-        variant: 'danger',
-      });
-    }
+    }, t('shipping.saveFailed'));
   }
 
   const data = options.data?.data ?? [];
@@ -232,60 +220,38 @@ function MarketplaceShippingOptionsScreen() {
     <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
       <AppTopBar title={t('shipping.title')} backLabel={t('common:back')} fallbackHref={'/(modals)/marketplace-tools' as Href} />
       <FlatList
+        ref={listRef}
         data={data}
         keyExtractor={(item) => String(item.id)}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 132 }}
         refreshControl={<RefreshControl refreshing={options.isLoading && Boolean(options.data)} onRefresh={options.refresh} tintColor={primary} colors={[primary]} />}
         ListHeaderComponent={
           <View>
-            <RefreshFailedNotice error={options.data ? options.error : null} onRetry={options.refresh} />
-            <HeroCard className="mb-3 overflow-hidden rounded-panel p-0">
-              <View className="h-1.5" style={{ backgroundColor: primary }} />
-              <HeroCard.Body className="gap-4 p-4">
-                <View className="flex-row items-start gap-3">
-                  <View className="size-13 items-center justify-center rounded-3xl" style={{ backgroundColor: withAlpha(primary, 0.14) }}>
-                    <Ionicons name="car-outline" size={25} color={primary} />
-                  </View>
-                  <View className="min-w-0 flex-1 gap-1">
-                    <Text className="text-xs font-bold uppercase" style={{ color: theme.textSecondary }}>{t('shipping.eyebrow')}</Text>
-                    <Text className="text-2xl font-bold" style={{ color: theme.text }}>{t('shipping.title')}</Text>
-                    <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('shipping.subtitle')}</Text>
-                  </View>
-                </View>
-
-                <Surface variant="secondary" className="gap-3 rounded-panel-inner p-3">
+            <RefreshFailedNotice error={options.data ? options.error : null} onRetry={options.refresh} isRetrying={options.isLoading} />
+            <HeroCard className="mb-3 rounded-panel p-0">
+              <HeroCard.Body className="gap-3 p-4">
+                <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('shipping.subtitle')}</Text>
+                {isFormOpen ? <View className="gap-3">
                   <FormInput label={t('shipping.courierName')} value={form.courierName} onChangeText={(value) => update('courierName', value)} placeholder={t('shipping.courierNamePlaceholder')} />
                   <View className="flex-row gap-2">
-                    <FormInput label={t('shipping.price')} value={form.price} onChangeText={(value) => update('price', value)} placeholder={t('shipping.pricePlaceholder')} keyboardType="decimal-pad" />
+                    <FormInput label={currency ? t('shipping.priceIn', { currency }) : t('shipping.price')} value={form.price} onChangeText={(value) => update('price', value)} placeholder={t('shipping.pricePlaceholder')} keyboardType="decimal-pad" />
                     <FormInput label={t('shipping.estimatedDays')} value={form.estimatedDays} onChangeText={(value) => update('estimatedDays', value)} placeholder={t('shipping.estimatedDaysPlaceholder')} keyboardType="number-pad" />
                   </View>
-                  <View className="gap-2">
-                    <Text className="text-xs font-bold uppercase" style={{ color: theme.textSecondary }}>{t('shipping.currency')}</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                      {(form.currency && !CURRENCIES.includes(form.currency as (typeof CURRENCIES)[number])
-                        ? [form.currency, ...CURRENCIES]
-                        : CURRENCIES).map((currency) => (
-                        <HeroButton key={currency} size="sm" variant={form.currency === currency ? 'primary' : 'secondary'} onPress={() => update('currency', currency)}>
-                          <HeroButton.Label>{currency}</HeroButton.Label>
-                        </HeroButton>
-                      ))}
-                    </ScrollView>
-                  </View>
-                  <HeroButton variant={form.isDefault ? 'primary' : 'secondary'} onPress={() => update('isDefault', !form.isDefault)}>
-                    {form.isDefault ? <AccentIcon name={form.isDefault ? 'checkmark-circle-outline' : 'ellipse-outline'} size={16} /> : <Ionicons name={form.isDefault ? 'checkmark-circle-outline' : 'ellipse-outline'} size={16} color={primary} />}
-                    <HeroButton.Label>{t('shipping.defaultToggle')}</HeroButton.Label>
+                  <Toggle label={t('shipping.defaultToggle')} value={form.isDefault} onValueChange={(value) => update('isDefault', value)} />
+                  <HeroButton variant="primary" onPress={() => void save()} isDisabled={isBusy}>
+                    <HeroButton.Label>{editingId ? t('shipping.update') : t('shipping.create')}</HeroButton.Label>
                   </HeroButton>
-                  <View className="flex-row gap-2">
-                    {editingId ? (
-                      <HeroButton className="flex-1" variant="secondary" onPress={reset}>
-                        <HeroButton.Label>{t('common:buttons.cancel')}</HeroButton.Label>
-                      </HeroButton>
-                    ) : null}
-                    <HeroButton className="flex-1" variant="primary" onPress={() => void save()} isDisabled={isSaving}>
-                      <HeroButton.Label>{editingId ? t('shipping.update') : t('shipping.create')}</HeroButton.Label>
-                    </HeroButton>
-                  </View>
-                </Surface>
+                  <HeroButton variant="secondary" onPress={closeForm} isDisabled={isBusy} testID="shipping-cancel">
+                    <HeroButton.Label>{t('common:buttons.cancel')}</HeroButton.Label>
+                  </HeroButton>
+                </View> : (
+                  <HeroButton variant="primary" onPress={() => setIsFormOpen(true)} testID="shipping-add">
+                    <AccentIcon name="add-outline" size={18} />
+                    <HeroButton.Label>{t('shipping.create')}</HeroButton.Label>
+                  </HeroButton>
+                )}
               </HeroCard.Body>
             </HeroCard>
           </View>
@@ -293,7 +259,8 @@ function MarketplaceShippingOptionsScreen() {
         renderItem={({ item }) => (
           <ShippingOptionRow
             option={item}
-            onEdit={() => edit(item)}
+            isBusy={isBusy}
+            onEdit={() => openInForm(() => edit(item))}
             onDelete={() => confirmRemove(item)}
             onDefault={() => void makeDefault(item)}
           />
@@ -301,8 +268,10 @@ function MarketplaceShippingOptionsScreen() {
         ListEmptyComponent={
           options.isLoading ? (
             <View className="py-16"><LoadingSpinner /></View>
+          ) : options.error ? (
+            <ErrorState subtitle={options.error} onRetry={options.refresh} testID="marketplace-shipping-error" />
           ) : (
-            <EmptyState icon="car-outline" title={options.error ?? t('shipping.empty')} subtitle={t('shipping.emptyHint')} />
+            <EmptyState icon="car-outline" title={t('shipping.empty')} subtitle={t('shipping.emptyHint')} />
           )
         }
       />
@@ -313,17 +282,19 @@ function MarketplaceShippingOptionsScreen() {
 
 function ShippingOptionRow({
   option,
+  isBusy,
   onEdit,
   onDelete,
   onDefault,
 }: {
   option: MarketplaceShippingOption;
+  isBusy: boolean;
   onEdit: () => void;
   onDelete: () => void;
   onDefault: () => void;
 }) {
   const readable = useReadableColour();
-  const { t } = useTranslation('marketplace');
+  const { t } = useTranslation(['marketplace', 'common']);
   const primary = usePrimaryColor();
   const theme = useTheme();
   const price = formatCurrencyAmount(Number(option.price), option.currency);
@@ -346,21 +317,21 @@ function ShippingOptionRow({
               {option.is_default ? <Chip size="sm" variant="secondary"><Chip.Label>{t('shipping.default')}</Chip.Label></Chip> : null}
             </View>
             <Text className="text-lg font-bold" style={{ color: readable(primary) }}>{price}</Text>
-            <View className="flex-row gap-2">
-              <HeroButton className="flex-1" size="sm" variant="secondary" onPress={onEdit}>
-                <Ionicons name="create-outline" size={14} color={primary} />
-                <HeroButton.Label>{t('owner.edit')}</HeroButton.Label>
-              </HeroButton>
-              <HeroButton className="flex-1" size="sm" variant="secondary" onPress={onDefault} isDisabled={option.is_default}>
-                <Ionicons name="checkmark-circle-outline" size={14} color={primary} />
-                <HeroButton.Label>{t('shipping.makeDefault')}</HeroButton.Label>
-              </HeroButton>
-              <HeroButton className="flex-1" size="sm" variant="danger" onPress={onDelete}>
-                <Ionicons name="trash-outline" size={14} color="#fff" />
-                <HeroButton.Label>{t('owner.delete')}</HeroButton.Label>
-              </HeroButton>
-            </View>
           </View>
+        </View>
+        <View className="flex-row flex-wrap gap-2">
+          <RowButton label={t('owner.edit')} rowName={option.courier_name} isDisabled={isBusy} onPress={onEdit} />
+          {option.is_default ? null : (
+            <RowButton label={t('shipping.makeDefault')} rowName={option.courier_name} isDisabled={isBusy} onPress={onDefault} />
+          )}
+          <RowButton
+            label={t('common:buttons.delete')}
+            rowName={option.courier_name}
+            icon={<Ionicons name="trash-outline" size={16} color={theme.error} />}
+            variant="danger-soft"
+            isDisabled={isBusy}
+            onPress={onDelete}
+          />
         </View>
       </HeroCard.Body>
     </HeroCard>

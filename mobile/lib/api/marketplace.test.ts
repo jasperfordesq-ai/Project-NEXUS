@@ -13,6 +13,13 @@ jest.mock('@/lib/constants', () => ({
 
 import { api } from '@/lib/api/client';
 import {
+  appealMarketplaceReport,
+  getMarketplacePickupBookings,
+  getMarketplaceSettings,
+  getMyMarketplaceReport,
+  getMyMarketplaceReports,
+  getSavedMarketplaceListings,
+  markMarketplaceListingGone,
   acceptMarketplaceCounterOffer,
   acceptMarketplaceDeliveryOffer,
   createMarketplaceListing,
@@ -90,6 +97,32 @@ import {
 describe('marketplace api', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('reads settings, saved items and the member’s reports, and ends an item', async () => {
+    await getMarketplaceSettings();
+    expect(api.get).toHaveBeenLastCalledWith('/api/v2/marketplace/settings');
+    await getSavedMarketplaceListings('next');
+    expect(api.get).toHaveBeenLastCalledWith('/api/v2/marketplace/listings/saved', { include_unavailable: '1', cursor: 'next', limit: '20' });
+    await getMarketplacePickupBookings();
+    expect(api.get).toHaveBeenLastCalledWith('/api/v2/marketplace/seller/pickup-bookings');
+    await getMyMarketplaceReports();
+    expect(api.get).toHaveBeenLastCalledWith('/api/v2/marketplace/reports');
+    await getMyMarketplaceReport(4);
+    expect(api.get).toHaveBeenLastCalledWith('/api/v2/marketplace/reports/4');
+    await appealMarketplaceReport(4, 'It was never for sale.');
+    expect(api.post).toHaveBeenLastCalledWith('/api/v2/marketplace/reports/4/appeal', { appeal_text: 'It was never for sale.' });
+    await markMarketplaceListingGone(9);
+    expect(api.post).toHaveBeenLastCalledWith('/api/v2/marketplace/listings/9/mark-gone');
+  });
+
+  it('asks for featured items first only when told to', async () => {
+    await getMarketplaceListings({ featured_first: true });
+    expect(api.get).toHaveBeenLastCalledWith('/api/v2/marketplace/listings', { featured_first: '1', limit: '20' });
+    await getMarketplaceListings({ user_id: 7, moderation_status: 'pending,rejected' });
+    expect(api.get).toHaveBeenLastCalledWith('/api/v2/marketplace/listings', { user_id: '7', moderation_status: 'pending,rejected', limit: '20' });
+    await getMarketplaceListings({ featured_first: false });
+    expect(api.get).toHaveBeenLastCalledWith('/api/v2/marketplace/listings', { limit: '20' });
   });
 
   it('loads marketplace listings with web parity filters', async () => {

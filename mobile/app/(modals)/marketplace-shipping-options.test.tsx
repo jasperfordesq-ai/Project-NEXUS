@@ -4,7 +4,8 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { FlatList } from 'react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 let mockAuthState: {
   isAuthenticated: boolean;
@@ -30,7 +31,6 @@ const mockT = (key: string) => {
     'shipping.courierNamePlaceholder': 'Postal service or local courier',
     'shipping.price': 'Price',
     'shipping.pricePlaceholder': '6.50',
-    'shipping.currency': 'Currency',
     'shipping.estimatedDays': 'Estimated days',
     'shipping.estimatedDaysPlaceholder': '3',
     'shipping.defaultToggle': 'Set as default option',
@@ -115,6 +115,11 @@ jest.mock('@/lib/api/marketplace', () => ({
   updateMarketplaceShippingOption: jest.fn(),
 }));
 
+let mockShipping = true;
+jest.mock('@/lib/marketplace/useMarketplaceSettings', () => ({
+  useMarketplaceSettings: () => ({ settings: { shipping: mockShipping }, isKnown: true }),
+}));
+
 jest.mock('@/components/ui/AppToast', () => {
   // Stable references so screens that put `show` in a useCallback/useEffect
   // dependency array don't re-run their effects on every render.
@@ -135,12 +140,14 @@ jest.mock('@/components/ui/useConfirm', () => ({
 }));
 
 import MarketplaceShippingOptionsRoute from './marketplace-shipping-options';
-import { createMarketplaceShippingOption, getMarketplaceShippingOptions } from '@/lib/api/marketplace';
+import { createMarketplaceShippingOption, getMarketplaceShippingOptions, updateMarketplaceShippingOption } from '@/lib/api/marketplace';
+import { ApiResponseError } from '@/lib/api/client';
 
 describe('MarketplaceShippingOptionsRoute', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockTenantCurrency = 'EUR';
+    mockShipping = true;
     mockHasFeature.mockReturnValue(true);
     mockAuthState = {
       isAuthenticated: true,
@@ -158,23 +165,55 @@ describe('MarketplaceShippingOptionsRoute', () => {
     expect(getMarketplaceShippingOptions).not.toHaveBeenCalled();
   });
 
-  it('renders shared input-backed shipping option fields when authenticated', async () => {
-    const { getByPlaceholderText } = render(<MarketplaceShippingOptionsRoute />);
+  it('shows the list first, and the form only when the seller asks to add or change an option', async () => {
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => {});
+    jest.mocked(getMarketplaceShippingOptions).mockResolvedValue({ data: [
+      { id: 4, courier_name: 'An Post', price: 5, currency: 'EUR', estimated_days: 2, is_default: true },
+      { id: 5, courier_name: 'Courier', price: 9, currency: 'EUR', estimated_days: 1, is_default: false },
+    ] } as never);
+    try {
+      const ui = render(<MarketplaceShippingOptionsRoute />);
+      const edit = await ui.findByLabelText('owner.edit: Courier');
+      expect(ui.queryByPlaceholderText('6.50')).toBeNull();
+      // The option that is the default already has nothing to be made into.
+      expect(ui.queryByLabelText('shipping.makeDefault: An Post')).toBeNull();
+      expect(ui.getByLabelText('shipping.makeDefault: Courier')).toBeTruthy();
 
-    await waitFor(() => {
-      expect(getByPlaceholderText('Postal service or local courier')).toBeTruthy();
-    });
-    expect(getByPlaceholderText('6.50')).toBeTruthy();
-    expect(getByPlaceholderText('3')).toBeTruthy();
+      fireEvent.press(ui.getByTestId('shipping-add'));
+      expect(ui.getByPlaceholderText('6.50')).toBeTruthy();
+      fireEvent.press(ui.getByTestId('shipping-cancel'));
+      expect(ui.queryByPlaceholderText('6.50')).toBeNull();
+
+      fireEvent.press(edit);
+      expect(ui.getByPlaceholderText('6.50').props.value).toBe('9');
+      expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ offset: 0 }));
+    } finally { scroll.mockRestore(); }
+  });
+
+  it('adds one option when the button is pressed twice', async () => {
+    let finish!: (value: unknown) => void;
+    jest.mocked(createMarketplaceShippingOption).mockImplementation(() => new Promise((resolve) => { finish = resolve; }) as never);
+    const ui = render(<MarketplaceShippingOptionsRoute />);
+    fireEvent.press(ui.getByTestId('shipping-add'));
+    fireEvent.changeText(ui.getByPlaceholderText('Postal service or local courier'), 'An Post');
+    fireEvent.changeText(ui.getByPlaceholderText('6.50'), '5');
+    const save = ui.getByText('Create option');
+    fireEvent.press(save);
+    fireEvent.press(save);
+    // Closed now, the form would be emptied again by the late answer.
+    fireEvent.press(ui.getByTestId('shipping-cancel'));
+    expect(ui.getByDisplayValue('An Post')).toBeTruthy();
+    await act(async () => { finish({ data: { id: 7 } }); });
+    expect(createMarketplaceShippingOption).toHaveBeenCalledTimes(1);
   });
 
   it('uses the tenant currency when creating a shipping option', async () => {
     mockTenantCurrency = 'JPY';
     jest.mocked(createMarketplaceShippingOption).mockResolvedValue({ data: { id: 7 } } as never);
 
-    const { getByPlaceholderText, getByText } = render(<MarketplaceShippingOptionsRoute />);
+    const { getByPlaceholderText, getByTestId, getByText } = render(<MarketplaceShippingOptionsRoute />);
 
-    await waitFor(() => expect(getByPlaceholderText('Postal service or local courier')).toBeTruthy());
+    fireEvent.press(getByTestId('shipping-add'));
     fireEvent.changeText(getByPlaceholderText('Postal service or local courier'), 'Japan Post');
     fireEvent.changeText(getByPlaceholderText('6.50'), '500');
     fireEvent.press(getByText('Create option'));
@@ -202,5 +241,49 @@ describe('MarketplaceShippingOptionsRoute', () => {
     expect(await findByText('Japan Post')).toBeTruthy();
     expect(await findByText(/500/)).toBeTruthy();
     expect(queryByText(/500\.00/)).toBeNull();
+  });
+
+  /** Finding 134: the form was offered, and only failed once it was filled in. */
+  it('says that shipping is switched off instead of offering the form', () => {
+    mockShipping = false;
+    const ui = render(<MarketplaceShippingOptionsRoute />);
+
+    expect(ui.getByText('shipping.offTitle')).toBeTruthy();
+    expect(ui.queryByPlaceholderText('Postal service or local courier')).toBeNull();
+    expect(getMarketplaceShippingOptions).not.toHaveBeenCalled();
+  });
+
+  /** Finding 135: the checkout refuses a price in another currency, so none can be chosen. */
+  it('offers no choice of currency, and moves an old option to the community currency', async () => {
+    jest.mocked(getMarketplaceShippingOptions).mockResolvedValue({
+      data: [{ id: 4, courier_name: 'An Post', price: 5, currency: 'USD', estimated_days: 2, is_default: true }],
+    } as never);
+    jest.mocked(updateMarketplaceShippingOption).mockResolvedValue({ data: { id: 4 } } as never);
+    const ui = render(<MarketplaceShippingOptionsRoute />);
+
+    fireEvent.press(await ui.findByText('owner.edit'));
+    expect(ui.queryByText('GBP')).toBeNull();
+    fireEvent.press(ui.getByText('shipping.update'));
+    await waitFor(() => expect(updateMarketplaceShippingOption).toHaveBeenCalledWith(4, expect.objectContaining({ currency: 'EUR' })));
+  });
+
+  it('asks for whole days', async () => {
+    const ui = render(<MarketplaceShippingOptionsRoute />);
+    fireEvent.press(ui.getByTestId('shipping-add'));
+    fireEvent.changeText(ui.getByPlaceholderText('Postal service or local courier'), 'Courier');
+    fireEvent.changeText(ui.getByPlaceholderText('6.50'), '4,50');
+    fireEvent.changeText(ui.getByPlaceholderText('3'), '1.5');
+    fireEvent.press(ui.getByText('Create option'));
+    expect(createMarketplaceShippingOption).not.toHaveBeenCalled();
+
+    fireEvent.changeText(ui.getByPlaceholderText('3'), '2');
+    fireEvent.press(ui.getByText('Create option'));
+    await waitFor(() => expect(createMarketplaceShippingOption).toHaveBeenCalledWith(expect.objectContaining({ price: 4.5, estimated_days: 2 })));
+  });
+
+  it('offers to try again when the options could not be loaded', async () => {
+    jest.mocked(getMarketplaceShippingOptions).mockRejectedValue(new ApiResponseError(429, 'Slow down'));
+    const ui = render(<MarketplaceShippingOptionsRoute />);
+    expect(await ui.findByTestId('marketplace-shipping-error')).toBeTruthy();
   });
 });

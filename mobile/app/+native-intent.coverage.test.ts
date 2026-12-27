@@ -166,15 +166,18 @@ describe('the routes this outage actually broke', () => {
       .toBe('/(modals)/marketplace-orders?mode=sales');
   });
 
-  it('resolves exact marketplace order/listing links and rejects unsupported reports', () => {
+  it('resolves exact marketplace order, listing and report links', () => {
     expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/marketplace/orders/sales?order_id=42'))
       .toBe('/(modals)/marketplace-orders?mode=sales&order_id=42');
     expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/marketplace/orders/42'))
       .toBe('/(modals)/marketplace-order?id=42');
     expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/marketplace/listings/42'))
       .toBe('/(modals)/marketplace-detail?id=42');
-    expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/marketplace/reports/42')).toBeNull();
-    expect(isBrowserOnlyPath('https://app.project-nexus.ie/marketplace/reports/42')).toBe(true);
+    // Kept to the browser until 26 December 2026: the app had no page for a member's reports.
+    expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/marketplace/reports/42'))
+      .toBe('/(modals)/marketplace-reports?id=42');
+    expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/marketplace/reports')).toBe('/(modals)/marketplace-reports');
+    expect(isBrowserOnlyPath('https://app.project-nexus.ie/marketplace/reports/42')).toBe(false);
   });
 
   it('maps reviewed legacy settings/review routes and native group chat', () => {
@@ -193,9 +196,12 @@ describe('the routes this outage actually broke', () => {
 
   it('distinguishes the two seller onboarding routes, which differ by one letter', () => {
     expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/marketplace/seller/onboard'))
-      .toBe('/(modals)/marketplace-seller-onboarding');
-    expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/marketplace/seller/onboarding'))
       .toBe('/(modals)/marketplace-stripe-onboarding');
+    // Stripe comes back to this address, and the page asks for the new state when it does.
+    expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/marketplace/seller/onboard?complete=1'))
+      .toBe('/(modals)/marketplace-stripe-onboarding?complete=1');
+    expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/marketplace/seller/onboarding'))
+      .toBe('/(modals)/marketplace-merchant-onboarding');
   });
 
   it('reaches a job and its sub-screens', () => {

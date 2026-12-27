@@ -15,7 +15,9 @@ import { useTranslation } from 'react-i18next';
 
 import AppTopBar from '@/components/ui/AppTopBar';
 import EmptyState from '@/components/ui/EmptyState';
+import ErrorState from '@/components/ui/ErrorState';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import { getMyMarketplacePickups, type MarketplacePickupReservation } from '@/lib/api/marketplace';
 import { useApi } from '@/lib/hooks/useApi';
@@ -24,6 +26,7 @@ import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
 import { dateLocale } from '@/lib/utils/dateLocale';
+import { useRefreshOnReturn } from '@/lib/marketplace/useRefreshOnReturn';
 import { useReadableColour } from '@/lib/theme/accentForeground';
 import { withRouteGate } from '@/components/withRouteGate';
 
@@ -40,10 +43,10 @@ function MarketplacePickupsScreen() {
   const { hasFeature } = useTenant();
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const primary = usePrimaryColor();
-  const theme = useTheme();
   const marketplaceEnabled = hasFeature('marketplace');
   const reservations = useApi(() => getMyMarketplacePickups(), [], { enabled: marketplaceEnabled && !isAuthLoading && isAuthenticated });
   const items = reservations.data?.data ?? [];
+  useRefreshOnReturn(reservations.refresh);
 
   if (!marketplaceEnabled) {
     return (
@@ -89,35 +92,20 @@ function MarketplacePickupsScreen() {
       <AppTopBar title={t('pickup.myTitle')} backLabel={t('common:back')} fallbackHref={'/(modals)/marketplace' as Href} />
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 132, gap: 12 }}
-        refreshControl={<RefreshControl refreshing={reservations.isLoading} onRefresh={reservations.refresh} />}
+        refreshControl={<RefreshControl refreshing={reservations.isLoading && items.length > 0} onRefresh={reservations.refresh} tintColor={primary} colors={[primary]} />}
       >
-        <Surface
-          variant="default"
-          className="mt-2 overflow-hidden rounded-panel p-0"
-        >
-          <View className="h-1.5" style={{ backgroundColor: primary }} />
-          <View className="gap-4 p-4">
-            <View className="flex-row items-start gap-3">
-              <View className="size-13 items-center justify-center rounded-3xl" style={{ backgroundColor: withAlpha(primary, 0.14) }}>
-                <Ionicons name="qr-code-outline" size={25} color={primary} />
-              </View>
-              <View className="min-w-0 flex-1 gap-1">
-                <Text className="text-xs font-bold uppercase" style={{ color: theme.textSecondary }}>{t('pickup.myEyebrow')}</Text>
-                <Text className="text-2xl font-bold" style={{ color: theme.text }}>{t('pickup.myTitle')}</Text>
-                <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('pickup.mySubtitle')}</Text>
-              </View>
-            </View>
-            <HeroButton variant="secondary" onPress={() => router.push('/(modals)/marketplace-orders' as Href)}>
-              <Ionicons name="receipt-outline" size={16} color={primary} />
-              <HeroButton.Label>{t('pickup.openOrders')}</HeroButton.Label>
-            </HeroButton>
-          </View>
-        </Surface>
+        <HeroButton variant="secondary" onPress={() => router.push('/(modals)/marketplace-orders' as Href)}>
+          <Ionicons name="receipt-outline" size={16} color={primary} />
+          <HeroButton.Label>{t('pickup.openOrders')}</HeroButton.Label>
+        </HeroButton>
+        <RefreshFailedNotice error={items.length > 0 ? reservations.error : null} onRetry={reservations.refresh} isRetrying={reservations.isLoading} />
 
-        {reservations.isLoading ? (
+        {reservations.isLoading && items.length === 0 ? (
           <View className="py-16">
             <LoadingSpinner />
           </View>
+        ) : items.length === 0 && reservations.error ? (
+          <ErrorState subtitle={reservations.error} onRetry={reservations.refresh} testID="marketplace-pickups-error" />
         ) : items.length === 0 ? (
           <EmptyState
             icon="bag-check-outline"
@@ -172,7 +160,13 @@ function PickupReservationCard({ item }: { item: MarketplacePickupReservation })
           */
           <Surface variant="secondary" className="items-center gap-2 rounded-2xl p-3">
             <Text className="text-xs font-bold uppercase" style={{ color: theme.textSecondary }}>{t('pickup.showCode')}</Text>
-            <View className="rounded-2xl bg-white p-3" testID={`pickup-qr-${item.id}`}>
+            <View
+              className="rounded-2xl bg-white p-3"
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel={`${t('tools.pickups.qr')}: ${title}`}
+              testID={`pickup-qr-${item.id}`}
+            >
               <QRCode value={item.qr_code} size={168} backgroundColor="#ffffff" color="#000000" />
             </View>
             <Text className="font-mono text-sm font-bold" style={{ color: theme.text }} selectable>{item.qr_code}</Text>

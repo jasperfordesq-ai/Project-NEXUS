@@ -4,241 +4,203 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { memo } from 'react';
-
-import { View } from 'react-native';
-import { Ionicons } from '@/components/ui/Icon';
-import { Card as HeroCard, Spinner, Surface, Text } from 'heroui-native';
-import { Button as HeroButton } from '@/components/ui/NativeButton';
-import { Chip } from '@/components/ui/StatusChip';
+import { Text, View } from 'react-native';
+import { Card as HeroCard, Spinner } from 'heroui-native';
 import { useTranslation } from 'react-i18next';
 
 import type { MarketplaceListingItem } from '@/lib/api/marketplace';
 import Avatar from '@/components/ui/Avatar';
-import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
-import { useTheme } from '@/lib/hooks/useTheme';
-import { withAlpha } from '@/lib/utils/color';
-import { resolveImageUrl } from '@/lib/utils/resolveImageUrl';
-import { formatMarketplaceCurrency } from '@/lib/utils/marketplaceCurrency';
-import RemoteImage from '@/components/ui/RemoteImage';
-import ItemCover from '@/components/ui/ItemCover';
 import CategoryLabel from '@/components/ui/CategoryLabel';
+import { Ionicons } from '@/components/ui/Icon';
+import ItemCover from '@/components/ui/ItemCover';
+import { Button as HeroButton } from '@/components/ui/NativeButton';
+import NativePressable from '@/components/ui/NativePressable';
+import RemoteImage from '@/components/ui/RemoteImage';
+import { Chip } from '@/components/ui/StatusChip';
+import { useTenant } from '@/lib/hooks/useTenant';
+import { useTheme } from '@/lib/hooks/useTheme';
+import { isForSale, marketplacePriceLabel, priceChipIcon } from '@/lib/marketplace/price';
+import { useReadableAccent } from '@/lib/theme/accentForeground';
 import { appSeed, colourForSeed, coverSeed } from '@/lib/theme/itemColours';
 import { useCategoryListColours, useItemPalette } from '@/lib/theme/useItemColours';
-import { useReadableColour } from '@/lib/theme/accentForeground';
+import { formatDecimal } from '@/lib/utils/decimal';
+import { formatRelativeTime } from '@/lib/utils/formatRelativeTime';
+import { labelWithImageDescription } from '@/lib/utils/imageDescription';
+import { resolveImageUrl } from '@/lib/utils/resolveImageUrl';
 
-/**
- * The price a member sees on a card and at the top of a listing.
- *
- * 🔴 "Free" used to be returned for ANY empty price. A "contact seller" listing and one
- * priced only in time credits therefore both showed a green Free chip everywhere — while
- * the detail screen offered "Pay with 3 time credits" underneath it (audit 2026-09-07,
- * D/F-5). Only `price_type: 'free'` is free. A zero or missing money price with no time
- * credits now reads as the formatted zero price (as the web PriceBadge does), not "Free".
- */
-export function formatMarketplacePrice(
-  price: number | null | undefined,
-  priceType: string | undefined,
-  currency: string | undefined,
-  freeLabel: string,
-  fallbackCurrency?: string,
-  options?: { timeCreditPrice?: number | null; contactLabel?: string; timeCreditsLabel?: string; borrowLabel?: string },
-): string {
-  if (priceType === 'free') return freeLabel;
-  // A lend listing is never for sale: it shows "Borrow", never a price and never "Free".
-  if (priceType === 'lend' && options?.borrowLabel) return options.borrowLabel;
-  if (priceType === 'contact' && options?.contactLabel) return options.contactLabel;
+// Moved to lib/marketplace/price.ts; the item page still asks for them here.
+export { formatMarketplacePrice, priceChipIcon } from '@/lib/marketplace/price';
 
-  // Same rule as the web PriceBadge: a contact chip only for `contact`, otherwise the
-  // formatted price — a zero-priced fixed listing reads as its zero price, never "Free".
-  const money = Number(price ?? 0);
-  if (!(money > 0)) {
-    const credits = Number(options?.timeCreditPrice ?? 0);
-    if (credits > 0 && options?.timeCreditsLabel) return options.timeCreditsLabel;
-  }
+const TILE = { width: 76, height: 76, borderRadius: 12 } as const;
+const SAVE_SIZE = 48;
+const DELIVERY_METHODS = ['pickup', 'shipping', 'both', 'community_delivery'];
 
-  return formatMarketplaceCurrency(Number.isFinite(money) ? money : 0, currency || fallbackCurrency);
-}
-
-function MarketplaceListingCardRow({
-  item,
-  onPress,
-  onSavePress,
-  isSaving = false,
-}: {
+interface MarketplaceListingCardProps {
   item: MarketplaceListingItem;
-  onPress: () => void;
+  /** Left out: there is no page to open, so the card is not a button. */
+  onPress?: () => void;
+  /** Left out: no bookmark. The member's own items say "Yours" instead of having one. */
   onSavePress?: () => void;
   isSaving?: boolean;
-}) {
-  const readable = useReadableColour();
-  const { t } = useTranslation('marketplace');
+}
+
+function MarketplaceListingCardRow({ item, onPress, onSavePress, isSaving = false }: MarketplaceListingCardProps) {
+  const { t } = useTranslation(['marketplace', 'members']);
   const { tenant } = useTenant();
-  const primary = usePrimaryColor();
   const theme = useTheme();
+  const accent = useReadableAccent();
   const palette = useItemPalette();
-  const marketplaceCategoryColour = useCategoryListColours('marketplace');
-  // The item's own colour, as on the website, where it has no photo (was a grey box).
-  const cover = <ItemCover colour={colourForSeed(appSeed.marketplaceItem(item.id), palette)} icon="bag-handle-outline" style={{ width: '100%', height: '100%' }} testID="marketplace-card-cover" />;
-  const accent =
-    item.price_type === 'free'
-      ? theme.success
-      : item.is_promoted
-        ? theme.warning
-        : primary;
-  const imageUrl = resolveImageUrl(item.image?.thumbnail_url ?? item.image?.url ?? item.images?.[0]?.thumbnail_url ?? item.images?.[0]?.url);
-  const price = formatMarketplacePrice(
-    item.price,
-    item.price_type,
-    item.price_currency,
-    t('common.free'),
-    tenant?.currency,
-    {
-      timeCreditPrice: item.time_credit_price,
-      contactLabel: t('priceType.contact'),
-      timeCreditsLabel: t('common.timeCreditsPrice', { count: Number(item.time_credit_price ?? 0) }),
-      borrowLabel: t('common.borrow'),
-    },
+  const categoryColour = useCategoryListColours('marketplace');
+
+  const image = item.image ?? item.images?.[0];
+  const imageUrl = resolveImageUrl(image?.thumbnail_url ?? image?.url);
+  // The item's own colour, as on the website, where it has no photo.
+  const cover = (
+    <ItemCover
+      colour={colourForSeed(appSeed.marketplaceItem(item.id), palette)}
+      icon="bag-handle-outline"
+      size="sm"
+      style={TILE}
+      testID="marketplace-card-cover"
+    />
   );
-  const inventory = inventoryChip(item);
 
-  return (
-    <HeroCard className="mb-3 overflow-hidden rounded-panel p-0" style={{ borderWidth: 1, borderColor: theme.borderSubtle }}>
-      <View className="h-1.5" style={{ backgroundColor: accent }} />
-      <HeroCard.Body className="gap-3 p-3">
-        <View className="flex-row gap-3">
-          <Surface variant="secondary" className="h-24 w-24 items-center justify-center overflow-hidden rounded-panel-inner p-0">
-            {imageUrl ? (
-              <RemoteImage
-                uri={imageUrl}
-                className="h-full w-full"
-                fallback={cover}
-                // What the seller wrote for screen-reader users, else the listing title.
-                accessibilityLabel={(item.image ? item.image.alt_text : item.images?.[0]?.alt_text)?.trim() || item.title}
-              />
-            ) : cover}
-          </Surface>
+  const price = marketplacePriceLabel(item, t, tenant?.currency);
+  const priceColour = item.price_type === 'free' ? theme.success : theme.text;
+  // Borrowing conditions matter before opening the item; otherwise the owner's own short line.
+  const note = (item.price_type === 'lend' ? item.loan_terms : item.tagline)?.trim() || null;
+  const condition = item.condition ? t(`condition.${item.condition}`) : null;
+  // The number is sent to the seller only; everybody else hears no more than that few are left.
+  const inStock = item.inventory_count ?? null;
+  const isSoldOut = item.stock_status === 'sold_out' || (inStock !== null && inStock <= 0);
+  const stock = item.is_available === false && !item.is_own ? t('card.gone')
+    : !isForSale(item.price_type) ? null
+      : isSoldOut ? t('inventory.soldOut')
+        : inStock !== null && inStock > 1 ? t('detail.quantity', { count: inStock })
+          : inStock === null && item.stock_status === 'low' ? t('card.fewLeft') : null;
+  const distance = typeof item.distance_km !== 'number' ? null
+    : item.distance_km < 1 ? t('members:nearby.underOneKm')
+      : t('members:nearby.kmAway', { distance: formatDecimal(Math.round(item.distance_km)) });
+  const place = item.location?.trim() || null;
+  const delivery = DELIVERY_METHODS.includes(item.delivery_method) ? t(`delivery_method.${item.delivery_method}`) : null;
+  const facts = [stock, condition, distance, place, delivery].filter(Boolean).join(' · ');
 
-          <View className="min-w-0 flex-1">
-            <View className="flex-row items-start gap-2">
-              <View className="min-w-0 flex-1">
-                <Text className="text-base font-bold" style={{ color: theme.text }} numberOfLines={2}>
-                  {item.title}
-                </Text>
-                {item.tagline ? (
-                  <Text className="mt-1 text-xs leading-4" style={{ color: theme.textSecondary }} numberOfLines={3}>
-                    {item.tagline}
-                  </Text>
-                ) : null}
-              </View>
-              {onSavePress ? (
-                <HeroButton
-                  isIconOnly
-                  size="sm"
-                  variant="secondary"
-                  accessibilityLabel={item.is_saved ? t('detail.unsave') : t('detail.save')}
-                  onPress={onSavePress}
-                  isDisabled={isSaving}
-                  accessibilityState={{ busy: isSaving, disabled: isSaving }}
-                  style={{ backgroundColor: withAlpha(primary, 0.12) }}
-                >
-                  {isSaving ? <Spinner size="sm" /> : <Ionicons name={item.is_saved ? 'heart' : 'heart-outline'} size={18} color={primary} />}
-                </HeroButton>
-              ) : null}
-            </View>
+  // "Yours" says it on the member's own item; their name is the full one, only for themselves.
+  const name = item.is_own ? null : item.user?.name?.trim() || null;
+  const who = !name ? null
+    : item.price_type === 'free' ? t('card.givenBy', { name })
+      : item.price_type === 'lend' ? t('card.ownedBy', { name }) : name;
+  const posted = item.created_at ? formatRelativeTime(item.created_at) : null;
+  const canSave = Boolean(onSavePress) && !item.is_own;
+
+  // The card is one button, so a screen reader reads this label and nothing inside it. The
+  // photo's written description joins the title, and only when the photo is shown.
+  const spoken = [
+    imageUrl ? labelWithImageDescription(item.title, image?.alt_text) : item.title,
+    item.is_own ? t('card.yours') : null, price, item.is_promoted ? t('card.featured') : null, item.category?.name,
+    note, stock, condition, distance, place, delivery, who, name && item.user?.is_verified ? t('detail.verifiedSeller') : null, posted,
+  ].filter(Boolean).join('. ');
+
+  const face = (
+    <View className="flex-row gap-3 p-3">
+      {imageUrl ? <RemoteImage uri={imageUrl} style={TILE} fallback={cover} testID="marketplace-card-image" /> : cover}
+      <View className="min-w-0 flex-1 gap-1">
+        <Text
+          className="text-base font-bold leading-6"
+          style={{ color: theme.text }}
+          numberOfLines={2}
+          // A long German word breaks at a syllable rather than anywhere.
+          android_hyphenationFrequency="normal"
+        >
+          {item.title}
+        </Text>
+        <View className="flex-row flex-wrap items-center gap-1.5">
+          <View className="min-w-0 shrink flex-row items-center gap-1">
+            <Ionicons name={priceChipIcon(item.price_type)} size={14} color={priceColour} />
+            <Text className="min-w-0 shrink text-sm font-bold" style={{ color: priceColour }}>{price}</Text>
           </View>
-        </View>
-
-        <View className="flex-row flex-wrap gap-1.5">
-          <Chip size="sm" variant="secondary">
-            <Ionicons name={priceChipIcon(item.price_type)} size={12} color={accent} />
-            <Chip.Label>{price}</Chip.Label>
-          </Chip>
-          {item.condition ? (
-            <Chip size="sm" variant="secondary">
-              <Chip.Label>{t(`condition.${item.condition}`)}</Chip.Label>
+          {item.is_promoted ? (
+            <Chip size="sm" variant="soft" color="warning">
+              <Chip.Label style={{ color: theme.warning }}>{t('card.featured')}</Chip.Label>
             </Chip>
           ) : null}
           {item.category?.name ? (
             // Each category in its own colour, as on the website's category chips.
             <CategoryLabel
               label={item.category.name}
-              colour={marketplaceCategoryColour(item.category.id) ?? colourForSeed(coverSeed.marketplaceCategory(item.category.slug || item.category.id), palette)}
+              colour={categoryColour(item.category.id) ?? colourForSeed(coverSeed.marketplaceCategory(item.category.slug || item.category.id), palette)}
               testID="marketplace-card-category"
             />
           ) : null}
-          {inventory ? (
-            <Chip size="sm" variant="secondary">
-              <Ionicons name={inventory.icon} size={12} color={inventory.tone} />
-              <Chip.Label style={{ color: readable(inventory.tone) }}>{t(inventory.labelKey, inventory.params)}</Chip.Label>
+        </View>
+        {note ? (
+          <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={1}>{note}</Text>
+        ) : null}
+        {facts ? (
+          <Text className="text-xs font-semibold leading-4" style={{ color: theme.textSecondary }} numberOfLines={2}>{facts}</Text>
+        ) : null}
+        <View className="min-h-6 flex-row items-center gap-2" style={canSave ? { paddingRight: SAVE_SIZE - 8 } : undefined}>
+          {/* Decorative: the name is written beside it. */}
+          {name ? <Avatar uri={item.user?.avatar_url} name={name} compact decorative /> : null}
+          {name && item.user?.is_verified ? <Ionicons name="shield-checkmark-outline" size={14} color={theme.success} /> : null}
+          <Text className="min-w-0 flex-1 text-xs" style={{ color: theme.textSecondary }} numberOfLines={1}>
+            {[who, posted].filter(Boolean).join(' · ')}
+          </Text>
+          {item.is_own ? (
+            <Chip size="sm" variant="secondary" testID="marketplace-card-yours">
+              <Chip.Label>{t('card.yours')}</Chip.Label>
             </Chip>
           ) : null}
         </View>
+      </View>
+    </View>
+  );
 
-        <View className="flex-row items-center justify-between gap-3">
-          <View className="min-w-0 flex-1 flex-row items-center gap-2">
-            <Avatar uri={item.user?.avatar_url} name={item.user?.name} size={28} />
-            <View className="min-w-0 flex-1">
-              <View className="flex-row items-center gap-1">
-                <Text className="min-w-0 text-xs font-semibold" style={{ color: theme.text }} numberOfLines={1}>
-                  {item.user?.name ?? t('common.seller')}
-                </Text>
-                {item.user?.is_verified ? <Ionicons name="shield-checkmark-outline" size={14} color={theme.success} /> : null}
-              </View>
-              <Text className="text-[11px] leading-4" style={{ color: theme.textMuted }} numberOfLines={1}>
-                {item.location || t(`delivery_method.${item.delivery_method || 'other'}`)}
-              </Text>
-            </View>
-          </View>
-          <HeroButton
-            size="sm"
-            variant="secondary"
-            className="shrink-0"
-            accessibilityLabel={t('actions.viewListing', { title: item.title })}
-            onPress={onPress}
-          >
-            <HeroButton.Label>{t('actions.view')}</HeroButton.Label>
-          </HeroButton>
-        </View>
-      </HeroCard.Body>
+  return (
+    <HeroCard
+      variant="default"
+      // 🔴 p-0 is load-bearing: the Card has its own padding.
+      className="mb-2 overflow-hidden rounded-panel p-0"
+      style={{ borderWidth: 1, borderColor: theme.borderSubtle }}
+    >
+      {onPress ? (
+        <NativePressable className="w-full" onPress={onPress} accessibilityLabel={spoken} feedback="highlight" testID={`marketplace-item-${item.id}`}>{face}</NativePressable>
+      ) : (
+        <View accessible accessibilityLabel={spoken} testID={`marketplace-item-${item.id}`}>{face}</View>
+      )}
+      {/* 🔴 Beside the card's button, not inside it: VoiceOver cannot reach a button within a button. */}
+      {canSave ? (
+        <HeroButton
+          isIconOnly
+          size="sm"
+          variant="ghost"
+          onPress={onSavePress}
+          isDisabled={isSaving}
+          testID={`marketplace-save-${item.id}`}
+          accessibilityLabel={[item.is_saved ? t('detail.unsave') : t('detail.save'), item.title].join('. ')}
+          accessibilityState={{ selected: item.is_saved, busy: isSaving, disabled: isSaving }}
+          style={{ position: 'absolute', right: 0, bottom: 0, width: SAVE_SIZE, height: SAVE_SIZE }}
+        >
+          {isSaving ? <Spinner size="sm" /> : (
+            <Ionicons name={item.is_saved ? 'bookmark' : 'bookmark-outline'} size={20} color={item.is_saved ? accent : theme.textSecondary} />
+          )}
+        </HeroButton>
+      ) : null}
     </HeroCard>
   );
 }
 
-/** The glyph beside the price label: gift for free, hammer for borrow & lend, tag otherwise. */
-export function priceChipIcon(priceType: string | undefined): React.ComponentProps<typeof Ionicons>['name'] {
-  if (priceType === 'free') return 'gift-outline';
-  if (priceType === 'lend') return 'hammer-outline';
-  return 'pricetag-outline';
-}
-
-function inventoryChip(item: MarketplaceListingItem): null | {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
-  labelKey: string;
-  params?: Record<string, number>;
-  tone: string;
-} {
-  const inventory = item.inventory_count;
-  if (inventory === null || inventory === undefined) return null;
-  if (inventory <= 0) {
-    return { icon: 'close-circle-outline', labelKey: 'inventory.soldOut', tone: '#ef4444' };
-  }
-  if (item.low_stock_threshold !== null && item.low_stock_threshold !== undefined && inventory <= item.low_stock_threshold) {
-    return { icon: 'alert-circle-outline', labelKey: 'inventory.low', params: { count: inventory }, tone: '#f59e0b' };
-  }
-  return { icon: 'cube-outline', labelKey: 'inventory.count', params: { count: inventory }, tone: '#64748b' };
-}
-
 /*
-  🔴 Memoised because this renders once per row in a long list, and the screens holding
-  those lists re-render on every filter change, refresh and pagination. Only `FeedItem` was
-  memoised; the cards below it were not, so scrolling re-rendered every visible row on each
-  parent update. Audit 2026-09-09, item 13.
-
-  A shallow comparison is not enough on its own: the list screens pass inline callbacks,
-  which are a new function identity every render, so the comparator ignores them and
-  compares the fields the card actually draws. That is safe here only because those
-  callbacks close over the row's own id and cannot go stale in a way the member can see.
+  🔴 Memoised because this renders once per row in a long list, and the screens holding those
+  lists re-render on every filter change, refresh and page. They pass inline callbacks, a new
+  function every time, so only what the card draws is compared: a callback closes over its own
+  row and cannot go stale in a way the member can see.
 */
-const MarketplaceListingCard = memo(MarketplaceListingCardRow, (prev, next) => prev.item === next.item);
+const MarketplaceListingCard = memo(MarketplaceListingCardRow, (prev, next) => (
+  prev.item === next.item
+  && Boolean(prev.isSaving) === Boolean(next.isSaving)
+  && Boolean(prev.onPress) === Boolean(next.onPress)
+  && Boolean(prev.onSavePress) === Boolean(next.onSavePress)
+));
 
 export default MarketplaceListingCard;

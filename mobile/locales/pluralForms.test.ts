@@ -52,9 +52,6 @@ const ALLOWED_WITHOUT_SINGULAR = [
   'jobs:analytics.stage_count',
   'jobs:kanban.active_stage_count',
   'marketplace:detail.quantity',
-  'marketplace:featured.count',
-  'marketplace:myListings.active',
-  'marketplace:myListings.sold',
   'marketplace:publicCoupons.perMember',
   'messages:unreadCount',
   'notifications:unreadCount',
@@ -68,7 +65,7 @@ const ALLOWED_WITHOUT_SINGULAR = [
   'wallet:signedHours',
 ];
 
-const BUDGET = 34;
+const BUDGET = 32;
 
 type Catalogue = Record<string, string>;
 

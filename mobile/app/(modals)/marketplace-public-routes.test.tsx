@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -35,14 +35,6 @@ jest.mock('react-i18next', () => ({
         loadMore: 'Load more',
         'featureGate.title': 'Marketplace unavailable',
         'featureGate.description': 'Marketplace is not enabled.',
-        'free.title': 'Free items',
-        'free.eyebrow': 'Free marketplace',
-        'free.subtitle': 'Give away useful items to members nearby.',
-        'free.giveAway': 'Give away item',
-        'free.unableToLoad': 'Could not load free items.',
-        'free.loadMoreFailed': 'Could not load more free items.',
-        'free.emptyTitle': 'No free items yet',
-        'free.emptySubtitle': 'Offer something for free to get started.',
         'publicCoupons.title': 'Community coupons',
         'publicCoupons.eyebrow': 'Member offers',
         'publicCoupons.subtitle': 'Use active marketplace coupons.',
@@ -149,21 +141,14 @@ jest.mock('@/lib/hooks/useApi', () => ({
 }));
 jest.mock('@/lib/api/marketplace', () => ({
   generatePublicMerchantCouponQr: jest.fn(),
-  getMarketplaceListings: jest.fn(),
   getPublicMerchantCoupon: jest.fn(),
   getPublicMerchantCoupons: jest.fn(),
-  marketplaceHasMore: jest.fn(() => false),
-  marketplaceNextCursor: jest.fn(() => null),
-  saveMarketplaceListing: jest.fn(),
-  unsaveMarketplaceListing: jest.fn(),
 }));
 
-import MarketplaceFreeRoute from './marketplace-free';
 import MarketplaceCouponsRoute from './marketplace-coupons';
 import MarketplaceCouponDetailRoute from './marketplace-coupon-detail';
 import {
   generatePublicMerchantCouponQr,
-  getMarketplaceListings,
 } from '@/lib/api/marketplace';
 
 const coupon = {
@@ -192,34 +177,6 @@ describe('public marketplace routes', () => {
       isLoading: false,
       error: null,
       refresh: jest.fn(),
-    });
-    jest.mocked(getMarketplaceListings).mockResolvedValue({
-      data: [],
-      meta: { has_more: false, next_cursor: null },
-    } as never);
-  });
-
-  it('loads the free-items route with the free listing filter and opens free listing creation', async () => {
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({
-      data: [{ id: 4, title: 'Spare plant pots', is_saved: false }],
-      meta: { has_more: false, next_cursor: null },
-    } as never);
-
-    const { getAllByText, getByText } = render(<MarketplaceFreeRoute />);
-
-    await waitFor(() => {
-      expect(getMarketplaceListings).toHaveBeenCalledWith(expect.objectContaining({
-        price_type: 'free',
-        sort: 'newest',
-      }));
-      expect(getByText('Spare plant pots')).toBeTruthy();
-    });
-
-    fireEvent.press(getAllByText('Give away item')[0]);
-
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/(modals)/new-marketplace-listing',
-      params: { price_type: 'free' },
     });
   });
 
@@ -290,5 +247,20 @@ describe('public marketplace routes', () => {
     expect(await findByTestId('merchant-coupon-qr')).toBeTruthy();
     const source = require('fs').readFileSync(require.resolve('./marketplace-coupon-detail'), 'utf8');
     expect(source).not.toContain('api.qrserver.com');
+  });
+
+  /** Findings L12, L16 and M19. */
+  it('says when the coupons are old, names each Details button, and says a two-for-one is for use in person', () => {
+    const refresh = jest.fn();
+    mockUseApi.mockReturnValue({
+      data: { data: { items: [coupon, { ...coupon, id: 9, title: 'Two pots', discount_type: 'bogo' }] } }, isLoading: false, error: 'No connection', refresh,
+    });
+    const ui = render(<MarketplaceCouponsRoute />);
+    expect(ui.getByTestId('refresh-failed-notice')).toBeTruthy();
+    fireEvent.press(ui.getByLabelText('Retry'));
+    expect(refresh).toHaveBeenCalledTimes(1);
+    fireEvent.press(ui.getByLabelText('Details. Two pots'));
+    expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ params: { id: '9' } }));
+    expect(ui.getAllByText('publicCoupons.bogoInPerson')).toHaveLength(1);
   });
 });

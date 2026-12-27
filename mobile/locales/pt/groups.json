@@ -391,13 +391,12 @@
       "total": "{{count}} publicados",
       "sellers": "{{count}} vendedores",
       "sellers_one": "{{count}} vendedor",
-      "sellToGroup": "Vender ao grupo",
       "joinToView": "Adira a este grupo para ver os seus anúncios no mercado.",
       "empty": "Ainda não há anúncios deste grupo no mercado.",
-      "loadFailed": "Não foi possível carregar os anúncios do mercado do grupo.",
-      "loadMoreFailed": "Não foi possível carregar mais anúncios do mercado do grupo.",
       "active_one": "{{count}} ativo",
-      "total_one": "{{count}} publicado"
+      "total_one": "{{count}} publicado",
+      "addItem": "Adicionar um artigo",
+      "everyoneSees": "Artigos oferecidos por membros deste grupo. Toda a comunidade os vê, não só o grupo."
     },
     "roles": {
       "owner": "Proprietário",

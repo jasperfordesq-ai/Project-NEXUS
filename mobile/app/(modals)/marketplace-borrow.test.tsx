@@ -4,187 +4,133 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import i18n from 'i18next';
+import { act, fireEvent, render } from '@testing-library/react-native';
+
+import enMarketplace from '@/locales/en/marketplace.json';
+
+/* The real page, list, card, API functions and wording. Only the network and the native frames are stand-ins. */
 
 const mockPush = jest.fn();
-let mockFeatures = new Set(['marketplace']);
-
-jest.mock('expo-router', () => ({
-  useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
-  useFocusEffect: jest.fn(),
-  router: {
-    push: (...args: unknown[]) => mockPush(...args),
-    replace: jest.fn(),
-    back: jest.fn(),
-    canGoBack: jest.fn(() => false),
-  },
-  useLocalSearchParams: () => ({}),
-}));
-
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) => {
-      const map: Record<string, string> = {
-        'common:back': 'Back',
-        'common:buttons.retry': 'Retry',
-        'common:errors.alertTitle': 'Error',
-        loadMore: 'Load more',
-        'featureGate.title': 'Marketplace unavailable',
-        'featureGate.description': 'Marketplace is not enabled.',
-        'borrow.title': 'Borrow & lend',
-        'borrow.eyebrow': 'Borrow & lend',
-        'borrow.subtitle': 'Tools members are happy to lend.',
-        'borrow.lendSomething': 'Lend something',
-        'borrow.unableToLoad': 'Could not load items to borrow.',
-        'borrow.loadMoreFailed': 'Could not load more items to borrow.',
-        'borrow.emptyTitle': 'Nothing to borrow yet',
-        'borrow.emptySubtitle': 'When members offer tools to lend, they will appear here.',
-      };
-      return map[key] ?? key;
+const mockReplace = jest.fn();
+let mockParams: Record<string, string | string[] | undefined> = {};
+jest.mock('expo-router', () => {
+  const { useEffect } = require('react');
+  return {
+    router: {
+      push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args), canGoBack: () => true, back: jest.fn(),
     },
-  }),
-}));
-
-jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
-jest.mock('@/components/ModalErrorBoundary', () => ({ children }: { children: React.ReactNode }) => children);
-jest.mock('@/components/ui/AppToast', () => {
-  const show = jest.fn();
-  const hide = jest.fn();
-  return { useAppToast: () => ({ show, hide, isToastVisible: false }) };
-});
-jest.mock('@/components/ui/AppTopBar', () => {
-  const { Text, Pressable, View } = require('react-native');
-  return ({ title, rightAction }: { title: string; rightAction?: { accessibilityLabel: string; onPress: () => void } }) => (
-    <View>
-      <Text>{title}</Text>
-      {rightAction ? (
-        <Pressable accessibilityLabel={rightAction.accessibilityLabel} onPress={rightAction.onPress}>
-          <Text>{rightAction.accessibilityLabel}</Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-});
-jest.mock('@/components/ui/EmptyState', () => {
-  const { Text, Pressable, View } = require('react-native');
-  return ({ title, subtitle, actionLabel, onAction }: { title: string; subtitle?: string; actionLabel?: string; onAction?: () => void }) => (
-    <View>
-      <Text>{title}</Text>
-      {subtitle ? <Text>{subtitle}</Text> : null}
-      {actionLabel && onAction ? (
-        <Pressable onPress={onAction}><Text>{actionLabel}</Text></Pressable>
-      ) : null}
-    </View>
-  );
-});
-jest.mock('@/components/ui/LoadingSpinner', () => () => null);
-jest.mock('@/components/marketplace/MarketplaceListingCard', () => {
-  const { Text, Pressable } = require('react-native');
-  return ({ item, onPress }: { item: { title: string }; onPress: () => void }) => (
-    <Pressable onPress={onPress}><Text>{item.title}</Text></Pressable>
-  );
+    useLocalSearchParams: () => mockParams,
+    useFocusEffect: (cb: () => void | (() => void)) => { useEffect(() => cb(), [cb]); },
+  };
 });
 jest.mock('@/lib/hooks/useTenant', () => ({
+  useTenant: () => ({ tenant: { slug: 'hour-timebank', currency: 'GBP' }, hasFeature: () => true, hasModule: () => true }),
   usePrimaryColor: () => '#006FEE',
-  useTenant: () => ({
-    tenant: { currency: 'EUR' },
-    hasFeature: (feature: string) => mockFeatures.has(feature),
-  }),
 }));
-jest.mock('@/lib/hooks/useTheme', () => ({
-  useTheme: () => ({
-    bg: '#ffffff',
-    surface: '#f8f9fa',
-    text: '#111827',
-    textSecondary: '#4b5563',
-    textMuted: '#6b7280',
-    border: '#d1d5db',
-    borderSubtle: '#e5e7eb',
-    success: '#16a34a',
-    warning: '#f59e0b',
-    error: '#dc2626',
-  }),
+jest.mock('@/lib/theme/useItemColours', () => ({
+  ...jest.requireActual('@/lib/theme/useItemColours'),
+  useCategoryListColours: () => () => null,
 }));
-jest.mock('@/lib/api/marketplace', () => ({
-  getMarketplaceListings: jest.fn(),
-  marketplaceHasMore: jest.fn(() => false),
-  marketplaceNextCursor: jest.fn(() => null),
-  saveMarketplaceListing: jest.fn(),
-  unsaveMarketplaceListing: jest.fn(),
-}));
+const mockShow = jest.fn();
+jest.mock('@/components/ui/AppToast', () => ({ useAppToast: () => ({ show: mockShow }) }));
+const mockGet = jest.fn();
+const mockPost = jest.fn();
+jest.mock('@/lib/api/client', () => {
+  class ApiResponseError extends Error {
+    status: number;
+    constructor(status: number, message: string) { super(message); this.status = status; }
+  }
+  return {
+    ApiResponseError,
+    api: { get: (...args: unknown[]) => mockGet(...args), post: (...args: unknown[]) => mockPost(...args), delete: jest.fn().mockResolvedValue({}) },
+  };
+});
 
+import { ApiResponseError } from '@/lib/api/client';
+import { forgetMarketplaceSettings, UNKNOWN_MARKETPLACE_SETTINGS } from '@/lib/marketplace/useMarketplaceSettings';
 import MarketplaceBorrowRoute from './marketplace-borrow';
-import { getMarketplaceListings } from '@/lib/api/marketplace';
 
-describe('MarketplaceBorrowRoute', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockFeatures = new Set(['marketplace']);
-    jest.mocked(getMarketplaceListings).mockResolvedValue({
-      data: [],
-      meta: { has_more: false, next_cursor: null },
-    } as never);
+const row = (id: number, more = {}) => ({
+  id, title: `Item ${id}`, price: 5, price_type: 'fixed', price_currency: 'GBP', is_saved: false, is_own: false, image: null, delivery_method: 'pickup', ...more,
+});
+const answer = (rows: unknown[], meta = {}) => ({ data: rows, meta: { cursor: null, has_more: false, ...meta } });
+let items: jest.Mock;
+let categories: jest.Mock;
+let settings = {};
+const last = () => items.mock.calls.at(-1)?.[0] as Record<string, string>;
+const open = async () => {
+  const ui = render(<MarketplaceBorrowRoute />);
+  await act(async () => undefined);
+  return ui;
+};
+const press = async (ui: ReturnType<typeof render>, id: string) => { await act(async () => { fireEvent.press(ui.getByTestId(id)); }); };
+const pause = async (ms: number) => { await act(async () => { jest.advanceTimersByTime(ms); }); };
+
+beforeAll(() => { i18n.addResourceBundle('en', 'marketplace', enMarketplace, true, true); });
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.clearAllMocks();
+  forgetMarketplaceSettings();
+  mockParams = {};
+  settings = {};
+  items = jest.fn().mockResolvedValue(answer([row(1), row(2)], { total_items: 2 }));
+  categories = jest.fn().mockResolvedValue({ data: [{ id: 4, name: 'Tools', slug: 'tools', listing_count: 1 }] });
+  mockGet.mockImplementation((url: string, query: Record<string, string>) => {
+    if (url.endsWith('/settings')) return Promise.resolve({ data: { ...UNKNOWN_MARKETPLACE_SETTINGS, ...settings } });
+    if (url.endsWith('/categories')) return categories();
+    return items(query, url);
   });
+});
+afterEach(() => { jest.useRealTimers(); });
 
-  it('loads only borrow & lend listings and opens lend-listing creation with the lend type', async () => {
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({
-      data: [{ id: 4, title: 'Cordless drill', is_saved: false }],
-      meta: { has_more: false, next_cursor: null },
-    } as never);
+it('shows only its own type, with search and categories and no banner', async () => {
+  mockParams = { q: 'pots', category_id: '4' };
+  const ui = await open();
+  expect(last()).toMatchObject({ price_type: 'lend', q: 'pots', category_id: '4' });
+  expect(ui.getAllByText('Borrow & lend')).toHaveLength(1);
+  expect(ui.getByTestId('marketplace-strip-category-4').props.accessibilityState.selected).toBe(true);
+  fireEvent.changeText(ui.getByTestId('marketplace-search'), 'vase');
+  await pause(500);
+  expect(last()).toMatchObject({ price_type: 'lend', q: 'vase', category_id: '4' });
+  fireEvent.press(ui.getByText('Item 1'));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/(modals)/marketplace-detail', params: { id: '1' } });
+});
 
-    const { getAllByText, getByText } = render(<MarketplaceBorrowRoute />);
+it('has one button that starts a new item of this type, and again where there is nothing yet', async () => {
+  const ui = await open();
+  fireEvent.press(ui.getByLabelText('Lend something'));
+  const form = { pathname: '/(modals)/new-marketplace-listing', params: { price_type: 'lend' } };
+  expect(mockPush).toHaveBeenLastCalledWith(form);
+  ui.unmount();
 
-    await waitFor(() => {
-      expect(getMarketplaceListings).toHaveBeenCalledWith(expect.objectContaining({
-        price_type: 'lend',
-        sort: 'newest',
-      }));
-      expect(getByText('Cordless drill')).toBeTruthy();
-    });
+  items.mockResolvedValue(answer([]));
+  const none = await open();
+  expect(none.getByText('Nothing to borrow yet')).toBeTruthy();
+  mockPush.mockClear();
+  fireEvent.press(none.getByText('Lend something'));
+  expect(mockPush).toHaveBeenLastCalledWith(form);
+});
 
-    fireEvent.press(getAllByText('Lend something')[0]);
+it('leads to the other page without piling the two up', async () => {
+  const ui = await open();
+  await press(ui, 'marketplace-borrow-to-free');
+  expect(mockReplace).toHaveBeenCalledWith('/(modals)/marketplace-free');
+  expect(mockPush).not.toHaveBeenCalled();
+});
 
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/(modals)/new-marketplace-listing',
-      params: { price_type: 'lend' },
-    });
+it('offers Retry, and not an empty page, when the items cannot be loaded', async () => {
+  items.mockRejectedValueOnce(new ApiResponseError(422, 'Not today'));
+  const ui = await open();
+  expect(ui.getByText('Not today')).toBeTruthy();
+  expect(ui.queryByText('Nothing to borrow yet')).toBeNull();
+  await act(async () => { fireEvent.press(ui.getByText('Retry')); });
+  expect(ui.getByText('Item 1')).toBeTruthy();
+});
 
-    fireEvent.press(getByText('Cordless drill'));
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/(modals)/marketplace-detail',
-      params: { id: '4' },
-    });
-  });
-
-  it('shows the empty state with a lend call to action when nothing is offered', async () => {
-    const { getByText } = render(<MarketplaceBorrowRoute />);
-
-    await waitFor(() => expect(getByText('Nothing to borrow yet')).toBeTruthy());
-    expect(getByText('When members offer tools to lend, they will appear here.')).toBeTruthy();
-  });
-
-  it('offers a retry instead of a lend button when the first page fails', async () => {
-    jest.mocked(getMarketplaceListings).mockRejectedValueOnce(new Error('offline'));
-
-    const { getByText, queryByText } = render(<MarketplaceBorrowRoute />);
-
-    await waitFor(() => expect(getByText('Retry')).toBeTruthy());
-    expect(queryByText('Nothing to borrow yet')).toBeNull();
-
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({
-      data: [{ id: 7, title: 'Hedge trimmer', is_saved: false }],
-      meta: { has_more: false, next_cursor: null },
-    } as never);
-    fireEvent.press(getByText('Retry'));
-    await waitFor(() => expect(getByText('Hedge trimmer')).toBeTruthy());
-  });
-
-  it('shows the feature gate when the community has not enabled the marketplace', () => {
-    mockFeatures = new Set();
-
-    const { getByText } = render(<MarketplaceBorrowRoute />);
-
-    expect(getByText('Marketplace unavailable')).toBeTruthy();
-    expect(getMarketplaceListings).not.toHaveBeenCalled();
-  });
+it('does not lead to free items where the community has them off', async () => {
+  settings = { free_items: false };
+  const ui = await open();
+  expect(ui.getByText('Item 1')).toBeTruthy();
+  expect(ui.queryByTestId('marketplace-borrow-to-free')).toBeNull();
 });

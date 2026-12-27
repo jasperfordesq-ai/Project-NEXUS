@@ -113,12 +113,14 @@ export default function ImageCarousel({ images, height = 250, onImagePress }: Im
         })}
       />
 
-      {/* Image count badge */}
-      <View className="absolute top-2 right-2 bg-black/60 rounded-[10px] px-2 py-0.5">
-        <Text className="text-white text-[12px] font-semibold">
-          {Math.min(activeIndex + 1, images.length)}/{images.length}
-        </Text>
-      </View>
+      {/* Image count badge ("1/1" says nothing) */}
+      {images.length > 1 ? (
+        <View className="absolute top-2 right-2 bg-black/60 rounded-[10px] px-2 py-0.5">
+          <Text className="text-white text-[12px] font-semibold">
+            {Math.min(activeIndex + 1, images.length)}/{images.length}
+          </Text>
+        </View>
+      ) : null}
 
       {/* Page indicator dots */}
       {images.length > 1 ? (

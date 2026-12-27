@@ -32,7 +32,6 @@ const groupedRouteCoverage = {
   'app/(modals)/marketplace-become-partner.tsx': 'app/(modals)/marketplace-tool-routes.test.tsx',
   'app/(modals)/marketplace-coupon-detail.tsx': 'app/(modals)/marketplace-public-routes.test.tsx',
   'app/(modals)/marketplace-coupons.tsx': 'app/(modals)/marketplace-public-routes.test.tsx',
-  'app/(modals)/marketplace-free.tsx': 'app/(modals)/marketplace-public-routes.test.tsx',
   'app/(modals)/marketplace-pickup-scan.tsx': 'app/(modals)/marketplace-tool-routes.test.tsx',
   'app/(modals)/marketplace-pickup-slots.tsx': 'app/(modals)/marketplace-tool-routes.test.tsx',
   'app/(modals)/marketplace-promotions.tsx': 'app/(modals)/marketplace-tool-routes.test.tsx',

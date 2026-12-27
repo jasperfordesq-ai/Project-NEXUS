@@ -211,9 +211,15 @@ describe('push notification links', () => {
   });
 
   it.each([
-    '/marketplace/reports/42',
+    '/broker/members',
   ])('fails closed for a real web page with no native equivalent: %s', (link) => {
     expect(getNotificationLink({ type: 'audit', link })).toBe('/notifications');
+  });
+
+  // This was the page with no native equivalent above, until the app got one (26 December 2026).
+  it('opens the answer to a marketplace report', () => {
+    expect(getNotificationLink({ type: 'marketplace_report_resolved', link: '/marketplace/reports/42' }))
+      .toBe('/marketplace/reports/42');
   });
 
   it.each([

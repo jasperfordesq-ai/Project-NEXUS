@@ -451,7 +451,8 @@
         },
         {
           "input": "/marketplace/reports/1",
-          "expected": "fallback"
+          "expected": "native",
+          "native_href": "/(modals)/marketplace-reports?id=1"
         },
         {
           "input": "/admin/marketplace/reports",

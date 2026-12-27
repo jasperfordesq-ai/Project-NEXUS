@@ -28,8 +28,6 @@ describe('mobile Irish marketplace commerce terminology', () => {
     const reviewedPaths = [
       'orders.track',
       'orders.rate',
-      'orders.shippingMethod',
-      'orders.shippingMethods.express',
       'seller.partnerBadge',
       'seller.avgRating',
       'seller.message',

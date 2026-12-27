@@ -41,7 +41,7 @@ const STATIC_ROUTE_EXPECTATIONS: Record<string, StaticRouteExpectation> = {
   '/jobs/1/kanban': { notification_link: '/jobs/1/kanban', native_href: '/(modals)/job-pipeline?id=1' },
   '/listings/1': { notification_link: '/listings/1', native_href: '/(modals)/exchange-detail?id=1' },
   '/marketplace/orders/sales?order_id=1': { notification_link: '/marketplace/orders/sales?order_id=1', native_href: '/(modals)/marketplace-orders?mode=sales&order_id=1' },
-  '/marketplace/seller/dashboard': { notification_link: '/marketplace/seller/dashboard', native_href: '/(modals)/marketplace-tools' },
+  '/marketplace/seller/onboard': { notification_link: '/marketplace/seller/onboard', native_href: '/(modals)/marketplace-stripe-onboarding' },
   '/matches': { notification_link: '/matches', native_href: '/(modals)/matches' },
   '/matches?highlight=listing-1': { notification_link: '/matches?highlight=listing-1', native_href: '/(modals)/matches?highlight=listing-1' },
   // The mutual-match alert, sent for the first time since 17 Nov 2026.

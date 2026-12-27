@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Mobile API Consumer Ledger
 
-Last reviewed: 2026-12-26
+Last reviewed: 2026-12-27
 
 > GENERATED FILE — do not edit by hand.
 > Regenerate with `npm run api:ledger` from `mobile/`.
@@ -14,7 +14,7 @@ Every Laravel endpoint the Expo client calls, and whether the API still exposes 
 The Jest suite mocks the HTTP client, so it cannot detect a renamed or deleted route.
 This ledger is the compensating control.
 
-Verified against: `docs/generated/laravel-api-route-inventory.json (2422 distinct API paths)`
+Verified against: `docs/generated/laravel-api-route-inventory.json (2427 distinct API paths)`
 
 > Not verified against `openapi.json`. That file documents only a subset of the
 > application routes and has produced false drift findings for working endpoints.
@@ -22,9 +22,9 @@ Verified against: `docs/generated/laravel-api-route-inventory.json (2422 distinc
 | Measure | Count |
 | --- | --- |
 | API modules read | 71 |
-| Call sites | 805 |
-| Distinct method + endpoint pairs | 645 |
-| Verified against openapi.json | 645 |
+| Call sites | 820 |
+| Distinct method + endpoint pairs | 658 |
+| Verified against openapi.json | 658 |
 | **Missing from Laravel routes** | **0** |
 | **Method mismatch** | **0** |
 | Dynamic, not verifiable | 104 |
@@ -130,17 +130,17 @@ and the places a contract test earns the most.
 | events.ts:1485 | POST | variable "endpoint" is assigned more than one endpoint in this module |
 | events.ts:1513 | POST | variable "endpoint" is assigned more than one endpoint in this module |
 | events.ts:1567 | POST | endpoint literal nests a template inside an interpolation and could not be resolved statically |
-| feed.ts:348 | GET | variable "path" is not a literal endpoint in this module |
+| feed.ts:349 | GET | variable "path" is not a literal endpoint in this module |
 | ideation.ts:211 | POST | variable "endpoint" is assigned more than one endpoint in this module |
 | ideation.ts:212 | POST | variable "endpoint" is assigned more than one endpoint in this module |
 | ideation.ts:229 | POST | variable "endpoint" is assigned more than one endpoint in this module |
 | ideation.ts:230 | POST | variable "endpoint" is assigned more than one endpoint in this module |
 | ideation.ts:255 | POST | variable "endpoint" is assigned more than one endpoint in this module |
 | ideation.ts:256 | POST | variable "endpoint" is assigned more than one endpoint in this module |
-| marketplace.ts:619 | GET | variable "endpoint" is assigned more than one endpoint in this module |
-| marketplace.ts:620 | GET | variable "endpoint" is assigned more than one endpoint in this module |
-| marketplace.ts:905 | GET | variable "endpoint" is assigned more than one endpoint in this module |
-| marketplace.ts:906 | GET | variable "endpoint" is assigned more than one endpoint in this module |
+| marketplace.ts:768 | GET | variable "endpoint" is assigned more than one endpoint in this module |
+| marketplace.ts:769 | GET | variable "endpoint" is assigned more than one endpoint in this module |
+| marketplace.ts:1096 | GET | variable "endpoint" is assigned more than one endpoint in this module |
+| marketplace.ts:1097 | GET | variable "endpoint" is assigned more than one endpoint in this module |
 
 ## Verified endpoints
 
@@ -169,7 +169,7 @@ and the places a contract test earns the most.
 | GET | `/api/v2/blog` | blog.ts:43 |
 | GET | `/api/v2/blog/{param}` | blog.ts:54 |
 | GET | `/api/v2/blog/categories` | blog.ts:63 |
-| POST | `/api/v2/bookmarks` | feed.ts:461 |
+| POST | `/api/v2/bookmarks` | feed.ts:462 |
 | GET | `/api/v2/categories` | exchanges.ts:239 |
 | GET | `/api/v2/clubs` | clubs.ts:31 |
 | GET | `/api/v2/comments` | comments.ts:75, exchanges.ts:294 |
@@ -185,11 +185,11 @@ and the places a contract test earns the most.
 | POST | `/api/v2/connections/request` | connections.ts:64 |
 | GET | `/api/v2/connections/status/{param}` | connections.ts:59 |
 | POST | `/api/v2/contact` | staticPages.ts:134 |
-| GET | `/api/v2/coupons` | marketplace.ts:1234 |
-| GET | `/api/v2/coupons/{param}` | marketplace.ts:1238 |
-| POST | `/api/v2/coupons/{param}/qr` | marketplace.ts:1242 |
-| POST | `/api/v2/coupons/redeem-qr` | marketplace.ts:1246 |
-| POST | `/api/v2/coupons/validate` | marketplace.ts:925 |
+| GET | `/api/v2/coupons` | marketplace.ts:1453 |
+| GET | `/api/v2/coupons/{param}` | marketplace.ts:1457 |
+| POST | `/api/v2/coupons/{param}/qr` | marketplace.ts:1461 |
+| POST | `/api/v2/coupons/redeem-qr` | marketplace.ts:1465 |
+| POST | `/api/v2/coupons/validate` | marketplace.ts:1116 |
 | GET | `/api/v2/courses` | courses.ts:247 |
 | POST | `/api/v2/courses` | courses.ts:349, courses.ts:350 |
 | GET | `/api/v2/courses/{param}` | courses.ts:259 |
@@ -234,9 +234,9 @@ and the places a contract test earns the most.
 | GET | `/api/v2/events/{param}/people/{param}/history` | eventPeople.ts:66 |
 | POST | `/api/v2/events/{param}/people/bulk` | eventPeople.ts:173 |
 | DELETE | `/api/v2/events/{param}/rsvp` | events.ts:1146 |
-| GET | `/api/v2/events/{param}/safety/reviews` | eventSafetyManagement.ts:84 |
-| POST | `/api/v2/events/{param}/safety/reviews` | eventSafetyManagement.ts:90 |
-| DELETE | `/api/v2/events/{param}/safety/reviews/{param}` | eventSafetyManagement.ts:95 |
+| GET | `/api/v2/events/{param}/safety/reviews` | eventSafetyManagement.ts:84, eventSafetyManagement.ts:95 |
+| POST | `/api/v2/events/{param}/safety/reviews` | eventSafetyManagement.ts:101 |
+| DELETE | `/api/v2/events/{param}/safety/reviews/{param}` | eventSafetyManagement.ts:106 |
 | GET | `/api/v2/events/{param}/staff` | eventStaff.ts:57 |
 | POST | `/api/v2/events/{param}/staff` | eventStaff.ts:85 |
 | DELETE | `/api/v2/events/{param}/staff/{param}` | eventStaff.ts:92 |
@@ -283,14 +283,14 @@ and the places a contract test earns the most.
 | POST | `/api/v2/federation/setup` | federation.ts:372 |
 | GET | `/api/v2/federation/status` | federation.ts:258, federation.ts:273 |
 | POST | `/api/v2/federation/transactions` | federation.ts:338 |
-| GET | `/api/v2/feed` | feed.ts:339 |
-| GET | `/api/v2/feed/hashtags/{param}` | feed.ts:370 |
-| GET | `/api/v2/feed/hashtags/search` | feed.ts:358 |
-| GET | `/api/v2/feed/hashtags/trending` | feed.ts:352 |
-| POST | `/api/v2/feed/like` | exchanges.ts:287, feed.ts:447 |
-| GET | `/api/v2/feed/polls/{param}` | feed.ts:471 |
-| POST | `/api/v2/feed/polls/{param}/vote` | feed.ts:478 |
-| POST | `/api/v2/feed/posts` | feed.ts:540, feed.ts:541 |
+| GET | `/api/v2/feed` | feed.ts:340 |
+| GET | `/api/v2/feed/hashtags/{param}` | feed.ts:371 |
+| GET | `/api/v2/feed/hashtags/search` | feed.ts:359 |
+| GET | `/api/v2/feed/hashtags/trending` | feed.ts:353 |
+| POST | `/api/v2/feed/like` | exchanges.ts:287, feed.ts:448 |
+| GET | `/api/v2/feed/polls/{param}` | feed.ts:472 |
+| POST | `/api/v2/feed/polls/{param}/vote` | feed.ts:479 |
+| POST | `/api/v2/feed/posts` | feed.ts:541, feed.ts:542 |
 | POST | `/api/v2/feed/posts/{param}/hide` | feedModeration.ts:59 |
 | POST | `/api/v2/feed/posts/{param}/not-interested` | feedModeration.ts:70 |
 | POST | `/api/v2/feed/posts/{param}/report` | feedModeration.ts:86 |
@@ -337,7 +337,7 @@ and the places a contract test earns the most.
 | POST | `/api/v2/group-exchanges/{param}/start` | groupExchanges.ts:213 |
 | POST | `/api/v2/group-exchanges/preview` | groupExchanges.ts:204 |
 | GET | `/api/v2/group-templates` | groups.ts:719 |
-| GET | `/api/v2/groups` | groups.ts:597, volunteeringVolunteer.ts:544 |
+| GET | `/api/v2/groups` | groups.ts:597, volunteeringVolunteer.ts:556 |
 | POST | `/api/v2/groups` | groups.ts:706, groups.ts:711 |
 | DELETE | `/api/v2/groups/{param}` | groups.ts:1468 |
 | GET | `/api/v2/groups/{param}` | groups.ts:604 |
@@ -479,85 +479,95 @@ and the places a contract test earns the most.
 | PUT | `/api/v2/listings/{param}/tags` | exchanges.ts:253 |
 | POST | `/api/v2/listings/generate-description` | exchanges.ts:313 |
 | GET | `/api/v2/listings/mine` | exchanges.ts:226 |
-| GET | `/api/v2/marketplace/categories` | marketplace.ts:606 |
-| GET | `/api/v2/marketplace/categories/{param}/template` | marketplace.ts:610 |
-| GET | `/api/v2/marketplace/collections` | marketplace.ts:1050 |
-| POST | `/api/v2/marketplace/collections` | marketplace.ts:1058 |
-| DELETE | `/api/v2/marketplace/collections/{param}` | marketplace.ts:1062 |
-| GET | `/api/v2/marketplace/collections/{param}/items` | marketplace.ts:1073 |
-| POST | `/api/v2/marketplace/collections/{param}/items` | marketplace.ts:1077 |
-| DELETE | `/api/v2/marketplace/collections/{param}/items/{param}` | marketplace.ts:1084 |
-| GET | `/api/v2/marketplace/groups/{param}/listings` | marketplace.ts:1024 |
-| GET | `/api/v2/marketplace/groups/{param}/stats` | marketplace.ts:1028 |
-| GET | `/api/v2/marketplace/listings` | marketplace.ts:576 |
-| POST | `/api/v2/marketplace/listings` | marketplace.ts:628, marketplace.ts:630 |
-| DELETE | `/api/v2/marketplace/listings/{param}` | marketplace.ts:667 |
-| PUT | `/api/v2/marketplace/listings/{param}` | marketplace.ts:655 |
-| POST | `/api/v2/marketplace/listings/{param}/images` | marketplace.ts:705 |
-| DELETE | `/api/v2/marketplace/listings/{param}/images/{param}` | marketplace.ts:709 |
-| POST | `/api/v2/marketplace/listings/{param}/offers` | marketplace.ts:734 |
-| POST | `/api/v2/marketplace/listings/{param}/promote` | marketplace.ts:1096 |
-| POST | `/api/v2/marketplace/listings/{param}/renew` | marketplace.ts:686 |
-| POST | `/api/v2/marketplace/listings/{param}/report` | marketplace.ts:678 |
-| DELETE | `/api/v2/marketplace/listings/{param}/save` | marketplace.ts:682 |
-| POST | `/api/v2/marketplace/listings/{param}/save` | marketplace.ts:671 |
-| DELETE | `/api/v2/marketplace/listings/{param}/video` | marketplace.ts:719 |
-| POST | `/api/v2/marketplace/listings/{param}/video` | marketplace.ts:715 |
-| GET | `/api/v2/marketplace/listings/featured` | marketplace.ts:594 |
-| GET | `/api/v2/marketplace/listings/free` | marketplace.ts:602 |
-| POST | `/api/v2/marketplace/listings/generate-description` | marketplace.ts:663 |
-| GET | `/api/v2/marketplace/listings/nearby` | marketplace.ts:590 |
-| GET | `/api/v2/marketplace/me/pickups` | marketplace.ts:1177 |
-| GET | `/api/v2/marketplace/my-offers/{param}` | marketplace.ts:744 |
-| DELETE | `/api/v2/marketplace/offers/{param}` | marketplace.ts:767 |
-| PUT | `/api/v2/marketplace/offers/{param}/accept` | marketplace.ts:748 |
-| PUT | `/api/v2/marketplace/offers/{param}/accept-counter` | marketplace.ts:759 |
-| PUT | `/api/v2/marketplace/offers/{param}/counter` | marketplace.ts:755 |
-| PUT | `/api/v2/marketplace/offers/{param}/decline` | marketplace.ts:763 |
-| POST | `/api/v2/marketplace/orders` | marketplace.ts:865 |
-| GET | `/api/v2/marketplace/orders/{param}` | marketplace.ts:779, marketplace.ts:784 |
-| PUT | `/api/v2/marketplace/orders/{param}/cancel` | marketplace.ts:799 |
-| PUT | `/api/v2/marketplace/orders/{param}/confirm-delivery` | marketplace.ts:795 |
-| GET | `/api/v2/marketplace/orders/{param}/delivery-offers` | marketplace.ts:821 |
-| POST | `/api/v2/marketplace/orders/{param}/delivery-offers` | marketplace.ts:837 |
-| PUT | `/api/v2/marketplace/orders/{param}/delivery-offers/{param}/accept` | marketplace.ts:844 |
-| PUT | `/api/v2/marketplace/orders/{param}/delivery-offers/{param}/confirm` | marketplace.ts:851 |
-| POST | `/api/v2/marketplace/orders/{param}/dispute` | marketplace.ts:813 |
-| POST | `/api/v2/marketplace/orders/{param}/pickup-reservation` | marketplace.ts:910 |
-| POST | `/api/v2/marketplace/orders/{param}/rate` | marketplace.ts:806 |
-| GET | `/api/v2/marketplace/orders/{param}/ratings` | marketplace.ts:817 |
-| PUT | `/api/v2/marketplace/orders/{param}/ship` | marketplace.ts:791 |
-| POST | `/api/v2/marketplace/orders/checkout-outcome` | marketplace.ts:878 |
-| GET | `/api/v2/marketplace/orders/deliveries` | marketplace.ts:830 |
-| POST | `/api/v2/marketplace/payments/confirm` | marketplace.ts:888 |
-| POST | `/api/v2/marketplace/payments/create-intent` | marketplace.ts:869 |
-| GET | `/api/v2/marketplace/promotions/mine` | marketplace.ts:1092 |
-| GET | `/api/v2/marketplace/promotions/products` | marketplace.ts:1088 |
-| GET | `/api/v2/marketplace/saved-searches` | marketplace.ts:1032 |
-| POST | `/api/v2/marketplace/saved-searches` | marketplace.ts:1042 |
-| DELETE | `/api/v2/marketplace/saved-searches/{param}` | marketplace.ts:1046 |
-| GET | `/api/v2/marketplace/seller/balance` | marketplace.ts:969 |
-| GET | `/api/v2/marketplace/seller/coupons` | marketplace.ts:1185 |
-| POST | `/api/v2/marketplace/seller/coupons` | marketplace.ts:1202 |
-| DELETE | `/api/v2/marketplace/seller/coupons/{param}` | marketplace.ts:1226 |
-| PUT | `/api/v2/marketplace/seller/coupons/{param}` | marketplace.ts:1222 |
-| GET | `/api/v2/marketplace/seller/coupons/{param}/redemptions` | marketplace.ts:1230 |
-| GET | `/api/v2/marketplace/seller/dashboard` | marketplace.ts:999 |
-| POST | `/api/v2/marketplace/seller/onboard` | marketplace.ts:980 |
-| GET | `/api/v2/marketplace/seller/onboard/status` | marketplace.ts:965 |
-| GET | `/api/v2/marketplace/seller/payouts` | marketplace.ts:976 |
-| POST | `/api/v2/marketplace/seller/pickup-scan` | marketplace.ts:1181 |
-| GET | `/api/v2/marketplace/seller/pickup-slots` | marketplace.ts:1102 |
-| POST | `/api/v2/marketplace/seller/pickup-slots` | marketplace.ts:1155 |
-| DELETE | `/api/v2/marketplace/seller/pickup-slots/{param}` | marketplace.ts:1173 |
-| PUT | `/api/v2/marketplace/seller/pickup-slots/{param}` | marketplace.ts:1169 |
-| GET | `/api/v2/marketplace/seller/shipping-options` | marketplace.ts:1106 |
-| POST | `/api/v2/marketplace/seller/shipping-options` | marketplace.ts:1125 |
-| DELETE | `/api/v2/marketplace/seller/shipping-options/{param}` | marketplace.ts:1144 |
-| PUT | `/api/v2/marketplace/seller/shipping-options/{param}` | marketplace.ts:1140 |
-| GET | `/api/v2/marketplace/sellers/{param}` | marketplace.ts:984 |
-| GET | `/api/v2/marketplace/sellers/{param}/listings` | marketplace.ts:995 |
-| GET | `/api/v2/marketplace/sellers/{param}/shipping-options` | marketplace.ts:1112 |
+| GET | `/api/v2/marketplace/categories` | marketplace.ts:755 |
+| GET | `/api/v2/marketplace/categories/{param}/template` | marketplace.ts:759 |
+| GET | `/api/v2/marketplace/collections` | marketplace.ts:1262 |
+| POST | `/api/v2/marketplace/collections` | marketplace.ts:1270 |
+| DELETE | `/api/v2/marketplace/collections/{param}` | marketplace.ts:1274 |
+| GET | `/api/v2/marketplace/collections/{param}/items` | marketplace.ts:1285 |
+| POST | `/api/v2/marketplace/collections/{param}/items` | marketplace.ts:1289 |
+| DELETE | `/api/v2/marketplace/collections/{param}/items/{param}` | marketplace.ts:1296 |
+| GET | `/api/v2/marketplace/groups/{param}/listings` | marketplace.ts:1236 |
+| GET | `/api/v2/marketplace/groups/{param}/stats` | marketplace.ts:1240 |
+| GET | `/api/v2/marketplace/listings` | marketplace.ts:706 |
+| POST | `/api/v2/marketplace/listings` | marketplace.ts:777, marketplace.ts:779 |
+| DELETE | `/api/v2/marketplace/listings/{param}` | marketplace.ts:816 |
+| PUT | `/api/v2/marketplace/listings/{param}` | marketplace.ts:804 |
+| POST | `/api/v2/marketplace/listings/{param}/images` | marketplace.ts:876 |
+| DELETE | `/api/v2/marketplace/listings/{param}/images/{param}` | marketplace.ts:880 |
+| PUT | `/api/v2/marketplace/listings/{param}/images/reorder` | marketplace.ts:885 |
+| POST | `/api/v2/marketplace/listings/{param}/mark-gone` | marketplace.ts:849 |
+| POST | `/api/v2/marketplace/listings/{param}/offers` | marketplace.ts:913 |
+| POST | `/api/v2/marketplace/listings/{param}/promote` | marketplace.ts:1308 |
+| POST | `/api/v2/marketplace/listings/{param}/renew` | marketplace.ts:857 |
+| POST | `/api/v2/marketplace/listings/{param}/report` | marketplace.ts:827 |
+| DELETE | `/api/v2/marketplace/listings/{param}/save` | marketplace.ts:853 |
+| POST | `/api/v2/marketplace/listings/{param}/save` | marketplace.ts:820 |
+| DELETE | `/api/v2/marketplace/listings/{param}/video` | marketplace.ts:895 |
+| POST | `/api/v2/marketplace/listings/{param}/video` | marketplace.ts:891 |
+| GET | `/api/v2/marketplace/listings/featured` | marketplace.ts:743 |
+| GET | `/api/v2/marketplace/listings/free` | marketplace.ts:751 |
+| POST | `/api/v2/marketplace/listings/generate-description` | marketplace.ts:812 |
+| GET | `/api/v2/marketplace/listings/nearby` | marketplace.ts:739 |
+| GET | `/api/v2/marketplace/listings/saved` | marketplace.ts:721 |
+| GET | `/api/v2/marketplace/me/pickups` | marketplace.ts:1394 |
+| GET | `/api/v2/marketplace/my-offers/{param}` | marketplace.ts:923 |
+| DELETE | `/api/v2/marketplace/offers/{param}` | marketplace.ts:946 |
+| PUT | `/api/v2/marketplace/offers/{param}/accept` | marketplace.ts:927 |
+| PUT | `/api/v2/marketplace/offers/{param}/accept-counter` | marketplace.ts:938 |
+| PUT | `/api/v2/marketplace/offers/{param}/counter` | marketplace.ts:934 |
+| PUT | `/api/v2/marketplace/offers/{param}/decline` | marketplace.ts:942 |
+| POST | `/api/v2/marketplace/orders` | marketplace.ts:1056 |
+| GET | `/api/v2/marketplace/orders/{param}` | marketplace.ts:958, marketplace.ts:963 |
+| PUT | `/api/v2/marketplace/orders/{param}/cancel` | marketplace.ts:978 |
+| PUT | `/api/v2/marketplace/orders/{param}/confirm-delivery` | marketplace.ts:974 |
+| GET | `/api/v2/marketplace/orders/{param}/delivery-offers` | marketplace.ts:1000 |
+| POST | `/api/v2/marketplace/orders/{param}/delivery-offers` | marketplace.ts:1016 |
+| PUT | `/api/v2/marketplace/orders/{param}/delivery-offers/{param}/accept` | marketplace.ts:1023 |
+| PUT | `/api/v2/marketplace/orders/{param}/delivery-offers/{param}/cancel` | marketplace.ts:1038 |
+| PUT | `/api/v2/marketplace/orders/{param}/delivery-offers/{param}/confirm` | marketplace.ts:1030 |
+| POST | `/api/v2/marketplace/orders/{param}/dispute` | marketplace.ts:992 |
+| POST | `/api/v2/marketplace/orders/{param}/pickup-reservation` | marketplace.ts:1101 |
+| POST | `/api/v2/marketplace/orders/{param}/rate` | marketplace.ts:985 |
+| GET | `/api/v2/marketplace/orders/{param}/ratings` | marketplace.ts:996 |
+| PUT | `/api/v2/marketplace/orders/{param}/ship` | marketplace.ts:970 |
+| POST | `/api/v2/marketplace/orders/checkout-outcome` | marketplace.ts:1069 |
+| GET | `/api/v2/marketplace/orders/deliveries` | marketplace.ts:1009 |
+| POST | `/api/v2/marketplace/payments/confirm` | marketplace.ts:1079 |
+| POST | `/api/v2/marketplace/payments/create-intent` | marketplace.ts:1060 |
+| GET | `/api/v2/marketplace/promotions/mine` | marketplace.ts:1304 |
+| GET | `/api/v2/marketplace/promotions/products` | marketplace.ts:1300 |
+| GET | `/api/v2/marketplace/reports` | marketplace.ts:832 |
+| GET | `/api/v2/marketplace/reports/{param}` | marketplace.ts:836 |
+| POST | `/api/v2/marketplace/reports/{param}/appeal` | marketplace.ts:844 |
+| GET | `/api/v2/marketplace/saved-searches` | marketplace.ts:1244 |
+| POST | `/api/v2/marketplace/saved-searches` | marketplace.ts:1254 |
+| DELETE | `/api/v2/marketplace/saved-searches/{param}` | marketplace.ts:1258 |
+| GET | `/api/v2/marketplace/seller/balance` | marketplace.ts:1170 |
+| GET | `/api/v2/marketplace/seller/coupons` | marketplace.ts:1402 |
+| POST | `/api/v2/marketplace/seller/coupons` | marketplace.ts:1420 |
+| DELETE | `/api/v2/marketplace/seller/coupons/{param}` | marketplace.ts:1445 |
+| PUT | `/api/v2/marketplace/seller/coupons/{param}` | marketplace.ts:1441 |
+| GET | `/api/v2/marketplace/seller/coupons/{param}/redemptions` | marketplace.ts:1449 |
+| GET | `/api/v2/marketplace/seller/dashboard` | marketplace.ts:1211 |
+| POST | `/api/v2/marketplace/seller/onboard` | marketplace.ts:1181 |
+| GET | `/api/v2/marketplace/seller/onboard/status` | marketplace.ts:1166 |
+| GET | `/api/v2/marketplace/seller/payouts` | marketplace.ts:1177 |
+| GET | `/api/v2/marketplace/seller/pickup-bookings` | marketplace.ts:1390 |
+| POST | `/api/v2/marketplace/seller/pickup-scan` | marketplace.ts:1398 |
+| GET | `/api/v2/marketplace/seller/pickup-slots` | marketplace.ts:1314 |
+| POST | `/api/v2/marketplace/seller/pickup-slots` | marketplace.ts:1367 |
+| DELETE | `/api/v2/marketplace/seller/pickup-slots/{param}` | marketplace.ts:1385 |
+| PUT | `/api/v2/marketplace/seller/pickup-slots/{param}` | marketplace.ts:1381 |
+| GET | `/api/v2/marketplace/seller/shipping-options` | marketplace.ts:1318 |
+| POST | `/api/v2/marketplace/seller/shipping-options` | marketplace.ts:1337 |
+| DELETE | `/api/v2/marketplace/seller/shipping-options/{param}` | marketplace.ts:1356 |
+| PUT | `/api/v2/marketplace/seller/shipping-options/{param}` | marketplace.ts:1352 |
+| GET | `/api/v2/marketplace/sellers/{param}` | marketplace.ts:1185 |
+| GET | `/api/v2/marketplace/sellers/{param}/listings` | marketplace.ts:1196 |
+| GET | `/api/v2/marketplace/sellers/{param}/ratings` | marketplace.ts:1207 |
+| GET | `/api/v2/marketplace/sellers/{param}/shipping-options` | marketplace.ts:1324 |
+| GET | `/api/v2/marketplace/settings` | marketplace.ts:710 |
 | POST | `/api/v2/matches/{param}/{param}/dismiss` | matches.ts:344 |
 | GET | `/api/v2/matches/all` | matches.ts:321 |
 | GET | `/api/v2/me/collections` | savedCollections.ts:55 |
@@ -570,11 +580,12 @@ and the places a contract test earns the most.
 | POST | `/api/v2/members/{param}/endorse` | endorsements.ts:214 |
 | GET | `/api/v2/members/{param}/endorsements` | endorsements.ts:169 |
 | GET | `/api/v2/members/nearby` | members.ts:113 |
-| POST | `/api/v2/merchant-onboarding/complete` | marketplace.ts:961 |
-| GET | `/api/v2/merchant-onboarding/status` | marketplace.ts:933 |
-| POST | `/api/v2/merchant-onboarding/step-1` | marketplace.ts:943 |
-| POST | `/api/v2/merchant-onboarding/step-2` | marketplace.ts:950 |
-| POST | `/api/v2/merchant-onboarding/step-3` | marketplace.ts:957 |
+| POST | `/api/v2/merchant-onboarding/complete` | marketplace.ts:1162 |
+| POST | `/api/v2/merchant-onboarding/image` | marketplace.ts:1158 |
+| GET | `/api/v2/merchant-onboarding/status` | marketplace.ts:1124 |
+| POST | `/api/v2/merchant-onboarding/step-1` | marketplace.ts:1134 |
+| POST | `/api/v2/merchant-onboarding/step-2` | marketplace.ts:1141 |
+| POST | `/api/v2/merchant-onboarding/step-3` | marketplace.ts:1148 |
 | GET | `/api/v2/messages` | messages.ts:213 |
 | POST | `/api/v2/messages` | messages.ts:344, messages.ts:345 |
 | DELETE | `/api/v2/messages/{param}` | messages.ts:333 |
@@ -640,15 +651,15 @@ and the places a contract test earns the most.
 | POST | `/api/v2/polls/{param}/vote` | events.ts:1313 |
 | GET | `/api/v2/polls/categories` | polls.ts:100 |
 | GET | `/api/v2/public-page-content/{param}` | staticPages.ts:77 |
-| POST | `/api/v2/reactions` | feed.ts:400 |
-| GET | `/api/v2/reactions/{param}/{param}/users/{param}` | feed.ts:425 |
+| POST | `/api/v2/reactions` | feed.ts:401 |
+| GET | `/api/v2/reactions/{param}/{param}/users/{param}` | feed.ts:426 |
 | GET | `/api/v2/resources` | resources.ts:96 |
 | GET | `/api/v2/resources/categories` | resources.ts:101 |
-| POST | `/api/v2/reviews` | reviews.ts:127 |
-| DELETE | `/api/v2/reviews/{param}` | reviews.ts:131 |
-| GET | `/api/v2/reviews/given` | reviews.ts:103 |
-| GET | `/api/v2/reviews/pending` | reviews.ts:116 |
-| GET | `/api/v2/reviews/user/{param}` | members.ts:130, reviews.ts:74 |
+| POST | `/api/v2/reviews` | reviews.ts:130 |
+| DELETE | `/api/v2/reviews/{param}` | reviews.ts:134 |
+| GET | `/api/v2/reviews/given` | reviews.ts:106 |
+| GET | `/api/v2/reviews/pending` | reviews.ts:119 |
+| GET | `/api/v2/reviews/user/{param}` | members.ts:137, reviews.ts:77 |
 | POST | `/api/v2/safeguarding/add-choice` | safeguarding.ts:95 |
 | GET | `/api/v2/safeguarding/available-options` | safeguarding.ts:77 |
 | GET | `/api/v2/safeguarding/my-preferences` | safeguarding.ts:57 |
@@ -673,7 +684,8 @@ and the places a contract test earns the most.
 | GET | `/api/v2/users/{param}/appreciations` | appreciations.ts:46 |
 | DELETE | `/api/v2/users/{param}/block` | settings.ts:149 |
 | POST | `/api/v2/users/{param}/block` | settings.ts:145 |
-| GET | `/api/v2/users/{param}/listings` | members.ts:125 |
+| GET | `/api/v2/users/{param}/block-status` | settings.ts:157 |
+| GET | `/api/v2/users/{param}/listings` | members.ts:132 |
 | GET | `/api/v2/users/{param}/public-collections` | savedCollections.ts:59 |
 | POST | `/api/v2/users/{param}/report` | memberReports.ts:66 |
 | GET | `/api/v2/users/blocked` | settings.ts:133 |
@@ -684,22 +696,22 @@ and the places a contract test earns the most.
 | POST | `/api/v2/users/me/avatar` | profile.ts:101 |
 | GET | `/api/v2/users/me/match-preferences` | matches.ts:348 |
 | PUT | `/api/v2/users/me/match-preferences` | matches.ts:370 |
-| GET | `/api/v2/users/me/parent-accounts` | settings.ts:167 |
-| PUT | `/api/v2/users/me/parent-accounts/{param}/permissions` | settings.ts:208 |
+| GET | `/api/v2/users/me/parent-accounts` | settings.ts:176 |
+| PUT | `/api/v2/users/me/parent-accounts/{param}/permissions` | settings.ts:217 |
 | POST | `/api/v2/users/me/password` | profile.ts:44 |
-| GET | `/api/v2/users/me/preferences` | settings.ts:153 |
-| PUT | `/api/v2/users/me/preferences` | settings.ts:158 |
+| GET | `/api/v2/users/me/preferences` | settings.ts:162 |
+| PUT | `/api/v2/users/me/preferences` | settings.ts:167 |
 | GET | `/api/v2/users/me/skills` | endorsements.ts:188 |
 | POST | `/api/v2/users/me/skills` | endorsements.ts:242 |
 | DELETE | `/api/v2/users/me/skills/{param}` | endorsements.ts:255 |
-| GET | `/api/v2/users/me/sub-accounts` | settings.ts:162 |
-| POST | `/api/v2/users/me/sub-accounts` | settings.ts:172 |
-| DELETE | `/api/v2/users/me/sub-accounts/{param}` | settings.ts:239 |
-| GET | `/api/v2/users/me/sub-accounts/{param}/activity` | settings.ts:280 |
-| PUT | `/api/v2/users/me/sub-accounts/{param}/approve` | settings.ts:176 |
-| PUT | `/api/v2/users/me/sub-accounts/{param}/permissions` | settings.ts:183, settings.ts:199 |
-| GET | `/api/v2/volunteering/accessibility-needs` | volunteeringVolunteer.ts:453 |
-| PUT | `/api/v2/volunteering/accessibility-needs` | volunteeringVolunteer.ts:461 |
+| GET | `/api/v2/users/me/sub-accounts` | settings.ts:171 |
+| POST | `/api/v2/users/me/sub-accounts` | settings.ts:181 |
+| DELETE | `/api/v2/users/me/sub-accounts/{param}` | settings.ts:248 |
+| GET | `/api/v2/users/me/sub-accounts/{param}/activity` | settings.ts:289 |
+| PUT | `/api/v2/users/me/sub-accounts/{param}/approve` | settings.ts:185 |
+| PUT | `/api/v2/users/me/sub-accounts/{param}/permissions` | settings.ts:192, settings.ts:208 |
+| GET | `/api/v2/volunteering/accessibility-needs` | volunteeringVolunteer.ts:465 |
+| PUT | `/api/v2/volunteering/accessibility-needs` | volunteeringVolunteer.ts:473 |
 | GET | `/api/v2/volunteering/applications` | volunteering.ts:479 |
 | DELETE | `/api/v2/volunteering/applications/{param}` | volunteering.ts:515 |
 | PUT | `/api/v2/volunteering/applications/{param}` | volunteering.ts:504 |
@@ -712,18 +724,18 @@ and the places a contract test earns the most.
 | GET | `/api/v2/volunteering/emergency-alerts` | volunteeringVolunteer.ts:253 |
 | PUT | `/api/v2/volunteering/emergency-alerts/{param}` | volunteeringVolunteer.ts:264 |
 | GET | `/api/v2/volunteering/expenses` | volunteering.ts:655 |
-| POST | `/api/v2/volunteering/expenses` | volunteering.ts:662, volunteeringVolunteer.ts:621 |
+| POST | `/api/v2/volunteering/expenses` | volunteering.ts:662, volunteeringVolunteer.ts:633 |
 | GET | `/api/v2/volunteering/giving-days` | volunteering.ts:670 |
-| GET | `/api/v2/volunteering/group-reservations` | volunteeringVolunteer.ts:501 |
-| DELETE | `/api/v2/volunteering/group-reservations/{param}` | volunteeringVolunteer.ts:529 |
-| POST | `/api/v2/volunteering/group-reservations/{param}/members` | volunteeringVolunteer.ts:520 |
-| DELETE | `/api/v2/volunteering/group-reservations/{param}/members/{param}` | volunteeringVolunteer.ts:525 |
+| GET | `/api/v2/volunteering/group-reservations` | volunteeringVolunteer.ts:513 |
+| DELETE | `/api/v2/volunteering/group-reservations/{param}` | volunteeringVolunteer.ts:541 |
+| POST | `/api/v2/volunteering/group-reservations/{param}/members` | volunteeringVolunteer.ts:532 |
+| DELETE | `/api/v2/volunteering/group-reservations/{param}/members/{param}` | volunteeringVolunteer.ts:537 |
 | POST | `/api/v2/volunteering/hours` | volunteering.ts:751 |
 | PUT | `/api/v2/volunteering/hours/{param}/verify` | volunteering.ts:511 |
 | GET | `/api/v2/volunteering/hours/summary` | volunteering.ts:519 |
-| GET | `/api/v2/volunteering/incidents` | volunteeringVolunteer.ts:425 |
-| POST | `/api/v2/volunteering/incidents` | volunteeringVolunteer.ts:407 |
-| GET | `/api/v2/volunteering/incidents/report-options` | volunteeringVolunteer.ts:378 |
+| GET | `/api/v2/volunteering/incidents` | volunteeringVolunteer.ts:437 |
+| POST | `/api/v2/volunteering/incidents` | volunteeringVolunteer.ts:419 |
+| GET | `/api/v2/volunteering/incidents/report-options` | volunteeringVolunteer.ts:378, volunteeringVolunteer.ts:389 |
 | GET | `/api/v2/volunteering/my-organisations` | volunteering.ts:523 |
 | GET | `/api/v2/volunteering/my-waitlists` | volunteeringVolunteer.ts:96 |
 | GET | `/api/v2/volunteering/opportunities` | organisations.ts:78, volunteering.ts:462 |
@@ -769,7 +781,7 @@ and the places a contract test earns the most.
 | PUT | `/api/v2/volunteering/shifts/{param}` | volunteeringOrganiser.ts:91 |
 | GET | `/api/v2/volunteering/shifts/{param}/checkin` | volunteeringVolunteer.ts:141 |
 | GET | `/api/v2/volunteering/shifts/{param}/checkins` | volunteeringOrganiser.ts:203 |
-| POST | `/api/v2/volunteering/shifts/{param}/group-reserve` | volunteeringVolunteer.ts:512 |
+| POST | `/api/v2/volunteering/shifts/{param}/group-reserve` | volunteeringVolunteer.ts:524 |
 | GET | `/api/v2/volunteering/shifts/{param}/roster` | volunteeringOrganiser.ts:198 |
 | DELETE | `/api/v2/volunteering/shifts/{param}/signup` | volunteering.ts:770 |
 | POST | `/api/v2/volunteering/shifts/{param}/signup` | volunteering.ts:763 |
@@ -782,12 +794,13 @@ and the places a contract test earns the most.
 | PUT | `/api/v2/volunteering/swaps/{param}` | volunteering.ts:718 |
 | GET | `/api/v2/volunteering/wellbeing` | volunteeringVolunteer.ts:190 |
 | POST | `/api/v2/volunteering/wellbeing/checkin` | volunteeringVolunteer.ts:221 |
-| GET | `/api/v2/wallet/balance` | wallet.ts:184 |
-| GET | `/api/v2/wallet/community-fund` | wallet.ts:220 |
-| POST | `/api/v2/wallet/donate` | wallet.ts:259 |
-| POST | `/api/v2/wallet/operation-status` | wallet.ts:251 |
-| GET | `/api/v2/wallet/transactions` | wallet.ts:212 |
-| GET | `/api/v2/wallet/transactions/{param}` | wallet.ts:197 |
-| POST | `/api/v2/wallet/transfer` | wallet.ts:244 |
-| GET | `/api/v2/wallet/user-search` | wallet.ts:228 |
+| GET | `/api/v2/wallet/balance` | wallet.ts:186 |
+| GET | `/api/v2/wallet/community-fund` | wallet.ts:245 |
+| GET | `/api/v2/wallet/config` | wallet.ts:224 |
+| POST | `/api/v2/wallet/donate` | wallet.ts:284 |
+| POST | `/api/v2/wallet/operation-status` | wallet.ts:276 |
+| GET | `/api/v2/wallet/transactions` | wallet.ts:216 |
+| GET | `/api/v2/wallet/transactions/{param}` | wallet.ts:191 |
+| POST | `/api/v2/wallet/transfer` | wallet.ts:269 |
+| GET | `/api/v2/wallet/user-search` | wallet.ts:253 |
 | POST | `/api/webauthn/security-confirm` | twoFactor.ts:65 |

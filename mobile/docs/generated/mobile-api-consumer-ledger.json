@@ -1,13 +1,13 @@
 {
   "generated_by": "mobile/scripts/generate-api-consumer-ledger.mjs",
-  "verified_against": "docs/generated/laravel-api-route-inventory.json (2422 distinct API paths)",
+  "verified_against": "docs/generated/laravel-api-route-inventory.json (2427 distinct API paths)",
   "route_inventory_state": "fresh",
   "route_inventory_changed_files": [],
   "summary": {
     "api_modules": 71,
-    "call_sites": 805,
-    "distinct_endpoints": 645,
-    "verified": 645,
+    "call_sites": 820,
+    "distinct_endpoints": 658,
+    "verified": 658,
     "unverified": 0,
     "missing_from_routes": 0,
     "method_mismatch": 0,
@@ -483,7 +483,7 @@
       "reason": "endpoint literal nests a template inside an interpolation and could not be resolved statically"
     },
     {
-      "at": "feed.ts:348",
+      "at": "feed.ts:349",
       "http": "GET",
       "reason": "variable \"path\" is not a literal endpoint in this module"
     },
@@ -518,22 +518,22 @@
       "reason": "variable \"endpoint\" is assigned more than one endpoint in this module"
     },
     {
-      "at": "marketplace.ts:619",
+      "at": "marketplace.ts:768",
       "http": "GET",
       "reason": "variable \"endpoint\" is assigned more than one endpoint in this module"
     },
     {
-      "at": "marketplace.ts:620",
+      "at": "marketplace.ts:769",
       "http": "GET",
       "reason": "variable \"endpoint\" is assigned more than one endpoint in this module"
     },
     {
-      "at": "marketplace.ts:905",
+      "at": "marketplace.ts:1096",
       "http": "GET",
       "reason": "variable \"endpoint\" is assigned more than one endpoint in this module"
     },
     {
-      "at": "marketplace.ts:906",
+      "at": "marketplace.ts:1097",
       "http": "GET",
       "reason": "variable \"endpoint\" is assigned more than one endpoint in this module"
     }
@@ -755,7 +755,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "feed.ts:461"
+        "feed.ts:462"
       ]
     },
     {
@@ -901,7 +901,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1234"
+        "marketplace.ts:1453"
       ]
     },
     {
@@ -910,7 +910,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1238"
+        "marketplace.ts:1457"
       ]
     },
     {
@@ -919,7 +919,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1242"
+        "marketplace.ts:1461"
       ]
     },
     {
@@ -928,7 +928,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1246"
+        "marketplace.ts:1465"
       ]
     },
     {
@@ -937,7 +937,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:925"
+        "marketplace.ts:1116"
       ]
     },
     {
@@ -1348,7 +1348,8 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "eventSafetyManagement.ts:84"
+        "eventSafetyManagement.ts:84",
+        "eventSafetyManagement.ts:95"
       ]
     },
     {
@@ -1357,7 +1358,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "eventSafetyManagement.ts:90"
+        "eventSafetyManagement.ts:101"
       ]
     },
     {
@@ -1366,7 +1367,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "eventSafetyManagement.ts:95"
+        "eventSafetyManagement.ts:106"
       ]
     },
     {
@@ -1791,7 +1792,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "feed.ts:339"
+        "feed.ts:340"
       ]
     },
     {
@@ -1800,7 +1801,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "feed.ts:370"
+        "feed.ts:371"
       ]
     },
     {
@@ -1809,7 +1810,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "feed.ts:358"
+        "feed.ts:359"
       ]
     },
     {
@@ -1818,7 +1819,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "feed.ts:352"
+        "feed.ts:353"
       ]
     },
     {
@@ -1828,7 +1829,7 @@
       "matched_via": "exact",
       "sites": [
         "exchanges.ts:287",
-        "feed.ts:447"
+        "feed.ts:448"
       ]
     },
     {
@@ -1837,7 +1838,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "feed.ts:471"
+        "feed.ts:472"
       ]
     },
     {
@@ -1846,7 +1847,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "feed.ts:478"
+        "feed.ts:479"
       ]
     },
     {
@@ -1855,8 +1856,8 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "feed.ts:540",
-        "feed.ts:541"
+        "feed.ts:541",
+        "feed.ts:542"
       ]
     },
     {
@@ -2286,7 +2287,7 @@
       "matched_via": "exact",
       "sites": [
         "groups.ts:597",
-        "volunteeringVolunteer.ts:544"
+        "volunteeringVolunteer.ts:556"
       ]
     },
     {
@@ -3580,7 +3581,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:606"
+        "marketplace.ts:755"
       ]
     },
     {
@@ -3589,7 +3590,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:610"
+        "marketplace.ts:759"
       ]
     },
     {
@@ -3598,7 +3599,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1050"
+        "marketplace.ts:1262"
       ]
     },
     {
@@ -3607,7 +3608,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1058"
+        "marketplace.ts:1270"
       ]
     },
     {
@@ -3616,7 +3617,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1062"
+        "marketplace.ts:1274"
       ]
     },
     {
@@ -3625,7 +3626,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1073"
+        "marketplace.ts:1285"
       ]
     },
     {
@@ -3634,7 +3635,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1077"
+        "marketplace.ts:1289"
       ]
     },
     {
@@ -3643,7 +3644,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1084"
+        "marketplace.ts:1296"
       ]
     },
     {
@@ -3652,7 +3653,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1024"
+        "marketplace.ts:1236"
       ]
     },
     {
@@ -3661,7 +3662,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1028"
+        "marketplace.ts:1240"
       ]
     },
     {
@@ -3670,7 +3671,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:576"
+        "marketplace.ts:706"
       ]
     },
     {
@@ -3679,8 +3680,8 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:628",
-        "marketplace.ts:630"
+        "marketplace.ts:777",
+        "marketplace.ts:779"
       ]
     },
     {
@@ -3689,7 +3690,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:667"
+        "marketplace.ts:816"
       ]
     },
     {
@@ -3698,7 +3699,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:655"
+        "marketplace.ts:804"
       ]
     },
     {
@@ -3707,7 +3708,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:705"
+        "marketplace.ts:876"
       ]
     },
     {
@@ -3716,7 +3717,25 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:709"
+        "marketplace.ts:880"
+      ]
+    },
+    {
+      "http": "PUT",
+      "endpoint": "/api/v2/marketplace/listings/{param}/images/reorder",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "marketplace.ts:885"
+      ]
+    },
+    {
+      "http": "POST",
+      "endpoint": "/api/v2/marketplace/listings/{param}/mark-gone",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "marketplace.ts:849"
       ]
     },
     {
@@ -3725,7 +3744,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:734"
+        "marketplace.ts:913"
       ]
     },
     {
@@ -3734,7 +3753,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1096"
+        "marketplace.ts:1308"
       ]
     },
     {
@@ -3743,7 +3762,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:686"
+        "marketplace.ts:857"
       ]
     },
     {
@@ -3752,7 +3771,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:678"
+        "marketplace.ts:827"
       ]
     },
     {
@@ -3761,7 +3780,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:682"
+        "marketplace.ts:853"
       ]
     },
     {
@@ -3770,7 +3789,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:671"
+        "marketplace.ts:820"
       ]
     },
     {
@@ -3779,7 +3798,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:719"
+        "marketplace.ts:895"
       ]
     },
     {
@@ -3788,7 +3807,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:715"
+        "marketplace.ts:891"
       ]
     },
     {
@@ -3797,7 +3816,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:594"
+        "marketplace.ts:743"
       ]
     },
     {
@@ -3806,7 +3825,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:602"
+        "marketplace.ts:751"
       ]
     },
     {
@@ -3815,7 +3834,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:663"
+        "marketplace.ts:812"
       ]
     },
     {
@@ -3824,7 +3843,16 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:590"
+        "marketplace.ts:739"
+      ]
+    },
+    {
+      "http": "GET",
+      "endpoint": "/api/v2/marketplace/listings/saved",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "marketplace.ts:721"
       ]
     },
     {
@@ -3833,7 +3861,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1177"
+        "marketplace.ts:1394"
       ]
     },
     {
@@ -3842,7 +3870,7 @@
       "status": "verified",
       "matched_via": "parameter-matches-literal-segment",
       "sites": [
-        "marketplace.ts:744"
+        "marketplace.ts:923"
       ]
     },
     {
@@ -3851,7 +3879,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:767"
+        "marketplace.ts:946"
       ]
     },
     {
@@ -3860,7 +3888,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:748"
+        "marketplace.ts:927"
       ]
     },
     {
@@ -3869,7 +3897,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:759"
+        "marketplace.ts:938"
       ]
     },
     {
@@ -3878,7 +3906,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:755"
+        "marketplace.ts:934"
       ]
     },
     {
@@ -3887,7 +3915,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:763"
+        "marketplace.ts:942"
       ]
     },
     {
@@ -3896,7 +3924,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:865"
+        "marketplace.ts:1056"
       ]
     },
     {
@@ -3905,8 +3933,8 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:779",
-        "marketplace.ts:784"
+        "marketplace.ts:958",
+        "marketplace.ts:963"
       ]
     },
     {
@@ -3915,7 +3943,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:799"
+        "marketplace.ts:978"
       ]
     },
     {
@@ -3924,7 +3952,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:795"
+        "marketplace.ts:974"
       ]
     },
     {
@@ -3933,7 +3961,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:821"
+        "marketplace.ts:1000"
       ]
     },
     {
@@ -3942,7 +3970,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:837"
+        "marketplace.ts:1016"
       ]
     },
     {
@@ -3951,7 +3979,16 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:844"
+        "marketplace.ts:1023"
+      ]
+    },
+    {
+      "http": "PUT",
+      "endpoint": "/api/v2/marketplace/orders/{param}/delivery-offers/{param}/cancel",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "marketplace.ts:1038"
       ]
     },
     {
@@ -3960,7 +3997,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:851"
+        "marketplace.ts:1030"
       ]
     },
     {
@@ -3969,7 +4006,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:813"
+        "marketplace.ts:992"
       ]
     },
     {
@@ -3978,7 +4015,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:910"
+        "marketplace.ts:1101"
       ]
     },
     {
@@ -3987,7 +4024,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:806"
+        "marketplace.ts:985"
       ]
     },
     {
@@ -3996,7 +4033,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:817"
+        "marketplace.ts:996"
       ]
     },
     {
@@ -4005,7 +4042,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:791"
+        "marketplace.ts:970"
       ]
     },
     {
@@ -4014,7 +4051,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:878"
+        "marketplace.ts:1069"
       ]
     },
     {
@@ -4023,7 +4060,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:830"
+        "marketplace.ts:1009"
       ]
     },
     {
@@ -4032,7 +4069,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:888"
+        "marketplace.ts:1079"
       ]
     },
     {
@@ -4041,7 +4078,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:869"
+        "marketplace.ts:1060"
       ]
     },
     {
@@ -4050,7 +4087,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1092"
+        "marketplace.ts:1304"
       ]
     },
     {
@@ -4059,7 +4096,34 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1088"
+        "marketplace.ts:1300"
+      ]
+    },
+    {
+      "http": "GET",
+      "endpoint": "/api/v2/marketplace/reports",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "marketplace.ts:832"
+      ]
+    },
+    {
+      "http": "GET",
+      "endpoint": "/api/v2/marketplace/reports/{param}",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "marketplace.ts:836"
+      ]
+    },
+    {
+      "http": "POST",
+      "endpoint": "/api/v2/marketplace/reports/{param}/appeal",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "marketplace.ts:844"
       ]
     },
     {
@@ -4068,7 +4132,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1032"
+        "marketplace.ts:1244"
       ]
     },
     {
@@ -4077,7 +4141,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1042"
+        "marketplace.ts:1254"
       ]
     },
     {
@@ -4086,7 +4150,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1046"
+        "marketplace.ts:1258"
       ]
     },
     {
@@ -4095,7 +4159,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:969"
+        "marketplace.ts:1170"
       ]
     },
     {
@@ -4104,7 +4168,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1185"
+        "marketplace.ts:1402"
       ]
     },
     {
@@ -4113,7 +4177,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1202"
+        "marketplace.ts:1420"
       ]
     },
     {
@@ -4122,7 +4186,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1226"
+        "marketplace.ts:1445"
       ]
     },
     {
@@ -4131,7 +4195,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1222"
+        "marketplace.ts:1441"
       ]
     },
     {
@@ -4140,7 +4204,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1230"
+        "marketplace.ts:1449"
       ]
     },
     {
@@ -4149,7 +4213,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:999"
+        "marketplace.ts:1211"
       ]
     },
     {
@@ -4158,7 +4222,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:980"
+        "marketplace.ts:1181"
       ]
     },
     {
@@ -4167,7 +4231,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:965"
+        "marketplace.ts:1166"
       ]
     },
     {
@@ -4176,7 +4240,16 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:976"
+        "marketplace.ts:1177"
+      ]
+    },
+    {
+      "http": "GET",
+      "endpoint": "/api/v2/marketplace/seller/pickup-bookings",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "marketplace.ts:1390"
       ]
     },
     {
@@ -4185,7 +4258,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1181"
+        "marketplace.ts:1398"
       ]
     },
     {
@@ -4194,7 +4267,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1102"
+        "marketplace.ts:1314"
       ]
     },
     {
@@ -4203,7 +4276,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1155"
+        "marketplace.ts:1367"
       ]
     },
     {
@@ -4212,7 +4285,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1173"
+        "marketplace.ts:1385"
       ]
     },
     {
@@ -4221,7 +4294,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1169"
+        "marketplace.ts:1381"
       ]
     },
     {
@@ -4230,7 +4303,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1106"
+        "marketplace.ts:1318"
       ]
     },
     {
@@ -4239,7 +4312,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1125"
+        "marketplace.ts:1337"
       ]
     },
     {
@@ -4248,7 +4321,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1144"
+        "marketplace.ts:1356"
       ]
     },
     {
@@ -4257,7 +4330,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1140"
+        "marketplace.ts:1352"
       ]
     },
     {
@@ -4266,7 +4339,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:984"
+        "marketplace.ts:1185"
       ]
     },
     {
@@ -4275,7 +4348,16 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:995"
+        "marketplace.ts:1196"
+      ]
+    },
+    {
+      "http": "GET",
+      "endpoint": "/api/v2/marketplace/sellers/{param}/ratings",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "marketplace.ts:1207"
       ]
     },
     {
@@ -4284,7 +4366,16 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:1112"
+        "marketplace.ts:1324"
+      ]
+    },
+    {
+      "http": "GET",
+      "endpoint": "/api/v2/marketplace/settings",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "marketplace.ts:710"
       ]
     },
     {
@@ -4401,7 +4492,16 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:961"
+        "marketplace.ts:1162"
+      ]
+    },
+    {
+      "http": "POST",
+      "endpoint": "/api/v2/merchant-onboarding/image",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "marketplace.ts:1158"
       ]
     },
     {
@@ -4410,7 +4510,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:933"
+        "marketplace.ts:1124"
       ]
     },
     {
@@ -4419,7 +4519,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:943"
+        "marketplace.ts:1134"
       ]
     },
     {
@@ -4428,7 +4528,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:950"
+        "marketplace.ts:1141"
       ]
     },
     {
@@ -4437,7 +4537,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "marketplace.ts:957"
+        "marketplace.ts:1148"
       ]
     },
     {
@@ -5037,7 +5137,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "feed.ts:400"
+        "feed.ts:401"
       ]
     },
     {
@@ -5046,7 +5146,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "feed.ts:425"
+        "feed.ts:426"
       ]
     },
     {
@@ -5073,7 +5173,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "reviews.ts:127"
+        "reviews.ts:130"
       ]
     },
     {
@@ -5082,7 +5182,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "reviews.ts:131"
+        "reviews.ts:134"
       ]
     },
     {
@@ -5091,7 +5191,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "reviews.ts:103"
+        "reviews.ts:106"
       ]
     },
     {
@@ -5100,7 +5200,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "reviews.ts:116"
+        "reviews.ts:119"
       ]
     },
     {
@@ -5109,8 +5209,8 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "members.ts:130",
-        "reviews.ts:74"
+        "members.ts:137",
+        "reviews.ts:77"
       ]
     },
     {
@@ -5335,11 +5435,20 @@
     },
     {
       "http": "GET",
+      "endpoint": "/api/v2/users/{param}/block-status",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "settings.ts:157"
+      ]
+    },
+    {
+      "http": "GET",
       "endpoint": "/api/v2/users/{param}/listings",
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "members.ts:125"
+        "members.ts:132"
       ]
     },
     {
@@ -5438,7 +5547,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "settings.ts:167"
+        "settings.ts:176"
       ]
     },
     {
@@ -5447,7 +5556,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "settings.ts:208"
+        "settings.ts:217"
       ]
     },
     {
@@ -5465,7 +5574,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "settings.ts:153"
+        "settings.ts:162"
       ]
     },
     {
@@ -5474,7 +5583,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "settings.ts:158"
+        "settings.ts:167"
       ]
     },
     {
@@ -5510,7 +5619,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "settings.ts:162"
+        "settings.ts:171"
       ]
     },
     {
@@ -5519,7 +5628,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "settings.ts:172"
+        "settings.ts:181"
       ]
     },
     {
@@ -5528,7 +5637,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "settings.ts:239"
+        "settings.ts:248"
       ]
     },
     {
@@ -5537,7 +5646,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "settings.ts:280"
+        "settings.ts:289"
       ]
     },
     {
@@ -5546,7 +5655,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "settings.ts:176"
+        "settings.ts:185"
       ]
     },
     {
@@ -5555,8 +5664,8 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "settings.ts:183",
-        "settings.ts:199"
+        "settings.ts:192",
+        "settings.ts:208"
       ]
     },
     {
@@ -5565,7 +5674,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "volunteeringVolunteer.ts:453"
+        "volunteeringVolunteer.ts:465"
       ]
     },
     {
@@ -5574,7 +5683,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "volunteeringVolunteer.ts:461"
+        "volunteeringVolunteer.ts:473"
       ]
     },
     {
@@ -5692,7 +5801,7 @@
       "matched_via": "exact",
       "sites": [
         "volunteering.ts:662",
-        "volunteeringVolunteer.ts:621"
+        "volunteeringVolunteer.ts:633"
       ]
     },
     {
@@ -5710,7 +5819,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "volunteeringVolunteer.ts:501"
+        "volunteeringVolunteer.ts:513"
       ]
     },
     {
@@ -5719,7 +5828,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "volunteeringVolunteer.ts:529"
+        "volunteeringVolunteer.ts:541"
       ]
     },
     {
@@ -5728,7 +5837,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "volunteeringVolunteer.ts:520"
+        "volunteeringVolunteer.ts:532"
       ]
     },
     {
@@ -5737,7 +5846,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "volunteeringVolunteer.ts:525"
+        "volunteeringVolunteer.ts:537"
       ]
     },
     {
@@ -5773,7 +5882,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "volunteeringVolunteer.ts:425"
+        "volunteeringVolunteer.ts:437"
       ]
     },
     {
@@ -5782,7 +5891,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "volunteeringVolunteer.ts:407"
+        "volunteeringVolunteer.ts:419"
       ]
     },
     {
@@ -5791,7 +5900,8 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "volunteeringVolunteer.ts:378"
+        "volunteeringVolunteer.ts:378",
+        "volunteeringVolunteer.ts:389"
       ]
     },
     {
@@ -6209,7 +6319,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "volunteeringVolunteer.ts:512"
+        "volunteeringVolunteer.ts:524"
       ]
     },
     {
@@ -6326,7 +6436,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "wallet.ts:184"
+        "wallet.ts:186"
       ]
     },
     {
@@ -6335,7 +6445,16 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "wallet.ts:220"
+        "wallet.ts:245"
+      ]
+    },
+    {
+      "http": "GET",
+      "endpoint": "/api/v2/wallet/config",
+      "status": "verified",
+      "matched_via": "exact",
+      "sites": [
+        "wallet.ts:224"
       ]
     },
     {
@@ -6344,7 +6463,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "wallet.ts:259"
+        "wallet.ts:284"
       ]
     },
     {
@@ -6353,7 +6472,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "wallet.ts:251"
+        "wallet.ts:276"
       ]
     },
     {
@@ -6362,7 +6481,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "wallet.ts:212"
+        "wallet.ts:216"
       ]
     },
     {
@@ -6371,7 +6490,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "wallet.ts:197"
+        "wallet.ts:191"
       ]
     },
     {
@@ -6380,7 +6499,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "wallet.ts:244"
+        "wallet.ts:269"
       ]
     },
     {
@@ -6389,7 +6508,7 @@
       "status": "verified",
       "matched_via": "exact",
       "sites": [
-        "wallet.ts:228"
+        "wallet.ts:253"
       ]
     },
     {

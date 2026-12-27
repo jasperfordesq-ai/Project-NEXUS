@@ -207,6 +207,8 @@ export const ROUTE_REQUIREMENTS: Readonly<Record<string, RouteRequirement>> = {
   'marketplace-borrow': F('marketplace'),
   'marketplace-map': F('marketplace'),
   'marketplace-search': F('marketplace'),
+  'marketplace-reports': F('marketplace'),
+  'marketplace-saved': F('marketplace'),
   'marketplace-saved-searches': F('marketplace'),
   'marketplace-seller': F('marketplace'),
   'marketplace-my-listings': F('marketplace'),

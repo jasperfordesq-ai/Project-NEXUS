@@ -275,6 +275,10 @@ export default function BottomSheet({
                 testID={testID ? `${testID}-footer` : undefined}
               >
                 {footer}
+                {/* The footer stands above the phone's own bar; without this the list shows in between. */}
+                {bottomInset > 0 ? (
+                  <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: -bottomInset, height: bottomInset, backgroundColor: theme.bg }} />
+                ) : null}
               </View>
             </BottomSheetFooter>
           ) : undefined}

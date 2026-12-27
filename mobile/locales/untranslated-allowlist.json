@@ -19,6 +19,8 @@
       "events.json:manage.people.version": "Version is the same word in German"
     },
     "fr": {
+      "marketplace.json:forms.imageAlt": "Photo is the same word in French",
+      "marketplace.json:forms.missing.description": "French noun, spelled the same; lower case because it sits inside a list",
       "eventOfflineCheckin.json:device.version": "Version is the same word in French",
       "eventRegistration.json:revocation.reference": "Invitation is the same word in French; the identifier placeholder is language-neutral",
       "event_communications.json:version": "Version is the same word in French",
@@ -102,6 +104,7 @@
       "USD": "Currency code"
     },
     "de": {
+      "Code": "German noun, spelled the same",
       "Admin": "Everyday German word, borrowed from English",
       "Audio": "German noun, spelled the same",
       "Blog": "Everyday German word, borrowed from English",
@@ -111,7 +114,6 @@
       "Cookies": "Everyday German word, borrowed from English",
       "Details": "German noun, spelled the same",
       "Download": "Everyday German word, borrowed from English",
-      "Express": "Everyday German word, borrowed from English",
       "Feed": "Everyday German word, borrowed from English",
       "Hybrid": "German adjective, spelled the same",
       "Link": "Everyday German word, borrowed from English",
@@ -128,7 +130,6 @@
       "Remote": "Everyday German word, borrowed from English",
       "Shop": "Everyday German word, borrowed from English",
       "Spam": "Everyday German word, borrowed from English",
-      "Standard": "German noun, spelled the same",
       "Status": "German noun, spelled the same",
       "System": "German noun, spelled the same",
       "Team": "Everyday German word, borrowed from English",
@@ -151,7 +152,6 @@
       "Color": "Spanish noun, spelled the same",
       "Cookies": "Everyday Spanish word, borrowed from English",
       "Error": "Spanish noun, spelled the same",
-      "Express": "Spanish adjective, spelled the same",
       "Extras": "Spanish noun, spelled the same",
       "Flexible": "Spanish adjective, spelled the same",
       "General": "Spanish adjective, spelled the same",
@@ -159,13 +159,13 @@
       "No": "The same word in Spanish",
       "Normal": "Spanish adjective, spelled the same",
       "Podcasts": "Everyday Spanish word, borrowed from English",
-      "Popular": "Spanish adjective, spelled the same",
       "Social": "Spanish adjective, spelled the same",
       "Spam": "Everyday Spanish word, borrowed from English",
       "Total": "Spanish noun, spelled the same",
       "Wiki": "Everyday Spanish word, borrowed from English"
     },
     "fr": {
+      "Code": "French noun, spelled the same",
       "Action": "French noun, spelled the same",
       "Actions": "French noun, spelled the same",
       "Active": {
@@ -207,11 +207,8 @@
       "Document": "French noun, spelled the same",
       "Documents": "French noun, spelled the same",
       "Excellent": "French adjective, spelled the same",
-      "Express": "French adjective, spelled the same",
       "Flexible": "French adjective, spelled the same",
       "Image": "French noun, spelled the same",
-      "Latitude": "French noun, spelled the same",
-      "Longitude": "French noun, spelled the same",
       "Message": "French noun, spelled the same",
       "Messages": "French noun, spelled the same",
       "Note": {
@@ -245,7 +242,6 @@
       "Transaction": "French noun, spelled the same",
       "Transactions": "French noun, spelled the same",
       "Type": "French noun, spelled the same",
-      "Validation": "French noun, spelled the same",
       "Version": "French noun, spelled the same",
       "Vibration": "French noun, spelled the same",
       "Volume": "French noun, spelled the same",
@@ -299,12 +295,9 @@
       "Cookies": "Everyday Portuguese word, borrowed from English",
       "Extras": "Portuguese noun, spelled the same",
       "Feed": "Everyday Portuguese word, borrowed from English",
-      "Latitude": "Portuguese noun, spelled the same",
-      "Longitude": "Portuguese noun, spelled the same",
       "Normal": "Portuguese adjective, spelled the same",
       "Online": "Everyday Portuguese word, borrowed from English",
       "Podcasts": "Everyday Portuguese word, borrowed from English",
-      "Popular": "Portuguese adjective, spelled the same",
       "Social": "Portuguese adjective, spelled the same",
       "Spam": "Everyday Portuguese word, borrowed from English",
       "Total": "Portuguese noun, spelled the same",

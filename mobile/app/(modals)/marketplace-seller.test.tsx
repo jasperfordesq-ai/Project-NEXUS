@@ -4,47 +4,17 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 const mockRouterPush = jest.fn();
 const mockResolveImageUrl = jest.fn((value?: string | null) => value ? `resolved:${value}` : null);
-const listingPage = {
-  items: [
-    {
-      id: 91,
-      title: 'Repaired table',
-      price: 25,
-      price_currency: 'EUR',
-      price_type: 'fixed',
-      image: null,
-    },
-  ],
-  isLoading: false,
-  error: null,
-  hasMore: false,
-  loadMore: jest.fn(),
+const listing = { id: 91, title: 'Repaired table', price: 25, price_currency: 'EUR', price_type: 'fixed', image: null };
+// A rating a buyer left here, as the marketplace keeps it: `rater`, not a community review's `reviewer`.
+const rating = {
+  id: 201, rating: 5, comment: 'Great seller and fast pickup.', is_anonymous: false,
+  rater: { id: 3, name: 'Alex', avatar_url: null }, created_at: '2026-05-01T00:00:00Z',
 };
-const reviewsPage = {
-  items: [
-    {
-      id: 201,
-      rating: 5,
-      comment: 'Great seller and fast pickup.',
-      reviewer: { name: 'Alex Buyer', avatar_url: null },
-      created_at: '2026-05-01T00:00:00Z',
-    },
-  ],
-  isLoading: false,
-  error: null,
-  hasMore: false,
-  loadMore: jest.fn(),
-};
-const mockUsePaginatedApi = jest.fn((_fetchFn?: unknown, _extractor?: unknown, deps?: unknown, _options?: unknown) => {
-  const [firstDep] = Array.isArray(deps) ? deps : [];
-  if (firstDep === 8) return reviewsPage;
-  if (firstDep === 0) return { ...listingPage, items: [] };
-  return listingPage;
-});
+let mockMessagingOn = true;
 let mockParams: Record<string, string> = { id: '5' };
 let mockAuthState = {
   isAuthenticated: true,
@@ -79,45 +49,17 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
 }));
 
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, opts?: Record<string, unknown>) => {
-      const map: Record<string, string> = {
-        'common:back': 'Back',
-        'seller.eyebrow': 'Seller profile',
-        'seller.title': 'Seller profile',
-        'seller.coverAlt': `Cover image for ${String(opts?.name ?? '')}`,
-        'seller.notFound': 'Seller not found',
-        'seller.notFoundHint': 'This seller profile is not available.',
-        'seller.verified': 'Verified',
-        'seller.partnerBadge': 'Marketplace Partner',
-        'seller.sellerType.business': 'Business seller',
-        'seller.location': `Location: ${String(opts?.location ?? '')}`,
-        'seller.memberSince': `Member since ${String(opts?.date ?? '')}`,
-        'seller.joinedMarketplace': `Selling since ${String(opts?.date ?? '')}`,
-        'seller.communityTrust': 'Community trust',
-        'seller.trustScore': `${String(opts?.score ?? '')}%`,
-        'seller.totalSales': 'Total sales',
-        'seller.avgRating': 'Avg rating',
-        'seller.responseTime': 'Response time',
-        'seller.activeListings': 'Active listings',
-        'seller.na': 'N/A',
-        'seller.message': 'Message seller',
-        'seller.empty': 'No active listings',
-        'seller.emptyHint': 'This seller does not have public listings right now.',
-        'seller.listingsTab': 'Listings',
-        'seller.reviewsTab': 'Reviews',
-        'seller.reviewsEmpty': 'No seller reviews yet',
-        'seller.reviewsEmptyHint': 'Buyer and seller reviews will appear here after completed marketplace activity.',
-        'seller.reviewAnonymous': 'Anonymous reviewer',
-        'seller.reviewMember': 'Community member',
-        'seller.reviewDate': `Reviewed ${String(opts?.date ?? '')}`,
-        'seller.reviewRating': `${String(opts?.rating ?? '')} out of 5`,
-      };
-      return map[key] ?? key;
-    },
-  }),
-}));
+jest.mock('react-i18next', () => {
+  const words = { marketplace: require('../../locales/en/marketplace.json'), common: require('../../locales/en/common.json') } as Record<string, unknown>;
+  const t = (key: string, options: Record<string, unknown> = {}) => {
+    const [namespace, path] = key.includes(':') ? key.split(':') : ['marketplace', key];
+    const find = (name: string) => name.split('.').reduce<unknown>((part, step) => (part as Record<string, unknown> | undefined)?.[step], words[namespace]);
+    const text = (options.count === 1 ? find(`${path}_one`) : undefined) ?? find(path);
+    return typeof text === 'string' ? text.replace(/\{\{(\w+)\}\}/g, (_all, name: string) => String(options[name])) : key;
+  };
+  const i18n = { language: 'en' };
+  return { useTranslation: () => ({ t, i18n }) };
+});
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
 jest.mock('@/components/ui/AppTopBar', () => {
@@ -125,22 +67,17 @@ jest.mock('@/components/ui/AppTopBar', () => {
   return ({ title }: { title: string }) => <Text>{title}</Text>;
 });
 jest.mock('@/components/ui/Avatar', () => 'View');
-jest.mock('@/components/ui/EmptyState', () => {
-  const { Text, View } = require('react-native');
-  return ({ title, subtitle }: { title: string; subtitle?: string }) => (
-    <View>
-      <Text>{title}</Text>
-      {subtitle ? <Text>{subtitle}</Text> : null}
-    </View>
-  );
-});
 jest.mock('@/components/ui/LoadingSpinner', () => () => null);
+jest.mock('@/components/ui/AppToast', () => {
+  const show = jest.fn();
+  return { useAppToast: () => ({ show }) };
+});
 jest.mock('@/components/marketplace/MarketplaceListingCard', () => {
   const { Text } = require('react-native');
   return ({ item }: { item: { title: string } }) => <Text>{item.title}</Text>;
 });
 jest.mock('@/lib/hooks/useTenant', () => ({
-  useTenant: () => ({ tenant: { slug: 'hour-timebank' }, hasFeature: () => true, hasModule: () => true }),
+  useTenant: () => ({ tenant: { slug: 'hour-timebank' }, hasFeature: (feature: string) => feature !== 'direct_messaging' || mockMessagingOn, hasModule: () => true }),
   usePrimaryColor: () => '#6366f1',
 }));
 jest.mock('@/lib/hooks/useAuth', () => ({
@@ -162,29 +99,24 @@ jest.mock('@/lib/hooks/useTheme', () => ({
 jest.mock('@/lib/api/marketplace', () => ({
   getMarketplaceSeller: jest.fn(),
   getMarketplaceSellerListings: jest.fn(),
+  getMarketplaceSellerRatings: jest.fn(),
   marketplaceHasMore: jest.fn(() => false),
   marketplaceNextCursor: jest.fn(() => null),
 }));
 jest.mock('@/lib/utils/resolveImageUrl', () => ({
   resolveImageUrl: (value?: string | null) => mockResolveImageUrl(value),
 }));
-jest.mock('@/lib/hooks/useApi', () => ({
-  useApi: () => ({
-    isLoading: false,
-    error: null,
-    data: { data: mockSellerProfile },
-  }),
-}));
-jest.mock('@/lib/hooks/usePaginatedApi', () => ({
-  usePaginatedApi: (fetchFn: unknown, extractor: unknown, deps: unknown, options: unknown) => mockUsePaginatedApi(fetchFn, extractor, deps, options),
-}));
-
 import MarketplaceSellerRoute from './marketplace-seller';
+import { ApiResponseError } from '@/lib/api/client';
+import { getMarketplaceSeller, getMarketplaceSellerListings, getMarketplaceSellerRatings } from '@/lib/api/marketplace';
 
 describe('MarketplaceSellerRoute', () => {
   beforeEach(() => {
     mockRouterPush.mockClear();
-    mockUsePaginatedApi.mockClear();
+    mockMessagingOn = true;
+    jest.mocked(getMarketplaceSeller).mockReset().mockImplementation(async () => ({ data: mockSellerProfile }) as never);
+    jest.mocked(getMarketplaceSellerListings).mockReset().mockResolvedValue({ data: [listing] } as never);
+    jest.mocked(getMarketplaceSellerRatings).mockReset().mockResolvedValue({ data: [rating] } as never);
     mockParams = { id: '5' };
     mockAuthState = {
       isAuthenticated: true,
@@ -194,75 +126,106 @@ describe('MarketplaceSellerRoute', () => {
     mockResolveImageUrl.mockClear();
   });
 
-  it('shows listing and reviews tabs on seller profiles', () => {
-    const { getAllByText, getByText, queryByText } = render(<MarketplaceSellerRoute />);
-
-    expect(getByText('Nexus Goods')).toBeTruthy();
-    expect(getByText('Repaired table')).toBeTruthy();
-    expect(getByText('Marketplace Partner')).toBeTruthy();
-    expect(getByText('Location: Dublin')).toBeTruthy();
-    expect(getByText('Listings')).toBeTruthy();
-    expect(getAllByText('4').length).toBeGreaterThanOrEqual(2);
-    fireEvent.press(getByText('Reviews'));
-
-    expect(getByText('Alex Buyer')).toBeTruthy();
-    expect(getByText('Great seller and fast pickup.')).toBeTruthy();
-    expect(getByText('5.0 out of 5')).toBeTruthy();
-    expect(queryByText('Repaired table')).toBeNull();
+  it('shows the items, and the ratings people left on the marketplace', async () => {
+    const ui = render(<MarketplaceSellerRoute />);
+    expect(await ui.findByText('Nexus Goods')).toBeTruthy();
+    expect(await ui.findByText('Repaired table')).toBeTruthy();
+    expect(ui.getByText('Marketplace profile')).toBeTruthy();
+    // Nobody waits for ratings they did not ask to see.
+    expect(getMarketplaceSellerRatings).not.toHaveBeenCalled();
+    fireEvent.press(ui.getByText('Reviews (3)'));
+    expect(await ui.findByText('Alex')).toBeTruthy();
+    expect(ui.getByText('Great seller and fast pickup.')).toBeTruthy();
+    expect(getMarketplaceSellerRatings).toHaveBeenCalledWith(5, null);
+    expect(ui.queryByText('Repaired table')).toBeNull();
   });
 
-  it('opens a direct message thread for authenticated buyers', () => {
-    const { getByText } = render(<MarketplaceSellerRoute />);
+  it('never names somebody who rated without giving their name', async () => {
+    jest.mocked(getMarketplaceSellerRatings).mockResolvedValue({ data: [{ ...rating, is_anonymous: true }] } as never);
+    const ui = render(<MarketplaceSellerRoute />);
+    fireEvent.press(await ui.findByText('Reviews (3)'));
+    expect(await ui.findByText('Great seller and fast pickup.')).toBeTruthy();
+    expect(ui.queryByText('Alex')).toBeNull();
+  });
 
-    fireEvent.press(getByText('Message seller'));
-
+  it('opens a message to them', async () => {
+    const ui = render(<MarketplaceSellerRoute />);
+    fireEvent.press(await ui.findByTestId('marketplace-seller-message'));
     expect(mockRouterPush).toHaveBeenCalledWith({
       pathname: '/(modals)/thread',
       params: { recipientId: '8', name: 'Nexus Goods' },
     });
   });
 
-  it('hides the seller message action from guests and the seller themself', () => {
-    mockAuthState = {
-      isAuthenticated: false,
-      user: null,
-    };
-
-    const guest = render(<MarketplaceSellerRoute />);
-    expect(guest.queryByText('Message seller')).toBeNull();
-    guest.unmount();
-
-    mockAuthState = {
-      isAuthenticated: true,
-      user: { id: 8 },
-    };
-
-    const owner = render(<MarketplaceSellerRoute />);
-    expect(owner.queryByText('Message seller')).toBeNull();
+  it.each([
+    ['a guest', { isAuthenticated: false, user: null }],
+    ['the seller', { isAuthenticated: true, user: { id: 8 } }],
+  ])('offers no message to %s', async (_name, state) => {
+    mockAuthState = state;
+    const ui = render(<MarketplaceSellerRoute />);
+    await ui.findByText('Nexus Goods');
+    expect(ui.queryByTestId('marketplace-seller-message')).toBeNull();
   });
 
-  it('does not fetch seller listings when the route id is invalid', () => {
+  it('says to ask in person where messages are switched off', async () => {
+    mockMessagingOn = false;
+    const ui = render(<MarketplaceSellerRoute />);
+    expect(await ui.findByText(/Messages are switched off in this community/)).toBeTruthy();
+    expect(ui.queryByTestId('marketplace-seller-message')).toBeNull();
+  });
+
+  it('asks the server for nothing when the link has no number in it', async () => {
     mockParams = { id: 'not-a-number' };
-
-    const { getByText } = render(<MarketplaceSellerRoute />);
-
-    expect(getByText('Seller not found')).toBeTruthy();
-    expect(mockUsePaginatedApi).toHaveBeenCalledWith(expect.any(Function), expect.any(Function), [0], { enabled: false });
+    const ui = render(<MarketplaceSellerRoute />);
+    await act(async () => {});
+    expect(ui.getByText('This profile is no longer here')).toBeTruthy();
+    expect(getMarketplaceSeller).not.toHaveBeenCalled();
+    expect(getMarketplaceSellerListings).not.toHaveBeenCalled();
   });
 
-  it('resolves relative seller cover image URLs before rendering', () => {
+  it('tells a profile that is gone from one that could not be loaded', async () => {
+    jest.mocked(getMarketplaceSeller).mockRejectedValue(new ApiResponseError(404, 'Not found'));
+    const gone = render(<MarketplaceSellerRoute />);
+    expect(await gone.findByText('This profile is no longer here')).toBeTruthy();
+    gone.unmount();
+
+    jest.mocked(getMarketplaceSeller).mockReset().mockRejectedValueOnce(new ApiResponseError(403, 'Not now'))
+      .mockImplementation(async () => ({ data: mockSellerProfile }) as never);
+    const failed = render(<MarketplaceSellerRoute />);
+    expect(await failed.findByTestId('marketplace-seller-error')).toBeTruthy();
+    fireEvent.press(failed.getByText('Retry'));
+    expect(await failed.findByText('Nexus Goods')).toBeTruthy();
+  });
+
+  it('says when the items could not be loaded, instead of that there are none', async () => {
+    jest.mocked(getMarketplaceSellerListings).mockRejectedValue(new ApiResponseError(403, 'Not now'));
+    const ui = render(<MarketplaceSellerRoute />);
+    await ui.findByText('Nexus Goods');
+    await waitFor(() => expect(ui.getByText('Retry')).toBeTruthy());
+    expect(ui.queryByText('Nothing on show')).toBeNull();
+  });
+
+  it('resolves relative seller cover image URLs before rendering', async () => {
     mockSellerProfile = { ...mockSellerProfile, cover_image_url: '/uploads/sellers/cover.jpg' };
-
-    const { getByLabelText } = render(<MarketplaceSellerRoute />);
-    const cover = getByLabelText('Cover image for Nexus Goods');
-
-    expect(mockResolveImageUrl).toHaveBeenCalledWith('/uploads/sellers/cover.jpg');
-    /*
-      The cover now renders through `RemoteImage`, which draws a placeholder when the load
-      fails instead of a blank rectangle. expo-image normalises `source` to an array on the
-      way through, so this matches the entry rather than the object — the claim under test
-      is unchanged: the RESOLVED url is what reaches the image.
-    */
+    const ui = render(<MarketplaceSellerRoute />);
+    const cover = await ui.findByLabelText(/Nexus Goods seller cover image/);
+    // expo-image turns `source` into an array on the way through; the resolved address is the point.
     expect([].concat(cover.props.source)).toEqual([{ uri: 'resolved:/uploads/sellers/cover.jpg' }]);
+  });
+
+  /** Findings L13 and L15. */
+  it('shows all of a long description and place, and reads a review’s rating once', async () => {
+    const bio = 'Collect from the blue door. '.repeat(12).trim();
+    jest.mocked(getMarketplaceSeller).mockResolvedValue({ data: { ...mockSellerProfile, bio } } as never);
+    const ui = render(<MarketplaceSellerRoute />);
+    expect((await ui.findByText(bio)).props.numberOfLines).toBe(4);
+    fireEvent.press(ui.getByText('detail.readMore'));
+    expect(ui.getByText(bio).props.numberOfLines).toBeUndefined();
+    expect(ui.getByText(/Dublin/).props.numberOfLines).toBeUndefined();
+
+    fireEvent.press(ui.getByText('Reviews (3)'));
+    await ui.findByText('Alex');
+    expect(ui.queryByTestId('seller-review-stars')).toBeNull();
+    expect(ui.getByTestId('seller-review-stars', { includeHiddenElements: true })).toBeTruthy();
   });
 });

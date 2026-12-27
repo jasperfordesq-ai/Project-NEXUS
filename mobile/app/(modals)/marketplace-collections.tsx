@@ -3,7 +3,7 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
@@ -13,6 +13,8 @@ import { Chip } from '@/components/ui/StatusChip';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 import { useTranslation } from 'react-i18next';
 
+import ModeTabs from '@/components/marketplace/ModeTabs';
+import { RowButton } from '@/components/marketplace/tools/shared';
 import MarketplaceListingCard from '@/components/marketplace/MarketplaceListingCard';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import AppTopBar from '@/components/ui/AppTopBar';
@@ -20,10 +22,14 @@ import { useAppToast } from '@/components/ui/AppToast';
 import { useConfirm } from '@/components/ui/useConfirm';
 import BottomSheet from '@/components/ui/BottomSheet';
 import EmptyState from '@/components/ui/EmptyState';
+import ErrorState from '@/components/ui/ErrorState';
 import Input from '@/components/ui/Input';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
+import Toggle from '@/components/ui/Toggle';
 import {
   createMarketplaceCollection,
+  deleteMarketplaceCollection,
   deleteMarketplaceSavedSearch,
   getMarketplaceCollectionItems,
   getMarketplaceCollections,
@@ -35,9 +41,11 @@ import {
   type MarketplaceCollectionItem,
   type MarketplaceSavedSearch,
 } from '@/lib/api/marketplace';
+import { useApi } from '@/lib/hooks/useApi';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
+import { useRefreshOnReturn } from '@/lib/marketplace/useRefreshOnReturn';
 import { withAlpha } from '@/lib/utils/color';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { useReadableColour } from '@/lib/theme/accentForeground';
@@ -69,8 +77,6 @@ function MarketplaceCollectionsScreen() {
   const params = useLocalSearchParams<{ tab?: string }>();
   const currentRouteTab = routeTab(params.tab);
   const [tab, setTab] = useState<TabKey>(currentRouteTab);
-  const [collections, setCollections] = useState<MarketplaceCollection[]>([]);
-  const [savedSearches, setSavedSearches] = useState<MarketplaceSavedSearch[]>([]);
   const [selectedCollection, setSelectedCollection] = useState<MarketplaceCollection | null>(null);
   const [items, setItems] = useState<MarketplaceCollectionItem[]>([]);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -78,46 +84,25 @@ function MarketplaceCollectionsScreen() {
   const [newDescription, setNewDescription] = useState('');
   const [newIsPublic, setNewIsPublic] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoadingItems, setIsLoadingItems] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [itemsError, setItemsError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    if (!hasFeature('marketplace') || !isAuthenticated) return;
-    setIsLoading(true);
-    setError(null);
-    try {
-      const [collectionResponse, savedResponse] = await Promise.all([
-        getMarketplaceCollections(),
-        getMarketplaceSavedSearches(),
-      ]);
-      setCollections(collectionResponse.data);
-      setSavedSearches(savedResponse.data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('collections.unableToLoad'));
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, [hasFeature, isAuthenticated, t]);
-
-  useEffect(() => {
-    if (!isAuthLoading) void load();
-  }, [isAuthLoading, load]);
+  // Read apart, so that one failing does not empty the other.
+  const canLoad = hasFeature('marketplace') && !isAuthLoading && isAuthenticated;
+  const collections = useApi(() => getMarketplaceCollections(), [], { enabled: canLoad });
+  const searches = useApi(() => getMarketplaceSavedSearches(), [], { enabled: canLoad });
+  const { refresh: refreshCollections } = collections;
+  const { refresh: refreshSearches } = searches;
+  useRefreshOnReturn(() => {
+    refreshCollections();
+    refreshSearches();
+  });
 
   useEffect(() => {
     if (params.tab !== undefined) {
       setTab(currentRouteTab);
     }
   }, [currentRouteTab, params.tab]);
-
-  function openManageTools(targetTab: TabKey = tab) {
-    router.push({
-      pathname: '/(modals)/marketplace-tools',
-      params: { tab: targetTab === 'saved' ? 'savedSearches' : 'collections' },
-    } as unknown as Href);
-  }
 
   // Opening another collection (or going back) starts a new generation; a late answer
   // for an earlier collection must never land under the one now on screen.
@@ -129,6 +114,7 @@ function MarketplaceCollectionsScreen() {
     const generation = ++itemsGenerationRef.current;
     setSelectedCollection(collection);
     setIsLoadingItems(true);
+    setItemsError(null);
     setItems([]);
     setItemsCursor(null);
     try {
@@ -139,11 +125,7 @@ function MarketplaceCollectionsScreen() {
       setItemsCursor(marketplaceHasMore(response) ? marketplaceNextCursor(response) : null);
     } catch (err) {
       if (generation !== itemsGenerationRef.current) return;
-      showToast({
-        title: t('common:errors.alertTitle'),
-        description: err instanceof Error ? err.message : t('collections.itemsLoadFailed'),
-        variant: 'danger',
-      });
+      setItemsError(describeApiError(err, t('collections.itemsLoadFailed')));
     } finally {
       if (generation === itemsGenerationRef.current) setIsLoadingItems(false);
     }
@@ -183,13 +165,30 @@ function MarketplaceCollectionsScreen() {
     try {
       await removeMarketplaceCollectionItem(selectedCollection.id, item.listing.id);
       setItems((current) => current.filter((entry) => entry.listing.id !== item.listing.id));
-      setCollections((current) => current.map((collection) => collection.id === selectedCollection.id
-        ? { ...collection, item_count: Math.max(0, collection.item_count - 1) }
-        : collection));
+      refreshCollections();
       setSelectedCollection((current) => current ? { ...current, item_count: Math.max(0, current.item_count - 1) } : current);
     } catch (err) {
       showToast({ title: t('common:errors.alertTitle'), description: describeApiError(err, t('collections.removeItemFailed')), variant: 'danger' });
     }
+  }
+
+  function deleteCollection(collection: MarketplaceCollection) {
+    confirm({
+      title: t('collections.deleteTitle'),
+      message: t('collections.deleteMessage', { name: collection.name }),
+      confirmLabel: t('tools.delete'),
+      cancelLabel: t('common:buttons.cancel'),
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          await deleteMarketplaceCollection(collection.id);
+          closeCollection();
+          refreshCollections();
+        } catch (err) {
+          showToast({ title: t('common:errors.alertTitle'), description: describeApiError(err, t('collections.deleteFailed')), variant: 'danger' });
+        }
+      },
+    });
   }
 
   function deleteSavedSearch(search: MarketplaceSavedSearch) {
@@ -202,7 +201,7 @@ function MarketplaceCollectionsScreen() {
       onConfirm: async () => {
         try {
           await deleteMarketplaceSavedSearch(search.id);
-          setSavedSearches((current) => current.filter((entry) => entry.id !== search.id));
+          refreshSearches();
         } catch (err) {
           showToast({ title: t('common:errors.alertTitle'), description: describeApiError(err, t('savedSearches.deleteFailed')), variant: 'danger' });
         }
@@ -218,12 +217,12 @@ function MarketplaceCollectionsScreen() {
     }
     setIsCreating(true);
     try {
-      const response = await createMarketplaceCollection({
+      await createMarketplaceCollection({
         name,
         description: newDescription.trim() || null,
         is_public: newIsPublic,
       });
-      setCollections((current) => [response.data, ...current]);
+      refreshCollections();
       setNewName('');
       setNewDescription('');
       setNewIsPublic(false);
@@ -301,6 +300,10 @@ function MarketplaceCollectionsScreen() {
                   <Chip size="sm" variant="secondary"><Chip.Label>{t('collections.count', { count: selectedCollection.item_count })}</Chip.Label></Chip>
                   <Chip size="sm" variant="secondary"><Chip.Label>{selectedCollection.is_public ? t('collections.public') : t('collections.private')}</Chip.Label></Chip>
                 </View>
+                <HeroButton variant="secondary" onPress={() => deleteCollection(selectedCollection)}>
+                  <Ionicons name="trash-outline" size={16} color={theme.error} />
+                  <HeroButton.Label>{t('collections.delete')}</HeroButton.Label>
+                </HeroButton>
               </HeroCard.Body>
             </HeroCard>
           }
@@ -310,7 +313,7 @@ function MarketplaceCollectionsScreen() {
                 item={item.listing}
                 onPress={() => router.push({ pathname: '/(modals)/marketplace-detail', params: { id: String(item.listing.id) } } as unknown as Href)}
               />
-              <HeroButton className="-mt-2 mb-3" variant="secondary" onPress={() => void removeItem(item)}>
+              <HeroButton className="-mt-2 mb-3" variant="secondary" accessibilityLabel={`${t('collections.removeItem')}: ${item.listing.title}`} onPress={() => void removeItem(item)}>
                 <Ionicons name="trash-outline" size={16} color={theme.error} />
                 <HeroButton.Label>{t('collections.removeItem')}</HeroButton.Label>
               </HeroButton>
@@ -321,64 +324,57 @@ function MarketplaceCollectionsScreen() {
               <HeroButton.Label>{t('common:buttons.loadMore')}</HeroButton.Label>
             </HeroButton>
           ) : null}
-          ListEmptyComponent={isLoadingItems ? <View className="py-16"><LoadingSpinner /></View> : (
+          ListEmptyComponent={isLoadingItems ? <View className="py-16"><LoadingSpinner /></View> : itemsError ? (
+            <ErrorState subtitle={itemsError} onRetry={() => void openCollection(selectedCollection)} testID="marketplace-collection-error" />
+          ) : (
             <EmptyState icon="folder-open-outline" title={t('collections.emptyItems')} subtitle={t('collections.emptyItemsHint')} />
           )}
         />
+        {confirmDialog}
       </SafeAreaView>
     );
   }
+
+  const shown = tab === 'collections' ? collections : searches;
+  const collectionRows = collections.data?.data ?? [];
+  const searchRows = searches.data?.data ?? [];
 
   return (
     <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
       <AppTopBar title={t('collections.title')} backLabel={t('common:back')} fallbackHref={'/(modals)/marketplace' as Href} />
 
       <FlatList
-        data={tab === 'collections' ? collections : []}
+        data={tab === 'collections' ? collectionRows : []}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 132 }}
-        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={() => { setIsRefreshing(true); void load(); }} />}
+        refreshControl={<RefreshControl refreshing={shown.isLoading && shown.data !== null} onRefresh={shown.refresh} />}
         ListHeaderComponent={
           <View>
-            <HeroCard className="mb-3 overflow-hidden rounded-panel p-0">
-              <View className="h-1.5" style={{ backgroundColor: primary }} />
-              <HeroCard.Body className="gap-3 p-4">
-                <View className="flex-row items-start gap-3">
-                  <View className="size-13 items-center justify-center rounded-3xl" style={{ backgroundColor: withAlpha(primary, 0.14) }}>
-                    <Ionicons name="folder-open-outline" size={25} color={primary} />
-                  </View>
-                  <View className="min-w-0 flex-1 gap-1">
-                    <Text className="text-xs font-bold uppercase" style={{ color: theme.textSecondary }}>{t('collections.eyebrow')}</Text>
-                    <Text className="text-2xl font-bold" style={{ color: theme.text }}>{t('collections.title')}</Text>
-                    <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('collections.subtitle')}</Text>
-                  </View>
-                </View>
-                <View className="flex-row gap-2">
-                  <HeroButton className="flex-1" variant={tab === 'collections' ? 'primary' : 'secondary'} onPress={() => setTab('collections')}>
-                    <HeroButton.Label>{t('collections.collectionsTab')}</HeroButton.Label>
-                  </HeroButton>
-                  <HeroButton className="flex-1" variant={tab === 'saved' ? 'primary' : 'secondary'} onPress={() => setTab('saved')}>
-                    <HeroButton.Label>{t('collections.savedTab')}</HeroButton.Label>
-                  </HeroButton>
-                </View>
+            <View className="mb-3 gap-3">
+              <ModeTabs
+                options={[
+                  { value: 'collections', label: t('collections.collectionsTab') },
+                  { value: 'saved', label: t('collections.savedTab') },
+                ]}
+                selected={tab}
+                onSelect={setTab}
+              />
+              {tab === 'collections' ? (
                 <HeroButton variant="primary" onPress={() => setIsCreateOpen(true)}>
                   <AccentIcon name="add-outline" size={16} />
                   <HeroButton.Label>{t('collections.create')}</HeroButton.Label>
                 </HeroButton>
-                <HeroButton variant="secondary" onPress={() => openManageTools()}>
-                  <Ionicons name="construct-outline" size={16} color={primary} />
-                  <HeroButton.Label>{t('collections.manage')}</HeroButton.Label>
-                </HeroButton>
-              </HeroCard.Body>
-            </HeroCard>
+              ) : null}
+            </View>
 
+            {shown.data ? <RefreshFailedNotice error={shown.error} onRetry={shown.refresh} isRetrying={shown.isLoading} /> : null}
             {tab === 'saved' ? (
               <View className="gap-3">
-                {savedSearches.map((search) => (
+                {searchRows.map((search) => (
                   <SavedSearchRow key={search.id} search={search} onRun={() => runSavedSearch(search)} onDelete={() => deleteSavedSearch(search)} />
                 ))}
-                {!isLoading && savedSearches.length === 0 ? (
-                  <EmptyState icon="search-outline" title={t('savedSearches.empty')} subtitle={t('savedSearches.emptyHint')} actionLabel={t('collections.manage')} onAction={() => openManageTools('saved')} />
+                {searches.data && searchRows.length === 0 ? (
+                  <EmptyState icon="search-outline" title={t('savedSearches.empty')} subtitle={t('savedSearches.emptyHint')} actionLabel={t('savedSearches.search')} onAction={() => router.push('/(modals)/marketplace-search' as Href)} />
                 ) : null}
               </View>
             ) : null}
@@ -386,15 +382,17 @@ function MarketplaceCollectionsScreen() {
         }
         renderItem={({ item }) => <CollectionRow collection={item} onPress={() => void openCollection(item)} />}
         ListEmptyComponent={
-          isLoading ? (
-            <View className="py-16"><LoadingSpinner /></View>
+          !shown.data ? (
+            shown.error
+              ? <ErrorState subtitle={shown.error} onRetry={shown.refresh} testID="marketplace-collections-error" />
+              : <View className="py-16"><LoadingSpinner /></View>
           ) : tab === 'collections' ? (
             <EmptyState
               icon="folder-open-outline"
-              title={error ?? t('collections.empty')}
+              title={t('collections.empty')}
               subtitle={t('collections.emptyHint')}
-              actionLabel={error ? t('common:buttons.retry') : t('collections.create')}
-              onAction={error ? () => void load() : () => setIsCreateOpen(true)}
+              actionLabel={t('collections.create')}
+              onAction={() => setIsCreateOpen(true)}
             />
           ) : null
         }
@@ -422,8 +420,8 @@ function CollectionRow({ collection, onPress }: { collection: MarketplaceCollect
   const primary = usePrimaryColor();
   const theme = useTheme();
   return (
-    <HeroButton variant="ghost" feedbackVariant="scale" className="w-full p-0" accessibilityLabel={collection.name} onPress={onPress}>
-      <HeroCard className="mb-3 rounded-panel p-0">
+    <HeroButton variant="ghost" feedbackVariant="scale" className="mb-3 h-auto w-full p-0" accessibilityLabel={collection.name} onPress={onPress}>
+      <HeroCard className="w-full flex-1 rounded-panel p-0">
         <HeroCard.Body className="gap-2 p-4">
           <View className="flex-row items-center gap-3">
             <View className="size-11 items-center justify-center rounded-2xl" style={{ backgroundColor: withAlpha(primary, 0.14) }}>
@@ -469,15 +467,9 @@ function SavedSearchRow({
             <Text className="text-xs" style={{ color: theme.textSecondary }} numberOfLines={1}>{search.search_query || t('savedSearches.anything')}</Text>
           </View>
         </View>
-        <View className="flex-row gap-2">
-          <HeroButton className="flex-1" variant="primary" onPress={onRun}>
-            <AccentIcon name="play-outline" size={16} />
-            <HeroButton.Label>{t('savedSearches.run')}</HeroButton.Label>
-          </HeroButton>
-          <HeroButton className="flex-1" variant="secondary" onPress={onDelete}>
-            <Ionicons name="trash-outline" size={16} color={theme.error} />
-            <HeroButton.Label>{t('tools.delete')}</HeroButton.Label>
-          </HeroButton>
+        <View className="flex-row flex-wrap gap-2">
+          <RowButton label={t('savedSearches.run')} rowName={search.name} variant="primary" onPress={onRun} />
+          <RowButton label={t('tools.delete')} rowName={search.name} onPress={onDelete} />
         </View>
       </HeroCard.Body>
     </HeroCard>
@@ -525,10 +517,7 @@ function CreateCollectionModal({
           <FormInput label={t('collections.name')} value={name} onChangeText={onNameChange} placeholder={t('collections.namePlaceholder')} />
           <FormInput label={t('collections.description')} value={description} onChangeText={onDescriptionChange} placeholder={t('collections.descriptionPlaceholder')} multiline />
 
-          <HeroButton variant={isPublic ? 'primary' : 'secondary'} onPress={() => onPublicChange(!isPublic)}>
-            {isPublic ? <AccentIcon name={isPublic ? 'globe-outline' : 'lock-closed-outline'} size={16} /> : <Ionicons name={isPublic ? 'globe-outline' : 'lock-closed-outline'} size={16} color={primary} />}
-            <HeroButton.Label>{isPublic ? t('collections.public') : t('collections.private')}</HeroButton.Label>
-          </HeroButton>
+          <Toggle label={t('collections.publicToggle')} value={isPublic} onValueChange={onPublicChange} />
 
           <View className="flex-row gap-2">
             <HeroButton className="flex-1" variant="secondary" onPress={onClose}>

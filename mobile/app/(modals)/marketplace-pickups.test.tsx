@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 let mockAuthState: {
   isAuthenticated: boolean;
@@ -22,8 +22,6 @@ const mockT = (key: string) => {
     'actions.browse': 'Browse marketplace',
     'auth:login.submit': 'Sign in',
     'pickup.myTitle': 'My pickups',
-    'pickup.myEyebrow': 'Click and collect',
-    'pickup.mySubtitle': 'Review pickup reservations and QR codes.',
     'pickup.openOrders': 'Open orders',
     'pickup.noPickups': 'No pickup reservations yet',
     'pickup.noPickupsHint': 'Pickup reservations appear after checkout.',
@@ -103,6 +101,7 @@ jest.mock('@/lib/api/marketplace', () => ({
 
 import MarketplacePickupsRoute from './marketplace-pickups';
 import { getMyMarketplacePickups } from '@/lib/api/marketplace';
+import { ApiResponseError } from '@/lib/api/client';
 
 describe('MarketplacePickupsRoute', () => {
   beforeEach(() => {
@@ -122,5 +121,26 @@ describe('MarketplacePickupsRoute', () => {
 
     expect(getByText('Sign in to view pickup reservations')).toBeTruthy();
     expect(getMyMarketplacePickups).not.toHaveBeenCalled();
+  });
+
+  /** Finding 124: a failure read as "No pickup reservations yet", with a code waiting behind it. */
+  it('says that the pickups could not be loaded, and tries again', async () => {
+    jest.mocked(getMyMarketplacePickups).mockRejectedValueOnce(new ApiResponseError(429, 'Slow down'));
+    const ui = render(<MarketplacePickupsRoute />);
+
+    expect(await ui.findByTestId('marketplace-pickups-error')).toBeTruthy();
+    expect(ui.queryByText('No pickup reservations yet')).toBeNull();
+    fireEvent.press(ui.getByText('common:buttons.retry'));
+    await waitFor(() => expect(getMyMarketplacePickups).toHaveBeenCalledTimes(2));
+    expect(await ui.findByText('No pickup reservations yet')).toBeTruthy();
+  });
+
+  it('says that the picture is a pickup code, and for which item', async () => {
+    jest.mocked(getMyMarketplacePickups).mockResolvedValue({ data: [{
+      id: 3, order_id: 44, status: 'reserved', qr_code: 'ABC', listing_title: 'Lamp',
+      slot: { slot_start: '2026-06-01T10:00:00Z', slot_end: '2026-06-01T12:00:00Z' },
+    }] } as never);
+    const ui = render(<MarketplacePickupsRoute />);
+    expect((await ui.findByRole('image')).props.accessibilityLabel).toMatch(/: Lamp$/);
   });
 });

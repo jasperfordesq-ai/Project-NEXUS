@@ -38,7 +38,8 @@ const BUSY_LISTS: Record<string, string> = {
   'app/(tabs)/groups.tsx': '<SkeletonBox',
   'app/(tabs)/members.tsx': '<SkeletonBox',
   'app/(modals)/notifications.tsx': '<ListSkeleton',
-  'app/(modals)/marketplace.tsx': '<ListSkeleton',
+  // Drawn for every marketplace list (all, free, borrow, search, saved).
+  'components/marketplace/MarketplaceItemList.tsx': '<ExchangeCardSkeleton',
   'app/(modals)/volunteering.tsx': '<ListSkeleton',
   'app/(modals)/jobs.tsx': '<ListSkeleton',
   'app/(modals)/wallet.tsx': '<ListSkeleton',
@@ -60,7 +61,7 @@ describe('loading states on the busiest lists', () => {
       replacing those too. What is checked is that a skeleton is present, and that the two
       screens whose only spinner was the list one no longer import a spinner at all.
     */
-    for (const relative of ['app/(modals)/notifications.tsx', 'app/(modals)/marketplace.tsx']) {
+    for (const relative of ['app/(modals)/notifications.tsx']) {
       const source = read(relative);
       expect(source).toContain('<ListSkeleton');
     }

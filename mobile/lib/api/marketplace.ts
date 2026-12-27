@@ -15,6 +15,21 @@ import { Platform } from 'react-native';
 export type MarketplacePriceType = 'fixed' | 'negotiable' | 'free' | 'auction' | 'contact' | 'lend';
 export type MarketplaceCondition = 'new' | 'like_new' | 'good' | 'fair' | 'poor';
 export type MarketplaceDeliveryMethod = 'pickup' | 'shipping' | 'both' | 'community_delivery';
+export type MarketplaceModerationStatus = 'pending' | 'approved' | 'rejected';
+
+/** What this community has switched on. Read it through `useMarketplaceSettings`. */
+export interface MarketplaceSettings {
+  card_payments: boolean;
+  free_items: boolean;
+  shipping: boolean;
+  community_delivery: boolean;
+  business_sellers: boolean;
+  hybrid_pricing: boolean;
+  promotions: boolean;
+  /** New and changed items wait for a moderator. */
+  moderation: boolean;
+  max_images: number;
+}
 
 export interface MarketplaceCategory {
   id: number;
@@ -76,12 +91,18 @@ export interface MarketplaceListingItem {
   condition: MarketplaceCondition | null;
   quantity?: number | null;
   location?: string | null;
+  /** Kilometres away; only from the nearby search. */
+  distance_km?: number | null;
   delivery_method: MarketplaceDeliveryMethod | string;
   shipping_available?: boolean;
   local_pickup?: boolean;
   seller_type: string;
   status: string;
   image: MarketplaceImage | null;
+  /** False once it is sold, reserved or has run out; the saved list still shows it. */
+  is_available?: boolean;
+  /** The number itself is only sent to the seller, as `inventory_count`. Null: not counted. */
+  stock_status?: 'in_stock' | 'low' | 'sold_out' | null;
   image_count: number;
   images?: MarketplaceImage[];
   video_url?: string | null;
@@ -98,12 +119,15 @@ export interface MarketplaceListingItem {
   inventory_count?: number | null;
   low_stock_threshold?: number | null;
   is_oversold_protected?: boolean;
+  /** Only sent to the item's owner. */
+  moderation_status?: MarketplaceModerationStatus | null;
+  /** Why a moderator refused it; only sent to the item's owner. */
+  moderation_reason?: string | null;
 }
 
 export interface MarketplaceNearbyListing extends MarketplaceListingItem {
   latitude?: number | null;
   longitude?: number | null;
-  distance_km?: number | null;
 }
 
 export interface MarketplaceListingDetail extends MarketplaceListingItem {
@@ -116,6 +140,8 @@ export interface MarketplaceListingDetail extends MarketplaceListingItem {
   images: MarketplaceImage[];
   saves_count: number;
   template_data?: Record<string, unknown> | null;
+  /** The seller can be paid by card. The server already counts the community's card setting in. */
+  seller_accepts_cards?: boolean;
 }
 
 export interface MarketplaceOffer {
@@ -126,6 +152,14 @@ export interface MarketplaceOffer {
   status: 'pending' | 'accepted' | 'declined' | 'countered' | 'expired' | 'withdrawn';
   counter_amount?: number | null;
   counter_message?: string | null;
+  /** When it runs out: the answer to a pending or countered offer, the payment of an accepted one. */
+  expires_at?: string | null;
+  /** Not run out, not ordered yet and still to be had. Null before it is accepted. Older servers leave these two out. */
+  can_pay?: boolean | null;
+  /** Whether this seller can be paid by card. Older servers leave it out. */
+  seller_accepts_cards?: boolean;
+  /** The order it became, unless that was cancelled. */
+  order_id?: number | null;
   created_at: string;
   listing?: Pick<MarketplaceListingItem, 'id' | 'title' | 'status' | 'price' | 'price_currency' | 'image'>;
   buyer?: MarketplaceUser;
@@ -137,7 +171,7 @@ export interface MarketplaceOrder {
   order_number: string;
   buyer?: MarketplaceUser;
   seller?: MarketplaceUser;
-  listing?: { id: number; title: string; image?: { url: string } | null; delivery_method?: MarketplaceDeliveryMethod | string | null };
+  listing?: { id: number; title: string; status?: string | null; image?: { url: string } | null; delivery_method?: MarketplaceDeliveryMethod | string | null };
   quantity: number;
   unit_price: number;
   total_price: number;
@@ -151,8 +185,39 @@ export interface MarketplaceOrder {
   time_credits_used?: number;
   wallet_transaction_id?: number | null;
   wallet_refund_transaction_id?: number | null;
+  /** Nothing to pay in any form: speak of claiming and collecting, not of buying. */
+  given_away?: boolean;
+  /** The booked collection time. The code is only in the buyer's own list of pickups. */
+  pickup?: MarketplaceOrderPickup | null;
+  /** Where to bring or send it; none when it is collected. */
+  delivery_address?: MarketplaceDeliveryAddress | null;
+  delivery_notes?: string | null;
+  cancellation_reason?: string | null;
+  /** When a delivered order completes by itself. It can be rated after that. */
+  auto_complete_at?: string | null;
+  /** False when a problem cannot be reported any more. Null or absent: the server did not look. */
+  can_report_problem?: boolean | null;
   ratings?: MarketplaceOrderRating[];
   created_at: string;
+}
+
+export interface MarketplaceOrderPickup {
+  reservation_id: number;
+  status: string;
+  slot_start: string | null;
+  slot_end: string | null;
+  picked_up_at: string | null;
+}
+
+/** Each line at most 200 characters; the server refuses an address without `line1`. */
+export interface MarketplaceDeliveryAddress {
+  name?: string;
+  line1: string;
+  line2?: string;
+  city?: string;
+  region?: string;
+  postcode?: string;
+  country?: string;
 }
 
 export interface MarketplaceOrderRating {
@@ -178,6 +243,27 @@ export interface MarketplaceReport {
   id: number;
   status: string;
   message?: string;
+}
+
+/** A report the member made, or one about an item of theirs. */
+export interface MarketplaceMyReport {
+  id: number;
+  marketplace_listing_id: number;
+  reason: string;
+  /** Only the member who reported sees what they wrote. */
+  description: string | null;
+  evidence_urls: string[] | null;
+  status: 'received' | 'acknowledged' | 'under_review' | 'action_taken' | 'no_action' | 'appealed' | 'appeal_resolved' | string;
+  acknowledged_at: string | null;
+  resolved_at: string | null;
+  resolution_reason: string | null;
+  action_taken: string | null;
+  /** Only the member who appealed sees it. */
+  appeal_text: string | null;
+  appeal_resolved_at: string | null;
+  can_appeal: boolean;
+  viewer_role: 'reporter' | 'seller';
+  listing: { id: number; title: string; status: string } | null;
 }
 
 export interface MarketplaceDeliveryOffer {
@@ -218,12 +304,27 @@ export interface MarketplaceSellerProfile {
   joined_marketplace_at?: string | null;
 }
 
+export interface MarketplaceSellerRating {
+  id: number;
+  rating: number;
+  comment: string | null;
+  is_anonymous: boolean;
+  created_at: string | null;
+  /** Null when the buyer chose to stay anonymous. */
+  rater: { id: number; name: string; avatar_url: string | null } | null;
+}
+
 export interface MarketplaceDashboard {
   active_listings?: number;
   draft_listings?: number;
   sold_listings?: number;
   expired_listings?: number;
   total_listings?: number;
+  reserved_listings?: number;
+  /** Waiting for a moderator; not counted in `active_listings`. */
+  pending_listings?: number;
+  /** Refused by a moderator; also counted in `draft_listings`. */
+  rejected_listings?: number;
   total_sales?: number;
   pending_offers?: number;
   total_views?: number;
@@ -314,6 +415,12 @@ export interface MarketplacePickupReservation {
   slot?: { slot_start?: string | null; slot_end?: string | null } | null;
 }
 
+/** Who has booked one of the seller's collection times. The buyer's code is never sent. */
+export interface MarketplacePickupBooking extends Omit<MarketplacePickupReservation, 'qr_code'> {
+  order_number: string | null;
+  buyer: { id: number; name: string; avatar_url: string | null } | null;
+}
+
 export interface MarketplacePickupSlotOption {
   id: number;
   slot_start: string | null;
@@ -366,11 +473,20 @@ export interface MarketplaceStripeOnboardingStatus {
   details_submitted?: boolean;
 }
 
-export interface MarketplaceSellerBalance {
+export interface MarketplaceSellerFigures {
+  currency: string;
   pending: number;
   available: number;
-  currency: string;
   total_earned: number;
+}
+
+/** The figures are null when the seller has been paid in more than one currency: read the rows. */
+export interface MarketplaceSellerBalance {
+  pending: number | null;
+  available: number | null;
+  currency: string | null;
+  total_earned: number | null;
+  balances_by_currency?: MarketplaceSellerFigures[];
 }
 
 export interface MarketplaceSellerPayout {
@@ -389,6 +505,10 @@ export interface MarketplaceSellerPayout {
 
 export interface MerchantCoupon {
   id: number;
+  /** The number of the shop, not of the member. */
+  seller_id?: number;
+  /** Whose shop it is; only in the list members browse. */
+  seller_name?: string | null;
   code: string;
   title: string;
   description?: string | null;
@@ -428,11 +548,13 @@ export interface MerchantCouponQrRedemptionResult {
   redemption_id: number;
   coupon_id: number;
   redeemed_at?: string | null;
+  /** So the seller sees what to take off, and for what. */
+  coupon?: MerchantCoupon;
 }
 
 export interface MarketplaceCollectionResponse<T> {
   data: T[];
-  meta?: { cursor?: string | null; next_cursor?: string | null; has_more?: boolean };
+  meta?: { cursor?: string | null; next_cursor?: string | null; has_more?: boolean; total_items?: number | null };
 }
 
 export interface MarketplaceDataResponse<T> {
@@ -459,7 +581,7 @@ function getMimeType(filename: string, fallback?: string | null): string {
   return 'image/jpeg';
 }
 
-async function appendMarketplaceImageFile(formData: FormData, uri: string, index: number): Promise<void> {
+async function appendMarketplaceImageFile(formData: FormData, uri: string, field: string): Promise<void> {
   const filename = getUploadFilename(uri);
 
   if (Platform.OS === 'web') {
@@ -467,15 +589,15 @@ async function appendMarketplaceImageFile(formData: FormData, uri: string, index
     const blob = await response.blob();
     const type = getMimeType(filename, blob.type);
     if (typeof File !== 'undefined') {
-      formData.append(`image_${index}`, new File([blob], filename, { type }));
+      formData.append(field, new File([blob], filename, { type }));
       return;
     }
-    formData.append(`image_${index}`, blob, filename);
+    formData.append(field, blob, filename);
     return;
   }
 
   const type = getMimeType(filename);
-  formData.append(`image_${index}`, { uri, name: filename, type } as unknown as Blob);
+  formData.append(field, { uri, name: filename, type } as unknown as Blob);
 }
 
 async function appendMarketplaceVideoFile(formData: FormData, asset: MarketplaceVideoUpload): Promise<void> {
@@ -502,7 +624,9 @@ export interface MarketplaceListingFilters {
   category_id?: number;
   price_min?: number | string;
   price_max?: number | string;
-  price_type?: MarketplacePriceType | '';
+  /** One type, or several joined by commas. */
+  price_type?: MarketplacePriceType | string | '';
+  /** One condition, or several joined by commas. */
   condition?: MarketplaceCondition | string | '';
   seller_type?: 'private' | 'business' | '';
   delivery_method?: MarketplaceDeliveryMethod | '';
@@ -511,7 +635,11 @@ export interface MarketplaceListingFilters {
   cursor?: string | null;
   limit?: number;
   user_id?: number;
+  /** `status` and `moderation_status` work on own items only (with `user_id`): one value, or several joined by commas. */
   status?: string;
+  moderation_status?: MarketplaceModerationStatus | string;
+  /** Promoted items before the rest. */
+  featured_first?: boolean;
 }
 
 export interface MarketplaceListingPayload {
@@ -573,7 +701,24 @@ export function getMarketplaceListings(
   addQueryValue(query, 'limit', params.limit ?? 20);
   addQueryValue(query, 'user_id', params.user_id);
   addQueryValue(query, 'status', params.status);
+  addQueryValue(query, 'moderation_status', params.moderation_status);
+  if (params.featured_first) query.featured_first = '1';
   return api.get<MarketplaceCollectionResponse<MarketplaceListingItem>>(`${API_V2}/marketplace/listings`, query);
+}
+
+export function getMarketplaceSettings(): Promise<MarketplaceDataResponse<MarketplaceSettings>> {
+  return api.get<MarketplaceDataResponse<MarketplaceSettings>>(`${API_V2}/marketplace/settings`);
+}
+
+/** Saved items, newest save first. Items that have gone stay, with `is_available: false`. */
+export function getSavedMarketplaceListings(
+  cursor?: string | null,
+  limit = 20,
+): Promise<MarketplaceCollectionResponse<MarketplaceListingItem>> {
+  const query: Record<string, string> = { include_unavailable: '1' };
+  addQueryValue(query, 'cursor', cursor);
+  addQueryValue(query, 'limit', limit);
+  return api.get<MarketplaceCollectionResponse<MarketplaceListingItem>>(`${API_V2}/marketplace/listings/saved`, query);
 }
 
 export function getNearbyMarketplaceListings(params: {
@@ -581,8 +726,12 @@ export function getNearbyMarketplaceListings(params: {
   longitude: number;
   radius?: number;
   limit?: number;
+  q?: string;
+  category_id?: number | null;
 }): Promise<MarketplaceDataResponse<MarketplaceNearbyListing[]>> {
   const query: Record<string, string> = {};
+  addQueryValue(query, 'q', params.q);
+  addQueryValue(query, 'category_id', params.category_id);
   addQueryValue(query, 'latitude', params.latitude);
   addQueryValue(query, 'longitude', params.longitude);
   addQueryValue(query, 'radius', params.radius ?? 25);
@@ -678,6 +827,28 @@ export function reportMarketplaceListing(
   return api.post<MarketplaceDataResponse<MarketplaceReport>>(`${API_V2}/marketplace/listings/${id}/report`, payload);
 }
 
+/** Reports the member made and reports about their items, newest first (at most 100). */
+export function getMyMarketplaceReports(): Promise<MarketplaceDataResponse<MarketplaceMyReport[]>> {
+  return api.get<MarketplaceDataResponse<MarketplaceMyReport[]>>(`${API_V2}/marketplace/reports`);
+}
+
+export function getMyMarketplaceReport(id: number): Promise<MarketplaceDataResponse<MarketplaceMyReport>> {
+  return api.get<MarketplaceDataResponse<MarketplaceMyReport>>(`${API_V2}/marketplace/reports/${id}`);
+}
+
+/** The server takes 20 to 5,000 characters, and only while the report says `can_appeal`. */
+export const MARKETPLACE_APPEAL_MIN_LENGTH = 20;
+export const MARKETPLACE_APPEAL_MAX_LENGTH = 5000;
+
+export function appealMarketplaceReport(id: number, appealText: string): Promise<MarketplaceDataResponse<MarketplaceReport>> {
+  return api.post<MarketplaceDataResponse<MarketplaceReport>>(`${API_V2}/marketplace/reports/${id}/appeal`, { appeal_text: appealText });
+}
+
+/** The owner says the item has gone to somebody: it ends as sold, without an order. */
+export function markMarketplaceListingGone(id: number): Promise<MarketplaceDataResponse<MarketplaceListingDetail>> {
+  return api.post<MarketplaceDataResponse<MarketplaceListingDetail>>(`${API_V2}/marketplace/listings/${id}/mark-gone`);
+}
+
 export function unsaveMarketplaceListing(id: number): Promise<void> {
   return api.delete<void>(`${API_V2}/marketplace/listings/${id}/save`);
 }
@@ -698,7 +869,7 @@ export async function uploadMarketplaceImages(
 ): Promise<MarketplaceDataResponse<MarketplaceImage[]>> {
   const formData = new FormData();
   if (operationKey) formData.append('idempotency_key', operationKey);
-  await Promise.all(uris.map((uri, index) => appendMarketplaceImageFile(formData, uri, index)));
+  await Promise.all(uris.map((uri, index) => appendMarketplaceImageFile(formData, uri, `image_${index}`)));
   if (altTexts?.length) {
     uris.forEach((_, index) => formData.append(`alt_texts[${index}]`, (altTexts[index] ?? '').trim().slice(0, 255)));
   }
@@ -707,6 +878,11 @@ export async function uploadMarketplaceImages(
 
 export function deleteMarketplaceListingImage(id: number, imageId: number): Promise<void> {
   return api.delete<void>(`${API_V2}/marketplace/listings/${id}/images/${imageId}`);
+}
+
+/** Every photo of the item, in the new order. The first is the cover. */
+export function reorderMarketplaceImages(id: number, imageIds: number[]): Promise<MarketplaceDataResponse<{ reordered: boolean }>> {
+  return api.put<MarketplaceDataResponse<{ reordered: boolean }>>(`${API_V2}/marketplace/listings/${id}/images/reorder`, { image_ids: imageIds });
 }
 
 export async function uploadMarketplaceVideo(id: number, asset: MarketplaceVideoUpload): Promise<MarketplaceDataResponse<{ video_url: string }>> {
@@ -723,8 +899,11 @@ export function getMyMarketplaceListings(
   cursor?: string | null,
   userId?: number,
   status?: string | null,
+  moderationStatus?: MarketplaceModerationStatus,
 ): Promise<MarketplaceCollectionResponse<MarketplaceListingItem>> {
-  return getMarketplaceListings({ cursor, limit: 20, sort: 'newest', user_id: userId, status: status || undefined });
+  return getMarketplaceListings({
+    cursor, limit: 20, sort: 'newest', user_id: userId, status: status || undefined, moderation_status: moderationStatus,
+  });
 }
 
 export function makeMarketplaceOffer(
@@ -851,6 +1030,14 @@ export function confirmMarketplaceDeliveryOffer(
   return api.put<MarketplaceDataResponse<{ message: string }>>(`${API_V2}/marketplace/orders/${orderId}/delivery-offers/${delivererId}/confirm`);
 }
 
+/** The helper takes their own offer back, or the buyer the helper they had chosen. */
+export function cancelMarketplaceDeliveryOffer(
+  orderId: number,
+  delivererId: number,
+): Promise<MarketplaceDataResponse<{ status: string }>> {
+  return api.put<MarketplaceDataResponse<{ status: string }>>(`${API_V2}/marketplace/orders/${orderId}/delivery-offers/${delivererId}/cancel`);
+}
+
 export function createMarketplaceOrder(payload: {
   listing_id: number;
   offer_id?: number;
@@ -859,6 +1046,10 @@ export function createMarketplaceOrder(payload: {
   shipping_option_id?: number | null;
   shipping_method?: 'pickup' | 'community_delivery';
   pickup_slot_id?: number;
+  /** Kept only when the item is brought or sent. */
+  delivery_address?: MarketplaceDeliveryAddress;
+  /** At most 500 characters. */
+  delivery_notes?: string;
   coupon_code?: string;
   payment_method?: 'cash' | 'time_credits' | 'free';
 }): Promise<MarketplaceDataResponse<MarketplaceOrder>> {
@@ -957,6 +1148,16 @@ export function saveMerchantOnboardingStep3(payload: {
   return api.post<MarketplaceDataResponse<{ profile: MerchantSellerProfile }>>(`${API_V2}/merchant-onboarding/step-3`, payload);
 }
 
+/** A picture for the shop. The member's own profile photo stays as it is. */
+export async function uploadMerchantOnboardingImage(
+  kind: 'avatar' | 'cover_image',
+  uri: string,
+): Promise<MarketplaceDataResponse<{ url: string }>> {
+  const formData = new FormData();
+  await appendMarketplaceImageFile(formData, uri, kind);
+  return api.upload<MarketplaceDataResponse<{ url: string }>>(`${API_V2}/merchant-onboarding/image`, formData);
+}
+
 export function completeMerchantOnboarding(): Promise<MarketplaceDataResponse<MerchantSellerProfile & { badge_granted?: boolean }>> {
   return api.post<MarketplaceDataResponse<MerchantSellerProfile & { badge_granted?: boolean }>>(`${API_V2}/merchant-onboarding/complete`, {});
 }
@@ -993,6 +1194,17 @@ export function getMarketplaceSellerListings(
   addQueryValue(query, 'cursor', cursor);
   addQueryValue(query, 'per_page', perPage);
   return api.get<MarketplaceCollectionResponse<MarketplaceListingItem>>(`${API_V2}/marketplace/sellers/${id}/listings`, query);
+}
+
+/** What buyers said: the ratings that `total_ratings` and `avg_rating` count. */
+export function getMarketplaceSellerRatings(
+  id: number,
+  cursor?: string | null,
+): Promise<MarketplaceCollectionResponse<MarketplaceSellerRating>> {
+  const query: Record<string, string> = {};
+  addQueryValue(query, 'cursor', cursor);
+  addQueryValue(query, 'per_page', 20);
+  return api.get<MarketplaceCollectionResponse<MarketplaceSellerRating>>(`${API_V2}/marketplace/sellers/${id}/ratings`, query);
 }
 
 export function getMarketplaceDashboard(): Promise<MarketplaceDataResponse<MarketplaceDashboard>> {
@@ -1173,6 +1385,11 @@ export function deleteMarketplacePickupSlot(id: number): Promise<MarketplaceData
   return api.delete<MarketplaceDataResponse<{ deleted: boolean }>>(`${API_V2}/marketplace/seller/pickup-slots/${id}`);
 }
 
+/** Who has booked the seller's collection times: still to be collected first, soonest first. */
+export function getMarketplacePickupBookings(): Promise<MarketplaceDataResponse<MarketplacePickupBooking[]>> {
+  return api.get<MarketplaceDataResponse<MarketplacePickupBooking[]>>(`${API_V2}/marketplace/seller/pickup-bookings`);
+}
+
 export function getMyMarketplacePickups(): Promise<MarketplaceDataResponse<MarketplacePickupReservation[]>> {
   return api.get<MarketplaceDataResponse<MarketplacePickupReservation[]>>(`${API_V2}/marketplace/me/pickups`);
 }
@@ -1198,6 +1415,7 @@ export function createMerchantCoupon(payload: {
   valid_until?: string | null;
   status?: 'draft' | 'active' | 'paused' | 'expired';
   applies_to?: 'all_listings' | 'listing_ids' | 'category_ids';
+  applies_to_ids?: number[];
 }): Promise<MarketplaceDataResponse<MerchantCoupon>> {
   return api.post<MarketplaceDataResponse<MerchantCoupon>>(`${API_V2}/marketplace/seller/coupons`, payload);
 }
@@ -1217,6 +1435,7 @@ export function updateMerchantCoupon(
     valid_until: string | null;
     status: 'draft' | 'active' | 'paused' | 'expired';
     applies_to: 'all_listings' | 'listing_ids' | 'category_ids';
+    applies_to_ids: number[];
   }>,
 ): Promise<MarketplaceDataResponse<MerchantCoupon>> {
   return api.put<MarketplaceDataResponse<MerchantCoupon>>(`${API_V2}/marketplace/seller/coupons/${id}`, payload);

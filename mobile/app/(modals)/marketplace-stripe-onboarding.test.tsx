@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 let mockParams: Record<string, string> = {};
 
@@ -103,6 +103,9 @@ jest.mock('@/lib/api/marketplace', () => ({
   startMarketplaceStripeOnboarding: jest.fn(),
 }));
 
+let mockSettings = { settings: { card_payments: true }, isKnown: true };
+jest.mock('@/lib/marketplace/useMarketplaceSettings', () => ({ useMarketplaceSettings: () => mockSettings }));
+
 import MarketplaceStripeOnboardingRoute from './marketplace-stripe-onboarding';
 import { useAppToast } from '@/components/ui/AppToast';
 import {
@@ -117,6 +120,7 @@ describe('MarketplaceStripeOnboardingRoute', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockParams = {};
+    mockSettings = { settings: { card_payments: true }, isKnown: true };
     (getMarketplaceStripeOnboardingStatus as jest.Mock).mockResolvedValue({
       data: {
         stripe_account_id: 'acct_123',
@@ -228,5 +232,54 @@ describe('MarketplaceStripeOnboardingRoute', () => {
 
     expect(await findByTestId('stripe-payouts-unavailable')).toBeTruthy();
     expect(queryByText('No payout records yet.')).toBeNull();
+  });
+
+  /** Finding 131: a failed check read as "you have not started". */
+  it('says the status could not be checked, and never offers to start again', async () => {
+    (getMarketplaceStripeOnboardingStatus as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+    const ui = render(<MarketplaceStripeOnboardingRoute />);
+
+    expect(await ui.findByTestId('stripe-status-unavailable')).toBeTruthy();
+    expect(ui.queryByText('stripeOnboarding.start')).toBeNull();
+    // What did load stays on the screen.
+    expect(ui.getByText('Seller balance')).toBeTruthy();
+    fireEvent.press(ui.getByText('Retry'));
+    expect(await ui.findByText('Finish Stripe setup')).toBeTruthy();
+  });
+
+  /** Finding 132: the totals are null when there are two currencies, and null was shown as 0. */
+  it('shows one row of figures for each currency', async () => {
+    (getMarketplaceSellerBalance as jest.Mock).mockResolvedValueOnce({
+      data: {
+        pending: null, available: null, total_earned: null, currency: null,
+        balances_by_currency: [
+          { currency: 'EUR', pending: 0, available: 1500, total_earned: 1500 },
+          { currency: 'GBP', pending: 0, available: 2700, total_earned: 2700 },
+        ],
+      },
+    });
+    const ui = render(<MarketplaceStripeOnboardingRoute />);
+
+    expect((await ui.findAllByText(/1[,.]500/)).length).toBeGreaterThan(0);
+    expect(ui.getAllByText(/2[,.]700/).length).toBeGreaterThan(0);
+  });
+
+  /** Findings 43 and 133. */
+  it('says that card payments are off, and offers no Stripe setup', async () => {
+    mockSettings = { settings: { card_payments: false }, isKnown: true };
+    (getMarketplaceStripeOnboardingStatus as jest.Mock).mockResolvedValueOnce({ data: { stripe_onboarding_complete: false, stripe_account_id: null } });
+    const ui = render(<MarketplaceStripeOnboardingRoute />);
+
+    expect(await ui.findByText('stripeOnboarding.offTitle')).toBeTruthy();
+    expect(ui.queryByText('stripeOnboarding.start')).toBeNull();
+  });
+
+  it('keeps earlier payments readable after card payments are switched off', async () => {
+    mockSettings = { settings: { card_payments: false }, isKnown: true };
+    const ui = render(<MarketplaceStripeOnboardingRoute />);
+
+    expect(await ui.findByText('stripeOnboarding.offTitle')).toBeTruthy();
+    expect(ui.getByText('Seller balance')).toBeTruthy();
+    expect(ui.queryByText('Continue Stripe setup')).toBeNull();
   });
 });

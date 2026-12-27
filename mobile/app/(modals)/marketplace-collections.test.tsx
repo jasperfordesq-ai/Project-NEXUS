@@ -7,6 +7,7 @@ import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 let mockParams: Record<string, string> = {};
+let mockFocus: (() => void) | undefined;
 let mockEmptyStateAction: (() => void) | undefined;
 const mockHasFeature = jest.fn(() => true);
 let mockAuthState = { isAuthenticated: true, isLoading: false };
@@ -29,16 +30,15 @@ const mockT = (key: string, opts?: Record<string, unknown>) => {
     'collections.namePlaceholder': 'Weekend projects',
     'collections.description': 'Description',
     'collections.descriptionPlaceholder': 'Optional note',
-    'collections.manage': 'Manage in tools',
     'collections.signInTitle': 'Sign in to view saved marketplace',
     'collections.signInHint': 'Collections and saved searches are available after you sign in.',
     'collections.empty': 'No collections yet',
-    'collections.emptyHint': 'Create collections from marketplace tools, then add listings as you browse.',
+    'collections.emptyHint': 'Make a collection, then add items to it as you browse.',
     'collections.count': `${String(opts?.count ?? 0)} listings`,
     'collections.public': 'Public',
     'collections.private': 'Private',
     'savedSearches.empty': 'No saved searches yet',
-    'savedSearches.emptyHint': 'Save marketplace searches from tools to run them again quickly.',
+    'savedSearches.emptyHint': 'Search the marketplace, then choose Save this search.',
     'savedSearches.anything': 'Any marketplace listing',
     'savedSearches.run': 'Run search',
     'tools.delete': 'Delete',
@@ -51,7 +51,7 @@ const mockT = (key: string, opts?: Record<string, unknown>) => {
 
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
-  useFocusEffect: jest.fn(),
+  useFocusEffect: (effect: () => void) => { mockFocus = effect; },
   router: { push: jest.fn() },
   useLocalSearchParams: () => mockParams,
 }));
@@ -152,6 +152,7 @@ jest.mock('@/components/ui/useConfirm', () => ({
 
 jest.mock('@/lib/api/marketplace', () => ({
   createMarketplaceCollection: jest.fn(),
+  deleteMarketplaceCollection: jest.fn(),
   deleteMarketplaceSavedSearch: jest.fn(),
   getMarketplaceCollectionItems: jest.fn(),
   getMarketplaceCollections: jest.fn(),
@@ -163,7 +164,10 @@ jest.mock('@/lib/api/marketplace', () => ({
 
 import MarketplaceCollectionsRoute from './marketplace-collections';
 import { router } from 'expo-router';
+import { ApiResponseError } from '@/lib/api/client';
 import {
+  createMarketplaceCollection,
+  deleteMarketplaceCollection,
   getMarketplaceCollectionItems,
   getMarketplaceCollections,
   getMarketplaceSavedSearches,
@@ -210,21 +214,18 @@ describe('MarketplaceCollectionsRoute', () => {
     expect(queryByText('Garden kit')).toBeNull();
   });
 
-  it('opens saved-search management from the saved-search empty state', async () => {
+  it('opens the search from the saved-search empty state, where a search is saved', async () => {
     mockParams = { tab: 'saved' };
     jest.mocked(getMarketplaceSavedSearches).mockResolvedValue({ data: [] } as never);
 
     const { findByLabelText } = render(<MarketplaceCollectionsRoute />);
 
-    const action = await findByLabelText('Manage in tools empty state');
+    const action = await findByLabelText('savedSearches.search empty state');
     expect(action).toBeTruthy();
     expect(mockEmptyStateAction).toEqual(expect.any(Function));
     mockEmptyStateAction?.();
 
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: '/(modals)/marketplace-tools',
-      params: { tab: 'savedSearches' },
-    });
+    expect(router.push).toHaveBeenCalledWith('/(modals)/marketplace-search');
   });
 
   it('shows the sign-in state without calling protected collection APIs when unauthenticated', async () => {
@@ -284,5 +285,76 @@ describe('MarketplaceCollectionsRoute', () => {
     await act(async () => { answers[1]({ data: [item(1)] }); });
     expect(view.getByText('Item 2')).toBeTruthy();
     expect(view.queryByText('Item 1')).toBeNull();
+  });
+
+  /** Finding 52: "Create" sent a member away to the tools for sellers. */
+  it('makes a collection here', async () => {
+    jest.mocked(createMarketplaceCollection).mockResolvedValue({ data: { id: 9 } } as never);
+    const ui = render(<MarketplaceCollectionsRoute />);
+
+    await ui.findByText('Garden kit');
+    expect(ui.queryByText('collections.manage')).toBeNull();
+    fireEvent.press(ui.getByText('Create collection'));
+    fireEvent.changeText(ui.getByPlaceholderText('Weekend projects'), 'Winter');
+    // A switch says what it decides; a button reading "Private" did not say whether it was so.
+    const share = ui.getByRole('switch');
+    expect(share.props.accessibilityLabel).toBe('collections.publicToggle');
+    fireEvent.press(share);
+    fireEvent.press(ui.getAllByText('Create collection').at(-1)!);
+    await waitFor(() => expect(createMarketplaceCollection).toHaveBeenCalledWith({ name: 'Winter', description: null, is_public: true }));
+    await waitFor(() => expect(getMarketplaceCollections).toHaveBeenCalledTimes(2));
+  });
+
+  it('deletes a collection from its own page', async () => {
+    const ui = render(<MarketplaceCollectionsRoute />);
+    fireEvent.press(await ui.findByText('Garden kit'));
+    fireEvent.press(await ui.findByText('collections.delete'));
+
+    await waitFor(() => expect(deleteMarketplaceCollection).toHaveBeenCalledWith(1));
+    expect(await ui.findByText('Saved searches')).toBeTruthy();
+  });
+
+  it('names the row in the buttons under it', async () => {
+    jest.mocked(getMarketplaceCollectionItems).mockResolvedValue({ data: [item(1)] } as never);
+    const ui = render(<MarketplaceCollectionsRoute />);
+    fireEvent.press(await ui.findByText('Garden kit'));
+    expect(await ui.findByLabelText('collections.removeItem: Item 1')).toBeTruthy();
+    fireEvent.press(ui.getByLabelText('Back'));
+    fireEvent.press(await ui.findByText('Saved searches'));
+    expect(await ui.findByLabelText('Run search: Drills under 50')).toBeTruthy();
+    expect(ui.getByLabelText('Delete: Drills under 50')).toBeTruthy();
+  });
+
+  /** Finding 129: one failure emptied both lists. */
+  it('keeps the collections when the saved searches fail, and says so on their own tab', async () => {
+    jest.mocked(getMarketplaceSavedSearches).mockRejectedValue(new ApiResponseError(429, 'Slow down'));
+    const ui = render(<MarketplaceCollectionsRoute />);
+
+    expect(await ui.findByText('Garden kit')).toBeTruthy();
+    fireEvent.press(ui.getByText('Saved searches'));
+    expect(await ui.findByTestId('marketplace-collections-error')).toBeTruthy();
+    expect(ui.queryByText('No saved searches yet')).toBeNull();
+    fireEvent.press(ui.getByText('Retry'));
+    await waitFor(() => expect(getMarketplaceSavedSearches).toHaveBeenCalledTimes(2));
+  });
+
+  it('does not call a collection empty when its items could not be loaded', async () => {
+    jest.mocked(getMarketplaceCollectionItems).mockRejectedValueOnce(new Error('offline'));
+    const ui = render(<MarketplaceCollectionsRoute />);
+    fireEvent.press(await ui.findByText('Garden kit'));
+
+    expect(await ui.findByTestId('marketplace-collection-error')).toBeTruthy();
+    expect(ui.queryByText('collections.emptyItems')).toBeNull();
+    fireEvent.press(ui.getByText('Retry'));
+    expect(await ui.findByText('collections.emptyItems')).toBeTruthy();
+  });
+
+  /** Finding 130: a collection made while looking at an item was missing on the way back. */
+  it('asks again when the member comes back', async () => {
+    const ui = render(<MarketplaceCollectionsRoute />);
+    await ui.findByText('Garden kit');
+    act(() => mockFocus?.());
+    act(() => mockFocus?.());
+    await waitFor(() => expect(getMarketplaceCollections).toHaveBeenCalledTimes(2));
   });
 });

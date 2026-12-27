@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { ApiResponseError } from '@/lib/api/client';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 
 let mockAuthState: {
   isAuthenticated: boolean;
@@ -15,6 +15,7 @@ let mockAuthState: {
   isLoading: false,
 };
 let mockParams: Record<string, string> = {};
+let mockMessagingOn = true;
 
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
@@ -36,9 +37,7 @@ jest.mock('react-i18next', () => ({
         'orders.paymentTakenHint': 'We are still confirming it.',
         'orders.paymentCancelledTitle': 'Payment cancelled',
         'orders.paymentCancelledHint': 'Still unpaid.',
-        'orders.eyebrow': 'Marketplace orders',
         'orders.title': 'Orders',
-        'orders.subtitle': 'Track purchases and sales from marketplace checkout.',
         'orders.purchases': 'Purchases',
         'orders.sales': 'Sales',
         'orders.signInTitle': 'Sign in to view marketplace orders',
@@ -47,8 +46,6 @@ jest.mock('react-i18next', () => ({
         'orders.tabs.active': 'Active',
         'orders.tabs.completed': 'Completed',
         'orders.tabs.cancelled': 'Closed',
-        'orders.empty': 'No orders yet',
-        'orders.emptyHint': 'Marketplace purchases and sales will appear here.',
         'orders.sellerLabel': 'Seller',
         'orders.buyerLabel': 'Buyer',
         'orders.deliveryOffers': 'Delivery offers',
@@ -57,15 +54,10 @@ jest.mock('react-i18next', () => ({
         'orders.paymentMerchantDisplayName': 'Project NEXUS marketplace',
         'orders.paymentCompleteTitle': 'Payment complete',
         'orders.paymentCompleteHint': 'Your order is paid. The seller can now prepare it.',
-        'orders.awaitingPayment': 'Awaiting payment',
         'orders.paymentStartedTitle': 'Payment started',
         'orders.paymentClientSecretHint': 'The payment is ready. Complete checkout from the secure payment sheet or web checkout.',
         'orders.paymentSheetFailed': 'The secure payment sheet could not be opened. Try again from Orders.',
-        'orders.awaitingConfirmation': 'Awaiting buyer confirmation',
-        'orders.awaitingCompletion': 'Awaiting completion',
-        'orders.saleCompleted': 'Sale completed',
         'orders.buyerRated': 'Buyer rated',
-        'orders.disputeOpen': 'Dispute open',
         'orders.rate': 'Rate order',
         'orders.rated': 'Rated',
         'orders.deliveryOffersTitle': 'Community delivery',
@@ -77,25 +69,35 @@ jest.mock('react-i18next', () => ({
         'orders.status.shipped': 'Shipped',
         'orders.status.delivered': 'Delivered',
         'orders.status.completed': 'Completed',
-        'orders.status.disputed': 'Disputed',
+        'orders.status.disputed': 'Problem reported',
         'orders.status.unknown': 'Unknown status',
         'orders.deliveryStatus.pending': 'Pending',
         'orders.statusHint.purchases.pending_payment': 'Payment is not complete yet. Continue checkout to keep this purchase moving.',
         'orders.statusHint.purchases.paid': 'Payment is complete. The seller can now prepare the order.',
-        'orders.statusHint.purchases.delivered': 'Delivery is confirmed. You can rate this order now.',
+        'orders.statusHint.purchases.delivered': 'You have it. You can rate it once the order completes.',
         'orders.statusHint.purchases.completed': 'This purchase is complete. You can still review the order details.',
         'orders.statusHint.sales.pending_payment': 'The buyer still needs to finish payment before you ship.',
         'orders.statusHint.sales.paid': 'Payment is complete. Mark the order shipped when it is ready.',
         'orders.statusHint.sales.shipped': 'The order is on its way. Wait for the buyer to confirm delivery.',
         'orders.statusHint.sales.delivered': 'Delivery is confirmed. The order will complete after review or auto-completion.',
         'orders.statusHint.sales.completed': 'This sale is complete.',
-        'orders.statusHint.sales.disputed': 'A dispute is open on this sale.',
+        'orders.statusHint.sales.disputed': 'A problem was reported.',
+        'orders.dispute': 'Report a problem',
+        'orders.cancel': 'Cancel order',
+        'orders.markShipped': 'Mark shipped',
+        'orders.message': 'Message',
+        'orders.collect.cancel': 'Cancel claim',
+        'orders.collect.markCollected': 'Mark as collected',
+        'orders.collect.showCode': 'Show pickup code',
+        'orders.collect.scanCode': 'Scan pickup code',
+        'orders.collect.status.reserved': 'Reserved',
+        'orders.track': 'Track',
+        'common.free': 'Free',
         'orders.statusHint.unknown': 'This order is in a status the app does not recognise yet.',
         'actions.view': 'View',
         'auth:login.submit': 'Sign in',
       };
       if (key === 'orders.number') return `Order ${String(opts?.number ?? '')}`;
-      if (key === 'orders.date') return String(opts?.date ?? '');
       if (key === 'orders.deliveryTimeCredits') return `${String(opts?.count ?? '')} time credits`;
       if (key === 'orders.totalTimeCredits') {
         return Number(opts?.count) === 1
@@ -103,6 +105,8 @@ jest.mock('react-i18next', () => ({
           : `${String(opts?.count ?? '')} time credits`;
       }
       if (key === 'orders.deliveryEstimate') return `${String(opts?.count ?? '')} minutes`;
+      if (key.startsWith('orders.helper.')) return `${key} ${String(opts?.name)} ${String(opts?.credits)}`;
+      if (key.startsWith('orders.collect.') && opts?.name) return `${key} ${String(opts.name)}${opts.time ? ` ${String(opts.time)}` : ''}`;
       return map[key] ?? key;
     },
     i18n: { language: 'en' },
@@ -111,7 +115,7 @@ jest.mock('react-i18next', () => ({
 
 jest.mock('@/lib/hooks/useTenant', () => ({
   usePrimaryColor: () => '#6366f1',
-  useTenant: () => ({ tenant: { currency: 'EUR', slug: 'hour-timebank' } }),
+  useTenant: () => ({ tenant: { currency: 'EUR', slug: 'hour-timebank' }, hasModule: () => mockMessagingOn, hasFeature: () => true }),
 }));
 
 jest.mock('@/lib/hooks/useAuth', () => ({
@@ -148,6 +152,7 @@ jest.mock('@/lib/utils/resolveImageUrl', () => ({
 
 jest.mock('@/lib/api/marketplace', () => ({
   acceptMarketplaceDeliveryOffer: jest.fn(),
+  cancelMarketplaceDeliveryOffer: jest.fn(),
   cancelMarketplaceOrder: jest.fn(),
   confirmMarketplacePayment: jest.fn(),
   confirmMarketplaceDeliveryOffer: jest.fn(),
@@ -198,16 +203,24 @@ jest.mock('@/components/ui/AppToast', () => {
 });
 
 import MarketplaceOrdersRoute from './marketplace-orders';
+import { router, useFocusEffect } from 'expo-router';
 import { useAppToast } from '@/components/ui/AppToast';
 import {
   acceptMarketplaceDeliveryOffer,
+  cancelMarketplaceDeliveryOffer,
+  confirmMarketplaceDeliveryOffer,
   confirmMarketplaceOrderDelivery,
+  disputeMarketplaceOrder,
+  shipMarketplaceOrder,
   confirmMarketplacePayment,
   createMarketplacePaymentIntent,
   getMarketplaceDeliveryOffers,
   getMarketplaceOrder,
   getMarketplaceOrders,
+  marketplaceHasMore,
+  marketplaceNextCursor,
 } from '@/lib/api/marketplace';
+import { markMarketplaceStale } from '@/lib/marketplace/marketplaceChanges';
 import { presentMarketplacePayment } from '@/lib/payments/marketplacePayment';
 
 describe('MarketplaceOrdersRoute', () => {
@@ -220,6 +233,7 @@ describe('MarketplaceOrdersRoute', () => {
       isLoading: false,
     };
     mockParams = {};
+    mockMessagingOn = true;
     (getMarketplaceOrders as jest.Mock).mockResolvedValue({
       data: [],
       meta: { cursor: null, has_more: false },
@@ -244,7 +258,7 @@ describe('MarketplaceOrdersRoute', () => {
       expect(getMarketplaceOrders).toHaveBeenCalledWith(
         'purchases',
         null,
-        'pending_payment,paid,processing,shipped',
+        'pending_payment,paid,processing,shipped,disputed',
       );
     });
 
@@ -344,7 +358,7 @@ describe('MarketplaceOrdersRoute', () => {
             id: 71,
             title: 'Paid order lamp',
             image: null,
-            delivery_method: 'pickup',
+            delivery_method: 'shipping',
           },
           seller: { id: 2, name: 'Pat Seller', avatar_url: null },
         },
@@ -519,7 +533,7 @@ describe('MarketplaceOrdersRoute', () => {
     unmount();
   });
 
-  it('shows rating actions for delivered purchases until the buyer has rated', async () => {
+  it('offers a rating only once the order has completed, and not twice', async () => {
     (getMarketplaceOrders as jest.Mock).mockResolvedValueOnce({
       data: [
         {
@@ -558,19 +572,34 @@ describe('MarketplaceOrdersRoute', () => {
           seller: { id: 3, name: 'Sam Seller', avatar_url: null },
           ratings: [{ id: 10, rater_role: 'buyer', rating: 5 }],
         },
+        {
+          id: 45,
+          order_number: 'MKT-000045',
+          quantity: 1,
+          unit_price: 5,
+          total_price: 5,
+          currency: 'EUR',
+          status: 'completed',
+          created_at: '2026-05-24T10:00:00Z',
+          listing: { id: 75, title: 'Unrated stool', image: null, delivery_method: 'pickup' },
+          seller: { id: 3, name: 'Sam Seller', avatar_url: null },
+          ratings: [],
+        },
       ],
       meta: { cursor: null, has_more: false },
     });
 
-    const { getByText, getAllByText, unmount } = render(<MarketplaceOrdersRoute />);
+    const { getByText, getAllByText, getByTestId, unmount } = render(<MarketplaceOrdersRoute />);
 
     await waitFor(() => {
       expect(getByText('Delivered basket')).toBeTruthy();
       expect(getByText('Rated chair')).toBeTruthy();
     });
 
-    expect(getByText('Delivery is confirmed. You can rate this order now.')).toBeTruthy();
+    expect(getByText('You have it. You can rate it once the order completes.')).toBeTruthy();
+    // The server refuses a rating on an order that is only delivered.
     expect(getAllByText('Rate order')).toHaveLength(1);
+    expect(within(getByTestId('marketplace-order-card-45')).getByText('Rate order')).toBeTruthy();
     expect(getByText('Rated')).toBeTruthy();
     unmount();
   });
@@ -776,10 +805,10 @@ describe('MarketplaceOrdersRoute', () => {
       expect(getByText('Pending seller sale')).toBeTruthy();
     });
 
-    expect(getByText('Awaiting payment')).toBeTruthy();
-    expect(getByText('Awaiting buyer confirmation')).toBeTruthy();
-    expect(getByText('Awaiting completion')).toBeTruthy();
-    expect(getByText('Dispute open')).toBeTruthy();
+    // What is going on is said once, in the sentence, and not again on a dead button.
+    expect(getByText('The buyer still needs to finish payment before you ship.')).toBeTruthy();
+    expect(getByText('The order is on its way. Wait for the buyer to confirm delivery.')).toBeTruthy();
+    expect(getByText('Problem reported')).toBeTruthy();
     expect(getByText('Buyer rated')).toBeTruthy();
     unmount();
   });
@@ -959,14 +988,16 @@ describe('MarketplaceOrdersRoute', () => {
     (getMarketplaceOrders as jest.Mock).mockResolvedValue({ data: [order], meta: { cursor: null, has_more: false } });
     (getMarketplaceDeliveryOffers as jest.Mock)
       .mockResolvedValueOnce({ data: [offer] })
-      .mockResolvedValueOnce({ data: [{ ...offer, status: 'accepted' }] });
+      .mockResolvedValue({ data: [{ ...offer, status: 'accepted' }] });
     jest.mocked(acceptMarketplaceDeliveryOffer).mockRejectedValueOnce(new ApiResponseError(0, 'Network request failed'));
     const ui = render(<MarketplaceOrdersRoute />);
 
     fireEvent.press(await ui.findByText('Delivery offers'));
     fireEvent.press(await ui.findByText('Accept offer'));
+    fireEvent.press(ui.getByTestId('marketplace-helper-accept'));
 
-    await waitFor(() => expect(getMarketplaceDeliveryOffers).toHaveBeenCalledTimes(2));
+    // Once to check whether the lost answer had arrived, once to show the new state.
+    await waitFor(() => expect(getMarketplaceDeliveryOffers).toHaveBeenCalledTimes(3));
     expect(acceptMarketplaceDeliveryOffer).toHaveBeenCalledWith(34, 77);
     expect(showToast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' }));
   });
@@ -1005,5 +1036,300 @@ describe('MarketplaceOrdersRoute', () => {
     expect(queryByText('orders.status.awaiting_seller_review')).toBeNull();
     expect(queryByText('awaiting_seller_review')).toBeNull();
     unmount();
+  });
+
+  // One order as the server sends it; each test says what is different about it.
+  const anOrder = (over: Record<string, unknown> = {}) => ({
+    id: 70,
+    order_number: 'MKT-000070',
+    quantity: 1,
+    unit_price: 20,
+    total_price: 20,
+    currency: 'EUR',
+    status: 'paid',
+    payment_method: 'cash',
+    given_away: false,
+    pickup: null,
+    can_report_problem: true,
+    ratings: [],
+    created_at: '2026-12-20T10:00:00Z',
+    listing: { id: 170, title: 'Oak table', status: 'sold', image: null, delivery_method: 'shipping' },
+    seller: { id: 2, name: 'Maureen', avatar_url: null },
+    buyer: { id: 3, name: 'Bo', avatar_url: null },
+    ...over,
+  });
+  const free = {
+    unit_price: 0,
+    total_price: 0,
+    payment_method: 'free',
+    given_away: true,
+    listing: { id: 170, title: 'Free sofa', status: 'sold', image: null, delivery_method: 'pickup' },
+  };
+  const show = (...orders: Record<string, unknown>[]) => (getMarketplaceOrders as jest.Mock)
+    .mockResolvedValue({ data: orders, meta: { cursor: null, has_more: false } });
+
+  /** Finding 36: a claimed sofa read "Paid €0.00", "Waiting for shipment", "Cancel order". */
+  it('speaks of claiming and collecting a free item, with a message to the giver', async () => {
+    show(anOrder(free));
+    const ui = render(<MarketplaceOrdersRoute />);
+
+    expect(await ui.findByText('orders.collect.reserved.purchases Maureen')).toBeTruthy();
+    expect(ui.getByText('Reserved')).toBeTruthy();
+    expect(ui.getByText('Free')).toBeTruthy();
+    expect(ui.getByText('Mark as collected')).toBeTruthy();
+    expect(ui.getByText('Cancel claim')).toBeTruthy();
+    for (const word of ['Paid', '€0.00', 'Waiting for shipment', 'Cancel order']) expect(ui.queryByText(word)).toBeNull();
+
+    fireEvent.press(ui.getByTestId('marketplace-order-message-70'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/(modals)/thread',
+      params: { recipientId: '2', context_type: 'marketplace', context_id: '170' },
+    });
+  });
+
+  it('gives the giver the same words, a message, and "Mark as collected" instead of "Mark shipped"', async () => {
+    mockParams = { mode: 'sales' };
+    show(anOrder(free));
+    (shipMarketplaceOrder as jest.Mock).mockResolvedValue({ data: {} });
+    const ui = render(<MarketplaceOrdersRoute />);
+
+    expect(await ui.findByText('orders.collect.reserved.sales Bo')).toBeTruthy();
+    expect(ui.queryByText('Mark shipped')).toBeNull();
+    expect(ui.getByTestId('marketplace-order-message-70')).toBeTruthy();
+
+    fireEvent.press(ui.getByText('Mark as collected'));
+    fireEvent.press(ui.getByTestId('marketplace-confirm-handed-over'));
+    await waitFor(() => expect(shipMarketplaceOrder).toHaveBeenCalledWith(70, { tracking_number: null, tracking_url: null }));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith({ title: 'orders.collect.markedCollected', variant: 'success' }));
+  });
+
+  it('says to arrange it in person where messaging is off', async () => {
+    mockMessagingOn = false;
+    show(anOrder(free));
+    const ui = render(<MarketplaceOrdersRoute />);
+
+    expect(await ui.findByText('orders.collect.reservedOnly.purchases Maureen messaging.inPerson')).toBeTruthy();
+    expect(ui.queryByTestId('marketplace-order-message-70')).toBeNull();
+  });
+
+  /** Finding 119: a booked collection had no time and no way to the code. */
+  it('gives the booked collection time and leads the buyer to the code and the seller to the scanner', async () => {
+    const booked = anOrder({
+      shipping_method: 'pickup',
+      pickup: { reservation_id: 5, status: 'reserved', slot_start: '2026-12-28T10:00:00Z', slot_end: '2026-12-28T11:00:00Z', picked_up_at: null },
+    });
+    show(booked);
+    const ui = render(<MarketplaceOrdersRoute />);
+
+    expect(await ui.findByText(/orders\.collect\.booked\.purchases Maureen .*2026/)).toBeTruthy();
+    fireEvent.press(ui.getByText('Show pickup code'));
+    expect(router.push).toHaveBeenCalledWith('/(modals)/marketplace-pickups');
+
+    fireEvent.press(ui.getByText('Sales'));
+    fireEvent.press(await ui.findByText('Scan pickup code'));
+    expect(router.push).toHaveBeenCalledWith('/(modals)/marketplace-pickup-scan');
+  });
+
+  /** Finding 115: the server only cancels a paid order when nothing was paid. */
+  it('does not offer to cancel an order that has been paid for', async () => {
+    show(anOrder(), anOrder({ id: 71, status: 'pending_payment' }));
+    const ui = render(<MarketplaceOrdersRoute />);
+
+    const paid = within(await ui.findByTestId('marketplace-order-card-70'));
+    expect(paid.queryByText('Cancel order')).toBeNull();
+    expect(paid.getByText('Report a problem')).toBeTruthy();
+    expect(within(ui.getByTestId('marketplace-order-card-71')).getByText('Cancel order')).toBeTruthy();
+  });
+
+  /** Finding 118. */
+  it('hides "Report a problem" once the server says it cannot be used', async () => {
+    show(anOrder({ can_report_problem: false }));
+    const ui = render(<MarketplaceOrdersRoute />);
+
+    await ui.findByText('Oak table');
+    expect(ui.queryByText('Report a problem')).toBeNull();
+  });
+
+  it('confirms that a report has been sent', async () => {
+    show(anOrder());
+    (disputeMarketplaceOrder as jest.Mock).mockResolvedValue({ data: {} });
+    const ui = render(<MarketplaceOrdersRoute />);
+
+    fireEvent.press(await ui.findByText('Report a problem'));
+    fireEvent.changeText(ui.getByPlaceholderText('orders.disputeDescriptionPlaceholder'), 'It never came');
+    fireEvent.press(ui.getByText('orders.submitDispute'));
+    await waitFor(() => expect(disputeMarketplaceOrder).toHaveBeenCalledWith(70, { reason: 'not_received', description: 'It never came' }));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith({ title: 'orders.done.reported', variant: 'success' }));
+  });
+
+  /** Finding 120. */
+  it('shows the seller where to send the item, and never the buyer', async () => {
+    const posted = anOrder({
+      shipping_method: 'shipping',
+      delivery_address: { name: 'Bo', line1: '1 Test Street', city: 'Testville', postcode: 'T1 1TT' },
+      delivery_notes: 'Leave with a neighbour',
+    });
+    show(posted);
+    const ui = render(<MarketplaceOrdersRoute />);
+    await ui.findByText('Oak table');
+    expect(ui.queryByTestId('marketplace-order-address-70')).toBeNull();
+
+    fireEvent.press(ui.getByText('Sales'));
+    expect(await ui.findByText('Bo\n1 Test Street\nTestville\nT1 1TT')).toBeTruthy();
+    expect(ui.getByText('Leave with a neighbour')).toBeTruthy();
+  });
+
+  /** Finding 146. */
+  it('offers Track whenever there is a link, also without a number', async () => {
+    show(anOrder({ status: 'shipped', tracking_number: null, tracking_url: 'https://track.example/1' }));
+    const ui = render(<MarketplaceOrdersRoute />);
+    expect(await ui.findByText('Track')).toBeTruthy();
+  });
+
+  /** Finding 140. */
+  it('lets go of the order a link opened when another list is chosen, and asks again after an action', async () => {
+    mockParams = { order_id: '99' };
+    const linked = anOrder({ id: 99, status: 'shipped', listing: { id: 199, title: 'Linked chair', status: 'sold', image: null, delivery_method: 'shipping' } });
+    (getMarketplaceOrder as jest.Mock).mockResolvedValue({ data: linked });
+    (confirmMarketplaceOrderDelivery as jest.Mock).mockResolvedValue({ data: {} });
+    const ui = render(<MarketplaceOrdersRoute />);
+
+    fireEvent.press(await ui.findByText('Confirm delivery'));
+    fireEvent.press(ui.getByTestId('marketplace-confirm-delivery'));
+    await waitFor(() => expect(getMarketplaceOrder).toHaveBeenCalledTimes(2));
+
+    fireEvent.press(ui.getByText('Sales'));
+    await waitFor(() => expect(ui.queryByText('Linked chair')).toBeNull());
+  });
+
+  it('says when the order a link asked for could not be opened', async () => {
+    mockParams = { order_id: '99' };
+    (getMarketplaceOrder as jest.Mock).mockRejectedValue(new ApiResponseError(404, 'Not found'));
+    const ui = render(<MarketplaceOrdersRoute />);
+    expect(await ui.findByTestId('marketplace-order-pinned-error')).toBeTruthy();
+  });
+
+  it('shows a failure to load as a failure, not as an empty list', async () => {
+    (getMarketplaceOrders as jest.Mock).mockRejectedValue(new ApiResponseError(429, 'boom'));
+    const ui = render(<MarketplaceOrdersRoute />);
+    expect(await ui.findByTestId('marketplace-orders-error')).toBeTruthy();
+    expect(ui.queryByText('orders.none.purchases')).toBeNull();
+  });
+
+  const helper = (id: number, status: string) => ({
+    id, order_id: 70, deliverer_id: id, time_credits: 3, estimated_minutes: null, notes: null, status,
+    deliverer: { id, name: `Helper ${id}`, avatar_url: null, is_verified: false },
+  });
+  const byMembers = { id: 70, listing: { id: 170, title: 'Oak table', status: 'sold', image: null, delivery_method: 'community_delivery' } };
+
+  /** Finding M7: each accepted helper is paid. */
+  it.each(['accepted', 'completed'])('offers no second helper once one is %s', async (status) => {
+    show(anOrder(byMembers));
+    (getMarketplaceDeliveryOffers as jest.Mock).mockResolvedValue({ data: [helper(1, status), helper(2, 'pending')] });
+    const ui = render(<MarketplaceOrdersRoute />);
+    fireEvent.press(await ui.findByText('Delivery offers'));
+    expect(await ui.findByText('Helper 2')).toBeTruthy();
+    expect(ui.queryByText('Accept offer')).toBeNull();
+  });
+
+  /** Finding M8: the credits went on one tap, on a button that had just taken the place of "Accept". */
+  it('names the helper and the credits, and waits for a yes, before it accepts or pays', async () => {
+    show(anOrder(byMembers));
+    (getMarketplaceDeliveryOffers as jest.Mock)
+      .mockResolvedValueOnce({ data: [helper(1, 'pending')] })
+      .mockResolvedValue({ data: [helper(1, 'accepted')] });
+    jest.mocked(acceptMarketplaceDeliveryOffer).mockResolvedValue({ data: {} } as never);
+    jest.mocked(confirmMarketplaceDeliveryOffer).mockResolvedValue({ data: {} } as never);
+    const ui = render(<MarketplaceOrdersRoute />);
+    fireEvent.press(await ui.findByText('Delivery offers'));
+
+    fireEvent.press(await ui.findByText('Accept offer'));
+    expect(ui.getByText('orders.helper.acceptMessage Helper 1 3 time credits')).toBeTruthy();
+    expect(acceptMarketplaceDeliveryOffer).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(ui.getByTestId('marketplace-helper-accept')); });
+    expect(acceptMarketplaceDeliveryOffer).toHaveBeenCalledWith(70, 1);
+
+    fireEvent.press(await ui.findByText('orders.confirmDeliveryOffer'));
+    expect(ui.getByText('orders.helper.payMessage Helper 1 3 time credits')).toBeTruthy();
+    expect(confirmMarketplaceDeliveryOffer).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(ui.getByTestId('marketplace-helper-confirm')); });
+    expect(confirmMarketplaceDeliveryOffer).toHaveBeenCalledWith(70, 1);
+  });
+
+  /** A chosen helper who dropped out could not be replaced. */
+  it('lets the buyer choose somebody else, after asking', async () => {
+    show(anOrder(byMembers));
+    (getMarketplaceDeliveryOffers as jest.Mock).mockResolvedValue({ data: [helper(1, 'accepted')] });
+    jest.mocked(cancelMarketplaceDeliveryOffer).mockResolvedValue({ data: { status: 'cancelled' } } as never);
+    const ui = render(<MarketplaceOrdersRoute />);
+    fireEvent.press(await ui.findByText('Delivery offers'));
+
+    fireEvent.press(await ui.findByTestId('marketplace-helper-change-1'));
+    expect(ui.getByText('orders.helper.cancelMessage Helper 1 3 time credits')).toBeTruthy();
+    expect(cancelMarketplaceDeliveryOffer).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(ui.getByTestId('marketplace-helper-cancel')); });
+    expect(cancelMarketplaceDeliveryOffer).toHaveBeenCalledWith(70, 1);
+  });
+
+  it('leaves only the payment once the item has been delivered', async () => {
+    show(anOrder({ ...byMembers, status: 'delivered' }));
+    (getMarketplaceDeliveryOffers as jest.Mock).mockResolvedValue({ data: [helper(1, 'accepted')] });
+    const ui = render(<MarketplaceOrdersRoute />);
+    fireEvent.press(await ui.findByText('Delivery offers'));
+    expect(await ui.findByText('orders.confirmDeliveryOffer')).toBeTruthy();
+    expect(ui.queryByTestId('marketplace-helper-change-1')).toBeNull();
+  });
+
+  /** Finding M15: the server takes whole web addresses only. */
+  it('completes a tracking link typed without https, and says so when it is no web address', async () => {
+    mockParams = { mode: 'sales' };
+    show(anOrder());
+    jest.mocked(shipMarketplaceOrder).mockResolvedValue({ data: {} } as never);
+    const ui = render(<MarketplaceOrdersRoute />);
+    fireEvent.press(await ui.findByText('Mark shipped'));
+    expect(ui.getByPlaceholderText('orders.trackingNumberPlaceholder').props.maxLength).toBe(255);
+    const link = ui.getByPlaceholderText('orders.trackingUrlPlaceholder');
+    expect(link.props.maxLength).toBe(500);
+
+    for (const wrong of ['ask me for it', 'javascript:alert(1)', 'AB123']) {
+      fireEvent.changeText(link, wrong);
+      fireEvent.press(ui.getByText('orders.confirmShipped'));
+      expect(ui.getByText('orders.trackingUrlInvalid')).toBeTruthy();
+    }
+    expect(shipMarketplaceOrder).not.toHaveBeenCalled();
+
+    fireEvent.changeText(link, ' www.post.example/track/123 ');
+    await act(async () => { fireEvent.press(ui.getByText('orders.confirmShipped')); });
+    expect(shipMarketplaceOrder).toHaveBeenCalledWith(70, { tracking_number: null, tracking_url: 'https://www.post.example/track/123' });
+  });
+
+  /** Finding L5: every return went back to the first page and took the order away. */
+  it('keeps the member’s place on return, brings the order they used up to date, and starts again only after a change', async () => {
+    const second = anOrder({ id: 71, listing: { id: 171, title: 'Second page chair', status: 'sold', image: null, delivery_method: 'pickup' } });
+    jest.mocked(marketplaceHasMore).mockReturnValueOnce(true);
+    jest.mocked(marketplaceNextCursor).mockReturnValueOnce('b');
+    (getMarketplaceOrders as jest.Mock).mockImplementation(async (_mode, cursor) => ({ data: [cursor ? second : anOrder()] }));
+    const ui = render(<MarketplaceOrdersRoute />);
+    // Every return runs what the page last asked for; the top bar and the sheets ask too.
+    const comeBack = () => act(async () => {
+      const effects = jest.mocked(useFocusEffect).mock.calls.map(([effect]) => effect);
+      effects.filter((effect) => String(effect).includes('visited')).at(-1)!();
+    });
+    await comeBack();
+    fireEvent.press(await ui.findByText('common:buttons.loadMore'));
+    expect(await ui.findByText('Second page chair')).toBeTruthy();
+    const asked = jest.mocked(getMarketplaceOrders).mock.calls.length;
+
+    (getMarketplaceOrder as jest.Mock).mockResolvedValue({ data: { ...second, status: 'completed' } });
+    fireEvent.press(ui.getByTestId('marketplace-order-message-71'));
+    await comeBack();
+    expect(getMarketplaceOrders).toHaveBeenCalledTimes(asked);
+    expect(getMarketplaceOrder).toHaveBeenCalledWith(71);
+    expect(within(ui.getByTestId('marketplace-order-card-71')).getByText('Rate order')).toBeTruthy();
+
+    markMarketplaceStale();
+    await comeBack();
+    expect(getMarketplaceOrders).toHaveBeenCalledTimes(asked + 1);
+    expect(getMarketplaceOrders).toHaveBeenLastCalledWith('purchases', null, null);
   });
 });

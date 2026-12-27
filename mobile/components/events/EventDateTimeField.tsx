@@ -28,13 +28,15 @@ function toPickerDate(value: string): Date {
  * clock on the wall of the venue says (`YYYY-MM-DDTHH:mm`, or `YYYY-MM-DD` for a whole
  * day); which instant that is depends on the event's time zone and is worked out on saving.
  */
-export default function EventDateTimeField({ dateLabel, timeLabel, value, startFrom, dateOnly = false, firstDay, disabled = false, error, onChange, testID }: {
-  dateLabel: string;
+export default function EventDateTimeField({ dateLabel, timeLabel, value, startFrom, dateOnly = false, timeOnly = false, firstDay, disabled = false, error, onChange, testID }: {
+  dateLabel?: string;
   timeLabel?: string;
   value: string;
   /** Where the picker opens while nothing is chosen yet. */
   startFrom?: string;
   dateOnly?: boolean;
+  /** Shows the time alone; the day in the value stays as it is. */
+  timeOnly?: boolean;
   /** Earliest day on offer, `YYYY-MM-DD`. */
   firstDay?: string;
   disabled?: boolean;
@@ -61,7 +63,7 @@ export default function EventDateTimeField({ dateLabel, timeLabel, value, startF
     time: value ? current.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) : t('create.notSet'),
   };
   const parts: { part: Part; label: string; icon: 'calendar-outline' | 'time-outline' }[] = [
-    { part: 'date', label: dateLabel, icon: 'calendar-outline' },
+    ...(timeOnly ? [] : [{ part: 'date' as const, label: dateLabel ?? '', icon: 'calendar-outline' as const }]),
     ...(dateOnly ? [] : [{ part: 'time' as const, label: timeLabel ?? '', icon: 'time-outline' as const }]),
   ];
 

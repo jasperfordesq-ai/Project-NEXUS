@@ -2,11 +2,11 @@
   "generated_by": "mobile/scripts/refresh-laravel-route-inventory.mjs",
   "source": "docker exec nexus-php-app php artisan route:list --json",
   "note": "Authoritative list of the API routes Laravel actually registers. openapi.json is a partial, hand-curated contract (862 of these paths at the time of writing) and is therefore NOT a safe source for drift detection.",
-  "total_registered_routes": 2933,
-  "api_route_rows": 2898,
-  "distinct_api_paths": 2422,
+  "total_registered_routes": 2938,
+  "api_route_rows": 2903,
+  "distinct_api_paths": 2427,
   "route_source_fingerprint": {
-    "digest": "b133c6da0b261cac8960fd277dd95b4bbf54d1a8ac7a6aea0038c20a447230bf",
+    "digest": "1cdd5196f442522a15f86439a2a5e5a22c6867cb22dcd80d2a961f7120afa6bf",
     "files": [
       {
         "file": "routes/api-marketplace-admin.php",
@@ -18,7 +18,7 @@
       },
       {
         "file": "routes/api.php",
-        "sha256": "3f87e842fb13deee8a14ca4655816afc0bb9e9af7a6b19cb1bb02e9370f900fd"
+        "sha256": "0413884e26c0948f9878a67089272a23da306c74be6fa9a347807047eb498426"
       },
       {
         "file": "routes/channels.php",
@@ -6026,6 +6026,9 @@
     "/api/v2/marketplace/listings/{id}/images/{imageId}": [
       "DELETE"
     ],
+    "/api/v2/marketplace/listings/{id}/mark-gone": [
+      "POST"
+    ],
     "/api/v2/marketplace/listings/{id}/offers": [
       "GET",
       "POST"
@@ -6123,6 +6126,9 @@
     "/api/v2/marketplace/orders/{orderId}/delivery-offers/{delivererId}/accept": [
       "PUT"
     ],
+    "/api/v2/marketplace/orders/{orderId}/delivery-offers/{delivererId}/cancel": [
+      "PUT"
+    ],
     "/api/v2/marketplace/orders/{orderId}/delivery-offers/{delivererId}/confirm": [
       "PUT"
     ],
@@ -6186,6 +6192,9 @@
     "/api/v2/marketplace/seller/payouts": [
       "GET"
     ],
+    "/api/v2/marketplace/seller/pickup-bookings": [
+      "GET"
+    ],
     "/api/v2/marketplace/seller/pickup-scan": [
       "POST"
     ],
@@ -6214,7 +6223,13 @@
     "/api/v2/marketplace/sellers/{id}/listings": [
       "GET"
     ],
+    "/api/v2/marketplace/sellers/{id}/ratings": [
+      "GET"
+    ],
     "/api/v2/marketplace/sellers/{id}/shipping-options": [
+      "GET"
+    ],
+    "/api/v2/marketplace/settings": [
       "GET"
     ],
     "/api/v2/marketplace/webhooks/stripe": [

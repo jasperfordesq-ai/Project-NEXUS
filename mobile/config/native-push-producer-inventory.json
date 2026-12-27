@@ -2327,7 +2327,7 @@
             "title_expression": null,
             "body_expression": "__('svc_notifications.marketplace_payout.onboarding_complete_bell')",
             "type_expression": "marketplace_payout",
-            "link_expression": "/marketplace/seller/dashboard",
+            "link_expression": "/marketplace/seller/onboard",
             "data_expression": null
         },
         {

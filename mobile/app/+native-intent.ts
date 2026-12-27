@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
+
 import { isSignedOutOnlyLink } from '@/lib/navigation/authRedirect';
 import { runningLinkOwner } from '@/lib/navigation/runningLinkOwner';
-
 import { isCommunitySlug } from '@/lib/tenancy/communitySlug';
 import { isNativeWebHost } from '@/lib/utils/safeExternalLink';
 
@@ -141,10 +141,6 @@ export function isBrowserOnlyPath(rawPath: string | null): boolean {
   const segments = pathname.split('/').filter(Boolean).map(decodeURIComponent);
   if (segments.length === 0) return false;
   if (BROWSER_ONLY_PATHS.has(segments.join('/'))) return true;
-  // These authenticated member pages do not yet have a native equivalent. Let
-  // ordinary App/Universal Links remain in the browser; push taps fail closed to
-  // the notification centre instead of opening an unrelated native screen.
-  if (segments[0] === 'marketplace' && segments[1] === 'reports') return true;
   // `join/:code` is the Care in Community invite redemption route, which is
   // deliberately absent from both adults-only native apps. Support-action tokens
   // are public, side-effecting linked-account confirmations and must finish on web.
@@ -885,7 +881,12 @@ function shouldRejectNativeLinkInput(rawPath: string | null): boolean {
 function mapMarketplacePath(segments: string[], params: Record<string, string>): string | null {
   const [first, second, third, fourth] = segments;
 
-  if (!first) return appendParams('/(modals)/marketplace', params);
+  if (!first) {
+    const { view, ...rest } = params;
+    return view === 'deliveries'
+      ? appendParams('/(modals)/marketplace-deliveries', rest)
+      : appendParams('/(modals)/marketplace', params);
+  }
 
   if (first === 'seller') {
     if (second === 'dashboard') return appendParams('/(modals)/marketplace-tools', params);
@@ -894,10 +895,13 @@ function mapMarketplacePath(segments: string[], params: Record<string, string>):
       if (third && fourth === 'edit') {
         return appendParams('/(modals)/marketplace-coupon-edit', { ...params, id: third });
       }
-      return appendParams('/(modals)/marketplace-coupons', params);
+      // The seller's own coupons. The list of everybody's is /coupons.
+      return appendParams('/(modals)/marketplace-tools', { ...params, tab: 'coupons' });
     }
-    if (second === 'onboard') return appendParams('/(modals)/marketplace-seller-onboarding', params);
-    if (second === 'onboarding') return appendParams('/(modals)/marketplace-stripe-onboarding', params);
+    // `onboard` is the payment set-up, where Stripe returns with `complete` or `refresh`;
+    // `onboarding` is the shop's own details.
+    if (second === 'onboard') return appendParams('/(modals)/marketplace-stripe-onboarding', params);
+    if (second === 'onboarding') return appendParams('/(modals)/marketplace-merchant-onboarding', params);
     if (second === 'pickup-scan') return appendParams('/(modals)/marketplace-pickup-scan', params);
     if (second === 'pickup-slots') return appendParams('/(modals)/marketplace-pickup-slots', params);
     if (second === 'shipping-options') return appendParams('/(modals)/marketplace-shipping-options', params);
@@ -924,7 +928,8 @@ function mapMarketplacePath(segments: string[], params: Record<string, string>):
   if (first === 'listings' && second && /^\d+$/.test(second)) {
     return appendParams('/(modals)/marketplace-detail', { ...params, id: second });
   }
-  if (first === 'reports') return null;
+  // Kept to the browser until 26 December 2026, when the app had no such page.
+  if (first === 'reports') return appendParams('/(modals)/marketplace-reports', second ? { ...params, id: second } : params);
 
   if (first === 'me' && second === 'pickups') return appendParams('/(modals)/marketplace-pickups', params);
   if (first === 'category' && second) {
@@ -932,7 +937,7 @@ function mapMarketplacePath(segments: string[], params: Record<string, string>):
   }
 
   switch (first) {
-    case 'become-partner': return appendParams('/(modals)/marketplace-become-partner', params);
+    case 'become-partner': return appendParams('/(modals)/marketplace-merchant-onboarding', params);
     case 'collections': return appendParams('/(modals)/marketplace-collections', params);
     case 'free': return appendParams('/(modals)/marketplace-free', params);
     case 'borrow': return appendParams('/(modals)/marketplace-borrow', params);
@@ -942,12 +947,16 @@ function mapMarketplacePath(segments: string[], params: Record<string, string>):
     case 'offers': return appendParams('/(modals)/marketplace-offers', params);
     case 'tools': return appendParams('/(modals)/marketplace-tools', params);
     case 'search': return appendParams('/(modals)/marketplace-search', params);
+    case 'saved': return appendParams('/(modals)/marketplace-saved', params);
     case 'saved-searches': return appendParams('/(modals)/marketplace-collections', { ...params, tab: 'saved' });
     case 'sell': return appendParams('/(modals)/new-marketplace-listing', params);
     default: break;
   }
 
   if (isCreateAlias(first)) return appendParams('/(modals)/new-marketplace-listing', params);
+
+  // A word the app does not know is a page of the website, never an item.
+  if (!/^\d+$/.test(first)) return '/(modals)/marketplace';
 
   // /marketplace/:id and /marketplace/:id/edit
   if (second === 'edit') {

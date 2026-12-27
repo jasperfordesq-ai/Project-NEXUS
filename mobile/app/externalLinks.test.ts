@@ -97,7 +97,7 @@ const APP_BUILT_WEB_URL: Record<string, string> = {
  * (F-301, the same finding at one earlier site).
  */
 const FORMERLY_EXEMPT: Record<string, string> = {
-  'app/(modals)/marketplace-detail.tsx': 'payment.data.checkout_url',
+  'components/marketplace/item/useItemCheckout.ts': 'payment.data.checkout_url',
   'app/(modals)/marketplace-orders.tsx': 'payment.data.checkout_url',
   'app/(modals)/marketplace-stripe-onboarding.tsx': 'the onboarding response url',
   'app/(modals)/verify-identity.tsx': 'data.redirect_url',

@@ -1066,6 +1066,14 @@ function RootNavigator() {
         options={{ ...modalOptions, headerShown: false, title: t('marketplace:advancedSearch.title') }}
       />
       <Stack.Screen
+        name="(modals)/marketplace-saved"
+        options={{ ...modalOptions, headerShown: false, title: t('marketplace:saved.title') }}
+      />
+      <Stack.Screen
+        name="(modals)/marketplace-reports"
+        options={{ ...modalOptions, headerShown: false, title: t('marketplace:actions.reports') }}
+      />
+      <Stack.Screen
         name="(modals)/marketplace-shipping-options"
         options={{ ...modalOptions, headerShown: false, title: t('marketplace:shipping.title') }}
       />

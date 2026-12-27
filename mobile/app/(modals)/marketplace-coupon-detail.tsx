@@ -3,7 +3,8 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { Share, View } from 'react-native';
+import { RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Ionicons } from '@/components/ui/Icon';
@@ -17,21 +18,25 @@ import QRCode from 'react-native-qrcode-svg';
 import AppTopBar from '@/components/ui/AppTopBar';
 import { useAppToast } from '@/components/ui/AppToast';
 import BottomSheet from '@/components/ui/BottomSheet';
+import Door from '@/components/ui/Door';
 import EmptyState from '@/components/ui/EmptyState';
+import ErrorState from '@/components/ui/ErrorState';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import {
   generatePublicMerchantCouponQr,
+  getMarketplaceSeller,
   getPublicMerchantCoupon,
   type MerchantCouponQrPayload,
   type PublicMerchantCoupon,
 } from '@/lib/api/marketplace';
 import { useApi } from '@/lib/hooks/useApi';
+import { couponDiscountLabel, couponTerms } from '@/lib/marketplace/coupons';
 import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
+import { responsiveActionStyle } from '@/lib/layout/responsiveActions';
 import { withAlpha } from '@/lib/utils/color';
 import { dateLocale } from '@/lib/utils/dateLocale';
-import { formatLegacyCouponMinorAmount } from '@/lib/utils/marketplaceCurrency';
 import { describeApiError } from '@/lib/api/describeApiError';
 import { useReadableColour } from '@/lib/theme/accentForeground';
 import AccentIcon from '@/components/ui/AccentIcon';
@@ -60,10 +65,25 @@ function MarketplaceCouponDetailScreen() {
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [isQrLoading, setIsQrLoading] = useState(false);
   const item = coupon.data?.data ?? null;
+  const shopId = item?.seller_id ?? null;
+  // The coupon knows only the shop's number; the shop itself says what it is called.
+  const shop = useApi(() => getMarketplaceSeller(shopId ?? 0), [shopId], { enabled: shopId !== null });
+  const shopName = shop.data?.data.display_name ?? null;
 
-  async function shareCode() {
+  function openShop() {
+    router.push({ pathname: '/(modals)/marketplace-seller', params: { id: String(shopId) } } as unknown as Href);
+  }
+
+  /** The code goes in the box at checkout, so take it along to the shop it works in. */
+  async function copyCode() {
     if (!item) return;
-    await Share.share({ message: item.code });
+    try {
+      await Clipboard.setStringAsync(item.code);
+      showToast({ title: t('publicCoupons.copied'), description: t('publicCoupons.copiedHint'), variant: 'success' });
+      if (shopId !== null) openShop();
+    } catch {
+      showToast({ title: t('publicCoupons.copyFailed'), variant: 'danger' });
+    }
   }
 
   async function openQr() {
@@ -94,29 +114,40 @@ function MarketplaceCouponDetailScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" style={{ flex: 1, backgroundColor: theme.bg }}>
       <AppTopBar title={t('publicCoupons.details')} backLabel={t('common:back')} fallbackHref={'/(modals)/marketplace-coupons' as Href} />
-      {coupon.isLoading ? (
+      {coupon.isLoading && !item ? (
         <View className="flex-1 justify-center py-16" style={{ flex: 1 }}>
           <LoadingSpinner />
+        </View>
+      ) : !item && coupon.error && coupon.errorStatus !== 404 ? (
+        <View className="flex-1 justify-center px-4" style={{ flex: 1 }}>
+          <ErrorState subtitle={coupon.error} onRetry={coupon.refresh} testID="marketplace-coupon-error" />
         </View>
       ) : !item ? (
         <View className="flex-1 justify-center px-4" style={{ flex: 1 }}>
           <EmptyState
             icon="ticket-outline"
-            title={coupon.error ?? t('publicCoupons.notFound')}
+            title={t('publicCoupons.notFound')}
             actionLabel={t('publicCoupons.backToCoupons')}
             onAction={() => router.replace('/(modals)/marketplace-coupons' as Href)}
           />
         </View>
       ) : (
-        <View className="flex-1 gap-3 px-4 pt-2" style={{ flex: 1 }}>
+        <ScrollView
+          contentContainerStyle={{ gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 132 }}
+          refreshControl={<RefreshControl refreshing={coupon.isLoading} onRefresh={coupon.refresh} tintColor={primary} colors={[primary]} />}
+          testID="marketplace-coupon-scroll"
+        >
           <CouponDetailCard
             item={item}
             currency={tenant?.currency}
-            onShare={shareCode}
+            onUseOnline={() => void copyCode()}
             onQr={openQr}
             isQrLoading={isQrLoading}
           />
-        </View>
+          {shopName ? (
+            <Door testID="marketplace-coupon-shop" icon="storefront-outline" label={t('publicCoupons.shop', { name: shopName })} onPress={openShop} />
+          ) : null}
+        </ScrollView>
       )}
 
       <BottomSheet visible={isQrOpen} onClose={() => setIsQrOpen(false)} snapPoints={['58%', '84%']}>
@@ -156,20 +187,24 @@ function MarketplaceCouponDetailScreen() {
 function CouponDetailCard({
   item,
   currency,
-  onShare,
+  onUseOnline,
   onQr,
   isQrLoading,
 }: {
   item: PublicMerchantCoupon;
   currency?: string;
-  onShare: () => void;
+  onUseOnline: () => void;
   onQr: () => void;
   isQrLoading: boolean;
 }) {
   const { t } = useTranslation('marketplace');
   const primary = usePrimaryColor();
   const theme = useTheme();
-  const terms = couponTerms(item, currency, t);
+  const { width, fontScale } = useWindowDimensions();
+  const actionStyle = responsiveActionStyle(width, fontScale);
+  // It needs two of an item, and checkout in the app always buys one.
+  const isTwoForOne = item.discount_type === 'bogo';
+  const terms = [t(`publicCoupons.status.${item.status}`), ...couponTerms(item, currency, t)];
   return (
     <HeroCard className="overflow-hidden rounded-panel p-0">
       <View className="h-1.5" style={{ backgroundColor: primary }} />
@@ -204,56 +239,24 @@ function CouponDetailCard({
             ))}
           </View>
         ) : null}
-        <View className="flex-row gap-2">
-          <HeroButton className="flex-1" variant="primary" onPress={onShare}>
-            <AccentIcon name="copy-outline" size={16} />
-            <HeroButton.Label>{t('publicCoupons.useOnline')}</HeroButton.Label>
-          </HeroButton>
-          <HeroButton className="flex-1" variant="secondary" onPress={onQr} isDisabled={isQrLoading}>
-            <Ionicons name="qr-code-outline" size={16} color={primary} />
-            <HeroButton.Label>{isQrLoading ? t('publicCoupons.generatingQr') : t('publicCoupons.redeemInStore')}</HeroButton.Label>
-          </HeroButton>
+        {isTwoForOne ? <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('publicCoupons.bogoInPerson')}</Text> : null}
+        <View className="flex-row flex-wrap gap-2">
+          {isTwoForOne ? null : (
+            <HeroButton className="flex-1" variant="primary" onPress={onUseOnline} style={actionStyle}>
+              <AccentIcon name="copy-outline" size={16} />
+              <HeroButton.Label numberOfLines={2}>{t('publicCoupons.useOnline')}</HeroButton.Label>
+            </HeroButton>
+          )}
+          {item.status === 'active' ? (
+            <HeroButton className="flex-1" variant="secondary" onPress={onQr} isDisabled={isQrLoading} style={actionStyle}>
+              <Ionicons name="qr-code-outline" size={16} color={primary} />
+              <HeroButton.Label numberOfLines={2}>{isQrLoading ? t('publicCoupons.generatingQr') : t('publicCoupons.redeemInStore')}</HeroButton.Label>
+            </HeroButton>
+          ) : null}
         </View>
       </HeroCard.Body>
     </HeroCard>
   );
-}
-
-function couponDiscountLabel(
-  coupon: PublicMerchantCoupon,
-  currency: string | undefined,
-  t: (key: string, options?: Record<string, unknown>) => string,
-): string {
-  if (coupon.discount_type === 'percent') return `${coupon.discount_value ?? 0}${t('publicCoupons.percentSuffix')}`;
-  if (coupon.discount_type === 'fixed') {
-    return t('publicCoupons.fixedValue', {
-      value: formatLegacyCouponMinorAmount(coupon.discount_value ?? 0, currency),
-    });
-  }
-  return t('publicCoupons.bogo');
-}
-
-function couponTerms(
-  coupon: PublicMerchantCoupon,
-  currency: string | undefined,
-  t: (key: string, options?: Record<string, unknown>) => string,
-): string[] {
-  const terms: string[] = [t(`publicCoupons.status.${coupon.status}`)];
-  if (coupon.min_order_cents && coupon.min_order_cents > 0) {
-    terms.push(t('publicCoupons.minOrder', {
-      value: formatLegacyCouponMinorAmount(coupon.min_order_cents, currency),
-    }));
-  }
-  if (coupon.max_uses) {
-    terms.push(t('publicCoupons.usage', { used: coupon.usage_count ?? coupon.used_count ?? 0, max: coupon.max_uses }));
-  }
-  if (coupon.max_uses_per_member) {
-    terms.push(t('publicCoupons.perMember', { count: coupon.max_uses_per_member }));
-  }
-  if (coupon.applies_to) {
-    terms.push(t(`publicCoupons.appliesTo.${coupon.applies_to}`));
-  }
-  return terms;
 }
 
 export default withRouteGate(MarketplaceCouponDetailRoute, 'marketplace-coupon-detail');

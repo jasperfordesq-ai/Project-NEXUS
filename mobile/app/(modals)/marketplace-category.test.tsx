@@ -4,164 +4,149 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import i18n from 'i18next';
+import { act, fireEvent, render } from '@testing-library/react-native';
 
-jest.mock('expo-router', () => ({
-  useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
-  useFocusEffect: jest.fn(),
-  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => false) },
-  useLocalSearchParams: () => ({
-    id: '12',
-    name: 'Tools',
-  }),
-}));
+import enMarketplace from '@/locales/en/marketplace.json';
 
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, opts?: Record<string, unknown>) => {
-      const map: Record<string, string> = {
-        'common:back': 'Back',
-        'common:buttons.retry': 'Retry',
-        'common:errors.alertTitle': 'Error',
-        'category.eyebrow': 'Marketplace category',
-        'category.title': 'Category',
-        'category.subtitle': 'Filter this category by search and condition.',
-        'category.priceMin': 'Min price',
-        'category.priceMax': 'Max price',
-        'category.minPlaceholder': '0',
-        'category.maxPlaceholder': '100',
-        'category.allConditions': 'All conditions',
-        'category.reset': `Reset ${String(opts?.count ?? 0)} filters`,
-        'category.unableToLoad': 'Could not load this category.',
-        'category.loadMoreFailed': 'Could not load more listings.',
-        'category.emptyTitle': 'No listings in this category',
-        'category.emptySubtitle': 'Try another search or browse the full marketplace.',
-        'search.placeholder': 'Search marketplace...',
-        'search.clear': 'Clear marketplace search',
-        'actions.browse': 'Browse marketplace',
-        'condition.new': 'New',
-        'condition.like_new': 'Like new',
-        'condition.good': 'Good',
-        'condition.fair': 'Fair',
-        'condition.poor': 'Poor',
-        'advancedSearch.sortOptions.newest': 'Newest',
-        'advancedSearch.sortOptions.price_asc': 'Price low to high',
-        'advancedSearch.sortOptions.price_desc': 'Price high to low',
-        'advancedSearch.sortOptions.popular': 'Popular',
-        loadMore: 'Load more',
-      };
-      return map[key] ?? key;
+/* The real page, list, card, API functions and wording. Only the network and the native frames are stand-ins. */
+
+const mockPush = jest.fn();
+const mockReplace = jest.fn();
+let mockParams: Record<string, string | string[] | undefined> = {};
+jest.mock('expo-router', () => {
+  const { useEffect } = require('react');
+  return {
+    router: {
+      push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args), canGoBack: () => true, back: jest.fn(),
     },
-  }),
-}));
-
-jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
-jest.mock('@/components/ui/AppToast', () => {
-  // Stable references so screens that put `show` in a useCallback dependency
-  // array don't re-run their effects on every render.
-  const show = jest.fn();
-  const hide = jest.fn();
-  return { useAppToast: () => ({ show, hide, isToastVisible: false }) };
-});
-jest.mock('@/components/ModalErrorBoundary', () => ({ children }: { children: React.ReactNode }) => children);
-jest.mock('@/components/ui/AppTopBar', () => {
-  const { Text } = require('react-native');
-  return ({ title }: { title: string }) => <Text>{title}</Text>;
-});
-jest.mock('@/components/ui/EmptyState', () => {
-  const { Text, View } = require('react-native');
-  return ({ title, subtitle }: { title: string; subtitle?: string }) => (
-    <View>
-      <Text>{title}</Text>
-      {subtitle ? <Text>{subtitle}</Text> : null}
-    </View>
-  );
-});
-jest.mock('@/components/ui/LoadingSpinner', () => () => null);
-jest.mock('@/components/marketplace/MarketplaceListingCard', () => {
-  const { Text } = require('react-native');
-  return ({ item }: { item: { title: string } }) => <Text>{item.title}</Text>;
+    useLocalSearchParams: () => mockParams,
+    useFocusEffect: (cb: () => void | (() => void)) => { useEffect(() => cb(), [cb]); },
+  };
 });
 jest.mock('@/lib/hooks/useTenant', () => ({
+  useTenant: () => ({ tenant: { slug: 'hour-timebank', currency: 'GBP' }, hasFeature: () => true, hasModule: () => true }),
   usePrimaryColor: () => '#006FEE',
-  useTenant: () => ({ hasFeature: () => true }),
 }));
-jest.mock('@/lib/hooks/useTheme', () => ({
-  useTheme: () => ({
-    bg: '#ffffff',
-    surface: '#f8f9fa',
-    text: '#111827',
-    textSecondary: '#4b5563',
-    textMuted: '#6b7280',
-    border: '#d1d5db',
-    error: '#dc2626',
-  }),
+jest.mock('@/lib/theme/useItemColours', () => ({
+  ...jest.requireActual('@/lib/theme/useItemColours'),
+  useCategoryListColours: () => () => null,
 }));
-jest.mock('@/lib/api/marketplace', () => ({
-  getMarketplaceListings: jest.fn(),
-  marketplaceHasMore: jest.fn(() => false),
-  marketplaceNextCursor: jest.fn(() => null),
-  saveMarketplaceListing: jest.fn(),
-  unsaveMarketplaceListing: jest.fn(),
-}));
+const mockShow = jest.fn();
+jest.mock('@/components/ui/AppToast', () => ({ useAppToast: () => ({ show: mockShow }) }));
+jest.mock('@/components/ui/BottomSheet', () => {
+  const { View } = require('react-native');
+  return ({ children, visible, footer }: { children: React.ReactNode; visible: boolean; footer: React.ReactNode }) => (
+    visible ? <View>{children}{footer}</View> : null
+  );
+});
+const mockGet = jest.fn();
+const mockPost = jest.fn();
+jest.mock('@/lib/api/client', () => {
+  class ApiResponseError extends Error {
+    status: number;
+    constructor(status: number, message: string) { super(message); this.status = status; }
+  }
+  return {
+    ApiResponseError,
+    api: { get: (...args: unknown[]) => mockGet(...args), post: (...args: unknown[]) => mockPost(...args), delete: jest.fn().mockResolvedValue({}) },
+  };
+});
 
+import { ApiResponseError } from '@/lib/api/client';
+import { forgetMarketplaceSettings, UNKNOWN_MARKETPLACE_SETTINGS } from '@/lib/marketplace/useMarketplaceSettings';
 import MarketplaceCategoryRoute from './marketplace-category';
-import { getMarketplaceListings } from '@/lib/api/marketplace';
 
-describe('MarketplaceCategoryRoute', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    jest.mocked(getMarketplaceListings).mockResolvedValue({
-      data: [],
-      meta: { has_more: false, next_cursor: null },
-    } as never);
+const row = (id: number, more = {}) => ({
+  id, title: `Item ${id}`, price: 5, price_type: 'fixed', price_currency: 'GBP', is_saved: false, is_own: false, image: null, delivery_method: 'pickup', ...more,
+});
+const answer = (rows: unknown[], meta = {}) => ({ data: rows, meta: { cursor: null, has_more: false, ...meta } });
+let items: jest.Mock;
+let categories: jest.Mock;
+let settings = {};
+const last = () => items.mock.calls.at(-1)?.[0] as Record<string, string>;
+const open = async () => {
+  const ui = render(<MarketplaceCategoryRoute />);
+  await act(async () => undefined);
+  return ui;
+};
+const press = async (ui: ReturnType<typeof render>, id: string) => { await act(async () => { fireEvent.press(ui.getByTestId(id)); }); };
+
+beforeAll(() => { i18n.addResourceBundle('en', 'marketplace', enMarketplace, true, true); });
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.clearAllMocks();
+  forgetMarketplaceSettings();
+  mockParams = {};
+  settings = {};
+  items = jest.fn().mockResolvedValue(answer([row(1), row(2)], { total_items: 2 }));
+  categories = jest.fn().mockResolvedValue({ data: [{ id: 4, name: 'Tools', slug: 'tools', listing_count: 1 }] });
+  mockGet.mockImplementation((url: string, query: Record<string, string>) => {
+    if (url.endsWith('/settings')) return Promise.resolve({ data: { ...UNKNOWN_MARKETPLACE_SETTINGS, ...settings } });
+    if (url.endsWith('/categories')) return categories();
+    return items(query, url);
   });
+});
+afterEach(() => { jest.useRealTimers(); });
 
-  it('sends a comma-list condition filter when multiple category conditions are selected', async () => {
-    const { getByText } = render(<MarketplaceCategoryRoute />);
+it('opens on the category it was given, with its name as a heading', async () => {
+  mockParams = { id: '12', name: 'Garden' };
+  const ui = await open();
+  expect(last()).toMatchObject({ category_id: '12' });
+  expect(ui.getByRole('header', { name: 'Garden' })).toBeTruthy();
+});
 
-    await waitFor(() => {
-      expect(getMarketplaceListings).toHaveBeenCalledWith(expect.objectContaining({
-        category_id: 12,
-      }));
-    });
+it('finds the category of a shared link by its slug', async () => {
+  mockParams = { slug: 'tools', q: 'drill' };
+  const ui = await open();
+  expect(last()).toMatchObject({ category_id: '4', q: 'drill' });
+  expect(ui.getByRole('header', { name: 'Tools' })).toBeTruthy();
+});
 
-    fireEvent.press(getByText('New'));
-    fireEvent.press(getByText('Good'));
+it('names the category chosen under Filters, not the one it was opened on', async () => {
+  categories.mockResolvedValue({ data: [{ id: 4, name: 'Tools', slug: 'tools' }, { id: 5, name: 'Books', slug: 'books' }] });
+  mockParams = { slug: 'tools' };
+  const ui = await open();
+  await press(ui, 'marketplace-filters');
+  await press(ui, 'marketplace-category-5');
+  expect(last()).toMatchObject({ category_id: '5' });
+  expect(ui.getByRole('header', { name: 'Books' })).toBeTruthy();
+  expect(ui.queryByRole('header', { name: 'Tools' })).toBeNull();
+});
 
-    await waitFor(() => {
-      expect(getMarketplaceListings).toHaveBeenLastCalledWith(expect.objectContaining({
-        category_id: 12,
-        condition: 'new,good',
-      }));
-    });
-  });
+it('says that a link could not be read, with Retry and Back, instead of "not found"', async () => {
+  mockParams = { slug: 'tools' };
+  categories.mockRejectedValueOnce(new ApiResponseError(500, 'SQLSTATE diagnostic'));
+  const ui = await open();
+  expect(ui.queryByText('Category not found')).toBeNull();
+  expect(ui.queryByText('SQLSTATE diagnostic')).toBeNull();
+  expect(ui.getByText('Back')).toBeTruthy();
+  expect(items).not.toHaveBeenCalled();
+  await act(async () => { fireEvent.press(ui.getByText('Retry')); });
+  expect(last()).toMatchObject({ category_id: '4' });
+});
 
-  it('sends shared input-backed search and price filters', async () => {
-    const { getByPlaceholderText } = render(<MarketplaceCategoryRoute />);
+it('keeps Back on screen while a link is looked up', async () => {
+  mockParams = { slug: 'tools' };
+  categories.mockReturnValue(new Promise(() => undefined));
+  const ui = await open();
+  expect(ui.getByText('Back')).toBeTruthy();
+  expect(ui.queryByText('Category not found')).toBeNull();
+});
 
-    fireEvent.changeText(getByPlaceholderText('Search marketplace...'), 'drill');
-    fireEvent.changeText(getByPlaceholderText('0'), '5');
+it('says "not found" once the server has answered without it, and leads to the marketplace', async () => {
+  mockParams = { slug: 'old-name' };
+  const ui = await open();
+  expect(ui.getByText('Category not found')).toBeTruthy();
+  fireEvent.press(ui.getByText('Browse the marketplace'));
+  expect(mockReplace).toHaveBeenCalledWith('/(modals)/marketplace');
+});
 
-    await waitFor(() => {
-      expect(getMarketplaceListings).toHaveBeenLastCalledWith(expect.objectContaining({
-        q: 'drill',
-        price_min: '5',
-      }));
-    });
-  });
-
-  it('keeps the newest filter results when an older request answers last', async () => {
-    const answers: ((value: unknown) => void)[] = [];
-    jest.mocked(getMarketplaceListings).mockImplementation(() => new Promise(resolve => { answers.push(resolve); }) as never);
-    const view = render(<MarketplaceCategoryRoute />);
-    await waitFor(() => expect(answers).toHaveLength(1));
-    fireEvent.press(view.getByText('New'));
-    await waitFor(() => expect(answers).toHaveLength(2));
-    const page = (title: string) => ({ data: [{ id: title.length, title }], meta: { has_more: false, next_cursor: null } });
-    await act(async () => { answers[1](page('Filtered result')); });
-    await act(async () => { answers[0](page('Stale unfiltered result')); });
-    expect(view.getByText('Filtered result')).toBeTruthy();
-    expect(view.queryByText('Stale unfiltered result')).toBeNull();
-  });
+it('sends several conditions together', async () => {
+  mockParams = { id: '12' };
+  const ui = await open();
+  await press(ui, 'marketplace-filters');
+  await press(ui, 'marketplace-condition-new');
+  await press(ui, 'marketplace-condition-good');
+  expect(last()).toMatchObject({ category_id: '12', condition: 'new,good' });
 });

@@ -16,6 +16,8 @@ import { useTranslation } from 'react-i18next';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import AppTopBar from '@/components/ui/AppTopBar';
 import { useAppToast } from '@/components/ui/AppToast';
+import EmptyState from '@/components/ui/EmptyState';
+import ErrorState from '@/components/ui/ErrorState';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import {
   getMarketplaceSellerBalance,
@@ -23,9 +25,12 @@ import {
   getMarketplaceStripeOnboardingStatus,
   startMarketplaceStripeOnboarding,
   type MarketplaceSellerBalance,
+  type MarketplaceSellerFigures,
   type MarketplaceSellerPayout,
   type MarketplaceStripeOnboardingStatus,
 } from '@/lib/api/marketplace';
+import { describeApiError } from '@/lib/api/describeApiError';
+import { useMarketplaceSettings } from '@/lib/marketplace/useMarketplaceSettings';
 import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
@@ -47,6 +52,7 @@ function MarketplaceStripeOnboardingRoute() {
 function MarketplaceStripeOnboardingScreen() {
   const { t } = useTranslation(['marketplace', 'common']);
   const { hasFeature, tenant } = useTenant();
+  const { settings, isKnown } = useMarketplaceSettings();
   const params = useLocalSearchParams<{ return?: string; complete?: string; refresh?: string }>();
   const primary = usePrimaryColor();
   const theme = useTheme();
@@ -60,6 +66,8 @@ function MarketplaceStripeOnboardingScreen() {
   /* 🔴 Whether the BALANCE specifically could not be read. See the comment on load(). */
   const [balanceFailed, setBalanceFailed] = useState(false);
   const [payoutsFailed, setPayoutsFailed] = useState(false);
+  /* Not knowing is not "you have not started": that told a seller who was set up to begin again. */
+  const [statusFailed, setStatusFailed] = useState(false);
 
   /*
     🔴 This told a seller they had earned nothing when it had simply failed to ask.
@@ -79,6 +87,7 @@ function MarketplaceStripeOnboardingScreen() {
       getMarketplaceSellerPayouts(1, 5),
     ]);
     setStatus(statusResult.status === 'fulfilled' ? statusResult.value.data : null);
+    setStatusFailed(statusResult.status === 'rejected');
     setBalance(balanceResult.status === 'fulfilled' ? balanceResult.value.data : null);
     setBalanceFailed(balanceResult.status === 'rejected');
     setPayouts(payoutsResult.status === 'fulfilled' ? payoutsResult.value.data : []);
@@ -107,18 +116,23 @@ function MarketplaceStripeOnboardingScreen() {
     try {
       const response = await startMarketplaceStripeOnboarding();
       const url = response.data.onboarding_url ?? response.data.url;
-      if (!url) throw new Error(t('stripeOnboarding.startFailed'));
       // F-445: the onboarding URL goes through the app's one validating opener —
       // never straight to Linking.openURL, which would hand a javascript:, data:,
       // file: or content: URL to whatever app claims that scheme. The seller is
       // still told which step failed, and now in their own language rather than
       // in whatever string the operating system returned.
-      const outcome = await openExternalUrl(url);
+      const outcome = url ? await openExternalUrl(url) : 'invalid';
       if (outcome !== 'opened') {
-        throw new Error(t(outcome === 'invalid' ? 'common:errors.linkUnavailable' : 'common:errors.linkOpenFailed'));
+        showToast({
+          title: t('common:errors.alertTitle'),
+          description: !url
+            ? t('stripeOnboarding.startFailed')
+            : t(outcome === 'invalid' ? 'common:errors.linkUnavailable' : 'common:errors.linkOpenFailed'),
+          variant: 'danger',
+        });
       }
     } catch (err) {
-      showToast({ title: t('common:errors.alertTitle'), description: err instanceof Error ? err.message : t('stripeOnboarding.startFailed'), variant: 'danger' });
+      showToast({ title: t('common:errors.alertTitle'), description: describeApiError(err, t('stripeOnboarding.startFailed')), variant: 'danger' });
     } finally {
       setIsStarting(false);
     }
@@ -144,16 +158,40 @@ function MarketplaceStripeOnboardingScreen() {
     );
   }
 
+  const cardsOff = isKnown && !settings.card_payments;
+  // Only a community that once took cards has any earlier money to show here.
+  if (cardsOff && !statusFailed && !status?.stripe_account_id) {
+    return (
+      <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
+        <AppTopBar title={t('stripeOnboarding.title')} backLabel={t('common:back')} fallbackHref={'/(modals)/marketplace-my-listings' as Href} />
+        <EmptyState icon="card-outline" title={t('stripeOnboarding.offTitle')} subtitle={t('stripeOnboarding.offHint')} />
+      </SafeAreaView>
+    );
+  }
+
+  const canSetUp = !cardsOff && !statusFailed;
+  const figures: MarketplaceSellerFigures[] = balance?.balances_by_currency?.length
+    ? balance.balances_by_currency
+    : [{
+      currency: balance?.currency || tenant?.currency || '',
+      pending: balance?.pending ?? 0,
+      available: balance?.available ?? 0,
+      total_earned: balance?.total_earned ?? 0,
+    }];
   const complete = Boolean(status?.stripe_onboarding_complete);
   const incomplete = Boolean(status?.stripe_account_id && !complete);
   const statusTone = complete ? theme.success : incomplete ? theme.warning : primary;
   const statusIcon = complete ? 'shield-checkmark-outline' : incomplete ? 'alert-circle-outline' : 'card-outline';
-  const statusTitle = complete
+  const statusTitle = cardsOff
+    ? t('stripeOnboarding.offTitle')
+    : complete
     ? t('stripeOnboarding.completeTitle')
     : incomplete
       ? t('stripeOnboarding.incompleteTitle')
       : t('stripeOnboarding.title');
-  const statusSubtitle = complete
+  const statusSubtitle = cardsOff
+    ? t('stripeOnboarding.offHint')
+    : complete
     ? t('stripeOnboarding.completeSubtitle')
     : incomplete
       ? t('stripeOnboarding.incompleteSubtitle')
@@ -173,28 +211,37 @@ function MarketplaceStripeOnboardingScreen() {
     <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
       <AppTopBar title={t('stripeOnboarding.title')} backLabel={t('common:back')} fallbackHref={'/(modals)/marketplace-my-listings' as Href} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 132 }}>
-        <HeroCard className="mb-3 overflow-hidden rounded-panel p-0">
-          <View className="h-1.5" style={{ backgroundColor: statusTone }} />
-          <HeroCard.Body className="gap-4 p-4">
-            <View className="flex-row items-start gap-3">
-              <View className="size-13 items-center justify-center rounded-3xl" style={{ backgroundColor: withAlpha(statusTone, 0.14) }}>
-                <Ionicons name={statusIcon} size={25} color={statusTone} />
+        {statusFailed ? (
+          <ErrorState
+            title={t('stripeOnboarding.statusUnavailable')}
+            subtitle={t('stripeOnboarding.statusUnavailableHint')}
+            onRetry={() => void load()}
+            testID="stripe-status-unavailable"
+          />
+        ) : (
+          <HeroCard className="mb-3 overflow-hidden rounded-panel p-0">
+            <View className="h-1.5" style={{ backgroundColor: statusTone }} />
+            <HeroCard.Body className="gap-4 p-4">
+              <View className="flex-row items-start gap-3">
+                <View className="size-13 items-center justify-center rounded-3xl" style={{ backgroundColor: withAlpha(statusTone, 0.14) }}>
+                  <Ionicons name={statusIcon} size={25} color={statusTone} />
+                </View>
+                <View className="min-w-0 flex-1 gap-1">
+                  <Text className="text-xs font-bold uppercase" style={{ color: theme.textSecondary }}>{t('stripeOnboarding.eyebrow')}</Text>
+                  <Text className="text-2xl font-bold" style={{ color: theme.text }}>{statusTitle}</Text>
+                  <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{statusSubtitle}</Text>
+                </View>
               </View>
-              <View className="min-w-0 flex-1 gap-1">
-                <Text className="text-xs font-bold uppercase" style={{ color: theme.textSecondary }}>{t('stripeOnboarding.eyebrow')}</Text>
-                <Text className="text-2xl font-bold" style={{ color: theme.text }}>{statusTitle}</Text>
-                <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{statusSubtitle}</Text>
+              <View className="flex-row flex-wrap gap-2">
+                <StatusChip label={t('stripeOnboarding.charges')} enabled={Boolean(status?.charges_enabled)} />
+                <StatusChip label={t('stripeOnboarding.payouts')} enabled={Boolean(status?.payouts_enabled)} />
+                <StatusChip label={t('stripeOnboarding.details')} enabled={Boolean(status?.details_submitted)} />
               </View>
-            </View>
-            <View className="flex-row flex-wrap gap-2">
-              <StatusChip label={t('stripeOnboarding.charges')} enabled={Boolean(status?.charges_enabled)} />
-              <StatusChip label={t('stripeOnboarding.payouts')} enabled={Boolean(status?.payouts_enabled)} />
-              <StatusChip label={t('stripeOnboarding.details')} enabled={Boolean(status?.details_submitted)} />
-            </View>
-          </HeroCard.Body>
-        </HeroCard>
+            </HeroCard.Body>
+          </HeroCard>
+        )}
 
-        {status?.stripe_account_id ? (
+        {status?.stripe_account_id && canSetUp ? (
           <HeroCard className="mb-3 rounded-panel p-0">
             <HeroCard.Body className="gap-3 p-4">
               <View className="flex-row items-start gap-3">
@@ -215,13 +262,15 @@ function MarketplaceStripeOnboardingScreen() {
           </HeroCard>
         ) : null}
 
-        <HeroCard className="mb-3 rounded-panel p-0">
-          <HeroCard.Body className="gap-3 p-4">
-            <ChecklistRow icon="business-outline" title={t('stripeOnboarding.needBank')} subtitle={t('stripeOnboarding.needBankHint')} />
-            <ChecklistRow icon="id-card-outline" title={t('stripeOnboarding.needIdentity')} subtitle={t('stripeOnboarding.needIdentityHint')} />
-            <ChecklistRow icon="lock-closed-outline" title={t('stripeOnboarding.secure')} subtitle={t('stripeOnboarding.secureHint')} />
-          </HeroCard.Body>
-        </HeroCard>
+        {!canSetUp ? null : (
+          <HeroCard className="mb-3 rounded-panel p-0">
+            <HeroCard.Body className="gap-3 p-4">
+              <ChecklistRow icon="business-outline" title={t('stripeOnboarding.needBank')} subtitle={t('stripeOnboarding.needBankHint')} />
+              <ChecklistRow icon="id-card-outline" title={t('stripeOnboarding.needIdentity')} subtitle={t('stripeOnboarding.needIdentityHint')} />
+              <ChecklistRow icon="lock-closed-outline" title={t('stripeOnboarding.secure')} subtitle={t('stripeOnboarding.secureHint')} />
+            </HeroCard.Body>
+          </HeroCard>
+        )}
 
         <HeroCard className="mb-3 rounded-panel p-0">
           <HeroCard.Body className="gap-3 p-4">
@@ -243,11 +292,14 @@ function MarketplaceStripeOnboardingScreen() {
                 </HeroButton>
               </Surface>
             ) : (
-              <View className="flex-row flex-wrap gap-2">
-                <BalanceTile label={t('stripeOnboarding.pending')} value={formatMoney(balance?.pending, balance?.currency || tenant?.currency)} tone={theme.warning} />
-                <BalanceTile label={t('stripeOnboarding.available')} value={formatMoney(balance?.available, balance?.currency || tenant?.currency)} tone={theme.success} />
-                <BalanceTile label={t('stripeOnboarding.totalEarned')} value={formatMoney(balance?.total_earned, balance?.currency || tenant?.currency)} tone={primary} />
-              </View>
+              /* One row for each currency: adding pounds to euro would say nothing. */
+              figures.map((row) => (
+                <View key={row.currency} className="flex-row flex-wrap gap-2">
+                  <BalanceTile label={t('stripeOnboarding.pending')} value={formatMoney(row.pending, row.currency)} tone={theme.warning} />
+                  <BalanceTile label={t('stripeOnboarding.available')} value={formatMoney(row.available, row.currency)} tone={theme.success} />
+                  <BalanceTile label={t('stripeOnboarding.totalEarned')} value={formatMoney(row.total_earned, row.currency)} tone={primary} />
+                </View>
+              ))
             )}
           </HeroCard.Body>
         </HeroCard>
@@ -287,14 +339,18 @@ function MarketplaceStripeOnboardingScreen() {
 
         <HeroCard className="rounded-panel p-0">
           <HeroCard.Body className="gap-3 p-4">
-            <HeroButton variant="primary" onPress={() => void start()} isDisabled={isStarting || complete} style={{ backgroundColor: complete ? theme.success : primary }}>
-              <AccentIcon name={complete ? 'checkmark-circle-outline' : incomplete ? 'refresh-outline' : 'open-outline'} size={17} />
-              <HeroButton.Label>{primaryActionLabel}</HeroButton.Label>
-            </HeroButton>
-            <HeroButton variant="secondary" onPress={() => void load()} isDisabled={isStarting}>
-              <Ionicons name="refresh-outline" size={17} color={primary} />
-              <HeroButton.Label>{t('stripeOnboarding.checkStatus')}</HeroButton.Label>
-            </HeroButton>
+            {!canSetUp ? null : (
+              <>
+                <HeroButton variant="primary" onPress={() => void start()} isDisabled={isStarting || complete} style={{ backgroundColor: complete ? theme.success : primary }}>
+                  <AccentIcon name={complete ? 'checkmark-circle-outline' : incomplete ? 'refresh-outline' : 'open-outline'} size={17} />
+                  <HeroButton.Label>{primaryActionLabel}</HeroButton.Label>
+                </HeroButton>
+                <HeroButton variant="secondary" onPress={() => void load()} isDisabled={isStarting}>
+                  <Ionicons name="refresh-outline" size={17} color={primary} />
+                  <HeroButton.Label>{t('stripeOnboarding.checkStatus')}</HeroButton.Label>
+                </HeroButton>
+              </>
+            )}
             <HeroButton variant="secondary" onPress={() => router.replace('/(modals)/marketplace-my-listings' as Href)}>
               <Ionicons name="albums-outline" size={17} color={primary} />
               <HeroButton.Label>{t('stripeOnboarding.goListings')}</HeroButton.Label>

@@ -22,27 +22,22 @@ function flatten(value: Record<string, unknown>, prefix = ''): Map<string, strin
 }
 
 describe('mobile Irish marketplace map', () => {
-  it('contains reviewed Irish with only coordinate and distance formats unchanged', () => {
+  it('is in Irish throughout', () => {
     const englishFlat = flatten(english);
     const irishFlat = flatten(irish);
-    const functionalInvariants = new Set([
-      'map.previewCoordinates',
-      'map.latitudePlaceholder',
-      'map.longitudePlaceholder',
-      'map.radiusOption',
-      'map.coordinatesLabel',
-    ]);
     const reviewedPaths = [...englishFlat.keys()].filter((path) => path.startsWith('map.'));
 
     for (const path of reviewedPaths) {
       expect(irishFlat.get(path)).toBeDefined();
-      if (functionalInvariants.has(path)) {
-        expect(irishFlat.get(path)).toBe(englishFlat.get(path));
-      } else {
-        expect(irishFlat.get(path)).not.toBe(englishFlat.get(path));
-      }
+      expect(irishFlat.get(path)).not.toBe(englishFlat.get(path));
     }
     expect(irishFlat.get('map.useCurrentLocation')).not.toContain('Sexusitem');
-    expect(irishFlat.get('map.startTitle')).not.toContain('Placeholder');
   });
+});
+
+it.each(['de', 'es', 'fr', 'ga', 'it', 'pt'])('Near me opens with real words in %s, not a stand-in', (locale) => {
+  const { startTitle } = require(`./${locale}/marketplace.json`).map as { startTitle: string };
+  expect(startTitle).toBeTruthy();
+  expect(startTitle).not.toMatch(/placeholder/i);
+  expect(startTitle).not.toBe(flatten(english).get('map.startTitle'));
 });

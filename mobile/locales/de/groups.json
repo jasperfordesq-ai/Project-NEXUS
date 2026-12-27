@@ -391,13 +391,12 @@
       "total": "{{count}} eingestellt",
       "sellers": "{{count}} Verkäufer",
       "sellers_one": "{{count}} Verkäufer",
-      "sellToGroup": "An die Gruppe verkaufen",
       "joinToView": "Tritt dieser Gruppe bei, um ihre Marktplatzangebote anzusehen.",
       "empty": "Noch keine Marktplatzangebote aus dieser Gruppe.",
-      "loadFailed": "Die Marktplatzangebote der Gruppe konnten nicht geladen werden.",
-      "loadMoreFailed": "Weitere Marktplatzangebote der Gruppe konnten nicht geladen werden.",
       "active_one": "{{count}} aktiv",
-      "total_one": "{{count}} eingestellt"
+      "total_one": "{{count}} eingestellt",
+      "addItem": "Artikel hinzufügen",
+      "everyoneSees": "Artikel, die Mitglieder dieser Gruppe anbieten. Alle in der Gemeinschaft können sie sehen, nicht nur die Gruppe."
     },
     "roles": {
       "owner": "Inhaber",

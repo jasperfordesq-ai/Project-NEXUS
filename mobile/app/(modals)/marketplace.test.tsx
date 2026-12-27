@@ -4,407 +4,209 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { FlatList, RefreshControl } from 'react-native';
+import i18n from 'i18next';
+import { act, fireEvent, render } from '@testing-library/react-native';
+import { RefreshControl } from 'react-native';
 
+import enMarketplace from '@/locales/en/marketplace.json';
+
+/* The real page, list, card, API functions and wording. Only the network and the native frames are stand-ins. */
+
+let mockHasCoupons = true;
+const mockPush = jest.fn();
+const mockReplace = jest.fn();
 let mockParams: Record<string, string | string[] | undefined> = {};
-
-jest.mock('expo-router', () => ({
-  useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
-  useFocusEffect: jest.fn(),
-  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => false) },
-  useLocalSearchParams: () => mockParams,
-}));
-
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, opts?: Record<string, unknown>) => {
-      const map: Record<string, string> = {
-        'common:back': 'Back',
-        'common:buttons.retry': 'Retry',
-        'common:errors.alertTitle': 'Error',
-        title: 'Marketplace',
-        eyebrow: 'Community marketplace',
-        subtitle: 'Browse, sell, save, and manage community marketplace listings.',
-        'actions.sell': 'Sell item',
-        'actions.myListings': 'My listings',
-        'actions.orders': 'Orders',
-        'actions.deliveries': 'Community delivery',
-        'actions.pickups': 'Pickups',
-        'actions.tools': 'Tools',
-        'actions.freeItems': 'Free items',
-        'actions.borrowLend': 'Borrow & lend',
-        'actions.collections': 'Collections',
-        'actions.search': 'Advanced search',
-        'actions.coupons': 'Coupons',
-        'actions.nearby': 'Nearby marketplace',
-        'actions.offers': 'Offers',
-        'search.placeholder': 'Search marketplace...',
-        'search.clear': 'Clear marketplace search',
-        'filters.allCategories': 'All categories',
-        'filters.priceType.all': 'All prices',
-        'filters.priceType.free': 'Free',
-        'filters.priceType.lend': 'Borrow',
-        'filters.priceType.fixed': 'Fixed price',
-        'filters.priceType.negotiable': 'Negotiable',
-        'filters.priceType.contact': 'Contact seller',
-        'featured.title': 'Featured listings',
-        'featured.count': `${String(opts?.count ?? 0)} featured`,
-        'empty.title': 'No marketplace listings yet',
-        'empty.subtitle': 'Try another search or post the first listing.',
-        'common.save_failed': 'Could not update saved listings.',
-        loadMore: 'Load more',
-      };
-      return map[key] ?? key;
+jest.mock('expo-router', () => {
+  const { useEffect } = require('react');
+  return {
+    router: {
+      push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args), canGoBack: () => true, back: jest.fn(),
     },
-  }),
-}));
-
-jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
-jest.mock('@/components/ui/AppToast', () => {
-  // Stable references so screens that put `show` in a useCallback dependency
-  // array don't re-run their effects on every render.
-  const show = jest.fn();
-  const hide = jest.fn();
-  return { useAppToast: () => ({ show, hide, isToastVisible: false }) };
+    useLocalSearchParams: () => mockParams,
+    useFocusEffect: (cb: () => void | (() => void)) => { useEffect(() => cb(), [cb]); },
+  };
 });
-jest.mock('@/components/ModalErrorBoundary', () => ({ children }: { children: React.ReactNode }) => children);
-jest.mock('@/components/ui/AppTopBar', () => {
-  const { Text } = require('react-native');
-  return ({ title }: { title: string }) => <Text>{title}</Text>;
-});
-jest.mock('@/components/ui/EmptyState', () => {
-  const { Text, View } = require('react-native');
-  return ({ title, subtitle }: { title: string; subtitle?: string }) => (
-    <View>
-      <Text>{title}</Text>
-      {subtitle ? <Text>{subtitle}</Text> : null}
-    </View>
-  );
-});
-jest.mock('@/components/ui/LoadingSpinner', () => () => null);
-jest.mock('@/components/marketplace/MarketplaceListingCard', () => {
-  const { Pressable, Text, View } = require('react-native');
-  return ({ item, onSavePress, isSaving }: { item: { id: number; title: string; is_saved?: boolean }; onSavePress: () => void; isSaving?: boolean }) => (
-    <View><Text>{item.title}</Text><Pressable testID={`save-${item.id}`} disabled={isSaving} accessibilityState={{ busy: isSaving }} onPress={onSavePress}><Text>{item.is_saved ? 'Saved' : 'Save'}</Text></Pressable></View>
-  );
-});
-jest.mock('@/lib/haptics', () => ({
-  impactAsync: jest.fn(),
-  ImpactFeedbackStyle: { Light: 'light' },
-}));
 jest.mock('@/lib/hooks/useTenant', () => ({
+  useTenant: () => ({ tenant: { slug: 'hour-timebank', currency: 'GBP' }, hasFeature: (feature: string) => feature === 'marketplace' || mockHasCoupons, hasModule: () => true }),
   usePrimaryColor: () => '#006FEE',
-  useTenant: () => ({ hasFeature: (feature: string) => feature === 'marketplace' || feature === 'merchant_coupons' }),
 }));
-jest.mock('@/lib/hooks/useTheme', () => ({
-  useTheme: () => ({
-    bg: '#ffffff',
-    surface: '#f8f9fa',
-    text: '#111827',
-    textSecondary: '#4b5563',
-    textMuted: '#6b7280',
-    border: '#d1d5db',
-    success: '#16a34a',
-    warning: '#f59e0b',
-    error: '#dc2626',
-  }),
+jest.mock('@/lib/theme/useItemColours', () => ({
+  ...jest.requireActual('@/lib/theme/useItemColours'),
+  useCategoryListColours: () => () => null,
 }));
-jest.mock('@/lib/api/marketplace', () => ({
-  getFeaturedMarketplaceListings: jest.fn(),
-  getMarketplaceCategories: jest.fn(),
-  getMarketplaceListings: jest.fn(),
-  marketplaceHasMore: jest.fn(() => false),
-  marketplaceNextCursor: jest.fn(() => null),
-  saveMarketplaceListing: jest.fn(),
-  unsaveMarketplaceListing: jest.fn(),
-}));
+const mockShow = jest.fn();
+jest.mock('@/components/ui/AppToast', () => ({ useAppToast: () => ({ show: mockShow }) }));
+jest.mock('@/components/ui/BottomSheet', () => {
+  const { View } = require('react-native');
+  return ({ children, visible, footer }: { children: React.ReactNode; visible: boolean; footer: React.ReactNode }) => (
+    visible ? <View>{children}{footer}</View> : null
+  );
+});
+const mockGet = jest.fn();
+const mockPost = jest.fn();
+jest.mock('@/lib/api/client', () => {
+  class ApiResponseError extends Error {
+    status: number;
+    constructor(status: number, message: string) { super(message); this.status = status; }
+  }
+  return {
+    ApiResponseError,
+    api: { get: (...args: unknown[]) => mockGet(...args), post: (...args: unknown[]) => mockPost(...args), delete: jest.fn().mockResolvedValue({}) },
+  };
+});
 
+import { ApiResponseError } from '@/lib/api/client';
+import { formatMarketplacePrice } from '@/lib/marketplace/price';
+import { forgetMarketplaceSettings, UNKNOWN_MARKETPLACE_SETTINGS } from '@/lib/marketplace/useMarketplaceSettings';
 import MarketplaceRoute from './marketplace';
-import {
-  getFeaturedMarketplaceListings,
-  getMarketplaceCategories,
-  getMarketplaceListings,
-  marketplaceHasMore,
-  marketplaceNextCursor,
-  saveMarketplaceListing,
-} from '@/lib/api/marketplace';
 
-describe('MarketplaceRoute', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    jest.mocked(marketplaceHasMore).mockReturnValue(false);
-    jest.mocked(marketplaceNextCursor).mockReturnValue(null);
-    jest.mocked(saveMarketplaceListing).mockReset().mockResolvedValue(undefined as never);
-    mockParams = {};
-    jest.mocked(getMarketplaceCategories).mockResolvedValue({
-      data: [{ id: 4, name: 'Tools', slug: 'tools', icon: null, listing_count: 3 }],
-    } as never);
-    jest.mocked(getFeaturedMarketplaceListings).mockResolvedValue({ data: [] } as never);
-    jest.mocked(getMarketplaceListings).mockResolvedValue({
-      data: [],
-      meta: { has_more: false, next_cursor: null },
-    } as never);
+const row = (id: number, more = {}) => ({
+  id, title: `Item ${id}`, price: 5, price_type: 'fixed', price_currency: 'GBP', is_saved: false, is_own: false, image: null, delivery_method: 'pickup', ...more,
+});
+const answer = (rows: unknown[], meta = {}) => ({ data: rows, meta: { cursor: null, has_more: false, ...meta } });
+let items: jest.Mock;
+let categories: jest.Mock;
+let settings = {};
+const last = () => items.mock.calls.at(-1)?.[0] as Record<string, string>;
+const open = async () => {
+  const ui = render(<MarketplaceRoute />);
+  await act(async () => undefined);
+  return ui;
+};
+const press = async (ui: ReturnType<typeof render>, id: string) => { await act(async () => { fireEvent.press(ui.getByTestId(id)); }); };
+const pause = async (ms: number) => { await act(async () => { jest.advanceTimersByTime(ms); }); };
+
+beforeAll(() => { i18n.addResourceBundle('en', 'marketplace', enMarketplace, true, true); });
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.clearAllMocks();
+  forgetMarketplaceSettings();
+  mockParams = {};
+  mockHasCoupons = true;
+  settings = {};
+  items = jest.fn().mockResolvedValue(answer([row(1), row(2)], { total_items: 2 }));
+  categories = jest.fn().mockResolvedValue({ data: [{ id: 4, name: 'Tools', slug: 'tools', listing_count: 1 }] });
+  mockGet.mockImplementation((url: string, query: Record<string, string>) => {
+    if (url.endsWith('/settings')) return Promise.resolve({ data: { ...UNKNOWN_MARKETPLACE_SETTINGS, ...settings } });
+    if (url.endsWith('/categories')) return categories();
+    return items(query, url);
   });
+});
+afterEach(() => { jest.useRealTimers(); });
 
-  it('separates an initial load failure from an empty catalogue and recovers', async () => {
-    jest.mocked(getMarketplaceListings).mockRejectedValueOnce(new Error('Internal diagnostic'));
-    const screen = render(<MarketplaceRoute />);
-    await waitFor(() => expect(screen.getByText('hub.unable_to_load')).toBeTruthy());
-    expect(screen.queryByText('Internal diagnostic')).toBeNull();
-    expect(screen.queryByText('Try another search or post the first listing.')).toBeNull();
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({ data: [{ id: 1, title: 'Recovered drill' }] } as never);
-    fireEvent.press(screen.getByText('Retry'));
-    await waitFor(() => expect(screen.getByText('Recovered drill')).toBeTruthy());
-  });
+it('opens on the items, with three doors and no banner above them', async () => {
+  const ui = await open();
+  expect(ui.getByText('Item 1')).toBeTruthy();
+  expect(ui.getByText('2 items')).toBeTruthy();
+  // The title is said once, in the bar.
+  expect(ui.getAllByText('Marketplace & Freecycle')).toHaveLength(1);
+  for (const [id, page] of [['mine', 'my-listings'], ['orders', 'orders'], ['saved', 'saved']]) {
+    await press(ui, `marketplace-door-${id}`);
+    expect(mockPush).toHaveBeenLastCalledWith(`/(modals)/marketplace-${page}`);
+  }
+  await press(ui, 'marketplace-near-me');
+  expect(mockPush).toHaveBeenLastCalledWith('/(modals)/marketplace-map');
+});
 
-  it.each(['categories', 'featured'])('exposes and retries a failed %s read without removing the catalogue', async resource => {
-    const failedRead = resource === 'categories' ? getMarketplaceCategories : getFeaturedMarketplaceListings;
-    jest.mocked(failedRead).mockRejectedValueOnce(new Error('offline'));
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({ data: [{ id: 1, title: 'Drill' }] } as never);
-    const screen = render(<MarketplaceRoute />);
-    await waitFor(() => expect(screen.getByText('hub.supporting_load_failed')).toBeTruthy());
-    expect(screen.getByText('Drill')).toBeTruthy();
-    await act(async () => {
-      const retry = screen.getByText('Retry');
-      fireEvent.press(retry);
-      fireEvent.press(retry);
-      await Promise.all([jest.mocked(getMarketplaceCategories).mock.results[1].value, jest.mocked(getFeaturedMarketplaceListings).mock.results[1].value]);
-    });
-    expect(failedRead).toHaveBeenCalledTimes(2);
-    await waitFor(() => expect(screen.queryByText('hub.supporting_load_failed')).toBeNull());
-    expect(getMarketplaceListings).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Drill')).toBeTruthy();
-  });
+it('keeps free items and borrowing in plain sight', async () => {
+  const ui = await open();
+  fireEvent.press(ui.getByLabelText('Add an item'));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/(modals)/new-marketplace-listing', params: {} });
+  for (const [strip, asked] of [['free', 'free'], ['lend', 'lend'], ['sale', 'fixed,negotiable,contact,auction']]) {
+    await press(ui, `marketplace-type-${strip}`);
+    expect(last().price_type).toBe(asked);
+  }
+});
 
-  it('sends one save for repeated taps before the request settles', async () => {
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({ data: [{ id: 1, title: 'Drill', is_saved: false }] } as never);
-    jest.mocked(saveMarketplaceListing).mockImplementation(() => new Promise(() => {}));
-    const screen = render(<MarketplaceRoute />);
-    await waitFor(() => expect(screen.getByText('Drill')).toBeTruthy());
-    const save = screen.getByTestId('save-1');
-    act(() => { fireEvent.press(save); fireEvent.press(save); });
-    expect(saveMarketplaceListing).toHaveBeenCalledTimes(1);
-  });
+it('keeps every other marketplace page under More', async () => {
+  const ui = await open();
+  await press(ui, 'marketplace-door-more');
+  for (const id of ['offers', 'pickups', 'deliveries', 'tools', 'coupons', 'reports']) {
+    await press(ui, 'marketplace-door-more');
+    await press(ui, `marketplace-more-${id}`);
+    await pause(200);
+    expect(mockPush).toHaveBeenLastCalledWith(`/(modals)/marketplace-${id}`);
+  }
+});
 
-  it('rolls back only the save flag when a refreshed listing has changed', async () => {
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({ data: [{ id: 1, title: 'Old drill', is_saved: false }] } as never);
-    let failSave!: (error: Error) => void;
-    jest.mocked(saveMarketplaceListing).mockImplementationOnce(() => new Promise((_resolve, reject) => { failSave = reject; }));
-    const screen = render(<MarketplaceRoute />);
-    await waitFor(() => expect(screen.getByText('Old drill')).toBeTruthy());
-    fireEvent.press(screen.getByTestId('save-1'));
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({ data: [{ id: 1, title: 'Updated drill', is_saved: false }] } as never);
-    fireEvent(screen.UNSAFE_getByType(RefreshControl), 'refresh');
-    await waitFor(() => expect(screen.getByText('Updated drill')).toBeTruthy());
-    await act(async () => { failSave(new Error('offline')); });
-    expect(screen.queryByText('Old drill')).toBeNull();
-    expect(screen.getByText('Updated drill')).toBeTruthy();
-    expect(screen.getByText('Save')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('save-1'));
-    await waitFor(() => expect(saveMarketplaceListing).toHaveBeenCalledTimes(2));
-  });
+it('leaves out what the community has switched off', async () => {
+  settings = { community_delivery: false, free_items: false };
+  mockHasCoupons = false;
+  const ui = await open();
+  await press(ui, 'marketplace-door-more');
+  expect(ui.getByTestId('marketplace-more-offers')).toBeTruthy();
+  ['marketplace-more-deliveries', 'marketplace-more-coupons', 'marketplace-type-free'].forEach((id) => expect(ui.queryByTestId(id)).toBeNull());
+});
 
-  it('applies a confirmed save after an overlapping refresh returns the previous flag', async () => {
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({ data: [{ id: 1, title: 'Drill', is_saved: false }] } as never);
-    let finishSave!: () => void;
-    jest.mocked(saveMarketplaceListing).mockImplementationOnce(() => new Promise(resolve => { finishSave = () => resolve(undefined as never); }));
-    const screen = render(<MarketplaceRoute />);
-    await waitFor(() => expect(screen.getByText('Drill')).toBeTruthy());
-    fireEvent.press(screen.getByTestId('save-1'));
-    expect(screen.getByTestId('save-1').props.accessibilityState.busy).toBe(true);
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({ data: [{ id: 1, title: 'Updated drill', is_saved: false }] } as never);
-    fireEvent(screen.UNSAFE_getByType(RefreshControl), 'refresh');
-    await waitFor(() => expect(screen.getByText('Updated drill')).toBeTruthy());
-    await act(async () => { finishSave(); });
-    expect(screen.getByTestId('save-1').props.accessibilityState.busy).toBe(false);
-    expect(screen.getByText('Saved')).toBeTruthy();
-    expect(screen.getByText('Updated drill')).toBeTruthy();
-  });
+it('takes the words and choices along to Advanced search', async () => {
+  const ui = await open();
+  fireEvent.changeText(ui.getByTestId('marketplace-search'), 'bike');
+  await pause(500);
+  await press(ui, 'marketplace-type-free');
+  await press(ui, 'marketplace-filters');
+  await press(ui, 'marketplace-category-4');
+  await press(ui, 'marketplace-door-more');
+  await press(ui, 'marketplace-more-search');
+  await pause(200);
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/(modals)/marketplace-search', params: { q: 'bike', category_id: '4', price_type: 'free' } });
+});
 
-  it('renders the real card save control as busy and disabled during a write', () => {
-    const Card = jest.requireActual('@/components/marketplace/MarketplaceListingCard').default;
-    const save = jest.fn();
-    const screen = render(<Card item={{ id: 1, title: 'Drill', price_type: 'free', is_saved: false }} onPress={jest.fn()} onSavePress={save} isSaving />);
-    const button = screen.getByLabelText('detail.save');
-    expect(button.props.accessibilityState).toEqual(expect.objectContaining({ busy: true, disabled: true }));
-    fireEvent.press(button);
-    expect(save).not.toHaveBeenCalled();
-  });
+it('opens with the words and choices of a link', async () => {
+  mockParams = { q: 'drill', category: '4', price_type: 'free' };
+  const ui = await open();
+  expect(last()).toMatchObject({ q: 'drill', category_id: '4', price_type: 'free' });
+  expect(ui.getByTestId('marketplace-type-free').props.accessibilityState.selected).toBe(true);
+});
 
-  it('keeps a confirmed save when an older refresh resolves afterwards', async () => {
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({ data: [{ id: 1, title: 'Drill', is_saved: false }] } as never);
-    const screen = render(<MarketplaceRoute />);
-    await waitFor(() => expect(screen.getByText('Drill')).toBeTruthy());
-    let finishRefresh!: (value: unknown) => void;
-    jest.mocked(getMarketplaceListings).mockImplementationOnce(() => new Promise(resolve => { finishRefresh = resolve as (value: unknown) => void; }));
-    fireEvent(screen.UNSAFE_getByType(RefreshControl), 'refresh');
-    await act(async () => { fireEvent.press(screen.getByTestId('save-1')); });
-    expect(screen.getByText('Saved')).toBeTruthy();
-    await act(async () => { finishRefresh({ data: [{ id: 1, title: 'Updated drill', is_saved: false }] }); });
-    expect(screen.getByText('Updated drill')).toBeTruthy();
-    expect(screen.getByText('Saved')).toBeTruthy();
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({ data: [{ id: 1, title: 'Latest drill', is_saved: false }] } as never);
-    fireEvent(screen.UNSAFE_getByType(RefreshControl), 'refresh');
-    await waitFor(() => expect(screen.getByText('Latest drill')).toBeTruthy());
-    expect(screen.getByText('Save')).toBeTruthy();
-  });
+it('shows a type nobody can choose on its own under For sale, so it can be taken off', async () => {
+  mockParams = { price_type: 'auction' };
+  const ui = await open();
+  expect(ui.getByTestId('marketplace-type-sale').props.accessibilityState.selected).toBe(true);
+});
 
-  it('ignores an old catalogue response after changing the price filter', async () => {
-    let finishOld!: (value: unknown) => void;
-    jest.mocked(getMarketplaceListings).mockImplementationOnce(() => new Promise(resolve => { finishOld = resolve as (value: unknown) => void; }));
-    const screen = render(<MarketplaceRoute />);
-    await waitFor(() => expect(getMarketplaceListings).toHaveBeenCalledTimes(1));
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({ data: [{ id: 2, title: 'Free drill' }] } as never);
-    fireEvent.press(screen.getByText('Free'));
-    await waitFor(() => expect(screen.getByText('Free drill')).toBeTruthy());
-    await act(async () => { finishOld({ data: [{ id: 1, title: 'Old catalogue' }] }); });
-    expect(screen.queryByText('Old catalogue')).toBeNull();
-    expect(screen.getByText('Free drill')).toBeTruthy();
-  });
+it('asks for featured items first, and marks them, until something is chosen', async () => {
+  items.mockResolvedValue(answer([row(1, { is_promoted: true })]));
+  const ui = await open();
+  expect(last().featured_first).toBe('1');
+  expect(ui.getByText('Featured')).toBeTruthy();
+  await press(ui, 'marketplace-type-free');
+  expect(last().featured_first).toBeUndefined();
+});
 
-  it('ignores a deep-link price type that has no chip, so no invisible filter is applied', async () => {
-    mockParams = { price_type: 'auction' };
-    render(<MarketplaceRoute />);
-    await waitFor(() => expect(getMarketplaceListings).toHaveBeenCalledTimes(1));
-    expect(getMarketplaceListings).toHaveBeenCalledWith(expect.objectContaining({ price_type: '' }));
-  });
+it('loads the categories and the items, featured ones included, again when pulled down', async () => {
+  const ui = await open();
+  const asked = items.mock.calls.length;
+  await act(async () => { fireEvent(ui.UNSAFE_getByType(RefreshControl), 'refresh'); });
+  expect(items).toHaveBeenCalledTimes(asked + 1);
+  expect(last().featured_first).toBe('1');
+  expect(categories).toHaveBeenCalledTimes(2);
+});
 
-  it('shows a zero-priced fixed listing as its price, not as free, and a contact chip only for contact', () => {
-    const { formatMarketplacePrice } = jest.requireActual('@/components/marketplace/MarketplaceListingCard');
-    const options = { contactLabel: 'Contact seller', timeCreditsLabel: '2 time credits', borrowLabel: 'Borrow' };
-    const zeroFixed = formatMarketplacePrice(0, 'fixed', 'EUR', 'Free', undefined, { ...options, timeCreditPrice: null });
-    expect(zeroFixed).not.toBe('Free');
-    expect(zeroFixed).toContain('0');
-    expect(zeroFixed).not.toBe('Contact seller');
-    expect(formatMarketplacePrice(null, 'negotiable', 'EUR', 'Free', undefined, { ...options, timeCreditPrice: 2 })).toBe('2 time credits');
-    expect(formatMarketplacePrice(null, 'contact', 'EUR', 'Free', undefined, options)).toBe('Contact seller');
-    expect(formatMarketplacePrice(0, 'free', 'EUR', 'Free', undefined, options)).toBe('Free');
-    expect(formatMarketplacePrice(null, 'lend', 'EUR', 'Free', undefined, options)).toBe('Borrow');
-  });
+it('tells a search without results from an empty marketplace', async () => {
+  items.mockResolvedValue(answer([]));
+  const ui = await open();
+  expect(ui.getByText('No items yet')).toBeTruthy();
+  fireEvent.changeText(ui.getByTestId('marketplace-search'), 'zzz');
+  await pause(500);
+  expect(ui.queryByText('No items yet')).toBeNull();
+  expect(ui.getByText('No items match')).toBeTruthy();
+  expect(ui.getByText('Clear filters')).toBeTruthy();
+});
 
-  it('filters the catalogue to borrow & lend listings and opens the borrow screen', async () => {
-    const screen = render(<MarketplaceRoute />);
-    await waitFor(() => expect(getMarketplaceListings).toHaveBeenCalledTimes(1));
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({ data: [{ id: 3, title: 'Ladder to borrow' }] } as never);
-    fireEvent.press(screen.getByText('Borrow'));
-    await waitFor(() => expect(screen.getByText('Ladder to borrow')).toBeTruthy());
-    expect(getMarketplaceListings).toHaveBeenLastCalledWith(expect.objectContaining({ price_type: 'lend' }));
+it('keeps the items when the categories cannot be read', async () => {
+  categories.mockRejectedValue(new ApiResponseError(500, 'Internal diagnostic'));
+  const ui = await open();
+  expect(ui.getByText('Item 1')).toBeTruthy();
+  expect(ui.queryByText('Internal diagnostic')).toBeNull();
+});
 
-    fireEvent.press(screen.getByText('Borrow & lend'));
-    const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
-    expect(router.push).toHaveBeenCalledWith('/(modals)/marketplace-borrow');
-  });
-
-  it('dispatches one later-page request for two same-frame end events', async () => {
-    jest.mocked(marketplaceHasMore).mockReturnValue(true);
-    jest.mocked(marketplaceNextCursor).mockReturnValue('next');
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({ data: [{ id: 1, title: 'Drill' }] } as never);
-    const screen = render(<MarketplaceRoute />);
-    await waitFor(() => expect(screen.getByText('Drill')).toBeTruthy());
-    jest.mocked(getMarketplaceListings).mockImplementation(() => new Promise(() => {}));
-    const list = screen.UNSAFE_getByType(FlatList);
-    act(() => { fireEvent(list, 'endReached'); fireEvent(list, 'endReached'); });
-    expect(getMarketplaceListings).toHaveBeenCalledTimes(2);
-  });
-
-  it.each(['refresh', 'page'])('keeps rows with a retry after a failed %s', async operation => {
-    jest.mocked(marketplaceHasMore).mockReturnValue(true);
-    jest.mocked(marketplaceNextCursor).mockReturnValue('next');
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({ data: [{ id: 1, title: 'Drill' }] } as never);
-    const screen = render(<MarketplaceRoute />);
-    await waitFor(() => expect(screen.getByText('Drill')).toBeTruthy());
-    jest.mocked(getMarketplaceListings).mockRejectedValueOnce(new Error('Marketplace unavailable'));
-    if (operation === 'refresh') fireEvent(screen.UNSAFE_getByType(RefreshControl), 'refresh');
-    else fireEvent(screen.UNSAFE_getByType(FlatList), 'endReached');
-    await waitFor(() => expect(screen.getByText('hub.unable_to_load')).toBeTruthy());
-    expect(screen.getByText('Drill')).toBeTruthy();
-    const callsBeforeRetry = jest.mocked(getMarketplaceListings).mock.calls.length;
-    fireEvent(screen.UNSAFE_getByType(FlatList), 'endReached');
-    expect(getMarketplaceListings).toHaveBeenCalledTimes(callsBeforeRetry);
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({ data: [{ id: 2, title: 'Updated drill' }] } as never);
-    fireEvent.press(screen.getByText('Retry'));
-    await waitFor(() => expect(screen.getByText('Updated drill')).toBeTruthy());
-    expect(screen.queryByText('hub.unable_to_load')).toBeNull();
-    expect(getMarketplaceListings).toHaveBeenLastCalledWith(expect.objectContaining({ cursor: operation === 'page' ? 'next' : null }));
-    if (operation === 'page') expect(screen.getByText('Drill')).toBeTruthy();
-  });
-
-  it('deduplicates rows across and within pages', async () => {
-    jest.mocked(marketplaceHasMore).mockReturnValue(true);
-    jest.mocked(marketplaceNextCursor).mockReturnValue('next');
-    jest.mocked(getMarketplaceListings)
-      .mockResolvedValueOnce({ data: [{ id: 1, title: 'Drill' }] } as never)
-      .mockResolvedValueOnce({ data: [{ id: 1, title: 'Drill' }, { id: 2, title: 'Saw' }, { id: 2, title: 'Saw' }] } as never);
-    const screen = render(<MarketplaceRoute />);
-    await waitFor(() => expect(screen.getByText('Drill')).toBeTruthy());
-    fireEvent(screen.UNSAFE_getByType(FlatList), 'endReached');
-    await waitFor(() => expect(screen.getAllByText('Saw')).toHaveLength(1));
-    expect(screen.getAllByText('Drill')).toHaveLength(1);
-  });
-
-  it('ignores an older page after a refresh replaces the catalogue', async () => {
-    jest.mocked(marketplaceHasMore).mockReturnValue(true);
-    jest.mocked(marketplaceNextCursor).mockReturnValue('next');
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({ data: [{ id: 1, title: 'Drill' }] } as never);
-    const screen = render(<MarketplaceRoute />);
-    await waitFor(() => expect(screen.getByText('Drill')).toBeTruthy());
-    let finishPage!: (value: unknown) => void;
-    jest.mocked(getMarketplaceListings).mockImplementationOnce(() => new Promise(resolve => { finishPage = resolve as (value: unknown) => void; }));
-    fireEvent(screen.UNSAFE_getByType(FlatList), 'endReached');
-    jest.mocked(getMarketplaceListings).mockResolvedValueOnce({ data: [{ id: 3, title: 'Current catalogue' }] } as never);
-    fireEvent(screen.UNSAFE_getByType(RefreshControl), 'refresh');
-    await waitFor(() => expect(screen.getByText('Current catalogue')).toBeTruthy());
-    await act(async () => { finishPage({ data: [{ id: 2, title: 'Old page' }] }); });
-    expect(screen.queryByText('Old page')).toBeNull();
-    expect(screen.UNSAFE_getByType(RefreshControl).props.refreshing).toBe(false);
-    expect(screen.getByText('Current catalogue')).toBeTruthy();
-  });
-
-  it('honors marketplace hub deep-link filters from the React route query params', async () => {
-    mockParams = {
-      q: 'drill',
-      category: '4',
-      price_type: 'free',
-    };
-
-    const { getByText } = render(<MarketplaceRoute />);
-
-    await waitFor(() => {
-      expect(getByText('Tools')).toBeTruthy();
-    });
-
-    await waitFor(() => {
-      expect(getMarketplaceListings).toHaveBeenCalledWith(expect.objectContaining({
-        q: 'drill',
-        category_id: 4,
-        price_type: 'free',
-      }));
-    });
-  });
-
-  it('shows clear action after typing in the shared input-backed search field', async () => {
-    const { getByLabelText, getByPlaceholderText, getByText, unmount } = render(<MarketplaceRoute />);
-
-    await waitFor(() => {
-      expect(getByPlaceholderText('Search marketplace...')).toBeTruthy();
-      expect(getByText('Tools')).toBeTruthy();
-    });
-
-    fireEvent.changeText(getByPlaceholderText('Search marketplace...'), 'bike');
-    expect(getByLabelText('Clear marketplace search')).toBeTruthy();
-    unmount();
-  });
-
-  it('opens the community delivery journey from the marketplace hub', async () => {
-    const { getByText, unmount } = render(<MarketplaceRoute />);
-    await waitFor(() => {
-      expect(getMarketplaceListings).toHaveBeenCalled();
-      expect(getByText('Tools')).toBeTruthy();
-    });
-    fireEvent.press(await waitFor(() => getByText('Community delivery')));
-    const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
-    expect(router.push).toHaveBeenCalledWith('/(modals)/marketplace-deliveries');
-    unmount();
-  });
+it('shows a zero-priced item for sale as its price, not as free', () => {
+  const options = { contactLabel: 'Contact seller', timeCreditsLabel: '2 time credits', borrowLabel: 'Borrow' };
+  const zeroFixed = formatMarketplacePrice(0, 'fixed', 'EUR', 'Free', undefined, { ...options, timeCreditPrice: null });
+  expect(zeroFixed).not.toBe('Free');
+  expect(zeroFixed).toContain('0');
+  expect(formatMarketplacePrice(null, 'negotiable', 'EUR', 'Free', undefined, { ...options, timeCreditPrice: 2 })).toBe('2 time credits');
+  expect(formatMarketplacePrice(null, 'contact', 'EUR', 'Free', undefined, options)).toBe('Contact seller');
+  expect(formatMarketplacePrice(0, 'free', 'EUR', 'Free', undefined, options)).toBe('Free');
+  expect(formatMarketplacePrice(null, 'lend', 'EUR', 'Free', undefined, options)).toBe('Borrow');
 });

@@ -6,7 +6,6 @@
 import { FlatList, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, type Href } from 'expo-router';
-import { Ionicons } from '@/components/ui/Icon';
 import { Card as HeroCard, Surface, Text } from 'heroui-native';
 import { Chip } from '@/components/ui/StatusChip';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
@@ -15,14 +14,15 @@ import { useTranslation } from 'react-i18next';
 import AppTopBar from '@/components/ui/AppTopBar';
 import EmptyState from '@/components/ui/EmptyState';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
 import ModalErrorBoundary from '@/components/ModalErrorBoundary';
 import { getPublicMerchantCoupons, type PublicMerchantCoupon } from '@/lib/api/marketplace';
 import { useApi } from '@/lib/hooks/useApi';
-import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
+import { couponDiscountLabel, couponTerms } from '@/lib/marketplace/coupons';
+import { useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import { withAlpha } from '@/lib/utils/color';
 import { dateLocale } from '@/lib/utils/dateLocale';
-import { formatLegacyCouponMinorAmount } from '@/lib/utils/marketplaceCurrency';
 import { withRouteGate } from '@/components/withRouteGate';
 
 function MarketplaceCouponsRoute() {
@@ -36,8 +36,6 @@ function MarketplaceCouponsRoute() {
 function MarketplaceCouponsScreen() {
   const { t } = useTranslation(['marketplace', 'common']);
   const { hasFeature, tenant } = useTenant();
-  const primary = usePrimaryColor();
-  const theme = useTheme();
   const coupons = useApi(() => getPublicMerchantCoupons(), [], { enabled: hasFeature('merchant_coupons') });
   const items = coupons.data?.data.items ?? [];
 
@@ -60,23 +58,7 @@ function MarketplaceCouponsScreen() {
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 132 }}
         refreshControl={<RefreshControl refreshing={coupons.isLoading && items.length > 0} onRefresh={coupons.refresh} />}
-        ListHeaderComponent={
-          <Surface variant="default" className="mb-3 mt-2 overflow-hidden rounded-panel p-0">
-            <View className="h-1.5" style={{ backgroundColor: primary }} />
-            <View className="gap-3 p-4">
-              <View className="flex-row items-start gap-3">
-                <View className="size-13 items-center justify-center rounded-3xl" style={{ backgroundColor: withAlpha(primary, 0.14) }}>
-                  <Ionicons name="ticket-outline" size={25} color={primary} />
-                </View>
-                <View className="min-w-0 flex-1 gap-1">
-                  <Text className="text-xs font-bold uppercase" style={{ color: theme.textSecondary }}>{t('publicCoupons.eyebrow')}</Text>
-                  <Text className="text-2xl font-bold" style={{ color: theme.text }}>{t('publicCoupons.title')}</Text>
-                  <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('publicCoupons.subtitle')}</Text>
-                </View>
-              </View>
-            </View>
-          </Surface>
-        }
+        ListHeaderComponent={<RefreshFailedNotice error={items.length > 0 ? coupons.error : null} onRetry={coupons.refresh} isRetrying={coupons.isLoading} />}
         renderItem={({ item }) => <CouponCard item={item} currency={tenant?.currency} />}
         ListEmptyComponent={
           coupons.isLoading ? (
@@ -118,6 +100,7 @@ function CouponCard({ item, currency }: { item: PublicMerchantCoupon; currency?:
         <View className="flex-row items-start justify-between gap-3">
           <View className="min-w-0 flex-1 gap-1">
             <Text className="text-lg font-bold" style={{ color: theme.text }}>{item.title}</Text>
+            {item.seller_name ? <Text className="text-sm font-semibold" style={{ color: theme.textSecondary }}>{item.seller_name}</Text> : null}
             {item.description ? <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{item.description}</Text> : null}
           </View>
           <Chip size="sm" variant="secondary" style={{ backgroundColor: withAlpha(theme.success, 0.15) }}>
@@ -141,46 +124,13 @@ function CouponCard({ item, currency }: { item: PublicMerchantCoupon; currency?:
             ))}
           </View>
         ) : null}
-        <HeroButton variant="primary" onPress={() => router.push({ pathname: '/(modals)/marketplace-coupon-detail', params: { id: String(item.id) } } as unknown as Href)}>
+        {item.discount_type === 'bogo' ? <Text className="text-sm leading-5" style={{ color: theme.textSecondary }}>{t('publicCoupons.bogoInPerson')}</Text> : null}
+        <HeroButton variant="primary" accessibilityLabel={`${t('publicCoupons.details')}. ${item.title}`} onPress={() => router.push({ pathname: '/(modals)/marketplace-coupon-detail', params: { id: String(item.id) } } as unknown as Href)}>
           <HeroButton.Label>{t('publicCoupons.details')}</HeroButton.Label>
         </HeroButton>
       </HeroCard.Body>
     </HeroCard>
   );
-}
-
-function couponDiscountLabel(
-  coupon: PublicMerchantCoupon,
-  currency: string | undefined,
-  t: (key: string, options?: Record<string, unknown>) => string,
-): string {
-  if (coupon.discount_type === 'percent') return `${coupon.discount_value ?? 0}${t('publicCoupons.percentSuffix')}`;
-  if (coupon.discount_type === 'fixed') {
-    return t('publicCoupons.fixedValue', {
-      value: formatLegacyCouponMinorAmount(coupon.discount_value ?? 0, currency),
-    });
-  }
-  return t('publicCoupons.bogo');
-}
-
-function couponTerms(
-  coupon: PublicMerchantCoupon,
-  currency: string | undefined,
-  t: (key: string, options?: Record<string, unknown>) => string,
-): string[] {
-  const terms: string[] = [];
-  if (coupon.min_order_cents && coupon.min_order_cents > 0) {
-    terms.push(t('publicCoupons.minOrder', {
-      value: formatLegacyCouponMinorAmount(coupon.min_order_cents, currency),
-    }));
-  }
-  if (coupon.max_uses) {
-    terms.push(t('publicCoupons.usage', { used: coupon.usage_count ?? coupon.used_count ?? 0, max: coupon.max_uses }));
-  }
-  if (coupon.max_uses_per_member) {
-    terms.push(t('publicCoupons.perMember', { count: coupon.max_uses_per_member }));
-  }
-  return terms;
 }
 
 export default withRouteGate(MarketplaceCouponsRoute, 'marketplace-coupons');

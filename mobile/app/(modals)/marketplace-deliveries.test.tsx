@@ -4,9 +4,12 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { ApiResponseError } from '@/lib/api/client';
 
+let mockError: string | null = null;
+let mockHasMore = false;
+const mockLoadMore = jest.fn();
 const mockShowToast = jest.fn();
 const mockRefresh = jest.fn(async () => undefined);
 const mockOpportunity = {
@@ -18,6 +21,8 @@ const mockOpportunity = {
   my_offer: null,
 };
 
+const mockConfirm = jest.fn();
+let mockMine: Record<string, unknown> = {};
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -51,6 +56,7 @@ jest.mock('@/components/ui/BottomSheet', () => {
   const { View } = require('react-native');
   return ({ visible, children }: { visible: boolean; children: React.ReactNode }) => visible ? <View>{children}</View> : null;
 });
+jest.mock('@/components/ui/useConfirm', () => ({ useConfirm: () => ({ confirm: mockConfirm, confirmDialog: null }) }));
 jest.mock('@/components/ui/AppToast', () => ({ useAppToast: () => ({ show: mockShowToast }) }));
 jest.mock('@/components/ui/RemoteImage', () => () => null);
 jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 77 }, isAuthenticated: true, isLoading: false }) }));
@@ -65,11 +71,12 @@ jest.mock('@/lib/hooks/useTheme', () => ({
 }));
 jest.mock('@/lib/hooks/usePaginatedApi', () => ({
   usePaginatedApi: () => ({
-    items: [mockOpportunity], isLoading: false, isLoadingMore: false, error: null, hasMore: false,
-    refresh: mockRefresh, loadMore: jest.fn(),
+    items: [{ ...mockOpportunity, ...mockMine }], isLoading: false, isLoadingMore: false, error: mockError, hasMore: mockHasMore,
+    refresh: mockRefresh, loadMore: mockLoadMore,
   }),
 }));
 jest.mock('@/lib/api/marketplace', () => ({
+  cancelMarketplaceDeliveryOffer: jest.fn(),
   createMarketplaceDeliveryOffer: jest.fn(),
   getMarketplaceDeliveryOffers: jest.fn(),
   getMarketplaceDeliveryOpportunities: jest.fn(),
@@ -78,11 +85,14 @@ jest.mock('@/lib/api/marketplace', () => ({
 }));
 
 import MarketplaceDeliveriesRoute from './marketplace-deliveries';
-import { createMarketplaceDeliveryOffer, getMarketplaceDeliveryOffers } from '@/lib/api/marketplace';
+import { cancelMarketplaceDeliveryOffer, createMarketplaceDeliveryOffer, getMarketplaceDeliveryOffers } from '@/lib/api/marketplace';
 
 describe('MarketplaceDeliveriesRoute', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockError = null;
+    mockHasMore = false;
+    mockMine = {};
     jest.mocked(createMarketplaceDeliveryOffer).mockResolvedValue({ data: { id: 9 } } as never);
   });
 
@@ -130,5 +140,55 @@ describe('MarketplaceDeliveriesRoute', () => {
     await waitFor(() => expect(getMarketplaceDeliveryOffers).toHaveBeenCalledWith(41));
     expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Delivery offer sent', variant: 'success' }));
     expect(mockShowToast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' }));
+  });
+
+  /** Finding 142: "1,5" was refused in every language that writes a comma. */
+  it('understands credits typed with a comma', async () => {
+    const ui = render(<MarketplaceDeliveriesRoute />);
+    fireEvent.press(ui.getByText('Offer to deliver'));
+    fireEvent.changeText(ui.getByLabelText('Requested time credits'), '1,5');
+    fireEvent.press(ui.getByText('Send delivery offer'));
+
+    await waitFor(() => expect(createMarketplaceDeliveryOffer).toHaveBeenCalledWith(41, expect.objectContaining({ time_credits: 1.5 })));
+  });
+
+  /** Finding L12: old requests stayed without a word, and one may have been taken since. */
+  it('says when what is shown is old, and asks again', () => {
+    mockError = 'No connection';
+    const ui = render(<MarketplaceDeliveriesRoute />);
+    expect(ui.getByText('Community parcel')).toBeTruthy();
+    expect(ui.getByTestId('refresh-failed-notice')).toBeTruthy();
+    fireEvent.press(ui.getByText('Retry'));
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  /** Finding L12, second half: the notice at the top is far from the button that was pressed. */
+  it('says at the end of the list that more could not be loaded, and tries that again', () => {
+    mockError = 'No connection';
+    mockHasMore = true;
+    const ui = render(<MarketplaceDeliveriesRoute />);
+    expect(ui.getByText('No connection')).toBeTruthy();
+    fireEvent.press(ui.getByTestId('marketplace-deliveries-more'));
+    expect(mockLoadMore).toHaveBeenCalledTimes(1);
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it('lets a helper take their offer back, after asking', async () => {
+    mockMine = { can_offer: false, my_offer: { id: 5, status: 'accepted', time_credits: 2 } };
+    jest.mocked(cancelMarketplaceDeliveryOffer).mockResolvedValue({ data: { status: 'cancelled' } } as never);
+    const ui = render(<MarketplaceDeliveriesRoute />);
+
+    fireEvent.press(ui.getByTestId('marketplace-delivery-withdraw-41'));
+    expect(cancelMarketplaceDeliveryOffer).not.toHaveBeenCalled();
+    await act(async () => { await mockConfirm.mock.calls[0][0].onConfirm(); });
+
+    expect(cancelMarketplaceDeliveryOffer).toHaveBeenCalledWith(41, 77);
+    expect(mockShowToast).toHaveBeenCalledWith({ title: 'communityDelivery.withdrawn', variant: 'success' });
+    expect(mockRefresh).toHaveBeenCalled();
+  });
+
+  it.each(['completed', 'cancelled', 'declined'])('has nothing to take back once an offer is %s', (status) => {
+    mockMine = { can_offer: false, my_offer: { id: 5, status, time_credits: 2 } };
+    expect(render(<MarketplaceDeliveriesRoute />).queryByTestId('marketplace-delivery-withdraw-41')).toBeNull();
   });
 });

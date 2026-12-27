@@ -5,9 +5,11 @@
 
 import React from 'react';
 import { ApiResponseError } from '@/lib/api/client';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { FlatList } from 'react-native';
 
 let mockOfferMode = 'sent';
+let mockOfferParams: Record<string, string> | null = null;
 
 let mockAuthState: {
   isAuthenticated: boolean;
@@ -21,7 +23,7 @@ jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn(), setOptions: jest.fn() }),
   useFocusEffect: jest.fn(),
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => false) },
-  useLocalSearchParams: () => ({ mode: mockOfferMode }),
+  useLocalSearchParams: () => mockOfferParams ?? { mode: mockOfferMode },
 }));
 
 jest.mock('react-i18next', () => ({
@@ -30,9 +32,7 @@ jest.mock('react-i18next', () => ({
       const map: Record<string, string> = {
         'common:back': 'Back',
         'common:errors.alertTitle': 'Error',
-        'offers.eyebrow': 'Negotiations',
         'offers.title': 'Marketplace offers',
-        'offers.subtitle': 'Review received offers and track offers you have made.',
         'offers.received': 'Received',
         'offers.sentTab': 'Sent',
         'offers.acceptedTitle': 'Your offer was accepted',
@@ -50,11 +50,12 @@ jest.mock('react-i18next', () => ({
         'offers.countered': 'Countered',
         'offers.emptySent': 'No sent offers',
         'offers.emptySentHint': 'Offers you make on marketplace listings will appear here.',
-        'offers.status.countered': 'Countered',
+        'offers.status.countered': 'Counter-offer sent',
         'actions.view': 'View',
         'auth:login.submit': 'Sign in',
       };
       if (key === 'offers.date') return `Sent ${String(opts?.date ?? '')}`;
+      if (opts?.date) return `${key} ${String(opts.date)}`;
       return map[key] ?? key;
     },
     i18n: { language: 'en' },
@@ -63,16 +64,22 @@ jest.mock('react-i18next', () => ({
 
 jest.mock('@/lib/hooks/useTenant', () => ({
   usePrimaryColor: () => '#6366f1',
-  useTenant: () => ({ tenant: { currency: 'EUR' }, hasFeature: () => true }),
+  useTenant: () => ({ tenant: { currency: 'EUR' }, hasFeature: () => true, hasModule: () => true }),
+}));
+
+let mockCards = true;
+jest.mock('@/lib/marketplace/useMarketplaceSettings', () => ({
+  useMarketplaceSettings: () => ({ settings: { card_payments: mockCards }, isKnown: true }),
 }));
 
 jest.mock('@/lib/hooks/useAuth', () => ({
   useAuth: () => ({ ...mockAuthState, user: { id: 41 } }),
 }));
 
+const mockAsked = jest.fn();
 jest.mock('@/components/ui/useConfirm', () => ({
   useConfirm: () => ({
-    confirm: (options: { onConfirm: () => void }) => options.onConfirm(),
+    confirm: (options: { message: string; onConfirm: () => void }) => { mockAsked(options.message); options.onConfirm(); },
     confirmDialog: null,
   }),
 }));
@@ -116,8 +123,11 @@ jest.mock('@/components/ui/AppToast', () => {
   return { useAppToast: () => ({ show, hide, isToastVisible: false }) };
 });
 
+import { useFocusEffect } from 'expo-router';
 import MarketplaceOffersRoute from './marketplace-offers';
-import { acceptMarketplaceOffer, getMarketplaceOffers } from '@/lib/api/marketplace';
+import { useAppToast } from '@/components/ui/AppToast';
+import { acceptMarketplaceOffer, counterMarketplaceOffer, getMarketplaceOffers, marketplaceHasMore, marketplaceNextCursor } from '@/lib/api/marketplace';
+import { markMarketplaceStale } from '@/lib/marketplace/marketplaceChanges';
 
 describe('MarketplaceOffersRoute', () => {
   beforeEach(() => {
@@ -127,6 +137,7 @@ describe('MarketplaceOffersRoute', () => {
       isLoading: false,
     };
     mockOfferMode = 'sent';
+    mockOfferParams = null;
     (getMarketplaceOffers as jest.Mock).mockResolvedValue({
       data: [
         {
@@ -293,6 +304,227 @@ describe('MarketplaceOffersRoute', () => {
 
     fireEvent.press(await ui.findByText('Accept'));
     await waitFor(() => expect(getMarketplaceOffers).toHaveBeenCalledTimes(3));
-    expect(require('@/components/ui/AppToast').useAppToast().show).not.toHaveBeenCalled();
+    // It did arrive, so it is a success and not a failure.
+    expect(useAppToast().show).toHaveBeenCalledTimes(1);
+    expect(useAppToast().show).toHaveBeenCalledWith({ title: 'offers.done.accept', variant: 'success' });
+  });
+
+  const DAY = 86_400_000;
+  const anOffer = (over: Record<string, unknown> = {}) => ({
+    id: 60,
+    amount: 40,
+    currency: 'EUR',
+    status: 'pending',
+    expires_at: new Date(Date.now() + DAY).toISOString(),
+    created_at: '2026-12-24T10:30:00Z',
+    listing: { id: 12, title: 'Cordless drill', status: 'active' },
+    buyer: { id: 9, name: 'Alex' },
+    seller: { id: 4, name: 'Jo' },
+    ...over,
+  });
+  const show = (...offers: Record<string, unknown>[]) => (getMarketplaceOffers as jest.Mock)
+    .mockResolvedValue({ data: offers, meta: { cursor: null, has_more: false } });
+  const reserved = { id: 12, title: 'Cordless drill', status: 'reserved' };
+
+  /** Findings 106 and 108: the notices write both names for it. */
+  it.each([
+    [{ mode: 'received' }, 'received'],
+    [{ tab: 'received' }, 'received'],
+    [{ tab: 'sent' }, 'sent'],
+    [{}, 'sent'],
+  ])('opens the list the link %p asks for', async (params, mode) => {
+    mockOfferParams = params as Record<string, string>;
+    show();
+    render(<MarketplaceOffersRoute />);
+    await waitFor(() => expect(getMarketplaceOffers).toHaveBeenCalledWith(mode, null));
+  });
+
+  /** Finding 121: "Nothing has been paid yet" stayed for good after the buyer had paid. */
+  it('stops asking for payment once the buyer has checked out', async () => {
+    show(anOffer({ status: 'accepted', listing: { ...reserved, status: 'sold' } }));
+    const ui = render(<MarketplaceOffersRoute />);
+
+    expect(await ui.findByTestId('offer-ordered-60')).toBeTruthy();
+    expect(ui.queryByText('Pay now')).toBeNull();
+    expect(ui.queryByText('View')).toBeNull();
+    expect(ui.queryByTestId('marketplace-offer-deadline-60')).toBeNull();
+    fireEvent.press(ui.getByText('offers.viewOrders'));
+    expect(require('expo-router').router.push).toHaveBeenCalledWith('/(modals)/marketplace-orders');
+  });
+
+  /** Finding 122. */
+  it.each([
+    ['sent', { status: 'accepted', listing: reserved }, 'offers.payBy'],
+    ['received', { status: 'accepted', listing: reserved }, 'offers.buyerPaysBy'],
+    ['received', {}, 'offers.replyBy'],
+    ['sent', {}, 'offers.openUntil'],
+    ['sent', { status: 'countered', counter_amount: 45 }, 'offers.replyBy'],
+  ])('says when the offer runs out (%s, %p)', async (mode, over, words) => {
+    mockOfferMode = mode;
+    show(anOffer(over));
+    const ui = render(<MarketplaceOffersRoute />);
+    expect(await ui.findByText(new RegExp(`^${words} \\S`))).toBeTruthy();
+  });
+
+  it('treats an offer that has run out as run out, with nothing left to press', async () => {
+    mockOfferMode = 'received';
+    show(anOffer({ expires_at: new Date(Date.now() - DAY).toISOString() }));
+    const ui = render(<MarketplaceOffersRoute />);
+
+    expect(await ui.findByText('offers.status.expired')).toBeTruthy();
+    expect(ui.queryByText('Accept')).toBeNull();
+    expect(ui.queryByText('offers.counter')).toBeNull();
+  });
+
+  /** Finding 123: the form closed and emptied before the server had answered. */
+  it('keeps what was typed when a counter-offer is refused, and closes when it is taken', async () => {
+    mockOfferMode = 'received';
+    show(anOffer());
+    jest.mocked(counterMarketplaceOffer)
+      .mockRejectedValueOnce(new ApiResponseError(422, 'Too low'))
+      .mockResolvedValueOnce({ data: anOffer({ status: 'countered' }) } as never);
+    const ui = render(<MarketplaceOffersRoute />);
+
+    fireEvent.press(await ui.findByText('offers.counter'));
+    const message = ui.getByPlaceholderText('offers.counterMessagePlaceholder');
+    expect(message.props.maxLength).toBe(500);
+    fireEvent.changeText(ui.getByPlaceholderText('offers.amountPlaceholder'), '45,50');
+    fireEvent.changeText(message, 'With the case');
+    fireEvent.press(ui.getByText('offers.sendCounter'));
+
+    await waitFor(() => expect(useAppToast().show).toHaveBeenCalledWith(expect.objectContaining({ description: 'Too low', variant: 'danger' })));
+    expect(counterMarketplaceOffer).toHaveBeenCalledWith(60, { amount: 45.5, message: 'With the case' });
+    expect(ui.getByDisplayValue('45,50')).toBeTruthy();
+    expect(ui.getByDisplayValue('With the case')).toBeTruthy();
+
+    // The button is free again a moment after the message.
+    await act(async () => undefined);
+    fireEvent.press(ui.getByText('offers.sendCounter'));
+    await waitFor(() => expect(ui.queryByText('offers.sendCounter')).toBeNull());
+    expect(useAppToast().show).toHaveBeenLastCalledWith({ title: 'offers.done.counter', variant: 'success' });
+  });
+
+  it('shows a failure to load as a failure, not as an empty list', async () => {
+    (getMarketplaceOffers as jest.Mock).mockRejectedValue(new ApiResponseError(429, 'Slow down'));
+    const ui = render(<MarketplaceOffersRoute />);
+    expect(await ui.findByTestId('marketplace-offers-error')).toBeTruthy();
+    expect(ui.queryByText('No sent offers')).toBeNull();
+  });
+
+  /** Finding M3: after a cancelled checkout the item is back on show, and the agreed price was lost. */
+  it('goes by the server for whether an accepted offer can be paid, not by the item', async () => {
+    show(
+      anOffer({ status: 'accepted', can_pay: true, order_id: null }),
+      anOffer({ id: 61, status: 'accepted', listing: reserved, can_pay: false, order_id: 900 }),
+      anOffer({ id: 62, status: 'accepted', can_pay: false, order_id: null }),
+    );
+    const ui = render(<MarketplaceOffersRoute />);
+    const { push } = require('expo-router').router;
+
+    expect(await ui.findByTestId('offer-accepted-pay-60')).toBeTruthy();
+    fireEvent.press(ui.getByText('Pay now'));
+    expect(push).toHaveBeenLastCalledWith({ pathname: '/(modals)/marketplace-detail', params: { id: '12', offer_id: '60', offer_amount: '40' } });
+    fireEvent.press(ui.getByText('offers.viewOrders'));
+    expect(push).toHaveBeenLastCalledWith({ pathname: '/(modals)/marketplace-orders', params: { order_id: '900' } });
+    expect(ui.queryByTestId('offer-ordered-62')).toBeNull();
+    expect(ui.getAllByText('offers.status.expired')).toHaveLength(1);
+  });
+
+  /** Where cards are off, Pay now opened a page that said it could not be paid. */
+  it('sends the buyer to the seller where cards are switched off', async () => {
+    mockCards = false;
+    try {
+      show(anOffer({ status: 'accepted', can_pay: true, order_id: null }));
+      const ui = render(<MarketplaceOffersRoute />);
+      const { push } = require('expo-router').router;
+
+      expect(await ui.findByText('offers.acceptedNoCardHint')).toBeTruthy();
+      expect(ui.queryByText('Pay now')).toBeNull();
+      expect(ui.getByTestId('marketplace-offer-deadline-60').props.children).toContain('offers.keptForYou');
+      fireEvent.press(ui.getByText('seller.message'));
+      expect(push).toHaveBeenLastCalledWith({ pathname: '/(modals)/thread', params: { recipientId: '4', context_type: 'marketplace', context_id: '12' } });
+    } finally {
+      mockCards = true;
+    }
+  });
+
+  it('goes by the seller too: cards on, but this seller takes none', async () => {
+    show(anOffer({ status: 'accepted', can_pay: true, order_id: null, seller_accepts_cards: false }));
+    const ui = render(<MarketplaceOffersRoute />);
+    expect(await ui.findByText('offers.acceptedNoCardHint')).toBeTruthy();
+    expect(ui.queryByText('Pay now')).toBeNull();
+  });
+
+  it('does not promise a payment request before accepting where none can be made', async () => {
+    show(anOffer({ status: 'countered', counter_amount: 40, seller_accepts_cards: false }));
+    const ui = render(<MarketplaceOffersRoute />);
+    fireEvent.press(await ui.findByText('Accept counter'));
+    expect(mockAsked).toHaveBeenLastCalledWith('offers.confirm.acceptCounterMessageInPerson');
+  });
+
+  /** Marked as gone by its owner: handed over and paid in person. */
+  it('shows an offer settled in person as accepted, with a way to reach the seller', async () => {
+    show(anOffer({ status: 'accepted', can_pay: false, order_id: null, listing: { id: 12, title: 'Cordless drill', status: 'sold' } }));
+    const ui = render(<MarketplaceOffersRoute />);
+    expect(await ui.findByText('seller.message')).toBeTruthy();
+    expect(ui.queryByText('offers.status.expired')).toBeNull();
+    expect(ui.queryByTestId('offer-ordered-60')).toBeNull();
+    expect(ui.queryByText('Pay now')).toBeNull();
+  });
+
+  it('does not tell the buyer that a counter-offer they received was sent', async () => {
+    show(anOffer({ status: 'countered', counter_amount: 45 }));
+    const ui = render(<MarketplaceOffersRoute />);
+    expect((await ui.findAllByText('Countered')).length).toBeGreaterThan(0);
+    expect(ui.queryByText('Counter-offer sent')).toBeNull();
+  });
+
+  /** Finding L5. */
+  it('keeps further pages on return, until something changed', async () => {
+    jest.mocked(marketplaceHasMore).mockReturnValueOnce(true);
+    jest.mocked(marketplaceNextCursor).mockReturnValueOnce('b');
+    (getMarketplaceOffers as jest.Mock).mockImplementation(async (_mode, cursor) => ({ data: [anOffer({ id: cursor ? 61 : 60 })] }));
+    const ui = render(<MarketplaceOffersRoute />);
+    // Every return runs what the page last asked for; the top bar and the sheets ask too.
+    const comeBack = () => act(async () => {
+      const effects = jest.mocked(useFocusEffect).mock.calls.map(([effect]) => effect);
+      effects.filter((effect) => String(effect).includes('visited')).at(-1)!();
+    });
+    await comeBack();
+    const more = () => ui.findByText('common:buttons.loadMore');
+    fireEvent.press(await more());
+    expect(await ui.findByTestId('marketplace-offer-61')).toBeTruthy();
+    await comeBack();
+    expect(getMarketplaceOffers).toHaveBeenCalledTimes(2);
+    markMarketplaceStale();
+    await comeBack();
+    expect(getMarketplaceOffers).toHaveBeenCalledTimes(3);
+
+    // A pull down has shown the change already, so the next return keeps the place again.
+    markMarketplaceStale();
+    jest.mocked(marketplaceHasMore).mockReturnValueOnce(true);
+    jest.mocked(marketplaceNextCursor).mockReturnValueOnce('b');
+    await act(async () => { ui.UNSAFE_getByType(FlatList).props.refreshControl.props.onRefresh(); });
+    fireEvent.press(await more());
+    expect(await ui.findByTestId('marketplace-offer-61')).toBeTruthy();
+    await comeBack();
+    expect(getMarketplaceOffers).toHaveBeenCalledTimes(5);
+  });
+
+  /** The button only came back, as if nothing had been asked. */
+  it('says so at the end of the list when more could not be loaded', async () => {
+    jest.mocked(marketplaceHasMore).mockReturnValueOnce(true);
+    jest.mocked(marketplaceNextCursor).mockReturnValueOnce('b');
+    (getMarketplaceOffers as jest.Mock)
+      .mockResolvedValueOnce({ data: [anOffer()] })
+      .mockRejectedValueOnce(new ApiResponseError(429, 'Slow down'))
+      .mockResolvedValueOnce({ data: [anOffer({ id: 61 })] });
+    const ui = render(<MarketplaceOffersRoute />);
+    fireEvent.press(await ui.findByText('common:buttons.loadMore'));
+    expect(await ui.findByText('Slow down')).toBeTruthy();
+    fireEvent.press(ui.getByTestId('marketplace-offers-more'));
+    expect(await ui.findByTestId('marketplace-offer-61')).toBeTruthy();
+    expect(getMarketplaceOffers).toHaveBeenLastCalledWith('sent', 'b');
+    expect(ui.queryByText('Slow down')).toBeNull();
   });
 });

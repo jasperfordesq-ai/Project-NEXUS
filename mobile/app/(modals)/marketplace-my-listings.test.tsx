@@ -4,40 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { render } from '@testing-library/react-native';
-
-const mockT = (key: string, opts?: Record<string, unknown>) => {
-  const map: Record<string, string> = {
-    'common:back': 'Back',
-    'common:buttons.cancel': 'Cancel',
-    'common:buttons.delete': 'Delete',
-    'common:errors.alertTitle': 'Error',
-    'actions.sell': 'Sell something',
-    'auth:login.submit': 'Sign in',
-    'myListings.title': 'My listings',
-    'myListings.eyebrow': 'Seller dashboard',
-    'myListings.subtitle': 'Manage active listings, renew items, and review sales signals.',
-    'myListings.active': `${String(opts?.count ?? 0)} active`,
-    'myListings.sold': `${String(opts?.count ?? 0)} sold`,
-    'myListings.views': `${String(opts?.count ?? 0)} views`,
-    'myListings.offers': `${String(opts?.count ?? 0)} offers`,
-    'myListings.tabs.active': `Active (${String(opts?.count ?? 0)})`,
-    'myListings.tabs.draft': `Draft (${String(opts?.count ?? 0)})`,
-    'myListings.tabs.sold': `Sold (${String(opts?.count ?? 0)})`,
-    'myListings.tabs.expired': `Expired (${String(opts?.count ?? 0)})`,
-    'myListings.onboarding': 'Seller setup',
-    'myListings.payments': 'Payments',
-    'myListings.salesOrders': 'Sales orders',
-    'myListings.offersCta': 'Offers',
-    'myListings.sellerTools': 'Seller tools',
-    'myListings.shipping': 'Shipping options',
-    'myListings.signInTitle': 'Sign in to manage marketplace listings',
-    'myListings.signInHint': 'Your listings, seller stats, and marketplace setup are available after you sign in.',
-    'myListings.emptyState.active.title': 'No active listings',
-    'myListings.emptyState.active.subtitle': 'Publish a listing to start selling in your community.',
-  };
-  return map[key] ?? key;
-};
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 let mockAuthState: {
   isAuthenticated: boolean;
@@ -59,11 +26,17 @@ jest.mock('@expo/vector-icons', () => ({
   Ionicons: 'View',
 }));
 
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: mockT,
-  }),
-}));
+jest.mock('react-i18next', () => {
+  const words = { marketplace: require('../../locales/en/marketplace.json'), common: require('../../locales/en/common.json'), auth: require('../../locales/en/auth.json') } as Record<string, unknown>;
+  const t = (key: string, options: Record<string, unknown> = {}) => {
+    const [namespace, path] = key.includes(':') ? key.split(':') : ['marketplace', key];
+    const find = (name: string) => name.split('.').reduce<unknown>((part, step) => (part as Record<string, unknown> | undefined)?.[step], words[namespace]);
+    const text = (options.count === 1 ? find(`${path}_one`) : undefined) ?? find(path);
+    return typeof text === 'string' ? text.replace(/\{\{(\w+)\}\}/g, (_all, name: string) => String(options[name])) : key;
+  };
+  const i18n = { language: 'en' };
+  return { useTranslation: () => ({ t, i18n }) };
+});
 
 jest.mock('@/components/ModalErrorBoundary', () => ({ children }: { children: React.ReactNode }) => children);
 jest.mock('@/components/ui/AppTopBar', () => {
@@ -76,22 +49,8 @@ jest.mock('@/components/ui/LoadingSpinner', () => {
 });
 jest.mock('@/components/marketplace/MarketplaceListingCard', () => {
   const { Text } = require('react-native');
-  return () => <Text>Listing card</Text>;
+  return ({ item, onPress }: { item: { title: string }; onPress: () => void }) => <Text onPress={onPress}>{item.title}</Text>;
 });
-jest.mock('@/components/ui/EmptyState', () => ({
-  __esModule: true,
-  default: (props: { title: string; subtitle?: string; actionLabel?: string }) => {
-    const { Text, View } = require('react-native');
-    return (
-      <View>
-        <Text>{props.title}</Text>
-        {props.subtitle ? <Text>{props.subtitle}</Text> : null}
-        {props.actionLabel ? <Text>{props.actionLabel}</Text> : null}
-      </View>
-    );
-  },
-}));
-
 jest.mock('@/lib/hooks/useTenant', () => ({
   useTenant: () => ({ tenant: { slug: 'hour-timebank' }, hasFeature: () => true, hasModule: () => true }),
   usePrimaryColor: () => '#006FEE',
@@ -125,6 +84,7 @@ jest.mock('@/lib/api/marketplace', () => ({
   getMarketplaceDashboard: jest.fn(),
   getMerchantOnboardingStatus: jest.fn(),
   getMyMarketplaceListings: jest.fn(),
+  markMarketplaceListingGone: jest.fn(),
   marketplaceHasMore: jest.fn(() => false),
   marketplaceNextCursor: jest.fn(() => null),
   renewMarketplaceListing: jest.fn(),
@@ -150,11 +110,26 @@ jest.mock('@/components/ui/useConfirm', () => ({
 }));
 
 import MarketplaceMyListingsRoute from './marketplace-my-listings';
+import { router } from 'expo-router';
+import { useAppToast } from '@/components/ui/AppToast';
+import { ApiResponseError } from '@/lib/api/client';
+import { storage } from '@/lib/storage';
 import {
+  deleteMarketplaceListing,
   getMarketplaceDashboard,
   getMerchantOnboardingStatus,
   getMyMarketplaceListings,
+  markMarketplaceListingGone,
+  renewMarketplaceListing,
 } from '@/lib/api/marketplace';
+
+const item = (over: Record<string, unknown> = {}) => ({
+  id: 9, title: 'Oak table', status: 'active', moderation_status: 'approved', expires_at: null, ...over,
+});
+const mine = (...items: unknown[]) => jest.mocked(getMyMarketplaceListings).mockResolvedValue({ data: items, meta: { cursor: null, has_more: false } } as never);
+const totals = (over: Record<string, number>) => jest.mocked(getMarketplaceDashboard).mockResolvedValue({
+  data: { active_listings: 1, draft_listings: 0, sold_listings: 0, expired_listings: 0, total_views: 5, pending_offers: 0, ...over },
+} as never);
 
 describe('MarketplaceMyListingsRoute', () => {
   beforeEach(() => {
@@ -188,9 +163,106 @@ describe('MarketplaceMyListingsRoute', () => {
 
     const { findByText } = render(<MarketplaceMyListingsRoute />);
 
-    expect(await findByText('Sign in to manage marketplace listings')).toBeTruthy();
+    expect(await findByText('Sign in to see your items')).toBeTruthy();
     expect(getMarketplaceDashboard).not.toHaveBeenCalled();
     expect(getMerchantOnboardingStatus).not.toHaveBeenCalled();
     expect(getMyMarketplaceListings).not.toHaveBeenCalled();
+  });
+
+  it('counts an item reserved by an accepted offer with those on show, and asks for both', async () => {
+    totals({ active_listings: 2, reserved_listings: 1 });
+    mine(item({ status: 'reserved' }));
+    const ui = render(<MarketplaceMyListingsRoute />);
+    expect(await ui.findByText('On show (3)')).toBeTruthy();
+    expect(await ui.findByText('Reserved')).toBeTruthy();
+    expect(getMyMarketplaceListings).toHaveBeenCalledWith(null, 7, 'active,reserved', 'approved');
+  });
+
+  it('shows the waiting and refused tabs only when there is something in them', async () => {
+    const none = render(<MarketplaceMyListingsRoute />);
+    await none.findByText('On show (1)');
+    expect(none.queryByTestId('marketplace-my-tab-pending')).toBeNull();
+    expect(none.queryByTestId('marketplace-my-tab-rejected')).toBeNull();
+    none.unmount();
+
+    totals({ pending_listings: 1, rejected_listings: 1 });
+    const ui = render(<MarketplaceMyListingsRoute />);
+    mine(item({ status: 'draft', moderation_status: 'rejected', moderation_reason: 'No photo of the item.' }));
+    fireEvent.press(await ui.findByTestId('marketplace-my-tab-rejected'));
+    // The reason is the whole point: without it the member cannot put it right.
+    expect(await ui.findByText(/Reason: No photo of the item\./)).toBeTruthy();
+    expect(getMyMarketplaceListings).toHaveBeenLastCalledWith(null, 7, 'draft', 'rejected');
+  });
+
+  it('says so when the items could not be loaded, and tries again', async () => {
+    jest.mocked(getMyMarketplaceListings).mockRejectedValueOnce(new ApiResponseError(403, 'Not now'));
+    const ui = render(<MarketplaceMyListingsRoute />);
+    expect(await ui.findByTestId('marketplace-my-items-error')).toBeTruthy();
+    expect(ui.queryByText('Nothing on show')).toBeNull();
+    mine(item());
+    fireEvent.press(ui.getByText('Retry'));
+    expect(await ui.findByText('Oak table')).toBeTruthy();
+  });
+
+  it('marks an item as gone and reads the list and its totals again', async () => {
+    mine(item());
+    jest.mocked(markMarketplaceListingGone).mockResolvedValue({ data: {} } as never);
+    const ui = render(<MarketplaceMyListingsRoute />);
+    fireEvent.press(await ui.findByTestId('own-item-gone-9'));
+    await waitFor(() => expect(markMarketplaceListingGone).toHaveBeenCalledWith(9));
+    await waitFor(() => expect(getMarketplaceDashboard).toHaveBeenCalledTimes(2));
+    expect(jest.mocked(getMyMarketplaceListings).mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it('renews an item, and passes on that it has to wait for approval', async () => {
+    mine(item({ status: 'expired' }));
+    jest.mocked(renewMarketplaceListing).mockResolvedValue({ data: {}, meta: { notice: 'It waits for approval.' } } as never);
+    const ui = render(<MarketplaceMyListingsRoute />);
+    expect(await ui.findByText('No longer on show')).toBeTruthy();
+    fireEvent.press(ui.getByTestId('own-item-renew-9'));
+    await waitFor(() => expect(useAppToast().show).toHaveBeenCalledWith(expect.objectContaining({ description: 'It waits for approval.' })));
+  });
+
+  it('deletes an item, and says why when it could not', async () => {
+    mine(item());
+    jest.mocked(deleteMarketplaceListing).mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce(undefined as never);
+    const ui = render(<MarketplaceMyListingsRoute />);
+    fireEvent.press(await ui.findByTestId('own-item-delete-9'));
+    await waitFor(() => expect(useAppToast().show).toHaveBeenCalledWith(expect.objectContaining({ description: 'This item could not be deleted.', variant: 'danger' })));
+    expect(ui.getByText('Oak table')).toBeTruthy();
+    fireEvent.press(ui.getByTestId('own-item-delete-9'));
+    await waitFor(() => expect(useAppToast().show).toHaveBeenCalledWith(expect.objectContaining({ title: 'Item deleted' })));
+  });
+
+  it('has no Edit on an item that has gone', async () => {
+    mine(item({ status: 'sold' }));
+    const ui = render(<MarketplaceMyListingsRoute />);
+    expect(await ui.findByTestId('own-item-delete-9')).toBeTruthy();
+    for (const action of ['edit', 'gone', 'renew']) expect(ui.queryByTestId(`own-item-${action}-9`)).toBeNull();
+  });
+
+  it('opens the item, sales, offers and tools', async () => {
+    totals({ pending_offers: 2 });
+    mine(item());
+    const ui = render(<MarketplaceMyListingsRoute />);
+    fireEvent.press(await ui.findByText('Oak table'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/marketplace-detail', params: { id: '9' } });
+    fireEvent.press(ui.getByTestId('marketplace-my-sales'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/marketplace-orders', params: { mode: 'sales' } });
+    fireEvent.press(ui.getByText('2 offers'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/marketplace-offers', params: { mode: 'received' } });
+    fireEvent.press(ui.getByTestId('marketplace-my-tools'));
+    expect(router.push).toHaveBeenCalledWith('/(modals)/marketplace-tools');
+  });
+
+  it('mentions the seller setup once, and never again when it is put away', async () => {
+    jest.mocked(storage.get).mockResolvedValue(null as never);
+    jest.mocked(getMerchantOnboardingStatus).mockResolvedValue({ data: { onboarding_completed: false } } as never);
+    const ui = render(<MarketplaceMyListingsRoute />);
+    expect(await ui.findByTestId('marketplace-my-setup')).toBeTruthy();
+    fireEvent.press(ui.getByText(require('../../locales/en/marketplace.json').myListings.onboardingNudge.dismiss));
+    expect(ui.queryByTestId('marketplace-my-setup')).toBeNull();
+    expect(storage.set).toHaveBeenCalledWith('nx_merchant_onboarding_dismissed', '1');
+    await act(async () => {});
   });
 });

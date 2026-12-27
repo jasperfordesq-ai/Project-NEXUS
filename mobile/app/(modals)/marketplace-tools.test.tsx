@@ -4,11 +4,16 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { AppState, Linking, type AppStateStatus } from 'react-native';
+import { AccessibilityInfo, AppState, FlatList, Linking, type AppStateStatus } from 'react-native';
 import { useCameraPermissions } from 'expo-camera';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 let mockParams: Record<string, string> = {};
+
+jest.mock('@react-native-community/datetimepicker', () => {
+  const { View } = require('react-native');
+  return (props: object) => <View {...props} />;
+});
 
 // Stable references so panels that put `show` in a useCallback/useEffect
 // dependency array don't re-run their effects on every render.
@@ -48,17 +53,15 @@ const mockT = (key: string, opts?: Record<string, unknown>) => {
     'common:back': 'Back',
     'common:cancel': 'Cancel',
     'common:errors.alertTitle': 'Error',
-    'tools.eyebrow': 'Seller and discovery tools',
+    'tools.eyebrow': 'For sellers',
     'tools.title': 'Marketplace tools',
-    'tools.subtitle': 'Manage saved searches, collections, promotions, pickup slots, and seller coupons.',
+    'tools.subtitle': 'Manage collection times, promotions and coupons.',
     'tools.onboarding': 'Seller setup',
     'tools.payments': 'Payments',
     'tools.shipping': 'Shipping options',
     'tools.delete': 'Delete',
     'tools.signInTitle': 'Sign in to use marketplace tools',
-    'tools.signInHint': 'Saved searches, collections, promotions, pickup slots, and seller coupons are available after you sign in.',
-    'tools.tabs.collections': 'Collections',
-    'tools.tabs.savedSearches': 'Saved searches',
+    'tools.signInHint': 'Available after you sign in.',
     'tools.tabs.promotions': 'Promotions',
     'tools.tabs.pickups': 'Pickups',
     'tools.tabs.coupons': 'Coupons',
@@ -70,7 +73,7 @@ const mockT = (key: string, opts?: Record<string, unknown>) => {
     'tools.pickups.endPlaceholder': '2026-06-01 12:00',
     'tools.pickups.capacityLabel': 'Capacity',
     'tools.pickups.capacityPlaceholder': '4',
-    'tools.pickups.recurringWeekly': 'Repeat weekly',
+    'tools.pickups.recurringWeekly': 'Repeat weekly for 12 weeks',
     'tools.pickups.createSlot': 'Create pickup slot',
     'tools.pickups.updateSlot': 'Update pickup slot',
     'tools.pickups.editingTitle': 'Editing pickup slot',
@@ -86,22 +89,6 @@ const mockT = (key: string, opts?: Record<string, unknown>) => {
     'tools.pickups.scan': 'Mark pickup complete',
     'tools.pickups.emptySlots': 'No pickup slots yet',
     'tools.pickups.emptyReservations': 'No pickup reservations yet',
-    'tools.savedSearches.title': 'Saved searches',
-    'tools.savedSearches.subtitle': 'Save a marketplace search and keep alerts close to the mobile app.',
-    'tools.savedSearches.name': 'Name',
-    'tools.savedSearches.namePlaceholder': 'Bikes under 100',
-    'tools.savedSearches.query': 'Search query',
-    'tools.savedSearches.queryPlaceholder': 'bike, tools, sofa...',
-    'tools.savedSearches.alertFrequency': 'Alert frequency',
-    'tools.savedSearches.alertChannel': 'Alert channel',
-    'tools.savedSearches.create': 'Save search',
-    'tools.savedSearches.empty': 'No saved searches yet',
-    'tools.savedSearches.frequency.instant': 'Instant alerts',
-    'tools.savedSearches.frequency.daily': 'Daily alerts',
-    'tools.savedSearches.frequency.weekly': 'Weekly alerts',
-    'tools.savedSearches.channel.email': 'Email',
-    'tools.savedSearches.channel.push': 'Push',
-    'tools.savedSearches.channel.both': 'Email and push',
     'tools.promotions.title': 'Promotions',
     'tools.promotions.subtitle': 'Promote your listings and review active promotion metrics.',
     'tools.promotions.promote': 'Promote listing',
@@ -129,10 +116,10 @@ const mockT = (key: string, opts?: Record<string, unknown>) => {
     'tools.coupons.discountType': 'Discount type',
     'tools.coupons.value': 'Discount percent',
     'tools.coupons.valuePlaceholder': '10',
-    'tools.coupons.valueFixed': 'Discount amount (cents)',
-    'tools.coupons.valueFixedPlaceholder': '500',
-    'tools.coupons.minOrder': 'Minimum order (cents)',
-    'tools.coupons.minOrderPlaceholder': '2500',
+    'tools.coupons.valueFixed': 'Discount amount',
+    'tools.coupons.valueFixedPlaceholder': '5',
+    'tools.coupons.minOrder': 'Minimum order',
+    'tools.coupons.minOrderPlaceholder': '25',
     'tools.coupons.maxUses': 'Max uses',
     'tools.coupons.maxUsesPlaceholder': '100',
     'tools.coupons.perMember': 'Per member',
@@ -158,17 +145,14 @@ const mockT = (key: string, opts?: Record<string, unknown>) => {
     'tools.coupons.redeemQr': 'Redeem coupon QR',
     'tools.coupons.redeemingQr': 'Redeeming QR',
     'tools.coupons.qrRedeemed': 'Coupon QR redeemed',
-    'tools.coupons.qrRedeemedDetail': `Coupon #${String(opts?.coupon ?? '')} was redeemed at ${String(opts?.date ?? '')}.`,
+    'tools.coupons.qrRedeemedDetail': `Used at ${String(opts?.date ?? '')}`,
     'tools.coupons.empty': 'No seller coupons yet',
     'tools.coupons.usageCount': `${String(opts?.count ?? 0)} uses`,
     'tools.coupons.validUntilShort': `Until ${String(opts?.date ?? '')}`,
     'tools.coupons.noExpiry': 'No expiry',
     'tools.coupons.appliesLabel': `Applies: ${String(opts?.scope ?? '')}`,
-    'tools.coupons.percentValue': `${String(opts?.value ?? 0)}%`,
     'tools.coupons.redemptionOrder': `Order ${String(opts?.order ?? '')}`,
     'tools.coupons.redemptionValue': `Discount ${String(opts?.value ?? '')} - ${String(opts?.date ?? '')}`,
-    'tools.coupons.redemptionMember': `Member #${String(opts?.member ?? '')}`,
-    'tools.coupons.redemptionMethod': `Method: ${String(opts?.method ?? '')}`,
     'tools.coupons.dateUnknown': 'Date unavailable',
     'publicCoupons.fixedValue': `${String(opts?.value ?? '')} off`,
     'publicCoupons.bogo': 'BOGO',
@@ -254,22 +238,17 @@ jest.mock('@/lib/hooks/useTheme', () => ({
 }));
 
 jest.mock('@/lib/api/marketplace', () => ({
-  createMarketplaceCollection: jest.fn(),
   createMarketplacePickupSlot: jest.fn(),
-  createMarketplaceSavedSearch: jest.fn(),
   createMerchantCoupon: jest.fn(),
-  deleteMarketplaceCollection: jest.fn(),
   deleteMarketplacePickupSlot: jest.fn(),
-  deleteMarketplaceSavedSearch: jest.fn(),
   deleteMerchantCoupon: jest.fn(),
-  getMarketplaceCollections: jest.fn(),
+  getMarketplaceCategories: jest.fn(),
+  getMarketplacePickupBookings: jest.fn(),
   getMarketplacePickupSlots: jest.fn(),
   getMarketplacePromotionProducts: jest.fn(),
-  getMarketplaceSavedSearches: jest.fn(),
   getMerchantCoupons: jest.fn(),
   getMerchantCouponRedemptions: jest.fn(),
   getMyMarketplaceListings: jest.fn(),
-  getMyMarketplacePickups: jest.fn(),
   getMyMarketplacePromotions: jest.fn(),
   marketplaceHasMore: jest.fn(() => false),
   marketplaceNextCursor: jest.fn(() => null),
@@ -292,23 +271,36 @@ jest.mock('expo-camera', () => ({
   useCameraPermissions: jest.fn(() => [{ granted: true }, jest.fn().mockResolvedValue({ granted: true })]),
 }));
 
-import MarketplaceToolsRoute, { QrScannerSheet } from './marketplace-tools';
+let mockSettings = { card_payments: true, shipping: true, promotions: true };
+jest.mock('@/lib/marketplace/useMarketplaceSettings', () => ({
+  useMarketplaceSettings: () => ({ settings: mockSettings, isKnown: true }),
+}));
+
+import { router } from 'expo-router';
+import QrScannerSheet from '@/components/marketplace/tools/QrScannerSheet';
+import { ApiResponseError } from '@/lib/api/client';
+import MarketplaceToolsRoute from './marketplace-tools';
 import { useAppToast } from '@/components/ui/AppToast';
 import {
   createMarketplacePickupSlot,
-  createMarketplaceSavedSearch,
-  getMarketplaceCollections,
+  createMerchantCoupon,
+  deleteMarketplacePickupSlot,
+  deleteMerchantCoupon,
+  getMarketplaceCategories,
+  getMarketplacePickupBookings,
   getMarketplacePickupSlots,
   getMarketplacePromotionProducts,
-  getMarketplaceSavedSearches,
   getMerchantCoupons,
   getMerchantCouponRedemptions,
   getMyMarketplaceListings,
-  getMyMarketplacePickups,
   getMyMarketplacePromotions,
+  marketplaceHasMore,
+  marketplaceNextCursor,
   promoteMarketplaceListing,
   redeemPublicMerchantCouponQr,
+  scanMarketplacePickup,
   updateMarketplacePickupSlot,
+  updateMerchantCoupon,
 } from '@/lib/api/marketplace';
 
 const mockShowToast = useAppToast().show as jest.Mock;
@@ -331,6 +323,14 @@ const coupon = {
   applies_to: 'all_listings',
 };
 
+/** Chooses a day and then a time with the phone's pickers. */
+function choose(ui: ReturnType<typeof render>, field: string, when: string) {
+  for (const part of ['date', 'time']) {
+    fireEvent.press(ui.getByTestId(`${field}-${part}`));
+    act(() => { ui.getByTestId(`${field}-picker`).props.onChange({ type: 'set' }, new Date(`${when}:00Z`)); });
+  }
+}
+
 describe('MarketplaceToolsRoute', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -343,13 +343,14 @@ describe('MarketplaceToolsRoute', () => {
       isLoading: false,
       user: { id: 9 },
     };
-    jest.mocked(getMarketplaceCollections).mockResolvedValue({ data: [] } as never);
+    mockSettings = { card_payments: true, shipping: true, promotions: true };
     jest.mocked(getMarketplacePickupSlots).mockResolvedValue({ data: [] } as never);
-    jest.mocked(getMyMarketplacePickups).mockResolvedValue({ data: [] } as never);
+    jest.mocked(getMarketplacePickupBookings).mockResolvedValue({ data: [] } as never);
     jest.mocked(createMarketplacePickupSlot).mockResolvedValue({ data: { id: 32 } } as never);
     jest.mocked(updateMarketplacePickupSlot).mockResolvedValue({ data: { id: 32 } } as never);
-    jest.mocked(getMarketplaceSavedSearches).mockResolvedValue({ data: [] } as never);
-    jest.mocked(createMarketplaceSavedSearch).mockResolvedValue({ data: { id: 21 } } as never);
+    jest.mocked(getMarketplaceCategories).mockResolvedValue({ data: [{ id: 5, name: 'Books' }, { id: 6, name: 'Garden' }] } as never);
+    jest.mocked(createMerchantCoupon).mockResolvedValue({ data: coupon } as never);
+    jest.mocked(updateMerchantCoupon).mockResolvedValue({ data: coupon } as never);
     jest.mocked(getMarketplacePromotionProducts).mockResolvedValue({ data: [] } as never);
     jest.mocked(getMyMarketplaceListings).mockResolvedValue({ data: [], meta: { cursor: null, has_more: false } } as never);
     jest.mocked(getMyMarketplacePromotions).mockResolvedValue({ data: [] } as never);
@@ -365,7 +366,7 @@ describe('MarketplaceToolsRoute', () => {
             order_id: 44,
             discount_applied_cents: 500,
             redeemed_at: '2026-06-05T12:30:00Z',
-            redemption_method: 'qr',
+            redemption_method: 'qr_scan',
           },
         ],
       },
@@ -375,6 +376,7 @@ describe('MarketplaceToolsRoute', () => {
         redemption_id: 91,
         coupon_id: 7,
         redeemed_at: '2026-06-05T13:00:00Z',
+        coupon: { ...coupon, discount_type: 'fixed', discount_value: 500, applies_to: 'listing_ids', applies_to_ids: [42] },
       },
     } as never);
   });
@@ -394,31 +396,35 @@ describe('MarketplaceToolsRoute', () => {
     const { getByText } = render(<MarketplaceToolsRoute />);
 
     expect(getByText('Sign in to use marketplace tools')).toBeTruthy();
-    expect(getMarketplaceCollections).not.toHaveBeenCalled();
-    expect(getMarketplaceSavedSearches).not.toHaveBeenCalled();
+    expect(getMarketplacePickupBookings).not.toHaveBeenCalled();
     expect(getMarketplacePickupSlots).not.toHaveBeenCalled();
     expect(getMerchantCoupons).not.toHaveBeenCalled();
   });
 
-  it('creates saved searches with selected alert preferences', async () => {
-    mockParams = { tab: 'savedSearches' };
+  /** Finding 52: the same two lists were here and on the Collections page. */
+  it('is for selling only: collections and saved searches have their own page', () => {
+    const { getAllByRole } = render(<MarketplaceToolsRoute />);
+    expect(getAllByRole('tab').map((tab) => tab.props.accessibilityLabel)).toEqual(['Pickups', 'Promotions', 'Coupons']);
+  });
 
-    const { getByPlaceholderText, getByText } = render(<MarketplaceToolsRoute />);
+  /** Findings 133, 134 and 149. */
+  it('offers no payments, shipping or promotions where the community has them off', () => {
+    mockParams = { tab: 'promotions' };
+    mockSettings = { card_payments: false, shipping: false, promotions: false };
+    const ui = render(<MarketplaceToolsRoute />);
 
-    fireEvent.changeText(getByPlaceholderText('Bikes under 100'), 'Weekend bikes');
-    fireEvent.changeText(getByPlaceholderText('bike, tools, sofa...'), 'bicycle');
-    fireEvent.press(getByText('Weekly alerts'));
-    fireEvent.press(getByText('Email and push'));
-    fireEvent.press(getByText('Save search'));
+    expect(ui.getByText('Seller setup')).toBeTruthy();
+    for (const label of ['Payments', 'Shipping options', 'Promotions']) expect(ui.queryByText(label)).toBeNull();
+    expect(getMarketplacePromotionProducts).not.toHaveBeenCalled();
+  });
 
-    await waitFor(() => {
-      expect(createMarketplaceSavedSearch).toHaveBeenCalledWith({
-        name: 'Weekend bikes',
-        search_query: 'bicycle',
-        alert_frequency: 'weekly',
-        alert_channel: 'both',
-      });
-    });
+  it('opens payments and shipping where they are on', () => {
+    const ui = render(<MarketplaceToolsRoute />);
+    fireEvent.press(ui.getByText('Payments'));
+    fireEvent.press(ui.getByText('Shipping options'));
+    expect(jest.mocked(router.push).mock.calls.map(([href]) => href)).toEqual([
+      '/(modals)/marketplace-stripe-onboarding', '/(modals)/marketplace-shipping-options',
+    ]);
   });
 
   it('shows a clear promotions empty state when there are no active listings', async () => {
@@ -479,14 +485,18 @@ describe('MarketplaceToolsRoute', () => {
   it('creates pickup slots with selected capacity and recurrence', async () => {
     mockParams = { tab: 'pickups' };
 
-    const { getByPlaceholderText, getByText } = render(<MarketplaceToolsRoute />);
-
-    fireEvent.changeText(getByPlaceholderText('2026-06-01 10:00'), '2026-06-01 10:00');
-    fireEvent.changeText(getByPlaceholderText('2026-06-01 12:00'), '2026-06-01 12:00');
+    const ui = render(<MarketplaceToolsRoute />);
+    const { getByPlaceholderText, getByText } = ui;
+    fireEvent.press(ui.getByTestId('pickup-slot-add'));
+    choose(ui, 'pickup-slot-start', '2026-06-01T10:00');
+    choose(ui, 'pickup-slot-end', '2026-06-01T12:00');
     fireEvent.changeText(getByPlaceholderText('4'), '8');
-    fireEvent.press(getByText('Repeat weekly'));
+    fireEvent.press(getByText('Repeat weekly for 12 weeks'));
     fireEvent.press(getByText('Create pickup slot'));
 
+    // The weeks that follow are made by the server, so the list is read again.
+    await waitFor(() => expect(getMarketplacePickupSlots).toHaveBeenCalledTimes(2));
+    expect(mockShowToast).toHaveBeenCalledWith({ title: 'tools.pickups.savedWeekly', variant: 'success' });
     await waitFor(() => {
       // Typed locally, sent as an instant: a bare "2026-06-01 10:00" is read in the
       // SERVER's time zone, which is how a slot ends up an hour out.
@@ -501,47 +511,43 @@ describe('MarketplaceToolsRoute', () => {
     });
   });
 
-  /**
-   * 🔴 Both fields went to the server exactly as typed, unchecked. "next Tuesday" was a
-   * valid entry as far as the app was concerned, and a slot could be created that ended
-   * before it started.
-   */
-  it('refuses a pickup slot whose times are not dates, instead of sending them', async () => {
-    mockParams = { tab: 'pickups' };
+  it('keeps the list on show until the seller asks to add a time, and puts the form away again', async () => {
+    const ui = render(<MarketplaceToolsRoute />);
+    expect(ui.queryByTestId('pickup-slot-start-date')).toBeNull();
+    fireEvent.press(ui.getByTestId('pickup-slot-add'));
+    expect(ui.getByTestId('pickup-slot-start-date')).toBeTruthy();
+    fireEvent.press(ui.getByTestId('pickup-slot-cancel'));
+    expect(ui.queryByTestId('pickup-slot-start-date')).toBeNull();
+  });
 
-    const { getByPlaceholderText, getByText } = render(<MarketplaceToolsRoute />);
-
-    fireEvent.changeText(getByPlaceholderText('2026-06-01 10:00'), 'next Tuesday');
-    fireEvent.changeText(getByPlaceholderText('2026-06-01 12:00'), '2026-06-01 12:00');
-    fireEvent.press(getByText('Create pickup slot'));
+  it('refuses a collection time that ends before it starts', async () => {
+    const ui = render(<MarketplaceToolsRoute />);
+    fireEvent.press(ui.getByTestId('pickup-slot-add'));
+    choose(ui, 'pickup-slot-start', '2026-06-01T12:00');
+    choose(ui, 'pickup-slot-end', '2026-06-01T10:00');
+    fireEvent.press(ui.getByText('Create pickup slot'));
 
     await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'warning' })));
     expect(createMarketplacePickupSlot).not.toHaveBeenCalled();
   });
 
-  it('refuses a pickup slot that ends before it starts', async () => {
-    mockParams = { tab: 'pickups' };
+  it('makes a time an hour long when only the start is chosen, and from the quick buttons', async () => {
+    const ui = render(<MarketplaceToolsRoute />);
+    const hourLong = () => {
+      const [payload] = jest.mocked(createMarketplacePickupSlot).mock.lastCall as [{ slot_start: string; slot_end: string }];
+      return new Date(payload.slot_end).getTime() - new Date(payload.slot_start).getTime();
+    };
+    fireEvent.press(ui.getByTestId('pickup-slot-add'));
+    choose(ui, 'pickup-slot-start', '2026-06-01T10:00');
+    fireEvent.press(ui.getByText('Create pickup slot'));
+    await waitFor(() => expect(createMarketplacePickupSlot).toHaveBeenCalledTimes(1));
+    expect(hourLong()).toBe(3_600_000);
 
-    const { getByPlaceholderText, getByText } = render(<MarketplaceToolsRoute />);
-
-    fireEvent.changeText(getByPlaceholderText('2026-06-01 10:00'), '2026-06-01 12:00');
-    fireEvent.changeText(getByPlaceholderText('2026-06-01 12:00'), '2026-06-01 10:00');
-    fireEvent.press(getByText('Create pickup slot'));
-
-    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'warning' })));
-    expect(createMarketplacePickupSlot).not.toHaveBeenCalled();
-  });
-
-  it('fills a one-hour slot from the quick buttons, so the common case is not typed', async () => {
-    mockParams = { tab: 'pickups' };
-
-    const { getByPlaceholderText, getByTestId } = render(<MarketplaceToolsRoute />);
-    fireEvent.press(getByTestId('pickup-slot-quick-tomorrow'));
-
-    const start = (getByPlaceholderText('2026-06-01 10:00').props as { value: string }).value;
-    const end = (getByPlaceholderText('2026-06-01 12:00').props as { value: string }).value;
-    expect(start).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:00$/);
-    expect(new Date(end.replace(' ', 'T')).getTime() - new Date(start.replace(' ', 'T')).getTime()).toBe(3_600_000);
+    fireEvent.press(await ui.findByTestId('pickup-slot-add'));
+    fireEvent.press(ui.getByTestId('pickup-slot-quick-tomorrow'));
+    fireEvent.press(ui.getByText('Create pickup slot'));
+    await waitFor(() => expect(createMarketplacePickupSlot).toHaveBeenCalledTimes(2));
+    expect(hourLong()).toBe(3_600_000);
   });
 
   it('updates and pauses existing pickup slots from seller tools', async () => {
@@ -582,6 +588,8 @@ describe('MarketplaceToolsRoute', () => {
       });
     });
 
+    // One request at a time: the list is on show again once this one has ended.
+    await waitFor(() => expect(getMarketplacePickupSlots).toHaveBeenCalledTimes(2));
     fireEvent.press(getByText('Pause'));
 
     await waitFor(() => {
@@ -592,13 +600,16 @@ describe('MarketplaceToolsRoute', () => {
   it('opens a seller coupon redemptions sheet from route params', async () => {
     mockParams = { tab: 'coupons', couponId: '7', couponMode: 'redemptions' };
 
-    const { findByText } = render(<MarketplaceToolsRoute />);
+    const { findByText, queryByText } = render(<MarketplaceToolsRoute />);
 
     expect(await findByText('Coupon redemptions')).toBeTruthy();
     await waitFor(() => {
       expect(getMerchantCouponRedemptions).toHaveBeenCalledWith(7);
     });
     expect(await findByText('Order 44')).toBeTruthy();
+    // Finding 145: a member number and "qr_scan" mean nothing to a seller.
+    expect(await findByText('tools.coupons.methods.inShop')).toBeTruthy();
+    expect(queryByText(/42/)).toBeNull();
   });
 
   it('redeems a customer coupon QR token from seller tools', async () => {
@@ -613,6 +624,8 @@ describe('MarketplaceToolsRoute', () => {
       expect(redeemPublicMerchantCouponQr).toHaveBeenCalledWith('qr-token-123');
     });
     expect(await findByText('Coupon QR redeemed')).toBeTruthy();
+    // Finding 112: the till has to know what to take off, and what for.
+    expect(await findByText(/June seller discount: .*5\.00 off[\s\S]*publicCoupons\.minOrder[\s\S]*publicCoupons\.appliesTo\.listing_ids/)).toBeTruthy();
     expect(getMerchantCoupons).toHaveBeenCalledTimes(2);
   });
 
@@ -703,45 +716,262 @@ describe('MarketplaceToolsRoute', () => {
     expect(onScanned).toHaveBeenCalledWith('camera-token-123');
   });
 
-  /*
-    🔴 One tap, gone. None of these three had a confirmation: no undo, no trash to
-    restore from, and the button sits on a small row next to Edit. The coupon panel in
-    the same file has always confirmed. Audit 2026-09-07, fixed 2026-09-08.
-  */
-  describe('deleting a seller tool asks first', () => {
-    async function openTools() {
-      // Collections default to empty in the shared fixture, so there is no Delete
-      // button to press until one exists.
-      jest.mocked(getMarketplaceCollections).mockResolvedValue({
-        data: [{ id: 12, name: 'Repair kit', description: null, item_count: 3 }],
-      } as never);
+  const slot = { id: 32, slot_start: '2026-06-01T10:00:00Z', slot_end: '2026-06-01T12:00:00Z', capacity: 4, booked_count: 0, is_active: true };
 
-      const screen = render(<MarketplaceToolsRoute />);
-      await waitFor(() => expect(screen.getAllByText('Delete').length).toBeGreaterThan(0));
-      return screen;
-    }
+  /** The server keeps a time that somebody has booked, so the button must not promise otherwise (144). */
+  it('asks before deleting a free collection time, and will not offer a booked one', async () => {
+    jest.mocked(getMarketplacePickupSlots).mockResolvedValue({ data: [slot, { ...slot, id: 33, booked_count: 1 }] } as never);
+    const ui = render(<MarketplaceToolsRoute />);
 
-    it('asks before deleting a collection, and deletes only on yes', async () => {
-      const { deleteMarketplaceCollection } = require('@/lib/api/marketplace');
-      const screen = await openTools();
+    expect(await ui.findByText('tools.pickups.deleteBooked')).toBeTruthy();
+    const [free, booked] = ui.getAllByLabelText(/^common:buttons\.delete: /);
+    expect(booked.props.accessibilityState?.disabled).toBe(true);
+    fireEvent.press(free);
+    expect(deleteMarketplacePickupSlot).not.toHaveBeenCalled();
+    // The question names the time that would go.
+    expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger', message: expect.stringMatching(/\d.*\ntools\.pickups\.deleteMessage$/s) }));
+    await act(async () => { await mockConfirm.mock.calls[0][0].onConfirm(); });
+    expect(deleteMarketplacePickupSlot).toHaveBeenCalledWith(32);
+  });
 
-      fireEvent.press(screen.getAllByText('Delete')[0]);
+  it('makes one collection time, and marks one pickup, however often the button is pressed', async () => {
+    let finish!: (value: unknown) => void;
+    const held = () => new Promise((resolve) => { finish = resolve; }) as never;
+    jest.mocked(createMarketplacePickupSlot).mockImplementation(held);
+    jest.mocked(scanMarketplacePickup).mockImplementation(held);
+    const ui = render(<MarketplaceToolsRoute />);
 
-      expect(deleteMarketplaceCollection).not.toHaveBeenCalled();
-      expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' }));
+    fireEvent.press(ui.getByTestId('pickup-slot-add'));
+    fireEvent.press(ui.getByTestId('pickup-slot-quick-tomorrow'));
+    const save = ui.getByText('Create pickup slot');
+    fireEvent.press(save);
+    fireEvent.press(save);
+    await act(async () => { finish({ data: { id: 32 } }); });
+    expect(createMarketplacePickupSlot).toHaveBeenCalledTimes(1);
 
-      await act(async () => { await mockConfirm.mock.calls[0][0].onConfirm(); });
-      expect(deleteMarketplaceCollection).toHaveBeenCalled();
-    });
+    fireEvent.changeText(ui.getByPlaceholderText('Paste or scan pickup code'), 'ABC');
+    const mark = ui.getByText('Mark pickup complete');
+    fireEvent.press(mark);
+    fireEvent.press(mark);
+    await act(async () => { finish({ data: null }); });
+    expect(scanMarketplacePickup).toHaveBeenCalledTimes(1);
+    expect(mockShowToast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' }));
+  });
 
-    it('leaves the collection alone when the member backs out', async () => {
-      const { deleteMarketplaceCollection } = require('@/lib/api/marketplace');
-      const screen = await openTools();
+  it('takes a customer code while a time is being saved, and keeps that form until the answer', async () => {
+    let finish!: (value: unknown) => void;
+    jest.mocked(getMarketplacePickupSlots).mockResolvedValue({ data: [slot] } as never);
+    jest.mocked(updateMarketplacePickupSlot).mockImplementation(() => new Promise((resolve) => { finish = resolve; }) as never);
+    jest.mocked(scanMarketplacePickup).mockResolvedValue({ data: null } as never);
+    const ui = render(<MarketplaceToolsRoute />);
 
-      fireEvent.press(screen.getAllByText('Delete')[0]);
+    fireEvent.press(await ui.findByLabelText(/^Edit: /));
+    fireEvent.press(ui.getByText('Update pickup slot'));
+    fireEvent.press(ui.getByTestId('pickup-slot-cancel'));
+    expect(ui.getByText('Editing pickup slot')).toBeTruthy();
+    expect(ui.getByLabelText(/^Edit: /).props.accessibilityState?.disabled).toBe(true);
+    expect(ui.getByLabelText(/^common:buttons\.delete: /).props.accessibilityState?.disabled).toBe(true);
+    fireEvent.changeText(ui.getByPlaceholderText('Paste or scan pickup code'), 'ABC');
+    fireEvent.press(ui.getByText('Mark pickup complete'));
+    await waitFor(() => expect(scanMarketplacePickup).toHaveBeenCalledWith('ABC'));
+    await act(async () => { finish({ data: { id: 32 } }); });
+    expect(ui.queryByText('Editing pickup slot')).toBeNull();
+  });
 
-      // Asked and never answered: nothing must reach the server.
-      expect(deleteMarketplaceCollection).not.toHaveBeenCalled();
-    });
+  it('closes the form of a coupon that was deleted', async () => {
+    mockParams = { tab: 'coupons', couponId: '7', couponMode: 'edit' };
+    const ui = render(<MarketplaceToolsRoute />);
+    expect(await ui.findByText('Editing coupon')).toBeTruthy();
+    fireEvent.press(ui.getByLabelText('common:buttons.delete: June seller discount'));
+    await act(async () => { await mockConfirm.mock.calls[0][0].onConfirm(); });
+    expect(deleteMerchantCoupon).toHaveBeenCalledWith(7);
+    expect(ui.queryByText('Editing coupon')).toBeNull();
+  });
+
+  it('never shows the uses of one coupon under the name of another', async () => {
+    mockParams = { tab: 'coupons' };
+    jest.mocked(getMerchantCoupons).mockResolvedValue({ data: { items: [coupon, { ...coupon, id: 8, title: 'Second' }] } } as never);
+    let finishFirst!: (value: unknown) => void;
+    const use = (order: number) => ({ data: { items: [{ id: order, coupon_id: 7, user_id: 1, order_id: order, discount_applied_cents: 1, redeemed_at: null, redemption_method: 'online' }] } });
+    jest.mocked(getMerchantCouponRedemptions)
+      .mockImplementationOnce(() => new Promise((resolve) => { finishFirst = resolve; }) as never)
+      .mockResolvedValueOnce(use(88) as never);
+    const ui = render(<MarketplaceToolsRoute />);
+    fireEvent.press(await ui.findByLabelText('Redemptions: June seller discount'));
+    fireEvent.press(ui.getByLabelText('Redemptions: Second'));
+    expect(await ui.findByText('Order 88')).toBeTruthy();
+    await act(async () => { finishFirst(use(77)); });
+    expect(ui.queryByText('Order 77')).toBeNull();
+    expect(ui.getByText('Order 88')).toBeTruthy();
+  });
+
+  it('names the row in its buttons, brings the form into view, and asks before it replaces what was typed', async () => {
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => {});
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    jest.mocked(getMarketplacePickupSlots).mockResolvedValue({ data: [slot, { ...slot, id: 33, slot_start: '2026-06-02T10:00:00Z', slot_end: '2026-06-02T12:00:00Z' }] } as never);
+    try {
+      const ui = render(<MarketplaceToolsRoute />);
+      const [first, second] = await ui.findAllByLabelText(/^Edit: /);
+      expect(first.props.accessibilityLabel).not.toBe(second.props.accessibilityLabel);
+      expect(ui.getAllByLabelText(/^Pause: /)).toHaveLength(2);
+
+      fireEvent.press(first);
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^Editing pickup slot: /));
+      fireEvent.changeText(ui.getByPlaceholderText('4'), '9');
+      fireEvent.press(second);
+      expect(ui.getByPlaceholderText('4').props.value).toBe('9');
+      act(() => { void mockConfirm.mock.calls[0][0].onConfirm(); });
+      expect(ui.getByPlaceholderText('4').props.value).toBe('4');
+      expect(scroll).toHaveBeenCalledTimes(2);
+    } finally { scroll.mockRestore(); announce.mockRestore(); }
+  });
+
+  it('shows every item to promote as a choice, and fetches the rest', async () => {
+    mockParams = { tab: 'promotions' };
+    jest.mocked(marketplaceHasMore).mockReturnValueOnce(true);
+    jest.mocked(marketplaceNextCursor).mockReturnValueOnce('c2');
+    jest.mocked(getMyMarketplaceListings)
+      .mockResolvedValueOnce({ data: [{ id: 42, title: 'Lamp' }, { id: 43, title: 'Chair' }] } as never)
+      .mockResolvedValueOnce({ data: [{ id: 44, title: 'Table' }] } as never);
+    jest.mocked(getMarketplacePromotionProducts).mockResolvedValue({ data: [
+      { type: 'bump', label: 'Bump', description: 'Up', price: 5, currency: 'EUR', duration_hours: 24 },
+      { type: 'featured', label: 'Featured', description: 'Seen', price: 10, currency: 'EUR', duration_hours: 168 },
+    ] } as never);
+    const ui = render(<MarketplaceToolsRoute />);
+
+    fireEvent.press(await ui.findByText('common:buttons.loadMore'));
+    fireEvent.press(await ui.findByText('Table'));
+    await waitFor(() => expect(ui.getAllByRole('radio')).toHaveLength(2));
+    fireEvent.press(ui.getByText('Featured'));
+    expect(ui.getAllByRole('radio').map((row) => row.props.accessibilityState?.checked)).toEqual([false, true]);
+    const promote = ui.getByText('Promote listing');
+    act(() => { fireEvent.press(promote); fireEvent.press(promote); });
+    await waitFor(() => expect(promoteMarketplaceListing).toHaveBeenCalledWith(44, 'featured'));
+    expect(promoteMarketplaceListing).toHaveBeenCalledTimes(1);
+  });
+
+  /** The server takes off 100 percent at most, whatever the coupon says. */
+  it('refuses a coupon of more than 100 percent, but not one of more than 100 in money', async () => {
+    mockParams = { tab: 'coupons' };
+    const ui = render(<MarketplaceToolsRoute />);
+    expect(await ui.findByLabelText('Edit: June seller discount')).toBeTruthy();
+
+    fireEvent.press(ui.getByTestId('coupon-add'));
+    fireEvent.changeText(ui.getByPlaceholderText('June community discount'), 'Typo');
+    fireEvent.changeText(ui.getByPlaceholderText('10'), '150');
+    fireEvent.press(ui.getByText('Create coupon'));
+    expect(createMerchantCoupon).not.toHaveBeenCalled();
+    expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ description: 'tools.coupons.percentTooHigh' }));
+
+    fireEvent.press(ui.getByText('Fixed'));
+    fireEvent.changeText(ui.getByPlaceholderText('5'), '150');
+    const save = ui.getByText('Create coupon');
+    fireEvent.press(save);
+    fireEvent.press(save);
+    await waitFor(() => expect(createMerchantCoupon).toHaveBeenCalledTimes(1));
+  });
+
+  /** Finding 125: this list showed what the seller was collecting, not who was coming. */
+  it('shows who has booked, for what and when', async () => {
+    jest.mocked(getMarketplacePickupBookings).mockResolvedValue({
+      data: [{ id: 1, order_id: 44, order_number: 'MKT-44', listing_title: 'Lamp', status: 'reserved', buyer: { id: 3, name: 'Aoife', avatar_url: null }, slot: { slot_start: slot.slot_start } }],
+    } as never);
+    const ui = render(<MarketplaceToolsRoute />);
+
+    expect(await ui.findByText('Lamp')).toBeTruthy();
+    expect(ui.getByText(/^Aoife · .* · pickup\.status\.reserved$/)).toBeTruthy();
+  });
+
+  it('keeps a typed pickup code when the server refuses it', async () => {
+    jest.mocked(scanMarketplacePickup).mockRejectedValue(new ApiResponseError(422, 'Not your order'));
+    const ui = render(<MarketplaceToolsRoute />);
+
+    fireEvent.changeText(ui.getByPlaceholderText('Paste or scan pickup code'), 'ABC');
+    fireEvent.press(ui.getByText('Mark pickup complete'));
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Not your order' })));
+    expect(ui.getByPlaceholderText('Paste or scan pickup code').props.value).toBe('ABC');
+  });
+
+  /** Finding 147: "TypeError: Network request failed" is not an answer. */
+  it('gives a failure in plain words, not the words of the program', async () => {
+    jest.mocked(createMarketplacePickupSlot).mockRejectedValue(new TypeError('Network request failed'));
+    const ui = render(<MarketplaceToolsRoute />);
+
+    fireEvent.press(ui.getByTestId('pickup-slot-add'));
+    fireEvent.press(ui.getByTestId('pickup-slot-quick-tomorrow'));
+    fireEvent.press(ui.getByText('Create pickup slot'));
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ description: 'tools.pickups.slotFailed' })));
+  });
+
+  it('offers to try again when a list could not be loaded', async () => {
+    jest.mocked(getMarketplacePickupSlots).mockRejectedValue(new ApiResponseError(429, 'Slow down'));
+    const ui = render(<MarketplaceToolsRoute />);
+
+    fireEvent.press(await ui.findByText('common:buttons.retry'));
+    await waitFor(() => expect(getMarketplacePickupSlots).toHaveBeenCalledTimes(2));
+    expect(ui.queryByText('No pickup slots yet')).toBeNull();
+  });
+
+  /** Finding 109: the typed time was sent bare, read as UTC, and moved again at every edit. */
+  it('keeps the dates of a coupon through opening and saving', async () => {
+    mockParams = { tab: 'coupons', couponId: '7', couponMode: 'edit' };
+    const ui = render(<MarketplaceToolsRoute />);
+
+    fireEvent.press(await ui.findByText('Update coupon'));
+    await waitFor(() => expect(updateMerchantCoupon).toHaveBeenCalledWith(7, expect.objectContaining({
+      valid_from: '2026-06-01T10:00:00.000Z', valid_until: '2026-06-30T22:00:00.000Z', min_order_cents: 2500, discount_value: 10,
+    })));
+  });
+
+  it('lets the seller take a date off a coupon again', async () => {
+    mockParams = { tab: 'coupons', couponId: '7', couponMode: 'edit' };
+    const ui = render(<MarketplaceToolsRoute />);
+
+    fireEvent.press(await ui.findByTestId('coupon-valid-until-clear'));
+    fireEvent.press(ui.getByText('Update coupon'));
+    await waitFor(() => expect(updateMerchantCoupon).toHaveBeenCalledWith(7, expect.objectContaining({
+      valid_from: '2026-06-01T10:00:00.000Z', valid_until: null,
+    })));
+  });
+
+  /** Findings 110 and 145. */
+  it('takes money as money, and lets the seller choose the items', async () => {
+    mockParams = { tab: 'coupons' };
+    jest.mocked(getMyMarketplaceListings).mockResolvedValue({ data: [{ id: 42, title: 'Lamp' }, { id: 43, title: 'Chair' }] } as never);
+    const ui = render(<MarketplaceToolsRoute />);
+
+    fireEvent.press(ui.getByTestId('coupon-add'));
+    fireEvent.changeText(ui.getByPlaceholderText('June community discount'), 'Lamps');
+    fireEvent.press(ui.getByText('Fixed'));
+    fireEvent.changeText(ui.getByPlaceholderText('5'), '2,50');
+    fireEvent.changeText(ui.getByPlaceholderText('25'), '20');
+    fireEvent.press(ui.getByText('Specific listings'));
+    fireEvent.press(ui.getByText('Create coupon'));
+    expect(createMerchantCoupon).not.toHaveBeenCalled();
+    expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ description: 'tools.coupons.chooseItems' }));
+
+    fireEvent.press(await ui.findByText('Lamp'));
+    fireEvent.press(ui.getByText('Create coupon'));
+    await waitFor(() => expect(createMerchantCoupon).toHaveBeenCalledWith(expect.objectContaining({
+      discount_value: 250, min_order_cents: 2000, applies_to: 'listing_ids', applies_to_ids: [42],
+    })));
+  });
+
+  it('lets the seller choose categories, and forgets items when the choice changes', async () => {
+    mockParams = { tab: 'coupons' };
+    jest.mocked(getMyMarketplaceListings).mockResolvedValue({ data: [{ id: 42, title: 'Lamp' }] } as never);
+    const ui = render(<MarketplaceToolsRoute />);
+
+    fireEvent.press(ui.getByTestId('coupon-add'));
+    fireEvent.changeText(ui.getByPlaceholderText('June community discount'), 'Books');
+    fireEvent.press(ui.getByText('Specific listings'));
+    fireEvent.press(await ui.findByText('Lamp'));
+    fireEvent.press(ui.getByText('Specific categories'));
+    fireEvent.press(await ui.findByText('Books'));
+    fireEvent.press(ui.getByText('Create coupon'));
+    await waitFor(() => expect(createMerchantCoupon).toHaveBeenCalledWith(expect.objectContaining({
+      applies_to: 'category_ids', applies_to_ids: [5],
+    })));
   });
 });

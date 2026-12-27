@@ -40,7 +40,6 @@ const RAW_IMAGE_ALLOWED: Record<string, string> = {
   'app/(modals)/edit-exchange.tsx': 'Local preview of a photo the member just picked, before upload.',
   'app/(modals)/new-event.tsx': 'Local preview of a photo the member just picked.',
   'app/(modals)/new-exchange.tsx': 'Local preview of a photo the member just picked.',
-  'app/(modals)/new-marketplace-listing.tsx': 'Local previews of photos the member just picked.',
   'app/(modals)/marketplace-merchant-onboarding.tsx': 'Local preview of the logo just picked.',
   'app/(modals)/onboarding.tsx': 'Local preview of the avatar just picked.',
   'components/support/SupportScreenshotPicker.tsx': 'Local previews of the Help & support screenshots just picked, before upload.',

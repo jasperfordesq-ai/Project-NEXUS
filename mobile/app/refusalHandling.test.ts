@@ -36,6 +36,8 @@ const NO_REFUSAL_BRANCH: Record<string, string> = {
     'Its only Retry is the stale-data notice, which is shown solely when a profile is already on screen. A seller who cannot be loaded gets an empty state with no retry at all.',
   'marketplace-coupon-detail':
     'Its failure action is "Back to coupons", not a retry, so there is no button that cannot work.',
+  'marketplace-reports':
+    'It fetches the member\'s own list, which cannot be refused. The id only puts one report on top.',
 };
 
 interface Screen {

@@ -35,7 +35,7 @@ describe('mobile Irish marketplace offers', () => {
         expect(irishFlat.get(path)).not.toBe(englishFlat.get(path));
       }
     }
-    expect(irishFlat.get('offers.sendCounter')).toContain('friththairiscint');
+    expect(irishFlat.get('offers.sendCounter')).toContain('fhrithairiscint');
     expect(irishFlat.get('offers.acceptCounter')).not.toContain('gcuntar');
   });
 });

@@ -108,6 +108,25 @@ describe('native intent route rewriting', () => {
     expect(mapSystemPathToNativeRoute('/marketplace/tools')).toBe('/(modals)/marketplace-tools');
   });
 
+  it.each([
+    ['/marketplace/offers?mode=received', '/(modals)/marketplace-offers?mode=received'],
+    ['/marketplace/offers?tab=sent', '/(modals)/marketplace-offers?tab=sent'],
+    ['/marketplace?view=deliveries', '/(modals)/marketplace-deliveries'],
+    ['/marketplace?view=free', '/(modals)/marketplace?view=free'],
+    ['/marketplace/seller/onboard?refresh=1', '/(modals)/marketplace-stripe-onboarding?refresh=1'],
+    ['/marketplace/seller/onboarding', '/(modals)/marketplace-merchant-onboarding'],
+    ['/marketplace/become-partner', '/(modals)/marketplace-merchant-onboarding'],
+    ['/marketplace/seller/coupons', '/(modals)/marketplace-tools?tab=coupons'],
+    ['/marketplace/reports/7', '/(modals)/marketplace-reports?id=7'],
+    ['/marketplace/saved', '/(modals)/marketplace-saved'],
+    ['/marketplace/saved-searches', '/(modals)/marketplace-collections?tab=saved'],
+    ['/marketplace/a-page-made-later', '/(modals)/marketplace'],
+    ['/marketplace/a-page-made-later/edit', '/(modals)/marketplace'],
+    ['/marketplace/42', '/(modals)/marketplace-detail?id=42'],
+  ])('opens a marketplace notice on the page it is about: %s', (path, route) => {
+    expect(mapSystemPathToNativeRoute(path)).toBe(route);
+  });
+
   it('opens the exact comment surface for supported content notification links', () => {
     expect(mapSystemPathToNativeRoute('/feed/posts/12#comment-91'))
       .toBe('/(modals)/feed-item-detail?openComments=1&commentId=91&type=post&id=12');
