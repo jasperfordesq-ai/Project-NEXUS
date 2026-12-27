@@ -2,20 +2,20 @@
 
 Status: **Generated snapshot — structural route inventory, not certification**
 
-Generated: 2026-12-26T10:34:42.671Z
-Laravel commit SHA: `927188ff6cf419506cf7db128ae13b227e3c0f39`
-Web UK repository commit SHA: `927188ff6cf419506cf7db128ae13b227e3c0f39`
-Laravel working tree dirty: no
-Web UK repository working tree dirty: no
-Provenance caveat: Both working trees were clean when generated; the commit SHAs identify the exact checked-out inputs.
+Generated: 2026-12-27T12:53:19.792Z
+Laravel commit SHA: `2660396946ef32c240a18262b77af033e0fefe3b`
+Web UK repository commit SHA: `2660396946ef32c240a18262b77af033e0fefe3b`
+Laravel working tree dirty: yes
+Web UK repository working tree dirty: yes
+Provenance caveat: Laravel and Web UK repository working trees were dirty when generated. Commit SHAs identify HEAD only; generated content may include uncommitted changes from the dirty working trees.
 
 | Metric | Count |
 | --- | ---: |
 | Laravel accessible routes | 707 |
-| web-uk routes | 1107 |
+| web-uk routes | 1111 |
 | Matched routes | 707 |
 | Missing routes | 0 |
-| Extra web-uk routes | 397 |
+| Extra web-uk routes | 401 |
 | Ignored web-uk infrastructure routes | 4 |
 
 ## Family Counts
@@ -70,7 +70,7 @@ Provenance caveat: Both working trees were clean when generated; the commit SHAs
 | listings | 19 | 0 | 3 | 0 |
 | login | 7 | 0 | 4 | 0 |
 | logout | 1 | 0 | 0 | 0 |
-| marketplace | 50 | 0 | 43 | 0 |
+| marketplace | 50 | 0 | 47 | 0 |
 | matches | 4 | 0 | 6 | 0 |
 | me | 6 | 0 | 4 | 0 |
 | members | 11 | 0 | 4 | 0 |
@@ -318,8 +318,12 @@ Provenance caveat: Both working trees were clean when generated; the commit SHAs
 | GET | `/marketplace/lists` | marketplace | marketplace/lists | web-uk/src/routes/marketplace-member-tools.js |
 | GET | `/marketplace/lists/{param}` | marketplace | marketplace/list-detail | web-uk/src/routes/marketplace-member-tools.js |
 | GET | `/marketplace/lists/{param}/delete` | marketplace | confirm-delete | web-uk/src/routes/marketplace-member-tools.js |
+| GET | `/marketplace/me/pickups` | marketplace |  | web-uk/src/routes/marketplace-member-tools.js |
+| GET | `/marketplace/my-offers` | marketplace |  | web-uk/src/routes/marketplace-member-tools.js |
 | GET | `/marketplace/nearby` | marketplace | marketplace/nearby | web-uk/src/routes/marketplace.js |
+| GET | `/marketplace/orders/{param}` | marketplace |  | web-uk/src/routes/marketplace-member-tools.js |
 | GET | `/marketplace/orders/{param}/problem` | marketplace | marketplace/order-problem | web-uk/src/routes/marketplace-member-tools.js |
+| GET | `/marketplace/orders/sales` | marketplace |  | web-uk/src/routes/marketplace-member-tools.js |
 | GET | `/marketplace/payouts` | marketplace | marketplace/payouts | web-uk/src/routes/marketplace-member-tools.js |
 | GET | `/marketplace/reports` | marketplace | marketplace/reports | web-uk/src/routes/marketplace-member-tools.js |
 | GET | `/marketplace/reports/{param}` | marketplace | marketplace/report-detail | web-uk/src/routes/marketplace-member-tools.js |

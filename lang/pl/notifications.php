@@ -431,6 +431,8 @@ return [
     'marketplace' => [
         'low_stock' => 'Niski stan magazynowy ":title" (pozostało :count).',
         'restocked' => '":title" jest znów dostępny.',
+        'item_gone' => '„:title” nie jest już dostępny, więc Twoja oferta wygasła.',
+        'item_gone_accepted' => 'Sprzedający oznaczył „:title” jako wydane. Jeśli przedmiot do Ciebie nie dotarł, wyślij wiadomość.',
     ],
     'saved_search_default_name' => 'Zapisane wyszukiwanie',
     'saved_search_alert_one' => '1 nowe ogłoszenie pasuje do Twojego zapisanego wyszukiwania „:search”',

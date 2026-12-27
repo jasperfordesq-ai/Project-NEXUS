@@ -102,6 +102,11 @@ describe('OfferCard', () => {
     expect(screen.getByRole('button', { name: /pay accepted offer/i })).toBeInTheDocument();
   });
 
+  it('offers no second payment once the server says the offer cannot be paid', () => {
+    render(<OfferCard offer={{ ...BASE_OFFER, status: 'accepted', can_pay: false }} perspective="buyer" />);
+    expect(screen.queryByRole('button', { name: /pay accepted offer/i })).not.toBeInTheDocument();
+  });
+
   it('requires an explicit shipping selection for an accepted offer', async () => {
     vi.mocked(api.get).mockImplementation(async (url) => ({
       success: true,

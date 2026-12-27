@@ -15,6 +15,9 @@ use App\Models\MarketplaceOrder;
 use App\Models\MarketplacePickupReservation;
 use App\Models\MarketplacePickupSlot;
 use App\Models\MarketplaceSellerProfile;
+use App\Support\CommunityDeadline;
+use App\Support\Names\RecipientName;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -29,6 +32,9 @@ use Illuminate\Support\Str;
  */
 class MarketplacePickupSlotService
 {
+    /** "Repeat weekly" makes this many slots in all, counting the first. */
+    private const WEEKLY_SLOTS = 12;
+
     // -----------------------------------------------------------------
     //  Seller — slot management
     // -----------------------------------------------------------------
@@ -82,9 +88,40 @@ class MarketplacePickupSlotService
         $slot->is_recurring = (bool) ($data['is_recurring'] ?? false);
         $slot->recurring_pattern = $data['recurring_pattern'] ?? null;
         $slot->is_active = (bool) ($data['is_active'] ?? true);
-        $slot->save();
 
-        return $slot;
+        return DB::transaction(static function () use ($slot): MarketplacePickupSlot {
+            $slot->save();
+            if ($slot->is_recurring) {
+                self::addFollowingWeeks($slot);
+            }
+
+            return $slot;
+        });
+    }
+
+    /**
+     * Make the same slot in each following week, at the same time by the
+     * community's own clock. Each is an ordinary slot: a buyer books one week,
+     * and the seller can change or remove one without touching the others.
+     */
+    private static function addFollowingWeeks(MarketplacePickupSlot $slot): void
+    {
+        $timezone = CommunityDeadline::timezone();
+        for ($week = 1; $week < self::WEEKLY_SLOTS; $week++) {
+            $next = $slot->replicate(['booked_count']);
+            $next->booked_count = 0;
+            foreach (['slot_start', 'slot_end'] as $field) {
+                $next->{$field} = $slot->{$field}->copy()->setTimezone($timezone)->addWeeks($week)->utc();
+            }
+            $exists = MarketplacePickupSlot::withoutGlobalScopes()
+                ->where('tenant_id', $slot->tenant_id)
+                ->where('seller_id', $slot->seller_id)
+                ->where('slot_start', $next->slot_start)
+                ->exists();
+            if (! $exists) {
+                $next->save();
+            }
+        }
     }
 
     public static function update(MarketplacePickupSlot $slot, array $data): MarketplacePickupSlot
@@ -111,12 +148,16 @@ class MarketplacePickupSlotService
                 throw new \DomainException('CAPACITY_BELOW_BOOKINGS');
             }
 
+            $wasRecurring = (bool) $lockedSlot->is_recurring;
             foreach (['slot_start', 'slot_end', 'capacity', 'is_recurring', 'recurring_pattern', 'is_active'] as $field) {
                 if (array_key_exists($field, $data)) {
                     $lockedSlot->{$field} = $data[$field];
                 }
             }
             $lockedSlot->save();
+            if ($lockedSlot->is_recurring && ! $wasRecurring) {
+                self::addFollowingWeeks($lockedSlot);
+            }
 
             return $lockedSlot;
         }, 3);
@@ -155,6 +196,60 @@ class MarketplacePickupSlotService
     // -----------------------------------------------------------------
 
     /**
+     * The seller's coming collection times, or null for an item nobody can collect
+     * by appointment: an order for it could not carry one.
+     *
+     * @return Builder<MarketplacePickupSlot>|null
+     */
+    private static function comingSlots(MarketplaceListing $listing): ?Builder
+    {
+        if (! (bool) $listing->local_pickup || ! in_array((string) $listing->delivery_method, ['pickup', 'both'], true)) {
+            return null;
+        }
+
+        $tenantId = (int) $listing->tenant_id;
+
+        return MarketplacePickupSlot::withoutGlobalScopes()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('seller_id', MarketplaceSellerProfile::withoutGlobalScopes()
+                ->select('id')
+                ->where('tenant_id', $tenantId)
+                ->where('user_id', $listing->user_id))
+            ->where('is_active', true)
+            ->where('slot_start', '>=', now());
+    }
+
+    /**
+     * The times a buyer can still book for this item.
+     *
+     * 🔴 The one rule for both sides: the item page lists exactly these, and an
+     * order must name one only when there are any. Two rules once refused every
+     * order for an item whose times were never shown.
+     *
+     * @return Builder<MarketplacePickupSlot>|null
+     */
+    private static function openSlots(MarketplaceListing $listing): ?Builder
+    {
+        return self::comingSlots($listing)?->whereColumn('booked_count', '<', 'capacity');
+    }
+
+    /** Whether an order to collect this item must name a time. */
+    public static function mustChooseTime(MarketplaceListing $listing): bool
+    {
+        return (bool) self::openSlots($listing)?->exists();
+    }
+
+    /** The seller has collection times for this item, and every one is booked. */
+    public static function areAllTaken(int $listingId, ?int $viewerUserId = null, ?int $offerId = null): bool
+    {
+        $listing = self::listingForBuyer($listingId, $viewerUserId, $offerId);
+
+        return $listing !== null
+            && (bool) self::comingSlots($listing)?->exists()
+            && ! self::mustChooseTime($listing);
+    }
+
+    /**
      * Available future slots with capacity remaining for a given listing's seller.
      *
      * @return array<int,array<string,mixed>>
@@ -166,25 +261,38 @@ class MarketplacePickupSlotService
         ?int $offerId = null,
     ): array
     {
+        $listing = self::listingForBuyer($listingId, $viewerUserId, $offerId);
+        $slots = $listing === null ? null : self::openSlots($listing);
+
+        return $slots === null ? [] : $slots
+            ->orderBy('slot_start', 'asc')
+            ->limit($limit)
+            ->get()
+            ->map(fn ($s) => self::format($s))
+            ->all();
+    }
+
+    /** The item, when this member may see its collection times. */
+    private static function listingForBuyer(int $listingId, ?int $viewerUserId, ?int $offerId): ?MarketplaceListing
+    {
         $tenantId = TenantContext::getId();
         $listing = MarketplaceListing::query()
             ->where('tenant_id', $tenantId)
             ->where('id', $listingId)
             ->whereIn('status', ['active', 'reserved'])
             ->where('moderation_status', 'approved')
-            ->whereIn('delivery_method', ['pickup', 'both'])
             ->where(static function ($query): void {
                 $query->whereNull('expires_at')
                     ->orWhere('expires_at', '>', now());
             })
             ->first();
         if (!$listing) {
-            return [];
+            return null;
         }
 
         if ((string) $listing->status === 'reserved') {
             if ($viewerUserId === null || $offerId === null) {
-                return [];
+                return null;
             }
             $isAcceptedOfferBuyer = MarketplaceOffer::withoutGlobalScopes()
                 ->where('tenant_id', $tenantId)
@@ -194,7 +302,7 @@ class MarketplacePickupSlotService
                 ->where('status', 'accepted')
                 ->exists();
             if (! $isAcceptedOfferBuyer) {
-                return [];
+                return null;
             }
         }
 
@@ -203,10 +311,10 @@ class MarketplacePickupSlotService
             ->where('user_id', $listing->user_id)
             ->first();
         if (!$sellerProfile) {
-            return [];
+            return null;
         }
         if ((bool) $sellerProfile->is_suspended) {
-            return [];
+            return null;
         }
 
         $sellerIsActive = DB::table('users')
@@ -215,20 +323,29 @@ class MarketplacePickupSlotService
             ->where('status', 'active')
             ->exists();
         if (! $sellerIsActive) {
-            return [];
+            return null;
         }
 
-        $slots = MarketplacePickupSlot::query()
-            ->where('tenant_id', $tenantId)
-            ->where('seller_id', $sellerProfile->id)
-            ->where('is_active', true)
-            ->where('slot_start', '>=', now())
-            ->whereColumn('booked_count', '<', 'capacity')
-            ->orderBy('slot_start', 'asc')
-            ->limit($limit)
-            ->get();
+        // A block hides the collection times, unless the viewer already has
+        // something to collect: an order, or an offer the seller accepted.
+        if ($viewerUserId !== null
+            && BlockUserService::isBlockedEither($viewerUserId, (int) $listing->user_id)
+            && ! MarketplaceOrder::query()
+                ->where('tenant_id', $tenantId)
+                ->where('marketplace_listing_id', $listingId)
+                ->where('buyer_id', $viewerUserId)
+                ->exists()
+            && ! MarketplaceOffer::query()
+                ->where('tenant_id', $tenantId)
+                ->where('marketplace_listing_id', $listingId)
+                ->where('buyer_id', $viewerUserId)
+                ->where('status', 'accepted')
+                ->exists()
+        ) {
+            return null;
+        }
 
-        return $slots->map(fn ($s) => self::format($s))->all();
+        return $listing;
     }
 
     /**
@@ -388,6 +505,53 @@ class MarketplacePickupSlotService
             ->get();
 
         return $rows->map(fn ($r) => self::formatReservation($r))->all();
+    }
+
+    /**
+     * Who has booked the seller's own slots: first what is still to be
+     * collected, soonest first, then what has been collected.
+     *
+     * First names only, and never the buyer's code: the buyer shows it, and a
+     * seller who could read it here could mark an item as collected that is not.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function listBookingsForSeller(int $sellerUserId, int $limit = 100): array
+    {
+        $tenantId = TenantContext::getId();
+
+        return MarketplacePickupReservation::query()
+            ->select('marketplace_pickup_reservations.*')
+            ->join('marketplace_orders as sale', static function ($join): void {
+                $join->on('sale.id', '=', 'marketplace_pickup_reservations.order_id')
+                    ->on('sale.tenant_id', '=', 'marketplace_pickup_reservations.tenant_id');
+            })
+            ->join('marketplace_pickup_slots as slot', static function ($join): void {
+                $join->on('slot.id', '=', 'marketplace_pickup_reservations.slot_id')
+                    ->on('slot.tenant_id', '=', 'marketplace_pickup_reservations.tenant_id');
+            })
+            ->where('marketplace_pickup_reservations.tenant_id', $tenantId)
+            ->where('sale.seller_id', $sellerUserId)
+            ->whereIn('marketplace_pickup_reservations.status', ['reserved', 'picked_up'])
+            ->with(['slot', 'listing:id,title', 'order:id,order_number', 'buyer:id,first_name,last_name,profile_type,organization_name,avatar_url'])
+            ->orderByRaw("marketplace_pickup_reservations.status = 'reserved' DESC")
+            ->orderBy('slot.slot_start')
+            ->limit($limit)
+            ->get()
+            ->map(static function (MarketplacePickupReservation $booking): array {
+                $row = self::formatReservation($booking);
+                unset($row['qr_code']);
+
+                return $row + [
+                    'order_number' => $booking->order?->order_number,
+                    'buyer' => $booking->buyer ? [
+                        'id' => $booking->buyer->id,
+                        'name' => RecipientName::of($booking->buyer, null, ''),
+                        'avatar_url' => $booking->buyer->avatar_url,
+                    ] : null,
+                ];
+            })
+            ->all();
     }
 
     // -----------------------------------------------------------------

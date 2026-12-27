@@ -8,7 +8,6 @@ namespace App\Support;
 
 use App\Core\TenantContext;
 use App\Models\Event;
-use App\Models\MarketplaceListing;
 use App\Models\User;
 use App\Policies\EventPolicy;
 use App\Services\GroupAccessService;
@@ -51,7 +50,7 @@ final class SavedItemVisibility
                 'job' => self::canViewJob($id, $viewerId, $tenantId),
                 'blog', 'article' => self::canViewPage($id, $tenantId),
                 'group' => GroupAccessService::canViewOverview($id, $viewerId),
-                'marketplace_listing' => self::canViewMarketplaceListing($id, $viewerId, $tenantId),
+                'marketplace_listing' => MarketplaceListingService::isVisibleTo($id, $viewerId),
                 'resource' => self::canViewResource($id, $tenantId),
                 default => false,
             };
@@ -128,26 +127,6 @@ final class SavedItemVisibility
                 $q->whereNull('publish_at')->orWhere('publish_at', '<=', now());
             })
             ->exists();
-    }
-
-    private static function canViewMarketplaceListing(int $id, int $viewerId, int $tenantId): bool
-    {
-        $ownerId = DB::table('marketplace_listings')
-            ->where('id', $id)
-            ->where('tenant_id', $tenantId)
-            ->value('user_id');
-
-        if ($ownerId === null) {
-            return false;
-        }
-        if ((int) $ownerId === $viewerId) {
-            return true;
-        }
-
-        $query = MarketplaceListing::query()->where('tenant_id', $tenantId)->whereKey($id);
-        MarketplaceListingService::applyPublicVisibility($query);
-
-        return $query->exists();
     }
 
     /** Resources have no hidden or draft state: every resource in the community is readable. */

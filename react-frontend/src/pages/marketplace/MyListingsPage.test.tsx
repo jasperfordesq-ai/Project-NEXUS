@@ -175,6 +175,25 @@ describe('MyListingsPage', () => {
     });
   });
 
+  it('says that an item was not approved, why, and when one still waits', async () => {
+    mockApi.get.mockImplementation((url: string) => {
+      if (url.includes('/seller/dashboard')) return Promise.resolve(makeStatsResponse());
+      if (url.includes('/merchant-onboarding')) return Promise.resolve({ success: true, data: { onboarding_completed: true } });
+      return Promise.resolve(makeListingsResponse([
+        makeListing({ moderation_status: 'rejected', moderation_reason: 'Please add a photo.' }),
+        makeListing({ id: 2, title: 'Second Item', moderation_status: 'pending', moderation_reason: null }),
+        makeListing({ id: 3, title: 'Third Item', moderation_status: 'approved', moderation_reason: null }),
+      ]));
+    });
+
+    const { MyListingsPage } = await import('./MyListingsPage');
+    render(<MyListingsPage />);
+
+    expect(await screen.findByText('Not approved')).toBeInTheDocument();
+    expect(screen.getByText('Reason: Please add a photo.')).toBeInTheDocument();
+    expect(screen.getAllByText('Waiting for approval')).toHaveLength(1);
+  });
+
   it('renders seller dashboard stats when loaded', async () => {
     const { MyListingsPage } = await import('./MyListingsPage');
     render(<MyListingsPage />);

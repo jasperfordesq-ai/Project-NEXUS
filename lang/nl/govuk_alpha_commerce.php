@@ -139,6 +139,8 @@ return [
         'created_pending' => 'Uw advertentie is gemaakt en ter beoordeling verzonden. Alleen u kunt deze zien totdat een moderator deze goedkeurt.',
         'created' => 'Uw advertentie is gepubliceerd.',
         'pending_review_notice' => 'Deze advertentie wacht op beoordeling. Alleen u kunt deze zien totdat een moderator deze goedkeurt.',
+        'rejected_notice' => 'Deze advertentie is niet goedgekeurd, dus alleen u kunt deze zien. Bewerk de advertentie en sla deze op om deze opnieuw te laten beoordelen.',
+        'rejected_reason' => 'Reden: :reason',
         'error_update' => 'Sorry, uw wijzigingen konden niet worden opgeslagen. Probeer het opnieuw.',
         'error_suspended' => 'Uw verkopersaccount is opgeschort, u kunt dus geen nieuwe advertenties maken.',
     ],

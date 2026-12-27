@@ -213,7 +213,7 @@ class AdminMarketplaceController extends BaseApiController
         $listing->moderated_by = auth()->id();
         $listing->moderated_at = now();
         $listing->moderation_notes = $data['notes'];
-        $listing->status = 'removed';
+        $this->takeOffShowForCorrection($listing);
         $listing->save();
         \App\Services\SearchService::removeMarketplaceListing($listing->id);
 
@@ -619,6 +619,19 @@ class AdminMarketplaceController extends BaseApiController
     private const BULK_MAX = 100;
 
     /**
+     * A rejected item goes back to a draft, not 'removed': the seller sees the
+     * reason, can put it right and send it for approval again
+     * (MarketplaceListingService::update). One that is sold, claimed, expired or
+     * removed keeps its state, or the rejection would bring it back to life.
+     */
+    private function takeOffShowForCorrection(MarketplaceListing $listing): void
+    {
+        if (in_array((string) $listing->status, ['active', 'reserved'], true)) {
+            $listing->status = 'draft';
+        }
+    }
+
+    /**
      * POST /v2/admin/marketplace/bulk-reject
      * Body: { listing_ids: int[], reason: string }
      */
@@ -658,7 +671,7 @@ class AdminMarketplaceController extends BaseApiController
                 $listing->moderated_by = $adminId;
                 $listing->moderated_at = now();
                 $listing->moderation_notes = $reason;
-                $listing->status = 'removed';
+                $this->takeOffShowForCorrection($listing);
                 $listing->save();
                 \App\Services\SearchService::removeMarketplaceListing($listing->id);
                 $touchedIds[] = (int) $listing->id;

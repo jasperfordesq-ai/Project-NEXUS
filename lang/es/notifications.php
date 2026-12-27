@@ -431,6 +431,8 @@ return [
     'marketplace' => [
         'low_stock' => 'Pocas existencias de ":title" (quedan :count).',
         'restocked' => '":title" vuelve a estar disponible.',
+        'item_gone' => '«:title» ya no está disponible, así que tu oferta ha terminado.',
+        'item_gone_accepted' => 'El vendedor ha marcado «:title» como entregado. Si no lo ha recibido, escríbale.',
     ],
     'saved_search_default_name' => 'Búsqueda guardada',
     'saved_search_alert_one' => '1 anuncio nuevo coincide con tu búsqueda guardada ":search"',

@@ -52,7 +52,7 @@ vi.mock('@/components/marketplace', () => ({
     onCounter,
     onAcceptCounter,
   }: {
-    offer: { id: number; status: string };
+    offer: { id: number; status: string; can_pay?: boolean | null };
     perspective: string;
     onAccept?: (id: number) => void;
     onDecline?: (id: number) => void;
@@ -63,6 +63,7 @@ vi.mock('@/components/marketplace', () => ({
     <article data-testid={`offer-card-${offer.id}`} data-perspective={perspective}>
       <span>Offer #{offer.id}</span>
       <span data-testid={`offer-status-${offer.id}`}>{offer.status}</span>
+      <span data-testid={`offer-can-pay-${offer.id}`}>{String(offer.can_pay)}</span>
       {onAccept && (
         <button onClick={() => onAccept(offer.id)}>Accept {offer.id}</button>
       )}
@@ -155,6 +156,22 @@ function mockReceivedGet() {
 describe('MyOffersPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState({}, '', '/marketplace/my-offers');
+  });
+
+  it.each([
+    ['?mode=received', 'received'],
+    ['?tab=received', 'received'],
+    ['?tab=sent', 'sent'],
+    ['', 'sent'],
+  ])('a notice opening "%s" shows the %s offers', async (query, list) => {
+    window.history.replaceState({}, '', `/marketplace/my-offers${query}`);
+    vi.mocked(api.get).mockResolvedValue({ success: true, data: [], meta: { per_page: 20, has_more: false } });
+    render(<MyOffersPage />);
+
+    await waitFor(() => {
+      expect(vi.mocked(api.get).mock.calls[0]?.[0]).toContain(`/v2/marketplace/my-offers/${list}?`);
+    });
   });
 
   it('shows loading spinner while fetching', () => {
@@ -256,6 +273,19 @@ describe('MyOffersPage', () => {
       expect(vi.mocked(api.put)).toHaveBeenCalledWith('/v2/marketplace/offers/1/accept');
       expect(mockToast.success).toHaveBeenCalled();
     });
+  });
+
+  it('lets the buyer pay straight after accepting a counter-offer', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      success: true, data: [{ ...SENT_OFFERS[0], status: 'countered', can_pay: null }], meta: { per_page: 20, has_more: false },
+    });
+    vi.mocked(api.put).mockResolvedValue({ success: true });
+    render(<MyOffersPage />);
+
+    await userEvent.click(await screen.findByText('AcceptCounter 1'));
+
+    await waitFor(() => expect(screen.getByTestId('offer-status-1')).toHaveTextContent('accepted'));
+    expect(screen.getByTestId('offer-can-pay-1')).toHaveTextContent('true');
   });
 
   it('calls PUT /decline when Decline is clicked', async () => {

@@ -9,6 +9,7 @@ namespace App\Http\Controllers\Api;
 use App\Core\TenantContext;
 use App\Models\MarketplaceCollection;
 use App\Services\MarketplaceDiscoveryService;
+use App\Services\MarketplaceListingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -82,6 +83,12 @@ class MarketplaceDiscoveryController extends BaseApiController
             'filters.condition' => 'nullable|string',
             'filters.location' => 'nullable|string|max:255',
             'filters.radius' => 'nullable|numeric|min:0|max:500',
+            // The other choices of the list itself (MarketplaceListingController::index).
+            // One or several types: "free", or "fixed,negotiable".
+            'filters.price_type' => ['nullable', 'string', 'regex:/^(?:(?:fixed|negotiable|free|auction|contact|lend)(?:,|$))+$/D'],
+            'filters.delivery_method' => 'nullable|string|in:pickup,shipping,both,community_delivery',
+            'filters.posted_within' => 'nullable|integer|min:1|max:365',
+            'filters.sort' => 'nullable|string|in:newest,price_asc,price_desc,popular',
             'alert_frequency' => 'nullable|in:instant,daily,weekly',
             'alert_channel' => 'nullable|in:email,push,both',
         ]);
@@ -243,13 +250,8 @@ class MarketplaceDiscoveryController extends BaseApiController
                     ->where(static function ($query) use ($userId): void {
                         $query->where(static function ($visibilityQuery) use ($userId): void {
                             $visibilityQuery->where('user_id', $userId)
-                                ->orWhere(static function ($publicQuery): void {
-                                    $publicQuery->where('status', 'active')
-                                        ->where('moderation_status', 'approved')
-                                        ->where(static function ($expiryQuery): void {
-                                            $expiryQuery->whereNull('expires_at')
-                                                ->orWhere('expires_at', '>', now());
-                                        });
+                                ->orWhere(static function ($publicQuery) use ($userId): void {
+                                    MarketplaceListingService::applyPublicVisibility($publicQuery, $userId);
                                 });
                         });
                     }),

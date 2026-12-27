@@ -549,4 +549,98 @@ class MarketplaceCommunityDeliveryControllerTest extends TestCase
             ->where('transaction_type', 'community_delivery')
             ->count());
     }
+
+    private function deliveryOffer(int $orderId, User $helper, string $status): void
+    {
+        DB::table('marketplace_delivery_offers')->insert([
+            'tenant_id' => $this->testTenantId, 'order_id' => $orderId, 'deliverer_id' => $helper->id,
+            'time_credits' => 2, 'status' => $status, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    /** Each accepted helper is paid from the buyer's credits, so a second one is a second payment. */
+    public function test_an_order_with_a_chosen_helper_takes_no_other(): void
+    {
+        $this->requireCommunityDeliveryTables();
+        $this->setMarketplaceFeature(true);
+        [$buyer, $seller, $chosen, $late, $new] = User::factory()->count(5)->forTenant($this->testTenantId)
+            ->create(['status' => 'active', 'is_approved' => true])->all();
+        $orderId = $this->createCommunityDeliveryOrder($buyer, $seller);
+        $this->deliveryOffer($orderId, $chosen, 'accepted');
+        // Sent at the moment the other one was being accepted, so it was never declined.
+        $this->deliveryOffer($orderId, $late, 'pending');
+
+        foreach (['accepted', 'completed'] as $status) {
+            DB::table('marketplace_delivery_offers')->where('order_id', $orderId)
+                ->where('deliverer_id', $chosen->id)->update(['status' => $status]);
+
+            Sanctum::actingAs($buyer, ['*']);
+            $this->apiPut("/v2/marketplace/orders/{$orderId}/delivery-offers/{$late->id}/accept", [])
+                ->assertStatus(400)
+                ->assertJsonPath('errors.0.message', __('api.marketplace_delivery_offer_unavailable'));
+
+            Sanctum::actingAs($new, ['*']);
+            $this->apiPost("/v2/marketplace/orders/{$orderId}/delivery-offers", ['time_credits' => 1])
+                ->assertStatus(400)
+                ->assertJsonPath('errors.0.message', __('api.marketplace_delivery_order_unavailable'));
+            $this->apiGet('/v2/marketplace/orders/deliveries')->assertOk()->assertJsonCount(0, 'data');
+
+            Sanctum::actingAs($chosen, ['*']);
+            $this->apiGet('/v2/marketplace/orders/deliveries')->assertOk()
+                ->assertJsonPath('data.0.order_id', $orderId)
+                ->assertJsonPath('data.0.my_offer.status', $status);
+        }
+
+        $this->assertDatabaseHas('marketplace_delivery_offers', ['order_id' => $orderId, 'deliverer_id' => $late->id, 'status' => 'pending']);
+        $this->assertDatabaseMissing('marketplace_delivery_offers', ['order_id' => $orderId, 'deliverer_id' => $new->id]);
+    }
+
+    /** Without this an order whose helper dropped out could never be delivered by anybody else. */
+    public function test_a_chosen_helper_can_step_back_or_be_replaced(): void
+    {
+        $this->requireCommunityDeliveryTables();
+        $this->setMarketplaceFeature(true);
+        [$buyer, $seller, $helper, $next] = User::factory()->count(4)->forTenant($this->testTenantId)
+            ->create(['status' => 'active', 'is_approved' => true])->all();
+        $orderId = $this->createCommunityDeliveryOrder($buyer, $seller);
+        $cancel = fn (User $who, User $whose) => tap(null, fn () => Sanctum::actingAs($who, ['*']))
+            ?? $this->apiPut("/v2/marketplace/orders/{$orderId}/delivery-offers/{$whose->id}/cancel", []);
+        $status = fn (User $who): ?string => DB::table('marketplace_delivery_offers')
+            ->where('order_id', $orderId)->where('deliverer_id', $who->id)->orderByDesc('id')->value('status');
+        $notices = fn (User $who): int => DB::table('notifications')->where('user_id', $who->id)->count();
+
+        // An offer nobody has chosen: its helper may take it back, quietly. The buyer has nothing to undo.
+        $this->deliveryOffer($orderId, $helper, 'pending');
+        $cancel($buyer, $helper)->assertStatus(400);
+        $cancel($helper, $helper)->assertOk()->assertJsonPath('data.status', 'cancelled');
+        $this->assertSame(0, $notices($buyer));
+
+        // A chosen helper steps back: the buyer is told, and others may offer again.
+        $this->deliveryOffer($orderId, $helper, 'accepted');
+        $cancel($seller, $helper)->assertStatus(403);
+        $cancel($next, $helper)->assertStatus(403);
+        $this->assertSame('accepted', $status($helper));
+        $cancel($helper, $helper)->assertOk();
+        $this->assertSame(1, $notices($buyer));
+        $this->apiGet('/v2/marketplace/orders/deliveries')->assertOk()->assertJsonPath('data.0.can_offer', true);
+
+        // The buyer replaces a chosen helper: the helper is told, also when the two have since blocked each other.
+        $this->deliveryOffer($orderId, $next, 'accepted');
+        DB::table('user_blocks')->insert(['tenant_id' => $this->testTenantId, 'user_id' => $buyer->id, 'blocked_user_id' => $next->id, 'created_at' => now()]);
+        $cancel($buyer, $next)->assertOk();
+        $this->assertSame('cancelled', $status($next));
+        $this->assertSame(1, $notices($next));
+
+        // Delivered: the helper has done the work, and can only be paid.
+        $this->deliveryOffer($orderId, $helper, 'accepted');
+        DB::table('marketplace_orders')->where('id', $orderId)->update(['status' => 'delivered']);
+        $cancel($buyer, $helper)->assertStatus(400);
+        $this->assertSame('accepted', $status($helper));
+
+        // Paid is final.
+        DB::table('marketplace_delivery_offers')->where('order_id', $orderId)->where('status', 'accepted')->update(['status' => 'completed']);
+        $cancel($buyer, $helper)->assertStatus(400);
+        $cancel($helper, $helper)->assertStatus(400);
+        $this->assertSame('completed', $status($helper));
+    }
 }

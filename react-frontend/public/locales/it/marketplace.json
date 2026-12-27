@@ -470,7 +470,11 @@
     "empty_expired_description": "Non hai alcun annuncio scaduto.",
     "views_count_aria_many": "{{count}} visualizzazioni",
     "views_count_aria_one": "{{count}} visualizzazione",
-    "views_count_aria_other": "{{count}} visualizzazioni"
+    "views_count_aria_other": "{{count}} visualizzazioni",
+    "state_pending": "In attesa di approvazione",
+    "state_rejected": "Non approvato",
+    "state_rejected_reason": "Motivo: {{reason}}",
+    "state_rejected_hint": "Modificalo e salvalo per inviarlo di nuovo in approvazione."
   },
   "my_offers": {
     "page_title": "Le Mie Offerte - Mercato & Freecycle",

@@ -142,6 +142,8 @@ return [
         'created' => 'Foilsíodh do liostú.',
 
         'pending_review_notice' => 'Tá an liostú seo ag fanacht le hathbhreithniú. Ní fheicfidh ach tusa é go dtí go gceadaíonn modhnóir é.',
+        'rejected_notice' => 'Níor ceadaíodh an liostú seo, mar sin ní féidir ach leatsa é a fheiceáil. Cuir in eagar é agus sábháil é chun é a chur isteach le hathbhreithniú arís.',
+        'rejected_reason' => 'Cúis: :reason',
         'error_update' => 'Ár leithscéal, níorbh fhéidir do chuid athruithe a shábháil. Bain triail eile as.',
         'error_suspended' => 'Tá do chuntas díoltóra ar fionraí, mar sin ní féidir leat liostuithe nua a chruthú.',
     ],

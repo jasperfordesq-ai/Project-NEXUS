@@ -39,15 +39,28 @@ class EmailLinkTargetsExistTest extends TestCase
                 "'/volunteer-org/wallet'",
                 "'/volunteering/org/' . \$organizationId . '/dashboard?tab=wallet'",
             ],
-            'marketplace offer received / declined' => [
+            'marketplace offer declined' => [
                 'app/Services/MarketplaceOfferService.php',
                 "'/marketplace/listings/'",
-                "'/marketplace/' . \$listingId,",
+                "'/marketplace/' . \$offer->marketplace_listing_id",
             ],
-            'marketplace counter-offer' => [
+            // An accepted offer has no order until the buyer checks out.
+            'marketplace offer, to the buyer' => [
                 'app/Services/MarketplaceOfferService.php',
-                "'/marketplace/offers',",
-                "'/marketplace/my-offers',",
+                "'/marketplace/orders'",
+                "'/marketplace/offers?tab=sent'",
+            ],
+            // The websites and the phone all have /marketplace/offers;
+            // the accessible site has no /marketplace/my-offers.
+            'marketplace offer, to the seller' => [
+                'app/Services/MarketplaceOfferService.php',
+                "'/marketplace/my-offers'",
+                "'/marketplace/offers?mode=received'",
+            ],
+            'marketplace card payments ready' => [
+                'app/Services/MarketplacePaymentService.php',
+                "'/marketplace/seller/dashboard'",
+                "'/marketplace/seller/onboard'",
             ],
             'marketplace report filed (staff)' => [
                 'app/Services/MarketplaceReportService.php',

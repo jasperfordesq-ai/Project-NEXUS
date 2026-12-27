@@ -22,6 +22,7 @@ use Illuminate\Http\JsonResponse;
  *   POST   /v2/marketplace/seller/pickup-slots                slotsStore()
  *   PUT    /v2/marketplace/seller/pickup-slots/{id}           slotsUpdate()
  *   DELETE /v2/marketplace/seller/pickup-slots/{id}           slotsDestroy()
+ *   GET    /v2/marketplace/seller/pickup-bookings             sellerBookings()
  *   POST   /v2/marketplace/seller/pickup-scan                 scanQr()
  *   GET    /v2/marketplace/listings/{id}/pickup-slots         listForListing()  (public)
  *   POST   /v2/marketplace/orders/{id}/pickup-reservation     reserve()
@@ -168,6 +169,16 @@ class MarketplacePickupSlotController extends BaseApiController
         return $this->respondWithData(['deleted' => true]);
     }
 
+    /** Who has booked the signed-in seller's slots. */
+    public function sellerBookings(): JsonResponse
+    {
+        $this->ensureFeature();
+        $userId = $this->requireAuth();
+        $this->rateLimit('marketplace_pickup_slots_read', 60, 60);
+
+        return $this->respondWithData(MarketplacePickupSlotService::listBookingsForSeller($userId));
+    }
+
     // -----------------------------------------------------------------
     //  Seller — QR scan
     // -----------------------------------------------------------------
@@ -213,13 +224,16 @@ class MarketplacePickupSlotController extends BaseApiController
         $this->rateLimit('marketplace_pickup_slots_public', 60, 60);
         $offerId = $this->queryInt('offer_id', null, 1);
 
-        return $this->respondWithData(
-            MarketplacePickupSlotService::listAvailableForListing(
-                $listingId,
-                viewerUserId: $userId,
-                offerId: $offerId,
-            )
+        $times = MarketplacePickupSlotService::listAvailableForListing(
+            $listingId,
+            viewerUserId: $userId,
+            offerId: $offerId,
         );
+
+        return $this->respondWithData($times, [
+            // Tells "every time is booked" from "this seller has no times".
+            'all_taken' => $times === [] && MarketplacePickupSlotService::areAllTaken($listingId, $userId, $offerId),
+        ]);
     }
 
     public function reserve(int $orderId): JsonResponse

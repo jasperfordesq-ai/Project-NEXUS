@@ -432,6 +432,8 @@ return [
     'marketplace' => [
         'low_stock' => 'Stoc íseal do ":title" (:count fágtha).',
         'restocked' => 'Tá ":title" ar fáil arís.',
+        'item_gone' => 'Tá ":title" imithe, mar sin tá deireadh le do thairiscint.',
+        'item_gone_accepted' => 'Tá “:title” marcáilte mar imithe ag an díoltóir. Mura bhfuair tú é, seol teachtaireacht chuige.',
     ],
 
     // =========================================================================

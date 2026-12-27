@@ -112,6 +112,9 @@ interface ListingDetail {
   is_own: boolean;
   is_promoted: boolean;
   status: string;
+  /** Sent to the owner only. */
+  moderation_status?: string;
+  moderation_reason?: string | null;
   expires_at?: string;
   created_at: string;
   updated_at: string;
@@ -741,6 +744,28 @@ export function MarketplaceListingPage() {
                   {new Date(listing.created_at).toLocaleDateString(getFormattingLocale())}
                 </span>
               </div>
+
+              {/* The notice about an item that was not approved opens this page. */}
+              {isOwnListing && (listing.moderation_status === 'rejected' || listing.moderation_status === 'pending') && (
+                <div className="space-y-1 pt-2 text-sm">
+                  <p className={listing.moderation_status === 'rejected' ? 'font-semibold text-danger-soft-foreground' : 'font-semibold text-muted'}>
+                    {t(listing.moderation_status === 'rejected' ? 'my_listings.state_rejected' : 'my_listings.state_pending')}
+                  </p>
+                  {listing.moderation_status === 'rejected' && listing.moderation_reason && (
+                    <p className="break-words text-foreground">
+                      {t('my_listings.state_rejected_reason', { reason: listing.moderation_reason })}
+                    </p>
+                  )}
+                  {listing.moderation_status === 'rejected' && listing.status === 'draft' && (
+                    <>
+                      <p className="text-muted">{t('my_listings.state_rejected_hint')}</p>
+                      <Button as={Link} to={tenantPath(`/marketplace/${listing.id}/edit`)} variant="secondary" size="sm">
+                        {t('my_listings.action_edit')}
+                      </Button>
+                    </>
+                  )}
+                </div>
+              )}
 
               {/* Action buttons */}
               {!isOwnListing && <div className="flex flex-col gap-2 pt-2">

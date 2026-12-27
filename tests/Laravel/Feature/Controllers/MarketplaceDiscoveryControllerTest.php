@@ -121,6 +121,27 @@ class MarketplaceDiscoveryControllerTest extends TestCase
         $this->assertArrayHasKey('meta', $listResponse->json());
     }
 
+    public function test_a_saved_search_keeps_every_choice_the_list_offers(): void
+    {
+        $this->enableMarketplaceFeature();
+        $this->authenticatedUser();
+        $filters = [
+            'price_type' => 'fixed,negotiable',
+            'delivery_method' => 'pickup',
+            'posted_within' => '7',
+            'sort' => 'price_asc',
+            'condition' => 'new,good',
+        ];
+
+        $this->apiPost('/v2/marketplace/saved-searches', ['name' => 'Bikes', 'search_query' => 'bike', 'filters' => $filters])
+            ->assertCreated();
+        $this->assertEquals($filters, $this->apiGet('/v2/marketplace/saved-searches')->json('data.0.filters'));
+
+        foreach ([['price_type' => 'fixed;drop'], ['price_type' => 'freelend'], ['sort' => 'random'], ['posted_within' => 'ever']] as $wrong) {
+            $this->apiPost('/v2/marketplace/saved-searches', ['name' => 'Wrong', 'filters' => $wrong])->assertStatus(422);
+        }
+    }
+
     public function test_identical_discovery_mutation_retries_are_idempotent(): void
     {
         $this->enableMarketplaceFeature();

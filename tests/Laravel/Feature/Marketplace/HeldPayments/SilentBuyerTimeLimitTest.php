@@ -254,7 +254,7 @@ final class SilentBuyerTimeLimitTest extends HeldPaymentTestCase
     public function test_the_reminder_is_in_the_buyers_language(): void
     {
         DB::table('users')->where('id', $this->buyer->id)->update(['preferred_language' => 'de']);
-        $held = $this->heldOrder('shipped');
+        $held = $this->heldOrder('shipped', ['tracking_number' => 'TRACK1']);
         $number = (string) DB::table('marketplace_orders')->where('id', $held['order'])->value('order_number');
         $this->days(8);
 

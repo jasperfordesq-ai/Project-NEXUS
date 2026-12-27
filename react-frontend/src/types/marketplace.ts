@@ -41,6 +41,9 @@ export interface MarketplaceListingItem {
   is_promoted: boolean;
   views_count: number;
   created_at: string;
+  /** Where it stands with the moderators, and why it was turned down: sent to its seller only. */
+  moderation_status?: string;
+  moderation_reason?: string | null;
   // AG46 — inventory tracking (optional, server-supplied for own listings)
   inventory_count?: number | null;
   low_stock_threshold?: number | null;
@@ -97,6 +100,8 @@ export interface MarketplaceOffer {
   expires_at?: string;
   accepted_at?: string;
   created_at: string;
+  /** False once an accepted offer has been ordered, has run out, or its item has gone. Null before it is accepted. */
+  can_pay?: boolean | null;
   listing?: {
     id: number;
     title: string;

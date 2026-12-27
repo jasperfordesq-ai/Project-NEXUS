@@ -34895,6 +34895,7 @@ describe('shared accessible frontend shell', () => {
           id: 43,
           title: 'Community lesson',
           price: 0,
+          price_type: 'fixed',
           price_currency: 'EUR',
           time_credit_price: 2
         }
@@ -35751,7 +35752,8 @@ describe('shared accessible frontend shell', () => {
     expect(api.callMerchantOnboardingApi).toHaveBeenLastCalledWith('test-token', 'POST', '/step-1', {
       display_name: 'Local seller',
       bio: 'Replayed after failure',
-      seller_type: 'private'
+      seller_type: 'private',
+      business_registration: ''
     });
 
     api.callMerchantOnboardingApi.mockResolvedValueOnce({ data: {} });

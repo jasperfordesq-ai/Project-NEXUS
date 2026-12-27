@@ -2829,10 +2829,10 @@ class MarketplacePaymentService
                 Notification::createNotification(
                     $sellerId,
                     __('svc_notifications.marketplace_payout.onboarding_complete_bell'),
-                    '/marketplace/seller/dashboard',
+                    '/marketplace/seller/onboard',
                     'marketplace_payout'
                 );
-                \App\Services\NotificationDispatcher::fanOutPush((int) $sellerId, 'marketplace_payout', __('svc_notifications.marketplace_payout.onboarding_complete_bell'), '/marketplace/seller/dashboard');
+                \App\Services\NotificationDispatcher::fanOutPush((int) $sellerId, 'marketplace_payout', __('svc_notifications.marketplace_payout.onboarding_complete_bell'), '/marketplace/seller/onboard');
             });
         } catch (\Throwable $e) {
             Log::warning('[MarketplacePaymentService] onboarding-complete bell failed', [

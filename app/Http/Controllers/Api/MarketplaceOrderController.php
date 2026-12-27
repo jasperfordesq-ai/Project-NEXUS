@@ -73,7 +73,10 @@ class MarketplaceOrderController extends BaseApiController
             'shipping_option_id' => 'nullable|integer|min:1',
             'shipping_method' => 'nullable|string|in:pickup,community_delivery',
             'pickup_slot_id' => 'nullable|integer|min:1',
-            'delivery_address' => 'nullable|array',
+            // Where to bring or post the item. Seen only by the buyer and the seller.
+            'delivery_address' => 'nullable|array:name,line1,line2,city,region,postcode,country',
+            'delivery_address.line1' => 'required_with:delivery_address|string|max:200',
+            'delivery_address.*' => 'nullable|string|max:200',
             'delivery_notes' => 'nullable|string|max:500',
             'coupon_code' => 'nullable|string|max:64',
             'idempotency_key' => 'required|string|min:16|max:100',

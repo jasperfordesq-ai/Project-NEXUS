@@ -7,17 +7,22 @@
 namespace App\Services;
 
 use App\Core\TenantContext;
+use App\I18n\LocaleContext;
 use App\Models\MarketplaceListing;
 use App\Models\MarketplaceOffer;
 use App\Models\MarketplaceImage;
 use App\Models\MarketplaceSellerProfile;
 use App\Models\MarketplaceSavedListing;
+use App\Models\Notification;
+use App\Models\User;
 use App\Support\StripeCurrency;
 use App\Services\MarketplaceConfigurationService;
 use App\Services\SearchService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use App\Support\Members\MemberProfileVisibility;
 use App\Support\UserDisplayName;
 
 /**
@@ -41,7 +46,7 @@ class MarketplaceListingService
      *   search?: string,
      *   price_min?: float,
      *   price_max?: float,
-     *   price_type?: string,
+     *   price_type?: string|string[],
      *   condition?: string|string[],
      *   seller_type?: string,
      *   delivery_method?: string,
@@ -52,8 +57,13 @@ class MarketplaceListingService
      *   limit?: int,
      *   cursor?: string|null,
      *   sort?: string,
-     * } $filters
-     * @return array{items: array, cursor: string|null, has_more: bool}
+     *   status?: string|string[],
+     *   moderation_status?: string|string[],
+     *   as_shown_to_members?: bool,
+     *   with_total?: bool,
+     * } $filters `status` and `moderation_status` work on the member's own items
+     *   only; `as_shown_to_members` shows a member their own page as others see it.
+     * @return array{items: array, cursor: string|null, has_more: bool, total: int|null}
      */
     public static function getAll(array $filters = []): array
     {
@@ -63,129 +73,19 @@ class MarketplaceListingService
             ? (int) $filters['current_user_id']
             : null;
 
-        // ── Meilisearch search path ──────────────────────────────────────────
-        // When a search term is present and Meilisearch is available, use it for
-        // typo-tolerant, relevance-ranked ID retrieval, then hydrate from SQL.
-        // Falls through to the SQL path below if Meilisearch is unavailable.
-        // Skip Meilisearch when browsing own listings (user_id filter) or when
-        // price range / posted_within facets are active — they're applied
-        // post-search in SQL which breaks pagination.
-        $hasFacetedFilters = !empty($filters['price_min']) || !empty($filters['price_max'])
-            || !empty($filters['posted_within']);
-        if (!empty($filters['search']) && empty($filters['user_id']) && !$hasFacetedFilters) {
-            $tenantId = TenantContext::getId();
-
-            // Decode Meilisearch offset cursor (format: "meili:<offset>")
-            $meiliOffset = 0;
-            if ($cursor !== null) {
-                $decoded = base64_decode($cursor, true);
-                if ($decoded !== false && str_starts_with($decoded, 'meili:')) {
-                    $meiliOffset = (int) substr($decoded, 6);
-                }
+        // A word search asks the search engine which items match and hands its
+        // answer to the ordinary query, which applies every other filter, the
+        // chosen order and who may see what. Null = no search, a member's own
+        // items, or the engine is down: the query then looks for the words itself.
+        $search = is_string($filters['search'] ?? null) ? trim($filters['search']) : '';
+        $matchIds = null;
+        if ($search !== '' && empty($filters['user_id'])) {
+            // 1,000 is the most the engine returns for one search.
+            $found = SearchService::searchMarketplaceListingIds($search, (int) TenantContext::getId(), [], 1000, 0);
+            if ($found !== null) {
+                $matchIds = array_map('intval', $found['ids']);
             }
-
-            // Build Meilisearch filter expressions from applicable filters
-            $meiliFilters = [];
-
-            if (!empty($filters['category_id'])) {
-                $meiliFilters[] = 'category_id = ' . (int) $filters['category_id'];
-            } elseif (!empty($filters['category_slug'])) {
-                $catId = DB::table('marketplace_categories')
-                    ->where('slug', $filters['category_slug'])
-                    ->where(function ($q) {
-                        $q->where('tenant_id', TenantContext::getId())
-                          ->orWhereNull('tenant_id');
-                    })
-                    ->value('id');
-                if ($catId) {
-                    $meiliFilters[] = 'category_id = ' . $catId;
-                }
-            }
-
-            if (!empty($filters['price_type'])) {
-                $meiliFilters[] = SearchService::buildEqFilter('marketplace_listings', 'price_type', (string) $filters['price_type']);
-            }
-
-            if (!empty($filters['condition'])) {
-                $conditions = is_array($filters['condition'])
-                    ? $filters['condition']
-                    : explode(',', $filters['condition']);
-                $conditions = array_values(array_filter(array_map('strval', $conditions), fn($c) => $c !== ''));
-                if (count($conditions) === 1) {
-                    $meiliFilters[] = SearchService::buildEqFilter('marketplace_listings', 'condition', $conditions[0]);
-                } elseif (count($conditions) > 1) {
-                    $inFilter = SearchService::buildInFilter('condition', $conditions);
-                    if ($inFilter !== null) {
-                        $meiliFilters[] = $inFilter;
-                    }
-                }
-            }
-
-            if (!empty($filters['seller_type'])) {
-                $meiliFilters[] = SearchService::buildEqFilter('marketplace_listings', 'seller_type', (string) $filters['seller_type']);
-            }
-
-            if (!empty($filters['delivery_method'])) {
-                $meiliFilters[] = SearchService::buildEqFilter('marketplace_listings', 'delivery_method', (string) $filters['delivery_method']);
-            }
-
-            $meiliResult = SearchService::searchMarketplaceListingIds(
-                $filters['search'], $tenantId, $meiliFilters, $limit + 1, $meiliOffset
-            );
-
-            if ($meiliResult !== null) {
-                $ids     = $meiliResult['ids'];
-                $hasMore = count($ids) > $limit;
-                if ($hasMore) {
-                    array_pop($ids);
-                }
-
-                if (empty($ids)) {
-                    return ['items' => [], 'cursor' => null, 'has_more' => false];
-                }
-
-                $q = MarketplaceListing::query()
-                    ->with([
-                        'user:id,first_name,last_name,profile_type,organization_name,avatar_url,is_verified',
-                        'category:id,name,slug,icon',
-                        'images' => fn ($qq) => $qq->orderByDesc('is_primary')->orderBy('sort_order')->limit(1),
-                    ])
-                    ->withCount('images')
-                    ->whereIn('id', $ids);
-                self::applyPublicVisibility($q);
-
-                $listingsById = $q->get()->keyBy('id');
-
-                // Saved listing IDs for current user
-                $savedIds = [];
-                if ($currentUserId && $listingsById->isNotEmpty()) {
-                    $savedIds = DB::table('marketplace_saved_listings')
-                        ->where('user_id', $currentUserId)
-                        ->where('tenant_id', $tenantId)
-                        ->whereIn('marketplace_listing_id', $listingsById->keys())
-                        ->pluck('marketplace_listing_id')
-                        ->flip()
-                        ->all();
-                }
-
-                // Preserve Meilisearch relevance order
-                $items = [];
-                foreach ($ids as $id) {
-                    $listing = $listingsById[$id] ?? null;
-                    if ($listing) {
-                        $items[] = self::formatListingItem($listing, $savedIds, $currentUserId);
-                    }
-                }
-
-                return [
-                    'items'    => $items,
-                    'cursor'   => $hasMore ? base64_encode('meili:' . ($meiliOffset + $limit)) : null,
-                    'has_more' => $hasMore,
-                ];
-            }
-            // Meilisearch unavailable — fall through to SQL path
         }
-        // ── End Meilisearch path ─────────────────────────────────────────────
 
         $query = MarketplaceListing::query()
             ->with([
@@ -208,12 +108,17 @@ class MarketplaceListingService
             $query->where('user_id', $requestedUserId);
         }
 
-        if ($isOwnListings) {
-            if (!empty($filters['status'])) {
-                $query->where('status', $filters['status']);
+        if ($isOwnListings && empty($filters['as_shown_to_members'])) {
+            if (($statuses = self::filterValues($filters['status'] ?? null)) !== []) {
+                $query->whereIn('status', $statuses);
+            } else {
+                $query->where('status', '!=', 'removed');
+            }
+            if (($moderation = self::filterValues($filters['moderation_status'] ?? null)) !== []) {
+                $query->whereIn('moderation_status', $moderation);
             }
         } else {
-            self::applyPublicVisibility($query);
+            self::applyPublicVisibility($query, $currentUserId);
         }
 
         // Category filter
@@ -232,12 +137,17 @@ class MarketplaceListingService
             }
         }
 
-        // Search (SQL fallback — used when Meilisearch is unavailable)
-        if (!empty($filters['search'])) {
-            $search = $filters['search'];
-            $query->where(function (Builder $q) use ($search) {
-                $q->whereRaw('MATCH(title, description) AGAINST(? IN BOOLEAN MODE)', [$search])
-                  ->orWhere('title', 'LIKE', "%{$search}%");
+        if ($matchIds !== null) {
+            $query->whereIn('id', $matchIds);
+        } elseif ($search !== '') {
+            // Only letters and numbers reach the full-text search: + - ( ) " * @
+            // are commands there, and a stray one is a database error.
+            $words = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', $search));
+            $query->where(function (Builder $q) use ($search, $words) {
+                $q->where('title', 'LIKE', '%' . addcslashes($search, '%_\\') . '%');
+                if ($words !== '') {
+                    $q->orWhereRaw('MATCH(title, description) AGAINST(? IN BOOLEAN MODE)', [$words]);
+                }
             });
         }
 
@@ -249,17 +159,11 @@ class MarketplaceListingService
             $query->where('price', '<=', (float) $filters['price_max']);
         }
 
-        // Price type (free items)
-        if (!empty($filters['price_type'])) {
-            $query->where('price_type', $filters['price_type']);
-        }
-
-        // Condition
-        if (!empty($filters['condition'])) {
-            $conditions = is_array($filters['condition'])
-                ? $filters['condition']
-                : explode(',', $filters['condition']);
-            $query->whereIn('condition', $conditions);
+        // Price type, condition: one value or several (comma list or array)
+        foreach (['price_type', 'condition'] as $column) {
+            if (($values = self::filterValues($filters[$column] ?? null)) !== []) {
+                $query->whereIn($column, $values);
+            }
         }
 
         // Seller type
@@ -275,6 +179,13 @@ class MarketplaceListingService
         // Posted within X days
         if (!empty($filters['posted_within'])) {
             $query->where('created_at', '>=', now()->subDays((int) $filters['posted_within']));
+        }
+
+        $total = !empty($filters['with_total']) && !$cursor ? (clone $query)->count() : null;
+
+        // A word search with no chosen order: best match first.
+        if ($matchIds !== null && empty($filters['sort'])) {
+            return self::bestMatchPage($query, $matchIds, $limit, $cursor, $currentUserId) + ['total' => $total];
         }
 
         // Featured first (must be BEFORE the main sort so it takes priority)
@@ -308,19 +219,7 @@ class MarketplaceListingService
             $listings->pop();
         }
 
-        // Saved listing IDs for current user
-        $savedIds = [];
-        if ($currentUserId && $listings->isNotEmpty()) {
-            $savedIds = DB::table('marketplace_saved_listings')
-                ->where('user_id', $currentUserId)
-                ->where('tenant_id', TenantContext::getId())
-                ->whereIn('marketplace_listing_id', $listings->pluck('id'))
-                ->pluck('marketplace_listing_id')
-                ->flip()
-                ->all();
-        }
-
-        $items = $listings->map(fn ($l) => self::formatListingItem($l, $savedIds, $currentUserId))->values()->all();
+        $items = self::formatListingItems($listings, $currentUserId);
 
         $nextCursor = $hasMore && $listings->isNotEmpty()
             ? self::encodeSqlCursor($listings->last(), $sort, ! empty($filters['featured_first']))
@@ -330,7 +229,72 @@ class MarketplaceListingService
             'items' => $items,
             'cursor' => $nextCursor,
             'has_more' => $hasMore,
+            'total' => $total,
         ];
+    }
+
+    /** @return list<string> One filter value, a comma list or an array, as a list. */
+    private static function filterValues(mixed $value): array
+    {
+        $values = is_array($value) ? $value : explode(',', (string) $value);
+
+        return array_values(array_filter(
+            array_map(static fn ($v): string => is_scalar($v) ? trim((string) $v) : '', $values),
+            static fn (string $v): bool => $v !== '',
+        ));
+    }
+
+    /**
+     * One page of a word search, best match first. Items the engine still holds
+     * but this member may not see are left out BEFORE the page is cut, so a page
+     * is full until the results end.
+     *
+     * @param Builder<MarketplaceListing> $query
+     * @param list<int> $matchIds
+     * @return array{items: array, cursor: string|null, has_more: bool}
+     */
+    private static function bestMatchPage(Builder $query, array $matchIds, int $limit, ?string $cursor, ?int $viewerId): array
+    {
+        $allowed = (clone $query)->pluck('id')->flip();
+        $ids = array_values(array_filter($matchIds, static fn (int $id): bool => $allowed->has($id)));
+
+        // Offset cursor (format: "meili:<offset>")
+        $decoded = base64_decode((string) $cursor, true);
+        $offset = is_string($decoded) && str_starts_with($decoded, 'meili:') ? max(0, (int) substr($decoded, 6)) : 0;
+        $hasMore = count($ids) > $offset + $limit;
+
+        $page = array_slice($ids, $offset, $limit);
+        $position = array_flip($page);
+        $listings = $page === []
+            ? collect()
+            : $query->whereIn('id', $page)->get()->sortBy(static fn ($l): int => $position[(int) $l->id]);
+
+        return [
+            'items' => self::formatListingItems($listings, $viewerId),
+            'cursor' => $hasMore ? base64_encode('meili:' . ($offset + $limit)) : null,
+            'has_more' => $hasMore,
+        ];
+    }
+
+    /**
+     * Cards for one page, with this member's saved marks.
+     *
+     * @param \Illuminate\Support\Collection<int, MarketplaceListing> $listings
+     * @return list<array<string, mixed>>
+     */
+    private static function formatListingItems(\Illuminate\Support\Collection $listings, ?int $viewerId): array
+    {
+        $savedIds = $viewerId && $listings->isNotEmpty()
+            ? DB::table('marketplace_saved_listings')
+                ->where('user_id', $viewerId)
+                ->where('tenant_id', TenantContext::getId())
+                ->whereIn('marketplace_listing_id', $listings->pluck('id'))
+                ->pluck('marketplace_listing_id')
+                ->flip()
+                ->all()
+            : [];
+
+        return $listings->map(static fn ($l) => self::formatListingItem($l, $savedIds, $viewerId))->values()->all();
     }
 
     private static function applySqlCursor(
@@ -479,7 +443,7 @@ class MarketplaceListingService
     public static function getById(int $id, ?int $currentUserId = null): ?array
     {
         $query = self::listingDetailQuery();
-        self::applyPublicVisibility($query);
+        self::applyPublicVisibility($query, $currentUserId);
         $listing = $query->find($id);
 
         return self::formatLoadedListingDetail($listing, $id, $currentUserId);
@@ -560,6 +524,11 @@ class MarketplaceListingService
     /**
      * Get nearby marketplace listings using haversine distance.
      *
+     * The distance and the radius are measured to the position ROUNDED as members
+     * are shown it (about 1 km), like UserService::getNearby() (F-082): the caller
+     * chooses the centre, so exact distances from a few centres would find a
+     * seller's home (F-746).
+     *
      * @param array{search?: string, category_id?: mixed} $filters
      */
     public static function getNearby(
@@ -567,33 +536,37 @@ class MarketplaceListingService
         float $lng,
         float $radiusKm = 25,
         int $limit = 20,
-        array $filters = []
+        array $filters = [],
+        ?int $viewerId = null
     ): array
     {
+        $d = MemberProfileVisibility::PUBLIC_COORDINATE_DECIMALS;
         $query = MarketplaceListing::query()
             ->with([
-                'user:id,first_name,last_name,profile_type,organization_name,avatar_url',
+                'user:id,first_name,last_name,profile_type,organization_name,avatar_url,is_verified',
                 'category:id,name,slug,icon',
                 'images' => fn ($q) => $q->orderByDesc('is_primary')->orderBy('sort_order')->limit(1),
             ])
             ->withCount('images')
-            ->withinRadiusBoundingBox($lat, $lng, $radiusKm)
+            // 1 km wider than asked: rounding can move an item that far.
+            ->withinRadiusBoundingBox($lat, $lng, $radiusKm + 1)
             ->select('marketplace_listings.*')
-            ->selectRaw('(
+            ->selectRaw("(
                 6371 * acos(LEAST(1, GREATEST(-1,
-                    cos(radians(?)) * cos(radians(latitude)) *
-                    cos(radians(longitude) - radians(?)) +
-                    sin(radians(?)) * sin(radians(latitude))
+                    cos(radians(?)) * cos(radians(ROUND(latitude, {$d}))) *
+                    cos(radians(ROUND(longitude, {$d})) - radians(?)) +
+                    sin(radians(?)) * sin(radians(ROUND(latitude, {$d})))
                 )))
-            ) AS distance_km', [$lat, $lng, $lat])
+            ) AS distance_km", [$lat, $lng, $lat])
             ->having('distance_km', '<=', $radiusKm)
             ->orderBy('distance_km')
             ->limit($limit);
 
         if (($search = trim((string) ($filters['search'] ?? ''))) !== '') {
-            $query->where(static function (Builder $searchQuery) use ($search): void {
-                $searchQuery->where('title', 'like', '%' . $search . '%')
-                    ->orWhere('description', 'like', '%' . $search . '%');
+            $like = '%' . addcslashes($search, '%_\\') . '%';
+            $query->where(static function (Builder $searchQuery) use ($like): void {
+                $searchQuery->where('title', 'like', $like)
+                    ->orWhere('description', 'like', $like);
             });
         }
         if (($categoryId = filter_var($filters['category_id'] ?? null, FILTER_VALIDATE_INT)) !== false
@@ -601,19 +574,17 @@ class MarketplaceListingService
             $query->where('category_id', $categoryId);
         }
 
-        self::applyPublicVisibility($query);
+        self::applyPublicVisibility($query, $viewerId);
         $listings = $query->get();
+        $items = self::formatListingItems($listings, $viewerId);
 
-        return $listings->map(fn ($l) => array_merge(
-            self::formatListingItem($l, [], null),
-            [
-                // Nearby results are public. Map pins need coordinates, but
-                // exact seller/profile coordinates must never leave the API.
-                'latitude' => round((float) $l->latitude, 2),
-                'longitude' => round((float) $l->longitude, 2),
-                'distance_km' => round((float) $l->distance_km, 1),
-            ]
-        ))->all();
+        return $listings->map(static fn ($l, $i): array => $items[$i] + [
+            // Map pins need coordinates, but exact seller/profile coordinates
+            // must never leave the API.
+            'latitude' => round((float) $l->latitude, $d),
+            'longitude' => round((float) $l->longitude, $d),
+            'distance_km' => round((float) $l->distance_km, 1),
+        ])->all();
     }
 
     // -----------------------------------------------------------------
@@ -778,11 +749,30 @@ class MarketplaceListingService
      */
     public static function update(MarketplaceListing $listing, array $data): MarketplaceListing
     {
+        $previousStatus = (string) $listing->status;
+        if (($data['status'] ?? null) === null) {
+            unset($data['status']);
+        }
+        // Saving a corrected rejected item sends it for approval again, unless
+        // the seller asks to keep it as a draft.
+        if ($data !== [] && $previousStatus === 'draft' && $listing->moderation_status === 'rejected') {
+            $data['status'] ??= 'active';
+        }
+        if ($previousStatus === 'removed') {
+            throw new \InvalidArgumentException(self::statusRefusal($previousStatus));
+        }
+
+        // A form opened before the item was claimed still says "no stock number".
+        // Saving that would leave nothing to put back when the claim is cancelled.
+        if ($previousStatus === 'sold' && ($data['inventory_count'] ?? null) === null) {
+            unset($data['inventory_count']);
+        }
+
         $data = self::normalizePricingInput($data, $listing);
         self::assertListingPolicy($data, $listing);
         if (array_key_exists('status', $data)) {
-            if (! in_array((string) $listing->status, ['active', 'draft'], true)) {
-                throw new \InvalidArgumentException(__('api.validation_failed'));
+            if (! in_array($previousStatus, ['active', 'draft'], true)) {
+                throw new \InvalidArgumentException(self::statusRefusal($previousStatus));
             }
             if ((string) $data['status'] === 'active') {
                 self::assertSellerCanPublish((int) $listing->user_id);
@@ -801,11 +791,13 @@ class MarketplaceListingService
             'seller_type', 'status', 'template_data',
         ];
 
+        $previousPlace = [trim((string) $listing->location), $listing->latitude, $listing->longitude];
         foreach ($fillable as $field) {
             if (array_key_exists($field, $data)) {
                 $listing->{$field} = $data[$field];
             }
         }
+        self::dropOutdatedPosition($listing, $previousPlace);
 
         $moderatedFields = [
             'title',
@@ -830,11 +822,14 @@ class MarketplaceListingService
             $listing->moderated_by = null;
             $listing->moderated_at = null;
         }
+        if ($previousStatus === 'draft' && $listing->status === 'active') {
+            self::prepareToPublish($listing);
+        }
 
         $listing->save();
 
-        // Re-geocode if location changed
-        if (isset($data['location']) && !isset($data['latitude'])) {
+        // Look the place up again when it has no position (new or changed text)
+        if (array_key_exists('location', $data) && $listing->latitude === null) {
             self::geocodeListing($listing);
         }
 
@@ -847,6 +842,159 @@ class MarketplaceListingService
         }
 
         return $listing;
+    }
+
+    /**
+     * A position belongs to the place text it was found from. When the text
+     * changes but the same position is sent back with it (a form that only
+     * echoes what it loaded), or the text is emptied, the position goes: the item
+     * would otherwise stay on the map at the old place.
+     *
+     * @param array{0: string, 1: float|null, 2: float|null} $previousPlace
+     */
+    private static function dropOutdatedPosition(MarketplaceListing $listing, array $previousPlace): void
+    {
+        [$text, $latitude, $longitude] = $previousPlace;
+        $newText = trim((string) $listing->location);
+        if ($newText === $text) {
+            return;
+        }
+
+        $samePosition = $listing->latitude === null || $listing->longitude === null
+            || ($latitude !== null && $longitude !== null
+                && abs($listing->latitude - $latitude) < 0.000001
+                && abs($listing->longitude - $longitude) < 0.000001);
+        if ($newText === '' || $samePosition) {
+            $listing->latitude = null;
+            $listing->longitude = null;
+        }
+    }
+
+    /**
+     * What a draft needs before it goes on show: a rejected item goes back into
+     * the approval queue, and one whose time ran out gets a new end date.
+     *
+     * An administrator said no to a rejected item, so one has to say yes, also in
+     * a community that does not check new items: its seller could otherwise put it
+     * straight back on show.
+     */
+    private static function prepareToPublish(MarketplaceListing $listing): void
+    {
+        if ($listing->moderation_status === 'rejected') {
+            $listing->moderation_status = 'pending';
+            $listing->moderation_notes = null;
+            $listing->moderated_by = null;
+            $listing->moderated_at = null;
+        }
+        if ($listing->expires_at === null || $listing->expires_at->isPast()) {
+            $listing->expires_at = now()->addDays(MarketplaceConfigurationService::listingDurationDays());
+        }
+    }
+
+    /** Why an item in this state cannot be changed that way, and what to do instead. */
+    private static function statusRefusal(string $status): string
+    {
+        return match ($status) {
+            'expired' => __('api.marketplace_item_expired_renew_first'),
+            'sold' => __('api.marketplace_item_gone_locked'),
+            'reserved' => __('api.marketplace_item_reserved_locked'),
+            'removed' => __('api.marketplace_item_removed_locked'),
+            default => __('api.marketplace_item_already_on_show'),
+        };
+    }
+
+    /**
+     * The seller says the item has gone (given away or sold in person): it ends
+     * as sold, open offers end, and the people who made them are told.
+     *
+     * @throws \InvalidArgumentException when the item is not on show or reserved
+     * @throws \DomainException ORDER_UNFINISHED while an order for it is open
+     */
+    public static function markGone(MarketplaceListing $listing): MarketplaceListing
+    {
+        $tenantId = (int) $listing->tenant_id;
+        [$listing, $endedBuyerIds, $acceptedBuyerIds] = DB::transaction(static function () use ($listing, $tenantId): array {
+            $locked = MarketplaceListing::query()->whereKey($listing->id)->lockForUpdate()->firstOrFail();
+            if (! in_array((string) $locked->status, ['active', 'reserved'], true)) {
+                throw new \InvalidArgumentException(__('api.marketplace_item_not_on_show'));
+            }
+
+            $hasOpenOrder = DB::table('marketplace_orders')
+                ->where('tenant_id', $tenantId)
+                ->where('marketplace_listing_id', $locked->id)
+                ->whereIn('status', ['pending_payment', 'paid', 'shipped', 'delivered', 'disputed'])
+                ->exists();
+            if ($hasOpenOrder) {
+                throw new \DomainException('ORDER_UNFINISHED');
+            }
+
+            // No stock number: a later refund of an earlier order has nothing to
+            // add to, so it cannot put an item its owner ended back on show.
+            $locked->status = 'sold';
+            $locked->inventory_count = null;
+            $locked->save();
+
+            // An offer that already became an order is a record of that sale.
+            $openOffers = MarketplaceOffer::query()
+                ->where('tenant_id', $tenantId)
+                ->where('marketplace_listing_id', $locked->id)
+                ->whereIn('status', ['pending', 'countered', 'accepted'])
+                ->whereNotExists(static function ($order): void {
+                    $order->selectRaw('1')
+                        ->from('marketplace_orders')
+                        ->whereColumn('marketplace_orders.marketplace_offer_id', 'marketplace_offers.id')
+                        ->where('marketplace_orders.status', '!=', 'cancelled');
+                })
+                ->lockForUpdate()
+                ->get(['id', 'buyer_id', 'status']);
+            // Paid in person, the accepted offer IS the sale: it stays accepted. Its deadline ends
+            // now, so that it is worth nothing should the owner put the same item back on show.
+            [$accepted, $ended] = $openOffers->partition(static fn (MarketplaceOffer $offer): bool => $offer->status === 'accepted');
+            foreach ([[$accepted, ['expires_at' => now()]], [$ended, ['status' => 'declined']]] as [$offers, $change]) {
+                MarketplaceOffer::query()
+                    ->where('tenant_id', $tenantId)
+                    ->whereIn('id', $offers->pluck('id'))
+                    ->update($change);
+            }
+            $buyers = static fn ($offers): array => $offers->pluck('buyer_id')->map(static fn ($id): int => (int) $id)->unique()->all();
+
+            return [$locked, $buyers($ended), $buyers($accepted)];
+        });
+
+        SearchService::removeMarketplaceListing($listing->id);
+        self::tellBuyersItemHasGone($listing, $endedBuyerIds, 'item_gone');
+        self::tellBuyersItemHasGone($listing, $acceptedBuyerIds, 'item_gone_accepted');
+
+        return $listing;
+    }
+
+    /** @param array<int, int> $buyerIds */
+    private static function tellBuyersItemHasGone(MarketplaceListing $listing, array $buyerIds, string $wording): void
+    {
+        $buyers = User::query()
+            ->where('tenant_id', $listing->tenant_id)
+            ->whereIn('id', $buyerIds)
+            ->get(['id', 'tenant_id', 'preferred_language']);
+
+        foreach ($buyers as $buyer) {
+            try {
+                LocaleContext::withLocale($buyer, static fn () => Notification::create([
+                    'tenant_id' => $listing->tenant_id,
+                    'user_id' => $buyer->id,
+                    'message' => __("notifications.marketplace.{$wording}", ['title' => $listing->title]),
+                    'link' => '/marketplace/offers?tab=sent',
+                    'type' => 'marketplace_offer',
+                    'created_at' => now(),
+                ]));
+            } catch (\Throwable $e) {
+                // The item is already marked as gone; a failed notice must not undo it.
+                Log::warning('Marketplace item-gone notice failed', [
+                    'listing_id' => $listing->id,
+                    'user_id' => $buyer->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
     }
 
     /**
@@ -877,9 +1025,10 @@ class MarketplaceListingService
     {
         self::assertSellerCanPublish((int) $listing->user_id);
         if (! in_array((string) $listing->status, ['active', 'draft', 'expired'], true)) {
-            throw new \InvalidArgumentException(__('api.validation_failed'));
+            throw new \InvalidArgumentException(self::statusRefusal((string) $listing->status));
         }
         $listing->status = 'active';
+        self::prepareToPublish($listing);
         $listing->expires_at = now()->addDays($durationDays);
         $listing->renewed_at = now();
         $listing->renewal_count = ($listing->renewal_count ?? 0) + 1;
@@ -900,13 +1049,11 @@ class MarketplaceListingService
     {
         self::assertSellerCanPublish((int) $listing->user_id);
         if ((string) $listing->status !== 'draft') {
-            throw new \InvalidArgumentException(__('api.validation_failed'));
+            throw new \InvalidArgumentException(self::statusRefusal((string) $listing->status));
         }
 
         $listing->status = 'active';
-        if ($listing->expires_at === null || $listing->expires_at->isPast()) {
-            $listing->expires_at = now()->addDays(MarketplaceConfigurationService::listingDurationDays());
-        }
+        self::prepareToPublish($listing);
         $listing->save();
 
         if ($listing->moderation_status === 'approved') {
@@ -927,8 +1074,9 @@ class MarketplaceListingService
      *
      * @param MarketplaceListing $listing
      * @param array<array{url: string, thumbnail_url?: string|null, alt_text?: string|null}> $images
+     * @return bool true when the change sent the item back for approval
      */
-    public static function addImages(MarketplaceListing $listing, array $images): void
+    public static function addImages(MarketplaceListing $listing, array $images): bool
     {
         $maxSort = MarketplaceImage::where('marketplace_listing_id', $listing->id)->max('sort_order') ?? -1;
 
@@ -944,7 +1092,7 @@ class MarketplaceListingService
             ]);
         }
 
-        self::markPendingForModeration($listing);
+        return self::markPendingForModeration($listing);
     }
 
     /**
@@ -1262,12 +1410,28 @@ class MarketplaceListingService
     }
 
     /**
-     * Get saved marketplace listings for a user.
+     * The items a member has saved, newest save first.
+     *
+     * With $includeUnavailable, saved items that have since been sold, reserved
+     * or run out stay in the list with `is_available: false`. Items taken down by
+     * a moderator or the seller, and items hidden by a block, are never listed.
      */
-    public static function getSavedListings(int $userId, int $limit = 20, ?string $cursor = null): array
-    {
+    public static function getSavedListings(
+        int $userId,
+        int $limit = 20,
+        ?string $cursor = null,
+        bool $includeUnavailable = false
+    ): array {
+        $shown = MarketplaceListing::query();
+        if ($includeUnavailable) {
+            self::applyReadableBy($shown->whereIn('status', ['active', 'sold', 'reserved', 'expired']), $userId);
+        } else {
+            self::applyPublicVisibility($shown, $userId);
+        }
+
         $query = MarketplaceSavedListing::query()
             ->where('user_id', $userId)
+            ->whereIn('marketplace_listing_id', $shown->select('marketplace_listings.id'))
             ->orderBy('id', 'desc');
 
         if ($cursor) {
@@ -1280,26 +1444,20 @@ class MarketplaceListingService
             $saved->pop();
         }
 
-        $listingIds = $saved->pluck('marketplace_listing_id');
-        $listingsQuery = MarketplaceListing::query()
+        $listings = MarketplaceListing::query()
             ->with([
-                'user:id,first_name,last_name,profile_type,organization_name,avatar_url',
+                'user:id,first_name,last_name,profile_type,organization_name,avatar_url,is_verified',
                 'category:id,name,slug,icon',
                 'images' => fn ($q) => $q->orderByDesc('is_primary')->orderBy('sort_order')->limit(1),
             ])
             ->withCount('images')
-            ->whereIn('id', $listingIds);
-        self::applyPublicVisibility($listingsQuery);
-        $listings = $listingsQuery->get()
+            ->whereIn('id', $saved->pluck('marketplace_listing_id'))
+            ->get()
             ->keyBy('id');
-
-        $items = $saved->map(function ($s) use ($listings) {
-            $listing = $listings[$s->marketplace_listing_id] ?? null;
-            if (!$listing) {
-                return null;
-            }
-            return self::formatListingItem($listing, [$listing->id => true], null);
-        })->filter()->values()->all();
+        $items = self::formatListingItems(
+            $saved->map(static fn ($s) => $listings->get($s->marketplace_listing_id))->filter()->toBase(),
+            $userId,
+        );
 
         return [
             'items' => $items,
@@ -1346,9 +1504,10 @@ class MarketplaceListingService
     // -----------------------------------------------------------------
 
     /**
-     * Get marketplace categories with listing counts.
+     * Get marketplace categories, each with the number of items this member
+     * would see in it.
      */
-    public static function getCategories(): array
+    public static function getCategories(?int $viewerId = null): array
     {
         $tenantId = TenantContext::getId();
 
@@ -1361,14 +1520,9 @@ class MarketplaceListingService
             ->get();
 
         // Get listing counts per category
-        $counts = DB::table('marketplace_listings')
-            ->where('tenant_id', $tenantId)
-            ->where('status', 'active')
-            ->where('moderation_status', 'approved')
-            ->where(static function ($query): void {
-                $query->whereNull('expires_at')
-                    ->orWhere('expires_at', '>', now());
-            })
+        $visible = DB::table('marketplace_listings')->where('tenant_id', $tenantId);
+        self::applyPublicVisibility($visible, $viewerId);
+        $counts = $visible
             ->whereNotNull('category_id')
             ->groupBy('category_id')
             ->selectRaw('category_id, COUNT(*) as count')
@@ -1411,6 +1565,8 @@ class MarketplaceListingService
             'delivery_method' => $listing->delivery_method,
             'seller_type' => $listing->seller_type,
             'status' => $listing->status,
+            'is_available' => self::isAvailable($listing),
+            'stock_status' => self::stockStatus($listing),
             'image' => $primaryImage ? [
                 'url' => $primaryImage->image_url,
                 'thumbnail_url' => $primaryImage->thumbnail_url,
@@ -1434,7 +1590,73 @@ class MarketplaceListingService
             'is_promoted' => $listing->promoted_until && $listing->promoted_until > now(),
             'views_count' => $listing->views_count,
             'created_at' => $listing->created_at?->toISOString(),
+        ] + self::moderationFields($listing, $currentUserId);
+    }
+
+    /** On show now: a member can open it and act on it. */
+    private static function isAvailable(MarketplaceListing $listing): bool
+    {
+        return $listing->status === 'active'
+            && $listing->moderation_status === 'approved'
+            && ($listing->expires_at === null || $listing->expires_at->isFuture());
+    }
+
+    /**
+     * What anybody may know about the stock: never the number, which is the
+     * seller's business. Null when the seller does not count stock.
+     *
+     * @return 'in_stock'|'low'|'sold_out'|null
+     */
+    public static function stockStatus(MarketplaceListing $listing): ?string
+    {
+        if ($listing->status === 'sold') {
+            return 'sold_out';
+        }
+        if ($listing->inventory_count === null) {
+            return null;
+        }
+
+        $count = (int) $listing->inventory_count;
+        if ($count <= 0) {
+            return 'sold_out';
+        }
+
+        return $listing->low_stock_threshold !== null && $count <= (int) $listing->low_stock_threshold
+            ? 'low'
+            : 'in_stock';
+    }
+
+    /**
+     * Where the item stands with the moderators: for its seller only.
+     *
+     * @return array{moderation_status?: string, moderation_reason?: string|null}
+     */
+    private static function moderationFields(MarketplaceListing $listing, ?int $viewerId): array
+    {
+        if ($viewerId === null || (int) $listing->user_id !== $viewerId) {
+            return [];
+        }
+
+        return [
+            'moderation_status' => (string) $listing->moderation_status,
+            'moderation_reason' => $listing->moderation_status === 'rejected' ? $listing->moderation_notes : null,
         ];
+    }
+
+    /**
+     * Can this seller be paid by card? The same three conditions the checkout
+     * asks (MarketplaceOrderService), as one yes or no: nothing about the
+     * seller's payment account is sent.
+     */
+    private static function sellerAcceptsCards(int $sellerId): bool
+    {
+        return MarketplaceConfigurationService::stripeEnabled()
+            && MarketplaceSellerProfile::query()
+                ->where('user_id', $sellerId)
+                ->whereNotNull('stripe_account_id')
+                ->where('stripe_account_id', '!=', '')
+                ->where('stripe_onboarding_complete', true)
+                ->exists();
     }
 
     private static function formatListingDetail(MarketplaceListing $listing, bool $isSaved, ?int $currentUserId): array
@@ -1484,6 +1706,9 @@ class MarketplaceListingService
             'delivery_method' => $listing->delivery_method,
             'seller_type' => $listing->seller_type,
             'status' => $listing->status,
+            'is_available' => self::isAvailable($listing),
+            'stock_status' => self::stockStatus($listing),
+            'seller_accepts_cards' => self::sellerAcceptsCards((int) $listing->user_id),
             'template_data' => $listing->template_data,
             'video_url' => $listing->video_url,
             'images' => $images,
@@ -1502,7 +1727,7 @@ class MarketplaceListingService
             'expires_at' => $listing->expires_at?->toISOString(),
             'created_at' => $listing->created_at?->toISOString(),
             'updated_at' => $listing->updated_at?->toISOString(),
-        ];
+        ] + self::moderationFields($listing, $currentUserId);
 
         // Inventory is commercially sensitive and only needed by the seller's
         // edit workflow. Preserve the fields for owners without exposing exact
@@ -1526,15 +1751,48 @@ class MarketplaceListingService
 
     /**
      * Apply the canonical public-listing visibility contract.
+     *
+     * Pass the viewer wherever there is one: a block between them and the
+     * seller, in either direction, hides the item (F-747), as
+     * ListingService::applyPublicVisibility() does for timebanking listings.
      */
-    public static function applyPublicVisibility(Builder|\Illuminate\Database\Query\Builder $query): Builder|\Illuminate\Database\Query\Builder
-    {
+    public static function applyPublicVisibility(
+        Builder|\Illuminate\Database\Query\Builder $query,
+        ?int $viewerId = null
+    ): Builder|\Illuminate\Database\Query\Builder {
         $query->where('status', 'active')
-            ->where('moderation_status', 'approved')
             ->where(static function (Builder|\Illuminate\Database\Query\Builder $expiryQuery): void {
                 $expiryQuery->whereNull('expires_at')
                     ->orWhere('expires_at', '>', now());
+            });
+
+        return self::applyReadableBy($query, $viewerId);
+    }
+
+    /** May this member see this item: their own, or one that is on show to them. */
+    public static function isVisibleTo(int $listingId, int $viewerId): bool
+    {
+        return MarketplaceListing::query()
+            ->whereKey($listingId)
+            ->where(static function (Builder $query) use ($viewerId): void {
+                $query->where('user_id', $viewerId)
+                    ->orWhere(static function (Builder $public) use ($viewerId): void {
+                        self::applyPublicVisibility($public, $viewerId);
+                    });
             })
+            ->exists();
+    }
+
+    /**
+     * Everything in the visibility rule except "on show now": approved, from a
+     * seller in good standing, of a kind the community allows, and no block
+     * between the seller and the viewer.
+     */
+    private static function applyReadableBy(
+        Builder|\Illuminate\Database\Query\Builder $query,
+        ?int $viewerId
+    ): Builder|\Illuminate\Database\Query\Builder {
+        $query->where('moderation_status', 'approved')
             ->whereNotExists(static function ($inactiveSeller): void {
                 $inactiveSeller->selectRaw('1')
                     ->from('users as marketplace_public_seller')
@@ -1557,7 +1815,12 @@ class MarketplaceListingService
             $query->where('price_type', '!=', 'free');
         }
 
-        return $query;
+        return BlockUserService::applyBilateralExclusion(
+            $query,
+            (int) TenantContext::getId(),
+            (int) $viewerId,
+            'marketplace_listings.user_id',
+        );
     }
 
     /** Block every publication path for an administratively suspended seller. */
@@ -1632,6 +1895,11 @@ class MarketplaceListingService
         ?MarketplaceListing $existing = null,
     ): void {
         $isCreate = $existing === null;
+        // A price sent as null is being cleared: only a price that was NOT sent
+        // falls back to the stored one.
+        $amount = static fn (string $field): float => (float) (array_key_exists($field, $data)
+            ? $data[$field]
+            : $existing?->{$field});
         $priceType = (string) ($data['price_type'] ?? $existing?->price_type ?? 'fixed');
         if (($isCreate || array_key_exists('price_type', $data))
             && $priceType === 'free'
@@ -1643,9 +1911,7 @@ class MarketplaceListingService
         // time-credit price, and nothing may be posted or stocked. The owner's
         // conditions live in loan_terms (optional, plain text).
         if ($priceType === 'lend') {
-            $cash = (float) ($data['price'] ?? ($isCreate ? 0 : ($existing?->price ?? 0)));
-            $credits = (float) ($data['time_credit_price'] ?? ($isCreate ? 0 : ($existing?->time_credit_price ?? 0)));
-            if ($cash > 0 || $credits > 0) {
+            if ($amount('price') > 0 || $amount('time_credit_price') > 0) {
                 throw new \InvalidArgumentException(__('api.marketplace_lend_listing_has_price'));
             }
             if (($data['shipping_available'] ?? false) || in_array($data['delivery_method'] ?? '', ['shipping', 'both'], true)) {
@@ -1675,13 +1941,11 @@ class MarketplaceListingService
             throw new \InvalidArgumentException(__('api.marketplace_community_delivery_disabled'));
         }
 
-        $cashPrice = (float) ($data['price'] ?? $existing?->price ?? 0);
-        $creditPrice = (float) ($data['time_credit_price'] ?? $existing?->time_credit_price ?? 0);
         if (($isCreate
                 || array_key_exists('price', $data)
                 || array_key_exists('time_credit_price', $data))
-            && $cashPrice > 0
-            && $creditPrice > 0
+            && $amount('price') > 0
+            && $amount('time_credit_price') > 0
             && ! MarketplaceConfigurationService::allowHybridPricing()) {
             throw new \InvalidArgumentException(__('api.marketplace_hybrid_pricing_disabled'));
         }

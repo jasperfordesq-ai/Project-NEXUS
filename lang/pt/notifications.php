@@ -431,6 +431,8 @@ return [
     'marketplace' => [
         'low_stock' => 'Stock baixo de ":title" (restam :count).',
         'restocked' => '":title" está novamente em stock.',
+        'item_gone' => '":title" já não está disponível, por isso a sua oferta terminou.',
+        'item_gone_accepted' => 'O vendedor marcou “:title” como entregue. Se não o recebeu, escreva-lhe.',
     ],
     'saved_search_default_name' => 'Pesquisa salva',
     'saved_search_alert_one' => '1 nova listagem corresponde à sua pesquisa salva ":search"',

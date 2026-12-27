@@ -15,6 +15,8 @@ use App\Models\MerchantCoupon;
 use App\Models\MerchantCouponRedemption;
 use App\Support\CalculatedAmount;
 use App\Support\StripeCurrency;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -29,6 +31,9 @@ use Illuminate\Support\Str;
 class MerchantCouponService
 {
     public const QR_TTL_SECONDS = 300; // 5 minutes
+
+    /** Fields every coupon has a value for: the database refuses an empty one. */
+    private const NEVER_EMPTY = ['title', 'discount_type', 'discount_value', 'max_uses_per_member', 'status'];
 
     // -----------------------------------------------------------------
     //  Issuance & CRUD
@@ -75,6 +80,7 @@ class MerchantCouponService
         $coupon->applies_to = $appliesTo;
         $coupon->applies_to_ids = $appliesToIds;
         $coupon->usage_count = 0;
+        self::refusePercentAboveHundred($coupon);
         $coupon->save();
 
         return $coupon;
@@ -116,15 +122,31 @@ class MerchantCouponService
         ];
         foreach ($allowed as $k) {
             if (array_key_exists($k, $data)) {
-                if ($k === 'valid_from' || $k === 'valid_until') {
+                if ($data[$k] === null && in_array($k, self::NEVER_EMPTY, true)) {
+                    // The phone clears the amount of a buy-one-get-one coupon,
+                    // which has none. Anything else left empty stays as it was.
+                    if ($k === 'discount_value' && $coupon->discount_type === 'bogo') {
+                        $coupon->discount_value = 0;
+                    }
+                } elseif ($k === 'valid_from' || $k === 'valid_until') {
                     $coupon->{$k} = !empty($data[$k]) ? Carbon::parse($data[$k]) : null;
                 } else {
                     $coupon->{$k} = $data[$k];
                 }
             }
         }
+        self::refusePercentAboveHundred($coupon);
         $coupon->save();
         return $coupon;
+    }
+
+    /** Only when the discount itself changes, so an older coupon can still be paused. */
+    private static function refusePercentAboveHundred(MerchantCoupon $coupon): void
+    {
+        if ($coupon->discount_type === 'percent' && (float) $coupon->discount_value > 100
+            && $coupon->isDirty(['discount_type', 'discount_value'])) {
+            throw new \InvalidArgumentException(__('api.marketplace_coupon_percent_too_high'));
+        }
     }
 
     /**
@@ -189,11 +211,16 @@ class MerchantCouponService
     /**
      * Validate a coupon code against an order context.
      * Returns the coupon model if valid; throws \InvalidArgumentException otherwise.
+     *
+     * @param int|null $orderTotalCents Null for a coupon shown in a shop: nobody
+     *                                  knows yet what will be bought, so the
+     *                                  minimum spend and the items it is for are
+     *                                  left to the seller at the till.
      */
     public static function validateCoupon(
         string $code,
         int $userId,
-        int $orderTotalCents,
+        ?int $orderTotalCents,
         ?int $listingId = null,
         ?int $categoryId = null,
         ?string $currency = null,
@@ -257,7 +284,7 @@ class MerchantCouponService
             throw new \InvalidArgumentException(__('api.marketplace_coupon_expired'));
         }
 
-        if ($coupon->min_order_cents !== null && $orderTotalCents < $coupon->min_order_cents) {
+        if ($orderTotalCents !== null && $coupon->min_order_cents !== null && $orderTotalCents < $coupon->min_order_cents) {
             throw new \InvalidArgumentException(__('api.marketplace_coupon_minimum_not_met'));
         }
 
@@ -272,6 +299,10 @@ class MerchantCouponService
             ->count();
         if ($userUses >= (int) $coupon->max_uses_per_member) {
             throw new \InvalidArgumentException(__('api.marketplace_coupon_member_limit'));
+        }
+
+        if ($orderTotalCents === null) {
+            return $coupon;
         }
 
         // Scope check
@@ -563,12 +594,11 @@ class MerchantCouponService
     {
         $tenantId = TenantContext::getId();
 
-        $coupon = MerchantCoupon::where('id', $couponId)
-            ->where('tenant_id', $tenantId)
-            ->firstOrFail();
+        $coupon = self::findForMember($couponId, $userId)
+            ?? throw (new ModelNotFoundException())->setModel(MerchantCoupon::class, [$couponId]);
 
         // Cheap pre-flight check (reuses validation rules without locking).
-        self::validateCoupon($coupon->code, $userId, 0);
+        self::validateCoupon($coupon->code, $userId, null);
 
         $token = strtoupper(Str::random(16));
         $expiresAt = Carbon::now()->addSeconds(self::QR_TTL_SECONDS);
@@ -588,6 +618,8 @@ class MerchantCouponService
             'token' => $token,
             'expires_at' => $expiresAt->toIso8601String(),
             'coupon_code' => $coupon->code,
+            // What the seller has to check at the till.
+            'coupon' => self::format($coupon),
         ];
     }
 
@@ -629,13 +661,14 @@ class MerchantCouponService
                         throw new \InvalidArgumentException(__('api.admin_access_required'));
                     }
 
+                    // The discount is given at the till, so none is worked out here.
                     // Consume the token before the database write. A competing
                     // scanner can no longer pass the claim boundary.
                     if (! \Illuminate\Support\Facades\Cache::forget($key)) {
                         throw new \InvalidArgumentException(__('api.marketplace_coupon_qr_invalid'));
                     }
 
-                    $redemption = self::redeemForOrder($couponId, null, $userId, 'qr_scan');
+                    $redemption = self::redeemForOrder($couponId, null, $userId, 'qr_scan', 0);
                     $redemption->qr_token = $normalizedToken;
                     $redemption->save();
 
@@ -654,12 +687,49 @@ class MerchantCouponService
     //  Listing
     // -----------------------------------------------------------------
 
-    public static function listForMember(?int $sellerId = null): array
+    /**
+     * Coupons of sellers in good standing, with no block between them and the
+     * viewer.
+     *
+     * @param Builder<MerchantCoupon> $query
+     * @return Builder<MerchantCoupon>
+     */
+    private static function readableBy(Builder $query, int $viewerId): Builder
+    {
+        $tenantId = (int) TenantContext::getId();
+
+        return $query->whereExists(static function ($seller) use ($tenantId, $viewerId): void {
+            $seller->selectRaw('1')
+                ->from('marketplace_seller_profiles as coupon_seller')
+                ->join('users as coupon_owner', 'coupon_owner.id', '=', 'coupon_seller.user_id')
+                ->whereColumn('coupon_seller.id', 'merchant_coupons.seller_id')
+                ->where('coupon_seller.tenant_id', $tenantId)
+                ->where('coupon_seller.is_suspended', false)
+                ->where('coupon_owner.status', 'active');
+            BlockUserService::applyBilateralExclusion($seller, $tenantId, $viewerId, 'coupon_seller.user_id');
+        });
+    }
+
+    /** One coupon as this member may see it: their own, or an active one they may use. */
+    public static function findForMember(int $couponId, int $viewerId): ?MerchantCoupon
+    {
+        return MerchantCoupon::where('tenant_id', TenantContext::getId())
+            ->whereKey($couponId)
+            ->where(static function (Builder $query) use ($viewerId): void {
+                $query->whereIn('seller_id', MarketplaceSellerProfile::query()->select('id')
+                    ->where('tenant_id', TenantContext::getId())
+                    ->where('user_id', $viewerId))
+                    ->orWhere(static fn (Builder $open) => self::readableBy($open->where('status', 'active'), $viewerId));
+            })
+            ->first();
+    }
+
+    public static function listForMember(int $viewerId, ?int $sellerId = null): array
     {
         $tenantId = TenantContext::getId();
         $now = Carbon::now();
 
-        $q = MerchantCoupon::where('tenant_id', $tenantId)
+        $q = self::readableBy(MerchantCoupon::where('tenant_id', $tenantId), $viewerId)
             ->where('status', 'active')
             ->where(function ($q) use ($now) {
                 $q->whereNull('valid_from')->orWhere('valid_from', '<=', $now);
@@ -704,6 +774,29 @@ class MerchantCouponService
             ->limit(500)
             ->get()
             ->all();
+    }
+
+    /**
+     * The list a member browses: each coupon with the name of the shop it is for.
+     *
+     * @param array<int, MerchantCoupon> $coupons
+     * @return array<int, array<string, mixed>>
+     */
+    public static function formatForMember(array $coupons, int $viewerId): array
+    {
+        $shops = MarketplaceSellerProfile::with('user:id,first_name,last_name,profile_type,organization_name')
+            ->where('tenant_id', TenantContext::getId())
+            ->whereIn('id', array_unique(array_map(static fn (MerchantCoupon $c): int => (int) $c->seller_id, $coupons)))
+            ->get()
+            ->keyBy('id');
+
+        return array_map(static function (MerchantCoupon $c) use ($shops, $viewerId): array {
+            $shop = $shops->get($c->seller_id);
+
+            return self::format($c) + [
+                'seller_name' => $shop ? MarketplaceSellerService::shownName($shop, $viewerId) : null,
+            ];
+        }, $coupons);
     }
 
     public static function format(MerchantCoupon $c): array

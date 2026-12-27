@@ -164,6 +164,16 @@ describe('offers paging and the accepted-offer purchase beyond the first page', 
     expect(res.text).toContain('href="/marketplace/offers?tab=sent&amp;cursor=n2"');
   });
 
+  it('offers payment only while an accepted offer can be paid', async () => {
+    const offer = { status: 'accepted', amount: 5, listing: { id: 9, title: 'Lamp' } };
+    routeApi([[['GET', /^\/my-offers\/sent/], { data: [{ ...offer, id: 7, can_pay: true }, { ...offer, id: 8, can_pay: false }, { ...offer, id: 6 }] }]]);
+    const res = await request(createApp()).get('/marketplace/offers?tab=sent');
+    expect(res.text).toContain('/marketplace/offers/7/buy');
+    expect(res.text).not.toContain('/marketplace/offers/8/buy');
+    // A server from before can_pay.
+    expect(res.text).toContain('/marketplace/offers/6/buy');
+  });
+
   it('finds an accepted offer on the second page of sent offers', async () => {
     routeApi([
       [['GET', /^\/my-offers\/sent\?per_page=100$/], { data: [{ id: 1, status: 'pending' }], meta: { has_more: true, cursor: 'p2' } }],

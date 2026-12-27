@@ -113,7 +113,7 @@ class MarketplaceGroupController extends BaseApiController
         }
         $this->ensureGroupAccess($groupId, (int) $userId);
 
-        $stats = MarketplaceGroupService::getGroupMarketplaceStats($groupId);
+        $stats = MarketplaceGroupService::getGroupMarketplaceStats($groupId, (int) $userId);
 
         return $this->respondWithData($stats);
     }

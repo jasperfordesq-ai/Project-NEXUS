@@ -117,16 +117,20 @@ class MerchantOnboardingController extends BaseApiController
             return $err;
         }
 
-        $data = [
-            'business_name'         => $this->input('business_name'),
-            'display_name'          => $this->input('display_name'),
-            'bio'                   => $this->input('bio'),
-            'seller_type'           => $this->input('seller_type', 'business'),
-            'business_registration' => $this->input('business_registration'),
-        ];
+        $sent = request()->validate([
+            'business_name'         => 'nullable|string|max:200',
+            'display_name'          => 'nullable|string|max:100',
+            'bio'                   => 'nullable|string|max:2000',
+            'seller_type'           => 'nullable|in:private,business',
+            'business_registration' => 'nullable|string|max:100',
+        ]);
 
-        // Strip null-valued optional keys so we don't overwrite with null
-        $data = array_filter($data, fn ($v) => $v !== null);
+        // A business name or number sent empty has been cleared; the rest is never emptied here.
+        $data = array_filter(
+            ['seller_type' => $sent['seller_type'] ?? 'business'] + $sent,
+            static fn ($value, string $key): bool => $value !== null || in_array($key, ['business_name', 'business_registration'], true),
+            ARRAY_FILTER_USE_BOTH,
+        );
 
         $profile = MerchantOnboardingService::saveStep1(
             $this->tenantId(),
@@ -167,6 +171,10 @@ class MerchantOnboardingController extends BaseApiController
 
         $hours = $this->input('opening_hours');
         if ($hours !== null) {
+            $hours = self::openingHours($hours);
+            if ($hours === null) {
+                return $this->respondWithError('VALIDATION_ERROR', __('api.marketplace_opening_hours_format'), 'opening_hours', 422);
+            }
             $data['opening_hours'] = $hours;
         }
 
@@ -177,6 +185,42 @@ class MerchantOnboardingController extends BaseApiController
         );
 
         return $this->respondWithData(['profile' => $profile]);
+    }
+
+    /**
+     * The hours with every time as HH:MM, or null when one cannot be read.
+     *
+     * Versions of the phone app from before 2027 have plain text boxes for
+     * these, so "9", "9:00" and "9.30" arrive as typed. Closing may be earlier
+     * than opening: that is a shop open past midnight.
+     *
+     * @return array<string, array{open: string, close: string}|null>|null
+     */
+    private static function openingHours(mixed $hours): ?array
+    {
+        if (! is_array($hours)) {
+            return null;
+        }
+        $time = static fn (mixed $value): ?string => is_scalar($value)
+            && preg_match('/^\s*(\d{1,2})(?:[:.](\d{2}))?(?::\d{2})?\s*$/', (string) $value, $parts)
+            && (int) $parts[1] < 24 && (int) ($parts[2] ?? 0) < 60
+                ? sprintf('%02d:%02d', (int) $parts[1], (int) ($parts[2] ?? 0))
+                : null;
+        $tidy = [];
+        foreach ($hours as $day => $times) {
+            if ($times === null) {
+                $tidy[$day] = null;
+                continue;
+            }
+            $open = is_array($times) ? $time($times['open'] ?? null) : null;
+            $close = is_array($times) ? $time($times['close'] ?? null) : null;
+            if ($open === null || $close === null) {
+                return null;
+            }
+            $tidy[$day] = ['open' => $open, 'close' => $close];
+        }
+
+        return $tidy;
     }
 
     // ─────────────────────────────────────────────────────────────────────────

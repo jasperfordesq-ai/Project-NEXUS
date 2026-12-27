@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use App\Support\Names\RecipientName;
 use App\Support\UserDisplayName;
 
 /**
@@ -209,7 +210,7 @@ class MarketplaceOrderService
                     $order->shipping_method = $shippingMethod;
                     $order->shipping_option_id = $shippingOptionId;
                     $order->shipping_cost = $shippingCost;
-                    $order->delivery_address = $data['delivery_address'] ?? null;
+                    $order->delivery_address = self::deliveryAddress($data, $shippingMethod);
                     $order->delivery_notes = $data['delivery_notes'] ?? null;
                     $order->status = 'pending_payment';
                     $order->payment_expires_at = now()->addMinutes(30);
@@ -225,6 +226,7 @@ class MarketplaceOrderService
                     self::finalizeCashCheckoutState($order);
                     self::assertSellerReadyForCardPayment($order);
 
+                    self::takeStock($listing, $order);
                     if ($listing->inventory_count === null) {
                         // NULL means unlimited inventory, not a single implicit
                         // unit. Release the offer reservation for future sales.
@@ -233,8 +235,6 @@ class MarketplaceOrderService
                             $listing->save();
                         }
                     } else {
-                        MarketplaceInventoryService::decrementForOrder((int) $listing->id, 1);
-                        $listing->refresh();
                         if ((int) $listing->inventory_count > 0 && $listing->status === 'reserved') {
                             $listing->status = 'active';
                             $listing->save();
@@ -253,6 +253,7 @@ class MarketplaceOrderService
 
                     self::reservePickupSlotIfRequested(
                         $order,
+                        $listing,
                         $data,
                         (int) $lockedOffer->buyer_id,
                     );
@@ -342,6 +343,19 @@ class MarketplaceOrderService
                         ->first();
                     if (! $lockedListing) {
                         throw new \InvalidArgumentException(__('api.marketplace_listing_unavailable_for_purchase'));
+                    }
+
+                    // The same request may have been saved while this one waited
+                    // for the item. It took the item off the lists, so without
+                    // this the retry would be told that somebody else has it.
+                    $savedMeanwhile = MarketplaceOrder::withoutGlobalScopes()
+                        ->where('tenant_id', $tenantId)
+                        ->where('buyer_id', $buyerId)
+                        ->where('checkout_key', $checkoutKey)
+                        ->first();
+                    if ($savedMeanwhile) {
+                        self::assertCheckoutReplayMatches($savedMeanwhile, $checkoutFingerprint);
+                        return $savedMeanwhile;
                     }
                     self::assertListingPurchasable($lockedListing, false);
 
@@ -475,7 +489,7 @@ class MarketplaceOrderService
                     $order->shipping_method = $shippingMethod;
                     $order->shipping_option_id = $shippingOptionId;
                     $order->shipping_cost = $shippingCost;
-                    $order->delivery_address = $data['delivery_address'] ?? null;
+                    $order->delivery_address = self::deliveryAddress($data, $shippingMethod);
                     $order->delivery_notes = $data['delivery_notes'] ?? null;
                     $order->status = $requestedPaymentMethod === 'free' ? 'paid' : 'pending_payment';
                     // Time-credit settlement happens immediately after this
@@ -499,10 +513,7 @@ class MarketplaceOrderService
                         self::assertSellerReadyForCardPayment($order);
                     }
 
-                    // NULL inventory is unlimited and remains active.
-                    if ($lockedListing->inventory_count !== null) {
-                        MarketplaceInventoryService::decrementForOrder((int) $lockedListing->id, $quantity);
-                    }
+                    self::takeStock($lockedListing, $order);
 
                     if ($coupon) {
                         MerchantCouponService::redeemForOrder(
@@ -514,7 +525,7 @@ class MarketplaceOrderService
                         );
                     }
 
-                    self::reservePickupSlotIfRequested($order, $data, $buyerId);
+                    self::reservePickupSlotIfRequested($order, $lockedListing, $data, $buyerId);
 
                     $created = true;
                     return $order;
@@ -637,6 +648,7 @@ class MarketplaceOrderService
     /** Reserve checkout pickup while the order transaction is still open. */
     private static function reservePickupSlotIfRequested(
         MarketplaceOrder $order,
+        MarketplaceListing $listing,
         array $data,
         int $buyerId,
     ): void {
@@ -648,21 +660,10 @@ class MarketplaceOrderService
             return;
         }
 
-        $sellerProfileId = MarketplaceSellerProfile::withoutGlobalScopes()
-            ->where('tenant_id', $order->tenant_id)
-            ->where('user_id', $order->seller_id)
-            ->value('id');
-        $hasScheduledSlots = $sellerProfileId !== null
-            && DB::table('marketplace_pickup_slots')
-                ->where('tenant_id', $order->tenant_id)
-                ->where('seller_id', $sellerProfileId)
-                ->where('is_active', true)
-                ->where('slot_start', '>=', now())
-                ->exists();
-        if ($hasScheduledSlots && ! $hasSlotSelection) {
-            throw new \InvalidArgumentException(__('api.marketplace_pickup_reservation_failed'));
-        }
         if (! $hasSlotSelection) {
+            if (MarketplacePickupSlotService::mustChooseTime($listing)) {
+                throw new \InvalidArgumentException(__('api.marketplace_pickup_reservation_failed'));
+            }
             return;
         }
 
@@ -678,6 +679,20 @@ class MarketplaceOrderService
                 previous: $exception,
             );
         }
+    }
+
+    /** An address is kept only for an order that is brought or sent to one. */
+    private static function deliveryAddress(array $data, ?string $shippingMethod): ?array
+    {
+        $address = $data['delivery_address'] ?? null;
+        if (! is_array($address) || in_array($shippingMethod, [null, 'pickup'], true)) {
+            return null;
+        }
+
+        return array_filter(
+            $address,
+            static fn (mixed $line): bool => is_string($line) && trim($line) !== '',
+        ) ?: null;
     }
 
     /** Validate the final cash total and settle seller-funded zero-total orders locally. */
@@ -858,6 +873,63 @@ class MarketplaceOrderService
         return [null, null, 0.0];
     }
 
+    /**
+     * Take what an order needs from a listing the caller has locked.
+     *
+     * No stock number means "unlimited" for something sold, but ONE for an item
+     * given away: the first claim takes it. An item claimed before this rule
+     * existed may still be on the lists, so an earlier claim counts too; a sale
+     * from when the item had a price does not.
+     */
+    private static function takeStock(MarketplaceListing $listing, MarketplaceOrder $order): void
+    {
+        $quantity = (int) $order->quantity;
+        if ((string) $listing->price_type === 'free') {
+            if ($listing->inventory_count === null) {
+                $alreadyClaimed = MarketplaceOrder::withoutGlobalScopes()
+                    ->where('tenant_id', $listing->tenant_id)
+                    ->where('marketplace_listing_id', $listing->id)
+                    ->where('id', '!=', $order->id)
+                    ->whereNotIn('status', ['cancelled', 'refunded'])
+                    ->where('unit_price', 0)
+                    ->whereNull('wallet_transaction_id')
+                    ->exists();
+                $listing->inventory_count = $alreadyClaimed ? 0 : 1;
+                $listing->save();
+            }
+            // An item given away cannot be promised twice, whatever the
+            // listing says about selling more than there are.
+            if ((int) $listing->inventory_count < $quantity) {
+                throw new \InvalidArgumentException(__('api.marketplace_listing_unavailable_for_purchase'));
+            }
+        }
+
+        try {
+            MarketplaceInventoryService::decrementForOrder((int) $listing->id, $quantity);
+        } catch (\DomainException $exception) {
+            throw new \InvalidArgumentException(
+                __('api.marketplace_listing_unavailable_for_purchase'),
+                previous: $exception,
+            );
+        }
+        $listing->refresh();
+    }
+
+    /**
+     * Put back what takeStock() took, on a listing the caller has locked.
+     *
+     * An unlimited listing never left the lists, so there is nothing to put
+     * back: touching its status would bring back one its owner has removed, or
+     * one now reserved for somebody else.
+     */
+    private static function returnStock(MarketplaceListing $listing, MarketplaceOrder $order): void
+    {
+        MarketplaceInventoryService::incrementForCancellation(
+            (int) $listing->id,
+            (int) ($order->quantity ?? 1),
+        );
+    }
+
     /** Settle a time-credit purchase atomically against the wallet ledger. */
     private static function settleTimeCreditOrder(MarketplaceOrder $order): MarketplaceOrder
     {
@@ -913,17 +985,7 @@ class MarketplaceOrderService
             ->first();
 
         if ($listing) {
-            if ($listing->inventory_count === null) {
-                if ((string) $listing->moderation_status === 'approved') {
-                    $listing->status = 'active';
-                    $listing->save();
-                }
-            } else {
-                MarketplaceInventoryService::incrementForCancellation(
-                    (int) $listing->id,
-                    (int) ($order->quantity ?? 1),
-                );
-            }
+            self::returnStock($listing, $order);
         }
 
         self::cancelPickupReservation((int) $order->id, $tenantId);
@@ -1164,7 +1226,7 @@ class MarketplaceOrderService
                     'date' => $dateText,
                 ],
                 $link,
-            ));
+            ), $dateText);
             self::deliverOrderBell($order, $event, $userId, [
                 'user_id' => $userId,
                 'message_key' => "api_controllers_3.marketplace_order.{$event}",
@@ -1229,15 +1291,7 @@ class MarketplaceOrderService
                     ->lockForUpdate()
                     ->first();
                 if ($listing) {
-                    if ($listing->inventory_count === null) {
-                        $listing->status = 'active';
-                        $listing->save();
-                    } else {
-                        MarketplaceInventoryService::incrementForCancellation(
-                            (int) $listing->id,
-                            (int) ($lockedOrder->quantity ?? 1),
-                        );
-                    }
+                    self::returnStock($listing, $lockedOrder);
                 }
 
                 MerchantCouponService::releaseForOrder((int) $lockedOrder->id, $reason);
@@ -1460,6 +1514,8 @@ class MarketplaceOrderService
             'listing:id,title,price,price_currency,status,delivery_method',
             'listing.images' => fn ($q) => $q->where('is_primary', true)->limit(1),
             'seller:id,first_name,last_name,profile_type,organization_name,avatar_url',
+            'ratings',
+            'pickupReservation.slot',
         ])
             ->withExists(['dispute as has_unclosed_dispute' => fn ($q) => $q->where('status', '!=', 'closed')])
             ->forBuyer($userId)
@@ -1499,6 +1555,8 @@ class MarketplaceOrderService
             'listing:id,title,price,price_currency,status,delivery_method',
             'listing.images' => fn ($q) => $q->where('is_primary', true)->limit(1),
             'buyer:id,first_name,last_name,profile_type,organization_name,avatar_url',
+            'ratings',
+            'pickupReservation.slot',
         ])
             ->forSeller($userId)
             ->orderBy('id', 'desc');
@@ -1540,6 +1598,7 @@ class MarketplaceOrderService
             'seller:id,first_name,last_name,profile_type,organization_name,avatar_url',
             'ratings',
             'dispute',
+            'pickupReservation.slot',
         ])
             ->withExists(['dispute as has_unclosed_dispute' => fn ($q) => $q->where('status', '!=', 'closed')])
             ->find($id);
@@ -1561,7 +1620,7 @@ class MarketplaceOrderService
      *
      * @param array<int, array{key: string, params?: array}> $extraLines
      */
-    private static function sendOrderEmail(int $userId, string $subjectKey, array $subjectParams, string $titleKey, string $bodyKey, array $bodyParams, string $link, array $extraLines = []): string
+    private static function sendOrderEmail(int $userId, string $subjectKey, array $subjectParams, string $titleKey, string $bodyKey, array $bodyParams, string $link, array $extraLines = [], string $ctaKey = 'emails_misc.marketplace_order.order_cta'): string
     {
         $tenantId = TenantContext::getId();
         $user = DB::table('users')->where('id', $userId)->where('tenant_id', $tenantId)->select(['email', 'first_name', 'name', 'preferred_language', 'tenant_id'])->first();
@@ -1572,7 +1631,7 @@ class MarketplaceOrderService
 
         $fullUrl = TenantContext::getFrontendUrl() . TenantContext::getSlugPrefix() . $link;
 
-        return LocaleContext::withLocale($user, function () use ($user, $subjectKey, $subjectParams, $titleKey, $bodyKey, $bodyParams, $fullUrl, $userId, $extraLines, $tenantId): string {
+        return LocaleContext::withLocale($user, function () use ($user, $subjectKey, $subjectParams, $titleKey, $bodyKey, $bodyParams, $fullUrl, $userId, $extraLines, $ctaKey, $tenantId): string {
             $firstName = $user->first_name ?? $user->name ?? __('emails.common.fallback_name');
 
             $body = __($bodyKey, $bodyParams);
@@ -1581,10 +1640,10 @@ class MarketplaceOrderService
             }
 
             $html = EmailTemplateBuilder::make()
-                ->title(__($titleKey))
+                ->title(__($titleKey, $subjectParams))
                 ->greeting($firstName)
                 ->paragraph($body)
-                ->button(__('emails_misc.marketplace_order.order_cta'), $fullUrl)
+                ->button(__($ctaKey), $fullUrl)
                 ->render();
 
             if (!\App\Services\EmailDispatchService::sendRaw($user->email, __($subjectKey, $subjectParams), $html, null, null, null, 'marketplace_order', ['tenant_id' => $tenantId])) {
@@ -1658,13 +1717,94 @@ class MarketplaceOrderService
         return TenantContext::runForTenant($tenantId, $callback);
     }
 
+    /** An item given away: no price, no credits, nothing to pay. */
+    private static function isGivenAway(MarketplaceOrder $order): bool
+    {
+        return (float) $order->unit_price <= 0
+            && (float) $order->total_price <= 0
+            && (float) ($order->time_credits_used ?? 0) <= 0;
+    }
+
     /**
-     * @param array<string,mixed> $attributes
+     * Which `marketplace_notices` words to use instead of the ordinary order
+     * words, for an item given away or collected in person. Nothing is posted,
+     * so "shipped", "arrived" and "delivery" are the wrong words for it.
      */
-    private static function deliverOrderEmail(MarketplaceOrder $order, string $event, int $userId, callable $send): void
+    private static function inPersonWording(MarketplaceOrder $order, string $event, int $userId): ?string
+    {
+        $givenAway = self::isGivenAway($order);
+        $collected = $order->shipping_option_id === null
+            && trim((string) $order->tracking_number) === ''
+            && in_array($order->shipping_method, [null, '', 'pickup'], true);
+        $toBuyer = $userId === (int) $order->buyer_id;
+
+        return match (true) {
+            $event === 'cancelled' && $givenAway => 'claim_cancelled',
+            $event === 'completed' && $givenAway => 'claim_completed',
+            ! $collected => null,
+            $event === 'confirmed' && $givenAway => $toBuyer ? 'claimed_buyer' : 'claimed_seller',
+            in_array($event, ['shipped', 'delivery_reminder'], true) => 'handed_over_buyer',
+            $event === 'delivered' => $givenAway ? 'claim_collected_seller' : 'collected_seller',
+            $event === 'delivery_final_reminder' => 'collect_final_reminder',
+            $event === 'assumed_delivered_buyer' => 'assumed_collected_buyer',
+            $event === 'assumed_delivered_seller' => 'assumed_collected_seller',
+            $event === 'not_sent_seller' => 'not_collected_seller',
+            default => null,
+        };
+    }
+
+    /**
+     * What those words name: the item, the other person by first name, a date.
+     *
+     * @return array{title:string,name:string,date:string}
+     */
+    private static function inPersonParams(MarketplaceOrder $order, int $userId, string $date): array
+    {
+        $order->loadMissing('listing:id,title');
+        $otherId = $userId === (int) $order->buyer_id ? (int) $order->seller_id : (int) $order->buyer_id;
+        $recipient = DB::table('users')
+            ->where('tenant_id', $order->tenant_id)
+            ->where('id', $userId)
+            ->first(['id', 'preferred_language']);
+
+        return [
+            'title' => (string) $order->listing?->title,
+            'name' => LocaleContext::withLocale(
+                $recipient,
+                static fn (): string => RecipientName::of($otherId, null) ?: __('emails.common.fallback_member_name'),
+            ),
+            'date' => $date,
+        ];
+    }
+
+    /** @param callable():string $send Sends the ordinary words, unless the order has its own. */
+    private static function deliverOrderEmail(MarketplaceOrder $order, string $event, int $userId, callable $send, string $date = ''): void
     {
         if (!self::claimOrderNotificationDelivery($order, $event, $userId, self::DELIVERY_CHANNEL_EMAIL)) {
             return;
+        }
+
+        $wording = self::inPersonWording($order, $event, $userId);
+        if ($wording !== null) {
+            $send = static function () use ($order, $event, $userId, $wording, $date): string {
+                $params = self::inPersonParams($order, $userId, $date);
+                $extraLines = $event === 'cancelled' && ! empty($order->cancellation_reason) ? [[
+                    'key' => 'emails_misc.marketplace_order.cancelled_reason',
+                    'params' => ['reason' => htmlspecialchars((string) $order->cancellation_reason, ENT_QUOTES, 'UTF-8')],
+                ]] : [];
+
+                return self::sendOrderEmail(
+                    $userId,
+                    "marketplace_notices.{$wording}.subject",
+                    $params,
+                    "marketplace_notices.{$wording}.subject",
+                    "marketplace_notices.{$wording}.body",
+                    array_map(static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8'), $params),
+                    '/marketplace/orders/' . $order->id,
+                    $extraLines,
+                    'marketplace_notices.see_details',
+                );
+            };
         }
 
         try {
@@ -1691,6 +1831,15 @@ class MarketplaceOrderService
         }
 
         try {
+            $wording = self::inPersonWording($order, $event, $userId);
+            if ($wording !== null) {
+                $attributes['message_key'] = "marketplace_notices.{$wording}.bell";
+                $attributes['message_params'] = self::inPersonParams(
+                    $order,
+                    $userId,
+                    (string) ($attributes['message_params']['date'] ?? ''),
+                );
+            }
             $notificationId = self::createOrderBell($attributes);
             if ($notificationId === null) {
                 self::markOrderNotificationDelivered($order, $event, $userId, self::DELIVERY_CHANNEL_BELL, self::DELIVERY_STATUS_SKIPPED);
@@ -1861,10 +2010,22 @@ class MarketplaceOrderService
             ? $listing->images->first()
             : null;
 
+        $pickup = $order->relationLoaded('pickupReservation') ? $order->pickupReservation : null;
+
         return [
             'id' => $order->id,
             'order_number' => $order->order_number,
             'status' => $order->status,
+            // An item given away, however it is handed over.
+            'given_away' => self::isGivenAway($order),
+            // The booked collection time. The code itself is only in the buyer's own list of pickups.
+            'pickup' => $pickup ? [
+                'reservation_id' => $pickup->id,
+                'status' => $pickup->status,
+                'slot_start' => $pickup->slot?->slot_start?->toISOString(),
+                'slot_end' => $pickup->slot?->slot_end?->toISOString(),
+                'picked_up_at' => $pickup->picked_up_at?->toISOString(),
+            ] : null,
             'quantity' => $order->quantity,
             'unit_price' => (float) $order->unit_price,
             'total_price' => (float) $order->total_price,

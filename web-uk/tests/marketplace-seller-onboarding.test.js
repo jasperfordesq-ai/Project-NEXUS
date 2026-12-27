@@ -184,6 +184,18 @@ describe('seller onboarding: opening hours', () => {
   });
 });
 
+describe('seller onboarding: registration number', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('sends an emptied number, so that the saved one is cleared', async () => {
+    mockOnboarding({});
+    await request(createApp()).post('/marketplace/onboarding').type('form')
+      .send({ ...hoursBody(), business_registration: '' });
+
+    expect(postedTo('/step-1')[0][3]).toHaveProperty('business_registration', '');
+  });
+});
+
 describe('seller onboarding: shop photos', () => {
   beforeEach(() => jest.clearAllMocks());
 

@@ -6961,6 +6961,8 @@
                 "created_pending": "Seu anúncio foi criado e enviado para revisão. Somente você pode vê-lo até que um moderador o aprove.",
                 "created": "Seu anúncio foi publicado.",
                 "pending_review_notice": "Este anúncio está aguardando revisão. Somente você pode vê-lo até que um moderador o aprove.",
+                "rejected_notice": "Este anúncio não foi aprovado, por isso só você o pode ver. Edite-o e guarde-o para o enviar novamente para revisão.",
+                "rejected_reason": "Motivo: :reason",
                 "error_update": "Desculpe, não foi possível salvar suas alterações. Por favor, tente novamente.",
                 "error_suspended": "Sua conta de vendedor está suspensa, portanto você não pode criar novos anúncios."
             },

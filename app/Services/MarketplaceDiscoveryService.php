@@ -131,13 +131,16 @@ class MarketplaceDiscoveryService
     }
 
     /**
-     * Get all collections for a user.
+     * Get all collections for a user. `item_count` is what the collection shows
+     * them now, not how many were ever added.
      *
      * @return MarketplaceCollection[]
      */
     public static function getCollections(int $userId): array
     {
         return MarketplaceCollection::where('user_id', $userId)
+            ->withCount(['items as item_count' => static fn ($items) => $items
+                ->whereHas('listing', self::collectionListingRule(false, $userId))])
             ->orderBy('created_at', 'desc')
             ->get()
             ->all();
@@ -188,11 +191,7 @@ class MarketplaceDiscoveryService
                 throw new \DomainException('COLLECTION_LISTING_TENANT_MISMATCH');
             }
 
-            $isOwnedListing = (int) $listing->user_id === (int) $collection->user_id;
-            $isPubliclyVisible = (string) $listing->status === 'active'
-                && (string) $listing->moderation_status === 'approved'
-                && ($listing->expires_at === null || $listing->expires_at->isFuture());
-            if (! $isOwnedListing && ! $isPubliclyVisible) {
+            if (! MarketplaceListingService::isVisibleTo($listingId, (int) $collection->user_id)) {
                 // A collection must not become an existence/item-count oracle
                 // for another seller's unpublished listing.
                 throw new \DomainException('COLLECTION_LISTING_NOT_VISIBLE');
@@ -233,26 +232,19 @@ class MarketplaceDiscoveryService
     }
 
     /**
-     * Get items in a collection with cursor pagination.
-     *
-     * @return array{items: array, cursor: string|null, has_more: bool}
+     * Which of a collection's items this member may see. Used for the list and
+     * for the count beside it, so the two agree.
      */
-    public static function getCollectionItems(
-        int $collectionId,
-        int $limit = 20,
-        ?string $cursor = null,
-        bool $publicOnly = false,
-        ?int $viewerUserId = null
-    ): array
+    private static function collectionListingRule(bool $publicOnly, ?int $viewerUserId): \Closure
     {
-        $limit = max(1, min($limit, 100));
-        $publicVisibility = static function ($query): void {
+        $publicVisibility = static function ($query) use ($viewerUserId): void {
             // Eager-load constraints receive a BelongsTo relation, while
             // whereHas receives an Eloquent builder.
             $builder = $query instanceof Builder ? $query : $query->getQuery();
-            MarketplaceListingService::applyPublicVisibility($builder);
+            MarketplaceListingService::applyPublicVisibility($builder, $viewerUserId);
         };
-        $listingConstraint = static function ($query) use ($publicOnly, $viewerUserId, $publicVisibility): void {
+
+        return static function ($query) use ($publicOnly, $viewerUserId, $publicVisibility): void {
             if ($publicOnly) {
                 $publicVisibility($query);
                 return;
@@ -267,6 +259,23 @@ class MarketplaceDiscoveryService
                 }
             });
         };
+    }
+
+    /**
+     * Get items in a collection with cursor pagination.
+     *
+     * @return array{items: array, cursor: string|null, has_more: bool}
+     */
+    public static function getCollectionItems(
+        int $collectionId,
+        int $limit = 20,
+        ?string $cursor = null,
+        bool $publicOnly = false,
+        ?int $viewerUserId = null
+    ): array
+    {
+        $limit = max(1, min($limit, 100));
+        $listingConstraint = self::collectionListingRule($publicOnly, $viewerUserId);
 
         $query = MarketplaceCollectionItem::where('collection_id', $collectionId);
 
@@ -299,7 +308,7 @@ class MarketplaceDiscoveryService
 
         $items = $results->map(function (MarketplaceCollectionItem $item) {
             $listing = $item->listing;
-            if (!$listing) {
+            if (!$listing instanceof MarketplaceListing) {
                 return null;
             }
 
@@ -318,6 +327,7 @@ class MarketplaceDiscoveryService
                     'condition' => $listing->condition,
                     'location' => $listing->location,
                     'status' => $listing->status,
+                    'stock_status' => MarketplaceListingService::stockStatus($listing),
                     'image' => $primaryImage ? [
                         'url' => $primaryImage->image_url,
                         'thumbnail_url' => $primaryImage->thumbnail_url,

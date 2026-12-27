@@ -392,6 +392,40 @@ final class MarketplaceAtomicCheckoutTest extends TestCase
         $this->assertSame(0, DB::table('merchant_coupon_redemptions')->where('coupon_id', $couponId)->count());
     }
 
+    /** A buyer is asked for a time exactly when the item lists one. */
+    public function test_a_time_is_demanded_only_when_the_item_lists_one(): void
+    {
+        MarketplaceConfigurationService::set(MarketplaceConfigurationService::CONFIG_ALLOW_COMMUNITY_DELIVERY, true);
+        $fixture = $this->parties();
+        $sellerId = (int) $fixture['seller']->id;
+        $this->fullSlot($fixture['seller_profile_id']);
+        $everyTimeTaken = $this->listing($sellerId);
+        // Collected in person, but not an item collection times are for.
+        $noTimes = $this->listing($sellerId, ['delivery_method' => 'community_delivery']);
+
+        Sanctum::actingAs($fixture['buyer'], ['*']);
+        $this->apiGet("/v2/marketplace/listings/{$everyTimeTaken}/pickup-slots")
+            ->assertOk()->assertJsonCount(0, 'data')->assertJsonPath('meta.all_taken', true);
+
+        $openSlot = $this->availableSlot($fixture['seller_profile_id']);
+        $this->apiGet("/v2/marketplace/listings/{$noTimes}/pickup-slots")
+            ->assertOk()->assertJsonCount(0, 'data')->assertJsonPath('meta.all_taken', false);
+        $this->apiGet("/v2/marketplace/listings/{$everyTimeTaken}/pickup-slots")
+            ->assertOk()->assertJsonPath('data.0.id', $openSlot)->assertJsonPath('meta.all_taken', false);
+
+        TenantContext::setById($this->testTenantId);
+        $buy = fn (int $listingId) => MarketplaceOrderService::createDirectPurchase((int) $fixture['buyer']->id, $listingId, [
+            'listing_id' => $listingId,
+            'idempotency_key' => "time-only-when-listed-{$listingId}",
+            'payment_method' => 'cash',
+            'shipping_method' => 'pickup',
+        ]);
+        $this->assertSame('pickup', $buy($noTimes)->shipping_method);
+
+        DB::table('marketplace_pickup_slots')->where('id', $openSlot)->update(['booked_count' => 1]);
+        $this->assertSame('pickup', $buy($everyTimeTaken)->shipping_method);
+    }
+
     public function test_accepted_offer_pickup_cannot_bypass_seller_scheduled_slots(): void
     {
         $fixture = $this->parties();

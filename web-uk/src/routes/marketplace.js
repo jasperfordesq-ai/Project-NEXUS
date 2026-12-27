@@ -763,8 +763,8 @@ function decorateListing(listing) {
     canBuy: trimmed(row.status) === 'active'
       && priceType !== 'lend'
       && ((priceType === 'fixed' && money > 0) || priceType === 'free' || credits > 0),
-    // The API refuses offers on a lend listing (422), so do not show the button.
-    canOffer: priceType !== 'lend',
+    // The API refuses offers on a lend or free item (422), so do not show the button.
+    canOffer: priceType !== 'lend' && priceType !== 'free',
     // Laravel says whether this member has saved it (MarketplaceListingService),
     // so the page offers Save or Remove from saved, as React does.
     isSaved: row.is_saved === true,
@@ -788,6 +788,10 @@ function decorateListing(listing) {
     // Laravel only returns a moderation-pending listing to its owner, so this
     // flag never marks someone else's listing.
     isPendingModeration: trimmed(row.moderation_status) === 'pending',
+    // Laravel sends the reason to the seller only. An item that is sold or
+    // removed cannot be sent for review again, so only a draft says how.
+    isRejected: trimmed(row.moderation_status) === 'rejected' && trimmed(row.status) === 'draft',
+    rejectionReason: trimmed(row.moderation_reason),
     href: id ? `/marketplace/${id}` : '/marketplace'
   };
 }
@@ -880,7 +884,8 @@ function decorateOffer(offer, tab, translate = fallbackTranslator) {
     // React MyOffersPage: the seller may counter a PENDING offer (amount + message).
     canCounter: tab === 'received' && status === 'pending',
     counterMessage: limitText(row.counter_message || row.counterMessage || '', 500),
-    canPurchase: tab === 'sent' && status === 'accepted'
+    // False once it has been ordered, has run out, or the item has gone.
+    canPurchase: tab === 'sent' && status === 'accepted' && row.can_pay !== false
   };
 }
 
@@ -2800,6 +2805,7 @@ router.get('/:id(\\d+)/offer', asyncRoute(async (req, res) => {
   try {
     const listing = await loadListing(token, req.params.id);
     if (listing.isOwnItem) throw new ApiError('Cannot offer on own listing', 403);
+    if (!listing.canOffer) return redirectTo(res, `/marketplace/${listing.id}`);
     const replay = req.session?.[offerFormSessionKey(listing.id)] || null;
     if (req.session) delete req.session[offerFormSessionKey(listing.id)];
     const status = statusEntry(req, req.query.status);

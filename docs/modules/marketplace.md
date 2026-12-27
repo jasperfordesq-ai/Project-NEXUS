@@ -36,14 +36,15 @@ Routes are defined in [`routes/api.php`](../../routes/api.php) under the "Market
 
 | Concern | Route prefix | Controller |
 | --- | --- | --- |
-| Listing CRUD, images/video, browse, categories, saved, bulk/CSV | `/v2/marketplace/listings/*`, `/v2/marketplace/categories/*` | `MarketplaceListingController` |
+| Listing CRUD, images/video, browse, categories, saved, mark as gone, bulk/CSV | `/v2/marketplace/listings/*`, `/v2/marketplace/categories/*` | `MarketplaceListingController` |
 | Offers / negotiation | `/v2/marketplace/listings/{id}/offers`, `/v2/marketplace/offers/*`, `/v2/marketplace/my-offers/*` | `MarketplaceOfferController` |
 | Orders lifecycle | `/v2/marketplace/orders/*` | `MarketplaceOrderController` |
 | Payments / Stripe Connect / payouts | `/v2/marketplace/payments/*`, `/v2/marketplace/seller/{payouts,balance,onboard}` | `MarketplacePaymentController` |
+| What this community has switched on (card payments, free items, postage, delivery, photo limit) | `GET /v2/marketplace/settings` | `MarketplaceListingController` |
 | Seller profile, dashboard, shipping options | `/v2/marketplace/seller/*`, `/v2/marketplace/sellers/{id}` | `MarketplaceSellerController` |
 | Discovery (saved searches, collections) | `/v2/marketplace/saved-searches/*`, `/v2/marketplace/collections/*` | `MarketplaceDiscoveryController` |
 | Promotions (catalogue; free activation only today) | `/v2/marketplace/promotions/*`, `/v2/marketplace/listings/{id}/promote` | `MarketplacePromotionController` |
-| Click-and-collect pickup slots | `/v2/marketplace/seller/pickup-slots/*`, `/v2/marketplace/seller/pickup-scan`, `/v2/marketplace/orders/{id}/pickup-reservation`, `/v2/marketplace/me/pickups` | `MarketplacePickupSlotController` |
+| Click-and-collect pickup slots | `/v2/marketplace/seller/pickup-slots/*`, `/v2/marketplace/seller/pickup-scan`, `/v2/marketplace/seller/pickup-bookings`, `/v2/marketplace/orders/{id}/pickup-reservation`, `/v2/marketplace/me/pickups` | `MarketplacePickupSlotController` |
 | Community delivery (time-credit P2P) | `/v2/marketplace/orders/{orderId}/delivery-offers/*` | `MarketplaceCommunityDeliveryController` |
 | Inventory | `/v2/marketplace/seller/listings/{id}/inventory` | `MarketplaceInventoryController` |
 | Group-scoped marketplace | `/v2/marketplace/groups/{groupId}/*` | `MarketplaceGroupController` |
@@ -61,7 +62,7 @@ Services (`app/Services/`):
 - `MarketplaceUnconfirmedDeliveryService` — hourly: reminds a silent buyer about a held payment, then treats the order as delivered. Never moves money itself.
 - `MarketplaceHeldPaymentService` — the administrators' list of held payments, and paying a seller by hand with a written reason.
 - `MarketplacePickupSlotService` — click-and-collect slot CRUD, atomic reservation, QR (ULID) collection code, seller scan.
-- `MarketplaceCommunityDeliveryService` — peer delivery offers settled in **time credits** (writes to the `transactions` ledger).
+- `MarketplaceCommunityDeliveryService` — peer delivery offers settled in **time credits** (writes to the `transactions` ledger). One helper per order. The helper may step back at any time before being paid; the buyer may replace a chosen helper only while the order is `paid` or `shipped` (`…/delivery-offers/{delivererId}/cancel`).
 - `MarketplaceOfferService`, `MarketplaceSellerService`, `MarketplaceRatingService`, `MarketplaceReportService`, `MarketplaceConfigurationService`, `MarketplaceDiscoveryService`, `MarketplacePromotionService`, `MarketplaceInventoryService`, `MarketplaceShippingOptionService`, `MarketplaceGroupService`, `MarketplaceAiService`.
 
 Models / tables (all carry `tenant_id`):
@@ -96,7 +97,7 @@ There is no separate "swap" listing type. Item pricing is driven by `marketplace
 | --- | --- |
 | `fixed` | Fixed price (default). Buy-now creates an order at `price`. |
 | `negotiable` | Price negotiable — buyers make offers; an accepted offer becomes the order amount. |
-| `free` | Give-away / free item (gated by the `marketplace.allow_free_items` config, default on). Surfaced by `GET /v2/marketplace/listings/free`. |
+| `free` | Give-away / free item (gated by the `marketplace.allow_free_items` config, default on). Surfaced by `GET /v2/marketplace/listings/free`. A free item with no stock number counts as ONE: the first claim takes it off the lists, and cancelling the claim puts it back. Offers on free items are refused. |
 | `auction` | Auction-style listing. |
 | `contact` | "Contact for price". |
 | `lend` | **Borrow & lend** (added 17 Oct 2026, appended to the enum with `ALGORITHM=INSTANT`). The item is lent and comes back; it is never sold. No cash or time-credit price is allowed, it cannot be posted (`delivery_method` must be `pickup` or `community_delivery`), buy-now (`POST /v2/marketplace/orders`) and price offers both answer 422 with `api.marketplace_lend_listing_not_for_sale`, and the member-facing call to action is "Ask to borrow", which opens a message to the owner. The optional `loan_terms` column (`varchar(500)`, plain text) holds the owner's conditions and is returned on items and detail **only** when `price_type = lend`. Browse with `GET /v2/marketplace/listings?price_type=lend`. Lending is a listing *type*, not a category, because a category could not switch off buying, offers and shipping; the seeded "Tools & Equipment" category simply groups the things people most often lend. |
@@ -110,7 +111,7 @@ Additional pricing fields are `price` (`decimal(10,2)`), `price_currency`, and o
 1. **Create** (`MarketplaceListingService::create`) — status defaults to `active` (or `draft`). Moderation defaults on, so new content is `pending` unless a tenant explicitly disables moderation. `expires_at` is set from the tenant's listing duration (default 30 days). Tenant policies for free/business/hybrid/shipping/community-delivery listings are enforced at the service boundary, and the max-active count plus insert are serialized per seller. Only active, approved content is best-effort synced to the `marketplace_listings` Meilisearch index.
 2. **Browse/search** — only `status = active AND moderation_status = approved` listings are visible to browsing members (see the [Search guide](search.md)). Search uses Meilisearch with an SQL fallback; price-range and posted-within facets force the SQL path.
 3. **Update / images / video / renew** — owner-only; re-indexed on save. Activation and renewal refuse suspended sellers and terminal `sold`/`reserved`/`removed` listings. Image reordering must contain every gallery image exactly once, and deleting the primary image promotes the next image atomically.
-4. **Sold / reserved** — tracked inventory is decremented under a row lock. A listing whose inventory is intentionally untracked (`inventory_count = NULL`) remains available for subsequent orders; a finite inventory reaching zero becomes sold.
+4. **Sold / reserved** — tracked inventory is decremented under a row lock. A listing whose inventory is intentionally untracked (`inventory_count = NULL`) remains available for subsequent orders, except a free item, which counts as one; a finite inventory reaching zero becomes sold. The owner can also end an item with `POST /v2/marketplace/listings/{id}/mark-gone` (409 `ORDER_UNFINISHED` while an order is open).
 5. **Remove** — soft-removes (`status = removed`) and deletes the Meilisearch document.
 
 Ownership is enforced in the controller (`ensureOwner()` → `FORBIDDEN` when `listing.user_id !== auth user`).
@@ -137,7 +138,7 @@ Ownership is enforced in the controller (`ensureOwner()` → `FORBIDDEN` when `l
 
 ### Click-and-collect (collection code)
 
-For `delivery_method` involving pickup, sellers publish `marketplace_pickup_slots` (capacity, `slot_start`/`slot_end`, recurring patterns). When a seller has an active future slot, pickup checkout must choose one; non-pickup orders cannot attach one. A buyer reserves a slot for an order via `reserve()`, which locks and validates the slot, order, buyer, accepted-offer ownership, capacity, and future/active state before incrementing `booked_count` and minting a **QR collection code** (`qr_code`, a URL-safe ULID). At handover the seller calls `scanQr()`, which atomically consumes the code so concurrent or repeated scans cannot redeem it twice. There is no separate human-typed short code — the QR/ULID **is** the collection token.
+For `delivery_method` involving pickup, sellers publish `marketplace_pickup_slots` (capacity, `slot_start`/`slot_end`, recurring patterns). A pickup checkout must choose a slot exactly when the item lists any (`MarketplacePickupSlotService::openSlots()`: active, future, with room). When every slot is booked, `GET /listings/{id}/pickup-slots` answers an empty list with `meta.all_taken`, and the order goes through without one; non-pickup orders cannot attach one. A buyer reserves a slot for an order via `reserve()`, which locks and validates the slot, order, buyer, accepted-offer ownership, capacity, and future/active state before incrementing `booked_count` and minting a **QR collection code** (`qr_code`, a URL-safe ULID). At handover the seller calls `scanQr()`, which atomically consumes the code so concurrent or repeated scans cannot redeem it twice. There is no separate human-typed short code — the QR/ULID **is** the collection token.
 
 ## Money & credit handling
 

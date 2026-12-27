@@ -245,7 +245,7 @@ export function OfferCard({
             </div>
           )}
 
-          {offer.status === 'accepted' && perspective === 'buyer' && offer.listing && offer.seller && (
+          {offer.status === 'accepted' && offer.can_pay !== false && perspective === 'buyer' && offer.listing && offer.seller && (
             <div className="mt-3 space-y-3">
               {acceptedFulfilmentRequired && (
                 <ShippingSelector

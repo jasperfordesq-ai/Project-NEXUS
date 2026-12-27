@@ -461,7 +461,11 @@
     "empty_expired_title": "期限切れのリスティングはありません",
     "empty_expired_description": "期限切れのリスティングはありません。",
     "views_count_aria_other": "{{count}}回の閲覧",
-    "views_count_aria_one": "{{count}} 回閲覧"
+    "views_count_aria_one": "{{count}} 回閲覧",
+    "state_pending": "承認待ち",
+    "state_rejected": "承認されませんでした",
+    "state_rejected_reason": "理由：{{reason}}",
+    "state_rejected_hint": "編集して保存すると、もう一度承認を申請できます。"
   },
   "my_offers": {
     "page_title": "マイオファー - マーケットプレイス & Freecycle",

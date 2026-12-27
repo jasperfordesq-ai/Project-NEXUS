@@ -10,6 +10,7 @@ use App\Core\TenantContext;
 use App\Exceptions\SafeguardingPolicyException;
 use App\Models\MarketplaceOffer;
 use App\Models\User;
+use App\Services\MarketplaceConfigurationService;
 use App\Services\MarketplaceOfferService;
 use App\Services\MarketplaceOrderService;
 use App\Services\SafeguardingInteractionPolicy;
@@ -331,5 +332,92 @@ class MarketplaceOfferServiceTest extends TestCase
             'id' => $listingId,
             'status' => 'reserved',
         ]);
+    }
+
+    public function test_an_offer_says_whether_it_can_still_be_paid(): void
+    {
+        TenantContext::setById($this->testTenantId);
+        $seller = User::factory()->forTenant($this->testTenantId)->create();
+        $buyer = User::factory()->forTenant($this->testTenantId)->create();
+        // [offer status, runs out, item status, its order's status or null, can it be paid]
+        $cases = [
+            'one of several, item still on show' => ['accepted', now()->addDay(), 'active', null, true],
+            'the only one, kept for the buyer' => ['accepted', now()->addDay(), 'reserved', null, true],
+            'the first checkout was cancelled' => ['accepted', now()->addDay(), 'active', 'cancelled', true],
+            'ordered, but not paid yet' => ['accepted', now()->addDay(), 'reserved', 'pending_payment', false],
+            'paid' => ['accepted', now()->subDay(), 'sold', 'paid', false],
+            'ran out' => ['accepted', now()->subMinute(), 'active', null, false],
+            'item taken down' => ['accepted', now()->addDay(), 'removed', null, false],
+            'not answered' => ['pending', now()->addDay(), 'active', null, null],
+        ];
+        $expected = [];
+        foreach ($cases as $name => [$status, $runsOut, $item, $order, $canPay]) {
+            $listingId = (int) DB::table('marketplace_listings')->insertGetId([
+                'tenant_id' => $this->testTenantId, 'user_id' => $seller->id, 'title' => $name, 'description' => $name,
+                'price' => 10, 'price_currency' => 'EUR', 'price_type' => 'fixed', 'quantity' => 1,
+                'status' => $item, 'moderation_status' => 'approved', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $offerId = (int) DB::table('marketplace_offers')->insertGetId([
+                'tenant_id' => $this->testTenantId, 'marketplace_listing_id' => $listingId, 'buyer_id' => $buyer->id,
+                'seller_id' => $seller->id, 'amount' => 9, 'currency' => 'EUR', 'status' => $status,
+                'expires_at' => $runsOut, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $orderId = $order === null ? null : (int) DB::table('marketplace_orders')->insertGetId([
+                'tenant_id' => $this->testTenantId, 'order_number' => MarketplaceOrderService::generateOrderNumber($this->testTenantId),
+                'buyer_id' => $buyer->id, 'seller_id' => $seller->id, 'marketplace_listing_id' => $listingId,
+                'marketplace_offer_id' => $offerId, 'quantity' => 1, 'unit_price' => 9, 'total_price' => 9,
+                'currency' => 'EUR', 'status' => $order, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $expected[$name] = [$canPay, $order === 'cancelled' ? null : $orderId];
+        }
+
+        foreach ([MarketplaceOfferService::getSentOffers($buyer->id), MarketplaceOfferService::getReceivedOffers($seller->id)] as $page) {
+            $told = [];
+            foreach (array_reverse($page['items']) as $offer) {
+                $told[$offer['listing']['title']] = [$offer['can_pay'], $offer['order_id']];
+            }
+            $this->assertSame($expected, $told);
+        }
+    }
+
+    /** A buyer is asked to pay by card only where this seller can be paid that way. */
+    public function test_an_accepted_offer_says_whether_its_seller_takes_cards(): void
+    {
+        MarketplaceConfigurationService::set(MarketplaceConfigurationService::CONFIG_STRIPE_ENABLED, true);
+        $buyer = User::factory()->forTenant($this->testTenantId)->create();
+        [$ready, $unfinished, $none] = User::factory()->count(3)->forTenant($this->testTenantId)->create()->all();
+        foreach ([[$ready, true], [$unfinished, false]] as [$seller, $done]) {
+            DB::table('marketplace_seller_profiles')->insert([
+                'tenant_id' => $this->testTenantId, 'user_id' => $seller->id, 'display_name' => 'Shop',
+                'stripe_account_id' => 'acct_' . $seller->id, 'stripe_onboarding_complete' => $done,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        $offer = function (User $seller, string $status) use ($buyer): int {
+            $listingId = (int) DB::table('marketplace_listings')->insertGetId([
+                'tenant_id' => $this->testTenantId, 'user_id' => $seller->id, 'title' => 'Lamp', 'description' => 'Lamp',
+                'price' => 10, 'price_currency' => 'EUR', 'price_type' => 'fixed', 'quantity' => 1,
+                'status' => 'reserved', 'moderation_status' => 'approved', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            return (int) DB::table('marketplace_offers')->insertGetId([
+                'tenant_id' => $this->testTenantId, 'marketplace_listing_id' => $listingId, 'buyer_id' => $buyer->id,
+                'seller_id' => $seller->id, 'amount' => 9, 'currency' => 'EUR', 'status' => $status,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        };
+        $expected = [
+            $offer($ready, 'accepted') => true,
+            $offer($unfinished, 'accepted') => false,
+            $offer($none, 'accepted') => false,
+            // Known before it is accepted too, so that the question asked first is the right one.
+            $offer($none, 'countered') => false,
+        ];
+        $told = fn (): array => array_column(array_reverse(MarketplaceOfferService::getSentOffers($buyer->id)['items']), 'seller_accepts_cards', 'id');
+
+        $this->assertSame($expected, $told());
+
+        MarketplaceConfigurationService::set(MarketplaceConfigurationService::CONFIG_STRIPE_ENABLED, false);
+        $this->assertSame(array_fill_keys(array_keys($expected), false), $told());
     }
 }

@@ -461,7 +461,11 @@
     "empty_expired_title": "No Expired Listings",
     "empty_expired_description": "You don't have any expired listings.",
     "views_count_aria_one": "{{count}} views",
-    "views_count_aria_other": "{{count}} views"
+    "views_count_aria_other": "{{count}} views",
+    "state_pending": "Waiting for approval",
+    "state_rejected": "Not approved",
+    "state_rejected_reason": "Reason: {{reason}}",
+    "state_rejected_hint": "Edit it and save it to send it for approval again."
   },
   "my_offers": {
     "page_title": "My Offers - Marketplace & Freecycle",

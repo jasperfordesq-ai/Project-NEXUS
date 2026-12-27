@@ -533,14 +533,23 @@ class MarketplaceOrderControllerTest extends TestCase
             'status' => 'active',
             'is_approved' => true,
         ]);
+        DB::table('marketplace_seller_profiles')->insert([
+            'tenant_id' => 2,
+            'user_id' => $seller->id,
+            'seller_type' => 'private',
+            'stripe_account_id' => 'acct_unlimited_' . $seller->id,
+            'stripe_onboarding_complete' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
         $listingId = (int) DB::table('marketplace_listings')->insertGetId([
             'tenant_id' => 2,
             'user_id' => $seller->id,
-            'title' => 'Unlimited free listing',
+            'title' => 'Unlimited priced listing',
             'description' => 'NULL inventory remains available for repeated orders.',
-            'price' => 0,
+            'price' => 10,
             'price_currency' => 'EUR',
-            'price_type' => 'free',
+            'price_type' => 'fixed',
             'quantity' => 1,
             'inventory_count' => null,
             'shipping_available' => 0,
@@ -561,7 +570,7 @@ class MarketplaceOrderControllerTest extends TestCase
             $this->apiPost('/v2/marketplace/orders', [
                 'listing_id' => $listingId,
                 'shipping_method' => 'pickup',
-                'payment_method' => 'free',
+                'payment_method' => 'cash',
                 'idempotency_key' => 'checkout-' . str_repeat($suffix, 24),
             ])->assertCreated();
         }

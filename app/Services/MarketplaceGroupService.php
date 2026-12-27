@@ -56,6 +56,11 @@ class MarketplaceGroupService
             ->pluck('user_id')
             ->all();
 
+        // Nobody on the other side of a block with the reader, either way.
+        $memberUserIds = $currentUserId
+            ? BlockUserService::withoutBlockedPairs($currentUserId, $memberUserIds)
+            : $memberUserIds;
+
         if (empty($memberUserIds)) {
             return ['items' => [], 'cursor' => null, 'has_more' => false, 'total' => 0];
         }
@@ -67,7 +72,7 @@ class MarketplaceGroupService
                 'images' => fn ($q) => $q->orderBy('sort_order')->limit(5),
             ])
             ->whereIn('user_id', $memberUserIds);
-        MarketplaceListingService::applyPublicVisibility($query);
+        MarketplaceListingService::applyPublicVisibility($query, $currentUserId);
 
         // Category filter
         if (!empty($filters['category_id'])) {
@@ -172,9 +177,10 @@ class MarketplaceGroupService
      * active listings count, total sold, total revenue, top sellers, etc.
      *
      * @param int $groupId
+     * @param int|null $viewerId Members with a block between them and the reader are not counted.
      * @return array{active_listings: int, total_listed: int, total_sellers: int, categories: array}
      */
-    public static function getGroupMarketplaceStats(int $groupId): array
+    public static function getGroupMarketplaceStats(int $groupId, ?int $viewerId = null): array
     {
         $tenantId = TenantContext::getId();
 
@@ -185,6 +191,10 @@ class MarketplaceGroupService
             ->where('status', 'active')
             ->pluck('user_id')
             ->all();
+
+        $memberUserIds = $viewerId
+            ? BlockUserService::withoutBlockedPairs($viewerId, $memberUserIds)
+            : $memberUserIds;
 
         if (empty($memberUserIds)) {
             return [
@@ -364,6 +374,7 @@ class MarketplaceGroupService
             'delivery_method' => $listing->delivery_method,
             'seller_type' => $listing->seller_type,
             'status' => $listing->status,
+            'stock_status' => MarketplaceListingService::stockStatus($listing),
             'image' => $primaryImage ? [
                 'url' => $primaryImage->image_url,
                 'thumbnail_url' => $primaryImage->thumbnail_url,

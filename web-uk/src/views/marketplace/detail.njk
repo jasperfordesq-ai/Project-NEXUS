@@ -27,6 +27,9 @@
       </div>
     </div>
   {% endif %}
+  {% if item.isRejected %}
+    {% include "marketplace/_rejected-notice.njk" %}
+  {% endif %}
   <span class="govuk-caption-xl">{{ t("marketplace.caption", { community: tenantName or serviceName }) }}</span>
   <h1 class="govuk-heading-xl">{{ item.title }}</h1>
   <p class="govuk-body">{{ govukTag({ text: item.priceLabel, classes: (item.priceTagClass) }) }}</p>

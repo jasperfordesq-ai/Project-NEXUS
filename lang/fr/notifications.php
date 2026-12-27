@@ -431,6 +431,8 @@ return [
     'marketplace' => [
         'low_stock' => 'Stock faible pour « :title » (:count restants).',
         'restocked' => '« :title » est de nouveau en stock.',
+        'item_gone' => '« :title » est parti, votre offre a donc pris fin.',
+        'item_gone_accepted' => 'Le vendeur a indiqué que « :title » est parti. Si vous ne l’avez pas reçu, écrivez-lui.',
     ],
     'saved_search_default_name' => 'Recherche enregistrée',
     'saved_search_alert_one' => '1 nouvelle annonce correspond à votre recherche enregistrée ":search"',

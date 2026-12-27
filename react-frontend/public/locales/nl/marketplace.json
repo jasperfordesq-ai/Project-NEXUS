@@ -461,7 +461,11 @@
     "empty_expired_title": "Geen Verlopen Aanbiedingen",
     "empty_expired_description": "Je hebt geen verlopen aanbiedingen.",
     "views_count_aria_one": "{{count}} weergaven",
-    "views_count_aria_other": "{{count}} weergaven"
+    "views_count_aria_other": "{{count}} weergaven",
+    "state_pending": "Wacht op goedkeuring",
+    "state_rejected": "Niet goedgekeurd",
+    "state_rejected_reason": "Reden: {{reason}}",
+    "state_rejected_hint": "Bewerk en bewaar het om het opnieuw ter goedkeuring te sturen."
   },
   "my_offers": {
     "page_title": "Mijn Aanbiedingen - Marktplaats & Freecycle",

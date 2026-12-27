@@ -488,7 +488,11 @@
     "views_count_aria_many": "{{count}} amharc",
     "views_count_aria_one": "{{count}} amharc",
     "views_count_aria_other": "{{count}} amharc",
-    "views_count_aria_two": "{{count}} amharc"
+    "views_count_aria_two": "{{count}} amharc",
+    "state_pending": "Ag fanacht le ceadú",
+    "state_rejected": "Níor ceadaíodh é",
+    "state_rejected_reason": "Cúis: {{reason}}",
+    "state_rejected_hint": "Cuir in eagar é agus sábháil é chun é a chur isteach le ceadú arís."
   },
   "my_offers": {
     "page_title": "Mo chuid tairiscintí - Margadh & Freecycle",

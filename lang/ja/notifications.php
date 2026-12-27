@@ -431,6 +431,8 @@ return [
     'marketplace' => [
         'low_stock' => '":title" の在庫が残りわずかです(残り :count)。',
         'restocked' => '":title" が再入荷しました。',
+        'item_gone' => '「:title」は引き渡し済みのため、あなたのオファーは終了しました。',
+        'item_gone_accepted' => '出品者が「:title」を引き渡し済みにしました。まだ受け取っていない場合は、出品者にメッセージを送ってください。',
     ],
     'saved_search_default_name' => '保存された検索',
     'saved_search_alert_one' => '保存された検索条件「:search」に一致する新しいリスティングが 1 件あります',

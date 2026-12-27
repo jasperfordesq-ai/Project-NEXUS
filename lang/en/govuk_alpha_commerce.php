@@ -144,6 +144,8 @@ return [
         'created' => 'Your listing has been published.',
 
         'pending_review_notice' => 'This listing is awaiting review. Only you can see it until a moderator approves it.',
+        'rejected_notice' => 'This listing was not approved, so only you can see it. Edit it and save it to send it for review again.',
+        'rejected_reason' => 'Reason: :reason',
         'error_update' => 'Sorry, your changes could not be saved. Please try again.',
         'error_suspended' => 'Your seller account is suspended, so you cannot create new listings.',
     ],

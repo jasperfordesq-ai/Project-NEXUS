@@ -497,7 +497,11 @@
     "views_count_aria_one": "{{count}} مشاهدة",
     "views_count_aria_other": "{{count}} مشاهدة",
     "views_count_aria_two": "{{count}} مشاهدة",
-    "views_count_aria_zero": "{{count}} مشاهدة"
+    "views_count_aria_zero": "{{count}} مشاهدة",
+    "state_pending": "في انتظار الموافقة",
+    "state_rejected": "لم تتم الموافقة عليه",
+    "state_rejected_reason": "السبب: {{reason}}",
+    "state_rejected_hint": "عدّله واحفظه لإرساله للموافقة مرة أخرى."
   },
   "my_offers": {
     "page_title": "عروضى - السوق & Freecycle",

@@ -479,7 +479,11 @@
     "views_count_aria_few": "{{count}} wyświetleń",
     "views_count_aria_many": "{{count}} wyświetleń",
     "views_count_aria_one": "{{count}} wyświetleń",
-    "views_count_aria_other": "{{count}} wyświetleń"
+    "views_count_aria_other": "{{count}} wyświetleń",
+    "state_pending": "Oczekuje na zatwierdzenie",
+    "state_rejected": "Niezatwierdzone",
+    "state_rejected_reason": "Powód: {{reason}}",
+    "state_rejected_hint": "Edytuj je i zapisz, aby ponownie wysłać do zatwierdzenia."
   },
   "my_offers": {
     "page_title": "Moje oferty - Rynek & Freecycle",

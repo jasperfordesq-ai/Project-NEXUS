@@ -470,7 +470,11 @@
     "empty_expired_description": "Vous n'avez aucune annonce expirée.",
     "views_count_aria_many": "{{count}} vues",
     "views_count_aria_one": "{{count}} vues",
-    "views_count_aria_other": "{{count}} vues"
+    "views_count_aria_other": "{{count}} vues",
+    "state_pending": "En attente d’approbation",
+    "state_rejected": "Non approuvée",
+    "state_rejected_reason": "Motif : {{reason}}",
+    "state_rejected_hint": "Modifiez-la et enregistrez-la pour la soumettre à nouveau."
   },
   "my_offers": {
     "page_title": "Mes offres - Marché & Freecycle",

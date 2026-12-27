@@ -612,7 +612,8 @@ function onboardingPayloads(body) {
     business_registration: trimmed(body.business_registration, 120)
   };
   for (const [key, value] of Object.entries(identity)) {
-    if (value === '') delete identity[key];
+    // An emptied registration number is sent, so that Laravel clears it. It keeps what is left out.
+    if (value === '' && key !== 'business_registration') delete identity[key];
   }
 
   const businessAddress = {

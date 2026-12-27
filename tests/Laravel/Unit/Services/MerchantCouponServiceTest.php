@@ -7,6 +7,7 @@
 namespace Tests\Laravel\Unit\Services;
 
 use App\Core\TenantContext;
+use App\Models\MerchantCoupon;
 use App\Services\MerchantCouponService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -243,6 +244,32 @@ class MerchantCouponServiceTest extends TestCase
             'discount_value' => 100,
             'status'         => 'active',
         ]);
+    }
+
+    public function test_a_percentage_above_one_hundred_is_refused_but_an_old_one_can_still_be_paused(): void
+    {
+        $sellerId = $this->insertSellerProfile($this->insertUser());
+        $refused = function (callable $save): void {
+            try {
+                $save();
+                $this->fail('A percentage above 100 was accepted.');
+            } catch (\InvalidArgumentException $e) {
+                $this->assertSame(__('api.marketplace_coupon_percent_too_high'), $e->getMessage());
+            }
+        };
+        $refused(fn () => MerchantCouponService::issueCoupon($sellerId, [
+            'title' => 'Typo', 'discount_type' => 'percent', 'discount_value' => 150,
+        ]));
+
+        // 15.00 off, kept as 1500 hundredths: fine as money, never as a percentage.
+        $coupon = MerchantCouponService::issueCoupon($sellerId, [
+            'title' => 'Fifteen off', 'discount_type' => 'fixed', 'discount_value' => 1500,
+        ]);
+        $refused(fn () => MerchantCouponService::updateCoupon($coupon, ['discount_type' => 'percent']));
+
+        DB::table('merchant_coupons')->where('id', $coupon->id)->update(['discount_type' => 'percent', 'discount_value' => 150]);
+        $old = MerchantCoupon::findOrFail($coupon->id);
+        $this->assertSame('paused', MerchantCouponService::updateCoupon($old, ['status' => 'paused'])->status);
     }
 
     public function test_issue_coupon_auto_generates_code_when_omitted(): void

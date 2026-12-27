@@ -311,7 +311,8 @@ export function MerchantOnboardingPage() {
         business_name: businessName,
         display_name: displayName,
         bio,
-        business_registration: businessReg || undefined,
+        // Sent empty too: the server clears it then, and keeps it when it is left out.
+        business_registration: businessReg,
       });
       if (!response.success) {
         showToast(response.error || t('errors.save_failed'), 'error');

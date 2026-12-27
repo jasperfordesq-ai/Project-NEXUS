@@ -472,6 +472,18 @@ describe('MarketplaceListingPage', () => {
     expect(screen.queryByText('listing.message_seller')).not.toBeInTheDocument();
   });
 
+  it('tells the owner why an item was not approved, with a way to correct it', async () => {
+    setupMocks({
+      is_own: true, user: { id: 10, name: 'Logged User' },
+      status: 'draft', moderation_status: 'rejected', moderation_reason: 'The photo shows a street address.',
+    });
+    const { MarketplaceListingPage } = await import('./MarketplaceListingPage');
+    render(<MarketplaceListingPage />);
+
+    expect(await screen.findByText(/The photo shows a street address\.|state_rejected_reason/)).toBeInTheDocument();
+    expect(document.querySelector('a[href$="/marketplace/42/edit"], a[href*="/edit"]')).toBeTruthy();
+  });
+
   it('escapes less-than characters in JSON-LD structured data', async () => {
     setupMocks({ title: '</script><script>alert(1)</script>' });
     const { MarketplaceListingPage } = await import('./MarketplaceListingPage');

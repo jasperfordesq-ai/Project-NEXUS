@@ -431,6 +431,8 @@ return [
     'marketplace' => [
         'low_stock' => 'Scorte in esaurimento per ":title" (:count rimanenti).',
         'restocked' => '":title" è di nuovo disponibile.',
+        'item_gone' => '":title" non è più disponibile, quindi la tua offerta è terminata.',
+        'item_gone_accepted' => 'Il venditore ha segnato «:title» come ceduto. Se non lo ha ricevuto, gli scriva.',
     ],
     'saved_search_default_name' => 'Ricerca salvata',
     'saved_search_alert_one' => '1 nuova inserzione corrisponde alla ricerca salvata ":search"',

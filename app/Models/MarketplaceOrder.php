@@ -114,6 +114,13 @@ class MarketplaceOrder extends Model
         return $this->hasMany(MarketplaceSellerRating::class, 'order_id');
     }
 
+    /** The collection time booked for this order, unless it was cancelled. */
+    public function pickupReservation(): HasOne
+    {
+        return $this->hasOne(MarketplacePickupReservation::class, 'order_id')
+            ->whereIn('status', ['reserved', 'picked_up']);
+    }
+
     public function dispute(): HasOne
     {
         return $this->hasOne(MarketplaceDispute::class, 'order_id');

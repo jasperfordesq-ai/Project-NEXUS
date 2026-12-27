@@ -470,7 +470,11 @@
     "empty_expired_description": "No tienes ningún anuncio expirado.",
     "views_count_aria_many": "{{count}} vistas",
     "views_count_aria_one": "{{count}} vistas",
-    "views_count_aria_other": "{{count}} vistas"
+    "views_count_aria_other": "{{count}} vistas",
+    "state_pending": "Pendiente de aprobación",
+    "state_rejected": "No aprobado",
+    "state_rejected_reason": "Motivo: {{reason}}",
+    "state_rejected_hint": "Edítalo y guárdalo para volver a enviarlo a aprobación."
   },
   "my_offers": {
     "page_title": "Mis Ofertas - Mercado & Freecycle",

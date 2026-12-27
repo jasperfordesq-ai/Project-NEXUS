@@ -16,6 +16,7 @@ use App\Models\MarketplaceOrder;
 use App\Models\MarketplaceSellerProfile;
 use App\Models\Notification;
 use App\Support\StripeCurrency;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Support\UserDisplayName;
@@ -28,6 +29,13 @@ use App\Support\UserDisplayName;
 class MarketplaceOfferService
 {
     private const ACCEPTED_CHECKOUT_TTL_DAYS = 2;
+
+    /**
+     * Where a notice about an offer sends each side. The phone reads `mode`, the
+     * accessible site reads `tab` and opens on received offers without one.
+     */
+    private const OFFERS_SENT = '/marketplace/offers?tab=sent';
+    private const OFFERS_RECEIVED = '/marketplace/offers?mode=received';
 
     /**
      * Create a new offer on a marketplace listing.
@@ -55,6 +63,9 @@ class MarketplaceOfferService
                     throw new \InvalidArgumentException(__('api.marketplace_listing_unavailable_for_purchase'));
                 }
                 self::assertListingOfferable($listing);
+                if ((string) $listing->price_type === 'free') {
+                    throw new \InvalidArgumentException(__('marketplace_notices.claim_instead_of_offer'));
+                }
 
                 $buyerBelongsToTenant = DB::table('users')
                     ->where('id', $buyerId)
@@ -127,7 +138,7 @@ class MarketplaceOfferService
                     'emails_misc.marketplace_offer.received_body',
                     ['title' => $listing->title, 'buyer' => $buyerName, 'amount' => $amount],
                     ['title' => $listing->title],
-                    '/marketplace/' . $listingId,
+                    self::OFFERS_RECEIVED,
                     'emails_misc.marketplace_offer.received_cta'
                 );
             } catch (\Throwable $e) {
@@ -140,7 +151,7 @@ class MarketplaceOfferService
                 $tenantId,
                 'api_controllers_3.marketplace_offer.received',
                 ['buyer' => self::userName($buyerId), 'amount' => self::formatOfferAmount((float) $offer->amount, (string) $offer->currency), 'title' => $listing->title],
-                '/marketplace/' . $listingId
+                self::OFFERS_RECEIVED
             );
 
             return $offer;
@@ -193,8 +204,8 @@ class MarketplaceOfferService
                     'emails_misc.marketplace_offer.accepted_body',
                     ['title' => $listing->title ?? '', 'amount' => $amount],
                     ['title' => $listing->title ?? ''],
-                    '/marketplace/orders',
-                    'emails_misc.marketplace_offer.accepted_cta'
+                    self::OFFERS_SENT,
+                    'marketplace_notices.complete_purchase'
                 );
             } catch (\Throwable $e) {
                 Log::warning('[MarketplaceOfferService] accept email failed: ' . $e->getMessage());
@@ -206,7 +217,7 @@ class MarketplaceOfferService
                 $tenantId,
                 'api_controllers_3.marketplace_offer.accepted',
                 ['title' => $listing->title ?? ''],
-                '/marketplace/orders'
+                self::OFFERS_SENT
             );
 
             return $offer;
@@ -322,7 +333,7 @@ class MarketplaceOfferService
                     'emails_misc.marketplace_offer.countered_body',
                     ['title' => $listing->title ?? '', 'amount' => $amount],
                     ['title' => $listing->title ?? ''],
-                    '/marketplace/my-offers',
+                    self::OFFERS_SENT,
                     'emails_misc.marketplace_offer.countered_cta'
                 );
             } catch (\Throwable $e) {
@@ -336,7 +347,7 @@ class MarketplaceOfferService
                 $tenantId,
                 'api_controllers_3.marketplace_offer.countered',
                 ['title' => $listing->title ?? '', 'amount' => $counterAmount],
-                '/marketplace/offers'
+                self::OFFERS_SENT
             );
 
             return $offer;
@@ -375,7 +386,7 @@ class MarketplaceOfferService
                 $tenantId,
                 'api_controllers_3.marketplace_offer.withdrawn',
                 ['buyer' => self::userName($buyerId), 'title' => $listing->title ?? ''],
-                '/marketplace/' . $offer->marketplace_listing_id
+                self::OFFERS_RECEIVED
             );
 
             return $offer;
@@ -450,8 +461,8 @@ class MarketplaceOfferService
                     'emails_misc.marketplace_offer.counter_accepted_body',
                     ['title' => $listing->title ?? '', 'amount' => $amount],
                     ['title' => $listing->title ?? ''],
-                    '/marketplace/orders',
-                    'emails_misc.marketplace_offer.counter_accepted_cta'
+                    self::OFFERS_RECEIVED,
+                    'marketplace_notices.see_offers'
                 );
             } catch (\Throwable $e) {
                 Log::warning('[MarketplaceOfferService] acceptCounter email failed: ' . $e->getMessage());
@@ -463,7 +474,7 @@ class MarketplaceOfferService
                 $tenantId,
                 'api_controllers_3.marketplace_offer.counter_accepted',
                 ['title' => $listing->title ?? ''],
-                '/marketplace/orders'
+                self::OFFERS_RECEIVED
             );
 
             return $offer;
@@ -485,7 +496,7 @@ class MarketplaceOfferService
             ->orderBy('id', 'desc')
             ->get();
 
-        return $offers->map(fn ($o) => self::formatOffer($o))->all();
+        return self::formatOffers($offers);
     }
 
     /**
@@ -512,7 +523,7 @@ class MarketplaceOfferService
         }
 
         return [
-            'items' => $offers->map(fn ($o) => self::formatOffer($o))->all(),
+            'items' => self::formatOffers($offers),
             'cursor' => $hasMore && $offers->isNotEmpty() ? base64_encode((string) $offers->last()->id) : null,
             'has_more' => $hasMore,
         ];
@@ -542,7 +553,7 @@ class MarketplaceOfferService
         }
 
         return [
-            'items' => $offers->map(fn ($o) => self::formatOffer($o))->all(),
+            'items' => self::formatOffers($offers),
             'cursor' => $hasMore && $offers->isNotEmpty() ? base64_encode((string) $offers->last()->id) : null,
             'has_more' => $hasMore,
         ];
@@ -566,6 +577,13 @@ class MarketplaceOfferService
             ->where('status', 'accepted')
             ->whereNotNull('expires_at')
             ->where('expires_at', '<=', now())
+            // Handed over in person: MarketplaceListingService::markGone() leaves no stock number.
+            ->whereNotExists(static fn ($gone) => $gone->selectRaw('1')
+                ->from('marketplace_listings')
+                ->whereColumn('marketplace_listings.id', 'marketplace_offers.marketplace_listing_id')
+                ->whereColumn('marketplace_listings.tenant_id', 'marketplace_offers.tenant_id')
+                ->where('marketplace_listings.status', 'sold')
+                ->whereNull('marketplace_listings.inventory_count'))
             ->orderBy('id')
             ->pluck('id');
 
@@ -904,6 +922,50 @@ class MarketplaceOfferService
     private static function assertOfferPreflightActionable(MarketplaceOffer $offer): void
     {
         self::assertOfferActionable($offer);
+    }
+
+    /**
+     * @param Collection<int, MarketplaceOffer> $offers
+     * @return list<array<string, mixed>>
+     */
+    private static function formatOffers(Collection $offers): array
+    {
+        $tenantId = (int) TenantContext::getId();
+        $accepted = $offers->where('status', 'accepted')->pluck('id')->all();
+        $orderIds = $accepted === [] ? [] : MarketplaceOrder::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('marketplace_offer_id', $accepted)
+            ->where('status', '!=', 'cancelled')
+            ->pluck('id', 'marketplace_offer_id')
+            ->all();
+        // The same terms MarketplaceOrderService::createFromOffer() holds the buyer to.
+        $payable = $accepted === [] ? [] : MarketplaceOffer::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('id', array_diff($accepted, array_keys($orderIds)))
+            ->where(static fn ($offer) => $offer->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->whereHas('listing', static fn ($listing) => $listing
+                ->whereIn('status', ['active', 'reserved'])
+                ->where('moderation_status', 'approved')
+                ->where(static fn ($live) => $live->whereNull('expires_at')->orWhere('expires_at', '>', now())))
+            ->pluck('id')
+            ->all();
+
+        // MarketplaceListingService::sellerAcceptsCards(), for the whole page at once.
+        $takesCards = $offers->isEmpty() || ! MarketplaceConfigurationService::stripeEnabled() ? [] : MarketplaceSellerProfile::query()
+            ->whereIn('user_id', $offers->pluck('seller_id')->unique())
+            ->whereNotNull('stripe_account_id')
+            ->where('stripe_account_id', '!=', '')
+            ->where('stripe_onboarding_complete', true)
+            ->pluck('user_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        return $offers->map(static fn (MarketplaceOffer $offer): array => self::formatOffer($offer) + [
+            // Null while nothing has been agreed: a page that marks an offer as accepted by itself must not read "no".
+            'can_pay' => $offer->status === 'accepted' ? in_array($offer->id, $payable, true) : null,
+            'seller_accepts_cards' => in_array((int) $offer->seller_id, $takesCards, true),
+            'order_id' => $orderIds[$offer->id] ?? null,
+        ])->values()->all();
     }
 
     private static function formatOffer(MarketplaceOffer $offer): array

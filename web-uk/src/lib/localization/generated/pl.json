@@ -6961,6 +6961,8 @@
                 "created_pending": "Twoje ogłoszenie zostało utworzone i przesłane do weryfikacji. Tylko Ty możesz je zobaczyć, dopóki moderator go nie zatwierdzi.",
                 "created": "Twoje ogłoszenie zostało opublikowane.",
                 "pending_review_notice": "To ogłoszenie oczekuje na weryfikację. Tylko Ty możesz je zobaczyć, dopóki moderator go nie zatwierdzi.",
+                "rejected_notice": "To ogłoszenie nie zostało zatwierdzone, więc tylko Ty możesz je zobaczyć. Edytuj je i zapisz, aby ponownie wysłać do weryfikacji.",
+                "rejected_reason": "Powód: :reason",
                 "error_update": "Przepraszamy, nie można zapisać zmian. Spróbuj ponownie.",
                 "error_suspended": "Twoje konto sprzedawcy zostało zawieszone, więc nie możesz tworzyć nowych ogłoszeń."
             },

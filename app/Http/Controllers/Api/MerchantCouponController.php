@@ -36,15 +36,15 @@ class MerchantCouponController extends BaseApiController
     public function index(): JsonResponse
     {
         $this->ensureFeature();
-        $this->requireAuth();
+        $userId = $this->requireAuth();
         $this->rateLimit('coupon_index', 30, 60);
 
         $sellerId = request()->query('seller_id');
         $sellerId = $sellerId !== null ? (int) $sellerId : null;
 
-        $coupons = MerchantCouponService::listForMember($sellerId);
+        $coupons = MerchantCouponService::listForMember($userId, $sellerId);
         return $this->respondWithData([
-            'items' => array_map([MerchantCouponService::class, 'format'], $coupons),
+            'items' => MerchantCouponService::formatForMember($coupons, $userId),
         ]);
     }
 
@@ -54,14 +54,11 @@ class MerchantCouponController extends BaseApiController
     public function show(int $id): JsonResponse
     {
         $this->ensureFeature();
-        $this->requireAuth();
+        $userId = $this->requireAuth();
 
-        $tenantId = TenantContext::getId();
-        $coupon = MerchantCoupon::where('id', $id)
-            ->where('tenant_id', $tenantId)
-            ->first();
+        $coupon = MerchantCouponService::findForMember($id, $userId);
         if (!$coupon) {
-            return $this->respondWithError('NOT_FOUND', 'Coupon not found.', null, 404);
+            return $this->respondWithError('NOT_FOUND', __('api.marketplace_coupon_not_found'), null, 404);
         }
         return $this->respondWithData(MerchantCouponService::format($coupon));
     }
@@ -102,6 +99,8 @@ class MerchantCouponController extends BaseApiController
                 'redemption_id' => $redemption->id,
                 'coupon_id' => $redemption->coupon_id,
                 'redeemed_at' => $redemption->redeemed_at?->toIso8601String(),
+                // The seller gives the discount at the till, so says what it is and what it is for.
+                'coupon' => MerchantCouponService::format(MerchantCoupon::findOrFail($redemption->coupon_id)),
             ]);
         } catch (\InvalidArgumentException $e) {
             return $this->respondWithError('VALIDATION_ERROR', $e->getMessage(), null, 422);

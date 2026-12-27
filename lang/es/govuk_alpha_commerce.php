@@ -139,6 +139,8 @@ return [
         'created_pending' => 'Tu anuncio se ha creado y se ha enviado para revisión. Solo tú puedes verlo hasta que un moderador lo apruebe.',
         'created' => 'Su anuncio ha sido publicado.',
         'pending_review_notice' => 'Este anuncio está pendiente de revisión. Solo tú puedes verlo hasta que un moderador lo apruebe.',
+        'rejected_notice' => 'Este anuncio no se ha aprobado, así que solo tú puedes verlo. Edítalo y guárdalo para volver a enviarlo a revisión.',
+        'rejected_reason' => 'Motivo: :reason',
         'error_update' => 'Lo sentimos, sus cambios no se pudieron guardar. Por favor inténtalo de nuevo.',
         'error_suspended' => 'Tu cuenta de vendedor está suspendida, por lo que no puedes crear nuevos anuncios.',
     ],

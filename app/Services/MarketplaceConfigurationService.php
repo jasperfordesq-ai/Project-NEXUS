@@ -196,6 +196,27 @@ class MarketplaceConfigurationService
         return (bool) self::get(self::CONFIG_PROMOTIONS_ENABLED, false);
     }
 
+    /**
+     * What a member's app needs to know about this community's marketplace.
+     * On and off only: no fees, prices or limits on anybody's account.
+     *
+     * @return array{card_payments: bool, free_items: bool, shipping: bool, community_delivery: bool, business_sellers: bool, hybrid_pricing: bool, promotions: bool, moderation: bool, max_images: int}
+     */
+    public static function memberSettings(): array
+    {
+        return [
+            'card_payments' => self::stripeEnabled(),
+            'free_items' => self::allowFreeItems(),
+            'shipping' => self::allowShipping(),
+            'community_delivery' => self::allowCommunityDelivery(),
+            'business_sellers' => self::allowBusinessSellers(),
+            'hybrid_pricing' => self::allowHybridPricing(),
+            'promotions' => self::promotionsEnabled(),
+            'moderation' => self::moderationEnabled(),
+            'max_images' => self::maxImages(),
+        ];
+    }
+
     // =========================================================================
     // Internal helpers
     // =========================================================================

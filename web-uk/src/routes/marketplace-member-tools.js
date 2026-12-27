@@ -1348,6 +1348,23 @@ function flag(value) {
   return value === true || value === 1 || value === '1';
 }
 
+// Notices and emails use the main website's addresses for these pages.
+router.get('/my-offers', (req, res) => {
+  redirectTo(res, req.query.tab === 'sent' ? '/marketplace/offers?tab=sent' : '/marketplace/offers');
+});
+router.get('/me/pickups', (req, res) => redirectTo(res, '/marketplace/pickups'));
+router.get('/orders/sales', (req, res) => redirectTo(res, '/marketplace/sales'));
+router.get('/orders/:id(\\d+)', asyncRoute(async (req, res) => {
+  const token = requireToken(req, res);
+  if (!token) return undefined;
+  try {
+    const row = dataFrom(await callMarketplaceApi(token, 'GET', `/orders/${encodeURIComponent(Number(req.params.id))}`));
+    return redirectTo(res, row?.viewer_role === 'seller' ? '/marketplace/sales' : '/marketplace/orders');
+  } catch (error) {
+    return renderToolError(error, res);
+  }
+}));
+
 router.get('/seller/onboard', (req, res) => {
   if (trimmed(req.query.refresh) === '1') return redirectTo(res, '/marketplace/payouts?status=refresh');
   if (trimmed(req.query.complete) === '1' || trimmed(req.query.return) === '1') {

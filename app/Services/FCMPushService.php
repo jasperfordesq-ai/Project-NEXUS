@@ -773,7 +773,7 @@ class FCMPushService
         }
 
         $path = '/' . ltrim(rawurldecode((string) ($parts['path'] ?? '')), '/');
-        foreach (['/admin', '/admin-legacy', '/broker', '/super-admin', '/platform-team', '/support-actions/confirm', '/password/reset', '/marketplace/reports'] as $blockedPrefix) {
+        foreach (['/admin', '/admin-legacy', '/broker', '/super-admin', '/platform-team', '/support-actions/confirm', '/password/reset'] as $blockedPrefix) {
             if ($path === $blockedPrefix || str_starts_with($path, $blockedPrefix . '/')) {
                 return '/notifications';
             }

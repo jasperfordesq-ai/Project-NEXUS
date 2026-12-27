@@ -506,6 +506,8 @@ return [
     'marketplace' => [
         'low_stock' => 'Low stock for ":title" (:count remaining).',
         'restocked' => '":title" is back in stock.',
+        'item_gone' => '":title" has gone, so your offer has ended.',
+        'item_gone_accepted' => 'The seller has marked “:title” as gone. If you have not received it, message them.',
     ],
 
     // Digest period words (interpolated into match_digest_content)

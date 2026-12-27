@@ -69,6 +69,9 @@
     <div class="nexus-alpha-card-list">
       {% for item in listings %}
         {% include "marketplace/_listing-card.njk" %}
+        {% if item.isRejected %}
+          {% include "marketplace/_rejected-notice.njk" %}
+        {% endif %}
         <div class="nexus-alpha-actions govuk-!-margin-bottom-6">
           <a class="govuk-link govuk-!-margin-right-3" href="{{ urlFor('/marketplace/' + (item.id | string)) }}">{{ t("govuk_alpha_commerce.my_listings.action_view") }}<span class="govuk-visually-hidden"> — {{ item.title }}</span></a>
           <a class="govuk-link govuk-!-margin-right-3" href="{{ urlFor('/marketplace/' + (item.id | string) + '/edit') }}">{{ t("govuk_alpha_commerce.my_listings.action_edit") }}<span class="govuk-visually-hidden"> — {{ item.title }}</span></a>

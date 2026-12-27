@@ -513,6 +513,23 @@ export function MyListingsPage() {
                       );
                     })()}
 
+                    {listing.moderation_status === 'pending' && activeTab === 'active' && (
+                      <p className="mt-2 text-xs font-semibold text-muted">{t('my_listings.state_pending')}</p>
+                    )}
+                    {listing.moderation_status === 'rejected' && (
+                      <div className="mt-2 space-y-1 text-xs">
+                        <p className="font-semibold text-danger-soft-foreground">{t('my_listings.state_rejected')}</p>
+                        {listing.moderation_reason && (
+                          <p className="break-words text-foreground">
+                            {t('my_listings.state_rejected_reason', { reason: listing.moderation_reason })}
+                          </p>
+                        )}
+                        {activeTab === 'draft' && (
+                          <p className="text-muted">{t('my_listings.state_rejected_hint')}</p>
+                        )}
+                      </div>
+                    )}
+
                     {/* Actions */}
                     <div className="flex flex-wrap gap-2 mt-3">
                       <Button

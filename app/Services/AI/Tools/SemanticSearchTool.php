@@ -228,7 +228,7 @@ class SemanticSearchTool extends AbstractTool
                 break;
 
             case 'marketplace':
-                \App\Services\MarketplaceListingService::applyPublicVisibility($query);
+                \App\Services\MarketplaceListingService::applyPublicVisibility($query, $userId);
                 break;
 
             case 'kb_article':

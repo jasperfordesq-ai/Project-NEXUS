@@ -171,4 +171,28 @@ class MarketplaceCommunityDeliveryController extends BaseApiController
             return $this->respondWithError('DELIVERY_CONFIRM_ERROR', $e->getMessage(), null, 400);
         }
     }
+
+    /**
+     * PUT /v2/marketplace/orders/{orderId}/delivery-offers/{delivererId}/cancel
+     *
+     * The helper takes their offer back, or the buyer chooses somebody else.
+     */
+    public function cancel(Request $request, int $orderId, int $delivererId): JsonResponse
+    {
+        $this->ensureFeature();
+
+        $userId = $request->user()?->id;
+        if (!$userId) {
+            return $this->respondWithError('UNAUTHORIZED', __('api_controllers_2.marketplace_delivery.auth_required'), null, 401);
+        }
+
+        try {
+            MarketplaceCommunityDeliveryService::cancelDeliveryOffer($orderId, $delivererId, (int) $userId);
+            return $this->respondWithData(['status' => 'cancelled']);
+        } catch (AuthorizationException $e) {
+            return $this->respondWithError('FORBIDDEN', $e->getMessage(), null, 403);
+        } catch (\RuntimeException $e) {
+            return $this->respondWithError('DELIVERY_CANCEL_ERROR', $e->getMessage(), null, 400);
+        }
+    }
 }

@@ -431,6 +431,8 @@ return [
     'marketplace' => [
         'low_stock' => 'Geringer Lagerbestand für ":title" (:count verbleibend).',
         'restocked' => '":title" ist wieder auf Lager.',
+        'item_gone' => '„:title“ ist weg, daher ist dein Gebot beendet.',
+        'item_gone_accepted' => 'Der Verkäufer hat „:title“ als vergeben markiert. Wenn Sie den Artikel nicht erhalten haben, schreiben Sie ihm.',
     ],
     'saved_search_default_name' => 'Gespeicherte Suche',
     'saved_search_alert_one' => '1 neuer Eintrag entspricht Ihrer gespeicherten Suche „:search“',

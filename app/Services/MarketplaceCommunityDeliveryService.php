@@ -7,13 +7,17 @@
 namespace App\Services;
 
 use App\Core\TenantContext;
+use App\Core\EmailTemplateBuilder;
 use App\Events\TransactionCompleted;
+use App\I18n\LocaleContext;
+use App\Models\Notification;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\MarketplaceOrder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Support\Names\RecipientName;
 use App\Support\UserDisplayName;
 
 /**
@@ -56,7 +60,32 @@ class MarketplaceCommunityDeliveryService
             ->where('buyer_id', '!=', $userId)
             ->where('seller_id', '!=', $userId)
             ->whereHas('listing', fn ($listing) => $listing->where('delivery_method', 'community_delivery'))
+            // Somebody else is already bringing it.
+            ->whereNotExists(static function ($taken) use ($userId): void {
+                $taken->selectRaw('1')
+                    ->from('marketplace_delivery_offers')
+                    ->whereColumn('marketplace_delivery_offers.order_id', 'marketplace_orders.id')
+                    ->whereColumn('marketplace_delivery_offers.tenant_id', 'marketplace_orders.tenant_id')
+                    ->where('marketplace_delivery_offers.deliverer_id', '!=', $userId)
+                    ->whereIn('marketplace_delivery_offers.status', ['accepted', 'completed']);
+            })
             ->orderByDesc('id');
+        // A delivery brings the member to both people's doors. One they have already
+        // offered to make stays, because this list is where they can take it back.
+        $query->where(static function ($visible) use ($userId): void {
+            $visible->whereExists(static function ($mine) use ($userId): void {
+                $mine->selectRaw('1')
+                    ->from('marketplace_delivery_offers')
+                    ->whereColumn('marketplace_delivery_offers.order_id', 'marketplace_orders.id')
+                    ->whereColumn('marketplace_delivery_offers.tenant_id', 'marketplace_orders.tenant_id')
+                    ->where('marketplace_delivery_offers.deliverer_id', $userId)
+                    ->whereIn('marketplace_delivery_offers.status', ['pending', 'accepted']);
+            })->orWhere(static function ($unblocked) use ($userId): void {
+                foreach (['marketplace_orders.buyer_id', 'marketplace_orders.seller_id'] as $party) {
+                    BlockUserService::applyBilateralExclusion($unblocked, (int) TenantContext::getId(), $userId, $party);
+                }
+            });
+        });
 
         if ($cursor) {
             $decoded = base64_decode($cursor, true);
@@ -209,7 +238,8 @@ class MarketplaceCommunityDeliveryService
                 ->first();
             if (! $lockedOrder
                 || ! in_array($lockedOrder->status, ['paid', 'shipped'], true)
-                || ($lockedOrder->shipping_method ?? null) !== 'community_delivery') {
+                || ($lockedOrder->shipping_method ?? null) !== 'community_delivery'
+                || self::hasChosenHelper($orderId, $tenantId)) {
                 throw new \RuntimeException(__('api.marketplace_delivery_order_unavailable'));
             }
             $duplicate = DB::table('marketplace_delivery_offers')
@@ -234,6 +264,15 @@ class MarketplaceCommunityDeliveryService
                 'updated_at' => now(),
             ]);
         });
+
+        self::tell(
+            'delivery_offered',
+            (int) $order->buyer_id,
+            $delivererId,
+            (string) $listing->title,
+            '/marketplace/orders/' . $orderId,
+            $timeCredits,
+        );
 
         return self::formatOffer(
             DB::table('marketplace_delivery_offers')->where('id', $offerId)->where('tenant_id', TenantContext::getId())->first()
@@ -290,6 +329,10 @@ class MarketplaceCommunityDeliveryService
                 || $lockedOrder->shipping_method !== 'community_delivery') {
                 throw new \RuntimeException(__('api.marketplace_delivery_order_unavailable'));
             }
+            // Each chosen helper is paid from the buyer's credits, so there is only ever one.
+            if (self::hasChosenHelper($orderId, $tenantId)) {
+                throw new \RuntimeException(__('api.marketplace_delivery_offer_unavailable'));
+            }
 
             $accepted = DB::table('marketplace_delivery_offers')
                 ->where('id', $offer->id)
@@ -322,6 +365,173 @@ class MarketplaceCommunityDeliveryService
             'actor_id' => $actorId,
             'time_credits' => $offer->time_credits,
         ]);
+
+        self::tell(
+            'delivery_accepted',
+            $delivererId,
+            (int) $order->buyer_id,
+            (string) DB::table('marketplace_listings')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $order->marketplace_listing_id)
+                ->value('title'),
+            // Only the phone has a page for this. The websites open the marketplace.
+            '/marketplace?view=deliveries',
+            (float) $offer->time_credits,
+        );
+    }
+
+    /**
+     * Take a delivery offer back: the helper their own, or the buyer the helper
+     * they had chosen. The order then takes offers again.
+     *
+     * No contact check: stopping must stay possible after a block.
+     *
+     * @throws AuthorizationException If the actor is neither the buyer nor this helper
+     * @throws \RuntimeException If there is no open offer, or it has been delivered
+     */
+    public static function cancelDeliveryOffer(int $orderId, int $delivererId, int $actorId): void
+    {
+        $tenantId = TenantContext::getId();
+        $byHelper = $actorId === $delivererId;
+        $order = $byHelper
+            ? DB::table('marketplace_orders')->where('id', $orderId)->where('tenant_id', $tenantId)->first()
+            : self::requireOrderBuyer($orderId, $tenantId, $actorId);
+        if (! $order) {
+            throw new \RuntimeException(__('api.marketplace_delivery_order_not_found'));
+        }
+
+        $offer = DB::transaction(function () use ($orderId, $delivererId, $tenantId, $byHelper): object {
+            // The same lock as accepting and confirming, so a delivery being paid cannot be taken back.
+            $lockedOrder = DB::table('marketplace_orders')
+                ->where('id', $orderId)
+                ->where('tenant_id', $tenantId)
+                ->lockForUpdate()
+                ->first();
+            // Once it has been delivered the helper has done the work, and nobody could take their place.
+            if (! $byHelper && ! in_array($lockedOrder?->status, ['paid', 'shipped'], true)) {
+                throw new \RuntimeException(__('api.marketplace_delivery_order_unavailable'));
+            }
+            $offer = DB::table('marketplace_delivery_offers')
+                ->where('order_id', $orderId)
+                ->where('deliverer_id', $delivererId)
+                ->where('tenant_id', $tenantId)
+                ->whereIn('status', $byHelper ? ['pending', 'accepted'] : ['accepted'])
+                ->lockForUpdate()
+                ->first();
+            if (! $offer) {
+                throw new \RuntimeException(__('api.marketplace_delivery_offer_unavailable'));
+            }
+            DB::table('marketplace_delivery_offers')
+                ->where('id', $offer->id)
+                ->where('tenant_id', $tenantId)
+                ->update(['status' => 'cancelled', 'updated_at' => now()]);
+
+            return $offer;
+        });
+
+        // An offer nobody had chosen yet is simply gone from the buyer's list.
+        if ($offer->status !== 'accepted') {
+            return;
+        }
+        self::tell(
+            $byHelper ? 'delivery_withdrawn' : 'delivery_cancelled',
+            $byHelper ? (int) $order->buyer_id : $delivererId,
+            $actorId,
+            (string) DB::table('marketplace_listings')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $order->marketplace_listing_id)
+                ->value('title'),
+            $byHelper ? '/marketplace/orders/' . $orderId : '/marketplace?view=deliveries',
+            (float) $offer->time_credits,
+        );
+    }
+
+    /** Call inside a transaction that holds the order row, or two requests can both be told no. */
+    private static function hasChosenHelper(int $orderId, int $tenantId): bool
+    {
+        return DB::table('marketplace_delivery_offers')
+            ->where('tenant_id', $tenantId)
+            ->where('order_id', $orderId)
+            ->whereIn('status', ['accepted', 'completed'])
+            ->exists();
+    }
+
+    /**
+     * Tell one person about a delivery offer, in the app and by email, in their
+     * own language. The offer is already saved, so a notice that cannot be sent
+     * is logged and does not undo it.
+     */
+    private static function tell(
+        string $wording,
+        int $recipientId,
+        int $otherId,
+        string $title,
+        string $link,
+        float $timeCredits,
+    ): void {
+        $tenantId = (int) TenantContext::getId();
+        try {
+            $recipient = DB::table('users')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $recipientId)
+                ->first(['id', 'email', 'first_name', 'preferred_language']);
+            if (! $recipient) {
+                return;
+            }
+
+            LocaleContext::withLocale($recipient, static function () use (
+                $wording,
+                $recipient,
+                $otherId,
+                $title,
+                $link,
+                $timeCredits,
+                $tenantId,
+            ): void {
+                $params = [
+                    'name' => RecipientName::of($otherId, null) ?: __('emails.common.fallback_member_name'),
+                    'title' => $title,
+                    'credits' => rtrim(rtrim(number_format($timeCredits, 2, '.', ''), '0'), '.'),
+                ];
+                Notification::createNotification(
+                    (int) $recipient->id,
+                    __("marketplace_notices.{$wording}.bell", $params),
+                    $link,
+                    'marketplace_order',
+                    false,
+                    $tenantId,
+                );
+
+                if (empty($recipient->email)) {
+                    return;
+                }
+                $subject = __("marketplace_notices.{$wording}.subject", $params);
+                $html = EmailTemplateBuilder::make()
+                    ->title($subject)
+                    ->greeting($recipient->first_name ?: __('emails.common.fallback_name'))
+                    ->paragraph(__("marketplace_notices.{$wording}.body", array_map(
+                        static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8'),
+                        $params,
+                    )))
+                    ->button(
+                        __('marketplace_notices.see_details'),
+                        TenantContext::getFrontendUrl() . TenantContext::getSlugPrefix() . $link,
+                    )
+                    ->render();
+                if (! EmailDispatchService::sendRaw($recipient->email, $subject, $html, null, null, null, 'marketplace_order', ['tenant_id' => $tenantId])) {
+                    Log::warning('[MarketplaceCommunityDeliveryService] email not sent', [
+                        'user_id' => $recipient->id,
+                        'notice' => $wording,
+                    ]);
+                }
+            });
+        } catch (\Throwable $exception) {
+            Log::error('[MarketplaceCommunityDeliveryService] notice failed', [
+                'user_id' => $recipientId,
+                'notice' => $wording,
+                'error' => $exception->getMessage(),
+            ]);
+        }
     }
 
     /**

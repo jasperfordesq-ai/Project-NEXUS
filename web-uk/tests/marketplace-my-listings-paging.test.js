@@ -130,4 +130,17 @@ describe('My listings paging (27 Oct 2026)', () => {
     expect(res.text).toContain(`>${activeLabel}</a>`);
     expect(res.text).not.toContain(`${activeLabel} (1)`);
   });
+
+  it('tells the seller that a listing was not approved, why, and what to do', async () => {
+    routeApi([[['GET', /^\/listings\?/], {
+      data: [
+        { id: 8, title: 'Bench', status: 'draft', price: 3, price_type: 'fixed', moderation_status: 'rejected', moderation_reason: 'Please add a <photo>.' },
+        { id: 9, title: 'Shelf', status: 'draft', price: 3, price_type: 'fixed', moderation_status: 'approved' }
+      ],
+      meta: { has_more: false }
+    }]]);
+    const res = await request(createApp()).get('/marketplace/mine?tab=draft');
+    expect(res.text.split(t('govuk_alpha_commerce.listing_form.rejected_notice'))).toHaveLength(2);
+    expect(res.text).toContain('Reason: Please add a &lt;photo&gt;.');
+  });
 });

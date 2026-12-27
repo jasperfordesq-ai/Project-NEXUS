@@ -139,6 +139,8 @@ return [
         'created_pending' => 'Ihr Inserat wurde erstellt und zur Prüfung eingereicht. Nur Sie können es sehen, bis die Moderation es genehmigt.',
         'created' => 'Ihr Inserat wurde veröffentlicht.',
         'pending_review_notice' => 'Dieses Inserat wartet auf die Prüfung. Nur Sie können es sehen, bis die Moderation es genehmigt.',
+        'rejected_notice' => 'Dieses Inserat wurde nicht freigegeben, daher können nur Sie es sehen. Bearbeiten und speichern Sie es, um es erneut zur Prüfung zu senden.',
+        'rejected_reason' => 'Grund: :reason',
         'error_update' => 'Leider konnten Ihre Änderungen nicht gespeichert werden. Bitte versuchen Sie es erneut.',
         'error_suspended' => 'Ihr Verkäuferkonto ist gesperrt, sodass Sie keine neuen Inserate erstellen können.',
     ],

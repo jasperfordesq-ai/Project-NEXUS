@@ -91,7 +91,7 @@ class MarketplaceSellerServiceTest extends TestCase
         }
     }
 
-    public function test_public_profile_never_falls_back_to_member_account_name(): void
+    public function test_a_private_seller_without_a_shop_name_is_shown_by_first_name(): void
     {
         $tenantId = TenantContext::getId();
         $user = User::factory()->forTenant($tenantId)->create([
@@ -112,7 +112,6 @@ class MarketplaceSellerServiceTest extends TestCase
 
         TenantContext::reset();
         TenantContext::setById($tenantId);
-        $this->assertNull(MarketplaceSellerService::getPublicProfile($profileId));
         // E-122: what other members see of a private seller is the first name.
         $this->assertSame(
             'Private',

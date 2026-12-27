@@ -1497,6 +1497,7 @@ Route::delete('/v2/marketplace/listings/{id}/images/{imageId}', [\App\Http\Contr
 Route::post('/v2/marketplace/listings/{id}/video', [\App\Http\Controllers\Api\MarketplaceListingController::class, 'uploadVideo'])->middleware('throttle:nexus-route-10-per-1m');
 Route::delete('/v2/marketplace/listings/{id}/video', [\App\Http\Controllers\Api\MarketplaceListingController::class, 'deleteVideo']);
 Route::post('/v2/marketplace/listings/{id}/renew', [\App\Http\Controllers\Api\MarketplaceListingController::class, 'renew']);
+Route::post('/v2/marketplace/listings/{id}/mark-gone', [\App\Http\Controllers\Api\MarketplaceListingController::class, 'markGone']);
 Route::get('/v2/marketplace/listings/{id}/analytics', [\App\Http\Controllers\Api\MarketplaceListingController::class, 'analytics']);
 Route::post('/v2/marketplace/listings/generate-description', [\App\Http\Controllers\Api\MarketplaceListingController::class, 'generateDescription']);
 
@@ -1572,6 +1573,7 @@ Route::post('/v2/marketplace/orders/{orderId}/delivery-offers', [\App\Http\Contr
 Route::get('/v2/marketplace/orders/{orderId}/delivery-offers', [\App\Http\Controllers\Api\MarketplaceCommunityDeliveryController::class, 'index']);
 Route::put('/v2/marketplace/orders/{orderId}/delivery-offers/{delivererId}/accept', [\App\Http\Controllers\Api\MarketplaceCommunityDeliveryController::class, 'accept']);
 Route::put('/v2/marketplace/orders/{orderId}/delivery-offers/{delivererId}/confirm', [\App\Http\Controllers\Api\MarketplaceCommunityDeliveryController::class, 'confirm']);
+Route::put('/v2/marketplace/orders/{orderId}/delivery-offers/{delivererId}/cancel', [\App\Http\Controllers\Api\MarketplaceCommunityDeliveryController::class, 'cancel']);
 
 // Marketplace AI — Auto-reply for sellers (MKT32)
 Route::post('/v2/marketplace/listings/{id}/auto-reply', [\App\Http\Controllers\Api\MarketplaceAiController::class, 'autoReply']);
@@ -1628,6 +1630,7 @@ Route::get('/v2/marketplace/seller/pickup-slots', [\App\Http\Controllers\Api\Mar
 Route::post('/v2/marketplace/seller/pickup-slots', [\App\Http\Controllers\Api\MarketplacePickupSlotController::class, 'slotsStore']);
 Route::put('/v2/marketplace/seller/pickup-slots/{id}', [\App\Http\Controllers\Api\MarketplacePickupSlotController::class, 'slotsUpdate']);
 Route::delete('/v2/marketplace/seller/pickup-slots/{id}', [\App\Http\Controllers\Api\MarketplacePickupSlotController::class, 'slotsDestroy']);
+Route::get('/v2/marketplace/seller/pickup-bookings', [\App\Http\Controllers\Api\MarketplacePickupSlotController::class, 'sellerBookings']);
 Route::post('/v2/marketplace/seller/pickup-scan', [\App\Http\Controllers\Api\MarketplacePickupSlotController::class, 'scanQr']);
 Route::post('/v2/marketplace/orders/{id}/pickup-reservation', [\App\Http\Controllers\Api\MarketplacePickupSlotController::class, 'reserve']);
 Route::get('/v2/marketplace/me/pickups', [\App\Http\Controllers\Api\MarketplacePickupSlotController::class, 'myReservations']);
@@ -1779,6 +1782,7 @@ Route::get('/v2/podcasts/{showSlug}/{episodeSlug}', [\App\Http\Controllers\Api\P
 // ============================================
 // Marketplace Module — authenticated content routes
 // ============================================
+Route::get('/v2/marketplace/settings', [\App\Http\Controllers\Api\MarketplaceListingController::class, 'settings']);
 Route::get('/v2/marketplace/listings', [\App\Http\Controllers\Api\MarketplaceListingController::class, 'index']);
 Route::get('/v2/marketplace/listings/nearby', [\App\Http\Controllers\Api\MarketplaceListingController::class, 'nearby']);
 Route::get('/v2/marketplace/listings/featured', [\App\Http\Controllers\Api\MarketplaceListingController::class, 'featured']);
@@ -1790,6 +1794,7 @@ Route::get('/v2/marketplace/categories/{slug}/listings', [\App\Http\Controllers\
 Route::get('/v2/marketplace/categories/{id}/template', [\App\Http\Controllers\Api\MarketplaceListingController::class, 'categoryTemplate']);
 Route::get('/v2/marketplace/sellers/{id}', [\App\Http\Controllers\Api\MarketplaceSellerController::class, 'show']);
 Route::get('/v2/marketplace/sellers/{id}/listings', [\App\Http\Controllers\Api\MarketplaceSellerController::class, 'listings']);
+Route::get('/v2/marketplace/sellers/{id}/ratings', [\App\Http\Controllers\Api\MarketplaceSellerController::class, 'ratings']);
 Route::get('/v2/marketplace/sellers/{id}/shipping-options', [\App\Http\Controllers\Api\MarketplaceSellerController::class, 'shippingOptionsForSeller']);
 Route::get('/v2/marketplace/listings/{id}/pickup-slots', [\App\Http\Controllers\Api\MarketplacePickupSlotController::class, 'listForListing']);
 });

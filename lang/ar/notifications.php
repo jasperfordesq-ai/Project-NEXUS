@@ -431,6 +431,8 @@ return [
     'marketplace' => [
         'low_stock' => 'مخزون منخفض لـ ":title" (المتبقي :count).',
         'restocked' => '":title" متوفر في المخزون من جديد.',
+        'item_gone' => 'لم يعد ":title" متوفرًا، لذا انتهى عرضك.',
+        'item_gone_accepted' => 'وضع البائع على «:title» علامة تفيد بأنه لم يعد متاحًا. إذا لم تستلمه، فراسله.',
     ],
     'saved_search_default_name' => 'البحث المحفوظ',
     'saved_search_alert_one' => 'قائمة جديدة واحدة تطابق بحثك المحفوظ ":search"',

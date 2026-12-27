@@ -126,6 +126,9 @@ class MarketplaceListingController extends BaseApiController
      *
      * Supports filtering by category, price range, condition, seller type,
      * delivery method, posted date, and text search. Cursor-paginated.
+     * A word search is best match first unless a `sort` is sent; `price_type`,
+     * `condition` and (own items) `status` take one value or a comma list; the
+     * first page carries `meta.total_items`.
      */
     public function index(): JsonResponse
     {
@@ -138,6 +141,7 @@ class MarketplaceListingController extends BaseApiController
         $filters = [
             'limit'           => $limit,
             'current_user_id' => $userId,
+            'with_total'      => true,
         ];
 
         if ($this->query('q')) {
@@ -185,6 +189,9 @@ class MarketplaceListingController extends BaseApiController
         if ($this->query('status')) {
             $filters['status'] = $this->query('status');
         }
+        if ($this->query('moderation_status')) {
+            $filters['moderation_status'] = $this->query('moderation_status');
+        }
         // Only allow user_id filter when it matches the authenticated user (own listings)
         if ($this->query('user_id') && $userId && (int) $this->query('user_id') === $userId) {
             $filters['user_id'] = $userId;
@@ -196,7 +203,8 @@ class MarketplaceListingController extends BaseApiController
             $this->augmentPublicMarketplaceListings($result['items']),
             $result['cursor'],
             $limit,
-            $result['has_more']
+            $result['has_more'],
+            $result['total'] !== null ? ['total_items' => $result['total']] : []
         );
     }
 
@@ -381,6 +389,7 @@ class MarketplaceListingController extends BaseApiController
 
         $imageAltTexts = $data['image_alt_texts'] ?? null;
         unset($data['image_alt_texts']);
+        $wasWaiting = $this->isWaitingForApproval($listing);
 
         try {
             DB::transaction(static function () use ($listing, $data, $imageAltTexts): void {
@@ -410,7 +419,26 @@ class MarketplaceListingController extends BaseApiController
 
         $detail = MarketplaceListingService::getByIdForOwner($id, $userId);
 
-        return $this->respondWithData($detail);
+        return $this->respondWithData($detail, $this->approvalNotice($listing, $wasWaiting));
+    }
+
+    /** Would be on show, but a moderator has not looked at it yet. */
+    private function isWaitingForApproval(MarketplaceListing $listing): bool
+    {
+        return $listing->status === 'active' && $listing->moderation_status === 'pending';
+    }
+
+    /**
+     * `meta.notice` for a change that has just put the item in the approval
+     * queue, so the seller is told why nobody else can see it.
+     *
+     * @return array{notice: string}|null
+     */
+    private function approvalNotice(MarketplaceListing $listing, bool $wasWaiting): ?array
+    {
+        return ! $wasWaiting && $this->isWaitingForApproval($listing)
+            ? ['notice' => __('emails_misc.marketplace.listing_pending_notice')]
+            : null;
     }
 
     /**
@@ -623,6 +651,7 @@ class MarketplaceListingController extends BaseApiController
             return $this->respondWithError('UPLOAD_FAILED', __('api_controllers_2.marketplace_listing.no_valid_images'), null, 422);
         }
 
+        $wasWaiting = $this->isWaitingForApproval($listing);
         MarketplaceListingService::addImages($listing, $uploadedImages);
         $this->refreshListingSnapshots($listing);
 
@@ -638,7 +667,7 @@ class MarketplaceListingController extends BaseApiController
             'sort_order'    => $img->sort_order,
         ])->all();
 
-        return $this->respondWithData($images, null, 201);
+        return $this->respondWithData($images, $this->approvalNotice($listing, $wasWaiting), 201);
     }
 
     /**
@@ -773,6 +802,7 @@ class MarketplaceListingController extends BaseApiController
         $path = $file->storeAs($dir, $filename, 'public');
         $url = '/storage/' . $path;
 
+        $wasWaiting = $this->isWaitingForApproval($listing);
         $previousUrl = $listing->video_url;
         $listing->update(['video_url' => $url]);
         // The replaced video must not stay reachable at its old address.
@@ -781,7 +811,7 @@ class MarketplaceListingController extends BaseApiController
         }
         MarketplaceListingService::markPendingForModeration($listing);
 
-        return $this->respondWithData(['video_url' => $url], null, 201);
+        return $this->respondWithData(['video_url' => $url], $this->approvalNotice($listing, $wasWaiting), 201);
     }
 
     /**
@@ -827,6 +857,7 @@ class MarketplaceListingController extends BaseApiController
         $this->ensureOwner($listing, $userId);
 
         $days = $this->inputInt('duration_days', 30, 1, 90);
+        $wasWaiting = $this->isWaitingForApproval($listing);
 
         try {
             $updated = MarketplaceListingService::renew($listing, $days);
@@ -840,7 +871,35 @@ class MarketplaceListingController extends BaseApiController
         }
         $detail = MarketplaceListingService::getByIdForOwner($updated->id, $userId);
 
-        return $this->respondWithData($detail);
+        return $this->respondWithData($detail, $this->approvalNotice($updated, $wasWaiting));
+    }
+
+    /**
+     * POST /v2/marketplace/listings/{id}/mark-gone — The item was given away or
+     * sold in person. Owner-only; ends it as sold.
+     */
+    public function markGone(int $id): JsonResponse
+    {
+        $this->ensureFeature();
+        $userId = $this->requireAuth();
+        $this->rateLimit('marketplace_action', 30, 60);
+
+        $listing = $this->findListingOrFail($id);
+        $this->ensureOwner($listing, $userId);
+
+        try {
+            $listing = MarketplaceListingService::markGone($listing);
+        } catch (\DomainException $e) {
+            if ($e->getMessage() === 'ORDER_UNFINISHED') {
+                return $this->respondWithError('ORDER_UNFINISHED', __('api.marketplace_item_order_unfinished'), null, 409);
+            }
+            throw $e;
+        } catch (\InvalidArgumentException $e) {
+            return $this->respondWithError('VALIDATION_ERROR', $e->getMessage(), null, 422);
+        }
+        $this->refreshListingSnapshots($listing);
+
+        return $this->respondWithData(MarketplaceListingService::getByIdForOwner($id, $userId));
     }
 
     /**
@@ -937,7 +996,7 @@ class MarketplaceListingController extends BaseApiController
     public function nearby(): JsonResponse
     {
         $this->ensureFeature();
-        $this->requireAuth();
+        $userId = $this->requireAuth();
         $this->rateLimit('marketplace_browse', 60, 60);
 
         $lat = $this->query('latitude');
@@ -962,7 +1021,7 @@ class MarketplaceListingController extends BaseApiController
         $items = MarketplaceListingService::getNearby($lat, $lng, $radius, $limit, [
             'search' => trim((string) ($this->query('q') ?? '')),
             'category_id' => $this->query('category_id'),
-        ]);
+        ], $userId);
 
         return $this->respondWithData($this->augmentPublicMarketplaceListings($items));
     }
@@ -1076,6 +1135,9 @@ class MarketplaceListingController extends BaseApiController
 
     /**
      * GET /v2/marketplace/listings/saved — User's saved/bookmarked listings.
+     *
+     * `include_unavailable=1` keeps items that have gone, with
+     * `is_available: false`, for a screen that can say so.
      */
     public function savedListings(): JsonResponse
     {
@@ -1086,7 +1148,12 @@ class MarketplaceListingController extends BaseApiController
         $limit = $this->queryInt('limit', 20, 1, 100);
         $cursor = $this->query('cursor');
 
-        $result = MarketplaceListingService::getSavedListings($userId, $limit, $cursor);
+        $result = MarketplaceListingService::getSavedListings(
+            $userId,
+            $limit,
+            $cursor,
+            $this->queryBool('include_unavailable'),
+        );
 
         return $this->respondWithCollection(
             $result['items'],
@@ -1105,8 +1172,11 @@ class MarketplaceListingController extends BaseApiController
         $userId = $this->requireAuth();
         $this->rateLimit('marketplace_action', 30, 60);
 
-        // Verify the listing exists
-        $this->findListingOrFail($id);
+        // Only an item this member can open: same answer for a hidden one and
+        // for one that does not exist.
+        if (! MarketplaceListingService::isVisibleTo($id, $userId)) {
+            return $this->respondWithError('RESOURCE_NOT_FOUND', __('api_controllers_2.marketplace_listing.not_found'), null, 404);
+        }
 
         MarketplaceListingService::saveListing($userId, $id);
 
@@ -1131,20 +1201,37 @@ class MarketplaceListingController extends BaseApiController
     }
 
     // =====================================================================
-    //  Categories (public)
+    //  Settings
+    // =====================================================================
+
+    /**
+     * GET /v2/marketplace/settings — What this community's marketplace allows,
+     * so the apps do not offer what the server would refuse.
+     */
+    public function settings(): JsonResponse
+    {
+        $this->ensureFeature();
+        $this->requireAuth();
+        $this->rateLimit('marketplace_browse', 60, 60);
+
+        return $this->respondWithData(MarketplaceConfigurationService::memberSettings());
+    }
+
+    // =====================================================================
+    //  Categories (authenticated)
     // =====================================================================
 
     /**
      * GET /v2/marketplace/categories — All marketplace categories with counts.
+     *
+     * The counts are this member's own (blocks), so no shared cache may keep them.
      */
     public function categories(): JsonResponse
     {
         $this->ensureFeature();
         $this->rateLimit('marketplace_browse', 60, 60);
 
-        $categories = MarketplaceListingService::getCategories();
-
-        return $this->withPublicCache($this->respondWithData($categories), 300, 60);
+        return $this->respondWithData(MarketplaceListingService::getCategories($this->requireAuth()));
     }
 
     /**

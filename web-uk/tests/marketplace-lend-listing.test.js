@@ -119,6 +119,20 @@ describe('accessible Marketplace & Freecycle — borrow & lend listings', () => 
     expect(item.loanTerms).toBe('');
   });
 
+  it('claims a free item and never sends an offer the API refuses', async () => {
+    api.callMarketplaceApi.mockImplementation((token, method, apiPath) => Promise.resolve(
+      /^\/listings\/\d+$/.test(apiPath) ? { data: { ...LEND_LISTING, price_type: 'free' } } : { data: [] }
+    ));
+
+    const response = await request(createReadApp()).get('/marketplace/42');
+    expect(response.body.locals.item.canBuy).toBe(true);
+    expect(response.body.locals.item.canOffer).toBe(false);
+
+    const form = await request(createReadApp()).get('/marketplace/42/offer');
+    expect(form.status).toBe(302);
+    expect(form.headers.location).toMatch(/\/marketplace\/42$/);
+  });
+
   it('creates a lend listing with no price and the loan terms', async () => {
     api.callMarketplaceApi.mockResolvedValue({ data: { id: 55 } });
 

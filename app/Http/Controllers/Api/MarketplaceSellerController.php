@@ -50,15 +50,13 @@ class MarketplaceSellerController extends BaseApiController
     public function show(int $id): JsonResponse
     {
         $this->ensureFeature();
-        $this->requireAuth();
+        $userId = $this->requireAuth();
         $this->rateLimit('marketplace_seller_view', 60, 60);
 
-        // The frontend passes user_id (from listing.user.id), so try looking
-        // up the profile by user_id first, falling back to profile ID.
-        $profileByUser = MarketplaceSellerService::getByUserId($id);
-        $profileId = $profileByUser ? $profileByUser->id : $id;
-
-        $profile = MarketplaceSellerService::getMemberProfile($profileId);
+        $seller = MarketplaceSellerService::findForViewer($id, $userId);
+        $profile = $seller !== null
+            ? MarketplaceSellerService::getMemberProfile((int) $seller->id, $userId)
+            : null;
 
         if ($profile === null) {
             return $this->respondWithError('NOT_FOUND', __('api.marketplace_seller_profile_not_found'), null, 404);
@@ -80,10 +78,7 @@ class MarketplaceSellerController extends BaseApiController
         $userId = $this->requireAuth();
         $this->rateLimit('marketplace_seller_listings', 60, 60);
 
-        // The frontend passes the user_id (from listing.user.id), so look up
-        // the seller profile by user_id first, falling back to profile ID.
-        $profile = MarketplaceSellerService::getByUserId((int) $id)
-            ?? MarketplaceSellerService::getById($id);
+        $profile = MarketplaceSellerService::findForViewer($id, $userId);
         if (!$profile) {
             return $this->respondWithError('NOT_FOUND', __('api.marketplace_seller_profile_not_found'), null, 404);
         }
@@ -102,18 +97,36 @@ class MarketplaceSellerController extends BaseApiController
     }
 
     /**
+     * GET /v2/marketplace/sellers/{id}/ratings - The buyers' ratings that
+     * `avg_rating` and `total_ratings` on the seller page are made of.
+     */
+    public function ratings(int $id): JsonResponse
+    {
+        $this->ensureFeature();
+        $userId = $this->requireAuth();
+        $this->rateLimit('marketplace_seller_view', 60, 60);
+
+        $profile = MarketplaceSellerService::findForViewer($id, $userId);
+        if (!$profile) {
+            return $this->respondWithError('NOT_FOUND', __('api.marketplace_seller_profile_not_found'), null, 404);
+        }
+
+        $limit = $this->queryInt('per_page', 20, 1, 100);
+        $result = MarketplaceSellerService::getRatings((int) $profile->user_id, $userId, $limit, $this->query('cursor'));
+
+        return $this->respondWithCollection($result['items'], $result['cursor'], $limit, $result['has_more']);
+    }
+
+    /**
      * GET /v2/marketplace/sellers/{id}/shipping-options - Public active shipping options.
      */
     public function shippingOptionsForSeller(int $id): JsonResponse
     {
         $this->ensureFeature();
-        $this->requireAuth();
+        $userId = $this->requireAuth();
         $this->rateLimit('marketplace_seller_shipping_public', 60, 60);
 
-        // Buyer-facing components pass user_id from listing.seller, while
-        // seller profile links may pass the marketplace profile id.
-        $profile = MarketplaceSellerService::getByUserId($id)
-            ?? MarketplaceSellerService::getById($id);
+        $profile = MarketplaceSellerService::findForViewer($id, $userId);
 
         if (!$profile) {
             return $this->respondWithError('NOT_FOUND', __('api.marketplace_seller_profile_not_found'), null, 404);

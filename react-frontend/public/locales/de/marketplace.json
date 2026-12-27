@@ -461,7 +461,11 @@
     "empty_expired_title": "Keine abgelaufenen Inserate",
     "empty_expired_description": "Sie haben keine abgelaufenen Inserate.",
     "views_count_aria_one": "{{count}} Aufrufe",
-    "views_count_aria_other": "{{count}} Aufrufe"
+    "views_count_aria_other": "{{count}} Aufrufe",
+    "state_pending": "Wartet auf Freigabe",
+    "state_rejected": "Nicht freigegeben",
+    "state_rejected_reason": "Grund: {{reason}}",
+    "state_rejected_hint": "Bearbeiten und speichern Sie es, um es erneut zur Freigabe zu senden."
   },
   "my_offers": {
     "page_title": "Meine Angebote – Marktplatz & Freecycle",

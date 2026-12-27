@@ -195,3 +195,28 @@ describe('reporting a problem with an order', () => {
     expect(res.headers.location).toBe('/marketplace/orders');
   });
 });
+
+// Order, offer and collection notices use the main website's addresses.
+describe('addresses in marketplace notices', () => {
+  it.each([
+    ['/marketplace/my-offers?tab=sent', '/marketplace/offers?tab=sent'],
+    ['/marketplace/my-offers?mode=received', '/marketplace/offers'],
+    ['/marketplace/me/pickups', '/marketplace/pickups'],
+    ['/marketplace/orders/sales', '/marketplace/sales']
+  ])('%s opens %s', async (from, to) => {
+    expect((await request(createApp()).get(from)).headers.location).toBe(to);
+  });
+
+  it.each([
+    ['seller', '/marketplace/sales'],
+    ['buyer', '/marketplace/orders']
+  ])('one order opens the list the %s keeps it in', async (role, to) => {
+    routeApi([[['GET', /^\/orders\/7$/], { data: { ...order('paid'), viewer_role: role } }]]);
+    expect((await request(createApp()).get('/marketplace/orders/7')).headers.location).toBe(to);
+  });
+
+  it('an order that is not theirs is not found', async () => {
+    routeApi([[['GET', /^\/orders\/7$/], () => { throw new api.ApiError('Not found', 404); }]]);
+    expect((await request(createApp()).get('/marketplace/orders/7')).status).toBe(404);
+  });
+});

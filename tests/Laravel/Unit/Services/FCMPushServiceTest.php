@@ -483,6 +483,21 @@ class FCMPushServiceTest extends TestCase
         $this->assertSame('/notifications', $data['link']);
     }
 
+    public function test_native_payload_opens_the_members_own_report(): void
+    {
+        $method = new \ReflectionMethod(FCMPushService::class, 'lockScreenSafePresentation');
+        $method->setAccessible(true);
+
+        [, , $data] = $method->invoke(null, 'Update', 'Private contents', [
+            'type' => 'marketplace_report_resolved',
+            'link' => '/marketplace/reports/42',
+            'display_title_safe' => '1',
+        ]);
+
+        // The app has had its own page for a member's reports since 26 Dec 2026.
+        $this->assertSame('/marketplace/reports/42', $data['link']);
+    }
+
     public function test_native_payload_rejects_external_and_credential_bearing_destinations(): void
     {
         $method = new \ReflectionMethod(FCMPushService::class, 'lockScreenSafePresentation');
@@ -497,7 +512,6 @@ class FCMPushServiceTest extends TestCase
             'https://member:secret@app.project-nexus.ie/messages/123',
             'https://app.project-nexus.ie:444/messages/123',
             '/messages/123#token=secret-value',
-            '/marketplace/reports/42',
         ] as $unsafeLink) {
             [, , $data] = $method->invoke(null, 'Security update', 'Private contents', [
                 'type' => 'security',

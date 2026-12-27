@@ -23,7 +23,7 @@ import { useDisclosure } from '@/components/ui/useDisclosure';
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import Send from 'lucide-react/icons/send';
 import Inbox from 'lucide-react/icons/inbox';
@@ -67,7 +67,11 @@ export function MyOffersPage() {
   const toast = useToast();
 
   // State
-  const [activeTab, setActiveTab] = useState<OfferTab>('sent');
+  // The address says which list to open: a notice about an offer on your own
+  // item opens `?mode=received`, one about an offer you made opens `?tab=sent`.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab: OfferTab =
+    (searchParams.get('tab') ?? searchParams.get('mode')) === 'received' ? 'received' : 'sent';
   const [offers, setOffers] = useState<MarketplaceOffer[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -205,7 +209,7 @@ export function MyOffersPage() {
       const response = await api.put(`/v2/marketplace/offers/${offerId}/accept-counter`);
       if (response.success) {
         toast.success(t('my_offers.counter_accepted_success'));
-        updateOfferLocally(offerId, { status: 'accepted' });
+        updateOfferLocally(offerId, { status: 'accepted', can_pay: true });
       } else {
         toast.error(response.error || t('my_offers.action_error'));
       }
@@ -285,7 +289,7 @@ export function MyOffersPage() {
         <Tabs
           aria-label={t('my_offers_tabs_aria')}
           selectedKey={activeTab}
-          onSelectionChange={(key) => setActiveTab(key as OfferTab)}
+          onSelectionChange={(key) => setSearchParams({ tab: String(key) }, { replace: true })}
 
           variant="secondary"
           classNames={{ tabList: 'gap-4' }}
