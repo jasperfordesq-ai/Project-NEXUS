@@ -432,7 +432,7 @@ return [
         'low_stock' => 'Lage voorraad voor ":title" (:count resterend).',
         'restocked' => '":title" is weer op voorraad.',
         'item_gone' => '":title" is weg, dus je bod is beëindigd.',
-        'item_gone_accepted' => 'De verkoper heeft ‘:title’ als weg gemarkeerd. Hebt u het niet ontvangen? Stuur dan een bericht.',
+        'item_gone_accepted' => 'De verkoper heeft ‘:title’ als weg gemarkeerd. Als u het niet hebt ontvangen, stuur dan een bericht.',
     ],
     'saved_search_default_name' => 'Opgeslagen zoekopdracht',
     'saved_search_alert_one' => '1 nieuwe vermelding komt overeen met uw opgeslagen zoekopdracht \':search\'',

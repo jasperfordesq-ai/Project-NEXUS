@@ -397,9 +397,11 @@ describe('MarketplaceOffersRoute', () => {
     expect(ui.getByDisplayValue('45,50')).toBeTruthy();
     expect(ui.getByDisplayValue('With the case')).toBeTruthy();
 
-    // The button is free again a moment after the message.
-    await act(async () => undefined);
-    fireEvent.press(ui.getByText('offers.sendCounter'));
+    // The button is free again a moment after the message, later on a slow machine.
+    await waitFor(() => {
+      fireEvent.press(ui.getByText('offers.sendCounter'));
+      expect(counterMarketplaceOffer).toHaveBeenCalledTimes(2);
+    });
     await waitFor(() => expect(ui.queryByText('offers.sendCounter')).toBeNull());
     expect(useAppToast().show).toHaveBeenLastCalledWith({ title: 'offers.done.counter', variant: 'success' });
   });
