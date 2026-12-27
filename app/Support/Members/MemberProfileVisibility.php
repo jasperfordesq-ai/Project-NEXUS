@@ -189,6 +189,24 @@ final class MemberProfileVisibility
     }
 
     /**
+     * May this viewer look at members of the current community whose account is
+     * not active and approved (a registration waiting, a suspension)? Its
+     * administrators, brokers and coordinators may; nobody else.
+     */
+    public static function viewerReviewsRegistrations(?int $viewerId): bool
+    {
+        $viewer = $viewerId ? User::withoutGlobalScope(TenantScope::class)
+            ->select(['id', 'tenant_id', 'role', 'status', 'is_approved'])
+            ->find($viewerId) : null;
+
+        return $viewer?->status === 'active' && $viewer->is_approved && (
+            self::viewerIsAdmin($viewerId)
+            || ((int) $viewer->tenant_id === (int) TenantContext::getId()
+                && in_array($viewer->role, ['broker', 'coordinator'], true))
+        );
+    }
+
+    /**
      * May this viewer see profile-level information (listings by, reviews of)
      * about this member? Same rule as UserService::getPublicProfile(), plus the
      * administrator exemption.
@@ -212,15 +230,7 @@ final class MemberProfileVisibility
         // account is active and approved. Keep the same staff review exception
         // as the main public-profile route; self access was handled above.
         if ($owner->status !== 'active' || ! $owner->is_approved) {
-            $viewer = $viewerId ? User::withoutGlobalScope(TenantScope::class)
-                ->select(['id', 'tenant_id', 'role', 'status', 'is_approved'])
-                ->find($viewerId) : null;
-            $staffCanReview = $viewer?->status === 'active' && $viewer->is_approved && (
-                self::viewerIsAdmin($viewerId)
-                || ((int) $viewer->tenant_id === (int) $owner->tenant_id
-                    && in_array($viewer->role, ['broker', 'coordinator'], true))
-            );
-            if (! $staffCanReview) {
+            if (! self::viewerReviewsRegistrations($viewerId)) {
                 return false;
             }
         }

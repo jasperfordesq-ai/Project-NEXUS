@@ -674,7 +674,7 @@ class FederationEmailService
             }
             $sent = false;
             try {
-                LocaleContext::withLocale($recipient, function () use (&$sent, $recipient, $recipientTenantId, $sender, $senderTenant, $senderUserId) {
+                LocaleContext::withLocale($recipient, function () use (&$sent, $recipient, $recipientTenantId, $sender, $senderTenant) {
                 $senderName = $sender ? UserDisplayName::resolve($sender) : __('emails.common.fallback_federation_member');
                 $tenantName = $senderTenant->name ?? __('emails.common.fallback_partner_community');
 
@@ -690,7 +690,8 @@ class FederationEmailService
                     ->previewText(__('emails.federation.connection_request_body', ['name' => $senderName, 'community' => $tenantName]))
                     ->greeting($recipientName)
                     ->paragraph(__('emails.federation.connection_request_body', ['name' => $safeSenderName, 'community' => $safeTenantName]))
-                    ->button(__('emails.federation.connection_request_cta'), EmailTemplateBuilder::tenantUrl('/profile/' . $senderUserId))
+                    // The request is answered on that page; a member of another community has no profile page here.
+                    ->button(__('emails.federation.connection_accepted_cta'), EmailTemplateBuilder::tenantUrl('/federation/connections'))
                     ->render();
 
                 $sent = EmailDispatchService::sendRaw($recipient->email, $subject, $html, null, null, null, 'federation_connection', ['tenant_id' => $recipientTenantId]);
@@ -749,7 +750,7 @@ class FederationEmailService
             }
             $sent = false;
             try {
-                LocaleContext::withLocale($sender, function () use (&$sent, $sender, $senderTenantId, $recipient, $recipientTenant, $recipientUserId) {
+                LocaleContext::withLocale($sender, function () use (&$sent, $sender, $senderTenantId, $recipient, $recipientTenant) {
                 $recipientName = $recipient ? UserDisplayName::resolve($recipient) : __('emails.common.fallback_federation_member');
                 $tenantName = $recipientTenant->name ?? __('emails.common.fallback_partner_community');
 
@@ -765,7 +766,7 @@ class FederationEmailService
                     ->previewText(__('emails.federation.connection_accepted_body', ['name' => $recipientName, 'community' => $tenantName]))
                     ->greeting($senderName)
                     ->paragraph(__('emails.federation.connection_accepted_body', ['name' => $safeRecipientName, 'community' => $safeTenantName]))
-                    ->button(__('emails.federation.connection_accepted_cta'), EmailTemplateBuilder::tenantUrl('/profile/' . $recipientUserId))
+                    ->button(__('emails.federation.connection_accepted_cta'), EmailTemplateBuilder::tenantUrl('/federation/connections'))
                     ->render();
 
                 $sent = EmailDispatchService::sendRaw($sender->email, $subject, $html, null, null, null, 'federation_connection', ['tenant_id' => $senderTenantId]);

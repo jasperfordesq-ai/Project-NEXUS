@@ -11,49 +11,51 @@
   "share": "Partager le profil",
   "profileTitle": "Profil du membre",
   "connections": {
-    "removeConfirmTitle": "Supprimer cette relation ?",
-    "removeConfirmMessage": "Vous n'apparaîtrez plus dans les relations l'un de l'autre. Vous pourrez vous reconnecter plus tard.",
-    "cancelConfirmTitle": "Annuler cette demande ?",
-    "cancelConfirmMessage": "Cette demande de connexion sera retirée. Vous pourrez en envoyer une nouvelle plus tard.",
     "title": "Connexions",
-    "eyebrow": "Flux de travail des membres",
-    "subtitle": "Gérez vos connexions de membres, les demandes en attente et les itinéraires de messages directs.",
     "tabs": {
-      "accepted": "Connecté",
-      "pending_received": "Reçu",
-      "pending_sent": "Envoyé"
+      "accepted": "Connexions",
+      "pending_received": "Demandes",
+      "pending_sent": "Envoyées"
     },
+    "searchPlaceholder": "Rechercher dans vos connexions",
+    "noMatch": "Aucune de vos connexions ne correspond à « {{query}} »",
     "empty": {
       "accepted": {
         "title": "Aucune connexion pour le moment",
-        "description": "Rechercher des membres et envoyer des demandes de connexion."
+        "description": "Trouvez des membres et envoyez-leur une demande de connexion."
       },
       "pending_received": {
-        "title": "Aucune demande à examiner",
-        "description": "Les demandes de connexion entrantes apparaîtront ici."
+        "title": "Aucune demande en attente",
+        "description": "Quand quelqu’un souhaite entrer en relation avec vous, vous pouvez répondre ici."
       },
       "pending_sent": {
         "title": "Aucune demande envoyée",
-        "description": "Les demandes de connexion que vous envoyez apparaîtront ici jusqu'à ce qu'elles soient acceptées."
+        "description": "Les demandes que vous envoyez restent ici jusqu’à ce qu’on y réponde."
       }
     },
-    "status": {
-      "accepted": "Connecté",
-      "pending_received": "Reçu",
-      "pending_sent": "Envoyé"
-    },
     "browseMembers": "Parcourir les membres",
-    "viewProfile": "Afficher le profil de {{name}}",
-    "connectedSince": "Connecté {{date}}",
-    "requestedOn": "Demandé le {{date}}",
+    "partnerCommunities": "Connexions dans les communautés partenaires",
+    "viewProfile": "Voir le profil",
+    "connectedSince": "Connexion depuis le {{date}}",
+    "requestedOn": "Demande du {{date}}",
     "message": "Message",
-    "remove": "Supprimer",
     "accept": "Accepter",
     "decline": "Refuser",
     "cancel": "Annuler la demande",
+    "keepRequest": "Garder la demande",
+    "declineConfirmTitle": "Refuser cette demande ?",
+    "declineConfirmMessage": "{{name}} saura que vous avez refusé et pourra vous envoyer une nouvelle demande plus tard.",
+    "cancelConfirmTitle": "Annuler cette demande ?",
+    "cancelConfirmMessage": "Cette demande de connexion sera retirée. Vous pourrez en envoyer une nouvelle plus tard.",
+    "removeConfirmTitle": "Supprimer cette connexion ?",
+    "removeConfirmMessage": "Vous n’apparaîtrez plus dans les connexions l’un de l’autre. Vous pourrez vous reconnecter plus tard.",
     "unknownMember": "Membre inconnu",
-    "actionFailedTitle": "Mise à jour de la connexion Échec",
-    "actionFailedDescription": "Veuillez réessayer."
+    "actionFailedDescription": "Veuillez réessayer.",
+    "errors": {
+      "needsCoordinator": "L’aide d’un coordinateur est nécessaire. Contactez le coordinateur de votre communauté.",
+      "checkUnavailable": "Nous ne pouvons pas vérifier cela pour le moment. Réessayez dans quelques minutes.",
+      "notPossible": "Cette connexion n’est pas possible."
+    }
   },
   "search": {
     "placeholder": "Rechercher des membres…"

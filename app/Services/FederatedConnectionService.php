@@ -193,12 +193,12 @@ class FederatedConnectionService
                     Notification::createNotification(
                         $receiverId,
                         __('svc_notifications.federation.connection_request', ['sender' => $senderName, 'community' => $communityName]),
-                        '/connections',
+                        '/federation/connections',
                         'federation_connection',
                         true,
                         $receiverTenantId
                     );
-                    \App\Services\NotificationDispatcher::fanOutPush((int) ($receiverId), 'federation_connection', __('svc_notifications.federation.connection_request', ['sender' => $senderName, 'community' => $communityName]), '/connections');
+                    \App\Services\NotificationDispatcher::fanOutPush((int) ($receiverId), 'federation_connection', __('svc_notifications.federation.connection_request', ['sender' => $senderName, 'community' => $communityName]), '/federation/connections');
                 });
             } catch (\Exception $notifEx) {
                 Log::warning('[FederatedConnection] sendRequest notification failed', [
@@ -324,12 +324,12 @@ class FederatedConnectionService
                     Notification::createNotification(
                         (int) $connection->requester_user_id,
                         __('svc_notifications.federation.connection_accepted', ['name' => $accepterName]),
-                        '/connections',
+                        '/federation/connections',
                         'federation_connection',
                         false,
                         (int) $connection->requester_tenant_id
                     );
-                    \App\Services\NotificationDispatcher::fanOutPush((int) ((int) $connection->requester_user_id), 'federation_connection', __('svc_notifications.federation.connection_accepted', ['name' => $accepterName]), '/connections');
+                    \App\Services\NotificationDispatcher::fanOutPush((int) ((int) $connection->requester_user_id), 'federation_connection', __('svc_notifications.federation.connection_accepted', ['name' => $accepterName]), '/federation/connections');
                 });
             } catch (\Exception $notifEx) {
                 Log::warning('[FederatedConnection] acceptRequest notification failed', [
@@ -420,12 +420,12 @@ class FederatedConnectionService
                     Notification::createNotification(
                         (int) $connection->requester_user_id,
                         __('svc_notifications.federation.connection_declined'),
-                        '/connections',
+                        '/federation/connections',
                         'federation_connection',
                         false,
                         (int) $connection->requester_tenant_id
                     );
-                    \App\Services\NotificationDispatcher::fanOutPush((int) ((int) $connection->requester_user_id), 'federation_connection', __('svc_notifications.federation.connection_declined'), '/connections');
+                    \App\Services\NotificationDispatcher::fanOutPush((int) ((int) $connection->requester_user_id), 'federation_connection', __('svc_notifications.federation.connection_declined'), '/federation/connections');
                 });
             } catch (\Exception $notifEx) {
                 Log::warning('[FederatedConnection] rejectRequest notification failed', [

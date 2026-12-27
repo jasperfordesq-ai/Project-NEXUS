@@ -455,6 +455,18 @@ describe('NotificationsScreen', () => {
     expect(navigateToLink).toHaveBeenCalledWith('/messages/1');
   });
 
+  // Both are sent with the same link; a request is answered in a list of its own.
+  it.each([
+    ['connection_request', '/connections?tab=pending_received'],
+    ['connection_accepted', '/connections'],
+    ['federation_connection', '/federation/connections'],
+  ])('opens a %s notice where it can be answered', async (type, target) => {
+    mockUsePaginatedApi.mockReturnValue(pageState([{ ...mockNotification, type, link: '/connections' }]));
+    const { getByLabelText } = render(<NotificationsScreen />);
+    fireEvent.press(getByLabelText('Unread: New message from Alice. Alice sent you a message about your listing.'));
+    await waitFor(() => expect(navigateToLink).toHaveBeenCalledWith(target));
+  });
+
   it('opens a staff page on the website, and says so when the phone cannot', async () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('no browser'));
     jest.mocked(navigateToLink).mockClear();

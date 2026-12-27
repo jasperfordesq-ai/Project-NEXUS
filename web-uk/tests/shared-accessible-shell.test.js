@@ -11669,7 +11669,9 @@ describe('shared accessible frontend shell', () => {
           {
             id: 30,
             connection_id: 30,
-            created_at: '2026-02-14T12:00:00Z',
+            status: 'accepted',
+            created_at: '2025-11-03T10:00:00Z',
+            updated_at: '2026-02-10T10:00:00Z',
             partner: {
               id: 77,
               name: 'Avery Stone',

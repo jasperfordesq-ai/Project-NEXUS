@@ -12,6 +12,8 @@ use App\Core\TenantContext;
 use App\Models\Connection;
 use App\Models\User;
 use App\Support\Members\MemberProfileVisibility;
+use App\Support\Names\NameAudience;
+use App\Support\UserDisplayName;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -340,26 +342,81 @@ class ConnectionService
      */
     public static function getPendingCounts(int $userId): array
     {
-        $received = Connection::query()
-            ->where('receiver_id', $userId)
-            ->where('status', 'pending')
-            ->count();
-
-        $sent = Connection::query()
-            ->where('requester_id', $userId)
-            ->where('status', 'pending')
-            ->count();
-
-        $totalFriends = Connection::query()
-            ->where('status', 'accepted')
-            ->where(fn (Builder $q) => $q->where('requester_id', $userId)->orWhere('receiver_id', $userId))
-            ->count();
+        $partner = self::shownPartner($userId);
 
         return [
-            'received'      => $received,
-            'sent'          => $sent,
-            'total_friends' => $totalFriends,
+            'received'      => self::listQuery($userId, 'pending_received', $partner)->count(),
+            'sent'          => self::listQuery($userId, 'pending_sent', $partner)->count(),
+            'total_friends' => self::listQuery($userId, 'accepted', $partner)->count(),
         ];
+    }
+
+    /**
+     * The connections one of the lists holds. The list and its count are both
+     * built here, so a tab that says 3 opens on 3 people.
+     *
+     * `$partner` limits the OTHER person of each connection. It is part of the
+     * query and not a filter on the rows read, because a page whose rows were
+     * all dropped afterwards arrived empty with `has_more` still true.
+     *
+     * @param \Closure(Builder): mixed $partner
+     * @return Builder<Connection>
+     */
+    private static function listQuery(int $userId, string $status, \Closure $partner): Builder
+    {
+        $asked = fn (Builder $q) => $q->where('requester_id', $userId)->whereHas('receiver', $partner);
+        $wasAsked = fn (Builder $q) => $q->where('receiver_id', $userId)->whereHas('requester', $partner);
+
+        return match ($status) {
+            'pending_sent' => $asked(Connection::query()->where('status', 'pending')),
+            'pending', 'pending_received' => $wasAsked(Connection::query()->where('status', 'pending')),
+            default => Connection::query()
+                ->where('status', $status)
+                ->where(fn (Builder $q) => $q->where($asked)->orWhere($wasAsked)),
+        };
+    }
+
+    /**
+     * Which other people a connection list shows: active, approved accounts, and
+     * for staff any account. {@see formatConnectionRow()} stays as the last check
+     * on each row.
+     *
+     * @return \Closure(Builder): mixed
+     */
+    private static function shownPartner(int $userId, string $search = ''): \Closure
+    {
+        $anyAccount = MemberProfileVisibility::viewerReviewsRegistrations($userId);
+        // Matching on a surname is not showing it: rows are still named by the E-122 rule.
+        $bySurname = NameAudience::mayFindBySurname();
+        $like = '%' . addcslashes($search, '\\%_') . '%';
+
+        return static function (Builder $person) use ($anyAccount, $bySurname, $search, $like): void {
+            if (! $anyAccount) {
+                $person->where('users.status', 'active')->where('users.is_approved', 1);
+            }
+            if ($search === '') {
+                return;
+            }
+            $person->where(static function (Builder $name) use ($bySurname, $like): void {
+                // An organisation is found by its own name only: its first and
+                // last name are those of a contact person nobody is shown. One
+                // that gave no name is listed by its first name, so found by it.
+                $name->where(static fn (Builder $org) => $org
+                    ->where('users.profile_type', UserDisplayName::ORGANISATION)
+                    ->where('users.organization_name', 'LIKE', $like))
+                    ->orWhere(static fn (Builder $member) => $member
+                        ->whereRaw(
+                            "NOT (COALESCE(users.profile_type, '') = ? AND TRIM(COALESCE(users.organization_name, '')) <> '')",
+                            [UserDisplayName::ORGANISATION]
+                        )
+                        ->where(static function (Builder $words) use ($bySurname, $like): void {
+                            $words->where('users.first_name', 'LIKE', $like);
+                            if ($bySurname) {
+                                $words->orWhereRaw("CONCAT_WS(' ', users.first_name, users.last_name) LIKE ?", [$like]);
+                            }
+                        }));
+            });
+        };
     }
 
     /**
@@ -459,7 +516,8 @@ class ConnectionService
     /**
      * Get connections for a user with filtering.
      *
-     * Supports status filters: 'accepted', 'pending_sent', 'pending_received'.
+     * Supports status filters: 'accepted', 'pending_sent', 'pending_received',
+     * and 'search' for part of the other person's name.
      *
      * @return array{items: array, cursor: string|null, has_more: bool}
      */
@@ -468,34 +526,28 @@ class ConnectionService
         $limit = min((int) ($filters['limit'] ?? 20), 100);
         $status = $filters['status'] ?? 'accepted';
         $cursor = $filters['cursor'] ?? null;
+        $search = mb_substr(trim((string) ($filters['search'] ?? '')), 0, 100);
 
-        $query = Connection::query()
+        $query = self::listQuery($userId, (string) $status, self::shownPartner($userId, $search))
             ->with([
                 'requester:id,name,first_name,last_name,avatar_url,organization_name,profile_type,location,bio,privacy_profile,status,is_approved',
                 'receiver:id,name,first_name,last_name,avatar_url,organization_name,profile_type,location,bio,privacy_profile,status,is_approved',
             ]);
 
-        if ($status === 'pending_sent') {
-            $query->where('status', 'pending')
-                  ->where('requester_id', $userId);
-        } elseif ($status === 'pending_received') {
-            $query->where('status', 'pending')
-                  ->where('receiver_id', $userId);
-        } elseif ($status === 'pending') {
-            $query->where('status', 'pending')
-                  ->where('receiver_id', $userId);
-        } else {
-            $query->where('status', $status)
-                  ->where(fn (Builder $q) => $q->where('requester_id', $userId)->orWhere('receiver_id', $userId));
-        }
-
+        // Requests by when they were made; connections by when they were accepted, so that
+        // somebody who said yes today to a request from spring is at the top.
+        $connected = $status === 'accepted';
         if ($cursor !== null) {
-            $cursorId = base64_decode($cursor, true);
-            if ($cursorId !== false) {
-                $query->where('id', '<', (int) $cursorId);
+            $after = base64_decode((string) $cursor, true);
+            if ($after !== false && $connected && preg_match('/^([0-9: -]{19})\|(\d+)$/', $after, $parts) === 1) {
+                $query->whereRaw('(' . self::CONNECTED_AT . ' < ? OR (' . self::CONNECTED_AT . ' = ? AND connections.id < ?))', [$parts[1], $parts[1], (int) $parts[2]]);
+            } elseif ($after !== false) {
+                $query->where('id', '<', (int) $after);
             }
         }
-
+        if ($connected) {
+            $query->orderByRaw(self::CONNECTED_AT . ' DESC');
+        }
         $query->orderByDesc('id');
 
         $items = $query->limit($limit + 1)->get();
@@ -503,6 +555,7 @@ class ConnectionService
         if ($hasMore) {
             $items->pop();
         }
+        $last = $items->last();
 
         $viewerIsAdmin = MemberProfileVisibility::viewerIsAdmin($userId);
         $viewerSeesSurnames = MemberProfileVisibility::viewerSeesSurnames($userId);
@@ -511,9 +564,22 @@ class ConnectionService
 
         return [
             'items'    => array_values($result),
-            'cursor'   => $hasMore && $items->isNotEmpty() ? base64_encode((string) $items->last()->id) : null,
+            'cursor'   => $hasMore && $last !== null
+                ? base64_encode($connected ? self::connectedAt($last) . '|' . $last->id : (string) $last->id)
+                : null,
             'has_more' => $hasMore,
         ];
+    }
+
+    /** The day two members connected: a row changes once, when the request is accepted. Older rows have no date for it. */
+    private const CONNECTED_AT = "COALESCE(connections.updated_at, connections.created_at, '1970-01-01 00:00:00')";
+
+    /** {@see self::CONNECTED_AT} of a row already read, as the database writes it. */
+    private static function connectedAt(Connection $connection): string
+    {
+        return (string) ($connection->getRawOriginal('updated_at')
+            ?? $connection->getRawOriginal('created_at')
+            ?? '1970-01-01 00:00:00');
     }
 
     /**
@@ -543,7 +609,8 @@ class ConnectionService
         $shaped = null;
 
         if ($partner !== null && ($partner->status !== 'active' || ! $partner->is_approved)
-            && ! MemberProfileVisibility::canView((int) $partner->id, $viewerId)) {
+            && ! MemberProfileVisibility::viewerReviewsRegistrations($viewerId)) {
+            // The rule shownPartner() counts by. What a private profile hides is decided below.
             $partner = null;
         }
 

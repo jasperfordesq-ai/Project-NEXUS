@@ -31,7 +31,7 @@
   },
   "email": {
     "messages": "Mensagens",
-    "connections": "Conexões",
+    "connections": "Ligações",
     "transactions": "Transações de crédito de tempo",
     "reviews": "Avaliações"
   },
@@ -189,7 +189,7 @@
     "visibility": {
       "public": "Visível publicamente",
       "members": "Visível para membros conectados",
-      "connections": "Visível para suas conexões"
+      "connections": "Visível para as suas ligações"
     }
   },
   "blockedUsers": {

@@ -11,49 +11,51 @@
   "share": "Profil teilen",
   "profileTitle": "Mitgliederprofil",
   "connections": {
-    "removeConfirmTitle": "Diese Verbindung entfernen?",
-    "removeConfirmMessage": "Ihr erscheint dann nicht mehr in den Verbindungen des anderen. Ihr könnt euch später wieder verbinden.",
-    "cancelConfirmTitle": "Diese Anfrage abbrechen?",
-    "cancelConfirmMessage": "Diese Verbindungsanfrage wird zurückgezogen. Du kannst später eine neue Anfrage senden.",
     "title": "Verbindungen",
-    "eyebrow": "Mitglieder-Workflows",
-    "subtitle": "Verwalten Sie Ihre Mitgliederverbindungen, ausstehenden Anfragen und Direktnachrichtenrouten.",
     "tabs": {
-      "accepted": "Verbunden",
-      "pending_received": "Empfangen",
+      "accepted": "Verbindungen",
+      "pending_received": "Anfragen",
       "pending_sent": "Gesendet"
     },
+    "searchPlaceholder": "Verbindungen durchsuchen",
+    "noMatch": "Keine deiner Verbindungen passt zu „{{query}}“",
     "empty": {
       "accepted": {
         "title": "Noch keine Verbindungen",
-        "description": "Mitglieder finden und Verbindungsanfragen senden."
+        "description": "Finde Mitglieder und sende ihnen eine Verbindungsanfrage."
       },
       "pending_received": {
-        "title": "Keine Anfragen zur Überprüfung",
-        "description": "Eingehende Verbindungsanfragen werden hier angezeigt."
+        "title": "Keine offenen Anfragen",
+        "description": "Wenn sich jemand mit dir verbinden möchte, kannst du hier antworten."
       },
       "pending_sent": {
         "title": "Keine gesendeten Anfragen",
-        "description": "Von Ihnen gesendete Verbindungsanfragen werden hier angezeigt, bis sie vorliegen akzeptiert."
+        "description": "Anfragen, die du sendest, bleiben hier, bis sie beantwortet sind."
       }
     },
-    "status": {
-      "accepted": "Verbunden",
-      "pending_received": "Empfangen",
-      "pending_sent": "Gesendet"
-    },
     "browseMembers": "Mitglieder durchsuchen",
-    "viewProfile": "Profil anzeigen für {{name}}",
-    "connectedSince": "Verbunden {{date}}",
-    "requestedOn": "Angefragt {{date}}",
+    "partnerCommunities": "Verbindungen in Partnergemeinschaften",
+    "viewProfile": "Profil ansehen",
+    "connectedSince": "Verbunden seit {{date}}",
+    "requestedOn": "Angefragt am {{date}}",
     "message": "Nachricht",
-    "remove": "Entfernen",
-    "accept": "Akzeptieren",
+    "accept": "Annehmen",
     "decline": "Ablehnen",
-    "cancel": "Anfrage abbrechen",
+    "cancel": "Anfrage zurückziehen",
+    "keepRequest": "Anfrage behalten",
+    "declineConfirmTitle": "Diese Anfrage ablehnen?",
+    "declineConfirmMessage": "{{name}} erfährt, dass du abgelehnt hast, und kann dich später erneut anfragen.",
+    "cancelConfirmTitle": "Diese Anfrage zurückziehen?",
+    "cancelConfirmMessage": "Die Verbindungsanfrage wird zurückgezogen. Du kannst später eine neue senden.",
+    "removeConfirmTitle": "Diese Verbindung entfernen?",
+    "removeConfirmMessage": "Ihr erscheint dann nicht mehr in den Verbindungen des anderen. Ihr könnt euch später wieder verbinden.",
     "unknownMember": "Unbekanntes Mitglied",
-    "actionFailedTitle": "Verbindungsaktualisierung fehlgeschlagen",
-    "actionFailedDescription": "Bitte versuchen Sie es erneut."
+    "actionFailedDescription": "Bitte versuche es erneut.",
+    "errors": {
+      "needsCoordinator": "Dafür ist die Hilfe der Koordination nötig. Bitte wende dich an die Koordination deiner Gemeinschaft.",
+      "checkUnavailable": "Wir können das gerade nicht prüfen. Bitte versuche es in ein paar Minuten erneut.",
+      "notPossible": "Diese Verbindung ist nicht möglich."
+    }
   },
   "search": {
     "placeholder": "Mitglieder suchen…"

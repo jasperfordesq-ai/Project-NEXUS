@@ -136,6 +136,7 @@ import * as federation from '@/lib/api/federation';
 import { getBadges, getGamificationProfile } from '@/lib/api/gamification';
 import { getMember, getMemberListings, getMemberReviews } from '@/lib/api/members';
 import { blockUser, hasBlockedUser } from '@/lib/api/settings';
+import { connectionStatusesSince, connectionStatusMark } from '@/lib/profile/connectionChanges';
 import { clearVerificationBadgeCache, getUserVerificationBadges } from '@/lib/api/verification';
 import { rememberAppResolvedMember } from '@/lib/federation/appResolvedMembers';
 import { markEventsStale } from '@/lib/events/eventChanges';
@@ -354,6 +355,15 @@ describe('connecting', () => {
     await press(screen.getByTestId('confirm'));
     expect(connections.removeConnection).toHaveBeenCalledWith(12, was);
     expect(screen.getByTestId('member-profile-connect')).toBeTruthy();
+  });
+
+  it('tells the Connections list underneath what happened here', async () => {
+    status('connected', 12);
+    await open();
+    const mark = connectionStatusMark();
+    await menu('Remove connection');
+    await press(screen.getByTestId('confirm'));
+    expect(connectionStatusesSince(mark).get(7)).toBe('none');
   });
 
   it('is not undone by a slower answer from before the press', async () => {

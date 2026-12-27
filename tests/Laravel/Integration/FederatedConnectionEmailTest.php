@@ -43,6 +43,7 @@ class FederatedConnectionEmailTest extends TestCase
         $this->assertSame($receiver->email, $mailer->calls[0]['to']);
         $this->assertSame('federation_connection', $mailer->calls[0]['options']['category']);
         $this->assertSame($receiverTenantId, $mailer->calls[0]['options']['tenant_id']);
+        $this->assertOpensPartnerConnections($mailer->calls[0]['body'], (int) $receiver->id);
 
         TenantContext::setById($receiverTenantId);
         $accepted = app(FederatedConnectionService::class)->acceptRequest((int) $result['connection_id'], (int) $receiver->id);
@@ -52,6 +53,21 @@ class FederatedConnectionEmailTest extends TestCase
         $this->assertSame($requester->email, $mailer->calls[1]['to']);
         $this->assertSame('federation_connection', $mailer->calls[1]['options']['category']);
         $this->assertSame($requesterTenantId, $mailer->calls[1]['options']['tenant_id']);
+        $this->assertOpensPartnerConnections($mailer->calls[1]['body'], (int) $requester->id);
+    }
+
+    /**
+     * The other person belongs to another community, so neither `/connections`
+     * (this community's own list) nor their profile address shows them here.
+     */
+    private function assertOpensPartnerConnections(string $email, int $recipientId): void
+    {
+        $this->assertStringContainsString('/federation/connections', $email);
+        $this->assertStringNotContainsString('/profile/', $email);
+        $this->assertSame(['/federation/connections'], DB::table('notifications')
+            ->where('user_id', $recipientId)
+            ->where('type', 'federation_connection')
+            ->distinct()->pluck('link')->all());
     }
 
     public function test_connection_request_email_honours_federation_email_opt_out(): void

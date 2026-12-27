@@ -90,6 +90,10 @@ class NotifyConnectionAccepted implements ShouldQueue
             $link = '/connections';
             // Lock-screen copy names who accepted ("Alice accepted your connection request").
             $pushContext = ['actor' => $receiverName];
+            if ($connectionId > 0) {
+                // Two people accepting within the same minute are two alerts, not one.
+                $pushContext['thread_id'] = 'connection_accepted:' . $connectionId;
+            }
 
             // Respect email_connections opt-out preference
             $emailEnabled = true;

@@ -21,6 +21,7 @@ import {
   sendFederationConnectionRequest,
   type FederatedConnectionStatus,
 } from '@/lib/api/federation';
+import { noteConnectionStatus } from '@/lib/profile/connectionChanges';
 
 interface Known {
   status: ConnectionStatusType;
@@ -90,11 +91,13 @@ export function useMemberConnection({ memberId, tenantId, federated, enabled, lo
 
   const remember = useCallback((next: Known) => {
     version.current += 1;
+    // A member of another community can have the same number as somebody here.
+    if (!federated) noteConnectionStatus(memberId, next.status);
     if (!mounted.current) return;
     knownRef.current = next;
     setKnown(next);
     setFailed(false);
-  }, []);
+  }, [federated, memberId]);
 
   const read = useCallback(async (): Promise<Known> => {
     if (federated) return federatedStatus((await getFederationConnectionStatus(memberId, tenantId ?? '')).data);

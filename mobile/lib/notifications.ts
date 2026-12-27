@@ -253,10 +253,20 @@ function isSensitiveNotificationLink(link: string): boolean {
   }
 }
 
-function normalizeLegacyNotificationLink(record: Record<string, unknown>, link: string): string {
+/**
+ * The page a notice is really about, where the link it was sent with says less. Used for a
+ * tapped alert and for the same notice in the list.
+ */
+export function normalizeLegacyNotificationLink(record: { type?: unknown }, link: string): string {
   const type = typeof record.type === 'string' ? record.type : '';
-  if (type === 'federation_connection' && link === '/network') {
+  // A request from a partner community is not in this community's own list.
+  if (type === 'federation_connection' && (link === '/network' || link === '/connections')) {
     return '/federation/connections';
+  }
+  // "Wants to connect" and "accepted your request" are sent with the same link; only the first
+  // is about the requests waiting for an answer.
+  if (type === 'connection_request' && link === '/connections') {
+    return '/connections?tab=pending_received';
   }
   if (type === 'federation_review' && /^\/profile\/\d+\/reviews(?:[?#].*)?$/.test(link)) {
     return '/reviews';

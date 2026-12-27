@@ -78,6 +78,29 @@ class NotifyConnectionRequestTest extends TestCase
         $listener->handle($event);
     }
 
+    /** Two people asking within the same minute were one alert: they share a type and a link. */
+    public function test_each_request_is_an_alert_of_its_own(): void
+    {
+        $target = new User();
+        $target->id = 20;
+        $threads = [];
+        $this->dispatcherAlias->shouldReceive('dispatch')->twice()
+            ->andReturnUsing(function (...$arguments) use (&$threads) {
+                $threads[] = $arguments[11]['thread_id'] ?? null;
+            });
+
+        foreach ([910000077, 910000078] as $id) {
+            $requester = new User();
+            $requester->id = $id;
+            $requester->first_name = 'Alice';
+            $connection = new Connection();
+            $connection->id = $id;
+            (new NotifyConnectionRequest())->handle(new ConnectionRequested($connection, $requester, $target, 2));
+        }
+
+        $this->assertSame(['connection_request:910000077', 'connection_request:910000078'], $threads);
+    }
+
     public function test_handle_uses_fallback_name_when_first_name_is_null(): void
     {
         $requester = new User();

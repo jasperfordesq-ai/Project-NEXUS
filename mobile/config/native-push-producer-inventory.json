@@ -537,9 +537,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/ConnectionsController.php:253:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/ConnectionsController.php:257:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/ConnectionsController.php",
-            "line": 253,
+            "line": 257,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $requesterId",
@@ -1109,9 +1109,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Listeners/NotifyConnectionAccepted.php:105:NotificationDispatcher::dispatch",
+            "id": "app/Listeners/NotifyConnectionAccepted.php:109:NotificationDispatcher::dispatch",
             "file": "app/Listeners/NotifyConnectionAccepted.php",
-            "line": 105,
+            "line": 109,
             "transport": "NotificationDispatcher::dispatch",
             "role": "producer",
             "recipient_expression": "$requesterId",
@@ -1122,9 +1122,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Listeners/NotifyConnectionAccepted.php:122:NotificationDispatcher::fanOutPush",
+            "id": "app/Listeners/NotifyConnectionAccepted.php:126:NotificationDispatcher::fanOutPush",
             "file": "app/Listeners/NotifyConnectionAccepted.php",
-            "line": 122,
+            "line": 126,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $requesterId",
@@ -1135,9 +1135,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Listeners/NotifyConnectionRequest.php:112:NotificationDispatcher::dispatch",
+            "id": "app/Listeners/NotifyConnectionRequest.php:116:NotificationDispatcher::dispatch",
             "file": "app/Listeners/NotifyConnectionRequest.php",
-            "line": 112,
+            "line": 116,
             "transport": "NotificationDispatcher::dispatch",
             "role": "producer",
             "recipient_expression": "$targetUserId",
@@ -1148,9 +1148,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Listeners/NotifyConnectionRequest.php:129:NotificationDispatcher::fanOutPush",
+            "id": "app/Listeners/NotifyConnectionRequest.php:133:NotificationDispatcher::fanOutPush",
             "file": "app/Listeners/NotifyConnectionRequest.php",
-            "line": 129,
+            "line": 133,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $targetUserId",
@@ -1755,7 +1755,7 @@
             "title_expression": null,
             "body_expression": "__('svc_notifications.federation.connection_request', ['sender' => $senderName, 'community' => $communityName])",
             "type_expression": "federation_connection",
-            "link_expression": "/connections",
+            "link_expression": "/federation/connections",
             "data_expression": null
         },
         {
@@ -1768,7 +1768,7 @@
             "title_expression": null,
             "body_expression": "__('svc_notifications.federation.connection_accepted', ['name' => $accepterName])",
             "type_expression": "federation_connection",
-            "link_expression": "/connections",
+            "link_expression": "/federation/connections",
             "data_expression": null
         },
         {
@@ -1781,7 +1781,7 @@
             "title_expression": null,
             "body_expression": "__('svc_notifications.federation.connection_declined')",
             "type_expression": "federation_connection",
-            "link_expression": "/connections",
+            "link_expression": "/federation/connections",
             "data_expression": null
         },
         {

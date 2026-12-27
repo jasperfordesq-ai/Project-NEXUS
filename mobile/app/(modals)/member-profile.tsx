@@ -55,6 +55,8 @@ import {
   ratingSummary,
   type LoadedProfile,
 } from '@/lib/profile/memberProfile';
+import { noteConnectionStatus } from '@/lib/profile/connectionChanges';
+import { describeConnectionError } from '@/lib/profile/describeConnectionError';
 import { useMemberConnection } from '@/lib/profile/useMemberConnection';
 import { memberText } from '@/lib/utils/plainText';
 import { buildWebUrl } from '@/lib/utils/webUrl';
@@ -159,7 +161,7 @@ function MemberProfilePage({ memberId, tenantId, federated }: { memberId: number
   }, [name, showToast, t]);
   const onConnectionError = useCallback((failure: unknown) => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    showToast({ title: t('profile.connectionError'), description: describeApiError(failure, '') || undefined, variant: 'danger' });
+    showToast({ title: t('profile.connectionError'), description: describeConnectionError(failure, t, '') || undefined, variant: 'danger' });
   }, [showToast, t]);
   const connection = useMemberConnection({
     memberId, tenantId, federated, enabled: connectionsOn, loaded: member, onDone: onConnectionDone, onError: onConnectionError,
@@ -256,7 +258,7 @@ function MemberProfilePage({ memberId, tenantId, federated }: { memberId: number
       title: t(pending ? 'connections.cancelConfirmTitle' : 'profile.disconnectConfirm'),
       message: t(pending ? 'connections.cancelConfirmMessage' : 'profile.disconnectMessage'),
       confirmLabel: t(pending ? 'connections.cancel' : 'profile.disconnect'),
-      cancelLabel: t('common:buttons.cancel'),
+      cancelLabel: t(pending ? 'connections.keepRequest' : 'common:buttons.cancel'),
       variant: 'danger',
       onConfirm: () => (pending ? connection.cancelRequest() : connection.disconnect()),
     });
@@ -276,6 +278,7 @@ function MemberProfilePage({ memberId, tenantId, federated }: { memberId: number
           await blockUser(memberId);
           markListingsStale(); // their listings and events are hidden from now on
           markEventsStale();
+          if (!federated) noteConnectionStatus(memberId, 'none'); // a block ends the connection
           showToast({ title: t('profile.blockSuccessTitle'), description: t('profile.blockSuccessMessage'), variant: 'success' });
           router.replace(fallback);
         } catch (failure) {

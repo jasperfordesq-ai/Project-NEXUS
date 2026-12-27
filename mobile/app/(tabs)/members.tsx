@@ -8,7 +8,7 @@ import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/ui/Icon';
-import { Spinner, Surface } from 'heroui-native';
+import { Spinner } from 'heroui-native';
 import { Button as HeroButton } from '@/components/ui/NativeButton';
 
 import { useTranslation } from 'react-i18next';
@@ -21,12 +21,12 @@ import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
 import { usePrimaryColor } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
 import MemberCard from '@/components/MemberCard';
+import MemberListSkeleton from '@/components/MemberListSkeleton';
 import { Choice, ChoiceStrip } from '@/components/ui/ChoiceStrip';
 import ListMessage from '@/components/ui/ListMessage';
 import SearchInput from '@/components/ui/SearchInput';
 import ErrorState from '@/components/ui/ErrorState';
 import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
-import { SkeletonBox } from '@/components/ui/Skeleton';
 import AppTopBar from '@/components/ui/AppTopBar';
 import { withRouteGate } from '@/components/withRouteGate';
 
@@ -44,25 +44,6 @@ const VIEWS: { value: MembersView; labelKey: string; icon: keyof typeof Ionicons
 
 const RADIUS_OPTIONS = [5, 10, 25, 50, 100] as const;
 const DEFAULT_RADIUS_KM = 25;
-
-function MemberCardSkeleton() {
-  const theme = useTheme();
-  return (
-    <Surface
-      variant="default"
-      className="mx-4 my-1 overflow-hidden rounded-panel p-3"
-      style={{ borderWidth: 1, borderColor: theme.borderSubtle }}
-    >
-      <View className="flex-row items-center gap-3">
-        <SkeletonBox width={48} height={48} borderRadius={24} />
-        <View className="flex-1 gap-2">
-          <SkeletonBox width="52%" height={16} />
-          <SkeletonBox width="78%" height={12} />
-        </View>
-      </View>
-    </Surface>
-  );
-}
 
 /** A page of members, marked with the choice (order, radius, search) it answers. */
 type MembersPage = MemberListResponse & { listKey: string };
@@ -243,7 +224,7 @@ function MembersScreen() {
 
   function renderEmpty() {
     if (nearbyWithoutPosition) {
-      if (isCheckingTown) return <Skeletons />;
+      if (isCheckingTown) return <MemberListSkeleton />;
       if (townCheckFailed) {
         return (
           <ListMessage icon="warning-outline" iconColor={theme.error} title={t('nearby.checkFailed')}>
@@ -275,7 +256,7 @@ function MembersScreen() {
       );
     }
 
-    if (isLoading) return <Skeletons />;
+    if (isLoading) return <MemberListSkeleton />;
 
     if (error) {
       return (
@@ -374,19 +355,6 @@ function MembersScreen() {
         contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
       />
     </SafeAreaView>
-  );
-}
-
-function Skeletons() {
-  return (
-    <>
-      <MemberCardSkeleton />
-      <MemberCardSkeleton />
-      <MemberCardSkeleton />
-      <MemberCardSkeleton />
-      <MemberCardSkeleton />
-      <MemberCardSkeleton />
-    </>
   );
 }
 

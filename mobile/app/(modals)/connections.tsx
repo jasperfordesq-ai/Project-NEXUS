@@ -3,65 +3,100 @@
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
 
-import { useConfirm } from '@/components/ui/useConfirm';
-import AccentIcon from '@/components/ui/AccentIcon';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
+import { FlatList, RefreshControl, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, type Href } from 'expo-router';
-import { Ionicons } from '@/components/ui/Icon';
-import { Card as HeroCard, Spinner, Surface, Text } from 'heroui-native';
-import { Chip } from '@/components/ui/StatusChip';
-import { Tabs } from '@/components/ui/NativeTabs';
-import { Button as HeroButton } from '@/components/ui/NativeButton';
-import * as Haptics from '@/lib/haptics';
+import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { Spinner } from 'heroui-native';
 import { useTranslation } from 'react-i18next';
 
+import ConnectionRow, { type ConnectionAction } from '@/components/ConnectionRow';
+import MemberListSkeleton from '@/components/MemberListSkeleton';
+import ModalErrorBoundary from '@/components/ModalErrorBoundary';
+import ActionSheet from '@/components/ui/ActionSheet';
+import AppTopBar from '@/components/ui/AppTopBar';
+import { useAppToast } from '@/components/ui/AppToast';
+import { Choice, ChoiceStrip } from '@/components/ui/ChoiceStrip';
+import Door from '@/components/ui/Door';
+import ErrorState from '@/components/ui/ErrorState';
+import type { Ionicons } from '@/components/ui/Icon';
+import ListMessage from '@/components/ui/ListMessage';
+import { Button as HeroButton } from '@/components/ui/NativeButton';
+import RefreshFailedNotice from '@/components/ui/RefreshFailedNotice';
+import SearchInput from '@/components/ui/SearchInput';
+import { useConfirm } from '@/components/ui/useConfirm';
+import { withRouteGate } from '@/components/withRouteGate';
 import {
   acceptConnection,
   declineConnection,
+  getConnectionCounts,
   getConnections,
   getConnectionStatus,
   removeConnection,
   type Connection,
+  type ConnectionCounts,
   type ConnectionListResponse,
   type ConnectionListStatus,
+  type ConnectionStatusType,
 } from '@/lib/api/connections';
 import { displayName } from '@/lib/api/messages';
-import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
+import * as Haptics from '@/lib/haptics';
 import { useAuth } from '@/lib/hooks/useAuth';
+import { useDebounce } from '@/lib/hooks/useDebounce';
+import { usePaginatedApi } from '@/lib/hooks/usePaginatedApi';
+import { useParamTab } from '@/lib/hooks/useParamTab';
 import { usePrimaryColor, useTenant } from '@/lib/hooks/useTenant';
 import { useTheme } from '@/lib/hooks/useTheme';
-import { withAlpha } from '@/lib/utils/color';
-import AppTopBar from '@/components/ui/AppTopBar';
-import { useAppToast } from '@/components/ui/AppToast';
-import Avatar from '@/components/ui/Avatar';
-import EmptyState from '@/components/ui/EmptyState';
-import ErrorState from '@/components/ui/ErrorState';
-import ModalErrorBoundary from '@/components/ModalErrorBoundary';
-import { dateLocale } from '@/lib/utils/dateLocale';
-import { describeApiError } from '@/lib/api/describeApiError';
-import { withRouteGate } from '@/components/withRouteGate';
+import { onReconnect } from '@/lib/network/reconnectSignal';
+import { connectionStatusesSince, connectionStatusMark } from '@/lib/profile/connectionChanges';
+import { describeConnectionError } from '@/lib/profile/describeConnectionError';
+import { formatDecimal } from '@/lib/utils/decimal';
 
 type ConnectionTab = ConnectionListStatus;
 
-const tabs: ConnectionTab[] = ['accepted', 'pending_received', 'pending_sent'];
+const TABS: { value: ConnectionTab; icon: ComponentProps<typeof Ionicons>['name']; count: keyof ConnectionCounts }[] = [
+  { value: 'accepted', icon: 'people-outline', count: 'total_friends' },
+  { value: 'pending_received', icon: 'mail-unread-outline', count: 'received' },
+  { value: 'pending_sent', icon: 'send-outline', count: 'sent' },
+];
 
-function unwrapConnections(response: ConnectionListResponse | Connection[] | null | undefined): Connection[] {
-  if (!response) return [];
-  if (Array.isArray(response)) return response;
-  return Array.isArray(response.data) ? response.data : [];
+/** Where the server says the two stand while a connection belongs in each list. */
+const STATUS_IN_TAB: Record<ConnectionTab, ConnectionStatusType> = {
+  accepted: 'connected',
+  pending_received: 'pending_received',
+  pending_sent: 'pending_sent',
+};
+
+/** A list shorter than this is read at a glance; a search box would only push it down. */
+const SEARCH_FROM = 10;
+/** Fewer rows than this may not fill the screen, and a list that cannot scroll never asks for more. */
+const TOO_FEW_TO_SCROLL = 6;
+
+const CONNECTION_ALERTS = new Set(['connection_request', 'connection_accepted', 'connection_declined']);
+
+function resolveTab(raw: string | undefined): ConnectionTab | null {
+  return TABS.find((option) => option.value === raw)?.value ?? null;
 }
 
 function connectionId(connection: Connection): number {
   return connection.connection_id ?? connection.id ?? 0;
 }
 
-function formatDate(value?: string | null) {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+/**
+ * A page of connections, marked with the list (tab, search) it answers. A first page also says
+ * what had been heard on profiles when it was asked for: anything heard before that is older
+ * than the rows themselves.
+ */
+type ConnectionsPage = ConnectionListResponse & { listKey: string; heardUpTo: number | null };
+
+function extractPage(response: ConnectionsPage) {
+  return {
+    items: Array.isArray(response.data) ? response.data : [],
+    cursor: response.meta?.cursor ?? null,
+    // Trust `has_more` when the server sends it; otherwise a cursor says there is more.
+    hasMore: response.meta?.has_more ?? Boolean(response.meta?.cursor),
+  };
 }
 
 function ConnectionsRoute() {
@@ -76,493 +111,416 @@ function ConnectionsRoute() {
 
 function ConnectionsScreen() {
   const { t } = useTranslation(['members', 'common']);
-  const { confirm, confirmDialog } = useConfirm();
-  const [tab, setTab] = useState<ConnectionTab>('accepted');
-  const requestedCursor = useRef<string | null>(null);
-  const currentTabRef = useRef(tab);
-  currentTabRef.current = tab;
-  const [actionId, setActionId] = useState<number | null>(null);
-  const actionPendingRef = useRef(false);
-  const isMountedRef = useRef(true);
-  /**
-   * Rows this member has just accepted, declined, cancelled or disconnected.
-   *
-   * 🔴 The alternative — calling `refresh()` after an action — resets the paged list to
-   * page one, because that is what a refresh means. Before this screen was paged that cost
-   * nothing: there was only ever one page. Now a member who has loaded four pages and
-   * accepts a request on the fourth is thrown back to the first and has to walk down again,
-   * which is a worse experience than the bug that made paging necessary. Every one of these
-   * actions removes the row from the tab it is in — accepting moves it to Accepted,
-   * declining and cancelling delete it — so dropping it locally is not an optimistic guess
-   * about the server, it is the known outcome of a request that has already succeeded.
-   *
-   * Held until the tab changes: starting a refresh cannot undo a confirmed action,
-   * especially when the request fails and the hook retains the previous rows.
-   */
-  const [actedOnIds, setActedOnIds] = useState<Set<number>>(new Set());
+  const { tab: requestedTab } = useLocalSearchParams<{ tab?: string }>();
+  const { hasFeature, hasModule } = useTenant();
   const primary = usePrimaryColor();
   const theme = useTheme();
   const { show: showToast } = useAppToast();
+  const { confirm, confirmDialog } = useConfirm();
 
+  const [tab, setTab] = useParamTab<ConnectionTab>(requestedTab, resolveTab, 'accepted');
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 400).trim();
+  const query = tab === 'accepted' ? debouncedSearch : '';
+  const listKey = `${tab}|${query}`;
+  const currentTab = useRef(tab);
+  currentTab.current = tab;
+  const currentListKey = useRef(listKey);
+  currentListKey.current = listKey;
+
+  const isMounted = useRef(true);
   useEffect(() => {
-    isMountedRef.current = true;
-    return () => { isMountedRef.current = false; };
+    isMounted.current = true;
+    return () => { isMounted.current = false; };
   }, []);
-  /*
-    🔴 Paged, not a single call (audit 2026-09-06, F11). The API wrapper asks for 20 at
-    a time and the endpoint returns a cursor and `has_more`; this screen called it once,
-    with no cursor, and rendered that page inside a ScrollView with no way to ask for
-    another. A member with more than twenty connections - or more than twenty pending
-    requests - simply could not reach the rest of them from here, in any of the three tabs.
-  */
-  const {
-    items: loadedConnections,
-    isLoading,
-    isLoadingMore,
-    error,
-    hasMore,
-    loadMore,
-    refresh,
-  } = usePaginatedApi<Connection, ConnectionListResponse>(
-    (cursor) => {
-      requestedCursor.current = cursor;
-      return getConnections(tab, cursor);
-    },
-    (response) => ({
-      items: unwrapConnections(response),
-      cursor: response?.meta?.cursor ?? null,
-      // Trust `has_more` when the server sends it; otherwise infer from there being a
-      // cursor at all, rather than assuming the list has ended.
-      hasMore: response?.meta?.has_more ?? Boolean(response?.meta?.cursor),
-    }),
-    [tab],
-  );
 
-  const connections = useMemo(
-    () => loadedConnections.filter((connection) => !actedOnIds.has(connectionId(connection))),
-    [actedOnIds, loadedConnections],
-  );
+  // ---- How many ----------------------------------------------------------------------
+  const [counts, setCounts] = useState<ConnectionCounts | null>(null);
+  const countsAsked = useRef(0);
+  /** The numbers are missing and nobody is fetching them: they come with the next list, or once online again. */
+  const countsMissing = useRef(false);
+  const loadCounts = useCallback(async () => {
+    const asked = ++countsAsked.current;
+    countsMissing.current = false;
+    // No number is better than one that may have changed since.
+    const next = await getConnectionCounts().then(({ data }) => data, () => null);
+    if (!isMounted.current || asked !== countsAsked.current) return;
+    countsMissing.current = next === null;
+    setCounts(next);
+  }, []);
+  useEffect(() => { void loadCounts(); }, [loadCounts]);
+  useEffect(() => onReconnect(() => { if (countsMissing.current) void loadCounts(); }), [loadCounts]);
 
-  // A new tab is a new list; nothing carried over from the last one still applies.
-  useEffect(() => {
-    setActedOnIds(new Set());
-  }, [tab]);
-
-  const refreshFromServer = useCallback(() => {
-    refresh();
-  }, [refresh]);
-
-  const retryFailedPage = useCallback(() => {
-    if (requestedCursor.current !== null) loadMore();
-    else refresh();
-  }, [loadMore, refresh]);
-
-  function runAction(connection: Connection, action: 'accept' | 'remove') {
-    const id = connectionId(connection);
-    if (!id) return;
-    if (action !== 'remove') {
-      void performAction(connection, action);
-      return;
+  // ---- The list ----------------------------------------------------------------------
+  // Which request failed, and for which list: a failed refresh is said at the top, a failed
+  // next page at the end, and neither under a list chosen since.
+  const [failure, setFailure] = useState<{ listKey: string; page: 'first' | 'next' } | null>(null);
+  const fetchPage = useCallback(async (cursor: string | null): Promise<ConnectionsPage> => {
+    const heardUpTo = cursor === null ? connectionStatusMark() : null;
+    try {
+      return { ...await getConnections(tab, cursor, query || undefined), listKey, heardUpTo };
+    } catch (error) {
+      if (currentListKey.current === listKey) setFailure({ listKey, page: cursor === null ? 'first' : 'next' });
+      throw error;
     }
-    /*
-      🔴 S3-23: Remove / Decline / Cancel acted on one tap. The same disconnect on a
-      member's profile has always confirmed first, so the safe and the unsafe route to the
-      identical outcome sat side by side.
-    */
-    const isPendingCancellation = action === 'remove' && tab === 'pending_sent';
-    confirm({
-      title: t(isPendingCancellation ? 'connections.cancelConfirmTitle' : 'connections.removeConfirmTitle'),
-      message: t(isPendingCancellation ? 'connections.cancelConfirmMessage' : 'connections.removeConfirmMessage'),
-      confirmLabel: t(isPendingCancellation ? 'connections.cancel' : 'connections.remove'),
-      cancelLabel: t('common:buttons.cancel'),
-      variant: 'danger',
-      onConfirm: () => void performAction(connection, action),
-    });
-  }
+  }, [listKey, query, tab]);
 
-  async function performAction(connection: Connection, action: 'accept' | 'remove') {
+  const { items: loadedItems, response, isLoading: isFetching, isLoadingMore, error: loadError, hasMore, hasLoadedMore, loadMore, refresh } =
+    usePaginatedApi<Connection, ConnectionsPage>(fetchPage, extractPage, [listKey], { getKey: connectionId });
+
+  const heardUpTo = useRef(connectionStatusMark());
+  /** The end of the list was reached and what comes next has not been shown yet. */
+  const reachedEnd = useRef(false);
+  useEffect(() => {
+    if (!response) return;
+    if (response.heardUpTo === null) reachedEnd.current = false;
+    else heardUpTo.current = response.heardUpTo;
+    if (countsMissing.current) void loadCounts();
+  }, [loadCounts, response]);
+  useEffect(() => { reachedEnd.current = false; }, [listKey]);
+
+  /**
+   * Rows that have left their list: answered, cancelled or removed here or on a profile.
+   *
+   * 🔴 They are dropped here and not by a refresh, which would throw a member who has loaded
+   * four pages back to the first. It is no guess: the server has already said it is so. Kept
+   * per list, because an accepted request leaves Requests with the number it has in Connections.
+   */
+  const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
+  const dropRows = useCallback((from: ConnectionTab, ids: number[]) => {
+    if (ids.length > 0) setGone((current) => new Set([...current, ...ids.map((id) => `${from}:${id}`)]));
+  }, []);
+
+  // The hook starts the new request just after the screen has drawn the new choice, so until
+  // then an answer to another list, or its error, counts as still loading.
+  const isAnswered = response?.listKey === listKey;
+  const items = isAnswered ? loadedItems.filter((connection) => !gone.has(`${tab}:${connectionId(connection)}`)) : [];
+  const error = failure?.listKey === listKey ? loadError : null;
+  const isLoading = isFetching || (!isAnswered && !error);
+
+  // Somebody who has answered all the requests they can see must not read "no requests" while
+  // there are more to come.
+  const canLoadMore = isAnswered && hasMore && !error;
+  const asksForMore = canLoadMore && items.length < TOO_FEW_TO_SCROLL;
+  useEffect(() => {
+    // The list says only once that its end was reached, and a refresh may have been under way.
+    if (canLoadMore && !isLoading && !isLoadingMore && (asksForMore || reachedEnd.current)) loadMore();
+  }, [asksForMore, canLoadMore, isLoading, isLoadingMore, loadMore]);
+
+  const [pulling, setPulling] = useState(false);
+  useEffect(() => { if (!isLoading) setPulling(false); }, [isLoading]);
+
+  // ---- Changes made elsewhere --------------------------------------------------------
+  /** Ask again without a spinner, unless that would take loaded pages away. */
+  const refreshQuietly = () => {
+    void loadCounts();
+    if (!hasLoadedMore) refresh();
+  };
+  const onReturn = () => {
+    const heard = connectionStatusesSince(heardUpTo.current);
+    heardUpTo.current = connectionStatusMark();
+    dropRows(tab, items
+      .filter(({ user }) => heard.has(user.id) && heard.get(user.id) !== STATUS_IN_TAB[tab])
+      .map(connectionId));
+    refreshQuietly();
+  };
+  const latest = useRef({ onReturn, refreshQuietly });
+  latest.current = { onReturn, refreshQuietly };
+
+  const visited = useRef(false);
+  useFocusEffect(useCallback(() => {
+    if (visited.current) latest.current.onReturn();
+    visited.current = true;
+  }, []));
+
+  // An alert that arrives while the page is open is about this very list.
+  useEffect(() => {
+    const alerts = Notifications.addNotificationReceivedListener((notification) => {
+      const type = (notification.request?.content?.data as Record<string, unknown> | undefined)?.type;
+      if (typeof type === 'string' && CONNECTION_ALERTS.has(type)) latest.current.refreshQuietly();
+    });
+    return () => alerts.remove();
+  }, []);
+
+  // ---- What can be done --------------------------------------------------------------
+  const [acting, setActing] = useState<{ id: number; action: ConnectionAction } | null>(null);
+  const actionPending = useRef(false);
+  const [menu, setMenu] = useState<Connection | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  async function performAction(connection: Connection, action: ConnectionAction) {
     const id = connectionId(connection);
-    if (!id || actionPendingRef.current) return;
-    actionPendingRef.current = true;
-    setActionId(id);
+    if (!id || actionPending.current) return;
+    actionPending.current = true;
+    setActing({ id, action });
+    const from = tab;
+    const name = displayName(connection.user, t('connections.unknownMember'));
     try {
       try {
         if (action === 'accept') await acceptConnection(id);
-        if (action === 'remove' && tab === 'pending_received') await declineConnection(id);
-        if (action === 'remove' && tab !== 'pending_received') {
-          await removeConnection(id, tab === 'pending_sent' ? 'pending' : 'accepted');
+        else if (action === 'decline') await declineConnection(id);
+        else await removeConnection(id, action === 'cancel' ? 'pending' : 'accepted');
+      } catch (failed) {
+        if (!isMounted.current) return;
+        // The answer may have been lost on the way back, or the other person may have acted
+        // first. Read where the two stand before asking for a second try that would be refused.
+        const now = (await getConnectionStatus(connection.user.id).catch(() => null))?.data.status;
+        if (!isMounted.current) return;
+        if (now && now !== STATUS_IN_TAB[from]) {
+          dropRows(from, [id]);
+          void loadCounts();
         }
-      } catch (error) {
-        if (!isMountedRef.current) return;
-        // A transport failure can arrive after Laravel committed the decision. Read the
-        // relationship back before asking the member to retry an operation that already
-        // succeeded (and would otherwise return 404/409 on the next attempt).
-        const status = await getConnectionStatus(connection.user.id).catch(() => null);
-        const authoritativeStatus = status?.data.status;
-        const rowStillBelongsToTab = tab === 'accepted'
-          ? authoritativeStatus === 'connected'
-          : tab === 'pending_sent'
-            ? authoritativeStatus === 'pending_sent'
-            : authoritativeStatus === 'pending_received';
-        if (authoritativeStatus && !rowStillBelongsToTab && isMountedRef.current && currentTabRef.current === tab) {
-          // A competing device may have accepted, declined or cancelled while this row
-          // was visible. Remove the stale row from this tab, but retain the refusal so
-          // the member is not told their different intended action succeeded.
-          setActedOnIds((current) => new Set(current).add(id));
-        }
-        const committed = action === 'accept'
-          ? authoritativeStatus === 'connected'
-          : authoritativeStatus === 'none';
-        if (!committed) throw error;
+        // The row is out of date either way, but only this outcome is the one that was asked for.
+        if (now !== (action === 'accept' ? 'connected' : 'none')) throw failed;
       }
-      if (!isMountedRef.current) return;
+      if (!isMounted.current) return;
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      // Drop the row here rather than reloading, which would discard every page after the
-      // first. See `actedOnIds`.
-      if (currentTabRef.current === tab) {
-        setActedOnIds((current) => new Set(current).add(id));
-      }
-    } catch (err) {
-      if (!isMountedRef.current) return;
+      dropRows(from, [id]);
+      if (action === 'accept') showToast({ title: t('profile.connected'), description: t('profile.connectedMessage', { name }), variant: 'success' });
+      else showToast({ title: t(DONE_KEY[action]), variant: 'success' });
+      void loadCounts();
+      // Moved to Connections before the answer came: that list was read without the new person.
+      if (action === 'accept' && currentTab.current === 'accepted') latest.current.refreshQuietly();
+    } catch (failed) {
+      if (!isMounted.current) return;
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      showToast({ title: t('connections.actionFailedTitle'), description: describeApiError(err, t('connections.actionFailedDescription')), variant: 'danger' });
+      showToast({ title: t('profile.connectionError'), description: describeConnectionError(failed, t, t('connections.actionFailedDescription')), variant: 'danger' });
     } finally {
-      actionPendingRef.current = false;
-      if (isMountedRef.current) setActionId(null);
+      actionPending.current = false;
+      if (isMounted.current) setActing(null);
     }
+  }
+
+  function ask(connection: Connection, action: ConnectionAction) {
+    if (action === 'accept') {
+      void performAction(connection, action);
+      return;
+    }
+    const name = displayName(connection.user, t('connections.unknownMember'));
+    confirm({
+      ...(action === 'decline' ? {
+        title: t('connections.declineConfirmTitle'),
+        message: t('connections.declineConfirmMessage', { name }),
+        confirmLabel: t('connections.decline'),
+        cancelLabel: t('common:buttons.cancel'),
+      } : action === 'cancel' ? {
+        title: t('connections.cancelConfirmTitle'),
+        message: t('connections.cancelConfirmMessage'),
+        confirmLabel: t('connections.cancel'),
+        // "Cancel" beside "Cancel request" left it open which of the two kept the request.
+        cancelLabel: t('connections.keepRequest'),
+      } : {
+        title: t('connections.removeConfirmTitle'),
+        message: t('connections.removeConfirmMessage'),
+        confirmLabel: t('profile.disconnect'),
+        cancelLabel: t('common:buttons.cancel'),
+      }),
+      variant: 'danger',
+      onConfirm: () => { void performAction(connection, action); },
+    });
+  }
+
+  // The rows are memoised, so what they call must stay the same function.
+  const askRef = useRef(ask);
+  askRef.current = ask;
+  const onAction = useCallback((connection: Connection, action: ConnectionAction) => askRef.current(connection, action), []);
+  const onMessage = useCallback((connection: Connection) => {
+    router.push({
+      pathname: '/(modals)/thread',
+      params: { recipientId: String(connection.user.id), name: displayName(connection.user, t('connections.unknownMember')) },
+    });
+  }, [t]);
+  const onMore = useCallback((connection: Connection) => {
+    setMenu(connection);
+    setMenuOpen(true);
+  }, []);
+  const browseMembers = () => router.push('/(modals)/members' as Href);
+
+  const canMessage = hasModule('messages') && hasFeature('direct_messaging');
+  // Without the numbers the list itself says whether it is long, and a box once shown stays.
+  const isLong = useRef(false);
+  if (counts) isLong.current = counts.total_friends > SEARCH_FROM;
+  else if (tab === 'accepted' && !query && isAnswered && (hasMore || items.length > SEARCH_FROM)) isLong.current = true;
+  const showsSearch = tab === 'accepted' && (search !== '' || isLong.current);
+
+  function renderEmpty() {
+    // Not while an empty list is asked for again: it would flash on every return.
+    if (asksForMore || (!isAnswered && !error)) return <MemberListSkeleton />;
+    if (error) {
+      return (
+        <ListMessage icon="warning-outline" iconColor={theme.error} subtitle={error}>
+          <HeroButton size="sm" variant="primary" onPress={refresh}>
+            <HeroButton.Label>{t('common:buttons.retry')}</HeroButton.Label>
+          </HeroButton>
+        </ListMessage>
+      );
+    }
+    if (query) {
+      return (
+        <ListMessage icon="search-outline" title={t('connections.noMatch', { query })}>
+          <HeroButton size="sm" variant="primary" onPress={() => setSearch('')}>
+            <HeroButton.Label>{t('clearSearch')}</HeroButton.Label>
+          </HeroButton>
+          <HeroButton size="sm" variant="secondary" onPress={browseMembers}>
+            <HeroButton.Label>{t('connections.browseMembers')}</HeroButton.Label>
+          </HeroButton>
+        </ListMessage>
+      );
+    }
+    return (
+      <ListMessage
+        icon={TABS.find((option) => option.value === tab)?.icon ?? 'people-outline'}
+        title={t(`connections.empty.${tab}.title`)}
+        subtitle={t(`connections.empty.${tab}.description`)}
+      >
+        {tab === 'pending_received' ? null : (
+          <HeroButton size="sm" variant="primary" testID="connections-browse" onPress={browseMembers}>
+            <HeroButton.Label>{t('connections.browseMembers')}</HeroButton.Label>
+          </HeroButton>
+        )}
+      </ListMessage>
+    );
+  }
+
+  function renderListEnd() {
+    if (items.length === 0) return null;
+    if (error && failure?.page === 'next') {
+      return <ErrorState subtitle={error} onRetry={loadMore} isRetrying={isLoading || isLoadingMore} />;
+    }
+    if (isLoadingMore) return <View className="items-center py-4"><Spinner size="sm" /></View>;
+    if (hasMore || error || isLoading) return null;
+    return (
+      <View className="items-center py-4">
+        <Text className="text-xs" style={{ color: theme.textSecondary }}>{t('common:endOfList')}</Text>
+      </View>
+    );
   }
 
   return (
     <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
-      <AppTopBar title={t('connections.title')} backLabel={t('common:back')} fallbackHref="/(tabs)/profile" />
-      <ScrollView
-        // Only a pull shows this: on the first load the list already shows its own spinner.
-        refreshControl={<RefreshControl refreshing={isLoading && connections.length > 0} onRefresh={refreshFromServer} tintColor={primary} colors={[primary]} />}
-        contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
-      >
-        <HeroCard className="mb-3 overflow-hidden rounded-panel p-0">
-          <View className="h-1" style={{ backgroundColor: primary }} />
-          <HeroCard.Body className="gap-4 p-4">
-            <View className="flex-row items-center gap-3">
-              <View className="h-12 w-12 items-center justify-center rounded-2xl" style={{ backgroundColor: withAlpha(primary, 0.14) }}>
-                <Ionicons name="people-outline" size={24} color={primary} />
-              </View>
-              <View className="min-w-0 flex-1 gap-1">
-                <Text className="text-xs font-bold uppercase" style={{ color: theme.textSecondary }} numberOfLines={1}>{t('connections.eyebrow')}</Text>
-                <Text className="text-[26px] font-bold leading-8" style={{ color: theme.text }} numberOfLines={1}>{t('connections.title')}</Text>
-                <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={2}>{t('connections.subtitle')}</Text>
-              </View>
-            </View>
-            <Surface
-              variant="secondary"
-              className="overflow-hidden rounded-2xl p-2"
-              style={{ borderWidth: 1, borderColor: theme.borderSubtle }}
-            >
-              <Tabs value={tab} onValueChange={(value) => {
-                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setTab(value as ConnectionTab);
-              }} variant="secondary">
-                <Tabs.List>
-                  <Tabs.ScrollView scrollAlign="start" contentContainerClassName="gap-1 pr-2">
-                    <Tabs.Indicator />
-                    {tabs.map((item) => (
-                      <Tabs.Trigger key={item} value={item}>
-                        <Ionicons name={tabIcon(item)} size={15} color={tab === item ? primary : theme.textMuted} />
-                        <Tabs.Label>{t(`connections.tabs.${item}`)}</Tabs.Label>
-                      </Tabs.Trigger>
-                    ))}
-                  </Tabs.ScrollView>
-                </Tabs.List>
-              </Tabs>
-            </Surface>
-          </HeroCard.Body>
-        </HeroCard>
-
-        {isLoading && connections.length === 0 ? (
-          <View className="items-center py-8"><Spinner size="lg" /></View>
-        ) : error && connections.length === 0 ? (
-          <Surface
-            variant="secondary"
-            className="items-center gap-3 rounded-panel p-5"
-            style={{ borderWidth: 1, borderColor: theme.borderSubtle }}
-          >
-            <Ionicons name="alert-circle-outline" size={28} color={theme.error} />
-            <Text className="text-center text-sm" style={{ color: theme.text }}>{error}</Text>
-            <ActionPill label={t('common:buttons.retry')} primary={primary} onPress={retryFailedPage} />
-          </Surface>
-        ) : connections.length === 0 ? (
-          <Surface
-            variant="secondary"
-            className="rounded-panel p-5"
-            style={{ borderWidth: 1, borderColor: theme.borderSubtle }}
-          >
-            <EmptyState icon="people-outline" title={t(`connections.empty.${tab}.title`)} subtitle={t(`connections.empty.${tab}.description`)} />
-            {tab === 'accepted' ? (
-              <View className="mt-4 items-center">
-                <ActionPill
-                  label={t('connections.browseMembers')}
-                  icon="search-outline"
-                  primary={primary}
-                  onPress={() => router.push('/(modals)/members' as Href)}
-                />
-              </View>
-            ) : null}
-          </Surface>
-        ) : (
-          <View className="gap-3">
-            {connections.map((connection) => {
-              const id = connectionId(connection);
-              return (
-                <ConnectionCard
-                  key={id || `${connection.user.id}-${connection.status}`}
-                  connection={connection}
-                  tab={tab}
-                  theme={theme}
-                  primary={primary}
-                  t={t}
-                  isActioning={actionId !== null}
-                  onAction={(action) => void runAction(connection, action)}
-                />
-              );
-            })}
-            {error ? (
-              <ErrorState subtitle={error} onRetry={retryFailedPage} isRetrying={isLoading || isLoadingMore} />
-            ) : hasMore ? (
-              <HeroButton
-                testID="connections-load-more"
-                variant="secondary"
-                isDisabled={isLoadingMore}
-                onPress={loadMore}
-              >
-                <HeroButton.Label>
-                  {isLoadingMore ? t('common:loading') : t('common:buttons.loadMore')}
-                </HeroButton.Label>
-              </HeroButton>
-            ) : null}
+      <AppTopBar
+        title={t('connections.title')}
+        backLabel={t('common:back')}
+        fallbackHref="/(tabs)/profile"
+        rightAction={{ accessibilityLabel: t('connections.browseMembers'), icon: 'person-add-outline', onPress: browseMembers }}
+      />
+      <View className="gap-3 pb-2">
+        <ChoiceStrip label={t('connections.title')}>
+          {/* No pictures: without them all three fit side by side on most phones. */}
+          {TABS.map((option) => {
+            const count = counts?.[option.count] ?? 0;
+            const label = t(`connections.tabs.${option.value}`);
+            return (
+              <Choice
+                key={option.value}
+                testID={`connections-tab-${option.value}`}
+                label={count > 0 ? `${label} (${formatDecimal(count)})` : label}
+                selected={tab === option.value}
+                onPress={() => {
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setTab(option.value);
+                }}
+              />
+            );
+          })}
+        </ChoiceStrip>
+        {showsSearch ? (
+          <View className="px-4">
+            <SearchInput
+              testID="connections-search"
+              value={search}
+              onChangeText={setSearch}
+              placeholder={t('connections.searchPlaceholder')}
+              clearLabel={t('clearSearch')}
+              returnKeyType="search"
+              containerClassName="mb-0"
+            />
           </View>
+        ) : null}
+      </View>
+      <FlatList<Connection>
+        testID="connections-list"
+        // A list of its own for each tab: a new one starts at the top.
+        key={tab}
+        data={items}
+        keyExtractor={(connection) => String(connectionId(connection) || `member-${connection.user.id}`)}
+        renderItem={({ item }) => (
+          <ConnectionRow
+            connection={item}
+            tab={tab}
+            acting={acting?.id === connectionId(item) ? acting.action : null}
+            locked={acting !== null && acting.id !== connectionId(item)}
+            canMessage={canMessage}
+            onAction={onAction}
+            onMessage={onMessage}
+            onMore={onMore}
+          />
         )}
-      </ScrollView>
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        ListHeaderComponent={error && items.length > 0 && failure?.page === 'first' ? (
+          <View className="px-4 pt-1">
+            <RefreshFailedNotice error={error} onRetry={refresh} isRetrying={isLoading} />
+          </View>
+        ) : null}
+        ListEmptyComponent={renderEmpty()}
+        ListFooterComponent={(
+          <>
+            {renderListEnd()}
+            {hasFeature('federation') ? (
+              // People in partner communities are in a list of their own.
+              <View className="flex-row px-4 pt-2">
+                <Door
+                  testID="connections-partner-communities"
+                  icon="globe-outline"
+                  label={t('connections.partnerCommunities')}
+                  onPress={() => router.push('/(modals)/federation-connections' as Href)}
+                />
+              </View>
+            ) : null}
+          </>
+        )}
+        refreshControl={(
+          <RefreshControl
+            refreshing={pulling}
+            onRefresh={() => {
+              setPulling(true);
+              void loadCounts();
+              refresh();
+            }}
+            tintColor={primary}
+            colors={[primary]}
+          />
+        )}
+        onEndReached={() => {
+          reachedEnd.current = true;
+          loadMore();
+        }}
+        onEndReachedThreshold={0.3}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
+      />
+      <ActionSheet
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title={menu ? displayName(menu.user, t('connections.unknownMember')) : undefined}
+        actions={menu ? [
+          ...(hasModule('profile') ? [{
+            label: t('connections.viewProfile'),
+            icon: 'person-outline',
+            onPress: () => router.push({ pathname: '/(modals)/member-profile', params: { id: String(menu.user.id) } }),
+          }] : []),
+          { label: t('profile.disconnect'), icon: 'person-remove-outline', onPress: () => ask(menu, 'remove') },
+        ] : []}
+      />
       {confirmDialog}
     </SafeAreaView>
   );
 }
 
-function ConnectionCard({
-  connection,
-  tab,
-  theme,
-  primary,
-  t,
-  isActioning,
-  onAction,
-}: {
-  connection: Connection;
-  tab: ConnectionTab;
-  theme: ReturnType<typeof useTheme>;
-  primary: string;
-  t: (key: string, opts?: Record<string, unknown>) => string;
-  isActioning: boolean;
-  onAction: (action: 'accept' | 'remove') => void;
-}) {
-  const userName = displayName(connection.user, t('connections.unknownMember'));
-  const id = connectionId(connection);
-  const connectedDate = formatDate(connection.created_at);
-  // 'accepted' | 'pending_received' | 'pending_sent' — the tab carries the direction that
-  // `connection.status` ('accepted' | 'pending') cannot express on its own.
-  const statusKey = connection.status === 'accepted' ? 'accepted' : tab;
-
-  function openProfile() {
-    router.push({ pathname: '/(modals)/member-profile', params: { id: String(connection.user.id) } } as unknown as Href);
-  }
-
-  function openMessage() {
-    router.push({ pathname: '/(modals)/thread', params: { recipientId: String(connection.user.id), name: userName } } as unknown as Href);
-  }
-
-  return (
-    <HeroCard
-      className="overflow-hidden rounded-panel p-0"
-      style={{ borderWidth: 1, borderColor: theme.borderSubtle }}
-    >
-      <View className="absolute bottom-0 left-0 top-0 w-1.5" style={{ backgroundColor: primary }} />
-      <HeroCard.Body className="gap-3 p-4 pl-5">
-        <View className="flex-row items-start gap-3">
-          <View
-            className="rounded-full p-1"
-            style={{ backgroundColor: withAlpha(primary, 0.1), borderWidth: 1, borderColor: withAlpha(primary, 0.18) }}
-          >
-            <Avatar uri={connection.user.avatar_url ?? null} name={userName} size={52} />
-          </View>
-          <View className="min-w-0 flex-1 gap-2">
-            <View className="flex-row items-start justify-between gap-2">
-              <View className="min-w-0 flex-1">
-                <Text className="text-[17px] font-bold leading-6" style={{ color: theme.text }} numberOfLines={1}>{userName}</Text>
-                {connection.user.location ? (
-                  <View className="mt-0.5 flex-row items-center gap-1">
-                    <Ionicons name="location-outline" size={13} color={theme.textMuted} />
-                    <Text className="min-w-0 flex-1 text-sm" style={{ color: theme.textSecondary }} numberOfLines={1}>{connection.user.location}</Text>
-                  </View>
-                ) : null}
-              </View>
-              <HeroButton
-                isIconOnly
-                size="sm"
-                variant="secondary"
-                className="h-9 w-9 rounded-2xl"
-                accessibilityLabel={t('connections.viewProfile', { name: userName })}
-                onPress={openProfile}
-                style={{
-                  backgroundColor: withAlpha(primary, 0.1),
-                  borderWidth: 1,
-                  borderColor: withAlpha(primary, 0.16),
-                }}
-              >
-                <Ionicons name="chevron-forward-outline" size={18} color={primary} />
-              </HeroButton>
-            </View>
-            {connection.user.bio ? <Text className="text-sm leading-5" style={{ color: theme.textSecondary }} numberOfLines={2}>{connection.user.bio}</Text> : null}
-          </View>
-        </View>
-        {/*
-          🔴 The status chip is keyed off the TAB, not off `connection.status`.
-
-          The API returns `pending` for a request in either direction, and the translations
-          are `accepted` / `pending_received` / `pending_sent` — so `connections.status.pending`
-          missed and i18next printed the key itself. A member looking at a request they had
-          just received saw the literal text "connections.status.pending". Found on a device
-          on 2026-08-22.
-
-          The tab already knows the direction, which is what the key names were built for.
-          `statusKey` falls back to the raw status so an unexpected value still resolves to
-          something rather than reintroducing a raw key.
-        */}
-        <View className="flex-row flex-wrap gap-2">
-          <Chip size="sm" variant="secondary"><Chip.Label>{t(`connections.status.${statusKey}`)}</Chip.Label></Chip>
-          {connectedDate ? (
-            <Chip size="sm" variant="soft" color="default">
-              <Ionicons name="calendar-outline" size={12} color={theme.textMuted} />
-              {/*
-                🔴 And the date label depends on the tab too. `created_at` is when the
-                REQUEST was made; on the pending tabs "Connected 22 Aug" was simply untrue —
-                they are not connected, that is the whole point of the tab.
-              */}
-              <Chip.Label>
-                {tab === 'accepted'
-                  ? t('connections.connectedSince', { date: connectedDate })
-                  : t('connections.requestedOn', { date: connectedDate })}
-              </Chip.Label>
-            </Chip>
-          ) : null}
-        </View>
-        <View
-          className="flex-row flex-wrap gap-2 rounded-2xl px-3 py-2"
-          style={{ backgroundColor: withAlpha(primary, 0.06), borderWidth: 1, borderColor: withAlpha(primary, 0.12) }}
-        >
-          {tab === 'accepted' ? (
-            <>
-              <ActionPill label={t('connections.message')} icon="chatbubble-outline" primary={primary} tone="secondary" onPress={openMessage} />
-              <ActionPill
-                label={t('connections.remove')}
-                icon="trash-outline"
-                primary={primary}
-                tone="danger"
-                isLoading={isActioning}
-                isDisabled={!id}
-                onPress={() => onAction('remove')}
-              />
-            </>
-          ) : null}
-          {tab === 'pending_received' ? (
-            <>
-              <ActionPill
-                label={t('connections.accept')}
-                icon="checkmark-outline"
-                primary={primary}
-                isLoading={isActioning}
-                isDisabled={!id}
-                onPress={() => onAction('accept')}
-              />
-              <ActionPill
-                label={t('connections.decline')}
-                icon="close-outline"
-                primary={primary}
-                tone="danger"
-                isDisabled={isActioning || !id}
-                onPress={() => onAction('remove')}
-              />
-            </>
-          ) : null}
-          {tab === 'pending_sent' ? (
-            <ActionPill
-              label={t('connections.cancel')}
-              icon="close-circle-outline"
-              primary={primary}
-              tone="danger"
-              isLoading={isActioning}
-              isDisabled={!id}
-              onPress={() => onAction('remove')}
-            />
-          ) : null}
-        </View>
-      </HeroCard.Body>
-    </HeroCard>
-  );
-}
-
-function tabIcon(tab: ConnectionTab): ComponentProps<typeof Ionicons>['name'] {
-  if (tab === 'accepted') return 'people-outline';
-  if (tab === 'pending_received') return 'mail-unread-outline';
-  return 'send-outline';
-}
-
-function ActionPill({
-  label,
-  icon,
-  primary,
-  tone = 'primary',
-  isLoading = false,
-  isDisabled = false,
-  onPress,
-}: {
-  label: string;
-  icon?: ComponentProps<typeof Ionicons>['name'];
-  primary: string;
-  tone?: 'primary' | 'secondary' | 'danger';
-  isLoading?: boolean;
-  isDisabled?: boolean;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  const isPrimary = tone === 'primary';
-  const color = tone === 'danger' ? theme.error : primary;
-  return (
-    <HeroButton
-      className="min-h-10 flex-row items-center justify-center gap-2 rounded-full px-4"
-      accessibilityLabel={label}
-      isDisabled={isDisabled || isLoading}
-      onPress={onPress}
-      size="sm"
-      variant={isPrimary ? 'primary' : 'secondary'}
-      // Selected pills let HeroUI's primary variant paint the fill AND pick the label colour
-      // for it: a hardcoded white label is invisible on a pale community colour, and a raw
-      // `primary` fill skips the dark-mode lift every other primary button gets.
-      style={isPrimary ? { opacity: isDisabled ? 0.5 : 1 } : {
-        backgroundColor: withAlpha(color, 0.1),
-        borderColor: withAlpha(color, 0.18),
-        borderWidth: 1,
-        opacity: isDisabled ? 0.5 : 1,
-      }}
-    >
-      {isLoading ? (
-        <Spinner size="sm" />
-      ) : icon ? (
-        isPrimary ? <AccentIcon name={icon} size={15} /> : <Ionicons name={icon} size={15} color={color} />
-      ) : null}
-      <HeroButton.Label className="text-sm font-bold" style={isPrimary ? undefined : { color }} numberOfLines={1}>
-        {label}
-      </HeroButton.Label>
-    </HeroButton>
-  );
-}
+const DONE_KEY: Record<Exclude<ConnectionAction, 'accept'>, string> = {
+  decline: 'profile.requestDeclined',
+  cancel: 'profile.requestCancelled',
+  remove: 'profile.connectionRemoved',
+};
 
 export default withRouteGate(ConnectionsRoute, 'connections');

@@ -24,7 +24,10 @@ export interface Connection {
   connection_id?: number;
   user: ConnectionUser;
   status: ConnectionListStatus | string;
+  /** When the request was made. */
   created_at?: string | null;
+  /** When it was last answered: for an accepted connection, the day the two connected. */
+  updated_at?: string | null;
   message?: string | null;
 }
 
@@ -44,14 +47,27 @@ export interface ConnectionStatus {
   direction: 'sent' | 'received' | null;
 }
 
-/** GET /api/v2/connections — list accepted/pending connections */
-export function getConnections(status: ConnectionListStatus, cursor?: string | null): Promise<ConnectionListResponse> {
+export interface ConnectionCounts {
+  /** Requests waiting for this member's answer. */
+  received: number;
+  sent: number;
+  total_friends: number;
+}
+
+/** GET /api/v2/connections — list accepted/pending connections, optionally only those whose name matches. */
+export function getConnections(status: ConnectionListStatus, cursor?: string | null, search?: string): Promise<ConnectionListResponse> {
   const params: Record<string, string> = {
     status,
     per_page: '20',
   };
+  if (search) params.search = search;
   if (cursor) params.cursor = cursor;
   return api.get<ConnectionListResponse>(`${API_V2}/connections`, params);
+}
+
+/** GET /api/v2/connections/pending — how many people each list holds */
+export function getConnectionCounts(): Promise<{ data: ConnectionCounts }> {
+  return api.get<{ data: ConnectionCounts }>(`${API_V2}/connections/pending`);
 }
 
 /** GET /api/v2/connections/status/{userId} */

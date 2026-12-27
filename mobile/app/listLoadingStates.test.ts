@@ -36,7 +36,8 @@ const BUSY_LISTS: Record<string, string> = {
   'app/(tabs)/messages.tsx': '<ConversationSkeleton',
   'app/(tabs)/events.tsx': '<EventCardSkeleton',
   'app/(tabs)/groups.tsx': '<SkeletonBox',
-  'app/(tabs)/members.tsx': '<SkeletonBox',
+  'app/(tabs)/members.tsx': '<MemberListSkeleton',
+  'app/(modals)/connections.tsx': '<MemberListSkeleton',
   'app/(modals)/notifications.tsx': '<ListSkeleton',
   // Drawn for every marketplace list (all, free, borrow, search, saved).
   'components/marketplace/MarketplaceItemList.tsx': '<ExchangeCardSkeleton',

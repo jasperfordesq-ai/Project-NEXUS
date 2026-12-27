@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { api } from '@/lib/api/client';
-import { declineConnection, getConnections, removeConnection } from './connections';
+import { declineConnection, getConnectionCounts, getConnections, removeConnection } from './connections';
 
 jest.mock('@/lib/api/client', () => ({
   api: {
@@ -29,6 +29,16 @@ describe('connections api', () => {
       per_page: '20',
       cursor: 'cursor-1',
     });
+  });
+
+  it('asks for people by name, and for the size of each list', async () => {
+    (api.get as jest.Mock).mockResolvedValue({ data: [] });
+
+    await getConnections('accepted', null, 'kath');
+    await getConnectionCounts();
+
+    expect(api.get).toHaveBeenNthCalledWith(1, '/api/v2/connections', { status: 'accepted', per_page: '20', search: 'kath' });
+    expect(api.get).toHaveBeenNthCalledWith(2, '/api/v2/connections/pending');
   });
 
   it('omits cursor when loading the first page', async () => {

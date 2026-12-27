@@ -11,49 +11,51 @@
   "share": "Share profile",
   "profileTitle": "Member Profile",
   "connections": {
-    "removeConfirmTitle": "Remove this connection?",
-    "removeConfirmMessage": "You will both stop appearing in each other's connections. You can connect again later.",
-    "cancelConfirmTitle": "Cancel this request?",
-    "cancelConfirmMessage": "This connection request will be withdrawn. You can send a new request later.",
     "title": "Connections",
-    "eyebrow": "Member workflows",
-    "subtitle": "Manage your member connections, pending requests, and direct-message routes.",
     "tabs": {
-      "accepted": "Connected",
-      "pending_received": "Received",
+      "accepted": "Connections",
+      "pending_received": "Requests",
       "pending_sent": "Sent"
     },
+    "searchPlaceholder": "Search your connections",
+    "noMatch": "None of your connections matches “{{query}}”",
     "empty": {
       "accepted": {
         "title": "No connections yet",
-        "description": "Find members and send connection requests."
+        "description": "Find members and ask to connect with them."
       },
       "pending_received": {
-        "title": "No requests to review",
-        "description": "Incoming connection requests will appear here."
+        "title": "No requests waiting",
+        "description": "When somebody asks to connect with you, you can answer here."
       },
       "pending_sent": {
         "title": "No sent requests",
-        "description": "Connection requests you send will appear here until they are accepted."
+        "description": "Requests you send stay here until they are answered."
       }
     },
-    "status": {
-      "accepted": "Connected",
-      "pending_received": "Received",
-      "pending_sent": "Sent"
-    },
     "browseMembers": "Browse members",
-    "viewProfile": "View profile for {{name}}",
-    "connectedSince": "Connected {{date}}",
+    "partnerCommunities": "Connections in partner communities",
+    "viewProfile": "View profile",
+    "connectedSince": "Connected since {{date}}",
     "requestedOn": "Requested {{date}}",
     "message": "Message",
-    "remove": "Remove",
     "accept": "Accept",
     "decline": "Decline",
     "cancel": "Cancel request",
+    "keepRequest": "Keep request",
+    "declineConfirmTitle": "Decline this request?",
+    "declineConfirmMessage": "{{name}} will be told that you declined. They can ask you again later.",
+    "cancelConfirmTitle": "Cancel this request?",
+    "cancelConfirmMessage": "This connection request will be withdrawn. You can send a new request later.",
+    "removeConfirmTitle": "Remove this connection?",
+    "removeConfirmMessage": "You will both stop appearing in each other's connections. You can connect again later.",
     "unknownMember": "Unknown member",
-    "actionFailedTitle": "Connection update failed",
-    "actionFailedDescription": "Please try again."
+    "actionFailedDescription": "Please try again.",
+    "errors": {
+      "needsCoordinator": "This needs a coordinator’s help. Please contact your community’s coordinator.",
+      "checkUnavailable": "We cannot check this right now. Please try again in a few minutes.",
+      "notPossible": "This connection is not possible."
+    }
   },
   "search": {
     "placeholder": "Search members…"

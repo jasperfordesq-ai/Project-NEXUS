@@ -31,6 +31,24 @@ class ConnectionsControllerTest extends TestCase
         return $user;
     }
 
+    /** @param array<string, mixed> $overrides */
+    private function member(array $overrides = []): User
+    {
+        return User::factory()->forTenant($this->testTenantId)->create(array_merge([
+            'status' => 'active',
+            'is_approved' => true,
+        ], $overrides));
+    }
+
+    private function connect(User $requester, User $receiver, string $status): void
+    {
+        Connection::factory()->forTenant($this->testTenantId)->create([
+            'requester_id' => $requester->id,
+            'receiver_id' => $receiver->id,
+            'status' => $status,
+        ]);
+    }
+
     // ------------------------------------------------------------------
     //  INDEX
     // ------------------------------------------------------------------
@@ -52,6 +70,114 @@ class ConnectionsControllerTest extends TestCase
         $response->assertJsonStructure(['data']);
     }
 
+    /** People left out must not use up the page: it arrived empty and still said there was more. */
+    public function test_index_pages_are_filled_with_people_it_can_show(): void
+    {
+        $me = $this->authenticatedUser();
+        $older = [$this->member(), $this->member(), $this->member()];
+        foreach ($older as $friend) {
+            $this->connect($me, $friend, 'accepted');
+        }
+        $this->connect($me, $this->member(['status' => 'suspended']), 'accepted');
+        $this->connect($this->member(['status' => 'suspended']), $me, 'accepted');
+
+        $first = $this->apiGet('/v2/connections?per_page=2')->assertStatus(200);
+        $this->assertSame([$older[2]->id, $older[1]->id], array_column(array_column($first->json('data'), 'user'), 'id'));
+        $this->assertTrue($first->json('meta.has_more'));
+
+        $second = $this->apiGet('/v2/connections?per_page=2&cursor=' . urlencode((string) $first->json('meta.cursor')));
+        $this->assertSame([$older[0]->id], array_column(array_column($second->json('data'), 'user'), 'id'));
+        $this->assertFalse($second->json('meta.has_more'));
+    }
+
+    /** Connections by the day they were made, across pages, with rows that have no such day or share one. */
+    public function test_index_lists_the_newest_connection_first_across_pages(): void
+    {
+        $me = $this->authenticatedUser();
+        $expected = [];
+        foreach ([
+            ['2026-01-05 10:00:00', '2026-12-20 09:00:00', 1], // asked long ago, accepted last
+            ['2026-06-01 10:00:00', '2026-06-02 10:00:00', 3],
+            ['2026-06-01 10:00:00', '2026-06-02 10:00:00', 2], // same second: the later request first
+            ['2026-03-01 10:00:00', null, 4],
+            [null, null, 5],
+        ] as [$asked, $accepted, $place]) {
+            $friend = $this->member();
+            \Illuminate\Support\Facades\DB::table('connections')->insert([
+                'tenant_id' => $this->testTenantId, 'requester_id' => $friend->id, 'receiver_id' => $me->id,
+                'status' => 'accepted', 'created_at' => $asked, 'updated_at' => $accepted,
+            ]);
+            $expected[$place] = $friend->id;
+        }
+        ksort($expected);
+
+        $seen = [];
+        $cursor = null;
+        for ($page = 0; $page < 5; $page++) {
+            $response = $this->apiGet('/v2/connections?per_page=1' . ($cursor === null ? '' : '&cursor=' . urlencode($cursor)))->assertStatus(200);
+            $seen = array_merge($seen, array_column(array_column($response->json('data'), 'user'), 'id'));
+            $cursor = $response->json('meta.cursor');
+        }
+
+        $this->assertSame(array_values($expected), $seen);
+        $this->assertNull($cursor);
+    }
+
+    public function test_index_finds_a_connection_by_name_without_showing_the_surname(): void
+    {
+        config(['names.members_find_by_surname' => true]);
+        $me = $this->authenticatedUser();
+        $asha = $this->member(['first_name' => 'Asha', 'last_name' => 'Quillfeather', 'name' => 'Asha Quillfeather']);
+        $this->connect($me, $asha, 'accepted');
+        $this->connect($this->member(['first_name' => 'Bruno', 'last_name' => 'Oakes', 'name' => 'Bruno Oakes']), $me, 'accepted');
+        $this->connect($me, $this->member(['first_name' => 'Asha', 'last_name' => 'Waiting', 'name' => 'Asha Waiting']), 'pending');
+        $this->member(['first_name' => 'Asha', 'last_name' => 'Stranger', 'name' => 'Asha Stranger']);
+
+        foreach (['ash', 'Quillfea', 'asha quill', ' Asha '] as $typed) {
+            $response = $this->apiGet('/v2/connections?search=' . urlencode($typed))->assertStatus(200);
+            $this->assertSame([$asha->id], array_column(array_column($response->json('data'), 'user'), 'id'), $typed);
+            $this->assertStringNotContainsString('Quillfeather', (string) $response->getContent());
+        }
+        // Not wildcards, and an empty search is no search.
+        $this->assertCount(0, $this->apiGet('/v2/connections?search=%25')->json('data'));
+        $this->assertCount(2, $this->apiGet('/v2/connections?search=')->json('data'));
+
+        config(['names.members_find_by_surname' => false]);
+        $this->assertCount(0, $this->apiGet('/v2/connections?search=Quillfea')->json('data'));
+        $this->assertCount(1, $this->apiGet('/v2/connections?search=ash')->json('data'));
+    }
+
+    /** An organisation's first and last name belong to a contact person nobody is shown. */
+    public function test_index_search_does_not_reveal_an_organisations_contact_person(): void
+    {
+        config(['names.members_find_by_surname' => true]);
+        $me = $this->authenticatedUser();
+        $org = $this->member([
+            'profile_type' => 'organisation', 'organization_name' => 'Larkbridge Tool Library',
+            'first_name' => 'Hidden', 'last_name' => 'Contact', 'name' => 'Hidden Contact',
+        ]);
+        $this->connect($me, $org, 'accepted');
+
+        $this->assertCount(1, $this->apiGet('/v2/connections?search=tool')->json('data'));
+        $this->assertCount(0, $this->apiGet('/v2/connections?search=Hidden')->json('data'));
+        $this->assertCount(0, $this->apiGet('/v2/connections?search=Contact')->json('data'));
+    }
+
+    /** It is listed by its first name, so that is what it is found by. */
+    public function test_index_search_finds_an_organisation_that_gave_no_name(): void
+    {
+        config(['names.members_find_by_surname' => false]);
+        $me = $this->authenticatedUser();
+        $this->connect($me, $this->member([
+            'profile_type' => 'organisation', 'organization_name' => null,
+            'first_name' => 'Mairead', 'last_name' => 'Quillfeather',
+        ]), 'accepted');
+
+        $found = $this->apiGet('/v2/connections?search=maire')->json('data');
+        $this->assertSame(['Mairead'], array_column(array_column($found, 'user'), 'name'));
+        $this->assertCount(0, $this->apiGet('/v2/connections?search=Quillfea')->json('data'));
+    }
+
     public function test_index_requires_authentication(): void
     {
         $response = $this->apiGet('/v2/connections');
@@ -71,6 +197,41 @@ class ConnectionsControllerTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertJsonStructure(['data']);
+    }
+
+    /**
+     * 27 Dec 2026: the counts included people the lists leave out (a suspended
+     * member, a registration waiting), so a tab could say 1 and open empty.
+     */
+    public function test_pending_counts_match_the_lists_they_count(): void
+    {
+        $me = $this->authenticatedUser();
+        foreach ([[], ['status' => 'suspended'], ['is_approved' => false]] as $account) {
+            $this->connect($this->member($account), $me, 'pending');
+            $this->connect($me, $this->member($account), 'pending');
+            $this->connect($this->member($account), $me, 'accepted');
+        }
+
+        $counts = $this->apiGet('/v2/connections/pending')->assertStatus(200)->json('data');
+
+        $this->assertSame(['received' => 1, 'sent' => 1, 'total_friends' => 1], $counts);
+        foreach (['pending_received', 'pending_sent', 'accepted'] as $status) {
+            $this->assertCount(1, $this->apiGet("/v2/connections?status={$status}")->json('data'), $status);
+        }
+    }
+
+    /** A broker sees suspended members, so one who also has a private profile is counted AND listed. */
+    public function test_pending_counts_match_the_lists_for_a_broker_too(): void
+    {
+        $broker = $this->authenticatedUser(['role' => 'broker']);
+        $this->connect($broker, $this->member([
+            'status' => 'suspended', 'privacy_profile' => 'connections', 'bio' => 'Private words',
+        ]), 'pending');
+
+        $rows = $this->apiGet('/v2/connections?status=pending_sent')->json('data');
+        $this->assertCount(1, $rows);
+        $this->assertNull($rows[0]['user']['bio']);
+        $this->assertSame(1, $this->apiGet('/v2/connections/pending')->json('data.sent'));
     }
 
     public function test_pending_counts_requires_authentication(): void

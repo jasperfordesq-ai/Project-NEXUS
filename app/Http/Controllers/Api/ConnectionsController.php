@@ -46,7 +46,7 @@ class ConnectionsController extends BaseApiController
     /**
      * List connections for the authenticated user.
      *
-     * Query params: status (accepted|pending), cursor, per_page (default 20).
+     * Query params: status (accepted|pending_received|pending_sent), search (part of a name), cursor, per_page (default 20).
      */
     public function index(): JsonResponse
     {
@@ -61,6 +61,10 @@ class ConnectionsController extends BaseApiController
         }
         if ($this->query('cursor')) {
             $filters['cursor'] = $this->query('cursor');
+        }
+        $search = $this->query('search');
+        if (is_string($search)) {
+            $filters['search'] = $search;
         }
 
         $result = $this->connectionService->getConnections($userId, $filters);

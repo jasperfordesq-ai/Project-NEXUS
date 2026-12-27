@@ -17,49 +17,51 @@
   "share": "Comhroinn próifíl",
   "profileTitle": "Próifíl an bhaill",
   "connections": {
-    "removeConfirmTitle": "An nasc seo a bhaint?",
-    "removeConfirmMessage": "Ní bheidh sibh le feiceáil i naisc a chéile a thuilleadh. Is féidir libh nascadh arís níos déanaí.",
-    "cancelConfirmTitle": "An t-iarratas seo a chealú?",
-    "cancelConfirmMessage": "Tarraingeofar siar an t-iarratas ceangail seo. Is féidir leat iarratas nua a sheoladh níos déanaí.",
-    "title": "Ceangail",
-    "eyebrow": "Sreafaí oibre na mball",
-    "subtitle": "Bainistigh do naisc bhall, iarratais ar feitheamh, agus bealaí teachtaireachtaí díreacha.",
+    "title": "Naisc",
     "tabs": {
-      "accepted": "Ceangailte",
-      "pending_received": "Faighte",
+      "accepted": "Naisc",
+      "pending_received": "Iarratais",
       "pending_sent": "Seolta"
     },
+    "searchPlaceholder": "Cuardaigh do naisc",
+    "noMatch": "Níl aon nasc agat a mheaitseálann “{{query}}”",
     "empty": {
       "accepted": {
-        "title": "Níl ceangail ann fós",
-        "description": "Aimsigh baill agus seol iarratais ar cheangail."
+        "title": "Níl aon naisc agat fós",
+        "description": "Aimsigh baill agus seol iarratas naisc chucu."
       },
       "pending_received": {
-        "title": "Ní dhéanfar aon iarratas ar athbhreithniú",
-        "description": "Ní bheidh iarratais ar cheangail isteach le feiceáil anseo."
+        "title": "Níl aon iarratas ag feitheamh",
+        "description": "Nuair is mian le duine nascadh leat, is féidir leat freagra a thabhairt anseo."
       },
       "pending_sent": {
-        "title": "Níl iarratais seolta ann",
-        "description": "Beidh iarratais ar cheangail a sheolann tú le feiceáil anseo go dtí go nglacfar leo."
+        "title": "Níl aon iarratas seolta agat",
+        "description": "Fanann na hiarratais a sheolann tú anseo go dtí go bhfreagraítear iad."
       }
     },
-    "status": {
-      "accepted": "Ceangailte",
-      "pending_received": "Faighte",
-      "pending_sent": "Seolta"
-    },
     "browseMembers": "Brabhsáil baill",
-    "viewProfile": "Féach ar phróifíl le haghaidh {{name}}",
-    "connectedSince": "Ceangailte {{date}}",
+    "partnerCommunities": "Naisc i bpobail chomhpháirtíochta",
+    "viewProfile": "Féach ar an bpróifíl",
+    "connectedSince": "Nasctha ó {{date}}",
     "requestedOn": "Iarrtha {{date}}",
     "message": "Teachtaireacht",
-    "remove": "Bain",
-    "accept": "Glac le",
+    "accept": "Glac",
     "decline": "Diúltaigh",
     "cancel": "Cealaigh an t-iarratas",
+    "keepRequest": "Coinnigh an t-iarratas",
+    "declineConfirmTitle": "An t-iarratas seo a dhiúltú?",
+    "declineConfirmMessage": "Cuirfear in iúl do {{name}} gur dhiúltaigh tú. Is féidir iarratas nua a sheoladh chugat níos déanaí.",
+    "cancelConfirmTitle": "An t-iarratas seo a chealú?",
+    "cancelConfirmMessage": "Tarraingeofar siar an t-iarratas naisc seo. Is féidir leat iarratas nua a sheoladh níos déanaí.",
+    "removeConfirmTitle": "An nasc seo a bhaint?",
+    "removeConfirmMessage": "Ní bheidh sibh le feiceáil i naisc a chéile a thuilleadh. Is féidir libh nascadh arís níos déanaí.",
     "unknownMember": "Ball anaithnid",
-    "actionFailedTitle": "Theip ar nuashonrú an cheangail",
-    "actionFailedDescription": "Déan iarracht eile, le do thoil."
+    "actionFailedDescription": "Bain triail eile as.",
+    "errors": {
+      "needsCoordinator": "Tá cabhair ó chomhordaitheoir ag teastáil chuige seo. Déan teagmháil le comhordaitheoir do phobail.",
+      "checkUnavailable": "Ní féidir linn é seo a sheiceáil faoi láthair. Bain triail eile as i gceann cúpla nóiméad.",
+      "notPossible": "Ní féidir an nasc seo a dhéanamh."
+    }
   },
   "search": {
     "placeholder": "Cuardaigh baill…"
@@ -107,7 +109,7 @@
     "sendMessage": "Seol Teachtaireacht",
     "block": "Cuir bac ar an mball",
     "blockConfirmTitle": "Cuir bac ar {{name}}?",
-    "blockConfirmMessage": "Bainfear bhur gceangal, ní bheidh sibh in ann teagmháil a dhéanamh lena chéile agus cuirfear a n-ábhar i bhfolach uait. Is féidir leat an bac a bhaint níos déanaí sna Socruithe.",
+    "blockConfirmMessage": "Bainfear bhur nasc, ní bheidh sibh in ann teagmháil a dhéanamh lena chéile agus cuirfear a n-ábhar i bhfolach uait. Is féidir leat an bac a bhaint níos déanaí sna Socruithe.",
     "blockSuccessTitle": "Cuireadh bac ar an mball",
     "blockSuccessMessage": "Ní féidir leo teagmháil a dhéanamh leat a thuilleadh. Is féidir an bac a bhaint sna Socruithe, faoi na baill a bhfuil bac orthu.",
     "blockFailed": "Níorbh fhéidir bac a chur ar an mball seo",
@@ -133,16 +135,16 @@
     "transferFailedMessage": "Seiceáil go bhfuil malartuithe cónaidhme cumasaithe agus bain triail eile as.",
     "sharedListings": "Tairiscintí agus iarratais a roinneadh le do phobal",
     "loadError": "Níorbh fhéidir próifíl an bhaill a lódáil. Bain triail eile as.",
-    "connect": "Ceangail",
+    "connect": "Nasc",
     "connectionStatusUnavailable": "Níorbh fhéidir an nasc a sheiceáil – bain triail eile as",
-    "connected": "Ceangailte",
+    "connected": "Nasctha",
     "pendingSent": "Iarratas seolta",
     "accept": "Glac",
     "decline": "Diúltaigh",
-    "disconnect": "Bain an ceangal",
-    "disconnectConfirm": "An ceangal seo a bhaint?",
-    "disconnectMessage": "Is féidir leat ceangal arís níos déanaí.",
-    "connectionError": "Níorbh fhéidir an ceangal a nuashonrú",
+    "disconnect": "Bain an nasc",
+    "disconnectConfirm": "An nasc seo a bhaint?",
+    "disconnectMessage": "Is féidir leat nascadh arís níos déanaí.",
+    "connectionError": "Níorbh fhéidir an nasc a nuashonrú",
     "message": "Teachtaireacht",
     "skills": "Scileanna",
     "reviews": "Léirmheasanna",
@@ -197,12 +199,12 @@
     "viewPhoto": "Taispeáin grianghraf {{name}}",
     "onlineNow": "Ar líne anois",
     "memberOf": "Ball de {{community}}",
-    "requestFrom": "Ba mhaith le {{name}} ceangal leat.",
-    "connectedMessage": "Tá tú féin agus {{name}} ceangailte anois.",
+    "requestFrom": "Ba mhaith le {{name}} nascadh leat.",
+    "connectedMessage": "Tá tú féin agus {{name}} nasctha anois.",
     "requestSentMessage": "Is féidir le {{name}} glacadh le d’iarratas anois.",
     "requestDeclined": "Diúltaíodh don iarratas",
     "requestCancelled": "Cealaíodh an t-iarratas",
-    "connectionRemoved": "Baineadh an ceangal",
+    "connectionRemoved": "Baineadh an nasc",
     "addBio": "Cuir beathaisnéis leis",
     "addSkills": "Cuir do chuid scileanna leis",
     "addSkillsHint": "Cuir in iúl do bhaill eile cad leis ar féidir leat cabhrú.",

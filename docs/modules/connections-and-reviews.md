@@ -84,7 +84,10 @@ Query parameters for `GET /api/v2/connections`:
 |-------|--------|---------|
 | `status` | `accepted`, `pending`, `pending_sent`, `pending_received` | `accepted` |
 | `per_page` | 1–100 | 20 |
+| `search` | part of the other person's name (at most 100 characters; an organisation by its own name only) | — |
 | `cursor` | opaque base64 string | — |
+
+The list and `GET /api/v2/connections/pending` use one rule for who is shown: the other account is active and approved, or the viewer is staff. A count therefore always matches its list. Accepted connections come newest first by the day they were accepted; requests by the day they were made.
 
 The `status()` response returns one of: `none`, `pending_sent`, `pending_received`, `connected`.
 

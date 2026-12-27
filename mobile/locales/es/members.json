@@ -11,49 +11,51 @@
   "share": "Compartir perfil",
   "profileTitle": "Perfil del miembro",
   "connections": {
-    "removeConfirmTitle": "¿Eliminar esta conexión?",
-    "removeConfirmMessage": "Dejaréis de aparecer en las conexiones del otro. Podéis volver a conectar más adelante.",
-    "cancelConfirmTitle": "¿Cancelar esta solicitud?",
-    "cancelConfirmMessage": "Esta solicitud de conexión se retirará. Puedes enviar una nueva más adelante.",
     "title": "Conexiones",
-    "eyebrow": "Miembro flujos de trabajo",
-    "subtitle": "Administre las conexiones de sus miembros, solicitudes pendientes y rutas de mensajes directos.",
     "tabs": {
-      "accepted": "Conectado",
-      "pending_received": "Recibido",
-      "pending_sent": "Enviado"
-    },
-    "empty": {
-      "accepted": {
-        "title": "Sin conexiones aún",
-        "description": "Encuentre miembros y envíe solicitudes de conexión."
-      },
-      "pending_received": {
-        "title": "Sin solicitudes para revisar",
-        "description": "Las solicitudes de conexión entrantes aparecerán aquí."
-      },
-      "pending_sent": {
-        "title": "Sin solicitudes enviadas",
-        "description": "Las solicitudes de conexión que envíe aparecerán aquí hasta que sean aceptadas."
-      }
-    },
-    "status": {
-      "accepted": "Conectado",
-      "pending_received": "Recibidas",
+      "accepted": "Conexiones",
+      "pending_received": "Solicitudes",
       "pending_sent": "Enviadas"
     },
+    "searchPlaceholder": "Buscar en tus conexiones",
+    "noMatch": "Ninguna de tus conexiones coincide con «{{query}}»",
+    "empty": {
+      "accepted": {
+        "title": "Aún no tienes conexiones",
+        "description": "Encuentra miembros y envíales una solicitud de conexión."
+      },
+      "pending_received": {
+        "title": "No hay solicitudes pendientes",
+        "description": "Cuando alguien quiera conectar contigo, podrás responder aquí."
+      },
+      "pending_sent": {
+        "title": "No has enviado solicitudes",
+        "description": "Las solicitudes que envíes seguirán aquí hasta que las respondan."
+      }
+    },
     "browseMembers": "Buscar miembros",
-    "viewProfile": "Ver perfil de {{name}}",
-    "connectedSince": "Conectado {{date}}",
-    "requestedOn": "Solicitado el {{date}}",
+    "partnerCommunities": "Conexiones en comunidades asociadas",
+    "viewProfile": "Ver perfil",
+    "connectedSince": "Conexión desde el {{date}}",
+    "requestedOn": "Solicitud del {{date}}",
     "message": "Mensaje",
-    "remove": "Eliminar",
     "accept": "Aceptar",
     "decline": "Rechazar",
     "cancel": "Cancelar solicitud",
+    "keepRequest": "Mantener solicitud",
+    "declineConfirmTitle": "¿Rechazar esta solicitud?",
+    "declineConfirmMessage": "{{name}} sabrá que la has rechazado y podrá volver a solicitarlo más adelante.",
+    "cancelConfirmTitle": "¿Cancelar esta solicitud?",
+    "cancelConfirmMessage": "Esta solicitud de conexión se retirará. Puedes enviar una nueva más adelante.",
+    "removeConfirmTitle": "¿Eliminar esta conexión?",
+    "removeConfirmMessage": "Dejaréis de aparecer en las conexiones del otro. Podéis volver a conectar más adelante.",
     "unknownMember": "Miembro desconocido",
-    "actionFailedTitle": "Error en la actualización de la conexión",
-    "actionFailedDescription": "Inténtelo de nuevo."
+    "actionFailedDescription": "Inténtalo de nuevo.",
+    "errors": {
+      "needsCoordinator": "Para esto hace falta la ayuda de coordinación. Ponte en contacto con la coordinación de tu comunidad.",
+      "checkUnavailable": "No podemos comprobarlo ahora mismo. Inténtalo de nuevo en unos minutos.",
+      "notPossible": "Esta conexión no es posible."
+    }
   },
   "search": {
     "placeholder": "Buscar miembros…"

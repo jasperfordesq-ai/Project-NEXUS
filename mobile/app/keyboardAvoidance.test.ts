@@ -62,6 +62,7 @@ const NO_KEYBOARD_AVOIDANCE: Record<string, string> = {
   groups: 'Re-export of the groups tab.',
   blog: 'One search field, pinned at the top of the screen above the list.',
   clubs: 'One search field, pinned at the top of the screen above the list.',
+  connections: 'One search field, pinned at the top of the screen above the list.',
   courses: 'One search field, pinned at the top of the screen above the list.',
   'help-faqs': 'One search field, pinned at the top of the screen above the list.',
   organisations: 'One search field, pinned at the top of the screen above the list.',

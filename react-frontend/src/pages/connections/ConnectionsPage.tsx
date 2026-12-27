@@ -52,6 +52,7 @@ interface Connection {
   user: ConnectionUser;
   status: string;
   created_at: string;
+  updated_at?: string | null;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -97,7 +98,8 @@ interface ConnectionCardProps {
 function ConnectionCard({ connection, onDisconnect, isActing, tenantPathFn }: ConnectionCardProps) {
   const { t } = useTranslation('connections');
   const { user } = connection;
-  const joinedDate = new Date(connection.created_at).toLocaleDateString(getFormattingLocale(), {
+  // `created_at` is the day of the request; the row changes once, when it is accepted.
+  const joinedDate = new Date(connection.updated_at ?? connection.created_at).toLocaleDateString(getFormattingLocale(), {
     year: 'numeric',
     month: 'short',
   });

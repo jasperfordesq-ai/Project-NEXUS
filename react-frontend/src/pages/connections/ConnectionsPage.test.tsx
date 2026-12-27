@@ -72,7 +72,8 @@ const acceptedConnections = [
     connection_id: 1,
     user: { id: 10, name: 'Alice Smith', avatar_url: null, location: 'Cork', bio: 'Gardener' },
     status: 'accepted',
-    created_at: '2026-01-01T00:00:00Z',
+    created_at: '2026-01-15T12:00:00Z',
+    updated_at: '2026-06-15T12:00:00Z',
   },
 ];
 
@@ -145,6 +146,14 @@ describe('ConnectionsPage', () => {
     await waitFor(() => {
       expect(screen.getByText('Alice Smith')).toBeInTheDocument();
     });
+  });
+
+  it('gives the day the two connected, not the day one asked', async () => {
+    setupMockApiGet();
+    render(<ConnectionsPage />);
+
+    expect(await screen.findByText(/Jun 2026/)).toBeInTheDocument();
+    expect(screen.queryByText(/Jan 2026/)).not.toBeInTheDocument();
   });
 
   it('displays pending received connections on the pending tab', async () => {

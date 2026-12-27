@@ -11,49 +11,51 @@
   "share": "Compartilhar perfil",
   "profileTitle": "Perfil do membro",
   "connections": {
-    "removeConfirmTitle": "Remover esta ligação?",
-    "removeConfirmMessage": "Deixarão de aparecer nas ligações um do outro. Podem voltar a ligar-se mais tarde.",
-    "cancelConfirmTitle": "Cancelar este pedido?",
-    "cancelConfirmMessage": "Este pedido de ligação será retirado. Pode enviar um novo pedido mais tarde.",
-    "title": "Conexões",
-    "eyebrow": "Membro fluxos de trabalho",
-    "subtitle": "Gerencie suas conexões de membros, solicitações pendentes e rotas de mensagens diretas.",
+    "title": "Ligações",
     "tabs": {
-      "accepted": "Conectado",
-      "pending_received": "Recebidas",
-      "pending_sent": "Enviadas"
+      "accepted": "Ligações",
+      "pending_received": "Pedidos",
+      "pending_sent": "Enviados"
     },
+    "searchPlaceholder": "Pesquisar nas suas ligações",
+    "noMatch": "Nenhuma das suas ligações corresponde a «{{query}}»",
     "empty": {
       "accepted": {
-        "title": "Ainda sem conexões",
-        "description": "Encontre membros e envie solicitações de conexão."
+        "title": "Ainda não tem ligações",
+        "description": "Encontre membros e envie-lhes um pedido de ligação."
       },
       "pending_received": {
-        "title": "Nenhuma solicitação para analisar",
-        "description": "As solicitações de conexão recebidas aparecerão aqui."
+        "title": "Nenhum pedido à espera",
+        "description": "Quando alguém quiser ligar-se a si, pode responder aqui."
       },
       "pending_sent": {
-        "title": "Sem pedidos enviados",
-        "description": "As solicitações de conexão enviadas aparecerão aqui até serem aceitas."
+        "title": "Nenhum pedido enviado",
+        "description": "Os pedidos que enviar ficam aqui até terem resposta."
       }
     },
-    "status": {
-      "accepted": "Conectado",
-      "pending_received": "Recebidas",
-      "pending_sent": "Enviadas"
-    },
     "browseMembers": "Procurar membros",
-    "viewProfile": "Ver perfil de {{name}}",
-    "connectedSince": "Conectado {{date}}",
-    "requestedOn": "Pedido em {{date}}",
+    "partnerCommunities": "Ligações em comunidades parceiras",
+    "viewProfile": "Ver perfil",
+    "connectedSince": "Ligação desde {{date}}",
+    "requestedOn": "Pedido de {{date}}",
     "message": "Mensagem",
-    "remove": "Remover",
     "accept": "Aceitar",
     "decline": "Recusar",
-    "cancel": "Cancelar solicitação",
+    "cancel": "Cancelar pedido",
+    "keepRequest": "Manter pedido",
+    "declineConfirmTitle": "Recusar este pedido?",
+    "declineConfirmMessage": "{{name}} saberá que recusou e poderá enviar-lhe um novo pedido mais tarde.",
+    "cancelConfirmTitle": "Cancelar este pedido?",
+    "cancelConfirmMessage": "Este pedido de ligação será retirado. Pode enviar um novo pedido mais tarde.",
+    "removeConfirmTitle": "Remover esta ligação?",
+    "removeConfirmMessage": "Deixarão de aparecer nas ligações um do outro. Podem voltar a ligar-se mais tarde.",
     "unknownMember": "Membro desconhecido",
-    "actionFailedTitle": "Atualização de conexão falhou",
-    "actionFailedDescription": "Tente novamente."
+    "actionFailedDescription": "Tente novamente.",
+    "errors": {
+      "needsCoordinator": "É necessária a ajuda da coordenação. Contacte a coordenação da sua comunidade.",
+      "checkUnavailable": "Não é possível verificar isto neste momento. Tente novamente dentro de alguns minutos.",
+      "notPossible": "Esta ligação não é possível."
+    }
   },
   "search": {
     "placeholder": "Pesquisar membros…"
@@ -132,7 +134,7 @@
     "decline": "Recusar",
     "disconnect": "Remover ligação",
     "disconnectConfirm": "Remover esta ligação?",
-    "disconnectMessage": "Pode sempre reconectar-se mais tarde.",
+    "disconnectMessage": "Podem voltar a ligar-se mais tarde.",
     "connectionError": "Não foi possível atualizar a ligação",
     "message": "Mensagem",
     "skills": "Competências",

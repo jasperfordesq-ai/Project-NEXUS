@@ -197,6 +197,9 @@ describe('push notification links', () => {
 
   it.each([
     [{ type: 'federation_connection', link: '/network' }, '/federation/connections'],
+    [{ type: 'federation_connection', link: '/connections' }, '/federation/connections'],
+    [{ type: 'connection_request', link: '/connections' }, '/connections?tab=pending_received'],
+    [{ type: 'connection_accepted', link: '/connections' }, '/connections'],
     [{ type: 'federation_review', link: '/profile/42/reviews' }, '/reviews'],
     [{ type: 'marketplace_payout', link: '/marketplace/orders/42' }, '/marketplace/orders/sales?order_id=42'],
   ])('repairs a previously queued legacy producer destination', (data, expected) => {

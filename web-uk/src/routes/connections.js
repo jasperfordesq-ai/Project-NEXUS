@@ -89,7 +89,8 @@ function normaliseConnection(connection, t) {
   const partner = asObject(row.partner || row.user || row.other_user || row.otherUser);
   const partnerId = partner.id || row.user_id || row.userId || '';
   const connectionId = row.connection_id || row.id || '';
-  const createdMonth = formatMonthYear(row.created_at || row.createdAt);
+  // `created_at` is the day of the request; the row changes once, when it is accepted.
+  const createdMonth = formatMonthYear((row.status === 'accepted' && row.updated_at) || row.created_at || row.createdAt);
 
   return {
     id: connectionId,

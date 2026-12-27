@@ -93,6 +93,10 @@ class NotifyConnectionRequest implements ShouldQueue
             });
             // Lock-screen copy names the requester ("Alice wants to connect").
             $pushContext = ['actor' => $requesterName];
+            if ($connectionId > 0) {
+                // Two people asking within the same minute are two alerts, not one.
+                $pushContext['thread_id'] = 'connection_request:' . $connectionId;
+            }
 
             // Check email_connections preference — default to sending (opt-out model)
             $emailEnabled = true;

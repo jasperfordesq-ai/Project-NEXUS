@@ -11,49 +11,51 @@
   "share": "Condividi profilo",
   "profileTitle": "Profilo del membro",
   "connections": {
-    "removeConfirmTitle": "Rimuovere questo collegamento?",
-    "removeConfirmMessage": "Non comparirete più nei collegamenti l'uno dell'altro. Potrete ricollegarvi in seguito.",
-    "cancelConfirmTitle": "Annullare questa richiesta?",
-    "cancelConfirmMessage": "Questa richiesta di collegamento verrà ritirata. Potrai inviarne una nuova in seguito.",
     "title": "Connessioni",
-    "eyebrow": "Flussi di lavoro dei membri",
-    "subtitle": "Gestisci le connessioni dei tuoi membri, le richieste in sospeso e i percorsi di messaggi diretti.",
     "tabs": {
-      "accepted": "Connesso",
-      "pending_received": "Ricevuto",
-      "pending_sent": "Inviato"
+      "accepted": "Connessioni",
+      "pending_received": "Richieste",
+      "pending_sent": "Inviate"
     },
+    "searchPlaceholder": "Cerca tra le tue connessioni",
+    "noMatch": "Nessuna delle tue connessioni corrisponde a «{{query}}»",
     "empty": {
       "accepted": {
-        "title": "Nessuna connessione ancora",
-        "description": "Trova membri e invia connessione richieste."
+        "title": "Ancora nessuna connessione",
+        "description": "Trova altri membri e invia loro una richiesta di connessione."
       },
       "pending_received": {
-        "title": "Nessuna richiesta da esaminare",
-        "description": "Le richieste di connessione in entrata verranno visualizzate qui."
+        "title": "Nessuna richiesta in attesa",
+        "description": "Quando qualcuno vuole connettersi con te, puoi rispondere qui."
       },
       "pending_sent": {
         "title": "Nessuna richiesta inviata",
-        "description": "Le richieste di connessione inviate verranno visualizzate qui finché non verranno accettate."
+        "description": "Le richieste che invii restano qui finché non ricevono risposta."
       }
     },
-    "status": {
-      "accepted": "Connesso",
-      "pending_received": "Ricevuto",
-      "pending_sent": "Inviato"
-    },
     "browseMembers": "Sfoglia membri",
-    "viewProfile": "Visualizza profilo per {{name}}",
-    "connectedSince": "Connesso {{date}}",
-    "requestedOn": "Richiesto il {{date}}",
+    "partnerCommunities": "Connessioni nelle comunità partner",
+    "viewProfile": "Vedi profilo",
+    "connectedSince": "Connessione dal {{date}}",
+    "requestedOn": "Richiesta del {{date}}",
     "message": "Messaggio",
-    "remove": "Rimuovi",
     "accept": "Accetta",
     "decline": "Rifiuta",
     "cancel": "Annulla richiesta",
+    "keepRequest": "Mantieni richiesta",
+    "declineConfirmTitle": "Rifiutare questa richiesta?",
+    "declineConfirmMessage": "{{name}} saprà che hai rifiutato e potrà inviarti una nuova richiesta in seguito.",
+    "cancelConfirmTitle": "Annullare questa richiesta?",
+    "cancelConfirmMessage": "Questa richiesta di connessione verrà ritirata. Potrai inviarne una nuova in seguito.",
+    "removeConfirmTitle": "Rimuovere questa connessione?",
+    "removeConfirmMessage": "Non comparirete più nelle connessioni l’uno dell’altro. Potrete riconnettervi in seguito.",
     "unknownMember": "Membro sconosciuto",
-    "actionFailedTitle": "Aggiornamento connessione non riuscito",
-    "actionFailedDescription": "Prova di nuovo."
+    "actionFailedDescription": "Riprova.",
+    "errors": {
+      "needsCoordinator": "Serve l’aiuto di un coordinatore. Contatta il coordinatore della tua comunità.",
+      "checkUnavailable": "Al momento non possiamo verificarlo. Riprova tra qualche minuto.",
+      "notPossible": "Questa connessione non è possibile."
+    }
   },
   "search": {
     "placeholder": "Cerca membri…"
@@ -98,7 +100,7 @@
     "sendMessage": "Invia messaggio",
     "block": "Blocca membro",
     "blockConfirmTitle": "Bloccare {{name}}?",
-    "blockConfirmMessage": "Il collegamento verrà rimosso, non potrete più contattarvi e i suoi contenuti non ti saranno più mostrati. Potrai sbloccare questa persona in seguito nelle Impostazioni.",
+    "blockConfirmMessage": "La connessione verrà rimossa, non potrete più contattarvi e i suoi contenuti non ti saranno più mostrati. Potrai sbloccare questa persona in seguito nelle Impostazioni.",
     "blockSuccessTitle": "Membro bloccato",
     "blockSuccessMessage": "Non può più contattarti. Puoi sbloccare questa persona nelle Impostazioni, nell’elenco dei membri bloccati.",
     "blockFailed": "Impossibile bloccare questo membro",
@@ -125,12 +127,12 @@
     "sharedListings": "Offerte e richieste condivise con la tua comunità",
     "loadError": "Impossibile caricare il profilo del membro. Riprova.",
     "connect": "Connetti",
-    "connectionStatusUnavailable": "Stato del collegamento non verificato: riprova",
+    "connectionStatusUnavailable": "Stato della connessione non verificato: riprova",
     "connected": "Connesso",
     "pendingSent": "Richiesta inviata",
     "accept": "Accetta",
     "decline": "Rifiuta",
-    "disconnect": "Rimuovi collegamento",
+    "disconnect": "Rimuovi connessione",
     "disconnectConfirm": "Rimuovere questa connessione?",
     "disconnectMessage": "Potrai sempre riconnetterti in seguito.",
     "connectionError": "Impossibile aggiornare la connessione",
@@ -185,12 +187,12 @@
     "viewPhoto": "Mostra la foto di {{name}}",
     "onlineNow": "Online adesso",
     "memberOf": "Membro di {{community}}",
-    "requestFrom": "{{name}} vorrebbe collegarsi con te.",
-    "connectedMessage": "Tu e {{name}} ora siete collegati.",
+    "requestFrom": "{{name}} vorrebbe connettersi con te.",
+    "connectedMessage": "Tu e {{name}} ora siete in connessione.",
     "requestSentMessage": "{{name}} ora può accettare la tua richiesta.",
     "requestDeclined": "Richiesta rifiutata",
     "requestCancelled": "Richiesta annullata",
-    "connectionRemoved": "Collegamento rimosso",
+    "connectionRemoved": "Connessione rimossa",
     "addBio": "Aggiungi una biografia",
     "addSkills": "Aggiungi le tue competenze",
     "addSkillsHint": "Fai sapere agli altri membri in cosa puoi aiutare.",
