@@ -44,6 +44,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Support\Jobs\HiringRefusal;
 use App\Support\Authorization\AdminTier;
 use App\Support\UserDisplayName;
 
@@ -116,16 +117,10 @@ class JobVacanciesController extends BaseApiController
             ->where('tenant_id', $tenantId)
             ->first(['id', 'role', 'is_admin', 'is_super_admin', 'is_tenant_super_admin', 'is_god']);
 
-        if ($user) {
-            $role = (string) ($user->role ?? '');
-            if (in_array($role, ['admin', 'tenant_admin', 'super_admin', 'god'], true)
-                || (bool) ($user->is_admin ?? false)
-                || (bool) ($user->is_super_admin ?? false)
-                || (bool) ($user->is_tenant_super_admin ?? false)
-                || (bool) ($user->is_god ?? false)
-            ) {
-                return true;
-            }
+        // F-309: the canonical predicate, as in JobVacancyService. A broker with an
+        // old administrator flag is not an administrator.
+        if ($user && \App\Support\Authorization\AdminTier::allows($user)) {
+            return true;
         }
 
         return JobVacancyTeam::where('tenant_id', $tenantId)
@@ -172,13 +167,14 @@ class JobVacanciesController extends BaseApiController
         return null;
     }
 
-    private function isVacancyPubliclyVisible(JobVacancy $vacancy): bool
+    /** What to tell somebody whose job is not public yet, or was refused. */
+    private function moderationMeta(?array $job): ?array
     {
-        $moderationStatus = $vacancy->moderation_status ?? null;
-
-        return $vacancy->status === 'open'
-            && ($vacancy->deadline === null || $vacancy->deadline->copy()->endOfDay()->isFuture())
-            && ($moderationStatus === null || $moderationStatus === 'approved');
+        return match ($job['moderation_status'] ?? null) {
+            'pending_review' => ['notice' => __('api.job_pending_review_notice')],
+            'rejected' => ['notice' => __('api.job_rejected_notice')],
+            default => null,
+        };
     }
 
     // =====================================================================
@@ -285,17 +281,15 @@ class JobVacanciesController extends BaseApiController
             return $this->respondWithError('RESOURCE_NOT_FOUND', __('api.job_vacancy_not_found'), null, 404);
         }
 
-        if (!$this->isVacancyPubliclyVisible($vacancy)
-            && (!$userId || !$this->canManageVacancy($vacancy, $userId))
-        ) {
+        if (!$this->jobService->isVisibleTo($vacancy, $userId)) {
             return $this->respondWithError('RESOURCE_NOT_FOUND', __('api.job_vacancy_not_found'), null, 404);
         }
 
         $job = $this->jobService->legacyGetById($id, $userId);
 
-        // Increment views
-        // A manager visiting from a community above is not counted (E-107).
-        if (! \App\Support\Authorization\CrossTenantEntry::isVisitingNow()) {
+        // Increment views. Not for the people running the job, nor for a manager
+        // visiting from a community above (E-107).
+        if (empty($job['can_manage']) && ! \App\Support\Authorization\CrossTenantEntry::isVisitingNow()) {
             $this->jobService->incrementViews($id, $userId);
         }
 
@@ -342,19 +336,9 @@ class JobVacanciesController extends BaseApiController
             );
         }
 
-        $job = $this->jobService->getById($jobId);
+        $job = $this->jobService->legacyGetById($jobId, $userId);
 
-        // Include moderation notice if job was flagged or requires review (Agent B)
-        $meta = null;
-        if ($job && isset($job['moderation_status'])) {
-            if ($job['moderation_status'] === 'pending_review') {
-                $meta = ['notice' => __('api.job_pending_review_notice')];
-            } elseif ($job['moderation_status'] === 'rejected') {
-                $meta = ['notice' => __('api.job_rejected_notice')];
-            }
-        }
-
-        return $this->respondWithData($job, $meta, 201);
+        return $this->respondWithData($job, $this->moderationMeta($job), 201);
     }
 
     /** PUT /api/v2/jobs/{id} — update a job vacancy */
@@ -388,7 +372,7 @@ class JobVacanciesController extends BaseApiController
 
         $vacancy = $this->jobService->legacyGetById((int) $id, $userId);
 
-        return $this->respondWithData($vacancy);
+        return $this->respondWithData($vacancy, $this->moderationMeta($vacancy));
     }
 
     /** DELETE /api/v2/jobs/{id} — delete a job vacancy */
@@ -798,7 +782,7 @@ class JobVacanciesController extends BaseApiController
 
         if (!$success) {
             $errors = $this->jobService->getErrors();
-            return $this->respondWithErrors($errors, 400);
+            return $this->respondWithErrors($errors, ($errors[0]['code'] ?? null) === 'RESOURCE_NOT_FOUND' ? 404 : 400);
         }
 
         return $this->respondWithData(['message' => __('api.job_saved'), 'is_saved' => true], null, 201);
@@ -1055,7 +1039,8 @@ class JobVacanciesController extends BaseApiController
         $this->rateLimit('jobs_app_update', 10, 60);
 
         $status = $this->input('status');
-        $notes = $this->input('notes');
+        // An empty box reaches us as null; sent empty means "clear the notes", not sent means "leave them".
+        $notes = $this->input('notes') ?? (request()->has('notes') ? '' : null);
         $expectedStatus = $this->input('expected_status');
 
         if (!is_string($status) || trim($status) === '') {
@@ -1175,6 +1160,10 @@ class JobVacanciesController extends BaseApiController
             $errors = $this->jobService->getErrors();
             $httpStatus = 400;
             foreach ($errors as $error) {
+                if ($error['code'] === 'JOB_NOT_RENEWABLE') {
+                    $httpStatus = 409;
+                    break;
+                }
                 if ($error['code'] === 'RESOURCE_NOT_FOUND') {
                     $httpStatus = 404;
                     break;
@@ -1189,7 +1178,7 @@ class JobVacanciesController extends BaseApiController
 
         $vacancy = $this->jobService->legacyGetById((int) $id, $userId);
 
-        return $this->respondWithData($vacancy);
+        return $this->respondWithData($vacancy, $this->moderationMeta($vacancy));
     }
 
     /** POST /api/v2/jobs/{id}/feature */
@@ -1248,6 +1237,14 @@ class JobVacanciesController extends BaseApiController
     // INTERVIEWS
     // =====================================================================
 
+    /** A refused step in hiring, with the reason when there is one to give. */
+    private function hiringRefused(?string $code, string $fallbackKey): JsonResponse
+    {
+        return $code === null
+            ? $this->respondWithError('RESOURCE_FORBIDDEN', __($fallbackKey), null, 422)
+            : $this->respondWithError($code, HiringRefusal::message($code), $code === 'INTERVIEW_TIME_INVALID' ? 'scheduled_at' : null, 422);
+    }
+
     /** POST /api/v2/jobs/applications/{id}/interview — propose an interview */
     public function proposeInterview(Request $request, int $applicationId): JsonResponse
     {
@@ -1275,7 +1272,7 @@ class JobVacanciesController extends BaseApiController
         }
 
         if ($interview === false) {
-            return $this->respondWithError('RESOURCE_FORBIDDEN', __('api.job_interview_propose_failed'), null, 422);
+            return $this->hiringRefused(HiringRefusal::newInterview($applicationId, $userId, $data['scheduled_at']), 'api.job_interview_propose_failed');
         }
 
         return $this->respondWithData($interview, null, 201);
@@ -1300,7 +1297,7 @@ class JobVacanciesController extends BaseApiController
         }
 
         if (!$success) {
-            return $this->respondWithError('RESOURCE_FORBIDDEN', __('api.job_interview_accept_failed'), null, 422);
+            return $this->hiringRefused(HiringRefusal::interview($interviewId, $userId), 'api.job_interview_accept_failed');
         }
 
         return $this->respondWithData(['message' => __('api.interview_accepted')]);
@@ -1321,7 +1318,7 @@ class JobVacanciesController extends BaseApiController
         $success = JobInterviewService::decline($interviewId, $userId, $notes);
 
         if (!$success) {
-            return $this->respondWithError('RESOURCE_FORBIDDEN', __('api.job_interview_decline_failed'), null, 422);
+            return $this->hiringRefused(HiringRefusal::interview($interviewId, $userId), 'api.job_interview_decline_failed');
         }
 
         return $this->respondWithData(['message' => __('api.interview_declined')]);
@@ -1340,7 +1337,7 @@ class JobVacanciesController extends BaseApiController
         $success = JobInterviewService::cancel($interviewId, $userId);
 
         if (!$success) {
-            return $this->respondWithError('RESOURCE_FORBIDDEN', __('api.job_interview_cancel_failed'), null, 422);
+            return $this->hiringRefused(HiringRefusal::interview($interviewId, $userId), 'api.job_interview_cancel_failed');
         }
 
         return $this->noContent();
@@ -1412,7 +1409,7 @@ class JobVacanciesController extends BaseApiController
         }
 
         if ($offer === false) {
-            return $this->respondWithError('RESOURCE_FORBIDDEN', __('api.job_offer_create_failed'), null, 422);
+            return $this->hiringRefused(HiringRefusal::newOffer($applicationId, $userId), 'api.job_offer_create_failed');
         }
 
         return $this->respondWithData($offer, null, 201);
@@ -1437,7 +1434,7 @@ class JobVacanciesController extends BaseApiController
         }
 
         if (!$success) {
-            return $this->respondWithError('RESOURCE_FORBIDDEN', __('api.job_offer_accept_failed'), null, 422);
+            return $this->hiringRefused(HiringRefusal::offer($offerId, $userId), 'api.job_offer_accept_failed');
         }
 
         return $this->respondWithData(['message' => __('api.offer_accepted')]);
@@ -1456,7 +1453,7 @@ class JobVacanciesController extends BaseApiController
         $success = JobOfferService::reject($offerId, $userId);
 
         if (!$success) {
-            return $this->respondWithError('RESOURCE_FORBIDDEN', __('api.job_offer_reject_failed'), null, 422);
+            return $this->hiringRefused(HiringRefusal::offer($offerId, $userId), 'api.job_offer_reject_failed');
         }
 
         return $this->respondWithData(['message' => __('api.offer_rejected')]);
@@ -1475,7 +1472,7 @@ class JobVacanciesController extends BaseApiController
         $success = JobOfferService::withdraw($offerId, $userId);
 
         if (!$success) {
-            return $this->respondWithError('RESOURCE_FORBIDDEN', __('api.job_offer_withdraw_failed'), null, 422);
+            return $this->hiringRefused(HiringRefusal::offer($offerId, $userId), 'api.job_offer_withdraw_failed');
         }
 
         return $this->noContent();
@@ -2853,7 +2850,7 @@ class JobVacanciesController extends BaseApiController
         $userId = $this->requireAuth();
         $tenantId = TenantContext::getId();
 
-        $interview = \App\Models\JobInterview::with(['vacancy:id,title,location', 'application:id,user_id'])
+        $interview = \App\Models\JobInterview::with(['vacancy:id,title,location,user_id', 'application:id,user_id'])
             ->where('tenant_id', $tenantId)
             ->find($interviewId);
 
@@ -3084,9 +3081,7 @@ class JobVacanciesController extends BaseApiController
                     'status' => $iv->status,
                 ]),
                 'details' => $iv->scheduled_at ? __('api.job_audit_scheduled_at', [
-                    'date' => $iv->scheduled_at
-                        ->locale(\App\I18n\FormattingLocale::carbon())
-                        ->isoFormat('lll'),
+                    'date' => $iv->whenInWords(),
                 ]) : null,
             ]);
         }
@@ -3256,13 +3251,17 @@ class JobVacanciesController extends BaseApiController
         $daysPosted = $vacancy->created_at ? (int) $vacancy->created_at->diffInDays(now()) : 0;
 
         // Conversion rate (applications/views) for this job vs average
-        $currentConversion = $currentViews > 0 ? round(($currentApps / $currentViews) * 100, 1) : 0;
-        $avgConversion = $avgViews > 0 ? round(($avgApplications / $avgViews) * 100, 1) : 0;
+        $currentConversion = $currentViews > 0 ? min(100, round(($currentApps / $currentViews) * 100, 1)) : 0;
+        $avgConversion = $avgViews > 0 ? min(100, round(($avgApplications / $avgViews) * 100, 1)) : 0;
 
-        // Salary comparison
+        // Pay comparison: other jobs members have seen, paid in the same currency and by the same period
         $avgSalary = \App\Models\JobVacancy::where('tenant_id', $tenantId)
+            ->where('id', '!=', $id)
             ->where('type', $vacancy->type)
-            ->whereNotNull('salary_min')
+            ->where('status', '!=', 'draft')
+            ->where(fn ($q) => $q->whereNull('moderation_status')->orWhere('moderation_status', 'approved'))
+            ->where('salary_currency', $vacancy->salary_currency)
+            ->where('salary_type', $vacancy->salary_type)
             ->where('salary_min', '>', 0)
             ->avg('salary_min');
 
@@ -3273,6 +3272,8 @@ class JobVacanciesController extends BaseApiController
                 'your_salary' => $vacancy->salary_min,
                 'market_avg' => round($avgSalary, 0),
                 'diff_percent' => $diff,
+                'currency' => $vacancy->salary_currency,
+                'salary_type' => $vacancy->salary_type,
                 'label' => $diff > 0 ? __('api.job_prediction_above_average_lower') : ($diff < 0 ? __('api.job_prediction_below_average_lower') : __('api.job_prediction_at_average_lower')),
             ];
         }

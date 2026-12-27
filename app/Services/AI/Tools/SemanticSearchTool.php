@@ -16,6 +16,7 @@ use App\Support\Members\MemberProfileVisibility;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use App\Support\UserDisplayName;
+use App\Support\WithheldAuthor;
 
 /**
  * Semantic search across all indexed content types using OpenAI embeddings.
@@ -225,6 +226,8 @@ class SemanticSearchTool extends AbstractTool
                         $q->whereNull('expired_at')
                             ->orWhere('expired_at', '>', now());
                     });
+                WithheldAuthor::exclude($query, 'job_vacancies.user_id');
+                BlockUserService::applyBilateralExclusion($query, $tenantId, $userId, 'job_vacancies.user_id');
                 break;
 
             case 'marketplace':

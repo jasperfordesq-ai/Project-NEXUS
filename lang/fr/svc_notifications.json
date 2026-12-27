@@ -24,9 +24,23 @@
     "shortlisted": "Votre candidature pour {{title}} a été présélectionnée !",
     "rejected": "Votre candidature pour {{title}} n'a pas abouti",
     "hired": "Félicitations ! Vous avez été recruté(e) pour {{title}}",
-    "status_updated": "Le statut de votre candidature pour {{title}} a été mis à jour : {{status}}",
+    "status_updated": "Votre candidature pour {{title}} a été mise à jour : {{status}}",
     "status_updated_generic": "Le statut de votre candidature a été mis à jour",
-    "stuck_in_stage": "La candidature #{{id}} est bloquée à l'étape '{{stage}}' depuis {{days}}+ jours"
+    "stuck_in_stage": "La candidature #{{id}} est bloquée à l'étape '{{stage}}' depuis {{days}}+ jours",
+    "withdrawn_to_employer": "Une personne a retiré sa candidature pour {{title}}",
+    "withdrawn_interview_cancelled": "Une personne a retiré sa candidature pour {{title}}. Son entretien a été annulé.",
+    "stage": {
+      "applied": "envoyée",
+      "pending": "en attente d’examen",
+      "screening": "présélection",
+      "reviewed": "examinée",
+      "shortlisted": "retenue pour la suite",
+      "interview": "entretien",
+      "offer": "offre",
+      "accepted": "acceptée",
+      "rejected": "refusée",
+      "withdrawn": "retirée"
+    }
   },
   "job_team": {
     "added_as_role": "Vous avez été ajouté(e) en tant que {{role}} pour '{{title}}'"

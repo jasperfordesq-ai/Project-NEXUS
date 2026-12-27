@@ -116,6 +116,7 @@ class ExploreService
 
         $globalData['active_polls'] = self::withoutBlockedAuthors($globalData['active_polls'], $userId, 4);
         $globalData['popular_listings'] = self::withoutBlockedAuthors($globalData['popular_listings'], $userId, 8);
+        $globalData['latest_jobs'] = self::withoutBlockedAuthors($globalData['latest_jobs'], $userId, 4);
 
         return self::withLocalizedReasons(array_merge($globalData, $userData));
     }
@@ -1723,7 +1724,9 @@ class ExploreService
 
     /**
      * Latest open job vacancies, as the jobs page lists them: none still held
-     * for review, and each one until the end of its closing day.
+     * for review or posted by a suspended member, and each one until the end of
+     * its closing day. Cached for the whole community, so it is longer than the
+     * four shown, to fill gaps left by blocked authors.
      */
     private function getLatestJobs(int $tenantId): array
     {
@@ -1735,7 +1738,7 @@ class ExploreService
 
             $rows = DB::select("
                 SELECT
-                    jv.id, jv.title, jv.description, jv.location,
+                    jv.id, jv.user_id, jv.title, jv.description, jv.location,
                     jv.deadline, jv.created_at,
                     COALESCE(org.name, '') AS org_name,
                     (SELECT COUNT(*) FROM job_vacancy_applications ja WHERE ja.vacancy_id = jv.id) AS application_count
@@ -1745,12 +1748,14 @@ class ExploreService
                     AND jv.status = 'open'
                     AND (jv.moderation_status IS NULL OR jv.moderation_status = 'approved')
                     AND (jv.deadline IS NULL OR jv.deadline >= CURDATE())
+                    AND " . WithheldAuthor::notWithheldSql('jv.user_id') . "
                 ORDER BY jv.created_at DESC
-                LIMIT 4
+                LIMIT 12
             ", [$tenantId, $tenantId]);
 
             return array_map(fn($row) => [
                 'id' => $row->id,
+                'author_id' => (int) $row->user_id,
                 'title' => $row->title,
                 'description' => $row->description ? mb_substr($row->description, 0, 120) : null,
                 'location' => $row->location,

@@ -7,7 +7,9 @@
 namespace App\Services\AI\Tools;
 
 use App\Core\TenantContext;
+use App\Services\BlockUserService;
 use App\Services\TenantFeatureConfig;
+use App\Support\WithheldAuthor;
 use Illuminate\Support\Facades\DB;
 
 class SearchJobsTool extends AbstractTool
@@ -68,6 +70,8 @@ class SearchJobsTool extends AbstractTool
             ->where(function ($q) {
                 $q->whereNull('expired_at')->orWhere('expired_at', '>', now());
             });
+        WithheldAuthor::exclude($q, 'job_vacancies.user_id');
+        BlockUserService::applyBilateralExclusion($q, $tenantId, $userId, 'job_vacancies.user_id');
 
         if ($query !== '') {
             $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $query) . '%';

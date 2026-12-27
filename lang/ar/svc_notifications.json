@@ -24,9 +24,23 @@
     "shortlisted": "تم إدراج طلبك لـ {{title}} في القائمة المختصرة!",
     "rejected": "لم يكن طلبك لـ {{title}} ناجحاً",
     "hired": "تهانينا! لقد تم توظيفك في {{title}}",
-    "status_updated": "تم تحديث حالة طلبك لـ {{title}} إلى {{status}}",
+    "status_updated": "تم تحديث طلبك لـ {{title}}: {{status}}",
     "status_updated_generic": "تم تحديث حالة طلبك",
-    "stuck_in_stage": "الطلب رقم #{{id}} في مرحلة '{{stage}}' منذ {{days}}+ يوم"
+    "stuck_in_stage": "الطلب رقم #{{id}} في مرحلة '{{stage}}' منذ {{days}}+ يوم",
+    "withdrawn_to_employer": "سحب أحد المتقدمين طلبه لـ {{title}}",
+    "withdrawn_interview_cancelled": "سحب أحد المتقدمين طلبه لـ {{title}}. أُلغيت مقابلته.",
+    "stage": {
+      "applied": "تم التقديم",
+      "pending": "في انتظار المراجعة",
+      "screening": "الفرز الأولي",
+      "reviewed": "تمت المراجعة",
+      "shortlisted": "في القائمة المختصرة",
+      "interview": "مقابلة",
+      "offer": "عرض",
+      "accepted": "مقبول",
+      "rejected": "مرفوض",
+      "withdrawn": "مسحوب"
+    }
   },
   "job_team": {
     "added_as_role": "تمت إضافتك بصفة {{role}} لـ '{{title}}'"

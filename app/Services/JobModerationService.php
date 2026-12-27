@@ -101,7 +101,8 @@ class JobModerationService
     }
 
     /**
-     * Approve a job vacancy — sets moderation_status to 'approved' and status to 'open'.
+     * Approve a job vacancy and open it, unless its owner closed it while it
+     * waited or its closing date has passed: then it is approved but stays closed.
      */
     public static function approveJob(int $jobId, int $adminId, ?string $notes = null): bool
     {
@@ -115,13 +116,21 @@ class JobModerationService
             return false;
         }
 
+        // A refusal closes the job too, so only 'closed' on a waiting job is the owner's doing.
+        $status = $job->status ?? null;
+        $deadline = $job->deadline ?? null;
+        if ($status !== 'filled') {
+            $closedByOwner = $status === 'closed' && ($job->moderation_status ?? null) !== 'rejected';
+            $status = $closedByOwner || $deadline?->copy()->endOfDay()->isPast() ? 'closed' : 'open';
+        }
+
         try {
             $job->update([
                 'moderation_status' => 'approved',
                 'moderation_notes' => $notes,
                 'moderated_by' => $adminId,
                 'moderated_at' => now(),
-                'status' => 'open',
+                'status' => $status,
             ]);
 
             Log::info("Job #{$jobId} approved by admin #{$adminId}", [
@@ -132,14 +141,16 @@ class JobModerationService
             // Notify the job poster — render in poster's preferred_language, not admin's locale
             try {
                 $poster = User::select('id', 'email', 'first_name', 'preferred_language')->find($job->user_id);
-                LocaleContext::withLocale($poster, function () use ($job, $jobId, $poster) {
+                LocaleContext::withLocale($poster, function () use ($job, $jobId, $poster, $status) {
+                    $live = $status === 'open';
+                    $message = __($live ? 'emails_misc.jobs.posting_approved' : 'emails_misc.jobs.posting_approved_closed');
                     Notification::createNotification(
                         (int) $job->user_id,
-                        __('emails_misc.jobs.posting_approved'),
+                        $message,
                         "/jobs/{$jobId}",
                         'job_moderation'
                     );
-                    \App\Services\NotificationDispatcher::fanOutPush((int) ($job->user_id), 'job_moderation', __('emails_misc.jobs.posting_approved'), "/jobs/{$jobId}");
+                    \App\Services\NotificationDispatcher::fanOutPush((int) ($job->user_id), 'job_moderation', $message, "/jobs/{$jobId}");
 
                     // Durable email — the bell + push above leave no lasting record.
                     if ($poster && !empty($poster->email)) {
@@ -147,11 +158,11 @@ class JobModerationService
                         // at render — only the raw-HTML paragraph() needs escaping.
                         $titleRaw = (string) $job->title;
                         $title = htmlspecialchars($titleRaw, ENT_QUOTES, 'UTF-8');
-                        $subject = __('emails_misc.jobs.posting_approved_subject', ['title' => $titleRaw]);
+                        $subject = $live ? __('emails_misc.jobs.posting_approved_subject', ['title' => $titleRaw]) : $message;
                         $html = \App\Core\EmailTemplateBuilder::make()
                             ->theme('success')
                             ->title($subject)
-                            ->paragraph(__('emails_misc.jobs.posting_approved_email_body', ['title' => $title]))
+                            ->paragraph(__($live ? 'emails_misc.jobs.posting_approved_email_body' : 'emails_misc.jobs.posting_approved_closed_email_body', ['title' => $title]))
                             ->button(__('emails_misc.jobs.posting_approved_cta'), \App\Core\EmailTemplateBuilder::tenantUrl("/jobs/{$jobId}"))
                             ->render();
                         \App\Services\EmailDispatchService::sendRaw($poster->email, $subject, $html, null, null, null, 'job_moderation', ['tenant_id' => (int) $job->tenant_id]);
@@ -163,6 +174,10 @@ class JobModerationService
                     'user_id' => $job->user_id,
                     'error' => $e->getMessage(),
                 ]);
+            }
+
+            if ($status === 'open') {
+                JobVacancyService::alertSubscribersOnce($job);
             }
 
             return true;

@@ -11,6 +11,8 @@ use App\Exceptions\SafeguardingPolicyException;
 use App\Models\JobAlert;
 use App\Models\JobApplication;
 use App\Models\JobApplicationHistory;
+use App\Models\JobInterview;
+use App\Models\JobOffer;
 use App\Models\JobVacancy;
 use App\Models\SavedJob;
 use App\Models\User;
@@ -22,6 +24,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use App\Support\UserDisplayName;
 use App\Support\VideoEmbedUrl;
+use App\Support\WithheldAuthor;
 
 /**
  * JobVacancyService — Laravel DI-based service for job vacancy operations.
@@ -99,6 +102,26 @@ class JobVacancyService
         }
 
         return $amount;
+    }
+
+    /**
+     * A closing date is written year first (2027-01-31, a time may follow).
+     * PHP reads 01/02/2027 as 2 January, so any other order is refused, not guessed.
+     * Returns the date (null when empty), or false after recording a validation error.
+     */
+    private function validateDeadline(mixed $value): string|null|false
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (is_string($value)
+            && preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[T ]\d{2}:\d{2}\S*)?$/', trim($value), $date)
+            && checkdate((int) $date[2], (int) $date[3], (int) $date[1])) {
+            return trim($value);
+        }
+
+        $this->errors[] = ['code' => 'VALIDATION_INVALID_VALUE', 'message' => __('api.job_deadline_invalid'), 'field' => 'deadline'];
+        return false;
     }
 
     private function normalizeJsonList(mixed $value): ?array
@@ -259,6 +282,82 @@ class JobVacancyService
                 $q->whereNull('job_vacancies.moderation_status')
                     ->orWhere('job_vacancies.moderation_status', 'approved');
             });
+    }
+
+    /** applyPublicVisibility() for a job already in hand. */
+    private static function isPublic(JobVacancy $vacancy): bool
+    {
+        return $vacancy->status === 'open'
+            && ($vacancy->deadline === null || $vacancy->deadline->copy()->endOfDay()->isFuture())
+            && !self::isHeld($vacancy);
+    }
+
+    /** Waiting for a moderator, flagged or refused. */
+    private static function isHeld(JobVacancy $vacancy): bool
+    {
+        return in_array($vacancy->moderation_status, ['pending_review', 'flagged', 'rejected'], true);
+    }
+
+    /** Leave out jobs by people the viewer has a block with, and by suspended or banned members. */
+    private function excludeHiddenPosters(Builder $query, ?int $viewerId): void
+    {
+        WithheldAuthor::exclude($query, 'job_vacancies.user_id');
+        BlockUserService::applyBilateralExclusion($query, TenantContext::getId(), (int) $viewerId, 'job_vacancies.user_id');
+    }
+
+    /**
+     * May this person open the job? The people running it and anyone who applied
+     * always can. A block hides it. A job somebody saved while it was public
+     * stays readable to them after it closes.
+     */
+    public function isVisibleTo(JobVacancy $vacancy, ?int $userId): bool
+    {
+        $ownerId = (int) $vacancy->user_id;
+        $jobId = (int) $vacancy->id;
+
+        if ($userId) {
+            $hasPlace = $this->canManageVacancy($jobId, $ownerId, $userId)
+                || \App\Models\JobVacancyTeam::where('tenant_id', TenantContext::getId())
+                    ->where('vacancy_id', $jobId)->where('user_id', $userId)->exists()
+                || JobApplication::where('tenant_id', TenantContext::getId())
+                    ->where('vacancy_id', $jobId)->where('user_id', $userId)->exists();
+            if ($hasPlace) {
+                return true;
+            }
+            if (BlockUserService::isBlockedEither($ownerId, $userId)) {
+                return false;
+            }
+        }
+
+        if (!WithheldAuthor::mayOpen($ownerId, $userId, (int) TenantContext::getId())) {
+            return false;
+        }
+
+        return self::isPublic($vacancy)
+            || ($userId && $vacancy->status !== 'draft' && !self::isHeld($vacancy)
+                && SavedJob::where('job_id', $jobId)->where('user_id', $userId)->exists());
+    }
+
+    /**
+     * Tell the members with a matching alert, the first time members can see the
+     * job. `alerts_sent_at` makes that once for good, however often it is reopened.
+     */
+    public static function alertSubscribersOnce(JobVacancy $vacancy): void
+    {
+        try {
+            if (!self::isPublic($vacancy)) {
+                return;
+            }
+            $job = DB::table('job_vacancies')->where('id', $vacancy->id)->where('tenant_id', $vacancy->tenant_id);
+            $claimed = (clone $job)->whereNull('alerts_sent_at')
+                ->update(['alerts_sent_at' => now(), 'updated_at' => DB::raw('updated_at')]);
+            $creator = $claimed === 1 ? User::find($vacancy->user_id) : null;
+            if ($creator) {
+                event(new \App\Events\JobVacancyCreated($vacancy, $creator, (int) $vacancy->tenant_id));
+            }
+        } catch (\Throwable $e) {
+            Log::error('JobVacancyService::alertSubscribersOnce failed: ' . $e->getMessage(), ['job_id' => $vacancy->id]);
+        }
     }
 
     private function decodeVacancyCursor(?string $cursor): ?array
@@ -525,6 +624,7 @@ class JobVacancyService
 
         if (!empty($filters['public_only'])) {
             $this->applyPublicVisibility($query);
+            $this->excludeHiddenPosters($query, $userId);
         } elseif (!empty($filters['status'])) {
             $status = $filters['status'];
             if ($status === 'expired') {
@@ -550,24 +650,22 @@ class JobVacancyService
         }
         if (!empty($filters['search'])) {
             $parsed = self::parseBooleanQuery($filters['search']);
+            $mentions = static function (Builder $q, string $term): void {
+                foreach (['job_vacancies.title', 'job_vacancies.description', 'job_vacancies.skills_required', 'job_vacancies.location', 'o.name'] as $column) {
+                    $q->orWhere($column, 'LIKE', "%{$term}%");
+                }
+            };
 
-            // Must terms (AND) — all must match title OR description OR skills_required
+            // Must terms (AND) — each must be found in one of the columns above
             foreach ($parsed['must'] as $term) {
-                $query->where(function (Builder $inner) use ($term) {
-                    $inner->where('job_vacancies.title', 'LIKE', "%{$term}%")
-                          ->orWhere('job_vacancies.description', 'LIKE', "%{$term}%")
-                          ->orWhere('job_vacancies.skills_required', 'LIKE', "%{$term}%");
-                });
+                $query->where(fn (Builder $inner) => $mentions($inner, $term));
             }
 
             // Should terms (OR) — at least one must match
             if (!empty($parsed['should'])) {
-                $query->where(function (Builder $inner) use ($parsed) {
+                $query->where(function (Builder $inner) use ($parsed, $mentions) {
                     foreach ($parsed['should'] as $term) {
-                        $inner->orWhere(function (Builder $sub) use ($term) {
-                            $sub->where('job_vacancies.title', 'LIKE', "%{$term}%")
-                                ->orWhere('job_vacancies.description', 'LIKE', "%{$term}%");
-                        });
+                        $mentions($inner, $term);
                     }
                 });
             }
@@ -738,6 +836,16 @@ class JobVacancyService
         $data = $this->enrichVacancy($job, $userId);
         $data['applications_count'] = (int) JobApplication::where('tenant_id', TenantContext::getId())
             ->where('vacancy_id', $id)->count();
+        // The rule of the applications list, so a client knows whether to offer it.
+        $data['can_manage'] = $userId !== null && $this->canManageVacancy($data['id'], $data['user_id'], $userId);
+
+        // An applicant can open a job that went back to its owner or to the
+        // moderators. To them it is closed; the rest is not theirs to know.
+        if ($userId !== null && !$data['can_manage'] && ($data['status'] === 'draft' || self::isHeld($job))) {
+            $data['status'] = 'closed';
+            $data['moderation_status'] = null;
+        }
+
         return $data;
     }
 
@@ -807,8 +915,11 @@ class JobVacancyService
         }
 
         $requestedStatus = ($data['status'] ?? 'open') === 'draft' ? 'draft' : 'open';
-        $deadline = $data['deadline'] ?? null;
-        if ($deadline === '' || $deadline === null) {
+        $deadline = $this->validateDeadline($data['deadline'] ?? null);
+        if ($deadline === false) {
+            return 0;
+        }
+        if ($deadline === null) {
             $defaultDeadlineDays = (int) JobConfigurationService::get(JobConfigurationService::CONFIG_DEFAULT_DEADLINE_DAYS, 30);
             $deadline = $defaultDeadlineDays > 0 ? now()->addDays($defaultDeadlineDays)->toDateString() : null;
         }
@@ -973,17 +1084,7 @@ class JobVacancyService
             Log::warning('JobVacancyService::create webhook dispatch failed: ' . $e->getMessage());
         }
 
-        if ($vacancy->status === 'open') {
-            // Fire event to notify job alert subscribers
-            try {
-                $creator = User::find($userId);
-                if ($creator) {
-                    event(new \App\Events\JobVacancyCreated($vacancy, $creator, TenantContext::getId()));
-                }
-            } catch (\Throwable $e) {
-                Log::warning('JobVacancyService::create event dispatch failed: ' . $e->getMessage());
-            }
-        }
+        self::alertSubscribersOnce($vacancy);
 
         return $vacancy->id;
     }
@@ -1002,7 +1103,8 @@ class JobVacancyService
         }
 
         // Check ownership or admin
-        if ((int) $vacancy->user_id !== $userId && !$this->isAdminUser($userId)) {
+        $isAdmin = $this->isAdminUser($userId);
+        if ((int) $vacancy->user_id !== $userId && !$isAdmin) {
             $this->errors[] = ['code' => 'RESOURCE_FORBIDDEN', 'message' => __('api.job_edit_own_only')];
             return false;
         }
@@ -1025,6 +1127,10 @@ class JobVacancyService
             if (array_key_exists($field, $data)) {
                 $updates[$field] = $data[$field];
             }
+        }
+
+        if (!$this->configBool(JobConfigurationService::CONFIG_ENABLE_EMPLOYER_BRANDING, true)) {
+            unset($updates['tagline'], $updates['video_url'], $updates['culture_photos'], $updates['company_size'], $updates['benefits']);
         }
 
         if (array_key_exists('skills_required', $updates)) {
@@ -1104,8 +1210,11 @@ class JobVacancyService
                     : (float) $updates[$numericField];
             }
         }
-        if (array_key_exists('deadline', $updates) && $updates['deadline'] === '') {
-            $updates['deadline'] = null;
+        if (array_key_exists('deadline', $updates)) {
+            $updates['deadline'] = $this->validateDeadline($updates['deadline']);
+            if ($updates['deadline'] === false) {
+                return false;
+            }
         }
         if (array_key_exists('salary_negotiable', $updates)) {
             $updates['salary_negotiable'] = $this->inputBool($updates['salary_negotiable']);
@@ -1118,23 +1227,21 @@ class JobVacancyService
         // F-211: under moderation, a job may only become publicly open once it has
         // been approved. A draft is stored with no moderation status, so without
         // this "save as draft, then publish" skipped review entirely. Admins are
-        // the moderators and may publish directly.
-        if (
-            array_key_exists('status', $updates)
-            && $updates['status'] === 'open'
-            && $vacancy->status !== 'open'
-            && $vacancy->moderation_status !== 'approved'
-            && !$this->isAdminUser($userId)
-            && JobModerationService::isModerationEnabled(TenantContext::getId())
-        ) {
+        // the moderators and may publish directly. A job that was refused or held
+        // goes back to review even when this community does not review every job.
+        $opening = ($updates['status'] ?? null) === 'open' && $vacancy->status !== 'open';
+        $held = self::isHeld($vacancy);
+        if ($opening && $isAdmin && $held) {
+            $updates += ['moderation_status' => 'approved', 'moderated_by' => $userId, 'moderated_at' => now()];
+        } elseif ($opening && !$isAdmin && $vacancy->moderation_status !== 'approved'
+            && ($held || JobModerationService::isModerationEnabled(TenantContext::getId()))) {
             $updates['status'] = 'draft';
             $updates['moderation_status'] = 'pending_review';
         }
 
         // An approval covers the reviewed content, not later edits. Compare the
         // cast model values so an unchanged form submission does not requeue it.
-        if (!$this->isAdminUser($userId)
-            && JobModerationService::isModerationEnabled(TenantContext::getId())) {
+        if (!$isAdmin && JobModerationService::isModerationEnabled(TenantContext::getId())) {
             $candidate = clone $vacancy;
             $candidate->fill($updates);
             $contentFields = array_values(array_diff($allowedFields, ['status']));
@@ -1180,14 +1287,16 @@ class JobVacancyService
             return false;
         }
 
-        // Re-analyze spam score on content changes (mirrors create() logic)
+        // Re-analyze spam score on content changes (mirrors create() logic), and
+        // when a draft is published: create() holds only a job posted as open.
         $spamRelevantFields = ['title', 'description', 'tagline', 'location', 'contact_email', 'contact_phone'];
-        $hasSpamRelevantChange = !empty(array_intersect(array_keys($updates), $spamRelevantFields));
-        if ($hasSpamRelevantChange && $this->configBool(JobConfigurationService::CONFIG_SPAM_DETECTION, true)) {
+        $needsSpamCheck = !empty(array_intersect(array_keys($updates), $spamRelevantFields))
+            || ($opening && $vacancy->status === 'draft' && $vacancy->moderation_status === null);
+        if ($needsSpamCheck && $this->configBool(JobConfigurationService::CONFIG_SPAM_DETECTION, true)) {
             try {
                 $tenantId = TenantContext::getId();
                 $mergedData = array_merge($vacancy->toArray(), $updates);
-                $spamResult = JobSpamDetectionService::analyzeJob($mergedData, $userId, $tenantId);
+                $spamResult = JobSpamDetectionService::analyzeJob($mergedData, $userId, $tenantId, $id);
 
                 $updates['spam_score'] = $spamResult['score'];
                 $updates['spam_flags'] = !empty($spamResult['flags']) ? $spamResult['flags'] : null;
@@ -1203,6 +1312,9 @@ class JobVacancyService
                     ]);
                 } elseif ($spamResult['action'] === 'flag') {
                     $updates['moderation_status'] = 'pending_review';
+                    if (($updates['status'] ?? $vacancy->status) === 'open') {
+                        $updates['status'] = 'draft'; // held, as in create()
+                    }
                     Log::info("Job #{$id} auto-flagged after update for moderation (score: {$spamResult['score']})", [
                         'tenant_id' => $tenantId,
                         'user_id' => $userId,
@@ -1215,14 +1327,19 @@ class JobVacancyService
             }
         }
 
+        $wasPublic = self::isPublic($vacancy);
         try {
             $vacancy->update($updates);
-            return true;
         } catch (\Throwable $e) {
             Log::error('JobVacancyService::update failed: ' . $e->getMessage());
             $this->errors[] = ['code' => 'SERVER_INTERNAL_ERROR', 'message' => __('api.job_update_failed')];
             return false;
         }
+        if (!$wasPublic) {
+            self::alertSubscribersOnce($vacancy);
+        }
+
+        return true;
     }
 
     /**
@@ -1628,45 +1745,20 @@ class JobVacancyService
             ->get();
         $blindLabels = $isBlindHiring ? self::blindCandidateLabels((int) TenantContext::getId(), $jobId) : [];
 
-        $applicationIds = $applications->pluck('id')->map(fn ($id) => (int) $id)->all();
-        $interviewsByApplication = empty($applicationIds) ? collect() : DB::table('job_interviews')
-            ->where('tenant_id', TenantContext::getId())
-            ->whereIn('application_id', $applicationIds)
-            ->orderByDesc('id')
-            ->get([
-                'id', 'application_id', 'scheduled_at', 'interview_type', 'status',
-                'duration_mins', 'location_notes',
-            ])
-            ->unique('application_id')
-            ->keyBy('application_id');
-        $offersByApplication = empty($applicationIds) ? collect() : DB::table('job_offers')
-            ->where('tenant_id', TenantContext::getId())
-            ->whereIn('application_id', $applicationIds)
-            ->get([
-                'id', 'application_id', 'salary_offered', 'salary_currency',
-                'salary_type', 'start_date', 'message', 'details', 'status',
-                'expires_at', 'responded_at',
-            ])
-            ->keyBy('application_id');
+        $steps = $this->hiringSteps($applications->modelKeys());
+        // The same people downloadCv() lets in.
+        $mayDownloadCv = !$isBlindHiring && ((int) $vacancy->user_id === $adminId || $this->isAdminUser($adminId));
 
         $candidateNumber = 0;
 
         return $applications
-            ->map(function ($app) use ($isBlindHiring, &$candidateNumber, $blindLabels, $interviewsByApplication, $offersByApplication) {
+            ->map(function ($app) use ($isBlindHiring, &$candidateNumber, $blindLabels, $steps, $mayDownloadCv) {
                 $data = $app->toArray();
                 $candidateNumber++;
 
-                $interview = $interviewsByApplication->get((int) $app->id);
-                $offer = $offersByApplication->get((int) $app->id);
-                $data['interview'] = $interview ? (array) $interview : null;
-                if ($offer) {
-                    $offerData = (array) $offer;
-                    $offerData['message'] = $offerData['message'] ?: ($offerData['details'] ?? null);
-                    unset($offerData['details']);
-                    $data['offer'] = $offerData;
-                } else {
-                    $data['offer'] = null;
-                }
+                $data += $steps[(int) $app->id];
+                $data['has_cv'] = $mayDownloadCv && !empty($app->cv_path);
+                unset($data['cv_path']);
 
                 if ($isBlindHiring) {
                     foreach (self::BLIND_HIRING_HIDDEN_APPLICATION_FIELDS as $hiddenField) {
@@ -1687,6 +1779,44 @@ class JobVacancyService
                 return $data;
             })
             ->all();
+    }
+
+    /**
+     * The latest interview and the offer of each application, as the applicant
+     * and the employer both read them.
+     *
+     * @param array<int, int> $applicationIds
+     * @return array<int, array{interview: ?array<string, mixed>, offer: ?array<string, mixed>}>
+     */
+    private function hiringSteps(array $applicationIds): array
+    {
+        $tenantId = TenantContext::getId();
+        // Read through the models, so times leave as ISO 8601 with an offset.
+        $interviews = JobInterview::where('tenant_id', $tenantId)
+            ->whereIn('application_id', $applicationIds)
+            ->orderByDesc('id')
+            ->get(['id', 'application_id', 'scheduled_at', 'interview_type', 'status', 'duration_mins', 'location_notes'])
+            ->unique('application_id')
+            ->keyBy('application_id');
+        $offers = JobOffer::where('tenant_id', $tenantId)
+            ->whereIn('application_id', $applicationIds)
+            ->get([
+                'id', 'application_id', 'salary_offered', 'salary_currency', 'salary_type',
+                'start_date', 'message', 'details', 'status', 'expires_at', 'responded_at',
+            ])
+            ->keyBy('application_id');
+
+        $steps = [];
+        foreach ($applicationIds as $id) {
+            $offer = $offers->get($id)?->toArray();
+            if ($offer !== null) {
+                $offer['message'] = $offer['message'] ?: $offer['details'];
+                unset($offer['details']);
+            }
+            $steps[$id] = ['interview' => $interviews->get($id)?->toArray(), 'offer' => $offer];
+        }
+
+        return $steps;
     }
 
     /**
@@ -1765,7 +1895,9 @@ class JobVacancyService
                 if (in_array($previousStatus, ['accepted', 'rejected', 'withdrawn'], true)) {
                     $this->errors[] = [
                         'code' => 'INVALID_TRANSITION',
-                        'message' => __('api.job_application_terminal_status', ['status' => $previousStatus]),
+                        'message' => __('api.job_application_terminal_status', [
+                            'status' => JobApplicationDecisionDeliveryService::stageName($previousStatus),
+                        ]),
                     ];
                     return null;
                 }
@@ -1801,21 +1933,27 @@ class JobVacancyService
 
                 $updates = ['status' => $status, 'stage' => $status];
                 if (!$isApplicantWithdraw) {
-                    $updates['reviewer_notes'] = $reviewNotes ? trim($reviewNotes) : null;
+                    // A move that says nothing about the notes leaves them as they are.
+                    if ($reviewNotes !== null) {
+                        $updates['reviewer_notes'] = trim($reviewNotes) !== '' ? trim($reviewNotes) : null;
+                    }
                     $updates['reviewed_by'] = $adminId;
                     $updates['reviewed_at'] = now();
                 }
                 $application->update($updates);
 
-                // Once the application is rejected or withdrawn, its pending actions
+                // Once the application is decided or withdrawn, its pending actions
                 // must disappear in the same commit. Otherwise the candidate sees an
-                // offer/interview they can no longer validly accept.
-                if (in_array($status, ['rejected', 'withdrawn'], true)) {
+                // offer/interview they can no longer validly accept. That includes an
+                // applicant accepted by hand while an offer was still waiting.
+                if (in_array($status, ['accepted', 'rejected', 'withdrawn'], true)) {
                     DB::table('job_offers')
                         ->where('tenant_id', $tenantId)
                         ->where('application_id', $applicationId)
                         ->where('status', 'pending')
                         ->update(['status' => 'withdrawn', 'responded_at' => now(), 'updated_at' => now()]);
+                }
+                if (in_array($status, ['rejected', 'withdrawn'], true)) {
                     DB::table('job_interviews')
                         ->where('tenant_id', $tenantId)
                         ->where('application_id', $applicationId)
@@ -1896,7 +2034,7 @@ class JobVacancyService
         $this->errors = [];
 
         $job = $this->vacancy->newQuery()->find($id);
-        if (!$job) {
+        if (!$job || !$this->isVisibleTo($job, $userId)) {
             $this->errors[] = ['code' => 'RESOURCE_NOT_FOUND', 'message' => __('api.job_vacancy_not_found')];
             return false;
         }
@@ -1929,27 +2067,32 @@ class JobVacancyService
     }
 
     /**
-     * Get saved jobs for a user.
+     * Get saved jobs for a user. Closed, filled and expired ones stay on the list
+     * (`accepting_applications` is false); drafts and jobs held by the moderators do not.
      */
     public function getSavedJobs(int $userId, array $filters = []): array
     {
         $limit = (int) ($filters['limit'] ?? 20);
         $cursor = $filters['cursor'] ?? null;
 
-        $query = SavedJob::where('saved_jobs.user_id', $userId)
-            ->join('job_vacancies as jv', 'saved_jobs.job_id', '=', 'jv.id')
-            ->leftJoin('users as u', 'jv.user_id', '=', 'u.id')
-            ->leftJoin('organizations as o', 'jv.organization_id', '=', 'o.id')
-            ->select(
-                'jv.*',
-                'u.first_name as creator_first_name',
-                'u.last_name as creator_last_name', 'u.profile_type as creator_profile_type', 'u.organization_name as creator_organization_name',
-                'u.avatar_url as creator_avatar',
-                'o.name as organization_name',
-                'o.logo_url as organization_logo',
-                'saved_jobs.id as saved_id',
-                'saved_jobs.saved_at'
-            );
+        $query = $this->vacancy->newQuery()
+            ->with(['creator:id,first_name,last_name,profile_type,organization_name,avatar_url'])
+            ->join('saved_jobs', 'saved_jobs.job_id', '=', 'job_vacancies.id')
+            ->where('saved_jobs.tenant_id', TenantContext::getId())
+            ->where('saved_jobs.user_id', $userId)
+            ->leftJoin('organizations as o', 'job_vacancies.organization_id', '=', 'o.id')
+            ->select('job_vacancies.*', 'o.name as organization_name', 'o.logo_url as organization_logo', 'saved_jobs.id as saved_id', 'saved_jobs.saved_at')
+            ->where(function (Builder $visible) use ($userId) {
+                $visible->where('job_vacancies.user_id', $userId)
+                    ->orWhere(function (Builder $others) use ($userId) {
+                        $others->where('job_vacancies.status', '!=', 'draft')
+                            ->where(fn (Builder $q) => $q->whereNull('job_vacancies.moderation_status')->orWhere('job_vacancies.moderation_status', 'approved'))
+                            ->where(function (Builder $poster) use ($userId) {
+                                $poster->where(fn (Builder $q) => $this->excludeHiddenPosters($q, $userId))
+                                    ->orWhereHas('applications', fn (Builder $q) => $q->where('user_id', $userId));
+                            });
+                    });
+            });
 
         if ($cursor !== null) {
             $cursorId = base64_decode($cursor, true);
@@ -1966,15 +2109,8 @@ class JobVacancyService
             $rows->pop();
         }
 
-        $enriched = $rows->map(function ($row) use ($userId) {
-            $data = $this->enrichVacancyArray((array) $row->getAttributes(), $userId);
-            $data['saved_at'] = $row->saved_at;
-            $data['is_saved'] = true;
-            return $data;
-        })->values()->all();
-
         return [
-            'items' => $enriched,
+            'items' => $this->enrichVacancyBatch($rows, $userId),
             'cursor' => $hasMore && $rows->isNotEmpty() ? base64_encode((string) $rows->last()->saved_id) : null,
             'has_more' => $hasMore,
         ];
@@ -1995,22 +2131,25 @@ class JobVacancyService
         $status = $filters['status'] ?? null;
 
         $query = JobApplication::join('job_vacancies as jv', 'job_vacancy_applications.vacancy_id', '=', 'jv.id')
+            ->leftJoin('organizations as o', function ($join) use ($tenantId) {
+                $join->on('jv.organization_id', '=', 'o.id')->where('o.tenant_id', $tenantId);
+            })
+            ->with([
+                'vacancy:id,user_id,title,type,commitment,status,location,is_remote,deadline,salary_min,salary_max,salary_type,salary_currency,salary_negotiable,time_credits,organization_id',
+                'vacancy.creator:id,first_name,last_name,profile_type,organization_name',
+            ])
             ->where('job_vacancy_applications.user_id', $userId)
             ->where('job_vacancy_applications.tenant_id', $tenantId)
             ->where('jv.tenant_id', $tenantId)
-            ->select(
-                'job_vacancy_applications.*',
-                'jv.title as vacancy_title',
-                'jv.type as vacancy_type',
-                'jv.commitment as vacancy_commitment',
-                'jv.status as vacancy_status',
-                'jv.location as vacancy_location',
-                'jv.is_remote as vacancy_is_remote',
-                'jv.deadline as vacancy_deadline'
-            );
+            ->select('job_vacancy_applications.*', 'o.name as organization_name');
 
-        if ($status && in_array($status, ['applied', 'pending', 'screening', 'reviewed', 'interview', 'offer', 'accepted', 'rejected', 'withdrawn'])) {
-            $query->where('job_vacancy_applications.status', $status);
+        // One stage, or several with commas between them.
+        $statuses = array_intersect(
+            explode(',', (string) $status),
+            ['applied', 'pending', 'screening', 'reviewed', 'shortlisted', 'interview', 'offer', 'accepted', 'rejected', 'withdrawn'],
+        );
+        if ($statuses !== []) {
+            $query->whereIn('job_vacancy_applications.status', $statuses);
         }
 
         if ($cursor !== null) {
@@ -2029,64 +2168,25 @@ class JobVacancyService
             $applications->pop();
         }
 
-        $applicationIds = $applications->pluck('id')->map(static fn ($id) => (int) $id)->all();
-        $interviewsByApplication = collect();
-        $offersByApplication = collect();
-        if ($applicationIds !== []) {
-            $interviewsByApplication = DB::table('job_interviews')
-                ->where('tenant_id', $tenantId)
-                ->whereIn('application_id', $applicationIds)
-                ->select([
-                    'id', 'application_id', 'scheduled_at', 'interview_type',
-                    'status', 'duration_mins', 'location_notes',
-                ])
-                ->orderByDesc('created_at')
-                ->orderByDesc('id')
-                ->get()
-                ->unique('application_id')
-                ->keyBy('application_id');
-            $offersByApplication = DB::table('job_offers')
-                ->where('tenant_id', $tenantId)
-                ->whereIn('application_id', $applicationIds)
-                ->select([
-                    'id', 'application_id', 'salary_offered', 'salary_currency',
-                    'salary_type', 'start_date', 'message', 'details', 'status',
-                    'expires_at', 'responded_at',
-                ])
-                ->get()
-                ->keyBy('application_id');
-        }
+        $steps = $this->hiringSteps($applications->modelKeys());
 
-        $items = $applications->map(function ($app) use ($interviewsByApplication, $offersByApplication) {
-            $data = $app->toArray();
-            $data['id'] = (int) $data['id'];
-            $data['vacancy_id'] = (int) $data['vacancy_id'];
-            $data['user_id'] = (int) $data['user_id'];
-            $data['vacancy'] = [
-                'id' => (int) $data['vacancy_id'],
-                'title' => $data['vacancy_title'] ?? null,
-                'type' => $data['vacancy_type'] ?? null,
-                'commitment' => $data['vacancy_commitment'] ?? null,
-                'status' => $data['vacancy_status'] ?? null,
-                'location' => $data['vacancy_location'] ?? null,
-                'is_remote' => (bool) ($data['vacancy_is_remote'] ?? false),
-                'deadline' => $data['vacancy_deadline'] ?? null,
+        $items = $applications->map(function ($app) use ($steps) {
+            $vacancy = $app->vacancy;
+            $data = $app->toArray() + $steps[(int) $app->id];
+            $data['has_cv'] = !empty($app->cv_path);
+            $data['vacancy'] = collect($vacancy->toArray())->only([
+                'id', 'title', 'type', 'commitment', 'status', 'location', 'is_remote', 'deadline',
+                'salary_min', 'salary_max', 'salary_type', 'salary_currency', 'salary_negotiable', 'time_credits',
+            ])->all();
+            $data['vacancy']['creator'] = $vacancy->creator === null ? null : [
+                'id' => (int) $vacancy->creator->id,
+                'name' => UserDisplayName::resolve($vacancy->creator),
             ];
-            $interview = $interviewsByApplication->get((int) $data['id']);
-            $offer = $offersByApplication->get((int) $data['id']);
-            $data['interview'] = $interview ? (array) $interview : null;
-            if ($offer) {
-                $offerData = (array) $offer;
-                $offerData['message'] = $offerData['message'] ?? $offerData['details'] ?? null;
-                unset($offerData['details']);
-                $data['offer'] = $offerData;
-            } else {
-                $data['offer'] = null;
-            }
-            unset($data['reviewer_notes'], $data['reviewed_by'], $data['reviewed_at'], $data['cv_path']);
-            unset($data['vacancy_title'], $data['vacancy_type'], $data['vacancy_commitment'],
-                  $data['vacancy_status'], $data['vacancy_location'], $data['vacancy_is_remote'],
-                  $data['vacancy_deadline']);
+            $data['vacancy']['organization'] = $app->getAttribute('organization_name') === null ? null : [
+                'id' => (int) $vacancy->organization_id,
+                'name' => $app->getAttribute('organization_name'),
+            ];
+            unset($data['reviewer_notes'], $data['reviewed_by'], $data['reviewed_at'], $data['cv_path'], $data['organization_name']);
             return $data;
         })->values()->all();
 
@@ -2107,6 +2207,7 @@ class JobVacancyService
 
         // $_tenantId kept for API compatibility; tenant scoping is via HasTenantScope
         $query = $this->vacancy->newQuery()
+            ->with(['creator:id,first_name,last_name,profile_type,organization_name,avatar_url'])
             ->leftJoin('organizations as o', 'job_vacancies.organization_id', '=', 'o.id')
             ->select('job_vacancies.*', 'o.name as organization_name', 'o.logo_url as organization_logo')
             ->where('job_vacancies.user_id', $userId);
@@ -2189,18 +2290,26 @@ class JobVacancyService
             }
         }
 
+        $criteria = [
+            'keywords' => isset($data['keywords']) ? (mb_substr(trim($data['keywords']), 0, 500) ?: null) : null,
+            'categories' => isset($data['categories']) ? (mb_substr(trim($data['categories']), 0, 500) ?: null) : null,
+            'type' => isset($data['type']) && in_array($data['type'], ['paid', 'volunteer', 'timebank']) ? $data['type'] : null,
+            'commitment' => isset($data['commitment']) && in_array($data['commitment'], ['full_time', 'part_time', 'flexible', 'one_off']) ? $data['commitment'] : null,
+            'location' => isset($data['location']) ? (mb_substr(trim($data['location']), 0, 500) ?: null) : null,
+            'is_remote_only' => !empty($data['is_remote_only']),
+        ];
+        if (!array_filter($criteria)) {
+            // It would match every new job.
+            $this->errors[] = ['code' => 'ALERT_EMPTY', 'message' => __('api.job_alert_empty')];
+            return null;
+        }
+
         try {
-            $alert = JobAlert::create([
+            $alert = JobAlert::create($criteria + [
                 'tenant_id' => $tenantId,
                 'user_id' => $userId,
                 'creation_idempotency_key_hash' => $keyHash,
                 'creation_request_hash' => $requestHash,
-                'keywords' => isset($data['keywords']) ? (mb_substr(trim($data['keywords']), 0, 500) ?: null) : null,
-                'categories' => isset($data['categories']) ? (mb_substr(trim($data['categories']), 0, 500) ?: null) : null,
-                'type' => isset($data['type']) && in_array($data['type'], ['paid', 'volunteer', 'timebank']) ? $data['type'] : null,
-                'commitment' => isset($data['commitment']) && in_array($data['commitment'], ['full_time', 'part_time', 'flexible', 'one_off']) ? $data['commitment'] : null,
-                'location' => isset($data['location']) ? (mb_substr(trim($data['location']), 0, 500) ?: null) : null,
-                'is_remote_only' => !empty($data['is_remote_only']),
                 'is_active' => true,
                 'created_at' => now(),
             ]);
@@ -2518,7 +2627,8 @@ class JobVacancyService
 
         $totalViews = (int) $vacancy['views_count'];
         $totalApps = (int) $vacancy['applications_count'];
-        $conversionRate = $totalViews > 0 ? round(($totalApps / $totalViews) * 100, 1) : 0;
+        // People can apply without a counted view, so more than all of them is possible.
+        $conversionRate = $totalViews > 0 ? min(100, round(($totalApps / $totalViews) * 100, 1)) : 0;
 
         $avgTimeToApply = DB::table('job_vacancy_applications as a')
             ->join('job_vacancies as jv', 'a.vacancy_id', '=', 'jv.id')
@@ -2622,6 +2732,16 @@ class JobVacancyService
             return false;
         }
 
+        if (!in_array($vacancy->status, ['open', 'closed'], true) || self::isHeld($vacancy)) {
+            $this->errors[] = ['code' => 'JOB_NOT_RENEWABLE', 'message' => __('api.job_not_renewable')];
+            return false;
+        }
+
+        // F-211, as in update(): renewing a job nobody approved asks for approval.
+        $needsReview = $vacancy->moderation_status !== 'approved'
+            && !$this->isAdminUser($userId)
+            && JobModerationService::isModerationEnabled(TenantContext::getId());
+
         try {
             $baseDate = ($vacancy->deadline && $vacancy->deadline->isFuture())
                 ? $vacancy->deadline
@@ -2630,11 +2750,13 @@ class JobVacancyService
 
             $vacancy->update([
                 'deadline' => $newDeadline,
-                'status' => 'open',
+                'status' => $needsReview ? 'draft' : 'open',
+                'moderation_status' => $needsReview ? 'pending_review' : $vacancy->moderation_status,
                 'expired_at' => null,
                 'renewed_at' => now(),
                 'renewal_count' => ($vacancy->renewal_count ?? 0) + 1,
             ]);
+            self::alertSubscribersOnce($vacancy);
 
             return true;
         } catch (\Throwable $e) {
@@ -2673,11 +2795,13 @@ class JobVacancyService
             ->toArray();
 
         $query = $this->vacancy->newQuery()
+            ->with(['creator:id,first_name,last_name,profile_type,organization_name,avatar_url'])
             ->leftJoin('organizations as o', 'job_vacancies.organization_id', '=', 'o.id')
             ->select('job_vacancies.*', 'o.name as organization_name', 'o.logo_url as organization_logo')
             ->where('job_vacancies.user_id', '!=', $userId);
 
         $this->applyPublicVisibility($query);
+        $this->excludeHiddenPosters($query, $userId);
 
         if (!empty($appliedIds)) {
             $query->whereNotIn('job_vacancies.id', $appliedIds);
@@ -2794,6 +2918,8 @@ class JobVacancyService
         return $items->map(function ($item) use ($userId, $appliedMap, $savedSet, $counts) {
             $data = is_array($item) ? $item : $item->toArray();
             $data['applications_count'] = (int) ($counts[$data['id']] ?? 0);
+            // Contact details are for people who open the job, not for a list of them.
+            $data['contact_email'] = $data['contact_phone'] = null;
             return $this->enrichVacancyArray($data, $userId, $appliedMap, $savedSet);
         })->values()->all();
     }
@@ -2915,6 +3041,13 @@ class JobVacancyService
             $data['application_stage'] = null;
             $data['is_saved'] = false;
         }
+
+        // What the moderators wrote or measured stays with them (their queue reads
+        // the table itself), except why a job was refused, for the person who posted it.
+        $data['moderation_notes'] = $userId === $data['user_id'] && ($data['moderation_status'] ?? null) === 'rejected'
+            ? ($data['moderation_notes'] ?? null)
+            : null;
+        unset($data['moderated_by'], $data['moderated_at'], $data['spam_score'], $data['spam_flags']);
 
         // Clean up redundant fields
         unset(

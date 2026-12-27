@@ -347,6 +347,39 @@ describe('MyApplicationsPage', () => {
     });
   });
 
+  it('shows the CV button only with a CV, and says when an offer was withdrawn', async () => {
+    const [applied, accepted] = mockApplicationsResponse.data.items;
+    const offer = { id: 3, application_id: 1, salary_offered: 14.5, salary_currency: 'GBP', salary_type: 'hourly', start_date: '2027-09-01', message: null, status: 'withdrawn' };
+    vi.mocked(api.get).mockImplementation((url: string) => Promise.resolve({
+      success: true,
+      data: url.includes('my-offers') ? [offer]
+        : url.includes('my-interviews') ? []
+        : { ...mockApplicationsResponse.data, items: [{ ...applied, has_cv: true }, { ...accepted, has_cv: false }] },
+    }));
+    render(<MyApplicationsPage />);
+
+    expect(await screen.findByText('application_status.withdrawn')).toBeInTheDocument();
+    expect(screen.getAllByText('download_cv')).toHaveLength(1);
+    expect(screen.queryByText('inline_response.offer_pending')).not.toBeInTheDocument();
+  });
+
+  it('shows the newest invitation when an earlier one was declined', async () => {
+    const interview = { application_id: 1, scheduled_at: '2027-07-15T08:00:00.000000Z', interview_type: 'phone', duration_mins: 30 };
+    vi.mocked(api.get).mockImplementation((url: string) => Promise.resolve({
+      success: true,
+      data: url.includes('my-offers') ? []
+        : url.includes('my-interviews') ? [
+          { ...interview, id: 6, status: 'proposed' },
+          { ...interview, id: 5, status: 'declined', scheduled_at: '2027-07-10T08:00:00.000000Z' },
+        ]
+        : mockApplicationsResponse.data,
+    }));
+    render(<MyApplicationsPage />);
+
+    expect(await screen.findByText('interview.accept')).toBeInTheDocument();
+    expect(screen.queryByText('interview.declined')).not.toBeInTheDocument();
+  });
+
   it('calls API with correct endpoint on mount', async () => {
     vi.mocked(api.get).mockResolvedValue(emptyApplicationsResponse);
     render(<MyApplicationsPage />);

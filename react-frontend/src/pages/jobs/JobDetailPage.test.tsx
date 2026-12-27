@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 const mockNavigate = vi.fn();
@@ -173,7 +173,7 @@ vi.mock('@/components/jobs/ApplySection', () => ({
 vi.mock('@/components/jobs/JobModals', () => ({
   ApplyModal: () => null,
   QualificationModal: () => null,
-  RenewModal: () => null,
+  RenewModal: ({ onRenew }: { onRenew: () => void }) => <button onClick={onRenew}>renew-now</button>,
   DeleteModal: () => null,
   DeclineModal: () => null,
 }));
@@ -182,6 +182,7 @@ vi.mock('@/components/jobs/AiChatDrawer', () => ({ AiChatDrawer: () => null }));
 
 import { JobDetailPage } from './JobDetailPage';
 import { api } from '@/lib/api';
+import { useToast } from '@/contexts';
 
 function makeVacancy(overrides: Record<string, unknown> = {}) {
   return {
@@ -404,6 +405,22 @@ describe('JobDetailPage', () => {
     await waitFor(() => {
       expect(screen.getByText('detail.renew')).toBeInTheDocument();
     });
+  });
+
+  it.each([
+    ['sent for approval', { success: true, meta: { notice: 'Waiting for approval.' } }, 'info', 'Waiting for approval.'],
+    ['renewed', { success: true }, 'success', 'renew.success'],
+    ['refused', { success: false, code: 'JOB_NOT_RENEWABLE', error: 'This job cannot be renewed.' }, 'error', 'This job cannot be renewed.'],
+    ['not saved', { success: false, code: 'SERVER_ERROR', error: 'x' }, 'error', 'renew.error'],
+  ] as const)('says when a renewed job was %s', async (_what, answer, kind, words) => {
+    const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() };
+    vi.mocked(useToast).mockReturnValue(toast as never);
+    vi.mocked(api.post).mockResolvedValue(answer as never);
+    mockUseAuth.mockReturnValue({ user: { id: 1, first_name: 'Alice', name: 'Alice' }, isAuthenticated: true });
+    vi.mocked(api.get).mockResolvedValue({ success: true, data: makeVacancy({ user_id: 1, deadline: '2020-01-01' }), meta: {} });
+    render(<JobDetailPage />);
+    fireEvent.click(await screen.findByText('renew-now'));
+    await waitFor(() => expect(toast[kind]).toHaveBeenCalledWith(words));
   });
 
   it('shows Analytics link when user is owner (J8)', async () => {

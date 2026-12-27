@@ -12981,6 +12981,7 @@ CREATE TABLE `job_vacancies` (
   `moderated_at` datetime DEFAULT NULL,
   `spam_score` int(11) DEFAULT NULL,
   `spam_flags` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`spam_flags`)),
+  `alerts_sent_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `job_vacancy_creation_idempotency_unique` (`tenant_id`,`user_id`,`creation_idempotency_key_hash`),
   KEY `idx_job_vacancies_tenant_status` (`tenant_id`,`status`),

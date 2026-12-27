@@ -10,7 +10,9 @@ use App\Core\EmailTemplateBuilder;
 use App\Core\TenantContext;
 use App\Exceptions\SafeguardingPolicyException;
 use App\I18n\LocaleContext;
+use App\Support\CommunityDeadline;
 use App\Support\SwitchedOnCommunities;
+use App\Support\UserDisplayName;
 use App\Models\JobApplication;
 use App\Models\JobInterview;
 use App\Models\JobVacancy;
@@ -69,11 +71,11 @@ class JobInterviewService
             }
 
             try {
-                $scheduledAt = \Carbon\Carbon::parse((string) $data['scheduled_at']);
-            } catch (\Throwable) {
+                $scheduledAt = CommunityDeadline::parse($data['scheduled_at']);
+            } catch (\InvalidArgumentException) {
                 return false;
             }
-            if ($scheduledAt->lessThanOrEqualTo(now())) {
+            if ($scheduledAt === null || ! $scheduledAt->isFuture()) {
                 return false;
             }
             $data['scheduled_at'] = $scheduledAt->toDateTimeString();
@@ -413,13 +415,20 @@ class JobInterviewService
                 ->where('tenant_id', $tenantId)
                 ->where('id', $vacancyId)
                 ->value('blind_hiring');
-            if (!$isBlindHiring) {
-                return $interviews;
-            }
-
-            $labels = JobVacancyService::blindCandidateLabels((int) $tenantId, $vacancyId);
+            $labels = $isBlindHiring ? JobVacancyService::blindCandidateLabels((int) $tenantId, $vacancyId) : [];
             foreach ($interviews as &$interview) {
                 if (!is_array($interview['application'] ?? null)) {
+                    continue;
+                }
+                // Where the CV file is kept is nobody's business but the server's.
+                unset($interview['application']['cv_path']);
+                if (!$isBlindHiring) {
+                    $applicant = $interview['application']['applicant'] ?? null;
+                    $interview['application']['applicant'] = $applicant === null ? null : [
+                        'id' => (int) $applicant['id'],
+                        'name' => UserDisplayName::resolve($applicant),
+                        'avatar_url' => $applicant['avatar_url'] ?? null,
+                    ];
                     continue;
                 }
                 $applicationId = (int) ($interview['application']['id'] ?? 0);
@@ -450,7 +459,7 @@ class JobInterviewService
         $tenantId = TenantContext::getId();
 
         try {
-            return JobInterview::with(['vacancy:id,title,user_id'])
+            $interviews = JobInterview::with(['vacancy:id,title,user_id'])
                 ->where('tenant_id', $tenantId)
                 ->whereHas('application', function ($q) use ($userId) {
                     $q->where('user_id', $userId);
@@ -459,9 +468,15 @@ class JobInterviewService
                 ->get()
                 ->toArray();
         } catch (\Throwable $e) {
+            // "We could not look" is not "you have none".
             Log::error('JobInterviewService::getForUser failed', ['error' => $e->getMessage()]);
-            return [];
+            throw $e;
         }
+
+        return array_map(static function (array $interview): array {
+            unset($interview['interviewer_notes']);
+            return $interview;
+        }, $interviews);
     }
 
     /**
@@ -681,9 +696,7 @@ class JobInterviewService
                 'time_label' => $isOneHourWindow
                     ? __('emails_misc.jobs.interview_in_1_hour')
                     : __('emails_misc.jobs.interview_in_hours', ['hours' => $hoursUntil]),
-                'scheduled_at' => $interview->scheduled_at->copy()
-                    ->locale(\App\I18n\FormattingLocale::carbon())
-                    ->isoFormat('lll'),
+                'scheduled_at' => $interview->whenInWords(),
             ];
 
             $marker = "{$markers}:{$userId}";

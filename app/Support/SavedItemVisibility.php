@@ -10,6 +10,7 @@ use App\Core\TenantContext;
 use App\Models\Event;
 use App\Models\User;
 use App\Policies\EventPolicy;
+use App\Services\BlockUserService;
 use App\Services\GroupAccessService;
 use App\Services\ListingService;
 use App\Services\MarketplaceListingService;
@@ -97,7 +98,7 @@ final class SavedItemVisibility
             && app(EventPolicy::class)->view($viewer, $event);
     }
 
-    /** Drafts and unapproved vacancies are owner-only, as in the job listing queries. */
+    /** Drafts and unapproved vacancies are owner-only, and a block or a suspension hides the rest, as on the jobs page. */
     private static function canViewJob(int $id, int $viewerId, int $tenantId): bool
     {
         $job = DB::table('job_vacancies')
@@ -113,7 +114,9 @@ final class SavedItemVisibility
         }
 
         return ($job->status ?? 'open') !== 'draft'
-            && in_array($job->moderation_status ?? null, [null, 'approved'], true);
+            && in_array($job->moderation_status ?? null, [null, 'approved'], true)
+            && !BlockUserService::isBlockedEither((int) $job->user_id, $viewerId)
+            && WithheldAuthor::mayOpen((int) $job->user_id, $viewerId, $tenantId);
     }
 
     /** CMS pages: published, and not scheduled for later. */

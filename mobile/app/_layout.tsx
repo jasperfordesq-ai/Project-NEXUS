@@ -1115,7 +1115,7 @@ function RootNavigator() {
       />
       <Stack.Screen
         name="(modals)/job-pipeline"
-        options={{ ...modalOptions, headerShown: false, title: t('jobs:kanban.pipeline_title') }}
+        options={{ ...modalOptions, headerShown: false, title: t('jobs:applicants.title') }}
       />
       <Stack.Screen
         name="(modals)/organisations"

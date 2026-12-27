@@ -27,6 +27,12 @@ it('removes expired orphans while retaining recent files, future timestamps and 
     new Directory('file:///cache/nexus-audited-export-not-a-lease'), new File(old.uri)]);
   cleanAuditedExportCache(); expect(mockDelete.mock.calls).toEqual([[old.uri]]);
 });
+it("removes a downloaded file, such as an applicant's CV, after the same hour", () => {
+  const at = (time: number) => new Directory('file:///cache/nexus-download-' + time + '-3');
+  const old = at(now-hour), recent = at(now-hour+1);
+  mockList.mockReturnValue([old, recent, new Directory('file:///cache/nexus-download-guide')]);
+  cleanAuditedExportCache(); expect(mockDelete.mock.calls).toEqual([[old.uri]]);
+});
 it('protects active transfers even beyond expiry, then cleans released files', () => {
   const lease = createAuditedExportDirectory(); mockList.mockReturnValue([lease.directory]);
   jest.advanceTimersByTime(hour+1); cleanAuditedExportCache(); expect(mockDelete).not.toHaveBeenCalled();

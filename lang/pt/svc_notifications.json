@@ -24,9 +24,23 @@
     "shortlisted": "A sua candidatura para {{title}} foi pré-selecionada!",
     "rejected": "A sua candidatura para {{title}} não foi bem-sucedida",
     "hired": "Parabéns! Foi contratado/a para {{title}}",
-    "status_updated": "O estado da sua candidatura para {{title}} foi atualizado para {{status}}",
+    "status_updated": "A sua candidatura para {{title}} foi atualizada: {{status}}",
     "status_updated_generic": "O estado da sua candidatura foi atualizado",
-    "stuck_in_stage": "A candidatura #{{id}} está na fase '{{stage}}' há {{days}}+ dias"
+    "stuck_in_stage": "A candidatura #{{id}} está na fase '{{stage}}' há {{days}}+ dias",
+    "withdrawn_to_employer": "Uma pessoa retirou a candidatura para {{title}}",
+    "withdrawn_interview_cancelled": "Uma pessoa retirou a candidatura para {{title}}. A entrevista foi cancelada.",
+    "stage": {
+      "applied": "enviada",
+      "pending": "a aguardar análise",
+      "screening": "triagem",
+      "reviewed": "avaliada",
+      "shortlisted": "pré-selecionada",
+      "interview": "entrevista",
+      "offer": "proposta",
+      "accepted": "aceite",
+      "rejected": "rejeitada",
+      "withdrawn": "retirada"
+    }
   },
   "job_team": {
     "added_as_role": "Foi adicionado/a como {{role}} para '{{title}}'"

@@ -1,5 +1,5 @@
 <?php
-// Copyright Â© 2024â€“2026 Jasper Ford
+// Copyright © 2024–2026 Jasper Ford
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Author: Jasper Ford
 // See NOTICE file for attribution and acknowledgements.
@@ -11,13 +11,17 @@ use App\Events\JobVacancyCreated;
 use App\I18n\LocaleContext;
 use App\Models\JobAlert;
 use App\Models\Notification;
+use App\Services\BlockUserService;
+use App\Services\JobConfigurationService;
 use App\Services\RealtimeService;
+use App\Support\WithheldAuthor;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Notifies users who have active job alerts when a new matching vacancy is created.
+ * Notifies users who have active job alerts the first time a matching vacancy is public.
  *
  * Checks keyword, type, commitment, location, and remote-only preferences.
  * Queued to avoid blocking the main request.
@@ -76,12 +80,23 @@ class NotifyJobAlertSubscribers implements ShouldQueue
             $vacancy = $event->vacancy;
             $tenantId = $event->tenantId;
 
-            $alerts = JobAlert::where('tenant_id', $tenantId)
+            $posterId = (int) $vacancy->user_id;
+
+            // Nobody is told of a kind of job this community switched off, of a
+            // suspended member's job, of their own, or across a block.
+            $silent = ! filter_var(JobConfigurationService::get("jobs.allow_{$vacancy->type}", true), FILTER_VALIDATE_BOOLEAN)
+                || WithheldAuthor::isWithheld($posterId);
+            $alerts = $silent ? collect() : JobAlert::where('tenant_id', $tenantId)
                 ->where('is_active', 1)
+                ->whereNotIn('user_id', [$posterId, ...BlockUserService::getBlockedPairIds($posterId)])
                 ->get();
 
+            $organisationName = $vacancy->organization_id && $alerts->isNotEmpty()
+                ? (string) DB::table('organizations')->where('tenant_id', $tenantId)->where('id', $vacancy->organization_id)->value('name')
+                : '';
+
             foreach ($alerts as $alert) {
-                if (!$this->matchesAlert($vacancy, $alert)) {
+                if (!$this->matchesAlert($vacancy, $alert, $organisationName)) {
                     continue;
                 }
 
@@ -164,23 +179,14 @@ class NotifyJobAlertSubscribers implements ShouldQueue
     /**
      * Check whether a vacancy matches the given job alert's criteria.
      */
-    private function matchesAlert(\App\Models\JobVacancy $vacancy, JobAlert $alert): bool
+    private function matchesAlert(\App\Models\JobVacancy $vacancy, JobAlert $alert, string $organisationName): bool
     {
-        // Keywords: vacancy title or description must contain at least one keyword
+        // Keywords: at least one must occur in the title, description, skills or organisation name
         if (!empty($alert->keywords)) {
             $keywords = array_filter(array_map('trim', explode(',', $alert->keywords)));
             if (!empty($keywords)) {
-                $title = strtolower($vacancy->title ?? '');
-                $description = strtolower($vacancy->description ?? '');
-                $found = false;
-                foreach ($keywords as $keyword) {
-                    if (str_contains($title, strtolower($keyword)) ||
-                        str_contains($description, strtolower($keyword))) {
-                        $found = true;
-                        break;
-                    }
-                }
-                if (!$found) {
+                $text = implode("\n", [$vacancy->title, $vacancy->description, $vacancy->skills_required, $organisationName]);
+                if (!array_filter($keywords, static fn (string $keyword): bool => mb_stripos($text, $keyword) !== false)) {
                     return false;
                 }
             }
@@ -190,13 +196,13 @@ class NotifyJobAlertSubscribers implements ShouldQueue
         // least one requested category must occur in the vacancy's category.
         if (!empty($alert->categories)) {
             $categories = array_filter(array_map('trim', explode(',', $alert->categories)));
-            $vacancyCategory = strtolower(trim((string) ($vacancy->category ?? '')));
+            $vacancyCategory = trim((string) ($vacancy->category ?? ''));
             if ($vacancyCategory === '') {
                 return false;
             }
             $categoryFound = false;
             foreach ($categories as $category) {
-                if (str_contains($vacancyCategory, strtolower($category))) {
+                if (mb_stripos($vacancyCategory, $category) !== false) {
                     $categoryFound = true;
                     break;
                 }
@@ -218,7 +224,7 @@ class NotifyJobAlertSubscribers implements ShouldQueue
 
         // Location: alert location must match, or null/empty (any)
         if (!empty($alert->location)) {
-            if (empty($vacancy->location) || stripos($vacancy->location, $alert->location) === false) {
+            if (empty($vacancy->location) || mb_stripos($vacancy->location, $alert->location) === false) {
                 return false;
             }
         }

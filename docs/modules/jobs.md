@@ -66,7 +66,10 @@ Tenant/platform admins have a moderation and analytics superset via `/v2/admin/j
    - `flag`, **or** moderation enabled for the tenant (`JobModerationService::isModerationEnabled()`) → `status = draft`, `moderation_status = pending_review` (held out of public listings until an admin approves it).
    - Otherwise the requested status (typically `open`) is used with no moderation hold.
 3. **Allowed job types** are gated per tenant: `jobs.allow_paid`, `jobs.allow_volunteer`, `jobs.allow_timebank`. Default currency falls back to `jobs.default_currency` (`EUR`).
-4. **Alert fan-out** — on a successful create, `createVacancy()` dispatches `JobVacancyCreated`, which the queued `NotifyJobAlertSubscribers` listener consumes (see [Job alerts](#job-alerts-and-subscriptions)).
+4. **Alert fan-out** — `alertSubscribersOnce()` dispatches `JobVacancyCreated` the first time members can see the job: on create, when a draft is published, or when a moderator approves it. `job_vacancies.alerts_sent_at` makes that once per job for good (see [Job alerts](#job-alerts-and-subscriptions)).
+5. **No way round approval** — reopening or renewing a job that was never approved sends it to review; a refused or held job goes back to review even where moderation is off. Only an open or closed job that is not held can be renewed (`JOB_NOT_RENEWABLE`). Approving a job its owner closed, or whose deadline has passed, leaves it closed.
+
+`JobVacancyService::isVisibleTo()` decides who may open a job: anyone while it is public (not across a block, nor a suspended member's), the people running it, anyone who applied, and somebody who saved it before it closed. Moderation notes and spam scores stay in the moderation queue; the owner gets the reason of a refusal as `moderation_notes`.
 
 `isModerationEnabled()` checks the typed `jobs.moderation_enabled` key first and falls back to the legacy `jobs_require_moderation` tenant setting for older tenants.
 
@@ -109,7 +112,7 @@ The bias audit uses a narrower canonical funnel: `applied → screening → inte
 
 Members subscribe to alerts via `POST /v2/jobs/alerts` (`job_alerts` rows: keywords, type, commitment, location, remote-only, `is_active`).
 
-When a vacancy is created, the queued `NotifyJobAlertSubscribers` listener loads active alerts for the tenant and notifies subscribers whose criteria match the vacancy. `matchesAlert()` checks, in order: keyword substring against title/description, exact `type`, exact `commitment`, location substring, and remote-only. An empty alert field means "any".
+The queued `NotifyJobAlertSubscribers` listener loads the active alerts of the tenant and notifies subscribers whose criteria match. `matchesAlert()` checks a keyword in the title, description, skills or organisation name, one of the categories, exact `type`, exact `commitment`, location substring, and remote-only. An empty field means "any"; an alert with every field empty is refused (`ALERT_EMPTY`). The poster, people with a block between them and the poster, and job types the tenant switched off are left out.
 
 The listener is hardened against the email-bombing regression class:
 
@@ -201,6 +204,7 @@ The feed query (`getOpenJobs`) returns only `status = open`, `deadline` null-or-
 | Poster cannot download a CV | Blind hiring is enabled on the vacancy. | Expected by design — disable `jobs.enable_blind_hiring`/the per-vacancy flag if not desired. |
 | Subscribers got no alert email / a duplicate | Idempotency markers (vacancy claim or per-recipient `sent`), or the email send returned false. | Check logs for `NotifyJobAlertSubscribers`; the alert is only marked notified on a successful send. |
 | Interview reminder not sent | Email send failed, so the window marker was deliberately not set. | The scheduler retries on the next run; check `JobInterviewService::sendReminders` logs. |
+| The activity list lacks an earlier offer | Known gap: an application holds one offer, so a new offer replaces one that was declined, withdrawn or has expired. | None; the terms of the earlier offer are not kept. |
 | Feed shows stale vacancies | 15-minute feed cache. | Wait for the TTL or clear the `job_feed_*` cache keys. |
 
 ## Tests and verification

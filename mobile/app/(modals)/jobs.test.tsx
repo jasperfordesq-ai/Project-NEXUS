@@ -4,782 +4,608 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
-import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
+import i18n from 'i18next';
+import { act, fireEvent, render, within } from '@testing-library/react-native';
+import { RefreshControl } from 'react-native';
 
-// --- Mocks ---
+import enJobs from '@/locales/en/jobs.json';
 
-const mockRouterPush = jest.fn();
+/* The real hooks, API functions and wording. Only the network and the sheet's native frame are stand-ins. */
 
-let mockJobsParams: Record<string, string> = {};
-let mockUser = { id: 1 };
-let mockTenant = { id: 2, slug: 'hour-timebank' };
-
-jest.mock('expo-router', () => ({
-  useFocusEffect: jest.fn(),
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
-  router: { push: (...args: unknown[]) => mockRouterPush(...args), replace: jest.fn(), back: jest.fn() },
-  useLocalSearchParams: () => mockJobsParams,
-  useNavigation: () => ({ setOptions: jest.fn() }),
-}));
-
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, opts?: Record<string, unknown>) => {
-      const map: Record<string, string> = {
-        'title': 'Jobs',
-        'eyebrow': 'Community roles',
-        'subtitle': 'Browse paid, volunteer, and time-credit roles from the community.',
-        'tabs.browse': 'Browse',
-        'tabs.myApplications': 'My Applications',
-        'tabs.myPostings': 'My Postings',
-        'tabs.alerts': 'Alerts',
-        'search.placeholder': 'Search jobs...',
-        'common:actions.clear': 'Clear search',
-        'empty': 'No jobs found',
-        'emptyHint': 'Try adjusting your filters or check back later',
-        'applications.empty': 'No applications yet',
-        'applications.emptyHint': 'Apply to jobs to see them here',
-        'applications.appliedOn': opts ? `Applied ${String(opts.date ?? '')}` : 'Applied',
-        'applications.showMessage': 'Show cover message',
-        'applications.hideMessage': 'Hide cover message',
-        'applications.history': 'History',
-        'applications.historyEmpty': 'No status history yet.',
-        'applications.historyStart': 'Started',
-        'applications.historyTransition': opts ? `${String(opts.from ?? '')} to ${String(opts.to ?? '')}` : 'transition',
-        'applications.withdraw': 'Withdraw',
-        'applications.withdrawConfirmTitle': 'Withdraw this application?',
-        'applications.withdrawConfirmMessage': 'It cannot be put back.',
-        'common:buttons.cancel': 'Cancel',
-        'detail.salaryAnnual': 'year',
-        'detail.salaryMonthly': 'month',
-        'detail.salaryHourly': 'hour',
-        'applications.withdrawSuccess': 'Application withdrawn.',
-        'applications.withdrawError': 'Could not withdraw application.',
-        'applications.actionFailed': 'Could not update application.',
-        'applications.interview_proposed': 'Interview proposed',
-        'applications.accept_interview': 'Accept interview',
-        'applications.decline_interview': 'Decline interview',
-        'applications.offer_received': 'Offer received',
-        'applications.accept_offer': 'Accept offer',
-        'applications.decline_offer': 'Decline offer',
-        'applications.status.applied': 'Applied',
-        'applications.status.pending': 'Pending',
-        'postings.empty': 'No postings yet',
-        'postings.emptyHint': 'Create a job to manage your roles here.',
-        'alerts.title': 'Job alerts',
-        'alerts.subtitle': 'Save searches and get notified when matching roles appear.',
-        'alerts.create': 'Create alert',
-        'alerts.creating': 'Creating...',
-        'alerts.active': 'Active',
-        'alerts.paused': 'Paused',
-        'alerts.pause': 'Pause',
-        'alerts.resume': 'Resume',
-        'alerts.delete': 'Delete',
-        'alerts.emptyTitle': 'No job alerts yet',
-        'alerts.emptyDescription': 'Create an alert to keep new matching roles close to the app.',
-        'alerts.keywordsLabel': 'Keywords',
-        'alerts.keywordsPlaceholder': 'Role, skill, or employer',
-        'alerts.categoriesLabel': 'Categories',
-        'alerts.categoriesPlaceholder': 'Community, care, digital',
-        'alerts.locationLabel': 'Location',
-        'alerts.locationPlaceholder': 'City, region, or remote',
-        'alerts.typeLabel': 'Role type',
-        'alerts.commitmentLabel': 'Commitment',
-        'alerts.remoteOnly': 'Remote roles only',
-        'alerts.remoteOnlyShort': 'Remote',
-        'alerts.anyMatch': 'Any matching role',
-        'alerts.createdDate': opts ? `Created ${String(opts.date ?? '')}` : 'Created',
-        'alerts.lastNotified': opts ? `Last notified ${String(opts.date ?? '')}` : 'Last notified',
-        'alerts.never': 'Never',
-        'alerts.createSuccess': 'Job alert created.',
-        'alerts.pauseSuccess': 'Job alert paused.',
-        'alerts.deleteSuccess': 'Job alert deleted.',
-        'card.remote': 'Remote',
-        'card.featured': 'Featured',
-        'card.applications': opts ? `${String(opts.count ?? 0)} applications` : '0 applications',
-        'card.deadline': opts ? `Closes ${String(opts.date ?? '')}` : 'Closes',
-        'filters.type.all': 'All Types',
-        'filters.type.paid': 'Paid',
-        'filters.type.volunteer': 'Volunteer',
-        'filters.type.timebank': 'Timebank',
-        'filters.commitment.all': 'All',
-        'filters.commitment.full_time': 'Full Time',
-        'filters.commitment.part_time': 'Part Time',
-        'filters.commitment.flexible': 'Flexible',
-        'filters.commitment.one_off': 'One-off',
-        'retry': 'Retry',
-        'common:actions.retry': 'Retry',
-      };
-      return map[key] ?? key;
-    },
-    i18n: { language: 'en' },
-  }),
-}));
-
-jest.mock('@/lib/hooks/useTenant', () => ({
-  usePrimaryColor: () => '#6366f1',
-  useTenant: () => ({ tenant: mockTenant, hasFeature: () => true }),
-}));
-
-jest.mock('@/lib/hooks/useAuth', () => ({
-  useAuth: () => ({ user: mockUser }),
-}));
-
-jest.mock('@/lib/hooks/useTheme', () => ({
-  useTheme: () => ({
-    bg: '#ffffff',
-    surface: '#f8f9fa',
-    text: '#000000',
-    textSecondary: '#666666',
-    textMuted: '#999999',
-    border: '#dddddd',
-    borderSubtle: '#eeeeee',
-    error: '#e53e3e',
-    success: '#22c55e',
-    warning: '#f59e0b',
-    info: '#3b82f6',
-  }),
-}));
-
-let mockRealRead = false;
-const mockUsePaginatedApi = jest.fn();
-jest.mock('@/lib/hooks/usePaginatedApi', () => ({
-  usePaginatedApi: (...args: unknown[]) => mockRealRead ? jest.requireActual('@/lib/hooks/usePaginatedApi').usePaginatedApi(...args) : mockUsePaginatedApi(...args),
-}));
-
-const mockUseApi = jest.fn();
-jest.mock('@/lib/hooks/useApi', () => ({
-  useApi: (...args: unknown[]) => mockUseApi(...args),
-}));
-
-jest.mock('expo-haptics', () => ({
-  impactAsync: jest.fn().mockResolvedValue(undefined),
-  ImpactFeedbackStyle: { Light: 'light' },
-}));
-
-jest.mock('@expo/vector-icons', () => ({
-  Ionicons: 'View',
-}));
-
-jest.mock('@/lib/api/jobs', () => ({
-  getJobs: jest.fn(),
-  getMyApplications: jest.fn(),
-  getMyPostings: jest.fn(),
-  getJobAlerts: jest.fn(),
-  createJobAlert: jest.fn().mockResolvedValue({ data: { id: 99, message: 'ok' } }),
-  deleteJobAlert: jest.fn().mockResolvedValue(undefined),
-  pauseJobAlert: jest.fn().mockResolvedValue({ data: { message: 'paused' } }),
-  resumeJobAlert: jest.fn().mockResolvedValue({ data: { message: 'resumed' } }),
-  getJobApplicationHistory: jest.fn().mockResolvedValue({
-    data: [{ id: 1, application_id: 10, from_status: null, to_status: 'pending', notes: null, changed_by: null, changed_by_name: null, changed_at: '2026-03-10T00:00:00Z' }],
-  }),
-  getMyInterviews: jest.fn().mockResolvedValue([]),
-  getMyOffers: jest.fn().mockResolvedValue([]),
-  withdrawJobApplication: jest.fn().mockResolvedValue({ data: { message: 'withdrawn' } }),
-  acceptInterview: jest.fn().mockResolvedValue(undefined),
-  declineInterview: jest.fn().mockResolvedValue(undefined),
-  acceptOffer: jest.fn().mockResolvedValue(undefined),
-  rejectOffer: jest.fn().mockResolvedValue(undefined),
-}));
-
-jest.mock('@/components/ui/LoadingSpinner', () => () => null);
-jest.mock('@/lib/observability/report', () => ({ reportException: jest.fn() }));
-
-// --- Tests ---
-
-jest.mock('@/components/ui/ConfirmDialog', () => {
-  const React = require('react');
-  const { Pressable, Text, View } = require('react-native');
+const mockPush = jest.fn();
+let mockParams: Record<string, string> = {};
+const mockFocus = new Set<() => void>();
+jest.mock('expo-router', () => {
+  const { useEffect } = require('react');
   return {
-    __esModule: true,
-    default: ({ visible, title, cancelLabel, confirmLabel, cancelTestID, confirmTestID, onClose, onConfirm }: Record<string, unknown>) =>
-      visible ? (
-        <View>
-          <Text>{title as string}</Text>
-          <Pressable testID={cancelTestID as string} onPress={onClose as () => void}><Text>{cancelLabel as string}</Text></Pressable>
-          <Pressable testID={confirmTestID as string} onPress={onConfirm as () => void}><Text>{confirmLabel as string}</Text></Pressable>
-        </View>
-      ) : null,
+    router: { push: (...args: unknown[]) => mockPush(...args), canGoBack: () => true, back: jest.fn(), replace: jest.fn() },
+    useLocalSearchParams: () => mockParams,
+    useFocusEffect: (cb: () => void) => {
+      useEffect(() => { cb(); mockFocus.add(cb); return () => { mockFocus.delete(cb); }; }, [cb]);
+    },
+  };
+});
+let mockTenant: Record<string, unknown> = {};
+let mockUser = { id: 7 };
+jest.mock('@/lib/hooks/useTenant', () => ({
+  useTenant: () => ({ tenant: mockTenant, hasFeature: () => true, hasModule: () => true }),
+  usePrimaryColor: () => '#006FEE',
+}));
+jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
+const mockToast = jest.fn();
+jest.mock('@/components/ui/AppToast', () => ({ useAppToast: () => ({ show: mockToast }) }));
+const mockOpenUrl = jest.fn();
+jest.mock('@/components/ui/useOpenExternalUrl', () => ({ useOpenExternalUrl: () => mockOpenUrl }));
+const mockDownload = jest.fn();
+jest.mock('@/lib/volunteering/authenticatedFileDownload', () => ({ downloadAuthenticatedFile: (...args: unknown[]) => mockDownload(...args) }));
+jest.mock('@/components/ui/BottomSheet', () => {
+  const { View } = require('react-native');
+  return ({ children, visible, footer, testID }: { children: React.ReactNode; visible: boolean; footer: React.ReactNode; testID?: string }) => (
+    visible ? <View testID={testID}>{children}{footer}</View> : null
+  );
+});
+jest.mock('@/components/ui/ConfirmDialog', () => {
+  const { Pressable, Text } = require('react-native');
+  return ({ visible, message, confirmLabel, confirmTestID, onConfirm }: Record<string, never>) => (visible ? (
+    <><Text>{message}</Text><Pressable testID={confirmTestID} onPress={onConfirm}><Text>{confirmLabel}</Text></Pressable></>
+  ) : null);
+});
+const mockApi = { get: jest.fn(), post: jest.fn(), put: jest.fn(), delete: jest.fn() };
+jest.mock('@/lib/api/client', () => {
+  class ApiResponseError extends Error {
+    status: number;
+    constructor(status: number, message: string) { super(message); this.status = status; }
+  }
+  return {
+    ApiResponseError,
+    api: {
+      get: (...args: unknown[]) => mockApi.get(...args), post: (...args: unknown[]) => mockApi.post(...args),
+      put: (...args: unknown[]) => mockApi.put(...args), delete: (...args: unknown[]) => mockApi.delete(...args),
+    },
   };
 });
 
-import JobsScreen from './jobs';
-import {
-  acceptOffer,
-  acceptInterview,
-  createJobAlert,
-  declineInterview,
-  deleteJobAlert,
-  getJobApplicationHistory,
-  getMyOffers,
-  pauseJobAlert,
-  withdrawJobApplication,
-} from '@/lib/api/jobs';
 import { ApiResponseError } from '@/lib/api/client';
-import type { JobVacancy, JobApplication, JobAlert, CreateJobAlertPayload } from '@/lib/api/jobs';
+import JobsRoute from './jobs';
 
-const defaultPaginatedState = {
-  items: [],
-  isLoading: false,
-  isLoadingMore: false,
-  error: null,
-  hasMore: false,
-  loadMore: jest.fn(),
-  refresh: jest.fn(),
-};
+const NOW = new Date('2027-07-01T09:00:00Z');
+const lost = () => new ApiResponseError(0, 'No connection.');
+const refused = (message: string) => new ApiResponseError(422, message);
 
-beforeEach(() => {
-  mockRealRead = false;
-  mockUser = { id: 1 };
-  mockTenant = { id: 2, slug: 'hour-timebank' };
-  mockUsePaginatedApi.mockReturnValue(defaultPaginatedState);
-  mockUseApi.mockReturnValue({
-    data: { data: [] },
-    isLoading: false,
-    error: null,
-    refresh: jest.fn(),
-  });
-  jest.clearAllMocks();
-  (createJobAlert as jest.Mock).mockResolvedValue({ data: { id: 99, message: 'ok' } });
-  (acceptInterview as jest.Mock).mockResolvedValue(undefined);
-  (declineInterview as jest.Mock).mockResolvedValue(undefined);
-  (acceptOffer as jest.Mock).mockResolvedValue(undefined);
-  (getMyOffers as jest.Mock).mockResolvedValue([]);
-  mockRouterPush.mockReset();
-  mockJobsParams = {};
+const job = (id: number, extra = {}) => ({
+  id, user_id: 9, title: `Job ${id}`, description: 'Help', type: 'paid', commitment: 'flexible', location: 'Mill Lane', is_remote: false,
+  category: null, skills_required: null, skills: [], hours_per_week: null, time_credits: null,
+  salary_min: 12.5, salary_max: 15, salary_type: 'hourly', salary_currency: 'GBP', salary_negotiable: false,
+  deadline: '2027-08-01T21:59:59.000000Z', status: 'open', moderation_status: null, views_count: 1, applications_count: 0,
+  is_featured: false, created_at: '2027-06-01T09:00:00.000000Z', creator: { id: 9, name: 'Petra', avatar_url: null }, organization: null,
+  is_saved: false, has_applied: false, application_status: null, ...extra,
+});
+const page = (ids: number[], meta = {}) => ({ data: ids.map((id) => job(id)), meta: { per_page: 20, has_more: false, total: ids.length, ...meta } });
+
+// Copied from the server's answer (JobVacancyService::getMyApplications).
+const interview = (extra = {}) => ({
+  id: 107, application_id: 259, scheduled_at: '2027-07-15T08:00:00.000000Z', interview_type: 'video', status: 'proposed',
+  duration_mins: 30, location_notes: 'Join at https://meet.example.org/abc', ...extra,
+});
+const offer = (extra = {}) => ({
+  id: 99, application_id: 259, salary_offered: 14.5, salary_currency: 'GBP', salary_type: 'hourly', start_date: '2027-09-01',
+  message: 'We would love to have you.', status: 'pending', expires_at: '2027-07-20T12:00:00.000000Z', responded_at: null, ...extra,
+});
+const application = (extra = {}, vacancy = {}) => ({
+  id: 259, vacancy_id: 383, user_id: 7, message: 'I like gardens.', status: 'pending', stage: 'pending', cv_filename: null, cv_size: null,
+  has_cv: false, created_at: '2027-06-10T09:00:00.000000Z', updated_at: '2027-06-10T09:00:00.000000Z',
+  vacancy: {
+    id: 383, title: 'Garden helper', type: 'paid', commitment: 'flexible', status: 'open', location: 'Mill Lane', is_remote: false,
+    deadline: '2027-08-01T21:59:59.000000Z', salary_min: 12.5, salary_max: 15, salary_type: 'hourly', salary_currency: 'GBP',
+    salary_negotiable: true, time_credits: null, creator: { id: 9, name: 'Petra' }, organization: null, ...vacancy,
+  },
+  interview: null, offer: null, ...extra,
+});
+const alert = (extra = {}) => ({
+  id: 5, user_id: 7, tenant_id: 2, keywords: 'gardening', categories: null, type: 'paid', commitment: null, location: 'Mill Lane',
+  is_remote_only: false, is_active: true, last_notified_at: null, created_at: '2027-06-01T09:00:00.000000Z', ...extra,
 });
 
-const mockJob: JobVacancy = {
-  id: 1,
-  title: 'Community Coordinator',
-  description: 'Coordinate community activities.',
-  location: 'Dublin',
-  is_remote: false,
-  type: 'paid',
-  commitment: 'full_time',
-  category: 'Community',
-  // Real API contract: skills_required is the raw comma-separated STRING (web
-  // consumes it as text); the parsed array lives in skills. The mobile crash
-  // (2026-06-11) happened because fixtures used an array here and hid that.
-  skills_required: 'Communication, Organisation',
-  skills: ['Communication', 'Organisation'],
-  hours_per_week: 40,
-  time_credits: null,
-  salary_min: 30000,
-  salary_max: 40000,
-  salary_currency: '€',
-  salary_type: 'annual',
-  salary_negotiable: false,
-  deadline: null,
-  status: 'open',
-  views_count: 120,
-  applications_count: 8,
-  is_featured: false,
-  created_at: '2026-03-01T00:00:00Z',
-  creator: { id: 2, name: 'Hour Timebank', avatar_url: null },
-  organization: { id: 3, name: 'Dublin Community Hub', logo_url: null },
-  is_saved: false,
-  has_applied: false,
+/** What the server has now, by address. A test changes it as somebody else would. */
+let server: Record<string, unknown>;
+const asked = (end: string) => mockApi.get.mock.calls.filter(([url]) => String(url).endsWith(end));
+type Ui = ReturnType<typeof render>;
+const settle = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+const open = async (view?: string) => {
+  mockParams = view ? { view } : {};
+  const ui = render(<JobsRoute />);
+  await settle();
+  return ui;
+};
+const press = async (ui: Ui, id: string) => { await act(async () => { fireEvent.press(ui.getByTestId(id)); }); await settle(); };
+const wait = async (ms: number) => { await act(async () => { jest.advanceTimersByTime(ms); }); await settle(); };
+const comeBack = async () => { await act(async () => { mockFocus.forEach((cb) => cb()); }); await settle(); };
+const isChosen = (ui: Ui, id: string) => ui.getByTestId(id).props.accessibilityState.selected;
+const reach = async (ui: Ui, list: string) => { await act(async () => { ui.getByTestId(list).props.onEndReached(); }); await settle(); };
+const applied = async (...items: ReturnType<typeof application>[]) => {
+  server['/my-applications'] = { data: { items, cursor: null, has_more: false } };
+  return open('my-applications');
 };
 
-const mockApplication: JobApplication = {
-  id: 10,
-  vacancy_id: 1,
-  vacancy: { title: 'Community Coordinator', organization: { id: 3, name: 'Dublin Community Hub', logo_url: null } },
-  message: 'I am a great fit.',
-  status: 'pending',
-  reviewer_notes: null,
-  created_at: '2026-03-10T00:00:00Z',
-  updated_at: '2026-03-10T00:00:00Z',
-};
+beforeAll(() => { i18n.addResourceBundle('en', 'jobs', enJobs, true, true); });
+beforeEach(() => {
+  jest.useFakeTimers({ now: NOW });
+  jest.clearAllMocks();
+  mockFocus.clear();
+  mockTenant = { id: 2, slug: 'hour-timebank', currency: 'GBP' };
+  mockUser = { id: 7 };
+  server = {
+    '/jobs': page([1, 2]),
+    '/my-applications': { data: { items: [application()], cursor: null, has_more: false } },
+    '/my-postings': page([3]),
+    '/saved': page([4]),
+    '/alerts': { data: [alert()] },
+  };
+  mockApi.get.mockImplementation(async (url: string, query: Record<string, string>) => {
+    const end = Object.keys(server).filter((key) => url.endsWith(key)).sort((a, b) => b.length - a.length)[0];
+    const answer = end ? server[end] : undefined;
+    const value = typeof answer === 'function' ? answer(query) : answer;
+    if (value === undefined) throw new ApiResponseError(404, `No answer for ${url}`);
+    if (value instanceof Error) throw value;
+    return value;
+  });
+  for (const method of ['post', 'put', 'delete'] as const) mockApi[method].mockResolvedValue({ data: { message: 'ok' } });
+});
+afterEach(() => { jest.useRealTimers(); });
 
-const mockAlert: JobAlert = {
-  id: 77,
-  user_id: 1,
-  keywords: 'coordinator',
-  categories: 'Community',
-  type: 'paid',
-  commitment: 'full_time',
-  location: 'Remote',
-  is_remote_only: true,
-  is_active: true,
-  last_notified_at: null,
-  created_at: '2026-03-12T00:00:00Z',
-};
-
-describe('JobsScreen', () => {
-  it.each([[0, 'Browse'], [1, 'My Applications'], [2, 'My Postings']] as const)('retries the same failed page on tab %s', async (index, label) => {
-    mockRealRead = true;
-    const api = require('@/lib/api/jobs');
-    const endpoints = [api.getJobs, api.getMyApplications, api.getMyPostings];
-    for (const endpoint of endpoints) endpoint.mockReset().mockResolvedValue({ data: [], meta: { cursor: null, has_more: false } });
-    const first = index === 1 ? mockApplication : mockJob;
-    const second = index === 1
-      ? { ...mockApplication, id: 11, vacancy_id: 2, vacancy: { ...mockApplication.vacancy, title: 'Recovered role' } }
-      : { ...mockJob, id: 2, title: 'Recovered role' };
-    const endpoint = endpoints[index];
-    endpoint.mockResolvedValueOnce({ data: [first], meta: { cursor: 'page-two', has_more: true } })
-      .mockRejectedValueOnce(new Error('Page failed'))
-      .mockResolvedValueOnce({ data: [second], meta: { cursor: null, has_more: false } });
-    const screen = render(<JobsScreen />);
-    if (index !== 0) fireEvent.press(screen.getByText(label));
-    await screen.findByText('Community Coordinator');
-    await act(async () => screen.UNSAFE_getByType(require('react-native').FlatList).props.onEndReached());
-    const failedRequest = endpoint.mock.calls[1];
-    expect(screen.UNSAFE_getByType(require('react-native').FlatList).props.onEndReached).toBeUndefined();
-    fireEvent.press(screen.getByText('Retry'));
-    await screen.findByText('Recovered role');
-    expect(endpoint.mock.calls[2]).toEqual(failedRequest);
-    expect(screen.getByText('Community Coordinator')).toBeTruthy();
+describe('the tabs', () => {
+  it.each([
+    [undefined, 'browse', 'job-card-1'], ['alerts', 'alerts', 'job-alert-5'], ['job-alerts', 'alerts', 'job-alert-5'],
+    ['my-applications', 'myApplications', 'application-259'], ['my-postings', 'myPostings', 'job-card-3'],
+    ['saved', 'saved', 'job-card-4'], ['nonsense', 'browse', 'job-card-1'],
+  ])('a link with view=%s opens %s', async (view, tab, row) => {
+    const ui = await open(view);
+    expect(isChosen(ui, `jobs-tab-${tab}`)).toBe(true);
+    expect(ui.getByTestId(row)).toBeTruthy();
   });
 
-  it.each([[0, 'Browse'], [1, 'My Applications'], [2, 'My Postings']] as const)('retains loaded rows and offers retry on tab %s', (index, label) => {
-    const retry = jest.fn();
-    let call = 0;
-    mockUsePaginatedApi.mockImplementation(() => {
-      const current = call++ % 3;
-      return current === index
-        ? { ...defaultPaginatedState, items: [index === 1 ? mockApplication : mockJob], error: 'Jobs unavailable', refresh: retry }
-        : defaultPaginatedState;
-    });
-    const screen = render(<JobsScreen />);
-    if (index !== 0) fireEvent.press(screen.getByText(label));
-    expect(screen.getByText('Community Coordinator')).toBeTruthy();
-    expect(screen.getByText('Jobs unavailable')).toBeTruthy();
-    retry.mockClear();
-    fireEvent.press(screen.getByText('Retry'));
-    expect(retry).toHaveBeenCalledTimes(1);
+  it('leaves out what the community switched off, also from a link', async () => {
+    mockTenant = { ...mockTenant, job_config: { 'jobs.tab_saved': false, 'jobs.tab_my_postings': false, 'jobs.page_alerts': false } };
+    const ui = await open('alerts');
+    expect(isChosen(ui, 'jobs-tab-browse')).toBe(true);
+    expect(ui.getByTestId('jobs-tab-myApplications')).toBeTruthy();
+    for (const tab of ['saved', 'myPostings', 'alerts']) expect(ui.queryByTestId(`jobs-tab-${tab}`)).toBeNull();
+    expect(asked('/alerts')).toHaveLength(0);
   });
 
-  it('renders without crashing', () => {
-    const { toJSON } = render(<JobsScreen />);
-    expect(toJSON()).toBeTruthy();
+  it('keeps the search and the rows of a tab the member leaves and comes back to', async () => {
+    const ui = await open();
+    fireEvent.changeText(ui.getByTestId('jobs-search'), 'garden');
+    await wait(500);
+    await press(ui, 'jobs-tab-alerts');
+    expect(ui.queryByTestId('job-card-1')).toBeNull();
+    await act(async () => { fireEvent.press(ui.getByTestId('jobs-tab-browse')); });
+    expect(ui.getByTestId('job-card-1')).toBeTruthy();
+    expect(ui.getByTestId('jobs-search').props.value).toBe('garden');
+    await settle();
   });
 
-  it('renders the search input', () => {
-    const { getByPlaceholderText } = render(<JobsScreen />);
-    expect(getByPlaceholderText('Search jobs...')).toBeTruthy();
+  it('opens the form for a new job from the top bar', async () => {
+    const ui = await open();
+    fireEvent.press(ui.getByLabelText('Create job'));
+    expect(mockPush).toHaveBeenCalledWith('/(modals)/new-job');
+  });
+});
+
+describe('browse', () => {
+  it('shows how many there are, and opens a job', async () => {
+    const ui = await open();
+    expect(ui.getByText('2 jobs')).toBeTruthy();
+    fireEvent.press(ui.getByTestId('job-card-1'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(modals)/job-detail', params: { id: '1' } });
   });
 
-  it('shows clear action after typing in the shared input-backed search field', () => {
-    const { getByPlaceholderText, getByLabelText } = render(<JobsScreen />);
-    fireEvent.changeText(getByPlaceholderText('Search jobs...'), 'coordinator');
-    expect(getByLabelText('Clear search')).toBeTruthy();
+  it('asks for words and choices together, and says how many choices are on', async () => {
+    const ui = await open();
+    fireEvent.changeText(ui.getByTestId('jobs-search'), 'garden');
+    await wait(500);
+    await press(ui, 'jobs-filters');
+    await press(ui, 'job-type-volunteer');
+    await press(ui, 'job-place-remote');
+    expect(asked('/jobs').at(-1)?.[1]).toEqual({ search: 'garden', type: 'volunteer', is_remote: '1' });
+    expect(ui.getByText('Filters (2)')).toBeTruthy();
   });
 
-  /**
-   * 🔴 `+native-intent.ts` maps `nexus://jobs/alerts` to `/(modals)/jobs?view=alerts`, and
-   * always did — but nothing on this screen read `view`, so every job-alerts link landed on
-   * Browse. Journey 5.28.
-   */
-  it('opens on the alerts tab when the deep link asks for it', () => {
-    mockJobsParams = { view: 'alerts' };
-    const { getByText } = render(<JobsScreen />);
-    expect(getByText('Job alerts')).toBeTruthy();
+  it('tells a search without a match from a community without jobs', async () => {
+    server['/jobs'] = page([]);
+    const ui = await open();
+    expect(ui.getByText('No jobs yet')).toBeTruthy();
+    await press(ui, 'jobs-create-first');
+    expect(mockPush).toHaveBeenCalledWith('/(modals)/new-job');
+
+    fireEvent.changeText(ui.getByTestId('jobs-search'), 'zebra');
+    await wait(500);
+    expect(ui.getByText('No jobs match')).toBeTruthy();
+    // The keyboard is still up: the first touch has to reach the button.
+    expect(ui.getByTestId('jobs-browse').props.keyboardShouldPersistTaps).toBe('handled');
+    await press(ui, 'jobs-clear');
+    await wait(500);
+    expect(asked('/jobs').at(-1)?.[1]).toEqual({});
   });
 
-  it('opens on browse when the link names no tab', () => {
-    const { getByText } = render(<JobsScreen />);
-    expect(getByText('Browse')).toBeTruthy();
+  it('is up to date again when the member comes back, without going blank', async () => {
+    const ui = await open();
+    let answer: (value: unknown) => void = () => undefined;
+    server['/jobs'] = () => new Promise((resolve) => { answer = resolve; });
+    await comeBack();
+    expect(ui.getByTestId('job-card-1')).toBeTruthy();
+    expect(ui.UNSAFE_getByType(RefreshControl).props.refreshing).toBe(false);
+    await act(async () => { answer(page([2, 8])); });
+    await settle();
+    expect(ui.queryByTestId('job-card-1')).toBeNull();
+    expect(ui.getByTestId('job-card-8')).toBeTruthy();
   });
 
-  it('renders Browse, My Applications, and My Postings tabs', () => {
-    const { getByText } = render(<JobsScreen />);
-    expect(getByText('Browse')).toBeTruthy();
-    expect(getByText('My Applications')).toBeTruthy();
-    expect(getByText('My Postings')).toBeTruthy();
-    expect(getByText('Alerts')).toBeTruthy();
+  it('keeps the pages the member had loaded when they come back', async () => {
+    server['/jobs'] = ({ cursor }: { cursor?: string }) => (cursor ? page([3, 4], { total: 4 }) : page([1, 2], { total: 4, has_more: true, cursor: 'c2' }));
+    const ui = await open();
+    await reach(ui, 'jobs-browse');
+    expect(ui.getByTestId('job-card-4')).toBeTruthy();
+    await comeBack();
+    expect(ui.getByTestId('job-card-1')).toBeTruthy();
+    expect(ui.getByTestId('job-card-4')).toBeTruthy();
   });
 
-  it('renders empty state when no jobs and not loading', () => {
-    const { getByText } = render(<JobsScreen />);
-    expect(getByText('No jobs found')).toBeTruthy();
+  it('asks for a page that failed only when the member says so', async () => {
+    let next: unknown = refused('The next page failed.');
+    server['/jobs'] = ({ cursor }: { cursor?: string }) => (cursor ? next : page([1, 2], { total: 3, has_more: true, cursor: 'c2' }));
+    const ui = await open();
+    await reach(ui, 'jobs-browse');
+    expect(ui.getByText('The next page failed.')).toBeTruthy();
+    const before = asked('/jobs').length;
+    await reach(ui, 'jobs-browse');
+    expect(asked('/jobs')).toHaveLength(before);
+    next = page([3], { total: 3 });
+    await act(async () => { fireEvent.press(ui.getByText('Retry')); });
+    await settle();
+    expect(ui.getByTestId('job-card-3')).toBeTruthy();
   });
 
-  it('renders job cards when items are provided', () => {
-    let callCount = 0;
-    mockUsePaginatedApi.mockImplementation(() => {
-      callCount += 1;
-      if ((callCount - 1) % 3 === 0) {
-        return {
-          items: [mockJob],
-          isLoading: false,
-          isLoadingMore: false,
-          error: null,
-          hasMore: false,
-          loadMore: jest.fn(),
-          refresh: jest.fn(),
-        };
-      }
-      return defaultPaginatedState;
-    });
-
-    const { getByText } = render(<JobsScreen />);
-    expect(getByText('Community Coordinator')).toBeTruthy();
-    expect(getByText('Dublin Community Hub')).toBeTruthy();
+  it('says when a refresh failed, above the older rows, and offers Retry with nothing to show', async () => {
+    server['/jobs'] = refused('Jobs are not available.');
+    const ui = await open();
+    expect(ui.getByText('Jobs are not available.')).toBeTruthy();
+    server['/jobs'] = page([1]);
+    await press(ui, 'jobs-browse-retry');
+    expect(ui.getByTestId('job-card-1')).toBeTruthy();
+    server['/jobs'] = refused('No.');
+    await comeBack();
+    expect(ui.getByTestId('refresh-failed-notice')).toBeTruthy();
+    expect(ui.getByTestId('job-card-1')).toBeTruthy();
   });
+});
 
-  it('opens job details from HeroUI Native-backed job cards', () => {
-    let callCount = 0;
-    mockUsePaginatedApi.mockImplementation(() => {
-      callCount += 1;
-      if ((callCount - 1) % 3 === 0) {
-        return {
-          items: [mockJob],
-          isLoading: false,
-          isLoadingMore: false,
-          error: null,
-          hasMore: false,
-          loadMore: jest.fn(),
-          refresh: jest.fn(),
-        };
-      }
-      return defaultPaginatedState;
-    });
-
-    const { getByText } = render(<JobsScreen />);
-    fireEvent.press(getByText('Community Coordinator'));
-
-    expect(mockRouterPush).toHaveBeenCalledWith({
-      pathname: '/(modals)/job-detail',
-      params: { id: '1' },
-    });
-  });
-
-  it('does not render empty state when loading', () => {
-    mockUsePaginatedApi.mockReturnValueOnce({
-      items: [],
-      isLoading: true,
-      isLoadingMore: false,
-      error: null,
-      hasMore: false,
-      loadMore: jest.fn(),
-      refresh: jest.fn(),
-    });
-
-    const { queryByText } = render(<JobsScreen />);
-    expect(queryByText('No jobs found')).toBeNull();
-  });
-
-  it('shows My Applications empty state when switching tab', () => {
-    const { getByText } = render(<JobsScreen />);
-    fireEvent.press(getByText('My Applications'));
-    // After tab switch, applications empty state should be visible
-    // (both usePaginatedApi calls return empty by default)
-    expect(getByText('My Applications')).toBeTruthy();
-  });
-
-  it('renders type badge on job card', () => {
-    let callCount = 0;
-    mockUsePaginatedApi.mockImplementation(() => {
-      callCount += 1;
-      if ((callCount - 1) % 3 === 0) {
-        return {
-          items: [mockJob],
-          isLoading: false,
-          isLoadingMore: false,
-          error: null,
-          hasMore: false,
-          loadMore: jest.fn(),
-          refresh: jest.fn(),
-        };
-      }
-      return defaultPaginatedState;
-    });
-
-    const { getAllByText } = render(<JobsScreen />);
-    expect(getAllByText('Paid').length).toBeGreaterThan(0);
-  });
-
-  it('renders application cards in My Applications tab', () => {
-    // First call per render: browse jobs, second: applications, third: postings.
-    let callCount = 0;
-    mockUsePaginatedApi.mockImplementation(() => {
-      callCount += 1;
-      if ((callCount - 2) % 3 === 0) {
-        return { items: [mockApplication], isLoading: false, isLoadingMore: false, error: null, hasMore: false, loadMore: jest.fn(), refresh: jest.fn() };
-      }
-      return { items: [], isLoading: false, isLoadingMore: false, error: null, hasMore: false, loadMore: jest.fn(), refresh: jest.fn() };
-    });
-
-    const { getByText } = render(<JobsScreen />);
-    // Switch to My Applications tab
-    fireEvent.press(getByText('My Applications'));
-    // The application title should be visible
-    expect(getByText('Community Coordinator')).toBeTruthy();
-  });
-
-  it('shows application cover message, history, and withdraw action', async () => {
-    let callCount = 0;
-    const refresh = jest.fn();
-    mockUsePaginatedApi.mockImplementation(() => {
-      callCount += 1;
-      if ((callCount - 2) % 3 === 0) {
-        return { items: [mockApplication], isLoading: false, isLoadingMore: false, error: null, hasMore: false, loadMore: jest.fn(), refresh };
-      }
-      return { items: [], isLoading: false, isLoadingMore: false, error: null, hasMore: false, loadMore: jest.fn(), refresh: jest.fn() };
-    });
-
-    const { getByTestId, getByText } = render(<JobsScreen />);
-    fireEvent.press(getByText('My Applications'));
-    fireEvent.press(getByText('Show cover message'));
-    expect(getByText('I am a great fit.')).toBeTruthy();
-
-    fireEvent.press(getByText('History'));
-    await waitFor(() => expect(getJobApplicationHistory).toHaveBeenCalledWith(10));
-
-    fireEvent.press(getByText('Withdraw'));
-    // 🔴 Withdrawing is irreversible and used to happen on ONE tap (E/F-11).
-    expect(withdrawJobApplication).not.toHaveBeenCalled();
-    fireEvent.press(getByTestId('application-confirm-withdraw-10'));
-    await waitFor(() => expect(withdrawJobApplication).toHaveBeenCalledWith(10));
-    expect(refresh).toHaveBeenCalled();
-  });
-
-  it('serializes conflicting interview decisions and allows retry after failure', async () => {
-    let rejectAccept!: (reason?: unknown) => void;
-    (acceptInterview as jest.Mock).mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectAccept = reject; }));
-    const application: JobApplication = {
-      ...mockApplication,
-      interview: {
-        id: 44,
-        scheduled_at: '2026-09-20T10:00:00Z',
-        interview_type: 'video',
-        status: 'proposed',
-        duration_mins: 30,
-        location_notes: null,
-      },
+describe('my jobs and saved jobs', () => {
+  it('says where each job stands and how many applied', async () => {
+    server['/my-postings'] = {
+      data: [job(31, { status: 'draft', moderation_status: 'pending_review' }), job(32, { status: 'filled', applications_count: 2 })],
+      meta: { has_more: false },
     };
-    let callCount = 0;
-    mockUsePaginatedApi.mockImplementation(() => {
-      callCount += 1;
-      if ((callCount - 2) % 3 === 0) {
-        return { ...defaultPaginatedState, items: [application] };
-      }
-      return defaultPaginatedState;
-    });
-
-    const view = render(<JobsScreen />);
-    fireEvent.press(view.getByText('My Applications'));
-    act(() => {
-      fireEvent.press(view.getByText('Accept interview'));
-      fireEvent.press(view.getByText('Decline interview'));
-    });
-
-    expect(acceptInterview).toHaveBeenCalledTimes(1);
-    expect(declineInterview).not.toHaveBeenCalled();
-
-    await act(async () => rejectAccept(new Error('stale interview')));
-    fireEvent.press(view.getByText('Decline interview'));
-    await waitFor(() => expect(declineInterview).toHaveBeenCalledWith(44));
+    const ui = await open('my-postings');
+    expect(ui.getByText('Waiting for approval')).toBeTruthy();
+    expect(ui.getByText('Filled')).toBeTruthy();
+    expect(ui.getByText('2 applicants')).toBeTruthy();
   });
 
-  it('treats a lost offer response as success only after authoritative readback', async () => {
-    const refresh = jest.fn();
-    const application: JobApplication = {
-      ...mockApplication,
-      status: 'offer',
-      offer: {
-        id: 55,
-        salary_offered: '25000.00',
-        salary_currency: 'EUR',
-        salary_type: 'annual',
-        start_date: null,
-        message: null,
-        status: 'pending',
-      },
-    };
-    let callCount = 0;
-    mockUsePaginatedApi.mockImplementation(() => {
-      callCount += 1;
-      if ((callCount - 2) % 3 === 0) return { ...defaultPaginatedState, items: [application], refresh };
-      return defaultPaginatedState;
+  it('lists saved jobs, closed ones too, and drops one that was unsaved meanwhile', async () => {
+    server['/saved'] = { data: [job(4, { is_saved: true, status: 'closed' })], meta: { has_more: false } };
+    const ui = await open('saved');
+    expect(ui.getByText('Closed')).toBeTruthy();
+    server['/saved'] = page([]);
+    await comeBack();
+    expect(ui.getByText('No saved jobs yet')).toBeTruthy();
+    await press(ui, 'jobs-saved-browse');
+    expect(isChosen(ui, 'jobs-tab-browse')).toBe(true);
+  });
+});
+
+describe('my applications', () => {
+  it("reads the server's answer, names the employer and opens the job", async () => {
+    const ui = await applied(application({ status: 'shortlisted' }, { organization: { id: 3, name: 'Green Hands' }, status: 'closed' }));
+    expect(ui.getByText('Shortlisted')).toBeTruthy();
+    expect(ui.getByText('Green Hands')).toBeTruthy();
+    expect(ui.getByText('Applications have closed')).toBeTruthy();
+    expect(ui.getByLabelText('Garden helper. Shortlisted. Green Hands. Applied 10 Jun 2027. Applications have closed')).toBeTruthy();
+    fireEvent.press(ui.getByTestId('application-open-259'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(modals)/job-detail', params: { id: '383' } });
+  });
+
+  it('with none, says so and leads to the jobs', async () => {
+    const ui = await applied();
+    expect(ui.getByText('No applications yet')).toBeTruthy();
+    await press(ui, 'jobs-applications-browse');
+    expect(isChosen(ui, 'jobs-tab-browse')).toBe(true);
+  });
+
+  it.each(['applied', 'shortlisted'])('lets an %s applicant withdraw, and warns that it is final', async (status) => {
+    const ui = await applied(application({ status, interview: interview({ status: 'accepted' }), offer: offer() }));
+    expect(ui.getByLabelText('Withdraw: Garden helper')).toBeTruthy();
+    await press(ui, 'application-withdraw-259');
+    expect(mockApi.put).not.toHaveBeenCalled();
+    expect(ui.getByText(/You cannot apply for this job again/)).toBeTruthy();
+    await press(ui, 'application-confirm-withdraw-259');
+    expect(mockApi.put).toHaveBeenCalledWith('/api/v2/jobs/applications/259', { status: 'withdrawn' });
+    expect(ui.getByText('You withdrew your application')).toBeTruthy();
+    expect(within(ui.getByTestId('application-interview-259')).getByText('Cancelled')).toBeTruthy();
+    expect(within(ui.getByTestId('application-offer-259')).getByText('Withdrawn')).toBeTruthy();
+    expect(ui.queryByTestId('application-withdraw-259')).toBeNull();
+    expect(ui.queryByText(/^Applied/)).toBeNull();
+  });
+
+  it('shows when, how long and how before an interview is answered, and asks before declining', async () => {
+    const ui = await applied(application({ status: 'interview', interview: interview() }));
+    const part = within(ui.getByTestId('application-interview-259'));
+    expect(part.getByText('Waiting for your answer')).toBeTruthy();
+    expect(part.getByText(/15 Jul 2027.*30 minutes · Video call/)).toBeTruthy();
+    fireEvent.press(part.getByText('https://meet.example.org/abc'));
+    expect(mockOpenUrl).toHaveBeenCalledWith('https://meet.example.org/abc');
+
+    await press(ui, 'application-interview-259-decline');
+    expect(mockApi.put).not.toHaveBeenCalled();
+    await press(ui, 'application-confirm-decline-interview-259');
+    expect(mockApi.put).toHaveBeenCalledWith('/api/v2/jobs/interviews/107/decline');
+    expect(within(ui.getByTestId('application-interview-259')).getByText('Declined')).toBeTruthy();
+    expect(ui.queryByTestId('application-interview-259-accept')).toBeNull();
+  });
+
+  it('sends one answer for two quick taps, then offers the calendar', async () => {
+    const ui = await applied(application({ status: 'interview', interview: interview() }));
+    expect(ui.queryByTestId('application-calendar-259')).toBeNull();
+    let answer: (value: unknown) => void = () => undefined;
+    mockApi.put.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+    const accept = ui.getByTestId('application-interview-259-accept');
+    await act(async () => { fireEvent.press(accept); fireEvent.press(accept); });
+    expect(mockApi.put).toHaveBeenCalledTimes(1);
+    await act(async () => { answer({}); });
+    await settle();
+    expect(within(ui.getByTestId('application-interview-259')).getByText('Accepted')).toBeTruthy();
+    expect(ui.getByText(/30 minutes · Video call/)).toBeTruthy();
+
+    server['/calendar-links'] = { data: { google: 'https://calendar.google.com/x', outlook: 'https://outlook.live.com/x', ics: '/api/v2/jobs/interviews/107/calendar' } };
+    await press(ui, 'application-calendar-259');
+    fireEvent.press(ui.getByText('Google Calendar'));
+    await wait(300);
+    expect(mockOpenUrl).toHaveBeenCalledWith('https://calendar.google.com/x');
+    await press(ui, 'application-calendar-259');
+    fireEvent.press(ui.getByText('Another calendar'));
+    await wait(300);
+    expect(mockDownload).toHaveBeenCalledWith('/api/v2/jobs/interviews/107/calendar', 'interview-107.ics');
+  });
+
+  it('shows what is offered, and asks before accepting it', async () => {
+    const ui = await applied(application({ status: 'offer', offer: offer(), interview: interview({ status: 'accepted' }) }));
+    const part = within(ui.getByTestId('application-offer-259'));
+    for (const text of ['£14.50 an hour', /^Starts 1 Sept? 2027$/, 'Answer needed by 20 Jul 2027', 'We would love to have you.']) {
+      expect(part.getByText(text)).toBeTruthy();
+    }
+    await press(ui, 'application-offer-259-accept');
+    expect(mockApi.put).not.toHaveBeenCalled();
+    await press(ui, 'application-confirm-accept-offer-259');
+    expect(mockApi.put).toHaveBeenCalledWith('/api/v2/jobs/offers/99/accept');
+    // The job is theirs: that its interview fell away, and that it is filled, is not news.
+    expect(ui.queryByTestId('application-interview-259')).toBeNull();
+    expect(ui.queryByText('This job has been filled')).toBeNull();
+    expect(ui.queryByTestId('application-withdraw-259')).toBeNull();
+  });
+
+  it('names the time credits that will move, before and in the question', async () => {
+    const ui = await applied(application(
+      { status: 'offer', offer: offer({ salary_offered: null, salary_currency: null, salary_type: null }) },
+      { type: 'timebank', time_credits: 3 },
+    ));
+    expect(ui.getByText('If you accept, you receive 3 time credits.')).toBeTruthy();
+    await press(ui, 'application-offer-259-accept');
+    expect(ui.getByText(/3 time credits move from the employer’s balance to yours/)).toBeTruthy();
+  });
+
+  it('asks before declining an offer', async () => {
+    const ui = await applied(application({ status: 'offer', offer: offer() }));
+    await press(ui, 'application-offer-259-decline');
+    expect(mockApi.put).not.toHaveBeenCalled();
+    await press(ui, 'application-confirm-decline-offer-259');
+    expect(mockApi.put).toHaveBeenCalledWith('/api/v2/jobs/offers/99/reject');
+    expect(within(ui.getByTestId('application-offer-259')).getByText('Declined')).toBeTruthy();
+  });
+
+  it.each([
+    ['interview', interview({ status: 'declined' }), 'Declined'], ['interview', interview({ status: 'cancelled' }), 'Cancelled'],
+    ['interview', interview({ scheduled_at: '2027-06-20T08:00:00.000000Z' }), 'The time of this interview has passed.'],
+    ['offer', offer({ status: 'withdrawn' }), 'Withdrawn'], ['offer', offer({ status: 'expired' }), 'Expired'],
+    // Its day has gone by, but the server has not marked it yet.
+    ['offer', offer({ expires_at: '2027-06-30T12:00:00.000000Z' }), 'Expired'],
+  ])('says what became of an %s that cannot be answered any more', async (part, value, words) => {
+    const ui = await applied(application({ status: 'interview', [part]: value }));
+    expect(within(ui.getByTestId(`application-${part}-259`)).getByText(words)).toBeTruthy();
+    expect(ui.queryByTestId(`application-${part}-259-accept`)).toBeNull();
+    expect(ui.queryByTestId(`application-calendar-259`)).toBeNull();
+  });
+
+  it('says that the member did not answer an interview, not that a reply is awaited', async () => {
+    const ui = await applied(application({ status: 'interview', interview: interview({ scheduled_at: '2027-06-20T08:00:00.000000Z' }) }));
+    expect(within(ui.getByTestId('application-interview-259')).getByText('Not answered')).toBeTruthy();
+    expect(ui.queryByText('Awaiting reply')).toBeNull();
+  });
+
+  it('lets an offer for a job somebody else got only be declined', async () => {
+    const ui = await applied(application({ status: 'offer', offer: offer() }, { status: 'filled' }));
+    expect(ui.queryByTestId('application-offer-259-accept')).toBeNull();
+    expect(ui.getByTestId('application-offer-259-decline')).toBeTruthy();
+  });
+
+  it('believes the server when the connection was lost after an answer arrived', async () => {
+    const ui = await applied(application({ status: 'offer', offer: offer() }));
+    mockApi.put.mockRejectedValue(lost());
+    server['/my-offers'] = { data: [{ ...offer({ status: 'accepted' }), vacancy: { id: 383, title: 'Garden helper', user_id: 9 } }] };
+    await press(ui, 'application-offer-259-accept');
+    await press(ui, 'application-confirm-accept-offer-259');
+    expect(within(ui.getByTestId('application-offer-259')).getByText('Accepted')).toBeTruthy();
+    expect(ui.queryByText('No connection.')).toBeNull();
+  });
+
+  it('believes the server about a withdrawal whose answer was lost', async () => {
+    const ui = await applied(application());
+    mockApi.put.mockRejectedValue(lost());
+    server['/my-applications'] = ({ status }: { status?: string }) => ({
+      data: { items: status === 'withdrawn' ? [application({ status: 'withdrawn' })] : [], cursor: null, has_more: false },
     });
-    (acceptOffer as jest.Mock).mockRejectedValueOnce(new ApiResponseError(0, 'Response lost'));
-    (getMyOffers as jest.Mock).mockResolvedValueOnce([{ ...application.offer, status: 'accepted' }]);
-
-    const view = render(<JobsScreen />);
-    fireEvent.press(view.getByText('My Applications'));
-    await act(async () => { fireEvent.press(view.getByText('Accept offer')); });
-
-    expect(getMyOffers).toHaveBeenCalledTimes(1);
-    expect(refresh).toHaveBeenCalledTimes(1);
-    expect(view.queryByText('Response lost')).toBeNull();
+    await press(ui, 'application-withdraw-259');
+    await press(ui, 'application-confirm-withdraw-259');
+    expect(ui.getByText('You withdrew your application')).toBeTruthy();
+    expect(ui.queryByText('No connection.')).toBeNull();
   });
 
-  it('refreshes and keeps the error when offer readback cannot prove completion', async () => {
-    const refresh = jest.fn();
-    const application: JobApplication = {
-      ...mockApplication,
-      status: 'offer',
-      offer: {
-        id: 56,
-        salary_offered: null,
-        salary_currency: 'EUR',
-        salary_type: 'annual',
-        start_date: null,
-        message: null,
-        status: 'pending',
-      },
-    };
-    let callCount = 0;
-    mockUsePaginatedApi.mockImplementation(() => {
-      callCount += 1;
-      if ((callCount - 2) % 3 === 0) return { ...defaultPaginatedState, items: [application], refresh };
-      return defaultPaginatedState;
-    });
-    (acceptOffer as jest.Mock).mockRejectedValueOnce(new ApiResponseError(0, 'Response lost'));
-    (getMyOffers as jest.Mock).mockResolvedValueOnce([{ ...application.offer }]);
-
-    const view = render(<JobsScreen />);
-    fireEvent.press(view.getByText('My Applications'));
-    await act(async () => { fireEvent.press(view.getByText('Accept offer')); });
-
-    expect(refresh).toHaveBeenCalledTimes(1);
-    expect(view.getByText('Response lost')).toBeTruthy();
+  it('gives the reason of a refusal and brings the card up to date', async () => {
+    const ui = await applied(application({ status: 'offer', offer: offer() }));
+    mockApi.put.mockRejectedValue(refused('The employer withdrew this offer.'));
+    server['/my-applications'] = { data: { items: [application({ status: 'offer', offer: offer({ status: 'withdrawn' }) })], cursor: null, has_more: false } };
+    await press(ui, 'application-offer-259-accept');
+    await press(ui, 'application-confirm-accept-offer-259');
+    expect(ui.getByText('The employer withdrew this offer.')).toBeTruthy();
+    expect(within(ui.getByTestId('application-offer-259')).getByText('Withdrawn')).toBeTruthy();
+    expect(ui.queryByTestId('application-offer-259-accept')).toBeNull();
   });
 
-  it('renders owner postings in My Postings tab', () => {
-    let callCount = 0;
-    mockUsePaginatedApi.mockImplementation(() => {
-      callCount += 1;
-      if (callCount % 3 === 0) {
-        return { items: [mockJob], isLoading: false, isLoadingMore: false, error: null, hasMore: false, loadMore: jest.fn(), refresh: jest.fn() };
-      }
-      return { items: [], isLoading: false, isLoadingMore: false, error: null, hasMore: false, loadMore: jest.fn(), refresh: jest.fn() };
-    });
-
-    const { getByText } = render(<JobsScreen />);
-    fireEvent.press(getByText('My Postings'));
-
-    expect(getByText('Community Coordinator')).toBeTruthy();
-    expect(getByText('Dublin Community Hub')).toBeTruthy();
+  it('keeps the buttons when the connection was lost and the answer did not arrive', async () => {
+    const ui = await applied(application({ status: 'offer', offer: offer() }));
+    mockApi.put.mockRejectedValue(lost());
+    server['/my-offers'] = { data: [offer()] };
+    await press(ui, 'application-offer-259-accept');
+    await press(ui, 'application-confirm-accept-offer-259');
+    expect(ui.getByText('No connection.')).toBeTruthy();
+    expect(ui.getByTestId('application-offer-259-accept')).toBeTruthy();
   });
 
-  it('renders job alerts tab and creates an alert', async () => {
-    const refresh = jest.fn();
-    mockUseApi.mockReturnValue({
-      data: { data: [] },
-      isLoading: false,
-      error: null,
-      refresh,
-    });
+  it('opens the message and the history, says that they are open, and retries a history that failed', async () => {
+    const ui = await applied(application());
+    const expanded = (id: string) => ui.getByTestId(id).props.accessibilityState.expanded;
+    expect(expanded('application-message-259')).toBe(false);
+    await press(ui, 'application-message-259');
+    expect(expanded('application-message-259')).toBe(true);
+    expect(ui.getByText('I like gardens.')).toBeTruthy();
 
-    const { getByText, getByPlaceholderText } = render(<JobsScreen />);
-    fireEvent.press(getByText('Alerts'));
-    fireEvent.changeText(getByPlaceholderText('Role, skill, or employer'), 'coordinator');
-    fireEvent.changeText(getByPlaceholderText('City, region, or remote'), 'Remote');
-    fireEvent.press(getByText('Paid'));
-    fireEvent.press(getByText('Create alert'));
+    server['/applications/259/history'] = refused('The history is not available.');
+    await press(ui, 'application-history-259');
+    expect(expanded('application-history-259')).toBe(true);
+    expect(ui.getByText('The history is not available.')).toBeTruthy();
+    expect(ui.queryByText('No status history yet.')).toBeNull();
 
-    expect(createJobAlert).toHaveBeenCalledWith(expect.objectContaining({
-      keywords: 'coordinator',
-      location: 'Remote',
-      type: 'paid',
-      idempotency_key: expect.any(String),
-    }));
-    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    server['/applications/259/history'] = { data: [{
+      id: 1, application_id: 259, from_status: null, to_status: 'screening', notes: null, changed_by: null, changed_by_name: null, changed_at: '2027-06-12T09:00:00.000000Z',
+    }] };
+    await act(async () => { fireEvent.press(ui.getByText('Retry')); });
+    await settle();
+    expect(ui.getByText('Screening')).toBeTruthy();
+    expect(ui.getByText('12 Jun 2027')).toBeTruthy();
+  });
+});
+
+describe('alerts', () => {
+  it('shows the alerts first, with the form behind one button', async () => {
+    const ui = await open('alerts');
+    expect(ui.getByText('gardening')).toBeTruthy();
+    expect(ui.getByText('Mill Lane · Paid')).toBeTruthy();
+    expect(ui.getByText('No matches sent yet')).toBeTruthy();
+    expect(ui.queryByTestId('job-alert-keywords')).toBeNull();
+    await press(ui, 'job-alert-new');
+    expect(ui.getByTestId('job-alert-keywords')).toBeTruthy();
   });
 
-  it('locks an alert draft while saving and reuses its operation key after an unknown result', async () => {
-    let rejectFirst!: (reason?: unknown) => void;
-    (createJobAlert as jest.Mock)
-      .mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectFirst = reject; }))
-      .mockRejectedValueOnce(new Error('still unknown'))
-      .mockResolvedValueOnce({ data: { id: 99, message: 'ok' } });
+  it('makes an alert once: locked while saving, and the same key after a lost answer', async () => {
+    server['/alerts'] = { data: [] };
+    const ui = await open('alerts');
+    await press(ui, 'job-alert-new');
+    fireEvent.changeText(ui.getByTestId('job-alert-keywords'), ' cooking ');
+    await press(ui, 'job-alert-commitment-part_time');
+    let fail: (error: unknown) => void = () => undefined;
+    mockApi.post.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
+    const create = ui.getByTestId('job-alert-create');
+    await act(async () => { fireEvent.press(create); fireEvent.press(create); });
+    expect(mockApi.post).toHaveBeenCalledTimes(1);
+    expect(ui.getByTestId('job-alert-keywords').props.editable).toBe(false);
+    await act(async () => { fail(lost()); });
+    await settle();
+    expect(ui.getByText('No connection.')).toBeTruthy();
+    expect(ui.getByTestId('job-alert-keywords').props.value).toBe(' cooking ');
 
-    const { getByText, getByPlaceholderText } = render(<JobsScreen />);
-    fireEvent.press(getByText('Alerts'));
-    const keywordsInput = getByPlaceholderText('Role, skill, or employer');
-    fireEvent.changeText(keywordsInput, 'coordinator');
-    fireEvent.press(getByText('Paid'));
-    fireEvent.press(getByText('Create alert'));
-    fireEvent.press(getByText('Creating...'));
-
-    expect(createJobAlert).toHaveBeenCalledTimes(1);
-    expect(getByPlaceholderText('Role, skill, or employer').props.editable).toBe(false);
-    expect(getByPlaceholderText('Community, care, digital').props.editable).toBe(false);
-    expect(getByPlaceholderText('City, region, or remote').props.editable).toBe(false);
-
-    const firstPayload = (createJobAlert as jest.Mock).mock.calls[0][0] as CreateJobAlertPayload;
-    await act(async () => rejectFirst(new Error('response lost')));
-
-    expect(getByPlaceholderText('Role, skill, or employer').props.value).toBe('coordinator');
-    fireEvent.press(getByText('Create alert'));
-    await waitFor(() => expect(createJobAlert).toHaveBeenCalledTimes(2));
-    const retryPayload = (createJobAlert as jest.Mock).mock.calls[1][0] as CreateJobAlertPayload;
-    expect(retryPayload.idempotency_key).toBe(firstPayload.idempotency_key);
-
-    fireEvent.changeText(getByPlaceholderText('Role, skill, or employer'), 'designer');
-    fireEvent.press(getByText('Create alert'));
-    await waitFor(() => expect(createJobAlert).toHaveBeenCalledTimes(3));
-    const changedPayload = (createJobAlert as jest.Mock).mock.calls[2][0] as CreateJobAlertPayload;
-    expect(changedPayload.idempotency_key).not.toBe(firstPayload.idempotency_key);
+    server['/alerts'] = { data: [alert({ id: 6, keywords: 'cooking' })] };
+    await press(ui, 'job-alert-create');
+    const [first, second] = mockApi.post.mock.calls;
+    expect(second[1]).toEqual(first[1]);
+    expect(first[1]).toMatchObject({ keywords: 'cooking', commitment: 'part_time', idempotency_key: expect.any(String) });
+    expect(ui.queryByTestId('job-alert-sheet')).toBeNull();
+    expect(ui.getByTestId('job-alert-6')).toBeTruthy();
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Job alert created.' }));
   });
 
-  it('resets the alert draft on identity change and ignores the old completion', async () => {
-    let resolveOld!: (value: unknown) => void;
-    (createJobAlert as jest.Mock).mockImplementationOnce(() => new Promise(resolve => { resolveOld = resolve; }));
-    const refresh = jest.fn();
-    mockUseApi.mockReturnValue({ data: { data: [] }, isLoading: false, error: null, refresh });
-
-    const view = render(<JobsScreen />);
-    fireEvent.press(view.getByText('Alerts'));
-    fireEvent.changeText(view.getByPlaceholderText('Role, skill, or employer'), 'old account alert');
-    fireEvent.press(view.getByText('Create alert'));
-
-    mockUser = { id: 9 };
-    mockTenant = { id: 10, slug: 'replacement' };
-    view.rerender(<JobsScreen />);
-    fireEvent.press(view.getByText('Alerts'));
-
-    expect(view.getByPlaceholderText('Role, skill, or employer').props.value).toBe('');
-    await act(async () => resolveOld({ data: { id: 99, message: 'ok' } }));
-    expect(refresh).not.toHaveBeenCalled();
-    expect(view.getByPlaceholderText('Role, skill, or employer').props.value).toBe('');
+  it('uses a new key for a different alert', async () => {
+    const ui = await open('alerts');
+    await press(ui, 'job-alert-new');
+    mockApi.post.mockRejectedValueOnce(lost());
+    fireEvent.changeText(ui.getByTestId('job-alert-keywords'), 'cooking');
+    await press(ui, 'job-alert-create');
+    fireEvent.changeText(ui.getByTestId('job-alert-keywords'), 'driving');
+    await press(ui, 'job-alert-create');
+    const [first, second] = mockApi.post.mock.calls;
+    expect(second[1].idempotency_key).not.toBe(first[1].idempotency_key);
   });
 
-  it('renders and pauses existing job alerts', async () => {
-    mockUseApi.mockReturnValue({
-      data: { data: [mockAlert] },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { getByText } = render(<JobsScreen />);
-    fireEvent.press(getByText('Alerts'));
-
-    expect(getByText('coordinator')).toBeTruthy();
-    expect(getByText('Active')).toBeTruthy();
-
-    fireEvent.press(getByText('Pause'));
-    await waitFor(() => expect(pauseJobAlert).toHaveBeenCalledWith(77));
+  it("shows the server's words when nothing was filled in", async () => {
+    const ui = await open('alerts');
+    await press(ui, 'job-alert-new');
+    mockApi.post.mockRejectedValueOnce(refused('Fill in at least one thing to look for.'));
+    await press(ui, 'job-alert-create');
+    expect(ui.getByText('Fill in at least one thing to look for.')).toBeTruthy();
   });
 
-  /**
-   * 🔴 This pressed Delete and asserted the alert was gone. It was: one tap on a trash
-   * button destroyed the keywords, filters and location the member had typed in, with no
-   * undo and nothing asked. It now asserts the ask comes first. The ConfirmDialog stub at
-   * the top of this file is presentational and never confirms by itself — an
-   * auto-confirming mock would make every confirmation on this screen invisible to every
-   * test, which is how a one-tap destructive action ships unnoticed.
-   */
-  it('asks before deleting a job alert, then deletes it', async () => {
-    mockUseApi.mockReturnValue({
-      data: { data: [mockAlert] },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
+  it('offers only the types this community has', async () => {
+    mockTenant = { ...mockTenant, job_config: { 'jobs.allow_paid': false } };
+    const ui = await open('alerts');
+    await press(ui, 'job-alert-new');
+    expect(ui.queryByTestId('job-alert-type-paid')).toBeNull();
+    expect(ui.getByTestId('job-alert-type-volunteer')).toBeTruthy();
+  });
 
-    const { getByText, getByTestId } = render(<JobsScreen />);
-    fireEvent.press(getByText('Alerts'));
+  it('pauses, and asks before deleting, naming the alert to a screen reader', async () => {
+    const ui = await open('alerts');
+    await act(async () => { fireEvent.press(ui.getByLabelText('Pause: gardening')); });
+    await settle();
+    expect(mockApi.put).toHaveBeenCalledWith('/api/v2/jobs/alerts/5/unsubscribe');
+    expect(ui.getByLabelText('Resume: gardening')).toBeTruthy();
 
-    fireEvent.press(getByText('Delete'));
-    expect(deleteJobAlert).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(ui.getByLabelText('Delete: gardening')); });
+    expect(mockApi.delete).not.toHaveBeenCalled();
+    await press(ui, 'job-alert-delete-confirm-5');
+    expect(mockApi.delete).toHaveBeenCalledWith('/api/v2/jobs/alerts/5');
+    expect(ui.getByText('No job alerts yet')).toBeTruthy();
+  });
 
-    fireEvent.press(getByTestId('job-alert-delete-confirm-77'));
-    await waitFor(() => expect(deleteJobAlert).toHaveBeenCalledWith(77));
+  it('says why an alert could not be paused', async () => {
+    const ui = await open('alerts');
+    mockApi.put.mockRejectedValue(refused('Too many changes.'));
+    await press(ui, 'job-alert-toggle-5');
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Too many changes.', variant: 'danger' }));
+    expect(ui.getByText('Active')).toBeTruthy();
+  });
+
+  it('starts afresh for another member, and ignores what the first one had sent', async () => {
+    const ui = await open('alerts');
+    await press(ui, 'job-alert-new');
+    fireEvent.changeText(ui.getByTestId('job-alert-keywords'), 'private words');
+    let answer: (value: unknown) => void = () => undefined;
+    mockApi.post.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    await press(ui, 'job-alert-create');
+    mockUser = { id: 8 };
+    ui.rerender(<JobsRoute />);
+    await settle();
+    await act(async () => { answer({ data: { id: 6 } }); });
+    await settle();
+    expect(mockToast).not.toHaveBeenCalled();
+    await press(ui, 'job-alert-new');
+    expect(ui.getByTestId('job-alert-keywords').props.value).toBe('');
   });
 });

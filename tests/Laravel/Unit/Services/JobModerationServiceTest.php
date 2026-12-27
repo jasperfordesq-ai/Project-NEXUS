@@ -198,7 +198,8 @@ class JobModerationServiceTest extends TestCase
 
     public function test_approveJob_returns_true_on_success(): void
     {
-        $jobMock = Mockery::mock();
+        $jobMock = $this->jobVacancyAlias; // a real JobVacancy, as the alert step asks for
+        $jobMock->status = 'draft';
         $jobMock->user_id = 7;
         $jobMock->shouldReceive('update')->once()->with(Mockery::on(function ($data) {
             return $data['moderation_status'] === 'approved'
@@ -222,7 +223,8 @@ class JobModerationServiceTest extends TestCase
 
     public function test_approveJob_stores_notes(): void
     {
-        $jobMock = Mockery::mock();
+        $jobMock = $this->jobVacancyAlias; // a real JobVacancy, as the alert step asks for
+        $jobMock->status = 'draft';
         $jobMock->user_id = 7;
         $jobMock->shouldReceive('update')->once()->with(Mockery::on(function ($data) {
             return $data['moderation_notes'] === 'Looks good to me';

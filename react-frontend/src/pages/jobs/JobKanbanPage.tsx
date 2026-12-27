@@ -60,7 +60,7 @@ interface KanbanApplication {
   message: string | null;
   created_at: string;
   match_percentage?: number | null;
-  cv_path?: string | null;
+  has_cv?: boolean;
   applicant: {
     id: number;
     name: string;
@@ -241,7 +241,7 @@ function AppKanbanCard({ application, onDragStart, onStageChange, onDownloadCv, 
         )}
 
         {/* CV download */}
-        {application.cv_path && onDownloadCv && (
+        {application.has_cv && onDownloadCv && (
           <Button
             size="sm"
             variant="flat"
@@ -668,13 +668,17 @@ export function JobKanbanPage() {
     const appId = interviewModalApp.id;
     setIsSubmittingInterview(true);
     try {
-      const response = await api.post(`/v2/jobs/applications/${appId}/interview`, interviewForm);
+      const response = await api.post(`/v2/jobs/applications/${appId}/interview`, {
+        ...interviewForm,
+        // The box holds this browser's clock; the server needs to know which one that is.
+        scheduled_at: new Date(interviewForm.scheduled_at).toISOString(),
+      });
       if (response.success) {
         toastRef.current.success(tRef.current('interview.send_request'));
         setInterviewModalApp(null);
         await handleMoveCard(appId, 'interview');
       } else {
-        toastRef.current.error(tRef.current('detail.status_update_error'));
+        toastRef.current.error(response.error || tRef.current('detail.status_update_error'));
       }
     } catch (err) {
       logError('JobKanbanPage: failed to propose interview', err);
@@ -697,7 +701,7 @@ export function JobKanbanPage() {
         setOfferForm({ salary_offered: '', salary_currency: 'EUR', salary_type: 'annual', start_date: '', message: '' });
         await handleMoveCard(appId, 'offer');
       } else {
-        toastRef.current.error(tRef.current('detail.status_update_error'));
+        toastRef.current.error(response.error || tRef.current('detail.status_update_error'));
       }
       await loadData();
     } catch (err) {

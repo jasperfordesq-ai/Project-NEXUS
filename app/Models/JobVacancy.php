@@ -69,6 +69,7 @@ class JobVacancy extends Model
     protected $hidden = [
         'creation_idempotency_key_hash',
         'creation_request_hash',
+        'alerts_sent_at',
     ];
 
     protected $casts = [

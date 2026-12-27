@@ -211,6 +211,13 @@ describe('the routes this outage actually broke', () => {
       .toBe('/(modals)/job-pipeline?id=7');
   });
 
+  it.each(['talent-search', 'bias-audit', 'employer-onboarding', 'talent-search/analytics'])(
+    'opens the list of jobs for a website page the phone does not have, not a job with that name: %s',
+    (page) => {
+      expect(mapSystemPathToNativeRoute(`https://app.project-nexus.ie/jobs/${page}`)).toBe('/(modals)/jobs');
+    },
+  );
+
   it('opens the existing applications and organisations tabs for their web routes', () => {
     expect(mapSystemPathToNativeRoute('https://app.project-nexus.ie/jobs/my-applications'))
       .toBe('/(modals)/jobs?view=my-applications');

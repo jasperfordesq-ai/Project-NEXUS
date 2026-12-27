@@ -60,4 +60,10 @@ class JobApplication extends Model
     {
         return $this->hasMany(JobApplicationHistory::class, 'application_id');
     }
+
+    /** Decided or withdrawn: nothing about it can change any more. */
+    public function isClosed(): bool
+    {
+        return in_array((string) ($this->stage ?? $this->status), ['accepted', 'rejected', 'withdrawn'], true);
+    }
 }

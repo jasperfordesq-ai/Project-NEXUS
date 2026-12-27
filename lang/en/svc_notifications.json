@@ -26,9 +26,23 @@
     "shortlisted": "Your application for {{title}} has been shortlisted!",
     "rejected": "Your application for {{title}} was not successful",
     "hired": "Congratulations! You've been hired for {{title}}",
-    "status_updated": "Your application for {{title}} status updated to {{status}}",
+    "status_updated": "Your application for {{title}} has been updated: {{status}}",
     "status_updated_generic": "Your application status has been updated",
-    "stuck_in_stage": "Application #{{id}} has been in '{{stage}}' for {{days}}+ days"
+    "stuck_in_stage": "Application #{{id}} has been in '{{stage}}' for {{days}}+ days",
+    "withdrawn_to_employer": "An applicant has withdrawn from {{title}}",
+    "withdrawn_interview_cancelled": "An applicant has withdrawn from {{title}}. Their interview has been cancelled.",
+    "stage": {
+      "applied": "applied",
+      "pending": "waiting for review",
+      "screening": "screening",
+      "reviewed": "reviewed",
+      "shortlisted": "shortlisted",
+      "interview": "interview",
+      "offer": "offer",
+      "accepted": "accepted",
+      "rejected": "rejected",
+      "withdrawn": "withdrawn"
+    }
   },
   "job_team": {
     "added_as_role": "You've been added as a {{role}} for '{{title}}'"

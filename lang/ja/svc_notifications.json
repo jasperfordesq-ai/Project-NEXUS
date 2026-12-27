@@ -24,9 +24,23 @@
     "shortlisted": "{{title}} への応募が選考に通過しました！",
     "rejected": "{{title}} への応募は不採用となりました",
     "hired": "おめでとうございます！{{title}} に採用されました",
-    "status_updated": "{{title}} への応募状況が {{status}} に更新されました",
+    "status_updated": "{{title}} への応募状況が更新されました：{{status}}",
     "status_updated_generic": "応募状況が更新されました",
-    "stuck_in_stage": "応募 #{{id}} は「{{stage}}」ステージに {{days}}+ 日間滞留しています"
+    "stuck_in_stage": "応募 #{{id}} は「{{stage}}」ステージに {{days}}+ 日間滞留しています",
+    "withdrawn_to_employer": "{{title}} への応募が1件取り下げられました",
+    "withdrawn_interview_cancelled": "{{title}} への応募が1件取り下げられました。面接はキャンセルされました。",
+    "stage": {
+      "applied": "応募済み",
+      "pending": "確認待ち",
+      "screening": "書類選考",
+      "reviewed": "確認済み",
+      "shortlisted": "選考通過",
+      "interview": "面接",
+      "offer": "オファー",
+      "accepted": "採用",
+      "rejected": "不採用",
+      "withdrawn": "取り下げ"
+    }
   },
   "job_team": {
     "added_as_role": "「{{title}}」の {{role}} として追加されました"

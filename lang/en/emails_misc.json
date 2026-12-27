@@ -33,6 +33,8 @@
     "posting_approved_subject": "Your job posting is live — {{title}}",
     "posting_approved_email_body": "Good news — your job posting \"{{title}}\" has been approved and is now live for members to see and apply to.",
     "posting_approved_cta": "View posting",
+    "posting_approved_closed": "Your job has been approved, but it is closed",
+    "posting_approved_closed_email_body": "Your job \"{{title}}\" has been approved. It is closed at the moment, so members cannot see it. You can reopen or renew it from the job page.",
     "posting_not_approved_subject": "Your job posting was not approved — {{title}}",
     "posting_not_approved_email_body": "Your job posting \"{{title}}\" was reviewed and could not be approved. Reason: {{reason}}. You can edit it and resubmit it for review.",
     "posting_not_approved_cta": "Edit posting"

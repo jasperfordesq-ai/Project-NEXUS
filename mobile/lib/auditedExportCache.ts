@@ -12,6 +12,8 @@ import { randomUUID } from 'expo-crypto';
 const RETENTION_MS = 60 * 60 * 1000;
 const PREFIX = 'nexus-audited-export-';
 const ownedName = /^nexus-audited-export-(\d{13})-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// A file opened in another app, such as an applicant's CV or a group's document.
+const ownedDownload = /^nexus-download-(\d{13})-\d+$/;
 const leased = new Set<string>();
 
 export function createAuditedExportDirectory() {
@@ -28,7 +30,7 @@ export function createAuditedExportDirectory() {
   };
 }
 
-/** Only this feature's exact, expired cache directories are eligible for deletion. */
+/** Only the exact, expired cache directories of exports and downloads are eligible for deletion. */
 export function cleanAuditedExportCache(): void {
   if (AppState.currentState !== 'active') return;
   let entries: ReturnType<Directory['list']>;
@@ -36,7 +38,7 @@ export function cleanAuditedExportCache(): void {
   for (const entry of entries) {
     if (!(entry instanceof Directory) || leased.has(entry.uri)) continue;
     const name = entry.uri.replace(/\/$/, '').split('/').pop() ?? '';
-    const match = ownedName.exec(name);
+    const match = ownedName.exec(name) ?? ownedDownload.exec(name);
     if (!match || Date.now() - Number(match[1]) < RETENTION_MS) continue;
     try { entry.delete(); } catch { /* Retry on the next foreground cleanup. */ }
   }

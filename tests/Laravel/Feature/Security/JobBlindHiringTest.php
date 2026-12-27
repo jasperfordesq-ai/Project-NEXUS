@@ -186,7 +186,7 @@ class JobBlindHiringTest extends TestCase
         $this->assertStringContainsString(self::FIRST, $audit);
 
         $interviews = $this->apiGet("/v2/jobs/{$f['vacancy']->id}/interviews")->assertOk();
-        $this->assertSame(self::FIRST, $interviews->json('data.0.application.applicant.first_name'));
+        $this->assertSame(self::FIRST, $interviews->json('data.0.application.applicant.name'));
 
         $this->installFakeAiProvider($f['application_id']);
         $this->apiPost("/v2/jobs/{$f['vacancy']->id}/ai-rank", [])->assertOk();

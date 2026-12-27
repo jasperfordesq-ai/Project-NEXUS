@@ -43,9 +43,6 @@ const APP_ROOT = path.resolve(__dirname);
  * and does not need to. Each entry needs a reason, so this cannot become a dumping ground.
  */
 const ALLOWED_UNREAD: Record<string, string> = {
-  // `/jobs/alerts` opens the jobs screen; the tab it should land on is not wired up yet.
-  // Recorded rather than silently accepted — see PRODUCTION_READINESS.md §9.8.
-  '/(modals)/jobs:view': 'jobs.tsx has no tab parameter yet; the link opens the default tab',
 };
 
 function readIntent(): string {

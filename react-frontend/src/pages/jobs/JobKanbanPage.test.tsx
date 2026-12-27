@@ -4,7 +4,8 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
 vi.mock('react-i18next', () => ({
@@ -242,7 +243,7 @@ function makeApplication(overrides: Record<string, unknown> = {}) {
     message: 'I am very interested in this role.',
     created_at: '2026-01-15T10:00:00Z',
     match_percentage: 75,
-    cv_path: null,
+    has_cv: false,
     applicant: { id: 2, name: 'Bob Smith', avatar_url: null },
     ...overrides,
   };
@@ -333,6 +334,37 @@ describe('JobKanbanPage', () => {
     await waitFor(() => {
       expect(screen.getByText('detail.browse_vacancies')).toBeInTheDocument();
     });
+  });
+
+  it('sends the interview time with its time zone', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.get).mockImplementation((url: string) => Promise.resolve({
+      success: true,
+      data: url.includes('/applications') ? [makeApplication({ status: 'screening', stage: 'screening' })] : makeVacancy(),
+      meta: {},
+    }));
+    render(<JobKanbanPage />);
+
+    await user.click(await screen.findByText('interview.schedule'));
+    fireEvent.change(await screen.findByLabelText(/interview\.datetime/), { target: { value: '2027-07-15T10:00' } });
+    await user.click(screen.getByText('interview.send_request'));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith(
+      '/v2/jobs/applications/10/interview',
+      expect.objectContaining({ scheduled_at: new Date(2027, 6, 15, 10, 0).toISOString() }),
+    ));
+  });
+
+  it.each([[true, 1], [false, 0]])('offers the CV when has_cv is %s', async (has_cv, count) => {
+    vi.mocked(api.get).mockImplementation((url: string) => Promise.resolve({
+      success: true,
+      data: url.includes('/applications') ? [makeApplication({ has_cv })] : makeVacancy(),
+      meta: {},
+    }));
+    render(<JobKanbanPage />);
+
+    await screen.findByText('Bob Smith');
+    expect(screen.queryAllByText('kanban.download_cv')).toHaveLength(count);
   });
 
   it('shows applications count when data is loaded', async () => {

@@ -24,9 +24,23 @@
     "shortlisted": "Twoja aplikacja na stanowisko {{title}} została umieszczona na liście kandydatów!",
     "rejected": "Twoja aplikacja na stanowisko {{title}} nie powiodła się",
     "hired": "Gratulacje! Zostałeś/aś zatrudniony/a do {{title}}",
-    "status_updated": "Status Twojej aplikacji na stanowisko {{title}} został zaktualizowany do {{status}}",
+    "status_updated": "Twoja aplikacja na stanowisko {{title}} została zaktualizowana: {{status}}",
     "status_updated_generic": "Status Twojej aplikacji został zaktualizowany",
-    "stuck_in_stage": "Aplikacja #{{id}} jest na etapie '{{stage}}' od {{days}}+ dni"
+    "stuck_in_stage": "Aplikacja #{{id}} jest na etapie '{{stage}}' od {{days}}+ dni",
+    "withdrawn_to_employer": "Ktoś wycofał aplikację na stanowisko {{title}}",
+    "withdrawn_interview_cancelled": "Ktoś wycofał aplikację na stanowisko {{title}}. Rozmowa została odwołana.",
+    "stage": {
+      "applied": "wysłana",
+      "pending": "czeka na rozpatrzenie",
+      "screening": "wstępna selekcja",
+      "reviewed": "sprawdzona",
+      "shortlisted": "na krótkiej liście",
+      "interview": "rozmowa kwalifikacyjna",
+      "offer": "oferta",
+      "accepted": "przyjęta",
+      "rejected": "odrzucona",
+      "withdrawn": "wycofana"
+    }
   },
   "job_team": {
     "added_as_role": "Zostałeś/aś dodany/a jako {{role}} dla '{{title}}'"

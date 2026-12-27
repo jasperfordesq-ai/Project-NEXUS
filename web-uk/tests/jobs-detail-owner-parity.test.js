@@ -157,6 +157,15 @@ describe('b. close and reopen', () => {
     expect(page.text).toContain(t('govuk_alpha_jobs.detail.states.reopen_pending_review'));
   });
 
+  it('says a renewal is awaiting review when it is held as a draft, and otherwise that the job is renewed', async () => {
+    api.callJobApi.mockResolvedValue({ data: { ...JOB, status: 'draft', moderation_status: 'pending_review' } });
+    const held = await request(app).post('/jobs/31/renew');
+    expect(held.headers.location).toBe('/jobs/31?status=reopen-pending-review');
+    api.callJobApi.mockResolvedValue({ data: { ...JOB, status: 'open' } });
+    const live = await request(app).post('/jobs/31/renew');
+    expect(live.headers.location).toBe('/jobs/31?status=renewed');
+  });
+
   it('reports a refused status change', async () => {
     api.callJobApi.mockRejectedValue(new api.ApiError('no', 403, { errors: [{ code: 'RESOURCE_FORBIDDEN' }] }));
     const res = await request(app).post('/jobs/31/close');

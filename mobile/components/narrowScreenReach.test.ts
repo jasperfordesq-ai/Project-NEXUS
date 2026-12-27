@@ -135,26 +135,6 @@ describe('the feed card action row cannot drop a button off the edge', () => {
   });
 });
 
-describe('the jobs tab strip keeps its labels readable', () => {
-  it('wraps to two per row on a narrow phone instead of truncating', () => {
-    const source = read('app/(modals)/jobs.tsx');
-
-    expect(source).toMatch(/const tabsPerRow = screenWidth < \d+ \? 2 : 4;/);
-    expect(source).toMatch(/<View className="min-w-0 flex-row flex-wrap gap-1">/);
-    expect(source).toContain("flexBasis: tabsPerRow === 2 ? '46%' : '22%'");
-  });
-
-  it('keeps the labels on ONE line, because two did not help', () => {
-    // 🔴 `numberOfLines={2}` was tried and rejected on the device: "My Applications" was
-    // still truncated to "My Appli…" and "My Postings" broke mid-word as "My Pos / tings".
-    // A quarter of a 360dp screen is not enough for these words on any number of lines.
-    const source = read('app/(modals)/jobs.tsx');
-    const strip = source.slice(source.indexOf('flex-row flex-wrap gap-1'));
-
-    expect(strip).toMatch(/numberOfLines=\{1\}/);
-  });
-});
-
 describe('the shared form footer cannot clip its submit button', () => {
   it('puts the actions below the text and lets them wrap', () => {
     const source = read('components/ui/FormActionFooter.tsx');

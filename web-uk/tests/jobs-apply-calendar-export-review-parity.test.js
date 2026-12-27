@@ -83,6 +83,7 @@ function mount() {
     };
     res.locals.urlFor = (v) => String(v || '/');
     Object.assign(res.locals, {
+      tenant: { settings: { timezone: 'Europe/Paris' } },
       serviceName: 'Project NEXUS', tenantName: 'Test', isAuthenticated: true, csrfToken: 'csrf',
       t, tc: createChoiceTranslator('en'), htmlLang: 'en', htmlDirection: 'ltr',
     });
@@ -213,6 +214,19 @@ describe('3. add an interview to a calendar', () => {
     expect(res.text).toContain('href="/jobs/interviews/12/calendar.ics"');
     expect(res.text).toContain(t('govuk_alpha_jobs.responses.add_to_outlook'));
     expect(res.text).toContain(t('govuk_alpha_jobs.responses.download_ics'));
+  });
+
+  it('shows the time on the community\'s clock and names the clock', async () => {
+    jobApi({ 'GET /my-interviews': { data: [{ ...INTERVIEW, scheduled_at: '2027-07-15T08:00:00.000000Z' }] }, 'GET /my-offers': { data: [] } });
+    const res = await request(app).get('/jobs/responses');
+    expect(res.text).toMatch(/15 July 2027, 10:00 (CEST|GMT\+2)/);
+  });
+
+  it('does not ask for an answer to a cancelled interview', async () => {
+    jobApi({ 'GET /my-interviews': { data: [{ ...INTERVIEW, status: 'cancelled' }] }, 'GET /my-offers': { data: [] } });
+    const res = await request(app).get('/jobs/responses');
+    expect(res.text).toContain(t('govuk_alpha.exchanges.statuses.cancelled'));
+    expect(res.text).not.toContain('/jobs/interviews/12/accept');
   });
 
   it('streams the API calendar file', async () => {

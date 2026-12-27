@@ -32,7 +32,7 @@ class NotificationService
             'group_post', 'new_topic', 'new_reply', 'federation_group_join',
         ],
         'listings'     => ['listing', 'listing_interest', 'listing_match', 'listing_expiry', 'listing_saved', 'hot_match', 'mutual_match'],
-        'jobs'         => ['job_application', 'job_application_status'],
+        'jobs'         => ['job_application', 'job_application_status', 'job_interview_proposed', 'job_expiry', 'job_moderation'],
         // volunteer_wellbeing: someone asked for support (21 Oct 2026); it was "other", with a grey bell.
         'safeguarding' => ['safeguarding_flag', 'safeguarding_assignment', 'broker_review', 'safeguarding_incident', 'social_report_created', 'volunteer_wellbeing'],
         'system'       => [

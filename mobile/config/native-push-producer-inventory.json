@@ -732,9 +732,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Http/Controllers/Api/JobVacanciesController.php:583:NotificationDispatcher::fanOutPush",
+            "id": "app/Http/Controllers/Api/JobVacanciesController.php:567:NotificationDispatcher::fanOutPush",
             "file": "app/Http/Controllers/Api/JobVacanciesController.php",
-            "line": 583,
+            "line": 567,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $job->user_id",
@@ -1187,9 +1187,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Listeners/NotifyJobAlertSubscribers.php:110:NotificationDispatcher::fanOutPush",
+            "id": "app/Listeners/NotifyJobAlertSubscribers.php:125:NotificationDispatcher::fanOutPush",
             "file": "app/Listeners/NotifyJobAlertSubscribers.php",
-            "line": 110,
+            "line": 125,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $alertUserId",
@@ -2123,9 +2123,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/JobApplicationDecisionDeliveryService.php:219:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/JobApplicationDecisionDeliveryService.php:248:NotificationDispatcher::fanOutPush",
             "file": "app/Services/JobApplicationDecisionDeliveryService.php",
-            "line": 219,
+            "line": 248,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "$userId",
@@ -2162,9 +2162,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/JobInterviewService.php:694:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/JobInterviewService.php:707:NotificationDispatcher::fanOutPush",
             "file": "app/Services/JobInterviewService.php",
-            "line": 694,
+            "line": 707,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "$userId",
@@ -2175,22 +2175,22 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/JobModerationService.php:142:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/JobModerationService.php:153:NotificationDispatcher::fanOutPush",
             "file": "app/Services/JobModerationService.php",
-            "line": 142,
+            "line": 153,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $job->user_id",
             "title_expression": null,
-            "body_expression": "__('emails_misc.jobs.posting_approved')",
+            "body_expression": "$message",
             "type_expression": "job_moderation",
             "link_expression": "\"/jobs/{$jobId}\"",
             "data_expression": null
         },
         {
-            "id": "app/Services/JobModerationService.php:214:NotificationDispatcher::fanOutPush",
+            "id": "app/Services/JobModerationService.php:229:NotificationDispatcher::fanOutPush",
             "file": "app/Services/JobModerationService.php",
-            "line": 214,
+            "line": 229,
             "transport": "NotificationDispatcher::fanOutPush",
             "role": "producer",
             "recipient_expression": "(int) $job->user_id",
@@ -2240,9 +2240,9 @@
             "data_expression": null
         },
         {
-            "id": "app/Services/JobVacancyService.php:946:NotificationDispatcher::notifyModerationAdmins",
+            "id": "app/Services/JobVacancyService.php:1057:NotificationDispatcher::notifyModerationAdmins",
             "file": "app/Services/JobVacancyService.php",
-            "line": 946,
+            "line": 1057,
             "transport": "NotificationDispatcher::notifyModerationAdmins",
             "role": "producer",
             "recipient_expression": null,

@@ -13,9 +13,28 @@ export interface TenantBranding {
   og_image_url: string | null;
 }
 
+/** The community's Jobs switches. Read them with `jobSettings` (lib/jobs/settings.ts), which knows the defaults. */
 export interface JobConfig {
+  'jobs.tab_saved'?: boolean;
+  'jobs.tab_my_postings'?: boolean;
+  'jobs.page_alerts'?: boolean;
+  'jobs.page_kanban'?: boolean;
+  'jobs.page_analytics'?: boolean;
+  'jobs.allow_paid'?: boolean;
+  'jobs.allow_volunteer'?: boolean;
+  'jobs.allow_timebank'?: boolean;
+  'jobs.require_salary'?: boolean;
+  'jobs.require_cover_message'?: boolean;
+  'jobs.enable_cv_upload'?: boolean;
+  'jobs.enable_saved_profiles'?: boolean;
   'jobs.enable_interview_scheduling'?: boolean;
   'jobs.enable_offers'?: boolean;
+  'jobs.enable_blind_hiring'?: boolean;
+  'jobs.moderation_enabled'?: boolean;
+  'jobs.enable_employer_branding'?: boolean;
+  /** Days until a job closes when its closing date is left empty. 0 = it stays open. */
+  'jobs.default_deadline_days'?: number;
+  /** 🔴 EUR unless somebody changed it. For money use the job's own currency, then `TenantConfig.currency`. */
   'jobs.default_currency'?: string;
 }
 

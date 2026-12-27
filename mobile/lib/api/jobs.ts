@@ -6,6 +6,12 @@
 import { api } from '@/lib/api/client';
 import { API_V2, TIMEOUTS } from '@/lib/constants';
 
+export type JobType = 'paid' | 'volunteer' | 'timebank';
+export type JobCommitment = 'full_time' | 'part_time' | 'flexible' | 'one_off';
+export type JobPayType = 'hourly' | 'monthly' | 'annual';
+export type JobSort = 'newest' | 'deadline' | 'salary_desc';
+export type JobApplicationStatus = 'applied' | 'pending' | 'screening' | 'reviewed' | 'shortlisted' | 'interview' | 'offer' | 'accepted' | 'rejected' | 'withdrawn';
+
 export interface JobVacancy {
   id: number;
   user_id?: number;
@@ -17,8 +23,8 @@ export interface JobVacancy {
   benefits?: string[];
   location: string | null;
   is_remote: boolean;
-  type: 'paid' | 'volunteer' | 'timebank';
-  commitment: 'full_time' | 'part_time' | 'flexible' | 'one_off';
+  type: JobType;
+  commitment: JobCommitment;
   category: string | null;
   /** Raw comma-separated string — the API keeps this as text (web renders it
    *  directly). Use `skills` for the parsed array; treating this field as an
@@ -31,7 +37,7 @@ export interface JobVacancy {
   salary_min: number | null;
   salary_max: number | null;
   salary_currency: string | null;
-  salary_type: 'hourly' | 'monthly' | 'annual' | null;
+  salary_type: JobPayType | null;
   salary_negotiable: boolean;
   contact_email?: string | null;
   contact_phone?: string | null;
@@ -56,15 +62,26 @@ export interface JobVacancy {
     logo_url: string | null;
   } | null;
   is_saved?: boolean;
+  /** Only in the list of saved jobs. */
+  saved_at?: string | null;
+  /** 🔴 Stays true after a withdrawal: ask `myApplication` (lib/jobs/state.ts). */
   has_applied?: boolean;
-  match_percentage?: number;
+  application_id?: number | null;
+  application_status?: JobApplicationStatus | null;
+  /** The signed-in member may use the owner's tools (owner, hiring manager or admin). */
+  can_manage?: boolean;
+  /** Empty when no approval was needed. */
+  moderation_status?: 'pending_review' | 'approved' | 'rejected' | 'flagged' | null;
+  /** The reason of a refusal, for the owner. */
+  moderation_notes?: string | null;
+  renewal_count?: number;
 }
 
 export interface JobInterview {
   id: number;
   scheduled_at: string;
   interview_type: 'video' | 'phone' | 'in_person';
-  status: 'proposed' | 'accepted' | 'declined' | 'cancelled';
+  status: 'proposed' | 'accepted' | 'declined' | 'cancelled' | 'completed';
   duration_mins: number;
   location_notes: string | null;
 }
@@ -73,19 +90,21 @@ export interface JobOffer {
   id: number;
   salary_offered: string | number | null;
   salary_currency: string | null;
-  salary_type: 'hourly' | 'monthly' | 'annual' | null;
+  salary_type: JobPayType | null;
   start_date: string | null;
   message: string | null;
-  status: 'pending' | 'accepted' | 'rejected' | 'withdrawn';
+  status: 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'expired';
+  expires_at?: string | null;
+  responded_at?: string | null;
 }
 
 export interface JobApplication {
   id: number;
   vacancy_id: number;
   vacancy: Partial<JobVacancy>;
-  message: string;
-  status: 'pending' | 'screening' | 'reviewed' | 'interview' | 'offer' | 'accepted' | 'rejected' | 'withdrawn';
-  reviewer_notes: string | null;
+  message: string | null;
+  status: JobApplicationStatus;
+  cv_filename?: string | null;
   created_at: string;
   updated_at: string;
   interview?: JobInterview | null;
@@ -109,16 +128,14 @@ export interface JobAlert {
   tenant_id?: number;
   keywords: string | null;
   categories: string | null;
-  type: 'paid' | 'volunteer' | 'timebank' | null;
-  commitment: 'full_time' | 'part_time' | 'flexible' | 'one_off' | null;
+  type: JobType | null;
+  commitment: JobCommitment | null;
   location: string | null;
   is_remote_only: boolean;
   is_active: boolean;
   last_notified_at: string | null;
   created_at: string;
 }
-
-export type JobApplicationStatus = 'applied' | 'pending' | 'screening' | 'reviewed' | 'shortlisted' | 'interview' | 'offer' | 'accepted' | 'rejected' | 'withdrawn';
 
 export interface JobOwnerApplication {
   id: number;
@@ -134,6 +151,8 @@ export interface JobOwnerApplication {
   status: JobApplicationStatus;
   stage?: JobApplicationStatus | null;
   cv_filename?: string | null;
+  /** 🔴 False where the download would be refused, whatever `cv_filename` says. */
+  has_cv?: boolean;
   created_at: string;
   updated_at?: string;
   interview?: JobInterview | null;
@@ -151,7 +170,7 @@ export interface ProposeJobInterviewPayload {
 export interface CreateJobOfferPayload {
   salary_offered?: number | null;
   salary_currency?: string | null;
-  salary_type?: 'hourly' | 'monthly' | 'annual' | null;
+  salary_type?: JobPayType | null;
   start_date?: string | null;
   message?: string | null;
   idempotency_key?: string;
@@ -167,7 +186,8 @@ export interface JobAnalyticsData {
   time_to_fill_days: number | null;
   views_by_day: { date: string; count: number }[];
   applications_by_stage: { stage: string; count: number }[];
-  weekly_trend: { week: string; count: number }[];
+  /** `week` is a year and an ISO week run together: 202652. */
+  weekly_trend: { week: number | string; count: number }[];
   referral_stats: {
     total_shares: number;
     referral_applications: number;
@@ -186,6 +206,8 @@ export interface JobPredictionsData {
     your_salary: number;
     market_avg: number;
     diff_percent: number;
+    currency?: string | null;
+    salary_type?: JobPayType | null;
     label: string;
   } | null;
   similar_jobs_analyzed: number;
@@ -194,7 +216,7 @@ export interface JobPredictionsData {
 
 export interface JobsResponse {
   data: JobVacancy[];
-  meta: { has_more: boolean; cursor: string | null };
+  meta: { has_more: boolean; cursor: string | null; total?: number };
 }
 
 export interface ApplicationsResponse {
@@ -209,8 +231,8 @@ export interface JobAlertsResponse {
 export interface CreateJobPayload {
   title: string;
   description: string;
-  type: 'paid' | 'volunteer' | 'timebank';
-  commitment: 'full_time' | 'part_time' | 'flexible' | 'one_off';
+  type: JobType;
+  commitment: JobCommitment;
   location?: string | null;
   is_remote?: boolean;
   category?: string | null;
@@ -260,6 +282,8 @@ export function getJobs(params: {
   search?: string;
   type?: string;
   commitment?: string;
+  is_remote?: boolean;
+  sort?: JobSort;
   cursor?: string | null;
 }): Promise<JobsResponse> {
   const query: Record<string, string> = {};
@@ -267,24 +291,33 @@ export function getJobs(params: {
   if (params.search) query.search = params.search;
   if (params.type) query.type = params.type;
   if (params.commitment) query.commitment = params.commitment;
+  // Left out when off: the server takes any answer, even "false", for yes.
+  if (params.is_remote) query.is_remote = '1';
+  if (params.sort) query.sort = params.sort;
   return api.get<JobsResponse>(`${API_V2}/jobs`, query);
 }
 
-export function createJob(payload: CreateJobPayload): Promise<{ data: JobVacancy }> {
+/** `notice` is a translated sentence, sent when the community has to approve the job (again). */
+export interface JobChange {
+  data: JobVacancy;
+  meta?: { notice?: string | null };
+}
+
+export function createJob(payload: CreateJobPayload): Promise<JobChange> {
   if (payload.idempotency_key) {
-    return api.post<{ data: JobVacancy }>(`${API_V2}/jobs`, payload, {
+    return api.post<JobChange>(`${API_V2}/jobs`, payload, {
       headers: { 'Idempotency-Key': payload.idempotency_key },
     });
   }
-  return api.post<{ data: JobVacancy }>(`${API_V2}/jobs`, payload);
+  return api.post<JobChange>(`${API_V2}/jobs`, payload);
 }
 
-export function updateJob(id: number, payload: UpdateJobPayload): Promise<{ data: JobVacancy }> {
-  return api.put<{ data: JobVacancy }>(`${API_V2}/jobs/${id}`, payload);
+export function updateJob(id: number, payload: UpdateJobPayload): Promise<JobChange> {
+  return api.put<JobChange>(`${API_V2}/jobs/${id}`, payload);
 }
 
-export function updateJobStatus(id: number, status: 'open' | 'closed' | 'filled' | 'draft'): Promise<{ data: JobVacancy }> {
-  return api.put<{ data: JobVacancy }>(`${API_V2}/jobs/${id}`, { status });
+export function updateJobStatus(id: number, status: 'open' | 'closed' | 'filled' | 'draft'): Promise<JobChange> {
+  return api.put<JobChange>(`${API_V2}/jobs/${id}`, { status });
 }
 
 export function generateJobDescription(payload: {
@@ -296,11 +329,14 @@ export function generateJobDescription(payload: {
   return api.post<{ data: { description: string } }>(`${API_V2}/jobs/generate-description`, payload);
 }
 
-/**
- * GET /api/v2/jobs/recommended — recommended job vacancies for the authenticated user.
- */
-export function getRecommendedJobs(): Promise<{ data: JobVacancy[] }> {
-  return api.get<{ data: JobVacancy[] }>(`${API_V2}/jobs/recommended`);
+/** POST /api/v2/jobs/{id}/renew — a later closing date, and open again. 1 to 90 days; 30 when left out. */
+export function renewJob(id: number, days?: number): Promise<JobChange> {
+  return api.post<JobChange>(`${API_V2}/jobs/${id}/renew`, days ? { days } : {});
+}
+
+/** DELETE /api/v2/jobs/{id} — for good, with its applications. */
+export function deleteJob(id: number): Promise<void> {
+  return api.delete<void>(`${API_V2}/jobs/${id}`);
 }
 
 /**
@@ -417,17 +453,33 @@ export function unsaveJob(id: number): Promise<void> {
   return api.delete<void>(`${API_V2}/jobs/${id}/save`);
 }
 
+/** GET /api/v2/jobs/saved — the jobs the authenticated user saved, closed and filled ones included. */
+export function getSavedJobs(params: { cursor?: string | null }): Promise<JobsResponse> {
+  return api.get<JobsResponse>(`${API_V2}/jobs/saved`, params.cursor ? { cursor: params.cursor } : {});
+}
+
 /**
  * GET /api/v2/jobs/my-applications — list the authenticated user's job applications.
+ *
+ * 🔴 Unlike every other list here, the server puts these inside `data.items` with the page
+ * details beside them, not in `meta`. Read as a plain list, the page was always empty.
  */
-export function getMyApplications(params: {
+export async function getMyApplications(params: {
   status?: string;
   cursor?: string | null;
 }): Promise<ApplicationsResponse> {
   const query: Record<string, string> = {};
   if (params.cursor) query.cursor = params.cursor;
   if (params.status) query.status = params.status;
-  return api.get<ApplicationsResponse>(`${API_V2}/jobs/my-applications`, query);
+  const { data, meta } = await api.get<{
+    data: JobApplication[] | ({ items: JobApplication[] } & Partial<ApplicationsResponse['meta']>);
+    meta?: Partial<ApplicationsResponse['meta']>;
+  }>(`${API_V2}/jobs/my-applications`, query);
+  const page = Array.isArray(data) ? meta : data;
+  return {
+    data: Array.isArray(data) ? data : data.items,
+    meta: { has_more: page?.has_more ?? false, cursor: page?.cursor ?? null },
+  };
 }
 
 /**
@@ -482,20 +534,20 @@ export function resumeJobAlert(id: number): Promise<{ data: { message: string } 
 }
 
 /**
- * GET /api/v2/jobs/{id}/match — get the match percentage between the user and the job.
- */
-export function getMatchPercentage(
-  id: number,
-): Promise<{ percentage: number; assessment: string }> {
-  return api.get<{ percentage: number; assessment: string }>(`${API_V2}/jobs/${id}/match`);
-}
-
-/**
  * GET /api/v2/jobs/my-interviews — list the authenticated user's scheduled interviews.
  */
 export async function getMyInterviews(): Promise<JobInterview[]> {
   const response = await api.get<{ data: JobInterview[] }>(`${API_V2}/jobs/my-interviews`);
   return Array.isArray(response?.data) ? response.data : [];
+}
+
+/**
+ * GET /api/v2/jobs/interviews/{id}/calendar-links — pages that add the interview to a calendar.
+ * `ics` answers only to a signed-in request, so a browser cannot open it.
+ */
+export async function getInterviewCalendarLinks(interviewId: number): Promise<{ google: string; outlook: string; ics: string }> {
+  const response = await api.get<{ data: { google: string; outlook: string; ics: string } }>(`${API_V2}/jobs/interviews/${interviewId}/calendar-links`);
+  return response.data;
 }
 
 /**

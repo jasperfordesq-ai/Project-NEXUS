@@ -24,9 +24,23 @@
     "shortlisted": "Cuireadh d'iarratas ar {{title}} ar an ngearrliosta!",
     "rejected": "Níor éirigh le d'iarratas ar {{title}}",
     "hired": "Comhghairdeas! Glacadh leat do {{title}}",
-    "status_updated": "Stádas d'iarratais ar {{title}} nuashonraithe go {{status}}",
+    "status_updated": "Nuashonraíodh d'iarratas ar {{title}}: {{status}}",
     "status_updated_generic": "Nuashonraíodh stádas d'iarratais",
-    "stuck_in_stage": "Tá iarratas #{{id}} sa chéim '{{stage}}' le {{days}}+ lá"
+    "stuck_in_stage": "Tá iarratas #{{id}} sa chéim '{{stage}}' le {{days}}+ lá",
+    "withdrawn_to_employer": "Tharraing iarratasóir siar a iarratas ar {{title}}",
+    "withdrawn_interview_cancelled": "Tharraing iarratasóir siar a iarratas ar {{title}}. Cuireadh an t-agallamh ar ceal.",
+    "stage": {
+      "applied": "curtha isteach",
+      "pending": "ag fanacht le hathbhreithniú",
+      "screening": "scagadh",
+      "reviewed": "athbhreithnithe",
+      "shortlisted": "ar an ngearrliosta",
+      "interview": "agallamh",
+      "offer": "tairiscint",
+      "accepted": "glactha",
+      "rejected": "diúltaithe",
+      "withdrawn": "tarraingthe siar"
+    }
   },
   "job_team": {
     "added_as_role": "Cuireadh leis an bhfoireann thú mar {{role}} do '{{title}}'"

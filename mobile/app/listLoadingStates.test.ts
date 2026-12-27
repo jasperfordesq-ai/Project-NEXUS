@@ -42,7 +42,7 @@ const BUSY_LISTS: Record<string, string> = {
   // Drawn for every marketplace list (all, free, borrow, search, saved).
   'components/marketplace/MarketplaceItemList.tsx': '<ExchangeCardSkeleton',
   'app/(modals)/volunteering.tsx': '<ListSkeleton',
-  'app/(modals)/jobs.tsx': '<ListSkeleton',
+  'components/jobs/hub/JobListView.tsx': '<ListSkeleton',
   'app/(modals)/wallet.tsx': '<ListSkeleton',
 };
 

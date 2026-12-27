@@ -667,11 +667,15 @@ export function JobDetailPage() {
     try {
       const response = await api.post(`/v2/jobs/${id}/renew`, { days: renewDays });
       if (response.success) {
-        toastRef.current.success(tRef.current('renew.success'));
+        // Renewing can send the job for approval, and the server then says so.
+        const notice = (response.meta as { notice?: string } | undefined)?.notice;
+        if (notice) toastRef.current.info(notice);
+        else toastRef.current.success(tRef.current('renew.success'));
         renewModal.onClose();
         loadVacancy();
       } else {
-        toastRef.current.error(tRef.current('renew.error'));
+        const refusal = response.code === 'JOB_NOT_RENEWABLE' ? response.error : undefined;
+        toastRef.current.error(refusal || tRef.current('renew.error'));
       }
     } catch (err) {
       logError('Failed to renew job', err);

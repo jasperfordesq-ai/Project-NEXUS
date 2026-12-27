@@ -71,8 +71,10 @@ import {
   createJob,
   createJobAlert,
   declineInterview,
+  deleteJob,
   deleteJobAlert,
   generateJobDescription,
+  getInterviewCalendarLinks,
   getJobAlerts,
   getJobAnalytics,
   getJobApplicationHistory,
@@ -80,16 +82,16 @@ import {
   getJobDetail,
   getJobPredictions,
   getJobs,
-  getMatchPercentage,
   getMyApplications,
   getMyInterviews,
   getMyOffers,
   getMyPostings,
-  getRecommendedJobs,
+  getSavedJobs,
   getSavedProfile,
   pauseJobAlert,
   proposeJobInterview,
   rejectOffer,
+  renewJob,
   resumeJobAlert,
   saveJob,
   unsaveJob,
@@ -142,10 +144,16 @@ describe('jobs listing and detail', () => {
     expect(mockGet).toHaveBeenCalledWith('/api/v2/jobs/42');
   });
 
-  it('requests the recommendation feed on its own endpoint', async () => {
-    await getRecommendedJobs();
+  it('asks for remote jobs only, and for an order, when they are chosen', async () => {
+    await getJobs({ is_remote: true, sort: 'deadline' });
 
-    expect(mockGet).toHaveBeenCalledWith('/api/v2/jobs/recommended');
+    expect(mockGet).toHaveBeenCalledWith('/api/v2/jobs', { is_remote: '1', sort: 'deadline' });
+  });
+
+  it('does not send "remote: no": the server reads any answer as yes', async () => {
+    await getJobs({ is_remote: false });
+
+    expect(mockGet).toHaveBeenCalledWith('/api/v2/jobs', {});
   });
 
   it('reads owner-only analytics and predictions from per-job endpoints', async () => {
@@ -154,12 +162,6 @@ describe('jobs listing and detail', () => {
 
     expect(mockGet).toHaveBeenCalledWith('/api/v2/jobs/42/analytics');
     expect(mockGet).toHaveBeenCalledWith('/api/v2/jobs/42/predictions');
-  });
-
-  it('reads the match percentage for a vacancy', async () => {
-    await getMatchPercentage(42);
-
-    expect(mockGet).toHaveBeenCalledWith('/api/v2/jobs/42/match');
   });
 });
 
@@ -189,6 +191,54 @@ describe('job application lists', () => {
     await getMyApplications({ cursor: null });
 
     expect(mockGet).toHaveBeenCalledWith('/api/v2/jobs/my-applications', {});
+  });
+
+  // 🔴 Copied from the server. Tests used to answer with a plain list here, which the server
+  // never sends, and every member's applications stayed empty on a phone.
+  const serverAnswer = {
+    data: {
+      items: [{
+        id: 15, vacancy_id: 36, user_id: 4, status: 'shortlisted', stage: 'shortlisted', message: 'Hello', cv_filename: null,
+        created_at: '2026-12-27T18:02:11.000000Z', updated_at: '2026-12-27T18:05:40.000000Z',
+        vacancy: { id: 36, title: 'Gardener', type: 'paid', commitment: 'part_time', status: 'open', location: 'Cork', is_remote: false, deadline: '2027-01-15 00:00:00' },
+        interview: null, offer: null,
+      }],
+      cursor: 'MTU=',
+      has_more: true,
+    },
+    meta: { base_url: 'https://api.example.test' },
+  };
+
+  it('reads the applications out of the answer the server really sends', async () => {
+    mockGet.mockResolvedValue(serverAnswer);
+
+    await expect(getMyApplications({})).resolves.toEqual({
+      data: serverAnswer.data.items,
+      meta: { has_more: true, cursor: 'MTU=' },
+    });
+  });
+
+  it('knows the last page, where the server leaves the cursor empty', async () => {
+    mockGet.mockResolvedValue({ data: { items: [], cursor: null, has_more: false }, meta: {} });
+
+    await expect(getMyApplications({})).resolves.toEqual({ data: [], meta: { has_more: false, cursor: null } });
+  });
+
+  it('also reads a plain list with its page details beside it', async () => {
+    mockGet.mockResolvedValue({ data: serverAnswer.data.items, meta: { has_more: true, cursor: 'c2' } });
+
+    await expect(getMyApplications({})).resolves.toEqual({
+      data: serverAnswer.data.items,
+      meta: { has_more: true, cursor: 'c2' },
+    });
+  });
+
+  it('lists the jobs the member saved, a page at a time', async () => {
+    await getSavedJobs({});
+    await getSavedJobs({ cursor: 'c2' });
+
+    expect(mockGet).toHaveBeenNthCalledWith(1, '/api/v2/jobs/saved', {});
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/api/v2/jobs/saved', { cursor: 'c2' });
   });
 
   it('lists the vacancies the member has posted from a separate endpoint', async () => {
@@ -319,6 +369,21 @@ describe('acting on a vacancy', () => {
     expect(mockPut).toHaveBeenCalledWith('/api/v2/jobs/42', { status: 'filled' });
   });
 
+  it('renews a job for the usual time, or for the days asked', async () => {
+    mockPost.mockResolvedValue({ data: { id: 42 } });
+    await renewJob(42);
+    await renewJob(42, 14);
+
+    expect(mockPost).toHaveBeenNthCalledWith(1, '/api/v2/jobs/42/renew', {});
+    expect(mockPost).toHaveBeenNthCalledWith(2, '/api/v2/jobs/42/renew', { days: 14 });
+  });
+
+  it('deletes a job on its own path', async () => {
+    await deleteJob(42);
+
+    expect(mockDelete).toHaveBeenCalledWith('/api/v2/jobs/42');
+  });
+
   it('withdraws an application by setting its status, not by deleting it', async () => {
     // A withdrawal has to stay on the record for the employer; a DELETE would
     // lose it.
@@ -434,6 +499,14 @@ describe('interviews and offers — failures must not read as success', () => {
 
     mockGet.mockResolvedValue({ data: 'unexpected' });
     await expect(getMyOffers()).resolves.toEqual([]);
+  });
+
+  it('unwraps the calendar links of an interview', async () => {
+    const links = { google: 'https://calendar.google.com/x', outlook: 'https://outlook.live.com/x', ics: '/api/v2/jobs/interviews/81/calendar' };
+    mockGet.mockResolvedValue({ data: links });
+
+    await expect(getInterviewCalendarLinks(81)).resolves.toEqual(links);
+    expect(mockGet).toHaveBeenCalledWith('/api/v2/jobs/interviews/81/calendar-links');
   });
 
   it('resolves when the accept actually succeeded', async () => {

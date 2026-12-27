@@ -21,6 +21,9 @@ const {
 const { asyncRoute } = require('../lib/routeHelpers');
 const { rememberClientRefusal, consumeApiRefusal, rememberRefusalForPage, refusalForPage } = require('../lib/api-refusal');
 const { readDate, readDateTime, splitDate } = require('../lib/date-input');
+const { parseApiInstant } = require('../lib/api-instant');
+const { wallClockInZone, wallClockToOffsetIso } = require('../lib/event-wall-clock');
+const { communityTimeZone } = require('../lib/poll-view');
 const { createTranslator } = require('../lib/localization');
 const { formatRequestList } = require('../lib/list-format');
 const { getRequestIntlLocale } = require('../lib/request-intl-locale');
@@ -166,7 +169,7 @@ const JOB_RESPONSE_MESSAGE_KEYS = Object.freeze({
   'offer-failed': 'govuk_alpha_jobs.responses.states_offer_failed',
   'calendar-failed': 'govuk_alpha_jobs.responses.states_calendar_failed'
 });
-const JOB_INTERVIEW_STATUSES = ['proposed', 'accepted', 'declined'];
+const JOB_INTERVIEW_STATUSES = ['proposed', 'accepted', 'declined', 'cancelled'];
 const JOB_OFFER_STATUSES = ['pending', 'accepted', 'rejected', 'withdrawn', 'expired'];
 const JOB_APPLICANT_STAGE_OPTIONS = [
   'applied',
@@ -693,6 +696,20 @@ function dateInputValue(value) {
   return match ? `${match[1]}-${match[2]}-${match[3]}` : text;
 }
 
+/** An API time as the community's own clock shows it; anything else is left as it is. */
+function onCommunityClock(value, req, res) {
+  const instant = parseApiInstant(value);
+  return instant ? wallClockInZone(instant.toISOString(), communityTimeZone(req, res)) : value;
+}
+
+/** The short name of the community's clock at that moment, e.g. "CEST". */
+function communityClockName(value, req, res) {
+  const instant = parseApiInstant(value);
+  if (!instant) return '';
+  return new Intl.DateTimeFormat(getRequestIntlLocale(), { timeZone: communityTimeZone(req, res), timeZoneName: 'short' })
+    .formatToParts(instant).find((part) => part.type === 'timeZoneName')?.value || '';
+}
+
 function formatDateTimeLong(value) {
   if (!value) return '';
   const text = trimmed(value);
@@ -1067,13 +1084,14 @@ function interviewOutlookHref(interview, req, title, typeLabel, details, duratio
   return `https://outlook.live.com/calendar/0/deeplink/compose?${query.toString()}`;
 }
 
-function decorateInterview(interview, req) {
+function decorateInterview(interview, req, res) {
   const status = allowed(interview.status, JOB_INTERVIEW_STATUSES, 'proposed');
   const type = trimmed(interview.interview_type || interview.type);
   const duration = positiveInteger(interview.duration_mins || interview.duration_minutes || interview.duration);
   const typeKey = ['phone', 'in_person'].includes(type) ? type : 'video';
   const title = vacancyTitle(interview) || jobTranslation(req, 'govuk_alpha_jobs.responses.opportunity_unknown', 'An opportunity');
   const typeLabel = jobTranslation(req, `govuk_alpha_jobs.responses.type_${typeKey}`, typeKey);
+  const scheduledAt = interview.scheduled_at || interview.scheduled_for;
   const details = trimmed(interview.location_notes || interview.details || interview.notes || interview.message, 2000);
 
   return {
@@ -1083,9 +1101,9 @@ function decorateInterview(interview, req) {
     title,
     typeLabel,
     status,
-    statusKey: `govuk_alpha_jobs.responses.interview_status_${status}`,
-    tagClass: status === 'accepted' ? 'govuk-tag--green' : (status === 'declined' ? 'govuk-tag--grey' : 'govuk-tag--yellow'),
-    scheduledLabel: formatDateTimeLong(interview.scheduled_at || interview.scheduled_for),
+    statusKey: status === 'cancelled' ? 'govuk_alpha.exchanges.statuses.cancelled' : `govuk_alpha_jobs.responses.interview_status_${status}`,
+    tagClass: status === 'accepted' ? 'govuk-tag--green' : (['declined', 'cancelled'].includes(status) ? 'govuk-tag--grey' : 'govuk-tag--yellow'),
+    scheduledLabel: `${formatDateTimeLong(onCommunityClock(scheduledAt, req, res))} ${communityClockName(scheduledAt, req, res)}`.trim(),
     duration,
     details,
     calendarHref: interviewCalendarHref(interview, req, title, typeLabel, details, duration),
@@ -1744,7 +1762,7 @@ function statusTitle(value) {
     .join(' ');
 }
 
-function decorateApplicationHistory(entry, req) {
+function decorateApplicationHistory(entry, req, res) {
   const toStatus = trimmed(entry.to_status || entry.toStatus);
   const fromStatus = trimmed(entry.from_status || entry.fromStatus);
   const changedByName = trimmed(entry.changed_by_name || entry.changedByName);
@@ -1770,7 +1788,7 @@ function decorateApplicationHistory(entry, req) {
           )
         )
       : '',
-    changedAtLabel: formatDateTimeMeridiem(entry.changed_at || entry.changedAt),
+    changedAtLabel: formatDateTimeMeridiem(onCommunityClock(entry.changed_at || entry.changedAt, req, res)),
     changedByLabel: changedByName
       ? translateStatusMessage(req, 'govuk_alpha_jobs.history.by', `by ${changedByName}`)
         .replace(':name', changedByName)
@@ -2145,6 +2163,11 @@ function apiRefusalReason(error) {
   return trimmed(first.message || data.message || '', 500);
 }
 
+/** The API's own reason for a refusal; '' for a fault, whose text is not written for members. */
+function clientRefusal(error) {
+  return error?.status >= 400 && error.status < 500 ? apiRefusalReason(error) : '';
+}
+
 function employerReviewPayload(employerId, body) {
   const rating = Number(body.rating);
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) return null;
@@ -2318,7 +2341,7 @@ router.get('/applications/:appId(\\d+)/history', asyncRoute(async (req, res) => 
     activeNav: 'explore',
     applicationId: appId,
     vacancyTitle: application ? vacancyTitle(application) : '',
-    history: collectionItems(result).map((entry) => decorateApplicationHistory(entry, req))
+    history: collectionItems(result).map((entry) => decorateApplicationHistory(entry, req, res))
   });
 }));
 
@@ -2491,7 +2514,7 @@ router.get('/responses', asyncRoute(async (req, res) => {
     title: 'Interviews and offers',
     titleKey: 'govuk_alpha_jobs.responses.title',
     activeNav: 'explore',
-    interviews: collectionItems(interviewsResult).map(interview => decorateInterview(interview, req)),
+    interviews: collectionItems(interviewsResult).map(interview => decorateInterview(interview, req, res)),
     offers: collectionItems(offersResult).map(offer => decorateOffer(offer, req)),
     status: req.query.status || '',
     successMessage: responseSuccessMessage(req, req.query.status),
@@ -3289,8 +3312,10 @@ router.post('/:id(\\d+)/renew', asyncRoute(async (req, res) => {
   try {
     // The owner picks how long (React's renew dialog); Laravel accepts 1-90.
     const days = [7, 14, 30, 60, 90].includes(Number(req.body.days)) ? Number(req.body.days) : 30;
-    await callJob(token, 'POST', `/${encodeURIComponent(id)}/renew`, { days });
-    return redirectTo(res, jobRedirect(id, 'renewed'));
+    const saved = dataFrom(await callJob(token, 'POST', `/${encodeURIComponent(id)}/renew`, { days }));
+    // As when reopening: under job moderation it may go back for approval first.
+    const heldForReview = saved && typeof saved === 'object' && saved.status === 'draft';
+    return redirectTo(res, jobRedirect(id, heldForReview ? 'reopen-pending-review' : 'renewed'));
   } catch (error) {
     if (redirectOnAuthError(error, res)) return undefined;
     rememberRefusalForPage(req, `/jobs/${id}`, error);
@@ -3808,6 +3833,9 @@ router.post('/:id(\\d+)/applications/:appId(\\d+)/interview', asyncRoute(async (
 
   const values = interviewFormValues(req.body);
   const when = readDateTime(req.body, 'scheduled_at', { required: true });
+  // Typed on the community's clock. An hour the clock change skips does not exist.
+  const scheduledAt = when.error ? null : wallClockToOffsetIso(when.value, communityTimeZone(req, res));
+  if (!when.error && !scheduledAt) Object.assign(when, { error: 'time_invalid', errorFields: ['time'] });
   if (when.error) {
     const message = jobTranslation(req, `web_uk.date_input.${when.error}`, '');
     return renderInterviewForm(req, res, context, {
@@ -3819,13 +3847,10 @@ router.post('/:id(\\d+)/applications/:appId(\\d+)/interview', asyncRoute(async (
     });
   }
 
-  // 🔴 React posts its datetime-local value as-is: wall-clock time with NO offset,
-  // which Laravel parses in the application time zone. Sending the same string
-  // keeps an interview booked here identical to one booked in React.
   try {
     await callJobApi(context.token, 'POST', `/applications/${encodeURIComponent(appId)}/interview`, {
       interview_type: values.interview_type,
-      scheduled_at: when.value,
+      scheduled_at: scheduledAt,
       duration_mins: values.duration_mins,
       location_notes: values.location_notes
     });
@@ -3834,7 +3859,7 @@ router.post('/:id(\\d+)/applications/:appId(\\d+)/interview', asyncRoute(async (
     return renderInterviewForm(req, res, context, {
       values,
       whenParts: when.parts,
-      errors: [{ text: hiringText(req, 'interview_failed'), href: '#scheduled_at-day' }],
+      errors: [{ text: clientRefusal(error) || hiringText(req, 'interview_failed'), href: '#scheduled_at-day' }],
       statusCode: 422
     });
   }
@@ -3926,7 +3951,7 @@ router.post('/:id(\\d+)/applications/:appId(\\d+)/offer', asyncRoute(async (req,
     return renderOfferForm(req, res, context, {
       values,
       startParts: start.parts,
-      errors: [{ text: hiringText(req, 'offer_failed'), href: '#salary_offered' }],
+      errors: [{ text: clientRefusal(error) || hiringText(req, 'offer_failed'), href: '#salary_offered' }],
       statusCode: 422
     });
   }
@@ -4069,7 +4094,7 @@ router.get('/:id(\\d+)/activity', asyncRoute(async (req, res) => {
       details: trimmed(event.details, 2000),
       typeLabel: hiringText(req, `event_${typeKey}`),
       tagClass: typeKey === 'status_change' ? 'govuk-tag--blue' : (typeKey === 'offer' ? 'govuk-tag--yellow' : 'govuk-tag--grey'),
-      whenLabel: formatDateTimeLong(event.timestamp)
+      whenLabel: formatDateTimeLong(onCommunityClock(event.timestamp, req, res))
     };
   });
   const basePath = `/jobs/${context.id}/activity`;

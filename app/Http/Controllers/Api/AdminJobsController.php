@@ -134,7 +134,8 @@ class AdminJobsController extends BaseApiController
     {
         $adminId = $this->requireAdminForJobs();
         $status = $this->input('status');
-        $notes = $this->input('notes');
+        // An empty box reaches us as null; sent empty means "clear the notes", not sent means "leave them".
+        $notes = $this->input('notes') ?? (request()->has('notes') ? '' : null);
         $expectedStatus = $this->input('expected_status');
 
         if (!is_string($status) || trim($status) === '') return $this->respondWithError('VALIDATION_REQUIRED', __('api.status_required'), 'status', 422);

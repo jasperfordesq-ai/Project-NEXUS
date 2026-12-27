@@ -4,7 +4,7 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 vi.mock('react-i18next', () => ({
@@ -101,6 +101,7 @@ vi.mock('@/lib/motion', () => ({
 
 import { JobAlertsPage } from './JobAlertsPage';
 import { api } from '@/lib/api';
+import { useToast } from '@/contexts';
 
 function makeAlert(overrides: Record<string, unknown> = {}) {
   return {
@@ -232,5 +233,18 @@ describe('JobAlertsPage', () => {
       const delBtns = screen.queryAllByLabelText('alerts.delete');
       expect(delBtns.length).toBeGreaterThan(0);
     }, { timeout: 3000 });
+  });
+
+  it.each([
+    ['ALERT_EMPTY', 'Please fill in at least one choice.', 'Please fill in at least one choice.'],
+    ['SERVER_ERROR', 'x', 'alerts.create_error'],
+  ])('says why an alert was not made (%s)', async (code, error, words) => {
+    const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() };
+    vi.mocked(useToast).mockReturnValue(toast as never);
+    vi.mocked(api.post).mockResolvedValue({ success: false, code, error } as never);
+    render(<JobAlertsPage />);
+    fireEvent.click(await screen.findByText('alerts.create'));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'alerts.create' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(words));
   });
 });

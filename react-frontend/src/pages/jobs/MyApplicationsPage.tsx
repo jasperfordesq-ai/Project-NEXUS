@@ -74,12 +74,12 @@ interface ApplicationInterview {
 interface ApplicationOffer {
   id: number;
   application_id: number;
-  salary_offered: string | null;
+  salary_offered: number | null;
   salary_currency: string;
   salary_type: 'hourly' | 'monthly' | 'annual';
   start_date: string | null;
   message: string | null;
-  status: 'pending' | 'accepted' | 'rejected';
+  status: 'pending' | 'accepted' | 'rejected' | 'withdrawn';
 }
 
 interface JobApplication {
@@ -90,7 +90,7 @@ interface JobApplication {
   stage: string;
   message: string | null;
   reviewer_notes: string | null;
-  cv_path?: string | null;
+  has_cv?: boolean;
   created_at: string;
   updated_at: string;
   vacancy: ApplicationVacancy;
@@ -157,7 +157,7 @@ type FilterTab = 'all' | 'active' | 'accepted' | 'rejected';
 const tabToStatus = (tab: FilterTab): string => {
   switch (tab) {
     case 'active':
-      return 'applied,pending,screening,reviewed,interview,offer';
+      return 'applied,pending,screening,reviewed,shortlisted,interview,offer';
     case 'accepted':
       return 'accepted';
     case 'rejected':
@@ -471,6 +471,8 @@ function ApplicationCard({ application, onWithdraw, tenantPath, onMessageEmploye
                   ? t('offer.accepted')
                   : application.offer.status === 'rejected'
                   ? t('offer.rejected')
+                  : application.offer.status === 'withdrawn'
+                  ? t('application_status.withdrawn')
                   : t('inline_response.offer_pending')}
               </Chip>
             </div>
@@ -506,7 +508,7 @@ function ApplicationCard({ application, onWithdraw, tenantPath, onMessageEmploye
         {/* Actions */}
         <div className='flex justify-end gap-2 flex-wrap'>
           {/* Download CV */}
-          {application.cv_path && (
+          {application.has_cv && (
             <Button
               onPress={handleDownloadCv}
               size='sm'
@@ -806,7 +808,8 @@ export function MyApplicationsPage() {
 
       // Build lookup maps by application_id
       const interviewMap = new Map<number, ApplicationInterview>();
-      for (const iv of interviews) interviewMap.set(iv.application_id, iv);
+      // Newest first: a later invitation replaces the one that was declined.
+      for (const iv of interviews) if (!interviewMap.has(iv.application_id)) interviewMap.set(iv.application_id, iv);
 
       const offerMap = new Map<number, ApplicationOffer>();
       for (const of_ of offers) offerMap.set(of_.application_id, of_);

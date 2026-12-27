@@ -4,190 +4,83 @@
 // See NOTICE file for attribution and acknowledgements.
 
 import React from 'react';
+import i18n from 'i18next';
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
-jest.mock('@/lib/observability/report', () => ({ reportException: jest.fn() }));
-
-// --- Mocks ---
+import enJobs from '@/locales/en/jobs.json';
 
 let mockJobId = '1';
+let mockCurrentUserId = 3;
+let mockJobConfig: Record<string, boolean> = {};
+let mockMessagingOn = true;
+const mockShowToast = jest.fn();
+const mockPickCvFile = jest.fn();
+const mockUseApi = jest.fn();
+const mockOpenExternal = jest.fn();
+let mockReturnToPage: (() => void) | undefined;
+
+jest.mock('@/lib/observability/report', () => ({ reportException: jest.fn() }));
 jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => false) },
   useLocalSearchParams: () => ({ id: mockJobId }),
-  useNavigation: () => ({ setOptions: jest.fn() }),
 }));
-
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, opts?: Record<string, unknown>) => {
-      const map: Record<string, string> = {
-        'title': 'Jobs',
-        'detailTitle': 'Job Details',
-        'detail.invalidId': 'Invalid job ID.',
-        'detail.notFound': 'Job not found.',
-        'detail.notFoundHint': 'This role may have been removed.',
-        'detail.goBack': 'Go back',
-        'detail.browseJobs': 'Browse jobs',
-        'detail.share': 'Share',
-        'detail.edit': 'Edit',
-        'detail.analytics': 'Analytics',
-        'detail.kanban_board': 'Pipeline',
-        'detail.close_vacancy': 'Close',
-        'detail.reopen_vacancy': 'Reopen',
-        'detail.save': 'Save',
-        'detail.saved': 'Saved',
-        'detail.apply': 'Apply Now',
-        'detail.applied': 'Applied',
-        'detail.closedBadge': 'Closed',
-        'detail.closesToday': 'Closes today',
-        'detail.skills': 'Skills Required',
-        'detail.description': 'Description',
-        'detail.about': 'About',
-        'detail.postedBy': 'Posted by',
-        'detail.keyDetails': 'Role details',
-        'detail.views': opts ? `${String(opts.count ?? 0)} views` : '0 views',
-        'detail.matchPercentage': opts ? `${String(opts.percentage ?? 0)}% match` : '0% match',
-        'detail.closesIn': opts ? `Closes in ${String(opts.count ?? 0)} days` : 'Closes in 0 days',
-        'detail.timeCredits': opts ? `${String(opts.count ?? 0)} time credits` : '0 time credits',
-        'detail.salaryAnnual': 'year',
-        'detail.salaryMonthly': 'month',
-        'detail.salaryHourly': 'hour',
-        'detail.saveError': 'Could not update saved state.',
-        'owner.applicationsTitle': 'Applications',
-        'owner.toolsTitle': 'Owner tools',
-        'owner.hasApplicants': opts ? `${String(opts.count ?? 0)} people have applied.` : '0 people have applied.',
-        'owner.noApplicants': 'No applicants yet.',
-        'owner.openToolError': 'Could not open tool.',
-        'owner.statusUpdateError': 'Could not update status.',
-        'owner.status.open': 'Open',
-        'owner.status.closed': 'Closed',
-        'owner.status.filled': 'Filled',
-        'owner.status.draft': 'Draft',
-        'owner.applicationsSubtitle': 'Review candidates.',
-        'owner.applicationsCount': opts ? `${String(opts.count ?? 0)} applications` : '0 applications',
-        'owner.noApplications': 'No applications yet',
-        'owner.noApplicationsHint': 'Applications will appear here.',
-        'owner.unknownApplicant': 'Applicant',
-        'owner.appliedOn': opts ? `Applied ${String(opts.date ?? '')}` : 'Applied',
-        'owner.markReviewed': 'Reviewed',
-        'owner.shortlist': 'Shortlist',
-        'owner.reject': 'Reject',
-        'owner.moveToInterview': 'Interview',
-        'owner.updateError': 'Could not update application.',
-        'apply.title': opts ? `Apply: ${String(opts.jobTitle ?? '')}` : 'Apply',
-        'apply.success': 'Application Sent!',
-        'apply.successMessage': 'The employer will be in touch.',
-        'apply.messageLabel': 'Cover Message',
-        'apply.cvLabel': 'CV or résumé',
-        'apply.cvNone': 'No CV attached. Applications sent from this app include only your message unless you add one.',
-        'apply.cvSavedNotice': `You have ${String(opts?.name ?? '')} saved to your jobs profile. It is not attached for you.`,
-        'apply.cvProfileLoading': 'Checking your saved jobs profile…',
-        'apply.cvProfileError': 'We could not check your saved CV or cover letter.',
-        'apply.cvAttach': 'Attach a CV',
-        'apply.cvReplace': 'Choose a different file',
-        'apply.cvRemove': 'Remove',
-        'apply.cvTooLarge': `That file is larger than ${String(opts?.maxMb ?? '')} MB.`,
-        'apply.cvUnsupported': 'Attach a PDF or a Word document (.pdf, .doc or .docx).',
-        'apply.messagePlaceholder': 'Why are you a great fit?',
-        'apply.submit': 'Submit Application',
-        'apply.error': 'Application failed.',
-        'apply.noAnswerFromServer': 'We did not get a reply in time. Your application may already have been sent.',
-        'card.applications': opts ? `${String(opts.count ?? 0)} applications` : '0 applications',
-        'card.remote': 'Remote',
-        'applications.status.pending': 'Pending',
-        'applications.status.reviewed': 'Reviewed',
-        'applications.status.shortlisted': 'Shortlisted',
-        'applications.status.interview': 'Interview',
-        'applications.status.rejected': 'Rejected',
-        'filters.type.paid': 'Paid',
-        'filters.type.volunteer': 'Volunteer',
-        'filters.type.timebank': 'Timebank',
-        'filters.commitment.full_time': 'Full Time',
-        'filters.commitment.part_time': 'Part Time',
-        'filters.commitment.flexible': 'Flexible',
-        'filters.commitment.one_off': 'One-off',
-        'saved_profile.use': 'Use Saved Cover Letter',
-        'common:errors.alertTitle': 'Error',
-        'common:back': 'Back',
-        'common:close': 'Close',
-        'common:buttons.retry': 'Retry',
-      };
-      return map[key] ?? key;
-    },
-    i18n: { language: 'en' },
-  }),
+jest.mock('@/lib/marketplace/useRefreshOnReturn', () => ({
+  useRefreshOnReturn: (refresh: () => void) => { mockReturnToPage = refresh; },
 }));
-
 jest.mock('@/lib/hooks/useTenant', () => ({
   usePrimaryColor: () => '#6366f1',
-  useTenant: () => ({ tenant: { slug: 'hour-timebank' } }),
+  useTenant: () => ({
+    tenant: { slug: 'hour-timebank', currency: 'GBP', job_config: mockJobConfig },
+    hasFeature: () => mockMessagingOn, hasModule: () => true,
+  }),
 }));
-
-let mockCurrentUserId = 3;
-
 jest.mock('@/lib/hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: mockCurrentUserId, name: 'Current User' } }),
 }));
-
-jest.mock('@/lib/hooks/useTheme', () => ({
-  useTheme: () => ({
-    bg: '#ffffff',
-    surface: '#f8f9fa',
-    text: '#000000',
-    textSecondary: '#666666',
-    textMuted: '#999999',
-    border: '#dddddd',
-    borderSubtle: '#eeeeee',
-    error: '#e53e3e',
-    errorBg: '#fff5f5',
-    success: '#22c55e',
-    warning: '#f59e0b',
-  }),
-}));
-
-const mockUseApi = jest.fn();
-jest.mock('@/lib/hooks/useApi', () => ({
-  useApi: (...args: unknown[]) => mockUseApi(...args),
-}));
-
+jest.mock('@/lib/hooks/useApi', () => ({ useApi: (...args: unknown[]) => mockUseApi(...args) }));
 jest.mock('@/lib/api/jobs', () => ({
   getJobDetail: jest.fn(),
-  getJobApplications: jest.fn(),
   applyToJob: jest.fn().mockResolvedValue(undefined),
-  updateJobApplication: jest.fn().mockResolvedValue({ data: { message: 'Updated' } }),
   updateJobStatus: jest.fn().mockResolvedValue({ data: { id: 1 } }),
+  renewJob: jest.fn().mockResolvedValue({ data: { id: 1 } }),
+  deleteJob: jest.fn().mockResolvedValue(undefined),
   saveJob: jest.fn().mockResolvedValue(undefined),
   unsaveJob: jest.fn().mockResolvedValue(undefined),
   getSavedProfile: jest.fn().mockResolvedValue(null),
 }));
-
-jest.mock('expo-haptics', () => ({
-  impactAsync: jest.fn().mockResolvedValue(undefined),
-  ImpactFeedbackStyle: { Light: 'light' },
-}));
-
 jest.mock('@/lib/haptics', () => ({
   impactAsync: jest.fn().mockResolvedValue(undefined),
   notificationAsync: jest.fn().mockResolvedValue(undefined),
   ImpactFeedbackStyle: { Light: 'light' },
   NotificationFeedbackType: { Success: 'success', Error: 'error' },
 }));
-
-jest.mock('@expo/vector-icons', () => ({ Ionicons: 'View' }));
 jest.mock('@/components/ui/Avatar', () => 'View');
-jest.mock('@/components/ui/LoadingSpinner', () => () => null);
+jest.mock('@/components/ui/LoadingSpinner', () => {
+  const { View } = require('react-native');
+  return () => <View testID="loading" />;
+});
+jest.mock('@/components/ContentTranslation', () => () => null);
 jest.mock('@/components/ui/BottomSheet', () => ({
   __esModule: true,
-  // The apply button lives in the sheet's sticky `footer`, so the mock must render it too.
+  // The send button lives in the sheet's sticky `footer`, so the mock must render it too.
   default: ({ visible, title, children, footer, onClose }: { visible: boolean; title?: string; children: React.ReactNode; footer?: React.ReactNode; onClose: () => void }) => {
     const { Text, View, Pressable } = require('react-native');
     return visible ? <View><Pressable testID="job-sheet-close" onPress={onClose} />{title ? <Text>{title}</Text> : null}{children}{footer}</View> : null;
   },
 }));
-
-const mockShowToast = jest.fn();
-const mockPickCvFile = jest.fn();
+jest.mock('@/components/ui/ConfirmDialog', () => {
+  const { Pressable, Text, View } = require('react-native');
+  return ({ visible, title, message, confirmLabel, confirmTestID, onConfirm, onClose }: Record<string, never>) => (visible ? (
+    <View testID="question">
+      <Text>{title}</Text>
+      <Text>{message}</Text>
+      <Pressable testID={confirmTestID} onPress={onConfirm}><Text>{`Yes: ${String(confirmLabel)}`}</Text></Pressable>
+      <Pressable testID="question-no" onPress={onClose}><Text>No</Text></Pressable>
+    </View>
+  ) : null);
+});
 jest.mock('@/lib/media/pickCvFile', () => ({
   CV_MAX_MB: 5,
   pickCvFile: (...args: unknown[]) => mockPickCvFile(...args),
@@ -198,9 +91,7 @@ jest.mock('@/components/ui/AppToast', () => {
   const hide = jest.fn();
   return { useAppToast: () => ({ show: mockShowToast, hide, isToastVisible: false }) };
 });
-
-// --- Tests ---
-
+jest.mock('@/components/ui/useOpenExternalUrl', () => ({ useOpenExternalUrl: () => mockOpenExternal }));
 // A 3-button Android nav bar: the raw safe-area hook reports 0 inside modal routes,
 // so the root-recorded value is what the screen must honour.
 jest.mock('@/lib/ui/rootInsets', () => ({
@@ -209,354 +100,403 @@ jest.mock('@/lib/ui/rootInsets', () => ({
   setRootBottomInset: jest.fn(),
 }));
 
-import { StyleSheet } from 'react-native';
 import JobDetailScreen from './job-detail';
 import { ApiResponseError } from '@/lib/api/client';
 import { router } from 'expo-router';
-import { applyToJob, getJobApplications, getJobDetail, getSavedProfile, updateJobApplication, updateJobStatus } from '@/lib/api/jobs';
+import { applyToJob, deleteJob, getJobDetail, getSavedProfile, renewJob, saveJob, updateJobStatus, type JobVacancy } from '@/lib/api/jobs';
 
-const mockJob = {
-  id: 1,
-  title: 'Community Coordinator',
-  description: 'Lead and coordinate community activities across the region.',
-  location: 'Dublin',
-  is_remote: false,
-  type: 'paid' as const,
-  commitment: 'full_time' as const,
-  category: 'Community',
-  skills_required: ['Communication', 'Leadership'],
-  hours_per_week: 40,
-  time_credits: null,
-  salary_min: 30000,
-  salary_max: 40000,
-  salary_currency: '€',
-  salary_type: 'annual' as const,
-  salary_negotiable: false,
-  deadline: null,
-  status: 'open' as const,
-  views_count: 50,
-  applications_count: 3,
-  is_featured: false,
-  created_at: '2026-03-01T00:00:00Z',
-  creator: { id: 2, name: 'Hour Timebank', avatar_url: null },
-  organization: { id: 3, name: 'Dublin Community Hub', logo_url: null },
-  is_saved: false,
-  has_applied: false,
-  match_percentage: null,
+/** Copied from the server's answer to GET /v2/jobs/{id}. */
+const mockJob: JobVacancy = {
+  id: 1, user_id: 2, title: 'Community coordinator', description: 'Lead and coordinate community activities across the region.',
+  tagline: 'A friendly team', video_url: 'https://example.org/video', company_size: '11-50', benefits: ['Bike to work', 'Free lunch'],
+  location: 'Cork', is_remote: false, type: 'paid', commitment: 'full_time', category: 'Community',
+  skills_required: 'Communication, Leadership', skills: ['Communication', 'Leadership'], hours_per_week: 37.5, time_credits: null,
+  salary_min: 30000, salary_max: 40000, salary_currency: null, salary_type: 'annual', salary_negotiable: true,
+  contact_email: 'jobs@example.org', contact_phone: '+1 555 123 4567', blind_hiring: false,
+  deadline: '2999-01-15T00:00:00.000000Z', accepting_applications: true, applications_close_at: '2999-01-16T00:00:00+00:00',
+  application_availability_checked_at: '2026-12-27T18:02:11+00:00', status: 'open', moderation_status: null, moderation_notes: null,
+  views_count: 50, applications_count: 3, is_featured: false, created_at: '2026-12-20T18:02:11.000000Z', renewal_count: 0,
+  creator: { id: 2, name: 'Ann', avatar_url: null }, organization: null, is_saved: false, has_applied: false,
+  application_id: null, application_status: null, can_manage: false,
 };
 
+const refresh = jest.fn();
+const answer = (extra: Partial<JobVacancy> = {}, state: object = {}) => {
+  mockUseApi.mockReturnValue({ data: { data: { ...mockJob, ...extra } }, isLoading: false, error: null, errorStatus: null, refresh, ...state });
+};
+const show = (extra: Partial<JobVacancy> = {}, state: object = {}) => {
+  answer(extra, state);
+  return render(<JobDetailScreen />);
+};
+/** The person who posted it, or somebody else who may manage it. */
+const showOwn = (extra: Partial<JobVacancy> = {}) => {
+  mockCurrentUserId = 2;
+  return show({ can_manage: true, ...extra });
+};
+const APPLICATIONS = { pathname: '/(modals)/jobs', params: { view: 'my-applications' } };
+
+beforeAll(() => { i18n.addResourceBundle('en', 'jobs', enJobs, true, true); });
 beforeEach(() => {
+  jest.clearAllMocks();
   mockJobId = '1';
   mockCurrentUserId = 3;
-  mockUseApi.mockReturnValue({ data: null, isLoading: false, error: null, refresh: jest.fn() });
-  jest.clearAllMocks();
+  mockJobConfig = {};
+  mockMessagingOn = true;
+  mockReturnToPage = undefined;
 });
 
-describe('JobDetailScreen', () => {
-  it('renders without crashing when data is loaded', () => {
-    mockUseApi.mockReturnValue({
-      data: { data: mockJob },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { toJSON } = render(<JobDetailScreen />);
-    expect(toJSON()).toBeTruthy();
+describe('what the page says', () => {
+  it('says everything the server sends about the job, each thing once', () => {
+    const screen = show();
+    for (const text of [
+      'Community coordinator', 'A friendly team', '£30,000 to £40,000 a year, negotiable', 'Paid · Full time', 'Cork', '37.5 hours a week',
+      'Closes 15 Jan 2999', 'Lead and coordinate community activities across the region.', 'Communication', 'Bike to work', 'Free lunch',
+      'Community', '11-50 people work there', 'Posted 20 Dec 2026', 'jobs@example.org', '+1 555 123 4567', 'Watch the video', 'Ann',
+    ]) expect(screen.getAllByText(text)).toHaveLength(1);
   });
 
-  // Same fault as the member profile (owner report, 2026-09-05): an absolutely
-  // positioned action bar gets none of the SafeAreaView's padding, and inside a
+  it('leaves out what was not given', () => {
+    const screen = show({
+      tagline: null, video_url: null, company_size: null, benefits: [], location: null, hours_per_week: null, salary_min: null, salary_max: null,
+      salary_negotiable: false, contact_email: null, contact_phone: null, deadline: null, applications_close_at: null, category: null, skills: [], skills_required: null,
+    });
+    for (const text of [/hours a week/, /Closes/, /£/, /people work there/, 'Benefits', 'Skills needed', 'Contact', 'Watch the video']) {
+      expect(screen.queryByText(text)).toBeNull();
+    }
+  });
+
+  it('says Remote instead of a place, and pays a timebank job in time credits', () => {
+    const screen = show({ is_remote: true, type: 'timebank', time_credits: 3 });
+    expect(screen.getByText('Remote')).toBeTruthy();
+    expect(screen.queryByText('Cork')).toBeNull();
+    expect(screen.getByText('3 time credits')).toBeTruthy();
+    expect(screen.queryByText(/£/)).toBeNull();
+  });
+
+  it('opens the phone, the email and the video', () => {
+    const screen = show();
+    fireEvent.press(screen.getByLabelText('Email jobs@example.org'));
+    expect(mockOpenExternal).toHaveBeenLastCalledWith('mailto:jobs@example.org', { allowSchemes: ['mailto:'] });
+    fireEvent.press(screen.getByLabelText('Call +1 555 123 4567'));
+    expect(mockOpenExternal).toHaveBeenLastCalledWith('tel:+15551234567', { allowSchemes: ['tel:'] });
+    fireEvent.press(screen.getByText('Watch the video'));
+    expect(mockOpenExternal).toHaveBeenLastCalledWith('https://example.org/video');
+  });
+
+  it('does not tell a member how often the job was looked at or how many applied', () => {
+    const screen = show();
+    expect(screen.queryByText(/50 views/)).toBeNull();
+    expect(screen.queryByText(/applicant/i)).toBeNull();
+  });
+
+  it('opens the profile of whoever posted it, and names the organisation beside them', () => {
+    const screen = show({ organization: { id: 8, name: 'Green Fingers', logo_url: null } });
+    expect(screen.getByText('Green Fingers')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('job-posted-by'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/member-profile', params: { id: '2' } });
+  });
+
+  it('writes to whoever posted it, with the job attached', () => {
+    const screen = show();
+    fireEvent.press(screen.getByLabelText('Message Ann about this job'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/thread', params: { recipientId: '2', context_type: 'job', context_id: '1' } });
+  });
+
+  it('offers no message where messaging is off', () => {
+    mockMessagingOn = false;
+    expect(show().queryByTestId('job-message')).toBeNull();
+  });
+
+  it('saves the job from the top of the page', async () => {
+    const screen = show();
+    await act(async () => { fireEvent.press(screen.getByLabelText('Save')); });
+    expect(saveJob).toHaveBeenCalledWith(1);
+    expect(screen.getByLabelText('Saved').props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
+  });
+
+  it('offers no Save where the community has no list of saved jobs', () => {
+    mockJobConfig = { 'jobs.tab_saved': false };
+    expect(show().queryByTestId('job-save')).toBeNull();
+  });
+
+  // An absolutely positioned bar gets none of the SafeAreaView's padding, and inside a
   // modal route that padding is 0 on Android anyway.
   it('keeps the action bar clear of the Android navigation bar', () => {
-    mockUseApi.mockReturnValue({
-      data: { data: mockJob },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { getByTestId } = render(<JobDetailScreen />);
-
-    const footer = StyleSheet.flatten(getByTestId('job-detail-footer').props.style);
+    const footer = StyleSheet.flatten(show().getByTestId('job-detail-footer').props.style);
     expect(footer.paddingBottom).toBe(48 + 12);
+    expect(footer.position).not.toBe('absolute');
+  });
+});
+
+describe('loading and refusals', () => {
+  it('keeps the job on the page while it is asked for again', () => {
+    const screen = show({}, { isLoading: true });
+    expect(screen.getByText('Community coordinator')).toBeTruthy();
+    expect(screen.queryByTestId('loading')).toBeNull();
   });
 
-  it('renders the job title', () => {
-    mockUseApi.mockReturnValue({
-      data: { data: mockJob },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { getByText } = render(<JobDetailScreen />);
-    expect(getByText('Community Coordinator')).toBeTruthy();
+  it('waits the first time', () => {
+    mockUseApi.mockReturnValue({ data: null, isLoading: true, error: null, errorStatus: null, refresh });
+    expect(render(<JobDetailScreen />).getByTestId('loading')).toBeTruthy();
   });
 
-  it('renders the organisation name', () => {
-    mockUseApi.mockReturnValue({
-      data: { data: mockJob },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { getByText } = render(<JobDetailScreen />);
-    expect(getByText('Dublin Community Hub')).toBeTruthy();
-  });
-
-  it('renders the Apply Now button for open jobs', () => {
-    mockUseApi.mockReturnValue({
-      data: { data: mockJob },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { getByText } = render(<JobDetailScreen />);
-    expect(getByText('Apply Now')).toBeTruthy();
-  });
-
-  it('prevents opening an application when the server marks an open vacancy expired', () => {
-    mockUseApi.mockReturnValue({ data: { data: { ...mockJob, status: 'open', accepting_applications: false } }, isLoading: false, error: null, refresh: jest.fn() });
+  it.each([403, 404])('says why a job may be gone, with two ways on (%s)', (errorStatus) => {
+    mockUseApi.mockReturnValue({ data: null, isLoading: false, error: 'Not found', errorStatus, refresh });
     const screen = render(<JobDetailScreen />);
-    fireEvent.press(screen.getByText('Apply Now'));
-    expect(screen.queryByTestId('job-sheet-close')).toBeNull();
-    expect(applyToJob).not.toHaveBeenCalled();
+    expect(screen.getByTestId('job-detail-refused')).toBeTruthy();
+    expect(screen.getByText('It may have closed, been filled or been taken down.')).toBeTruthy();
+    expect(screen.queryByText('Retry')).toBeNull();
+    fireEvent.press(screen.getByText('Browse jobs'));
+    expect(router.replace).toHaveBeenLastCalledWith('/(modals)/jobs');
+    fireEvent.press(screen.getByText('My applications'));
+    expect(router.replace).toHaveBeenLastCalledWith(APPLICATIONS);
+  });
+
+  it('says the same for a link that names no job, and asks the server nothing', () => {
+    mockJobId = 'talent-search';
+    mockUseApi.mockReturnValue({ data: null, isLoading: false, error: null, errorStatus: null, refresh });
+    expect(render(<JobDetailScreen />).getByTestId('job-detail-refused')).toBeTruthy();
+    expect(mockUseApi.mock.calls[0]?.[2]).toEqual(expect.objectContaining({ enabled: false }));
+  });
+
+  it('offers another try when it could not be loaded', () => {
+    mockUseApi.mockReturnValue({ data: null, isLoading: false, error: 'Offline', errorStatus: 0, refresh });
+    const screen = render(<JobDetailScreen />);
+    expect(screen.getByTestId('job-detail-error')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: /try again|retry/i }));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the member\'s own application', () => {
+  it('says they applied and how it stands, and leads to it', () => {
+    const screen = show({ has_applied: true, application_id: 91, application_status: 'shortlisted' });
+    expect(screen.getByText('Applied')).toBeTruthy();
+    expect(screen.getByText('Shortlisted')).toBeTruthy();
+    expect(screen.queryByText('Apply')).toBeNull();
+    fireEvent.press(screen.getByText('See your application'));
+    expect(router.push).toHaveBeenCalledWith(APPLICATIONS);
+    mockReturnToPage?.();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not say Applied after they withdrew, and does not let them apply again', () => {
+    const screen = show({ has_applied: true, application_id: 91, application_status: 'withdrawn' });
+    expect(screen.getByText('You withdrew your application')).toBeTruthy();
+    expect(screen.queryByText('Applied')).toBeNull();
+    expect(screen.queryByText('Apply')).toBeNull();
+    expect(screen.getByText('See your application')).toBeTruthy();
+  });
+
+  it('still shows it on a job that has been filled', () => {
+    const screen = show({ status: 'filled', accepting_applications: false, has_applied: true, application_id: 91, application_status: 'accepted' });
+    expect(screen.getByText('Accepted')).toBeTruthy();
+    expect(screen.getByText('See your application')).toBeTruthy();
+  });
+
+  it('does not ask again after coming back from a page that changes nothing', () => {
+    const screen = show();
+    fireEvent.press(screen.getByTestId('job-posted-by'));
+    mockReturnToPage?.();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('a job nobody can apply for', () => {
+  it.each([
+    [{ status: 'open', accepting_applications: false }, 'Applications have closed'],
+    [{ status: 'closed', accepting_applications: false }, 'Applications have closed'],
+    [{ status: 'filled', accepting_applications: false }, 'This job has been filled'],
+  ] as const)('says so and offers other jobs instead of a dead button: %j', (extra, words) => {
+    const screen = show(extra);
+    expect(screen.getByText(words)).toBeTruthy();
+    expect(screen.queryByText('Apply')).toBeNull();
+    fireEvent.press(screen.getByText('Browse other jobs'));
+    expect(router.push).toHaveBeenCalledWith('/(modals)/jobs');
   });
 
   it('closes an application window at the server-authoritative instant while the sheet is open', async () => {
     jest.useFakeTimers();
     try {
       jest.setSystemTime(new Date('2035-04-20T03:00:00-07:00'));
-      mockUseApi.mockReturnValue({
-        data: {
-          data: {
-            ...mockJob,
-            accepting_applications: true,
-            application_availability_checked_at: '2026-09-15T11:59:55+00:00',
-            applications_close_at: '2026-09-15T12:00:00+00:00',
-          },
-        },
-        isLoading: false,
-        error: null,
-        refresh: jest.fn(),
+      const screen = show({
+        application_availability_checked_at: '2026-09-15T11:59:55+00:00',
+        applications_close_at: '2026-09-15T12:00:00+00:00',
       });
-
-      const screen = render(<JobDetailScreen />);
-      fireEvent.press(screen.getByText('Apply Now'));
-      fireEvent.changeText(screen.getByLabelText('Cover Message'), 'Please consider my application.');
-
-      await act(async () => {
-        jest.advanceTimersByTime(5_001);
-      });
-
-      expect(screen.getAllByText('Closed').length).toBeGreaterThan(0);
-      fireEvent.press(screen.getByText('Submit Application'));
+      fireEvent.press(screen.getByText('Apply'));
+      fireEvent.changeText(screen.getByLabelText(COVER), 'Please consider my application.');
+      await act(async () => { jest.advanceTimersByTime(5_001); });
+      expect(screen.getAllByText('Applications have closed').length).toBeGreaterThan(0);
+      fireEvent.press(screen.getByText('Send application'));
       expect(applyToJob).not.toHaveBeenCalled();
       expect(screen.getByDisplayValue('Please consider my application.')).toBeTruthy();
     } finally {
       jest.useRealTimers();
     }
   });
+});
 
-  it('opens the edit route for the job owner', () => {
-    mockCurrentUserId = 2;
-    mockUseApi.mockReturnValue({
-      data: { data: mockJob },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { getAllByText, queryByText } = render(<JobDetailScreen />);
-    expect(queryByText('Apply Now')).toBeNull();
-    fireEvent.press(getAllByText('Edit')[0]);
-
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/edit-job', params: { id: '1' } });
+describe('the owner', () => {
+  it('has the applicants and Edit in the bar, each once, and nothing to apply for or save', () => {
+    const screen = showOwn();
+    fireEvent.press(screen.getByText('Applicants (3)'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/job-pipeline', params: { id: '1' } });
+    fireEvent.press(screen.getByText('Edit'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/edit-job', params: { id: '1' } });
+    for (const text of ['Apply', 'Reject', 'Shortlist', 'Interview']) expect(screen.queryByText(text)).toBeNull();
+    expect(screen.queryByTestId('job-save')).toBeNull();
+    expect(screen.queryByTestId('job-message')).toBeNull();
+    // Edited, or an applicant answered: the page asks again.
+    mockReturnToPage?.();
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('opens the native analytics route for the job owner', () => {
-    mockCurrentUserId = 2;
-    mockUseApi.mockReturnValue({
-      data: { data: mockJob },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { getByText } = render(<JobDetailScreen />);
-    fireEvent.press(getByText('Analytics'));
-
+  it('opens the figures, and says how often it was looked at', () => {
+    const screen = showOwn();
+    expect(screen.getByText('50 views')).toBeTruthy();
+    fireEvent.press(screen.getByText('Figures'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/job-analytics', params: { id: '1' } });
   });
 
-  it('opens the native pipeline route for the job owner', () => {
-    mockCurrentUserId = 2;
-    mockUseApi.mockReturnValue({
-      data: { data: mockJob },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { getByText } = render(<JobDetailScreen />);
-    fireEvent.press(getByText('Pipeline'));
-
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/(modals)/job-pipeline', params: { id: '1' } });
+  it('has no door to a page the community switched off', () => {
+    mockJobConfig = { 'jobs.page_kanban': false, 'jobs.page_analytics': false };
+    const screen = showOwn();
+    expect(screen.queryByText(/Applicants/)).toBeNull();
+    expect(screen.queryByText('Figures')).toBeNull();
+    expect(screen.getByText('Edit')).toBeTruthy();
   });
 
-  it('renders owner applications and updates candidate status', async () => {
-    mockCurrentUserId = 2;
-    mockUseApi
-      .mockReturnValueOnce({
-        data: { data: mockJob },
-        isLoading: false,
-        error: null,
-        refresh: jest.fn(),
-      })
-      .mockReturnValueOnce({
-        data: {
-          data: [{
-            id: 44,
-            vacancy_id: 1,
-            applicant: { id: 9, name: 'Ava Candidate', avatar_url: null, email: 'ava@example.org' },
-            message: 'I would love to help.',
-            status: 'pending',
-            created_at: '2026-03-11T00:00:00Z',
-          }],
-        },
-        isLoading: false,
-        error: null,
-        refresh: jest.fn(),
-      });
-
-    const { getByText } = render(<JobDetailScreen />);
-
-    expect(getByText('Applications')).toBeTruthy();
-    expect(getByText('Ava Candidate')).toBeTruthy();
+  it.each([
+    ['close', 'Close', () => expect(updateJobStatus).toHaveBeenCalledWith(1, 'closed')],
+    ['fill', 'Mark as filled', () => expect(updateJobStatus).toHaveBeenCalledWith(1, 'filled')],
+  ])('asks before %s, and does it once', async (key, label, wasSent) => {
+    const screen = showOwn();
+    fireEvent.press(screen.getByText(label));
+    expect(updateJobStatus).not.toHaveBeenCalled();
     await act(async () => {
-      fireEvent.press(getByText('Shortlist'));
-      fireEvent.press(getByText('Reject'));
+      fireEvent.press(screen.getByTestId(`job-confirm-${key}`));
+      fireEvent.press(screen.getByTestId(`job-confirm-${key}`));
     });
-
-    await waitFor(() => {
-      expect(updateJobApplication).toHaveBeenCalledWith(44, { status: 'shortlisted', expected_status: 'pending' });
-    });
-    expect(updateJobApplication).toHaveBeenCalledTimes(1);
+    wasSent();
+    expect(updateJobStatus).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('accepts an owner decision after response loss only when the application readback proves it', async () => {
-    mockCurrentUserId = 2;
-    const refreshApplications = jest.fn();
-    mockUseApi
-      .mockReturnValueOnce({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({
-        data: { data: [{ id: 44, vacancy_id: 1, applicant: { id: 9, name: 'Ava Candidate' }, status: 'pending', created_at: '2026-03-11T00:00:00Z' }] },
-        isLoading: false,
-        error: null,
-        refresh: refreshApplications,
-      });
-    (updateJobApplication as jest.Mock).mockRejectedValueOnce(new ApiResponseError(0, 'Response lost'));
-    (getJobApplications as jest.Mock).mockResolvedValueOnce({
-      data: [{ id: 44, vacancy_id: 1, applicant: { id: 9, name: 'Ava Candidate' }, status: 'shortlisted', stage: 'shortlisted', created_at: '2026-03-11T00:00:00Z' }],
-    });
-    const screen = render(<JobDetailScreen />);
-
-    await act(async () => { fireEvent.press(screen.getByText('Shortlist')); });
-
-    expect(getJobApplications).toHaveBeenCalledWith(1);
-    expect(refreshApplications).toHaveBeenCalledTimes(1);
-    expect(mockShowToast).not.toHaveBeenCalled();
+  it('deletes only after a question, then leaves the page', async () => {
+    const screen = showOwn();
+    fireEvent.press(screen.getByText('Delete'));
+    expect(screen.getByText('The job and every application to it are deleted. This cannot be undone.')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('question-no'));
+    expect(deleteJob).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByText('Delete'));
+    await act(async () => { fireEvent.press(screen.getByTestId('job-confirm-delete')); });
+    expect(deleteJob).toHaveBeenCalledWith(1);
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/(modals)/jobs', params: { view: 'my-postings' } });
   });
 
-  it('refreshes the owner application list when another reviewer wins the decision', async () => {
-    mockCurrentUserId = 2;
-    const refreshApplications = jest.fn();
-    mockUseApi
-      .mockReturnValueOnce({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({
-        data: { data: [{ id: 44, vacancy_id: 1, applicant: { id: 9, name: 'Ava Candidate' }, status: 'pending', stage: 'applied', created_at: '2026-03-11T00:00:00Z' }] },
-        isLoading: false,
-        error: null,
-        refresh: refreshApplications,
-      });
-    (updateJobApplication as jest.Mock).mockRejectedValueOnce(
-      new ApiResponseError(409, 'This application changed while you were reviewing it.', undefined, 'DECISION_CONFLICT'),
-    );
-    const screen = render(<JobDetailScreen />);
-
-    await act(async () => { fireEvent.press(screen.getByText('Shortlist')); });
-
-    expect(updateJobApplication).toHaveBeenCalledWith(44, { status: 'shortlisted', expected_status: 'applied' });
-    expect(refreshApplications).toHaveBeenCalledTimes(1);
-    expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({
-      description: 'This application changed while you were reviewing it.',
-      variant: 'danger',
-    }));
+  it('renews an expired job for the days chosen, and passes on what the server says', async () => {
+    (renewJob as jest.Mock).mockResolvedValueOnce({ data: { id: 1, moderation_status: 'pending_review' }, meta: { notice: 'Your job is waiting for approval.' } });
+    const screen = showOwn({ deadline: '2026-01-15T00:00:00.000000Z', applications_close_at: '2026-01-16T00:00:00+00:00', accepting_applications: false });
+    expect(screen.getByText('Expired')).toBeTruthy();
+    expect(screen.queryByText('Reopen')).toBeNull();
+    fireEvent.press(screen.getByText('Renew'));
+    await act(async () => { fireEvent.press(screen.getByText('60 days')); });
+    expect(renewJob).toHaveBeenCalledWith(1, 60);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Sent for approval', description: 'Your job is waiting for approval.' }));
   });
 
-  it.each(['accepted', 'rejected', 'withdrawn'])('does not offer progression actions for a %s application', (status) => {
-    mockCurrentUserId = 2;
-    mockUseApi.mockReturnValueOnce({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() })
-      .mockReturnValueOnce({ data: { data: [{ id: 44, vacancy_id: 1, applicant: { id: 9, name: 'Ava Candidate' }, status, stage: status, created_at: '2026-03-11T00:00:00Z' }] }, isLoading: false, error: null, refresh: jest.fn() });
-    const screen = render(<JobDetailScreen />);
-    expect(screen.getByText('Ava Candidate')).toBeTruthy();
-    expect(screen.queryByText('Shortlist')).toBeNull();
-    expect(screen.queryByText('Reject')).toBeNull();
+  it('says why a change was refused, and shows the job as it is now', async () => {
+    (updateJobStatus as jest.Mock).mockRejectedValueOnce(new ApiResponseError(409, 'This job can no longer be reopened.'));
+    const screen = showOwn({ status: 'closed', accepting_applications: false });
+    await act(async () => { fireEvent.press(screen.getByText('Reopen')); });
+    expect(updateJobStatus).toHaveBeenCalledWith(1, 'open');
+    expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ description: 'This job can no longer be reopened.', variant: 'danger' }));
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('closes an open owner vacancy from owner tools', async () => {
-    mockCurrentUserId = 2;
-    const refresh = jest.fn();
-    mockUseApi
-      .mockReturnValueOnce({
-        data: { data: mockJob },
-        isLoading: false,
-        error: null,
-        refresh,
-      })
-      .mockReturnValueOnce({
-        data: { data: [] },
-        isLoading: false,
-        error: null,
-        refresh: jest.fn(),
-      });
-
-    const { getByText } = render(<JobDetailScreen />);
-    fireEvent.press(getByText('Close'));
-
-    await waitFor(() => {
-      expect(updateJobStatus).toHaveBeenCalledWith(1, 'closed');
-    });
-    expect(refresh).toHaveBeenCalled();
+  it('is told that a job waits for approval, not that it is closed', () => {
+    const screen = showOwn({ status: 'draft', moderation_status: 'pending_review', accepting_applications: false });
+    expect(screen.getByText('Waiting for approval')).toBeTruthy();
+    expect(screen.getByText("The community's team looks at it first. Other members cannot see it yet.")).toBeTruthy();
+    for (const text of ['Closed', 'Reopen', 'Publish', 'Renew']) expect(screen.queryByText(text)).toBeNull();
   });
 
-  it('renders the job description', () => {
-    mockUseApi.mockReturnValue({
-      data: { data: mockJob },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
-
-    const { getByText } = render(<JobDetailScreen />);
-    expect(getByText('Lead and coordinate community activities across the region.')).toBeTruthy();
+  it('is told why a job was refused, with no Reopen', () => {
+    const screen = showOwn({ status: 'closed', moderation_status: 'rejected', moderation_notes: 'No phone numbers, please.', accepting_applications: false });
+    expect(screen.getByText('Not approved')).toBeTruthy();
+    expect(screen.getByText('Reason: No phone numbers, please.')).toBeTruthy();
+    expect(screen.queryByText('Reopen')).toBeNull();
+    expect(screen.getByText('Edit')).toBeTruthy();
+    expect(screen.getByText('Delete')).toBeTruthy();
   });
 
-  it('renders loading state without crashing', () => {
-    mockUseApi.mockReturnValue({ data: null, isLoading: true, error: null, refresh: jest.fn() });
-
-    expect(() => render(<JobDetailScreen />)).not.toThrow();
+  it('cannot reopen a filled job, and can publish a draft', async () => {
+    const filled = showOwn({ status: 'filled', accepting_applications: false });
+    expect(filled.queryByText('Reopen')).toBeNull();
+    filled.unmount();
+    const draft = showOwn({ status: 'draft', accepting_applications: false });
+    await act(async () => { fireEvent.press(draft.getByText('Publish')); });
+    expect(updateJobStatus).toHaveBeenCalledWith(1, 'open');
   });
 
-  it('renders not found state when data is null after loading', () => {
-    mockUseApi.mockReturnValue({ data: null, isLoading: false, error: null, refresh: jest.fn() });
+  it.each([null, 'pending_review', 'rejected'] as const)('is offered nothing that needs other people to have seen the job (draft, %s)', (moderation_status) => {
+    const screen = showOwn({ status: 'draft', moderation_status, accepting_applications: false, views_count: 0, applications_count: 0 });
+    for (const text of ['Applicants (0)', 'Figures', '0 views']) expect(screen.queryByText(text)).toBeNull();
+    expect(screen.queryByLabelText('Share')).toBeNull();
+    expect(screen.getByText('Edit')).toBeTruthy();
+  });
 
-    const { getByText } = render(<JobDetailScreen />);
-    expect(getByText('Job not found.')).toBeTruthy();
-    expect(getByText('Browse jobs')).toBeTruthy();
+  it('keeps the applicants of a draft that was open before', () => {
+    const screen = showOwn({ status: 'draft', accepting_applications: false, views_count: 4, applications_count: 2 });
+    expect(screen.getByText('Applicants (2)')).toBeTruthy();
+    expect(screen.getByText('Figures')).toBeTruthy();
+  });
+});
+
+describe('somebody else who may manage the job', () => {
+  it('reaches the applicants and the figures, but not the owner\'s own buttons', () => {
+    const screen = show({ can_manage: true });
+    fireEvent.press(screen.getByText('Applicants (3)'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/(modals)/job-pipeline', params: { id: '1' } });
+    expect(screen.getByText('Figures')).toBeTruthy();
+    expect(screen.getByText('Apply')).toBeTruthy();
+    for (const text of ['Edit', 'Close', 'Mark as filled', 'Delete', 'Renew']) expect(screen.queryByText(text)).toBeNull();
+  });
+});
+
+const COVER = 'Cover message (optional)';
+
+describe('applying', () => {
+  it('sends an application without a message where the community does not ask for one', async () => {
+    const screen = show();
+    await act(async () => { fireEvent.press(screen.getByText('Apply')); });
+    await act(async () => { fireEvent.press(screen.getByText('Send application')); });
+    expect(applyToJob).toHaveBeenCalledWith(1, '', null);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    fireEvent.press(screen.getAllByText('See your application')[0]!);
+    expect(router.push).toHaveBeenCalledWith(APPLICATIONS);
+  });
+
+  it('asks for the message first where the community requires one', async () => {
+    mockJobConfig = { 'jobs.require_cover_message': true };
+    const screen = show();
+    await act(async () => { fireEvent.press(screen.getByText('Apply')); });
+    await act(async () => { fireEvent.press(screen.getByText('Send application')); });
+    expect(applyToJob).not.toHaveBeenCalled();
+    fireEvent.changeText(screen.getByLabelText('Cover message'), 'Hello');
+    await act(async () => { fireEvent.press(screen.getByText('Send application')); });
+    expect(applyToJob).toHaveBeenCalledWith(1, 'Hello', null);
+  });
+
+  it('asks for no CV where the community takes none, and does not look for a saved one it does not keep', async () => {
+    mockJobConfig = { 'jobs.enable_cv_upload': false, 'jobs.enable_saved_profiles': false };
+    const screen = show();
+    await act(async () => { fireEvent.press(screen.getByText('Apply')); });
+    expect(screen.queryByTestId('job-apply-attach-cv')).toBeNull();
+    expect(screen.queryByText('CV or résumé')).toBeNull();
+    expect(getSavedProfile).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(COVER)).toBeTruthy();
   });
 
   /**
@@ -567,21 +507,21 @@ describe('JobDetailScreen', () => {
    */
   it('says plainly that no CV is attached, and mentions a saved one by name', async () => {
     (getSavedProfile as jest.Mock).mockResolvedValueOnce({ cv_filename: 'aoife-cv.pdf' });
-    mockUseApi.mockReturnValue({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() });
+    answer();
 
     const { getByText } = render(<JobDetailScreen />);
-    fireEvent.press(getByText('Apply Now'));
+    fireEvent.press(getByText('Apply'));
     await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
 
-    expect(getByText('You have aoife-cv.pdf saved to your jobs profile. It is not attached for you.')).toBeTruthy();
+    expect(getByText(/You have aoife-cv.pdf saved to your jobs profile/)).toBeTruthy();
   });
 
   it('says no CV is attached when the member has none saved either', async () => {
     (getSavedProfile as jest.Mock).mockResolvedValueOnce(null);
-    mockUseApi.mockReturnValue({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() });
+    answer();
 
     const { getByText } = render(<JobDetailScreen />);
-    fireEvent.press(getByText('Apply Now'));
+    fireEvent.press(getByText('Apply'));
     await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
 
     expect(getByText('No CV attached. Applications sent from this app include only your message unless you add one.')).toBeTruthy();
@@ -590,10 +530,10 @@ describe('JobDetailScreen', () => {
   it('shows saved-profile loading instead of claiming there is no CV before the lookup finishes', async () => {
     let resolve!: (value: unknown) => void;
     (getSavedProfile as jest.Mock).mockImplementationOnce(() => new Promise(done => { resolve = done; }));
-    mockUseApi.mockReturnValue({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() });
+    answer();
 
     const screen = render(<JobDetailScreen />);
-    fireEvent.press(screen.getByText('Apply Now'));
+    fireEvent.press(screen.getByText('Apply'));
     expect(screen.getByText('Checking your saved jobs profile…')).toBeTruthy();
     expect(screen.queryByText('No CV attached. Applications sent from this app include only your message unless you add one.')).toBeNull();
 
@@ -605,126 +545,126 @@ describe('JobDetailScreen', () => {
     (getSavedProfile as jest.Mock)
       .mockRejectedValueOnce(new Error('Offline'))
       .mockResolvedValueOnce({ cv_filename: 'retry-cv.pdf' });
-    mockUseApi.mockReturnValue({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() });
+    answer();
 
     const screen = render(<JobDetailScreen />);
-    fireEvent.press(screen.getByText('Apply Now'));
-    await waitFor(() => expect(screen.getByText('We could not check your saved CV or cover letter.')).toBeTruthy());
+    fireEvent.press(screen.getByText('Apply'));
+    await waitFor(() => expect(screen.getByText(/We could not check your saved CV or cover letter/)).toBeTruthy());
     expect(screen.queryByText('No CV attached. Applications sent from this app include only your message unless you add one.')).toBeNull();
 
     fireEvent.press(screen.getByText('Retry'));
-    await waitFor(() => expect(screen.getByText('You have retry-cv.pdf saved to your jobs profile. It is not attached for you.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/You have retry-cv.pdf saved to your jobs profile/)).toBeTruthy());
     expect(getSavedProfile).toHaveBeenCalledTimes(2);
   });
 
   it('locks the submitted cover message until a rejected request restores editing', async () => {
-    mockUseApi.mockReturnValue({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() });
+    answer();
     let reject!: (error: Error) => void;
     (applyToJob as jest.Mock).mockImplementationOnce(() => new Promise((_, fail) => { reject = fail; }));
     const screen = render(<JobDetailScreen />);
-    fireEvent.press(screen.getByText('Apply Now'));
+    fireEvent.press(screen.getByText('Apply'));
     await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
-    fireEvent.changeText(screen.getByLabelText('Cover Message'), 'I would like to help.');
-    fireEvent.press(screen.getByText('Submit Application'));
-    expect(screen.getByLabelText('Cover Message').props.editable).toBe(false);
+    fireEvent.changeText(screen.getByLabelText(COVER), 'I would like to help.');
+    fireEvent.press(screen.getByText('Send application'));
+    expect(screen.getByLabelText(COVER).props.editable).toBe(false);
     await act(async () => { reject(new Error('Offline')); });
-    expect(screen.getByLabelText('Cover Message').props.editable).toBe(true);
-    expect(screen.getByLabelText('Cover Message').props.value).toBe('I would like to help.');
+    expect(screen.getByLabelText(COVER).props.editable).toBe(true);
+    expect(screen.getByLabelText(COVER).props.value).toBe('I would like to help.');
   });
 
   it('preserves the draft when a vacancy closes after the application sheet opens', async () => {
-    mockUseApi.mockReturnValue({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() });
+    answer();
     (applyToJob as jest.Mock).mockRejectedValueOnce(new ApiResponseError(400, 'This vacancy is no longer accepting applications.'));
     const screen = render(<JobDetailScreen />);
-    fireEvent.press(screen.getByText('Apply Now'));
+    fireEvent.press(screen.getByText('Apply'));
     await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
-    fireEvent.changeText(screen.getByLabelText('Cover Message'), 'My carefully written application.');
-    fireEvent.press(screen.getByText('Submit Application'));
+    fireEvent.changeText(screen.getByLabelText(COVER), 'My carefully written application.');
+    fireEvent.press(screen.getByText('Send application'));
     await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ description: 'This vacancy is no longer accepting applications.' })));
-    expect(screen.getByLabelText('Cover Message').props.value).toBe('My carefully written application.');
-    expect(screen.getByLabelText('Cover Message').props.editable).toBe(true);
+    expect(screen.getByLabelText(COVER).props.value).toBe('My carefully written application.');
+    expect(screen.getByLabelText(COVER).props.editable).toBe(true);
     fireEvent.press(screen.getByTestId('job-sheet-close'));
-    await act(async () => { fireEvent.press(screen.getByText('Apply Now')); });
-    expect(screen.getByLabelText('Cover Message').props.value).toBe('My carefully written application.');
+    await act(async () => { fireEvent.press(screen.getByText('Apply')); });
+    expect(screen.getByLabelText(COVER).props.value).toBe('My carefully written application.');
     expect(applyToJob).toHaveBeenCalledTimes(1);
   });
 
   it('waits for the CV picker before sending the application', async () => {
-    mockUseApi.mockReturnValue({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() });
+    answer();
     let resolve!: (result: unknown) => void;
     mockPickCvFile.mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
     const screen = render(<JobDetailScreen />);
-    fireEvent.press(screen.getByText('Apply Now'));
+    fireEvent.press(screen.getByText('Apply'));
     await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
-    fireEvent.changeText(screen.getByLabelText('Cover Message'), 'Please see my CV.');
+    fireEvent.changeText(screen.getByLabelText(COVER), 'Please see my CV.');
     fireEvent.press(screen.getByTestId('job-apply-attach-cv'));
-    fireEvent.press(screen.getByText('Submit Application'));
+    fireEvent.press(screen.getByText('Send application'));
     expect(applyToJob).not.toHaveBeenCalled();
     const file = { uri: 'file:///tmp/cv.pdf', name: 'cv.pdf', mimeType: 'application/pdf', size: 1024 };
     await act(async () => { resolve({ status: 'picked', file }); });
-    await act(async () => { fireEvent.press(screen.getByText('Submit Application')); });
+    await act(async () => { fireEvent.press(screen.getByText('Send application')); });
     expect(applyToJob).toHaveBeenCalledWith(1, 'Please see my CV.', file);
   });
 
   it('recovers from a rejected CV picker without losing the covering message', async () => {
-    mockUseApi.mockReturnValue({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() });
+    answer();
     mockPickCvFile.mockRejectedValueOnce(new Error('Picker unavailable'));
     const screen = render(<JobDetailScreen />);
-    fireEvent.press(screen.getByText('Apply Now'));
+    fireEvent.press(screen.getByText('Apply'));
     await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
-    fireEvent.changeText(screen.getByLabelText('Cover Message'), 'Please see my CV.');
+    fireEvent.changeText(screen.getByLabelText(COVER), 'Please see my CV.');
     await act(async () => { fireEvent.press(screen.getByTestId('job-apply-attach-cv')); });
     expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' }));
-    expect(screen.getByLabelText('Cover Message').props.value).toBe('Please see my CV.');
+    expect(screen.getByLabelText(COVER).props.value).toBe('Please see my CV.');
     const file = { uri: 'file:///tmp/retry.pdf', name: 'retry.pdf', mimeType: 'application/pdf', size: 1024 };
     mockPickCvFile.mockResolvedValueOnce({ status: 'picked', file });
     await act(async () => { fireEvent.press(screen.getByTestId('job-apply-attach-cv')); });
     expect(screen.getByText('retry.pdf')).toBeTruthy();
-    await act(async () => { fireEvent.press(screen.getByText('Submit Application')); });
+    await act(async () => { fireEvent.press(screen.getByText('Send application')); });
     expect(applyToJob).toHaveBeenCalledWith(1, 'Please see my CV.', file);
   });
 
   it('keeps the covering message when a failed application sheet is reopened', async () => {
-    mockUseApi.mockReturnValue({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() });
+    answer();
     (applyToJob as jest.Mock).mockRejectedValueOnce(new Error('Offline'));
     const screen = render(<JobDetailScreen />);
-    fireEvent.press(screen.getByText('Apply Now'));
+    fireEvent.press(screen.getByText('Apply'));
     await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
-    fireEvent.changeText(screen.getByLabelText('Cover Message'), 'My application draft.');
-    await act(async () => { fireEvent.press(screen.getByText('Submit Application')); });
+    fireEvent.changeText(screen.getByLabelText(COVER), 'My application draft.');
+    await act(async () => { fireEvent.press(screen.getByText('Send application')); });
     fireEvent.press(screen.getByTestId('job-sheet-close'));
-    await act(async () => { fireEvent.press(screen.getByText('Apply Now')); });
-    expect(screen.getByLabelText('Cover Message').props.value).toBe('My application draft.');
+    await act(async () => { fireEvent.press(screen.getByText('Apply')); });
+    expect(screen.getByLabelText(COVER).props.value).toBe('My application draft.');
   });
 
   it('does not carry an application draft into another job', async () => {
-    mockUseApi.mockReturnValue({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() });
+    answer();
     const screen = render(<JobDetailScreen />);
-    fireEvent.press(screen.getByText('Apply Now'));
+    fireEvent.press(screen.getByText('Apply'));
     await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
-    fireEvent.changeText(screen.getByLabelText('Cover Message'), 'Only for the first job.');
+    fireEvent.changeText(screen.getByLabelText(COVER), 'Only for the first job.');
     fireEvent.press(screen.getByTestId('job-sheet-close'));
     mockJobId = '2';
-    mockUseApi.mockReturnValue({ data: { data: { ...mockJob, id: 2 } }, isLoading: false, error: null, refresh: jest.fn() });
+    answer({ id: 2 });
     screen.rerender(<JobDetailScreen />);
-    await act(async () => { fireEvent.press(screen.getByText('Apply Now')); });
-    expect(screen.getByLabelText('Cover Message').props.value).toBe('');
+    await act(async () => { fireEvent.press(screen.getByText('Apply')); });
+    expect(screen.getByLabelText(COVER).props.value).toBe('');
   });
 
   it('does not apply an old submission response to the newly opened job', async () => {
-    mockUseApi.mockReturnValue({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() });
+    answer();
     let resolve!: () => void;
     (applyToJob as jest.Mock).mockImplementationOnce(() => new Promise<void>((done) => { resolve = done; }));
     const screen = render(<JobDetailScreen />);
-    fireEvent.press(screen.getByText('Apply Now'));
+    fireEvent.press(screen.getByText('Apply'));
     await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
-    fireEvent.changeText(screen.getByLabelText('Cover Message'), 'First job application.');
-    fireEvent.press(screen.getByText('Submit Application'));
+    fireEvent.changeText(screen.getByLabelText(COVER), 'First job application.');
+    fireEvent.press(screen.getByText('Send application'));
     mockJobId = '2';
-    mockUseApi.mockReturnValue({ data: { data: { ...mockJob, id: 2 } }, isLoading: false, error: null, refresh: jest.fn() });
+    answer({ id: 2 });
     screen.rerender(<JobDetailScreen />);
     await act(async () => { resolve(); });
-    expect(screen.getByText('Apply Now')).toBeTruthy();
+    expect(screen.getByText('Apply')).toBeTruthy();
     expect(screen.queryByTestId('job-sheet-close')).toBeNull();
     expect(applyToJob).toHaveBeenCalledTimes(1);
     expect(applyToJob).toHaveBeenCalledWith(1, 'First job application.', null);
@@ -735,17 +675,17 @@ describe('JobDetailScreen', () => {
       status: 'picked',
       file: { uri: 'file:///tmp/aoife-cv.pdf', name: 'aoife-cv.pdf', mimeType: 'application/pdf', size: 1024 },
     });
-    mockUseApi.mockReturnValue({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() });
+    answer();
 
     const { getByLabelText, getByText, getByTestId, findByTestId } = render(<JobDetailScreen />);
-    fireEvent.press(getByText('Apply Now'));
+    fireEvent.press(getByText('Apply'));
     await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
 
     fireEvent.press(getByTestId('job-apply-attach-cv'));
     expect(await findByTestId('job-apply-cv-attached')).toBeTruthy();
 
-    fireEvent.changeText(getByLabelText('Cover Message'), 'I would like to help.');
-    fireEvent.press(getByText('Submit Application'));
+    fireEvent.changeText(getByLabelText(COVER), 'I would like to help.');
+    fireEvent.press(getByText('Send application'));
 
     await waitFor(() => expect(applyToJob).toHaveBeenCalledWith(1, 'I would like to help.', expect.objectContaining({
       name: 'aoife-cv.pdf',
@@ -755,10 +695,10 @@ describe('JobDetailScreen', () => {
 
   it('refuses a file the API would refuse, before the member fills in a message', async () => {
     mockPickCvFile.mockResolvedValueOnce({ status: 'too_large', maxMb: 5 });
-    mockUseApi.mockReturnValue({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() });
+    answer();
 
     const { getByText, getByTestId, queryByTestId } = render(<JobDetailScreen />);
-    fireEvent.press(getByText('Apply Now'));
+    fireEvent.press(getByText('Apply'));
     await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
 
     fireEvent.press(getByTestId('job-apply-attach-cv'));
@@ -769,21 +709,16 @@ describe('JobDetailScreen', () => {
 
   it('uses the saved cover profile when submitting an application', async () => {
     (getSavedProfile as jest.Mock).mockResolvedValueOnce({ cover_text: 'I can support this role with community coordination experience.' });
-    mockUseApi.mockReturnValue({
-      data: { data: mockJob },
-      isLoading: false,
-      error: null,
-      refresh: jest.fn(),
-    });
+    answer();
 
     const { getByText } = render(<JobDetailScreen />);
 
-    fireEvent.press(getByText('Apply Now'));
+    fireEvent.press(getByText('Apply'));
 
     await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
 
-    fireEvent.press(getByText('Use Saved Cover Letter'));
-    fireEvent.press(getByText('Submit Application'));
+    fireEvent.press(getByText('Use my saved cover message'));
+    fireEvent.press(getByText('Send application'));
 
     await waitFor(() => {
       expect(applyToJob).toHaveBeenCalledWith(1, 'I can support this role with community coordination experience.', null);
@@ -804,21 +739,21 @@ describe('JobDetailScreen', () => {
       data: { ...mockJob, has_applied: true, application_id: 91, application_status: 'pending' },
     });
     (getSavedProfile as jest.Mock).mockResolvedValueOnce({ cover_text: 'Cover text.' });
-    mockUseApi.mockReturnValue({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() });
+    answer();
 
     const screen = render(<JobDetailScreen />);
-    fireEvent.press(screen.getByText('Apply Now'));
+    fireEvent.press(screen.getByText('Apply'));
     await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
-    fireEvent.press(screen.getByText('Use Saved Cover Letter'));
-    fireEvent.press(screen.getByText('Submit Application'));
+    fireEvent.press(screen.getByText('Use my saved cover message'));
+    fireEvent.press(screen.getByText('Send application'));
 
     await waitFor(() => expect(getJobDetail).toHaveBeenCalledWith(1));
-    expect(screen.getByText('Application Sent!')).toBeTruthy();
+    expect(screen.getByText('Application sent')).toBeTruthy();
     expect(mockShowToast).not.toHaveBeenCalledWith(expect.objectContaining({
       description: expect.stringContaining('may already have been sent'),
     }));
 
-    fireEvent.press(screen.getByText('Go back'));
+    fireEvent.press(screen.getByText('Close'));
     expect(screen.getByText('Applied')).toBeTruthy();
   });
 
@@ -826,13 +761,13 @@ describe('JobDetailScreen', () => {
     (applyToJob as jest.Mock).mockRejectedValueOnce(new ApiResponseError(0, 'timeout'));
     (getJobDetail as jest.Mock).mockRejectedValueOnce(new ApiResponseError(0, 'offline'));
     (getSavedProfile as jest.Mock).mockResolvedValueOnce({ cover_text: 'Cover text.' });
-    mockUseApi.mockReturnValue({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() });
+    answer();
 
     const { getByText } = render(<JobDetailScreen />);
-    fireEvent.press(getByText('Apply Now'));
+    fireEvent.press(getByText('Apply'));
     await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
-    fireEvent.press(getByText('Use Saved Cover Letter'));
-    fireEvent.press(getByText('Submit Application'));
+    fireEvent.press(getByText('Use my saved cover message'));
+    fireEvent.press(getByText('Send application'));
 
     await waitFor(() => {
       expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({
@@ -847,17 +782,17 @@ describe('JobDetailScreen', () => {
       new ApiResponseError(409, 'You have already applied to this vacancy'),
     );
     (getSavedProfile as jest.Mock).mockResolvedValueOnce({ cover_text: 'Cover text.' });
-    mockUseApi.mockReturnValue({ data: { data: mockJob }, isLoading: false, error: null, refresh: jest.fn() });
+    answer();
 
     const screen = render(<JobDetailScreen />);
-    fireEvent.press(screen.getByText('Apply Now'));
+    fireEvent.press(screen.getByText('Apply'));
     await waitFor(() => expect(getSavedProfile).toHaveBeenCalled());
-    fireEvent.press(screen.getByText('Use Saved Cover Letter'));
-    fireEvent.press(screen.getByText('Submit Application'));
+    fireEvent.press(screen.getByText('Use my saved cover message'));
+    fireEvent.press(screen.getByText('Send application'));
 
-    await waitFor(() => expect(screen.getByText('Application Sent!')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Application sent')).toBeTruthy());
     expect(mockShowToast).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByText('Go back'));
+    fireEvent.press(screen.getByText('Close'));
     expect(screen.getByText('Applied')).toBeTruthy();
   });
 });

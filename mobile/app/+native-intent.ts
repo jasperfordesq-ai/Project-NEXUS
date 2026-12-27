@@ -627,6 +627,8 @@ export function mapSystemPathToNativeRoute(rawPath: string | null): string | nul
       if (id === 'my-applications') {
         return appendParams('/(modals)/jobs', { ...params, view: 'my-applications' });
       }
+      // The website has job pages the phone does not (talent search, bias audit): the list, not a job of that name.
+      if (id && !/^\d+$/.test(id)) return appendParams('/(modals)/jobs', params);
       if (id && detail === 'analytics') return appendParams('/(modals)/job-analytics', { ...params, id });
       if (id && detail === 'edit') return appendParams('/(modals)/edit-job', { ...params, id });
       if (id && detail === 'kanban') return appendParams('/(modals)/job-pipeline', { ...params, id });

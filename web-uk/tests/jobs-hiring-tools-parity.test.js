@@ -10,8 +10,8 @@
  *
  * 1. Interviews: the vacancy owner schedules one (type, date and time, duration,
  *    location) through POST /v2/jobs/applications/{id}/interview, then moves the
- *    candidate to "interview" as React does. The time is sent with no offset,
- *    exactly like React's datetime-local value.
+ *    candidate to "interview" as React does. The time is typed on the community's
+ *    clock and sent with that clock's offset.
  * 2. Offers: the owner sends one (salary, currency, period, start date, message)
  *    through POST /v2/jobs/applications/{id}/offer, then moves the candidate to
  *    "offer".
@@ -73,6 +73,7 @@ function mount() {
     req.t = t;
     res.locals.urlFor = (v) => String(v || '/');
     Object.assign(res.locals, {
+      tenant: { settings: { timezone: 'Europe/Paris' } },
       serviceName: 'Project NEXUS', tenantName: 'Test', isAuthenticated: true, csrfToken: 'csrf',
       t, tc: createChoiceTranslator('en'), htmlLang: 'en', htmlDirection: 'ltr',
     });
@@ -220,7 +221,7 @@ describe('1. interviews', () => {
     expect(res.status).toBe(404);
   });
 
-  it('proposes the interview with no time-zone offset, then moves the candidate', async () => {
+  it('proposes the interview on the community\'s clock, then moves the candidate', async () => {
     const res = await request(app)
       .post('/jobs/31/applications/501/interview')
       .type('form')
@@ -229,7 +230,7 @@ describe('1. interviews', () => {
         'scheduled_at-time': '14:30', duration_mins: '45', location_notes: 'Call my mobile'
       });
     expect(callsTo('POST', '/applications/501/interview')[0][3]).toEqual({
-      interview_type: 'phone', scheduled_at: '2027-04-03T14:30', duration_mins: 45, location_notes: 'Call my mobile'
+      interview_type: 'phone', scheduled_at: '2027-04-03T14:30:00+02:00', duration_mins: 45, location_notes: 'Call my mobile'
     });
     expect(callsTo('PUT', '/applications/501')[0][3]).toEqual({ status: 'interview' });
     expect(res.headers.location).toBe('/jobs/31/pipeline?status=interview-sent');
@@ -243,6 +244,33 @@ describe('1. interviews', () => {
     expect(res.status).toBe(400);
     expect(callsTo('POST', '/applications/501/interview')).toHaveLength(0);
     expect(res.text).toContain('govuk-error-summary');
+  });
+
+  it('refuses an hour the clock change skips', async () => {
+    const res = await request(app)
+      .post('/jobs/31/applications/501/interview')
+      .type('form')
+      .send({
+        interview_type: 'video', 'scheduled_at-day': '28', 'scheduled_at-month': '3', 'scheduled_at-year': '2027',
+        'scheduled_at-time': '2:30', duration_mins: '60'
+      });
+    expect(res.status).toBe(400);
+    expect(res.text).toContain(t('govuk_alpha.web_uk.date_input.time_invalid'));
+    expect(callsTo('POST', '/applications/501/interview')).toHaveLength(0);
+  });
+
+  it('gives the reason when the API gives one', async () => {
+    routeApi('POST', '/applications/501/interview', async () => {
+      throw new api.ApiError('no', 422, { errors: [{ code: 'JOB_FILLED', message: 'This job has already been filled.' }] });
+    });
+    const res = await request(app)
+      .post('/jobs/31/applications/501/interview')
+      .type('form')
+      .send({
+        interview_type: 'video', 'scheduled_at-day': '3', 'scheduled_at-month': '4', 'scheduled_at-year': '2027',
+        'scheduled_at-time': '9:00', duration_mins: '60'
+      });
+    expect(res.text).toContain('This job has already been filled.');
   });
 
   it('keeps what was typed and explains when the API refuses', async () => {

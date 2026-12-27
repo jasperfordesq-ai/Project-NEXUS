@@ -41,7 +41,7 @@ class JobOffer extends Model
         'application_id' => 'integer',
         'user_id'        => 'integer',
         'salary_offered' => 'float',
-        'start_date'     => 'date',
+        'start_date'     => 'date:Y-m-d',
         'expires_at'     => 'datetime',
         'responded_at'   => 'datetime',
     ];
@@ -61,5 +61,12 @@ class JobOffer extends Model
     public function applicant(): BelongsTo
     {
         return $this->belongsTo(\App\Models\User::class, 'user_id');
+    }
+
+    /** Declined, withdrawn or out of time: a new offer may take its place. */
+    public function hasEnded(): bool
+    {
+        return in_array($this->status, ['rejected', 'withdrawn'], true)
+            || ($this->status === 'pending' && $this->expires_at !== null && $this->expires_at->isPast());
     }
 }

@@ -24,9 +24,23 @@
     "shortlisted": "Ihre Bewerbung für {{title}} wurde in die engere Wahl genommen!",
     "rejected": "Ihre Bewerbung für {{title}} war leider nicht erfolgreich",
     "hired": "Herzlichen Glückwunsch! Sie wurden für {{title}} eingestellt",
-    "status_updated": "Status Ihrer Bewerbung für {{title}} wurde auf {{status}} aktualisiert",
+    "status_updated": "Ihre Bewerbung für {{title}} wurde aktualisiert: {{status}}",
     "status_updated_generic": "Der Status Ihrer Bewerbung wurde aktualisiert",
-    "stuck_in_stage": "Bewerbung #{{id}} befindet sich seit {{days}}+ Tagen in der Phase '{{stage}}'"
+    "stuck_in_stage": "Bewerbung #{{id}} befindet sich seit {{days}}+ Tagen in der Phase '{{stage}}'",
+    "withdrawn_to_employer": "Jemand hat die Bewerbung für {{title}} zurückgezogen",
+    "withdrawn_interview_cancelled": "Jemand hat die Bewerbung für {{title}} zurückgezogen. Das Vorstellungsgespräch wurde abgesagt.",
+    "stage": {
+      "applied": "eingereicht",
+      "pending": "wartet auf Prüfung",
+      "screening": "Vorauswahl",
+      "reviewed": "geprüft",
+      "shortlisted": "in der engeren Wahl",
+      "interview": "Vorstellungsgespräch",
+      "offer": "Angebot",
+      "accepted": "angenommen",
+      "rejected": "abgelehnt",
+      "withdrawn": "zurückgezogen"
+    }
   },
   "job_team": {
     "added_as_role": "Sie wurden als {{role}} für '{{title}}' hinzugefügt"

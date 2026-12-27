@@ -139,7 +139,9 @@ export function JobAlertsPage() {
         resetForm();
         loadAlerts();
       } else {
-        toastRef.current.error(tRef.current('alerts.create_error'));
+        // Trying again does not help an alert with nothing filled in.
+        const refusal = response.code === 'ALERT_EMPTY' ? response.error : undefined;
+        toastRef.current.error(refusal || tRef.current('alerts.create_error'));
       }
     } catch (err) {
       logError('Failed to create alert', err);

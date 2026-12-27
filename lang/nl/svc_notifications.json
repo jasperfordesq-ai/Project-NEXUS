@@ -24,9 +24,23 @@
     "shortlisted": "Uw sollicitatie voor {{title}} is op de shortlist geplaatst!",
     "rejected": "Uw sollicitatie voor {{title}} was helaas niet succesvol",
     "hired": "Gefeliciteerd! U bent aangenomen voor {{title}}",
-    "status_updated": "De status van uw sollicitatie voor {{title}} is bijgewerkt naar {{status}}",
+    "status_updated": "Uw sollicitatie voor {{title}} is bijgewerkt: {{status}}",
     "status_updated_generic": "De status van uw sollicitatie is bijgewerkt",
-    "stuck_in_stage": "Sollicitatie #{{id}} bevindt zich al {{days}}+ dagen in de fase '{{stage}}'"
+    "stuck_in_stage": "Sollicitatie #{{id}} bevindt zich al {{days}}+ dagen in de fase '{{stage}}'",
+    "withdrawn_to_employer": "Iemand heeft de sollicitatie voor {{title}} ingetrokken",
+    "withdrawn_interview_cancelled": "Iemand heeft de sollicitatie voor {{title}} ingetrokken. Het gesprek is geannuleerd.",
+    "stage": {
+      "applied": "ingediend",
+      "pending": "wacht op beoordeling",
+      "screening": "voorselectie",
+      "reviewed": "beoordeeld",
+      "shortlisted": "op de shortlist",
+      "interview": "gesprek",
+      "offer": "aanbod",
+      "accepted": "geaccepteerd",
+      "rejected": "afgewezen",
+      "withdrawn": "ingetrokken"
+    }
   },
   "job_team": {
     "added_as_role": "U bent toegevoegd als {{role}} voor '{{title}}'"

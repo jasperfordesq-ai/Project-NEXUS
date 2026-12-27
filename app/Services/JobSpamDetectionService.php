@@ -47,15 +47,16 @@ class JobSpamDetectionService
      * @param array  $jobData  The job data being submitted
      * @param int    $userId   The user posting the job
      * @param int    $tenantId The tenant context
+     * @param int|null $jobId  The job when it already exists, so that it is not compared with itself
      * @return array{score: int, flags: string[], action: string}
      */
-    public static function analyzeJob(array $jobData, int $userId, int $tenantId): array
+    public static function analyzeJob(array $jobData, int $userId, int $tenantId, ?int $jobId = null): array
     {
         $flags = [];
         $score = 0;
 
         // Check 1: Duplicate content
-        $duplicateScore = self::checkDuplicateContent($jobData, $userId, $tenantId);
+        $duplicateScore = self::checkDuplicateContent($jobData, $userId, $tenantId, $jobId);
         if ($duplicateScore > 0) {
             $flags[] = 'duplicate_content';
             $score += $duplicateScore;
@@ -69,7 +70,7 @@ class JobSpamDetectionService
         }
 
         // Check 3: Rate limiting — too many posts in short time
-        $rateScore = self::checkPostingRate($userId, $tenantId);
+        $rateScore = self::checkPostingRate($userId, $tenantId, $jobId);
         if ($rateScore > 0) {
             $flags[] = 'excessive_posting_rate';
             $score += $rateScore;
@@ -110,7 +111,7 @@ class JobSpamDetectionService
     /**
      * Check for duplicate content — same or very similar description posted multiple times.
      */
-    private static function checkDuplicateContent(array $jobData, int $userId, int $tenantId): int
+    private static function checkDuplicateContent(array $jobData, int $userId, int $tenantId, ?int $jobId): int
     {
         $description = trim($jobData['description'] ?? '');
         $title = trim($jobData['title'] ?? '');
@@ -122,6 +123,7 @@ class JobSpamDetectionService
         // Check for exact title+description match by the same user in the last 30 days
         $query = JobVacancy::where('tenant_id', $tenantId)
             ->where('user_id', $userId)
+            ->when($jobId, fn ($q) => $q->where('id', '!=', $jobId))
             ->where('created_at', '>=', now()->subDays(30));
 
         if (!empty($title)) {
@@ -200,10 +202,11 @@ class JobSpamDetectionService
     /**
      * Check if user is posting too many jobs in a short time.
      */
-    private static function checkPostingRate(int $userId, int $tenantId): int
+    private static function checkPostingRate(int $userId, int $tenantId, ?int $jobId): int
     {
         $recentCount = JobVacancy::where('tenant_id', $tenantId)
             ->where('user_id', $userId)
+            ->when($jobId, fn ($q) => $q->where('id', '!=', $jobId))
             ->where('created_at', '>=', now()->subHour())
             ->count();
 

@@ -7,6 +7,7 @@
 
 namespace App\Services;
 
+use App\Support\WithheldAuthor;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -540,6 +541,8 @@ class SitemapService
             "SELECT id, COALESCE(updated_at, created_at) AS lastmod
              FROM job_vacancies
              WHERE tenant_id = ? AND status = 'open'
+               AND (moderation_status IS NULL OR moderation_status = 'approved')
+               AND " . WithheldAuthor::notWithheldSql('job_vacancies.user_id') . "
              ORDER BY created_at DESC",
             [$tenantId]
         );

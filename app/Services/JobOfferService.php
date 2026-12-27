@@ -14,6 +14,7 @@ use App\Models\JobApplicationHistory;
 use App\Models\JobOffer;
 use App\Models\JobVacancy;
 use App\Services\WebhookDispatchService;
+use App\Support\CommunityDeadline;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -70,12 +71,9 @@ class JobOfferService
                 if ($replay === false) return false;
                 if ($replay instanceof JobOffer) {
                     app(JobHiringDeliveryService::class)->dispatchForEvent($tenantId, 'offer_received', (int) $replay->id, (int) $application->user_id, true);
-                    return $replay->toArray();
+                    return $replay->makeHidden('user_id')->toArray();
                 }
             }
-
-            // Enforce one offer per application (UNIQUE constraint on application_id).
-            if (JobOffer::where('application_id', $applicationId)->exists()) return false;
 
             // Don't offer to candidates who withdrew or were rejected, or for a vacancy
             // that has already been filled.
@@ -116,7 +114,20 @@ class JobOfferService
                     if ($replay === false) return false;
                     if ($replay instanceof JobOffer) return $replay;
                 }
-                if (JobOffer::where('application_id', $applicationId)->exists()) return false;
+                // One offer per application (UNIQUE on application_id). One that ended makes
+                // way for a new row, not new terms on the old one: a page still showing the
+                // old offer must not be able to accept terms its reader never saw.
+                $previous = JobOffer::where('application_id', $applicationId)->lockForUpdate()->first();
+                if ($previous !== null) {
+                    if (! $previous->hasEnded()) return false;
+                    DB::table('job_hiring_delivery_outbox')
+                        ->where('tenant_id', $tenantId)
+                        ->where('source_id', (int) $previous->id)
+                        ->where('event_type', 'like', 'offer\\_%')
+                        ->whereNull('completed_at')
+                        ->delete();
+                    $previous->delete();
+                }
                 $created = JobOffer::create([
                     'tenant_id'      => $tenantId,
                     'vacancy_id'     => (int) $application->vacancy_id,
@@ -131,7 +142,7 @@ class JobOfferService
                     'message'        => isset($data['message']) ? trim((string) $data['message']) : null,
                     'details'        => isset($data['message']) ? trim($data['message']) : (isset($data['details']) ? trim($data['details']) : null),
                     'status'         => 'pending',
-                    'expires_at'     => $data['expires_at'] ?? null,
+                    'expires_at'     => CommunityDeadline::parse($data['expires_at'] ?? null),
                 ]);
                 JobHiringDeliveryService::record($tenantId, 'offer_received', (int) $created->id, $candidateId);
                 return $created;
@@ -140,7 +151,8 @@ class JobOfferService
 
             app(JobHiringDeliveryService::class)->dispatchForEvent($tenantId, 'offer_received', (int) $offer->id, $candidateId, true);
 
-            return $offer->toArray();
+            // Not who it went to: the job may hide that from the employer.
+            return $offer->makeHidden('user_id')->toArray();
         } catch (SafeguardingPolicyException $e) {
             throw $e;
         } catch (\Throwable $e) {
@@ -583,7 +595,8 @@ class JobOfferService
                 return null;
             }
 
-            return $offer->toArray();
+            // The offer alone: the application holds the employer's private notes.
+            return $offer->withoutRelations()->makeHidden('user_id')->toArray();
         } catch (\Throwable $e) {
             Log::error('JobOfferService::getForApplication failed', ['error' => $e->getMessage()]);
             return null;
@@ -610,8 +623,9 @@ class JobOfferService
                 ->get()
                 ->toArray();
         } catch (\Throwable $e) {
+            // "We could not look" is not "you have none".
             Log::error('JobOfferService::getForUser failed', ['error' => $e->getMessage()]);
-            return [];
+            throw $e;
         }
     }
 }

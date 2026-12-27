@@ -24,9 +24,23 @@
     "shortlisted": "La sua candidatura per {{title}} è stata inserita nella lista ristretta!",
     "rejected": "La sua candidatura per {{title}} non ha avuto esito positivo",
     "hired": "Congratulazioni! È stato/a assunto/a per {{title}}",
-    "status_updated": "Lo stato della sua candidatura per {{title}} è stato aggiornato a {{status}}",
+    "status_updated": "La sua candidatura per {{title}} è stata aggiornata: {{status}}",
     "status_updated_generic": "Lo stato della sua candidatura è stato aggiornato",
-    "stuck_in_stage": "La candidatura #{{id}} è nella fase '{{stage}}' da {{days}}+ giorni"
+    "stuck_in_stage": "La candidatura #{{id}} è nella fase '{{stage}}' da {{days}}+ giorni",
+    "withdrawn_to_employer": "Una persona ha ritirato la candidatura per {{title}}",
+    "withdrawn_interview_cancelled": "Una persona ha ritirato la candidatura per {{title}}. Il colloquio è stato annullato.",
+    "stage": {
+      "applied": "inviata",
+      "pending": "in attesa di esame",
+      "screening": "preselezione",
+      "reviewed": "esaminata",
+      "shortlisted": "nella rosa ristretta",
+      "interview": "colloquio",
+      "offer": "offerta",
+      "accepted": "accettata",
+      "rejected": "rifiutata",
+      "withdrawn": "ritirata"
+    }
   },
   "job_team": {
     "added_as_role": "È stato/a aggiunto/a come {{role}} per '{{title}}'"

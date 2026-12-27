@@ -6,7 +6,9 @@
 
 namespace App\Models;
 
+use App\I18n\FormattingLocale;
 use App\Models\Concerns\HasTenantScope;
+use App\Support\CommunityDeadline;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -63,5 +65,13 @@ class JobInterview extends Model
     public function proposedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'proposed_by');
+    }
+
+    /** The time on the community's clock, and that clock's name: the reader may be somewhere else. */
+    public function whenInWords(): string
+    {
+        $when = $this->scheduled_at->copy()->setTimezone(CommunityDeadline::timezone());
+
+        return $when->locale(FormattingLocale::carbon())->isoFormat('lll') . ' ' . $when->format('T');
     }
 }

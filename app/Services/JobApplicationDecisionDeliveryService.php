@@ -129,41 +129,50 @@ class JobApplicationDecisionDeliveryService
                     ->whereKey((int) $row->application_id)
                     ->where('tenant_id', (int) $row->tenant_id)
                     ->first();
-                $applicant = $application === null
+                // Somebody who withdrew knows it; the employer is the one to tell.
+                $toEmployer = $application !== null && (string) $row->to_status === 'withdrawn'
+                    && (int) DB::table('job_application_history')->where('id', (int) $row->history_id)->value('changed_by') === (int) $application->user_id;
+                $recipient = $application === null
                     ? null
                     : DB::table('users')
-                        ->where('id', (int) $application->user_id)
+                        ->where('id', (int) ($toEmployer ? $application->vacancy?->user_id : $application->user_id))
                         ->where('tenant_id', (int) $row->tenant_id)
                         ->select(['id', 'preferred_language'])
                         ->first();
-                if ($application === null || $application->vacancy === null || $applicant === null) {
+                if ($application === null || $application->vacancy === null || $recipient === null) {
                     throw new \RuntimeException('job_application_decision_delivery_source_missing');
                 }
 
-                LocaleContext::withLocale($applicant, function () use ($id, $row, $application): void {
-                    $applicantId = (int) $application->user_id;
-                    $link = "/jobs/{$application->vacancy_id}";
+                LocaleContext::withLocale($recipient, function () use ($id, $row, $application, $recipient, $toEmployer): void {
+                    $recipientId = (int) $recipient->id;
+                    $link = "/jobs/{$application->vacancy_id}" . ($toEmployer ? '#applications' : '');
                     $jobTitle = $application->vacancy->title ?? __('emails.common.fallback_job');
-                    $message = match ((string) $row->to_status) {
+                    // No name in the employer's notice: the job may hide who applied.
+                    $message = $toEmployer ? __(
+                        $this->withdrawalCancelledAnInterview($application)
+                            ? 'svc_notifications.job_application.withdrawn_interview_cancelled'
+                            : 'svc_notifications.job_application.withdrawn_to_employer',
+                        ['title' => $jobTitle],
+                    ) : match ((string) $row->to_status) {
                         'shortlisted' => __('svc_notifications.job_application.shortlisted', ['title' => $jobTitle]),
                         'rejected' => __('svc_notifications.job_application.rejected', ['title' => $jobTitle]),
                         'hired', 'accepted' => __('svc_notifications.job_application.hired', ['title' => $jobTitle]),
                         default => __('svc_notifications.job_application.status_updated', [
                             'title' => $jobTitle,
-                            'status' => (string) $row->to_status,
+                            'status' => self::stageName((string) $row->to_status),
                         ]),
                     };
 
                     if ($row->bell_created_at === null) {
-                        $this->createBell($applicantId, $message, $link, (int) $row->tenant_id, (int) $row->history_id);
+                        $this->createBell($recipientId, $message, $link, (int) $row->tenant_id, (int) $row->history_id);
                         $this->markStep($id, 'bell_created_at');
                     }
                     if ($row->push_dispatched_at === null) {
-                        $this->dispatchPush($applicantId, $message, $link);
+                        $this->dispatchPush($recipientId, $message, $link);
                         $this->markStep($id, 'push_dispatched_at');
                     }
                     if ($row->realtime_dispatched_at === null) {
-                        $this->dispatchRealtime($applicantId, $message, $application, $row);
+                        $this->dispatchRealtime($recipientId, $message, $application, $row);
                         $this->markStep($id, 'realtime_dispatched_at');
                     }
                 });
@@ -199,6 +208,26 @@ class JobApplicationDecisionDeliveryService
             ]);
             return false;
         }
+    }
+
+    /** A stage as people read it, in the language being written. */
+    public static function stageName(string $stage): string
+    {
+        $key = "svc_notifications.job_application.stage.{$stage}";
+        $name = __($key);
+
+        return is_string($name) && $name !== $key ? $name : $stage;
+    }
+
+    /** The withdrawal cancels open interviews right after it stamps the application, in one transaction. */
+    private function withdrawalCancelledAnInterview(JobApplication $application): bool
+    {
+        return DB::table('job_interviews')
+            ->where('tenant_id', (int) $application->tenant_id)
+            ->where('application_id', (int) $application->id)
+            ->where('status', 'cancelled')
+            ->where('updated_at', '>=', $application->updated_at)
+            ->exists();
     }
 
     protected function createBell(int $userId, string $message, string $link, int $tenantId, int $historyId): void
