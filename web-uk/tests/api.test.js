@@ -6233,11 +6233,12 @@ describe('API Request Functions', () => {
       const result = await api.getConnections('test-token', {
         status: 'pending_received',
         per_page: 20,
+        search: 'Town',
         cursor: 'next-page'
       });
 
       expect(mockFetch).toHaveBeenCalledWith(
-        'http://localhost:5000/api/v2/connections?status=pending_received&per_page=20&cursor=next-page',
+        'http://localhost:5000/api/v2/connections?status=pending_received&per_page=20&search=Town&cursor=next-page',
         expect.objectContaining({
           headers: expect.objectContaining({
             Authorization: 'Bearer test-token'
@@ -6347,10 +6348,10 @@ describe('API Request Functions', () => {
         json: async () => ({})
       });
 
-      await api.removeMemberConnection('test-token', 12);
+      await api.removeMemberConnection('test-token', 12, 'pending');
 
       expect(mockFetch).toHaveBeenCalledWith(
-        'http://localhost:5000/api/v2/connections/12',
+        'http://localhost:5000/api/v2/connections/12?expected_status=pending',
         expect.objectContaining({
           method: 'DELETE',
           headers: expect.objectContaining({

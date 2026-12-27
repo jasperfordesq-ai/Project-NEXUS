@@ -11,7 +11,7 @@ return [
         'description' => 'Gerencie as pessoas com quem você está conectado, as solicitações que aguardam sua resposta e as solicitações que você enviou.',
         'back_to_connections' => 'Voltar às conexões',
         'search_label' => 'Pesquise sua rede',
-        'search_hint' => 'Filtre as pessoas mostradas abaixo por nome ou localização.',
+        'search_hint' => 'Pesquise todas as suas conexões e solicitações por nome ou localização.',
         'search_submit' => 'Procurar',
         'search_clear' => 'Limpar pesquisa',
         'tab_accepted' => 'Minhas conexões',

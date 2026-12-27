@@ -381,23 +381,28 @@ class ConnectionService
      * for staff any account. {@see formatConnectionRow()} stays as the last check
      * on each row.
      *
+     * `$search` matches a name, or a place where the row shows it: a request
+     * from a "connections only" member does not, so it must not be guessed by
+     * searching for one. `$connected` says the list holds accepted connections.
+     *
      * @return \Closure(Builder): mixed
      */
-    private static function shownPartner(int $userId, string $search = ''): \Closure
+    private static function shownPartner(int $userId, string $search = '', bool $connected = false): \Closure
     {
         $anyAccount = MemberProfileVisibility::viewerReviewsRegistrations($userId);
         // Matching on a surname is not showing it: rows are still named by the E-122 rule.
         $bySurname = NameAudience::mayFindBySurname();
+        $seesEveryPlace = $search !== '' && ($connected || MemberProfileVisibility::viewerIsAdmin($userId));
         $like = '%' . addcslashes($search, '\\%_') . '%';
 
-        return static function (Builder $person) use ($anyAccount, $bySurname, $search, $like): void {
+        return static function (Builder $person) use ($anyAccount, $bySurname, $seesEveryPlace, $search, $like): void {
             if (! $anyAccount) {
                 $person->where('users.status', 'active')->where('users.is_approved', 1);
             }
             if ($search === '') {
                 return;
             }
-            $person->where(static function (Builder $name) use ($bySurname, $like): void {
+            $person->where(static function (Builder $name) use ($bySurname, $seesEveryPlace, $like): void {
                 // An organisation is found by its own name only: its first and
                 // last name are those of a contact person nobody is shown. One
                 // that gave no name is listed by its first name, so found by it.
@@ -414,7 +419,13 @@ class ConnectionService
                             if ($bySurname) {
                                 $words->orWhereRaw("CONCAT_WS(' ', users.first_name, users.last_name) LIKE ?", [$like]);
                             }
-                        }));
+                        }))
+                    ->orWhere(static function (Builder $place) use ($seesEveryPlace, $like): void {
+                        $place->where('users.location', 'LIKE', $like);
+                        if (! $seesEveryPlace) {
+                            $place->whereRaw("COALESCE(users.privacy_profile, 'public') <> 'connections'");
+                        }
+                    });
             });
         };
     }
@@ -517,7 +528,7 @@ class ConnectionService
      * Get connections for a user with filtering.
      *
      * Supports status filters: 'accepted', 'pending_sent', 'pending_received',
-     * and 'search' for part of the other person's name.
+     * and 'search' for part of the other person's name or place.
      *
      * @return array{items: array, cursor: string|null, has_more: bool}
      */
@@ -528,7 +539,7 @@ class ConnectionService
         $cursor = $filters['cursor'] ?? null;
         $search = mb_substr(trim((string) ($filters['search'] ?? '')), 0, 100);
 
-        $query = self::listQuery($userId, (string) $status, self::shownPartner($userId, $search))
+        $query = self::listQuery($userId, (string) $status, self::shownPartner($userId, $search, $status === 'accepted'))
             ->with([
                 'requester:id,name,first_name,last_name,avatar_url,organization_name,profile_type,location,bio,privacy_profile,status,is_approved',
                 'receiver:id,name,first_name,last_name,avatar_url,organization_name,profile_type,location,bio,privacy_profile,status,is_approved',

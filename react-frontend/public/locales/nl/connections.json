@@ -12,6 +12,8 @@
   "wants_to_connect": "Wil verbinding maken met jou",
   "accept": "Accepteren",
   "decline": "Weigeren",
+  "decline_confirm_title": "Dit verzoek weigeren?",
+  "decline_confirm_body": "{{name}} krijgt te horen dat je hebt geweigerd en kan je later opnieuw een verzoek sturen.",
   "request_pending": "Verzoek in behandeling",
   "cancel_request": "Verzoek annuleren",
   "load_more": "Laad meer",

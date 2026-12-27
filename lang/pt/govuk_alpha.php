@@ -5157,8 +5157,6 @@ return [
         'conversation_filter_clear' => 'Limpar pesquisa',
         'conversation_filter_empty' => 'Nenhuma mensagem corresponde à sua pesquisa.',
         'connections_search_title' => 'Encontrar uma ligação',
-        'connections_search_label' => 'Pesquisar por nome',
-        'connections_search_hint' => 'Introduza um nome para filtrar as suas ligações.',
         'connections_search_submit' => 'Pesquisar',
         'connections_search_clear' => 'Limpar pesquisa',
         'write_review_title' => 'Escrever uma avaliação para :name',

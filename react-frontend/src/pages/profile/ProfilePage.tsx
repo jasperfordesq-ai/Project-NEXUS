@@ -460,6 +460,15 @@ export function ProfilePage() {
     }
   }, [isAuthenticated, isOwnProfile, hasWallet]);
 
+  /** After a refusal: the other person may have answered, cancelled or disconnected since. */
+  const rereadConnection = useCallback(async (userId: number) => {
+    const response = await api.get<{ status: ConnectionStatus; connection_id?: number }>(`/v2/connections/status/${userId}`);
+    if (response.success && response.data) {
+      setConnectionStatus(response.data.status);
+      setConnectionId(response.data.connection_id ?? null);
+    }
+  }, []);
+
   const handleConnect = useCallback(async () => {
     if (!profile?.id) return;
 
@@ -476,6 +485,7 @@ export function ProfilePage() {
           toastRef.current.success(tRef.current('toast.request_sent_title'), tRef.current('toast.request_sent'));
         } else {
           toastRef.current.error(tRef.current('toast.failed'), response.error || tRef.current('toast.failed'));
+          await rereadConnection(profile.id);
         }
       } else if (connectionStatus === 'pending_received' && connectionId) {
         const response = await api.post(`/v2/connections/${connectionId}/accept`);
@@ -484,16 +494,18 @@ export function ProfilePage() {
           toastRef.current.success(tRef.current('toast.connected_title'), tRef.current('toast.connected'));
         } else {
           toastRef.current.error(tRef.current('toast.failed'), response.error || tRef.current('toast.failed'));
+          await rereadConnection(profile.id);
         }
       } else if (connectionStatus === 'pending_sent' && connectionId) {
-        // Cancel pending request — no confirmation needed
-        const response = await api.delete(`/v2/connections/${connectionId}`);
+        // Cancel pending request — no confirmation needed. The server refuses if it was accepted since.
+        const response = await api.delete(`/v2/connections/${connectionId}?expected_status=pending`);
         if (response.success) {
           setConnectionStatus('none');
           setConnectionId(null);
           toastRef.current.info(tRef.current('toast.removed_title'), tRef.current('toast.removed'));
         } else {
           toastRef.current.error(tRef.current('toast.failed'), response.error || tRef.current('toast.failed'));
+          await rereadConnection(profile.id);
         }
       }
     } catch (error) {
@@ -502,13 +514,13 @@ export function ProfilePage() {
     } finally {
       setIsConnecting(false);
     }
-  }, [profile?.id, connectionStatus, connectionId]);
+  }, [profile?.id, connectionStatus, connectionId, rereadConnection]);
 
   const handleDisconnect = useCallback(async () => {
     if (!connectionId) return;
     try {
       setIsDisconnecting(true);
-      const response = await api.delete(`/v2/connections/${connectionId}`);
+      const response = await api.delete(`/v2/connections/${connectionId}?expected_status=accepted`);
       if (response.success) {
         setConnectionStatus('none');
         setConnectionId(null);
@@ -516,6 +528,8 @@ export function ProfilePage() {
         toastRef.current.info(tRef.current('toast.removed_title'), tRef.current('toast.removed'));
       } else {
         toastRef.current.error(tRef.current('toast.failed'), response.error || tRef.current('toast.failed'));
+        setIsDisconnectConfirmOpen(false);
+        if (profile?.id) await rereadConnection(profile.id);
       }
     } catch (error) {
       logError('Disconnect action failed', error);
@@ -523,7 +537,7 @@ export function ProfilePage() {
     } finally {
       setIsDisconnecting(false);
     }
-  }, [connectionId]);
+  }, [connectionId, profile?.id, rereadConnection]);
 
   const handleBlock = useCallback(async () => {
     if (!profile?.id) return;

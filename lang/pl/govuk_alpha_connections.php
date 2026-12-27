@@ -11,7 +11,7 @@ return [
         'description' => 'Zarządzaj swoimi kontaktami, zaproszeniami oczekującymi na Twoją odpowiedź i wysłanymi zaproszeniami.',
         'back_to_connections' => 'Wróć do kontaktów',
         'search_label' => 'Przeszukaj swoją sieć',
-        'search_hint' => 'Filtruj osoby pokazane poniżej według imienia, nazwiska lub lokalizacji.',
+        'search_hint' => 'Szukaj wśród wszystkich swoich kontaktów i zaproszeń według imienia lub lokalizacji.',
         'search_submit' => 'Szukaj',
         'search_clear' => 'Wyczyść wyszukiwanie',
         'tab_accepted' => 'Moje kontakty',

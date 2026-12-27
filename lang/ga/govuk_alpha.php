@@ -5159,8 +5159,6 @@ return [
         'conversation_filter_clear' => 'Glan an cuardach',
         'conversation_filter_empty' => 'Níl aon teachtaireacht ann a mheaitseálann do chuardach.',
         'connections_search_title' => 'Faigh nasc',
-        'connections_search_label' => 'Cuardaigh de réir ainm',
-        'connections_search_hint' => 'Iontráil ainm chun do naisc a scagadh.',
         'connections_search_submit' => 'Cuardaigh',
         'connections_search_clear' => 'Glan an cuardach',
         'write_review_title' => 'Scríobh léirmheas ar :name',

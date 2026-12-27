@@ -35,6 +35,7 @@ class ConnectionsControllerTest extends TestCase
     private function member(array $overrides = []): User
     {
         return User::factory()->forTenant($this->testTenantId)->create(array_merge([
+            'location' => null, // searched as well as the name, so never a random one
             'status' => 'active',
             'is_approved' => true,
         ], $overrides));
@@ -161,6 +162,20 @@ class ConnectionsControllerTest extends TestCase
         $this->assertCount(1, $this->apiGet('/v2/connections?search=tool')->json('data'));
         $this->assertCount(0, $this->apiGet('/v2/connections?search=Hidden')->json('data'));
         $this->assertCount(0, $this->apiGet('/v2/connections?search=Contact')->json('data'));
+    }
+
+    public function test_index_search_finds_people_by_place_only_where_their_place_is_shown(): void
+    {
+        $me = $this->authenticatedUser();
+        $place = ['first_name' => 'Ash', 'location' => 'Quillbridge'];
+        $this->connect($me, $this->member($place + ['privacy_profile' => 'connections']), 'accepted');
+        $this->connect($me, $this->member($place), 'pending');
+        $this->connect($me, $this->member($place + ['privacy_profile' => 'connections']), 'pending');
+
+        $this->assertCount(1, $this->apiGet('/v2/connections?search=quillb')->json('data'));
+        $this->assertCount(2, $this->apiGet('/v2/connections?status=pending_sent&search=ash')->json('data'));
+        $sent = $this->apiGet('/v2/connections?status=pending_sent&search=quillb')->json('data');
+        $this->assertSame(['Quillbridge'], array_column(array_column($sent, 'user'), 'location'));
     }
 
     /** It is listed by its first name, so that is what it is found by. */

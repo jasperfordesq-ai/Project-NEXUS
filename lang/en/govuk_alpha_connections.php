@@ -11,7 +11,7 @@ return [
         'description' => 'Manage the people you are connected with, requests waiting for your reply, and requests you have sent.',
         'back_to_connections' => 'Back to connections',
         'search_label' => 'Search your network',
-        'search_hint' => 'Filter the people shown below by name or location.',
+        'search_hint' => 'Search all your connections and requests by name or location.',
         'search_submit' => 'Search',
         'search_clear' => 'Clear search',
         'tab_accepted' => 'My connections',

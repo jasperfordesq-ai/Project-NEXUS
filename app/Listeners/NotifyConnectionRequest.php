@@ -69,7 +69,7 @@ class NotifyConnectionRequest implements ShouldQueue
             TenantContext::setById($event->tenantId);
 
             $targetUserId = $event->target->id;
-            $link = '/connections';
+            $link = '/connections?tab=pending_received'; // the list where it can be answered
 
             // Render bell + email content in the TARGET's language (this listener runs
             // in a queue worker where config('app.locale') defaults to 'en').

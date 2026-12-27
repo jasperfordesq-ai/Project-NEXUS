@@ -12,6 +12,8 @@
   "wants_to_connect": "Quiere conectarse contigo",
   "accept": "Aceptar",
   "decline": "Rechazar",
+  "decline_confirm_title": "¿Rechazar esta solicitud?",
+  "decline_confirm_body": "{{name}} sabrá que la has rechazado y podrá volver a solicitarlo más adelante.",
   "request_pending": "Solicitud pendiente",
   "cancel_request": "Cancelar Solicitud",
   "load_more": "Cargar más",

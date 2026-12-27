@@ -5157,8 +5157,6 @@ return [
         'conversation_filter_clear' => '検索をクリア',
         'conversation_filter_empty' => '検索に一致するメッセージはありません。',
         'connections_search_title' => 'つながりを探す',
-        'connections_search_label' => '名前で検索',
-        'connections_search_hint' => '名前を入力してつながりを絞り込んでください。',
         'connections_search_submit' => '検索',
         'connections_search_clear' => '検索をクリア',
         'write_review_title' => ':name へのレビューを書く',

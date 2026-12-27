@@ -46,7 +46,7 @@ class ConnectionsController extends BaseApiController
     /**
      * List connections for the authenticated user.
      *
-     * Query params: status (accepted|pending_received|pending_sent), search (part of a name), cursor, per_page (default 20).
+     * Query params: status (accepted|pending_received|pending_sent), search (part of a name or place), cursor, per_page (default 20).
      */
     public function index(): JsonResponse
     {

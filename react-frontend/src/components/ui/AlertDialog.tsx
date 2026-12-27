@@ -7,8 +7,13 @@ import type { ComponentProps } from 'react';
 import { AlertDialog as HeroUIAlertDialog, type AlertDialogProps as HeroUIAlertDialogProps } from '@heroui/react/alert-dialog';
 import { cn } from '@/lib/helpers';
 
+type HeroUIBackdropProps = ComponentProps<typeof HeroUIAlertDialog.Backdrop>;
 type HeroUIContainerProps = ComponentProps<typeof HeroUIAlertDialog.Container>;
 type HeroUIDialogProps = ComponentProps<typeof HeroUIAlertDialog.Dialog>;
+
+export type AlertDialogBackdropProps = Omit<HeroUIBackdropProps, 'className'> & {
+  className?: string;
+};
 
 export type AlertDialogContainerProps = Omit<HeroUIContainerProps, 'className'> & {
   className?: string;
@@ -17,6 +22,17 @@ export type AlertDialogContainerProps = Omit<HeroUIContainerProps, 'className'> 
 export type AlertDialogDialogProps = Omit<HeroUIDialogProps, 'className'> & {
   className?: string;
 };
+
+// The same layer as Modal and Drawer. HeroUI's own is 50, below the phone's bottom
+// menu (300), which therefore covered the buttons of every confirmation.
+function AlertDialogBackdrop({ className, ...props }: AlertDialogBackdropProps) {
+  return (
+    <HeroUIAlertDialog.Backdrop
+      {...props}
+      className={cn('z-[var(--z-modal-backdrop)]', className)}
+    />
+  );
+}
 
 // The container/dialog carry the responsive-sheet classes so every
 // confirmation dialog in the app renders as a bottom action sheet on phones
@@ -48,7 +64,7 @@ export const AlertDialog = Object.assign(
   },
   {
     Trigger: HeroUIAlertDialog.Trigger,
-    Backdrop: HeroUIAlertDialog.Backdrop,
+    Backdrop: AlertDialogBackdrop,
     Container: AlertDialogContainer,
     Dialog: AlertDialogDialog,
     CloseTrigger: HeroUIAlertDialog.CloseTrigger,

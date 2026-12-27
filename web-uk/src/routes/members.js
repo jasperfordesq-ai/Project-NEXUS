@@ -659,10 +659,10 @@ router.post('/:id(\\d+)/connection', asyncRoute(async (req, res) => {
         await declineMemberConnection(token, connectionId);
         status = 'connection-declined';
       } else if (action === 'cancel' && currentStatus === 'pending_sent' && connectionId !== null) {
-        await removeMemberConnection(token, connectionId);
+        await removeMemberConnection(token, connectionId, 'pending');
         status = 'connection-cancelled';
       } else if (action === 'remove' && currentStatus === 'connected' && connectionId !== null) {
-        await removeMemberConnection(token, connectionId);
+        await removeMemberConnection(token, connectionId, 'accepted');
         status = 'connection-removed';
       }
     } catch (error) {

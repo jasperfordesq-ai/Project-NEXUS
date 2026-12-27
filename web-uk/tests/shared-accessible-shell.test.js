@@ -11653,6 +11653,26 @@ describe('shared accessible frontend shell', () => {
     expect(res.status).toBe(200);
     expect(res.text).toContain('govuk-error-summary');
     expect(res.text).toContain('We could not load your connections. Please try again.');
+    // Nothing was read, so neither a nought nor "none yet" may be claimed.
+    expect(res.text).not.toContain('No connections yet');
+    expect(res.text).not.toContain('govuk-summary-list__key');
+  });
+
+  it.each(['/connections', '/connections/network'])('%s searches for what was typed and says when nobody matches', async (page) => {
+    const api = require('../src/lib/api');
+    api.getConnections.mockResolvedValue({ data: [], meta: { has_more: false } });
+
+    const res = await request(app).get(`${page}?q=Bath+%26+Wells`).set('Cookie', signedCookieHeader());
+
+    expect(api.getConnections.mock.calls[0][1].search).toBe('Bath & Wells');
+    expect(res.text).toContain('value="Bath &amp; Wells"');
+    expect(res.text).toContain('No connections match your search.');
+    expect(res.text).not.toContain('No connections yet');
+    expect(res.text).not.toContain('You are not connected with anyone yet.');
+
+    api.getConnections.mockResolvedValue({ data: [{ connection_id: 9, partner: { id: 8, name: 'Bath & Wells' } }], meta: {} });
+    const found = await request(app).get(page).set('Cookie', signedCookieHeader());
+    expect(found.text).toContain('Bath &amp; Wells</h3>');
   });
 
   it('renders the Laravel-backed connections network page', async () => {
@@ -11734,16 +11754,19 @@ describe('shared accessible frontend shell', () => {
     expect(api.getConnectionPendingCountsV2).toHaveBeenCalledWith('test-token');
     expect(api.getConnections).toHaveBeenNthCalledWith(1, 'test-token', {
       status: 'accepted',
-      per_page: 20
+      per_page: 20,
+      search: 'Town'
     });
     expect(api.getConnections).toHaveBeenNthCalledWith(2, 'test-token', {
       status: 'pending_received',
       per_page: 20,
+      search: 'Town',
       cursor: 'received-cursor'
     });
     expect(api.getConnections).toHaveBeenNthCalledWith(3, 'test-token', {
       status: 'pending_sent',
-      per_page: 20
+      per_page: 20,
+      search: 'Town'
     });
     expect(signed.text).toContain('Connection request accepted.');
     expect(signed.text).toContain('My network - Project NEXUS Accessible');
@@ -11756,7 +11779,7 @@ describe('shared accessible frontend shell', () => {
     expect(signed.text).toContain('govuk-summary-list__key');
     expect(signed.text).not.toMatch(/1 requests/);
     expect(signed.text).toContain('Search your network');
-    expect(signed.text).toContain('Filter the people shown below by name or location.');
+    expect(signed.text).toContain('Search all your connections and requests by name or location.');
     expect(signed.text).toContain('value="Town"');
     expect(signed.text).toContain('href="/connections/network?tab=accepted&amp;q=Town"');
     expect(signed.text).toContain('href="/connections/network?tab=pending_received&amp;q=Town"');
@@ -11775,12 +11798,15 @@ describe('shared accessible frontend shell', () => {
     expect(signed.text).toContain('<details class="govuk-details govuk-!-margin-bottom-0" data-module="govuk-details">');
     expect(signed.text).toContain('This action is permanent and cannot be undone.');
     expect(signed.text).toContain('govuk-button govuk-button--warning govuk-!-margin-bottom-0');
-    expect(signed.text).not.toContain('accepted-next');
+    // A search covers the whole list, so its next page can be asked for too.
+    expect(signed.text).toContain('q=Town&amp;cursor=accepted-next');
     expect(signed.text).toContain('Morgan Lee');
     expect(signed.text).toContain('Wants to connect with you');
     expect(signed.text).toContain('action="/connections/31/accept"');
     expect(signed.text).toContain('action="/connections/31/decline"');
-    expect(signed.text).not.toContain('received-next');
+    expect(signed.text).toContain('q=Town&amp;cursor=received-next');
+    expect(signed.text).toMatch(/connections\/30\/remove"[^>]*>\s*<input type="hidden" name="expected_status" value="accepted">/);
+    expect(signed.text).toMatch(/connections\/32\/remove"[^>]*>\s*<input type="hidden" name="expected_status" value="pending">/);
     expect(signed.text).toContain('Town Mutual Aid');
     expect(signed.text).toContain('Request pending');
     expect(signed.text).toContain('Cancel request');
@@ -11788,7 +11814,7 @@ describe('shared accessible frontend shell', () => {
     expect(signed.text).not.toContain('shared accessible frontend preparation page');
   });
 
-  it('renders empty Laravel connection network sections when the connection API fails', async () => {
+  it('claims no numbers and no empty lists on the network page when the connection API fails', async () => {
     const api = require('../src/lib/api');
     const cookieSignature = require('cookie-signature');
     const signedToken = `s:${cookieSignature.sign('test-token', process.env.COOKIE_SECRET)}`;
@@ -11801,12 +11827,13 @@ describe('shared accessible frontend shell', () => {
 
     expect(response.status).toBe(200);
     expect(response.text).not.toContain('Sorry, there is a problem loading your connections.');
-    // The summary still reports zeroes when the connection API fails, rather
-    // than vanishing (see the note on the sentence it replaced, above).
-    expect(response.text).toContain('govuk-summary-list__key');
-    expect(response.text).toContain('No connections yet');
-    expect(response.text).toContain('No pending requests');
-    expect(response.text).toContain('No sent requests');
+    // It reported noughts until 27 Dec 2026: "0 connections" to somebody with twelve.
+    expect(response.text).toContain('We could not load your connections. Please try again.');
+    expect(response.text).toContain('Search your network');
+    expect(response.text).not.toContain('govuk-summary-list__key');
+    expect(response.text).not.toContain('No connections yet');
+    expect(response.text).not.toContain('No pending requests');
+    expect(response.text).not.toContain('No sent requests');
   });
 
   it('renders the connection network through the authoritative Arabic catalog and locale formatting', async () => {
@@ -11915,9 +11942,10 @@ describe('shared accessible frontend shell', () => {
     expect(response.text).toContain('Connections');
     expect(response.text).toContain('href="/connections/network"');
     expect(response.text).not.toContain('href="/connections/pending"');
-    expect(response.text).toContain('You have no connection requests waiting.');
-    expect(response.text).toContain('You are not connected with anyone yet.');
-    expect(response.text).toContain('You have no pending requests.');
+    expect(response.text).toContain('We could not load your connections. Please try again.');
+    expect(response.text).not.toContain('You have no connection requests waiting.');
+    expect(response.text).not.toContain('You are not connected with anyone yet.');
+    expect(response.text).not.toContain('You have no pending requests.');
     expect(response.text).not.toContain('Sorry, there is a problem loading connections.');
     expect(response.text).not.toContain('Page not found');
     expect(legacyPending.status).toBe(404);
@@ -11951,7 +11979,7 @@ describe('shared accessible frontend shell', () => {
       .post('/connections/33/remove')
       .set('Cookie', `token=${encodeURIComponent(signedToken)}`)
       .type('form')
-      .send({ _csrf: csrfMatch[1] });
+      .send({ expected_status: 'accepted', _csrf: csrfMatch[1] });
 
     expect(acceptResponse.status).toBe(302);
     expect(acceptResponse.headers.location).toBe('/connections?status=connection-accepted#connections-top');
@@ -11963,7 +11991,7 @@ describe('shared accessible frontend shell', () => {
 
     expect(removeResponse.status).toBe(302);
     expect(removeResponse.headers.location).toBe('/connections?status=connection-removed#connections-top');
-    expect(api.removeMemberConnection).toHaveBeenCalledWith('test-token', '33');
+    expect(api.removeMemberConnection).toHaveBeenCalledWith('test-token', '33', 'accepted');
   });
 
   it('keeps Laravel connection action redirects inside the shared tenant mount', async () => {
@@ -12948,6 +12976,42 @@ describe('shared accessible frontend shell', () => {
     expect(response.status).toBe(302);
     expect(response.headers.location).toBe('/members/77?status=connection-accepted');
     expect(api.acceptMemberConnection).toHaveBeenCalledWith('test-token', 44);
+  });
+
+  it.each([
+    ['cancel', 'pending_sent', 'pending', 'connection-cancelled'],
+    ['remove', 'connected', 'accepted', 'connection-removed']
+  ])('%s on a member page ends only what the member was looking at', async (action, status, expected, result) => {
+    const api = require('../src/lib/api');
+    const agent = request.agent(app);
+    api.getMemberConnectionStatus.mockResolvedValueOnce({ data: { status, connection_id: 44 } });
+    const first = await agent.get('/contact').set('Cookie', signedCookieHeader());
+    const csrfMatch = first.text.match(/name="_csrf" value="([^"]+)"/);
+
+    const response = await agent
+      .post('/members/77/connection')
+      .set('Cookie', signedCookieHeader())
+      .type('form')
+      .send({ _csrf: csrfMatch[1], action });
+
+    expect(response.headers.location).toBe(`/members/77?status=${result}`);
+    expect(api.removeMemberConnection).toHaveBeenCalledWith('test-token', 44, expected);
+  });
+
+  it('leaves Message off the network page when members cannot message each other, and keeps the search going', async () => {
+    const api = require('../src/lib/api');
+    const person = { data: [{ connection_id: 30, partner: { id: 77, name: 'Avery Stone' } }], meta: { has_more: true, cursor: 'more' } };
+    api.getTenantBootstrap.mockResolvedValue(tenantBootstrap('acme', { features: { connections: true, direct_messaging: false } }));
+    api.getConnections.mockResolvedValue(person);
+
+    const network = await request(app).get('/acme/accessible/connections/network?q=ave').set('Cookie', signedCookieHeader());
+    expect(network.text).toContain('Avery Stone');
+    expect(network.text).toContain('href="/acme/accessible/members/77"');
+    expect(network.text).not.toContain('/messages/new/77');
+
+    const inbox = await request(app).get('/acme/accessible/connections?q=ave').set('Cookie', signedCookieHeader());
+    expect(api.getConnections).toHaveBeenLastCalledWith('test-token', { status: 'pending_sent', per_page: 50, search: 'ave' });
+    expect(inbox.text).toContain('href="/acme/accessible/connections/network?tab=accepted&amp;q=ave"');
   });
 
   it('submits the Laravel member endorsement route through the endorsement API helper', async () => {

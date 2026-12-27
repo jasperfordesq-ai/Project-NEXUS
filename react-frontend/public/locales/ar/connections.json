@@ -12,6 +12,8 @@
   "wants_to_connect": "يريد الاتصال بك",
   "accept": "قبول",
   "decline": "رفض",
+  "decline_confirm_title": "هل تريد رفض هذا الطلب؟",
+  "decline_confirm_body": "سيتم إبلاغ {{name}} بأنك رفضت الطلب، ويمكن إرسال طلب جديد إليك لاحقًا.",
   "request_pending": "طلب قيد الانتظار",
   "cancel_request": "إلغاء الطلب",
   "load_more": "تحميل المزيد",

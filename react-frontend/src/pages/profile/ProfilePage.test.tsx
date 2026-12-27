@@ -197,6 +197,7 @@ vi.mock('@/lib/motion', () => {
 });
 
 import { ProfilePage } from './ProfilePage';
+import { api } from '@/lib/api';
 import { colourForSeed, paletteFor } from '@/lib/categoryColours';
 
 describe('ProfilePage', () => {
@@ -469,6 +470,24 @@ describe('ProfilePage', () => {
     expect(
       screen.getByText("Your community's coordinators will see this. The person you report is not told who reported them."),
     ).toBeInTheDocument();
+  });
+
+  it('shows the connection the other person accepted when it is too late to cancel the request', async () => {
+    const usual = mockApiGet.getMockImplementation();
+    let status = 'pending_sent';
+    mockApiGet.mockImplementation((url: string) => (url.includes('/connections/status/')
+      ? Promise.resolve({ success: true, data: { status, connection_id: 7 } })
+      : usual!(url)));
+    vi.mocked(api.delete).mockImplementationOnce(async () => {
+      status = 'connected';
+      return { success: false, code: 'CONNECTION_STATE_CHANGED', error: 'It changed.' };
+    });
+    render(<ProfilePage />);
+    await userEvent.click(await screen.findByRole('button', { name: /cancel request/i }));
+
+    expect(api.delete).toHaveBeenCalledWith('/v2/connections/7?expected_status=pending');
+    await waitFor(() => expect(screen.queryByRole('button', { name: /cancel request/i })).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: /^connect$/i })).not.toBeInTheDocument();
   });
 
   it('does not offer to report yourself', async () => {

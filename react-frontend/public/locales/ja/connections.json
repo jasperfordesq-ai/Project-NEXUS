@@ -12,6 +12,8 @@
   "wants_to_connect": "あなたとつながりたい",
   "accept": "承認",
   "decline": "拒否",
+  "decline_confirm_title": "このリクエストを拒否しますか？",
+  "decline_confirm_body": "拒否したことが{{name}}さんに通知されます。相手の方は後でもう一度リクエストを送ることができます。",
   "request_pending": "リクエスト保留中",
   "cancel_request": "リクエストをキャンセル",
   "load_more": "もっと読み込む",

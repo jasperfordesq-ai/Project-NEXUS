@@ -55,6 +55,7 @@ describe('repeated card-list actions name the item they act on', () => {
     };
     const html = env.render('connections/network.njk', {
       ...shell,
+      messagingEnabled: true,
       sections: {
         accepted: { items: [connection], total: 1 },
         pending_received: { items: [], total: 0 },

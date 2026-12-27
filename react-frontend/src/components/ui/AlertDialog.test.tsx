@@ -32,6 +32,18 @@ describe('AlertDialog', () => {
     expect(container).toContainElement(dialog as HTMLElement);
   });
 
+  it("sits on the same layer as other dialogs, above the phone's bottom menu", () => {
+    render(
+      <AlertDialog.Backdrop isOpen onOpenChange={() => {}} className="extra">
+        <AlertDialog.Container>
+          <AlertDialog.Dialog aria-label="Layered" />
+        </AlertDialog.Container>
+      </AlertDialog.Backdrop>,
+    );
+
+    expect(document.querySelector('[data-slot="alert-dialog-backdrop"]')).toHaveClass('z-[var(--z-modal-backdrop)]', 'extra');
+  });
+
   it('merges call-site classNames with the sheet classes', () => {
     render(
       <AlertDialog.Backdrop isOpen onOpenChange={() => {}}>

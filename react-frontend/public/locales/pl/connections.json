@@ -12,6 +12,8 @@
   "wants_to_connect": "Chce się z Tobą połączyć",
   "accept": "Akceptuj",
   "decline": "Odrzuć",
+  "decline_confirm_title": "Odrzucić tę prośbę?",
+  "decline_confirm_body": "{{name}} otrzyma informację o odrzuceniu, a później może wysłać nową prośbę.",
   "request_pending": "Prośba w toku",
   "cancel_request": "Anuluj prośbę",
   "load_more": "Załaduj więcej",

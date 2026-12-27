@@ -11,7 +11,7 @@ return [
         'description' => 'Beheer de mensen waarmee u verbonden bent, de verzoeken die wachten op uw antwoord en de verzoeken die u heeft verzonden.',
         'back_to_connections' => 'Terug naar verbindingen',
         'search_label' => 'Zoek in uw netwerk',
-        'search_hint' => 'Filter de onderstaande personen op naam of locatie.',
+        'search_hint' => 'Zoek in al uw connecties en verzoeken op naam of locatie.',
         'search_submit' => 'Zoeken',
         'search_clear' => 'Zoekopdracht wissen',
         'tab_accepted' => 'Mijn connecties',

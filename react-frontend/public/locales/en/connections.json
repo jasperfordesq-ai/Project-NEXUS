@@ -12,6 +12,8 @@
   "wants_to_connect": "Wants to connect with you",
   "accept": "Accept",
   "decline": "Decline",
+  "decline_confirm_title": "Decline this request?",
+  "decline_confirm_body": "{{name}} will be told that you declined. They can ask you again later.",
   "request_pending": "Request pending",
   "cancel_request": "Cancel Request",
   "load_more": "Load more",

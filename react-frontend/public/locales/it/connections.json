@@ -12,6 +12,8 @@
   "wants_to_connect": "Vuole connettersi con te",
   "accept": "Accetta",
   "decline": "Rifiuta",
+  "decline_confirm_title": "Rifiutare questa richiesta?",
+  "decline_confirm_body": "{{name}} saprà che hai rifiutato e potrà inviarti una nuova richiesta in seguito.",
   "request_pending": "Richiesta in attesa",
   "cancel_request": "Annulla Richiesta",
   "load_more": "Carica altro",

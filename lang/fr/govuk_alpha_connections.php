@@ -11,7 +11,7 @@ return [
         'description' => 'Gérez les personnes avec lesquelles vous êtes en contact, les demandes en attente de votre réponse et les demandes que vous avez envoyées.',
         'back_to_connections' => 'Retour aux contacts',
         'search_label' => 'Rechercher dans votre réseau',
-        'search_hint' => 'Filtrez les personnes affichées ci-dessous par nom ou lieu.',
+        'search_hint' => 'Recherchez parmi tous vos contacts et toutes vos demandes par nom ou lieu.',
         'search_submit' => 'Rechercher',
         'search_clear' => 'Effacer la recherche',
         'tab_accepted' => 'Mes contacts',

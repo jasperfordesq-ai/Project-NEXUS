@@ -154,11 +154,6 @@ export function FederationConnectionsPage() {
         selectedKey={activeTab}
         onSelectionChange={handleTabChange}
         variant="underlined"
-        classNames={{
-          tabList: 'gap-4',
-          tab: 'text-theme-muted data-[selected=true]:text-accent!',
-          cursor: 'bg-accent',
-        }}
       >
         <Tab key="accepted" title={<div className="flex items-center gap-2"><UserCheck className="w-4 h-4" />{t('connections.tab_connected')}</div>} />
         <Tab key="pending_received" title={<div className="flex items-center gap-2"><Clock className="w-4 h-4" />{t('connections.tab_received')}</div>} />

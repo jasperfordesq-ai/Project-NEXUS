@@ -5157,8 +5157,6 @@ return [
         'conversation_filter_clear' => 'Suche löschen',
         'conversation_filter_empty' => 'Keine Nachrichten entsprechen Ihrer Suche.',
         'connections_search_title' => 'Kontakt finden',
-        'connections_search_label' => 'Nach Name suchen',
-        'connections_search_hint' => 'Geben Sie einen Namen ein, um Ihre Kontakte zu filtern.',
         'connections_search_submit' => 'Suchen',
         'connections_search_clear' => 'Suche löschen',
         'write_review_title' => 'Eine Rezension für :name schreiben',

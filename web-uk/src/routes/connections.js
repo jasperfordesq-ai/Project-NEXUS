@@ -15,12 +15,14 @@ const {
 } = require('../lib/api');
 const { requireAuth } = require('../middleware/auth');
 const { asyncRoute } = require('../lib/routeHelpers');
+const { flagEnabled } = require('../lib/accessible-shell');
 const { getRequestIntlLocale } = require('../lib/request-intl-locale');
 const { htmlToPlainText } = require('../lib/html-sanitizer');
 
 const router = express.Router();
 
 const NETWORK_TABS = new Set(['accepted', 'pending_received', 'pending_sent']);
+const REMOVABLE_STATUSES = new Set(['pending', 'accepted']);
 const NETWORK_STATUSES = new Set(['connection-accepted', 'connection-declined', 'connection-removed', 'connection-failed']);
 
 function tokenFrom(req) {
@@ -51,9 +53,18 @@ function asList(value) {
 }
 
 function trimmed(value, limit = null) {
-  const text = htmlToPlainText(value).replace(/\s+/g, ' ').trim();
+  // The sanitiser answers in HTML ("Bath &amp; Wells") and the templates escape again,
+  // so undo it here or the page shows "&amp;".
+  const text = htmlToPlainText(value)
+    .replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')
+    .replace(/\s+/g, ' ').trim();
   if (limit === null || text.length <= limit) return text;
   return `${text.slice(0, Math.max(0, limit - 3)).trimEnd()}...`;
+}
+
+/** What was typed, as typed: the templates and URLSearchParams escape it. 100 is Laravel's limit. */
+function searchFrom(value) {
+  return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, 100) : '';
 }
 
 function allowed(value, choices, fallback) {
@@ -107,10 +118,10 @@ function normaliseConnection(connection, t) {
   };
 }
 
-function connectionMatchesSearch(connection, query) {
-  if (!query) return true;
-  const needle = query.toLowerCase();
-  return connection.name.toLowerCase().includes(needle) || connection.location.toLowerCase().includes(needle);
+/** Whether members of this community can write to each other at all. */
+function messagingEnabledFor(req, res) {
+  const tenant = req.accessibleRouting?.tenant || res.locals.tenant || {};
+  return flagEnabled(tenant, 'messages', 'modules', true) && flagEnabled(tenant, 'direct_messaging', 'features', true);
 }
 
 function networkHref(tab, q = '', cursor = '') {
@@ -122,8 +133,10 @@ function networkHref(tab, q = '', cursor = '') {
   return `/connections/network${queryString ? `?${queryString}` : ''}`;
 }
 
-async function loadNetworkSection(token, status, activeTab, cursor, t) {
+// `search` goes to Laravel, so it covers the whole list and not only the page shown.
+async function loadNetworkSection(token, status, activeTab, cursor, search, t) {
   const params = { status, per_page: 20 };
+  if (search) params.search = search;
   if (cursor && status === activeTab) {
     params.cursor = cursor;
   }
@@ -170,7 +183,7 @@ router.get('/network', asyncRoute(async (req, res) => {
   }
 
   const activeTab = allowed(req.query.tab, NETWORK_TABS, 'accepted');
-  const connSearch = trimmed(req.query.q, 120);
+  const connSearch = searchFrom(req.query.q);
   const cursor = trimmed(req.query.cursor, 512);
   const status = allowed(req.query.status, NETWORK_STATUSES, '');
   const t = res.locals.t;
@@ -185,9 +198,9 @@ router.get('/network', asyncRoute(async (req, res) => {
   try {
     const [countsResult, accepted, received, sent] = await Promise.all([
       getConnectionPendingCountsV2(token),
-      loadNetworkSection(token, 'accepted', activeTab, cursor, t),
-      loadNetworkSection(token, 'pending_received', activeTab, cursor, t),
-      loadNetworkSection(token, 'pending_sent', activeTab, cursor, t)
+      loadNetworkSection(token, 'accepted', activeTab, cursor, connSearch, t),
+      loadNetworkSection(token, 'pending_received', activeTab, cursor, connSearch, t),
+      loadNetworkSection(token, 'pending_sent', activeTab, cursor, connSearch, t)
     ]);
 
     counts = countsFrom(countsResult);
@@ -199,14 +212,6 @@ router.get('/network', asyncRoute(async (req, res) => {
     // Surface a "could not load" notice rather than silently rendering empty
     // sections (which would misread as "you have no connections").
     loadError = t('connections.load_error');
-  }
-
-  if (connSearch) {
-    for (const section of Object.values(sections)) {
-      section.items = section.items.filter((item) => connectionMatchesSearch(item, connSearch));
-      section.cursor = '';
-      section.hasMore = false;
-    }
   }
 
   res.render('connections/network', {
@@ -225,15 +230,16 @@ router.get('/network', asyncRoute(async (req, res) => {
       sent: formatCount(counts.sent)
     },
     hasSearch: connSearch !== '',
+    messagingEnabled: messagingEnabledFor(req, res),
     tabHrefs: {
       accepted: networkHref('accepted', connSearch),
       pending_received: networkHref('pending_received', connSearch),
       pending_sent: networkHref('pending_sent', connSearch)
     },
     loadMoreHrefs: {
-      accepted: sections.accepted.hasMore && sections.accepted.cursor ? `${networkHref('accepted', '', sections.accepted.cursor)}#net-accepted-heading` : '',
-      pending_received: sections.pending_received.hasMore && sections.pending_received.cursor ? `${networkHref('pending_received', '', sections.pending_received.cursor)}#net-received-heading` : '',
-      pending_sent: sections.pending_sent.hasMore && sections.pending_sent.cursor ? `${networkHref('pending_sent', '', sections.pending_sent.cursor)}#net-sent-heading` : ''
+      accepted: sections.accepted.hasMore && sections.accepted.cursor ? `${networkHref('accepted', connSearch, sections.accepted.cursor)}#net-accepted-heading` : '',
+      pending_received: sections.pending_received.hasMore && sections.pending_received.cursor ? `${networkHref('pending_received', connSearch, sections.pending_received.cursor)}#net-received-heading` : '',
+      pending_sent: sections.pending_sent.hasMore && sections.pending_sent.cursor ? `${networkHref('pending_sent', connSearch, sections.pending_sent.cursor)}#net-sent-heading` : ''
     }
   });
 }, { redirectOn401: '/login?status=auth-required' }));
@@ -244,7 +250,7 @@ router.use(requireAuth);
 router.get('/', asyncRoute(async (req, res) => {
   const requestedStatus = String(req.query.status || '').trim();
   const actionStatus = NETWORK_STATUSES.has(requestedStatus) ? requestedStatus : '';
-  const connSearch = trimmed(req.query.q, 120);
+  const connSearch = searchFrom(req.query.q);
   const t = res.locals.t;
   let counts = { received: 0, sent: 0, total_friends: 0 };
   let acceptedConnections = [];
@@ -252,13 +258,14 @@ router.get('/', asyncRoute(async (req, res) => {
   let sentRequests = [];
   let loadError = '';
   let sectionHasMore = { accepted: false, received: false, sent: false };
+  const search = connSearch ? { search: connSearch } : {};
 
   try {
     const [countsResult, accepted, received, sent] = await Promise.all([
       getConnectionPendingCountsV2(req.token),
-      getConnections(req.token, { status: 'accepted', per_page: 50 }),
-      getConnections(req.token, { status: 'pending_received', per_page: 50 }),
-      getConnections(req.token, { status: 'pending_sent', per_page: 50 })
+      getConnections(req.token, { status: 'accepted', per_page: 50, ...search }),
+      getConnections(req.token, { status: 'pending_received', per_page: 50, ...search }),
+      getConnections(req.token, { status: 'pending_sent', per_page: 50, ...search })
     ]);
     counts = countsFrom(countsResult);
     // Each section shows 50; when Laravel says there are more, link to the full,
@@ -268,12 +275,6 @@ router.get('/', asyncRoute(async (req, res) => {
     acceptedConnections = asList(dataFrom(accepted)).map((row) => normaliseConnection(row, t));
     receivedRequests = asList(dataFrom(received)).map((row) => normaliseConnection(row, t));
     sentRequests = asList(dataFrom(sent)).map((row) => normaliseConnection(row, t));
-
-    if (connSearch) {
-      acceptedConnections = acceptedConnections.filter((row) => connectionMatchesSearch(row, connSearch));
-      receivedRequests = receivedRequests.filter((row) => connectionMatchesSearch(row, connSearch));
-      sentRequests = sentRequests.filter((row) => connectionMatchesSearch(row, connSearch));
-    }
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) throw error;
     // Surface a "could not load" notice rather than silently rendering empty
@@ -294,6 +295,11 @@ router.get('/', asyncRoute(async (req, res) => {
       sent: formatCount(counts.sent)
     },
     sectionHasMore,
+    networkHrefs: {
+      accepted: networkHref('accepted', connSearch),
+      received: networkHref('pending_received', connSearch),
+      sent: networkHref('pending_sent', connSearch)
+    },
     connSearch,
     status: actionStatus,
     loadError,
@@ -337,9 +343,11 @@ router.post('/:id(\\d+)/decline', asyncRoute(async (req, res) => {
 // Remove connection or cancel pending request
 router.post('/:id(\\d+)/remove', asyncRoute(async (req, res) => {
   const { id } = req.params;
+  // What the page showed when the button was pressed; Laravel refuses if it has changed since.
+  const shownStatus = allowed(req.body.expected_status, REMOVABLE_STATUSES, undefined);
 
   try {
-    await removeMemberConnection(req.token, id);
+    await removeMemberConnection(req.token, id, shownStatus);
     return redirectTo(res, connectionActionUrl('connection-removed'));
   } catch (error) {
     // Handle non-401 API errors with flash message

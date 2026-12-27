@@ -5157,8 +5157,6 @@ return [
         'conversation_filter_clear' => 'Zoekopdracht wissen',
         'conversation_filter_empty' => 'Geen berichten komen overeen met uw zoekopdracht.',
         'connections_search_title' => 'Een verbinding zoeken',
-        'connections_search_label' => 'Zoeken op naam',
-        'connections_search_hint' => 'Voer een naam in om uw verbindingen te filteren.',
         'connections_search_submit' => 'Zoeken',
         'connections_search_clear' => 'Zoekopdracht wissen',
         'write_review_title' => 'Een recensie schrijven voor :name',

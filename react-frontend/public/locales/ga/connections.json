@@ -12,6 +12,8 @@
   "wants_to_connect": "Ba mhaith leis an duine seo nasc a dhéanamh leat",
   "accept": "Glac",
   "decline": "Diúltaigh",
+  "decline_confirm_title": "An t-iarratas seo a dhiúltú?",
+  "decline_confirm_body": "Cuirfear in iúl do {{name}} gur dhiúltaigh tú. Is féidir iarratas nua a sheoladh chugat níos déanaí.",
   "request_pending": "Iarratas ar feitheamh",
   "cancel_request": "Cealaigh an tIarratas",
   "load_more": "Lódáil tuilleadh",

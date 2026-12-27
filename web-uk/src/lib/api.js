@@ -3063,6 +3063,7 @@ async function getConnections(token, params = {}) {
   const query = new URLSearchParams();
   if (filters.status) query.set('status', filters.status);
   if (filters.per_page || filters.limit) query.set('per_page', filters.per_page || filters.limit);
+  if (filters.search) query.set('search', filters.search);
   if (filters.cursor) query.set('cursor', filters.cursor);
   const suffix = query.toString() ? `?${query.toString()}` : '';
 
@@ -3127,8 +3128,12 @@ async function declineMemberConnection(token, connectionId) {
   });
 }
 
-async function removeMemberConnection(token, connectionId) {
-  return request(`/api/v2/connections/${encodeURIComponent(connectionId)}`, {
+// `expectedStatus` ('pending' or 'accepted') is what the member was looking at. Laravel
+// refuses if it has changed, so cancelling a request cannot end a connection that the
+// other person accepted a moment ago.
+async function removeMemberConnection(token, connectionId, expectedStatus) {
+  const suffix = expectedStatus ? `?expected_status=${encodeURIComponent(expectedStatus)}` : '';
+  return request(`/api/v2/connections/${encodeURIComponent(connectionId)}${suffix}`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${token}` }
   });

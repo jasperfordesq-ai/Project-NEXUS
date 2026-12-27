@@ -5269,8 +5269,6 @@ return [
         'conversation_filter_empty' => 'No messages match your search.',
         // Connections search
         'connections_search_title' => 'Find a connection',
-        'connections_search_label' => 'Search by name',
-        'connections_search_hint' => 'Enter a name to filter your connections.',
         'connections_search_submit' => 'Search',
         'connections_search_clear' => 'Clear search',
         // Profile — write review

@@ -49,6 +49,8 @@
      sentence carries three. Label-and-value pairs agree with nothing, so they
      are correct in all eleven languages, and they reuse the tab labels rather
      than adding thirty-three new plural forms to translate. #}
+  {# Nothing was read when loadError is set, so say nothing: a nought would be untrue. #}
+  {% if not loadError %}
   <dl class="govuk-summary-list govuk-summary-list--no-border govuk-!-margin-bottom-6">
     <div class="govuk-summary-list__row">
       <dt class="govuk-summary-list__key">{{ t("govuk_alpha_connections.network.tab_accepted") }}</dt>
@@ -63,6 +65,7 @@
       <dd class="govuk-summary-list__value">{{ countLabels.sent }}</dd>
     </div>
   </dl>
+  {% endif %}
 
   <form method="get" action="{{ urlFor('/connections/network') }}" class="govuk-!-margin-bottom-6">
     <input type="hidden" name="tab" value="{{ activeTab }}">
@@ -79,6 +82,7 @@
     </div>
   </form>
 
+  {% if not loadError %}
   <nav aria-label="{{ t('govuk_alpha_connections.network.title') }}" class="govuk-!-margin-bottom-6">
     <ul class="nexus-alpha-filter-nav">
       <li>
@@ -110,8 +114,10 @@
               <p class="govuk-body-s nexus-alpha-meta govuk-!-margin-bottom-3">{{ t("govuk_alpha_connections.network.connected_since", { date: connection.createdMonth }) }}</p>
             {% endif %}
             <div class="govuk-button-group">
-              {% if connection.messageHref %}
+              {% if connection.messageHref and messagingEnabled %}
                 <a class="govuk-button govuk-button--secondary" data-module="govuk-button" role="button" draggable="false" href="{{ urlFor(connection.messageHref) }}">{{ t("govuk_alpha_connections.network.message") }}<span class="govuk-visually-hidden"> — {{ connection.name }}</span></a>
+              {% endif %}
+              {% if connection.profileHref %}
                 <a class="govuk-link govuk-link--no-visited-state" href="{{ urlFor(connection.profileHref) }}">{{ t("govuk_alpha_connections.network.view_profile") }}<span class="govuk-visually-hidden"> — {{ connection.name }}</span></a>
               {% endif %}
               {% if connection.removeAction %}
@@ -123,6 +129,7 @@
                       <strong class="govuk-warning-text__text"><span class="govuk-visually-hidden">{{ t("govuk_alpha.states.warning_prefix") }}</span>{{ t("govuk_alpha.ux.confirm_irreversible") }}</strong>
                     </div>
                     <form method="post" action="{{ urlFor(connection.removeAction) }}" novalidate>
+                      <input type="hidden" name="expected_status" value="accepted">
                       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                       <button class="govuk-button govuk-button--warning govuk-!-margin-bottom-0" data-module="govuk-button">{{ t("govuk_alpha_connections.network.disconnect") }}</button>
                     </form>
@@ -133,12 +140,12 @@
           </article>
         {% endfor %}
       </div>
-      {% if loadMoreHrefs.accepted and not hasSearch %}
+      {% if loadMoreHrefs.accepted %}
         {{ loadMoreNext(urlFor(loadMoreHrefs.accepted), t("govuk_alpha_connections.network.load_more"), t("govuk_alpha_connections.network.load_more_sr", { section: t("govuk_alpha_connections.network.tab_accepted") })) }}
       {% endif %}
     {% else %}
       <div class="govuk-inset-text">
-        <h3 class="govuk-heading-s govuk-!-margin-bottom-1">{{ t("govuk_alpha_connections.network_empty.accepted_title") }}</h3>
+        {% if not hasSearch %}<h3 class="govuk-heading-s govuk-!-margin-bottom-1">{{ t("govuk_alpha_connections.network_empty.accepted_title") }}</h3>{% endif %}
         <p class="govuk-body">{% if hasSearch %}{{ t("govuk_alpha_connections.network_empty.accepted_search") }}{% else %}{{ t("govuk_alpha_connections.network_empty.accepted_body") }}{% endif %}</p>
         {% if not hasSearch %}
           <a class="govuk-button govuk-button--secondary" data-module="govuk-button" role="button" draggable="false" href="{{ urlFor('/members') }}">{{ t("govuk_alpha_connections.network_empty.find_members") }}</a>
@@ -179,12 +186,12 @@
           </article>
         {% endfor %}
       </div>
-      {% if loadMoreHrefs.pending_received and not hasSearch %}
+      {% if loadMoreHrefs.pending_received %}
         {{ loadMoreNext(urlFor(loadMoreHrefs.pending_received), t("govuk_alpha_connections.network.load_more"), t("govuk_alpha_connections.network.load_more_sr", { section: t("govuk_alpha_connections.network.tab_pending_received") })) }}
       {% endif %}
     {% else %}
       <div class="govuk-inset-text">
-        <h3 class="govuk-heading-s govuk-!-margin-bottom-1">{{ t("govuk_alpha_connections.network_empty.received_title") }}</h3>
+        {% if not hasSearch %}<h3 class="govuk-heading-s govuk-!-margin-bottom-1">{{ t("govuk_alpha_connections.network_empty.received_title") }}</h3>{% endif %}
         <p class="govuk-body">{% if hasSearch %}{{ t("govuk_alpha_connections.network_empty.received_search") }}{% else %}{{ t("govuk_alpha_connections.network_empty.received_body") }}{% endif %}</p>
       </div>
     {% endif %}
@@ -217,6 +224,7 @@
                       <strong class="govuk-warning-text__text"><span class="govuk-visually-hidden">{{ t("govuk_alpha.states.warning_prefix") }}</span>{{ t("govuk_alpha.ux.confirm_irreversible") }}</strong>
                     </div>
                     <form method="post" action="{{ urlFor(connection.removeAction) }}" novalidate>
+                      <input type="hidden" name="expected_status" value="pending">
                       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                       <button class="govuk-button govuk-button--warning govuk-!-margin-bottom-0" data-module="govuk-button">{{ t("govuk_alpha_connections.network.cancel_request") }}</button>
                     </form>
@@ -227,12 +235,12 @@
           </article>
         {% endfor %}
       </div>
-      {% if loadMoreHrefs.pending_sent and not hasSearch %}
+      {% if loadMoreHrefs.pending_sent %}
         {{ loadMoreNext(urlFor(loadMoreHrefs.pending_sent), t("govuk_alpha_connections.network.load_more"), t("govuk_alpha_connections.network.load_more_sr", { section: t("govuk_alpha_connections.network.tab_pending_sent") })) }}
       {% endif %}
     {% else %}
       <div class="govuk-inset-text">
-        <h3 class="govuk-heading-s govuk-!-margin-bottom-1">{{ t("govuk_alpha_connections.network_empty.sent_title") }}</h3>
+        {% if not hasSearch %}<h3 class="govuk-heading-s govuk-!-margin-bottom-1">{{ t("govuk_alpha_connections.network_empty.sent_title") }}</h3>{% endif %}
         <p class="govuk-body">{% if hasSearch %}{{ t("govuk_alpha_connections.network_empty.sent_search") }}{% else %}{{ t("govuk_alpha_connections.network_empty.sent_body") }}{% endif %}</p>
         {% if not hasSearch %}
           <a class="govuk-button govuk-button--secondary" data-module="govuk-button" role="button" draggable="false" href="{{ urlFor('/members') }}">{{ t("govuk_alpha_connections.network_empty.find_members") }}</a>
@@ -240,6 +248,7 @@
       </div>
     {% endif %}
   </section>
+  {% endif %}
 
   <p class="govuk-body govuk-!-margin-top-6">
     <a class="govuk-link" href="{{ urlFor('/connections') }}">{{ t("govuk_alpha_connections.network.back_to_connections") }}</a>

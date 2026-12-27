@@ -11,7 +11,7 @@ return [
         'description' => 'Verwalten Sie die Personen, mit denen Sie verbunden sind, Anfragen, die auf Ihre Antwort warten, und Anfragen, die Sie gesendet haben.',
         'back_to_connections' => 'Zurück zu den Verbindungen',
         'search_label' => 'Ihr Netzwerk durchsuchen',
-        'search_hint' => 'Filtern Sie die unten angezeigten Personen nach Name oder Standort.',
+        'search_hint' => 'Durchsuchen Sie alle Ihre Verbindungen und Anfragen nach Name oder Standort.',
         'search_submit' => 'Suchen',
         'search_clear' => 'Suche löschen',
         'tab_accepted' => 'Meine Verbindungen',

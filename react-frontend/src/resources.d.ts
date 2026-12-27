@@ -42336,6 +42336,8 @@ export default interface Resources {
     "cancel_request": "Cancel Request",
     "connected_since": "Connected since {{date}}",
     "decline": "Decline",
+    "decline_confirm_body": "{{name}} will be told that you declined. They can ask you again later.",
+    "decline_confirm_title": "Decline this request?",
     "disconnect": "Disconnect",
     "empty_no_connections_description": "Find members to connect with and build your community network.",
     "empty_no_connections_search": "No connections match your search.",

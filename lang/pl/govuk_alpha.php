@@ -5157,8 +5157,6 @@ return [
         'conversation_filter_clear' => 'Wyczyść wyszukiwanie',
         'conversation_filter_empty' => 'Żadne wiadomości nie pasują do Twojego wyszukiwania.',
         'connections_search_title' => 'Znajdź kontakt',
-        'connections_search_label' => 'Szukaj według imienia',
-        'connections_search_hint' => 'Wpisz imię, aby przefiltrować kontakty.',
         'connections_search_submit' => 'Szukaj',
         'connections_search_clear' => 'Wyczyść wyszukiwanie',
         'write_review_title' => 'Napisz recenzję dla :name',

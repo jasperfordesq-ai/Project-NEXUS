@@ -5157,8 +5157,6 @@ return [
         'conversation_filter_clear' => 'مسح البحث',
         'conversation_filter_empty' => 'لا توجد رسائل تطابق بحثك.',
         'connections_search_title' => 'البحث عن جهة اتصال',
-        'connections_search_label' => 'البحث بالاسم',
-        'connections_search_hint' => 'أدخل اسمًا لتصفية جهات الاتصال الخاصة بك.',
         'connections_search_submit' => 'بحث',
         'connections_search_clear' => 'مسح البحث',
         'write_review_title' => 'كتابة مراجعة لـ :name',

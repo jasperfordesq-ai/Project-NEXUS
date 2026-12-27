@@ -26,8 +26,8 @@
 
   <form method="get" action="{{ urlFor('/connections') }}" class="govuk-!-margin-bottom-5">
     <div class="govuk-form-group govuk-!-margin-bottom-2">
-      <label class="govuk-label" for="conn-search">{{ t("polish_members.connections_search_label") }}</label>
-      <div id="conn-search-hint" class="govuk-hint">{{ t("polish_members.connections_search_hint") }}</div>
+      <label class="govuk-label" for="conn-search">{{ t("govuk_alpha_connections.network.search_label") }}</label>
+      <div id="conn-search-hint" class="govuk-hint">{{ t("govuk_alpha_connections.network.search_hint") }}</div>
       <input class="govuk-input govuk-!-width-two-thirds" id="conn-search" name="q" type="search" value="{{ connSearch }}" aria-describedby="conn-search-hint">
     </div>
     <div class="govuk-button-group">
@@ -60,6 +60,8 @@
     </div>
   {% endif %}
 
+  {# Nothing was read, so say nothing: a nought here would be untrue. #}
+  {% if not loadError %}
   <p class="govuk-body">{{ t("connections.summary", { received: countLabels.received, sent: countLabels.sent, total: countLabels.accepted }) }}</p>
 
   <section aria-labelledby="received-heading">
@@ -88,9 +90,9 @@
         </article>
       {% endfor %}
       </div>
-      {% if sectionHasMore and sectionHasMore.received %}{{ loadMoreNext(urlFor('/connections/network?tab=pending_received'), t("actions.load_more")) }}{% endif %}
+      {% if sectionHasMore and sectionHasMore.received %}{{ loadMoreNext(urlFor(networkHrefs.received), t("actions.load_more")) }}{% endif %}
     {% else %}
-      <div class="govuk-inset-text"><p class="govuk-body">{{ t("connections.received_empty") }}</p></div>
+      <div class="govuk-inset-text"><p class="govuk-body">{% if connSearch %}{{ t("govuk_alpha_connections.network_empty.received_search") }}{% else %}{{ t("connections.received_empty") }}{% endif %}</p></div>
     {% endif %}
   </section>
 
@@ -114,6 +116,7 @@
                     <strong class="govuk-warning-text__text"><span class="govuk-visually-hidden">{{ t("states.warning_prefix") }}</span>{{ t("ux.confirm_irreversible") }}</strong>
                   </div>
                   <form method="post" action="{{ urlFor(connection.removeAction) }}" novalidate>
+                    <input type="hidden" name="expected_status" value="accepted">
                     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                     <button class="govuk-button govuk-button--warning govuk-!-margin-bottom-0" data-module="govuk-button">{{ t("connections.remove_button") }}</button>
                   </form>
@@ -124,9 +127,9 @@
         </article>
       {% endfor %}
       </div>
-      {% if sectionHasMore and sectionHasMore.accepted %}{{ loadMoreNext(urlFor('/connections/network?tab=accepted'), t("actions.load_more")) }}{% endif %}
+      {% if sectionHasMore and sectionHasMore.accepted %}{{ loadMoreNext(urlFor(networkHrefs.accepted), t("actions.load_more")) }}{% endif %}
     {% else %}
-      <div class="govuk-inset-text"><p class="govuk-body">{{ t("connections.accepted_empty") }}</p></div>
+      <div class="govuk-inset-text"><p class="govuk-body">{% if connSearch %}{{ t("govuk_alpha_connections.network_empty.accepted_search") }}{% else %}{{ t("connections.accepted_empty") }}{% endif %}</p></div>
     {% endif %}
   </section>
 
@@ -150,6 +153,7 @@
                     <strong class="govuk-warning-text__text"><span class="govuk-visually-hidden">{{ t("states.warning_prefix") }}</span>{{ t("ux.confirm_irreversible") }}</strong>
                   </div>
                   <form method="post" action="{{ urlFor(connection.removeAction) }}" novalidate>
+                    <input type="hidden" name="expected_status" value="pending">
                     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                     <button class="govuk-button govuk-button--warning govuk-!-margin-bottom-0" data-module="govuk-button">{{ t("connections.cancel_button") }}</button>
                   </form>
@@ -160,9 +164,10 @@
         </article>
       {% endfor %}
       </div>
-      {% if sectionHasMore and sectionHasMore.sent %}{{ loadMoreNext(urlFor('/connections/network?tab=pending_sent'), t("actions.load_more")) }}{% endif %}
+      {% if sectionHasMore and sectionHasMore.sent %}{{ loadMoreNext(urlFor(networkHrefs.sent), t("actions.load_more")) }}{% endif %}
     {% else %}
-      <div class="govuk-inset-text"><p class="govuk-body">{{ t("connections.sent_empty") }}</p></div>
+      <div class="govuk-inset-text"><p class="govuk-body">{% if connSearch %}{{ t("govuk_alpha_connections.network_empty.sent_search") }}{% else %}{{ t("connections.sent_empty") }}{% endif %}</p></div>
     {% endif %}
   </section>
+  {% endif %}
 {% endblock %}

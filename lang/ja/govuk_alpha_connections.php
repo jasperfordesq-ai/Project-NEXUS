@@ -11,7 +11,7 @@ return [
         'description' => 'つながっている人、返信を待っているリクエスト、送信したリクエストを管理します。',
         'back_to_connections' => 'つながりに戻る',
         'search_label' => 'ネットワークを検索する',
-        'search_hint' => '以下に表示される人物を名前または場所でフィルターします。',
+        'search_hint' => 'すべてのつながりとリクエストを、名前または場所で検索できます。',
         'search_submit' => '検索',
         'search_clear' => '検索をクリア',
         'tab_accepted' => '私のつながり',

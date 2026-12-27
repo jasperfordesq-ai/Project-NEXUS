@@ -11,7 +11,7 @@ return [
         'description' => 'Bainistigh na daoine a bhfuil tú ceangailte leo, iarratais atá ag fanacht le do fhreagra, agus iarratais a sheol tú.',
         'back_to_connections' => 'Ar ais chuig naisc',
         'search_label' => 'Cuardaigh do líonra',
-        'search_hint' => 'Scag na daoine a thaispeántar thíos de réir ainm nó suímh.',
+        'search_hint' => 'Cuardaigh do chuid nasc agus iarratas go léir de réir ainm nó suímh.',
         'search_submit' => 'Cuardaigh',
         'search_clear' => 'Glan cuardach',
         'tab_accepted' => 'Mo naisc',

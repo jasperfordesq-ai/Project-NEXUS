@@ -1,5 +1,3 @@
-import { Button, SearchField, Card, CardBody, Chip, Avatar, Tabs, Tab, Skeleton } from '@/components/ui';
-import { EmptyState } from '@/components/feedback';
 // Copyright © 2024–2026 Jasper Ford
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Author: Jasper Ford
@@ -8,16 +6,21 @@ import { EmptyState } from '@/components/feedback';
 /**
  * Connections Page
  *
- * Manage connections, pending requests, and sent requests.
- * Uses GET /api/v2/connections with status filter and cursor-based pagination.
- * Uses POST /api/v2/connections/{id}/accept and DELETE /api/v2/connections/{id}.
- * Uses POST /api/v2/connections/request to send a request.
+ * A member's connections, the requests waiting for them, and the ones they sent.
+ * `?tab=accepted|pending_received|pending_sent` says which list is open.
+ *
+ * GET    /api/v2/connections          one list, a page at a time; `search` covers all of it
+ * GET    /api/v2/connections/pending  how many are in each list
+ * POST   /api/v2/connections/{id}/accept
+ * POST   /api/v2/connections/{id}/decline   🔴 not DELETE: only this tells the person who asked
+ * DELETE /api/v2/connections/{id}?expected_status=…
  */
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { Link } from 'react-router-dom';
-import { motion } from '@/lib/motion';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 
+import AlertTriangle from 'lucide-react/icons/triangle-alert';
 import Users2 from 'lucide-react/icons/users-round';
 import UserCheck from 'lucide-react/icons/user-check';
 import UserX from 'lucide-react/icons/user-x';
@@ -26,14 +29,16 @@ import MessageSquare from 'lucide-react/icons/message-square';
 import UserPlus from 'lucide-react/icons/user-plus';
 import Clock from 'lucide-react/icons/clock';
 import Send from 'lucide-react/icons/send';
+import { EmptyState } from '@/components/feedback';
+import { PublicPageHero } from '@/components/public/PublicPageHero';
+import { PageMeta } from '@/components/seo';
+import { Avatar, Button, Card, CardBody, Chip, SearchField, Skeleton, Tab, Tabs, useConfirm } from '@/components/ui';
 import { useTenant, useToast } from '@/contexts';
-import { useTranslation } from 'react-i18next';
+import { usePageTitle } from '@/hooks';
 import { api } from '@/lib/api';
 import { resolveAvatarUrl, getFormattingLocale } from '@/lib/helpers';
+import { motion } from '@/lib/motion';
 import { stripHtmlToText } from '@/lib/sanitize';
-import { usePageTitle } from '@/hooks';
-import { PageMeta } from '@/components/seo';
-import { PublicPageHero } from '@/components/public/PublicPageHero';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -53,6 +58,63 @@ interface Connection {
   status: string;
   created_at: string;
   updated_at?: string | null;
+}
+
+interface ConnectionCounts {
+  received: number;
+  sent: number;
+  total_friends: number;
+}
+
+type TabKey = 'accepted' | 'pending_received' | 'pending_sent';
+type ConnectionAction = 'accept' | 'decline' | 'cancel' | 'disconnect';
+
+/** What is loaded of one list, and the search it answers. */
+interface ConnectionList {
+  query: string;
+  status: 'loading' | 'ready' | 'failed';
+  items: Connection[];
+  cursor: string | null;
+  hasMore: boolean;
+}
+
+const NOT_LOADED: ConnectionList = { query: '', status: 'loading', items: [], cursor: null, hasMore: false };
+
+const TABS: {
+  key: TabKey;
+  label: string;
+  icon: typeof Users2;
+  count: keyof ConnectionCounts;
+  empty: { icon: typeof Users2; title: string; search: string; description: string };
+}[] = [
+  {
+    key: 'accepted', label: 'tab_my_connections', icon: UserCheck, count: 'total_friends',
+    empty: { icon: Users2, title: 'empty_no_connections_title', search: 'empty_no_connections_search', description: 'empty_no_connections_description' },
+  },
+  {
+    key: 'pending_received', label: 'tab_pending', icon: UserPlus, count: 'received',
+    empty: { icon: UserPlus, title: 'empty_no_pending_title', search: 'empty_no_pending_search', description: 'empty_no_pending_description' },
+  },
+  {
+    key: 'pending_sent', label: 'tab_sent', icon: Send, count: 'sent',
+    empty: { icon: Send, title: 'empty_no_sent_title', search: 'empty_no_sent_search', description: 'empty_no_sent_description' },
+  },
+];
+
+const DONE: Record<ConnectionAction, string> = {
+  accept: 'toast_accepted', decline: 'toast_declined', cancel: 'toast_cancelled', disconnect: 'toast_disconnected',
+};
+const FAILED: Record<ConnectionAction, string> = {
+  accept: 'toast_accept_failed', decline: 'toast_decline_failed', cancel: 'toast_cancel_failed', disconnect: 'toast_disconnect_failed',
+};
+
+function send(action: ConnectionAction, connectionId: number) {
+  const url = `/v2/connections/${connectionId}`;
+  if (action === 'accept') return api.post(`${url}/accept`, {});
+  if (action === 'decline') return api.post(`${url}/decline`, {});
+  // The server refuses if the other person has changed it since: a request accepted a
+  // moment ago must not be ended as a connection by somebody pressing "Cancel Request".
+  return api.delete(`${url}?expected_status=${action === 'cancel' ? 'pending' : 'accepted'}`);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -81,40 +143,32 @@ function ConnectionSkeleton() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Empty state
+// One person
 // ─────────────────────────────────────────────────────────────────────────────
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Connection card — accepted connections
-// ─────────────────────────────────────────────────────────────────────────────
-
-interface ConnectionCardProps {
-  connection: Connection;
-  onDisconnect: (connectionId: number) => void;
-  isActing: boolean;
-  tenantPathFn: (path: string) => string;
+interface PersonCardProps {
+  connectionId: number;
+  user: ConnectionUser;
+  note: ReactNode;
+  profileHref: string;
+  /** The buttons. */
+  children: ReactNode;
 }
 
-function ConnectionCard({ connection, onDisconnect, isActing, tenantPathFn }: ConnectionCardProps) {
-  const { t } = useTranslation('connections');
-  const { user } = connection;
-  // `created_at` is the day of the request; the row changes once, when it is accepted.
-  const joinedDate = new Date(connection.updated_at ?? connection.created_at).toLocaleDateString(getFormattingLocale(), {
-    year: 'numeric',
-    month: 'short',
-  });
-
+function PersonCard({ connectionId, user, note, profileHref, children }: PersonCardProps) {
   return (
     <motion.div
+      className="h-full"
+      data-connection={connectionId}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.95 }}
       transition={{ duration: 0.2 }}
     >
-      <Card className="bg-theme-elevated border border-theme-default hover:border-accent dark:hover:border-accent transition-colors">
-        <CardBody className="p-4">
+      <Card className="h-full bg-theme-elevated border border-theme-default hover:border-accent dark:hover:border-accent transition-colors">
+        <CardBody className="flex h-full flex-col p-4">
           <div className="flex items-start gap-3">
-            <Link to={tenantPathFn(`/profile/${user.id}`)}>
+            {/* The name beside it is the same link, so this one is not read out or tabbed to. */}
+            <Link to={profileHref} tabIndex={-1} aria-hidden="true">
               <Avatar
                 name={user.name}
                 src={resolveAvatarUrl(user.avatar_url ?? undefined)}
@@ -125,7 +179,7 @@ function ConnectionCard({ connection, onDisconnect, isActing, tenantPathFn }: Co
             </Link>
             <div className="flex-1 min-w-0">
               <Link
-                to={tenantPathFn(`/profile/${user.id}`)}
+                to={profileHref}
                 className="font-semibold text-theme-primary hover:text-accent transition-colors truncate block"
               >
                 {user.name}
@@ -136,196 +190,10 @@ function ConnectionCard({ connection, onDisconnect, isActing, tenantPathFn }: Co
               {user.bio && (
                 <p className="text-sm text-theme-muted mt-1 line-clamp-2">{stripHtmlToText(user.bio)}</p>
               )}
-              <p className="text-xs text-theme-muted mt-1.5">
-                {t('connected_since', { date: joinedDate })}
-              </p>
+              {note}
             </div>
           </div>
-
-          <div className="flex gap-2 mt-4 flex-wrap">
-            <Button
-              as={Link}
-              to={tenantPathFn(`/messages/new/${user.id}`)}
-              size="sm"
-              variant="flat"
-              color="primary"
-              startContent={<MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />}
-            >
-              {t('message')}
-            </Button>
-            <Button
-              size="sm"
-              variant="flat"
-              color="danger"
-              startContent={<UserMinus className="w-3.5 h-3.5" aria-hidden="true" />}
-              onPress={() => onDisconnect(connection.connection_id)}
-              isLoading={isActing}
-              isDisabled={isActing}
-            >
-              {t('disconnect')}
-            </Button>
-          </div>
-        </CardBody>
-      </Card>
-    </motion.div>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Pending request card (incoming — someone sent to me)
-// ─────────────────────────────────────────────────────────────────────────────
-
-interface PendingCardProps {
-  connection: Connection;
-  onAccept: (connectionId: number) => void;
-  onDecline: (connectionId: number) => void;
-  isActing: boolean;
-  tenantPathFn: (path: string) => string;
-}
-
-function PendingCard({ connection, onAccept, onDecline, isActing, tenantPathFn }: PendingCardProps) {
-  const { t } = useTranslation('connections');
-  const { user } = connection;
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.95 }}
-      transition={{ duration: 0.2 }}
-    >
-      <Card className="bg-theme-elevated border border-theme-default">
-        <CardBody className="p-4">
-          <div className="flex items-start gap-3">
-            <Link to={tenantPathFn(`/profile/${user.id}`)}>
-              <Avatar
-                name={user.name}
-                src={resolveAvatarUrl(user.avatar_url ?? undefined)}
-                size="md"
-                showFallback
-                classNames={{ base: 'flex-shrink-0 cursor-pointer' }}
-              />
-            </Link>
-            <div className="flex-1 min-w-0">
-              <Link
-                to={tenantPathFn(`/profile/${user.id}`)}
-                className="font-semibold text-theme-primary hover:text-accent transition-colors truncate block"
-              >
-                {user.name}
-              </Link>
-              {user.location && (
-                <p className="text-xs text-theme-muted mt-0.5 truncate">{user.location}</p>
-              )}
-              {user.bio && (
-                <p className="text-sm text-theme-muted mt-1 line-clamp-2">{stripHtmlToText(user.bio)}</p>
-              )}
-              <div className="flex items-center gap-1 mt-1.5">
-                <Clock className="w-3 h-3 text-[var(--color-warning)]" aria-hidden="true" />
-                <p className="text-xs text-theme-warning font-medium">
-                  {t('wants_to_connect')}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex gap-2 mt-4 flex-wrap">
-            <Button
-              size="sm"
-              color="primary"
-              startContent={<UserCheck className="w-3.5 h-3.5" aria-hidden="true" />}
-              onPress={() => onAccept(connection.connection_id)}
-              isLoading={isActing}
-              isDisabled={isActing}
-            >
-              {t('accept')}
-            </Button>
-            <Button
-              size="sm"
-              variant="flat"
-              color="danger"
-              startContent={<UserX className="w-3.5 h-3.5" aria-hidden="true" />}
-              onPress={() => onDecline(connection.connection_id)}
-              isLoading={isActing}
-              isDisabled={isActing}
-            >
-              {t('decline')}
-            </Button>
-          </div>
-        </CardBody>
-      </Card>
-    </motion.div>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Sent request card (outgoing — I sent to someone)
-// ─────────────────────────────────────────────────────────────────────────────
-
-interface SentCardProps {
-  connection: Connection;
-  onCancel: (connectionId: number) => void;
-  isActing: boolean;
-  tenantPathFn: (path: string) => string;
-}
-
-function SentCard({ connection, onCancel, isActing, tenantPathFn }: SentCardProps) {
-  const { t } = useTranslation('connections');
-  const { user } = connection;
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.95 }}
-      transition={{ duration: 0.2 }}
-    >
-      <Card className="bg-theme-elevated border border-theme-default">
-        <CardBody className="p-4">
-          <div className="flex items-start gap-3">
-            <Link to={tenantPathFn(`/profile/${user.id}`)}>
-              <Avatar
-                name={user.name}
-                src={resolveAvatarUrl(user.avatar_url ?? undefined)}
-                size="md"
-                showFallback
-                classNames={{ base: 'flex-shrink-0 cursor-pointer' }}
-              />
-            </Link>
-            <div className="flex-1 min-w-0">
-              <Link
-                to={tenantPathFn(`/profile/${user.id}`)}
-                className="font-semibold text-theme-primary hover:text-accent transition-colors truncate block"
-              >
-                {user.name}
-              </Link>
-              {user.location && (
-                <p className="text-xs text-theme-muted mt-0.5 truncate">{user.location}</p>
-              )}
-              {user.bio && (
-                <p className="text-sm text-theme-muted mt-1 line-clamp-2">{stripHtmlToText(user.bio)}</p>
-              )}
-              <div className="flex items-center gap-1 mt-1.5">
-                <Send className="w-3 h-3 text-accent" aria-hidden="true" />
-                <p className="text-xs text-accent dark:text-accent font-medium">
-                  {t('request_pending')}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-4">
-            <Button
-              size="sm"
-              variant="flat"
-              color="danger"
-              startContent={<UserX className="w-3.5 h-3.5" aria-hidden="true" />}
-              onPress={() => onCancel(connection.connection_id)}
-              isLoading={isActing}
-              isDisabled={isActing}
-            >
-              {t('cancel_request')}
-            </Button>
-          </div>
+          <div className="mt-auto flex flex-wrap gap-2 pt-4">{children}</div>
         </CardBody>
       </Card>
     </motion.div>
@@ -337,214 +205,317 @@ function SentCard({ connection, onCancel, isActing, tenantPathFn }: SentCardProp
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function ConnectionsPage() {
-  const { t } = useTranslation('connections');
+  const { t } = useTranslation(['connections', 'profile', 'common']);
   usePageTitle(t('title'));
 
-  const { tenantPath } = useTenant();
+  const { tenantPath, hasFeature, hasModule } = useTenant();
+  const canMessage = hasModule('messages') && hasFeature('direct_messaging');
   const { success: toastSuccess, error: toastError, info: toastInfo } = useToast();
+  const confirm = useConfirm();
 
-  const abortRefs = useRef<Record<string, AbortController | null>>({
-    accepted: null,
-    pending_received: null,
-    pending_sent: null,
-  });
-  const toastErrorRef = useRef(toastError);
-  toastErrorRef.current = toastError;
-  const tRef = useRef(t);
-  tRef.current = t;
-  type TabKey = 'accepted' | 'pending_received' | 'pending_sent';
-  const fetchConnectionsRef = useRef<(status: TabKey, cursor?: string | null) => Promise<void>>(null!);
+  const [params, setParams] = useSearchParams();
+  const requestedTab = params.get('tab');
+  const activeTab = TABS.find(({ key }) => key === requestedTab)?.key ?? 'accepted';
+  const openTab = (tab: TabKey) => setParams((current) => {
+    const next = new URLSearchParams(current);
+    next.set('tab', tab);
+    return next;
+  }, { replace: true });
 
-  const [activeTab, setActiveTab] = useState<TabKey>('accepted');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchText, setSearchText] = useState('');
+  const [query, setQuery] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(searchText.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchText]);
 
-  // Connections data by tab
-  const [accepted, setAccepted] = useState<Connection[]>([]);
-  const [pendingReceived, setPendingReceived] = useState<Connection[]>([]);
-  const [pendingSent, setPendingSent] = useState<Connection[]>([]);
+  // ── How many ───────────────────────────────────────────────────────────────
+  const [counts, setCounts] = useState<ConnectionCounts | null>(null);
+  // A request of its own each time (one with a signal is never shared), so that a count
+  // asked for after an action cannot be answered by one read before it.
+  const countsRequest = useRef<AbortController | null>(null);
+  const loadCounts = useCallback(async () => {
+    countsRequest.current?.abort();
+    const { signal } = countsRequest.current = new AbortController();
+    const response = await api.get<ConnectionCounts>('/v2/connections/pending', { signal }).catch(() => null);
+    // No number is better than one that may have changed since.
+    if (!signal.aborted) setCounts(response?.success ? response.data ?? null : null);
+  }, []);
+  useEffect(() => {
+    void loadCounts();
+    return () => countsRequest.current?.abort();
+  }, [loadCounts]);
 
-  // Pagination cursors
-  const [cursors, setCursors] = useState<Record<TabKey, string | null>>({
-    accepted: null,
-    pending_received: null,
-    pending_sent: null,
-  });
-  const [hasMore, setHasMore] = useState<Record<TabKey, boolean>>({
-    accepted: false,
-    pending_received: false,
-    pending_sent: false,
-  });
-
-  // Loading states
-  const [loading, setLoading] = useState<Record<TabKey, boolean>>({
-    accepted: true,
-    pending_received: true,
-    pending_sent: true,
+  // ── The lists ──────────────────────────────────────────────────────────────
+  const [lists, setLists] = useState<Record<TabKey, ConnectionList>>({
+    accepted: NOT_LOADED, pending_received: NOT_LOADED, pending_sent: NOT_LOADED,
   });
   const [loadingMore, setLoadingMore] = useState(false);
+  /** Only the newest request may answer: a slower one is for a list or search left behind. */
+  const listRequest = useRef<AbortController | null>(null);
+  /** Rows that left a list here, so that an answer already on its way cannot bring them back. */
+  const gone = useRef(new Set<string>());
 
-  // Per-connection acting state (accepting, declining, etc.)
-  const [actingIds, setActingIds] = useState<Set<number>>(new Set());
-
-  const setterMap: Record<TabKey, React.Dispatch<React.SetStateAction<Connection[]>>> = {
-    accepted: setAccepted,
-    pending_received: setPendingReceived,
-    pending_sent: setPendingSent,
-  };
-
-  const fetchConnections = useCallback(async (status: TabKey, cursor?: string | null) => {
-    abortRefs.current[status]?.abort();
-    const controller = new AbortController();
-    abortRefs.current[status] = controller;
-
-    const isInitial = !cursor;
-    if (isInitial) {
-      setLoading(prev => ({ ...prev, [status]: true }));
-    } else {
-      setLoadingMore(true);
+  const load = useCallback(async (tab: TabKey, search: string, cursor: string | null) => {
+    listRequest.current?.abort();
+    const { signal } = listRequest.current = new AbortController();
+    const isFirst = cursor === null;
+    setLoadingMore(!isFirst);
+    if (isFirst) {
+      setLists((current) => (current[tab].query === search && current[tab].status === 'ready'
+        ? current // Asked again quietly: what is on screen stays until the answer.
+        : { ...current, [tab]: { ...NOT_LOADED, query: search } }));
     }
 
-    try {
-      let url = `/v2/connections?status=${status}&per_page=20`;
-      if (cursor) url += `&cursor=${cursor}`;
+    const url = new URLSearchParams({ status: tab, per_page: '20' });
+    if (search) url.set('search', search);
+    if (cursor) url.set('cursor', cursor);
+    const response = await api.get<Connection[]>(`/v2/connections?${url}`, { signal }).catch(() => null);
+    if (signal.aborted) return;
+    setLoadingMore(false);
 
-      const response = await api.get<Connection[]>(url);
-      if (controller.signal.aborted) return;
-
-      if (response.success && response.data) {
-        const items = Array.isArray(response.data) ? response.data : [];
-        const nextCursor = response.meta?.cursor ?? null;
-        const hasMoreItems = response.meta?.has_more ?? false;
-
-        setterMap[status](prev => isInitial ? items : [...prev, ...items]);
-        setCursors(prev => ({ ...prev, [status]: nextCursor }));
-        setHasMore(prev => ({ ...prev, [status]: hasMoreItems }));
-      } else {
-        toastErrorRef.current(response.error || tRef.current('toast_load_failed'));
-      }
-    } catch {
-      if (controller.signal.aborted) return;
-      toastErrorRef.current(tRef.current('toast_load_failed'));
-    } finally {
-      if (!controller.signal.aborted) {
-        if (isInitial) {
-          setLoading(prev => ({ ...prev, [status]: false }));
-        } else {
-          setLoadingMore(false);
-        }
-      }
+    if (!response?.success) {
+      setLists((current) => ({ ...current, [tab]: { ...current[tab], status: 'failed' } }));
+      return;
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- load once on mount
-  }, []);
-  fetchConnectionsRef.current = fetchConnections;
-
-  // Load all three tabs on mount
-  useEffect(() => {
-    const abortMap = abortRefs.current;
-    void fetchConnectionsRef.current('accepted');
-    void fetchConnectionsRef.current('pending_received');
-    void fetchConnectionsRef.current('pending_sent');
-    return () => {
-      abortMap.accepted?.abort();
-      abortMap.pending_received?.abort();
-      abortMap.pending_sent?.abort();
-    };
-  }, []);
-
-  const markActing = (id: number, acting: boolean) => {
-    setActingIds(prev => {
-      const next = new Set(prev);
-      if (acting) next.add(id);
-      else next.delete(id);
-      return next;
+    const page = (Array.isArray(response.data) ? response.data : [])
+      .filter(({ connection_id: id }) => !gone.current.has(`${tab}:${id}`));
+    setLists((current) => {
+      const before = isFirst ? [] : current[tab].items;
+      const known = new Set(before.map(({ connection_id: id }) => id));
+      return {
+        ...current,
+        [tab]: {
+          query: search,
+          status: 'ready',
+          items: [...before, ...page.filter(({ connection_id: id }) => !known.has(id))],
+          cursor: response.meta?.cursor ?? null,
+          hasMore: Boolean(response.meta?.has_more && response.meta?.cursor),
+        },
+      };
     });
-  };
+  }, []);
 
-  const handleAccept = async (connectionId: number) => {
-    markActing(connectionId, true);
-    try {
-      const response = await api.post(`/v2/connections/${connectionId}/accept`, {});
-      if (response.success) {
-        // Move from pending_received to accepted
-        const accepted_conn = pendingReceived.find(c => c.connection_id === connectionId);
-        setPendingReceived(prev => prev.filter(c => c.connection_id !== connectionId));
-        if (accepted_conn) {
-          setAccepted(prev => [{ ...accepted_conn, status: 'accepted' }, ...prev]);
-        }
-        toastSuccess(t('toast_accepted'));
-      } else {
-        toastError(t('toast_accept_failed'));
-      }
-    } catch {
-      toastError(t('toast_accept_failed'));
-    } finally {
-      markActing(connectionId, false);
+  useEffect(() => {
+    void load(activeTab, query, null);
+    return () => listRequest.current?.abort();
+  }, [activeTab, load, query]);
+
+  const showing = useRef({ activeTab, query });
+  showing.current = { activeTab, query };
+
+  const list = lists[activeTab];
+  // The new search or list is asked for just after this draws, so until then it is loading.
+  const isLoading = list.status === 'loading' || list.query !== query;
+  const nextPage = () => void load(activeTab, query, list.cursor);
+
+  // Somebody who has answered all the requests they can see must not read "No pending
+  // requests" while there are more to come.
+  const isUsedUp = !isLoading && list.status === 'ready' && list.items.length === 0 && list.hasMore;
+  useEffect(() => {
+    if (isUsedUp && !loadingMore) void load(activeTab, query, list.cursor);
+  }, [activeTab, isUsedUp, list.cursor, load, loadingMore, query]);
+
+  // ── What can be done ───────────────────────────────────────────────────────
+  const [acting, setActing] = useState<{ id: number; action: ConnectionAction } | null>(null);
+
+  // The row that was acted on goes, and the keyboard was on it: carry on at the one after
+  // it, or at the list itself when it is empty.
+  const panel = useRef<HTMLDivElement>(null);
+  const focusNext = useRef<number | null | undefined>(undefined);
+  useEffect(() => {
+    if (focusNext.current === undefined) return;
+    const next = panel.current?.querySelector<HTMLElement>(`[data-connection="${focusNext.current}"] a:not([tabindex])`);
+    (next ?? panel.current)?.focus();
+    focusNext.current = undefined;
+  }, [list.items]);
+
+  const act = async (connection: Connection, action: ConnectionAction) => {
+    const { connection_id: id, user } = connection;
+    const from = activeTab;
+    if (action === 'disconnect' && !await confirm({
+      title: t('profile:disconnect_confirm_title'),
+      body: t('profile:disconnect_confirm_description', { name: user.name }),
+      confirmLabel: t('profile:disconnect_confirm'),
+      status: 'danger',
+    })) return;
+    if (action === 'decline' && !await confirm({
+      title: t('decline_confirm_title'),
+      body: t('decline_confirm_body', { name: user.name }),
+      confirmLabel: t('decline'),
+      status: 'danger',
+    })) return;
+
+    setActing({ id, action });
+    const response = await send(action, id).catch(() => null);
+    setActing(null);
+    void loadCounts();
+    if (!response?.success) {
+      // The server says why: a safeguarding rule, or that it was answered already.
+      toastError(response?.error || t(FAILED[action]));
+      // The other person may have changed it first; show how things stand now.
+      if (showing.current.activeTab === from) void load(from, showing.current.query, null);
+      return;
     }
-  };
-
-  const handleDecline = async (connectionId: number) => {
-    markActing(connectionId, true);
-    try {
-      const response = await api.delete(`/v2/connections/${connectionId}`);
-      if (response.success) {
-        setPendingReceived(prev => prev.filter(c => c.connection_id !== connectionId));
-        toastInfo(t('toast_declined'));
-      } else {
-        toastError(t('toast_decline_failed'));
-      }
-    } catch {
-      toastError(t('toast_decline_failed'));
-    } finally {
-      markActing(connectionId, false);
+    gone.current.add(`${from}:${id}`);
+    if (showing.current.activeTab === from) {
+      const { items } = lists[from];
+      const place = items.findIndex((row) => row.connection_id === id);
+      focusNext.current = (items[place + 1] ?? items[place - 1])?.connection_id ?? null;
     }
+    setLists((current) => ({
+      ...current,
+      [from]: { ...current[from], items: current[from].items.filter((row) => row.connection_id !== id) },
+    }));
+    (action === 'accept' ? toastSuccess : toastInfo)(t(DONE[action]));
   };
 
-  const handleDisconnect = async (connectionId: number) => {
-    markActing(connectionId, true);
-    try {
-      const response = await api.delete(`/v2/connections/${connectionId}`);
-      if (response.success) {
-        setAccepted(prev => prev.filter(c => c.connection_id !== connectionId));
-        toastInfo(t('toast_disconnected'));
-      } else {
-        toastError(t('toast_disconnect_failed'));
-      }
-    } catch {
-      toastError(t('toast_disconnect_failed'));
-    } finally {
-      markActing(connectionId, false);
-    }
-  };
-
-  const handleCancelSent = async (connectionId: number) => {
-    markActing(connectionId, true);
-    try {
-      const response = await api.delete(`/v2/connections/${connectionId}`);
-      if (response.success) {
-        setPendingSent(prev => prev.filter(c => c.connection_id !== connectionId));
-        toastInfo(t('toast_cancelled'));
-      } else {
-        toastError(t('toast_cancel_failed'));
-      }
-    } catch {
-      toastError(t('toast_cancel_failed'));
-    } finally {
-      markActing(connectionId, false);
-    }
-  };
-
-  // Filter by search query
-  const filterBySearch = (items: Connection[]) => {
-    if (!searchQuery.trim()) return items;
-    const q = searchQuery.toLowerCase();
-    return items.filter(c =>
-      (c.user?.name ?? '').toLowerCase().includes(q) ||
-      (c.user?.location ?? '').toLowerCase().includes(q)
+  // ── Drawing ────────────────────────────────────────────────────────────────
+  const button = (connection: Connection, action: ConnectionAction, label: string, Icon: typeof Users2) => {
+    const isActing = acting?.id === connection.connection_id && acting.action === action;
+    return (
+      <Button
+        size="sm"
+        variant={action === 'accept' ? undefined : 'flat'}
+        color={action === 'accept' ? 'primary' : 'danger'}
+        startContent={<Icon className="w-3.5 h-3.5" aria-hidden="true" />}
+        onPress={() => void act(connection, action)}
+        isLoading={isActing}
+        // Not the pressed one: loading already stops a second press, and disabling it drops the keyboard's place.
+        isDisabled={acting !== null && !isActing}
+      >
+        {label}<span className="sr-only"> {connection.user.name}</span>
+      </Button>
     );
   };
 
-  const pendingReceivedCount = pendingReceived.length;
-  const pendingSentCount = pendingSent.length;
+  const renderPerson = (connection: Connection) => {
+    const { user } = connection;
+    const profileHref = tenantPath(`/profile/${user.id}`);
+    if (activeTab === 'accepted') {
+      // `created_at` is the day of the request; the row changes once, when it is accepted.
+      const date = new Date(connection.updated_at ?? connection.created_at)
+        .toLocaleDateString(getFormattingLocale(), { year: 'numeric', month: 'short' });
+      return (
+        <PersonCard
+          key={connection.connection_id}
+          connectionId={connection.connection_id}
+          user={user}
+          profileHref={profileHref}
+          note={<p className="text-xs text-theme-muted mt-1.5">{t('connected_since', { date })}</p>}
+        >
+          {canMessage && (
+            <Button
+              as={Link}
+              to={tenantPath(`/messages/new/${user.id}`)}
+              size="sm"
+              variant="flat"
+              color="primary"
+              startContent={<MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />}
+            >
+              {t('message')}<span className="sr-only"> {user.name}</span>
+            </Button>
+          )}
+          {button(connection, 'disconnect', t('disconnect'), UserMinus)}
+        </PersonCard>
+      );
+    }
+    const isReceived = activeTab === 'pending_received';
+    return (
+      <PersonCard
+        key={connection.connection_id}
+        connectionId={connection.connection_id}
+        user={user}
+        profileHref={profileHref}
+        note={(
+          <div className="flex items-center gap-1 mt-1.5">
+            {isReceived
+              ? <Clock className="w-3 h-3 text-[var(--color-warning)]" aria-hidden="true" />
+              : <Send className="w-3 h-3 text-accent" aria-hidden="true" />}
+            <p className={`text-xs font-medium ${isReceived ? 'text-theme-warning' : 'text-accent'}`}>
+              {t(isReceived ? 'wants_to_connect' : 'request_pending')}
+            </p>
+          </div>
+        )}
+      >
+        {isReceived ? (
+          <>
+            {button(connection, 'accept', t('accept'), UserCheck)}
+            {button(connection, 'decline', t('decline'), UserX)}
+          </>
+        ) : button(connection, 'cancel', t('cancel_request'), UserX)}
+      </PersonCard>
+    );
+  };
+
+  const renderList = ({ empty }: (typeof TABS)[number]) => {
+    if (isLoading || isUsedUp) {
+      return (
+        <div role="status" aria-label={t('loading')} aria-busy="true">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[1, 2, 3, 4].map((i) => <ConnectionSkeleton key={i} />)}
+          </div>
+        </div>
+      );
+    }
+    if (list.items.length === 0) {
+      if (list.status === 'failed') {
+        return (
+          <div role="alert">
+            <EmptyState
+              icon={<AlertTriangle className="w-7 h-7" aria-hidden="true" />}
+              title={t('toast_load_failed')}
+              action={(
+                <Button color="primary" size="sm" onPress={() => void load(activeTab, query, null)}>
+                  {t('common:error_boundary.try_again')}
+                </Button>
+              )}
+            />
+          </div>
+        );
+      }
+      return (
+        <EmptyState
+          icon={<empty.icon className="w-7 h-7" aria-hidden="true" />}
+          title={t(query ? empty.search : empty.title)}
+          description={query ? undefined : t(empty.description)}
+          action={query || activeTab === 'pending_received' ? undefined : (
+            <Button
+              as={Link}
+              to={tenantPath('/members')}
+              color="primary"
+              size="sm"
+              variant={activeTab === 'pending_sent' ? 'flat' : undefined}
+              startContent={<UserPlus className="w-4 h-4" aria-hidden="true" />}
+            >
+              {t('find_members')}
+            </Button>
+          )}
+        />
+      );
+    }
+    return (
+      <>
+        <div className="grid gap-3 sm:grid-cols-2">{list.items.map(renderPerson)}</div>
+        {list.status === 'failed' && (
+          <p role="alert" className="mt-4 text-center text-sm text-theme-muted">{t('toast_load_failed')}</p>
+        )}
+        {(list.hasMore || list.status === 'failed') && (
+          <div className="mt-4 flex justify-center">
+            <Button
+              variant="flat"
+              onPress={list.hasMore ? nextPage : () => void load(activeTab, query, null)}
+              isLoading={loadingMore}
+            >
+              {t(list.hasMore ? 'load_more' : 'common:error_boundary.try_again')}
+            </Button>
+          </div>
+        )}
+      </>
+    );
+  };
+
+  const received = counts?.received ?? 0;
 
   return (
     <div className="min-h-screen py-6 px-4">
@@ -553,261 +524,78 @@ export default function ConnectionsPage() {
         {/* The same soft panel in the community colour that opens the offers,
           events and groups pages (AWID: warmer, more inviting). */}
         <div className="mb-6">
-        <PublicPageHero
-          size="compact"
-          title={t('title')}
-          description={t('subtitle')}
-          icon={<Users2 className="h-6 w-6" aria-hidden="true" />}
-          accent="indigo"
-          action={pendingReceivedCount > 0 ? (
+          <PublicPageHero
+            size="compact"
+            title={t('title')}
+            description={t('subtitle')}
+            icon={<Users2 className="h-6 w-6" aria-hidden="true" />}
+            accent="indigo"
+            action={received > 0 ? (
               <Chip
                 size="sm"
                 color="warning"
                 variant="soft"
+                className="self-start sm:self-center"
                 startContent={<span className="w-1.5 h-1.5 rounded-full bg-warning animate-pulse" aria-hidden="true" />}
               >
-                {t('pending_count', { count: pendingReceivedCount })}
+                {t('pending_count', { count: received })}
               </Chip>
             ) : undefined}
-        />
+          />
         </div>
 
         {/* Search */}
         <div className="mb-4">
           <SearchField
             placeholder={t('search_placeholder')}
-            value={searchQuery}
-            onValueChange={setSearchQuery}
+            value={searchText}
+            onValueChange={setSearchText}
             aria-label={t('search_placeholder')}
             variant="bordered"
             classNames={{
               inputWrapper: 'bg-theme-elevated border-theme-default hover:border-accent',
             }}
             isClearable
-            onClear={() => setSearchQuery('')}
+            onClear={() => setSearchText('')}
           />
         </div>
 
         {/* Tabs */}
         <Tabs
           selectedKey={activeTab}
-          onSelectionChange={(key) => setActiveTab(key as TabKey)}
+          onSelectionChange={(key) => openTab(key as TabKey)}
           variant="underlined"
-          classNames={{
-            tabList: 'gap-4 border-b border-theme-default',
-            cursor: 'bg-accent',
-            tab: 'text-sm font-medium',
-            tabContent: 'text-theme-muted group-data-[selected=true]:text-accent!',
-          }}
+          classNames={{ panel: 'px-0' }}
           aria-label={t('title')}
         >
-          <Tab
-            key="accepted"
-            title={
-              <div className="flex items-center gap-2">
-                <UserCheck className="w-4 h-4" aria-hidden="true" />
-                <span>{t('tab_my_connections')}</span>
-                {!loading.accepted && (
-                  <Chip size="sm" variant="flat" className="bg-theme-elevated text-xs min-w-[20px]">
-                    {accepted.length}
-                  </Chip>
-                )}
-              </div>
-            }
-          >
-            <div className="mt-4">
-              {loading.accepted ? (
-                <div role="status" aria-label={t('loading')} aria-busy="true">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {[1, 2, 3, 4].map(i => <ConnectionSkeleton key={i} />)}
-                  </div>
-                </div>
-              ) : filterBySearch(accepted).length === 0 ? (
-                <EmptyState
-                  icon={<Users2 className="w-7 h-7" aria-hidden="true" />}
-                  title={t('empty_no_connections_title')}
-                  description={
-                    searchQuery
-                      ? t('empty_no_connections_search')
-                      : t('empty_no_connections_description')
-                  }
-                  action={
-                    !searchQuery ? (
-                      <Button
-                        as={Link}
-                        to={tenantPath('/members')}
-                        color="primary"
+          {TABS.map((tab) => {
+            const count = counts?.[tab.count] ?? 0;
+            const isWaiting = tab.key === 'pending_received';
+            return (
+              <Tab
+                key={tab.key}
+                title={(
+                  <div className="flex items-center gap-2">
+                    {/* On a phone the three names and their numbers need the room. */}
+                    <tab.icon className="hidden w-4 h-4 sm:block" aria-hidden="true" />
+                    <span>{t(tab.label)}</span>
+                    {count > 0 && (
+                      <Chip
                         size="sm"
-                        startContent={<UserPlus className="w-4 h-4" aria-hidden="true" />}
+                        color={isWaiting ? 'warning' : undefined}
+                        variant={isWaiting ? 'solid' : 'flat'}
+                        className={`text-xs min-w-[20px] ${isWaiting ? '' : 'bg-theme-elevated'}`}
                       >
-                        {t('find_members')}
-                      </Button>
-                    ) : undefined
-                  }
-                />
-              ) : (
-                <>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {filterBySearch(accepted).map(connection => (
-                      <ConnectionCard
-                        key={connection.connection_id}
-                        connection={connection}
-                        onDisconnect={(id) => void handleDisconnect(id)}
-                        isActing={actingIds.has(connection.connection_id)}
-                        tenantPathFn={tenantPath}
-                      />
-                    ))}
+                        {count.toLocaleString(getFormattingLocale())}
+                      </Chip>
+                    )}
                   </div>
-                  {hasMore.accepted && !searchQuery && (
-                    <div className="mt-4 flex justify-center">
-                      <Button
-                        variant="flat"
-                        onPress={() => void fetchConnections('accepted', cursors.accepted)}
-                        isLoading={loadingMore}
-                      >
-                        {t('load_more')}
-                      </Button>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          </Tab>
-
-          <Tab
-            key="pending_received"
-            title={
-              <div className="flex items-center gap-2">
-                <UserPlus className="w-4 h-4" aria-hidden="true" />
-                <span>{t('tab_pending')}</span>
-                {pendingReceivedCount > 0 && (
-                  <Chip size="sm" color="warning" variant="solid" className="text-xs min-w-[20px]">
-                    {pendingReceivedCount}
-                  </Chip>
                 )}
-              </div>
-            }
-          >
-            <div className="mt-4">
-              {loading.pending_received ? (
-                <div role="status" aria-label={t('loading')} aria-busy="true">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {[1, 2].map(i => <ConnectionSkeleton key={i} />)}
-                  </div>
-                </div>
-              ) : filterBySearch(pendingReceived).length === 0 ? (
-                <EmptyState
-                  icon={<UserPlus className="w-7 h-7" aria-hidden="true" />}
-                  title={t('empty_no_pending_title')}
-                  description={
-                    searchQuery
-                      ? t('empty_no_pending_search')
-                      : t('empty_no_pending_description')
-                  }
-                />
-              ) : (
-                <>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {filterBySearch(pendingReceived).map(connection => (
-                      <PendingCard
-                        key={connection.connection_id}
-                        connection={connection}
-                        onAccept={(id) => void handleAccept(id)}
-                        onDecline={(id) => void handleDecline(id)}
-                        isActing={actingIds.has(connection.connection_id)}
-                        tenantPathFn={tenantPath}
-                      />
-                    ))}
-                  </div>
-                  {hasMore.pending_received && !searchQuery && (
-                    <div className="mt-4 flex justify-center">
-                      <Button
-                        variant="flat"
-                        onPress={() => void fetchConnections('pending_received', cursors.pending_received)}
-                        isLoading={loadingMore}
-                      >
-                        {t('load_more')}
-                      </Button>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          </Tab>
-
-          <Tab
-            key="pending_sent"
-            title={
-              <div className="flex items-center gap-2">
-                <Send className="w-4 h-4" aria-hidden="true" />
-                <span>{t('tab_sent')}</span>
-                {pendingSentCount > 0 && (
-                  <Chip size="sm" variant="flat" className="bg-theme-elevated text-xs min-w-[20px]">
-                    {pendingSentCount}
-                  </Chip>
-                )}
-              </div>
-            }
-          >
-            <div className="mt-4">
-              {loading.pending_sent ? (
-                <div role="status" aria-label={t('loading')} aria-busy="true">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {[1, 2].map(i => <ConnectionSkeleton key={i} />)}
-                  </div>
-                </div>
-              ) : filterBySearch(pendingSent).length === 0 ? (
-                <EmptyState
-                  icon={<Send className="w-7 h-7" aria-hidden="true" />}
-                  title={t('empty_no_sent_title')}
-                  description={
-                    searchQuery
-                      ? t('empty_no_sent_search')
-                      : t('empty_no_sent_description')
-                  }
-                  action={
-                    !searchQuery ? (
-                      <Button
-                        as={Link}
-                        to={tenantPath('/members')}
-                        color="primary"
-                        size="sm"
-                        variant="flat"
-                        startContent={<UserPlus className="w-4 h-4" aria-hidden="true" />}
-                      >
-                        {t('find_members')}
-                      </Button>
-                    ) : undefined
-                  }
-                />
-              ) : (
-                <>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {filterBySearch(pendingSent).map(connection => (
-                      <SentCard
-                        key={connection.connection_id}
-                        connection={connection}
-                        onCancel={(id) => void handleCancelSent(id)}
-                        isActing={actingIds.has(connection.connection_id)}
-                        tenantPathFn={tenantPath}
-                      />
-                    ))}
-                  </div>
-                  {hasMore.pending_sent && !searchQuery && (
-                    <div className="mt-4 flex justify-center">
-                      <Button
-                        variant="flat"
-                        onPress={() => void fetchConnections('pending_sent', cursors.pending_sent)}
-                        isLoading={loadingMore}
-                      >
-                        {t('load_more')}
-                      </Button>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          </Tab>
+              >
+                {tab.key === activeTab ? <div ref={panel} tabIndex={-1} className="mt-4 outline-none">{renderList(tab)}</div> : null}
+              </Tab>
+            );
+          })}
         </Tabs>
       </div>
     </div>
